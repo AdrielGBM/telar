@@ -77,11 +77,21 @@ pub struct ScopeId(u64);
 struct Scope {
     node: NodeId,
     showing: Rc<dyn Fn() -> bool>,
-    /// Whether the scope holds focus in while it shows — a modal, as against a tooltip layer.
-    traps: bool,
+    walked: Walked,
     reason: ScopeReason,
     /// The control the scope's content belongs to, which a reader is still told about while the scope holds focus inside itself.
     owner: Option<NodeId>,
+}
+
+/// Where Tab walks the stops of a scope while it shows.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Walked {
+    /// Where the scope is declared, among the stops around it: a region of the page, or a hint drawn over it.
+    InPlace,
+    /// Inside the scope alone, which holds Tab there and puts everything behind it out of reach: a modal.
+    Trapped,
+    /// After every stop of the page, where the document holds a layer drawn over it, Tab walking out of it into the page and back: a layer that leaves the page usable.
+    AfterPage,
 }
 
 /// Why a scope's focusables are out of reach, which the keyboard does not care about and a screen reader does.
@@ -787,6 +797,28 @@ pub fn release(id: FocusId) {
     drop_focus(id);
 }
 
+/// Hands the keyboard from `id`, if it holds it, to the nearest box around it [registered as given](register_given), such as the dialog it sits in, as [`pass_to`] does, or [releases](release) it where no such box is in reach: what a field does on Escape, so the next Escape reaches the layer the field is in however that layer hears it.
+pub fn hand_back(id: FocusId) {
+    let around = node_of(id)
+        .filter(|_| focused_signal().peek() == Some(id))
+        .and_then(given_around);
+    match around {
+        Some(given) => pass_to(given),
+        None => release(id),
+    }
+}
+
+/// The innermost box around `node`, itself left out, [registered as given](register_given) and in reach.
+fn given_around(node: NodeId) -> Option<FocusId> {
+    let given = given_in_reach();
+    crate::input_region::lineage(node).skip(1).find_map(|at| {
+        given
+            .iter()
+            .find(|candidate| candidate.node == Some(at))
+            .map(|candidate| candidate.id)
+    })
+}
+
 fn drop_focus(id: FocusId) {
     if focused_signal().peek() == Some(id) {
         set_focused(None);
@@ -1121,18 +1153,22 @@ fn bump(revision: RwSignal<u64>) {
     }
 }
 
-/// Declares a region whose focusables are only reachable while `showing` reads true, and — when `traps` — that holds focus inside itself while it is up.
+/// Declares a region whose focusables are only reachable while `showing` reads true, walked by Tab as `walked` says while it is up.
 ///
 /// The counterpart of the pointer barrier an overlay already puts up. Without it the tab order is a list built when widgets were *constructed*, which says nothing about what is on screen now: a region hidden but still built leaves its fields as Tab stops, and a dialog that is open does not stop Tab walking out behind it.
-pub fn register_scope(node: NodeId, showing: impl Fn() -> bool + 'static, traps: bool) -> ScopeId {
-    register_scope_because(node, showing, traps, ScopeReason::NotShowing)
+pub fn register_scope(
+    node: NodeId,
+    showing: impl Fn() -> bool + 'static,
+    walked: Walked,
+) -> ScopeId {
+    register_scope_because(node, showing, walked, ScopeReason::NotShowing)
 }
 
 /// [`register_scope`] for a region that says *why* its focusables are out of reach. See [`ScopeReason`].
 pub fn register_scope_because(
     node: NodeId,
     showing: impl Fn() -> bool + 'static,
-    traps: bool,
+    walked: Walked,
     reason: ScopeReason,
 ) -> ScopeId {
     let id = with_focus(|s| {
@@ -1143,13 +1179,13 @@ pub fn register_scope_because(
             Scope {
                 node,
                 showing: Rc::new(showing),
-                traps,
+                walked,
                 reason,
                 owner: None,
             },
         );
         s.scopes_at.entry(node).or_default().push(id);
-        if traps {
+        if walked == Walked::Trapped {
             s.traps.push(id);
         }
         id
@@ -1419,7 +1455,7 @@ impl Gate {
         Self {
             node: scope.node,
             showing: Rc::clone(&scope.showing),
-            traps: scope.traps,
+            traps: scope.walked == Walked::Trapped,
             owner: scope.owner,
         }
     }
@@ -1559,7 +1595,7 @@ pub struct TabStop {
 
 /// The stops Tab walks right now, in the order it walks them.
 ///
-/// The document's order, not the order the frame draws in: a layer fixed over the page or an overlay is drawn after everything under it and read where it was declared. Only what Tab can reach is in it — nothing inside a closed region or a disabled one, and only the open modal's own stops while one holds focus.
+/// The document's order, not the order the frame draws in: a layer fixed over the page or an overlay is drawn after everything under it and read where it was declared, but for a scope walked [after the page](Walked::AfterPage). Only what Tab can reach is in it — nothing inside a closed region or a disabled one, and only the open modal's own stops while one holds focus.
 pub fn tab_order() -> Vec<TabStop> {
     let order: Vec<(TabStop, Stop)> = with_focus_ref(|s| {
         s.order
@@ -1589,12 +1625,21 @@ pub fn tab_order() -> Vec<TabStop> {
         .collect()
 }
 
-/// The stops in the order the document reads them, which is not the order they registered in: a list built before the field drawn above it registers first, and a branch rebuilt registers last. Content placed from elsewhere — a scroll's, an overlay's — reads where it is declared; a focus id with no node comes last.
+/// The stops in the order the document reads them, which is not the order they registered in: a list built before the field drawn above it registers first, and a branch rebuilt registers last. Content placed from elsewhere — a scroll's, an overlay's — reads where it is declared, but for a scope walked [after the page](Walked::AfterPage), which reads after every stop outside one; a focus id with no node comes last.
 fn in_document_order(mut order: Vec<TabStop>) -> Vec<TabStop> {
+    let after_page: Vec<NodeId> = with_focus_ref(|s| {
+        s.scopes
+            .iter()
+            .filter(|scope| scope.walked == Walked::AfterPage)
+            .map(|scope| scope.node)
+            .collect()
+    });
     // Roots rank by the first stop registered under each: separate roots have no order of their own to read.
     let mut roots: Vec<NodeId> = Vec::new();
     order.sort_by_cached_key(|stop| {
-        stop.node.map_or((usize::MAX, Vec::new()), |node| {
+        stop.node.map_or((true, usize::MAX, Vec::new()), |node| {
+            let over_page = !after_page.is_empty()
+                && crate::input_region::lineage(node).any(|at| after_page.contains(&at));
             let (root, path) = crate::input_region::document_position(node);
             let rank = roots
                 .iter()
@@ -1603,7 +1648,7 @@ fn in_document_order(mut order: Vec<TabStop>) -> Vec<TabStop> {
                     roots.push(root);
                     roots.len() - 1
                 });
-            (rank, path)
+            (over_page, rank, path)
         })
     });
     order
@@ -2161,27 +2206,40 @@ impl Disabled {
     }
 }
 
-/// The scopes that hold the keyboard inside themselves while they show, read once for a reader walking a whole frame: what keeps a box that is not a control out of what a reader is told, by the rule [`exposed`] keeps a control out by.
-pub(crate) struct ModalLayers(Vec<ModalLayer>);
+/// The layers drawn over the page, modal or not, read once for a reader walking a whole frame: what keeps a box that is not a control out of what a reader is told, by the rule [`exposed`] keeps a control out by, and what keeps a layer's words from naming the page under it.
+pub(crate) struct Layers {
+    modal: Vec<Layer>,
+    modeless: Vec<Layer>,
+}
 
-/// A modal layer's box, whether it is showing, and the control it was opened from.
-type ModalLayer = (NodeId, Rc<dyn Fn() -> bool>, Option<NodeId>);
+/// A layer's box, whether it is showing, and the control it was opened from.
+type Layer = (NodeId, Rc<dyn Fn() -> bool>, Option<NodeId>);
 
-impl ModalLayers {
+impl Layers {
     pub(crate) fn now() -> Self {
-        Self(with_focus_ref(|s| {
-            s.traps
-                .iter()
-                .filter_map(|id| s.scopes.get(*id))
-                .filter(|sc| sc.reason == ScopeReason::NotShowing)
-                .map(|sc| (sc.node, sc.showing.clone(), sc.owner))
-                .collect()
-        }))
+        with_focus_ref(|s| {
+            let layer = |sc: &Scope| (sc.node, sc.showing.clone(), sc.owner);
+            Self {
+                modal: s
+                    .traps
+                    .iter()
+                    .filter_map(|id| s.scopes.get(*id))
+                    .filter(|sc| sc.reason == ScopeReason::NotShowing)
+                    .map(layer)
+                    .collect(),
+                modeless: s
+                    .scopes
+                    .iter()
+                    .filter(|sc| sc.walked == Walked::AfterPage)
+                    .map(layer)
+                    .collect(),
+            }
+        })
     }
 
-    /// Whether `node` is out of reach behind the topmost layer that is up, which it is unless it is inside that layer or inside the control the layer was opened from.
+    /// Whether `node` is out of reach behind the topmost modal layer that is up, which it is unless it is inside that layer or inside the control the layer was opened from.
     pub(crate) fn behind(&self, node: NodeId) -> bool {
-        self.0
+        self.modal
             .iter()
             .rev()
             .find(|(_, showing, owner)| {
@@ -2190,9 +2248,18 @@ impl ModalLayers {
             .is_some_and(|(layer, ..)| !crate::input_region::is_inside(node, *layer))
     }
 
-    /// Whether `node` is inside a layer that is up.
+    /// Whether `node` is inside a modal layer that is up.
+    pub(crate) fn modal_holds(&self, node: NodeId) -> bool {
+        Self::up_around(&self.modal, node)
+    }
+
+    /// Whether `node` is inside a layer that is up, modal or not.
     pub(crate) fn holds(&self, node: NodeId) -> bool {
-        self.0
+        Self::up_around(&self.modal, node) || Self::up_around(&self.modeless, node)
+    }
+
+    fn up_around(layers: &[Layer], node: NodeId) -> bool {
+        layers
             .iter()
             .any(|(layer, showing, _)| showing() && crate::input_region::is_inside(node, *layer))
     }
@@ -2285,6 +2352,11 @@ pub fn holds_within(node: NodeId) -> bool {
         .peek()
         .and_then(node_of)
         .is_some_and(|held| crate::input_region::is_inside(held, node))
+}
+
+/// [`holds_within`], read reactively: the caller runs again when the keyboard enters or leaves `node`.
+pub(crate) fn track_holds_within(node: NodeId) -> bool {
+    within(node).get()
 }
 
 /// Where focus was before something that holds it for a while took it — a dialog, a menu — and how it got there: what that thing gives back when it closes.

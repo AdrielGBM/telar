@@ -452,7 +452,7 @@ fn inside_a_modal_that_holds_focus_tab_is_kept() {
     let id = next_id();
     register_with_role(id, FocusKind::Widget, node, Role::Button);
     let open = reactive_core::signal(true);
-    let scope = register_scope(node, move || open.get(), true);
+    let scope = register_scope(node, move || open.get(), Walked::Trapped);
 
     assert!(
         focusable_of(id, Role::Button, None)
@@ -480,9 +480,9 @@ fn modal_layer_up_follows_layers_built_shown_and_withdrawn() {
         move || heard.borrow_mut().push(modal_layer_up())
     });
     let node = laid_out_box().layout_node();
-    let tooltip = register_scope(node, || true, false);
+    let tooltip = register_scope(node, || true, Walked::InPlace);
     let open = reactive_core::signal(true);
-    let dialog = register_scope(node, move || open.get(), true);
+    let dialog = register_scope(node, move || open.get(), Walked::Trapped);
     open.set(false);
     open.set(true);
     unregister_scope(dialog);
@@ -583,7 +583,7 @@ fn a_fresh_layout_runtime_forgets_the_focusables_of_the_tree_it_replaced() {
     let old_node = laid_out_box().layout_node();
     let old = next_id();
     register_with_role(old, FocusKind::Widget, old_node, Role::Splitter);
-    let scope = register_scope(old_node, || false, false);
+    let scope = register_scope(old_node, || false, Walked::InPlace);
     request(old);
     let token = next_id();
     register_as(token, FocusKind::Widget);
@@ -803,7 +803,7 @@ fn a_releasing_boundary_still_wraps_inside_a_modal() {
     let (first, last) = (next_id(), next_id());
     register_with_role(first, FocusKind::Widget, node, Role::Button);
     register_with_role(last, FocusKind::Widget, node, Role::Button);
-    let scope = register_scope(node, || true, true);
+    let scope = register_scope(node, || true, Walked::Trapped);
 
     request(last);
     assert_eq!(tab_leaves(), TabLeaves::default());

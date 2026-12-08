@@ -19,8 +19,42 @@ struct Entry {
     id: DismissId,
     /// The box the overlay is declared in; while it or an ancestor is out of layout flow the entry is skipped.
     within: Option<NodeId>,
+    heard: Heard,
     dismiss: Handler,
     enter: OnEnter,
+}
+
+/// Where the keyboard has to be for Escape, Back and Enter to reach an entry.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub(crate) enum Heard {
+    /// Anywhere on its surface: an overlay that holds the surface while it is up.
+    Anywhere,
+    /// On a control inside this box: a layer that leaves the page usable and names no control it was opened from, which leaves a key pressed on the page to the page.
+    FromInside(NodeId),
+    /// On a control inside `layer` or on `opener`, the control it was opened from: a layer that leaves the page usable, drawn over the page, which its opener speaks for while a key pressed anywhere else on the page is the page's.
+    FromInsideOrOpener { layer: NodeId, opener: NodeId },
+}
+
+impl Heard {
+    /// The same hearing for a layer opened from `opener`, which the opener now speaks for too.
+    pub(crate) fn opened_from(self, opener: NodeId) -> Self {
+        match self {
+            Self::Anywhere => Self::Anywhere,
+            Self::FromInside(layer) | Self::FromInsideOrOpener { layer, .. } => {
+                Self::FromInsideOrOpener { layer, opener }
+            }
+        }
+    }
+
+    fn by(self, holds_within: impl Fn(NodeId) -> bool) -> bool {
+        match self {
+            Self::Anywhere => true,
+            Self::FromInside(layer) => holds_within(layer),
+            Self::FromInsideOrOpener { layer, opener } => {
+                holds_within(layer) || holds_within(opener)
+            }
+        }
+    }
 }
 
 /// What Enter does with an entry while it is the topmost one shown.
@@ -60,7 +94,7 @@ fn publish_depth() {
     }
 }
 
-fn push(within: Option<NodeId>, dismiss: Handler, enter: OnEnter) -> DismissId {
+fn push(within: Option<NodeId>, heard: Heard, dismiss: Handler, enter: OnEnter) -> DismissId {
     let id = NEXT_ID.with(|n| {
         n.set(n.get() + 1);
         DismissId(n.get())
@@ -69,6 +103,7 @@ fn push(within: Option<NodeId>, dismiss: Handler, enter: OnEnter) -> DismissId {
         s.entries.push(Entry {
             id,
             within,
+            heard,
             dismiss,
             enter,
         })
@@ -92,23 +127,34 @@ pub struct DismissRegistration {
 impl DismissRegistration {
     /// Registers an open overlay as the new top of the active surface's dismiss stack.
     pub fn new(dismiss: impl Into<Handler>) -> Self {
-        Self::registered(push(None, dismiss.into(), OnEnter::Stops))
+        Self::registered(push(None, Heard::Anywhere, dismiss.into(), OnEnter::Stops))
     }
 
     /// A registration for an overlay declared in the box `within`: Escape and Back skip it while that box or any ancestor is out of layout flow, as inside a parked [`Movable`](crate::Movable), and reach it again once it is shown.
     pub fn within(within: NodeId, dismiss: impl Into<Handler>) -> Self {
-        Self::registered(push(Some(within), dismiss.into(), OnEnter::Stops))
+        Self::heard_within(within, Heard::Anywhere, dismiss)
+    }
+
+    /// [`within`](Self::within) for an overlay Escape, Back and Enter reach only while the keyboard is where `heard` says.
+    pub(crate) fn heard_within(within: NodeId, heard: Heard, dismiss: impl Into<Handler>) -> Self {
+        Self::registered(push(Some(within), heard, dismiss.into(), OnEnter::Stops))
     }
 
     /// A registration for a hint shown on the box `within`, such as a tooltip: Escape and Back put it away as they do any overlay, and skip it while the box is hidden as [`within`](Self::within) says, but Enter looks past it to the overlay under it, since a hint is never what Enter is about.
     pub fn hint_within(within: NodeId, dismiss: impl Into<Handler>) -> Self {
-        Self::registered(push(Some(within), dismiss.into(), OnEnter::PassesOver))
+        Self::registered(push(
+            Some(within),
+            Heard::Anywhere,
+            dismiss.into(),
+            OnEnter::PassesOver,
+        ))
     }
 
     /// A registration Enter can close too, through `confirm`, while it is the top. See [`confirm_top`].
     pub fn confirmable(dismiss: impl Into<Handler>, confirm: impl Into<Handler>) -> Self {
         Self::registered(push(
             None,
+            Heard::Anywhere,
             dismiss.into(),
             OnEnter::Confirms(confirm.into()),
         ))
@@ -122,13 +168,19 @@ impl DismissRegistration {
     ) -> Self {
         Self::registered(push(
             Some(within),
+            Heard::Anywhere,
             dismiss.into(),
             OnEnter::Confirms(confirm.into()),
         ))
     }
 
     fn from_parts(within: Option<NodeId>, dismiss: Handler, confirm: Handler) -> Self {
-        Self::registered(push(within, dismiss, OnEnter::Confirms(confirm)))
+        Self::registered(push(
+            within,
+            Heard::Anywhere,
+            dismiss,
+            OnEnter::Confirms(confirm),
+        ))
     }
 
     fn registered(id: DismissId) -> Self {
@@ -147,20 +199,23 @@ impl Drop for DismissRegistration {
     }
 }
 
-/// The topmost entry `reaches` stops at that is not inside a hidden box.
+/// The topmost entry `reaches` stops at that is not inside a hidden box and hears the keyboard where it is.
 fn effective_top(reaches: impl Fn(&Entry) -> bool) -> Option<DismissId> {
-    let placed: Vec<(DismissId, Option<NodeId>)> = with_stack_ref(|s| {
+    let placed: Vec<(DismissId, Option<NodeId>, Heard)> = with_stack_ref(|s| {
         s.entries
             .iter()
             .filter(|e| reaches(e))
-            .map(|e| (e.id, e.within))
+            .map(|e| (e.id, e.within, e.heard))
             .collect()
     });
     placed
         .into_iter()
         .rev()
-        .find(|(_, within)| !within.is_some_and(crate::input_region::is_hidden))
-        .map(|(id, _)| id)
+        .find(|(_, within, heard)| {
+            !within.is_some_and(crate::input_region::is_hidden)
+                && heard.by(crate::focus::holds_within)
+        })
+        .map(|(id, ..)| id)
 }
 
 fn take(id: DismissId) -> Option<Entry> {
@@ -170,7 +225,7 @@ fn take(id: DismissId) -> Option<Entry> {
     })
 }
 
-/// Dismisses the topmost open overlay of the active surface that is shown, reporting whether there was one. An overlay inside a hidden box stays registered, and is reachable again when the box is shown.
+/// Dismisses the topmost open overlay of the active surface that is shown and [hears](Heard) the keyboard where it is, reporting whether there was one. An overlay inside a hidden box stays registered, and is reachable again when the box is shown.
 ///
 /// The entry is removed before its handler runs: the handler sets the overlay's `open` signal false, which re-runs the registering effect and would otherwise withdraw an entry this call already consumed.
 pub fn dismiss_top() -> bool {
@@ -205,23 +260,26 @@ pub fn confirm_top() -> bool {
     true
 }
 
-/// Reactive read of how many dismissible overlays are open and shown on the active surface — for styling an affordance on whether a dismissal would do anything.
+/// Reactive read of how many dismissible overlays are open, shown and in hearing of the keyboard on the active surface — for styling an affordance on whether a dismissal would do anything.
 pub fn use_dismiss_depth() -> usize {
     with_stack_ref(|s| s.depth).get();
-    shown_depth(crate::input_region::track_hidden)
+    shown_depth(
+        crate::input_region::track_hidden,
+        crate::focus::track_holds_within,
+    )
 }
 
-/// Non-subscribing read of how many dismissible overlays are open and shown on the active surface.
+/// Non-subscribing read of how many dismissible overlays are open, shown and in hearing of the keyboard on the active surface.
 pub fn dismiss_depth() -> usize {
-    shown_depth(crate::input_region::is_hidden)
+    shown_depth(crate::input_region::is_hidden, crate::focus::holds_within)
 }
 
-fn shown_depth(hidden: impl Fn(NodeId) -> bool) -> usize {
-    let within: Vec<Option<NodeId>> =
-        with_stack_ref(|s| s.entries.iter().map(|e| e.within).collect());
-    within
+fn shown_depth(hidden: impl Fn(NodeId) -> bool, holds_within: impl Fn(NodeId) -> bool) -> usize {
+    let placed: Vec<(Option<NodeId>, Heard)> =
+        with_stack_ref(|s| s.entries.iter().map(|e| (e.within, e.heard)).collect());
+    placed
         .into_iter()
-        .filter(|within| !within.is_some_and(&hidden))
+        .filter(|(within, heard)| !within.is_some_and(&hidden) && heard.by(&holds_within))
         .count()
 }
 

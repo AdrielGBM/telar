@@ -23,24 +23,24 @@ end
 element group
   element group
     rect 0,0 800x600 fill=#00000080
-    element dialog
-      rect 520,0 280x600 fill=#ffffffff border=1 border-color=#dbdeedff radius=16,0,0,16
+  end
+  element dialog
+    rect 520,0 280x600 fill=#ffffffff border=1 border-color=#dbdeedff radius=16,0,0,16
+    element group
       element group
         element group
           element group
             element group
-              element group
-                matrix 1,0,0,1,536,16
-                  text 0,4 96.3x25.2 "Inspector" size=21 family=sans-serif weight=600 color=#171a2eff lang=en
-                end
+              matrix 1,0,0,1,536,16
+                text 0,4 96.3x25.2 "Inspector" size=21 family=sans-serif weight=600 color=#171a2eff lang=en
               end
+            end
+            element group
               element group
-                element group
-                  element button
-                    element group
-                      matrix 1,0,0,1,763,27
-                        path M0,0 L10,10 M10,0 L0,10 stroke=1.5 stroke-color=#171a2eff
-                      end
+                element button
+                  element group
+                    matrix 1,0,0,1,763,27
+                      path M0,0 L10,10 M10,0 L0,10 stroke=1.5 stroke-color=#171a2eff
                     end
                   end
                 end
@@ -49,51 +49,51 @@ element group
           end
         end
       end
-      element scrollarea
-        clip 536,60 248x121
-          matrix 1,0,0,1,536,60
+    end
+    element scrollarea
+      clip 536,60 248x121
+        matrix 1,0,0,1,536,60
+          element group
             element group
               element group
-                element group
-                  matrix 1,0,0,1,0,0
-                    text 0,2 168x14.28 "Width" size=11.9 family=sans-serif weight=400 color=#616680ff lang=en
-                  end
+                matrix 1,0,0,1,0,0
+                  text 0,2 168x14.28 "Width" size=11.9 family=sans-serif weight=400 color=#616680ff lang=en
                 end
+              end
+              element group
+                rect 0,23 168x32 fill=#f5f7fcff border=2 border-color=#171a2eff radius=10
+                rect 2,25 164x28 border=1 border-color=#ffffffff radius=8
                 element group
-                  rect 0,23 168x32 fill=#f5f7fcff border=2 border-color=#171a2eff radius=10
-                  rect 2,25 164x28 border=1 border-color=#ffffffff radius=8
                   element group
                     element group
                       element group
-                        element group
-                          element button
-                            element group
-                              matrix 1,0,0,1,12,35
-                                path M0,4 L8,4 stroke=1.5 stroke-color=#171a2eff
-                              end
+                        element button
+                          element group
+                            matrix 1,0,0,1,12,35
+                              path M0,4 L8,4 stroke=1.5 stroke-color=#171a2eff
                             end
                           end
                         end
                       end
                     end
                   end
-                  element group
-                    matrix 1,0,0,1,32,23
-                      clip 0,0 104x32
-                        text 0,8 104x16.8 "1280 px" size=14 family=sans-serif weight=400 color=#171a2eff align=center line-height=1.2 wrap=none
-                        rect 77.78,8 1.5x16.8 fill=#4261edff
-                      end
+                end
+                element group
+                  matrix 1,0,0,1,32,23
+                    clip 0,0 104x32
+                      text 0,8 104x16.8 "1280 px" size=14 family=sans-serif weight=400 color=#171a2eff align=center line-height=1.2 wrap=none
+                      rect 77.78,8 1.5x16.8 fill=#4261edff
                     end
                   end
+                end
+                element group
                   element group
                     element group
                       element group
-                        element group
-                          element button
-                            element group
-                              matrix 1,0,0,1,148,35
-                                path M0,4 L8,4 M4,0 L4,8 stroke=1.5 stroke-color=#171a2eff
-                              end
+                        element button
+                          element group
+                            matrix 1,0,0,1,148,35
+                              path M0,4 L8,4 M4,0 L4,8 stroke=1.5 stroke-color=#171a2eff
                             end
                           end
                         end
@@ -102,45 +102,45 @@ element group
                   end
                 end
               end
+            end
+            element group
               element group
-                element group
-                  matrix 1,0,0,1,0,67
-                    text 0,1 168x14.28 "Height" size=11.9 family=sans-serif weight=400 color=#616680ff lang=en
-                  end
+                matrix 1,0,0,1,0,67
+                  text 0,1 168x14.28 "Height" size=11.9 family=sans-serif weight=400 color=#616680ff lang=en
                 end
+              end
+              element group
+                rect 0,89 168x32 fill=#f5f7fcff border=1 border-color=#7e8398ff radius=10
                 element group
-                  rect 0,89 168x32 fill=#f5f7fcff border=1 border-color=#7e8398ff radius=10
                   element group
                     element group
                       element group
-                        element group
-                          element button
-                            element group
-                              matrix 1,0,0,1,12,101
-                                path M0,4 L8,4 stroke=1.5 stroke-color=#171a2eff
-                              end
+                        element button
+                          element group
+                            matrix 1,0,0,1,12,101
+                              path M0,4 L8,4 stroke=1.5 stroke-color=#171a2eff
                             end
                           end
                         end
                       end
                     end
                   end
-                  element group
-                    matrix 1,0,0,1,32,89
-                      clip 0,0 104x32
-                        text 0,8 104x16.8 "720 px" size=14 family=sans-serif weight=400 color=#171a2eff align=center line-height=1.2 wrap=none
-                      end
+                end
+                element group
+                  matrix 1,0,0,1,32,89
+                    clip 0,0 104x32
+                      text 0,8 104x16.8 "720 px" size=14 family=sans-serif weight=400 color=#171a2eff align=center line-height=1.2 wrap=none
                     end
                   end
+                end
+                element group
                   element group
                     element group
                       element group
-                        element group
-                          element button
-                            element group
-                              matrix 1,0,0,1,148,101
-                                path M0,4 L8,4 M4,0 L4,8 stroke=1.5 stroke-color=#171a2eff
-                              end
+                        element button
+                          element group
+                            matrix 1,0,0,1,148,101
+                              path M0,4 L8,4 M4,0 L4,8 stroke=1.5 stroke-color=#171a2eff
                             end
                           end
                         end

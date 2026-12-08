@@ -866,3 +866,48 @@ fn a_status_saying_its_words_again_holds_them_in_a_new_element() {
     assert_eq!(status.child_element_count(), 1);
     host.remove();
 }
+
+/// A dialog in a modeless layer comes out of the document as a dialog that does not say it is modal, and nothing of the page beside it is made inert: a reader and the keyboard still reach the page.
+#[wasm_bindgen_test]
+fn a_dialog_in_a_modeless_layer_is_not_modal_and_leaves_the_page_reachable() {
+    use ui_core::{Accessible, Modality, Overlay, PressAway, box_item};
+
+    let (host, nodes) = rendered_and_read(|| {
+        let panel = ui_core::StyledContainer::new(
+            layout_core::LayoutStyle::new().flex_column(),
+            |_| renderer_core::RectStyle::default(),
+            vec![box_item(button("Apply"))],
+        )
+        .expect("the panel builds")
+        .role(Role::Dialog)
+        .a11y_label(|| "Filters");
+        let layer = Overlay::dismissable(
+            layout_core::LayoutStyle::new(),
+            || {},
+            Modality::Modeless,
+            PressAway::Holds,
+            || Ok(vec![box_item(panel)]),
+        )
+        .expect("the layer builds");
+        vec![box_item(button("Search")), box_item(layer)]
+    });
+
+    let dialogs = in_document(&host, "[role=\"dialog\"]");
+    let [dialog] = &dialogs[..] else {
+        panic!("one dialog in the document");
+    };
+    assert_eq!(attribute(dialog, "aria-label").as_deref(), Some("Filters"));
+    assert_eq!(attribute(dialog, "aria-modal"), None);
+    assert!(
+        in_document(&host, "[inert]").is_empty(),
+        "nothing is shut out"
+    );
+    let mut heard = named(&nodes, |role| *role == Role::Button);
+    heard.sort_unstable();
+    assert_eq!(
+        heard,
+        ["Apply", "Search"],
+        "the page is heard beside the layer"
+    );
+    host.remove();
+}

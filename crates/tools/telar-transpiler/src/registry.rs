@@ -641,6 +641,12 @@ pub const ORIENTED_VALUES: &[(&str, &str)] = &[
     ("vertical", "::telar::Axis::Vertical"),
 ];
 
+/// `modality:` on an `overlay` — what it does to the page around it while it is up.
+pub const MODALITY_VALUES: &[(&str, &str)] = &[
+    ("modal", "::telar::Modality::Modal"),
+    ("modeless", "::telar::Modality::Modeless"),
+];
+
 /// `press_away:` on an `overlay` — what a press away from what it holds does.
 pub const PRESS_AWAY_VALUES: &[(&str, &str)] = &[
     ("dismisses", "::telar::PressAway::Dismisses"),
@@ -1228,10 +1234,13 @@ pub fn tag_attr_specs(tag: &str) -> Vec<AttrSpec> {
                 "Takes no pointer of its own and holds no keyboard: a press, a hover or a scroll anywhere but on what it holds reaches the page behind it, and the page keeps its focus. For something shown because the pointer is near, such as a tooltip's bubble, which `anchored:` sets beside its trigger. It closes only when the view takes it out, so it refuses `on_dismiss:` and `press_away:`.",
             ),
             AttrSpec::free("on_dismiss").doc(
-                "What closes the overlay: a closure or a `Handler`, run on Escape and Back and, unless `press_away:holds`, on a stroke on the overlay away from what it holds. The overlay then takes the keyboard as it opens, onto the first stop inside it unless what it holds took the keyboard itself, showing it there only as the focus it takes over showed it, and gives the keyboard back as it goes.",
+                "What closes the overlay: a closure or a `Handler`, run on Escape and Back and, when `press_away:` dismisses it, on a press away from what it holds. The overlay then takes the keyboard as it opens, onto the first stop inside it unless what it holds took the keyboard itself, showing it there only as the focus it takes over showed it, and gives the keyboard back as it goes.",
+            ),
+            AttrSpec::keywords_or_expression("modality", MODALITY_VALUES).doc(
+                "With `on_dismiss:`, what the overlay does to the page around it: `modal`, the default, takes every press, holds Tab inside it and leaves a reader nothing else to hear; `modeless` takes only a press on its own boxes, lets Tab walk out into the page and back, its stops after the page's, hears Escape and Back only while the keyboard is inside it or on the control it is `owned_by`, and leaves the page heard, for a panel worked on beside the page. Or an expression yielding a `Modality`.",
             ),
             AttrSpec::keywords_or_expression("press_away", PRESS_AWAY_VALUES).doc(
-                "With `on_dismiss:`, what a press on the overlay away from what it holds does: `dismisses`, the default, runs `on_dismiss` as Escape does, and `holds` keeps the overlay up, for a dialog that asks for an answer. Or an expression yielding a `PressAway`.",
+                "With `on_dismiss:`, what a press away from what the overlay holds does: `dismisses` runs `on_dismiss` as Escape does, and `holds` keeps the overlay up, for a dialog that asks for an answer. A modal overlay holds the press on its backdrop; under a modeless one it still reaches the page. The default is the modality's: `dismisses` for a modal overlay, `holds` for a modeless one. Or an expression yielding a `PressAway`.",
             ),
             AttrSpec::free("owned_by").doc(
                 "The control the overlay was opened from: the signal its `node_id:` writes, written bare, or an expression yielding a `NodeId` or an `Option` of one. A reader still hears it while the overlay holds the keyboard, and Escape reaches the overlay while that control is shown.",

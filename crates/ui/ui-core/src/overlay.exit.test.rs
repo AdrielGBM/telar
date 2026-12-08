@@ -73,6 +73,7 @@ impl Page {
                     let overlay = Overlay::dismissable(
                         LayoutStyle::new(),
                         move || open.set(false),
+                        Modality::Modal,
                         PressAway::Dismisses,
                         move || {
                             let answer = button("Inside");

@@ -510,9 +510,9 @@ inside it, and a reader asking to move to the panel takes the keyboard there too
 ## What a modal layer shuts out
 
 A layer that holds the keyboard inside itself shuts the rest of its surface out for a reader as it does for Tab:
-the catalog's `dialog`, `drawer` and `command_menu`, and also a `menu`, a `context_menu`, a submenu and the list a
-`select` opens. From Rust it is an `Overlay::new`, and its rule is the one `focus`
-already walks Tab by: only the topmost layer that is up is reachable, and a layer opened from a field inside a
+the catalog's `dialog`, `drawer` (but for a modeless one, below) and `command_menu`, and also a `menu`, a `context_menu`, a submenu and the list a
+`select` opens. From Rust it is an `Overlay::new`, or an `Overlay::dismissable` of `Modality::Modal`, and its rule
+is the one `focus` already walks Tab by: only the topmost layer that is up is reachable, and a layer opened from a field inside a
 dialog shuts the dialog out too.
 
 Menus are included on purpose. WAI-ARIA's menu button does not make the page inert, and a browser's own menus do
@@ -538,6 +538,26 @@ already has them.
 | Browser, document (`web-dom`) | `inert` on every box of the surface beside the layer, the control it was opened from and the live regions, written as high up as it can go: the page's outermost box, or the boxes beside the path down to them. Inside a live region only its controls go inert. A `dialog` or an `alertdialog` inside the layer says `aria-modal="true"`. Both go when it closes. A layer in a surface drawn inside a frame shuts out only that surface, since each surface holds its own keyboard. |
 | Desktop | The controls behind it were already left out of the AccessKit tree; the text and the named boxes behind it are left out too, but for those inside a live region, and a dialog inside it, an alert dialog (AccessKit `AlertDialog`) as much as any other, is AccessKit `modal`. |
 | Terminal | The reading is the same snapshot, so what is behind it is not in the reading, but for what a live region says. |
+
+## A layer that leaves the page usable
+
+A layer can take the keyboard without holding it: a panel worked on beside the page, such as the catalog's `drawer`
+with `modality:Modality::Modeless`. From Rust it is an `Overlay::dismissable` of `Modality::Modeless`, `overlay
+modality:modeless` in `.rsx`. It takes the keyboard as it opens and gives it back as it goes, as a modal layer does,
+and Escape and Back close it while the keyboard is inside it or on the control it was opened from, which keeps the
+keyboard, leaving them to the page while the keyboard is anywhere else on it. Escape in a field inside it hands the
+keyboard to its dialog, which a reader hears focused, so a second Escape closes it.
+It shuts nothing out: a reader still hears the page beside it, and a dialog inside
+it is a dialog that is not modal. Only a press on its own boxes is its own; a press anywhere else reaches the page,
+and puts the layer away too only where it asks to be (`PressAway::Dismisses`), a press on the control it was opened
+from excepted, which closes it with its own press. Tab walks out of it into the page and back, its controls coming
+after the page's (see [keyboard.md](keyboard.md#where-tab-goes-at-the-ends)).
+
+| Target | While a modeless layer is up |
+| --- | --- |
+| Browser, document (`web-dom`) | Nothing is inert, and a `dialog` inside the layer carries no `aria-modal`. The layer comes after the page in the document, where the browser's Tab and a reader's browse order meet it. |
+| Desktop | The page stays in the AccessKit tree, and a dialog inside the layer is not `modal`. |
+| Terminal | The reading holds the page and the layer, the dialog read as a dialog. |
 
 ## Notices
 

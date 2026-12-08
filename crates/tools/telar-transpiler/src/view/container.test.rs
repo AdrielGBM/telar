@@ -1171,7 +1171,10 @@ fn an_overlay_with_on_dismiss_is_one_something_asks_to_close() {
         "overlay on_dismiss:(move || open.set(false)) owned_by:anchor\n    text \"x\"\n",
     );
     assert!(code.contains("Overlay::dismissable("), "{code}");
-    assert!(code.contains("::telar::PressAway::Dismisses"), "{code}");
+    assert!(
+        code.contains("::telar::Modality::Modal, ::telar::Modality::Modal.press_away(), ||"),
+        "modal, and a press away does what it does to a modal overlay: {code}"
+    );
     assert!(code.contains(".owned_by(anchor)"), "{code}");
     let plain = transpiled("overlay\n    text \"x\"\n");
     assert!(plain.contains("Overlay::new("), "{plain}");
@@ -1185,6 +1188,41 @@ fn a_click_through_overlay_takes_no_pointer_and_nothing_asks_it_to_close() {
     let dismissed = transpiled("overlay click_through on_dismiss:close\n    text \"x\"\n");
     assert!(dismissed.contains("compile_error!"), "{dismissed}");
     assert!(dismissed.contains("on_dismiss"), "{dismissed}");
+}
+
+#[test]
+fn modality_says_whether_an_overlay_holds_the_page_and_sets_what_a_press_away_does_unless_said() {
+    let modeless = transpiled("overlay on_dismiss:close modality:modeless\n    text \"x\"\n");
+    assert!(
+        modeless
+            .contains("::telar::Modality::Modeless, ::telar::Modality::Modeless.press_away(), ||"),
+        "{modeless}"
+    );
+    assert!(!modeless.contains("compile_error!"), "{modeless}");
+    let dismissed = transpiled(
+        "overlay on_dismiss:close modality:modeless press_away:dismisses\n    text \"x\"\n",
+    );
+    assert!(
+        dismissed.contains("::telar::Modality::Modeless, ::telar::PressAway::Dismisses, ||"),
+        "{dismissed}"
+    );
+    let chosen = transpiled("overlay on_dismiss:close modality:(props.modality)\n    text \"x\"\n");
+    assert!(
+        chosen.contains("_modality: ::telar::Modality = props.modality;"),
+        "read once: {chosen}"
+    );
+    assert!(
+        chosen.contains("__overlay_0_modality, __overlay_0_modality.press_away(), ||"),
+        "{chosen}"
+    );
+    for view in [
+        "overlay modality:modeless\n    text \"x\"\n",
+        "overlay click_through modality:modeless\n    text \"x\"\n",
+        "overlay on_dismiss:close modality:floating\n    text \"x\"\n",
+    ] {
+        let code = transpiled(view);
+        assert!(code.contains("compile_error!"), "{view}: {code}");
+    }
 }
 
 #[test]

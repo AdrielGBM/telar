@@ -904,7 +904,7 @@ impl StyledContainer {
         self.focusable.scope = Some(focus::register_scope_because(
             self.node,
             move || !f(),
-            false,
+            focus::Walked::InPlace,
             focus::ScopeReason::Disabled,
         ));
         self

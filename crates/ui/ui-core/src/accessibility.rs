@@ -112,8 +112,8 @@ pub fn surface_tree(commands: &[DrawCommand]) -> SurfaceTree {
     let control_ids: FxHashSet<focus::FocusId> = controls.iter().map(|(e, _)| e.id).collect();
     let inside_named = controls_inside(&reading.named, &controls);
     let focused = focus::current();
-    let layers = focus::ModalLayers::now();
-    let modal = |role: &Role, node: NodeId| role.is_dialog() && layers.holds(node);
+    let layers = focus::Layers::now();
+    let modal = |role: &Role, node: NodeId| role.is_dialog() && layers.modal_holds(node);
     let shut_out = |node: NodeId| layers.behind(node) && !reading.announced.contains(&node);
 
     let mut named_controls = vec![false; controls.len()];

@@ -223,6 +223,8 @@ Each platform states a `FocusBoundary` (`telar::FocusBoundary`, the `focus_bound
 
 A modal layer that holds focus traps Tab under either boundary: Tab wraps inside it. A control that keeps Tab, such as a text area that indents, keeps it at an end too.
 
+A modeless layer (`Modality::Modeless`, such as a `drawer` with `modality:Modality::Modeless`) traps nothing: its controls come after every control of the page, wherever the layer was declared, and Tab walks out of it and back under the surface's boundary. That is where the document holds it: an overlay is drawn over the page and a document renderer places it after the page, where the browser's own Tab meets it on web-dom, so every target walks the same order. Shift+Tab from its first control goes to the page's last; Tab past its last control is past the end of the order, which wraps to the page's first control under `Wrap` and leaves the app under `Release`, from where Shift+Tab comes back. Escape and Back close it only while the keyboard is inside it, giving the keyboard back to where it was as a modal layer does, or on the control it was opened from (`owned_by:`), where the keyboard stays: the opener speaks for the layer it opened. With the keyboard anywhere else on the page they are the page's, a shortcut table of the page hears Escape, and the layer stays open. Escape in a field inside the layer hands the keyboard to the layer's dialog (see [Editing text](#editing-text)), so a second Escape closes it, as in a modal layer.
+
 A layer that takes the keyboard as it opens puts it, in this order of preference: on the first control inside the first box marked `focus_start` that holds one; on the first box inside the layer marked `takes_focus`; on its first control. The Tab order stays the order the layer reads in. A box marked `takes_focus` holds the keyboard without being a Tab stop: it draws no ring, a reader hears it focused with its content inside it, and Tab from it goes on to the first control inside it. The catalog's `dialog` marks its body and its footer `focus_start` and its dialog `takes_focus`, so a dialog opens on its first field or its first action rather than on the Close beside its title, and on the dialog itself where neither holds a control, so the Close shows no tooltip and the first Escape closes the dialog.
 
 ## Focus brings a control into view
@@ -350,7 +352,10 @@ handler. A test pins what a shortcut shows by putting its surface on conventions
 `Input` is the editor of every field, of one line or of several as its `Lines` say, so every field edits
 alike. Of `Lines::One`, Enter runs `on_submit`; of `Lines::Several`, Enter breaks the line and the vertical
 arrows move by the rows on screen. In both, Tab moves focus on and Shift+Tab back, unless the field indents
-(below). In both, a press puts the caret beside the
+(below). In both, Escape runs `on_cancel` and hands the keyboard to the nearest box around the field marked
+`takes_focus`, such as the catalog's `dialog` and `drawer`, which draws no ring, so a second Escape closes the
+layer the field is in, modal or modeless alike; with no such box around it, as on a page, the keyboard is left
+nowhere. In both, a press puts the caret beside the
 letter under it, a drag selects from there (on a mouse; a finger drags the page), a double-click takes a word
 (a number with its separators, `1.25` or `1,000`, is one), a triple-click takes the line in a field of several
 and the whole value in a field of one, and Shift with a press extends the

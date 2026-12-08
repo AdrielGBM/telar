@@ -13,7 +13,7 @@ use ui_tree::{
 };
 
 use crate::context::{attach_overlay, track_layout, use_direction};
-use crate::dismiss::DismissRegistration;
+use crate::dismiss::{DismissRegistration, Heard};
 use crate::handler::Handler;
 use crate::inherit::direction_at;
 use crate::input_region::{
@@ -322,13 +322,57 @@ fn across(extent: f32) -> f32 {
     (extent - EDGE_MARGIN * 2.0).max(0.0)
 }
 
+/// What an overlay takes from the rest of its surface while it is up.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Holds {
+    /// Every press over it and the keyboard, inside itself: a modal.
+    Surface,
+    /// Presses on its own boxes, and the keyboard as it opens, which Tab may take out into the page: a modeless layer.
+    OwnBoxes,
+    /// Nothing: a press reaches what is under it unless a child of its content handles it.
+    Nothing,
+}
+
 /// The overlay's hook into priority pointer routing. Shares the same `Rc<RefCell>` child handles as the `Overlay` widget (`Child` is a cheap clonable handle), so a pointer event dispatched through the sink reaches the very same content the widget renders. `content_rect` is the content container's layout rect, used as the hit-test barrier (a full-viewport scrim blocks everything; an anchored panel only itself).
 struct OverlaySinkImpl {
     content_rect: RwSignal<Rect>,
     children: RefCell<TrackedChildren>,
-    // Modal (swallow every event over the barrier) vs click-through (only where a child handled it).
-    blocking: bool,
+    holds: Holds,
     content: NodeId,
+    // A modeless layer that a press away dismisses: the press finds nothing of it, so the layer hears of it here rather than through a backdrop.
+    pressed_away: Option<Rc<Dismissal>>,
+}
+
+impl OverlaySinkImpl {
+    fn dispatch_to_content(&self, event: &Event) -> EventResult {
+        if !receives_input(self.content) {
+            return withhold(event, |event| {
+                dispatch_container_event(&mut self.children.borrow_mut(), event)
+            });
+        }
+        dispatch_container_event(&mut self.children.borrow_mut(), event)
+    }
+
+    /// Whether one of the modeless layer's boxes is under `(x, y)`, which keeps the point from the page whether or not the box answered it.
+    fn covers(&self, x: f32, y: f32) -> bool {
+        receives_input(self.content) && crate::pointer::covered_by(&self.children.borrow(), x, y)
+    }
+
+    /// Dismisses a modeless layer a press away dismisses, for a press at `(x, y)` that found nothing of it, unless the press is on the control it was opened from, whose own press closes it.
+    fn press_away(&self, x: f32, y: f32) {
+        let Some(dismissal) = &self.pressed_away else {
+            return;
+        };
+        if !receives_input(self.content)
+            || dismissal
+                .owner
+                .get()
+                .is_some_and(|owner| crate::input_region::pointable(owner, x, y))
+        {
+            return;
+        }
+        dismissal.dismiss.run();
+    }
 }
 
 impl OverlaySink for OverlaySinkImpl {
@@ -341,16 +385,25 @@ impl OverlaySink for OverlaySinkImpl {
     }
 
     fn dispatch(&self, event: &Event) -> EventResult {
-        if !receives_input(self.content) {
-            return withhold(event, |event| {
-                dispatch_container_event(&mut self.children.borrow_mut(), event)
-            });
+        let result = self.dispatch_to_content(event);
+        if self.holds != Holds::OwnBoxes || result == EventResult::Handled {
+            return result;
         }
-        dispatch_container_event(&mut self.children.borrow_mut(), event)
+        let Some((x, y)) = crate::pointer::pointer_coords(event).map(|(x, y)| (x as f32, y as f32))
+        else {
+            return result;
+        };
+        if self.covers(x, y) {
+            return EventResult::Handled;
+        }
+        if matches!(event, Event::PointerPressed { .. }) {
+            self.press_away(x, y);
+        }
+        result
     }
 
     fn blocking(&self) -> bool {
-        self.blocking
+        self.holds == Holds::Surface
     }
 }
 
@@ -381,10 +434,29 @@ impl IntoOverlayOwner for RwSignal<Option<NodeId>> {
 /// What a press on a dismissable overlay away from what it holds does. Escape and Back ask it to close whichever this is.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum PressAway {
-    /// Asks it to close, as Escape does: a menu, a popover, a dialog that can be set aside.
+    /// Asks it to close, as Escape does: a menu, a popover, a dialog that can be set aside. Over a [modeless](Modality::Modeless) overlay the press still reaches what it lands on, unless that is the control the overlay was opened from, whose own press closes it.
     Dismisses,
-    /// Is held there and does nothing, so the overlay stays until Escape, Back or what it holds closes it: a dialog that asks for an answer.
+    /// Does nothing to the overlay, which stays until Escape, Back or what it holds closes it: a dialog that asks for an answer, whose backdrop holds the press, or a [modeless](Modality::Modeless) panel, under which the press reaches the page.
     Holds,
+}
+
+/// What a dismissable overlay does to the rest of its surface while it is up.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Modality {
+    /// Shuts it out: every press over the surface is the overlay's, Tab stays inside it, and a reader hears nothing behind it, which a document makes inert. A dialog, a menu.
+    Modal,
+    /// Leaves it usable: only a press on the overlay's own boxes is its, Tab walks out of it into the page and back, the overlay's stops coming after the page's, Escape and Back reach it only while the keyboard is inside it or on the control it was opened from, and a reader still hears the page. A panel worked on beside the page.
+    Modeless,
+}
+
+impl Modality {
+    /// What a press away from what the overlay holds does when the overlay says nothing: it dismisses a modal one, as it does a menu, and leaves a modeless one up, since the page it leaves usable is what such a press is for.
+    pub fn press_away(self) -> PressAway {
+        match self {
+            Self::Modal => PressAway::Dismisses,
+            Self::Modeless => PressAway::Holds,
+        }
+    }
 }
 
 /// The see-through sheet a dismissable overlay lays what it holds out in, by `style`, as large as the surface however much it holds: a stroke that starts on it rather than on what it holds runs `dismiss` as the button goes down, whichever button it is, when a press away [dismisses](PressAway::Dismisses) the overlay.
@@ -419,6 +491,7 @@ fn backdrop(
 ///
 /// Variants (all are hoisted the same way, they differ in how they route clicks and where the content sits):
 /// - [`Overlay::new`] — modal: blocks every click inside its content rect (a full-viewport scrim), holds the keyboard inside itself, and marks its top boxes [`Modal`](renderer_core::Modal), so a document makes the rest of the surface inert while it shows.
+/// - [`Overlay::dismissable`] — something asks it to close, and its [`Modality`] says whether it holds the surface as a modal does or takes only the presses on its own boxes and lets Tab out into the page.
 /// - [`Overlay::click_through`] — fills the viewport like a modal and takes no pointer, so whatever its content places anywhere on the surface leaves the tree behind it usable.
 pub struct Overlay {
     // Handed to the box it is declared in: an empty placeholder when hoisted, the content itself otherwise.
@@ -435,21 +508,43 @@ pub struct Overlay {
     _input: InputHandle,
 }
 
-/// What closes a dismissable overlay, and where on the dismiss stack it stands: within the control it was opened from once that is named, within its own content until then.
+/// What closes a dismissable overlay, where on the dismiss stack it stands — within the control it was opened from once that is named, within its own content until then — and where the keyboard has to be for it to hear Escape.
 struct Dismissal {
     dismiss: Handler,
+    heard: Cell<Heard>,
     registration: Cell<Option<DismissRegistration>>,
     within: Cell<Option<NodeId>>,
+    owner: Cell<Option<NodeId>>,
 }
 
 impl Dismissal {
+    fn new(dismiss: Handler, heard: Heard, content: NodeId) -> Rc<Self> {
+        let dismissal = Rc::new(Self {
+            dismiss,
+            heard: Cell::new(heard),
+            registration: Cell::new(None),
+            within: Cell::new(None),
+            owner: Cell::new(None),
+        });
+        dismissal.register_within(content);
+        dismissal
+    }
+
+    fn opened_from(&self, owner: NodeId) {
+        self.owner.set(Some(owner));
+        self.heard.set(self.heard.get().opened_from(owner));
+        self.register_within(owner);
+    }
+
     fn register_within(&self, node: NodeId) {
         drop(self.registration.take());
         self.within.set(Some(node));
-        self.registration.set(Some(DismissRegistration::within(
-            node,
-            self.dismiss.clone(),
-        )));
+        self.registration
+            .set(Some(DismissRegistration::heard_within(
+                node,
+                self.heard.get(),
+                self.dismiss.clone(),
+            )));
     }
 
     /// Takes the overlay off the dismiss stack while it plays its exit, so Escape and Back reach what is under it.
@@ -471,20 +566,27 @@ impl Overlay {
         layout_style: LayoutStyle,
         content: impl FnOnce() -> Result<Vec<Box<dyn LayoutItem>>, LayoutError>,
     ) -> Result<Self, LayoutError> {
-        Self::build(layout_style, content, true, None)
+        Self::build(layout_style, content, Holds::Surface, None)
     }
 
-    /// A modal overlay that something asks to close: Escape and Back run `dismiss`, which closes it by taking it out, and so does a stroke on the overlay away from what it holds when `press_away` [dismisses](PressAway::Dismisses) it — the moment a button goes down there, since a hand that presses away and keeps moving never releases over it. It takes the keyboard as it opens, onto the first stop inside it unless what it holds took the keyboard itself, showing it there only as the focus it takes over showed it, so one opened with a press shows no ring; and as it goes it gives the keyboard back to where it was, unless the keyboard went somewhere else while it was open.
+    /// An overlay that something asks to close: Escape and Back run `dismiss`, which closes it by taking it out. It takes the keyboard as it opens, onto the first stop inside it unless what it holds took the keyboard itself, showing it there only as the focus it takes over showed it, so one opened with a press shows no ring; and as it goes it gives the keyboard back to where it was, unless the keyboard went somewhere else while it was open.
+    ///
+    /// A [modal](Modality::Modal) one lays what it holds out on a sheet as large as the surface, and a stroke on the sheet runs `dismiss` when `press_away` [dismisses](PressAway::Dismisses) it — the moment a button goes down there, since a hand that presses away and keeps moving never releases over it. A [modeless](Modality::Modeless) one lays what it holds out over the surface as the layout style places it and takes only a press on its own boxes, as a box of the page would: a press anywhere else reaches the page, and runs `dismiss` as it goes down when `press_away` dismisses it. Escape and Back run `dismiss` only while the keyboard is inside it or on the control it was [opened from](Self::owned_by), and are the page's while it is anywhere else on the page.
     pub fn dismissable(
         layout_style: LayoutStyle,
         dismiss: impl Into<Handler>,
+        modality: Modality,
         press_away: PressAway,
         content: impl FnOnce() -> Result<Vec<Box<dyn LayoutItem>>, LayoutError>,
     ) -> Result<Self, LayoutError> {
+        let holds = match modality {
+            Modality::Modal => Holds::Surface,
+            Modality::Modeless => Holds::OwnBoxes,
+        };
         Self::build(
             layout_style,
             content,
-            true,
+            holds,
             Some((dismiss.into(), press_away)),
         )
     }
@@ -494,20 +596,22 @@ impl Overlay {
         layout_style: LayoutStyle,
         content: impl FnOnce() -> Result<Vec<Box<dyn LayoutItem>>, LayoutError>,
     ) -> Result<Self, LayoutError> {
-        Self::build(layout_style, content, false, None)
+        Self::build(layout_style, content, Holds::Nothing, None)
     }
 
     fn build(
         layout_style: LayoutStyle,
         content: impl FnOnce() -> Result<Vec<Box<dyn LayoutItem>>, LayoutError>,
-        blocking: bool,
+        holds: Holds,
         dismiss: Option<(Handler, PressAway)>,
     ) -> Result<Self, LayoutError> {
+        let modal = holds == Holds::Surface;
+        let on_sheet = modal && dismiss.is_some();
         let back = dismiss.as_ref().and(crate::focus::remember());
         let children = crate::children::outside_memberships(|| {
             let children = content()?;
             let children = match &dismiss {
-                Some((dismiss, press_away)) => {
+                Some((dismiss, press_away)) if on_sheet => {
                     vec![backdrop(
                         &layout_style,
                         dismiss.clone(),
@@ -515,10 +619,10 @@ impl Overlay {
                         children,
                     )?]
                 }
-                None => children,
+                _ => children,
             };
             // Marked before the content is mounted, which draws it: a box drawn before its mark never reads it.
-            if blocking && let Some(first) = children.first().map(|child| child.layout_node()) {
+            if modal && let Some(first) = children.first().map(|child| child.layout_node()) {
                 for child in &children {
                     crate::annotation::mark_modal(child.layout_node(), first);
                 }
@@ -527,21 +631,18 @@ impl Overlay {
         })?;
         // `absolute_fill` takes the layer out of flow and sizes it to its container, which attaching to the host makes the viewport. An anchored overlay instead sizes intrinsically and moves with a transform.
         let (content, content_rect, children) = register_container(
-            match dismiss {
-                Some(_) => LayoutStyle::column().absolute_fill(),
-                None => layout_style.absolute_fill(),
+            match on_sheet {
+                true => LayoutStyle::column().absolute_fill(),
+                false => layout_style.absolute_fill(),
             },
             children,
         )?;
-        let dismissal = dismiss.map(|(dismiss, _)| {
-            let dismissal = Rc::new(Dismissal {
-                dismiss,
-                registration: Cell::new(None),
-                within: Cell::new(None),
-            });
-            dismissal.register_within(content);
-            dismissal
-        });
+        let press_away = dismiss.as_ref().map(|(_, press_away)| *press_away);
+        let heard = match holds {
+            Holds::OwnBoxes => Heard::FromInside(content),
+            Holds::Surface | Holds::Nothing => Heard::Anywhere,
+        };
+        let dismissal = dismiss.map(|(dismiss, _)| Dismissal::new(dismiss, heard, content));
         let departure = Departure::current();
         let leaving = {
             let departure = departure.clone();
@@ -552,14 +653,22 @@ impl Overlay {
         let sink: Rc<dyn OverlaySink> = Rc::new(OverlaySinkImpl {
             content_rect,
             children: RefCell::new(children.clone()),
-            blocking,
+            holds,
             content,
+            pressed_away: dismissal
+                .clone()
+                .filter(|_| holds == Holds::OwnBoxes && press_away == Some(PressAway::Dismisses)),
         });
         let overlay_id = register_overlay(sink);
+        let walked = match holds {
+            Holds::Surface => crate::focus::Walked::Trapped,
+            Holds::OwnBoxes => crate::focus::Walked::AfterPage,
+            Holds::Nothing => crate::focus::Walked::InPlace,
+        };
         // Named by node rather than by the ids inside it: the children were built before this overlay existed, so ancestry has to answer at the moment Tab is pressed.
-        let focus_scope = crate::focus::register_scope(content, move || !leaving(), blocking);
+        let focus_scope = crate::focus::register_scope(content, move || !leaving(), walked);
         let mut input = InputHandle::new();
-        if blocking {
+        if modal {
             input.answer(content, content_rect.read_only(), Answering::Watches);
         }
 
@@ -657,14 +766,14 @@ fn give_keyboard_back(content: NodeId, back: Option<crate::focus::Remembered>) {
 }
 
 impl Overlay {
-    /// Declares the control this overlay was opened from, which stays in what a reader is told while the overlay holds focus inside itself. See [`focus::set_scope_owner`](crate::focus::set_scope_owner).
+    /// Declares the control this overlay was opened from, which stays in what a reader is told while the overlay holds focus inside itself, and from which Escape and Back reach a [modeless](Modality::Modeless) one as they do from inside it. See [`focus::set_scope_owner`](crate::focus::set_scope_owner).
     pub fn owned_by(self, owner: impl IntoOverlayOwner) -> Self {
         let Some(owner) = owner.overlay_owner() else {
             return self;
         };
         crate::focus::set_scope_owner(self.focus_scope, owner);
         if let Some(dismissal) = &self.dismissal {
-            dismissal.register_within(owner);
+            dismissal.opened_from(owner);
         }
         for child in &self.children {
             crate::annotation::modal_opened_from(child.node(), owner);
@@ -738,3 +847,7 @@ mod tests;
 #[cfg(test)]
 #[path = "overlay.exit.test.rs"]
 mod exit_tests;
+
+#[cfg(test)]
+#[path = "overlay.modeless.test.rs"]
+mod modeless_tests;

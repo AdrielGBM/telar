@@ -252,7 +252,7 @@ fn the_tab_order_leaves_out_what_tab_cannot_reach() {
     let shown = control(30.0);
     let shown_id = shown.focus_id();
     let region = Container::new(LayoutStyle::new(), vec![box_item(hidden)]).unwrap();
-    let scope = register_scope(region.layout_node(), || false, false);
+    let scope = register_scope(region.layout_node(), || false, Walked::InPlace);
     let _page = page(vec![box_item(region), box_item(shown)]);
 
     let ids: Vec<Option<FocusId>> = tab_order().iter().map(|stop| Some(stop.id)).collect();
@@ -274,7 +274,7 @@ fn the_control_a_modal_was_opened_from_is_still_exposed_but_is_not_a_tab_stop() 
     let panel = Container::new(LayoutStyle::new(), vec![box_item(inside)]).unwrap();
     let panel_node = panel.layout_node();
     let _page = page(vec![box_item(trigger), box_item(other), box_item(panel)]);
-    let scope = register_scope(panel_node, || true, true);
+    let scope = register_scope(panel_node, || true, Walked::Trapped);
 
     let ids = |controls: Vec<Exposed>| controls.into_iter().map(|e| Some(e.id)).collect::<Vec<_>>();
     assert_eq!(ids(exposed()), vec![inside_id], "a modal hides the page");

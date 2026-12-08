@@ -1,9 +1,9 @@
 [logic]
 use telar::preview::by_role;
-use telar::{ControlSize, HeadingLevel, Key, NamedKey, Role, Side};
+use telar::{ControlSize, HeadingLevel, Key, Modality, NamedKey, Role, Side};
 
 [previews "Overlays/Drawer" layout:centered]
-A panel pinned to an edge of the window over a scrim that dims the page, for what is worked on beside the page rather than answered before going on: filters, layers, settings. It opens from the button in its trigger slot or from its control, takes the keyboard onto the first control of its body or else of its footer, or else onto the panel itself, keeps Tab inside it, and closes with its Close, Escape or a press on the scrim, giving the keyboard back to where it was. What it holds starts over each time it opens.
+A panel pinned to an edge of the window over a scrim that dims the page, for what is worked on beside the page rather than answered before going on: filters, layers, settings. It opens from the button in its trigger slot or from its control, takes the keyboard onto the first control of its body or else of its footer, or else onto the panel itself, keeps Tab inside it, and closes with its Close, Escape or a press on the scrim, giving the keyboard back to where it was. What it holds starts over each time it opens. A modeless one draws no scrim and leaves the page usable beside it: a press on the page reaches it, Tab walks out of the drawer into the page and back, and Escape closes it only while the keyboard is inside it or on the button that opened it.
 
 [preview "Default" values(open:signal(false), size:ControlSize::Regular) tags:[stateful] matrix:themes]
 drawer control:open title:"Export settings" heading_level:2 description:"Used for every frame you export." side:Side::Start size:size on_close:(|| {})
@@ -38,6 +38,7 @@ canvas.expect_focused(name.clone())?;
 canvas.type_text(name.clone(), "Logo")?;
 canvas.press(Key::Named(NamedKey::Escape))?;
 canvas.expect(drawer.clone())?;
+canvas.expect_focused(drawer.clone())?;
 canvas.press(Key::Named(NamedKey::Escape))?;
 canvas.expect_absent(drawer.clone())?;
 canvas.expect_focused(opener.clone())?;
@@ -86,6 +87,73 @@ drawer control:open title:"Inspector" side:Side::End
 canvas.expect(by_role(Role::Dialog).named("Inspector"))?;
 canvas.expect_focused(by_role(Role::SpinButton).named("Width"))?;
 canvas.expect_accessible()?;
+
+[preview "Modeless" values(open:signal(true), zoom:signal(100)) tags:[stateful] matrix:themes]
+row gap:8 align:center
+    drawer control:open title:"Inspector" side:Side::End extent:240 modality:Modality::Modeless on_close:(|| {})
+        button slot:"trigger" label:"Inspect"
+        number_input label:"Width" unit:"px" range:(1.0..=4096.0) value:(signal(1280.0))
+    button label:"Zoom in" variant:outline on_press:(move || zoom.update(|zoom| *zoom += 10))
+    text "{zoom.get()}%"
+
+[play]
+let opener = by_role(Role::Button).named("Inspect");
+let zoom_in = by_role(Role::Button).named("Zoom in");
+let width = by_role(Role::SpinButton).named("Width");
+let close = by_role(Role::Button).named("Close");
+let drawer = by_role(Role::Dialog).named("Inspector");
+canvas.expect(drawer.clone())?;
+canvas.expect_focused(width.clone())?;
+canvas.expect(zoom_in.clone())?;
+canvas.expect_accessible()?;
+canvas.tab_back()?;
+canvas.expect_focused(close.clone())?;
+canvas.tab_back()?;
+canvas.expect_focused(zoom_in.clone())?;
+canvas.tab()?;
+canvas.expect_focused(close.clone())?;
+canvas.tab()?;
+canvas.expect_focused(width.clone())?;
+canvas.click(zoom_in.clone())?;
+canvas.expect_text("110%")?;
+canvas.expect(drawer.clone())?;
+canvas.expect_focused(zoom_in.clone())?;
+canvas.press(Key::Named(NamedKey::Escape))?;
+canvas.expect(drawer.clone())?;
+canvas.expect_focused(zoom_in.clone())?;
+canvas.expect_action("on_close", 0)?;
+canvas.tab_back()?;
+canvas.expect_focused(opener.clone())?;
+canvas.press(Key::Named(NamedKey::Escape))?;
+canvas.expect_absent(drawer.clone())?;
+canvas.expect_focused(opener.clone())?;
+canvas.expect_action("on_close", 1)?;
+canvas.click(opener.clone())?;
+canvas.expect(drawer.clone())?;
+canvas.expect_focused(width.clone())?;
+canvas.press(Key::Named(NamedKey::Escape))?;
+canvas.expect(drawer.clone())?;
+canvas.expect_focused(drawer.clone())?;
+canvas.press(Key::Named(NamedKey::Escape))?;
+canvas.expect_absent(drawer.clone())?;
+canvas.expect_focused(opener.clone())?;
+canvas.expect_action("on_close", 2)?;
+canvas.click(opener.clone())?;
+canvas.expect(drawer.clone())?;
+canvas.tab_back()?;
+canvas.expect_focused(close)?;
+canvas.press(Key::Named(NamedKey::Escape))?;
+canvas.expect(drawer.clone())?;
+canvas.press(Key::Named(NamedKey::Escape))?;
+canvas.expect_absent(drawer.clone())?;
+canvas.expect_action("on_close", 3)?;
+canvas.click(opener.clone())?;
+canvas.expect(drawer.clone())?;
+canvas.click(opener.clone())?;
+canvas.expect_absent(drawer.clone())?;
+canvas.expect_action("on_close", 3)?;
+canvas.click(opener)?;
+canvas.expect(drawer)?;
 
 [preview "Below" values(open:signal(true)) tags:[stateful]]
 drawer control:open title:"Version history" side:Side::Below

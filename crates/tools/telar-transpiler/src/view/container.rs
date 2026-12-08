@@ -795,8 +795,37 @@ impl ViewGen<'_> {
             })
             .unwrap_or_default();
         let mut errors = Vec::new();
+        let mut bound_modality = None;
+        let modality = match el.attributes.iter().find(|a| a.key == "modality") {
+            None => "::telar::Modality::Modal".to_string(),
+            Some(attr) => {
+                if dismiss.is_none() {
+                    errors.push(
+                        "`modality:` says what an overlay something asks to close does to the page around it: it needs the `on_dismiss:` that closes it".to_string(),
+                    );
+                }
+                match crate::style::keyword_or_expression(
+                    "modality",
+                    attr.value.text(),
+                    crate::registry::MODALITY_VALUES,
+                    self.theme_access,
+                ) {
+                    Ok(crate::style::Spelled::Keyword(modality)) => modality.to_string(),
+                    Ok(crate::style::Spelled::Expression(modality)) => {
+                        let name = format!("{var}_modality");
+                        bound_modality =
+                            Some(format!("let {name}: ::telar::Modality = {modality};"));
+                        name
+                    }
+                    Err(message) => {
+                        errors.push(message);
+                        "::telar::Modality::Modal".to_string()
+                    }
+                }
+            }
+        };
         let press_away = match el.attributes.iter().find(|a| a.key == "press_away") {
-            None => "::telar::PressAway::Dismisses".to_string(),
+            None => format!("{modality}.press_away()"),
             Some(attr) => {
                 if dismiss.is_none() {
                     errors.push(
@@ -827,7 +856,7 @@ impl ViewGen<'_> {
         let constructor = match &dismiss {
             _ if click_through => format!("{ty}::click_through({style}, || {{"),
             Some(dismiss) => {
-                format!("{ty}::dismissable({style}, {dismiss}, {press_away}, || {{")
+                format!("{ty}::dismissable({style}, {dismiss}, {modality}, {press_away}, || {{")
             }
             None => format!("{ty}::new({style}, || {{"),
         };
@@ -836,6 +865,9 @@ impl ViewGen<'_> {
         let _ = writeln!(code, "{pad}let {var} = {{");
         for error in &errors {
             let _ = writeln!(code, "{inner_pad}compile_error!({error:?});");
+        }
+        if let Some(bound) = &bound_modality {
+            let _ = writeln!(code, "{inner_pad}{bound}");
         }
         let _ = writeln!(code, "{inner_pad}{constructor}");
         let children = self.emit_children_collection(&mut code, &child_emits, &build_pad, mode);

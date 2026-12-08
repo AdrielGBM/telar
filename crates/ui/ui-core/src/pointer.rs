@@ -401,6 +401,11 @@ impl Stacking {
     }
 }
 
+/// Whether a box among `children` takes the point `(x, y)` from what lies under them, which is where a walk of the tree stops whether or not the box answered.
+pub(crate) fn covered_by(children: &TrackedChildren, x: f32, y: f32) -> bool {
+    children.iter().any(|child| covers(child, x, y))
+}
+
 fn covers(child: &Child, x: f32, y: f32) -> bool {
     child.rect.as_ref().is_some_and(|rect| {
         input_region::covers(

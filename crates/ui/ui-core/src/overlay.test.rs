@@ -898,6 +898,7 @@ fn a_dismissable_overlay_takes_the_keyboard_in_and_gives_it_back() {
     let overlay = Overlay::dismissable(
         LayoutStyle::new(),
         move || counted.set(counted.get() + 1),
+        Modality::Modal,
         PressAway::Dismisses,
         || Ok(vec![Box::new(inside)]),
     )
@@ -948,6 +949,7 @@ fn a_dismissable_overlay_hands_the_keyboard_in_where_a_box_marks_the_start() {
     let _overlay = Overlay::dismissable(
         LayoutStyle::new(),
         || {},
+        Modality::Modal,
         PressAway::Dismisses,
         || Ok(vec![Box::new(close), Box::new(body)]),
     )
@@ -999,6 +1001,7 @@ fn a_dismissable_overlay_hands_the_keyboard_to_the_box_that_takes_it_where_nothi
     let _overlay = Overlay::dismissable(
         LayoutStyle::new(),
         || {},
+        Modality::Modal,
         PressAway::Dismisses,
         || Ok(vec![Box::new(dialog)]),
     )
@@ -1038,6 +1041,7 @@ fn a_marked_start_wins_over_a_box_that_takes_focus() {
     let _overlay = Overlay::dismissable(
         LayoutStyle::new(),
         || {},
+        Modality::Modal,
         PressAway::Dismisses,
         || Ok(vec![Box::new(dialog)]),
     )
@@ -1061,6 +1065,7 @@ fn shift_tab_from_a_box_that_takes_focus_wraps_to_the_last_stop_of_its_modal() {
     let _overlay = Overlay::dismissable(
         LayoutStyle::new(),
         || {},
+        Modality::Modal,
         PressAway::Dismisses,
         || Ok(vec![Box::new(dialog)]),
     )
@@ -1087,6 +1092,7 @@ fn a_dismissable_overlay_up_before_any_key_shows_no_ring() {
     let _overlay = Overlay::dismissable(
         LayoutStyle::new(),
         || {},
+        Modality::Modal,
         PressAway::Dismisses,
         || Ok(vec![Box::new(inside)]),
     )
@@ -1121,6 +1127,7 @@ fn a_press_away_closes_a_dismissable_overlay_only_when_it_dismisses_it() {
                 .align_items(layout_core::AlignItems::CENTER)
                 .justify_content(layout_core::JustifyContent::CENTER),
             move || counted.set(counted.get() + 1),
+            Modality::Modal,
             press_away,
             || Ok(vec![Box::new(inside)]),
         )

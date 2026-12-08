@@ -488,3 +488,52 @@ fn enter_looks_past_a_hint_to_the_overlay_under_it() {
     let _alone = DismissRegistration::hint_within(trigger, || {});
     assert!(!confirm_top(), "a hint alone takes no confirmation");
 }
+
+/// A layer that leaves the page usable, opened over a dialog: Escape pressed on the dialog is the dialog's, and closes it past the layer.
+#[test]
+fn an_entry_heard_from_inside_is_passed_over_while_the_keyboard_is_elsewhere() {
+    use layout_core::LayoutStyle;
+
+    use crate::context::{new_container, reset_layout_runtime};
+    use crate::focus::{FocusKind, Role};
+
+    reset_layout_runtime();
+    reset();
+    crate::focus::clear();
+    let dialog_button = new_container(LayoutStyle::new(), &[]).unwrap();
+    let layer_button = new_container(LayoutStyle::new(), &[]).unwrap();
+    let layer = new_container(LayoutStyle::new(), &[layer_button]).unwrap();
+    let on_dialog = crate::focus::next_id();
+    crate::focus::register_with_role(on_dialog, FocusKind::Widget, dialog_button, Role::Button);
+    let on_layer = crate::focus::next_id();
+    crate::focus::register_with_role(on_layer, FocusKind::Widget, layer_button, Role::Button);
+    let log = Rc::new(RefCell::new(Vec::new()));
+    let _dialog = {
+        let log = log.clone();
+        DismissRegistration::new(move || log.borrow_mut().push("dialog"))
+    };
+    let _layer = {
+        let log = log.clone();
+        DismissRegistration::heard_within(layer, Heard::FromInside(layer), move || {
+            log.borrow_mut().push("layer")
+        })
+    };
+
+    crate::focus::request(on_layer);
+    assert_eq!(dismiss_depth(), 2);
+    crate::focus::request(on_dialog);
+    assert_eq!(
+        dismiss_depth(),
+        1,
+        "the layer does not hear the dialog's keyboard"
+    );
+
+    assert!(dismiss_top());
+    assert_eq!(*log.borrow(), vec!["dialog"]);
+    assert!(
+        !dismiss_top(),
+        "the layer is still left to the keyboard inside it"
+    );
+    crate::focus::unregister(on_dialog);
+    crate::focus::unregister(on_layer);
+}

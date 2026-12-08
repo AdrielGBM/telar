@@ -300,7 +300,7 @@ impl Component for SurfaceScaffold {
                     _ => self.content.on_event(event),
                 }
             }
-            // Escape is the keyboard's press-outside, so a surface answering one answers the other. The content gets first refusal, so a focused field blurs on the first press and the surface closes on the second.
+            // Escape is the keyboard's press-outside, so a surface answering one answers the other. The content gets first refusal, so a focused field hands the keyboard back on the first press and the surface closes on the second.
             Event::KeyPressed {
                 key: Key::Named(NamedKey::Escape),
                 ..

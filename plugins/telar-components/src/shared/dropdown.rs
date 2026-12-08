@@ -4,9 +4,9 @@ use std::cell::Cell;
 use std::rc::Rc;
 use telar::{
     Anchored, Border, BorderRadius, ChordModifiers, Color, ConsumedKeys, Container, Handler,
-    HasPopup, Key, LayoutError, LayoutItem, LayoutStyle, NamedKey, NodeId, Overlay, PressAway,
-    Reactive, ReactiveList, Rect, RectStyle, RwSignal, ShapeStyle, StyledContainer, box_item,
-    children, effect,
+    HasPopup, Key, LayoutError, LayoutItem, LayoutStyle, Modality, NamedKey, NodeId, Overlay,
+    PressAway, Reactive, ReactiveList, Rect, RectStyle, RwSignal, ShapeStyle, StyledContainer,
+    box_item, children, effect,
     focus::{self, FocusId, Role},
     memo, signal, track_layout, untrack,
 };
@@ -391,6 +391,7 @@ pub(crate) fn drop_list<T: RowKey>(
             Layer::Modal { owner } => Overlay::dismissable(
                 LayoutStyle::column(),
                 move || open.set(false),
+                Modality::Modal,
                 PressAway::Dismisses,
                 content,
             )?

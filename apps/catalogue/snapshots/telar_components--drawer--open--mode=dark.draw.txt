@@ -23,105 +23,105 @@ end
 element group
   element group
     rect 0,0 800x600 fill=#00000080
-    element dialog
-      rect 0,0 280x600 fill=#1c1f29ff border=1 border-color=#3d4252ff radius=0,16,16,0
+  end
+  element dialog
+    rect 0,0 280x600 fill=#1c1f29ff border=1 border-color=#3d4252ff radius=0,16,16,0
+    element group
       element group
         element group
           element group
             element group
-              element group
-                matrix 1,0,0,1,16,16
-                  text 0,4 118.38x25.2 "Filter layers" size=21 family=sans-serif weight=600 color=#ebedf5ff lang=en
-                end
+              matrix 1,0,0,1,16,16
+                text 0,4 118.38x25.2 "Filter layers" size=21 family=sans-serif weight=600 color=#ebedf5ff lang=en
               end
+            end
+            element group
               element group
-                element group
-                  element button
-                    element group
-                      matrix 1,0,0,1,243,27
-                        path M0,0 L10,10 M10,0 L0,10 stroke=1.5 stroke-color=#ebedf5ff
-                      end
+                element button
+                  element group
+                    matrix 1,0,0,1,243,27
+                      path M0,0 L10,10 M10,0 L0,10 stroke=1.5 stroke-color=#ebedf5ff
                     end
                   end
                 end
               end
             end
-            element group
-              matrix 1,0,0,1,16,52
-                text 0,0 248x16.8 "Show only the layers of these kinds." size=14 family=sans-serif weight=400 color=#99a1b8ff lang=en
-              end
+          end
+          element group
+            matrix 1,0,0,1,16,52
+              text 0,0 248x16.8 "Show only the layers of these kinds." size=14 family=sans-serif weight=400 color=#99a1b8ff lang=en
             end
           end
         end
       end
-      element scrollarea
-        clip 16,81 248x120
-          matrix 1,0,0,1,16,81
-            element group
-              element checkbox
+    end
+    element scrollarea
+      clip 16,81 248x120
+        matrix 1,0,0,1,16,81
+          element group
+            element checkbox
+              element group
                 element group
                   element group
+                    rect 0,8 16x16 fill=#7394ffff border=1.5 border-color=#00000000 radius=6
                     element group
-                      rect 0,8 16x16 fill=#7394ffff border=1.5 border-color=#00000000 radius=6
-                      element group
-                        matrix 1,0,0,1,4,12
-                          path M0,4.4 L3.04,7.6 L8,0.8 stroke=1.5 stroke-color=#0d0f1fff
-                        end
+                      matrix 1,0,0,1,4,12
+                        path M0,4.4 L3.04,7.6 L8,0.8 stroke=1.5 stroke-color=#0d0f1fff
                       end
                     end
                   end
+                end
+                element group
                   element group
                     element group
-                      element group
-                        matrix 1,0,0,1,24,0
-                          text 0,8 49x16.8 "Frames" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
-                        end
+                      matrix 1,0,0,1,24,0
+                        text 0,8 49x16.8 "Frames" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
                       end
                     end
                   end
                 end
               end
-              element checkbox
+            end
+            element checkbox
+              element group
                 element group
                   element group
+                    rect 0,52 16x16 fill=#7394ffff border=1.5 border-color=#00000000 radius=6
                     element group
-                      rect 0,52 16x16 fill=#7394ffff border=1.5 border-color=#00000000 radius=6
-                      element group
-                        matrix 1,0,0,1,4,56
-                          path M0,4.4 L3.04,7.6 L8,0.8 stroke=1.5 stroke-color=#0d0f1fff
-                        end
+                      matrix 1,0,0,1,4,56
+                        path M0,4.4 L3.04,7.6 L8,0.8 stroke=1.5 stroke-color=#0d0f1fff
                       end
                     end
                   end
+                end
+                element group
                   element group
                     element group
-                      element group
-                        matrix 1,0,0,1,24,44
-                          text 0,8 28.3x16.8 "Text" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
-                        end
+                      matrix 1,0,0,1,24,44
+                        text 0,8 28.3x16.8 "Text" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
                       end
                     end
                   end
                 end
               end
-              element checkbox
+            end
+            element checkbox
+              element group
                 element group
                   element group
+                    rect 0,96 16x16 fill=#1c1f29ff border=1.5 border-color=#63697aff radius=6
                     element group
-                      rect 0,96 16x16 fill=#1c1f29ff border=1.5 border-color=#63697aff radius=6
-                      element group
-                        matrix 1,0,0,1,4,100
-                          path M0,4.4 L3.04,7.6 L8,0.8 stroke=1.5 stroke-color=#00000000
-                        end
+                      matrix 1,0,0,1,4,100
+                        path M0,4.4 L3.04,7.6 L8,0.8 stroke=1.5 stroke-color=#00000000
                       end
                     end
                   end
+                end
+                element group
                   element group
                     element group
-                      element group
-                        matrix 1,0,0,1,24,88
-                          text 0,8 48.03x16.8 "Images" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
-                        end
+                      matrix 1,0,0,1,24,88
+                        text 0,8 48.03x16.8 "Images" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
                       end
                     end
                   end
@@ -131,21 +131,21 @@ element group
           end
         end
       end
-      element group
-        element button
-          rect 133,213 61x32 fill=#00000000 border=1.5 border-color=#7394ffff radius=10
-          element group
-            matrix 1,0,0,1,145,213
-              text 0,8 37.11x16.8 "Reset" size=14 family=sans-serif weight=400 color=#7e9dffff wrap=none lang=en
-            end
+    end
+    element group
+      element button
+        rect 133,213 61x32 fill=#00000000 border=1.5 border-color=#7394ffff radius=10
+        element group
+          matrix 1,0,0,1,145,213
+            text 0,8 37.11x16.8 "Reset" size=14 family=sans-serif weight=400 color=#7e9dffff wrap=none lang=en
           end
         end
-        element button
-          rect 202,213 62x32 fill=#7394ffff border=1.5 border-color=#00000000 radius=10
-          element group
-            matrix 1,0,0,1,214,213
-              text 0,8 38.14x16.8 "Apply" size=14 family=sans-serif weight=400 color=#0d0f1fff wrap=none lang=en
-            end
+      end
+      element button
+        rect 202,213 62x32 fill=#7394ffff border=1.5 border-color=#00000000 radius=10
+        element group
+          matrix 1,0,0,1,214,213
+            text 0,8 38.14x16.8 "Apply" size=14 family=sans-serif weight=400 color=#0d0f1fff wrap=none lang=en
           end
         end
       end

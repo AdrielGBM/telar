@@ -195,8 +195,8 @@ pub use named_overlay::{
     state as overlay_state,
 };
 pub use overlay::{
-    AnchorAlign, AnchorTarget, Anchored, Anchoring, IntoAnchorTarget, IntoOverlayOwner, Overlay,
-    PressAway, Side, anchor_rect,
+    AnchorAlign, AnchorTarget, Anchored, Anchoring, IntoAnchorTarget, IntoOverlayOwner, Modality,
+    Overlay, PressAway, Side, anchor_rect,
 };
 pub use page_anchor::PageAnchor;
 pub use path::Path;
@@ -268,7 +268,7 @@ pub fn dispatch_overlays(event: &platform_core::Event) -> EventResult {
     if canceled_drag {
         return EventResult::Handled;
     }
-    // A focused editor gets first refusal on Escape and blurs itself, so a second press closes the dialog: dismissing first would make Escape unable to leave a field without tearing down its form. No other control keeps Escape, so one holding focus — a slider just dragged — does not stand between it and the dialog. Enter goes past focus only where the focused control has no use for it: a button, a field or a spin button acts on it itself.
+    // A focused editor gets first refusal on Escape and hands the keyboard to the dialog around it, so a second press closes the dialog: dismissing first would make Escape unable to leave a field without tearing down its form. No other control keeps Escape, so one holding focus — a slider just dragged — does not stand between it and the dialog. Enter goes past focus only where the focused control has no use for it: a button, a field or a spin button acts on it itself.
     let decided = match key {
         Some(NamedKey::Escape) => !focus::text_entry_focused() && dismiss::dismiss_top(),
         Some(NamedKey::Enter) => {

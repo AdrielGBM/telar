@@ -23,24 +23,24 @@ end
 element group
   element group
     rect 0,0 800x600 fill=#00000080
-    element dialog
-      rect 0,0 280x600 fill=#ffffffff border=1 border-color=#dbdeedff radius=0,16,16,0
+  end
+  element dialog
+    rect 0,0 280x600 fill=#ffffffff border=1 border-color=#dbdeedff radius=0,16,16,0
+    element group
       element group
         element group
           element group
             element group
-              element group
-                matrix 1,0,0,1,154,16
-                  text 0,4 110.13x25.2 "Comments" size=21 family=sans-serif weight=600 color=#171a2eff lang=en
-                end
+              matrix 1,0,0,1,154,16
+                text 0,4 110.13x25.2 "Comments" size=21 family=sans-serif weight=600 color=#171a2eff lang=en
               end
+            end
+            element group
               element group
-                element group
-                  element button
-                    element group
-                      matrix 1,0,0,1,27,27
-                        path M0,0 L10,10 M10,0 L0,10 stroke=1.5 stroke-color=#171a2eff
-                      end
+                element button
+                  element group
+                    matrix 1,0,0,1,27,27
+                      path M0,0 L10,10 M10,0 L0,10 stroke=1.5 stroke-color=#171a2eff
                     end
                   end
                 end
@@ -49,25 +49,25 @@ element group
           end
         end
       end
-      element scrollarea
-        clip 16,60 248x55
-          matrix 1,0,0,1,16,60
+    end
+    element scrollarea
+      clip 16,60 248x55
+        matrix 1,0,0,1,16,60
+          element group
             element group
               element group
-                element group
-                  matrix 1,0,0,1,0,0
-                    text 0,2 248x14.28 "Reply" size=11.9 family=sans-serif weight=400 color=#616680ff lang=en
-                  end
+                matrix 1,0,0,1,0,0
+                  text 0,2 248x14.28 "Reply" size=11.9 family=sans-serif weight=400 color=#616680ff lang=en
                 end
+              end
+              element group
+                rect 0,23 248x32 fill=#f5f7fcff border=2 border-color=#171a2eff radius=10
+                rect 2,25 244x28 border=1 border-color=#ffffffff radius=8
                 element group
-                  rect 0,23 248x32 fill=#f5f7fcff border=2 border-color=#171a2eff radius=10
-                  rect 2,25 244x28 border=1 border-color=#ffffffff radius=8
-                  element group
-                    matrix 1,0,0,1,12,23
-                      clip 0,0 224x32
-                        text 0,8 224x16.8 "" size=14 family=sans-serif weight=400 color=#171a2eff line-height=1.2 wrap=none
-                        rect 0,8 1.5x16.8 fill=#4261edff
-                      end
+                  matrix 1,0,0,1,12,23
+                    clip 0,0 224x32
+                      text 0,8 224x16.8 "" size=14 family=sans-serif weight=400 color=#171a2eff line-height=1.2 wrap=none
+                      rect 0,8 1.5x16.8 fill=#4261edff
                     end
                   end
                 end

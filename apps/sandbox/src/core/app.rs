@@ -1,7 +1,7 @@
 //! The documentation shell: the rail, the top bar, and the per-section navigation stacks behind them.
 
 use crate::core::theme::theme;
-use telar::focus::{ScopeId, register_scope, unregister_scope};
+use telar::focus::{ScopeId, Walked, register_scope, unregister_scope};
 use telar::{
     Accessible, AlignItems, App, AvailableSpace, BorderRadius, Color, Component, Container, Event,
     EventResult, Insets, JustifyContent, LayoutError, LayoutItem, LayoutScrollArea, LayoutStyle,
@@ -847,7 +847,7 @@ impl ShellPage {
         let rail_scope = register_scope(
             sidebar_scroll_node,
             move || !mobile.get() || menu_open.get(),
-            false,
+            Walked::InPlace,
         );
         let topbar_node = topbar.layout_node();
         let (spacer, _) = new_leaf(

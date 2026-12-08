@@ -654,7 +654,7 @@ impl Editor {
                 if let Some(cancel) = &self.on_cancel {
                     cancel.run();
                 }
-                focus::release(self.id);
+                focus::hand_back(self.id);
                 return EventResult::Handled;
             }
             Key::Named(_) => match CaretKey::of(key, mods, convention) {
