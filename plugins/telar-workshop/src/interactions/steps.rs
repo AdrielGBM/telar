@@ -1,14 +1,14 @@
 //! The panel itself: what the play of the selected preview came to, step by step, and what acts on it.
 
-use std::cell::RefCell;
 use std::rc::Rc;
 
-use telar::focus::{self, FocusId};
+use telar::focus::FocusId;
 use telar::preview::Frame;
 use telar::{
     Accessible, AlignItems, Border, BorderRadius, Color, ConsumedKeys, Container, Key, LayoutError,
-    LayoutItem, LayoutScrollArea, LayoutStyle, NamedKey, Reactive, ReactiveList, RectStyle, Role,
-    ShapeStyle, StyledContainer, Text, box_item, children, use_theme_tokens,
+    LayoutItem, LayoutScrollArea, LayoutStyle, NamedKey, NodeId, Reactive, ReactiveList, RectStyle,
+    Role, RovingAxis, RovingGroup, RwSignal, ShapeStyle, StyledContainer, Text, box_item, children,
+    signal, use_theme_tokens,
 };
 use telar::{ControlSize, Variant};
 use telar_components::{ButtonProps, Mark, SwitchProps, TagProps, button, metrics, switch, tag};
@@ -169,7 +169,8 @@ pub(crate) fn tab_badge(state: &WorkshopState) -> Result<Box<dyn LayoutItem>, La
 
 /// The run's verdict over its steps, oldest first.
 fn steps(interactions: &Interactions) -> Result<Box<dyn LayoutItem>, LayoutError> {
-    let rows = Rows::new(interactions.clone());
+    let list_node = signal(None::<NodeId>);
+    let rows = Rows::new(interactions.clone(), list_node);
     let listing = Rc::clone(&rows);
     let building = Rc::clone(&rows);
     let list = ReactiveList::with_style(
@@ -181,6 +182,7 @@ fn steps(interactions: &Interactions) -> Result<Box<dyn LayoutItem>, LayoutError
     let list = Container::column(children![list])?
         .role(Role::List)
         .a11y_label(|| strings::text(PLAY_STEPS));
+    list_node.set(Some(list.layout_node()));
     let scroll = LayoutScrollArea::new(LayoutStyle::new().flex_grow(1.0), box_item(list))?
         .stop_label(|| strings::text(PLAY_STEPS));
     let column = Container::new(
@@ -244,60 +246,31 @@ fn verdict_color(verdict: Verdict) -> Color {
     }
 }
 
-/// The rows of the list, with the control each framed step answers through, so the arrows can take focus from one to the next.
+/// The rows of the list, and the group its framed steps are walked in: one Tab stop on the step picked, or the first, whose arrows, Home and End take the keyboard to the next framed step and pick it.
 struct Rows {
     interactions: Interactions,
-    controls: RefCell<Vec<Option<FocusId>>>,
+    framed: RovingGroup,
 }
 
 impl Rows {
-    fn new(interactions: Interactions) -> Rc<Self> {
+    fn new(interactions: Interactions, list: RwSignal<Option<NodeId>>) -> Rc<Self> {
         Rc::new(Self {
             interactions,
-            controls: RefCell::default(),
+            framed: RovingGroup::new(RovingAxis::Vertical, move || list.get()),
         })
     }
 
-    fn built(&self, index: usize, control: Option<FocusId>) {
-        let mut controls = self.controls.borrow_mut();
-        if controls.len() <= index {
-            controls.resize(index + 1, None);
-        }
-        controls[index] = control;
-    }
-
-    /// Picks the framed step at `index` and takes the keyboard to it.
-    fn go_to(&self, index: usize) -> bool {
-        let control = self.controls.borrow().get(index).copied().flatten();
-        let Some(control) = control else {
-            return false;
-        };
-        self.interactions.pick(Some(index));
-        focus::request(control);
-        true
-    }
-
-    /// What a step's line keeps: Enter and Space, which pick it, the vertical arrows, Home and End, which walk the steps, and Escape while a step is picked, which goes back to live.
+    /// What a step's line keeps besides the keys its group walks with: Enter and Space, which pick it, and Escape while a step is picked, which goes back to live.
     fn kept_keys(&self) -> ConsumedKeys {
         let back = match self.interactions.picked().is_some() {
             true => ConsumedKeys::ESCAPE,
             false => ConsumedKeys::EMPTY,
         };
-        ConsumedKeys::ACTIVATION | ConsumedKeys::VERTICAL_ARROWS | ConsumedKeys::EDGES | back
+        ConsumedKeys::ACTIVATION | back
     }
 
-    fn on_key(&self, index: usize, key: &Key) -> bool {
-        let steps = self
-            .interactions
-            .run
-            .with(|run| run.as_ref().map_or(0, |run| run.steps.len()));
-        let last = steps.saturating_sub(1);
-        let plain = telar::modifiers().is_plain();
+    fn on_key(&self, key: &Key) -> bool {
         match key {
-            Key::Named(NamedKey::ArrowDown) if plain => self.go_to((index + 1).min(last)),
-            Key::Named(NamedKey::ArrowUp) if plain => self.go_to(index.saturating_sub(1)),
-            Key::Named(NamedKey::Home) if plain => self.go_to(0),
-            Key::Named(NamedKey::End) if plain => self.go_to(last),
             Key::Named(NamedKey::Escape) if self.interactions.picked().is_some() => {
                 self.interactions.back_to_live();
                 true
@@ -361,22 +334,27 @@ fn line(
     let line = head(index, step)?;
     let label = step_label(index, step);
     if step.frame.is_none() {
-        rows.built(index, None);
         return Ok(box_item(line.role(Role::ListItem).a11y_label(label)));
     }
+    let held = signal(None::<FocusId>);
+    let choosing = rows.interactions.clone();
+    let member = rows
+        .framed
+        .claim(held, picked.clone(), move || choosing.pick(Some(index)), ());
     let interactions = rows.interactions.clone();
     let (keys, kept) = (Rc::clone(rows), Rc::clone(rows));
     let line = line
         .stop(Role::Button)
+        .roving(&rows.framed, member)
         .toggled(picked.clone())
         .a11y_label(label)
         .on_press(move || match picked() {
             true => interactions.back_to_live(),
             false => interactions.pick(Some(index)),
         })
-        .on_key(move |key: &Key| keys.on_key(index, key))
+        .on_key(move |key: &Key| keys.on_key(key))
         .consumes_keys(move || kept.kept_keys());
-    rows.built(index, line.focus_id());
+    held.set(line.focus_id());
     Ok(box_item(line))
 }
 

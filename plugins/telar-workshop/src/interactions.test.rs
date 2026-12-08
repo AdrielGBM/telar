@@ -258,7 +258,12 @@ fn the_arrows_scrub_through_the_steps_and_escape_goes_back_to_live() {
     assert!(workshop.shows_frame_of(2));
     assert!(workshop.step("Step 2:").focused, "the keyboard follows");
     workshop.key(Key::Named(NamedKey::ArrowDown));
-    assert!(workshop.shows_frame_of(2), "the last step stays picked");
+    assert!(workshop.shows_frame_of(1), "past the last step, the first");
+    workshop.key(Key::Named(NamedKey::ArrowUp));
+    assert!(
+        workshop.shows_frame_of(2),
+        "before the first step, the last"
+    );
     workshop.key(Key::Named(NamedKey::Home));
     assert!(workshop.shows_frame_of(1));
     workshop.key(Key::Named(NamedKey::End));
