@@ -994,8 +994,8 @@ mod first_frame {
     }
 
     #[test]
-    fn a_fixed_list_not_yet_laid_out_builds_a_surface_s_height_of_rows_and_none_without_a_surface()
-    {
+    fn a_fixed_list_not_yet_laid_out_builds_a_surface_s_height_of_rows_and_every_row_without_a_surface_size()
+     {
         assert_eq!(
             built_before_layout(geometry_core::Size::new(200.0, 100.0)),
             8,
@@ -1003,8 +1003,8 @@ mod first_frame {
         );
         assert_eq!(
             built_before_layout(geometry_core::Size::new(0.0, 0.0)),
-            0,
-            "nothing can be on screen"
+            100_000,
+            "no telling which rows show"
         );
     }
 }
@@ -1101,5 +1101,106 @@ mod positional {
                 "edited in place"
             );
         }
+    }
+}
+
+mod in_a_page {
+    use std::cell::RefCell;
+    use std::collections::BTreeSet;
+    use std::rc::Rc;
+
+    use layout_core::{AvailableSpace, LayoutStyle};
+    use reactive_core::on_cleanup;
+    use ui_tree::RenderNode;
+
+    use super::super::*;
+    use crate::canvas::Canvas;
+    use crate::context::{
+        compute_layout, relayout_if_dirty, reset_layout_runtime, set_surface_size,
+    };
+    use crate::layout_item::box_item;
+    use crate::scroll_area::LayoutScrollArea;
+
+    const ROWS: usize = 10_000;
+    const ROW: f32 = 20.0;
+    const PAGE: f32 = 200.0;
+
+    /// A list of `ROWS` rows in a scroll with no height of its own, the one thing in a page `PAGE` px tall that scrolls, with the page's scroll and the rows built now.
+    fn mounted() -> (
+        LayoutScrollArea,
+        ScrollViewport,
+        Rc<RefCell<BTreeSet<usize>>>,
+    ) {
+        reset_layout_runtime();
+        set_surface_size(geometry_core::Size::new(PAGE, PAGE));
+        let live: Rc<RefCell<BTreeSet<usize>>> = Rc::default();
+        let tracked = Rc::clone(&live);
+        let mut page_scroll = None;
+        let page = LayoutScrollArea::new_with(
+            LayoutStyle::new().width(PAGE).height(PAGE),
+            |page_viewport| {
+                page_scroll = Some(page_viewport);
+                let own = LayoutScrollArea::new_with(LayoutStyle::new(), |viewport| {
+                    let list = VirtualList::new(
+                        LayoutStyle::new().flex_column(),
+                        viewport,
+                        ROW,
+                        2,
+                        || (0..ROWS).collect::<Vec<usize>>(),
+                        |at: &usize| *at,
+                        move |_, at| {
+                            tracked.borrow_mut().insert(at);
+                            let gone = Rc::clone(&tracked);
+                            on_cleanup(move || {
+                                gone.borrow_mut().remove(&at);
+                            });
+                            Ok(box_item(Canvas::new(
+                                LayoutStyle::new().height(ROW),
+                                |_| RenderNode::Empty,
+                            )?))
+                        },
+                    )?;
+                    Ok(box_item(list))
+                })?;
+                Ok(box_item(own))
+            },
+        )
+        .unwrap();
+        compute_layout(
+            page.layout_node(),
+            AvailableSpace::Definite(PAGE),
+            AvailableSpace::Definite(PAGE),
+        )
+        .unwrap();
+        settle();
+        (
+            page,
+            page_scroll.expect("the page builds its content"),
+            live,
+        )
+    }
+
+    fn settle() {
+        for _ in 0..4 {
+            relayout_if_dirty();
+        }
+    }
+
+    #[test]
+    fn a_list_whose_page_scrolls_builds_only_the_rows_the_page_shows_and_follows_the_page() {
+        let (_page, page, live) = mounted();
+        let built: Vec<usize> = live.borrow().iter().copied().collect();
+        assert!(built.len() < 30, "{} rows built", built.len());
+        assert_eq!(built.first(), Some(&0));
+
+        page.scroll_to(0.0, 5_000.0 * ROW);
+        settle();
+        let built: Vec<usize> = live.borrow().iter().copied().collect();
+        assert!(built.len() < 30, "{} rows built", built.len());
+        assert!(
+            built.contains(&5_000) && built.contains(&5_009),
+            "{built:?}"
+        );
+        assert!(!built.contains(&0), "{built:?}");
     }
 }

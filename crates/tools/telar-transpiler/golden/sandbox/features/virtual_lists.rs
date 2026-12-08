@@ -91,6 +91,7 @@ pub fn virtual_lists(props: VirtualListsProps) -> Result<Box<dyn LayoutItem>, La
                                         Ok(Box::new(__scroll_content) as Box<dyn LayoutItem>)
                                     })?
                                 };
+                                let __node_3 = __node_3.stop_label(|| "Notes of different heights");
                                 MarkupNode::node(__m, __node_3);
                                 Ok(())
                             }
@@ -166,6 +167,7 @@ pub fn virtual_lists(props: VirtualListsProps) -> Result<Box<dyn LayoutItem>, La
                                         Ok(Box::new(__scroll_content) as Box<dyn LayoutItem>)
                                     })?
                                 };
+                                let __node_12 = __node_12.stop_label(|| "Notes to bring into view");
                                 MarkupNode::node(__m, __node_12);
                                 Ok(())
                             }
@@ -224,6 +226,7 @@ pub fn virtual_lists(props: VirtualListsProps) -> Result<Box<dyn LayoutItem>, La
                                         Ok(Box::new(__scroll_content) as Box<dyn LayoutItem>)
                                     })?
                                 };
+                                let __node_19 = __node_19.stop_label(|| "Notes by place");
                                 MarkupNode::node(__m, __node_19);
                                 Ok(())
                             }

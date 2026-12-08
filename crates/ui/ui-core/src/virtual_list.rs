@@ -17,13 +17,14 @@ use ui_tree::{Component, EventResult, RenderNode};
 
 use crate::annotation::Accessible;
 use crate::container::Container;
-use crate::context::{surface_size, track_layout};
+use crate::context::{track_layout, use_surface_size};
 use crate::height_index::HeightIndex;
 use crate::keyed_values::KeyedValues;
 use crate::layout_item::LayoutItem;
 use crate::link::{AnchorRegistration, register_anchor};
 use crate::reactive_list::ReactiveList;
 use crate::scroll_area::ScrollViewport;
+use crate::scroll_viewports::scroll_viewports_of;
 use crate::styled_container::StyledContainer;
 
 /// Which slice of a long list is worth building, given where the viewport currently is.
@@ -184,7 +185,7 @@ impl<Item> Stored<Item> {
 
 /// A keyed list that builds only the rows currently on screen.
 ///
-/// [`ReactiveList`] builds every item it is given, which is right until the list is long: a wallpaper grid or a full application list pays for thousands of widgets to show a dozen. This builds the visible window plus a little overscan and represents the rest as spacer boxes, so the content keeps its true height and the scrollbar keeps telling the truth.
+/// [`ReactiveList`] builds every item it is given, which is right until the list is long: a wallpaper grid or a full application list pays for thousands of widgets to show a dozen. This builds the visible window plus a little overscan and represents the rest as spacer boxes, so the content keeps its true height and the scrollbar keeps telling the truth. The visible window is what its own scroll shows, cut by every scroll around that one and by the surface, so a list with no height of its own in a page that scrolls builds only the rows the page shows.
 ///
 /// Two kinds of row height:
 ///
@@ -486,16 +487,22 @@ fn fixed_slots<Item: VirtualItem>(
     key: impl Fn(usize, &Item) -> u64 + 'static,
 ) -> impl Fn() -> (Vec<Placed<Item>>, GroupSlots<Item>) + 'static {
     let (_, offset_y) = viewport.offset();
-    let rect = viewport.rect();
     move || {
-        let offset = offset_y.get() - origin.get();
-        let viewport_height = laid_out_or_surface(rect.get().height);
+        let shown = shown_band(&viewport);
         let kept = kept_rows(kept);
         items.with(|stored| {
             let items = &stored.items;
             let count = items.len();
-            let (first, last) =
-                visible_window(offset, viewport_height, row_height, count, overscan);
+            let (first, last) = match shown {
+                Some(band) => visible_window(
+                    offset_y.get() + band.top - origin.get(),
+                    band.height,
+                    row_height,
+                    count,
+                    overscan,
+                ),
+                None => (0, count),
+            };
             let slots = slots_around(
                 &built_runs(first, last, count, kept),
                 count,
@@ -535,19 +542,21 @@ fn measured_slots<Item: VirtualItem>(
     };
 
     let (_, offset_y) = rows.viewport.offset();
-    let rect = rows.viewport.rect();
     let rows = Rc::clone(rows);
     move || {
         rows.revision.get();
-        let offset = offset_y.get() - (rows.origin.get() - rows.header.get()).max(0.0);
-        let viewport_height = laid_out_or_surface(rect.get().height);
+        let start = offset_y.get() - (rows.origin.get() - rows.header.get()).max(0.0);
+        let shown = shown_band(&rows.viewport);
         let kept = kept_rows(kept);
         items.with(|stored| {
             let items = &stored.items;
             let heights = rows.heights.borrow();
             let keys = rows.keys.borrow();
             let count = items.len().min(heights.len());
-            let (first, last) = heights.window(offset, viewport_height, overscan);
+            let (first, last) = match shown {
+                Some(band) => heights.window(start + band.top, band.height, overscan),
+                None => (0, count),
+            };
             let last = last.min(count);
             let first = first.min(last);
             let slots = slots_around(
@@ -749,12 +758,41 @@ fn stored_items<Item: 'static>(
     items
 }
 
-/// The height of a viewport laid out at `height`, or the surface's until it is: nothing taller than the surface can be on screen at once, so the first frame shows the rows that fit rather than none or all of them.
-fn laid_out_or_surface(height: f32) -> f32 {
-    match height {
-        laid_out if laid_out > 0.0 => laid_out,
-        _ => surface_size().height,
+/// The stretch of a view down from its top edge that is on screen.
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct Band {
+    top: f32,
+    height: f32,
+}
+
+/// What of `viewport`'s view is on screen, read reactively: the view cut by every scroll around it and by the surface, so a list in a page that scrolls builds only the rows the page shows. Until the view is laid out, a surface's height from its top, since nothing taller can be on screen at once; `None` while the surface's size is not known either, when there is no telling which rows show.
+fn shown_band(viewport: &ScrollViewport) -> Option<Band> {
+    let surface = use_surface_size();
+    let view = viewport.rect().get();
+    if view.height <= 0.0 {
+        return (surface.height > 0.0).then_some(Band {
+            top: 0.0,
+            height: surface.height,
+        });
     }
+    let (mut top, mut bottom) = (0.0f32, view.height);
+    // Where the view's top edge stands in the content of the scroll around it, then of the one around that, out to the surface.
+    let mut at = view.y;
+    for outer in scroll_viewports_of(viewport.area()) {
+        let (_, offset_y) = outer.offset();
+        let (offset, outer_view) = (offset_y.get(), outer.rect().get());
+        top = top.max(offset - at);
+        bottom = bottom.min(offset + outer_view.height - at);
+        at += outer_view.y - offset;
+    }
+    if surface.height > 0.0 {
+        top = top.max(-at);
+        bottom = bottom.min(surface.height - at);
+    }
+    Some(Band {
+        top,
+        height: (bottom - top).max(0.0),
+    })
 }
 
 fn hash_key<Key: Hash>(key: &Key) -> u64 {

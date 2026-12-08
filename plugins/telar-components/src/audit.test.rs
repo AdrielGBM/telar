@@ -183,8 +183,11 @@ fn controls() -> Result<Box<dyn LayoutItem>, LayoutError> {
             }))
             .build(),
     )?;
-    let mut controls = vec![
-        box_item(heading),
+    // The lists first, where the surface shows them: a list builds only the rows on screen, and the page has no scroll of its own.
+    let mut controls = vec![box_item(heading)];
+    controls.extend(data()?);
+    controls.push(tree()?);
+    controls.extend([
         save,
         cancel,
         source,
@@ -198,11 +201,10 @@ fn controls() -> Result<Box<dyn LayoutItem>, LayoutError> {
         box_item(greeting),
         box_item(decoration),
         sections,
-    ];
+    ]);
     controls.extend(labeled_fields()?);
     controls.extend(everyday()?);
-    controls.extend(data()?);
-    controls.extend([tree()?, tools()?, split()?, resizable_box()?]);
+    controls.extend([tools()?, split()?, resizable_box()?]);
     controls.extend(overlays()?);
     let column = Container::new(
         LayoutStyle::new().flex_column().gap(12.0).padding_all(16.0),

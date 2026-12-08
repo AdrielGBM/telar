@@ -27,7 +27,7 @@ col gap:20
     doc_header kicker:"FOUNDATIONS" title:"Virtual lists" desc:"A for loop marked virtual builds only the rows its scroll shows. row_height: says every row is the same height and finds the window by division. estimated_height: lets rows differ: unbuilt rows stand at the estimate, built ones are measured, and the first row on screen holds still while estimates are corrected."
     example title:"Rows of different heights — 400 notes, a handful built"
         card gap:10
-            scroll height:260 width:100%
+            scroll height:260 width:100% a11y_label:"Notes of different heights"
                 for note in $notes key note.id virtual estimated_height:64
                     col width:100% pad_x:12 pad_y:10 gap:4 stroke:$theme.border
                         text "{note.title}" font_size:14 font_weight:600 color:$theme.ink
@@ -39,7 +39,7 @@ col gap:20
                 button label:"Note 40" on_press:(|| if let Some(rows) = rows.get() { rows.reveal(40, 8.0) })
                 button label:"Note 250" on_press:(|| if let Some(rows) = rows.get() { rows.reveal(250, 8.0) })
                 button label:"Note 399" variant:outline on_press:(|| if let Some(rows) = rows.get() { rows.reveal(399, 8.0) })
-            scroll height:200 width:100%
+            scroll height:200 width:100% a11y_label:"Notes to bring into view"
                 for note in $notes key note.id virtual estimated_height:64 overscan:96 rows:rows
                     col width:100% pad_x:12 pad_y:10 gap:4 stroke:$theme.border
                         text "{note.title}" font_size:14 font_weight:600 color:$theme.ink
@@ -48,7 +48,7 @@ col gap:20
     example title:"Without a key — each row stays at its index and follows the note now there"
         card gap:10
             button label:"Reverse" variant:outline on_press:(|| notes.update(|v| v.reverse()))
-            scroll height:200 width:100%
+            scroll height:200 width:100% a11y_label:"Notes by place"
                 for note in $notes virtual row_height:32
                     row height:32 align:center pad_x:12
                         text "{$note.title}" font_size:14 color:$theme.ink
