@@ -261,7 +261,7 @@ struct Motion {
     glide_x: Option<Rc<crate::fling::Glide>>,
     glide_y: Option<Rc<crate::fling::Glide>>,
     /// What the gesture in progress is doing, so its end can carry it on.
-    velocity: crate::fling::Velocity,
+    velocity: crate::fling::GestureVelocity,
 }
 
 impl Motion {

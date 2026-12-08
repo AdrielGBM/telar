@@ -147,6 +147,7 @@ pub use drag_drop::DropTarget;
 pub use drag_session::{AreaLayout, DragItem, DragSession, DropArea, DropAreaId, DropPlace};
 pub use error_boundary::{BuildFailure, ErrorBoundary};
 pub use fixed_layer::FixedLayer;
+pub use fling::GestureVelocity;
 pub use focus_ring::{FocusRing, focus_ring};
 pub use foreign_surface::{ForeignBoundary, ForeignSurface};
 pub use frame_focus::{FrameFocus, KeyRoute};
@@ -216,7 +217,9 @@ pub use scroll_timeline::{
     ScrollLinked, ViewRange, range_progress, scroll_progress, scroll_progress_along,
     use_scroll_viewport,
 };
-pub use scroll_viewports::{enclosing_scroll_viewport, scroll_viewports_of, use_primary_scroll};
+pub use scroll_viewports::{
+    enclosing_scroll_viewport, scroll_takes_stroke, scroll_viewports_of, use_primary_scroll,
+};
 pub use shortcut_keys::{kept_keys, shortcut_keys};
 pub use step::{COARSE_STEP, FINE_STEP, step_factor};
 pub use styled_container::{

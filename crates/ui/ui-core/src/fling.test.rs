@@ -91,15 +91,31 @@ fn a_hand_on_the_screen_stops_it_where_it_stands() {
 
 #[test]
 fn a_pause_mid_gesture_is_not_a_fling() {
-    let mut velocity = Velocity::default();
+    let mut velocity = GestureVelocity::default();
     velocity.record(20.0);
-    std::thread::sleep(Duration::from_millis(120));
+    reactive_core::advance_timer_clock(Duration::from_millis(120));
     velocity.record(1.0);
     assert_eq!(
         velocity.take(),
         0.0,
         "a gesture that paused was let go of, not thrown"
     );
+}
+
+#[test]
+fn a_steady_gesture_is_measured_at_its_pace_on_the_timer_clock() {
+    let mut velocity = GestureVelocity::default();
+    velocity.record(0.0);
+    for _ in 0..6 {
+        reactive_core::advance_timer_clock(Duration::from_millis(20));
+        velocity.record(-10.0);
+    }
+    let speed = velocity.take();
+    assert!(
+        (speed + 500.0).abs() < 25.0,
+        "10 px each 20 ms the way it went is 500 px a second: {speed}"
+    );
+    assert_eq!(velocity.take(), 0.0, "and taking it starts over from rest");
 }
 
 #[test]

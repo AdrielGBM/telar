@@ -271,7 +271,7 @@ scope in a `[play]` zone, and an `Ok(())` is added at its end.
 
 | Does | Steps |
 | --- | --- |
-| Acts | `click`, `double_click`, `click_with`, `click_outside`, `hover`, `drag`, `type_text`, `press`, `press_with`, `tab`, `tab_back` |
+| Acts | `click`, `double_click`, `click_with`, `click_outside`, `hover`, `drag`, `fling`, `type_text`, `press`, `press_with`, `tab`, `tab_back` |
 | Waits | `settle`, `advance`, `finish_tasks` |
 | Asserts | `expect`, `expect_absent`, `expect_text`, `expect_no_text`, `expect_focused`, `expect_cursor`, `expect_toggled`, `expect_expanded`, `expect_checked`, `expect_described`, `expect_inside`, `expect_busy`, `expect_value`, `expect_action`, `expect_followed`, `expect_accessible` |
 
@@ -293,6 +293,11 @@ up to `TASK_ROUNDS` rounds. Once the play lets the canvas go, its work goes to t
 Every press a play makes says how many presses in a row it is, as a platform that counts them does, so no step
 waits on the clock: `click` is always a single press, two `click`s are two, and `double_click` presses twice, the
 second counted as the second of a run, which is what activates a row or maximizes a window.
+
+A stroke takes the time a hand would. `drag` moves the pointer at a steady `DRAG_SPEED`, a deliberate drag that
+lands what it moves where it was let go, and `fling` at `FLING_SPEED`, a throw that carries a panel or a list on.
+The canvas's timer clock moves with each step of the stroke, so whatever reads a gesture's speed sees that pace;
+a wait the stroke brings due runs at the next `advance`, as every other wait does.
 
 A link never leaves a preview's canvas, in the workshop or headless: following one, on a press, Enter or with
 Ctrl, Cmd or Shift held, opens nothing, adds nothing to the host's history and switches no locale, and is logged

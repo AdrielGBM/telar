@@ -41,7 +41,7 @@ pub use task::{
     run_held_tasks, set_task_waker, spawn_stream, spawn_task,
 };
 pub use timer::{
-    Timer, advance_surface_timers, advance_timer_clock, cancel_timers_for, fire_timers,
+    Timer, advance_surface_clock, advance_timer_clock, cancel_timers_for, fire_timers,
     next_timer_due, reset_timers, run_after, timer_now, until_next_timer,
 };
 pub use transaction::{Transaction, TransactionError};

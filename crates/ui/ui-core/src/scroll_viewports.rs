@@ -77,6 +77,36 @@ pub fn scroll_viewports_of(node: NodeId) -> Vec<ScrollViewport> {
     chain
 }
 
+/// Whether a stroke pressed at `at`, on the surface, and traveling along `travel` would move a scroll area inside `within` rather than what holds it: one drawn under the point whose content can still go the way the stroke carries it. Content moves with the hand, so a stroke down moves content that is scrolled down at all, and a stroke up content that has further to go.
+///
+/// What a box that is dragged along with what it holds asks once a stroke has shown its way, such as a panel swiped toward its edge, so it never takes a scroll from the content inside it: the stroke is the scroll's until the scroll has reached its end that way.
+pub fn scroll_takes_stroke(within: NodeId, at: (f32, f32), travel: (f32, f32)) -> bool {
+    let viewports: Vec<ScrollViewport> = with_viewports_ref(|v| {
+        v.by_content
+            .values()
+            .map(|(viewport, _)| viewport.clone())
+            .collect()
+    });
+    viewports.iter().any(|viewport| {
+        let area = viewport.area();
+        let under =
+            crate::input_region::visible_rect(area).is_some_and(|rect| rect.contains(at.0, at.1));
+        under && crate::input_region::is_inside(area, within) && can_move(viewport, travel)
+    })
+}
+
+/// Whether `viewport`'s content has room to go along `travel` from where it is scrolled to.
+fn can_move(viewport: &ScrollViewport, travel: (f32, f32)) -> bool {
+    let Some((max_x, max_y)) = viewport.peek_ranges() else {
+        return false;
+    };
+    let (x, y) = viewport.offset();
+    let room = |offset: f32, max: f32, toward: f32| {
+        (toward > 0.0 && offset > 0.0) || (toward < 0.0 && offset < max)
+    };
+    room(x.peek(), max_x, travel.0) || room(y.peek(), max_y, travel.1)
+}
+
 /// The surface's primary scroll, read reactively from anywhere: the viewport of the page that holds it, or `None` while no page does.
 ///
 /// Where [`use_scroll_viewport`](crate::use_scroll_viewport) answers only inside a scroll area's builder, this answers outside the page's content too — a bar fixed over the page, an app shell, an effect at the root — and follows the page across a rebuild: whoever reads it is run again when a page takes the primary scroll or lets it go. The viewport's own offset, rect and [`progress`](ScrollViewport::progress) are signals of their own, so reading them here follows the scroll as well.

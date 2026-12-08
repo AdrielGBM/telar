@@ -23,19 +23,19 @@ const RETAINED_PER_SECOND: f32 = 0.135;
 /// Below this a frame moves the content by well under a pixel, which is a stop.
 const STOP_VELOCITY: f32 = 40.0;
 
-/// The velocity a gesture leaves behind, as a rolling estimate.
+/// How fast a gesture is going, as a rolling estimate of the movements folded into it: what a scroll carries on at once the finger lets go, and what a panel swiped toward its edge is thrown at.
 ///
-/// Rolling rather than the last delta alone: a finger lifting often reports one short move as it goes, and a fling built from that one sample stops almost immediately no matter how fast the gesture was.
+/// Rolling rather than the last delta alone: a finger lifting often reports one short move as it goes, and a fling built from that one sample stops almost immediately no matter how fast the gesture was. Measured on the timer clock, so a scripted drive that lets time pass between moves is measured as a hand that took that long.
 #[derive(Default)]
-pub(crate) struct Velocity {
+pub struct GestureVelocity {
     estimate: f32,
     last: Option<Instant>,
 }
 
-impl Velocity {
-    /// Folds one movement into the estimate. `delta` is the offset change, in logical pixels.
-    pub(crate) fn record(&mut self, delta: f32) {
-        let now = Instant::now();
+impl GestureVelocity {
+    /// Folds one movement into the estimate. `delta` is how far it moved, in logical pixels.
+    pub fn record(&mut self, delta: f32) {
+        let now = reactive_core::timer_now();
         let seconds = self
             .last
             .replace(now)
@@ -51,12 +51,14 @@ impl Velocity {
         self.estimate = self.estimate * 0.3 + sample * 0.7;
     }
 
-    pub(crate) fn take(&mut self) -> f32 {
+    /// The estimate in logical pixels a second, signed as the deltas were, starting the next gesture over from rest.
+    pub fn take(&mut self) -> f32 {
         self.last = None;
         std::mem::take(&mut self.estimate)
     }
 
-    pub(crate) fn clear(&mut self) {
+    /// Forgets the gesture without reading it.
+    pub fn clear(&mut self) {
         self.estimate = 0.0;
         self.last = None;
     }

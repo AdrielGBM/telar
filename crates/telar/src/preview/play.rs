@@ -138,8 +138,17 @@ impl fmt::Display for ExpectedValue {
     }
 }
 
-/// How many moves [`Play::drag`] makes on its way: enough that a widget tracking the pointer sees it travel past a drag threshold rather than jump.
+/// The fewest moves [`Play::drag`] and [`Play::fling`] make on their way: enough that a widget tracking the pointer sees it travel past a drag threshold rather than jump.
 const DRAG_STEPS: u32 = 8;
+
+/// How fast [`Play::drag`] moves the pointer, in logical px a second: a hand placing something, slower than any theme's speed for throwing a panel on.
+pub const DRAG_SPEED: f32 = 250.0;
+
+/// How fast [`Play::fling`] moves the pointer, in logical px a second: a hand throwing something, faster than any theme's speed for throwing a panel on.
+pub const FLING_SPEED: f32 = 2500.0;
+
+/// The longest a stroke waits between two moves: a frame, as a pointer reports a moving hand.
+const STROKE_FRAME: Duration = Duration::from_millis(16);
 
 impl Play {
     /// The canvas size a preview that declares none, by a viewport or a surface, is mounted at.
@@ -456,21 +465,39 @@ impl Play {
         self.settle_now();
     }
 
-    /// Presses on the node `query` matches, moves the pointer `dx`, `dy` logical px away in even steps, and releases it there, as a person drags a thumb, a divider or a row.
+    /// Presses on the node `query` matches, moves the pointer `dx`, `dy` logical px away in even steps at [`DRAG_SPEED`], and releases it there, as a person drags a thumb, a divider or a row: deliberately, so what is dragged lands where it was let go rather than being thrown on. The canvas's timer clock moves with the hand, so what times a gesture reads that pace; a wait it brings due runs at the next [`advance`](Self::advance).
     pub fn drag(&mut self, query: Query, dx: f32, dy: f32) -> PlayResult {
-        let outcome = self.enabled_target(&query).map(|node| {
-            let (x, y) = testing::center(node.rect);
-            let (dx, dy) = (f64::from(dx), f64::from(dy));
-            self.dispatch(&testing::moved(x, y));
-            self.dispatch(&testing::counted_press(x, y, PressCount::ONE));
-            for step in 1..=DRAG_STEPS {
-                let along = f64::from(step) / f64::from(DRAG_STEPS);
-                self.dispatch(&testing::moved(x + dx * along, y + dy * along));
-            }
-            self.dispatch(&testing::release(x + dx, y + dy));
-            self.settle_now();
-        });
+        let outcome = self
+            .enabled_target(&query)
+            .map(|node| self.stroke(node.rect, (dx, dy), DRAG_SPEED));
         self.step(format!("drag {query} by ({dx}, {dy})"), outcome)
+    }
+
+    /// [`drag`](Self::drag) at [`FLING_SPEED`], as a person throws a panel or a list: what is thrown carries on past where it was let go.
+    pub fn fling(&mut self, query: Query, dx: f32, dy: f32) -> PlayResult {
+        let outcome = self
+            .enabled_target(&query)
+            .map(|node| self.stroke(node.rect, (dx, dy), FLING_SPEED));
+        self.step(format!("fling {query} by ({dx}, {dy})"), outcome)
+    }
+
+    /// A press at the middle of `rect`, a move `by` away at `speed` logical px a second, a frame of the canvas's timer clock or less between moves, and a release there.
+    fn stroke(&self, rect: crate::Rect, by: (f32, f32), speed: f32) {
+        let (x, y) = testing::center(rect);
+        let (dx, dy) = (f64::from(by.0), f64::from(by.1));
+        let length = by.0.hypot(by.1);
+        let steps = ((length / (speed * STROKE_FRAME.as_secs_f32())).ceil() as u32).max(DRAG_STEPS);
+        let each = Duration::from_secs_f32(length / speed / steps as f32);
+        let surface = self.canvas().surface().handle();
+        self.dispatch(&testing::moved(x, y));
+        self.dispatch(&testing::counted_press(x, y, PressCount::ONE));
+        for step in 1..=steps {
+            reactive_core::advance_surface_clock(surface, each);
+            let along = f64::from(step) / f64::from(steps);
+            self.dispatch(&testing::moved(x + dx * along, y + dy * along));
+        }
+        self.dispatch(&testing::release(x + dx, y + dy));
+        self.settle_now();
     }
 
     /// Clicks the node `query` matches, then types `text` into it a key at a time.
@@ -542,7 +569,7 @@ impl Play {
 
     /// Lets `by` pass on the canvas's timer clock, runs every [`run_after`](crate::run_after) that came due — a notice that puts itself away, a tooltip that opens once the pointer rests — and settles what they changed, without the play waiting it out. Nothing else a play does fires a timer, so one fires where the play says. Only the waits scheduled on this canvas move, so a copy a check replays the play on leaves this one's where they were.
     pub fn advance(&mut self, by: Duration) -> PlayResult {
-        reactive_core::advance_surface_timers(self.canvas().surface().handle(), by);
+        reactive_core::advance_surface_clock(self.canvas().surface().handle(), by);
         reactive_core::fire_timers();
         self.settle_now();
         self.step(format!("advance {by:?}"), Ok(()))

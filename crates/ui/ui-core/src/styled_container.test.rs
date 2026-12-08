@@ -319,6 +319,57 @@ fn a_child_that_takes_the_press_does_not_take_the_drag_with_it() {
     );
 }
 
+/// A box dragged along with the pointer carries what it holds under it, so the stroke never leaves a child's tap slop: once past the box's threshold the stroke is a drag, and letting go presses nothing it holds.
+#[test]
+fn a_stroke_that_became_a_drag_presses_nothing_inside_the_box_however_short() {
+    reset_layout_runtime();
+    let (dragged, pressed) = (Rc::new(Cell::new(0_u32)), Rc::new(Cell::new(0_u32)));
+    let (drag_sink, press_sink) = (dragged.clone(), pressed.clone());
+    let button = StyledContainer::new(
+        LayoutStyle::new().width(100.0).height(30.0),
+        |_r| RectStyle::default(),
+        vec![],
+    )
+    .unwrap()
+    .on_press(move || press_sink.set(press_sink.get() + 1));
+    let mut panel = StyledContainer::new(
+        LayoutStyle::new().flex_row().width(100.0).height(30.0),
+        |_r| RectStyle::default(),
+        vec![Box::new(button)],
+    )
+    .unwrap()
+    .drag_threshold(crate::DRAG_THRESHOLD)
+    .on_drag(move |_x, _y| drag_sink.set(drag_sink.get() + 1));
+    compute_layout(
+        panel.layout_node(),
+        AvailableSpace::Definite(100.0),
+        AvailableSpace::Definite(30.0),
+    )
+    .unwrap();
+    let stroke = |panel: &mut StyledContainer, to: f64| {
+        panel.on_event(&press(10.0, 15.0, PointerSource::Mouse));
+        panel.on_event(&Event::PointerMoved {
+            x: to,
+            y: 15.0,
+            source: PointerSource::Mouse,
+        });
+        panel.on_event(&release(to, 15.0, PointerSource::Mouse));
+    };
+    let short_of_the_tap_slop = 10.0 + f64::from(platform_core::TAP_SLOP) - 3.0;
+    assert!(short_of_the_tap_slop - 10.0 > f64::from(crate::DRAG_THRESHOLD));
+
+    stroke(&mut panel, short_of_the_tap_slop);
+    assert!(dragged.get() > 0, "the stroke dragged the panel");
+    assert_eq!(pressed.get(), 0, "and pressed nothing on it");
+
+    stroke(&mut panel, 12.0);
+    assert_eq!(
+        pressed.get(),
+        1,
+        "a stroke short of the drag is still a tap"
+    );
+}
+
 /// **And a box that holds the stroke stops it without pretending to drag.** The rule needs a way to be said by something that is not draggable at all — a button in a band that moves the window, a panel over a backdrop that dismisses — and saying it with an `on_drag` that does nothing is a lie about what the widget is.
 #[test]
 fn a_box_that_holds_the_stroke_keeps_it_from_whatever_contains_it() {

@@ -208,6 +208,62 @@ fn canceling_a_surface_cancels_only_its_timers() {
     assert_eq!((mine.get(), theirs.get()), (0, 1));
 }
 
+#[test]
+fn a_surface_s_clock_moves_its_own_waits_and_what_it_times_alone() {
+    let on = |surface: u64, run: &dyn Fn()| {
+        let previous = set_current_surface(Some(handle(surface)));
+        run();
+        set_current_surface(previous);
+    };
+    let (mine, mine_done) = counter();
+    let (theirs, theirs_done) = counter();
+    let mine_done = RefCell::new(Some(mine_done));
+    let theirs_done = RefCell::new(Some(theirs_done));
+    let timers = RefCell::new(Vec::new());
+    on(11, &|| {
+        let done = mine_done.take().expect("once");
+        timers.borrow_mut().push(run_after(DELAY, done));
+    });
+    on(12, &|| {
+        let done = theirs_done.take().expect("once");
+        timers.borrow_mut().push(run_after(DELAY, done));
+    });
+    let started = Cell::new(None);
+    on(11, &|| started.set(Some(timer_now())));
+
+    advance_surface_clock(handle(11), DELAY);
+    fire_timers();
+    assert_eq!(
+        (mine.get(), theirs.get()),
+        (1, 0),
+        "only its own wait came due"
+    );
+
+    let timed = Cell::new(Duration::ZERO);
+    on(11, &|| {
+        timed.set(timer_now().duration_since(started.get().expect("read")));
+    });
+    assert!(
+        timed.get() >= DELAY,
+        "a gesture on it is timed with what it moved"
+    );
+    let elsewhere = Cell::new(Duration::ZERO);
+    on(12, &|| {
+        elsewhere.set(timer_now().duration_since(started.get().expect("read")));
+    });
+    assert!(elsewhere.get() < DELAY, "and one on another surface is not");
+
+    cancel_timers_for(handle(11));
+    let after = Cell::new(Duration::ZERO);
+    on(11, &|| {
+        after.set(timer_now().duration_since(started.get().expect("read")));
+    });
+    assert!(
+        after.get() < DELAY,
+        "a torn down surface's clock is the thread's again"
+    );
+}
+
 struct DropFlag(Rc<Cell<bool>>);
 
 impl Drop for DropFlag {

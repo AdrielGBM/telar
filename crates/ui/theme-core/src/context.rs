@@ -118,7 +118,7 @@ pub trait ThemeTokens: 'static {
     fn motion_medium(&self) -> Duration {
         Duration::from_millis(200)
     }
-    /// How long a panel crossing in from the window's edge takes to arrive or leave: a drawer.
+    /// How long a panel crossing in from the window's edge takes to arrive or leave, or to settle where a swipe or its handle sends it: a drawer.
     fn motion_long(&self) -> Duration {
         Duration::from_millis(250)
     }
@@ -129,6 +129,14 @@ pub trait ThemeTokens: 'static {
     /// The scale a dialog grows from as it arrives and shrinks back to as it leaves.
     fn motion_zoom(&self) -> f32 {
         0.96
+    }
+    /// How far past the place it rests a panel swiped toward its edge has to be pulled for letting go to put it away, as a share of how much of it was shown there; short of it the panel springs back: a drawer.
+    fn motion_swipe_share(&self) -> f32 {
+        0.4
+    }
+    /// How fast in px a second a swipe has to be going as it is let go of to carry a panel on to its next place however far it was pulled: a drawer to its next snap point, or away over its edge.
+    fn motion_swipe_speed(&self) -> f32 {
+        500.0
     }
     /// Base gap between adjacent things in px, and the unit a component derives its own padding from.
     fn spacing(&self) -> f32 {

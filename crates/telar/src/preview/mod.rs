@@ -68,7 +68,8 @@ pub use matrix::{
     NamedMatrix, ViewportPreset, direction_word, parse_direction, parse_size,
 };
 pub use play::{
-    CaughtFailures, ExpectedValue, Play, PlayError, PlayFn, PlayResult, PlayStep, TASK_ROUNDS,
+    CaughtFailures, DRAG_SPEED, ExpectedValue, FLING_SPEED, Play, PlayError, PlayFn, PlayResult,
+    PlayStep, TASK_ROUNDS,
 };
 pub use props::{HasPropsSchema, PropDefault, PropField, PropsSchema};
 pub use query::{Query, by_role, by_text};

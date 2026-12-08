@@ -140,6 +140,12 @@ impl ThemeTokens for HighContrast {
     fn motion_zoom(&self) -> f32 {
         self.0.motion_zoom()
     }
+    fn motion_swipe_share(&self) -> f32 {
+        self.0.motion_swipe_share()
+    }
+    fn motion_swipe_speed(&self) -> f32 {
+        self.0.motion_swipe_speed()
+    }
     fn spacing(&self) -> f32 {
         self.0.spacing()
     }

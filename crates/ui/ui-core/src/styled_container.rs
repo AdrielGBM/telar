@@ -681,10 +681,14 @@ impl StyledContainer {
         if sourced {
             self.press.cancel();
         }
+        let was_dragging = self.drag.has_started();
         let dragged = self.drag.moved(event, rect) == EventResult::Handled || sourced;
-        // A stroke past its drag threshold has committed to being a drag, so it is no longer a tap. Only for a box that set one: without a threshold both have always fired, and a slider taking a press keeps that.
+        // A stroke past its drag threshold has committed to being a drag, so it is no longer a tap, on this box or on anything it holds, which the drag may carry along under the pointer. Only for a box that set one: without a threshold both have always fired, and a slider taking a press keeps that.
         if self.drag.has_threshold() && self.drag.has_started() {
             self.press.cancel();
+            if !was_dragging {
+                self.dispatch_children(&Event::CursorLeft);
+            }
         }
         let child = self.dispatch_children(event);
         // A move is broadcast for gestures already running, but only the topmost box under the pointer is hovered.
