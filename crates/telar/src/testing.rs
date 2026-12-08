@@ -174,6 +174,28 @@ pub fn secondary_click(x: impl Into<f64>, y: impl Into<f64>) -> [Event; 2] {
     ]
 }
 
+/// A finger pressing and lifting at `(x, y)`, as a touch screen reports a tap.
+pub fn finger_tap(x: impl Into<f64>, y: impl Into<f64>) -> [Event; 2] {
+    let (x, y) = (x.into(), y.into());
+    let finger = PointerSource::Touch { id: 0 };
+    [
+        Event::PointerPressed {
+            x,
+            y,
+            button: PointerButton::Primary,
+            source: finger.clone(),
+            count: None,
+        },
+        Event::PointerReleased {
+            x,
+            y,
+            button: PointerButton::Primary,
+            source: finger,
+            delivery: Delivery::Direct,
+        },
+    ]
+}
+
 /// The mouse moving to `(x, y)`.
 pub fn moved(x: impl Into<f64>, y: impl Into<f64>) -> Event {
     Event::PointerMoved {
@@ -303,6 +325,36 @@ pub fn paints(command: &DrawCommand) -> bool {
         DrawCommand::Line { .. } => true,
         other => painted_rect(other).is_some(),
     }
+}
+
+/// How opaque the first ink the box `node` puts on the screen is drawn in `commands`, every layer it is drawn in multiplied through, its own included: `0.0` for a box faded out, and `None` where the frame draws nothing of it.
+pub fn drawn_opacity(commands: &[DrawCommand], node: NodeId) -> Option<f32> {
+    let mut layers = vec![1.0f32];
+    let mut depth = None::<usize>;
+    for command in commands {
+        match command {
+            DrawCommand::PushLayer { opacity, .. } => {
+                let around = layers.last().copied().unwrap_or(1.0);
+                layers.push(around * opacity);
+            }
+            DrawCommand::PopLayer => {
+                layers.pop();
+            }
+            DrawCommand::PushElement { element } => match &mut depth {
+                Some(depth) => *depth += 1,
+                None if NodeId::from(element.id.0) == node => depth = Some(0),
+                None => {}
+            },
+            DrawCommand::PopElement => match &mut depth {
+                Some(0) => return None,
+                Some(depth) => *depth -= 1,
+                None => {}
+            },
+            command if depth.is_some() && paints(command) => return layers.last().copied(),
+            _ => {}
+        }
+    }
+    None
 }
 
 #[cfg(test)]

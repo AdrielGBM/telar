@@ -1902,6 +1902,14 @@ pub fn shows_focus_within(node: NodeId) -> bool {
         })
 }
 
+/// Whether a control at or inside `node` holds focus, shown or not. Reactive, and woken as rarely as [`shows_focus_within`].
+pub fn holds_focus_within(node: NodeId) -> bool {
+    within(node).get()
+        && current().is_some_and(|id| {
+            node_of(id).is_some_and(|at| crate::input_region::is_inside(at, node))
+        })
+}
+
 /// Declares that the field `id` has a caret, and how to read where it and the selection are now, in the characters of what the field shows: what a reader follows while the field holds the keyboard.
 pub fn set_text_selection(id: FocusId, read: impl Fn() -> TextSelection + 'static) {
     let read: Rc<dyn Fn() -> TextSelection> = Rc::new(read);

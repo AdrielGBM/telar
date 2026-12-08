@@ -406,7 +406,7 @@ const CONTAINER_PAINT: &[AttrSpec] = &[
     AttrSpec::color("shadow_color"),
     AttrSpec::free("opacity"),
     AttrSpec::flag("reachable_when_faded").doc(
-        "Keeps the box and what it holds hit by the pointer, reached by Tab and told to a reader while its `opacity:` is 0, which otherwise takes them out of all three: a control drawn only while the pointer is over it or focus is inside it, as a code block's copy button is, written `opacity:(if revealed() { 1.0 } else { 0.0 }) reachable_when_faded` with `revealed` reading an `on_hover:` signal and `focus::shows_focus_within`. Needs `opacity:` on the same box.",
+        "Keeps the box and what it holds hit by the pointer, reached by Tab and told to a reader while its `opacity:` is 0, which otherwise takes them out of all three: a control drawn only while the box around it is revealed, as a code block's copy button is, written `opacity:(if $shown { 1.0 } else { 0.0 }) reachable_when_faded` under a box that says `revealed:shown`. Needs `opacity:` on the same box.",
     ),
     AttrSpec::keywords("blend", BLEND_VALUES).doc(
         "Composites the box and everything inside it onto what is beneath it through a blend mode, as CSS `mix-blend-mode` does: `multiply`/`screen` for a texture over a wallpaper, `normal` (the default) to cover it plainly. Ignored in TUI, which has no notion of a backdrop to blend against.",
@@ -426,6 +426,12 @@ const CONTAINER_PAINT: &[AttrSpec] = &[
     ),
     AttrSpec::free("on_long_press"),
     AttrSpec::free("on_hover"),
+    AttrSpec::free("engaged").doc(
+        "Writes whether someone is at the box into a signal of `bool`, named bare (`engaged:held`): while the mouse is over it, while focus is shown inside it, as after Tab, and after a finger pressed in it, until a mouse moves or both a later press and focus are elsewhere. What keeps a notice's clock from running out while it is being read.",
+    ),
+    AttrSpec::free("revealed").doc(
+        "Writes whether the box is revealed into a signal of `bool`, named bare (`revealed:shown`): while it is `engaged:`, and always where the pointer cannot hover. What a control drawn only while wanted reads, `opacity:(if $shown { 1.0 } else { 0.0 }) reachable_when_faded`, so it is found by Tab and a reader while faded and drawn wherever hovering could never bring it into view.",
+    ),
     AttrSpec::free("on_pointer_move"),
     AttrSpec::free("on_any_key").doc(
         "Hears every key pressed, whether or not the box holds focus: a shortcut table for the whole view. It hears a key only once the focused control, wherever it is, left it, a canvas drawn inside the view among them, and stands aside while a field takes the press as text. A closure taking a `&Key` and answering whether it took it, or an `Option` of one a component may not have been handed. For a control, `on_key:` hears keys only while the box holds focus.",
@@ -464,7 +470,7 @@ const CONTAINER_PAINT: &[AttrSpec] = &[
     AttrSpec::num("drag_threshold")
         .doc("How far a press must travel before it is a drag rather than a click."),
     AttrSpec::keywords_or_expression("role", ROLE_VALUES).doc(
-        "What the box is, beyond a box: a region, a list, a heading. A role a person operates (`button`, `switch`, `checkbox`, `radio`, `tab`, `slider`…) also makes the box a control: a Tab stop with the theme's focus ring, pressed by Enter and Space the way `on_press` is by a tap. A role worked out when the box is built is written as an expression yielding a `Role` or an `Option` of one (`role:(Role::Heading(level))`, `role:(props.filter.then_some(Role::Button))`): a role a person operates makes the box a control as its name would, any other describes it, and `None` leaves the box with no role and no control. What the box declares to answer the pointer (handlers other than `on_press`, state styles, `cursor:`, `hit_outset:`) and `toggled:`, `busy:`, `keyboard_shortcut:`, `controls:` and `focus_id:` apply only while it is a control; what it paints and lays out, `on_press:`, `on_key:`, `on_focus:`, `consumes_keys:`, `valued:`, `inert:`, `disabled:`, `keyboard_cursor:` and `input_opaque` apply either way. `to:`, `reached_by:` and `input_transparent` cannot be combined with it.",
+        "What the box is, beyond a box: a region, a list, a heading. A role a person operates (`button`, `switch`, `checkbox`, `radio`, `tab`, `slider`…) also makes the box a control: a Tab stop with the theme's focus ring, pressed by Enter and Space the way `on_press` is by a tap. A role worked out when the box is built is written as an expression yielding a `Role` or an `Option` of one (`role:(Role::Heading(level))`, `role:(props.filter.then_some(Role::Button))`): a role a person operates makes the box a control as its name would, any other describes it, and `None` leaves the box with no role and no control. What the box declares to answer the pointer (handlers other than `on_press`, state styles, `cursor:`, `hit_outset:`) and `toggled:`, `busy:`, `keyboard_shortcut:`, `controls:` and `focus_id:` apply only while it is a control; what it paints and lays out, `on_press:`, `on_key:`, `on_focus:`, `engaged:`, `revealed:`, `consumes_keys:`, `valued:`, `inert:`, `disabled:`, `keyboard_cursor:` and `input_opaque` apply either way. `to:`, `reached_by:` and `input_transparent` cannot be combined with it.",
     ),
     AttrSpec::free("toggled").doc(
         "The on/off state of a control, re-read when what it reads changes: `toggled:$on`, a `bool` or a `Toggle` (`Off`, `On`, `Mixed`). A handle written bare, `toggled:selected`, is a signal, a `Binding` or a reading the box follows, or an `Option` of one a component may not have been handed: `None` leaves the box with no on/off state, decided when it is built. Checked on `role:switch`/`checkbox`/`radio`, pressed on `role:button` (a toggle button), selected on `role:tab`, expanded on `role:disclosure`.",

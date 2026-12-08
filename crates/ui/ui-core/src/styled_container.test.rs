@@ -3580,3 +3580,190 @@ fn a_declared_key_is_offered_and_alt_reads_the_key_under_the_layout() {
         [Key::Named(NamedKey::Escape), Key::Char('ß')]
     );
 }
+
+/// A 100 px box around one 20 px control at its top left, writing whether it is engaged and whether it is revealed, over a blank 100 px box beneath it.
+struct Region {
+    page: StyledContainer,
+    engaged: RwSignal<bool>,
+    revealed: RwSignal<bool>,
+    control: FocusId,
+}
+
+const ON_THE_CONTROL: (f64, f64) = (10.0, 10.0);
+const IN_THE_REGION: (f64, f64) = (60.0, 60.0);
+const BENEATH_IT: (f64, f64) = (50.0, 150.0);
+
+impl Region {
+    fn new() -> Self {
+        reset_layout_runtime();
+        focus::clear();
+        crate::pointer::reset_pointer();
+        crate::pointer::set_pointer_hover(PointerHover::Available);
+        let control = StyledContainer::new(
+            LayoutStyle::new().width(20.0).height(20.0),
+            |_r| RectStyle::default(),
+            vec![],
+        )
+        .unwrap()
+        .stop(focus::Role::Button)
+        .on_press(|| {});
+        let id = control.focus_id().expect("a control takes focus");
+        let (engaged, revealed) = (signal(false), signal(false));
+        let region = StyledContainer::new(
+            LayoutStyle::new().flex_column().width(100.0).height(100.0),
+            |_r| RectStyle::default(),
+            vec![Box::new(control)],
+        )
+        .unwrap()
+        .engaged(engaged)
+        .revealed(revealed);
+        let beneath = StyledContainer::new(
+            LayoutStyle::new().width(100.0).height(100.0),
+            |_r| RectStyle::default(),
+            vec![],
+        )
+        .unwrap();
+        let page = StyledContainer::new(
+            LayoutStyle::new().flex_column().width(100.0).height(200.0),
+            |_r| RectStyle::default(),
+            vec![Box::new(region), Box::new(beneath)],
+        )
+        .unwrap();
+        compute_layout(
+            page.layout_node(),
+            AvailableSpace::Definite(100.0),
+            AvailableSpace::Definite(200.0),
+        )
+        .unwrap();
+        Self {
+            page,
+            engaged,
+            revealed,
+            control: id,
+        }
+    }
+
+    /// Hands `event` to the page as the runner does, the pointer's registry first.
+    fn send(&mut self, event: Event) {
+        crate::pointer::observe_pointer(&event);
+        self.page.on_event(&event);
+    }
+
+    fn mouse_at(&mut self, (x, y): (f64, f64)) {
+        self.send(Event::PointerMoved {
+            x,
+            y,
+            source: PointerSource::Mouse,
+        });
+    }
+
+    fn tap(&mut self, (x, y): (f64, f64)) {
+        let finger = PointerSource::Touch { id: 1 };
+        self.send(press(x, y, finger.clone()));
+        self.send(release(x, y, finger));
+    }
+
+    fn shown(&self) -> (bool, bool) {
+        (self.engaged.get(), self.revealed.get())
+    }
+}
+
+#[test]
+fn a_box_is_engaged_and_revealed_while_the_mouse_is_over_it() {
+    let mut region = Region::new();
+    assert_eq!(region.shown(), (false, false), "hidden at rest");
+
+    region.mouse_at(IN_THE_REGION);
+    assert_eq!(region.shown(), (true, true), "the mouse over the box");
+    region.mouse_at(BENEATH_IT);
+    assert_eq!(region.shown(), (false, false), "and leaving it");
+
+    region.send(Event::PointerMoved {
+        x: IN_THE_REGION.0,
+        y: IN_THE_REGION.1,
+        source: PointerSource::Touch { id: 1 },
+    });
+    assert_eq!(
+        region.shown(),
+        (false, false),
+        "a finger moving over it does not hover"
+    );
+}
+
+#[test]
+fn a_box_is_engaged_and_revealed_while_focus_shows_inside_it() {
+    let region = Region::new();
+    focus::request(region.control);
+    assert_eq!(
+        region.shown(),
+        (true, true),
+        "the keyboard reaching the control inside"
+    );
+    focus::request_from_pointer(region.control);
+    assert_eq!(
+        region.shown(),
+        (false, false),
+        "a press that takes focus shows no ring"
+    );
+    focus::clear();
+}
+
+#[test]
+fn a_touch_press_in_a_box_engages_it_until_a_mouse_moves() {
+    let mut region = Region::new();
+    region.tap(IN_THE_REGION);
+    assert_eq!(region.shown(), (true, true), "a finger pressed in the box");
+
+    region.mouse_at(BENEATH_IT);
+    assert_eq!(
+        region.shown(),
+        (false, false),
+        "the mouse moving again hands the box back to hover"
+    );
+}
+
+#[test]
+fn a_touch_press_engages_a_box_until_both_a_later_press_and_focus_are_elsewhere() {
+    let mut region = Region::new();
+    region.tap(ON_THE_CONTROL);
+    assert!(focus::is_focused(region.control), "the tap took focus");
+    assert_eq!(region.shown(), (true, true));
+
+    region.tap(BENEATH_IT);
+    assert_eq!(
+        region.shown(),
+        (true, true),
+        "a press elsewhere leaves it engaged while focus is still inside"
+    );
+    focus::clear();
+    assert_eq!(region.shown(), (false, false), "and focus leaving ends it");
+    focus::request_from_pointer(region.control);
+    assert_eq!(
+        region.shown(),
+        (false, false),
+        "nor does focus coming back unshown bring the touch back"
+    );
+    focus::clear();
+
+    region.tap(IN_THE_REGION);
+    assert_eq!(region.shown(), (true, true));
+    region.tap(BENEATH_IT);
+    assert_eq!(
+        region.shown(),
+        (false, false),
+        "with focus never inside, a press elsewhere ends it at once"
+    );
+}
+
+#[test]
+fn a_box_is_always_revealed_but_not_engaged_where_the_pointer_cannot_hover() {
+    let region = Region::new();
+    crate::pointer::set_pointer_hover(PointerHover::Unavailable);
+    assert_eq!(
+        region.shown(),
+        (false, true),
+        "hover could never reveal it, and nobody is at it"
+    );
+    crate::pointer::set_pointer_hover(PointerHover::Available);
+    assert_eq!(region.shown(), (false, false));
+}

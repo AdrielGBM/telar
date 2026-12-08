@@ -1240,6 +1240,16 @@ const GUEST_OWN: &[(&str, &str, &str)] = &[
     ),
     (
         "crates/ui/ui-core/src/pointer.rs",
+        "POINTING",
+        "the app's own pointer state, read from the events the guest observes as it is dispatched them",
+    ),
+    (
+        "crates/ui/ui-core/src/pointer.rs",
+        "TOUCH_PRESSES",
+        "the app's own pointer state, read from the events the guest observes as it is dispatched them",
+    ),
+    (
+        "crates/ui/ui-core/src/pointer.rs",
         "HOVER",
         "the platform's value, which the host hands this copy's signal through the `set_pointer_hover` entry on every change",
     ),

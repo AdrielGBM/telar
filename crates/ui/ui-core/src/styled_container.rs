@@ -8,8 +8,8 @@ use geometry_core::{BorderRadius, Insets, Rect, Transform};
 use layout_core::{LayoutError, LayoutStyle, NodeId};
 use platform_core::{
     Axis, ConsumedKeys, Cursor, Destination, DragOutcome, DroppedData, Event, IntoDestination, Key,
-    ModifiersState, NamedKey, OutgoingDrag, PointerButton, PointerSource, Toggle, Value,
-    WindowCommand,
+    ModifiersState, NamedKey, OutgoingDrag, PointerButton, PointerHover, PointerSource, Toggle,
+    Value, WindowCommand,
 };
 use reactive_core::{IntoReading, Reactive, RwSignal, effect, signal};
 use renderer_core::{BackdropBlur, BlendMode, Border, Declared, RectStyle};
@@ -25,7 +25,7 @@ use crate::focus::{self, FocusId};
 use crate::focus_ring::{FocusRing, band_inside, focus_ring};
 use crate::input_region::{self, Answering, InputHandle, InputMode, Placement};
 use crate::layout_item::{LayoutItem, TrackedChildren, register_container};
-use crate::pointer::{dispatch_container_event, transform_pointer};
+use crate::pointer::{Pointing, dispatch_container_event, transform_pointer};
 use crate::presence::{Departure, Mount, Transition};
 use crate::press::PressGesture;
 use crate::surface_context::HomeSurface;
@@ -274,6 +274,7 @@ struct PointerHooks {
     moved: Option<Handler<fn(f32, f32)>>,
     scroll: Option<Handler<fn(f32, f32)>>,
     cursor: Option<CursorClaim>,
+    engagement: Option<Engagement>,
 }
 
 impl PointerHooks {
@@ -283,7 +284,60 @@ impl PointerHooks {
             || self.moved.is_some()
             || self.scroll.is_some()
             || self.cursor.is_some()
+            || self.engagement.is_some()
     }
+}
+
+/// Whether someone is at the box now, worked out once for whatever reads it: see [`StyledContainer::engaged`].
+#[derive(Clone, Copy)]
+struct Engagement {
+    engaged: RwSignal<bool>,
+    // The last touch press that landed in the box, while it still engages it.
+    touched: RwSignal<Option<crate::pointer::TouchPress>>,
+}
+
+impl Engagement {
+    fn new(hovered: RwSignal<bool>, node: NodeId) -> Self {
+        let engagement = Self {
+            engaged: signal(false),
+            touched: signal(None),
+        };
+        let Self { engaged, touched } = engagement;
+        effect(move || {
+            let held_by_touch = touched
+                .get()
+                .filter(|&press| match crate::pointer::pointing() {
+                    Pointing::Touch(last) => last == press || focus::holds_focus_within(node),
+                    Pointing::Mouse => false,
+                });
+            if held_by_touch.is_none() && touched.peek().is_some() {
+                touched.set(None);
+            }
+            let now = hovered.get() || held_by_touch.is_some() || focus::shows_focus_within(node);
+            if engaged.peek() != now {
+                engaged.set(now);
+            }
+        });
+        engagement
+    }
+
+    fn pressed(self, source: &PointerSource) {
+        if let (PointerSource::Touch { .. }, Pointing::Touch(press)) =
+            (source, crate::pointer::pointing_now())
+        {
+            self.touched.set(Some(press));
+        }
+    }
+}
+
+/// Keeps `target` reading what `read` reads, writing it only when it changes.
+fn mirror(target: RwSignal<bool>, read: impl Fn() -> bool + 'static) {
+    effect(move || {
+        let now = read();
+        if target.peek() != now {
+            target.set(now);
+        }
+    });
 }
 
 /// What a box whose opacity is zero is to the pointer, the keyboard and a reader.
@@ -627,10 +681,7 @@ impl StyledContainer {
         if inside && let Some(cb) = &self.pointer.moved {
             cb.run(x as f32 - rect.x, y as f32 - rect.y);
         }
-        let tracks_hover = self.state.hover.is_some()
-            || self.pointer.hover.is_some()
-            || self.pointer.cursor.is_some();
-        if tracks_hover
+        if self.tracks_hover()
             && matches!(source, PointerSource::Mouse)
             && inside != self.state.is_hovered.get()
         {
@@ -779,7 +830,7 @@ impl StyledContainer {
         self
     }
 
-    /// Keeps the box and everything in it hit by the pointer, reached by Tab and told to a reader while its opacity is `0.0`: a control drawn only while the pointer is over it or focus is inside it, such as a copy button over a code block, which the keyboard and a reader still have to find.
+    /// Keeps the box and everything in it hit by the pointer, reached by Tab and told to a reader while its opacity is `0.0`: a control drawn only while the box around it is [`revealed`](Self::revealed), such as a copy button over a code block, which the keyboard and a reader still have to find.
     pub fn reachable_when_faded(mut self) -> Self {
         self.when_faded = WhenFaded::Reachable;
         self.publish_gate();
@@ -1327,14 +1378,18 @@ impl StyledContainer {
         }
     }
 
+    fn tracks_hover(&self) -> bool {
+        self.state.hover.is_some()
+            || self.pointer.hover.is_some()
+            || self.pointer.cursor.is_some()
+            || self.pointer.engagement.is_some()
+    }
+
     /// Drops everything that meant *the pointer is inside this box*: hover, the pressed look, and a tap still waiting for a release within the bounds. Deliberately not the drag — that one is measured from the press and does not care where the pointer has wandered to.
     fn end_containment(&mut self) {
         self.press.cancel();
         self.set_active(false);
-        let tracks_hover = self.state.hover.is_some()
-            || self.pointer.hover.is_some()
-            || self.pointer.cursor.is_some();
-        if tracks_hover && self.state.is_hovered.get() {
+        if self.tracks_hover() && self.state.is_hovered.get() {
             self.state.is_hovered.set(false);
             if let Some(claim) = &self.pointer.cursor {
                 claim.hover(cursor::depth(), false);
@@ -1672,6 +1727,33 @@ impl StyledContainer {
         self
     }
 
+    /// Writes into `engaged` whether someone is at the box: the mouse is over it, focus is shown inside it, or a finger pressed in it, which holds until a mouse moves or both a later press and focus are elsewhere. What holds a notice's clock while it is being read.
+    pub fn engaged(mut self, engaged: RwSignal<bool>) -> Self {
+        let engagement = self.engagement();
+        mirror(engaged, move || engagement.engaged.get());
+        self
+    }
+
+    /// Writes into `revealed` whether the box is revealed: it is [`engaged`](Self::engaged), or the pointer cannot hover at all, so a control drawn only while wanted, faded and [`reachable_when_faded`](Self::reachable_when_faded) otherwise, is drawn wherever hovering cannot bring it into view.
+    pub fn revealed(mut self, revealed: RwSignal<bool>) -> Self {
+        let engagement = self.engagement();
+        mirror(revealed, move || {
+            engagement.engaged.get()
+                || crate::pointer::use_pointer_hover() == PointerHover::Unavailable
+        });
+        self
+    }
+
+    fn engagement(&mut self) -> Engagement {
+        if let Some(engagement) = self.pointer.engagement {
+            return engagement;
+        }
+        let engagement = Engagement::new(self.state.is_hovered, self.node);
+        self.pointer.engagement = Some(engagement);
+        self.mark_interactive(Answering::Watches);
+        engagement
+    }
+
     /// Fire `f(x, y)` with the pointer position — local to the box, as [`on_drag`](Self::on_drag) reports it — on every move over it.
     ///
     /// The continuous half of [`on_hover`](Self::on_hover), which reports only the crossings. It is what a surface that answers to *where* the pointer is needs: highlighting the face under the cursor, previewing a snap, stretching a dimension line. Fires for touch as well as mouse, since a drag on a touchscreen asks the same question.
@@ -1977,7 +2059,18 @@ impl StyledContainer {
             Event::PointerMoved { x, y, source } => {
                 self.on_pointer_moved(event, rect, hit, *x, *y, source)
             }
-            Event::PointerPressed { x, y, button, .. } => {
+            Event::PointerPressed {
+                x,
+                y,
+                button,
+                source,
+                ..
+            } => {
+                if let Some(engagement) = self.pointer.engagement
+                    && hit.contains(*x as f32, *y as f32)
+                {
+                    engagement.pressed(source);
+                }
                 self.on_pointer_pressed(event, rect, hit, *x, *y, button)
             }
             Event::PointerReleased { button, .. } => {

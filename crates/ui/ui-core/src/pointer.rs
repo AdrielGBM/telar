@@ -3,7 +3,7 @@
 use std::cell::Cell;
 
 use geometry_core::{Rect, Transform};
-use platform_core::{Event, PointerButton, PointerHover};
+use platform_core::{Event, PointerButton, PointerHover, PointerSource};
 use reactive_core::{RwSignal, detached, signal};
 use ui_tree::EventResult;
 
@@ -59,6 +59,61 @@ reactive_core::dropless_thread_local! {
     };
     static POSITION: Cell<Option<(f32, f32)>> = const { Cell::new(None) };
     static HOVER: RwSignal<PointerHover> = detached(|| signal(PointerHover::Available));
+    static POINTING: RwSignal<Pointing> = detached(|| signal(Pointing::Mouse));
+    static TOUCH_PRESSES: Cell<u64> = const { Cell::new(0) };
+}
+
+/// One press of a finger, told apart from every other one.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) struct TouchPress(u64);
+
+/// How the pointer is being used, from the last thing it did that says so: a mouse moved or pressed, or a finger pressed.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Pointing {
+    Mouse,
+    Touch(TouchPress),
+}
+
+/// Reactive read of how the pointer is being used.
+pub(crate) fn pointing() -> Pointing {
+    POINTING.with(|pointing| pointing.get())
+}
+
+/// Non-reactive [`pointing`], for the press being dispatched.
+pub(crate) fn pointing_now() -> Pointing {
+    POINTING.with(|pointing| pointing.peek())
+}
+
+fn set_pointing(now: Pointing) {
+    POINTING.with(|pointing| {
+        if pointing.peek() != now {
+            pointing.set(now);
+        }
+    });
+}
+
+fn observe_pointing(event: &Event) {
+    match event {
+        Event::PointerPressed {
+            source: PointerSource::Touch { .. },
+            ..
+        } => {
+            let press = TOUCH_PRESSES.with(|count| {
+                count.set(count.get() + 1);
+                TouchPress(count.get())
+            });
+            set_pointing(Pointing::Touch(press));
+        }
+        Event::PointerPressed {
+            source: PointerSource::Mouse,
+            ..
+        }
+        | Event::PointerMoved {
+            source: PointerSource::Mouse,
+            ..
+        } => set_pointing(Pointing::Mouse),
+        _ => {}
+    }
 }
 
 /// Records whether the pointer can hover, as the platform reported it. The runner calls this; a test or a tool without one can call it to stand in for the platform.
@@ -82,6 +137,7 @@ pub fn pointer_hover() -> PointerHover {
 
 /// Records what `event` says about the buttons and where the pointer is. The runner calls this for every event before dispatch, so a handler running on this very event already sees the state it establishes.
 pub fn observe_pointer(event: &Event) {
+    observe_pointing(event);
     if matches!(event, Event::PointerPressed { .. } | Event::Scrolled { .. }) {
         crate::link::reader_moved();
     }
@@ -132,6 +188,7 @@ pub(crate) fn placed_by<R>(event: &Event, dispatch: impl FnOnce() -> R) -> R {
 pub fn reset_pointer() {
     BUTTONS.with(|b| b.set(PointerButtons::default()));
     POSITION.with(|p| p.set(None));
+    set_pointing(Pointing::Mouse);
 }
 
 /// Whether the move being dispatched right now landed on something drawn in front of this widget.

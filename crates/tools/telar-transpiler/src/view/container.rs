@@ -32,6 +32,9 @@ const POINTER_HANDLERS: &[&str] = &[
     "to",
 ];
 
+/// The keys that write whether someone is at the box into a signal. They watch the pointer as `on_hover:` does, yet are no handler the box answers it by, so a `look:` lays no hover or pressed fill on a box for them.
+const ENGAGEMENT_KEYS: [&str; 2] = ["engaged", "revealed"];
+
 const GRID_NEEDS_COLS: &str = "a `grid` needs `cols:`, the columns its children are placed in: a count (`cols:3`), sizes (`cols(240 1fr)`) or `cols(fill 260)`; boxes that only run side by side are a `row`";
 
 /// The input declarations one box cannot hold together, as compile errors: two answers to whether it takes the pointer, or a transparent box that also answers the pointer and so claims its rect.
@@ -45,7 +48,10 @@ fn input_contradictions(el: &Element) -> Vec<String> {
         );
     }
     if has("input_transparent")
-        && let Some(handler) = POINTER_HANDLERS.iter().find(|key| has(key))
+        && let Some(handler) = POINTER_HANDLERS
+            .iter()
+            .chain(&ENGAGEMENT_KEYS)
+            .find(|key| has(key))
     {
         errors.push(format!(
             "`input_transparent` cannot be combined with `{handler}`: a box that answers the pointer claims its rect"
@@ -245,12 +251,12 @@ fn roving_call(el: &Element) -> String {
         .unwrap_or_default()
 }
 
-/// The signal `focus_id:` writes the box's focus id into, `None` without one; written with `$` it would read the signal rather than name it, which is a build error.
-fn written_id_target(el: &Element, key: &str, errors: &mut Vec<String>) -> Option<String> {
+/// The signal `key:` writes into, such as the box's focus id for `focus_id:`, `None` without one; written with `$` it would read the signal rather than name it, which is a build error.
+fn written_target(el: &Element, key: &str, errors: &mut Vec<String>) -> Option<String> {
     let attr = el.attributes.iter().find(|a| a.key == key)?;
     if attr.value.is_flag() {
         errors.push(format!(
-            "`{key}:` needs the signal it writes the id into, named bare: `{key}:held`"
+            "`{key}:` needs the signal it writes into, named bare: `{key}:held`"
         ));
         return None;
     }
@@ -514,8 +520,15 @@ impl ViewGen<'_> {
         );
         let required = self.predicate_call(el, "required");
         let help = format!("{described}{invalid}{required}{oriented}{positioned}");
-        let focus_target = written_id_target(el, "focus_id", &mut errors);
-        let node_target = written_id_target(el, "node_id", &mut errors);
+        let focus_target = written_target(el, "focus_id", &mut errors);
+        let node_target = written_target(el, "node_id", &mut errors);
+        let engagement = ENGAGEMENT_KEYS
+            .into_iter()
+            .filter_map(|key| {
+                written_target(el, key, &mut errors)
+                    .map(|target| format!(".{key}({target}.clone())"))
+            })
+            .collect::<String>();
         let hit_outset = self.hit_outset_call(el);
         let holds_stroke = el
             .attributes
@@ -601,7 +614,7 @@ impl ViewGen<'_> {
 
         // `on_press` is excluded because a plain Container answers it in either form; `operated`, `takes_focus`, a role worked out and `reach` make a box that takes focus or a presented item, which only a StyledContainer can be.
         let styling = format!(
-            "{hover_call}{active_call}{disabled_call}{focus_ring}{keyboard_cursor}{frames_focus_of}{ringed}{roving}{walks}{presses}{disabled}{transform_call}{anchored}{on_hover}{on_pointer_move}{on_any_key}{on_key}{on_double_press}{on_drag}{on_drag_end}{on_drag_cancel}{drag_axis}{drag_transaction}{on_scroll}{on_focus}{on_long_press}{on_alt_press}{cursor}{drag_button}{drag_threshold}{input}{inert}{consumes_keys}{hit_outset}{holds_stroke}{moves_window}{to}{valued}{stepped}{help}{presence}"
+            "{hover_call}{active_call}{disabled_call}{focus_ring}{keyboard_cursor}{frames_focus_of}{ringed}{roving}{walks}{presses}{disabled}{transform_call}{anchored}{on_hover}{engagement}{on_pointer_move}{on_any_key}{on_key}{on_double_press}{on_drag}{on_drag_end}{on_drag_cancel}{drag_axis}{drag_transaction}{on_scroll}{on_focus}{on_long_press}{on_alt_press}{cursor}{drag_button}{drag_threshold}{input}{inert}{consumes_keys}{hit_outset}{holds_stroke}{moves_window}{to}{valued}{stepped}{help}{presence}"
         );
         let painted =
             always_style || has_paint(attrs) || !transform_call.is_empty() || surface.is_some();
@@ -667,7 +680,7 @@ impl ViewGen<'_> {
         match pieces {
             Some((closure, layer_calls)) => {
                 let built = format!(
-                    "StyledContainer::{ctor}({style}, {closure}, {children})?{layer_calls}{blend}{hover_call}{active_call}{disabled_call}{focus_ring}{keyboard_cursor}{frames_focus_of}{ringed}{disabled}{on_press}{presses}{transform_call}{anchored}{on_hover}{on_pointer_move}{on_any_key}{on_key}{on_double_press}{on_drag}{on_drag_end}{on_drag_cancel}{drag_axis}{drag_transaction}{on_scroll}{on_focus}{on_long_press}{on_alt_press}{cursor}{drag_button}{drag_threshold}{moves_window}{input}{inert}{consumes_keys}{hit_outset}{holds_stroke}{presence}"
+                    "StyledContainer::{ctor}({style}, {closure}, {children})?{layer_calls}{blend}{hover_call}{active_call}{disabled_call}{focus_ring}{keyboard_cursor}{frames_focus_of}{ringed}{disabled}{on_press}{presses}{transform_call}{anchored}{on_hover}{engagement}{on_pointer_move}{on_any_key}{on_key}{on_double_press}{on_drag}{on_drag_end}{on_drag_cancel}{drag_axis}{drag_transaction}{on_scroll}{on_focus}{on_long_press}{on_alt_press}{cursor}{drag_button}{drag_threshold}{moves_window}{input}{inert}{consumes_keys}{hit_outset}{holds_stroke}{presence}"
                 );
                 let states = format!(
                     "{toggled}{roving}{walks}{busy}{keyboard_shortcut}{controls}{valued}{stepped}{help}{to}{current}{styled_by}{declaring}"
@@ -675,13 +688,14 @@ impl ViewGen<'_> {
                 match reach {
                     None if let Some(computed_role) = split_role => {
                         let kept = format!(
-                            "{keyboard_cursor}{frames_focus_of}{disabled}{on_any_key}{on_focus}{input}{inert}{consumes_keys}{presence}"
+                            "{keyboard_cursor}{frames_focus_of}{disabled}{on_any_key}{on_focus}{engagement}{input}{inert}{consumes_keys}{presence}"
                         );
                         let styled_kept = [
                             &keyboard_cursor,
                             &disabled,
                             &on_any_key,
                             &on_focus,
+                            &engagement,
                             &input,
                             &inert,
                             &presence,

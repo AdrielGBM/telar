@@ -416,25 +416,40 @@ A box whose `opacity:` reaches zero is gone for every way in: the pointer passes
 Tab passes it by, focus inside it is let go, and a reader is told nothing of it. A control drawn only while it is
 wanted, such as a copy button shown while the pointer is over a code block, still has to be found by the keyboard
 and a reader, so its box says `reachable_when_faded` (`StyledContainer::reachable_when_faded` from Rust): at any
-opacity, it and what it holds are hit by the pointer, reached by Tab and in the reader's tree. Bringing it into
-view is the box's own to say, from the pointer over the region and the keyboard inside it:
+opacity, it and what it holds are hit by the pointer, reached by Tab and in the reader's tree. When it is wanted
+is the region's to say: a box that says `revealed:shown` (`StyledContainer::revealed` from Rust) writes into the
+`bool` signal `shown` whether it is revealed, and what it holds fades by that:
 
 ```text
 [logic]
-let hovered = signal(false);
-let block = signal(None::<NodeId>);
-let revealed = move || hovered.get() || block.get().is_some_and(focus::shows_focus_within);
+let shown = signal(false);
 
 [view]
-col node_id:block on_hover:(move |inside| hovered.set(inside))
+col revealed:shown
     text "{code}"
-    row opacity:(if revealed() { 1.0 } else { 0.0 }) reachable_when_faded
+    row opacity:(if $shown { 1.0 } else { 0.0 }) reachable_when_faded
         button icon:"lucide:copy" label:"Copy" on_press:copy
 ```
 
-`focus::shows_focus_within` reads true while focus inside the region is shown, as after Tab; a press on the
-control comes with the pointer over it, which shows it already. `reachable_when_faded` needs `opacity:` on the same
-box, a build error otherwise.
+A box is revealed while it is engaged, someone being at it, or while the pointer cannot hover. It is engaged while
+any of these holds:
+
+- The mouse is over it, what it holds included. A finger moving over a touchscreen hovers nothing.
+- Focus inside it is shown, as after Tab (`focus::shows_focus_within`). A press that takes focus shows none, and
+  comes with the pointer over the box, which engages it already.
+- A finger pressed in it. It stays engaged until a mouse moves, or
+  until a later press lands elsewhere while focus is not inside it, or focus leaves it after such a press.
+
+Where the surface's pointer cannot hover at all (`use_pointer_hover()` reads `PointerHover::Unavailable`), as on
+a phone, the pointer could never bring the control into view, so the box is always revealed and the control
+always drawn.
+
+A box says `engaged:held` (`StyledContainer::engaged` from Rust) for the engagement alone, without that last rule:
+what keeps something from moving on while it is being read, as a toaster holds its notices' clocks while someone
+is at its stack. Both are worked out once per box, from the same reading.
+
+`reachable_when_faded` needs `opacity:` on the same box, a build error otherwise. A toast's dismiss button and the
+actions a code view with no header sets in its corner are drawn this way.
 
 ## Lists that open from a control
 

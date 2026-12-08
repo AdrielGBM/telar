@@ -2,7 +2,7 @@ use std::cell::Cell;
 use std::rc::Rc;
 
 use layout_core::LayoutStyle;
-use renderer_core::RectStyle;
+use renderer_core::{RectStyle, ShapeStyle};
 use ui_core::{FixedLayer, StyledContainer, box_item};
 
 use super::*;
@@ -73,4 +73,46 @@ fn dropping_what_scoped_built_stops_the_effects_it_started() {
     drop(built);
     source.set(2);
     assert_eq!(runs.get(), 2);
+}
+
+fn inked(style: LayoutStyle) -> StyledContainer {
+    StyledContainer::new(
+        style,
+        |_| RectStyle::default().with_fill(crate::Color::BLACK),
+        vec![],
+    )
+    .expect("a box builds")
+}
+
+#[test]
+fn a_box_is_drawn_as_opaque_as_every_layer_around_it_and_its_own() {
+    ui_core::reset_layout_runtime();
+    let (inner, faded, beside) = (
+        inked(LayoutStyle::new().width(10.0).height(10.0)),
+        inked(LayoutStyle::new().width(10.0).height(10.0)).with_opacity(|| 0.5),
+        inked(LayoutStyle::new().width(10.0).height(10.0)),
+    );
+    let (inner_node, faded_node, beside_node) = (
+        inner.layout_node(),
+        faded.layout_node(),
+        beside.layout_node(),
+    );
+    let tree = mount(
+        move || {
+            let around =
+                plain(LayoutStyle::new().flex_column(), vec![box_item(inner)]).with_opacity(|| 0.5);
+            plain(
+                LayoutStyle::new().flex_column().width(100.0).height(100.0),
+                vec![box_item(around), box_item(faded), box_item(beside)],
+            )
+        },
+        100,
+        100,
+    );
+    crate::relayout_if_dirty();
+    let commands = tree.commands();
+
+    assert_eq!(drawn_opacity(&commands, inner_node), Some(0.5));
+    assert_eq!(drawn_opacity(&commands, faded_node), Some(0.5));
+    assert_eq!(drawn_opacity(&commands, beside_node), Some(1.0));
 }
