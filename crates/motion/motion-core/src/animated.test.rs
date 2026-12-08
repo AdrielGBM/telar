@@ -351,3 +351,33 @@ fn displacing_under_a_zero_time_scale_shows_nothing() {
     assert!(!has_active());
     set_scale(1.0);
 }
+
+/// Whichever of two animations lands first disposes the other's scope from an effect it wakes; the frame then passes over the disposed one instead of writing into storage that is gone.
+#[test]
+fn an_animation_whose_scope_another_disposes_mid_frame_is_passed_over() {
+    let base = fresh();
+    let scopes = [reactive_core::owner_scope(), reactive_core::owner_scope()];
+    let owners = [scopes[0].id(), scopes[1].id()];
+    let animations = owners.map(|owner| {
+        reactive_core::with_owner(Some(owner), || {
+            let animation =
+                Animated::new(0.0f32, tween(Duration::from_millis(100), Easing::Linear));
+            animation.retarget(1.0);
+            animation
+        })
+    });
+    drop(scopes);
+    for (animation, other) in animations.into_iter().zip(owners.into_iter().rev()) {
+        reactive_core::effect(move || {
+            if animation.is_alive() && animation.get() == 1.0 {
+                reactive_core::dispose_owner(other);
+            }
+        });
+    }
+    tick(base);
+    tick(base + Duration::from_millis(200));
+    assert!(
+        !has_active(),
+        "one landed and the other went with its scope"
+    );
+}

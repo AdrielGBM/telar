@@ -91,14 +91,15 @@ fn should_prune(weak: &Weak<dyn Tickable>) -> bool {
 
 /// Integrate every active animation to `now`, publishing changed values and deregistering settled ones.
 pub fn tick(now: Instant) {
-    // Snapshot live handles under a short borrow, then integrate without holding the registry borrow: each `.set()` may flush effects that re-enter the registry (register new animations).
-    let (scale, follow, live): (f32, bool, Vec<std::rc::Rc<dyn Tickable>>) = REGISTRY.with(|r| {
+    // Snapshot handles under a short borrow, then integrate without holding the registry borrow: each `.set()` may flush effects that re-enter the registry (register new animations).
+    let (scale, follow, entries): (f32, bool, Vec<Weak<dyn Tickable>>) = REGISTRY.with(|r| {
         let reg = r.borrow();
-        let live = reg.entries.values().filter_map(Weak::upgrade).collect();
-        (reg.scale, reg.follow_reduced_motion, live)
+        let entries = reg.entries.values().cloned().collect();
+        (reg.scale, reg.follow_reduced_motion, entries)
     });
     let reduce = follow && preferences_core::reduced_motion() == Some(true);
-    for anim in &live {
+    // Upgraded one at a time, since an animation's write may run an effect that disposes another's owner, which must then be skipped rather than written into freed storage.
+    for anim in entries.iter().filter_map(Weak::upgrade) {
         let scale = if reduce && anim.reducible() {
             0.0
         } else {
