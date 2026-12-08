@@ -1,6 +1,6 @@
 //! [`Activation`]: what a long list, a tree or a table tells its caller of a row acted on, rather than chosen.
 //!
-//! The rule every one of them keeps: a row is activated by Enter while the keyboard's cursor is on it, or by a double press on it, when each of its two presses chooses it alone. Enter chooses the row alone first, as a press does. A row that cannot be chosen, being disabled or a branch of a tree that does not choose branches, is never activated: Enter or a press on such a branch opens or shuts it instead, which the tree's open set reports. Space and every press with Ctrl, Command or Shift held in a selection of many only choose.
+//! The rule every one of them keeps: a row is activated by Enter while the keyboard's cursor is on it, or by a double press on it, when each of its two presses chooses it alone. Enter presses the row through its control first, as a tap and a reader do, and activates it when that press chose it alone. A row that cannot be chosen, being disabled or a branch of a tree that does not choose branches, is never activated: Enter or a press on such a branch opens or shuts it instead, which the tree's open set reports. Space and every press with Ctrl, Command or Shift held in a selection of many only choose.
 
 use std::cell::RefCell;
 
@@ -34,6 +34,14 @@ impl<K: RowKey> Activation<K> {
         let mut chosen = self.chosen_alone.borrow_mut();
         chosen[0] = chosen[1].take();
         chosen[1] = alone.cloned();
+    }
+
+    /// Activates the row the press last heard chose alone, if it chose one: what Enter does once it has pressed the row under the cursor.
+    pub(crate) fn activate_pressed(&self) {
+        let pressed = self.chosen_alone.borrow()[1].clone();
+        if let Some(key) = pressed {
+            self.activate(&key);
+        }
     }
 
     /// Hears that the press last heard completed a double press of the row `key`, and activates the row when both presses of the pair chose it alone.

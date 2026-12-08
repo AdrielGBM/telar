@@ -223,7 +223,7 @@ impl<K: RowKey> Options<K> {
         };
         let cursor = {
             let options = self.clone();
-            move || options.state.cursor_in(&options.shown())
+            move || options.state.at(&options.shown())
         };
         let options = self.clone();
         self.state.places().clone().list(
@@ -244,8 +244,6 @@ impl<K: RowKey> Options<K> {
         let at = self.state.at(&rows);
         let modifiers = telar::modifiers();
         let multiple = self.state.selection().is_multiple();
-        let choose =
-            |rows: &RowCollection<K>, index, gesture| self.state.choose(rows, index, gesture);
         let target = match key {
             Key::Char('a' | 'A')
                 if multiple && modifiers == telar::keyboard_convention().primary() =>
@@ -269,7 +267,7 @@ impl<K: RowKey> Options<K> {
             }
             Key::Named(NamedKey::Enter) => {
                 if let Some(i) = at {
-                    self.state.enter(&rows, i, choose);
+                    self.state.enter(&rows, i);
                 }
                 return true;
             }
@@ -300,8 +298,8 @@ impl<K: RowKey> Options<K> {
         true
     }
 
-    /// Picks the option `id` of a list dropped from a control, as its [`Picking`] says: what Enter and a press on it do there, and Tab in a select.
-    pub(crate) fn pick(&self, id: &RowId<K>) {
+    /// Picks the option `id` of a list dropped from a control, as its [`Picking`] says: what a press on it does there, and Enter, Space and Tab in a select, which press it through its control.
+    fn pick(&self, id: &RowId<K>) {
         let Host::Dropped(picking) = &self.host else {
             return;
         };

@@ -377,7 +377,7 @@ pub fn tree_view<K: RowKey>(props: TreeViewProps<K>) -> Result<Box<dyn LayoutIte
         let builds = tree.clone();
         let cursor = {
             let tree = tree.clone();
-            move || tree.state.cursor_index()
+            move || tree.state.at(&tree.state.entries())
         };
         let rows = tree.state.places().clone().list(
             OVERSCAN,
@@ -922,9 +922,7 @@ impl<K: RowKey> Tree<K> {
             }
             Key::Named(NamedKey::Enter) => {
                 if let Some(i) = at {
-                    self.state.enter(&rows, i, |rows, index, gesture| {
-                        self.act(rows, index, gesture)
-                    });
+                    self.state.enter(&rows, i);
                 }
             }
             // Ctrl or Meta makes a character a command rather than a query; Alt is how many layouts type one.

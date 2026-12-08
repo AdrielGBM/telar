@@ -2,7 +2,7 @@ use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use layout_core::{AvailableSpace, LayoutStyle};
-use platform_core::{Delivery, Key, ModifiersState, NamedKey};
+use platform_core::{ConsumedKeys, Delivery, Key, ModifiersState, NamedKey};
 use reactive_core::{RwSignal, signal};
 use renderer_core::RectStyle;
 use ui_tree::{Component, ComponentList, EventResult};
@@ -154,6 +154,53 @@ fn a_presented_row_never_holds_focus_however_it_is_asked_for() {
     focus::request(rows[0]);
     focus::request_from_pointer(rows[1]);
     assert_eq!(focus::current(), Some(id));
+}
+
+/// The owner of a row presses it with an activation key through the row's own press, as a reader does, and keeps the keyboard.
+#[test]
+fn an_owner_presses_the_row_under_its_cursor_as_a_reader_does() {
+    let Listed {
+        list: _list,
+        id,
+        rows,
+        pressed,
+    } = focused_list();
+    assert!(focus::press_with_key(rows[0], ConsumedKeys::ENTER));
+    assert!(focus::press_with_key(rows[2], ConsumedKeys::SPACE));
+    assert_eq!(*pressed.borrow(), [0, 2]);
+    assert_eq!(focus::current(), Some(id));
+}
+
+/// Space presses only a row that keeps it, as a link does not, while Enter presses every row.
+#[test]
+fn space_presses_only_a_row_that_keeps_it() {
+    reset_layout_runtime();
+    focus::clear();
+    let presses = Rc::new(Cell::new(0));
+    let sink = presses.clone();
+    let row = StyledContainer::new(
+        LayoutStyle::new().width(80.0).height(20.0),
+        |_r| RectStyle::default(),
+        vec![],
+    )
+    .unwrap()
+    .presented(Role::Option, || {})
+    .consumes_keys(|| ConsumedKeys::ENTER)
+    .on_press(move || sink.set(sink.get() + 1));
+    let id = row.focus_id().expect("a presented row has an id");
+    let list = StyledContainer::new(
+        LayoutStyle::new().flex_column(),
+        |_r| RectStyle::default(),
+        vec![box_item(row)],
+    )
+    .unwrap()
+    .stop(Role::ListBox);
+    laid_out(&list);
+
+    assert!(!focus::press_with_key(id, ConsumedKeys::SPACE));
+    assert_eq!(presses.get(), 0);
+    assert!(focus::press_with_key(id, ConsumedKeys::ENTER));
+    assert_eq!(presses.get(), 1);
 }
 
 fn counted_button(disabled: bool) -> (StyledContainer, Rc<Cell<u32>>) {

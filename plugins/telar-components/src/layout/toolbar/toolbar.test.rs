@@ -5,10 +5,11 @@ use crate::button;
 use crate::layout::toolbar::toolbar::{ToolbarProps, toolbar};
 use crate::test_support::{docs, followed};
 use telar::focus::{self, Role};
-use telar::testing::named;
+use telar::testing::{center, named, press, release, route};
 use telar::{
-    AvailableSpace, Axis, Children, ComponentList, ConsumedKeys, Container, Direction, LayoutError,
-    LayoutItem, LayoutStyle, NamedKey, RwSignal, box_item, compute_layout, signal,
+    AvailableSpace, Axis, Children, ComponentList, ConsumedKeys, Container, Direction, Event,
+    LayoutError, LayoutItem, LayoutStyle, NamedKey, RwSignal, WindowRoot, box_item, compute_layout,
+    signal,
 };
 
 struct Bar {
@@ -43,6 +44,12 @@ fn bar(fired: Rc<[Cell<u32>]>, children: Children) -> Bar {
 }
 
 fn counting_bar(disabled: [bool; 3]) -> Bar {
+    let (fired, children) = counting_items(disabled);
+    bar(fired, children)
+}
+
+/// Three items, `Item 0` to `Item 2`, those `disabled` says disabled, each counting its presses in its own cell of what this answers beside them.
+fn counting_items(disabled: [bool; 3]) -> (Rc<[Cell<u32>]>, Children) {
     let fired: Rc<[Cell<u32>]> = (0..3).map(|_| Cell::new(0)).collect();
     let items = fired.clone();
     let children = Children::new(move || {
@@ -62,7 +69,48 @@ fn counting_bar(disabled: [bool; 3]) -> Bar {
         }
         Ok(built)
     });
-    bar(fired, children)
+    (fired, children)
+}
+
+/// Enter on an item keeps the ring of the toolbar holding focus, a tap on one of its items hides it, and the next arrow brings it back.
+#[test]
+fn the_ring_follows_the_input_that_pressed_an_item() {
+    crate::test_support::fresh_layout_runtime();
+    focus::clear();
+    let (fired, children) = counting_items([false; 3]);
+    let built = toolbar(
+        ToolbarProps::props()
+            .label("Tools")
+            .children(children)
+            .build(),
+    )
+    .unwrap();
+    let mut tree = ComponentList::new(WindowRoot::new(built));
+    tree.on_event(&Event::WindowResized {
+        width: 400,
+        height: 100,
+    });
+    let _ = tree.commands();
+
+    route(&mut tree, &named(NamedKey::Tab));
+    let held = focus::current().expect("Tab enters the toolbar");
+    route(&mut tree, &named(NamedKey::Enter));
+    assert_eq!(fired[0].get(), 1);
+    assert!(focus::is_focus_visible(held), "Enter keeps the ring");
+
+    let item = telar::inspect::snapshot(&tree.commands())
+        .into_iter()
+        .find(|node| node.name == "Item 1")
+        .expect("the second item is drawn");
+    let (x, y) = center(item.rect);
+    route(&mut tree, &press(x, y));
+    route(&mut tree, &release(x, y));
+    assert_eq!(fired[1].get(), 1);
+    assert_eq!(focus::current(), Some(held), "the toolbar keeps focus");
+    assert!(!focus::is_focus_visible(held), "a tap hides the ring");
+
+    route(&mut tree, &named(NamedKey::ArrowRight));
+    assert!(focus::is_focus_visible(held), "an arrow brings it back");
 }
 
 impl Bar {

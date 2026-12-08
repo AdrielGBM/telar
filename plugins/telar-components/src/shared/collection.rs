@@ -5,7 +5,7 @@ use std::ops::Deref;
 use std::rc::Rc;
 
 use telar::{
-    Color, FocusRing, Handler, Memo, Reactive, RwSignal, effect,
+    Color, ConsumedKeys, FocusRing, Handler, Memo, Reactive, RwSignal, effect,
     focus::{self, FocusId},
     memo, signal,
 };
@@ -396,10 +396,10 @@ impl<E: Entry + 'static, C: Stop<E::Key>> CollectionState<E, C> {
         self.focus.set(focus);
     }
 
-    /// Moves the keyboard to the component, as a press on one of its rows does.
+    /// Moves the keyboard to the component, as a press on one of its rows does, showing its ring as the input pressing the row says: none after a tap, and still after Enter.
     pub(crate) fn take_focus(&self) {
         if let Some(id) = self.focus.get() {
-            focus::request_from_pointer(id);
+            focus::pass_to(id);
         }
     }
 
@@ -418,15 +418,18 @@ impl<E: Entry + 'static, C: Stop<E::Key>> CollectionState<E, C> {
         entries.position(&key)
     }
 
-    /// Where the keys act from: the cursor while its entry is listed, else the first entry chosen.
+    /// Where the keys act from, subscribing the caller to the cursor and the selection: the cursor while its entry is listed, else the first entry chosen. The row Enter presses, which the host keeps built wherever the view is.
     pub(crate) fn at(&self, entries: &Collection<E>) -> Option<usize> {
         self.cursor
-            .peek()
-            .and_then(|stop| entries.position(stop.line().entry()?))
-            .or_else(|| self.first_selected(entries))
+            .with(|cursor| entries.position(cursor.as_ref()?.line().entry()?))
+            .or_else(|| {
+                entries
+                    .iter()
+                    .position(|entry| self.selection.is_selected(entry.key()))
+            })
     }
 
-    /// Where among the entries the cursor rests, while it rests on one listed, subscribing the caller to both: the row kept built wherever the view is.
+    /// Where among the entries the cursor rests, while it rests on one listed, subscribing the caller to both.
     pub(crate) fn cursor_index(&self) -> Option<usize> {
         let entries = self.entries();
         self.cursor
@@ -599,17 +602,14 @@ impl<E: Entry + 'static, C: Stop<E::Key>> CollectionState<E, C> {
         }
     }
 
-    /// What Enter does to the entry at `index`: `choose` it alone, answering whether it did, and activate it when it did.
-    pub(crate) fn enter(
-        &self,
-        entries: &Collection<E>,
-        index: usize,
-        choose: impl FnOnce(&Collection<E>, usize, Gesture) -> bool,
-    ) {
-        if choose(entries, index, Gesture::Only)
-            && let Some(key) = entries[index].key().bound()
+    /// What Enter does to the entry at `index`: puts the cursor on it and activates its control, which presses it as a tap and a reader do, then activates the entry when that press chose it alone.
+    pub(crate) fn enter(&self, entries: &Collection<E>, index: usize) {
+        let stop = C::on(entries[index].key(), self.across());
+        self.cursor.set(Some(stop.clone()));
+        if let Some(control) = self.built.get(&stop)
+            && focus::press_with_key(control, ConsumedKeys::ENTER)
         {
-            self.activation.activate(key);
+            self.activation.activate_pressed();
         }
     }
 

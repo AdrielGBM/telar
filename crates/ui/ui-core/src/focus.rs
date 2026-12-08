@@ -630,7 +630,7 @@ pub fn request_from_pointer(id: FocusId) {
     take(id, true);
 }
 
-/// [`request`] for focus moved on from where it is, the way it is held there: showing its ring only if the focus it takes over does, as a menu hands the keyboard from one of its panels to the next whether a press or a key opened that panel.
+/// [`request`] for focus moved on from where it is, the way it is held there: showing its ring only if the focus it takes over does, which follows the last press or key, as a menu hands the keyboard from one of its panels to the next whether a press or a key opened that panel, and as the owner of a row takes it back whether a tap or Enter pressed the row.
 pub fn pass_to(id: FocusId) {
     take(id, pointer_focus_signal().peek());
 }
@@ -867,7 +867,7 @@ pub(crate) fn reach_changed() {
 ///
 /// Asked before the press is dispatched, so a focusable that is pressed takes focus back on its way through and only a press with no focusable under it clears anything. The test is the on-screen shape — where the widget is drawn rather than where it was laid out — so a field inside a scrolled viewport answers about the place the pointer actually is.
 ///
-/// A press that leaves nothing focused is the latest word on how focus moves, so focus [passed on](pass_to) from there, as a menu the press opens takes it, shows no ring.
+/// Every press is the latest word on how focus moves, whatever it lands on, so focus shows no ring from it until a key brings the ring back: a tap on a row of a list that holds focus, which moves only the list's cursor, hides the ring as a tap on a control does, and focus [passed on](pass_to) from there, as a menu the press opens takes it, shows none either.
 pub fn blur_from_pointer(x: f32, y: f32) {
     if current().is_none() {
         set_pointer_focus(true);
@@ -887,8 +887,8 @@ pub fn blur_from_pointer(x: f32, y: f32) {
         .any(|node| crate::input_region::pointable(node, x, y));
     if !on_a_focusable {
         clear();
-        set_pointer_focus(true);
     }
+    set_pointer_focus(true);
 }
 
 /// Clears focus entirely, whoever holds it, and withdraws any request still waiting on its batch.
@@ -1358,6 +1358,19 @@ pub fn focused_kept_keys() -> ConsumedKeys {
 /// Whether the control `id` keeps `keys` for itself: a button keeps Space, a link does not. What an owner that holds the keyboard for a [presented](register_presented) control asks before it takes a key on that control's behalf.
 pub fn keeps(id: FocusId, keys: ConsumedKeys) -> bool {
     kept_keys(id).contains(keys)
+}
+
+/// The activation keys that press the control `id` for an owner holding the keyboard on its behalf: Enter presses every control, and Space only one that [keeps](keeps) it, so a link is followed on Enter alone.
+pub fn keys_pressing(id: FocusId) -> ConsumedKeys {
+    match keeps(id, ConsumedKeys::SPACE) {
+        true => ConsumedKeys::ACTIVATION,
+        false => ConsumedKeys::ENTER,
+    }
+}
+
+/// Presses the control `id` as the activation key `key` does for an owner holding the keyboard on its behalf, a toolbar for its items or a list for the row under its cursor: through its [activation](perform), as a tap and a reader press it, when `key` is one of its [`keys_pressing`]. Reports whether it was pressed.
+pub fn press_with_key(id: FocusId, key: ConsumedKeys) -> bool {
+    keys_pressing(id).contains(key) && perform(id, AccessAction::Activate)
 }
 
 /// The keys and chords the control `id` keeps for itself now, as [`focusable_of`] reads them: what it declared for the state it is in ([`declare_keys`]), or what its role keeps; and for a stop that hands its keyboard to a surface drawn behind it, what the control holding focus there keeps.

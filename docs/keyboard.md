@@ -71,7 +71,10 @@ State adjusts it (`ui_core::focus::focusable_of`):
   while its list is shut, which opens it, and Alt+Up, Escape and Tab while it is open, which choose or shut it.
   Its trigger keeps those while the open list holds the keyboard in a trap, since the trap was opened from it.
   The toolbar keeps Enter for every item and Space only while its cursor
-  rests on an item whose role keeps it (`focus::keeps`), so on an item that is a link Space scrolls the page. A `toggle_group` is walked the same way: one stop, the arrows of its orientation and Home and End moving its cursor without pressing, Enter and Space pressing the option it rests on.
+  rests on an item whose role keeps it (`focus::keeps`), so on an item that is a link Space scrolls the page.
+  It presses the item with `focus::press_with_key`, through the item's own activation, as a tap and a reader
+  press it; a list, a tree, a table, a menu, a select and a combobox press the row under their cursor the same
+  way, Enter in a list, a tree or a table then activating a row that press chose alone. A `toggle_group` is walked the same way: one stop, the arrows of its orientation and Home and End moving its cursor without pressing, Enter and Space pressing the option it rests on.
 
 A control that answered a key it did not declare would fight the host for that key on web-dom, so it is
 never offered one, on every target alike: a focused control's `on_key` hears only the keys and chords it

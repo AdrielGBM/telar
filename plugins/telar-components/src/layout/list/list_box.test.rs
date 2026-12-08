@@ -1,6 +1,7 @@
 use telar::testing::{key_with, lay_out, named, route};
 use telar::{
     AccessNode, ComponentList, Delivery, Event, MarkupCall, MarkupEach, RwSignal, ScrollDelta,
+    WindowRoot,
     relayout_if_dirty, signal,
 };
 
@@ -274,6 +275,103 @@ fn a_reader_reaches_a_row_through_the_list_and_activating_it_chooses_it() {
 
     mounted.key(NamedKey::ArrowUp);
     assert_eq!(mounted.pointed().as_deref(), Some("Blueberry"));
+}
+
+/// A list of `rows` choosing one, the whole of a window 240 by `height`, which hears what it is sent as a window does.
+fn windowed(rows: Vec<Declared>, height: u32) -> Mounted {
+    crate::test_support::fresh_layout_runtime();
+    telar::focus::clear();
+    let rows = signal(rows);
+    let selection = Selection::One(signal(None));
+    let built = list(
+        ListProps::props()
+            .children(looped(rows))
+            .selection(selection)
+            .label("Fruit")
+            .build(),
+    )
+    .expect("the rows are declared");
+    let mut tree = ComponentList::new(WindowRoot::new(built));
+    tree.on_event(&Event::WindowResized { width: 240, height });
+    let mounted = Mounted {
+        tree,
+        rows,
+        selection,
+    };
+    mounted.settle();
+    mounted
+}
+
+/// Enter presses the row under the cursor as a reader activating it does, choosing it, and the ring stays drawn; a tap on a row chooses it and hides the ring, which the next arrow brings back.
+#[test]
+fn the_ring_follows_the_input_that_pressed_a_row() {
+    let mut mounted = windowed(fruit(), 300);
+    mounted.key(NamedKey::Tab);
+    let list = mounted.list().id;
+    assert_eq!(telar::focus::current(), Some(list));
+    mounted.key(NamedKey::ArrowDown);
+    assert_eq!(mounted.pointed().as_deref(), Some("Blueberry"));
+
+    mounted.key(NamedKey::Enter);
+    assert_eq!(mounted.chosen(), ["blueberry"]);
+    assert!(telar::focus::is_focus_visible(list), "Enter keeps the ring");
+
+    let (x, y) = telar::testing::center(mounted.option("Cherry").rect);
+    mounted.send(telar::testing::press(x, y));
+    mounted.send(telar::testing::release(x, y));
+    assert_eq!(mounted.chosen(), ["cherry"]);
+    assert_eq!(telar::focus::current(), Some(list), "the list keeps focus");
+    assert!(!telar::focus::is_focus_visible(list), "a tap hides the ring");
+
+    mounted.key(NamedKey::ArrowUp);
+    assert!(telar::focus::is_focus_visible(list), "an arrow brings it back");
+}
+
+/// The keyboard arriving puts the cursor on the row chosen, and Enter reaches that row however far the wheel then scrolls the view from it: the row Enter acts on is kept built.
+#[test]
+fn enter_reaches_the_cursor_s_row_after_the_wheel_scrolls_it_out_of_view() {
+    let heard = std::rc::Rc::new(std::cell::RefCell::new(Vec::new()));
+    let sink = heard.clone();
+    crate::test_support::fresh_layout_runtime();
+    telar::focus::clear();
+    let rows = signal(numbered(200));
+    let chosen = signal(Some("row-150".to_string()));
+    let selection = Selection::One(chosen);
+    let built = list(
+        ListProps::props()
+            .children(looped(rows))
+            .selection(selection)
+            .on_activate(move |key: String| sink.borrow_mut().push(key))
+            .label("Rows")
+            .build(),
+    )
+    .expect("the rows are declared");
+    lay_out(built.layout_node(), 240.0, 200.0);
+    let mut mounted = Mounted {
+        tree: ComponentList::new(built),
+        rows,
+        selection,
+    };
+    telar::focus::request(mounted.list().id);
+    mounted.settle();
+    let (x, y) = telar::testing::center(mounted.option("Row 150").rect);
+    mounted.send(Event::Scrolled {
+        delta: ScrollDelta::Pixels {
+            x: 0.0,
+            y: 1_000_000.0,
+        },
+        x,
+        y,
+        delivery: Delivery::Direct,
+    });
+    telar::testing::settle_motion();
+    mounted.settle();
+    let built = mounted.options();
+    assert!(built.iter().any(|name| name == "Row 0"), "{built:?}");
+    assert!(!built.iter().any(|name| name == "Row 149"), "{built:?}");
+
+    mounted.key(NamedKey::Enter);
+    assert_eq!(*heard.borrow(), ["row-150"]);
 }
 
 #[test]

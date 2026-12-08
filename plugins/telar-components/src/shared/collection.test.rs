@@ -409,26 +409,24 @@ fn a_cell_whose_row_is_gone_moves_to_the_row_that_took_its_place_or_the_head() {
 }
 
 #[test]
-fn enter_and_a_double_press_activate_a_row_chosen_alone_and_never_the_head() {
+fn a_double_press_activates_a_row_chosen_alone_and_never_the_head() {
     crate::test_support::fresh_layout_runtime();
     let shown = signal(fruit(&["apple", "~banana", "cherry"]));
     let heard = Rc::new(RefCell::new(Vec::new()));
     let (state, _) = grid_over(shown, heard.clone());
     let choose = |rows: &Collection<Fruit>, index, gesture| state.choose(rows, index, gesture);
 
-    state.enter(&shown.get(), 0, choose);
-    state.enter(&shown.get(), 1, choose);
-    assert_eq!(
-        *heard.borrow(),
-        ["apple"],
-        "Enter activates what it chose, and a disabled row is not chosen"
-    );
-
     let cherry = cell("cherry", 1);
     state.press(&cherry, choose);
     state.press(&cherry, choose);
     state.double_press(&cherry);
-    assert_eq!(*heard.borrow(), ["apple", "cherry"]);
+    assert_eq!(*heard.borrow(), ["cherry"]);
+
+    let banana = cell("banana", 1);
+    state.press(&banana, choose);
+    state.press(&banana, choose);
+    state.double_press(&banana);
+    assert_eq!(*heard.borrow(), ["cherry"], "a disabled row is not chosen");
 
     let head = head(1);
     state.press(&head, choose);
@@ -437,7 +435,7 @@ fn enter_and_a_double_press_activate_a_row_chosen_alone_and_never_the_head() {
     state.double_press(&head);
     assert_eq!(
         *heard.borrow(),
-        ["apple", "cherry"],
+        ["cherry"],
         "a pair begun on the head activates nothing"
     );
 }

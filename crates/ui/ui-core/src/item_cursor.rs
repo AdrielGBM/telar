@@ -40,14 +40,6 @@ struct Item {
     focus_id: RwSignal<Option<FocusId>>,
 }
 
-/// The activation keys that press `item`: Enter presses every item, and Space only one whose role keeps it, so a link is followed on Enter alone.
-fn keys_pressing(item: FocusId) -> ConsumedKeys {
-    match focus::keeps(item, ConsumedKeys::SPACE) {
-        true => ConsumedKeys::ACTIVATION,
-        false => ConsumedKeys::ENTER,
-    }
-}
-
 impl ItemCursor {
     /// A cursor walked by the arrows along `axis`, with no items yet.
     pub fn new(axis: Axis) -> Self {
@@ -156,14 +148,12 @@ impl ItemCursor {
 
     fn pressing_keys(&self) -> ConsumedKeys {
         self.cursor_item()
-            .map_or(ConsumedKeys::ENTER, keys_pressing)
+            .map_or(ConsumedKeys::ENTER, focus::keys_pressing)
     }
 
     fn press(&self, key: ConsumedKeys) -> bool {
-        let Some(id) = self.cursor_item() else {
-            return false;
-        };
-        keys_pressing(id).contains(key) && focus::perform(id, focus::AccessAction::Activate)
+        self.cursor_item()
+            .is_some_and(|id| focus::press_with_key(id, key))
     }
 
     fn on_key(&self, key: &Key) -> bool {

@@ -8,7 +8,8 @@ use std::rc::Rc;
 
 use telar::{
     Accessible, AlignItems, AnchorAlign, Anchored, Binding, Border, Children, Color, Container,
-    ControlSize, Declared, DismissRegistration, Handler, HasPopup, Key, KeySequence, LayoutError,
+    ConsumedKeys, ControlSize, Declared, DismissRegistration, Handler, HasPopup, Key, KeySequence,
+    LayoutError,
     LayoutItem, LayoutStyle, Memo, NamedKey, NodeId, Props, Reactive, ReactiveList, Rect,
     RectStyle, RwSignal, ScrollViewport, ShapeStyle, Side, StyledContainer, SurfaceStyle, Text,
     TextWrap, VirtualList, amend_surface, box_item, effect,
@@ -398,13 +399,13 @@ impl Menu {
             }
             Key::Named(NamedKey::Enter) => {
                 if let Some(i) = at {
-                    self.commit(level, &rows[i].id, true);
+                    self.press_with_key(level, &rows[i], ConsumedKeys::ENTER);
                 }
                 return true;
             }
             Key::Named(NamedKey::Space) if typing_ahead => {
                 if let Some(i) = at {
-                    self.commit(level, &rows[i].id, true);
+                    self.press_with_key(level, &rows[i], ConsumedKeys::SPACE);
                 }
                 return true;
             }
@@ -449,8 +450,21 @@ impl Menu {
         }
     }
 
-    /// Commits the row `id` of the panel at `level`, as Enter, Space or a press on it does: a branch opens, with the cursor on its first row when the keyboard opened it; any other row flips the state it is bound to, then, but for a switch, closes the whole menu and reports its key, then runs its own `on_press`. A disabled row does nothing.
-    fn commit(&self, level: usize, id: &RowId<String>, from_keyboard: bool) {
+    /// What the activation key `key` does to `row` of the panel at `level`, the cursor's: a branch opens with the cursor on its first row, as Right does, and any other row is pressed through its control, as a tap and a reader press it, Space only on a row that keeps it.
+    fn press_with_key(&self, level: usize, row: &Row<String>, key: ConsumedKeys) {
+        match row.kind {
+            RowKind::Branch if !row.disabled => self.open_from_keyboard(level, &row.id),
+            RowKind::Item => {
+                if let Some(control) = self.state.built().get(&row.id) {
+                    focus::press_with_key(control, key);
+                }
+            }
+            RowKind::Branch | RowKind::Heading | RowKind::Rule => {}
+        }
+    }
+
+    /// Commits the row `id` of the panel at `level`, as a press on it does, and the keys through it: a branch opens; any other row flips the state it is bound to, then, but for a switch, closes the whole menu and reports its key, then runs its own `on_press`. A disabled row does nothing.
+    fn commit(&self, level: usize, id: &RowId<String>) {
         let entries = self.state.entries();
         let Some(row) = entries.iter().find(|row| &row.id == id) else {
             return;
@@ -458,11 +472,10 @@ impl Menu {
         if row.disabled {
             return;
         }
-        match (row.kind, from_keyboard) {
-            (RowKind::Branch, true) => self.open_from_keyboard(level, id),
-            (RowKind::Branch, false) => self.state.open_branch(level, id),
-            (RowKind::Item, _) => self.run(row),
-            (RowKind::Heading | RowKind::Rule, _) => {}
+        match row.kind {
+            RowKind::Branch => self.state.open_branch(level, id),
+            RowKind::Item => self.run(row),
+            RowKind::Heading | RowKind::Rule => {}
         }
     }
 
@@ -765,7 +778,7 @@ impl Menu {
         };
         let press = {
             let (menu, id, level) = (self.clone(), id.clone(), panel.level);
-            move || menu.commit(level, &id, false)
+            move || menu.commit(level, &id)
         };
         let reach = {
             let (menu, id) = (self.clone(), id.clone());

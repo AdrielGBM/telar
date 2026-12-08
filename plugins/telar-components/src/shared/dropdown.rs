@@ -468,13 +468,15 @@ pub(crate) fn list_box<T: RowKey>(
             false => open_at(Landing::Chosen),
         })
     };
-    let choose_cursor = move || {
-        let options = shown.peek();
-        match options
+    let press_cursor = move |key: ConsumedKeys| {
+        let row = shown
+            .peek()
             .as_ref()
-            .and_then(|options| Some((options, options.state.cursor()?)))
-        {
-            Some((options, cursor)) => options.pick(&cursor),
+            .and_then(|options| options.state.cursor_control());
+        match row {
+            Some(row) => {
+                focus::press_with_key(row, key);
+            }
             None => open.set(false),
         }
     };
@@ -503,14 +505,18 @@ pub(crate) fn list_box<T: RowKey>(
             match key {
                 // `dispatch_overlays` only dismisses when nothing holds focus: right for a field, which blurs itself first, and wrong here, where the focused thing is the control the list belongs to.
                 Key::Named(NamedKey::Escape) => open.set(false),
-                Key::Named(NamedKey::ArrowUp) if mods == shared::ALT => choose_cursor(),
+                Key::Named(NamedKey::ArrowUp) if mods == shared::ALT => {
+                    press_cursor(ConsumedKeys::ENTER)
+                }
                 key if steer(&options, key) => {}
                 Key::Named(NamedKey::Tab) => {
                     dropped.tab_on(mods.is_shift);
-                    choose_cursor();
+                    press_cursor(ConsumedKeys::ENTER);
                 }
-                Key::Named(NamedKey::Enter) => choose_cursor(),
-                Key::Named(NamedKey::Space) if options.state.query().is_none() => choose_cursor(),
+                Key::Named(NamedKey::Enter) => press_cursor(ConsumedKeys::ENTER),
+                Key::Named(NamedKey::Space) if options.state.query().is_none() => {
+                    press_cursor(ConsumedKeys::SPACE)
+                }
                 _ => return false,
             }
             // Taken, so the list the panel scrolls does not also answer an arrow by scrolling when it holds focus.

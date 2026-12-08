@@ -440,8 +440,10 @@ let on_key = {
                 dropdown::steer(&options, key)
             }
             (Key::Named(NamedKey::Enter), Some(options)) => {
-                match options.state.cursor() {
-                    Some(cursor) => options.pick(&cursor),
+                match options.state.cursor_control() {
+                    Some(row) => {
+                        telar::focus::press_with_key(row, telar::ConsumedKeys::ENTER);
+                    }
                     None => dropped.open.set(false),
                 }
                 true

@@ -392,6 +392,11 @@ impl<K: RowKey> Table<K> {
             .expect("only a grid is walked by a cursor")
     }
 
+    /// The row the keys act on while the cursor rests on no row listed, subscribing the caller: the row the grid's state acts from, else the first. Kept built, so Enter always reaches it.
+    fn acting_row(&self, rows: &Collection<Rc<TableLine<K>>>) -> Option<usize> {
+        self.grid().at(rows).or_else(|| rows.first())
+    }
+
     fn width(&self) -> usize {
         self.columns.len()
     }
@@ -482,11 +487,11 @@ impl<K: RowKey> Table<K> {
         }
         let grid = self.grid();
         let rows = grid.entries();
-        let first = rows.first().map_or(Line::Head, Line::Entry);
+        let acting = self.acting_row(&rows).map_or(Line::Head, Line::Entry);
         let (line, column) = grid
             .cursor()
             .and_then(|at| Some((rows.line_of(&at)?, at.column)))
-            .unwrap_or((first, 0));
+            .unwrap_or((acting, 0));
         let modifiers = telar::modifiers();
         let multiple = grid.selection().is_multiple();
         let corner = !modifiers.is_alt && (modifiers.is_ctrl || modifiers.is_meta);
@@ -511,9 +516,7 @@ impl<K: RowKey> Table<K> {
                 return true;
             }
             (Key::Named(NamedKey::Enter), Line::Entry(index)) => {
-                grid.enter(&rows, index, |rows, index, gesture| {
-                    grid.choose(rows, index, gesture)
-                });
+                grid.enter(&rows, index);
                 return true;
             }
             (Key::Named(NamedKey::Home), _) if corner => (Line::Head, 0),
@@ -960,7 +963,7 @@ fn grid_body<K: RowKey>(table: &Rc<Table<K>>) -> Result<Box<dyn LayoutItem>, Lay
     };
     let cursor = {
         let table = table.clone();
-        move || table.grid().cursor_index()
+        move || table.acting_row(&table.grid().entries())
     };
     let body = {
         let table = table.clone();
