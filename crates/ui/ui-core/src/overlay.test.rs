@@ -1161,3 +1161,53 @@ fn a_press_away_closes_a_dismissable_overlay_only_when_it_dismisses_it() {
         );
     }
 }
+
+/// A hint drawn over a control it was not raised for, as a tooltip bubble can be, covers that control rather than names it.
+#[test]
+fn a_click_through_layer_drawn_over_a_page_control_does_not_lend_it_its_words() {
+    use renderer_core::{Color, RectStyle, Role, TextStyle};
+
+    use crate::layout_item::box_item;
+    use crate::{Container, StyledContainer, Text, WindowRoot, focus, relayout_if_dirty};
+
+    let words = |caption: &'static str| {
+        Text::new(
+            move || caption.to_string(),
+            LayoutStyle::new().height(20.0),
+            || TextStyle::new(12.0, Color::BLACK),
+        )
+        .unwrap()
+    };
+    reset_layout_runtime();
+    focus::clear();
+    let search = StyledContainer::new(
+        LayoutStyle::new().width(300.0).padding_all(5.0),
+        |_| RectStyle::default(),
+        vec![box_item(words("Search"))],
+    )
+    .unwrap()
+    .stop(Role::Button);
+    let bubble = Overlay::click_through(LayoutStyle::new(), || {
+        Ok(vec![box_item(words("Saved a minute ago"))])
+    })
+    .unwrap();
+    let root = Container::new(
+        LayoutStyle::new().flex_column(),
+        vec![box_item(search), box_item(bubble)],
+    )
+    .unwrap();
+    crate::set_surface_size(geometry_core::Size::new(400.0, 300.0));
+    let mut tree = ComponentList::new(WindowRoot::new(Box::new(root)));
+    tree.on_event(&Event::WindowResized {
+        width: 400,
+        height: 300,
+    });
+    relayout_if_dirty();
+
+    let buttons: Vec<String> = crate::accessibility::snapshot(&tree.commands())
+        .into_iter()
+        .filter(|node| node.role == Role::Button)
+        .map(|node| node.name)
+        .collect();
+    assert_eq!(buttons, ["Search"]);
+}

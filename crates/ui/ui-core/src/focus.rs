@@ -237,6 +237,8 @@ struct FocusState {
     scopes_at: FxHashMap<NodeId, Vec<ScopeId>>,
     // The scopes that hold focus inside themselves while they show, in the order they registered.
     traps: Vec<ScopeId>,
+    // The scopes of the layers drawn over the page, one for each overlay, in the order they registered.
+    overlays: Vec<ScopeId>,
     // Whether each control asked about holds focus, as a signal of its own with the owner it lives in. See [`is_focused`].
     holding: FxHashMap<FocusId, (reactive_core::OwnerId, RwSignal<bool>)>,
     // A generation per control whose node was tracked, bumped when it gains the node it registered without or leaves the order, with the owner it lives in. See [`track_node_of`].
@@ -290,6 +292,7 @@ impl FocusState {
             scopes: Roster::default(),
             scopes_at: FxHashMap::default(),
             traps: Vec::new(),
+            overlays: Vec::new(),
             holding: FxHashMap::default(),
             placed: FxHashMap::default(),
             within: FxHashMap::default(),
@@ -328,6 +331,7 @@ impl FocusState {
             }
         }
         self.traps.retain(|at| *at != id);
+        self.overlays.retain(|at| *at != id);
         Some(scope)
     }
 }
@@ -1194,6 +1198,17 @@ pub fn register_scope_because(
     id
 }
 
+/// [`register_scope`] for an overlay's layer, drawn over the page: what it draws covers a control of the page under it rather than names it.
+pub(crate) fn register_layer(
+    node: NodeId,
+    showing: impl Fn() -> bool + 'static,
+    walked: Walked,
+) -> ScopeId {
+    let id = register_scope(node, showing, walked);
+    with_focus(|s| s.overlays.push(id));
+    id
+}
+
 /// Names the control `scope` was opened from, so a reader keeps being told about it while the scope holds focus inside itself.
 ///
 /// A dropdown's panel traps focus like any modal, and its trigger is outside it; without this the trigger would drop out of the accessibility snapshot for as long as the panel is open, taking its expanded state with it. Only what is read changes: Tab still stays inside the scope.
@@ -1245,6 +1260,7 @@ pub(crate) fn forget_nodes() {
         }
         s.scopes_at.clear();
         s.traps.clear();
+        s.overlays.clear();
         (entries, s.scopes.take_all())
     });
     for entry in &entries {
@@ -2206,10 +2222,10 @@ impl Disabled {
     }
 }
 
-/// The layers drawn over the page, modal or not, read once for a reader walking a whole frame: what keeps a box that is not a control out of what a reader is told, by the rule [`exposed`] keeps a control out by, and what keeps a layer's words from naming the page under it.
+/// The layers drawn over the page, modal, modeless or click-through, read once for a reader walking a whole frame: what keeps a box that is not a control out of what a reader is told, by the rule [`exposed`] keeps a control out by, and what keeps a layer's words from naming the page under it.
 pub(crate) struct Layers {
     modal: Vec<Layer>,
-    modeless: Vec<Layer>,
+    overlays: Vec<Layer>,
 }
 
 /// A layer's box, whether it is showing, and the control it was opened from.
@@ -2227,10 +2243,10 @@ impl Layers {
                     .filter(|sc| sc.reason == ScopeReason::NotShowing)
                     .map(layer)
                     .collect(),
-                modeless: s
-                    .scopes
+                overlays: s
+                    .overlays
                     .iter()
-                    .filter(|sc| sc.walked == Walked::AfterPage)
+                    .filter_map(|id| s.scopes.get(*id))
                     .map(layer)
                     .collect(),
             }
@@ -2253,9 +2269,9 @@ impl Layers {
         Self::up_around(&self.modal, node)
     }
 
-    /// Whether `node` is inside a layer that is up, modal or not.
+    /// Whether `node` is inside a layer that is up, of whichever kind.
     pub(crate) fn holds(&self, node: NodeId) -> bool {
-        Self::up_around(&self.modal, node) || Self::up_around(&self.modeless, node)
+        Self::up_around(&self.overlays, node)
     }
 
     fn up_around(layers: &[Layer], node: NodeId) -> bool {

@@ -666,7 +666,7 @@ impl Overlay {
             Holds::Nothing => crate::focus::Walked::InPlace,
         };
         // Named by node rather than by the ids inside it: the children were built before this overlay existed, so ancestry has to answer at the moment Tab is pressed.
-        let focus_scope = crate::focus::register_scope(content, move || !leaving(), walked);
+        let focus_scope = crate::focus::register_layer(content, move || !leaving(), walked);
         let mut input = InputHandle::new();
         if modal {
             input.answer(content, content_rect.read_only(), Answering::Watches);
