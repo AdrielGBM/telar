@@ -429,7 +429,7 @@ pub use ui_core::{
     MarkupVirtual, MarkupVirtualBeside, MarkupVirtualPositional, Mask, MemberId, Members,
     Membership, NodeId, NodeVec, Overlay, OverlayControl, OverlayName, PasteAnswer, PasteRequest,
     Path, PointerButtons, Presence, PressAway, ReactiveList, Rectangle, RelayoutHook, RenderNode,
-    RovingAxis, RovingGroup, RowWindow, ScopeProvider, Scrim, ScrollPage, ScrollViewport,
+    RovingAxis, RovingGroup, RowGroup, RowWindow, ScopeProvider, Scrim, ScrollPage, ScrollViewport,
     ScrollbarStyle, Scrub, Side, StyledContainer, SurfaceFade, SurfaceScaffold, SurfaceTransition,
     TabKey, Template, Text, TextRun, TransformOrigin, Transition, Underline, VirtualItem,
     VirtualList, VirtualRows, WindowRoot, absolute_rect, anchor_rect, animate_layout, apply_move,

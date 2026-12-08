@@ -2807,6 +2807,62 @@ fn a_field_group_is_a_named_group_that_says_what_describes_it() {
     assert_eq!(group.spoken, None);
 }
 
+/// The rows of a list box's group are held in a `group` named by its heading, each saying its place among the group's rows alone: a reader steps into the group to reach them.
+#[test]
+fn a_group_of_options_is_a_named_group_holding_them() {
+    let option = |position: u32| Semantics {
+        position: Some(SetPosition {
+            level: NonZeroU32::MIN,
+            position: NonZeroU32::new(position).unwrap(),
+            size: NonZeroU32::new(2).unwrap(),
+        }),
+        ..Semantics::of(Role::Option)
+    };
+    let group = Semantics {
+        label: Some("Darken".into()),
+        ..Semantics::of(Role::FieldGroup)
+    };
+    let frame = describe_frame(
+        &[
+            open(1, Semantics::of(Role::ListBox)),
+            open(2, group),
+            open(3, Semantics::group()),
+            open(4, option(1)),
+            DrawCommand::PopElement,
+            open(5, option(2)),
+            DrawCommand::PopElement,
+            DrawCommand::PopElement,
+            DrawCommand::PopElement,
+            DrawCommand::PopElement,
+        ],
+        None,
+        &mut Fixed,
+        false,
+    );
+    let group = children(only_box(&frame))[0];
+    assert_eq!(attribute(group, "role").as_deref(), Some("group"));
+    assert_eq!(attribute(group, "aria-label").as_deref(), Some("Darken"));
+    let places: Vec<(Option<String>, Option<String>, Option<String>)> =
+        children(children(group)[0])
+            .into_iter()
+            .map(|option| {
+                (
+                    attribute(option, "role"),
+                    attribute(option, "aria-posinset"),
+                    attribute(option, "aria-setsize"),
+                )
+            })
+            .collect();
+    let option = |at: &str| {
+        (
+            Some("option".to_string()),
+            Some(at.to_string()),
+            Some("2".to_string()),
+        )
+    };
+    assert_eq!(places, [option("1"), option("2")]);
+}
+
 /// A rule is a `separator` to a document, saying which way it runs.
 #[test]
 fn a_rule_is_a_separator_that_says_which_way_it_runs() {

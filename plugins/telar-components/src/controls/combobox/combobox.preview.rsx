@@ -138,7 +138,11 @@ combobox label:"Export preset" selection:(Selection::One(preset)) on_clear:(|| {
 let chosen = by_role(Role::EditableComboBox).named("Export preset");
 canvas.click(chosen.clone())?;
 canvas.expect_text("Raster")?;
-canvas.expect_described(by_role(Role::Option).named("PNG 1x"), "Raster, 72 dpi")?;
+canvas.expect_inside(
+    by_role(Role::Option).named("PNG 1x"),
+    by_role(Role::FieldGroup).named("Raster"),
+)?;
+canvas.expect_described(by_role(Role::Option).named("PNG 1x"), "72 dpi")?;
 canvas.expect_disabled(by_role(Role::Option).named("EPS"), true)?;
 canvas.press(Key::Named(NamedKey::Escape))?;
 canvas.click(by_role(Role::Button).named("Clear"))?;

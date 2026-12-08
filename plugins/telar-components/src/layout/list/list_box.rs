@@ -29,7 +29,7 @@ const OVERSCAN: usize = 4;
 ///
 /// It fills the height its parent gives it and scrolls within it. A row stands at [`ListTokens::row_height`] of the list's size, unless [`wrap`](Self::wrap) lets it grow, and a heading and a rule stand as tall as they draw; each is measured once built and stands at the row height until then. A rule shows only between rows, never before the first or after the last, and once where several meet.
 ///
-/// A row draws what sits in its item's `leading`, its `label`, its `hint` and what sits in its `trailing`, at the list's size, muted while it is disabled and in its `tone` where it has one; every row keeps the `leading` column once one row has something there, so the labels line up, and a group's heading lines up with them. A reader hears the row by its label, described by its group's heading and its hint, told whether it is chosen and disabled, and where it sits among the rows of its group; what the row draws is not heard. What makes an item a toggle or a command in a menu, its `selected`, `on_press` and `shortcut`, means nothing in a list.
+/// A row draws what sits in its item's `leading`, its `label`, its `hint` and what sits in its `trailing`, at the list's size, muted while it is disabled and in its `tone` where it has one; every row keeps the `leading` column once one row has something there, so the labels line up, and a group's heading lines up with them. A reader hears the row by its label, described by its hint, told whether it is chosen and disabled, and where it sits among the rows of its group, inside a group named by the group's heading; what the row draws is not heard. What makes an item a toggle or a command in a menu, its `selected`, `on_press` and `shortcut`, means nothing in a list.
 ///
 /// The keyboard walks a cursor over the rows, passing over headings, rules and disabled rows: the arrows, going round at either end, Home and End, Page Up and Page Down, and type-ahead on the rows' labels. Enter, Space or a press chooses the row it is on. Bound to a [`Selection::Many`], the list says it takes several rows, each row says whether it is one of them, and Shift, Ctrl (Command on a Mac) and Space choose them as [`Selection::Many`] says. Enter, or a second press on a row soon after the first, activates it as well, telling [`on_activate`](Self::on_activate).
 #[derive(Props)]
@@ -230,6 +230,7 @@ impl<K: RowKey> Options<K> {
             OVERSCAN,
             source,
             ShownRow::key,
+            ShownRow::group,
             move |index, shown| options.build_row(&shown.row, index),
             cursor,
         )
@@ -320,7 +321,7 @@ impl<K: RowKey> Options<K> {
         }
     }
 
-    /// The row at `index` of the rows shown: an option for an item; a group's heading, lined up with the labels, which a reader hears as its rows' description instead; and for a rule the rule its markup builds, shown only where it divides rows and never heard, since a list box holds nothing but its options.
+    /// The row at `index` of the rows shown: an option for an item; a group's heading, lined up with the labels, which a reader hears as the name of the group around the rows instead; and for a rule the rule its markup builds, shown only where it divides rows and never heard, since a list box holds nothing but its options.
     fn build_row(
         self: &Rc<Self>,
         row: &Rc<Row<K>>,
@@ -378,12 +379,6 @@ impl<K: RowKey> Options<K> {
         let tint = tone.clone().or_else(|| self.color.clone());
         let (label, hint, disabled) =
             (item.label.clone(), item.hint.clone(), item.disabled.clone());
-        let heading = row.group.as_ref().and_then(|group| {
-            rows.iter()
-                .find(|other| &other.id == group)
-                .map(|other| other.text.clone())
-                .filter(|text| !text.is_empty())
-        });
         let content = self.content(&id, item, tone)?;
         let washed = matches!(self.host, Host::Dropped(_));
         let paint = |hovered: bool| {
@@ -431,11 +426,7 @@ impl<K: RowKey> Options<K> {
                     .then(|| cursor_ring(&options.color))
             }
         };
-        let described = move || {
-            let hint = hint.as_ref().map(Reactive::get);
-            let said: Vec<String> = heading.iter().cloned().chain(hint).collect();
-            (!said.is_empty()).then(|| said.join(", "))
-        };
+        let described = move || hint.as_ref().map(Reactive::get);
         let places = self.state.places().clone();
         let row_box = move || {
             let size = places.size();

@@ -567,12 +567,13 @@ impl Menu {
             OVERSCAN,
             source,
             ShownRow::key,
+            ShownRow::group,
             move |index, shown| menu.row(&built, &shown.row, index),
             kept,
         )
     }
 
-    /// The row at `index` of `panel`'s rows: a command for an item or a branch; a group's heading, lined up with the labels, which a reader hears as its rows' description instead; and for a rule the rule its markup builds, shown only where it divides rows.
+    /// The row at `index` of `panel`'s rows: a command for an item or a branch; a group's heading, lined up with the labels, which a reader hears as the name of the group around the rows instead; and for a rule the rule its markup builds, shown only where it divides rows.
     fn row(
         self: &Rc<Self>,
         panel: &Rc<Panel>,
@@ -777,12 +778,6 @@ impl Menu {
                 None => Declared::default(),
             }
         };
-        let heading = row.group.as_ref().and_then(|group| {
-            rows.iter()
-                .find(|other| &other.id == group)
-                .map(|other| other.text.clone())
-                .filter(|text| !text.is_empty())
-        });
         let built = StyledContainer::new(row_box(), rest, content)?
             .styled_by(row_box)
             .hover_style(hover)
@@ -793,7 +788,6 @@ impl Menu {
             .on_press(press)
             // Announced without becoming a Tab stop: the menu is driven by arrows, so a reader can describe the open panel while Tab keeps treating it as one control.
             .presented(role, reach)
-            .described(move || heading.clone())
             .positioned(place(rows, index));
         let built = match shortcut.as_ref().and_then(KeySequence::chord).cloned() {
             Some(chord) => built.keyboard_shortcut(move || Some(chord.clone())),

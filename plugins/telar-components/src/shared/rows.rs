@@ -4,8 +4,8 @@ use std::collections::HashMap;
 use std::hash::Hash;
 
 use telar::{
-    LayoutError, LayoutItem, LayoutStyle, Rect, RwSignal, ScrollViewport, VirtualList, VirtualRows,
-    focus::FocusId, on_cleanup, signal,
+    LayoutError, LayoutItem, LayoutStyle, Rect, RowGroup, RwSignal, ScrollViewport, VirtualList,
+    VirtualRows, focus::FocusId, on_cleanup, signal,
 };
 
 use crate::shared;
@@ -182,12 +182,13 @@ impl RowPlaces {
         }
     }
 
-    /// The list of `source`'s items, building only those on screen and `overscan` rows' height more beyond each edge, and the row at the index `cursor` answers wherever the view is, so the cursor always points a reader at a row that exists.
-    pub(crate) fn list<Item, Key, S, K, B>(
+    /// The list of `source`'s items, building only those on screen and `overscan` rows' height more beyond each edge, and the row at the index `cursor` answers wherever the view is, so the cursor always points a reader at a row that exists. Each run of rows `group` puts in one group is held in a box a reader hears as that group, however few of its rows are built.
+    pub(crate) fn list<Item, Key, S, K, G, B>(
         &self,
         overscan: usize,
         source: S,
         key: K,
+        group: G,
         build: B,
         cursor: impl Fn() -> Option<usize> + 'static,
     ) -> Result<VirtualList, LayoutError>
@@ -196,24 +197,27 @@ impl RowPlaces {
         Item: Clone + 'static,
         S: Fn() -> Vec<Item> + 'static,
         K: Fn(&Item) -> Key + 'static,
+        G: Fn(&Item) -> Option<RowGroup> + 'static,
         B: Fn(usize, Item) -> Result<Box<dyn LayoutItem>, LayoutError> + 'static,
     {
         let list = match &self.measured {
-            None => VirtualList::new(
+            None => VirtualList::grouped(
                 LayoutStyle::column(),
                 self.viewport.clone(),
                 self.row_height,
                 overscan,
                 source,
                 key,
+                group,
                 build,
             ),
-            Some(rows) => VirtualList::measured(
+            Some(rows) => VirtualList::measured_grouped(
                 LayoutStyle::column(),
                 rows.clone(),
                 overscan as f32 * self.row_height,
                 source,
                 key,
+                group,
                 build,
             ),
         }?;

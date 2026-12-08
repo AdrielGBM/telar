@@ -126,7 +126,10 @@ menu
 [play]
 let layer = by_role(Role::Button).named("Layer");
 canvas.click(layer)?;
-canvas.expect_described(by_role(Role::MenuItem).named("Move to folder…"), "Arrange")?;
+canvas.expect_inside(
+    by_role(Role::MenuItem).named("Move to folder…"),
+    by_role(Role::FieldGroup).named("Arrange"),
+)?;
 canvas.expect_described(by_role(Role::MenuItem).containing("Delete"), None)?;
 canvas.expect_accessible()?;
 
@@ -189,9 +192,9 @@ canvas.press(Key::Named(NamedKey::Escape))?;
 canvas.click(trigger.clone())?;
 canvas.type_text(field.clone(), "sign-in page")?;
 canvas.expect_cursor(by_role(Role::MenuItem).named("Sign-in form"))?;
-canvas.expect_described(
+canvas.expect_inside(
     by_role(Role::MenuItem).named("Sign-in form"),
-    "Sign-in page",
+    by_role(Role::FieldGroup).named("Sign-in page"),
 )?;
 canvas.press(Key::Named(NamedKey::ArrowDown))?;
 canvas.expect_cursor(by_role(Role::MenuItem).named("Password reset"))?;

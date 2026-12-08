@@ -153,7 +153,7 @@ pub fn item<K: Clone + 'static>(_: ItemProps<K>) -> Result<DeclaredRow, LayoutEr
 /// Rows of a list, a select or a menu that belong together, under a heading that names them.
 #[derive(Props)]
 pub struct GroupProps<K: RowKey> {
-    /// What the rows have in common: drawn as a quiet heading over them, and what a reader hears each of them described by. `None` (the default) draws no heading and says nothing, for rows counted apart from the ones around them and no more.
+    /// What the rows have in common: drawn as a quiet heading over them, and the name of the group a reader hears around them. `None` (the default) draws no heading and says nothing, for rows counted apart from the ones around them and no more.
     #[props(some, into, default)]
     pub label: Option<Reactive<String>>,
     /// How large the heading is drawn: its text, padding and the columns it lines up with, as [`ControlSize`] works them out, written to match the rows in it.
@@ -164,7 +164,7 @@ pub struct GroupProps<K: RowKey> {
     pub children: Rows<K>,
 }
 
-/// Rows of a list, a select or a menu that belong together, under a heading where the group has a `label`. The heading never takes the keyboard cursor, the rows are walked as the host's others are, and a reader hears each row described by the heading and counted among the group's rows alone. A group adds no rule of its own: a [`separator`](crate::separator) written before it sets it apart. In a host searched by typing, a query matching its `label` finds every row of it, and its heading shows only while the query finds one of them. Written in its host's markup, it is never built where it is written, and it does not compile anywhere else.
+/// Rows of a list, a select or a menu that belong together, under a heading where the group has a `label`. The heading never takes the keyboard cursor, the rows are walked as the host's others are, and a reader hears them inside a group named by the heading, each counted among the group's rows alone, however few of them the host has built. A group holds rows, never another group, which is refused where it is written. A group adds no rule of its own: a [`separator`](crate::separator) written before it sets it apart. In a host searched by typing, a query matching its `label` finds every row of it, and its heading shows only while the query finds one of them. Written in its host's markup, it is never built where it is written, and it does not compile anywhere else.
 pub fn group<K: RowKey>(_: GroupProps<K>) -> Result<DeclaredRow, LayoutError> {
     DeclaredRow::written()
 }

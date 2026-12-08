@@ -273,7 +273,7 @@ scope in a `[play]` zone, and an `Ok(())` is added at its end.
 | --- | --- |
 | Acts | `click`, `double_click`, `click_with`, `click_outside`, `hover`, `drag`, `type_text`, `press`, `press_with`, `tab`, `tab_back` |
 | Waits | `settle`, `advance`, `finish_tasks` |
-| Asserts | `expect`, `expect_absent`, `expect_text`, `expect_no_text`, `expect_focused`, `expect_cursor`, `expect_toggled`, `expect_expanded`, `expect_checked`, `expect_described`, `expect_busy`, `expect_value`, `expect_action`, `expect_followed`, `expect_accessible` |
+| Asserts | `expect`, `expect_absent`, `expect_text`, `expect_no_text`, `expect_focused`, `expect_cursor`, `expect_toggled`, `expect_expanded`, `expect_checked`, `expect_described`, `expect_inside`, `expect_busy`, `expect_value`, `expect_action`, `expect_followed`, `expect_accessible` |
 
 A step finds its target in the accessibility tree, as a screen reader would: `by_role(Role::Button).named("Save")`,
 `by_text("Sign in")`, with `.containing(…)` and `.nth(i)` to narrow a match. A control without a name or a role

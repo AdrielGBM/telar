@@ -656,6 +656,34 @@ impl Play {
         self.step(format!("expect cursor on {query}"), outcome)
     }
 
+    /// That the node `query` matches sits inside a node `around` matches, at any depth, as a reader steps into that one to reach it: an option inside the group its heading names.
+    pub fn expect_inside(&mut self, query: Query, around: Query) -> PlayResult {
+        let outcome = self.find(&query).and_then(|node| {
+            let snapshot = self.snapshot();
+            let mut parent = snapshot
+                .iter()
+                .position(|other| *other == node)
+                .and_then(|at| snapshot[at].parent);
+            let mut holders = Vec::new();
+            while let Some(at) = parent {
+                let holder = &snapshot[at];
+                if around.matches(holder) {
+                    return Ok(());
+                }
+                holders.push(describe(holder));
+                parent = holder.parent;
+            }
+            Err(PlayError::new(match holders.is_empty() {
+                true => format!("expected {query} inside {around}; nothing holds it"),
+                false => format!(
+                    "expected {query} inside {around}; it sits inside {}",
+                    holders.join(", inside ")
+                ),
+            }))
+        });
+        self.step(format!("expect {query} inside {around}"), outcome)
+    }
+
     /// That the node `query` matches is in `expected` — on, off or mixed, where on is checked, pressed, selected or expanded as its role says. A `bool` says on or off.
     pub fn expect_toggled(&mut self, query: Query, expected: impl Into<Toggle>) -> PlayResult {
         let expected = expected.into();

@@ -1519,9 +1519,9 @@ fn a_row_in_the_danger_tone_is_drawn_in_it() {
     assert_eq!(color, Some(danger.into()));
 }
 
-/// A group's heading is drawn over its rows and heard as each one's description, never as a row of its own, and each row is counted among the group's alone.
+/// A group's heading is drawn over its rows and heard as the name of a group around them, never as a row of its own, and each row is counted among the group's alone.
 #[test]
-fn a_group_s_heading_is_heard_as_the_description_of_its_rows() {
+fn a_group_s_heading_is_heard_as_the_name_of_a_group_around_its_rows() {
     let tree = opened_with(markup(|rows| {
         MarkupCall::call(rows, ItemProps::props().label("Deshacer").build(), item)?;
         let clipboard = markup(|rows| {
@@ -1540,10 +1540,15 @@ fn a_group_s_heading_is_heard_as_the_description_of_its_rows() {
         .iter()
         .filter(|node| node.role == Role::MenuItem)
         .map(|node| {
+            let group = node
+                .parent
+                .map(|parent| &nodes[parent])
+                .filter(|parent| parent.role == Role::FieldGroup)
+                .map(|group| group.name.as_str());
             let place = node
                 .position
                 .map(|place| (place.position.get(), place.size.get()));
-            (node.name.as_str(), node.description.as_deref(), place)
+            (node.name.as_str(), group, place)
         })
         .collect();
     assert_eq!(
@@ -1554,9 +1559,26 @@ fn a_group_s_heading_is_heard_as_the_description_of_its_rows() {
             ("Copiar", Some("Portapapeles"), Some((2, 2))),
         ]
     );
-    assert!(
-        !nodes.iter().any(|node| node.name == "Portapapeles"),
+    let menu = nodes
+        .iter()
+        .position(|node| node.role == Role::Menu)
+        .expect("the menu is read");
+    let heard: Vec<(Role, &str)> = nodes
+        .iter()
+        .filter(|node| node.parent == Some(menu))
+        .map(|node| (node.role.clone(), node.name.as_str()))
+        .collect();
+    assert_eq!(
+        heard,
+        [
+            (Role::MenuItem, "Deshacer"),
+            (Role::FieldGroup, "Portapapeles")
+        ],
         "the heading is not said as a node of its own"
+    );
+    assert!(
+        nodes.iter().all(|node| node.description.is_none()),
+        "the heading describes no row"
     );
 }
 

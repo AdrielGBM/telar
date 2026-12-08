@@ -71,49 +71,53 @@ element group
                     rect 6,40 162x1 fill=#3d4252ff
                   end
                 end
-                element group
+                element fieldgroup
                   element group
                     element group
-                      matrix 1,0,0,1,8,47
-                        text 0,0 40.17x14.28 "Darken" size=11.9 family=sans-serif weight=400 color=#ebedf5b3 wrap=none lang=en
-                      end
-                    end
-                  end
-                end
-                element option
-                  element group
-                    element group
-                    end
-                    element group
-                      clip 8,73 158x17
-                        matrix 1,0,0,1,8,73
-                          text 0,0 158x16.8 "Darken" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
+                      element group
+                        element group
+                          matrix 1,0,0,1,8,47
+                            text 0,0 40.17x14.28 "Darken" size=11.9 family=sans-serif weight=400 color=#ebedf5b3 wrap=none lang=en
+                          end
                         end
                       end
                     end
-                  end
-                end
-                element option
-                  element group
-                    element group
-                    end
-                    element group
-                      clip 8,109 158x17
-                        matrix 1,0,0,1,8,109
-                          text 0,0 158x16.8 "Multiply" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
+                    element option
+                      element group
+                        element group
+                        end
+                        element group
+                          clip 8,73 158x17
+                            matrix 1,0,0,1,8,73
+                              text 0,0 158x16.8 "Darken" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
+                            end
+                          end
                         end
                       end
                     end
-                  end
-                end
-                element option
-                  element group
-                    element group
+                    element option
+                      element group
+                        element group
+                        end
+                        element group
+                          clip 8,109 158x17
+                            matrix 1,0,0,1,8,109
+                              text 0,0 158x16.8 "Multiply" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
+                            end
+                          end
+                        end
+                      end
                     end
-                    element group
-                      clip 8,145 158x17
-                        matrix 1,0,0,1,8,145
-                          text 0,0 158x16.8 "Color burn" size=14 family=sans-serif weight=400 color=#99a1b8ff wrap=none lang=en
+                    element option
+                      element group
+                        element group
+                        end
+                        element group
+                          clip 8,145 158x17
+                            matrix 1,0,0,1,8,145
+                              text 0,0 158x16.8 "Color burn" size=14 family=sans-serif weight=400 color=#99a1b8ff wrap=none lang=en
+                            end
+                          end
                         end
                       end
                     end
@@ -124,36 +128,40 @@ element group
                     rect 6,175 162x1 fill=#3d4252ff
                   end
                 end
-                element group
+                element fieldgroup
                   element group
                     element group
-                      matrix 1,0,0,1,8,182
-                        text 0,0 42x14.28 "Lighten" size=11.9 family=sans-serif weight=400 color=#ebedf5b3 wrap=none lang=en
-                      end
-                    end
-                  end
-                end
-                element option
-                  element group
-                    element group
-                    end
-                    element group
-                      clip 8,208 158x17
-                        matrix 1,0,0,1,8,208
-                          text 0,0 158x16.8 "Lighten" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
+                      element group
+                        element group
+                          matrix 1,0,0,1,8,182
+                            text 0,0 42x14.28 "Lighten" size=11.9 family=sans-serif weight=400 color=#ebedf5b3 wrap=none lang=en
+                          end
                         end
                       end
                     end
-                  end
-                end
-                element option
-                  element group
-                    element group
+                    element option
+                      element group
+                        element group
+                        end
+                        element group
+                          clip 8,208 158x17
+                            matrix 1,0,0,1,8,208
+                              text 0,0 158x16.8 "Lighten" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
+                            end
+                          end
+                        end
+                      end
                     end
-                    element group
-                      clip 8,244 158x17
-                        matrix 1,0,0,1,8,244
-                          text 0,0 158x16.8 "Screen" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
+                    element option
+                      element group
+                        element group
+                        end
+                        element group
+                          clip 8,244 158x17
+                            matrix 1,0,0,1,8,244
+                              text 0,0 158x16.8 "Screen" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
+                            end
+                          end
                         end
                       end
                     end

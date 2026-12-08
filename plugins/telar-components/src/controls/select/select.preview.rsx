@@ -90,7 +90,11 @@ let blend = by_role(Role::ComboBox).named("Blend mode");
 canvas.click(blend.clone())?;
 canvas.expect_text("Darken")?;
 canvas.expect_described(by_role(Role::Option).named("Normal"), "Default")?;
-canvas.expect_described(by_role(Role::Option).named("Multiply"), "Darken")?;
+canvas.expect_inside(
+    by_role(Role::Option).named("Multiply"),
+    by_role(Role::FieldGroup).named("Darken"),
+)?;
+canvas.expect_described(by_role(Role::Option).named("Multiply"), None)?;
 canvas.expect_disabled(by_role(Role::Option).named("Color burn"), true)?;
 canvas.expect_expanded(blend, true)?;
 

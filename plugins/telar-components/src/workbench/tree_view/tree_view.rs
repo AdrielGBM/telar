@@ -397,6 +397,7 @@ pub fn tree_view<K: RowKey>(props: TreeViewProps<K>) -> Result<Box<dyn LayoutIte
                     row.position,
                 )
             },
+            |_| None,
             move |_, row| build_row(&builds, row),
             cursor,
         )?;

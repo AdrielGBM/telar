@@ -458,6 +458,42 @@ fn a_play_reads_what_describes_a_control_and_whether_it_is_invalid_required_or_d
     assert!(error.message.contains("it is not invalid"), "{error}");
 }
 
+fn grouped(_: &PreviewCtx) -> Built {
+    let logo = StyledContainer::new(
+        LayoutStyle::new().padding_all(8.0),
+        |_| RectStyle::default(),
+        vec![label(|| String::from("Logo"))],
+    )?
+    .stop(Role::CheckBox)
+    .toggled(|| false);
+    let export = Container::new(LayoutStyle::new().flex_column(), vec![box_item(logo)])?
+        .role(Role::FieldGroup)
+        .a11y_label(|| "Export");
+    let alone = StyledContainer::new(
+        LayoutStyle::new().padding_all(8.0),
+        |_| RectStyle::default(),
+        vec![label(|| String::from("Alone"))],
+    )?
+    .stop(Role::CheckBox)
+    .toggled(|| false);
+    Ok(box_item(Container::new(
+        LayoutStyle::new().flex_column(),
+        vec![box_item(export), box_item(alone)],
+    )?))
+}
+
+#[test]
+fn a_play_reads_which_node_holds_another() {
+    let mut play = Play::mount(&entry(grouped)).unwrap();
+    let export = by_role(Role::FieldGroup).named("Export");
+    play.expect_inside(by_role(Role::CheckBox).named("Logo"), export.clone())
+        .unwrap();
+    let error = play
+        .expect_inside(by_role(Role::CheckBox).named("Alone"), export)
+        .unwrap_err();
+    assert!(error.message.contains("nothing holds it"), "{error}");
+}
+
 fn grip(_: &PreviewCtx) -> Built {
     let traveled = signal(None::<(f32, f32)>);
     let grip = StyledContainer::new(

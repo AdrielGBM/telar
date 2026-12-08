@@ -1509,6 +1509,40 @@ fn a_grid_of_rows_that_say_no_place_counts_them() {
     assert_eq!(update_of(&update, control_id(own(5))).row_index(), Some(1));
 }
 
+/// A group of a list box's options under its heading is published as a group of that name around them, which says the size of their set, counted among the group's options alone.
+#[test]
+fn a_group_of_options_says_the_size_of_its_own_set() {
+    let option = |id: u64, position: u32| AccessNode {
+        position: Some(platform_core::SetPosition {
+            level: NonZeroU32::MIN,
+            position: NonZeroU32::new(position).unwrap(),
+            size: NonZeroU32::new(2).unwrap(),
+        }),
+        ..node(Some(id), Role::Option, "Item")
+    };
+    let nodes = [
+        node(Some(1), Role::ListBox, "Blend mode"),
+        inside(0, node(None, Role::FieldGroup, "Darken")),
+        inside(1, option(2, 1)),
+        inside(1, option(3, 2)),
+    ];
+    let update = tree_update(&nodes, window("Window"), None);
+    let group = update
+        .nodes
+        .iter()
+        .map(|(_, node)| node)
+        .find(|node| node.role() == AkRole::Group)
+        .expect("the group is published");
+    assert_eq!(group.label(), Some("Darken"));
+    assert_eq!(group.size_of_set(), Some(2));
+    assert_eq!(group.children(), [control_id(own(2)), control_id(own(3))]);
+    assert_eq!(
+        update_of(&update, control_id(own(1))).children().len(),
+        1,
+        "the list box holds the group, not the options"
+    );
+}
+
 /// A list box says how many options it has from what its options say, which a virtualized list builds only some of; a tree whose rows sit at different levels in sets of different sizes leaves each row's set to its level.
 #[test]
 fn a_set_says_its_size_where_its_items_agree_on_it() {

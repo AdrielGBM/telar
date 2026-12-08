@@ -73,7 +73,7 @@ pub enum Role {
     Form,
     /// A form whose purpose is searching.
     Search,
-    /// A set of controls under one name: a reader entering it hears its name and what describes it, and what it holds is read inside it. Never a region a reader jumps to, and never a wrapper that lends its name to the one control inside it.
+    /// A set of controls under one name, such as a form's field group or the rows of a list or a menu under their heading: a reader entering it hears its name and what describes it, and what it holds is read inside it. Never a region a reader jumps to, and never a wrapper that lends its name to the one control inside it.
     FieldGroup,
     /// A heading, and how deep.
     Heading(HeadingLevel),

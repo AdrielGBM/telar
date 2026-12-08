@@ -968,6 +968,7 @@ fn grid_body<K: RowKey>(table: &Rc<Table<K>>) -> Result<Box<dyn LayoutItem>, Lay
             OVERSCAN,
             source,
             |item: &(Rc<TableLine<K>>, usize)| item.0.id.clone(),
+            |_| None,
             move |index, (row, count)| grid_row(&table, &row, line_place(index + 1, count)),
             cursor,
         )?

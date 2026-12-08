@@ -584,6 +584,22 @@ changes, such as the header row of a table. A target says only the numbers the r
 Any other role says none of them. `tree_view` says it for its rows, `list` for its options and `table`
 for its rows, its header row first.
 
+A `group` with a `label` in a `list`, a `select`, a `combobox`, a `menu`, a `context_menu` or the `command_menu` is
+a group named by its label around its rows, and each row counts its place among the group's rows alone (`2 of 3`
+inside `Darken, group`). The heading drawn over the rows is not read a second time, and no row is described by it.
+The group is a box of its own around the rows of it that are built (`VirtualList::grouped` from Rust), so it is
+there however far the view has scrolled from its heading, and a group none of whose rows is built is not there:
+
+| Target | A group of rows |
+| --- | --- |
+| Browser, document (`web-dom`) | A `div` with `role="group"` and `aria-label`, holding its options or menu items. |
+| Desktop | AccessKit's `Group`, with its label, holding its rows, and the size of their set. |
+| Terminal | `Darken, group`, its rows inside it. |
+| Android | A group holding its rows. |
+
+A group with no `label` draws no heading and is no group a reader hears: its rows are only counted apart from the
+ones around them. A `group` holds rows, never another `group`, which is refused where it is written.
+
 A box that says where it sits is a node of the desktop tree and the terminal's reading even when it is no control
 and has no name, such as a table's header row: its place is something only it can tell a reader, so it is read as
 its role and its place (`row, 1 of 501`), with an empty name. The controls and the text inside it are read inside

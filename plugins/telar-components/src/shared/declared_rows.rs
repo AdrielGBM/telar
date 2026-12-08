@@ -7,7 +7,7 @@ use std::rc::Rc;
 
 use telar::{
     Children, LayoutError, LayoutItem, Markup, MarkupCall, MarkupEach, MarkupFlow, Memo, Reactive,
-    box_item, memo, reads_state,
+    RowGroup, box_item, memo, reads_state,
 };
 
 use crate::controls::select::option::OptionProps;
@@ -392,9 +392,15 @@ impl<K: RowKey> Entry for Row<K> {
 pub(crate) struct ShownRow<K: 'static> {
     pub(crate) row: Rc<Row<K>>,
     query: Option<Rc<str>>,
+    group: Option<RowGroup>,
 }
 
 impl<K: RowKey> ShownRow<K> {
+    /// The group a reader hears the row inside, named by its heading: `None` outside any group, and in a group with no label.
+    pub(crate) fn group(&self) -> Option<RowGroup> {
+        self.group.clone()
+    }
+
     /// What the row is built under: its id, its declaration, so a row whose markup now says something else is built again from what it says, and the query it was shown for.
     pub(crate) fn key(&self) -> (RowId<K>, usize, Option<Rc<str>>) {
         (
@@ -571,6 +577,9 @@ impl<K: RowKey> RowsSink<K> {
             )),
             (Mode::Choosing, RowKind::Item) if unkeyed => refused(format!(
                 "the row \"{text}\" of a list or a select has no key, which is what choosing it holds: write `key:` on it, or `key` after the source of the loop it is in"
+            )),
+            (_, RowKind::Heading) if self.at.group.is_some() => refused(format!(
+                "the `group` \"{text}\" stands inside another group, which holds rows rather than groups: write it beside that group"
             )),
             (_, kind) if unkeyed && kind.is_stop() && self.at.shifting => refused(format!(
                 "the row \"{text}\" stands under an `if`, a `match` or a loop, where its place can change, so it needs a key of its own: write `key:` on it"
@@ -785,12 +794,28 @@ impl<K: RowKey> RowCollection<K> {
             .collect()
     }
 
-    /// These rows as a host shows them while its search holds `query`, or as one searched by nothing shows them.
+    /// These rows as a host shows them while its search holds `query`, or as one searched by nothing shows them, each in the group whose heading names it: a heading heads its own group, and a group with no label is none a reader hears.
     pub(crate) fn shown_for(&self, query: Option<Rc<str>>) -> Vec<ShownRow<K>> {
+        let headings: HashMap<&RowId<K>, &str> = self
+            .iter()
+            .filter(|row| row.kind == RowKind::Heading && !row.text.is_empty())
+            .map(|row| (&row.id, row.text.as_str()))
+            .collect();
         self.iter()
-            .map(|row| ShownRow {
-                row: Rc::clone(row),
-                query: query.clone(),
+            .map(|row| {
+                let heading = match row.kind {
+                    RowKind::Heading => Some(&row.id),
+                    _ => row.group.as_ref(),
+                };
+                let group = heading.and_then(|id| {
+                    let name = headings.get(id)?;
+                    Some(RowGroup::new(id, *name))
+                });
+                ShownRow {
+                    row: Rc::clone(row),
+                    query: query.clone(),
+                    group,
+                }
             })
             .collect()
     }

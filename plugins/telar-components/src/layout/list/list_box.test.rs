@@ -324,6 +324,151 @@ fn a_reader_still_hears_the_cursor_s_row_once_the_view_scrolls_far_from_it() {
     assert_eq!(place(&mounted, "Row 9999"), Some((10_000, 10_000)));
 }
 
+/// Two groups of thirty rows, "Fruit" and "Tools", each row named after its group and its place in it, in a list two hundred px tall.
+fn two_groups() -> Mounted {
+    crate::test_support::fresh_layout_runtime();
+    telar::focus::clear();
+    let rows: Rows<String> = telar::markup(|rows| {
+        for (name, row) in [("Fruit", "Fruit"), ("Tools", "Tool")] {
+            let held: Rows<String> = telar::markup(move |rows| {
+                MarkupEach::each(
+                    rows,
+                    || (0..30).collect::<Vec<usize>>(),
+                    move |at| format!("{row}-{at}"),
+                    move |rows, at| {
+                        let label = format!("{row} {at}");
+                        MarkupCall::call(rows, ItemProps::props().label(label).build(), item)
+                    },
+                    0.0,
+                )
+            });
+            let group = crate::GroupProps::props().label(name).children(held).build();
+            MarkupCall::call(rows, group, crate::group)?;
+        }
+        Ok(())
+    });
+    let selection = Selection::One(signal(None));
+    let built = list(
+        ListProps::props()
+            .children(rows)
+            .selection(selection)
+            .label("Kit")
+            .build(),
+    )
+    .expect("the rows are declared");
+    lay_out(built.layout_node(), 240.0, 200.0);
+    let mounted = Mounted {
+        tree: ComponentList::new(built),
+        rows: signal(Vec::new()),
+        selection,
+    };
+    mounted.settle();
+    mounted.focus()
+}
+
+/// Each option a reader hears, with the name of the group it is heard inside and its place there.
+fn grouped_options(mounted: &Mounted) -> Vec<(String, Option<String>, Option<(u32, u32)>)> {
+    let nodes = mounted.read();
+    nodes
+        .iter()
+        .filter(|node| node.role == Role::Option)
+        .map(|node| {
+            let group = node
+                .parent
+                .map(|parent| &nodes[parent])
+                .filter(|parent| parent.role == Role::FieldGroup)
+                .map(|group| group.name.clone());
+            let place = node
+                .position
+                .map(|place| (place.position.get(), place.size.get()));
+            (node.name.clone(), group, place)
+        })
+        .collect()
+}
+
+/// A reader of a windowed list hears each group as a group named by its heading, its rows inside it counted among the group's alone, the group scrolled partly out of view, its heading with it, included; the arrows cross from one group to the next as they walk any rows.
+#[test]
+fn a_reader_hears_each_group_of_a_windowed_list_around_its_rows() {
+    let mut mounted = two_groups();
+    let heard = grouped_options(&mounted);
+    let fruit = |at: u32| {
+        (
+            format!("Fruit {}", at - 1),
+            Some("Fruit".to_string()),
+            Some((at, 30)),
+        )
+    };
+    assert_eq!(heard.first(), Some(&fruit(1)));
+    assert!(
+        heard.iter().all(|(_, group, _)| group.as_deref() == Some("Fruit")),
+        "the rows of Tools are not built yet: {heard:?}"
+    );
+
+    mounted.key(NamedKey::End);
+    assert_eq!(mounted.pointed().as_deref(), Some("Tool 29"));
+    for _ in 0..29 {
+        mounted.key(NamedKey::ArrowUp);
+    }
+    assert_eq!(mounted.pointed().as_deref(), Some("Tool 0"));
+    mounted.key(NamedKey::ArrowUp);
+    assert_eq!(
+        mounted.pointed().as_deref(),
+        Some("Fruit 29"),
+        "the arrow crosses into the group above"
+    );
+
+    let heard = grouped_options(&mounted);
+    assert!(
+        !heard.iter().any(|(name, _, _)| name == "Fruit 0"),
+        "the top of Fruit, its heading with it, is scrolled out of view: {heard:?}"
+    );
+    assert!(heard.contains(&fruit(30)), "{heard:?}");
+    assert!(
+        heard.contains(&(
+            "Tool 0".to_string(),
+            Some("Tools".to_string()),
+            Some((1, 30))
+        )),
+        "{heard:?}"
+    );
+    let groups: Vec<String> = mounted
+        .read()
+        .into_iter()
+        .filter(|node| node.role == Role::FieldGroup)
+        .map(|node| node.name)
+        .collect();
+    assert_eq!(groups, ["Fruit", "Tools"]);
+
+    mounted.key(NamedKey::ArrowDown);
+    assert_eq!(mounted.pointed().as_deref(), Some("Tool 0"));
+}
+
+/// A group inside another is refused where it is written: a group holds rows, not groups.
+#[test]
+fn a_group_inside_a_group_is_refused_where_it_is_written() {
+    let nested = refusal(telar::markup(|rows| {
+        let inner: Rows<&'static str> = telar::markup(|rows| {
+            let apple = ItemProps::props().key("apple").label("Apple").build();
+            MarkupCall::call(rows, apple, item)
+        });
+        let inner = crate::GroupProps::props()
+            .label("Red")
+            .children(inner)
+            .build();
+        let outer: Rows<&'static str> =
+            telar::markup(move |rows| MarkupCall::call(rows, inner.clone(), crate::group));
+        let outer = crate::GroupProps::props()
+            .label("Fruit")
+            .children(outer)
+            .build();
+        MarkupCall::call(rows, outer, crate::group)
+    }));
+    assert!(
+        nested.contains("the `group` \"Red\" stands inside another group"),
+        "{nested}"
+    );
+}
+
 /// What the markup declares is listed again when what it read changes: a row renamed under its key is heard by its new name, and the places count the rows now there.
 #[test]
 fn the_rows_follow_what_their_markup_reads() {

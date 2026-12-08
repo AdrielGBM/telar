@@ -197,9 +197,9 @@ fn a_disabled_choice_is_passed_over_and_commits_nothing() {
     assert_eq!(cursor(), Some(2), "the keyboard passes over it");
 }
 
-/// A group's heading stands among the rows of the list without being a choice: a reader hears it as the description of each choice under it, counted among them alone.
+/// A group's heading stands among the rows of the list without being a choice: a reader hears it as the name of a group around the choices under it, counted among them alone.
 #[test]
-fn a_group_heading_is_no_choice_and_describes_the_choices_under_it() {
+fn a_group_heading_is_no_choice_and_names_a_group_around_the_choices_under_it() {
     let value = signal(None::<Size>);
     let choices = markup(|rows| {
         let small = OptionProps::props().value(Size::Small).label("Small");
@@ -213,22 +213,37 @@ fn a_group_heading_is_no_choice_and_describes_the_choices_under_it() {
     let mut tree = mounted(SelectProps::props().value(value).children(choices).build());
     tap(&mut tree, drawn(Role::ComboBox)[0]);
     assert!(telar::testing::find_text(&tree, "Bigger"));
-    let options: Vec<AccessNode> = inspect::snapshot(&tree.commands())
-        .into_iter()
-        .filter(|node| node.role == Role::Option)
-        .collect();
-    let said: Vec<(&str, Option<&str>)> = options
+    let nodes: Vec<AccessNode> = inspect::snapshot(&tree.commands());
+    let said: Vec<(&str, Option<&str>, Option<(u32, u32)>)> = nodes
         .iter()
-        .map(|node| (node.name.as_str(), node.description.as_deref()))
+        .filter(|node| node.role == Role::Option)
+        .map(|node| {
+            let group = node
+                .parent
+                .map(|parent| &nodes[parent])
+                .filter(|parent| parent.role == Role::FieldGroup)
+                .map(|group| group.name.as_str());
+            let place = node
+                .position
+                .map(|place| (place.position.get(), place.size.get()));
+            (node.name.as_str(), group, place)
+        })
         .collect();
     assert_eq!(
         said,
         [
-            ("Small", None),
-            ("Medium", Some("Bigger")),
-            ("Large", Some("Bigger"))
+            ("Small", None, Some((1, 1))),
+            ("Medium", Some("Bigger"), Some((1, 2))),
+            ("Large", Some("Bigger"), Some((2, 2)))
         ],
         "the heading is no option"
+    );
+    assert!(
+        nodes
+            .iter()
+            .filter(|node| node.role == Role::Option)
+            .all(|node| node.description.is_none()),
+        "the heading describes no choice"
     );
     tap(&mut tree, drawn(Role::Option)[2]);
     assert_eq!(value.get(), Some(Size::Large));
