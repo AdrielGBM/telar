@@ -56,6 +56,22 @@ fn a_library_weighs_its_text_with_the_theme_strong_weight() {
 }
 
 #[test]
+fn a_library_sets_code_in_the_theme_s_monospace_family() {
+    let out = library("[view]\ncol font_family:$theme.font_family_mono\n    text \"x\"\n");
+    assert!(
+        out.rust_code
+            .contains(".with_font_family(::telar::use_theme_tokens().font_family_mono())"),
+        "{}",
+        out.rust_code
+    );
+    assert!(
+        !out.rust_code.contains("compile_error!"),
+        "{}",
+        out.rust_code
+    );
+}
+
+#[test]
 fn a_library_reads_each_token_through_the_shared_vocabulary() {
     let out = library("[view]\nbox fill:$theme.primary radius:$theme.radius\n    text \"x\"\n");
     assert!(

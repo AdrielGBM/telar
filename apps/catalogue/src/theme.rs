@@ -1,10 +1,19 @@
 use telar::{
-    Color, ColorScheme, ModeId, ThemeTokens, register_mode_theme, set_mode_scheme, use_theme,
+    Color, ColorScheme, FontFamily, ModeId, ThemeTokens, register_mode_theme, set_mode_scheme,
+    use_theme,
 };
+
+/// The face `telar.toml` ships for code.
+const MONO_FACE: &str = "DejaVu Sans Mono";
 
 /// The application's design tokens. Every component reads these, so a restyle happens here and nowhere else.
 #[derive(Clone, ThemeTokens)]
-#[theme(radius_surface = 12.0, radius_dialog = 16.0, radius_item = 6.0)]
+#[theme(
+    radius_surface = 12.0,
+    radius_dialog = 16.0,
+    radius_item = 6.0,
+    font_family_mono = FontFamily::stack([FontFamily::named(MONO_FACE), FontFamily::Monospace])
+)]
 pub struct AppTheme {
     pub primary: Color,
     pub on_primary: Color,

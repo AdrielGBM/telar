@@ -3,7 +3,7 @@
 use std::rc::Rc;
 
 use geometry_core::{BODY_TEXT_CONTRAST, Color, ENHANCED_TEXT_CONTRAST, NON_TEXT_CONTRAST};
-use renderer_core::Declared;
+use renderer_core::{Declared, FontFamily};
 
 use crate::{ThemeExtensions, ThemeTokens};
 
@@ -120,6 +120,9 @@ impl ThemeTokens for HighContrast {
     }
     fn font_weight_strong(&self) -> u16 {
         self.0.font_weight_strong()
+    }
+    fn font_family_mono(&self) -> FontFamily {
+        self.0.font_family_mono()
     }
     fn spacing(&self) -> f32 {
         self.0.spacing()

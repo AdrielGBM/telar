@@ -7,7 +7,7 @@ use std::rc::Rc;
 
 use geometry_core::{Color, NON_TEXT_CONTRAST};
 use reactive_core::{RwSignal, detached, signal};
-use renderer_core::Declared;
+use renderer_core::{Declared, FontFamily};
 
 use crate::high_contrast::HighContrast;
 
@@ -104,6 +104,10 @@ pub trait ThemeTokens: 'static {
     /// Weight of text that has to stand out from the body around it: a title, a toast's heading, a matched run.
     fn font_weight_strong(&self) -> u16 {
         600
+    }
+    /// The family code is set in, a code block's lines and their numbers: the generic monospace family unless the theme names a face it ships, first in a stack that falls back to the generic.
+    fn font_family_mono(&self) -> FontFamily {
+        FontFamily::Monospace
     }
     /// Base gap between adjacent things in px, and the unit a component derives its own padding from.
     fn spacing(&self) -> f32 {

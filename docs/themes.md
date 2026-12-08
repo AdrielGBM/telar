@@ -95,6 +95,7 @@ defaults to a primitive or a convention, so a theme that names none of them stil
 | `overlay` | the scrim behind a dialog or a drawer | black at 50% |
 | `thumb` | a toggle's knob, a slider's thumb | `surface` in light, `ink` in dark |
 | `font_weight_strong` | titles, headings, matched runs | `600` |
+| `font_family_mono` | code: a code block's lines and their numbers | `FontFamily::Monospace`, the platform's |
 
 A pill (a radio, a toggle's track, a progress bar) is fully rounded at whatever size it is laid out, which no
 number can say, so it is not a role: a component rounds it with `metrics::pill(rect)`. The focus ring's offset

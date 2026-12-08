@@ -1749,6 +1749,19 @@ fn a_quoted_generic_still_names_its_variant() {
     );
 }
 
+/// A family read from a signal follows it, read as any other `$` reading is.
+#[test]
+fn a_family_read_from_a_signal_is_read_through_it() {
+    let src = "[logic]\nlet family = signal(FontFamily::Monospace);\n\n[view]\ntext \"x\" font_family:$family\n";
+    let out = crate::transpile_source(src, "demo", None, None).unwrap();
+    assert!(
+        out.rust_code.contains(".with_font_family(family.get())"),
+        "{}",
+        out.rust_code
+    );
+    assert!(!out.rust_code.contains("$family"), "{}", out.rust_code);
+}
+
 /// A quoted comma list is an ordered fallback: the face first, then the generic it degrades to, exactly the order CSS `font-family` takes.
 #[test]
 fn a_quoted_comma_list_becomes_an_ordered_stack() {

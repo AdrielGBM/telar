@@ -385,7 +385,10 @@ impl ViewGen<'_> {
             ));
         }
         if let Some(family) = attrs.iter().find(|a| a.key == "font_family") {
-            modifiers.push_str(&format!(".with_font_family({})", font_family_expr(family)));
+            modifiers.push_str(&format!(
+                ".with_font_family({})",
+                font_family_expr(family, self.theme_access)
+            ));
         }
         if let Some(w) = attrs.iter().find(|a| a.key == "font_weight").and_then(|a| {
             crate::style::keyword_or_number(
@@ -622,14 +625,14 @@ pub(super) fn font_settings_expr(attr: &Attr, kind: FontSetting, theme: ThemeAcc
 /// The family a `font_family:` names, as an expression `TextStyle::with_font_family` accepts.
 ///
 /// A bare or quoted generic (`monospace`, `"monospace"`) names its `FontFamily` variant either way — the DSL's names are Telar's own vocabulary, not CSS text kept apart by quoting. A quoted comma list (`"Inter, sans_serif"`) is an ordered fallback, [`registry::FONT_FAMILY_VALUES`] resolving each name that is one and `FontFamily::named` carrying the rest through as faces. Anything else — an unquoted expression that names no generic — is the author's own Rust: a `theme.font()` read, a `[logic]` binding, carried through because the families an application has are its own vocabulary and not one the DSL can enumerate.
-pub(super) fn font_family_expr(attr: &Attr) -> String {
+pub(super) fn font_family_expr(attr: &Attr, theme: ThemeAccess) -> String {
     match &attr.value {
         Value::Quoted(text) => quoted_font_family_expr(text),
         value => {
             let raw = value.text().trim();
             registry::keyword(registry::FONT_FAMILY_VALUES, raw)
                 .map(str::to_string)
-                .unwrap_or_else(|| raw.to_string())
+                .unwrap_or_else(|| super::signals::substitute_reads(raw, theme))
         }
     }
 }

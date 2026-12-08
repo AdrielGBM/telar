@@ -55,8 +55,8 @@ pub const DERIVED: &[&str] = &[
     "thumb",
 ];
 
-/// Tokens a silent theme does not contradict, because their built-in adds nothing to the screen rather than asserting a number beside one the theme chose. `root` is the theme's row at the top of the document: say nothing and the document keeps its own, which is exactly right.
-pub const OPTIONAL: &[&str] = &["root"];
+/// Tokens a silent theme does not contradict, because their built-in adds nothing to the screen rather than asserting a number beside one the theme chose. `root` is the theme's row at the top of the document: say nothing and the document keeps its own, which is exactly right. `font_family_mono` is the generic monospace family: say nothing and code is set in the one the platform has.
+pub const OPTIONAL: &[&str] = &["root", "font_family_mono"];
 
 /// The tokens measured in logical pixels.
 const LENGTHS: &[&str] = &[
@@ -94,6 +94,8 @@ pub enum TokenType {
     Weight,
     /// The theme's `Declared` row at the root of the document.
     Declared,
+    /// A `FontFamily`.
+    FontFamily,
 }
 
 /// Every token, in declaration order of the three groups.
@@ -113,6 +115,7 @@ pub fn token_type(name: &str) -> Option<TokenType> {
     }
     Some(match name {
         "root" => TokenType::Declared,
+        "font_family_mono" => TokenType::FontFamily,
         "font_weight_strong" => TokenType::Weight,
         _ if LENGTHS.contains(&name) => TokenType::Length,
         _ => TokenType::Color,

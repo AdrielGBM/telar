@@ -113,6 +113,7 @@ fn parse_fields(input: &DeriveInput) -> syn::Result<FieldMap> {
 fn return_type(token: &str) -> TokenStream2 {
     match token_type(token) {
         Some(TokenType::Declared) => quote!(::telar::Declared),
+        Some(TokenType::FontFamily) => quote!(::telar::FontFamily),
         Some(TokenType::Length) => quote!(f32),
         Some(TokenType::Weight) => quote!(u16),
         Some(TokenType::Color) | None => quote!(::telar::Color),

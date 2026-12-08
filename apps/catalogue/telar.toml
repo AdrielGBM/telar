@@ -17,3 +17,25 @@ include = ["telar-components", "telar-navigate"]
 family = "Telar Test"
 src = "../../crates/renderer/renderer-text/test-fonts/TelarTest.ttf"
 axes = { wght = [100, 900], opsz = [14, 32] }
+
+# The faces code is set in, which the theme names as its monospace family, under the DejaVu license (`assets/fonts/LICENSE`).
+[[telar.fonts]]
+family = "DejaVu Sans Mono"
+src = "assets/fonts/DejaVuSansMono.ttf"
+
+[[telar.fonts]]
+family = "DejaVu Sans Mono"
+src = "assets/fonts/DejaVuSansMono-Bold.ttf"
+weight = 700
+
+# DejaVu draws its slanted faces as faces of their own, so they answer to italic, the slant a comment asks for.
+[[telar.fonts]]
+family = "DejaVu Sans Mono"
+src = "assets/fonts/DejaVuSansMono-Oblique.ttf"
+style = "italic"
+
+[[telar.fonts]]
+family = "DejaVu Sans Mono"
+src = "assets/fonts/DejaVuSansMono-BoldOblique.ttf"
+weight = 700
+style = "italic"
