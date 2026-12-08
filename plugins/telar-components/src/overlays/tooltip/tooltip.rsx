@@ -359,17 +359,16 @@ else
             children props.children
         if $showing
             overlay click_through
-                // Placing it caps it to the room beside the trigger, over any width it declares, so the bubble's own cap is a box inside.
                 col anchored:(Anchored::new(trigger, side).align(align).gap($tokens.offset(size)))
-                    col node_id:bubble on_hover:(move |over| to_bubble.over_bubble(over))
-                            max_width:($tokens.max_width(size)) pad_x:($tokens.pad_x(size)) pad_y:($tokens.pad_y(size))
-                            fill:$theme.inverse_surface radius:($tokens.radius()) surface:(props.style.clone())
-                            color:$theme.inverse_ink
-                        row align:center justify:between gap:(shared::gap_lg(size)) self:stretch
-                            if let Some(name) = props.text.clone()
-                                text "{$name}" text_wrap:nowrap font_size:(size.text_scale() * BUBBLE_RATIO)em
-                            if let Some(shortcut) = props.shortcut.clone()
-                                kbd chord:shortcut size:size
-                        if let Some(description) = props.description.clone()
-                            text "{$description}" font_size:(size.text_scale() * DESCRIPTION_RATIO)em
-                                    line_height:DESCRIPTION_LEADING color:(quiet_ink(0.72))
+                        node_id:bubble on_hover:(move |over| to_bubble.over_bubble(over))
+                        max_width:($tokens.max_width(size)) pad_x:($tokens.pad_x(size)) pad_y:($tokens.pad_y(size))
+                        fill:$theme.inverse_surface radius:($tokens.radius()) surface:(props.style.clone())
+                        color:$theme.inverse_ink
+                    row align:center justify:between gap:(shared::gap_lg(size)) self:stretch
+                        if let Some(name) = props.text.clone()
+                            text "{$name}" text_wrap:nowrap font_size:(size.text_scale() * BUBBLE_RATIO)em
+                        if let Some(shortcut) = props.shortcut.clone()
+                            kbd chord:shortcut size:size
+                    if let Some(description) = props.description.clone()
+                        text "{$description}" font_size:(size.text_scale() * DESCRIPTION_RATIO)em
+                                line_height:DESCRIPTION_LEADING color:(quiet_ink(0.72))

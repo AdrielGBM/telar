@@ -77,31 +77,29 @@ element group
 end
 element group
   matrix 1,0,0,1,288,324
+    rect 0,0 109x26 fill=#ebedf5ff radius=12
     element group
-      rect 0,0 109x26 fill=#ebedf5ff radius=12
       element group
-        element group
-          matrix 1,0,0,1,8,4
-            text 0,2 30.31x14.28 "Undo" size=11.9 family=sans-serif weight=400 color=#1c1f29ff wrap=none lang=en
-          end
+        matrix 1,0,0,1,8,4
+          text 0,2 30.31x14.28 "Undo" size=11.9 family=sans-serif weight=400 color=#1c1f29ff wrap=none lang=en
         end
-        element keyboardinput
+      end
+      element keyboardinput
+        element group
           element group
             element group
+              rect 50,4 28x18 fill=#1c1f291a border=1 border-color=#00000000 radius=6
               element group
-                rect 50,4 28x18 fill=#1c1f291a border=1 border-color=#00000000 radius=6
-                element group
-                  matrix 1,0,0,1,54,6
-                    text 0,0 20.14x14.28 "Ctrl" size=11.9 family=sans-serif weight=400 color=#1c1f29ff wrap=none lang=en
-                  end
+                matrix 1,0,0,1,54,6
+                  text 0,0 20.14x14.28 "Ctrl" size=11.9 family=sans-serif weight=400 color=#1c1f29ff wrap=none lang=en
                 end
               end
+            end
+            element group
+              rect 80,4 21x18 fill=#1c1f291a border=1 border-color=#00000000 radius=6
               element group
-                rect 80,4 21x18 fill=#1c1f291a border=1 border-color=#00000000 radius=6
-                element group
-                  matrix 1,0,0,1,87,6
-                    text 0,0 8x14.28 "Z" size=11.9 family=sans-serif weight=400 color=#1c1f29ff wrap=none lang=en
-                  end
+                matrix 1,0,0,1,87,6
+                  text 0,0 8x14.28 "Z" size=11.9 family=sans-serif weight=400 color=#1c1f29ff wrap=none lang=en
                 end
               end
             end

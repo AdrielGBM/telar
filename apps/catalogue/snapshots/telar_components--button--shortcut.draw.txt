@@ -22,18 +22,16 @@ element group
 end
 element group
   matrix 1,0,0,1,381,324
+    rect 0,0 38x26 fill=#171a2eff radius=12
     element group
-      rect 0,0 38x26 fill=#171a2eff radius=12
-      element group
-        element keyboardinput
+      element keyboardinput
+        element group
           element group
             element group
+              rect 8,4 22x18 fill=#ffffff14 border=1 border-color=#00000000 radius=6
               element group
-                rect 8,4 22x18 fill=#ffffff14 border=1 border-color=#00000000 radius=6
-                element group
-                  matrix 1,0,0,1,12,6
-                    text 0,0 14.3x14.28 "F2" size=11.9 family=sans-serif weight=400 color=#ffffffff wrap=none lang=en
-                  end
+                matrix 1,0,0,1,12,6
+                  text 0,0 14.3x14.28 "F2" size=11.9 family=sans-serif weight=400 color=#ffffffff wrap=none lang=en
                 end
               end
             end

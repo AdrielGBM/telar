@@ -65,13 +65,11 @@ element group
 end
 element group
   matrix 1,0,0,1,346,318
+    rect 0,0 92x18 fill=#ebedf5ff radius=9
     element group
-      rect 0,0 92x18 fill=#ebedf5ff radius=9
       element group
-        element group
-          matrix 1,0,0,1,6,3
-            text 0,0 80.41x12.5 "Remove Frame 1" size=10.41 family=sans-serif weight=400 color=#1c1f29ff wrap=none lang=en
-          end
+        matrix 1,0,0,1,6,3
+          text 0,0 80.41x12.5 "Remove Frame 1" size=10.41 family=sans-serif weight=400 color=#1c1f29ff wrap=none lang=en
         end
       end
     end

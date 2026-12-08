@@ -852,7 +852,7 @@ impl StyledContainer {
         self.placement = Some(placement);
     }
 
-    /// Sets the box beside what `anchored` reads, an [`Anchored`](crate::Anchored): laid out at the top-left of the overlay it is drawn in, as large as what it holds up to the room it has beside its target, and moved beside it as it is drawn, on the other side where the asked-for one is too small for it. Re-read as the box is laid out and drawn, so it follows its target, the surface and the theme. A stroke that starts on it is its own, not one away from it.
+    /// Sets the box beside what `anchored` reads, an [`Anchored`](crate::Anchored): laid out at the top-left of the overlay it is drawn in, as large as what it holds up to the room it has beside its target or the max size it declares, whichever is smaller, and moved beside it as it is drawn, on the other side where the asked-for one is too small for it. Re-read as the box is laid out and drawn, so it follows its target, the surface and the theme. A stroke that starts on it is its own, not one away from it.
     ///
     /// Placed by a transform rather than by layout, so it is drawn on the right side in the frame it is first laid out in: which side that is depends on how large it turns out to be, and a layout placed from that would be a frame late.
     pub fn anchored(self, anchored: impl Fn() -> crate::Anchored + 'static) -> Self {
@@ -861,10 +861,7 @@ impl StyledContainer {
         place_item(self.node, move |style| {
             let style = style.absolute().inset_top(0.0).inset_start(0.0);
             match sized().anchoring() {
-                Some(anchoring) => {
-                    let room = anchoring.room();
-                    style.max_width(room.width).max_height(room.height)
-                }
+                Some(anchoring) => style.max_size_within(anchoring.room()),
                 None => style,
             }
         });

@@ -46,28 +46,26 @@ element group
 end
 element group
   matrix 1,0,0,1,389,324
+    rect 0,0 159x41 fill=#ebedf5ff radius=12
     element group
-      rect 0,0 159x41 fill=#ebedf5ff radius=12
-      element group
-        element keyboardinput
+      element keyboardinput
+        element group
           element group
             element group
+              rect 8,4 21x18 fill=#1c1f291a border=1 border-color=#00000000 radius=6
               element group
-                rect 8,4 21x18 fill=#1c1f291a border=1 border-color=#00000000 radius=6
-                element group
-                  matrix 1,0,0,1,14,6
-                    text 0,0 8x14.28 "R" size=11.9 family=sans-serif weight=400 color=#1c1f29ff wrap=none lang=en
-                  end
+                matrix 1,0,0,1,14,6
+                  text 0,0 8x14.28 "R" size=11.9 family=sans-serif weight=400 color=#1c1f29ff wrap=none lang=en
                 end
               end
             end
           end
         end
       end
-      element group
-        matrix 1,0,0,1,8,22
-          text 0,0 143x15.05 "Rotates the selected layers." size=10.95 family=sans-serif weight=400 color=#565862ff line-height=1.38 lang=en
-        end
+    end
+    element group
+      matrix 1,0,0,1,8,22
+        text 0,0 143x15.05 "Rotates the selected layers." size=10.95 family=sans-serif weight=400 color=#565862ff line-height=1.38 lang=en
       end
     end
   end

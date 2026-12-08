@@ -165,13 +165,11 @@ element group
 end
 element group
   matrix 1,0,0,1,735,375
+    rect 0,0 50x18 fill=#ebedf5ff radius=9
     element group
-      rect 0,0 50x18 fill=#ebedf5ff radius=9
       element group
-        element group
-          matrix 1,0,0,1,6,3
-            text 0,0 38.17x12.5 "Dismiss" size=10.41 family=sans-serif weight=400 color=#1c1f29ff wrap=none lang=en
-          end
+        matrix 1,0,0,1,6,3
+          text 0,0 38.17x12.5 "Dismiss" size=10.41 family=sans-serif weight=400 color=#1c1f29ff wrap=none lang=en
         end
       end
     end

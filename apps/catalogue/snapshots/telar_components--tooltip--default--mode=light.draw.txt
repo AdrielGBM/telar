@@ -22,41 +22,39 @@ element group
 end
 element group
   matrix 1,0,0,1,298,324
+    rect 0,0 205x41 fill=#171a2eff radius=12
     element group
-      rect 0,0 205x41 fill=#171a2eff radius=12
       element group
-        element group
-          matrix 1,0,0,1,8,4
-            text 0,2 53x14.28 "Duplicate" size=11.9 family=sans-serif weight=400 color=#ffffffff wrap=none lang=en
-          end
+        matrix 1,0,0,1,8,4
+          text 0,2 53x14.28 "Duplicate" size=11.9 family=sans-serif weight=400 color=#ffffffff wrap=none lang=en
         end
-        element keyboardinput
+      end
+      element keyboardinput
+        element group
           element group
             element group
+              rect 146,4 28x18 fill=#ffffff14 border=1 border-color=#00000000 radius=6
               element group
-                rect 146,4 28x18 fill=#ffffff14 border=1 border-color=#00000000 radius=6
-                element group
-                  matrix 1,0,0,1,150,6
-                    text 0,0 20.14x14.28 "Ctrl" size=11.9 family=sans-serif weight=400 color=#ffffffff wrap=none lang=en
-                  end
+                matrix 1,0,0,1,150,6
+                  text 0,0 20.14x14.28 "Ctrl" size=11.9 family=sans-serif weight=400 color=#ffffffff wrap=none lang=en
                 end
               end
+            end
+            element group
+              rect 176,4 21x18 fill=#ffffff14 border=1 border-color=#00000000 radius=6
               element group
-                rect 176,4 21x18 fill=#ffffff14 border=1 border-color=#00000000 radius=6
-                element group
-                  matrix 1,0,0,1,183,6
-                    text 0,0 8.59x14.28 "D" size=11.9 family=sans-serif weight=400 color=#ffffffff wrap=none lang=en
-                  end
+                matrix 1,0,0,1,183,6
+                  text 0,0 8.59x14.28 "D" size=11.9 family=sans-serif weight=400 color=#ffffffff wrap=none lang=en
                 end
               end
             end
           end
         end
       end
-      element group
-        matrix 1,0,0,1,8,22
-          text 0,0 189.14x15.05 "Makes a copy of the selected layers." size=10.95 family=sans-serif weight=400 color=#bebfc4ff line-height=1.38 lang=en
-        end
+    end
+    element group
+      matrix 1,0,0,1,8,22
+        text 0,0 189.14x15.05 "Makes a copy of the selected layers." size=10.95 family=sans-serif weight=400 color=#bebfc4ff line-height=1.38 lang=en
       end
     end
   end

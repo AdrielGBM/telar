@@ -22,19 +22,17 @@ element group
 end
 element group
   matrix 1,0,0,1,446,284
+    rect 0,0 215x52 fill=#171a2eff radius=12
     element group
-      rect 0,0 215x52 fill=#171a2eff radius=12
       element group
-        element group
-          matrix 1,0,0,1,8,4
-            text 0,0 76.17x14.28 "Layer opacity" size=11.9 family=sans-serif weight=400 color=#ffffffff wrap=none lang=en
-          end
+        matrix 1,0,0,1,8,4
+          text 0,0 76.17x14.28 "Layer opacity" size=11.9 family=sans-serif weight=400 color=#ffffffff wrap=none lang=en
         end
       end
-      element group
-        matrix 1,0,0,1,8,18
-          text 0,0 199x30.11 "How much of what lies under the layer shows through it." size=10.95 family=sans-serif weight=400 color=#bebfc4ff line-height=1.38 lang=en
-        end
+    end
+    element group
+      matrix 1,0,0,1,8,18
+        text 0,0 199x30.11 "How much of what lies under the layer shows through it." size=10.95 family=sans-serif weight=400 color=#bebfc4ff line-height=1.38 lang=en
       end
     end
   end

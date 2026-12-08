@@ -105,6 +105,15 @@ fn length_of(v: LengthPercentage) -> f32 {
     }
 }
 
+/// The smaller of a resolved max size and `room`: the max where it is a length no larger than the room, and the room otherwise.
+fn at_most(max: LengthPercentageAuto, room: f32) -> LengthPercentageAuto {
+    let raw = max.into_raw();
+    match raw.tag() == taffy::CompactLength::LENGTH_TAG && raw.value() <= room {
+        true => max,
+        false => LengthPercentageAuto::length(room),
+    }
+}
+
 fn snapped(d: SizeDimension, grid: LayoutGrid, f: fn(LayoutGrid, f32) -> f32) -> SizeDimension {
     match d {
         SizeDimension::Px(v) if !grid.is_unit() => SizeDimension::Px(f(grid, v)),
@@ -343,6 +352,8 @@ pub struct LayoutStyle {
     lengths: Vec<(Slot, SizeDimension)>,
     /// The grid track lists naming a fraction of the surface, kept as written for the same reason as [`surface`](Self::surface).
     tracks: Vec<(TrackSlot, Vec<TemplateTrack>)>,
+    /// The room [`max_size_within`](Self::max_size_within) caps the box to, over the max it declares; `None` for a box capped by its own max alone.
+    room: Option<Size>,
 }
 
 impl LayoutStyle {
@@ -358,6 +369,7 @@ impl LayoutStyle {
             logical: LogicalStyle::default(),
             lengths: Vec::new(),
             tracks: Vec::new(),
+            room: None,
         }
     }
 
@@ -598,6 +610,12 @@ impl LayoutStyle {
     /// The most height the box may be sized to.
     pub fn max_height(mut self, dim: impl Into<SizeDimension>) -> Self {
         self.put(Slot::MaxHeight, dim.into());
+        self
+    }
+
+    /// Caps the box at `room` on each axis on top of the [`max_width`](Self::max_width) and [`max_height`](Self::max_height) it declares, the smaller winning; a max written as a fraction of the parent cannot be compared before layout, so the room takes its place.
+    pub fn max_size_within(mut self, room: Size) -> Self {
+        self.room = Some(room);
         self
     }
 
@@ -928,6 +946,10 @@ impl LayoutStyle {
             if d.is_surface_relative() || !grid.is_unit() {
                 slot.write(&mut style, slot.snap(d.against(surface), grid));
             }
+        }
+        if let Some(room) = self.room {
+            style.max_size.width = at_most(style.max_size.width, grid.snap_size_x(room.width));
+            style.max_size.height = at_most(style.max_size.height, grid.snap_size_y(room.height));
         }
         let logical = &self.logical;
         // Taffy is told the direction on every node rather than only having a row's main axis reversed for it: a column's cross-axis alignment, a block's placement of a narrower child and a grid's columns all follow the inline direction too, and only taffy sees all of them.

@@ -304,3 +304,26 @@ fn sticky_when_is_the_last_position_written() {
             .is_auto()
     );
 }
+
+#[test]
+fn a_room_caps_a_box_where_its_own_max_is_larger_or_unset() {
+    let room = Size::new(120.0, 80.0);
+    let wide = LayoutStyle::new()
+        .max_width(300.0)
+        .max_size_within(room)
+        .resolve(Direction::Ltr, Size::ZERO, LayoutGrid::UNIT);
+    assert_eq!(wide.max_size.width, LengthPercentageAuto::length(120.0));
+    assert_eq!(wide.max_size.height, LengthPercentageAuto::length(80.0));
+}
+
+#[test]
+fn a_box_s_own_max_wins_where_it_is_smaller_than_the_room() {
+    let phone = Size::new(400.0, 800.0);
+    let narrow = LayoutStyle::new()
+        .max_width(90.0)
+        .max_height(SizeDimension::SurfaceHeight(0.05))
+        .max_size_within(Size::new(120.0, 80.0))
+        .resolve(Direction::Ltr, phone, LayoutGrid::UNIT);
+    assert_eq!(narrow.max_size.width, LengthPercentageAuto::length(90.0));
+    assert_eq!(narrow.max_size.height, LengthPercentageAuto::length(40.0));
+}

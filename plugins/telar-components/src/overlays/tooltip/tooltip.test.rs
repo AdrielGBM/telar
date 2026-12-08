@@ -1167,3 +1167,61 @@ fn the_size_pads_and_sizes_the_bubble() {
         );
     }
 }
+
+/// How wide the bubble of a hint saying a long sentence is drawn under a trigger as wide as a surface `surface` wide, the room across it.
+fn bubble_width_on(surface: f32) -> f32 {
+    crate::test_support::fresh_layout_runtime();
+    let mut tree = telar::testing::scoped(|| {
+        let tooltip = tooltip(
+            TooltipProps::props()
+                .text("Align")
+                .description("Lines the selected layers up along the edge or the middle of the one picked first, leaving the picked one where it is")
+                .children(trigger())
+                .build(),
+        )
+        .unwrap();
+        let root = new_container(
+            LayoutStyle::new()
+                .flex_column()
+                .width(surface)
+                .height(400.0),
+            &[tooltip.layout_node()],
+        )
+        .unwrap();
+        compute_layout(
+            root,
+            AvailableSpace::Definite(surface),
+            AvailableSpace::Definite(400.0),
+        )
+        .unwrap();
+        ComponentList::new(tooltip)
+    });
+    let _ = tree.commands();
+    rest(&mut tree, 40.0, 15.0);
+    let mut widest = 0.0f32;
+    telar::for_each_with_matrix(&tree.commands(), |command, matrix| {
+        if let DrawCommand::Rect { rect, style } = command
+            && style.fill.is_some()
+        {
+            widest = widest.max(telar::transform_clip_rect(matrix, *rect).width);
+        }
+    });
+    widest
+}
+
+/// A long hint wraps at the bubble's own cap where the surface leaves it more room, and within the surface where it leaves less: the smaller of the two wins.
+#[test]
+fn a_bubble_wraps_at_its_cap_or_the_room_it_has_whichever_is_smaller() {
+    let cap = TooltipTokens::current().max_width(ControlSize::Regular);
+    let roomy = bubble_width_on(1200.0);
+    assert!(
+        roomy > cap / 2.0 && roomy <= cap,
+        "a bubble with room to spare is held to its cap of {cap}, got {roomy}"
+    );
+    let room = cap / 2.0;
+    let cramped = bubble_width_on(room);
+    assert!(
+        cramped > 0.0 && cramped < room,
+        "a bubble on a surface {room} wide is held inside it, got {cramped}"
+    );
+}
