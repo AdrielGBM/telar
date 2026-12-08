@@ -1025,6 +1025,22 @@ fn a_box_no_one_operates_is_described_on_itself() {
 }
 
 #[test]
+fn a_positioned_box_says_its_place_as_it_reads_it() {
+    let code = transpiled("row role:listitem positioned:($row.place)\n    text \"x\"\n");
+    assert!(code.contains("StyledContainer::"), "{code}");
+    assert!(code.contains(".role(::telar::Role::ListItem)"), "{code}");
+    assert!(code.contains(".positioned_by("), "{code}");
+    assert!(code.contains("move || row.get().place })"), "{code}");
+    assert!(!code.contains("compile_error!"), "{code}");
+}
+
+#[test]
+fn positioned_needs_what_it_reads() {
+    let code = transpiled("row positioned\n    text \"x\"\n");
+    assert!(code.contains("`positioned:` needs"), "{code}");
+}
+
+#[test]
 fn described_needs_what_it_reads() {
     let code = transpiled("box described\n    text \"x\"\n");
     assert!(code.contains("`described:` needs"), "{code}");

@@ -1,8 +1,10 @@
 //! What a [`code_view`](crate::code_view) draws, row by row: each line of the code as it is drawn, the runs its caller marked, and the messages its marks carry on rows of their own.
 
+use std::num::NonZeroU32;
 use std::ops::Range;
 use std::rc::Rc;
 
+use telar::focus::SetPosition;
 use telar::{Color, Declared, DecorationStyle, FontStyle, Span, Tone, use_theme_tokens};
 
 use crate::shared;
@@ -156,6 +158,8 @@ pub(crate) struct Row {
     pub marked: Vec<(Range<usize>, Tone)>,
     /// The tone a message's row is written in.
     pub message: Option<Tone>,
+    /// Where the row stands among all the block's rows, which a reader is told since only the rows on screen are built.
+    pub place: SetPosition,
 }
 
 /// The rows `code` is drawn as, numbered from `first_line`: one per line, a closing newline dropped and a carriage return before a newline left out, followed by a row for each message a mark on it carries, in the order of their columns.
@@ -177,7 +181,14 @@ pub(crate) fn rows(
                 && code.is_char_boundary(span.range.end)
         })
         .collect();
-    let mut rows = Vec::new();
+    let lines = kept.split('\n').count();
+    let shown = first_line..first_line.saturating_add(lines as u32);
+    let messages = marks
+        .iter()
+        .filter(|mark| mark.message.is_some() && shown.contains(&mark.line))
+        .count();
+    let place = placing(lines + messages);
+    let mut rows = Vec::with_capacity(lines + messages);
     let mut start = 0;
     for (index, written) in kept.split('\n').enumerate() {
         let number = first_line + index as u32;
@@ -223,6 +234,7 @@ pub(crate) fn rows(
             tokens,
             marked,
             message: None,
+            place: place(rows.len()),
         });
         for (range, mark) in &on_line {
             let Some(message) = &mark.message else {
@@ -236,6 +248,7 @@ pub(crate) fn rows(
                 tokens: Vec::new(),
                 marked: Vec::new(),
                 message: Some(mark.tone),
+                place: place(rows.len()),
             });
         }
         start += written.len() + 1;
@@ -244,6 +257,18 @@ pub(crate) fn rows(
         }
     }
     rows
+}
+
+/// Where the row at index `at` stands among `size` rows, as a reader counts them, from one.
+fn placing(size: usize) -> impl Fn(usize) -> SetPosition {
+    let count =
+        |n: usize| NonZeroU32::new(u32::try_from(n).unwrap_or(u32::MAX)).unwrap_or(NonZeroU32::MAX);
+    let size = count(size);
+    move |at| SetPosition {
+        level: NonZeroU32::MIN,
+        position: count(at + 1),
+        size,
+    }
 }
 
 /// The byte after the character at `at` in `text`, or one past its end, where a mark at the end of a line underlines a space set there for it.

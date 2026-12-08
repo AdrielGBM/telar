@@ -498,6 +498,12 @@ impl ViewGen<'_> {
             "the description to read: an expression yielding an `Option<String>`",
             &mut errors,
         );
+        let positioned = self.reading_call_as(
+            el,
+            ("positioned", "positioned_by"),
+            "the place to read: an expression yielding a `SetPosition`",
+            &mut errors,
+        );
         let invalid = self.predicate_call(el, "invalid");
         let oriented = axis_call(
             el,
@@ -507,7 +513,7 @@ impl ViewGen<'_> {
             &mut errors,
         );
         let required = self.predicate_call(el, "required");
-        let help = format!("{described}{invalid}{required}{oriented}");
+        let help = format!("{described}{invalid}{required}{oriented}{positioned}");
         let focus_target = written_id_target(el, "focus_id", &mut errors);
         let node_target = written_id_target(el, "node_id", &mut errors);
         let hit_outset = self.hit_outset_call(el);
@@ -982,6 +988,17 @@ impl ViewGen<'_> {
         needs: &str,
         errors: &mut Vec<String>,
     ) -> String {
+        self.reading_call_as(el, (key, key), needs, errors)
+    }
+
+    /// [`reading_call`](Self::reading_call) for an attribute `key:` that calls the box's `method`.
+    fn reading_call_as(
+        &self,
+        el: &Element,
+        (key, method): (&str, &str),
+        needs: &str,
+        errors: &mut Vec<String>,
+    ) -> String {
         let Some(attr) = el.attributes.iter().find(|a| a.key == key) else {
             return String::new();
         };
@@ -989,7 +1006,7 @@ impl ViewGen<'_> {
             errors.push(format!("`{key}:` needs {needs}"));
             return String::new();
         }
-        format!(".{key}({})", self.reading_closure(attr))
+        format!(".{method}({})", self.reading_closure(attr))
     }
 
     /// The closure that reads what `attr` says, as it changes: `move || …`, with what it reads cloned in.

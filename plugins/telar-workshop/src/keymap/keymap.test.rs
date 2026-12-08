@@ -571,12 +571,17 @@ fn folder_entries() -> Vec<PreviewEntry> {
 }
 
 impl Workshop {
-    /// The folders' names in the order a reader meets them.
+    /// The folders' names in the order a reader meets them, in the list called "Folders".
     fn folders(&self) -> Vec<String> {
-        self.nodes()
-            .into_iter()
-            .filter(|node| node.role == Role::ListItem)
-            .map(|node| node.name)
+        let nodes = self.nodes();
+        let list = nodes
+            .iter()
+            .position(|node| node.role == Role::List && node.name == "Folders")
+            .expect("the list of folders");
+        nodes
+            .iter()
+            .filter(|node| node.role == Role::ListItem && node.parent == Some(list))
+            .map(|node| node.name.clone())
             .collect()
     }
 }

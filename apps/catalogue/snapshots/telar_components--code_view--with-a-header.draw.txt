@@ -46,32 +46,34 @@ element group
             element scrollarea
               clip 16,57 768x62
                 matrix 1,0,0,1,16,57
-                  element group
+                  element list
                     element group
-                      element group
+                      element listitem
                         element group
-                          matrix 1,0,0,1,8,8
-                            text 0,0 8x15.46 "1" size=12.88 family=monospace weight=400 color=#616680ff align=end wrap=none lang=en
+                          element group
+                            matrix 1,0,0,1,8,8
+                              text 0,0 8x15.46 "1" size=12.88 family="DejaVu Sans Mono",monospace weight=400 color=#616680ff align=end wrap=none lang=en
+                            end
+                          end
+                        end
+                        element group
+                          matrix 1,0,0,1,28,8
+                            text 0,0 732.23x15.46 "$ atlas export poster.atlas --format png" size=12.88 family="DejaVu Sans Mono",monospace weight=400 color=#171a2eff lang=en
                           end
                         end
                       end
-                      element group
-                        matrix 1,0,0,1,28,8
-                          text 0,0 732.14x15.46 "$ atlas export poster.atlas --format png" size=12.88 family=monospace weight=400 color=#171a2eff lang=en
-                        end
-                      end
-                    end
-                    element group
-                      element group
+                      element listitem
                         element group
-                          matrix 1,0,0,1,8,23
-                            text 0,0 8x15.46 "2" size=12.88 family=monospace weight=400 color=#616680ff align=end wrap=none lang=en
+                          element group
+                            matrix 1,0,0,1,8,23
+                              text 0,0 8x15.46 "2" size=12.88 family="DejaVu Sans Mono",monospace weight=400 color=#616680ff align=end wrap=none lang=en
+                            end
                           end
                         end
-                      end
-                      element group
-                        matrix 1,0,0,1,28,23
-                          text 0,0 732.14x30.91 "Error: the layer \"Background\" uses the font \"Ledger Mono\", which is not installed, so the PNG could not be written to \"Exports\". Install the font or replace it, then export again." size=12.88 family=monospace weight=400 color=#171a2eff lang=en
+                        element group
+                          matrix 1,0,0,1,28,23
+                            text 0,0 732.23x30.91 "Error: the layer \"Background\" uses the font \"Ledger Mono\", which is not installed, so the PNG could not be written to \"Exports\". Install the font or replace it, then export again." size=12.88 family="DejaVu Sans Mono",monospace weight=400 color=#171a2eff lang=en
+                          end
                         end
                       end
                     end

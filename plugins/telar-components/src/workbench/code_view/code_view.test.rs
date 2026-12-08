@@ -4,9 +4,9 @@ use std::rc::Rc;
 use telar::testing::{advance_time, center, moved, press, release, route};
 use telar::{
     AvailableSpace, BorderRadius, Children, Color, ComponentList, Container, ControlSize, Declared,
-    DecorationStyle, DrawCommand, Handler, LayoutItem, LayoutStyle, Paint, Reactive, RectStyle,
-    Role, ShapeStyle, Span, SurfaceAmendment, Tone, box_item, compute_layout, focus,
-    relayout_if_dirty, track_layout,
+    DecorationStyle, Delivery, DrawCommand, Event, FontFamily, Handler, LayoutItem, LayoutStyle,
+    Paint, Reactive, RectStyle, Role, ScrollDelta, ShapeStyle, Span, SurfaceAmendment, Tone,
+    box_item, compute_layout, focus, relayout_if_dirty, track_layout,
 };
 
 use crate::workbench::code_view::code_view::{COPIED_FOR, CodeViewPropsBuilder};
@@ -226,6 +226,38 @@ impl Mounted {
         mounted
     }
 
+    /// Placed with no height of its own in a page 400 px tall that scrolls, on a surface the page fills, with the page's scroll.
+    fn in_page(props: CodeViewProps) -> (Self, telar::ScrollViewport) {
+        crate::test_support::fresh_layout_runtime();
+        telar::set_surface_size(telar::Size::new(600.0, 400.0));
+        telar::set_locale(telar::locale_tag!("en"));
+        focus::clear();
+        let mut made = None;
+        let page = telar::LayoutScrollArea::new_with(
+            LayoutStyle::new().width(600.0).height(400.0),
+            |viewport| {
+                let item = code_view(props)?;
+                made = Some((item.layout_node(), viewport));
+                Ok(item)
+            },
+        )
+        .unwrap();
+        let (node, page_scroll) = made.expect("the page builds its content before it returns");
+        compute_layout(
+            page.layout_node(),
+            AvailableSpace::Definite(600.0),
+            AvailableSpace::Definite(400.0),
+        )
+        .unwrap();
+        let mut mounted = Self {
+            tree: ComponentList::new(box_item(page)),
+            node,
+            copied: Rc::default(),
+        };
+        mounted.settle();
+        (mounted, page_scroll)
+    }
+
     fn with_copy_sink(props: impl FnOnce(Handler<fn(String)>) -> CodeViewProps) -> Self {
         let copied: Rc<RefCell<Vec<String>>> = Rc::default();
         let sink = copied.clone();
@@ -285,6 +317,46 @@ impl Mounted {
 
     fn height(&self) -> f32 {
         track_layout(self.node).unwrap().get().height
+    }
+
+    /// The rows a reader is told of, by what each says and where it stands among all of them.
+    fn items(&self) -> Vec<(String, u32, u32)> {
+        let heard = self.heard();
+        heard
+            .iter()
+            .enumerate()
+            .filter(|(_, node)| node.role == Role::ListItem)
+            .map(|(at, node)| {
+                let said: Vec<&str> = heard
+                    .iter()
+                    .filter(|inside| inside.parent == Some(at))
+                    .map(|inside| inside.name.as_str())
+                    .collect();
+                let place = node.position.expect("a row says where it stands");
+                (said.join(" "), place.position.get(), place.size.get())
+            })
+            .collect()
+    }
+
+    /// The wheel turned over the code by `dx` and `dy` px, right and down for negative ones.
+    fn wheel(&mut self, dx: f32, dy: f32) {
+        let code = self
+            .heard()
+            .into_iter()
+            .find(|node| node.role == Role::ScrollArea)
+            .expect("the code scrolls");
+        let (x, y) = center(code.rect);
+        route(
+            &mut self.tree,
+            &Event::Scrolled {
+                delta: ScrollDelta::Pixels { x: dx, y: dy },
+                x,
+                y,
+                delivery: Delivery::Direct,
+            },
+        );
+        telar::testing::settle_motion();
+        self.settle();
     }
 
     /// How opaque the button named `name` is drawn, through every layer it is drawn in: buttons are drawn in the order a reader meets them.
@@ -792,4 +864,151 @@ fn a_labeled_block_is_a_section_whose_code_is_still_read() {
         read.iter().any(|name| name.contains("let x = 1;")),
         "the code is read inside the stop: {read:?}"
     );
+}
+
+/// A log of thousands of lines builds only the rows its view shows, each heard as a row of the list placed among all of them, and turning the wheel to its end builds the last lines in their place.
+#[test]
+fn a_long_block_builds_only_the_lines_in_view_and_scrolls_to_the_rest() {
+    let log: String = (1..=5_000).map(|at| format!("line {at}\n")).collect();
+    let mut mounted = Mounted::placed(
+        CodeViewProps::props()
+            .code(log)
+            .copyable(false)
+            .line_numbers(false)
+            .build(),
+        |style| style.max_height(200.0),
+    );
+    let items = mounted.items();
+    assert!(items.len() < 50, "{} rows built", items.len());
+    assert_eq!(
+        items.first(),
+        Some(&("line 1".to_string(), 1, 5_000)),
+        "{items:?}"
+    );
+    assert!(!mounted.drawn().iter().any(|text| text == "line 5000"));
+
+    mounted.wheel(0.0, -1.0e7);
+    let items = mounted.items();
+    assert!(items.len() < 50, "{} rows built", items.len());
+    assert_eq!(
+        items.last(),
+        Some(&("line 5000".to_string(), 5_000, 5_000)),
+        "{items:?}"
+    );
+    assert!(mounted.drawn().iter().any(|text| text == "line 5000"));
+    assert!(!mounted.drawn().iter().any(|text| text == "line 1"));
+}
+
+/// A block with no height of its own in a page that scrolls is as tall as all its lines, yet builds only those the page shows, and builds the later ones as the page scrolls down to them.
+#[test]
+fn a_long_block_in_a_scrolling_page_builds_only_the_lines_the_page_shows() {
+    let log: String = (1..=5_000).map(|at| format!("line {at}\n")).collect();
+    let (mut mounted, page) = Mounted::in_page(
+        CodeViewProps::props()
+            .code(log)
+            .copyable(false)
+            .line_numbers(false)
+            .build(),
+    );
+    let places = |mounted: &Mounted| -> Vec<(u32, u32)> {
+        mounted
+            .items()
+            .into_iter()
+            .map(|(_, place, size)| (place, size))
+            .collect()
+    };
+    let shown = places(&mounted);
+    assert!(shown.len() < 60, "{} rows built", shown.len());
+    assert_eq!(shown.first(), Some(&(1, 5_000)), "{shown:?}");
+    assert!(mounted.drawn().iter().any(|text| text == "line 1"));
+    assert!(mounted.height() > 5_000.0, "{}", mounted.height());
+
+    page.scroll_to(0.0, mounted.height() / 2.0);
+    mounted.settle();
+    let shown = places(&mounted);
+    assert!(shown.len() < 60, "{} rows built", shown.len());
+    assert!(
+        shown
+            .iter()
+            .all(|(place, _)| (2_400..2_600).contains(place)),
+        "{shown:?}"
+    );
+    assert!(mounted.drawn().iter().any(|text| text == "line 2500"));
+    assert!(!mounted.drawn().iter().any(|text| text == "line 1"));
+}
+
+/// The sideways scroll is as wide as the widest line before that line is built: scrolled to its end at the top, the view shows the end of a wide last line once scrolled down to it.
+#[test]
+fn the_sideways_scroll_reaches_the_end_of_a_line_not_yet_built() {
+    let wide = format!("let end = [{}];", "0, ".repeat(200));
+    let log: String = (1..=2_000)
+        .map(|at| format!("line {at}\n"))
+        .chain([wide.clone()])
+        .collect();
+    let mut mounted = Mounted::placed(
+        CodeViewProps::props()
+            .code(log)
+            .copyable(false)
+            .line_numbers(false)
+            .build(),
+        |style| style.max_height(200.0),
+    );
+    mounted.wheel(-1.0e7, 0.0);
+    mounted.wheel(0.0, -1.0e7);
+    let view = mounted
+        .heard()
+        .into_iter()
+        .find(|node| node.role == Role::ScrollArea)
+        .expect("the code scrolls")
+        .rect;
+    let mut end = None;
+    telar::for_each_with_matrix(&mounted.tree.commands(), |command, matrix| {
+        if let DrawCommand::Text { text, rect, .. } = command
+            && text.as_ref() == wide
+        {
+            let drawn = telar::transform_clip_rect(matrix, *rect);
+            end = Some(drawn.x + drawn.width);
+        }
+    });
+    let end = end.expect("the wide line is drawn");
+    assert!(
+        end > view.x && end <= view.x + view.width,
+        "the line ends at {end}, the view spans {view:?}"
+    );
+}
+
+/// A message under its line is a row of its own, counted among the lines; one on a line the block does not show is no row.
+#[test]
+fn each_row_says_where_it_stands_among_all_the_rows() {
+    let places: Vec<(u32, u32)> = rows(
+        "let x = y;\nz\n",
+        &[],
+        &[
+            CodeMark::new(1, 9..10).message("not found"),
+            CodeMark::new(9, 1..2).message("elsewhere"),
+        ],
+    )
+    .iter()
+    .map(|row| (row.place.position.get(), row.place.size.get()))
+    .collect();
+    assert_eq!(places, [(1, 3), (2, 3), (3, 3)]);
+}
+
+/// Code is set in the family the theme names for it, the generic monospace one by default.
+#[test]
+fn code_is_set_in_the_theme_s_monospace_family() {
+    let mounted = Mounted::new(source_props().line_numbers(false).build());
+    let family = mounted
+        .tree
+        .commands()
+        .iter()
+        .find_map(|command| match command {
+            DrawCommand::Text { text, style, .. } if text.as_ref() == "fn main() {" => {
+                Some(style.font_family.clone())
+            }
+            _ => None,
+        })
+        .expect("the first line is drawn");
+    assert_eq!(family, telar::use_theme_tokens().font_family_mono());
+    assert_eq!(family, FontFamily::Monospace);
 }

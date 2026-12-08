@@ -7,7 +7,7 @@ use crate::shared;
 use crate::strings;
 use crate::workbench::code_view::listing::{self, CodeMark, CodeSpan, LineMark, TokenStyler};
 use telar::{
-    Color, ControlSize, FontFamily, Handler, Role, SizeDimension, TextStyle, Timer, Tone,
+    Color, ControlSize, Handler, Role, SizeDimension, TextStyle, Timer, Tone,
     inherited_text_style, measure_text, run_after, use_theme_tokens,
 };
 
@@ -32,7 +32,7 @@ pub struct CodeViewTokens {
 
 /// Source shown as it is written, in a monospace face, with the runs its caller marked in their token colors: the source of a preview, a docs snippet, a tool's output, the excerpt a build error points into. It reads left to right whatever the surface's direction, header and actions included, as code does.
 ///
-/// It reads nothing itself: [`spans`](Self::spans) carries whatever a lexer or a hand-written table said about the text, [`marks`](Self::marks) what a compiler or a checker said about stretches of it, and [`line_marks`](Self::line_marks) which lines a change added, removed or calls out. Long lines scroll sideways unless [`wrap`](Self::wrap) wraps them. The block grows to fit every line and scrolls the rest when a caller places a `max_height:` on it; scrolled, it is a stop of its own that the keyboard scrolls.
+/// It reads nothing itself: [`spans`](Self::spans) carries whatever a lexer or a hand-written table said about the text, [`marks`](Self::marks) what a compiler or a checker said about stretches of it, and [`line_marks`](Self::line_marks) which lines a change added, removed or calls out. Long lines scroll sideways unless [`wrap`](Self::wrap) wraps them. The block grows to fit every line and scrolls the rest when a caller places a `max_height:` on it; scrolled, it is a stop of its own that the keyboard scrolls. Only the rows on screen are built, so thousands of lines cost what a screenful does, and a reader hears the rows as the items of a list, each saying where it stands among them all.
 ///
 /// Its actions, the copy button and whatever [`actions`](Self::actions) holds, stand at the end of a header with its [`title`](Self::title); with neither given they stand in the block's top corner, beside the lines rather than over them.
 pub struct Props {
@@ -86,9 +86,15 @@ pub struct Props {
     pub footer: Children,
 }
 
-/// The block's code style: the text around it, set in the monospace face at its size.
+/// The block's code style: the text around it, set in the theme's monospace family at its size.
 fn code_style(size: ControlSize, inherited: TextStyle) -> TextStyle {
-    shared::control_text(size, inherited, MONO_RATIO).with_font_family(FontFamily::Monospace)
+    shared::control_text(size, inherited, MONO_RATIO)
+        .with_font_family(use_theme_tokens().font_family_mono())
+}
+
+/// How tall a line is drawn in the block's code style over the document's text: where a row not yet built stands until it is measured.
+fn line_estimate(size: ControlSize) -> f32 {
+    measure_text("0", None, UNWRAPPED, &code_style(size, telar::Inherited::initial().text)).1
 }
 
 /// How wide `text` is drawn in the block's code style, where `node` sits.
@@ -143,6 +149,14 @@ let gutter = memo(move || {
     drawn_width(&last.to_string(), size, block.get())
 });
 let sign_width = memo(move || drawn_width("\u{2212}", size, block.get()));
+// Only the rows on screen are built, so the widest line is measured here to keep the sideways scroll as wide as the code wherever the view is; in a monospace face the line of the most characters is the widest.
+let widest = memo(move || {
+    rows.with(|rows| {
+        rows.iter()
+            .max_by_key(|row| row.text.chars().count())
+            .map_or(0.0, |row| drawn_width(&row.text, size, block.get()))
+    })
+});
 let headed = props.title.is_handed() || props.actions.is_handed();
 
 let copied = signal(false);
@@ -186,10 +200,10 @@ col role:(role) a11y_label:(block_name.as_ref().map(Reactive::get).unwrap_or_def
                     button variant:ghost tone:ink icon:"lucide:copy" label:(copy_label()) size:size on_press:(copy.clone())
         box height:(shared::border_width()) fill:(frame($props.tone)) a11y:hidden
     scroll shrink:1 min_height:0 a11y_label:(name())
-        col min_width:100% max_width:(if $props.wrap { SizeDimension::Percent(1.0) } else { SizeDimension::Auto })
-                pad_y:($tokens.pad(size))
-            for row in $rows
-                row gap:(shared::gap_lg(size)) pad_start:($tokens.pad(size)) align:start
+        col role:list min_width:100% max_width:(if $props.wrap { SizeDimension::Percent(1.0) } else { SizeDimension::Auto })
+                pad_y:($tokens.pad(size)) font_family:$theme.font_family_mono font_size:(size.text_scale() * MONO_RATIO)em
+            for row in $rows virtual estimated_height:(line_estimate(size))
+                row role:listitem positioned:(row.get().place) gap:(shared::gap_lg(size)) pad_start:($tokens.pad(size)) align:start
                         pad_end:($tokens.pad(size) + if headed { 0.0 } else { $floating_room.width + shared::gap_sm(size) })
                         fill:(row.get().line.map_or(Color::TRANSPARENT, listing::line_wash))
                     // The width is the widest number's, measured once the block knows its text, so every row's numbers line up.
@@ -197,12 +211,11 @@ col role:(role) a11y_label:(block_name.as_ref().map(Reactive::get).unwrap_or_def
                         col width:$gutter shrink:0
                             text "{row.get().number.map(|number| number.to_string()).unwrap_or_default()}"
                                     text_align:end text_wrap:nowrap a11y:hidden
-                                    font_family:monospace font_size:(size.text_scale() * MONO_RATIO)em
                                     color:(shared::readable_on(shared::muted(), listing::row_ground(row.get().line, ground($props.tone))))
                     if $signed
                         col width:$sign_width shrink:0
                             text "{row.get().line.and_then(LineMark::sign).filter(|_| row.get().number.is_some()).unwrap_or_default()}"
-                                    text_wrap:nowrap font_family:monospace font_size:(size.text_scale() * MONO_RATIO)em
+                                    text_wrap:nowrap
                                     color:(listing::tone_ink(row.get().line.map_or(Tone::Neutral, LineMark::tone), listing::row_ground(row.get().line, ground($props.tone))))
                                     a11y_label:(match row.get().line.filter(|_| row.get().number.is_some()) {
                                         Some(LineMark::Added) => strings::text(strings::ADDED),
@@ -211,11 +224,11 @@ col role:(role) a11y_label:(block_name.as_ref().map(Reactive::get).unwrap_or_def
                                     })
                     if $props.wrap
                         text "{row.get().text}" spans:(listing::row_spans(&row.get(), &styler)) grow:1 shrink:1 min_width:0
-                                text_wrap:wrap font_family:monospace font_size:(size.text_scale() * MONO_RATIO)em
+                                text_wrap:wrap
                                 color:(row.get().message.map_or(use_theme_tokens().ink(), |tone| listing::tone_ink(tone, listing::row_ground(row.get().line, ground($props.tone)))))
                     else
-                        text "{row.get().text}" spans:(listing::row_spans(&row.get(), &styler)) grow:1 shrink:0
-                                text_wrap:nowrap font_family:monospace font_size:(size.text_scale() * MONO_RATIO)em
+                        text "{row.get().text}" spans:(listing::row_spans(&row.get(), &styler)) grow:1 shrink:0 min_width:$widest
+                                text_wrap:nowrap
                                 color:(row.get().message.map_or(use_theme_tokens().ink(), |tone| listing::tone_ink(tone, listing::row_ground(row.get().line, ground($props.tone)))))
     if !headed && (props.copyable || props.actions.is_handed())
         row absolute inset_top:(shared::gap_sm(size)) inset_end:(shared::gap_sm(size)) align:center gap:(shared::gap_xs(size))
