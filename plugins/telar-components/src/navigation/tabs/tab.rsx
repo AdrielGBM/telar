@@ -1,11 +1,11 @@
 [logic]
 use std::rc::Rc;
 
-use crate::navigation::tabs::tabs::{Pass, TabsContext, panel_gap};
+use crate::navigation::tabs::tabs::{Panel, TabsContext};
 use crate::shared::{self, Picture, PictureProps, picture};
 use crate::{TabsTokens, TabsVariant, TooltipProps, tooltip};
-use telar::focus::{self, FocusId};
-use telar::{Axis, ControlSize, KeySequence, NodeId, use_membership};
+use telar::focus::FocusId;
+use telar::{Axis, ControlSize, KeySequence, use_membership};
 
 /// Which of its paints a tab is showing.
 #[derive(Clone, Copy)]
@@ -87,12 +87,21 @@ let variant = group
 let orientation = group
     .as_ref()
     .map_or(Axis::Horizontal, |group| group.group.orientation);
-let in_bar = group.as_ref().is_none_or(|group| group.pass == Pass::Bar);
 let held = signal(None::<FocusId>);
 let roving = group
     .as_ref()
-    .filter(|_| in_bar)
     .map(|group| group.join(held, props.value.clone(), props.disabled.clone()));
+let member = roving.as_ref().map(|(_, member)| *member);
+if let Some((group, tab)) = group.as_ref().zip(member)
+    && props.children.is_handed()
+{
+    group.offer(Panel {
+        tab,
+        value: props.value.clone(),
+        label: props.label.clone(),
+        content: props.children.clone(),
+    });
+}
 let chosen: Rc<dyn Fn() -> bool> = match &group {
     Some(group) => {
         let (group, value) = (group.clone(), props.value.clone());
@@ -108,21 +117,11 @@ let press = {
         }
     }
 };
-let panel = signal(None::<FocusId>);
-let panel_node = signal(None::<NodeId>);
-if let Some(group) = group.as_ref().filter(|_| !in_bar) {
-    group.shows(props.value.clone(), panel);
-}
 let controlled = {
-    let (group, value, chosen) = (group.clone(), props.value.clone(), Rc::clone(&chosen));
+    let (group, chosen) = (group.clone(), Rc::clone(&chosen));
     move || match chosen() {
-        true => group.as_ref().and_then(|group| group.panel_of(&value)),
+        true => group.as_ref().zip(member).and_then(|(group, tab)| group.panel_of(tab)),
         false => None,
-    }
-};
-let reach = move || {
-    if let Some(node) = panel_node.peek() {
-        focus::focus_first_in(node);
     }
 };
 let is_chosen = Rc::clone(&chosen);
@@ -140,35 +139,24 @@ let chord = props
 let tokens = memo(TabsTokens::current);
 let face = memo(move || shared::face(size, square, tokens.get().pad_x(size)));
 let edges = memo(move || frame_widths(variant, orientation, &tokens.get()));
-let gap = panel_gap(orientation, size);
-let (pad_top, pad_start) = match orientation {
-    Axis::Horizontal => (gap, 0.0),
-    Axis::Vertical => (0.0, gap),
-};
 
 [view]
-if in_bar
-    tooltip text:hint shortcut:props.shortcut names_trigger size:size
-        row role:tab toggled:(is_chosen()) disabled:(unavailable()) a11y_label:$props.label on_press:press
-                roving:(roving.clone()) focus_id:held keyboard_shortcut:(chord.clone()) controls:(controlled())
-                align:center gap:(shared::gap_sm(size)) min_height:(shared::control_height(size))
-                pad_x:($face.pad_x) pad_y:($face.pad_y) min_width:($face.min_width)
-                text_wrap:nowrap font_size:($face.font_scale)em
-                radius:(if variant == TabsVariant::Line { 0.0 } else { $tokens.radius() }) fill:(tab_fill(variant, is_chosen(), State::Rest))
-                stroke:(tab_frame(variant, is_chosen()))
-                stroke_top:($edges[0]) stroke_bottom:($edges[1]) stroke_start:($edges[2]) stroke_end:($edges[3])
-                hover_style(fill:(tab_fill(variant, is_chosen(), State::Hovered)))
-                active_style(fill:(tab_fill(variant, is_chosen(), State::Pressed)))
-                color:(if unavailable() { shared::muted() } else if is_chosen() { $text.ink } else { $text.ink.with_alpha($text.ink.a * shared::QUIET_ALPHA) })
-                surface:props.style
-            children props.leading
-            if let Some(icon) = icon.clone()
-                picture icon:icon size:size
-            else
-                text "{$props.label}"
-            children props.trailing
-else if props.children.is_handed()
-    lazy when:(is_chosen()) grow:1 min_width:0 min_height:0
-        col role:tabpanel a11y_label:$props.label reached_by:reach focus_id:panel node_id:panel_node
-                grow:1 min_width:0 min_height:0 pad_top:pad_top pad_start:pad_start
-            children props.children
+tooltip text:hint shortcut:props.shortcut names_trigger size:size
+    row role:tab toggled:(is_chosen()) disabled:(unavailable()) a11y_label:$props.label on_press:press
+            roving:(roving.clone()) focus_id:held keyboard_shortcut:(chord.clone()) controls:(controlled())
+            align:center gap:(shared::gap_sm(size)) min_height:(shared::control_height(size))
+            pad_x:($face.pad_x) pad_y:($face.pad_y) min_width:($face.min_width)
+            text_wrap:nowrap font_size:($face.font_scale)em
+            radius:(if variant == TabsVariant::Line { 0.0 } else { $tokens.radius() }) fill:(tab_fill(variant, is_chosen(), State::Rest))
+            stroke:(tab_frame(variant, is_chosen()))
+            stroke_top:($edges[0]) stroke_bottom:($edges[1]) stroke_start:($edges[2]) stroke_end:($edges[3])
+            hover_style(fill:(tab_fill(variant, is_chosen(), State::Hovered)))
+            active_style(fill:(tab_fill(variant, is_chosen(), State::Pressed)))
+            color:(if unavailable() { shared::muted() } else if is_chosen() { $text.ink } else { $text.ink.with_alpha($text.ink.a * shared::QUIET_ALPHA) })
+            surface:props.style
+        children props.leading
+        if let Some(icon) = icon.clone()
+            picture icon:icon size:size
+        else
+            text "{$props.label}"
+        children props.trailing

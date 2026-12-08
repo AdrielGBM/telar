@@ -2,6 +2,7 @@
 use std::rc::Rc;
 
 use crate::navigation::tabs::strip::{TabStripProps, Walked, tab_strip};
+use crate::navigation::tabs::tab_panel::{TabPanelProps, tab_panel};
 use crate::shared;
 use telar::focus::{self, FocusId};
 use telar::{
@@ -38,19 +39,31 @@ pub enum TabsVariant {
     Line,
 }
 
-/// Which build of its tabs a [`tabs`] is making: the tabs in its bar, or the panels after it.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum Pass {
-    Bar,
-    Panels,
-}
-
 /// A tab of the bar, as the arrows and the strip read it.
 #[derive(Clone)]
 pub(crate) struct Joined<T> {
     value: T,
     focus: RwSignal<Option<FocusId>>,
     disabled: Reactive<bool>,
+}
+
+/// The panel a [`tab`](crate::tab) hands its [`tabs`] to build after the bar: what it holds and what it is called, shown while the tab's value is chosen.
+pub(crate) struct Panel<T> {
+    pub(crate) tab: MemberId,
+    pub(crate) value: T,
+    pub(crate) label: Reactive<String>,
+    pub(crate) content: Children,
+}
+
+impl<T: Clone> Clone for Panel<T> {
+    fn clone(&self) -> Self {
+        Self {
+            tab: self.tab,
+            value: self.value.clone(),
+            label: self.label.clone(),
+            content: self.content.clone(),
+        }
+    }
 }
 
 /// What a [`tab`](crate::tab) learns from the [`tabs`] it is built in: how the bar is drawn, which value is chosen, where it stands among the others, and which panel it shows.
@@ -60,7 +73,8 @@ pub(crate) struct Group<T: 'static> {
     pub(crate) variant: TabsVariant,
     pub(crate) orientation: Axis,
     tabs: RovingGroup<Joined<T>>,
-    panels: RwSignal<Vec<(T, FocusId)>>,
+    panels: RwSignal<Vec<Panel<T>>>,
+    built: RwSignal<Vec<(MemberId, FocusId)>>,
 }
 
 impl<T: Clone + PartialEq + 'static> Group<T> {
@@ -115,17 +129,15 @@ fn drawn<T: Clone + 'static>(tabs: &RovingGroup<Joined<T>>) -> Vec<Joined<T>> {
         .collect()
 }
 
-/// The membership a [`tabs`] gives its tabs, found by the type of their value, so a tab whose value is not the bar's type is no tab of it. Each tab is built twice, once in the bar and once among the panels, and `pass` says which.
+/// The membership a [`tabs`] gives its tabs, found by the type of their value, so a tab whose value is not the bar's type is no tab of it.
 pub(crate) struct TabsContext<T: 'static> {
     pub(crate) group: Rc<Group<T>>,
-    pub(crate) pass: Pass,
 }
 
 impl<T> Clone for TabsContext<T> {
     fn clone(&self) -> Self {
         Self {
             group: Rc::clone(&self.group),
-            pass: self.pass,
         }
     }
 }
@@ -169,40 +181,31 @@ impl<T: Clone + PartialEq + 'static> TabsContext<T> {
         self.group.value.set(value);
     }
 
-    /// Publishes the panel of the tab standing for `value`, whose box writes its focus id into `panel`, until the tab is cleaned up.
-    pub(crate) fn shows(&self, value: T, panel: RwSignal<Option<FocusId>>) {
-        let panels = self.group.panels;
-        let held = value.clone();
+    /// Hands the bar `panel` to build after it, until the tab it belongs to is cleaned up.
+    pub(crate) fn offer(&self, panel: Panel<T>) {
+        let (panels, tab) = (self.group.panels, panel.tab);
+        panels.update(|panels| panels.push(panel));
+        on_cleanup(move || panels.update(|panels| panels.retain(|panel| panel.tab != tab)));
+    }
+
+    /// Publishes the panel of the tab `tab`, whose box writes its focus id into `panel`, until the panel is cleaned up.
+    pub(crate) fn shows(&self, tab: MemberId, panel: RwSignal<Option<FocusId>>) {
+        let built = self.group.built;
         effect(move || {
             let id = panel.get();
-            panels.update(|panels| {
-                panels.retain(|(of, _)| *of != held);
-                panels.extend(id.map(|id| (held.clone(), id)));
+            built.update(|built| {
+                built.retain(|(of, _)| *of != tab);
+                built.extend(id.map(|id| (tab, id)));
             });
         });
-        on_cleanup(move || panels.update(|panels| panels.retain(|(of, _)| *of != value)));
+        on_cleanup(move || built.update(|built| built.retain(|(of, _)| *of != tab)));
     }
 
-    /// The panel the tab standing for `value` shows, once it is built.
-    pub(crate) fn panel_of(&self, value: &T) -> Option<FocusId> {
+    /// The panel of the tab `tab`, once it is built.
+    pub(crate) fn panel_of(&self, tab: MemberId) -> Option<FocusId> {
         self.group
-            .panels
-            .with(|panels| panels.iter().find(|(of, _)| of == value).map(|(_, id)| *id))
-    }
-
-    fn in_pass(&self, pass: Pass) -> Self {
-        Self {
-            group: Rc::clone(&self.group),
-            pass,
-        }
-    }
-}
-
-/// The space between the bar and the panel shown after it.
-pub(crate) fn panel_gap(orientation: Axis, size: ControlSize) -> f32 {
-    match orientation {
-        Axis::Horizontal => shared::gap_md(size),
-        Axis::Vertical => shared::gap_lg(size),
+            .built
+            .with(|built| built.iter().find(|(of, _)| *of == tab).map(|(_, id)| *id))
     }
 }
 
@@ -256,13 +259,11 @@ let group = Rc::new(Group {
     orientation,
     tabs,
     panels: signal(Vec::new()),
+    built: signal(Vec::new()),
 });
+let panels = group.panels;
 let walked: Rc<dyn Walked> = group.clone();
-let in_bar = TabsContext {
-    group,
-    pass: Pass::Bar,
-};
-let in_panels = in_bar.in_pass(Pass::Panels);
+let in_bar = TabsContext { group };
 let name = {
     let label = props.label.clone();
     move || label.as_ref().map(Reactive::get).unwrap_or_default()
@@ -301,7 +302,8 @@ if orientation == Axis::Horizontal
                 row grow:1 shrink:0 justify:end align:center gap:(shared::gap_sm(size))
                     children props.end
         col grow:1 min_height:0
-            children props.children member_of:in_panels
+            for panel in $panels key panel.tab
+                tab_panel panel:panel tabs:(in_bar.clone())
 else
     row
         col shrink:0 gap:(shared::gap_md(size)) stroke:(shared::border()) stroke_end:(rule()) surface:props.style
@@ -311,4 +313,5 @@ else
                 col gap:(shared::gap_sm(size))
                     children props.end
         col grow:1 min_width:0
-            children props.children member_of:in_panels
+            for panel in $panels key panel.tab
+                tab_panel panel:panel tabs:(in_bar.clone())
