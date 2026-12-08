@@ -3,7 +3,7 @@ use crate::look::ToneLook;
 use crate::overlays::dialog::dialog::{DialogKind, DialogTokens};
 use crate::shared::{self, Picture, PictureProps, picture};
 use crate::strings;
-use telar::{BorderRadius, ControlSize, Tone, Transition, Variant};
+use telar::{BorderRadius, ControlSize, Point, Rect, Tone, Transition, Variant};
 
 /// The card a [`dialog`](crate::dialog) and a [`drawer`](crate::drawer) hold what they show on, so the two draw and behave alike: its `title` beside a Close, a `description` under them when it has one, its `icon` on a badge before both when it has one, then its `children`, which scroll when the card is too short for them, and last its `footer`, which stays in view while the body scrolls.
 ///
@@ -53,6 +53,24 @@ pub(crate) struct Props {
     /// A row set at the card's end, under the body and out of its scroll.
     #[props(default)]
     pub footer: Children,
+    /// A grab handle the card holds over its padding on one edge, placed and sized by itself, which a reader meets first, or last with `handle_last`. Nothing by default.
+    #[props(default)]
+    pub handle: Children,
+    /// Whether a reader meets the handle after everything else the card holds, for one on the card's bottom edge.
+    #[props(default)]
+    pub handle_last: bool,
+    /// How far the card is drawn from where it is laid out, across and down, as a drag on it moves it. Nowhere by default.
+    #[props(into)]
+    pub shift: Reactive<Point> = Reactive::Const(Point::new(0.0, 0.0)),
+    /// Follows a stroke that travels past a tap on the card and on anything it holds that takes no drag of its own, in the card's coordinates as it stood at the press. Nothing by default.
+    #[props(some, default)]
+    pub on_drag: Option<Handler<fn(f32, f32)>>,
+    /// Runs as that stroke ends, where it ended.
+    #[props(some, default)]
+    pub on_drag_end: Option<Handler<fn(f32, f32)>>,
+    /// Kept at how tall the card would be laid out to hold everything it holds with its body unscrolled, whatever height it is laid out at now: for a drawer resting short of its whole panel. `None` (the default) keeps nothing.
+    #[props(some, default)]
+    pub whole: Option<RwSignal<f32>>,
     /// How the card arrives as its dialog opens and leaves as it closes.
     pub presence: Transition,
 }
@@ -72,6 +90,31 @@ let described = {
     let description = props.description.clone();
     move || description.as_ref().map(|description| description.get())
 };
+let card = signal(Rect::default());
+let top = signal(Rect::default());
+let held = signal(Rect::default());
+let foot = signal(Rect::default());
+if let Some(whole) = props.whole {
+    let pad = props.pad.clone();
+    let (has_body, has_foot) = (props.children.is_handed(), props.footer.is_handed());
+    effect(move || {
+        let card = card.get();
+        let top = top.get();
+        let gap = shared::gap_lg(size);
+        let body = match has_body {
+            true => gap + held.get().height,
+            false => 0.0,
+        };
+        let footer = match has_foot {
+            true => gap + foot.get().height,
+            false => 0.0,
+        };
+        let laid = top.y + top.height - card.y + body + footer + pad.get();
+        if card.height > 0.0 && whole.peek() != laid {
+            whole.set(laid);
+        }
+    });
+}
 
 [view]
 col gap:(shared::gap_lg(size)) pad:($props.pad)
@@ -80,8 +123,12 @@ col gap:(shared::gap_lg(size)) pad:($props.pad)
         radius_top_right:(corners.get().top_right) radius_bottom_right:(corners.get().bottom_right)
         radius_bottom_left:(corners.get().bottom_left)
         surface:(props.style.clone()) role:(kind.role()) takes_focus a11y_label:$props.title described:(described()) input_opaque
-        presence:(presence)
-    col gap:(shared::gap_sm(size))
+        translate_x:($props.shift.x) translate_y:($props.shift.y)
+        drag_threshold:(telar::DRAG_THRESHOLD) on_drag:props.on_drag on_drag_end:props.on_drag_end
+        presence:(presence) track_rect:card
+    if props.handle.is_handed() && !props.handle_last
+        children props.handle
+    col gap:(shared::gap_sm(size)) track_rect:top
         row align:start gap:(shared::gap_lg(size))
             if let Some(icon) = props.icon.clone()
                 col shrink:0 width:($tokens.badge(size)) height:($tokens.badge(size))
@@ -98,8 +145,10 @@ col gap:(shared::gap_lg(size)) pad:($props.pad)
                     text "{$description}" color:(shared::muted()) a11y:hidden
     if props.children.is_handed()
         scroll shrink:1 a11y_label:$props.title
-            col gap:(shared::gap_lg(size)) focus_start
+            col gap:(shared::gap_lg(size)) focus_start track_rect:held
                 children props.children
     if props.footer.is_handed()
-        row justify:end wrap gap:(shared::gap_md(size)) focus_start
+        row justify:end wrap gap:(shared::gap_md(size)) focus_start track_rect:foot
             children props.footer
+    if props.handle.is_handed() && props.handle_last
+        children props.handle

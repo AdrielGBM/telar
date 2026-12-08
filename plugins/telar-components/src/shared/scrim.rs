@@ -17,18 +17,22 @@ impl Room {
 
     /// What is left of the backdrop after `inset` on each side, subscribing the caller to it; unbounded until the backdrop has been laid out.
     pub(crate) fn inside(self, inset: f32) -> Size {
-        let laid_out = self
-            .0
+        self.measured(inset)
+            .unwrap_or(Size::new(f32::MAX, f32::MAX))
+    }
+
+    /// [`inside`](Self::inside), or `None` until the backdrop has been laid out: for a size worked out as a share of the room, which has nothing to be a share of before then.
+    pub(crate) fn measured(self, inset: f32) -> Option<Size> {
+        self.0
             .get()
             .and_then(telar::track_layout)
             .map(|rect| rect.get())
-            .filter(|rect| rect.width > 0.0 && rect.height > 0.0);
-        match laid_out {
-            Some(rect) => Size::new(
-                (rect.width - inset * 2.0).max(0.0),
-                (rect.height - inset * 2.0).max(0.0),
-            ),
-            None => Size::new(f32::MAX, f32::MAX),
-        }
+            .filter(|rect| rect.width > 0.0 && rect.height > 0.0)
+            .map(|rect| {
+                Size::new(
+                    (rect.width - inset * 2.0).max(0.0),
+                    (rect.height - inset * 2.0).max(0.0),
+                )
+            })
     }
 }

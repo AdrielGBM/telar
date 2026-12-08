@@ -682,6 +682,17 @@ A `table` column that is `resizable` holds a splitter on its header's inline-end
 after the table's own, stepped with the arrow keys and taken to its narrowest with Home. The header is named by its
 column alone, so a document does not read the splitter's name into it.
 
+A `drawer` with `handle:true` holds a splitter on its panel's open edge, named by the localized `Resize` unless
+`handle_label` names it, lying across the way the panel moves and reading how much of the window the panel covers,
+out of 100. It is the panel's first Tab stop, its last for a drawer above, whose open edge is at the bottom. The
+arrows along the way the panel moves step it between the drawer's `snaps`, the one pointing away from the drawer's
+edge showing more; Home takes it to the least shown and End to the most, a reader's increment and decrement step it
+the same way, and Escape on it closes the drawer as anywhere inside it. The panel moves with a pointer or a finger
+too: a swipe toward the drawer's edge, on the handle or anywhere on the panel, follows the hand and, let go of,
+settles at the nearest snap point or puts the drawer away (see [animations.md](animations.md)). A swipe that starts
+on content that can still scroll that way scrolls it instead, so the panel moves only once the content is at its
+end.
+
 ## Tables read and tables walked
 
 A `table` is one of two things to a reader, decided by what its caller hands it. Handed a `selection` or an

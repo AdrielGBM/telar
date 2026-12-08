@@ -69,6 +69,15 @@ mod dialog_test;
 #[path = "overlays/drawer/drawer.motion.test.rs"]
 mod drawer_motion_test;
 #[cfg(test)]
+#[path = "overlays/drawer/drawer.nesting.test.rs"]
+mod drawer_nesting_test;
+#[cfg(test)]
+#[path = "overlays/drawer/drawer.snaps.test.rs"]
+mod drawer_snaps_test;
+#[cfg(test)]
+#[path = "overlays/drawer/drawer.swipe.test.rs"]
+mod drawer_swipe_test;
+#[cfg(test)]
 #[path = "overlays/drawer/drawer.test.rs"]
 mod drawer_test;
 #[cfg(test)]
@@ -241,7 +250,7 @@ pub use navigation::tabs::tab::{TabProps, tab};
 pub use navigation::tabs::tabs::{TabsProps, TabsTokens, TabsVariant, tabs};
 pub use overlays::command_menu::command_menu::{CommandMenuProps, CommandMenuTokens, command_menu};
 pub use overlays::dialog::dialog::{DialogKind, DialogProps, DialogTokens, dialog};
-pub use overlays::drawer::drawer::{DrawerProps, DrawerTokens, drawer};
+pub use overlays::drawer::drawer::{DrawerProps, DrawerSnap, DrawerTokens, drawer};
 pub use overlays::menu::context_menu::{
     ContextMenuContext, ContextMenuProps, MenuPlace, context_menu,
 };

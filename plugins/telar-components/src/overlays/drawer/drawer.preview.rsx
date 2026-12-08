@@ -1,9 +1,12 @@
 [logic]
+use std::time::Duration;
+
+use crate::DrawerSnap;
 use telar::preview::by_role;
 use telar::{ControlSize, HeadingLevel, Key, Modality, NamedKey, Role, Side};
 
 [previews "Overlays/Drawer" layout:centered]
-A panel pinned to an edge of the window over a scrim that dims the page, for what is worked on beside the page rather than answered before going on: filters, layers, settings. It opens from the button in its trigger slot or from its control, takes the keyboard onto the first control of its body or else of its footer, or else onto the panel itself, keeps Tab inside it, and closes with its Close, Escape or a press on the scrim, giving the keyboard back to where it was. What it holds starts over each time it opens. A modeless one draws no scrim and leaves the page usable beside it: a press on the page reaches it, Tab walks out of the drawer into the page and back, and Escape closes it only while the keyboard is inside it or on the button that opened it.
+A panel pinned to an edge of the window over a scrim that dims the page, for what is worked on beside the page rather than answered before going on: filters, layers, settings. It opens from the button in its trigger slot or from its control, takes the keyboard onto the first control of its body or else of its footer, or else onto the panel itself, keeps Tab inside it, and closes with its Close, Escape or a press on the scrim, giving the keyboard back to where it was. A swipe toward its edge moves the panel with the hand and, let go of far or fast enough, puts it away, or else springs it back; a swipe on content that can still scroll that way scrolls it instead. Given snap points it rests at the first, settles at the nearest a swipe leaves it by, and with a handle on its open edge steps between them from the keyboard. What it holds starts over each time it opens. A modeless one draws no scrim and leaves the page usable beside it: a press on the page reaches it, Tab walks out of the drawer into the page and back, and Escape closes it only while the keyboard is inside it or on the button that opened it.
 
 [preview "Default" values(open:signal(false), size:ControlSize::Regular) tags:[stateful] matrix:themes]
 drawer control:open title:"Export settings" heading_level:2 description:"Used for every frame you export." side:Side::Start size:size on_close:(|| {})
@@ -166,6 +169,47 @@ drawer control:open title:"Version history" side:Side::Below
 canvas.expect(by_role(Role::Dialog).named("Version history"))?;
 canvas.expect_focused(by_role(Role::Button).named("Restore"))?;
 canvas.expect_accessible()?;
+
+[preview "Handle and snap points" values(open:signal(true)) tags:[stateful] viewport:480x480 matrix:themes]
+drawer control:open title:"Layers" side:Side::Below snaps:(vec![DrawerSnap::Fraction(0.4), DrawerSnap::Fraction(0.8)]) handle:true on_close:(|| {})
+    button slot:"trigger" label:"Layers"
+    for layer in 0..12
+        text "Layer {layer}"
+
+[play]
+let handle = by_role(Role::Splitter).named("Resize");
+let drawer = by_role(Role::Dialog).named("Layers");
+canvas.expect(drawer.clone())?;
+canvas.expect_value(handle.clone(), 40.0)?;
+canvas.expect_accessible()?;
+canvas.click(handle.clone())?;
+canvas.expect_focused(handle.clone())?;
+canvas.press(Key::Named(NamedKey::ArrowUp))?;
+canvas.expect_value(handle.clone(), 80.0)?;
+canvas.press(Key::Named(NamedKey::ArrowUp))?;
+canvas.expect_value(handle.clone(), 80.0)?;
+canvas.press(Key::Named(NamedKey::Home))?;
+canvas.expect_value(handle.clone(), 40.0)?;
+canvas.press(Key::Named(NamedKey::End))?;
+canvas.expect_value(handle.clone(), 80.0)?;
+canvas.press(Key::Named(NamedKey::ArrowDown))?;
+canvas.expect_value(handle.clone(), 40.0)?;
+canvas.expect(drawer.clone())?;
+canvas.drag(handle.clone(), 0.0, 40.0)?;
+canvas.advance(Duration::from_secs(1))?;
+canvas.expect(drawer.clone())?;
+canvas.expect_value(handle.clone(), 40.0)?;
+canvas.press(Key::Named(NamedKey::End))?;
+canvas.fling(handle.clone(), 0.0, 60.0)?;
+canvas.advance(Duration::from_secs(1))?;
+canvas.expect_value(handle.clone(), 40.0)?;
+canvas.expect_action("on_close", 0)?;
+canvas.drag(handle.clone(), 0.0, 400.0)?;
+canvas.expect_absent(drawer.clone())?;
+canvas.expect_action("on_close", 1)?;
+canvas.click(by_role(Role::Button).named("Layers"))?;
+canvas.expect(drawer)?;
+canvas.expect_value(handle, 40.0)?;
 
 [preview "Long body" values(open:signal(true)) tags:[stateful] viewport:480x360 matrix:themes]
 drawer control:open title:"Assets"

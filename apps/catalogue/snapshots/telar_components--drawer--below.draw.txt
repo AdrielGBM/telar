@@ -24,23 +24,25 @@ element group
   element group
     rect 0,0 800x600 fill=#00000080
   end
-  element dialog
-    rect 0,434 800x166 fill=#ffffffff border=1 border-color=#dbdeedff radius=16,16,0,0
-    element group
+  element group
+    element dialog
+      rect 0,434 800x166 fill=#ffffffff border=1 border-color=#dbdeedff radius=16,16,0,0
       element group
         element group
           element group
             element group
-              matrix 1,0,0,1,16,450
-                text 0,4 154x25.2 "Version history" size=21 family=sans-serif weight=600 color=#171a2eff lang=en
-              end
-            end
-            element group
               element group
-                element button
-                  element group
-                    matrix 1,0,0,1,763,461
-                      path M0,0 L10,10 M10,0 L0,10 stroke=1.5 stroke-color=#171a2eff
+                matrix 1,0,0,1,16,450
+                  text 0,4 154x25.2 "Version history" size=21 family=sans-serif weight=600 color=#171a2eff lang=en
+                end
+              end
+              element group
+                element group
+                  element button
+                    element group
+                      matrix 1,0,0,1,763,461
+                        path M0,0 L10,10 M10,0 L0,10 stroke=1.5 stroke-color=#171a2eff
+                      end
                     end
                   end
                 end
@@ -49,31 +51,31 @@ element group
           end
         end
       end
-    end
-    element scrollarea
-      clip 16,494 768x46
-        matrix 1,0,0,1,16,494
-          element group
+      element scrollarea
+        clip 16,494 768x46
+          matrix 1,0,0,1,16,494
             element group
-              matrix 1,0,0,1,0,0
-                text 0,0 768x16.8 "Today, 10:42 — Logo moved to Frame 1" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+              element group
+                matrix 1,0,0,1,0,0
+                  text 0,0 768x16.8 "Today, 10:42 — Logo moved to Frame 1" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                end
               end
-            end
-            element group
-              matrix 1,0,0,1,0,29
-                text 0,0 768x16.8 "Yesterday, 18:05 — Frame 1 added" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+              element group
+                matrix 1,0,0,1,0,29
+                  text 0,0 768x16.8 "Yesterday, 18:05 — Frame 1 added" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                end
               end
             end
           end
         end
       end
-    end
-    element group
-      element button
-        rect 710,552 74x32 fill=#4261edff border=1.5 border-color=#00000000 radius=10
-        element group
-          matrix 1,0,0,1,722,552
-            text 0,8 50.41x16.8 "Restore" size=14 family=sans-serif weight=400 color=#ffffffff wrap=none lang=en
+      element group
+        element button
+          rect 710,552 74x32 fill=#4261edff border=1.5 border-color=#00000000 radius=10
+          element group
+            matrix 1,0,0,1,722,552
+              text 0,8 50.41x16.8 "Restore" size=14 family=sans-serif weight=400 color=#ffffffff wrap=none lang=en
+            end
           end
         end
       end

@@ -258,7 +258,7 @@ box radius:$tokens.radius() { … }
 | `CommandMenuTokens` | `width` → `measure(40)`; `radius` → `radius_dialog`; `inset_top` → six `gap_xl`; its rows are a menu's, drawn with `MenuTokens` |
 | `TableTokens` | `row_height` (the header's too) → `row_height`; `pad_x` → `gap_md`; `radius` (a row's wash and the cursor's ring) → `radius_item` |
 | `DialogTokens` | `radius` → `radius_dialog`; `pad` → `gap_xl`; `min_width` → `measure(24)`; `max_width` → `measure(32)`; `badge` (the disc its `icon` is drawn on) → `control_height` |
-| `DrawerTokens` | `radius` → `radius_dialog`; `pad` → `gap_xl`; `extent` (its width at the start or the end; above or below it is as tall as what it holds) → `measure(20)`; `peek` (the page left in view past its far edge) → `measure(4)`; `inset` (space off the window's edges, floating it rounded on every corner) → none |
+| `DrawerTokens` | `radius` → `radius_dialog`; `pad` → `gap_xl`; `extent` (its width at the start or the end; above or below it is as tall as what it holds; at a snap point that is a share of the window, it is laid out at that share) → `measure(20)`; `peek` (the page left in view past its far edge) → `measure(4)`; `inset` (space off the window's edges, floating it rounded on every corner) → none; `handle` (the bar of the grab handle on its open edge) → `muted` |
 | `HandleTokens` | `size` → a slider's thumb less `gap_sm`; `ring` → `border_width_strong` |
 | `ImageTokens` | `radius` (the picture and its placeholder; an image's own `radius` wins) → `radius_item` |
 | `KbdTokens` | `radius` → `radius_item`; `border_width` → `border_width` |

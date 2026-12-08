@@ -1,11 +1,18 @@
 [logic]
+use std::cell::RefCell;
+use std::rc::Rc;
+
 use crate::overlays::dialog::dialog_card::{DialogCardProps, dialog_card};
+use crate::overlays::drawer::drawer_handle::{DrawerHandleProps, drawer_handle};
 use crate::shared::trigger::TriggerContext;
 use crate::shared;
 use crate::shared::scrim::Room;
+use telar::motion::{Animated, plays_instantly};
 use telar::{
-    Axis, BorderRadius, Color, ControlSize, Direction, Edge, JustifyContent, Modality, NodeId,
-    OverlayControl, Side, current_direction,
+    Axis, BorderRadius, Color, ControlSize, Direction, Edge, GestureVelocity, JustifyContent, Key,
+    Modality, NamedKey, NodeId, NumericValue, OverlayControl, Point, Side, Size, batch,
+    current_direction, drag_start, focus::Step, pointer_position, scroll_takes_stroke, untrack,
+    use_theme_tokens,
 };
 
 /// A drawer's own tokens, which an application's theme supplies through a `#[theme(extension)]` field.
@@ -25,6 +32,9 @@ pub struct DrawerTokens {
     pub peek: Option<f32>,
     /// Space between the panel and the window's edges, at the regular size, scaled with the drawer's own. `None` is none: the panel is flush with the edge it is pinned to and rounded only on the corners facing the page; any space floats it there, rounded on every corner.
     pub inset: Option<f32>,
+    /// The bar a drawer's grab handle draws. `None` is the theme's muted ink.
+    #[token(or = shared::muted)]
+    pub handle: Option<Color>,
 }
 
 impl DrawerTokens {
@@ -71,13 +81,376 @@ fn inner_corners(side: Side, radius: f32) -> BorderRadius {
     }
 }
 
+/// A place a drawer's panel rests at, by how large it is laid out there: where it opens, where a swipe settles it, and what the arrows on its [`handle`](DrawerProps::handle) step between. Resting at one, all of the panel is in view, its footer and the end of its body within reach.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum DrawerSnap {
+    /// That share of the window, above 0 and at most 1: of its height for a drawer above or below, of its width at the start or the end. Never so much that less than [`DrawerTokens::peek`] of the page is left in view.
+    Fraction(f32),
+    /// As large as it is laid out without snap points: as tall as what it holds above or below, its extent at the start or the end, or the extent the drawer names.
+    Content,
+}
+
+/// `snaps` as a drawer rests at them, the whole panel alone where they name none, or the error the drawer is built with where one would show none of the window or more than all of it.
+fn checked(snaps: &[DrawerSnap]) -> Result<Vec<DrawerSnap>, LayoutError> {
+    let nowhere = snaps.iter().find_map(|snap| match snap {
+        DrawerSnap::Fraction(share) if !(*share > 0.0 && *share <= 1.0) => Some(*share),
+        _ => None,
+    });
+    match (nowhere, snaps.is_empty()) {
+        (Some(share), _) => Err(LayoutError::Engine(format!(
+            "drawer: a snap point of {share} of the window is no place to rest"
+        ))),
+        (None, true) => Ok(vec![DrawerSnap::Content]),
+        (None, false) => Ok(snaps.to_vec()),
+    }
+}
+
+/// Two places that close together are one: the arrows never step to a place that moves nothing.
+const SAME_PLACE: f32 = 0.5;
+
+/// Which of `rests`, the distances toward its edge a panel rests at from the most shown, it lands on when let go `pull` px toward its edge at `speed` px a second that way, or `None` where it goes away over the edge. A swipe as fast as the theme's [`motion_swipe_speed`](telar::ThemeTokens::motion_swipe_speed) carries it on to the next place the way it was going; a slower one settles it at the nearest, unless it was pulled past the last place by the theme's [`motion_swipe_share`](telar::ThemeTokens::motion_swipe_share) of what that place shows of its `extent`.
+fn landing(rests: &[f32], pull: f32, speed: f32, extent: f32) -> Option<usize> {
+    let tokens = use_theme_tokens();
+    let fast = tokens.motion_swipe_speed();
+    if speed >= fast {
+        return rests.iter().position(|&rest| rest > pull + SAME_PLACE);
+    }
+    if speed <= -fast {
+        return Some(rests.iter().rposition(|&rest| rest < pull - SAME_PLACE).unwrap_or(0));
+    }
+    let last = *rests.last()?;
+    if pull - last > tokens.motion_swipe_share() * (extent - last) {
+        return None;
+    }
+    rests
+        .iter()
+        .enumerate()
+        .min_by(|a, b| (a.1 - pull).abs().total_cmp(&(b.1 - pull).abs()))
+        .map(|(at, _)| at)
+}
+
+/// What the stroke in progress is to the panel.
+enum Grip {
+    Idle,
+    /// The stroke went across the panel's way or into a scroll that takes it.
+    Passed,
+    Held(Stroke),
+}
+
+struct Stroke {
+    /// How far toward its edge the panel stood as the stroke took hold of it.
+    from: f32,
+    /// How far toward the edge the pointer had traveled from the press when the stroke took hold, which the panel does not jump by.
+    origin: f32,
+    last: f32,
+    velocity: GestureVelocity,
+}
+
+/// How a drawer's panel moves toward the edge it is pinned to and back: where it rests, how far past that a swipe holds it, and where letting go settles it.
+///
+/// Distances toward the edge are measured from where the place showing the most shows all of it. At rest the panel is laid out at its place; while a stroke holds it or it settles, it is laid out at the place showing the most and drawn toward its edge, and the layout follows it to its place in the frame it gets there.
+pub(crate) struct Swipe {
+    edge: Edge,
+    snaps: Vec<DrawerSnap>,
+    rest: RwSignal<DrawerSnap>,
+    laid_at: RwSignal<DrawerSnap>,
+    /// How far past the place it rests the panel stands, toward its edge: what a swipe moves, and a settle brings back to nothing.
+    off: Animated<f32>,
+    panel: RwSignal<Option<NodeId>>,
+    /// The room the window leaves the panel, `None` until it has been laid out.
+    window: Rc<dyn Fn() -> Option<Size>>,
+    /// How large the panel is laid out at a place, along the way it moves: `None` until that is known.
+    fit: Rc<dyn Fn(DrawerSnap) -> Option<f32>>,
+    dismiss: Handler,
+    grip: RefCell<Grip>,
+}
+
+impl Swipe {
+    fn across(&self) -> bool {
+        matches!(self.edge, Edge::Left | Edge::Right)
+    }
+
+    /// The sign of a move toward the edge, on the surface's x or y.
+    fn outward(&self) -> f32 {
+        match self.edge {
+            Edge::Right | Edge::Bottom => 1.0,
+            _ => -1.0,
+        }
+    }
+
+    fn along(&self, x: f32, y: f32) -> f32 {
+        match self.across() {
+            true => x,
+            false => y,
+        }
+    }
+
+    /// How large the panel is at the place showing the most.
+    fn extent(&self) -> f32 {
+        self.snaps
+            .iter()
+            .filter_map(|&snap| (self.fit)(snap))
+            .fold(0.0, f32::max)
+    }
+
+    fn pull_at(&self, snap: DrawerSnap) -> f32 {
+        (self.fit)(snap).map_or(0.0, |shown| self.extent() - shown)
+    }
+
+    /// The places the panel rests at, from the one showing the most, with how far toward its edge each stands.
+    fn rests(&self) -> Vec<(DrawerSnap, f32)> {
+        let extent = self.extent();
+        let mut rests: Vec<(DrawerSnap, f32)> = self
+            .snaps
+            .iter()
+            .filter_map(|&snap| Some((snap, extent - (self.fit)(snap)?)))
+            .collect();
+        rests.sort_by(|a, b| a.1.total_cmp(&b.1));
+        rests.dedup_by(|later, kept| later.1 - kept.1 < SAME_PLACE);
+        rests
+    }
+
+    /// How far toward its edge the panel stands now, read reactively.
+    fn pull(&self) -> f32 {
+        self.pull_at(self.rest.get()) + self.off.get()
+    }
+
+    fn pull_now(&self) -> f32 {
+        untrack(|| self.pull())
+    }
+
+    /// The place the panel is laid out at, read reactively.
+    pub(crate) fn laid_at(&self) -> DrawerSnap {
+        self.laid_at.get()
+    }
+
+    /// How far the panel is drawn from where it is laid out, across and down the surface, read reactively.
+    pub(crate) fn shift(&self) -> Point {
+        let by = (self.pull() - self.pull_at(self.laid_at.get())) * self.outward();
+        match self.across() {
+            true => Point::new(by, 0.0),
+            false => Point::new(0.0, by),
+        }
+    }
+
+    /// Lays the panel out at the place showing the most, where it can be moved to any other without uncovering what is past its edge.
+    fn spread(&self) {
+        if let Some(&(most, _)) = untrack(|| self.rests()).first() {
+            self.laid_at.set(most);
+        }
+    }
+
+    /// Lays the panel out at the place it rests once it has got there and nothing holds it, so its footer and the end of its body are within reach.
+    fn arrived(&self) {
+        if matches!(*self.grip.borrow(), Grip::Held(_)) {
+            return;
+        }
+        let rest = self.rest.peek();
+        if self.laid_at.peek() != rest {
+            self.laid_at.set(rest);
+        }
+    }
+
+    /// [`arrived`](Self::arrived) each time the panel stops moving, read reactively: the layout takes over from the shift in the frame the settle ends.
+    pub(crate) fn follow(&self) {
+        self.off.get();
+        untrack(|| {
+            if self.off.is_settled() {
+                self.arrived();
+            }
+        });
+    }
+
+    /// Puts the panel at the first of its places, as it opens.
+    fn reset(&self) {
+        self.grip.replace(Grip::Idle);
+        batch(|| {
+            self.rest.set(self.snaps[0]);
+            self.laid_at.set(self.snaps[0]);
+            self.off.jump(0.0);
+        });
+    }
+
+    /// Whether a stroke pressed at `at` on the surface, `along` px down the panel's way and `across` px across it so far, is the panel's to move: not one going more across than along, nor one a scroll inside the panel takes.
+    fn takes(&self, at: (f32, f32), along: f32, across: f32) -> bool {
+        if across.abs() > along.abs() {
+            return false;
+        }
+        let travel = match self.across() {
+            true => (along, 0.0),
+            false => (0.0, along),
+        };
+        !self
+            .panel
+            .peek()
+            .is_some_and(|panel| scroll_takes_stroke(panel, at, travel))
+    }
+
+    /// Follows the pointer of the drag in progress across the surface, from where the stroke took hold of the panel, never further from the edge than the place showing the most nor past the edge. Read on the surface rather than in the panel's coordinates, which move as the panel is laid out anew under the stroke.
+    pub(crate) fn drag(&self) {
+        let (Some(start), Some(now)) = (drag_start(), pointer_position()) else {
+            return;
+        };
+        let (dx, dy) = (now.0 - start.at_surface.0, now.1 - start.at_surface.1);
+        let (along, across) = (self.along(dx, dy), self.along(dy, dx));
+        let toward = along * self.outward();
+        let (pull, took_hold) = {
+            let mut grip = self.grip.borrow_mut();
+            let took_hold = matches!(*grip, Grip::Idle);
+            if took_hold {
+                *grip = match self.takes(start.at_surface, along, across) {
+                    true => Grip::Held(Stroke {
+                        from: self.pull_now(),
+                        origin: toward,
+                        last: toward,
+                        velocity: GestureVelocity::default(),
+                    }),
+                    false => Grip::Passed,
+                };
+            }
+            let Grip::Held(stroke) = &mut *grip else {
+                return;
+            };
+            stroke.velocity.record(toward - stroke.last);
+            stroke.last = toward;
+            (stroke.from + toward - stroke.origin, took_hold)
+        };
+        untrack(|| {
+            batch(|| {
+                if took_hold {
+                    self.spread();
+                }
+                let pull = pull.clamp(0.0, self.extent());
+                self.off.jump(pull - self.pull_at(self.rest.peek()));
+            });
+        });
+    }
+
+    /// Settles the panel where letting go of the stroke that held it lands it, or puts the drawer away.
+    pub(crate) fn let_go(&self) {
+        let Grip::Held(mut stroke) = self.grip.replace(Grip::Idle) else {
+            return;
+        };
+        let speed = stroke.velocity.take();
+        untrack(|| {
+            let pull = self.pull_now();
+            let rests = self.rests();
+            let pulls: Vec<f32> = rests.iter().map(|rest| rest.1).collect();
+            match landing(&pulls, pull, speed, self.extent()) {
+                Some(at) => self.settle(rests[at].0, pull),
+                None => self.dismiss.run(),
+            }
+        });
+    }
+
+    /// Rests the panel at `snap`, moving it there from `from` px toward its edge over the theme's pace, or at once where motion plays instantly.
+    fn settle(&self, snap: DrawerSnap, from: f32) {
+        batch(|| {
+            self.rest.set(snap);
+            self.off.jump(from - self.pull_at(snap));
+            match plays_instantly() {
+                true => {
+                    self.off.jump(0.0);
+                    self.laid_at.set(snap);
+                }
+                false => {
+                    self.spread();
+                    self.off.retarget(0.0);
+                }
+            }
+        });
+        if self.off.is_settled() {
+            self.arrived();
+        }
+    }
+
+    /// Rests the panel at the place beside the one it rests at, showing more of it or less, answering whether there was one.
+    fn step(&self, more: bool) -> bool {
+        untrack(|| {
+            let rests = self.rests();
+            let now = self.pull_at(self.rest.peek());
+            let Some(at) = rests
+                .iter()
+                .position(|rest| (rest.1 - now).abs() < SAME_PLACE)
+            else {
+                return false;
+            };
+            let next = match more {
+                true => at.checked_sub(1),
+                false => Some(at + 1).filter(|next| *next < rests.len()),
+            };
+            next.map(|next| self.settle(rests[next].0, self.pull_now()))
+                .is_some()
+        })
+    }
+
+    /// What a reader's increment and decrement ask the handle for: more of the panel shown, or less.
+    pub(crate) fn stepped(&self, direction: Step) -> bool {
+        self.step(direction == Step::Increment)
+    }
+
+    /// The arrows on the handle: the one pointing away from the edge shows more of the panel and the one pointing at it less, Home rests it at the place showing the least and End at the one showing the most.
+    pub(crate) fn key(&self, key: &Key) -> bool {
+        let Key::Named(named) = key else {
+            return false;
+        };
+        let (more, less) = match self.edge {
+            Edge::Bottom => (NamedKey::ArrowUp, NamedKey::ArrowDown),
+            Edge::Top => (NamedKey::ArrowDown, NamedKey::ArrowUp),
+            Edge::Left => (NamedKey::ArrowRight, NamedKey::ArrowLeft),
+            _ => (NamedKey::ArrowLeft, NamedKey::ArrowRight),
+        };
+        match named {
+            named if *named == more => {
+                self.step(true);
+            }
+            named if *named == less => {
+                self.step(false);
+            }
+            NamedKey::Home | NamedKey::End => {
+                let rests = untrack(|| self.rests());
+                let at = match named {
+                    NamedKey::End => rests.first(),
+                    _ => rests.last(),
+                };
+                if let Some((snap, _)) = at {
+                    self.settle(*snap, self.pull_now());
+                }
+            }
+            _ => return false,
+        }
+        true
+    }
+
+    /// How much of the window the panel covers at the place it rests, out of 100, as a reader hears the handle: `None` before it is laid out.
+    pub(crate) fn reading(&self) -> Option<NumericValue> {
+        let window = (self.window)()?;
+        let window = self.along(window.width, window.height);
+        if window <= 0.0 {
+            return None;
+        }
+        let share = ((self.fit)(self.rest.get())? / window * 100.0).round();
+        NumericValue::new(0.0..=100.0, f64::from(share.clamp(0.0, 100.0))).ok()
+    }
+
+    /// The way the handle is dragged: across the window for a drawer above or below.
+    pub(crate) fn runs(&self) -> Axis {
+        match self.across() {
+            true => Axis::Vertical,
+            false => Axis::Horizontal,
+        }
+    }
+}
+
 /// A panel pinned to an edge of the window over a scrim that dims the page, for what is worked on beside the page rather than answered before going on: a set of filters, the layers of a document, settings. It holds its `title` beside a Close, a `description` under them when it has one, then its `children`, which scroll when the panel is too short for them, and last its `footer`, which stays in view while the body scrolls. The panel spans the edge it is pinned to and is rounded only on the corners that face the page, or floats there rounded on every corner where its tokens inset it. One at the start or the end reaches its extent in; one above or below is as tall as what it holds. Either leaves some of the page in view. A modeless one (`modality`) draws no scrim and leaves the page usable beside it.
 ///
 /// It is built each time it opens and taken out as it closes, so what it holds starts over on every open; what has to last from one opening to the next is held by the caller. It crosses in from its edge as it opens and back out over it as it closes, while its scrim fades. Close, Escape, Back or a press on the scrim closes it and runs `on_close`, while a press on the panel stays there; a modeless one has no scrim, a press on the page beside it goes to the page, and Escape and Back close it only while the keyboard is inside it or on the control that opened it. It takes the keyboard as it opens: onto the first control of its body, else of its footer, else onto the panel itself, which shows no ring and which Tab leaves for the first control inside it. A modal one keeps Tab inside it, while Tab walks out of a modeless one into the page and back; as it closes either gives the keyboard back to where it was, unless the keyboard went elsewhere meanwhile.
 ///
+/// A drag or a swipe toward its edge, with a finger or the mouse, moves the panel with the pointer, and letting go puts the drawer away, running `on_close`, once the panel was pulled far enough or thrown fast enough, as the theme's `motion_swipe_share` and `motion_swipe_speed` say, and settles it back otherwise; the exit plays on from where the pointer left the panel. A stroke on a scroll inside the panel scrolls it instead, until the scroll has reached its end the way the stroke goes; a stroke more across the panel's way than along it leaves the panel where it is, and a control that takes a drag of its own, a slider or a field, keeps it. Its `snaps` are the places the panel rests at, and its `handle` a grip on its open edge.
+///
 /// It opens from the [`button`](crate::button) in its `trigger` slot, when it has one, which it makes the control that opens it and gives the keyboard back to as it closes, or from its `control` alone.
 ///
-/// A reader hears it as a dialog named by its `title` and described by its `description`, a modal one or one that leaves the page to be heard as its `modality` says, the Close as a button named by `close_label`, and the button in its trigger as one that opens a dialog, expanded while it is open.
+/// A reader hears it as a dialog named by its `title` and described by its `description`, a modal one or one that leaves the page to be heard as its `modality` says, the Close as a button named by `close_label`, the handle as a splitter named by `handle_label` holding how much of the window the panel covers, and the button in its trigger as one that opens a dialog, expanded while it is open.
 pub struct Props {
     /// Whether it is open: an [`OverlayName`](telar::OverlayName) anything on the same surface opens with [`open_overlay`](telar::open_overlay), each surface keeping its own, or a signal the caller holds, which a press on the trigger writes as well. `None` (the default) keeps its own, which only the trigger and the drawer itself change.
     #[props(some, into, default)]
@@ -97,13 +470,22 @@ pub struct Props {
     /// What the drawer does to the page while it is open. [`Modality::Modal`], the default, dims the page behind a scrim, takes every press on it, a press on the scrim closing the drawer, holds Tab inside the drawer and leaves a reader nothing else to hear. [`Modality::Modeless`] draws no scrim and leaves the page usable beside it: a press on the page reaches the page and leaves the drawer open, Tab walks out of the drawer into the page and back, the drawer's controls coming after the page's, and a reader still hears the page and hears the drawer as a dialog that is not modal. Either way it takes the keyboard as it opens, and Escape or Back closes it and gives the keyboard back; a modeless one hears them only while the keyboard is inside it or on the control that opened it, and leaves them to the page while the keyboard is anywhere else on it.
     #[props(default = Modality::Modal)]
     pub modality: Modality,
-    /// How far the panel reaches in from its edge, in logical px: its width at the start or the end, its height above or below. Never so far that less than [`DrawerTokens::peek`] of the page is left in view. `None` (the default) is [`DrawerTokens::extent`] at the start or the end, and as tall as what it holds above or below.
+    /// How far the panel reaches in from its edge, in logical px: its width at the start or the end, its height above or below. Never so far that less than [`DrawerTokens::peek`] of the page is left in view. `None` (the default) is [`DrawerTokens::extent`] at the start or the end, and as tall as what it holds above or below. Either way it is the size of the [`DrawerSnap::Content`] place among its `snaps`.
     #[props(some, default)]
     pub extent: Option<f32>,
-    /// How large the panel is drawn: its padding, gaps, Close and, unless it names one, its extent, as [`ControlSize`] works them out. Its title is a heading, whose size is the text's, and its body is sized where it is written.
+    /// The places the panel rests at, by how large it is laid out at each, in any order: it opens at the first, a swipe settles it at the nearest or, thrown, at the next one the way it went, one pulled past the place showing the least puts the drawer away, and the arrows on its `handle` step between them, each settle moving over the theme's pace, at once under reduced motion. Resting at one, the panel is laid out that large, its footer and the end of its body within reach; while a stroke holds it or it settles, it is drawn toward its edge from the largest, and laid out anew in the frame it arrives. A fraction that is not above 0 and at most 1 is an error when the drawer is built. Empty (the default) rests it whole, as [`DrawerSnap::Content`] alone does.
+    #[props(default)]
+    pub snaps: Vec<DrawerSnap>,
+    /// Draw a grab handle on the panel's open edge, the one facing the page: a bar dragged as the panel is, and a stop of its own for the keyboard, whose arrows step between the `snaps`, Home and End going to the places showing the least and the most. Off by default.
+    #[props(default)]
+    pub handle: bool,
+    /// The handle's name to a reader. `None` (the default) uses the localized `telar_components.resize` message.
+    #[props(some, into, default)]
+    pub handle_label: Option<Reactive<String>>,
+    /// How large the panel is drawn: its padding, gaps, Close, handle and, unless it names one, its extent, as [`ControlSize`] works them out. Its title is a heading, whose size is the text's, and its body is sized where it is written.
     #[props(default)]
     pub size: ControlSize,
-    /// Runs after the drawer closes on its own: from its Close, Escape, Back or a press on the scrim.
+    /// Runs after the drawer closes on its own: from its Close, Escape, Back, a press on the scrim or a swipe that puts it away.
     #[props(some, default)]
     pub on_close: Option<Handler>,
     /// The name of the Close, drawn as a mark and named by these words to a reader and in its tooltip. `None` (the default) uses the localized `telar_components.close` message, which an application can override in its catalog.
@@ -133,6 +515,7 @@ let size = props.size;
 let heading_level = props.heading_level;
 let side = props.side;
 let extent = props.extent;
+let snaps = checked(&props.snaps)?;
 let tokens = memo(DrawerTokens::current);
 let dismiss = {
     let on_close = props.on_close.clone();
@@ -159,16 +542,79 @@ let pinned = match side {
     Side::Start | Side::Above => JustifyContent::START,
     Side::End | Side::Below => JustifyContent::END,
 };
-let reach = move || extent.unwrap_or_else(|| tokens.get().extent(size));
 let inset = move || tokens.get().inset(size);
 let window = move || room.inside(inset());
+let measured = move || room.measured(inset());
 let short_of_peek = move |room: f32| (room - tokens.get().peek(size)).max(0.0);
+let whole = signal(0.0_f32);
+let fit = move |snap: DrawerSnap| -> Option<f32> {
+    let room = measured().map(|room| match across {
+        true => room.width,
+        false => room.height,
+    });
+    let reach = match (snap, extent, across) {
+        (DrawerSnap::Fraction(share), _, _) => share * room?,
+        (DrawerSnap::Content, Some(extent), _) => extent,
+        (DrawerSnap::Content, None, true) => tokens.get().extent(size),
+        (DrawerSnap::Content, None, false) => Some(whole.get()).filter(|whole| *whole > 0.0)?,
+    };
+    Some(reach.min(room.map_or(f32::MAX, short_of_peek)))
+};
 let corners = move || {
     let radius = tokens.get().radius();
     match inset() > 0.0 {
         true => BorderRadius::all(radius),
         false => inner_corners(side, radius),
     }
+};
+let panel: RwSignal<Option<NodeId>> = signal(None);
+let swipe = Rc::new(Swipe {
+    edge: pinned_edge(side),
+    rest: signal(snaps[0]),
+    laid_at: signal(snaps[0]),
+    snaps,
+    off: Animated::new(0.0_f32, shared::motion::settling()),
+    panel,
+    window: Rc::new(measured),
+    fit: Rc::new(fit),
+    dismiss: dismiss.clone(),
+    grip: RefCell::new(Grip::Idle),
+});
+let laid_height = {
+    let swipe = Rc::clone(&swipe);
+    move || match (swipe.laid_at(), extent) {
+        (DrawerSnap::Content, None) => None,
+        (snap, _) => fit(snap),
+    }
+};
+effect({
+    let swipe = Rc::clone(&swipe);
+    move || {
+        if open.get() {
+            untrack(|| swipe.reset());
+        }
+    }
+});
+effect({
+    let swipe = Rc::clone(&swipe);
+    move || swipe.follow()
+});
+let handle = match props.handle {
+    true => {
+        let swipe = Rc::clone(&swipe);
+        let label = props.handle_label.clone();
+        Children::one(move || {
+            drawer_handle(
+                DrawerHandleProps::props()
+                    .swipe(Rc::clone(&swipe))
+                    .side(side)
+                    .size(size)
+                    .maybe_label(label.clone())
+                    .build(),
+            )
+        })
+    }
+    false => Children::default(),
 };
 
 [view]
@@ -180,13 +626,17 @@ col
         overlay on_dismiss:(dismiss.clone()) modality:(modality) owned_by:anchor
                 axis:(flow) align:stretch justify:(pinned)
             col absolute:fill fill:(scrim()) input_transparent node_id:backdrop presence:fade
-            dialog_card title:props.title heading_level:heading_level description:props.description size:size
-                    pad:($tokens.pad(size)) corners:(corners())
-                    on_close:dismiss close_label:props.close_label color:props.color style:props.style
-                    children:props.children footer:props.footer
+            col node_id:panel
                     min_width:0 min_height:0 margin_top:(inset()) margin_bottom:(inset())
                     margin_start:(inset()) margin_end:(inset())
-                    width:(across.then(|| reach().min(short_of_peek(window().width))))
-                    height:((!across).then(|| extent.map(|extent| extent.min(short_of_peek(window().height)))).flatten())
+                    width:(across.then(|| fit(swipe.laid_at())).flatten())
+                    height:((!across).then(&laid_height).flatten())
                     max_height:((!across).then(|| short_of_peek(window().height)))
-                    presence:(shared::motion::crossing(pinned_edge(side)))
+                dialog_card title:props.title heading_level:heading_level description:props.description size:size
+                        pad:($tokens.pad(size)) corners:(corners())
+                        on_close:dismiss close_label:props.close_label color:props.color style:props.style
+                        children:props.children footer:props.footer
+                        handle:handle handle_last:(side == Side::Above) shift:(swipe.shift()) whole:whole
+                        on_drag:(move |_x, _y| swipe.drag()) on_drag_end:(move |_x, _y| swipe.let_go())
+                        grow:1 shrink:1 min_width:0 min_height:0
+                        presence:(shared::motion::crossing(pinned_edge(side)))

@@ -251,7 +251,12 @@ and back out on departure:
 
 `.leaves_fading()` keeps the arrival and makes the box leave by fading where it stands. The theme's motion tokens
 (`motion_short`, `motion_medium`, `motion_long` for durations, `motion_shift` for a distance, `motion_zoom` for a
-scale) are what the components' transitions are built from, so a theme retimes them all at once.
+scale) are what the components' transitions are built from, so a theme retimes them all at once. Two more decide
+where a panel swiped toward its edge goes when it is let go of, as a drawer's is: `motion_swipe_share`, the share of
+what was shown it has to be pulled past where it rests to be put away rather than spring back, and
+`motion_swipe_speed`, the px a second that carry it on to its next snap point or away however short the pull. It
+settles over `motion_long`, and at once under reduced motion, drawn toward its edge while it moves and laid out at
+the size of the place it rests in the frame it gets there, so its footer and the end of its body stay within reach.
 
 ```rsx
 if $open

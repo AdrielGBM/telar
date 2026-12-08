@@ -41,3 +41,8 @@ pub(crate) fn posted(edge: Edge) -> Transition {
 pub(crate) fn collapsing() -> Transition {
     Transition::collapse(eased(tokens().motion_medium()))
 }
+
+/// A panel moved by a swipe or a key, which settles at the place it rests: a drawer at a snap point.
+pub(crate) fn settling() -> Tween {
+    eased(tokens().motion_long())
+}
