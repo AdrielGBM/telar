@@ -34,7 +34,7 @@ pub struct CodeViewTokens {
 ///
 /// It reads nothing itself: [`spans`](Self::spans) carries whatever a lexer or a hand-written table said about the text, [`marks`](Self::marks) what a compiler or a checker said about stretches of it, and [`line_marks`](Self::line_marks) which lines a change added, removed or calls out. Long lines scroll sideways unless [`wrap`](Self::wrap) wraps them. The block grows to fit every line and scrolls the rest when a caller places a `max_height:` on it; scrolled, it is a stop of its own that the keyboard scrolls. Only the rows on screen are built, so thousands of lines cost what a screenful does, and a reader hears the rows as the items of a list, each saying where it stands among them all.
 ///
-/// Its actions, the copy button and whatever [`actions`](Self::actions) holds, stand at the end of a header with its [`title`](Self::title); with neither given they stand in the block's top corner, beside the lines rather than over them.
+/// Its actions, the copy button and whatever [`actions`](Self::actions) holds, stand at the end of a header with its [`title`](Self::title); with neither given they stand in the block's top corner, beside the lines rather than over them, and are drawn only while the pointer is over the block, a finger pressed in it or the keyboard is inside it, or always where the pointer cannot hover; Tab and a reader reach them at all times.
 pub struct Props {
     /// The code, as written.
     #[props(into, default)]
@@ -185,9 +185,10 @@ let (role, block_name) = match props.label.clone() {
 };
 let tokens = memo(CodeViewTokens::current);
 let floating_room = signal(telar::Rect::default());
+let revealed = signal(false);
 
 [view]
-col role:(role) a11y_label:(block_name.as_ref().map(Reactive::get).unwrap_or_default()) node_id:block
+col role:(role) a11y_label:(block_name.as_ref().map(Reactive::get).unwrap_or_default()) node_id:block revealed:revealed
         fill:(ground($props.tone)) stroke:(frame($props.tone)) stroke_width:(shared::border_width())
         radius:($tokens.radius()) surface:(props.style.clone()) clip:true dir:ltr
     if headed
@@ -232,7 +233,7 @@ col role:(role) a11y_label:(block_name.as_ref().map(Reactive::get).unwrap_or_def
                                 color:(row.get().message.map_or(use_theme_tokens().ink(), |tone| listing::tone_ink(tone, listing::row_ground(row.get().line, ground($props.tone)))))
     if !headed && (props.copyable || props.actions.is_handed())
         row absolute inset_top:(shared::gap_sm(size)) inset_end:(shared::gap_sm(size)) align:center gap:(shared::gap_xs(size))
-                track_rect:floating_room
+                track_rect:floating_room opacity:(if $revealed { 1.0 } else { 0.0 }) reachable_when_faded
             children props.actions
             if props.copyable
                 button variant:ghost tone:ink icon:"lucide:copy" label:(copy_label()) size:size on_press:(copy.clone())

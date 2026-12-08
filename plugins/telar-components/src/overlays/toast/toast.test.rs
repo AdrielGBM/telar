@@ -4,10 +4,10 @@ use std::time::{Duration, Instant};
 
 use telar::ShapeStyle;
 use telar::focus::Role;
-use telar::testing::{advance_time, center, moved, route, texts};
+use telar::testing::{advance_time, center, finger_tap, moved, route, texts};
 use telar::{
     BorderRadius, Color, ComponentList, Container, ControlSize, Event, LayoutError, LayoutItem,
-    LayoutStyle, RectStyle, RwSignal, Size, Text, box_item, children, drain_tasks,
+    LayoutStyle, PointerHover, RectStyle, RwSignal, Size, Text, box_item, children, drain_tasks,
     relayout_if_dirty, set_surface_size, signal,
 };
 
@@ -149,6 +149,28 @@ impl Mounted {
         node.id.expect("a button holds focus").id
     }
 
+    /// How opaque the button a reader hears by `name` is drawn.
+    fn opacity_of(&self, name: &str) -> Option<f32> {
+        let node = telar::focus::node_of(self.button_id(name))?;
+        telar::testing::drawn_opacity(&self.tree.commands(), node)
+    }
+
+    fn focused(&self) -> Option<String> {
+        self.nodes()
+            .into_iter()
+            .find(|node| node.focused)
+            .map(|node| node.name)
+    }
+
+    /// The middle of the notice a reader hears as `spoken`.
+    fn notice(&self, spoken: &str) -> (f64, f64) {
+        let node = self.nodes().into_iter().find(|node| node.name == spoken);
+        center(
+            node.unwrap_or_else(|| panic!("a reader hears `{spoken}`"))
+                .rect,
+        )
+    }
+
     /// Runs what background work has delivered until `text` shows, as a runner's frames would, giving up after a while rather than hanging.
     fn once_drawn(&mut self, text: &str) -> bool {
         let deadline = Instant::now() + Duration::from_secs(5);
@@ -231,6 +253,31 @@ fn the_pointer_resting_on_the_stack_holds_every_clock() {
         "the time the pointer rested there does not count"
     );
     mounted.after(Duration::from_millis(200));
+    assert!(!mounted.shows("Read me") && !mounted.shows("And me"));
+}
+
+#[test]
+fn a_finger_pressed_on_the_stack_holds_every_clock_until_it_presses_elsewhere() {
+    let mut mounted = Mounted::new(ToastPlacement::BottomEnd, 3);
+    mounted
+        .queue
+        .push(Toast::new("Read me").lasting(Duration::from_secs(1)));
+    mounted
+        .queue
+        .push(Toast::new("And me").lasting(Duration::from_secs(1)));
+    mounted.settle();
+
+    let (x, y) = mounted.notice("Information: Read me");
+    for event in finger_tap(x, y) {
+        mounted.send(event);
+    }
+    mounted.after(Duration::from_secs(5));
+    assert!(mounted.shows("Read me") && mounted.shows("And me"));
+
+    for event in finger_tap(10.0, 10.0) {
+        mounted.send(event);
+    }
+    mounted.after(Duration::from_secs(1));
     assert!(!mounted.shows("Read me") && !mounted.shows("And me"));
 }
 
@@ -501,6 +548,65 @@ fn work_posted_with_its_notice_ends_it_as_a_success_or_an_error() {
             .map(|(role, _)| role),
         Some(Role::Alert)
     );
+}
+
+/// A toaster on a surface whose pointer can hover or not, showing one notice that waits to be dismissed.
+fn one_notice_on(hover: PointerHover) -> Mounted {
+    telar::set_pointer_hover(hover);
+    let mut mounted = Mounted::new(ToastPlacement::BottomEnd, 3);
+    mounted.queue.push(Toast::new("Saved").until_dismissed());
+    mounted.settle();
+    mounted
+}
+
+#[test]
+fn the_dismiss_button_is_hidden_at_rest_yet_heard_and_reached_by_tab() {
+    let mut mounted = one_notice_on(PointerHover::Available);
+    assert_eq!(mounted.opacity_of("Dismiss"), Some(0.0));
+    assert_eq!(mounted.buttons("Dismiss").len(), 1, "a reader hears it");
+
+    telar::focus::focus_next();
+    mounted.settle();
+    assert_eq!(
+        mounted.focused().as_deref(),
+        Some("Dismiss"),
+        "Tab reaches it"
+    );
+    assert_eq!(
+        mounted.opacity_of("Dismiss"),
+        Some(1.0),
+        "and draws it as the keyboard arrives"
+    );
+}
+
+#[test]
+fn the_dismiss_button_is_drawn_while_the_pointer_is_over_the_notice() {
+    let mut mounted = one_notice_on(PointerHover::Available);
+    let (x, y) = mounted.notice("Information: Saved");
+
+    mounted.send(moved(x, y));
+    assert_eq!(mounted.opacity_of("Dismiss"), Some(1.0));
+    mounted.send(moved(10.0, 10.0));
+    assert_eq!(mounted.opacity_of("Dismiss"), Some(0.0));
+}
+
+#[test]
+fn the_dismiss_button_is_drawn_once_a_finger_presses_the_notice_until_the_mouse_moves() {
+    let mut mounted = one_notice_on(PointerHover::Available);
+    let (x, y) = mounted.notice("Information: Saved");
+
+    for event in finger_tap(x, y) {
+        mounted.send(event);
+    }
+    assert_eq!(mounted.opacity_of("Dismiss"), Some(1.0));
+    mounted.send(moved(10.0, 10.0));
+    assert_eq!(mounted.opacity_of("Dismiss"), Some(0.0));
+}
+
+#[test]
+fn the_dismiss_button_is_always_drawn_where_the_pointer_cannot_hover() {
+    let mounted = one_notice_on(PointerHover::Unavailable);
+    assert_eq!(mounted.opacity_of("Dismiss"), Some(1.0));
 }
 
 /// A toaster showing one notice, built after the caller installed its theme.

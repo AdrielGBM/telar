@@ -5,8 +5,7 @@ use crate::overlays::toast::toast::{
 use crate::overlays::toast::toaster::ToastTokens;
 use crate::shared::{self, GlyphProps, Mark, glyph};
 use crate::strings;
-use telar::focus;
-use telar::{AlignItems, ControlSize, Handler, NodeId};
+use telar::{AlignItems, ControlSize, Handler};
 
 /// The size of a notice's buttons: a step under the toaster's, as a control set inside another is drawn.
 fn button_size(size: ControlSize) -> ControlSize {
@@ -68,15 +67,13 @@ let alignment = memo(move || {
 });
 let dismiss = move || queue.dismiss(id);
 keep_time(notice, move || hold.is_held() || !in_view.get(), dismiss);
-let hovered = signal(false);
-let card = signal(None::<NodeId>);
-let revealed = move || hovered.get() || card.get().is_some_and(focus::shows_focus_within);
+let revealed = signal(false);
 let buttons = button_size(size);
 let dismiss_label = move || strings::text(strings::DISMISS);
 let tokens = memo(ToastTokens::current);
 
 [view]
-row node_id:card on_hover:(move |inside| hovered.set(inside)) shown:($in_view) align:($alignment) gap:(shared::gap_md(size))
+row revealed:revealed shown:($in_view) align:($alignment) gap:(shared::gap_md(size))
         pad:($tokens.pad(size)) fill:(shared::surface()) stroke:(shared::border()) stroke_width:(shared::border_width())
         radius:($tokens.radius()) surface:props.style font_size:(size.text_scale())em
     match $notice as shown key shown.as_ref().map(Notice::revision)
@@ -97,5 +94,5 @@ row node_id:card on_hover:(move |inside| hovered.set(inside)) shown:($in_view) a
                     button label:(action.label.to_string()) size:buttons variant:soft tone:ink on_press:(acted(action.clone(), dismiss))
         None
             row
-    row shrink:0 opacity:(if revealed() { 1.0 } else { 0.0 }) reachable_when_faded
+    row shrink:0 opacity:(if $revealed { 1.0 } else { 0.0 }) reachable_when_faded
         button icon:Mark::Close label:(dismiss_label()) variant:ghost tone:ink size:buttons on_press:dismiss

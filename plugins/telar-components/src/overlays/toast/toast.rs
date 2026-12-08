@@ -7,7 +7,7 @@ use std::time::Duration;
 
 use telar::focus::{self, Role};
 use telar::{
-    Handler, Memo, NodeId, RwSignal, Timer, Tone, detached, effect, on_cleanup, run_after, signal,
+    Handler, Memo, RwSignal, Timer, Tone, detached, effect, on_cleanup, run_after, signal,
     spawn_task,
 };
 
@@ -426,32 +426,27 @@ pub fn show_toast(toast: impl Into<Toast>) -> ToastId {
     toasts().push(toast)
 }
 
-/// What holds the clock of every notice a toaster shows, so the one being read or acted on never closes under it: the pointer resting on the stack, the keyboard on one of its buttons, or a modal layer up that keeps the keyboard and a reader from reaching it.
+/// What holds the clock of every notice a toaster shows, so the one being read or acted on never closes under it: someone at the stack, by the pointer resting on it, a finger pressed in it or the keyboard on one of its buttons, or a modal layer up that keeps the keyboard and a reader from reaching it.
 #[derive(Clone, Copy)]
 pub(crate) struct Hold {
-    pointer: RwSignal<bool>,
-    stack: RwSignal<Option<NodeId>>,
+    engaged: RwSignal<bool>,
 }
 
 impl Hold {
-    /// A hold over the stack whose box `stack` names once it is built.
-    pub(crate) fn new(stack: RwSignal<Option<NodeId>>) -> Self {
+    pub(crate) fn new() -> Self {
         Self {
-            pointer: signal(false),
-            stack,
+            engaged: signal(false),
         }
     }
 
-    /// Says whether the pointer rests on the stack.
-    pub(crate) fn pointer(self, resting: bool) {
-        self.pointer.set(resting);
+    /// The signal the stack writes whether someone is at it into, with `engaged:`.
+    pub(crate) fn engaged(self) -> RwSignal<bool> {
+        self.engaged
     }
 
     /// Whether anything holds the clocks now. Reactive.
     pub(crate) fn is_held(self) -> bool {
-        self.pointer.get()
-            || self.stack.get().is_some_and(focus::shows_focus_within)
-            || focus::modal_layer_up()
+        self.engaged.get() || focus::modal_layer_up()
     }
 }
 

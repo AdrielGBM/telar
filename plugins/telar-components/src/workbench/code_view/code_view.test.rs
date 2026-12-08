@@ -5,8 +5,8 @@ use telar::testing::{advance_time, center, moved, press, release, route};
 use telar::{
     AvailableSpace, BorderRadius, Children, Color, ComponentList, Container, ControlSize, Declared,
     DecorationStyle, Delivery, DrawCommand, Event, FontFamily, Handler, LayoutItem, LayoutStyle,
-    Paint, Reactive, RectStyle, Role, ScrollDelta, ShapeStyle, Span, SurfaceAmendment, Tone,
-    box_item, compute_layout, focus, relayout_if_dirty, track_layout,
+    Paint, PointerHover, Reactive, RectStyle, Role, ScrollDelta, ShapeStyle, Span,
+    SurfaceAmendment, Tone, box_item, compute_layout, focus, relayout_if_dirty, track_layout,
 };
 
 use crate::workbench::code_view::code_view::{COPIED_FOR, CodeViewPropsBuilder};
@@ -359,34 +359,20 @@ impl Mounted {
         self.settle();
     }
 
-    /// How opaque the button named `name` is drawn, through every layer it is drawn in: buttons are drawn in the order a reader meets them.
-    fn opacity_of(&self, name: &str) -> f32 {
-        let at = self
-            .heard()
-            .into_iter()
-            .filter(|node| node.role == Role::Button)
-            .position(|node| node.name == name)
+    /// How opaque the button a reader hears by `name` is drawn.
+    fn opacity_of(&self, name: &str) -> Option<f32> {
+        let heard = self
+            .button(name)
             .unwrap_or_else(|| panic!("a {name} button is heard"));
-        let mut layers = vec![1.0f32];
-        let mut buttons = 0;
-        for command in self.tree.commands().iter() {
-            match command {
-                DrawCommand::PushLayer { opacity, .. } => {
-                    layers.push(layers.last().copied().unwrap_or(1.0) * opacity);
-                }
-                DrawCommand::PopLayer => {
-                    layers.pop();
-                }
-                DrawCommand::PushElement { element } if element.semantics.role == Role::Button => {
-                    if buttons == at {
-                        return layers.last().copied().unwrap_or(1.0);
-                    }
-                    buttons += 1;
-                }
-                _ => {}
-            }
-        }
-        panic!("a {name} button is drawn")
+        let node = focus::node_of(heard.id.expect("a button holds focus").id)?;
+        telar::testing::drawn_opacity(&self.tree.commands(), node)
+    }
+
+    fn focused(&self) -> Option<String> {
+        self.heard()
+            .into_iter()
+            .find(|node| node.focused)
+            .map(|node| node.name)
     }
 }
 
@@ -559,17 +545,49 @@ fn no_copy_button_when_it_is_not_wanted() {
     assert!(mounted.button("Copy").is_none());
 }
 
-/// With no header the actions stand in the block's corner, in sight and reachable, since nothing tells whether the pointer can hover over them.
+/// A block with no header, its copy button in its corner, on a surface whose pointer can hover or not.
+fn floating_on(hover: PointerHover) -> Mounted {
+    telar::set_pointer_hover(hover);
+    Mounted::new(source_props().build())
+}
+
 #[test]
-fn without_a_header_the_actions_stand_in_the_corner_in_sight() {
-    let mounted = Mounted::new(source_props().build());
-    assert_eq!(mounted.opacity_of("Copy"), 1.0);
-    assert!(
-        focus::tab_order()
-            .iter()
-            .any(|stop| stop.role == Role::Button),
-        "the copy button is a stop"
+fn without_a_header_the_actions_are_hidden_at_rest_yet_heard_and_reached_by_tab() {
+    let mut mounted = floating_on(PointerHover::Available);
+    assert_eq!(mounted.opacity_of("Copy"), Some(0.0));
+
+    focus::focus_next();
+    mounted.settle();
+    assert_eq!(mounted.focused().as_deref(), Some("Copy"), "Tab reaches it");
+    assert_eq!(
+        mounted.opacity_of("Copy"),
+        Some(1.0),
+        "and draws it as the keyboard arrives"
     );
+}
+
+#[test]
+fn without_a_header_the_actions_are_drawn_while_the_pointer_is_over_the_block() {
+    let mut mounted = floating_on(PointerHover::Available);
+    let lines = mounted
+        .heard()
+        .into_iter()
+        .find(|node| node.role == Role::List)
+        .expect("a reader hears the lines");
+    let (x, y) = center(lines.rect);
+
+    route(&mut mounted.tree, &moved(x, y));
+    mounted.settle();
+    assert_eq!(mounted.opacity_of("Copy"), Some(1.0));
+    route(&mut mounted.tree, &Event::CursorLeft);
+    mounted.settle();
+    assert_eq!(mounted.opacity_of("Copy"), Some(0.0));
+}
+
+#[test]
+fn without_a_header_the_actions_are_always_drawn_where_the_pointer_cannot_hover() {
+    let mounted = floating_on(PointerHover::Unavailable);
+    assert_eq!(mounted.opacity_of("Copy"), Some(1.0));
 }
 
 /// A header holds the block's title and its actions, the copy button last, all in sight.
@@ -584,8 +602,8 @@ fn a_header_holds_the_title_and_the_actions_in_sight() {
             .build(),
     );
     assert!(mounted.drawn().iter().any(|text| text == "main.rs"));
-    assert_eq!(mounted.opacity_of("Run"), 1.0);
-    assert_eq!(mounted.opacity_of("Copy"), 1.0);
+    assert_eq!(mounted.opacity_of("Run"), Some(1.0));
+    assert_eq!(mounted.opacity_of("Copy"), Some(1.0));
 }
 
 #[test]

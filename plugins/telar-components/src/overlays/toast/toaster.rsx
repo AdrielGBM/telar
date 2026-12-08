@@ -3,7 +3,7 @@ use crate::overlays::toast::toast::{Hold, Toasts, toasts};
 use crate::overlays::toast::toast_card::{ToastCardProps, toast_card};
 use crate::shared;
 use crate::strings;
-use telar::{AlignItems, ControlSize, JustifyContent, NodeId};
+use telar::{AlignItems, ControlSize, JustifyContent};
 
 /// A notice's own tokens, which an application's theme supplies through a `#[theme(extension)]` field.
 ///
@@ -71,9 +71,9 @@ impl ToastPlacement {
 
 /// Where the notices of a [`Toasts`] queue show: a stack against one edge of the surface, over the page and out of its scroll, announced to a reader as each one arrives or is updated, a dialog or a menu up or not.
 ///
-/// Each notice is a card holding an icon in its tone's color, or a spinner in the ink of its text while it is [loading](crate::Toast::loading), then its title and message, its action as a small button, and a button that dismisses it. That button shows while the pointer is over the notice or the keyboard is inside it, its room kept while it is hidden, and a reader and Tab reach it at all times.
+/// Each notice is a card holding an icon in its tone's color, or a spinner in the ink of its text while it is [loading](crate::Toast::loading), then its title and message, its action as a small button, and a button that dismisses it. That button shows while the pointer is over the notice, a finger pressed in it or the keyboard is inside it, and always where the pointer cannot hover, its room kept while it is hidden, and a reader and Tab reach it at all times.
 ///
-/// Mount one per surface. A notice on a clock puts itself away when its time is up, and the pointer resting on the stack, the keyboard on one of its buttons or a modal layer up holds every clock until it leaves. The newest notice always shows at once: past [`max_visible`](Self::max_visible), the oldest shown steps out of view without being dismissed, its clock stopped, and comes back in its place once there is room again.
+/// Mount one per surface. A notice on a clock puts itself away when its time is up, and the pointer resting on the stack, a finger pressed in it, the keyboard on one of its buttons or a modal layer up holds every clock until it leaves. The newest notice always shows at once: past [`max_visible`](Self::max_visible), the oldest shown steps out of view without being dismissed, its clock stopped, and comes back in its place once there is room again.
 ///
 /// A reader hears the stack as a status, called by its `label`, and each notice as its tone's word, then its title and message: a warning or an error as an alert, at once, and the others when the reader is next quiet. A loading notice is heard with no tone's word, when the reader is next quiet, and the notice it is updated to as a notice just posted.
 #[props(layer)]
@@ -105,8 +105,8 @@ let placement = props.placement;
 let max_visible = props.max_visible as usize;
 let toast_width = props.toast_width;
 let queue = props.toasts.unwrap_or_else(toasts);
-let stack = signal(None::<NodeId>);
-let hold = Hold::new(stack);
+let hold = Hold::new();
+let engaged = hold.engaged();
 let posted = memo(move || queue.ids(placement.is_top()));
 let tokens = memo(ToastTokens::current);
 let width = move || toast_width.unwrap_or_else(|| tokens.get().width(size));
@@ -117,7 +117,7 @@ let name = {
 
 [view]
 layer align:(placement.across()) justify:(placement.along()) pad:(shared::gap_xl(size))
-    col role:status a11y_label:(name()) node_id:stack on_hover:(move |resting| hold.pointer(resting))
+    col role:status a11y_label:(name()) engaged:engaged
             width:(width()) gap:(shared::gap_md(size))
         for id in $posted key *id
             toast_card id:id queue:queue hold:hold max_visible:max_visible size:size style:props.style
