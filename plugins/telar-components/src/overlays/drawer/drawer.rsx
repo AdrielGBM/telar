@@ -4,7 +4,7 @@ use crate::shared::trigger::TriggerContext;
 use crate::shared;
 use crate::shared::scrim::Room;
 use telar::{
-    Axis, BorderRadius, Color, ControlSize, Direction, JustifyContent, Modality, NodeId,
+    Axis, BorderRadius, Color, ControlSize, Direction, Edge, JustifyContent, Modality, NodeId,
     OverlayControl, Side, current_direction,
 };
 
@@ -44,31 +44,36 @@ impl DrawerTokens {
     }
 }
 
+/// The edge of the window a drawer on `side` is pinned to, as the surface reads.
+fn pinned_edge(side: Side) -> Edge {
+    let start_is_left = current_direction() != Direction::Rtl;
+    match side {
+        Side::Above => Edge::Top,
+        Side::Below => Edge::Bottom,
+        Side::Start if start_is_left => Edge::Left,
+        Side::End if !start_is_left => Edge::Left,
+        Side::Start | Side::End => Edge::Right,
+    }
+}
+
 /// `radius` on the two corners away from the edge the panel is pinned to, that edge resolved against the way the surface reads.
 fn inner_corners(side: Side, radius: f32) -> BorderRadius {
-    let start_is_left = current_direction() != Direction::Rtl;
-    let left = match side {
-        Side::Start => start_is_left,
-        Side::End => !start_is_left,
-        Side::Above | Side::Below => false,
-    };
-    let right = matches!(side, Side::Start | Side::End) && !left;
-    let (top, bottom) = (side == Side::Above, side == Side::Below);
-    let corner = |on_pinned_edge: bool| match on_pinned_edge {
+    let edge = pinned_edge(side);
+    let corner = |touching: [Edge; 2]| match touching.contains(&edge) {
         true => 0.0,
         false => radius,
     };
     BorderRadius {
-        top_left: corner(top || left),
-        top_right: corner(top || right),
-        bottom_right: corner(bottom || right),
-        bottom_left: corner(bottom || left),
+        top_left: corner([Edge::Top, Edge::Left]),
+        top_right: corner([Edge::Top, Edge::Right]),
+        bottom_right: corner([Edge::Bottom, Edge::Right]),
+        bottom_left: corner([Edge::Bottom, Edge::Left]),
     }
 }
 
 /// A panel pinned to an edge of the window over a scrim that dims the page, for what is worked on beside the page rather than answered before going on: a set of filters, the layers of a document, settings. It holds its `title` beside a Close, a `description` under them when it has one, then its `children`, which scroll when the panel is too short for them, and last its `footer`, which stays in view while the body scrolls. The panel spans the edge it is pinned to and is rounded only on the corners that face the page, or floats there rounded on every corner where its tokens inset it. One at the start or the end reaches its extent in; one above or below is as tall as what it holds. Either leaves some of the page in view. A modeless one (`modality`) draws no scrim and leaves the page usable beside it.
 ///
-/// It is built each time it opens and taken out as it closes, so what it holds starts over on every open; what has to last from one opening to the next is held by the caller. It appears in place, without sliding in from its edge. Close, Escape, Back or a press on the scrim closes it and runs `on_close`, while a press on the panel stays there; a modeless one has no scrim, a press on the page beside it goes to the page, and Escape and Back close it only while the keyboard is inside it or on the control that opened it. It takes the keyboard as it opens: onto the first control of its body, else of its footer, else onto the panel itself, which shows no ring and which Tab leaves for the first control inside it. A modal one keeps Tab inside it, while Tab walks out of a modeless one into the page and back; as it closes either gives the keyboard back to where it was, unless the keyboard went elsewhere meanwhile.
+/// It is built each time it opens and taken out as it closes, so what it holds starts over on every open; what has to last from one opening to the next is held by the caller. It crosses in from its edge as it opens and back out over it as it closes, while its scrim fades. Close, Escape, Back or a press on the scrim closes it and runs `on_close`, while a press on the panel stays there; a modeless one has no scrim, a press on the page beside it goes to the page, and Escape and Back close it only while the keyboard is inside it or on the control that opened it. It takes the keyboard as it opens: onto the first control of its body, else of its footer, else onto the panel itself, which shows no ring and which Tab leaves for the first control inside it. A modal one keeps Tab inside it, while Tab walks out of a modeless one into the page and back; as it closes either gives the keyboard back to where it was, unless the keyboard went elsewhere meanwhile.
 ///
 /// It opens from the [`button`](crate::button) in its `trigger` slot, when it has one, which it makes the control that opens it and gives the keyboard back to as it closes, or from its `control` alone.
 ///
@@ -174,7 +179,7 @@ col
     if $open
         overlay on_dismiss:(dismiss.clone()) modality:(modality) owned_by:anchor
                 axis:(flow) align:stretch justify:(pinned)
-            col absolute:fill fill:(scrim()) input_transparent node_id:backdrop
+            col absolute:fill fill:(scrim()) input_transparent node_id:backdrop presence:fade
             dialog_card title:props.title heading_level:heading_level description:props.description size:size
                     pad:($tokens.pad(size)) corners:(corners())
                     on_close:dismiss close_label:props.close_label color:props.color style:props.style
@@ -184,3 +189,4 @@ col
                     width:(across.then(|| reach().min(short_of_peek(window().width))))
                     height:((!across).then(|| extent.map(|extent| extent.min(short_of_peek(window().height)))).flatten())
                     max_height:((!across).then(|| short_of_peek(window().height)))
+                    presence:(shared::motion::crossing(pinned_edge(side)))

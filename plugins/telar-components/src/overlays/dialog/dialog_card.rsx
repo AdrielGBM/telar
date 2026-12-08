@@ -3,7 +3,7 @@ use crate::look::ToneLook;
 use crate::overlays::dialog::dialog::{DialogKind, DialogTokens};
 use crate::shared::{self, Picture, PictureProps, picture};
 use crate::strings;
-use telar::{BorderRadius, ControlSize, Tone, Variant};
+use telar::{BorderRadius, ControlSize, Tone, Transition, Variant};
 
 /// The card a [`dialog`](crate::dialog) and a [`drawer`](crate::drawer) hold what they show on, so the two draw and behave alike: its `title` beside a Close, a `description` under them when it has one, its `icon` on a badge before both when it has one, then its `children`, which scroll when the card is too short for them, and last its `footer`, which stays in view while the body scrolls.
 ///
@@ -53,10 +53,13 @@ pub(crate) struct Props {
     /// A row set at the card's end, under the body and out of its scroll.
     #[props(default)]
     pub footer: Children,
+    /// How the card arrives as its dialog opens and leaves as it closes.
+    pub presence: Transition,
 }
 
 let size = props.size;
 let kind = props.kind;
+let presence = props.presence;
 let heading_level = props.heading_level;
 let tokens = memo(DialogTokens::current);
 let badge = ToneLook::shown(props.tone.clone(), Variant::Soft);
@@ -77,6 +80,7 @@ col gap:(shared::gap_lg(size)) pad:($props.pad)
         radius_top_right:(corners.get().top_right) radius_bottom_right:(corners.get().bottom_right)
         radius_bottom_left:(corners.get().bottom_left)
         surface:(props.style.clone()) role:(kind.role()) takes_focus a11y_label:$props.title described:(described()) input_opaque
+        presence:(presence)
     col gap:(shared::gap_sm(size))
         row align:start gap:(shared::gap_lg(size))
             if let Some(icon) = props.icon.clone()

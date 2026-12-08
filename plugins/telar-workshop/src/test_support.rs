@@ -48,6 +48,7 @@ pub fn drawn(tree: &ComponentList) -> Vec<Drawn> {
 }
 
 pub fn settle(tree: &ComponentList) {
+    telar::testing::settle_motion();
     for _ in 0..SETTLE_ROUNDS {
         relayout_if_dirty();
         let _ = tree.commands();

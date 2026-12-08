@@ -227,6 +227,7 @@ pub(crate) fn popup(
     let panel = match place {
         Place::Anchored { anchored, .. } => panel
             .anchored(move || anchored())
+            .presence(shared::motion::emerging())
             // A press on its own padding is not a press away from it. Answering one would make the box a button, so it says it is the group it is.
             .on_press(|| {})
             .role(Role::Group),

@@ -181,9 +181,10 @@ col
     if $open
         overlay on_dismiss:(dismiss.clone()) press_away:(PressAway::Dismisses) owned_by:anchor
             col grow:1 min_height:0 align:center justify:start pad_top:($tokens.inset_top(size))
-                    pad_bottom:(pad) pad_x:(pad) fill:(shared::overlay()) node_id:backdrop
+                    pad_bottom:(pad) pad_x:(pad) node_id:backdrop
+                col absolute:fill fill:(shared::overlay()) input_transparent presence:fade
                 col width:(width()) min_height:0 pad:(pad) fill:(shared::surface()) stroke:(shared::border())
                         stroke_width:(shared::border_width()) radius:($tokens.radius()) surface:(props.style.clone())
-                        role:dialog a11y_label:(name()) input_opaque
+                        role:dialog a11y_label:(name()) input_opaque presence:(shared::motion::zooming())
                     children body
             children layer

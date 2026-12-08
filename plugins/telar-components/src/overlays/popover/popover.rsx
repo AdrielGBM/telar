@@ -21,7 +21,7 @@ pub struct PopoverTokens {
 
 /// A panel of controls that opens beside its `trigger`, for what is set on the spot and does not need the whole window: a color, a filter, a short form. The trigger is the caller's, a [`button`](crate::button), which the popover makes the control that opens and shuts it.
 ///
-/// It takes the keyboard as it opens, on the first control it holds, and keeps Tab inside it. Escape, a press away from it or `control` going false closes it: the keyboard goes back to where it was at once, and the panel fades out, out of reach meanwhile. It opens on its `side` of the trigger, or on the other one where that side has no room, and scrolls what it holds when even that is too little.
+/// It takes the keyboard as it opens, on the first control it holds, and keeps Tab inside it. Escape, a press away from it or `control` going false closes it: the keyboard goes back to where it was at once, and the panel fades out back into the trigger, out of reach meanwhile, as it faded in out of it. It opens on its `side` of the trigger, or on the other one where that side has no room, and scrolls what it holds when even that is too little.
 ///
 /// A reader hears the panel as a dialog called by its `label`, and the button in the trigger as one that opens a dialog, expanded while it is open.
 pub struct Props {
@@ -76,7 +76,7 @@ col
                     pad:($tokens.pad(size)) fill:$theme.surface stroke:$theme.border
                     stroke_width:(shared::border_width()) radius:($tokens.radius())
                     surface:(props.style.clone()) role:dialog a11y_label:$props.label described:(described())
-                    presence:fade
+                    presence:(shared::motion::emerging())
                 scroll shrink:1 min_height:0 a11y_label:$props.label
                     col gap:(shared::gap_md(size))
                         if let Some(description) = props.description.clone()

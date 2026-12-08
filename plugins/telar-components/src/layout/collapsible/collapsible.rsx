@@ -1,11 +1,12 @@
 [logic]
+use crate::shared;
 use crate::shared::trigger::TriggerContext;
 use telar::NodeId;
 use telar::focus;
 
 /// A control that shows and hides what it holds, under it and in the flow, pushing what follows: options past the common ones, the details of a row, a branch of nested groups. The control is the caller's, in the `trigger` slot: a [`button`](crate::button), which the collapsible makes the one that opens and shuts it. It draws nothing of its own, no frame and no mark; what says which way it points is the trigger's to draw.
 ///
-/// What it holds is built once, with the collapsible, and kept while it is shut, so it keeps its state. A reader hears the trigger expanded while it is open and pointing at what it holds; a reader moving into what it holds takes the keyboard to its first control.
+/// What it holds is built once, with the collapsible, and kept while it is shut, so it keeps its state. It opens its height as it is shown, moving what follows along, and shuts it again before it is hidden, out of reach meanwhile. A reader hears the trigger expanded while it is open and pointing at what it holds; a reader moving into what it holds takes the keyboard to its first control.
 pub struct Props {
     /// Whether what it holds is shown. Leaving it out keeps its own state, starting shut.
     #[props(some, into, default)]
@@ -37,4 +38,5 @@ let reach = move || {
 col surface:props.style
     children props.trigger member_of:opener
     col shown:($open) role:group reached_by:reach focus_id:content node_id:content_node
+            presence:(shared::motion::collapsing())
         children props.children

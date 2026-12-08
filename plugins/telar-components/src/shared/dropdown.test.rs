@@ -16,6 +16,7 @@ fn rows(count: usize) -> crate::Rows<usize> {
 }
 
 fn settle(tree: &ComponentList) {
+    telar::testing::settle_motion();
     for _ in 0..3 {
         relayout_if_dirty();
         let _ = tree.commands();

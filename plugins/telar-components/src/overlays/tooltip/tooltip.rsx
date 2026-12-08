@@ -363,7 +363,7 @@ else
                         node_id:bubble on_hover:(move |over| to_bubble.over_bubble(over))
                         max_width:($tokens.max_width(size)) pad_x:($tokens.pad_x(size)) pad_y:($tokens.pad_y(size))
                         fill:$theme.inverse_surface radius:($tokens.radius()) surface:(props.style.clone())
-                        color:$theme.inverse_ink
+                        color:$theme.inverse_ink presence:(shared::motion::emerging())
                     row align:center justify:between gap:(shared::gap_lg(size)) self:stretch
                         if let Some(name) = props.text.clone()
                             text "{$name}" text_wrap:nowrap font_size:(size.text_scale() * BUBBLE_RATIO)em

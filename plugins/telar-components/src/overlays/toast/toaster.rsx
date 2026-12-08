@@ -3,7 +3,7 @@ use crate::overlays::toast::toast::{Hold, Toasts, toasts};
 use crate::overlays::toast::toast_card::{ToastCardProps, toast_card};
 use crate::shared;
 use crate::strings;
-use telar::{AlignItems, ControlSize, JustifyContent};
+use telar::{AlignItems, ControlSize, Edge, JustifyContent};
 
 /// A notice's own tokens, which an application's theme supplies through a `#[theme(extension)]` field.
 ///
@@ -67,6 +67,14 @@ impl ToastPlacement {
             false => JustifyContent::END,
         }
     }
+
+    /// The edge of the surface the stack stands against, which a notice arrives from.
+    fn edge(self) -> Edge {
+        match self.is_top() {
+            true => Edge::Top,
+            false => Edge::Bottom,
+        }
+    }
 }
 
 /// Where the notices of a [`Toasts`] queue show: a stack against one edge of the surface, over the page and out of its scroll, announced to a reader as each one arrives or is updated, a dialog or a menu up or not.
@@ -121,3 +129,4 @@ layer align:(placement.across()) justify:(placement.along()) pad:(shared::gap_xl
             width:(width()) gap:(shared::gap_md(size))
         for id in $posted key *id
             toast_card id:id queue:queue hold:hold max_visible:max_visible size:size style:props.style
+                    edge:(placement.edge())

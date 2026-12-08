@@ -39,6 +39,9 @@ mod checkbox_test;
 #[path = "workbench/code_view/code_view.test.rs"]
 mod code_view_test;
 #[cfg(test)]
+#[path = "layout/collapsible/collapsible.motion.test.rs"]
+mod collapsible_motion_test;
+#[cfg(test)]
 #[path = "layout/collapsible/collapsible.test.rs"]
 mod collapsible_test;
 #[cfg(test)]
@@ -57,8 +60,14 @@ mod control_boundary_test;
 #[path = "forms/control_card/control_card.test.rs"]
 mod control_card_test;
 #[cfg(test)]
+#[path = "overlays/dialog/dialog.motion.test.rs"]
+mod dialog_motion_test;
+#[cfg(test)]
 #[path = "overlays/dialog/dialog.test.rs"]
 mod dialog_test;
+#[cfg(test)]
+#[path = "overlays/drawer/drawer.motion.test.rs"]
+mod drawer_motion_test;
 #[cfg(test)]
 #[path = "overlays/drawer/drawer.test.rs"]
 mod drawer_test;
@@ -85,11 +94,17 @@ mod line_gutter_test;
 mod link_test;
 mod look;
 #[cfg(test)]
+#[path = "overlays/menu/menu.motion.test.rs"]
+mod menu_motion_test;
+#[cfg(test)]
 #[path = "overlays/menu/menu.test.rs"]
 mod menu_test;
 #[cfg(test)]
 #[path = "controls/number_input/number_input.test.rs"]
 mod number_input_test;
+#[cfg(test)]
+#[path = "overlays/popover/popover.motion.test.rs"]
+mod popover_motion_test;
 #[cfg(test)]
 #[path = "overlays/popover/popover.test.rs"]
 mod popover_test;
@@ -142,6 +157,9 @@ mod text_input_field_test;
 #[cfg(test)]
 #[path = "controls/text_input/text_input.test.rs"]
 mod text_input_test;
+#[cfg(test)]
+#[path = "overlays/toast/toast.motion.test.rs"]
+mod toast_motion_test;
 #[cfg(test)]
 #[path = "overlays/toast/toast.test.rs"]
 mod toast_test;

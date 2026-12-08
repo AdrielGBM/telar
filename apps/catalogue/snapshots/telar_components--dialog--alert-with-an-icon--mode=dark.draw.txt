@@ -22,7 +22,9 @@ element group
 end
 element group
   element group
-    rect 0,0 800x600 fill=#00000080
+    element group
+      rect 0,0 800x600 fill=#00000080
+    end
     element alertdialog
       rect 184,239 432x122 fill=#1c1f29ff border=1 border-color=#3d4252ff radius=16
       element group

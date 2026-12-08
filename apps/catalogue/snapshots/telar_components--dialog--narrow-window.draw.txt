@@ -22,7 +22,9 @@ element group
 end
 element group
   element group
-    rect 0,0 240x320 fill=#00000080
+    element group
+      rect 0,0 240x320 fill=#00000080
+    end
     element dialog
       rect 16,105 208x110 fill=#ffffffff border=1 border-color=#dbdeedff radius=16
       element group

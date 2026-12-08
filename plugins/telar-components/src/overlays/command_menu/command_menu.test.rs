@@ -53,6 +53,7 @@ impl Mounted {
     }
 
     fn settle(&mut self) {
+        telar::testing::settle_motion();
         relayout_if_dirty();
         let _ = self.tree.commands();
         relayout_if_dirty();
@@ -149,6 +150,7 @@ fn card(style: Option<SurfaceAmendment>) -> (Rect, RectStyle) {
     });
     let _ = tree.commands();
     open.set(true);
+    telar::testing::settle_motion();
     relayout_if_dirty();
     let _ = tree.commands();
     relayout_if_dirty();

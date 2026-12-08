@@ -108,6 +108,7 @@ impl Mounted {
     }
 
     fn settle(&mut self) {
+        telar::testing::settle_motion();
         relayout_if_dirty();
         let _ = self.tree.commands();
         relayout_if_dirty();
@@ -615,6 +616,7 @@ fn one_notice(props: ToasterProps, queue: Toasts) -> telar::testing::Scoped<Comp
     set_surface_size(SURFACE);
     let mut tree = telar::testing::scoped(|| ComponentList::new(toaster(props).unwrap()));
     queue.push(Toast::new("Saved").until_dismissed());
+    telar::testing::settle_motion();
     for _ in 0..2 {
         relayout_if_dirty();
         let _ = tree.commands();
