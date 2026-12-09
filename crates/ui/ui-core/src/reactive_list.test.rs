@@ -551,6 +551,74 @@ fn a_row_whose_boxes_declare_no_exit_goes_at_once() {
     assert_eq!(crate::presence::exits_in_flight().get(), 0);
 }
 
+#[test]
+fn a_swapped_row_is_replaced_at_once_and_the_one_replacing_it_plays_its_entrance() {
+    reset_layout_runtime();
+    motion_core::reset();
+    let form = signal(1u32);
+    let tree = ui_tree::ComponentList::new(
+        ReactiveList::swapping(
+            LayoutStyle::new(),
+            move || vec![form.get()],
+            |n: &u32| *n,
+            |_| faded_leaf(),
+        )
+        .unwrap(),
+    );
+    assert!(drawn_opacities(&tree).is_empty());
+
+    form.set(2);
+    assert_eq!(
+        drawn_opacities(&tree),
+        vec![0.0],
+        "only the new row is drawn, starting transparent"
+    );
+    assert_eq!(crate::presence::exits_in_flight().get(), 0);
+    play(reactive_core::thread_clock_now(), EXIT_MS + 50);
+    assert!(drawn_opacities(&tree).is_empty(), "and it arrives");
+}
+
+#[test]
+fn a_swapping_list_plays_the_exit_of_the_row_it_shows_as_what_holds_it_leaves() {
+    reset_layout_runtime();
+    motion_core::reset();
+    let shown = signal(true);
+    let form = signal(1u32);
+    let outer = ReactiveList::new(
+        move || shown.get().then_some(()).into_iter().collect::<Vec<_>>(),
+        |_: &()| (),
+        move |()| {
+            Ok(crate::layout_item::box_item(ReactiveList::swapping(
+                LayoutStyle::new(),
+                move || vec![form.get()],
+                |n: &u32| *n,
+                |_| faded_leaf(),
+            )?))
+        },
+        0.0,
+    )
+    .unwrap();
+    let rows = row_nodes(&outer);
+    let tree = ui_tree::ComponentList::new(outer);
+    form.set(2);
+    play(reactive_core::thread_clock_now(), EXIT_MS + 50);
+
+    shown.set(false);
+    assert_eq!(
+        crate::presence::exits_in_flight().get(),
+        1,
+        "the row shown now leaves, and nothing it replaced"
+    );
+    let midway = play(reactive_core::thread_clock_now(), EXIT_MS / 2);
+    assert!(
+        matches!(drawn_opacities(&tree).as_slice(), [faded] if *faded > 0.0 && *faded < 1.0),
+        "fading out where it stands"
+    );
+    play(midway, EXIT_MS);
+    assert_eq!(crate::presence::exits_in_flight().get(), 0);
+    assert!(track_layout(rows[0]).is_none(), "and goes once it has left");
+}
+
 /// A departed key's value handle goes with its row: a keyed list churning distinct keys for weeks holds only what is on screen.
 #[test]
 fn a_keyed_list_frees_the_value_of_every_key_that_leaves() {

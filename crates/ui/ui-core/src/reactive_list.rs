@@ -116,6 +116,33 @@ impl ReactiveList {
         )
     }
 
+    /// Keyed like [`with_style`](Self::with_style), for rows that stand in for one another rather than come and go: a row the source stops returning is taken out at once, without playing its exit, while a row built after the list first was still plays its entrance. For a region that shows one form of a thing at a time, where the form going is replaced by the one coming. What a row builds still plays its exit as whatever holds the list takes the list out.
+    pub fn swapping<Item, Key, S, K, B>(
+        container_style: LayoutStyle,
+        source: S,
+        key: K,
+        build: B,
+    ) -> Result<Self, LayoutError>
+    where
+        Key: Hash + 'static,
+        Item: 'static,
+        S: Fn() -> Vec<Item> + 'static,
+        K: Fn(&Item) -> Key + 'static,
+        B: Fn(Item) -> Result<Box<dyn LayoutItem>, LayoutError> + 'static,
+    {
+        Self::build_with_sync(
+            container_style,
+            source,
+            move |item, _| build(item),
+            move |item: &Item, _idx: usize| hash_key(&key(item)),
+            |_, _| {},
+            Churn {
+                arrived: |_: &Item| true,
+                removed: |_| false,
+            },
+        )
+    }
+
     /// A keyed list whose builder receives a **live handle** to its item rather than a copy of it.
     ///
     /// The difference decides what a row is allowed to be. With an owned snapshot, a key that persists reuses the widget and the new value is discarded — so a row that must follow its data has to be keyed on that data, which rebuilds it and throws away whatever local state it held: a caret, a drag in progress, a scroll position. Keying on identity and reading the value through a handle separates the two questions — the key decides whether this is still the same row, the handle carries what that row now says.
