@@ -108,7 +108,7 @@ impl EmbeddedApp for Fixture {
             vec![],
         )
         .expect("the button builds")
-        .control(focus::Role::Button)
+        .stop(focus::Role::Button)
         .on_press(move || {
             presses.update(|presses| *presses += 1);
             push_window_command(WindowCommand::SetTitle(format!(
