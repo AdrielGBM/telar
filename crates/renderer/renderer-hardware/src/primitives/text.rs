@@ -4,7 +4,7 @@ use geometry_core::Rect;
 use renderer_core::TextStyle;
 use wgpu::Device;
 
-use super::InstancePipeline;
+use super::{InstancePipeline, PaintedArea};
 
 #[repr(C)]
 #[derive(Clone, Copy, bytemuck::Pod, bytemuck::Zeroable)]
@@ -13,6 +13,12 @@ pub(crate) struct TextInstance {
     pub uv_min: [f32; 2],
     pub uv_max: [f32; 2],
     pub color: [f32; 4],
+}
+
+impl PaintedArea for TextInstance {
+    fn painted_area(&self) -> Rect {
+        super::area_of(self.dest_rect)
+    }
 }
 
 /// The per-surface half of drawing text: the instance buffers a frame fills, and a pipeline that bakes in this surface's format and sample count. The atlas it samples is shared — see [`crate::caches::SharedAtlas`].

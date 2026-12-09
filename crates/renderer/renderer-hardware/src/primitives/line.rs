@@ -1,10 +1,10 @@
 //! The line pipeline: stroked segments as instanced quads.
 
-use geometry_core::{Point, Transform};
+use geometry_core::{Point, Rect, Transform};
 use renderer_core::{LineCap, Stroke};
 use wgpu::Device;
 
-use super::{InstancePipeline, STOPS};
+use super::{InstancePipeline, PaintedArea, STOPS};
 
 #[repr(C)]
 #[derive(Clone, Copy, bytemuck::Pod, bytemuck::Zeroable)]
@@ -24,6 +24,28 @@ pub(crate) struct LineInstance {
     pub grad_map: [f32; 4],
     pub grad_positions: [f32; STOPS],
     pub grad_colors: [[f32; 4]; STOPS],
+}
+
+// The anti-aliasing fringe `vs_main` in line.wgsl widens the quad by on every side.
+const AA: f32 = 1.0;
+
+impl PaintedArea for LineInstance {
+    fn painted_area(&self) -> Rect {
+        let [x1, y1] = self.p1;
+        let [x2, y2] = self.p2;
+        let (dx, dy) = (x2 - x1, y2 - y1);
+        let len = (dx * dx + dy * dy).sqrt();
+        let (ux, uy) = if len < 0.0001 {
+            (1.0, 0.0)
+        } else {
+            (dx / len, dy / len)
+        };
+        // A corner of the quad lies `half` along the segment and `half` across it, so on either axis it reaches `half * (|ux| + |uy|)` past the endpoints.
+        let reach = (self.width * 0.5 + AA) * (ux.abs() + uy.abs());
+        let (left, top) = (x1.min(x2) - reach, y1.min(y2) - reach);
+        let (right, bottom) = (x1.max(x2) + reach, y1.max(y2) + reach);
+        Rect::new(left, top, right - left, bottom - top)
+    }
 }
 
 pub(crate) struct LinePipeline {

@@ -4,7 +4,7 @@ use geometry_core::{Rect, Transform};
 use renderer_core::RectStyle;
 use wgpu::Device;
 
-use super::{InstancePipeline, STOPS, encode_fill_style};
+use super::{InstancePipeline, PaintedArea, STOPS, encode_fill_style};
 
 #[repr(C)]
 #[derive(Clone, Copy, bytemuck::Pod, bytemuck::Zeroable)]
@@ -39,6 +39,31 @@ pub(crate) struct RectInstance {
     pub stroke_grad_map: [f32; 4],
     pub stroke_grad_positions: [f32; STOPS],
     pub stroke_grad_colors: [[f32; 4]; STOPS],
+}
+
+// The quad `vs_main` in rect.wgsl draws: the transformed rect's bounds widened by the shadow, with the border and the anti-aliased edge both inside it.
+impl PaintedArea for RectInstance {
+    fn painted_area(&self) -> Rect {
+        let [a, b, c, d, e, f] = self.transform;
+        let [x0, y0, width, height] = self.rect;
+        let (x1, y1) = (x0 + width, y0 + height);
+        let (mut left, mut top, mut right, mut bottom) = [(x0, y0), (x1, y0), (x0, y1), (x1, y1)]
+            .into_iter()
+            .map(|(x, y)| (a * x + c * y + e, b * x + d * y + f))
+            .fold(
+                (f32::MAX, f32::MAX, f32::MIN, f32::MIN),
+                |(l, t, r, btm), (x, y)| (l.min(x), t.min(y), r.max(x), btm.max(y)),
+            );
+        if self.shadow_color[3] > 0.0 {
+            let reach = self.shadow_blur * 2.0 + self.shadow_spread;
+            let [sx, sy] = self.shadow_offset;
+            left = left.min(left + sx) - reach;
+            top = top.min(top + sy) - reach;
+            right = right.max(right + sx) + reach;
+            bottom = bottom.max(bottom + sy) + reach;
+        }
+        Rect::new(left, top, right - left, bottom - top)
+    }
 }
 
 pub(crate) struct RectPipeline {

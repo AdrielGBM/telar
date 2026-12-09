@@ -4,7 +4,7 @@ use super::*;
 
 use super::pool::{bucket_size, return_pooled_texture, take_layer_textures, take_pooled_texture};
 use super::shadow::{ShadowCacheKind, ShadowKind};
-use super::steps::{Boundary, LayerAccum, MaskSource};
+use super::steps::{Boundary, LayerAccum, MaskSource, merge_batches};
 use crate::composite::MaskParams;
 use renderer_core::{BackdropBlur, LayerMask};
 
@@ -1895,41 +1895,7 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRend
         &mut self,
         ctx: &mut FrameCtx,
     ) -> Result<(Vec<DrawStep>, Vec<Segment>), RendererError> {
-        // Stable-sort each run of consecutive `ImageBatch` steps so non-adjacent draws of one image become adjacent. Safe for z-order, because the reorder stays inside a run with no intervening non-image steps.
-        {
-            let steps = &mut self.pending_steps;
-            let mut i = 0;
-            while i < steps.len() {
-                if matches!(steps[i], DrawStep::ImageBatch { .. }) {
-                    let mut j = i + 1;
-                    while j < steps.len() && matches!(steps[j], DrawStep::ImageBatch { .. }) {
-                        j += 1;
-                    }
-                    if j - i > 1 {
-                        // `Raster` is not `Ord`; map it to a u8 for sorting.
-                        let filter_ord = |f: Raster| match f {
-                            Raster::Pixel => 0u8,
-                            Raster::Smooth => 1u8,
-                        };
-                        steps[i..j].sort_by(|a, b| {
-                            let (ka, kb) = match (a, b) {
-                                (
-                                    DrawStep::ImageBatch { key: ka, .. },
-                                    DrawStep::ImageBatch { key: kb, .. },
-                                ) => (*ka, *kb),
-                                _ => unreachable!(),
-                            };
-                            (ka.0, filter_ord(ka.1), ka.2).cmp(&(kb.0, filter_ord(kb.1), kb.2))
-                        });
-                    }
-                    i = j;
-                } else {
-                    i += 1;
-                }
-            }
-        }
-
-        self.merge_opaque_batches();
+        merge_batches(&mut self.pending_steps, &mut self.merge_out);
 
         // Windowed: the swapchain texture. Headless: the persistent offscreen target `read_rgba` copies from.
         let surface_view = match ctx.output.as_ref() {
@@ -2020,16 +1986,16 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRend
         let mut clip_set = None;
         for step in draw_steps {
             match step {
-                DrawStep::RectBatch { start, end } => {
+                DrawStep::RectBatch(batch) => {
                     render_pass.set_pipeline(&self.rect_pipeline.pipeline);
                     render_pass.set_bind_group(
                         1,
                         &self.rect_pipeline.instances.instances_bind_group,
                         &[],
                     );
-                    render_pass.draw(0..6, *start..*end);
+                    render_pass.draw(0..6, batch.instances());
                 }
-                DrawStep::TextBatch { start, end } => {
+                DrawStep::TextBatch(batch) => {
                     render_pass.set_pipeline(&self.text_pipeline.pipeline);
                     render_pass.set_bind_group(
                         1,
@@ -2037,20 +2003,19 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRend
                         &[],
                     );
                     render_pass.set_bind_group(2, &self.text_pipeline.atlas_bind_group, &[]);
-                    render_pass.draw(0..6, *start..*end);
+                    render_pass.draw(0..6, batch.instances());
                 }
-                DrawStep::LineBatch { start, end } => {
+                DrawStep::LineBatch(batch) => {
                     render_pass.set_pipeline(&self.line_pipeline.pipeline);
                     render_pass.set_bind_group(
                         1,
                         &self.line_pipeline.instances.instances_bind_group,
                         &[],
                     );
-                    render_pass.draw(0..6, *start..*end);
+                    render_pass.draw(0..6, batch.instances());
                 }
                 DrawStep::ImageBatch {
-                    start,
-                    end,
+                    batch,
                     bind_group,
                     key: _,
                 } => {
@@ -2061,7 +2026,7 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRend
                         &[],
                     );
                     render_pass.set_bind_group(2, bind_group, &[]);
-                    render_pass.draw(0..6, *start..*end);
+                    render_pass.draw(0..6, batch.instances());
                 }
                 DrawStep::PathDraw {
                     index_start,

@@ -75,6 +75,10 @@ name = "image_blend"
 path = "src/image_blend.test.rs"
 
 [[test]]
+name = "paint_order"
+path = "src/paint_order.test.rs"
+
+[[test]]
 name = "shared_gpu"
 path = "src/shared_gpu.test.rs"
 

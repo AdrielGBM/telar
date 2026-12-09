@@ -2,7 +2,7 @@
 
 use wgpu::Device;
 
-use super::InstancePipeline;
+use super::{InstancePipeline, PaintedArea};
 
 #[repr(C)]
 #[derive(Clone, Copy, bytemuck::Pod, bytemuck::Zeroable)]
@@ -10,6 +10,12 @@ pub(crate) struct ImageInstance {
     pub dest_rect: [f32; 4],
     /// The texture coordinates at the rect's top-left corner, then how far they run across it: past 1 under [`Wrap::Repeat`] to tile, a fraction of the picture for one piece of a nine-slice.
     pub uv_rect: [f32; 4],
+}
+
+impl PaintedArea for ImageInstance {
+    fn painted_area(&self) -> geometry_core::Rect {
+        super::area_of(self.dest_rect)
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]

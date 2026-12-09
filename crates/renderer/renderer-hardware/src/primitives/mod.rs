@@ -18,3 +18,13 @@ pub(crate) use fill::{EncodedFill, STOPS, encode_fill_style};
 pub(crate) use instance_pipeline::{InstancePipeline, upload_instances};
 pub(crate) use pipeline::{PassLayouts, create_render_pipeline};
 pub(crate) use viewport::{Viewport, create_viewport_buffer};
+
+/// The area an instance's quad covers, in the logical pixels its viewport maps: nothing it draws lands outside it.
+pub(crate) trait PaintedArea {
+    fn painted_area(&self) -> geometry_core::Rect;
+}
+
+fn area_of(dest_rect: [f32; 4]) -> geometry_core::Rect {
+    let [x, y, width, height] = dest_rect;
+    geometry_core::Rect::new(x, y, width, height)
+}

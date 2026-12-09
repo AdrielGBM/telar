@@ -1,34 +1,51 @@
 //! Draw steps and the layer boundaries between them — what the command list becomes before it is executed.
 
+use std::ops::Range;
+
 use geometry_core::{Point, Rect};
-use raw_window_handle::{HasDisplayHandle, HasWindowHandle};
 use renderer_core::{BackdropBlur, BlendMode, Raster};
 
-use crate::primitives::image::Wrap;
-
-use super::HardwareRenderer;
+use crate::primitives::PaintedArea;
+use crate::primitives::image::{ImageInstance, Wrap};
 
 /// What a run of image quads must share to draw in one call: the texture, its filter and its addressing.
 pub(super) type ImageBatchKey = (u64, Raster, Wrap);
 
+/// A run of instances drawn by one call, and the area their quads cover.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub(super) struct Batch {
+    pub(super) start: u32,
+    pub(super) end: u32,
+    pub(super) area: Rect,
+}
+
+impl Batch {
+    fn of<I: PaintedArea>(instances: &[I], start: u32) -> Self {
+        let area = instances[start as usize..]
+            .iter()
+            .map(PaintedArea::painted_area)
+            .reduce(Rect::union)
+            .expect("a batch is flushed only once it holds an instance");
+        Self {
+            start,
+            end: instances.len() as u32,
+            area,
+        }
+    }
+
+    pub(super) fn instances(&self) -> Range<u32> {
+        self.start..self.end
+    }
+}
+
 // Recorded every frame, once per layer boundary; boxing `Boundary` would put a heap allocation on each of them in the hot path.
 #[allow(clippy::large_enum_variant)]
 pub(super) enum DrawStep {
-    RectBatch {
-        start: u32,
-        end: u32,
-    },
-    TextBatch {
-        start: u32,
-        end: u32,
-    },
-    LineBatch {
-        start: u32,
-        end: u32,
-    },
+    RectBatch(Batch),
+    TextBatch(Batch),
+    LineBatch(Batch),
     ImageBatch {
-        start: u32,
-        end: u32,
+        batch: Batch,
         bind_group: wgpu::BindGroup,
         key: ImageBatchKey,
     },
@@ -123,40 +140,105 @@ impl LayerAccum {
     }
 }
 
-// Every adjacent pair that does not merge takes the `Err` path each frame, so boxing it would allocate on the common case.
-#[allow(clippy::result_large_err)]
-fn try_merge_steps(a: DrawStep, b: DrawStep) -> Result<DrawStep, (DrawStep, DrawStep)> {
-    match (a, b) {
-        (DrawStep::RectBatch { start: s, end: e1 }, DrawStep::RectBatch { start: s2, end: e2 })
-            if e1 == s2 =>
-        {
-            Ok(DrawStep::RectBatch { start: s, end: e2 })
+impl DrawStep {
+    fn batch(&self) -> Option<&Batch> {
+        match self {
+            DrawStep::RectBatch(batch)
+            | DrawStep::TextBatch(batch)
+            | DrawStep::LineBatch(batch)
+            | DrawStep::ImageBatch { batch, .. } => Some(batch),
+            _ => None,
         }
-        (DrawStep::TextBatch { start: s, end: e1 }, DrawStep::TextBatch { start: s2, end: e2 })
-            if e1 == s2 =>
-        {
-            Ok(DrawStep::TextBatch { start: s, end: e2 })
+    }
+
+    fn batch_mut(&mut self) -> Option<&mut Batch> {
+        match self {
+            DrawStep::RectBatch(batch)
+            | DrawStep::TextBatch(batch)
+            | DrawStep::LineBatch(batch)
+            | DrawStep::ImageBatch { batch, .. } => Some(batch),
+            _ => None,
         }
-        (DrawStep::LineBatch { start: s, end: e1 }, DrawStep::LineBatch { start: s2, end: e2 })
-            if e1 == s2 =>
-        {
-            Ok(DrawStep::LineBatch { start: s, end: e2 })
+    }
+
+    /// Whether `later` draws through the same pipeline and bindings, so it can follow `self` without changing either.
+    fn draws_like(&self, later: &DrawStep) -> bool {
+        match (self, later) {
+            (DrawStep::RectBatch(_), DrawStep::RectBatch(_))
+            | (DrawStep::TextBatch(_), DrawStep::TextBatch(_))
+            | (DrawStep::LineBatch(_), DrawStep::LineBatch(_)) => true,
+            (DrawStep::ImageBatch { key: a, .. }, DrawStep::ImageBatch { key: b, .. }) => a == b,
+            _ => false,
         }
-        (a, b) => Err((a, b)),
     }
 }
 
+// A quad edge that rounding puts on a sample point paints one pixel past its area, so areas this close are treated as overlapping.
+const OVERLAP_MARGIN: f32 = 1.0;
+
+fn overlaps(a: Rect, b: Rect) -> bool {
+    Rect::new(
+        a.x - OVERLAP_MARGIN,
+        a.y - OVERLAP_MARGIN,
+        a.width + 2.0 * OVERLAP_MARGIN,
+        a.height + 2.0 * OVERLAP_MARGIN,
+    )
+    .overlaps(b)
+}
+
+/// Moves each batch back beside the latest one that draws like it, merging the two when their instances are contiguous, but never past a batch whose area it overlaps: a draw passes only draws it shares no pixels with, so paint order holds wherever it shows. A list of N rect-plus-label rows takes 2 draw calls rather than 2N.
+///
+/// Any other step ends the run batches may move within. `scratch` is reused from frame to frame and comes back empty.
+pub(super) fn merge_batches(steps: &mut Vec<DrawStep>, scratch: &mut Vec<DrawStep>) {
+    scratch.clear();
+    scratch.reserve(steps.len());
+    let mut run_start = 0;
+    for step in steps.drain(..) {
+        match step.batch().map(|batch| batch.area) {
+            Some(area) => place_batch(scratch, run_start, step, area),
+            None => {
+                scratch.push(step);
+                run_start = scratch.len();
+            }
+        }
+    }
+    std::mem::swap(steps, scratch);
+}
+
+fn place_batch(placed: &mut Vec<DrawStep>, run_start: usize, step: DrawStep, area: Rect) {
+    for i in (run_start..placed.len()).rev() {
+        if placed[i].draws_like(&step) {
+            let later = *step.batch().expect("only batches are placed");
+            let earlier = placed[i].batch_mut().expect("only batches are placed");
+            if earlier.end == later.start {
+                earlier.end = later.end;
+                earlier.area = earlier.area.union(later.area);
+            } else {
+                placed.insert(i + 1, step);
+            }
+            return;
+        }
+        if placed[i]
+            .batch()
+            .is_some_and(|batch| overlaps(batch.area, area))
+        {
+            break;
+        }
+    }
+    placed.push(step);
+}
+
 #[inline]
-pub(super) fn flush_batch(
+pub(super) fn flush_batch<I: PaintedArea>(
     pending_steps: &mut Vec<DrawStep>,
     batch_start: &mut Option<u32>,
-    vec_len: u32,
-    variant: impl Fn(u32, u32) -> DrawStep,
+    instances: &[I],
+    variant: fn(Batch) -> DrawStep,
 ) {
     if let Some(start) = batch_start.take()
-        && vec_len > start
+        && instances.len() as u32 > start
     {
-        pending_steps.push(variant(start, vec_len));
+        pending_steps.push(variant(Batch::of(instances, start)));
     }
 }
 
@@ -166,79 +248,22 @@ pub(super) fn flush_image_batch(
     batch_image_start: &mut Option<u32>,
     batch_image_bind_group: &mut Option<wgpu::BindGroup>,
     batch_image_key: &mut Option<ImageBatchKey>,
-    pending_image_instances_len: u32,
+    pending_image_instances: &[ImageInstance],
 ) {
     if let (Some(start), Some(bind_group), Some(key)) = (
         batch_image_start.take(),
         batch_image_bind_group.take(),
         *batch_image_key,
-    ) && pending_image_instances_len > start
+    ) && pending_image_instances.len() as u32 > start
     {
         pending_steps.push(DrawStep::ImageBatch {
-            start,
-            end: pending_image_instances_len,
+            batch: Batch::of(pending_image_instances, start),
             bind_group,
             key,
         });
     }
 }
 
-impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRenderer<W> {
-    // Stable-sorts batches within flat zones separated by structural markers, then merges consecutive same-type batches with contiguous ranges: 2N draw calls for a list of N rect-plus-label items become 2.
-    pub(super) fn merge_opaque_batches(&mut self) {
-        let steps = &mut self.pending_steps;
-        let mut out = std::mem::take(&mut self.merge_out);
-        out.clear();
-        out.reserve(steps.len());
-        let mut zone = std::mem::take(&mut self.merge_zone);
-        zone.clear();
-
-        fn flush_zone(zone: &mut Vec<DrawStep>, out: &mut Vec<DrawStep>) {
-            if zone.is_empty() {
-                return;
-            }
-            zone.sort_by_key(|s| match s {
-                DrawStep::RectBatch { .. } => 0u8,
-                DrawStep::LineBatch { .. } => 1,
-                DrawStep::TextBatch { .. } => 2,
-                _ => 3,
-            });
-            let mut merged: Option<DrawStep> = None;
-            for step in zone.drain(..) {
-                match merged.take() {
-                    None => merged = Some(step),
-                    Some(prev) => match try_merge_steps(prev, step) {
-                        Ok(m) => merged = Some(m),
-                        Err((a, b)) => {
-                            out.push(a);
-                            merged = Some(b);
-                        }
-                    },
-                }
-            }
-            if let Some(last) = merged {
-                out.push(last);
-            }
-        }
-
-        for step in steps.drain(..) {
-            match &step {
-                DrawStep::RectBatch { .. }
-                | DrawStep::TextBatch { .. }
-                | DrawStep::LineBatch { .. } => {
-                    zone.push(step);
-                }
-                _ => {
-                    flush_zone(&mut zone, &mut out);
-                    out.push(step);
-                }
-            }
-        }
-        flush_zone(&mut zone, &mut out);
-
-        // Reclaims the now-empty former `pending_steps` buffer as the next `merge_out`.
-        std::mem::swap(&mut self.pending_steps, &mut out);
-        self.merge_out = out;
-        self.merge_zone = zone;
-    }
-}
+#[cfg(test)]
+#[path = "steps.test.rs"]
+mod tests;

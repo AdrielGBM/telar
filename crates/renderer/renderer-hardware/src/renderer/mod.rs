@@ -9,7 +9,7 @@ use rustc_hash::FxHasher;
 use geometry_core::{Point, Rect};
 use raw_window_handle::{HasDisplayHandle, HasWindowHandle};
 use renderer_core::{
-    BlendMode, Color, DrawCommand, ImageFill, Raster, RenderBackend, RendererError, Stroke,
+    BlendMode, Color, DrawCommand, ImageFill, RenderBackend, RendererError, Stroke,
     expand_fill_layers, hash_pod_slice,
 };
 
@@ -93,7 +93,6 @@ pub struct HardwareRenderer<W: HasWindowHandle + HasDisplayHandle + Send + Sync 
     pending_image_instances: Vec<ImageInstance>,
     pending_steps: Vec<DrawStep>,
     merge_out: Vec<DrawStep>,
-    merge_zone: Vec<DrawStep>,
     glyph_scratch: Vec<renderer_text::GlyphInfo>,
     path_pipeline: PathPipeline,
     layer_pipeline: LayerPipeline,
@@ -737,7 +736,6 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRend
             pending_image_instances: Vec::new(),
             pending_steps: Vec::new(),
             merge_out: Vec::new(),
-            merge_zone: Vec::new(),
             glyph_scratch: Vec::new(),
             pending_path_vertices: Vec::new(),
             pending_path_indices: Vec::new(),
@@ -990,8 +988,8 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRend
         flush_batch(
             &mut self.pending_steps,
             &mut self.batch_rect_start,
-            self.pending_instances.len() as u32,
-            |start, end| DrawStep::RectBatch { start, end },
+            &self.pending_instances,
+            DrawStep::RectBatch,
         );
     }
 
@@ -1002,8 +1000,8 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRend
         flush_batch(
             &mut self.pending_steps,
             &mut self.batch_text_start,
-            self.pending_text_instances.len() as u32,
-            |start, end| DrawStep::TextBatch { start, end },
+            &self.pending_text_instances,
+            DrawStep::TextBatch,
         );
     }
 
@@ -1014,8 +1012,8 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRend
         flush_batch(
             &mut self.pending_steps,
             &mut self.batch_line_start,
-            self.pending_line_instances.len() as u32,
-            |start, end| DrawStep::LineBatch { start, end },
+            &self.pending_line_instances,
+            DrawStep::LineBatch,
         );
     }
 
@@ -1058,7 +1056,7 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRend
             &mut self.batch_image_start,
             &mut self.batch_image_bind_group,
             &mut self.batch_image_key,
-            self.pending_image_instances.len() as u32,
+            &self.pending_image_instances,
         );
     }
 
