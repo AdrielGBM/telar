@@ -2,7 +2,7 @@ use std::cell::RefCell;
 use std::collections::HashSet;
 use std::num::NonZeroU32;
 
-use telar::testing::{center, counted_press, lay_out, named, press, release, route};
+use telar::testing::{Scoped, center, counted_press, lay_out, named, press, release, route};
 
 use crate::display::table::content::{
     CellProps, Cells, MIN_COLUMN_WIDTH, TableColumnProps, TableRowProps, TableSink, cell,
@@ -171,7 +171,7 @@ fn many(count: usize) -> Vec<Row> {
 }
 
 struct Mounted {
-    tree: ComponentList,
+    tree: Scoped<ComponentList>,
     sort: RwSignal<Option<TableSort>>,
     selected: RwSignal<Option<Arc<str>>>,
     log: Rc<RefCell<Vec<String>>>,
@@ -201,26 +201,28 @@ impl Mounted {
         let selected = signal(None);
         let log = Rc::new(RefCell::new(Vec::new()));
         let (sorted, chosen) = (log.clone(), log.clone());
-        let item = table(
-            TableProps::props()
-                .children(content(columns, move || rows.clone()))
-                .sort(sort)
-                .sort_rows(sort_rows)
-                .on_sort(move |sort| {
-                    sorted.borrow_mut().push(format!(
-                        "sort {} {}",
-                        sort.column,
-                        sort.direction.as_str()
-                    ))
-                })
-                .selection(Selection::One(selected))
-                .on_activate(move |id| chosen.borrow_mut().push(format!("activate {id}")))
-                .label("Files")
-                .build(),
-        )
-        .unwrap();
-        lay_out(item.layout_node(), 400.0, height);
-        let tree = ComponentList::new(item);
+        let tree = telar::testing::scoped(|| {
+            let item = table(
+                TableProps::props()
+                    .children(content(columns, move || rows.clone()))
+                    .sort(sort)
+                    .sort_rows(sort_rows)
+                    .on_sort(move |sort| {
+                        sorted.borrow_mut().push(format!(
+                            "sort {} {}",
+                            sort.column,
+                            sort.direction.as_str()
+                        ))
+                    })
+                    .selection(Selection::One(selected))
+                    .on_activate(move |id| chosen.borrow_mut().push(format!("activate {id}")))
+                    .label("Files")
+                    .build(),
+            )
+            .unwrap();
+            lay_out(item.layout_node(), 400.0, height);
+            ComponentList::new(item)
+        });
         let mut mounted = Self {
             tree,
             sort,

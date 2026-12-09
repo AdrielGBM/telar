@@ -38,7 +38,7 @@ fn opened() -> telar::testing::Scoped<ComponentList> {
             vec![telar::box_item(item)],
         )
         .unwrap();
-        telar::set_surface_size(telar::Size::new(400.0, 300.0));
+        telar::set_surface_size(telar::Size::new(800.0, 300.0));
         compute_layout(
             root.layout_node(),
             AvailableSpace::Definite(400.0),

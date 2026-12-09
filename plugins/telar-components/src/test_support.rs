@@ -1,10 +1,15 @@
 //! Setup every catalog test starts from.
 
-/// A layout runtime with nothing in it, a measurer for the text these widgets contain set in the test face alone, and shortcuts shown as a PC shows them.
+/// The surface every catalog test starts on, the size the catalogue's previews are drawn at: wide, so a popover opens beside its trigger until a test narrows it.
+pub(crate) const SURFACE: telar::Size = telar::Size::new(800.0, 600.0);
+
+/// A layout runtime with nothing in it, on a [`SURFACE`]-sized surface, a measurer for the text these widgets contain set in the test face alone, and shortcuts shown as a PC shows them.
 ///
-/// The measurer is the half that is easy to forget: laying a control out asks how wide its label is, and outside a runner nobody has installed anything to answer. The face and the keyboard are pinned so a label wraps and a shortcut reads the same whichever machine runs the tests.
+/// The measurer is the half that is easy to forget: laying a control out asks how wide its label is, and outside a runner nobody has installed anything to answer. The face, the surface and the keyboard are pinned so a label wraps, a popover opens and a shortcut reads the same whichever machine runs the tests and whatever test ran before on its thread.
 pub(crate) fn fresh_layout_runtime() {
     telar::testing::install_test_face();
+    // Sized before the runtime is replaced, so whatever a test left following the surface answers the resize against the tree it was built on.
+    telar::set_surface_size(SURFACE);
     telar::reset_layout_runtime();
     telar::set_surface_conventions(telar::SurfaceConventions {
         keyboard: telar::KeyboardConvention::Pc,
@@ -21,14 +26,32 @@ pub(crate) fn drawn(role: telar::focus::Role) -> Vec<telar::Rect> {
         .collect()
 }
 
+/// A tree a test built, held as it was built: bare, or [scoped](telar::testing::scoped) so dropping it stops what its build started.
+pub(crate) trait Mounted {
+    fn tree(&self) -> &telar::ComponentList;
+}
+
+impl Mounted for telar::ComponentList {
+    fn tree(&self) -> &telar::ComponentList {
+        self
+    }
+}
+
+impl Mounted for telar::testing::Scoped<telar::ComponentList> {
+    fn tree(&self) -> &telar::ComponentList {
+        self
+    }
+}
+
 /// The keys each element of `role` declares it keeps, in the order it is drawn; `build` makes the tree with element capture already on.
-pub(crate) fn declared_keys(
+pub(crate) fn declared_keys<Tree: Mounted>(
     role: telar::focus::Role,
-    build: impl FnOnce() -> telar::ComponentList,
+    build: impl FnOnce() -> Tree,
 ) -> Vec<telar::ConsumedKeys> {
     let was = telar::testing::set_element_capture(true);
     let tree = build();
     let keys = tree
+        .tree()
         .commands()
         .iter()
         .filter_map(|command| match command {

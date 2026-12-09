@@ -58,7 +58,7 @@ fn reporting(rows: Rows<String>, seen: RwSignal<Option<String>>) -> Box<dyn Layo
             .build(),
     )
     .unwrap();
-    telar::set_surface_size(telar::Size::new(400.0, 400.0));
+    telar::set_surface_size(telar::Size::new(800.0, 400.0));
     compute_layout(
         item.layout_node(),
         AvailableSpace::Definite(400.0),
@@ -94,7 +94,7 @@ fn a_narrow_filled_trigger_still_opens_a_readable_panel() {
     )
     .unwrap();
     let mut tree = ComponentList::new(item);
-    telar::set_surface_size(telar::Size::new(400.0, 400.0));
+    telar::set_surface_size(telar::Size::new(800.0, 400.0));
     compute_layout(
         window,
         AvailableSpace::Definite(400.0),
@@ -150,7 +150,7 @@ fn a_width_the_call_places_is_the_triggers_and_the_panel_opens_as_wide() {
     )
     .unwrap();
     let mut tree = ComponentList::new(item);
-    telar::set_surface_size(telar::Size::new(400.0, 400.0));
+    telar::set_surface_size(telar::Size::new(800.0, 400.0));
     compute_layout(
         window,
         AvailableSpace::Definite(400.0),
@@ -199,7 +199,7 @@ fn builds_and_lays_out() {
     .unwrap();
     let root_node = item.layout_node();
     let root_rect = track_layout(root_node).unwrap();
-    telar::set_surface_size(telar::Size::new(400.0, 400.0));
+    telar::set_surface_size(telar::Size::new(800.0, 400.0));
     compute_layout(
         root_node,
         AvailableSpace::Definite(400.0),
@@ -526,7 +526,7 @@ fn lay_out_in_window(menu: telar::NodeId) {
         &[menu],
     )
     .unwrap();
-    telar::set_surface_size(telar::Size::new(400.0, 400.0));
+    telar::set_surface_size(telar::Size::new(800.0, 400.0));
     compute_layout(
         window,
         AvailableSpace::Definite(400.0),
@@ -654,7 +654,7 @@ fn opened_under(
             vec![telar::box_item(item)],
         )
         .unwrap();
-        telar::set_surface_size(telar::Size::new(400.0, 300.0));
+        telar::set_surface_size(telar::Size::new(800.0, 300.0));
         compute_layout(
             root.layout_node(),
             AvailableSpace::Definite(400.0),
@@ -739,7 +739,7 @@ fn a_row_s_shortcut_shows_as_the_platform_writes_it() {
                 .build(),
         )
         .unwrap();
-        telar::set_surface_size(telar::Size::new(400.0, 400.0));
+        telar::set_surface_size(telar::Size::new(800.0, 400.0));
         compute_layout(
             item.layout_node(),
             AvailableSpace::Definite(400.0),

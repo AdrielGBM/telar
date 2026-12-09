@@ -59,7 +59,7 @@ fn mounted<T: crate::RowKey>(props: SelectProps<T>) -> Scoped<ComponentList> {
         let field = select(props).unwrap();
         let after = crate::button(crate::ButtonProps::props().label("After").build()).unwrap();
         let root = Container::new(LayoutStyle::new().flex_column(), vec![field, after]).unwrap();
-        telar::set_surface_size(telar::Size::new(400.0, 300.0));
+        telar::set_surface_size(telar::Size::new(800.0, 300.0));
         compute_layout(
             root.layout_node(),
             AvailableSpace::Definite(400.0),
@@ -550,7 +550,7 @@ fn a_select_narrowed_by_its_row_keeps_the_row_s_width_after_a_longer_pick() {
     )
     .unwrap();
     let mut tree = ComponentList::new(item);
-    telar::set_surface_size(telar::Size::new(400.0, 400.0));
+    telar::set_surface_size(telar::Size::new(800.0, 400.0));
     compute_layout(
         row,
         AvailableSpace::Definite(400.0),
@@ -654,7 +654,7 @@ fn a_select_in_a_content_sized_row_takes_its_width_whatever_it_shows() {
         &[hugging],
     )
     .unwrap();
-    telar::set_surface_size(telar::Size::new(600.0, 400.0));
+    telar::set_surface_size(telar::Size::new(800.0, 400.0));
     compute_layout(
         row,
         AvailableSpace::Definite(600.0),
@@ -733,7 +733,7 @@ fn the_frame_is_a_text_input_s_and_amended_by_its_caller() {
             .build(),
     )
     .unwrap();
-    telar::set_surface_size(telar::Size::new(400.0, 400.0));
+    telar::set_surface_size(telar::Size::new(800.0, 400.0));
     compute_layout(
         item.layout_node(),
         AvailableSpace::Definite(400.0),
@@ -771,7 +771,7 @@ fn the_rows_take_the_list_tokens_height_and_the_chosen_one_the_themes_selection_
             .build(),
     )
     .unwrap();
-    telar::set_surface_size(telar::Size::new(400.0, 400.0));
+    telar::set_surface_size(telar::Size::new(800.0, 400.0));
     compute_layout(
         item.layout_node(),
         AvailableSpace::Definite(400.0),
@@ -810,7 +810,7 @@ fn a_tone_tints_the_chosen_rows_wash() {
             .build(),
     )
     .unwrap();
-    telar::set_surface_size(telar::Size::new(400.0, 400.0));
+    telar::set_surface_size(telar::Size::new(800.0, 400.0));
     compute_layout(
         item.layout_node(),
         AvailableSpace::Definite(400.0),

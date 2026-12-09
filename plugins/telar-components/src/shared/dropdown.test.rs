@@ -8,7 +8,7 @@ use crate::controls::select::select::{SelectProps, select};
 use crate::shared::{panel_pad, row_height};
 use crate::test_support::{drawn, fresh_layout_runtime, options};
 
-const WINDOW_WIDTH: f32 = 400.0;
+const WINDOW_WIDTH: f32 = 800.0;
 const WINDOW_HEIGHT: f32 = 300.0;
 
 fn rows(count: usize) -> crate::Rows<usize> {

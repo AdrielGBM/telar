@@ -20,7 +20,7 @@ use telar::focus::Role;
 const WINDOW: Rect = Rect {
     x: 0.0,
     y: 0.0,
-    width: 400.0,
+    width: 800.0,
     height: 300.0,
 };
 
@@ -419,7 +419,7 @@ fn a_submenu_opens_flush_beside_its_panel_and_level_with_its_row() {
 fn a_submenu_opens_on_the_side_with_room_and_stays_in_the_window() {
     let mut lines = rows(4);
     lines.push(Line::Sub("más", rows(6)));
-    let (mut tree, _) = opened_at((300.0, 120.0), lines);
+    let (mut tree, _) = opened_at((WINDOW.width - 100.0, 120.0), lines);
     route(&mut tree, &named(NamedKey::End));
     route(&mut tree, &named(NamedKey::ArrowRight));
     settle(&tree);

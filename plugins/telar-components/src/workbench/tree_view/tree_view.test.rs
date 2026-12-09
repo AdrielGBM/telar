@@ -53,7 +53,7 @@ fn sorted(set: &HashSet<Arc<str>>) -> Vec<String> {
 }
 
 struct Mounted {
-    tree: ComponentList,
+    tree: telar::testing::Scoped<ComponentList>,
     selected: RwSignal<Option<Arc<str>>>,
     expanded: RwSignal<HashSet<Arc<str>>>,
     picked: Rc<RefCell<Vec<String>>>,
@@ -107,23 +107,25 @@ impl Mounted {
                 .label("Components"),
         )
         .build();
-        let item = match in_a_menu {
-            false => tree_view(props).unwrap(),
-            true => {
-                let tree = std::cell::Cell::new(Some(props));
-                crate::context_menu(
-                    crate::ContextMenuProps::props()
-                        .target(telar::Children::one(move || {
-                            tree_view(tree.take().expect("the tree is placed once"))
-                        }))
-                        .children(crate::test_support::menu_items(&["Rename"]))
-                        .build(),
-                )
-                .unwrap()
-            }
-        };
-        lay_out(item.layout_node(), 240.0, height);
-        let tree = ComponentList::new(item);
+        let tree = telar::testing::scoped(|| {
+            let item = match in_a_menu {
+                false => tree_view(props).unwrap(),
+                true => {
+                    let tree = std::cell::Cell::new(Some(props));
+                    crate::context_menu(
+                        crate::ContextMenuProps::props()
+                            .target(telar::Children::one(move || {
+                                tree_view(tree.take().expect("the tree is placed once"))
+                            }))
+                            .children(crate::test_support::menu_items(&["Rename"]))
+                            .build(),
+                    )
+                    .unwrap()
+                }
+            };
+            lay_out(item.layout_node(), 240.0, height);
+            ComponentList::new(item)
+        });
         let _ = tree.commands();
         Self {
             tree,
@@ -831,6 +833,7 @@ fn an_arrow_with_a_modifier_held_is_the_tree_s_only_as_shift_in_a_multiple_tree(
     assert_eq!(pointed(&tree).as_deref(), Some("Inputs"), "nothing moved");
     assert!(tree.open().is_empty(), "and nothing opened");
 
+    drop(tree);
     let (mut tree, _) = commanded(|props| {
         props.selection(Selection::Many {
             rows: signal(HashSet::new()),
