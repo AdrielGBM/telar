@@ -92,10 +92,18 @@ defaults to a primitive or a convention, so a theme that names none of them stil
 | `scrollbar_width`, `scrollbar_inset`, `scrollbar_radius` | the lane a scroll area's bar runs in; how much narrower the thumb is than its lane; the corner of its thumb | `8`, `2`, fully rounded (`(width - inset) / 2`) |
 | `highlight_low/med/high` | the wash of hover, of selected or held open, of pressed | neutral washes |
 | `inverse_surface`, `inverse_ink` | a tooltip's bubble and its text | `ink`, `surface` |
-| `overlay` | the scrim behind a dialog or a drawer | black at 50% |
+| `overlay` | the scrim behind a dialog, a drawer or a sheet | black at 50% |
+| `breakpoint_narrow` | the surface width, in logical px, below which a popover, a color input's picker, a menu, a context menu, a submenu and a select's list open on a sheet from the bottom edge instead of beside their control | `640` |
 | `thumb` | a toggle's knob, a slider's thumb | `surface` in light, `ink` in dark |
 | `font_weight_strong` | titles, headings, matched runs | `600` |
 | `font_family_mono` | code: a code block's lines and their numbers | `FontFamily::Monospace`, the platform's |
+
+The sheet those panels open on is a drawer's below: it takes the drawer's `DrawerTokens` (its corners, the lane of
+its grab handle, the peek of the page left above it, its inset), the `overlay` scrim, and the drawer's motion; the
+panel on it keeps its own fill, border and padding. A panel reads the surface's width as it opens and keeps the
+form it opened in until it closes, so a window resized across the breakpoint while a menu is open leaves the menu
+as it is, and the next one opens in the new form. A combobox's list, typed into beside its field, and a tooltip stay
+beside what they belong to at any width.
 
 A pill (a radio, a toggle's track, a progress bar) is fully rounded at whatever size it is laid out, which no
 number can say, so it is not a role: a component rounds it with `metrics::pill(rect)`. The focus ring's offset

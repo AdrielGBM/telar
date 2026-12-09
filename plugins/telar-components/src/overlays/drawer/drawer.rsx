@@ -3,7 +3,7 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use crate::overlays::dialog::dialog_card::{DialogCardProps, dialog_card};
-use crate::overlays::drawer::drawer_handle::{DrawerHandleProps, drawer_handle};
+use crate::overlays::drawer::drawer_handle::{DrawerHandleProps, HandleReach, drawer_handle};
 use crate::shared::trigger::TriggerContext;
 use crate::shared;
 use crate::shared::scrim::Room;
@@ -442,6 +442,161 @@ impl Swipe {
     }
 }
 
+/// What a panel pinned to an edge of the window is laid out, rounded and moved by: a drawer's, and the sheet a panel opened from a control stands on while the surface is narrow.
+pub(crate) struct Pinned {
+    side: Side,
+    size: ControlSize,
+    extent: Option<f32>,
+    tokens: Memo<DrawerTokens>,
+    room: Room,
+    whole: RwSignal<f32>,
+    swipe: Rc<Swipe>,
+}
+
+impl Pinned {
+    /// A panel of `size` pinned to the edge on `side`, reaching `extent` in where it names one, resting at `snaps`, already [`checked`], which a swipe that throws it away puts away with `dismiss`.
+    pub(crate) fn new(
+        side: Side,
+        size: ControlSize,
+        extent: Option<f32>,
+        snaps: Vec<DrawerSnap>,
+        dismiss: Handler,
+    ) -> Rc<Self> {
+        let tokens = memo(DrawerTokens::current);
+        let room = Room::new();
+        let whole = signal(0.0_f32);
+        let across = matches!(side, Side::Start | Side::End);
+        let measured = move || room.measured(tokens.get().inset(size));
+        let fit = move |snap: DrawerSnap| -> Option<f32> {
+            let room = measured().map(|room| match across {
+                true => room.width,
+                false => room.height,
+            });
+            let reach = match (snap, extent, across) {
+                (DrawerSnap::Fraction(share), _, _) => share * room?,
+                (DrawerSnap::Content, Some(extent), _) => extent,
+                (DrawerSnap::Content, None, true) => tokens.get().extent(size),
+                (DrawerSnap::Content, None, false) => {
+                    Some(whole.get()).filter(|whole| *whole > 0.0)?
+                }
+            };
+            let peek = tokens.get().peek(size);
+            Some(reach.min(room.map_or(f32::MAX, |room| (room - peek).max(0.0))))
+        };
+        let swipe = Rc::new(Swipe {
+            edge: pinned_edge(side),
+            rest: signal(snaps[0]),
+            laid_at: signal(snaps[0]),
+            snaps,
+            off: Animated::new(0.0_f32, shared::motion::settling()),
+            panel: signal(None),
+            window: Rc::new(measured),
+            fit: Rc::new(fit),
+            dismiss,
+            grip: RefCell::new(Grip::Idle),
+        });
+        Rc::new(Self {
+            side,
+            size,
+            extent,
+            tokens,
+            room,
+            whole,
+            swipe,
+        })
+    }
+
+    fn across(&self) -> bool {
+        matches!(self.side, Side::Start | Side::End)
+    }
+
+    /// How the panel moves and rests.
+    pub(crate) fn swipe(&self) -> Rc<Swipe> {
+        Rc::clone(&self.swipe)
+    }
+
+    /// The box covering the window behind the panel, whose node the room the panel has is read from.
+    pub(crate) fn backdrop(&self) -> RwSignal<Option<NodeId>> {
+        self.room.backdrop()
+    }
+
+    /// The panel's own box, whose node a stroke is asked about before the panel takes it.
+    pub(crate) fn panel(&self) -> RwSignal<Option<NodeId>> {
+        self.swipe.panel
+    }
+
+    /// Kept at how tall the panel is laid out to hold all it holds: what a panel above or below that names no extent rests at.
+    pub(crate) fn whole(&self) -> RwSignal<f32> {
+        self.whole
+    }
+
+    /// The edge of the window it is pinned to, as the surface reads.
+    pub(crate) fn edge(&self) -> Edge {
+        pinned_edge(self.side)
+    }
+
+    /// The space between the panel and the window's edges, read reactively.
+    pub(crate) fn inset(&self) -> f32 {
+        self.tokens.get().inset(self.size)
+    }
+
+    /// The space between the panel's edge and what it holds, the handle's lane included, read reactively.
+    pub(crate) fn pad(&self) -> f32 {
+        self.tokens.get().pad(self.size)
+    }
+
+    /// How wide the panel is laid out at the place it is laid out at, read reactively: `None` above or below, where it spans the edge.
+    pub(crate) fn width(&self) -> Option<f32> {
+        self.across()
+            .then(|| (self.swipe.fit)(self.swipe.laid_at()))
+            .flatten()
+    }
+
+    /// How tall the panel is laid out at the place it is laid out at, read reactively: `None` at the start or the end, where it spans the edge, and where it is as tall as what it holds.
+    pub(crate) fn height(&self) -> Option<f32> {
+        if self.across() {
+            return None;
+        }
+        match (self.swipe.laid_at(), self.extent) {
+            (DrawerSnap::Content, None) => None,
+            (snap, _) => (self.swipe.fit)(snap),
+        }
+    }
+
+    /// The tallest a panel above or below is laid out, leaving the peek of the page in view, read reactively.
+    pub(crate) fn max_height(&self) -> Option<f32> {
+        (!self.across()).then(|| {
+            let window = self.room.inside(self.inset());
+            (window.height - self.tokens.get().peek(self.size)).max(0.0)
+        })
+    }
+
+    /// The panel's corners, read reactively: the theme's dialog radius on those facing the page, or on every corner where its tokens inset it off the edges.
+    pub(crate) fn corners(&self) -> BorderRadius {
+        let radius = self.tokens.get().radius();
+        match self.inset() > 0.0 {
+            true => BorderRadius::all(radius),
+            false => inner_corners(self.side, radius),
+        }
+    }
+
+    /// The grab handle on the panel's open edge, `reach` saying what it is to the keyboard and a reader, named by `label` where it is heard.
+    pub(crate) fn handle(&self, reach: HandleReach, label: Option<Reactive<String>>) -> Children {
+        let (swipe, side, size) = (self.swipe(), self.side, self.size);
+        Children::one(move || {
+            drawer_handle(
+                DrawerHandleProps::props()
+                    .swipe(Rc::clone(&swipe))
+                    .side(side)
+                    .size(size)
+                    .reach(reach)
+                    .maybe_label(label.clone())
+                    .build(),
+            )
+        })
+    }
+}
+
 /// A panel pinned to an edge of the window over a scrim that dims the page, for what is worked on beside the page rather than answered before going on: a set of filters, the layers of a document, settings. It holds its `title` beside a Close, a `description` under them when it has one, then its `children`, which scroll when the panel is too short for them, and last its `footer`, which stays in view while the body scrolls. The panel spans the edge it is pinned to and is rounded only on the corners that face the page, or floats there rounded on every corner where its tokens inset it. One at the start or the end reaches its extent in; one above or below is as tall as what it holds. Either leaves some of the page in view. A modeless one (`modality`) draws no scrim and leaves the page usable beside it.
 ///
 /// It is built each time it opens and taken out as it closes, so what it holds starts over on every open; what has to last from one opening to the next is held by the caller. It crosses in from its edge as it opens and back out over it as it closes, while its scrim fades. Close, Escape, Back or a press on the scrim closes it and runs `on_close`, while a press on the panel stays there; a modeless one has no scrim, a press on the page beside it goes to the page, and Escape and Back close it only while the keyboard is inside it or on the control that opened it. It takes the keyboard as it opens: onto the first control of its body, else of its footer, else onto the panel itself, which shows no ring and which Tab leaves for the first control inside it. A modal one keeps Tab inside it, while Tab walks out of a modeless one into the page and back; as it closes either gives the keyboard back to where it was, unless the keyboard went elsewhere meanwhile.
@@ -508,13 +663,13 @@ pub struct Props {
     pub footer: Children,
 }
 
+
 let open = props.control.map_or_else(|| signal(false), OverlayControl::state);
 let opener = TriggerContext::dialog(open);
 let anchor: RwSignal<Option<NodeId>> = signal(None);
 let size = props.size;
 let heading_level = props.heading_level;
 let side = props.side;
-let extent = props.extent;
 let snaps = checked(&props.snaps)?;
 let tokens = memo(DrawerTokens::current);
 let dismiss = {
@@ -526,67 +681,24 @@ let dismiss = {
         }
     })
 };
-let room = Room::new();
-let backdrop = room.backdrop();
 let modality = props.modality;
 let scrim = move || match modality {
     Modality::Modal => shared::overlay(),
     Modality::Modeless => Color::TRANSPARENT,
 };
-let across = matches!(side, Side::Start | Side::End);
-let flow = match across {
-    true => Axis::Horizontal,
-    false => Axis::Vertical,
+let flow = match side {
+    Side::Start | Side::End => Axis::Horizontal,
+    Side::Above | Side::Below => Axis::Vertical,
 };
 let pinned = match side {
     Side::Start | Side::Above => JustifyContent::START,
     Side::End | Side::Below => JustifyContent::END,
 };
-let inset = move || tokens.get().inset(size);
-let window = move || room.inside(inset());
-let measured = move || room.measured(inset());
-let short_of_peek = move |room: f32| (room - tokens.get().peek(size)).max(0.0);
-let whole = signal(0.0_f32);
-let fit = move |snap: DrawerSnap| -> Option<f32> {
-    let room = measured().map(|room| match across {
-        true => room.width,
-        false => room.height,
-    });
-    let reach = match (snap, extent, across) {
-        (DrawerSnap::Fraction(share), _, _) => share * room?,
-        (DrawerSnap::Content, Some(extent), _) => extent,
-        (DrawerSnap::Content, None, true) => tokens.get().extent(size),
-        (DrawerSnap::Content, None, false) => Some(whole.get()).filter(|whole| *whole > 0.0)?,
-    };
-    Some(reach.min(room.map_or(f32::MAX, short_of_peek)))
-};
-let corners = move || {
-    let radius = tokens.get().radius();
-    match inset() > 0.0 {
-        true => BorderRadius::all(radius),
-        false => inner_corners(side, radius),
-    }
-};
-let panel: RwSignal<Option<NodeId>> = signal(None);
-let swipe = Rc::new(Swipe {
-    edge: pinned_edge(side),
-    rest: signal(snaps[0]),
-    laid_at: signal(snaps[0]),
-    snaps,
-    off: Animated::new(0.0_f32, shared::motion::settling()),
-    panel,
-    window: Rc::new(measured),
-    fit: Rc::new(fit),
-    dismiss: dismiss.clone(),
-    grip: RefCell::new(Grip::Idle),
-});
-let laid_height = {
-    let swipe = Rc::clone(&swipe);
-    move || match (swipe.laid_at(), extent) {
-        (DrawerSnap::Content, None) => None,
-        (snap, _) => fit(snap),
-    }
-};
+let held = Pinned::new(side, size, props.extent, snaps, dismiss.clone());
+let swipe = held.swipe();
+let backdrop = held.backdrop();
+let panel = held.panel();
+let whole = held.whole();
 effect({
     let swipe = Rc::clone(&swipe);
     move || {
@@ -600,20 +712,7 @@ effect({
     move || swipe.follow()
 });
 let handle = match props.handle {
-    true => {
-        let swipe = Rc::clone(&swipe);
-        let label = props.handle_label.clone();
-        Children::one(move || {
-            drawer_handle(
-                DrawerHandleProps::props()
-                    .swipe(Rc::clone(&swipe))
-                    .side(side)
-                    .size(size)
-                    .maybe_label(label.clone())
-                    .build(),
-            )
-        })
-    }
+    true => held.handle(HandleReach::Splitter, props.handle_label.clone()),
     false => Children::default(),
 };
 
@@ -627,16 +726,14 @@ col
                 axis:(flow) align:stretch justify:(pinned)
             col absolute:fill fill:(scrim()) input_transparent node_id:backdrop presence:fade
             col node_id:panel
-                    min_width:0 min_height:0 margin_top:(inset()) margin_bottom:(inset())
-                    margin_start:(inset()) margin_end:(inset())
-                    width:(across.then(|| fit(swipe.laid_at())).flatten())
-                    height:((!across).then(&laid_height).flatten())
-                    max_height:((!across).then(|| short_of_peek(window().height)))
+                    min_width:0 min_height:0 margin_top:(held.inset()) margin_bottom:(held.inset())
+                    margin_start:(held.inset()) margin_end:(held.inset())
+                    width:(held.width()) height:(held.height()) max_height:(held.max_height())
                 dialog_card title:props.title heading_level:heading_level description:props.description size:size
-                        pad:($tokens.pad(size)) corners:(corners())
+                        pad:($tokens.pad(size)) corners:(held.corners())
                         on_close:dismiss close_label:props.close_label color:props.color style:props.style
                         children:props.children footer:props.footer
                         handle:handle handle_last:(side == Side::Above) shift:(swipe.shift()) whole:whole
                         on_drag:(move |_x, _y| swipe.drag()) on_drag_end:(move |_x, _y| swipe.let_go())
                         grow:1 shrink:1 min_width:0 min_height:0
-                        presence:(shared::motion::crossing(pinned_edge(side)))
+                        presence:(shared::motion::crossing(held.edge()))

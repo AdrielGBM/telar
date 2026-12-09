@@ -1,7 +1,9 @@
 [logic]
+use crate::overlays::popover::popover_body::{PopoverBodyProps, popover_body};
 use crate::shared;
+use crate::shared::sheet::{Presentation, Sheet, sheet};
 use crate::shared::trigger::TriggerContext;
-use telar::{AnchorAlign, Anchored, ControlSize, NodeId, OverlayControl, Side};
+use telar::{AnchorAlign, Anchored, Border, ControlSize, NodeId, OverlayControl, Role, Side};
 
 /// A popover's own tokens, which an application's theme supplies through a `#[theme(extension)]` field.
 ///
@@ -22,6 +24,8 @@ pub struct PopoverTokens {
 /// A panel of controls that opens beside its `trigger`, for what is set on the spot and does not need the whole window: a color, a filter, a short form. The trigger is the caller's, a [`button`](crate::button), which the popover makes the control that opens and shuts it.
 ///
 /// It takes the keyboard as it opens, on the first control it holds, and keeps Tab inside it. Escape, a press away from it or `control` going false closes it: the keyboard goes back to where it was at once, and the panel fades out back into the trigger, out of reach meanwhile, as it faded in out of it. It opens on its `side` of the trigger, or on the other one where that side has no room, and scrolls what it holds when even that is too little.
+///
+/// On a surface narrower than the theme's `breakpoint_narrow` it opens instead on a sheet pinned to the bottom of the window over a scrim, as a drawer below does: it crosses in from the edge, and a press on the scrim or a swipe down puts it away. Which of the two it is is decided each time it opens and holds until it closes, whatever the surface does meanwhile; the keyboard and a reader meet it the same either way.
 ///
 /// A reader hears the panel as a dialog called by its `label`, and the button in the trigger as one that opens a dialog, expanded while it is open.
 pub struct Props {
@@ -65,6 +69,51 @@ let described = {
     let description = props.description.clone();
     move || description.as_ref().map(|description| description.get())
 };
+let on_sheet = {
+    let (label, description, children, style) = (
+        props.label.clone(),
+        props.description.clone(),
+        props.children.clone(),
+        props.style.clone(),
+    );
+    let described = described.clone();
+    Children::one(move || {
+        let body = popover_body(
+            PopoverBodyProps::props()
+                .label(label.clone())
+                .maybe_description(description.clone())
+                .size(size)
+                .children(children.clone())
+                .build(),
+        )?;
+        let panel_box = move || {
+            LayoutStyle::column()
+                .padding_all(tokens.get().pad(size))
+                .flex_shrink(1.0)
+                .min_height(0.0)
+        };
+        let named = label.clone();
+        let panel = StyledContainer::new(panel_box(), |_| RectStyle::default(), vec![body])?
+            .styled_by(panel_box)
+            .role(Role::Dialog)
+            .described(described.clone())
+            .a11y_label(move || named.get());
+        let style = style.clone();
+        sheet(
+            Sheet {
+                size,
+                dismiss: Handler::from(move || open.set(false)),
+            },
+            box_item(panel),
+            move |_| {
+                let panel = RectStyle::default()
+                    .with_fill(shared::surface())
+                    .with_border(Border::uniform(shared::border(), shared::border_width()));
+                amend_surface(panel, &style)
+            },
+        )
+    })
+};
 
 [view]
 col
@@ -72,13 +121,13 @@ col
         children props.trigger member_of:opener
     if $open
         overlay on_dismiss:(move || open.set(false)) owned_by:anchor
-            col anchored:(Anchored::new(anchor, side).align(align).gap($tokens.offset(size)))
-                    pad:($tokens.pad(size)) fill:$theme.surface stroke:$theme.border
-                    stroke_width:(shared::border_width()) radius:($tokens.radius())
-                    surface:(props.style.clone()) role:dialog a11y_label:$props.label described:(described())
-                    presence:(shared::motion::emerging())
-                scroll shrink:1 min_height:0 a11y_label:$props.label
-                    col gap:(shared::gap_md(size))
-                        if let Some(description) = props.description.clone()
-                            text "{$description}" color:(shared::muted()) a11y:hidden
-                        children props.children
+            match Presentation::opening()
+                Presentation::Beside
+                    col anchored:(Anchored::new(anchor, side).align(align).gap($tokens.offset(size)))
+                            pad:($tokens.pad(size)) fill:$theme.surface stroke:$theme.border
+                            stroke_width:(shared::border_width()) radius:($tokens.radius())
+                            surface:(props.style.clone()) role:dialog a11y_label:$props.label described:(described())
+                            presence:(shared::motion::emerging())
+                        popover_body label:props.label description:props.description size:size children:props.children
+                Presentation::Sheet
+                    children on_sheet

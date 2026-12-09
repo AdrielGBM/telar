@@ -224,3 +224,26 @@ canvas.press(Key::Named(NamedKey::ArrowDown))?;
 canvas.expect_cursor(by_role(Role::MenuItem).containing("Draft landing page"))?;
 canvas.expect_text("Drafts ›")?;
 canvas.expect_accessible()?;
+
+[preview "On a narrow window" viewport:240x320 tags:[stateful]]
+menu
+    button slot:"trigger" label:"View" variant:outline
+    submenu label:"Size"
+        item label:"Larger" shortcut:"Mod+="
+        item label:"Smaller" shortcut:"Mod+-"
+    separator
+    item label:"Rulers"
+
+[play]
+let view = by_role(Role::Button).named("View");
+let size = by_role(Role::MenuItem).containing("Size");
+canvas.click(view)?;
+canvas.click(size.clone())?;
+canvas.expect_expanded(size.clone(), true)?;
+canvas.expect(by_role(Role::MenuItem).containing("Larger"))?;
+canvas.press(Key::Named(NamedKey::Escape))?;
+canvas.expect_expanded(size.clone(), false)?;
+canvas.expect(by_role(Role::MenuItem).containing("Rulers"))?;
+canvas.click(size)?;
+canvas.expect(by_role(Role::MenuItem).containing("Larger"))?;
+canvas.expect_accessible()?;

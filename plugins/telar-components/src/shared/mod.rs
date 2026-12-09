@@ -19,6 +19,7 @@ pub(crate) mod rows;
 pub(crate) mod scrim;
 pub(crate) mod search;
 pub(crate) mod selection;
+pub(crate) mod sheet;
 pub(crate) mod trigger;
 pub(crate) mod type_ahead;
 

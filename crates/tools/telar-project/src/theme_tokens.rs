@@ -60,6 +60,7 @@ pub const DERIVED: &[&str] = &[
     "motion_zoom",
     "motion_swipe_share",
     "motion_swipe_speed",
+    "breakpoint_narrow",
 ];
 
 /// Tokens a silent theme does not contradict, because their built-in adds nothing to the screen rather than asserting a number beside one the theme chose. `root` is the theme's row at the top of the document: say nothing and the document keeps its own, which is exactly right. `font_family_mono` is the generic monospace family: say nothing and code is set in the one the platform has.
@@ -89,6 +90,7 @@ const LENGTHS: &[&str] = &[
     "spacing_xl",
     "icon_size",
     "motion_shift",
+    "breakpoint_narrow",
 ];
 
 /// What a token's method returns.

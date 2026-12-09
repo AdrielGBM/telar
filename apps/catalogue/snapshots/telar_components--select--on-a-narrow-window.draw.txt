@@ -1,0 +1,126 @@
+frame 240x320 lang=en
+element group
+  rect 0,0 240x320 fill=#ffffffff
+  element group
+    element group
+      element group
+        element group
+          element group
+            matrix 1,0,0,1,29,133
+              text 0,1 182x14.28 "Format" size=11.9 family=sans-serif weight=400 color=#616680ff lang=en
+            end
+          end
+          element group
+            rect 29,155 182x32 fill=#f5f7fcff border=1 border-color=#7e8398ff radius=10
+            element group
+              element combobox
+                element group
+                  clip 41,-1000000 29x2000000
+                    matrix 1,0,0,1,41,155
+                      text 0,8 29x16.8 "SVG" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                    end
+                  end
+                end
+              end
+              element group
+              end
+            end
+            element group
+              element group
+                matrix 1,0,0,1,189,168
+                  path M0,0 L6,6 L12,0 stroke=1.5 stroke-color=#171a2eb3
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end
+element group
+  element group
+    element group
+      rect 0,0 240x320 fill=#00000080
+    end
+    element group
+      rect 0,152 240x168 fill=#ffffffff border=1 border-color=#dbdeedff radius=16,16,0,0
+      element group
+        element group
+          element group
+            rect 103,158 35x4 fill=#616680ff radius=2
+          end
+        end
+      end
+      element group
+        element group
+          element listbox
+            clip 4,172 232x144
+              matrix 1,0,0,1,4,172
+                element group
+                  element option
+                    element group
+                      element group
+                      end
+                      element group
+                        clip 8,10 216x16
+                          matrix 1,0,0,1,8,10
+                            text 0,0 216x16.8 "PNG" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                          end
+                        end
+                      end
+                    end
+                  end
+                  element option
+                    element group
+                      element group
+                      end
+                      element group
+                        clip 8,46 216x16
+                          matrix 1,0,0,1,8,46
+                            text 0,0 216x16.8 "JPG" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                          end
+                        end
+                      end
+                    end
+                  end
+                  element option
+                    rect 0,72 232x36 fill=#00000014 radius=6
+                    element group
+                      element group
+                      end
+                      element group
+                        clip 8,82 216x16
+                          matrix 1,0,0,1,8,82
+                            text 0,0 216x16.8 "SVG" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                          end
+                        end
+                      end
+                    end
+                  end
+                  element option
+                    element group
+                      element group
+                      end
+                      element group
+                        clip 8,118 216x16
+                          matrix 1,0,0,1,8,118
+                            text 0,0 216x16.8 "PDF" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                          end
+                        end
+                      end
+                    end
+                  end
+                end
+              end
+            end
+          end
+          element group
+          end
+          element group
+          end
+        end
+      end
+    end
+  end
+end

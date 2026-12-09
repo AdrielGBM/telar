@@ -138,6 +138,10 @@ pub trait ThemeTokens: 'static {
     fn motion_swipe_speed(&self) -> f32 {
         500.0
     }
+    /// The width in px a surface narrower than is narrow: there a popover, a menu, a select's list and a color input's picker open as a sheet from the bottom edge rather than beside what opened them.
+    fn breakpoint_narrow(&self) -> f32 {
+        640.0
+    }
     /// Base gap between adjacent things in px, and the unit a component derives its own padding from.
     fn spacing(&self) -> f32 {
         8.0

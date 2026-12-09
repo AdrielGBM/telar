@@ -1,0 +1,633 @@
+use std::cell::RefCell;
+use std::rc::Rc;
+
+use telar::focus::FocusId;
+use telar::testing::{
+    Scoped, finger_tap, named, play_motion, press, route, secondary_click, settle_motion,
+};
+use telar::{
+    AccessNode, Children, ComponentList, DrawCommand, Event, LayoutItem, MarkupCall, NamedKey,
+    Rect, Role, RwSignal, markup, relayout_if_dirty, signal, use_theme_tokens,
+};
+
+use crate::drawer_swipe_test::{Hand, Pace, swipe};
+use crate::test_support::options;
+use crate::{
+    ButtonProps, ColorInputProps, ContextMenuProps, ItemProps, MenuProps, PopoverProps,
+    SelectProps, SubmenuProps, button, color_input, context_menu, item, menu, popover, select,
+    submenu,
+};
+
+/// A phone held upright: narrower than the theme's breakpoint.
+const NARROW: (u32, u32) = (360, 640);
+/// A desktop window: wider than the theme's breakpoint.
+const WIDE: (u32, u32) = (800, 600);
+
+/// A control whose panel opens on a sheet where the surface is narrow.
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Opener {
+    Popover,
+    ColorInput,
+    Select,
+    Menu,
+    ContextMenu,
+}
+
+impl Opener {
+    const ALL: [Self; 5] = [
+        Self::Popover,
+        Self::ColorInput,
+        Self::Select,
+        Self::Menu,
+        Self::ContextMenu,
+    ];
+
+    /// The role a reader hears the panel as, beside its control or on a sheet.
+    fn panel(self) -> Role {
+        match self {
+            Self::Popover | Self::ColorInput => Role::Dialog,
+            Self::Select => Role::ListBox,
+            Self::Menu | Self::ContextMenu => Role::Menu,
+        }
+    }
+
+    /// The role of what opens the panel, which the keyboard goes back to as it closes.
+    fn trigger(self) -> Role {
+        match self {
+            Self::Popover | Self::Menu | Self::ContextMenu => Role::Button,
+            Self::ColorInput | Self::Select => Role::ComboBox,
+        }
+    }
+
+    fn build(self, fixture: &Fixture) -> Box<dyn LayoutItem> {
+        let activated = Rc::clone(&fixture.activated);
+        let built = match self {
+            Self::Popover => popover(
+                PopoverProps::props()
+                    .label("Filters")
+                    .trigger(labelled("Filters"))
+                    .children(labelled("Apply"))
+                    .build(),
+            ),
+            Self::ColorInput => color_input(ColorInputProps::props().label("Tint").build()),
+            Self::Select => select(
+                SelectProps::props()
+                    .label("Size")
+                    .value(fixture.chosen)
+                    .children(options([(0_usize, "Small"), (1, "Medium"), (2, "Large")]))
+                    .build(),
+            ),
+            Self::Menu => menu(
+                MenuProps::props()
+                    .trigger(labelled("Actions"))
+                    .on_activate(move |key| activated.borrow_mut().push(key))
+                    .children(markup(|rows| {
+                        MarkupCall::call(rows, row("Rename"), item)?;
+                        let link = markup(|rows| MarkupCall::call(rows, row("Link"), item));
+                        let share = SubmenuProps::props().label("Share").children(link).build();
+                        MarkupCall::call(rows, share, submenu)
+                    }))
+                    .build(),
+            ),
+            Self::ContextMenu => context_menu(
+                ContextMenuProps::props()
+                    .target(labelled("Target"))
+                    .on_activate(move |key| activated.borrow_mut().push(key))
+                    .children(markup(|rows| MarkupCall::call(rows, row("Rename"), item)))
+                    .build(),
+            ),
+        };
+        let window = telar::Container::column(vec![built.expect("the control builds")]);
+        telar::box_item(window.expect("the window builds"))
+    }
+}
+
+fn settled(tree: &ComponentList) {
+    for _ in 0..3 {
+        relayout_if_dirty();
+        let _ = tree.commands();
+    }
+}
+
+/// Whether `tree` draws the theme's scrim anywhere.
+fn scrim_drawn(tree: &ComponentList) -> bool {
+    let scrim = Some(crate::shared::overlay().into());
+    tree.commands()
+        .iter()
+        .any(|command| matches!(command, DrawCommand::Rect { style, .. } if style.fill == scrim))
+}
+
+/// A menu's row keyed by its label.
+fn row(label: &'static str) -> ItemProps<String> {
+    ItemProps::props()
+        .key(label.to_string())
+        .label(label)
+        .build()
+}
+
+fn labelled(label: &'static str) -> Children {
+    Children::one(move || button(ButtonProps::props().label(label).build()))
+}
+
+/// What a test reads back of the control it mounted: the rows a menu said were committed, and the choice a select holds.
+struct Fixture {
+    activated: Rc<RefCell<Vec<String>>>,
+    chosen: RwSignal<Option<usize>>,
+}
+
+/// `opener` at the top of a window of `size`, its trigger holding the keyboard and its panel not yet open.
+struct Mounted {
+    tree: Scoped<ComponentList>,
+    opener: Opener,
+    trigger: FocusId,
+    size: (u32, u32),
+    fixture: Fixture,
+}
+
+impl Mounted {
+    fn new(opener: Opener, size: (u32, u32)) -> Self {
+        crate::test_support::fresh_layout_runtime();
+        telar::focus::clear();
+        telar::testing::reset_keyboard();
+        let fixture = Fixture {
+            activated: Rc::default(),
+            chosen: signal(None),
+        };
+        let tree = telar::testing::mount(|| opener.build(&fixture), size.0, size.1);
+        settled(&tree);
+        let trigger = telar::focus::exposed()
+            .into_iter()
+            .find(|exposed| exposed.role == opener.trigger())
+            .expect("a trigger")
+            .id;
+        telar::focus::request(trigger);
+        settled(&tree);
+        Self {
+            tree,
+            opener,
+            trigger,
+            size,
+            fixture,
+        }
+    }
+
+    /// Mounted as [`Mounted::new`], then opened by a tap on its trigger, or a secondary press for a context menu, and left until its entrance has played.
+    fn opened(opener: Opener, size: (u32, u32)) -> Self {
+        let mut mounted = Self::new(opener, size);
+        mounted.open();
+        settle_motion();
+        mounted.settle();
+        mounted
+    }
+
+    fn open(&mut self) {
+        let (x, y) = self.center_of(self.opener.trigger(), None);
+        let events = match self.opener {
+            Opener::ContextMenu => secondary_click(x, y),
+            _ => finger_tap(x, y),
+        };
+        self.send(&events);
+    }
+
+    fn settle(&mut self) {
+        settled(&self.tree);
+    }
+
+    fn send(&mut self, events: &[Event]) {
+        for event in events {
+            route(&mut self.tree, event);
+            self.settle();
+        }
+    }
+
+    fn key(&mut self, key: NamedKey) {
+        self.send(&[named(key)]);
+    }
+
+    fn nodes(&self) -> Vec<AccessNode> {
+        relayout_if_dirty();
+        telar::inspect::snapshot(&self.tree.commands())
+    }
+
+    /// The panels a reader hears, of the opener's role, in the order they opened.
+    fn panels(&self) -> Vec<AccessNode> {
+        self.nodes()
+            .into_iter()
+            .filter(|node| node.role == self.opener.panel())
+            .collect()
+    }
+
+    fn panel(&self) -> Option<AccessNode> {
+        self.panels().pop()
+    }
+
+    fn center_of(&self, role: Role, name: Option<&str>) -> (f32, f32) {
+        let node = self
+            .nodes()
+            .into_iter()
+            .find(|node| node.role == role && name.is_none_or(|name| node.name == name))
+            .unwrap_or_else(|| panic!("a {role:?} called {name:?}"));
+        (
+            node.rect.x + node.rect.width / 2.0,
+            node.rect.y + node.rect.height / 2.0,
+        )
+    }
+
+    fn tap(&mut self, role: Role, name: &str) {
+        let (x, y) = self.center_of(role, Some(name));
+        self.send(&finger_tap(x, y));
+    }
+
+    /// Where each sheet rests, in the order they opened: a box painted across the whole window from below its top down to its bottom edge, other than the scrim.
+    fn sheets(&self) -> Vec<Rect> {
+        let (width, height) = (self.size.0 as f32, self.size.1 as f32);
+        let scrim = Some(crate::shared::overlay().into());
+        self.tree
+            .commands()
+            .iter()
+            .filter_map(|command| match command {
+                DrawCommand::Rect { rect, style }
+                    if style.fill.is_some() && style.fill != scrim =>
+                {
+                    Some(*rect)
+                }
+                _ => None,
+            })
+            .filter(|rect| {
+                rect.y > 0.5 && rect.width == width && (rect.y + rect.height - height).abs() < 0.5
+            })
+            .collect()
+    }
+
+    /// Whether the top panel stands on a sheet: inside the last one to open, pinned to the bottom edge across the whole window, over a scrim.
+    fn on_sheet(&self) -> bool {
+        let panel = self.panel().expect("a panel is open").rect;
+        let inside = |sheet: &Rect| {
+            panel.x >= sheet.x
+                && panel.y >= sheet.y
+                && panel.x + panel.width <= sheet.x + sheet.width + 0.5
+                && panel.y + panel.height <= sheet.y + sheet.height + 0.5
+        };
+        self.sheets().last().is_some_and(inside) && self.scrim_drawn()
+    }
+
+    fn scrim_drawn(&self) -> bool {
+        scrim_drawn(&self.tree)
+    }
+
+    /// Whether what a reader is at, the control holding the keyboard or the row it points at, is inside the top panel.
+    fn keyboard_inside(&self) -> bool {
+        let nodes = self.nodes();
+        let Some(panel) = nodes
+            .iter()
+            .rposition(|node| node.role == self.opener.panel())
+        else {
+            return false;
+        };
+        let within = |mut at: usize| loop {
+            if at == panel {
+                break true;
+            }
+            match nodes[at].parent {
+                Some(parent) => at = parent,
+                None => break false,
+            }
+        };
+        let Some(focused) = nodes.iter().position(|node| node.focused) else {
+            return false;
+        };
+        let pointed = nodes[focused]
+            .active_descendant
+            .and_then(|id| nodes.iter().position(|node| node.id == Some(id)));
+        within(focused) || pointed.is_some_and(within)
+    }
+
+    /// A press on the scrim, at the top of the window, well above the sheet.
+    fn press_away(&mut self) {
+        self.send(&[press(self.size.0 as f32 / 2.0, 8.0)]);
+    }
+
+    /// A slow mouse swipe down from the grab handle over the top sheet's top edge, as far as the window is tall.
+    fn swipe_down(&mut self) {
+        let sheet = *self.sheets().last().expect("a sheet is open");
+        let from = (sheet.x + sheet.width / 2.0, sheet.y + 2.0);
+        swipe(
+            &mut self.tree,
+            Hand::Mouse,
+            from,
+            (0.0, self.size.1 as f32),
+            Pace::Slow,
+        );
+        self.settle();
+    }
+
+    fn resize(&mut self, size: (u32, u32)) {
+        self.size = size;
+        telar::set_surface_size(telar::Size::new(size.0 as f32, size.1 as f32));
+        telar::batch(|| {
+            self.tree.on_event(&Event::WindowResized {
+                width: size.0,
+                height: size.1,
+            })
+        });
+        self.settle();
+    }
+}
+
+/// Each way of putting a sheet away.
+#[derive(Clone, Copy, Debug)]
+enum Away {
+    Escape,
+    Scrim,
+    Swipe,
+}
+
+impl Away {
+    const ALL: [Self; 3] = [Self::Escape, Self::Scrim, Self::Swipe];
+
+    fn put(self, mounted: &mut Mounted) {
+        match self {
+            Self::Escape => mounted.key(NamedKey::Escape),
+            Self::Scrim => mounted.press_away(),
+            Self::Swipe => mounted.swipe_down(),
+        }
+    }
+}
+
+#[test]
+fn on_a_narrow_surface_every_panel_opens_on_a_sheet_over_a_scrim() {
+    for opener in Opener::ALL {
+        let mounted = Mounted::opened(opener, NARROW);
+        assert!(mounted.on_sheet(), "{opener:?}");
+    }
+}
+
+#[test]
+fn on_a_wide_surface_every_panel_opens_beside_its_control_with_no_scrim() {
+    for opener in Opener::ALL {
+        let mounted = Mounted::opened(opener, WIDE);
+        let panel = mounted.panel().expect("open").rect;
+        assert!(
+            panel.width < WIDE.0 as f32 && !mounted.scrim_drawn(),
+            "{opener:?} floats beside its control: {panel:?}"
+        );
+    }
+}
+
+#[test]
+fn a_sheet_crosses_in_from_the_bottom_edge() {
+    for opener in Opener::ALL {
+        let mut mounted = Mounted::new(opener, NARROW);
+        mounted.open();
+        play_motion(use_theme_tokens().motion_long() / 2);
+        let midway = mounted.panel().expect("drawn as it enters").rect;
+        settle_motion();
+        let rest = mounted.panel().expect("drawn once in").rect;
+        assert!(
+            midway.y > rest.y,
+            "{opener:?} rises from below: {midway:?} then {rest:?}"
+        );
+        assert_eq!(midway.x, rest.x, "{opener:?} straight up");
+    }
+}
+
+#[test]
+fn with_reduced_motion_a_sheet_stands_in_place_the_moment_it_opens() {
+    telar::set_reduced_motion_override(Some(true));
+    for opener in Opener::ALL {
+        let mut mounted = Mounted::new(opener, NARROW);
+        mounted.open();
+        let opened = mounted.panel().map(|panel| panel.rect);
+        settle_motion();
+        let rest = mounted.panel().map(|panel| panel.rect);
+        assert!(opened.is_some(), "{opener:?}");
+        assert_eq!(opened, rest, "{opener:?}");
+    }
+    telar::set_reduced_motion_override(None);
+}
+
+/// The keyboard goes in as it does beside the control: onto the panel's first control or first row, or, for a select, kept on its field and pointing into its list once an arrow moves.
+#[test]
+fn the_keyboard_goes_into_a_sheet_and_back_to_the_trigger_each_way_it_is_put_away() {
+    for opener in Opener::ALL {
+        for away in Away::ALL {
+            let mut mounted = Mounted::opened(opener, NARROW);
+            if opener == Opener::Select {
+                mounted.key(NamedKey::ArrowDown);
+            }
+            assert!(
+                mounted.keyboard_inside(),
+                "{opener:?} takes the keyboard in"
+            );
+            away.put(&mut mounted);
+            settle_motion();
+            mounted.settle();
+            assert_eq!(mounted.panel(), None, "{opener:?} is put away by {away:?}");
+            assert_eq!(
+                telar::focus::current(),
+                Some(mounted.trigger),
+                "{opener:?} gives the keyboard back to its trigger after {away:?}"
+            );
+        }
+    }
+}
+
+/// The sheet adds nothing a reader hears: the same roles and names, the panel modal and the keyboard on the same control as beside its control.
+#[test]
+fn a_reader_hears_the_same_panel_on_a_sheet_as_beside_its_control() {
+    let heard = |mounted: &Mounted| -> Vec<(Role, String, bool, bool)> {
+        mounted
+            .nodes()
+            .into_iter()
+            .map(|node| (node.role, node.name, node.modal, node.focused))
+            .collect()
+    };
+    for opener in Opener::ALL {
+        let wide = heard(&Mounted::opened(opener, WIDE));
+        let narrow = heard(&Mounted::opened(opener, NARROW));
+        assert_eq!(narrow, wide, "{opener:?}");
+        let panels = narrow
+            .iter()
+            .filter(|(role, ..)| *role == opener.panel())
+            .count();
+        assert_eq!(
+            panels,
+            1,
+            "{opener:?} is one {:?}, said once",
+            opener.panel()
+        );
+    }
+}
+
+#[test]
+fn a_choice_tapped_on_a_select_s_sheet_is_kept_and_puts_the_sheet_away() {
+    let mut mounted = Mounted::opened(Opener::Select, NARROW);
+    mounted.tap(Role::Option, "Large");
+    assert_eq!(mounted.fixture.chosen.get(), Some(2));
+    settle_motion();
+    assert_eq!(mounted.panel(), None);
+    assert_eq!(telar::focus::current(), Some(mounted.trigger));
+}
+
+#[test]
+fn a_row_tapped_on_a_menu_s_sheet_is_committed_and_puts_the_sheet_away() {
+    for opener in [Opener::Menu, Opener::ContextMenu] {
+        let mut mounted = Mounted::opened(opener, NARROW);
+        mounted.tap(Role::MenuItem, "Rename");
+        assert_eq!(
+            *mounted.fixture.activated.borrow(),
+            ["Rename"],
+            "{opener:?}"
+        );
+        settle_motion();
+        assert_eq!(mounted.panel(), None, "{opener:?}");
+    }
+}
+
+/// A submenu opens on a sheet of its own over the menu's, which Escape, a press on its scrim or a swipe puts away alone, back to the menu under it.
+#[test]
+fn a_submenu_on_a_narrow_surface_stacks_a_sheet_over_its_menu_s() {
+    for away in Away::ALL {
+        let mut mounted = Mounted::opened(Opener::Menu, NARROW);
+        mounted.tap(Role::MenuItem, "Share");
+        settle_motion();
+        let panels = mounted.panels();
+        assert_eq!(panels.len(), 2, "the submenu opened over the menu");
+        assert!(mounted.on_sheet(), "on a sheet of its own");
+        assert!(mounted.keyboard_inside(), "holding the keyboard");
+
+        away.put(&mut mounted);
+        settle_motion();
+        mounted.settle();
+        let left = mounted.panels();
+        assert_eq!(left.len(), 1, "{away:?} put the submenu away alone");
+        assert!(mounted.on_sheet(), "the menu's sheet still stands");
+        assert!(
+            mounted.keyboard_inside(),
+            "the keyboard is back in the menu"
+        );
+    }
+}
+
+#[test]
+fn a_row_of_a_submenu_s_sheet_is_committed_and_puts_every_sheet_away() {
+    let mut mounted = Mounted::opened(Opener::Menu, NARROW);
+    mounted.tap(Role::MenuItem, "Share");
+    settle_motion();
+    mounted.tap(Role::MenuItem, "Link");
+    assert_eq!(*mounted.fixture.activated.borrow(), ["Link"]);
+    settle_motion();
+    assert_eq!(mounted.panels().len(), 0);
+}
+
+/// Resting the pointer on a submenu's row opens it beside its menu; on a sheet only a tap or a key does, a key as it does beside the menu.
+#[test]
+fn the_pointer_resting_on_a_submenu_s_row_opens_it_beside_a_menu_and_not_on_a_sheet() {
+    for (size, opens) in [(WIDE, true), (NARROW, false)] {
+        let mut mounted = Mounted::opened(Opener::Menu, size);
+        let (x, y) = mounted.center_of(Role::MenuItem, Some("Share"));
+        mounted.send(&[telar::testing::moved(x, y)]);
+        settle_motion();
+        mounted.settle();
+        assert_eq!(mounted.panels().len() == 2, opens, "{size:?}");
+        mounted.key(NamedKey::ArrowRight);
+        settle_motion();
+        assert_eq!(mounted.panels().len(), 2, "{size:?}: a key opens it");
+    }
+}
+
+/// Whether a panel stands on a sheet is decided as it opens: a surface resized while it is open leaves it as it is, and the next opening follows the new width.
+#[test]
+fn a_panel_keeps_how_it_opened_until_it_closes() {
+    for opener in Opener::ALL {
+        let mut mounted = Mounted::opened(opener, NARROW);
+        mounted.resize(WIDE);
+        settle_motion();
+        assert!(mounted.on_sheet(), "{opener:?} stays on its sheet");
+        mounted.key(NamedKey::Escape);
+        settle_motion();
+        mounted.open();
+        settle_motion();
+        mounted.settle();
+        assert!(
+            !mounted.scrim_drawn(),
+            "{opener:?} opens beside its control"
+        );
+
+        mounted.key(NamedKey::Escape);
+        settle_motion();
+        mounted.settle();
+        drop(mounted);
+        let mut mounted = Mounted::opened(opener, WIDE);
+        mounted.resize(NARROW);
+        settle_motion();
+        assert!(
+            !mounted.scrim_drawn(),
+            "{opener:?} stays beside its control"
+        );
+        mounted.key(NamedKey::Escape);
+        settle_motion();
+        mounted.open();
+        settle_motion();
+        mounted.settle();
+        assert!(mounted.on_sheet(), "{opener:?} opens on a sheet");
+    }
+}
+
+/// A combobox's list is typed into from its field, so it stays beside the field however narrow the surface.
+#[test]
+fn a_combobox_s_list_stays_beside_its_field_on_a_narrow_surface() {
+    crate::test_support::fresh_layout_runtime();
+    telar::focus::clear();
+    let mut tree = telar::testing::mount(
+        || {
+            let field = crate::combobox(
+                crate::ComboboxProps::props()
+                    .label("Typeface")
+                    .children(options([
+                        ("atlas", "Atlas Sans"),
+                        ("ledger", "Ledger Mono"),
+                    ]))
+                    .build(),
+            );
+            let window = telar::Container::column(vec![field.expect("the field builds")]);
+            telar::box_item(window.expect("the window builds"))
+        },
+        NARROW.0,
+        NARROW.1,
+    );
+    settled(&tree);
+    let field = telar::focus::exposed()
+        .into_iter()
+        .find(|exposed| exposed.role == Role::EditableComboBox)
+        .expect("a field")
+        .id;
+    telar::focus::request(field);
+    route(&mut tree, &named(NamedKey::ArrowDown));
+    settle_motion();
+    settled(&tree);
+    let nodes = telar::inspect::snapshot(&tree.commands());
+    let list = nodes
+        .iter()
+        .find(|node| node.role == Role::ListBox)
+        .expect("the list opened");
+    assert!(!scrim_drawn(&tree), "no scrim");
+    assert!(
+        list.rect.y + list.rect.height < NARROW.1 as f32 / 2.0,
+        "under its field at the top of the window: {:?}",
+        list.rect
+    );
+}
+
+/// The sheet's handle is a grip for the pointer alone: a reader does not hear it and Tab does not stop on it.
+#[test]
+fn the_handle_of_a_sheet_is_neither_heard_nor_a_tab_stop() {
+    let mut mounted = Mounted::opened(Opener::Popover, NARROW);
+    let stops: Vec<Role> = telar::focus::exposed()
+        .into_iter()
+        .map(|exposed| exposed.role)
+        .collect();
+    assert_eq!(stops, [Role::Button, Role::Button], "the trigger and Apply");
+    mounted.key(NamedKey::Tab);
+    assert!(mounted.keyboard_inside(), "Tab stays in the panel");
+}

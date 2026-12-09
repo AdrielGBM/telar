@@ -27,7 +27,7 @@ pub(crate) fn zooming() -> Transition {
     Transition::zoom(tokens.motion_zoom(), eased(tokens.motion_medium()))
 }
 
-/// A panel pinned to `edge` of the window, which crosses in from it and back out over it.
+/// A panel pinned to `edge` of the window, a drawer or a sheet a popover opens on, which crosses in from it and back out over it.
 pub(crate) fn crossing(edge: Edge) -> Transition {
     Transition::cross(edge, eased(tokens().motion_long()))
 }

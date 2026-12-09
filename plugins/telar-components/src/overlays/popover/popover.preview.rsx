@@ -49,3 +49,21 @@ row justify:end width:480
 [play]
 canvas.expect(by_role(Role::Dialog).named("Export"))?;
 canvas.expect_accessible()?;
+
+[preview "On a narrow window" values(open:signal(false)) viewport:240x320 tags:[stateful]]
+popover control:open label:"Filters"
+    button slot:"trigger" label:"Filters"
+    text_input label:"Name"
+    switch label:"Only mine"
+
+[play]
+let filters = by_role(Role::Button).named("Filters");
+let panel = by_role(Role::Dialog).named("Filters");
+canvas.click(filters.clone())?;
+canvas.expect_focused(by_role(Role::TextInput).named("Name"))?;
+canvas.click_outside(panel.clone())?;
+canvas.expect_absent(panel.clone())?;
+canvas.expect_focused(filters.clone())?;
+canvas.click(filters)?;
+canvas.expect(panel)?;
+canvas.expect_accessible()?;

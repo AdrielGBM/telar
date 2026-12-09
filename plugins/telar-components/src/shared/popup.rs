@@ -1,12 +1,13 @@
-//! The panel a list opens in beside what it belongs to — a dropdown's under its trigger, a context menu's at a point, a submenu's beside its row — kept inside the surface, and scrolling when it holds more than fits there; or the same list standing on a card of its own, as a command menu's.
+//! The panel a list opens in beside what it belongs to — a dropdown's under its trigger, a context menu's at a point, a submenu's beside its row — kept inside the surface, and scrolling when it holds more than fits there; on a sheet pinned to the bottom of the window instead while the surface is narrow; or the same list standing on a card of its own, as a command menu's.
 
 use crate::shared;
+use crate::shared::sheet::{Presentation, Sheet, sheet};
 use std::cell::RefCell;
 use std::rc::Rc;
 use std::time::Duration;
 use telar::{
-    AlignItems, Anchored, Color, ConsumedKeys, Container, ControlSize, JustifyContent, Key,
-    LayoutError, LayoutItem, LayoutScrollArea, LayoutStyle, NodeId, Rect, RectStyle,
+    AlignItems, Anchored, Color, ConsumedKeys, Container, ControlSize, Handler, JustifyContent,
+    Key, LayoutError, LayoutItem, LayoutScrollArea, LayoutStyle, NodeId, Rect, RectStyle,
     ScrollViewport, ShapeStyle, StyledContainer, Timer, box_item, children, effect,
     focus::{FocusId, Role},
     memo,
@@ -40,8 +41,33 @@ pub(crate) enum Place {
         anchored: Rc<dyn Fn() -> Anchored>,
         width: Width,
     },
+    /// On a sheet pinned to the bottom of the window, which `dismiss` puts away: a panel opened from a control while the surface is narrow, as [`Presentation`] decides.
+    Sheet { dismiss: Handler },
     /// In the flow of what holds it, as wide as that and as tall as its rows up to `max_height`, past which it scrolls: a command menu's, on its card.
     Inline { max_height: f32 },
+}
+
+impl Place {
+    /// Where a panel opened from a control stands as `presentation` says: floating where `anchored` reads, as wide as `width` says, or on a sheet `dismiss` puts away.
+    pub(crate) fn opened(
+        presentation: Presentation,
+        anchored: Rc<dyn Fn() -> Anchored>,
+        width: Width,
+        dismiss: Handler,
+    ) -> Self {
+        match presentation {
+            Presentation::Beside => Self::Anchored { anchored, width },
+            Presentation::Sheet => Self::Sheet { dismiss },
+        }
+    }
+
+    /// How a panel placed here stands: on a sheet, or beside what opened it or in the flow of what holds it.
+    pub(crate) fn presentation(&self) -> Presentation {
+        match self {
+            Self::Sheet { .. } => Presentation::Sheet,
+            Self::Anchored { .. } | Self::Inline { .. } => Presentation::Beside,
+        }
+    }
 }
 
 /// What a list searched by typing stands beside: the field it is searched with, where it has one of its own, and the status said under it or in its place.
@@ -80,7 +106,8 @@ pub(crate) enum Keyboard {
 
 /// An open panel, and what the widget it belongs to needs of it.
 pub(crate) struct Opened {
-    pub panel: StyledContainer,
+    /// The panel, or the sheet it stands on where it is placed on one.
+    pub panel: Box<dyn LayoutItem>,
     pub view: telar::ScrollViewport,
     /// The list's own control: what a menu hands focus to, and what a select's control names as the one it controls.
     pub list: FocusId,
@@ -118,6 +145,7 @@ pub(crate) fn popup(
     })?;
     let (view, cursor, keyboard, search) =
         handed.expect("a scroll area builds its content before it returns");
+    let menu = matches!(keyboard, Keyboard::Held { .. });
     let scroll = match keyboard {
         Keyboard::Held { pointed, keys } => {
             let resting = pointed.clone();
@@ -159,23 +187,23 @@ pub(crate) fn popup(
         });
     }
 
-    let sheet = {
+    let panel_box = {
         let place = place.clone();
         let gap = search.as_ref().map_or(0.0, |search| search.gap);
         move || match &place {
             Place::Anchored { anchored, width } => {
-                let sheet = LayoutStyle::column().padding_all(padding).gap(gap);
+                let panel_box = LayoutStyle::column().padding_all(padding).gap(gap);
                 let room = anchored()
                     .anchoring()
                     .map(|anchoring| anchoring.room().width);
                 match width {
-                    Width::Exactly(width) => sheet.width(*width),
+                    Width::Exactly(width) => panel_box.width(*width),
                     Width::AtLeast(width) => {
-                        sheet.min_width(room.map_or(*width, |room| width.min(room)))
+                        panel_box.min_width(room.map_or(*width, |room| width.min(room)))
                     }
                 }
             }
-            Place::Inline { .. } => LayoutStyle::column()
+            Place::Sheet { .. } | Place::Inline { .. } => LayoutStyle::column()
                 .padding_all(padding)
                 .gap(gap)
                 .min_height(0.0)
@@ -188,7 +216,7 @@ pub(crate) fn popup(
         let matches = search.as_ref().map(|search| Rc::clone(&search.matches));
         let max_height = match place {
             Place::Inline { max_height } => Some(max_height),
-            Place::Anchored { .. } => None,
+            Place::Anchored { .. } | Place::Sheet { .. } => None,
         };
         move || {
             let list_box = LayoutStyle::column().flex_shrink(1.0).min_height(0.0);
@@ -223,15 +251,31 @@ pub(crate) fn popup(
         }
         None => vec![box_item(list_box)],
     };
-    let panel = StyledContainer::new(sheet(), paint, parts)?.styled_by(sheet);
+    // A stroke that starts on a menu's panel is the panel's, not one away from it; on a sheet it goes on to the sheet, which a swipe down puts away.
+    let held = |panel: StyledContainer| match menu {
+        true => panel.holds_stroke(),
+        false => panel,
+    };
+    // A press on a floating panel's own padding is not a press away from it. Answering one would make the box a button, so it says it is the group it is.
     let panel = match place {
-        Place::Anchored { anchored, .. } => panel
-            .anchored(move || anchored())
-            .presence(shared::motion::emerging())
-            // A press on its own padding is not a press away from it. Answering one would make the box a button, so it says it is the group it is.
-            .on_press(|| {})
-            .role(Role::Group),
-        Place::Inline { .. } => panel,
+        Place::Anchored { anchored, .. } => box_item(held(
+            StyledContainer::new(panel_box(), paint, parts)?
+                .styled_by(panel_box)
+                .anchored(move || anchored())
+                .presence(shared::motion::emerging())
+                .on_press(|| {})
+                .role(Role::Group),
+        )),
+        Place::Sheet { dismiss } => {
+            let panel = StyledContainer::new(panel_box(), |_| RectStyle::default(), parts)?
+                .styled_by(panel_box)
+                .on_press(|| {})
+                .role(Role::Group);
+            sheet(Sheet { size, dismiss }, box_item(panel), paint)?
+        }
+        Place::Inline { .. } => box_item(held(
+            StyledContainer::new(panel_box(), paint, parts)?.styled_by(panel_box),
+        )),
     };
     Ok(Opened { panel, view, list })
 }

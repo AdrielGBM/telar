@@ -20,6 +20,7 @@ use crate::shared::popup;
 use crate::shared::rows::{RowKey, RowPlaces};
 use crate::shared::search::{self, Searched, Searching};
 use crate::shared::selection::{Gesture, RowSelection, Selection};
+use crate::shared::sheet::Presentation;
 use crate::shared::type_ahead::is_typed;
 use telar::ControlSize;
 
@@ -91,6 +92,16 @@ pub(crate) enum Layer {
     Modal { owner: NodeId },
     /// Beside the page, which keeps answering the pointer while it is open: a combobox's, whose field and tags stay in use, and which its control shuts as the field lets the keyboard go.
     Beside,
+}
+
+impl Layer {
+    /// How a list opening now in this layer stands: a modal one on a sheet while the surface is narrow, and one beside the page always under the control it drops from, whose field is typed into while it is open.
+    fn presentation(self) -> Presentation {
+        match self {
+            Self::Modal { .. } => Presentation::opening(),
+            Self::Beside => Presentation::Beside,
+        }
+    }
 }
 
 /// The state of a list dropped under a control, which the control's handlers read: whether it is open, the list open now, rebuilt on every open, and the list's own control while it is open, which the control names as the one it controls.
@@ -323,17 +334,20 @@ pub(crate) fn drop_list<T: RowKey>(
             create.clone(),
         );
         let (query, beside, opened) = (Rc::clone(&query), Rc::clone(&beside), Rc::clone(&opened));
+        let presentation = layer.presentation();
         let content = move || {
             let row_height = ListTokens::current().row_height(size);
             let mut made = None;
             let placed = popup::Popup {
-                place: popup::Place::Anchored {
-                    anchored: {
+                place: popup::Place::opened(
+                    presentation,
+                    {
                         let gap = memo(move || offset(size));
                         Rc::new(move || Anchored::below(frame).gap(gap.get()))
                     },
-                    width: popup::Width::Exactly(panel_width(width(size), frame, &frame_rect)),
-                },
+                    popup::Width::Exactly(panel_width(width(size), frame, &frame_rect)),
+                    Handler::from(move || open.set(false)),
+                ),
                 padding: shared::panel_pad(size),
                 size,
                 fill: Rc::new(shared::surface),

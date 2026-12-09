@@ -31,6 +31,7 @@ use crate::shared::declared_rows::{
 use crate::shared::popup;
 use crate::shared::rows::{RowKey, RowPlaces, cursor_ring};
 use crate::shared::search::{self, Searched, Searching};
+use crate::shared::sheet::Presentation;
 use crate::shared::selection::RowSelection;
 use crate::shared::shown_chord;
 use crate::shared::type_ahead::is_typed;
@@ -121,6 +122,8 @@ struct Menu {
     keyboards: RwSignal<Vec<FocusId>>,
     /// The controls that hold the keyboard while the rows are walked: the search field and every panel's list. Their ring is what the cursor's row wears while one of them shows focus.
     holders: RefCell<Vec<FocusId>>,
+    /// How every panel of the menu stands, its first panel's way, decided as the menu opened: a menu on a sheet opens each submenu on a sheet stacked over it.
+    presentation: Presentation,
 }
 
 /// One panel of a menu: the rows it shows, and where they stand.
@@ -213,7 +216,8 @@ pub(crate) fn panel(spec: Spec, config: Rc<Config>) -> Result<Built, LayoutError
             .unwrap_or_else(|refused| panic!("{}", LayoutError::from(refused)))
     };
     let query = search.as_ref().map(|_| signal(String::new()));
-    let floats = matches!(place, popup::Place::Anchored { .. });
+    let floats = !matches!(place, popup::Place::Inline { .. });
+    let presentation = place.presentation();
     let padding = match floats {
         true => config.look().padding(size),
         false => 0.0,
@@ -254,6 +258,7 @@ pub(crate) fn panel(spec: Spec, config: Rc<Config>) -> Result<Built, LayoutError
                 panels: RefCell::default(),
                 keyboards: signal(Vec::new()),
                 holders: RefCell::default(),
+                presentation,
             });
             let root = Panel::new(0, size, top, places);
             menu.panels.borrow_mut().push(root.clone());
@@ -284,8 +289,7 @@ pub(crate) fn panel(spec: Spec, config: Rc<Config>) -> Result<Built, LayoutError
         paint(&config, floats),
     )?;
     let (menu, root) = made.expect("a panel builds its content before it returns");
-    // A stroke that starts on the panel is the panel's, not one away from it.
-    let panel = opened.panel.holds_stroke();
+    let panel = opened.panel;
     root.stand(panel.layout_node(), opened.view);
 
     let list = opened.list;
@@ -310,8 +314,8 @@ pub(crate) fn panel(spec: Spec, config: Rc<Config>) -> Result<Built, LayoutError
         })
     };
     Ok(Built {
-        panel: box_item(panel),
-        layers: box_item(layers),
+        panel,
+        layers,
         list,
         keyboard,
         deepest,
@@ -325,7 +329,7 @@ fn fill(config: &Rc<Config>) -> Rc<dyn Fn() -> Color> {
     Rc::new(move || config.look().background())
 }
 
-/// A panel's paint: the menu's surface and edge where it `floats`, and nothing where it stands on a card of its caller's.
+/// A panel's paint: the menu's surface and edge where it `floats`, beside what opened it or on a sheet, and nothing where it stands on a card of its caller's.
 fn paint(config: &Rc<Config>, floats: bool) -> impl Fn(Rect) -> RectStyle + 'static {
     let config = config.clone();
     move |_| match floats {
@@ -772,7 +776,10 @@ impl Menu {
                 if now && !disabled.get() {
                     focus::pointer_took_over();
                     menu.state.put_cursor(&id);
-                    menu.state.open_branch(level, &id);
+                    // A submenu on a sheet would cover the row the pointer rests on, so there a branch opens only as it is pressed.
+                    if menu.presentation == Presentation::Beside {
+                        menu.state.open_branch(level, &id);
+                    }
                 }
             }
         };
@@ -930,14 +937,33 @@ impl Menu {
         )
     }
 
-    /// The panels the submenus open stand in, one for each branch on the open path, built as its branch opens and dropped as it shuts.
-    fn layers(self: &Rc<Self>) -> Result<ReactiveList, LayoutError> {
+    /// The panels the submenus open stand in, one for each branch on the open path, built as its branch opens and dropped as it shuts: from the corner each panel beside its row is placed from, or over the whole window each sheet covers, letting a press where no sheet is yet through to the menu's own.
+    fn layers(self: &Rc<Self>) -> Result<Box<dyn LayoutItem>, LayoutError> {
+        Ok(match self.presentation {
+            Presentation::Beside => box_item(self.branches(
+                LayoutStyle::new()
+                    .absolute()
+                    .inset_top(0.0)
+                    .inset_start(0.0),
+            )?),
+            Presentation::Sheet => box_item(
+                StyledContainer::new(
+                    LayoutStyle::new().absolute_fill(),
+                    |_| RectStyle::default(),
+                    vec![box_item(
+                        self.branches(LayoutStyle::new().absolute_fill())?,
+                    )],
+                )?
+                .input_transparent(),
+            ),
+        })
+    }
+
+    /// One panel for each branch on the open path, laid out as `style` says.
+    fn branches(self: &Rc<Self>, style: LayoutStyle) -> Result<ReactiveList, LayoutError> {
         let (source, build) = (self.clone(), self.clone());
         ReactiveList::with_style(
-            LayoutStyle::new()
-                .absolute()
-                .inset_top(0.0)
-                .inset_start(0.0),
+            style,
             move || {
                 source
                     .state
@@ -951,7 +977,7 @@ impl Menu {
         )
     }
 
-    /// The panel at `level` the branch `branch` opens, beside the row it opens from.
+    /// The panel at `level` the branch `branch` opens, beside the row it opens from, or on a sheet stacked over its menu's.
     fn submenu_panel(
         self: &Rc<Self>,
         level: usize,
@@ -978,12 +1004,22 @@ impl Menu {
         };
         let config = self.config.clone();
         let mut made = None;
+        let shut = {
+            let menu = self.clone();
+            Handler::from(move || {
+                while menu.state.open_path_now().len() >= level {
+                    menu.state.close_branch();
+                }
+            })
+        };
         let opened = popup::popup(
             popup::Popup {
-                place: popup::Place::Anchored {
+                place: popup::Place::opened(
+                    self.presentation,
                     anchored,
-                    width: popup::Width::AtLeast(config.panel_width(size)),
-                },
+                    popup::Width::AtLeast(config.panel_width(size)),
+                    shut,
+                ),
                 padding: config.look().padding(size),
                 size,
                 fill: fill(&config),
@@ -1008,10 +1044,10 @@ impl Menu {
             paint(&config, true),
         )?;
         let panel = made.expect("a panel builds its content before it returns");
-        let built = opened.panel.holds_stroke();
+        let built = opened.panel;
         panel.stand(built.layout_node(), opened.view);
         self.hold(level, panel, opened.list);
-        Ok(box_item(built))
+        Ok(built)
     }
 
     /// Records `panel`, built at `level` with its keyboard on `list`, until it is dropped.

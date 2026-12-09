@@ -6,7 +6,16 @@ use crate::shared;
 use crate::strings;
 use telar::{BorderRadius, ConsumedKeys, ControlSize, Cursor, Key, Side};
 
-/// The grab handle a [`drawer`](crate::drawer) shows on its panel's open edge, over the panel's padding: a bar the panel is dragged by, and a splitter the keyboard stops at, whose arrows step between the drawer's snap points.
+/// What a grab handle is to the keyboard and a reader.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum HandleReach {
+    /// A splitter the keyboard stops at, named and holding how much of the window the panel covers, whose arrows step between the panel's snap points: a drawer's.
+    Splitter,
+    /// A bar only the pointer drags, which a reader does not hear and Tab passes: a sheet's, which rests at one place and which Escape puts away.
+    Pointer,
+}
+
+/// The grab handle a [`drawer`](crate::drawer) or a sheet shows on its panel's open edge, over the panel's padding: a bar the panel is dragged by and, as its `reach` says, a splitter the keyboard stops at, whose arrows step between the drawer's snap points.
 pub(crate) struct Props {
     /// How the panel the handle belongs to moves and rests.
     pub swipe: Rc<Swipe>,
@@ -14,7 +23,9 @@ pub(crate) struct Props {
     pub side: Side,
     /// How large the bar and the space around it are drawn.
     pub size: ControlSize,
-    /// The handle's name to a reader. `None` (the default) uses the localized `telar_components.resize` message.
+    /// What the handle is to the keyboard and a reader.
+    pub reach: HandleReach,
+    /// The handle's name to a reader, where it is heard. `None` (the default) uses the localized `telar_components.resize` message.
     #[props(some, into, default)]
     pub label: Option<Reactive<String>>,
 }
@@ -38,15 +49,30 @@ let name = move || match &label {
     Some(label) => label.get(),
     None => strings::text(strings::RESIZE),
 };
+let grip_width = move || match across {
+    true => pad(),
+    false => reach,
+};
+let grip_height = move || match across {
+    true => reach,
+    false => pad(),
+};
+let (bar_width, bar_height) = match across {
+    true => (thickness, length),
+    false => (length, thickness),
+};
 
 [view]
 row absolute justify:center align:center
         inset_top:((side != Side::Above).then_some(0.0)) inset_bottom:((side != Side::Below).then_some(0.0))
         inset_start:((side != Side::Start).then_some(0.0)) inset_end:((side != Side::End).then_some(0.0))
         width:(across.then(pad)) height:((!across).then(pad))
-    box role:splitter oriented:(swipe.runs()) a11y_label:(name()) valued:(swipe.reading())
-            stepped:(move |direction| swipe.stepped(direction)) consumes_keys:(steps()) on_key:(move |key: &Key| swipe.key(key))
-            cursor:(Cursor::Grab) radius:(shared::radius_control()) align:center justify:center
-            width:(match across { true => pad(), false => reach }) height:(match across { true => reach, false => pad() })
-        box a11y:hidden radius:(BorderRadius::FULL) fill:($tokens.handle())
-                width:(match across { true => thickness, false => length }) height:(match across { true => length, false => thickness })
+    if props.reach == HandleReach::Splitter
+        box role:splitter oriented:(swipe.runs()) a11y_label:(name()) valued:(swipe.reading())
+                stepped:(move |direction| swipe.stepped(direction)) consumes_keys:(steps()) on_key:(move |key: &Key| swipe.key(key))
+                cursor:(Cursor::Grab) radius:(shared::radius_control()) align:center justify:center
+                width:(grip_width()) height:(grip_height())
+            box a11y:hidden radius:(BorderRadius::FULL) fill:($tokens.handle()) width:(bar_width) height:(bar_height)
+    else
+        box a11y:hidden cursor:(Cursor::Grab) align:center justify:center width:(grip_width()) height:(grip_height())
+            box radius:(BorderRadius::FULL) fill:($tokens.handle()) width:(bar_width) height:(bar_height)

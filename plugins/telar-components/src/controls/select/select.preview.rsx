@@ -194,3 +194,20 @@ canvas.expect_value(field.clone(), "q")?;
 canvas.type_text(field.clone(), "uill")?;
 canvas.expect_cursor(by_role(Role::Option).named("Quill Mono"))?;
 canvas.expect_accessible()?;
+
+[preview "On a narrow window" viewport:240x320 tags:[stateful]]
+select label:"Format" value:(signal(Some("png")))
+    option value:"png" label:"PNG"
+    option value:"jpg" label:"JPG"
+    option value:"svg" label:"SVG"
+    option value:"pdf" label:"PDF"
+
+[play]
+let format = by_role(Role::ComboBox).named("Format");
+canvas.click(format.clone())?;
+canvas.click(by_role(Role::Option).named("SVG"))?;
+canvas.expect_value(format.clone(), "SVG")?;
+canvas.expect_focused(format.clone())?;
+canvas.click(format)?;
+canvas.expect_toggled(by_role(Role::Option).named("SVG"), true)?;
+canvas.expect_accessible()?;

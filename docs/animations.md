@@ -258,6 +258,13 @@ what was shown it has to be pulled past where it rests to be put away rather tha
 settles over `motion_long`, and at once under reduced motion, drawn toward its edge while it moves and laid out at
 the size of the place it rests in the frame it gets there, so its footer and the end of its body stay within reach.
 
+A catalog panel that opens beside its control (a popover, a menu, a select's list) emerges out of it; on a surface
+narrower than the theme's `breakpoint_narrow` it opens on a sheet instead (see [themes.md](themes.md#roles)), and
+moves as a drawer below does: the sheet crosses in from the bottom edge over `motion_long` while its scrim fades in,
+leaves back over it, and is put away by a swipe down past `motion_swipe_share` or flung faster than
+`motion_swipe_speed`. Under reduced motion it stands in place the moment it opens. Which of the two it does is
+decided as it opens and kept until it closes.
+
 ```rsx
 if $open
     overlay

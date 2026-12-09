@@ -543,6 +543,15 @@ The control a layer was opened from stays (`Overlay::owned_by`): a menu button k
 and a select's combobox keeps the keyboard and points at the option its cursor is on. A tooltip, a toast and a
 layer fixed over the page hold nothing and shut nothing out.
 
+On a surface narrower than the theme's `breakpoint_narrow` a `popover` (and so a `color_input`'s picker), a `menu`,
+a `context_menu`, each submenu and the list a `select` opens stand on a sheet pinned to the bottom of the window
+rather than beside their control (see [themes.md](themes.md)). The sheet adds nothing a reader hears: the panel is
+the same dialog, menu or listbox by the same name, the keyboard lands where it lands beside the control, and the
+layer is the same modal one, so nothing is announced twice. Its grab handle is hidden from a reader and is no Tab
+stop: it is a grip for the pointer, and Escape and the panel's own controls do everything it does. A submenu opens
+on a sheet of its own stacked over its menu's, and closing it leaves the menu's sheet and the keyboard on its row.
+Whether a panel stands on a sheet is decided as it opens and holds until it closes.
+
 A live region stays too: a box whose role is `status`, `log` or `alert`, and what it says, are read whatever layer
 is up, so a notice arriving while a dialog is open is still announced. Only what it says stays: the controls
 inside it, a notice's action and dismiss buttons among them, are out of reach with the rest of the page, as Tab

@@ -80,6 +80,10 @@ State adjusts it (`ui_core::focus::focusable_of`):
   to the next showing less, Home to the least shown and End to the most, and an arrow at the last point does
   nothing. Enter and the other arrows go on to the page's shortcuts, and Escape closes the drawer as anywhere
   inside it (see [accessibility.md](accessibility.md#lists-that-take-several-rows)).
+- A panel that opens on a sheet on a narrow surface (a popover, a menu, a submenu, a select's list; see
+  [themes.md](themes.md)) keeps exactly the keys it keeps beside its control, and the sheet's grab handle is no
+  stop and keeps nothing. Escape puts the top sheet away, a submenu's alone, and the keyboard goes back to where
+  it was before that sheet opened.
 
 A control that answered a key it did not declare would fight the host for that key on web-dom, so it is
 never offered one, on every target alike: a focused control's `on_key` hears only the keys and chords it
