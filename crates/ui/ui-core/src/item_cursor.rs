@@ -8,8 +8,8 @@ use layout_core::NodeId;
 use platform_core::{Axis, ConsumedKeys, Key, NamedKey};
 use reactive_core::{RwSignal, signal};
 use renderer_core::RectStyle;
+use services_core::{AsMembership, Provided};
 
-use crate::children::Membership;
 use crate::context::current_direction;
 use crate::focus::{self, FocusId};
 use crate::inherit::direction_at;
@@ -23,7 +23,9 @@ use crate::styled_container::StyledContainer;
 #[derive(Clone)]
 pub struct ItemCursor(Rc<State>);
 
-impl Membership for ItemCursor {}
+impl Provided for ItemCursor {
+    type Kind = AsMembership;
+}
 
 struct State {
     axis: Axis,

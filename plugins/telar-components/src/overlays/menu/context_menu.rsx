@@ -24,13 +24,11 @@ pub enum MenuPlace {
 type KeyboardPlace = Rc<dyn Fn() -> Option<MenuPlace>>;
 
 /// The membership a [`context_menu`] gives what its `target` slot holds, which finds it with [`use_membership`](telar::use_membership): a widget that knows better than the menu where it was asked for, as a tree knows the row under the pointer or the one its cursor is on, opens it with [`ask`](Self::ask) and says where the context-menu key opens it with [`answers_keyboard`](Self::answers_keyboard). Anything else in the target opens it with a secondary press or a long press, where it was pressed, or the context-menu key, under the control the keyboard is on.
-#[derive(Clone)]
+#[derive(Clone, Membership)]
 pub struct ContextMenuContext {
     asked: RwSignal<Option<MenuPlace>>,
     keyboard: Rc<std::cell::RefCell<Option<KeyboardPlace>>>,
 }
-
-impl Membership for ContextMenuContext {}
 
 impl ContextMenuContext {
     /// Opens the menu as `place` says it was asked for.

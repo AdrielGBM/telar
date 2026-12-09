@@ -493,10 +493,16 @@ fn dropping_the_layer_leaves_its_root_for_the_node_that_holds_it() {
 #[derive(Clone)]
 struct Row(&'static str);
 
-impl crate::Membership for Row {}
+impl services_core::Provided for Row {
+    type Kind = services_core::AsMembership;
+}
 
 #[derive(Clone)]
 struct Locale(&'static str);
+
+impl services_core::Provided for Locale {
+    type Kind = services_core::AsContext;
+}
 
 #[test]
 fn a_layer_declared_inside_a_group_holds_no_member_of_it_while_an_ordinary_context_reaches_it() {

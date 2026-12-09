@@ -10,10 +10,15 @@ use std::collections::HashMap;
 use std::rc::Rc;
 
 use reactive_core::in_surface_world;
+use services_core::{AsService, Provided};
 
 /// Everything one surface has asked to keep. Cloning shares it — the `Rc` is what the surface's world holds.
 #[derive(Clone, Default)]
 struct Kept(Rc<RefCell<HashMap<&'static str, Rc<dyn Any>>>>);
+
+impl Provided for Kept {
+    type Kind = AsService;
+}
 
 /// The value this surface keeps under `key`, built by `init` the first time it is asked for and handed back unchanged on every build after that.
 ///

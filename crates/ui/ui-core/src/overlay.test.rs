@@ -786,10 +786,16 @@ fn an_anchored_overlay_whose_content_answers_the_pointer_can_close() {
 #[derive(Clone)]
 struct Row(&'static str);
 
-impl crate::Membership for Row {}
+impl services_core::Provided for Row {
+    type Kind = services_core::AsMembership;
+}
 
 #[derive(Clone)]
 struct Locale(&'static str);
+
+impl services_core::Provided for Locale {
+    type Kind = services_core::AsContext;
+}
 
 /// What one box could read while it was built: the group it is a member of, and an ordinary context.
 type Seen = (Option<&'static str>, Option<&'static str>);

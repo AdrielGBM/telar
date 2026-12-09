@@ -13,10 +13,8 @@ pub(crate) struct Group {
 }
 
 /// The membership an [`accordion`] gives its items.
-#[derive(Clone)]
+#[derive(Clone, Membership)]
 pub(crate) struct AccordionContext(pub(crate) Rc<Group>);
-
-impl Membership for AccordionContext {}
 
 impl AccordionContext {
     /// Counts in the item whose header writes its focus id into `header` and whose body is open while `open` reads true, answering the group its header is walked in and the member it is there.

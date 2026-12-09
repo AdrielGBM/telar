@@ -1,4 +1,4 @@
-//! [`Children`], [`Template`], [`use_context`] and [`use_membership`]: the content a caller hands a component as a recipe it builds where it places it, with a value of its own for a template, and the contexts a parent provides to what it builds.
+//! [`Children`], [`Template`], [`use_context`] and [`use_membership`]: the content a caller hands a component as a recipe it builds where it places it, with a value of its own for a template, and the [`Context`] or [`Membership`] a parent provides to what it builds.
 
 use std::any::{Any, TypeId};
 use std::rc::Rc;
@@ -9,6 +9,7 @@ use geometry_core::BorderRadius;
 use layout_core::{LayoutError, NodeId};
 use platform_core::Event;
 use reactive_core::OwnerId;
+use services_core::{AsContext, AsMembership, Provided};
 use ui_tree::{Component, EventResult, RenderNode};
 
 use crate::layout_item::{Child, LayoutItem, build_owned, make_child};
@@ -58,7 +59,7 @@ impl Children {
     /// Builds the children with `context` visible to every one of them, and to anything they build in turn.
     ///
     /// The scope is nested, so a select inside a select's own row shadows the outer one rather than colliding with it. It does not close when this returns: each child is mounted under the owner that provides it, so the context is still in force when the child draws or one of its handlers fires later.
-    pub fn build_with<T: Any + 'static>(
+    pub fn build_with<T: Context>(
         &self,
         context: T,
     ) -> Result<Vec<Box<dyn LayoutItem>>, LayoutError> {
@@ -124,7 +125,7 @@ impl<T: 'static> Template<T> {
     }
 
     /// [`build`](Self::build) with `context` visible to what it builds, as [`Children::build_with`].
-    pub fn build_with<C: Any + 'static>(
+    pub fn build_with<C: Context>(
         &self,
         value: T,
         context: C,
@@ -144,10 +145,111 @@ impl<T: 'static> Template<T> {
     }
 }
 
+/// An ordinary context: a value a parent provides with [`Children::build_with`] and every child reads with [`use_context`], content drawn apart from where it is declared included.
+///
+/// Derived with `#[derive(Context)]` on a `Clone` type, or written as the [`Provided`] impl that derive writes:
+///
+/// ```
+/// use services_core::{AsContext, Provided};
+/// use telar_ui_core::{Children, use_context};
+///
+/// #[derive(Clone)]
+/// struct Locale(&'static str);
+/// impl Provided for Locale {
+///     type Kind = AsContext;
+/// }
+///
+/// let rows = Children::new(|| Ok(Vec::new()));
+/// let _ = rows.build_with(Locale("en"));
+/// let _ = use_context::<Locale>();
+/// ```
+///
+/// A [`Membership`] or a [`Service`](services_core::Service) is no context, so providing or reading one as a context does not compile:
+///
+/// ```compile_fail,E0271
+/// use services_core::{AsMembership, Provided};
+/// use telar_ui_core::Children;
+///
+/// #[derive(Clone)]
+/// struct Toolbar;
+/// impl Provided for Toolbar {
+///     type Kind = AsMembership;
+/// }
+///
+/// let _ = Children::new(|| Ok(Vec::new())).build_with(Toolbar);
+/// ```
+///
+/// ```compile_fail,E0271
+/// use services_core::{AsMembership, Provided};
+/// use telar_ui_core::use_context;
+///
+/// #[derive(Clone)]
+/// struct Toolbar;
+/// impl Provided for Toolbar {
+///     type Kind = AsMembership;
+/// }
+///
+/// let _ = use_context::<Toolbar>();
+/// ```
+///
+/// ```compile_fail,E0271
+/// use services_core::{AsService, Provided};
+/// use telar_ui_core::use_context;
+///
+/// #[derive(Clone)]
+/// struct Desk(u8);
+/// impl Provided for Desk {
+///     type Kind = AsService;
+/// }
+///
+/// let _ = use_context::<Desk>();
+/// ```
+#[diagnostic::on_unimplemented(
+    message = "`{Self}` is not a context",
+    note = "derive `Context` for it to provide it with `build_with` and read it with `use_context`; a membership is provided with `build_with_membership` and read with `use_membership`, and a service with `provide` and `try_inject`"
+)]
+pub trait Context: Provided<Kind = AsContext> + Clone {}
+
+impl<T: Provided<Kind = AsContext> + Clone> Context for T {}
+
 /// A context that says which group a box belongs to — a toolbar, a row of joined controls — rather than what it is drawn or run with.
 ///
-/// Provided with [`Children::build_with_membership`] and read with [`use_membership`]. It differs from an ordinary context in one place: content drawn apart from where it is declared, an overlay's or a fixed layer's, is built where no membership is in force, so a menu, a popover, a dialog or a tooltip opened from a toolbar button, and a layer declared inside a toolbar, hold controls that are not members of that toolbar, while the theme, the locale and every ordinary context still reach them.
-pub trait Membership: Any + Clone {}
+/// Provided with [`Children::build_with_membership`] and read with [`use_membership`]. It differs from an ordinary [`Context`] in one place: content drawn apart from where it is declared, an overlay's or a fixed layer's, is built where no membership is in force, so a menu, a popover, a dialog or a tooltip opened from a toolbar button, and a layer declared inside a toolbar, hold controls that are not members of that toolbar, while the theme, the locale and every ordinary context still reach them.
+///
+/// Derived with `#[derive(Membership)]` on a `Clone` type, or written as the [`Provided`] impl that derive writes. A [`Context`] is no membership, so providing or reading one as a membership does not compile:
+///
+/// ```compile_fail,E0271
+/// use services_core::{AsContext, Provided};
+/// use telar_ui_core::Children;
+///
+/// #[derive(Clone)]
+/// struct Locale(&'static str);
+/// impl Provided for Locale {
+///     type Kind = AsContext;
+/// }
+///
+/// let _ = Children::new(|| Ok(Vec::new())).build_with_membership(Locale("en"));
+/// ```
+///
+/// ```compile_fail,E0271
+/// use services_core::{AsContext, Provided};
+/// use telar_ui_core::use_membership;
+///
+/// #[derive(Clone)]
+/// struct Locale(&'static str);
+/// impl Provided for Locale {
+///     type Kind = AsContext;
+/// }
+///
+/// let _ = use_membership::<Locale>();
+/// ```
+#[diagnostic::on_unimplemented(
+    message = "`{Self}` is not a membership",
+    note = "derive `Membership` for it to provide it with `build_with_membership` and read it with `use_membership`; a context is provided with `build_with` and read with `use_context`, and a service with `provide` and `try_inject`"
+)]
+pub trait Membership: Provided<Kind = AsMembership> + Clone {}
+
+impl<T: Provided<Kind = AsMembership> + Clone> Membership for T {}
 
 /// Every membership in force, by type. One value rather than a context per type, so an overlay or a fixed layer can leave all of them behind at once without knowing which exist.
 #[derive(Clone, Default)]
@@ -155,7 +257,8 @@ struct Memberships(Rc<FxHashMap<TypeId, Rc<dyn Any>>>);
 
 impl Memberships {
     fn current() -> Self {
-        services_core::try_inject::<Memberships>().unwrap_or_default()
+        reactive_core::with_context::<Held<Memberships>, _>(|held| held.0.clone())
+            .unwrap_or_default()
     }
 
     fn with<T: Membership>(self, membership: T) -> Self {
@@ -176,15 +279,17 @@ pub(crate) fn outside_memberships(
     within(Memberships::default(), build)
 }
 
+/// What a context or the memberships in force are stored as on an owner: a type of this module's own, so neither is found but through [`use_context`] and [`use_membership`].
+struct Held<T>(T);
+
 /// Runs `build` under a fresh owner that provides `context`, and mounts each child it built under that owner.
-fn within<T: Any + 'static>(
+fn within<T: 'static>(
     context: T,
     build: impl FnOnce() -> Result<Vec<Box<dyn LayoutItem>>, LayoutError>,
 ) -> Result<Vec<Box<dyn LayoutItem>>, LayoutError> {
     let nodes = crate::context::record_nodes();
     let (built, owner) = build_owned(|| {
-        // The owner is fresh, so the only failure is a component providing the same type twice.
-        let _ = services_core::provide(context);
+        reactive_core::provide_context(Held(context));
         build()
     })?;
     nodes.keep();
@@ -242,13 +347,13 @@ impl Component for InContext {
 /// The nearest enclosing value of type `T` that a parent provided, or `None` outside any such parent.
 ///
 /// The read half of [`Children::build_with`]. `None` is the honest answer for a piece used on its own — an item outside any menu — and a compound component's pieces should say so rather than panicking, since the call site that made the mistake is markup, not Rust.
-pub fn use_context<T: Any + Clone + 'static>() -> Option<T> {
-    services_core::try_inject::<T>()
+pub fn use_context<T: Context>() -> Option<T> {
+    reactive_core::with_context::<Held<T>, _>(|held| held.0.clone())
 }
 
 /// The group of type `T` the nearest enclosing [`Children::build_with_membership`] made this a member of, or `None` outside any such group and inside an overlay's or a fixed layer's content.
 pub fn use_membership<T: Membership>() -> Option<T> {
-    services_core::with_service::<Memberships, _>(|held| held.get::<T>()).flatten()
+    reactive_core::with_context::<Held<Memberships>, _>(|held| held.0.get::<T>()).flatten()
 }
 
 #[cfg(test)]

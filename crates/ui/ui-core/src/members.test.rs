@@ -2,7 +2,7 @@ use layout_core::LayoutStyle;
 use reactive_core::signal;
 
 use super::*;
-use crate::context::{new_container, new_leaf, reset_layout_runtime};
+use crate::context::{new_container, new_leaf, reset_layout_runtime, set_children};
 use crate::focus::FocusKind;
 
 #[test]
@@ -31,5 +31,43 @@ fn a_member_is_drawn_once_its_control_is_registered_on_a_node_inside_the_group()
         members.drawn(),
         vec![registers_later],
         "its id left the order"
+    );
+}
+
+#[test]
+fn members_are_drawn_in_document_order_through_insertions_and_moves() {
+    reset_layout_runtime();
+    let leaf = || new_leaf(LayoutStyle::new()).unwrap().0;
+    let (first, last, inserted, nested) = (leaf(), leaf(), leaf(), leaf());
+    let inner = new_container(LayoutStyle::row(), &[nested]).unwrap();
+    let group = new_container(LayoutStyle::row(), &[first, last]).unwrap();
+    let members = Members::<()>::new(move || Some(group));
+    let member_at = |node| {
+        let id = focus::next_id();
+        focus::register_at(id, FocusKind::Widget, node);
+        members.claim(signal(Some(id)), ())
+    };
+    let at_last = member_at(last);
+    let at_first = member_at(first);
+    assert_eq!(
+        members.drawn(),
+        vec![at_first, at_last],
+        "where each is drawn, not when it was claimed"
+    );
+
+    let at_inserted = member_at(inserted);
+    let at_nested = member_at(nested);
+    set_children(group, &[first, inserted, inner, last]).unwrap();
+    assert_eq!(
+        members.drawn(),
+        vec![at_first, at_inserted, at_nested, at_last],
+        "inserted in the middle, one of them a level down"
+    );
+
+    set_children(group, &[inner, last, first, inserted]).unwrap();
+    assert_eq!(
+        members.drawn(),
+        vec![at_nested, at_last, at_first, at_inserted],
+        "moved without being claimed again"
     );
 }

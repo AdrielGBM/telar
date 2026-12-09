@@ -24,13 +24,11 @@ use telar::{MemberId, Members};
 /// - **Frame.** One line stands between two members, so no two frames are drawn side by side: the line is the frame of the later member while it is marked (a toggle that is on, filled or framed in its tone) and the earlier one is not, and the frame of the earlier member otherwise. A marked member so shows its whole fill or frame, and the neighbor beside it drops its frame on that side.
 ///
 /// The rule holds in every state the member paints, hovered, pressed, disabled or on, and over a caller's `style` amendment, which [`JoinedPlace::surface`] runs first. A control outside any group claims nothing and paints as it always has.
-#[derive(Clone)]
+#[derive(Clone, Membership)]
 pub struct JoinedContext {
     axis: Axis,
     members: Members<Marked>,
 }
-
-impl Membership for JoinedContext {}
 
 impl JoinedContext {
     /// The membership for a group that lays its members along `axis` inside its own box, which `group` reads: the box the group builds around them, `None` until it is built. Read reactively, so a group that builds its box after its members passes a signal it sets then. A member counts while it is drawn inside that box, and one not hung there yet, or hung somewhere else, does not.

@@ -12,7 +12,7 @@ use telar::{ConsumedKeys, HasPopup, Key, Membership, Reactive, RwSignal, effect,
 /// - **Disabled.** The control is unavailable while the component says so ([`disabled`](Self::disabled)), whatever it says itself.
 /// - **Keys.** The control hands the overlay the keys it is sent ([`key`](Self::key)) and keeps the ones the overlay asks for ([`consumes`](Self::consumes)), so a menu opens on the downward arrow.
 /// - **Marked.** [`caret`](Self::caret) says whether the control draws the mark that says it drops something under it.
-#[derive(Clone)]
+#[derive(Clone, Membership)]
 pub struct TriggerContext(Rc<Opener>);
 
 type Keys = Rc<dyn Fn(&Key) -> bool>;
@@ -41,8 +41,6 @@ impl Opener {
         }
     }
 }
-
-impl Membership for TriggerContext {}
 
 impl TriggerContext {
     /// The membership for a dialog that shows while `open` holds: a press opens and shuts it, and the keys are what a button keeps.

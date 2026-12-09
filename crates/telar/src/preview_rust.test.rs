@@ -202,7 +202,7 @@ fn the_builder_collects_into_entries() {
     assert_eq!(entries.len(), 2);
 }
 
-#[derive(Clone)]
+#[derive(Clone, telar::Context)]
 struct Frame(&'static str);
 
 fn framed(children: Children) -> Result<Box<dyn LayoutItem>, LayoutError> {

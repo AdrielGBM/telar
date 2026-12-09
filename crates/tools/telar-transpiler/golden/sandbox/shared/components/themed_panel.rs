@@ -9,6 +9,7 @@
 
 // A panel drawn in a theme of its own. What a call site nests inside it is built where `children` stands, so it reads the panel's theme and its `Context` exactly as a child written inline would.
 #[derive(Clone, Copy)]
+#[derive(::telar::Context)]
 pub struct ThemedPanelContext {
     pub mode: &'static str,
 }

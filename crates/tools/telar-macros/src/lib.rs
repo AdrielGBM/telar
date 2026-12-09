@@ -1,4 +1,4 @@
-//! The proc macros: `app!` and `rsx_modules!`, which transpile a project's `.rsx` at build time, `library_previews!`, which tests a library's previews, plus the `Props`, `PreviewArg`, `ComponentTokens` and `ThemeTokens` derives, the `t!` catalog lookup, the baked id behind a plugin's `icon!`, and the names and location behind `telar::preview::preview!`.
+//! The proc macros: `app!` and `rsx_modules!`, which transpile a project's `.rsx` at build time, `library_previews!`, which tests a library's previews, plus the `Props`, `PreviewArg`, `Context`, `Membership`, `Service`, `ComponentTokens` and `ThemeTokens` derives, the `t!` catalog lookup, the baked id behind a plugin's `icon!`, and the names and location behind `telar::preview::preview!`.
 
 #![warn(missing_docs)]
 #![warn(rustdoc::broken_intra_doc_links)]
@@ -18,6 +18,7 @@ mod preview_matrices;
 mod preview_source;
 mod props;
 mod props_schema;
+mod provided;
 mod t_macro;
 mod text;
 mod theme_tokens;
@@ -195,6 +196,48 @@ pub fn derive_preview_arg(input: TokenStream) -> TokenStream {
     };
     match preview_arg::expand(parsed) {
         Ok(tokens) => tokens.into(),
+        Err(e) => e.to_compile_error().into(),
+    }
+}
+
+/// Makes a type an ordinary context, which a parent provides with `Children::build_with` (`in:` in a view) and a child reads with `telar::use_context`, by implementing `telar::Provided` with the kind `telar::AsContext`. The type must be `Clone`, and one deriving `Membership` or `Service` as well fails to compile.
+///
+/// ```ignore
+/// #[derive(Clone, telar::Context)]
+/// struct AmongRows;
+/// ```
+#[proc_macro_derive(Context)]
+pub fn derive_context(input: TokenStream) -> TokenStream {
+    match syn::parse::<syn::DeriveInput>(input) {
+        Ok(parsed) => provided::expand(parsed, "AsContext").into(),
+        Err(e) => e.to_compile_error().into(),
+    }
+}
+
+/// Makes a type a membership, which a group provides with `Children::build_with_membership` (`member_of:` in a view) and a member reads with `telar::use_membership`, by implementing `telar::Provided` with the kind `telar::AsMembership`. The type must be `Clone`, and one deriving `Context` or `Service` as well fails to compile.
+///
+/// ```ignore
+/// #[derive(Clone, telar::Membership)]
+/// struct ToolbarContext(Rc<Bar>);
+/// ```
+#[proc_macro_derive(Membership)]
+pub fn derive_membership(input: TokenStream) -> TokenStream {
+    match syn::parse::<syn::DeriveInput>(input) {
+        Ok(parsed) => provided::expand(parsed, "AsMembership").into(),
+        Err(e) => e.to_compile_error().into(),
+    }
+}
+
+/// Makes a type a service, which an owner provides with `telar::provide` to everything built under it and each reads with `telar::try_inject` or `telar::with_service`, by implementing `telar::Provided` with the kind `telar::AsService`. One deriving `Context` or `Membership` as well fails to compile.
+///
+/// ```ignore
+/// #[derive(Clone, telar::Service)]
+/// struct Desk(Rc<RefCell<Layout>>);
+/// ```
+#[proc_macro_derive(Service)]
+pub fn derive_service(input: TokenStream) -> TokenStream {
+    match syn::parse::<syn::DeriveInput>(input) {
+        Ok(parsed) => provided::expand(parsed, "AsService").into(),
         Err(e) => e.to_compile_error().into(),
     }
 }

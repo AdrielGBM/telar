@@ -1679,7 +1679,8 @@ fn in_document_order(mut order: Vec<TabStop>) -> Vec<TabStop> {
         stop.node.map_or((true, usize::MAX, Vec::new()), |node| {
             let over_page = !after_page.is_empty()
                 && crate::input_region::lineage(node).any(|at| after_page.contains(&at));
-            let (root, path) = crate::input_region::document_position(node);
+            let crate::input_region::DocumentPosition { root, path } =
+                crate::input_region::document_position(node);
             let rank = roots
                 .iter()
                 .position(|&seen| seen == root)

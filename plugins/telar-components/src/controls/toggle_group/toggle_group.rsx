@@ -55,6 +55,7 @@ pub(crate) struct Group<T: 'static> {
 }
 
 /// The membership a [`toggle_group`] gives its items, found by the type of their value, so an item whose value is not the group's type is no member of it.
+#[derive(Membership)]
 pub(crate) struct ToggleGroupContext<T: 'static>(pub(crate) Rc<Group<T>>);
 
 impl<T> Clone for ToggleGroupContext<T> {
@@ -62,8 +63,6 @@ impl<T> Clone for ToggleGroupContext<T> {
         Self(Rc::clone(&self.0))
     }
 }
-
-impl<T: 'static> Membership for ToggleGroupContext<T> {}
 
 impl<T: Clone + PartialEq + 'static> ToggleGroupContext<T> {
     /// Counts `value` among the items in the order they are built, until the item is cleaned up, so several pressed values are held in that order.

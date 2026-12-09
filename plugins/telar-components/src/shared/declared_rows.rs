@@ -6,8 +6,8 @@ use std::mem;
 use std::rc::Rc;
 
 use telar::{
-    Children, LayoutError, LayoutItem, Markup, MarkupCall, MarkupEach, MarkupFlow, Memo, Reactive,
-    RowGroup, box_item, memo, reads_state,
+    Children, Context, LayoutError, LayoutItem, Markup, MarkupCall, MarkupEach, MarkupFlow, Memo,
+    Reactive, RowGroup, box_item, memo, reads_state,
 };
 
 use crate::controls::select::option::OptionProps;
@@ -346,7 +346,7 @@ pub(crate) struct Row<K: 'static> {
 }
 
 /// What a row its host builds as it is written, a rule, finds in force while it is built: it stands among the rows of a list, a select or a menu rather than between the parts of a page.
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, Context)]
 pub(crate) struct AmongRows;
 
 impl<K: 'static> Row<K> {

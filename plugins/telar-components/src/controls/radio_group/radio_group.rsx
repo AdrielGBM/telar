@@ -21,6 +21,7 @@ pub(crate) struct Group<T: 'static> {
 }
 
 /// The membership a [`radio_group`] gives its radios, found by the type of their value, so a radio whose value is not the group's type is no member of it.
+#[derive(Membership)]
 pub(crate) struct RadioGroupContext<T: 'static>(pub(crate) Rc<Group<T>>);
 
 impl<T> Clone for RadioGroupContext<T> {
@@ -28,8 +29,6 @@ impl<T> Clone for RadioGroupContext<T> {
         Self(Rc::clone(&self.0))
     }
 }
-
-impl<T: 'static> Membership for RadioGroupContext<T> {}
 
 impl<T: Clone + PartialEq + 'static> RadioGroupContext<T> {
     /// Counts the radio standing for `value`, whose control writes its focus id into `focus`, among the group's until it is cleaned up, answering the group it joins for the keys and the member it is there.

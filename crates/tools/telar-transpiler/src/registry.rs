@@ -1093,10 +1093,10 @@ pub fn tag_attr_specs(tag: &str) -> Vec<AttrSpec> {
                 "The value a `Template` prop is built with where it is placed, `children props.row with:node`, as the call that handed it names it in `with:`. A `Children` prop takes none.",
             ),
             AttrSpec::free("in").doc(
-                "A value the placed children read with `use_context`, while they are built and whenever they draw or handle an event later.",
+                "A `Context` the placed children read with `use_context`, while they are built and whenever they draw or handle an event later. A `Membership` is handed with `member_of:` instead.",
             ),
             AttrSpec::free("member_of").doc(
-                "A `Membership` the placed children read with `use_membership`: the group they are members of, as a field's control or a toolbar's items are. Unlike `in:`, content drawn apart from where it is declared, an overlay's or a layer's, is built outside it, so a menu opened from a member holds no members.",
+                "A `Membership` the placed children read with `use_membership`, never a `Context`: the group they are members of, as a field's control or a toolbar's items are. Unlike `in:`, content drawn apart from where it is declared, an overlay's or a layer's, is built outside it, so a menu opened from a member holds no members.",
             ),
         ],
         // box/col/row/grid share one paint set; grid adds its track keys.

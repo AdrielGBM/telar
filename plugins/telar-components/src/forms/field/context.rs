@@ -14,7 +14,7 @@ use telar::{Children, Membership, Reactive, RwSignal, on_cleanup, signal};
 /// - **Ending the line.** A control that keeps something of its own under it, as a text input keeps the count of what was typed, hands it to the field with [`ends_line_with`](Self::ends_line_with): the field builds it at the end of the line under the control, beside its description and errors, which wrap in the room it leaves them. Neither is measured to place the other: the line is a row in which the texts grow and what ends it keeps its own width.
 ///
 /// Content shown in an overlay is built where no membership is in force, so a menu opened from the control holds nothing the field describes.
-#[derive(Clone)]
+#[derive(Clone, Membership)]
 pub struct FieldContext {
     description: Reactive<Option<String>>,
     error: Reactive<Vec<String>>,
@@ -24,8 +24,6 @@ pub struct FieldContext {
     width: RwSignal<Option<Reactive<f32>>>,
     line_end: RwSignal<Option<Children>>,
 }
-
-impl Membership for FieldContext {}
 
 impl FieldContext {
     /// The membership for a field that says `description` of its control, every message of `error` saying what is wrong with what the control holds, and whether the control is `required`, each read as it changes.

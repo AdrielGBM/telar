@@ -10,15 +10,13 @@ use telar::{Membership, Reactive, RwSignal, on_cleanup, signal};
 /// A member is disabled while the group is, in addition to while it is itself: it takes no press, is skipped by Tab, is announced as disabled and draws muted, as its own `disabled` makes it. A group inside a member of another group is disabled while either is, and stands one [`depth`](Self::depth) further in. What describes the group, its description and its errors, is said of the group itself; a member inside a [`field`](crate::field) of its own is described by that field. A member whose label stands beside it takes the width of the widest such label in the group, so the controls line up.
 ///
 /// Content shown in an overlay is built where no membership is in force, so a menu opened from a member holds no members of the group.
-#[derive(Clone)]
+#[derive(Clone, Membership)]
 pub struct FieldGroupContext {
     disabled: Reactive<bool>,
     depth: usize,
     labels: RwSignal<Vec<(usize, Reactive<f32>)>>,
     next_label: Rc<Cell<usize>>,
 }
-
-impl Membership for FieldGroupContext {}
 
 impl FieldGroupContext {
     /// The membership for a group disabled while `disabled` reads true, inside `around`, the group the new one is a member of, if any, which disables it too and which it stands one depth inside.

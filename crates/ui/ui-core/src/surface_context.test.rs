@@ -129,18 +129,25 @@ fn provide_inject_is_per_surface_and_survives_into_effects() {
     use std::cell::RefCell;
     use std::rc::Rc;
 
-    use services_core::{provide, try_inject};
+    use services_core::{AsService, Provided, provide, try_inject};
+
+    #[derive(Clone, Default)]
+    struct Label(String);
+    impl Provided for Label {
+        type Kind = AsService;
+    }
+    let label = || try_inject::<Label>().unwrap_or_default().0;
 
     let a = Surface::new();
     let b = Surface::new();
 
     a.with_entered(|| {
-        provide(String::from("A")).unwrap();
-        assert_eq!(try_inject::<String>().as_deref(), Some("A"));
+        provide(Label(String::from("A"))).unwrap();
+        assert_eq!(label(), "A");
     });
     b.with_entered(|| {
-        provide(String::from("B")).unwrap();
-        assert_eq!(try_inject::<String>().as_deref(), Some("B"));
+        provide(Label(String::from("B"))).unwrap();
+        assert_eq!(label(), "B");
     });
 
     let shared = signal(0i32);
@@ -150,9 +157,7 @@ fn provide_inject_is_per_surface_and_survives_into_effects() {
     a.with_entered(|| {
         effect(move || {
             read.get();
-            seen_c
-                .borrow_mut()
-                .push(try_inject::<String>().unwrap_or_default());
+            seen_c.borrow_mut().push(label());
         })
     });
 

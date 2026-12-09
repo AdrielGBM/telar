@@ -508,7 +508,7 @@ pub(crate) fn is_inside(node: NodeId, ancestor: NodeId) -> bool {
     lineage(node).any(|at| at == ancestor)
 }
 
-/// Whether `node` is `ancestor` or a box declared inside it, climbing the links the layout tree lacks as [`track_document_order`] does, read reactively: the caller runs again when a box on the way up is hung from another parent, taken down, linked, or has its link withdrawn.
+/// Whether `node` is `ancestor` or a box declared inside it, climbing the links the layout tree lacks, into the scroll areas and hoisted subtrees a box sits in, read reactively: the caller runs again when a box on the way up is hung from another parent, taken down, linked, or has its link withdrawn.
 pub fn track_inside(node: NodeId, ancestor: NodeId) -> bool {
     tracked_lineage(node).any(|at| at == ancestor)
 }
@@ -520,12 +520,32 @@ pub(crate) enum Rank {
     Child(usize),
 }
 
-/// Where `node` falls in document order: the root it hangs from, and its rank at each level below that root. A plain read, for an order taken at the moment it is asked for, as Tab's is.
-pub(crate) fn document_position(node: NodeId) -> (NodeId, Vec<Rank>) {
+/// Where a node falls in document order: the root it hangs from, and its rank at each level below that root.
+///
+/// Ordered as a reader meets nodes: where each is placed, which is the order Tab walks, rather than when each was built, so a branch rebuilt in the middle of a row is still in the middle. A node comes before what it holds, and content linked to a box — a scroll's, an overlay's — comes after the box and before the box's own children. Two positions are equal only for the same node, and two under different roots have no order between them.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) struct DocumentPosition {
+    pub(crate) root: NodeId,
+    pub(crate) path: Vec<Rank>,
+}
+
+impl PartialOrd for DocumentPosition {
+    fn partial_cmp(&self, other: &Self) -> Option<std::cmp::Ordering> {
+        (self.root == other.root).then(|| self.path.cmp(&other.path))
+    }
+}
+
+/// Where `node` falls in document order, a plain read, for an order taken at the moment it is asked for, as Tab's is.
+pub(crate) fn document_position(node: NodeId) -> DocumentPosition {
     document_position_by(node, Reading::Now)
 }
 
-fn document_position_by(node: NodeId, reading: Reading) -> (NodeId, Vec<Rank>) {
+/// [`document_position`], read reactively: the caller runs again when a box above `node` is hung from another parent, linked, or has its link withdrawn, or the child list of one is changed, a reorder that moves no rect included. One read places `node` against every other node under its root, so a list sorted by it reads once per node rather than twice per comparison.
+pub(crate) fn track_document_position(node: NodeId) -> DocumentPosition {
+    document_position_by(node, Reading::Tracked)
+}
+
+fn document_position_by(node: NodeId, reading: Reading) -> DocumentPosition {
     let mut path = Vec::new();
     let mut at = node;
     while let Some(up) = above(at, reading) {
@@ -542,16 +562,7 @@ fn document_position_by(node: NodeId, reading: Reading) -> (NodeId, Vec<Rank>) {
         at = up.node();
     }
     path.reverse();
-    (at, path)
-}
-
-/// Which of `a` and `b` a reader meets first: where each is placed, which is the order Tab walks, rather than when each was built, so a branch rebuilt in the middle of a row is still in the middle. A node comes before what it holds, and content linked to a box — a scroll's, an overlay's — comes after the box and before the box's own children. `Some(Equal)` only when `a` and `b` are the same node; `None` for two nodes under different roots, which have no order between them.
-///
-/// Read reactively: the caller runs again when a box above either node is hung from another parent, linked, or has its link withdrawn, or the child list of one is changed, a reorder that moves no rect included.
-pub fn track_document_order(a: NodeId, b: NodeId) -> Option<std::cmp::Ordering> {
-    let (root_a, path_a) = document_position_by(a, Reading::Tracked);
-    let (root_b, path_b) = document_position_by(b, Reading::Tracked);
-    (root_a == root_b).then(|| path_a.cmp(&path_b))
+    DocumentPosition { root: at, path }
 }
 
 fn placement_at(node: NodeId, index: usize) -> Option<Placement> {

@@ -1,14 +1,13 @@
 //! [`Members`]: the members of a group, in the order they are drawn, each given up when the owner that claimed it is cleaned up.
 
 use std::cell::{Cell, RefCell};
-use std::cmp::Ordering;
 use std::rc::Rc;
 
 use layout_core::NodeId;
 use reactive_core::{Memo, RwSignal, memo, on_cleanup, signal};
 
 use crate::focus::{self, FocusId};
-use crate::input_region::{track_document_order, track_hidden, track_inside};
+use crate::input_region::{track_document_position, track_hidden, track_inside};
 
 /// One member of a [`Members`], for as long as it is claimed.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -68,8 +67,8 @@ impl<T: Clone + 'static> Members<T> {
                     .filter_map(|(id, focus_id)| Some((id, drawn_at(focus_id)?)))
                     .filter(|&(_, node)| track_inside(node, group) && !track_hidden(node))
                     .collect();
-                // Boxes inside one box share its root, where document order is total.
-                drawn.sort_by(|a, b| track_document_order(a.1, b.1).unwrap_or(Ordering::Equal));
+                // Boxes inside one box share its root, so their paths below it alone order them.
+                drawn.sort_by_cached_key(|&(_, node)| track_document_position(node).path);
                 drawn.into_iter().map(|(id, _)| id).collect()
             })
         };

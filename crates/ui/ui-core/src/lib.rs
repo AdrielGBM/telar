@@ -126,7 +126,7 @@ pub use canvas::Canvas;
 pub use child_host::{
     ChildSlot, branch_cell, fragment, fragment_branches, fragment_keyed, fragment_positional,
 };
-pub use children::{Children, Membership, Template, use_context, use_membership};
+pub use children::{Children, Context, Membership, Template, use_context, use_membership};
 pub use container::Container;
 pub use context::{
     NodeId, RelayoutHook, absolute_rect, compute_layout, current_direction, layout_grid,
@@ -162,8 +162,8 @@ pub use inherit::{
 };
 pub use input::Input;
 pub use input_region::{
-    DRAG_THRESHOLD, MIN_TARGET, control_height, interactive_rects, is_hidden, track_document_order,
-    track_hidden, track_inside, visible_rect,
+    DRAG_THRESHOLD, MIN_TARGET, control_height, interactive_rects, is_hidden, track_hidden,
+    track_inside, visible_rect,
 };
 pub use item_cursor::ItemCursor;
 pub use kept::kept;

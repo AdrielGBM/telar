@@ -7,7 +7,7 @@ use telar::{FocusId, Membership, Reactive, RwSignal, Tone, on_cleanup, signal};
 /// - **Held.** The control says whether it is chosen, whether it is unavailable and the tone it is marked in with [`holds`](Self::holds), which the card's frame is drawn from, and writes the id it holds focus by into [`focus`](Self::focus): the card draws the control's focus ring round itself, so the control draws none, and a press anywhere on the card is a press on the control.
 /// - **Described.** [`description`](Self::description) is what the card says under the control's label, which the control is described by.
 /// - **Aligned.** The control says where its label's words begin with [`label_starts_at`](Self::label_starts_at), so the description lines up with them rather than with its box.
-#[derive(Clone)]
+#[derive(Clone, Membership)]
 pub struct ControlCardContext {
     description: Reactive<Option<String>>,
     focus: RwSignal<Option<FocusId>>,
@@ -21,8 +21,6 @@ struct Held {
     disabled: Reactive<bool>,
     tone: Reactive<Tone>,
 }
-
-impl Membership for ControlCardContext {}
 
 impl ControlCardContext {
     /// The membership for a card that says `description` of its control, read as it changes.

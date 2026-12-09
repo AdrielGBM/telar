@@ -2246,6 +2246,10 @@ fn a_context_struct_makes_an_rsx_component_compound() {
         "the type is renamed and lifted to module scope, so children in other files can name it:\n{code}"
     );
     assert!(
+        code.contains("#[derive(Clone)]\n#[derive(::telar::Context)]\npub struct PickerContext"),
+        "and made a context, so it is provided with `in:` and read with `use_context`, never as a membership:\n{code}"
+    );
+    assert!(
         code.contains("pub fn picker(props: PickerProps) ->"),
         "and the component takes its children as a prop:\n{code}"
     );

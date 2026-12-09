@@ -54,6 +54,10 @@ fn lay_out(root: &impl LayoutItem) {
     crate::context::relayout_if_dirty();
 }
 
+fn tracked_order(a: NodeId, b: NodeId) -> Option<std::cmp::Ordering> {
+    track_document_position(a).partial_cmp(&track_document_position(b))
+}
+
 fn counter() -> (Rc<Cell<u32>>, impl Fn() + 'static) {
     let count = Rc::new(Cell::new(0));
     let sink = count.clone();
@@ -1320,7 +1324,7 @@ fn a_transparent_container_does_not_occlude_and_tells_a_document_so() {
 }
 
 #[test]
-fn track_document_order_reads_where_nodes_are_placed_not_when_they_were_built() {
+fn document_order_reads_where_nodes_are_placed_not_when_they_were_built() {
     reset_layout_runtime();
     let later = boxed(placed(0.0, 0.0, 10.0), vec![]);
     let first = boxed(placed(0.0, 0.0, 10.0), vec![]);
@@ -1337,24 +1341,24 @@ fn track_document_order_reads_where_nodes_are_placed_not_when_they_were_built() 
     lay_out(&root);
 
     assert_eq!(
-        track_document_order(first_node, later_node),
+        tracked_order(first_node, later_node),
         Some(std::cmp::Ordering::Less)
     );
     assert_eq!(
-        track_document_order(later_node, inner_node),
+        tracked_order(later_node, inner_node),
         Some(std::cmp::Ordering::Greater)
     );
     assert_eq!(
-        track_document_order(holder_node, inner_node),
+        tracked_order(holder_node, inner_node),
         Some(std::cmp::Ordering::Less),
         "a box comes before what it holds"
     );
     let apart = boxed(full(), vec![]);
-    assert_eq!(track_document_order(first_node, apart.layout_node()), None);
+    assert_eq!(tracked_order(first_node, apart.layout_node()), None);
 }
 
 #[test]
-fn track_document_order_is_read_again_when_a_reorder_moves_no_rect() {
+fn document_order_is_read_again_when_a_reorder_moves_no_rect() {
     reset_layout_runtime();
     let a = boxed(placed(0.0, 0.0, 10.0), vec![]);
     let b = boxed(placed(20.0, 0.0, 10.0), vec![]);
@@ -1362,7 +1366,7 @@ fn track_document_order_is_read_again_when_a_reorder_moves_no_rect() {
     let row = new_container(full(), &[a, b]).unwrap();
     let seen = Rc::new(Cell::new(None));
     let wrote = seen.clone();
-    reactive_core::effect(move || wrote.set(track_document_order(a, b)));
+    reactive_core::effect(move || wrote.set(tracked_order(a, b)));
     assert_eq!(seen.get(), Some(std::cmp::Ordering::Less));
 
     set_children(row, &[b, a]).unwrap();
@@ -1374,7 +1378,7 @@ fn track_document_order_is_read_again_when_a_reorder_moves_no_rect() {
 }
 
 #[test]
-fn track_document_order_is_read_again_when_a_box_is_hung_elsewhere() {
+fn document_order_is_read_again_when_a_box_is_hung_elsewhere() {
     reset_layout_runtime();
     let a = boxed(placed(0.0, 0.0, 10.0), vec![]).layout_node();
     let b = boxed(placed(0.0, 0.0, 10.0), vec![]).layout_node();
@@ -1384,7 +1388,7 @@ fn track_document_order_is_read_again_when_a_box_is_hung_elsewhere() {
     let apart = new_container(full(), &[]).unwrap();
     let seen = Rc::new(Cell::new(None));
     let wrote = seen.clone();
-    reactive_core::effect(move || wrote.set(track_document_order(a, b)));
+    reactive_core::effect(move || wrote.set(tracked_order(a, b)));
     assert_eq!(seen.get(), Some(std::cmp::Ordering::Less));
 
     set_children(late, &[b, a]).unwrap();
@@ -1431,16 +1435,16 @@ fn linked_content_has_a_place_of_its_own_before_the_owners_children() {
     input.link(content, owner_node, true);
 
     assert_eq!(
-        track_document_order(content, first_node),
+        tracked_order(content, first_node),
         Some(std::cmp::Ordering::Less)
     );
     assert_eq!(
-        track_document_order(owner_node, content),
+        tracked_order(owner_node, content),
         Some(std::cmp::Ordering::Less),
         "the box declaring it comes first"
     );
     assert_eq!(
-        track_document_order(content, content),
+        tracked_order(content, content),
         Some(std::cmp::Ordering::Equal)
     );
 }
@@ -1457,7 +1461,7 @@ fn contents_linked_to_one_box_read_in_the_order_their_links_were_made() {
     first_link.link(built_first, owner, true);
 
     assert_eq!(
-        track_document_order(built_second, built_first),
+        tracked_order(built_second, built_first),
         Some(std::cmp::Ordering::Less)
     );
 }
@@ -1477,7 +1481,7 @@ fn a_link_made_or_withdrawn_runs_a_tracked_climb_again() {
         wrote.set((
             track_inside(content, group),
             track_hidden(content),
-            track_document_order(content, first),
+            tracked_order(content, first),
         ))
     });
     assert_eq!(seen.get(), (false, false, None));

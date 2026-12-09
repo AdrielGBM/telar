@@ -130,6 +130,7 @@ fn drawn<T: Clone + 'static>(tabs: &RovingGroup<Joined<T>>) -> Vec<Joined<T>> {
 }
 
 /// The membership a [`tabs`] gives its tabs, found by the type of their value, so a tab whose value is not the bar's type is no tab of it.
+#[derive(Membership)]
 pub(crate) struct TabsContext<T: 'static> {
     pub(crate) group: Rc<Group<T>>,
 }
@@ -141,8 +142,6 @@ impl<T> Clone for TabsContext<T> {
         }
     }
 }
-
-impl<T: 'static> Membership for TabsContext<T> {}
 
 impl<T: Clone + PartialEq + 'static> TabsContext<T> {
     /// Counts in the tab standing for `value` whose control writes its focus id into `focus`, until the tab is cleaned up, answering the group the arrows walk it in and the member it is there.

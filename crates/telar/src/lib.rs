@@ -363,7 +363,10 @@ pub use preferences_core::{
     use_system_high_contrast, use_system_preferences, use_system_reduced_motion, use_text_scale,
 };
 #[cfg(feature = "runtime")]
-pub use services_core::{Scope, context, provide, set_context, try_inject, with_service};
+pub use services_core::{
+    AsContext, AsMembership, AsService, Provided, ProvidedKind, Scope, Service, provide,
+    try_inject, with_service,
+};
 #[cfg(feature = "runtime")]
 pub use surface::{SurfaceControl, SurfaceToken};
 #[cfg(feature = "runtime")]
@@ -419,10 +422,10 @@ pub use ui_core::{
     Accessible, AnchorAlign, AnchorTarget, Anchored, Anchoring, Announcement, AreaLayout,
     AuthoredText, Axis, BoxText, BuildFailure, COARSE_STEP, Canvas, Caret, ChildSlot, Children,
     ChildrenSink, Clip, ClipAxis, ClipRadius, ClippedItem, Component, ComponentList, Container,
-    DRAG_THRESHOLD, DismissRegistration, DragAxis, DragItem, DragSession, DragStart, DropArea,
-    DropAreaId, DropPlace, DropTarget, Edge, ErrorBoundary, EventResult, FINE_STEP, FixedLayer,
-    FocusRing, GestureVelocity, Handler, HandlerSignature, HeightIndex, Identified, Image,
-    ImageSource, Inherited, Input, IntoAnchorTarget, IntoClip, IntoHandler, IntoLinkTarget,
+    Context, DRAG_THRESHOLD, DismissRegistration, DragAxis, DragItem, DragSession, DragStart,
+    DropArea, DropAreaId, DropPlace, DropTarget, Edge, ErrorBoundary, EventResult, FINE_STEP,
+    FixedLayer, FocusRing, GestureVelocity, Handler, HandlerSignature, HeightIndex, Identified,
+    Image, ImageSource, Inherited, Input, IntoAnchorTarget, IntoClip, IntoHandler, IntoLinkTarget,
     IntoOverlayOwner, IntoReachedBy, IntoRole, IntoRubyReading, IntoToggled, ItemCursor, KeyAnswer,
     KeyNav, KeyNavMove, LayoutItem, LayoutLeaf, LayoutScrollArea, LayoutTransition, Lazy, Lines,
     LinkTarget, ListKey, Look, LoopAlone, LoopBeside, MIN_TARGET, Markup, MarkupCall,
@@ -446,9 +449,9 @@ pub use ui_core::{
     pointer_position, provide_theme, register_transaction, register_transaction_within,
     relayout_if_dirty, remove_node, requested_cursor, set_children, set_direction, set_display,
     set_min_height, set_pointer_hover, shortcut_key, shortcut_keys, single_line_box, step_factor,
-    style_follows, track_document_order, track_hidden, track_inside, track_layout,
-    transform_pointer, undeclare, use_context, use_direction, use_dismiss_depth, use_membership,
-    use_pointer_hover, virtual_loop, virtual_loop_positional, visible_rect, visible_window,
+    style_follows, track_hidden, track_inside, track_layout, transform_pointer, undeclare,
+    use_context, use_direction, use_dismiss_depth, use_membership, use_pointer_hover, virtual_loop,
+    virtual_loop_positional, visible_rect, visible_window,
 };
 #[cfg(feature = "async-assets")]
 pub use ui_core::{
@@ -546,8 +549,8 @@ pub use runner::{run_app_with_devtools, run_app_with_name};
 
 // Always present, like `Props`: an enum derives it in every build, and the impl it expands to is gated behind `__previews!`.
 pub use telar_macros::{
-    ComponentTokens, PreviewArg, Props, ThemeTokens, app, component, library_previews, rsx_modules,
-    t,
+    ComponentTokens, Context, Membership, PreviewArg, Props, Service, ThemeTokens, app, component,
+    library_previews, rsx_modules, t,
 };
 // Reached only through a macro naming a baked asset by id, such as `icon!`.
 #[doc(hidden)]

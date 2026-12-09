@@ -546,7 +546,11 @@ pub(crate) fn transpile(input: TranspileInput<'_>) -> Result<TranspiledSource, T
 
     // At file scope, because a compound component's children name this type from other files.
     if let (Some(struct_code), Some((start, _))) = (&context_struct, context_span) {
+        let context_type = context_type_name(&fn_name);
         for (k, line) in struct_code.lines().enumerate() {
+            if declares_struct(line.trim(), &context_type) {
+                code.push("#[derive(::telar::Context)]\n", None);
+            }
             let src = Some(logic_start0 + (start + k) as u32);
             code.push(line, src);
             code.push("\n", src);
@@ -863,7 +867,7 @@ fn struct_line_span(lines: &[&str], name: &str) -> Option<(usize, usize)> {
     None
 }
 
-/// Lifts the `Context` struct of a compound component out of `[logic]`, renamed to `{PascalFnName}Context`.
+/// Lifts the `Context` struct of a compound component out of `[logic]`, renamed to `{PascalFnName}Context`, which the emitted code derives `telar::Context` for.
 ///
 /// Same lifting `Props` gets, and for the same reason plus one: a type declared inside the function body is not nameable from outside it, and a compound component's context exists precisely to be named by the children — which live in other files. The rename is what keeps two compound components in one crate from both re-exporting a type called `Context`.
 fn extract_context_struct(logic: &str, fn_name: &str) -> (Option<String>, Option<(usize, usize)>) {

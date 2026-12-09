@@ -60,18 +60,27 @@ The same holds for every scope around the placeholder: a context an owner above 
 not only while they are built. Each `children` placement builds its own copy, so a placeholder inside a reactive
 `if`/`for` builds its children again whenever the branch is rebuilt.
 
+The value `in:` hands is a context: its type implements `Context`. A `struct Context` declared in `[logic]` is one
+without saying so, and a Rust type derives it, `#[derive(Clone, telar::Context)]`.
+
 In Rust, `Children::build()` and `Children::build_with(context)` build a `Children` prop under the current owner,
 and a named one such as `header` is built the same way. A component written in Rust that wants its children inside a
 scope builds them inside it.
 
 A context that says which group a box belongs to, rather than what it is drawn or run with, is a membership: a
-toolbar, a row of joined controls. Its type implements `Membership`, the group builds its children with
-`Children::build_with_membership(value)`, and a member reads it with `use_membership::<T>()`. It reaches everything
-the group builds except content drawn apart from where it is declared: every `Overlay` constructor, and
-`FixedLayer::new`, takes its content as a builder and runs it where no membership is in force, so a menu, a popover,
-a dialog or a tooltip opened from a toolbar button, and a `layer` declared inside a toolbar, hold controls that are
-not members of that toolbar, while the theme, the locale and every ordinary context still reach them. A membership
-shadows an enclosing one of the same type and leaves the others in force.
+toolbar, a row of joined controls. Its type derives `Membership` instead of `Context`, the group builds its children
+with `Children::build_with_membership(value)` (`member_of:` in a view), and a member reads it with
+`use_membership::<T>()`. It reaches everything the group builds except content drawn apart from where it is
+declared: every `Overlay` constructor, and `FixedLayer::new`, takes its content as a builder and runs it where no
+membership is in force, so a menu, a popover, a dialog or a tooltip opened from a toolbar button, and a `layer`
+declared inside a toolbar, hold controls that are not members of that toolbar, while the theme, the locale and every
+ordinary context still reach them. A membership shadows an enclosing one of the same type and leaves the others in
+force.
+
+A service is the third kind: its type derives `Service`, an owner provides it with `provide(value)` to everything
+built under it, and what is built there reads it with `try_inject::<T>()`. A type is one kind only, so a value handed
+to or read by the way of another kind does not compile: a membership handed to `build_with`, `in:` or `use_context`,
+a context handed to `member_of:`, `use_membership` or `try_inject`, a service read with `use_context`.
 
 Every target behaves the same: children are built when the tree is, before any backend sees it.
 

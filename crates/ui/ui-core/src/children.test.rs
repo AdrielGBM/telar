@@ -16,6 +16,10 @@ use crate::styled_container::StyledContainer;
 #[derive(Clone)]
 struct Menu(&'static str);
 
+impl Provided for Menu {
+    type Kind = AsContext;
+}
+
 /// A child records what it could see of its parent while it was being built.
 fn spy(seen: Rc<RefCell<Vec<Option<&'static str>>>>) -> Children {
     Children::new(move || {
@@ -100,11 +104,11 @@ fn children_see_what_is_provided_where_they_are_placed() {
     reset_layout_runtime();
     let seen = Rc::new(RefCell::new(Vec::new()));
     let children = spy(seen.clone());
-    {
-        let _placement = reactive_core::owner_scope();
-        services_core::provide(Menu("placed")).unwrap();
-        children.build().unwrap();
-    }
+    let placement = {
+        let children = children.clone();
+        Children::new(move || children.build())
+    };
+    placement.build_with(Menu("placed")).unwrap();
     children.build().unwrap();
     assert_eq!(*seen.borrow(), vec![Some("placed"), None]);
 }
@@ -113,6 +117,10 @@ const RED: Color = Color::rgba(1.0, 0.0, 0.0, 1.0);
 
 #[derive(Clone)]
 struct Shade(Color);
+
+impl Provided for Shade {
+    type Kind = AsContext;
+}
 
 /// The context is read when the children draw, long after the build that provided it returned, not only while they were being made.
 #[test]
@@ -213,12 +221,16 @@ fn a_clip_around_a_child_in_context_cuts_along_the_corner_it_paints_there() {
 #[derive(Clone)]
 struct Toolbar(&'static str);
 
-impl Membership for Toolbar {}
+impl Provided for Toolbar {
+    type Kind = AsMembership;
+}
 
 #[derive(Clone)]
 struct Joined(&'static str);
 
-impl Membership for Joined {}
+impl Provided for Joined {
+    type Kind = AsMembership;
+}
 
 #[test]
 fn a_membership_reaches_what_its_group_builds_and_a_nested_group_shadows_only_its_own_type() {

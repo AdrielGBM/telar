@@ -10,15 +10,13 @@ use telar::{Membership, Reactive, RwSignal, on_cleanup, signal};
 /// A control set at the edge stands as far from the frame's side as from its top and bottom, the [`inset`](Self::inset) the frame keeps for a control of its height, so the frame's corner and the control's curve about one center when the control's radius is the frame's less that inset. A member finds the frame with [`use_membership`](telar::use_membership) as it builds, says how tall it stands with [`stands`](Self::stands), and rounds its corners to [`concentric`](Self::concentric) for that height, in place of its own radius, since the frame's corner is the shape the control is set into; a `button` does. Content that says nothing, such as a glyph, stands where the frame places content of its own. The frame states the radius it paints, whatever set it, and every corner of it is rounded alike, so the rule is the same on either side and in either writing direction.
 ///
 /// Content shown in an overlay is built where no membership is in force, so a menu opened from a member is rounded as it always is.
-#[derive(Clone)]
+#[derive(Clone, Membership)]
 pub struct FramedContext {
     radius: Reactive<f32>,
     inset: Rc<dyn Fn(f32) -> f32>,
     standing: RwSignal<Vec<(u64, Reactive<f32>)>>,
     next: Rc<Cell<u64>>,
 }
-
-impl Membership for FramedContext {}
 
 impl FramedContext {
     /// The membership for a frame painted with corners of `radius` ([`BorderRadius::FULL`](telar::BorderRadius::FULL) for as round as the frame allows), which sets a control `height` tall `inset(height)` in from its outer edge on every side, each read as it changes.

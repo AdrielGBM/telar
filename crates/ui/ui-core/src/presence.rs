@@ -9,6 +9,7 @@ use layout_core::{LayoutError, LayoutStyle, NodeId};
 use motion_core::{Animated, Easing, Tween, plays_instantly, tween};
 use platform_core::Event;
 use reactive_core::{OwnerId, ReadSignal, RwSignal, current_owner, effect, on_cleanup, signal};
+use services_core::{AsService, Provided};
 use theme_core::use_theme_tokens;
 use ui_tree::{Component, EventResult, RenderNode};
 
@@ -342,6 +343,10 @@ impl Exit for Mount {
 /// The exits one build of a host waits on before the host takes out what that build made: the [`Mount`] of every box built in it that declares how it leaves, those inside the regions nested in it included. Provided to the build, where such a box finds it; a host nested in the build opens a departure of its own around what it builds, which hands what is declared there on to this one as well, so the whole build plays out as it goes.
 #[derive(Clone)]
 pub(crate) struct Departure(Rc<DepartureState>);
+
+impl Provided for Departure {
+    type Kind = AsService;
+}
 
 struct DepartureState {
     entering: bool,

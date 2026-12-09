@@ -1,22 +1,39 @@
-use std::cell::RefCell;
-use std::rc::Rc;
-
 use super::*;
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct Count(u32);
+
+impl Provided for Count {
+    type Kind = AsService;
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct Name(&'static str);
+
+impl Provided for Name {
+    type Kind = AsService;
+}
+
+struct Log(Vec<i32>);
+
+impl Provided for Log {
+    type Kind = AsService;
+}
 
 #[test]
 fn scope_provide_inject() {
     Scope::with(|| {
-        provide(99u32).unwrap();
-        assert_eq!(try_inject::<u32>(), Some(99));
+        provide(Count(99)).unwrap();
+        assert_eq!(try_inject::<Count>(), Some(Count(99)));
     });
 }
 
 #[test]
 fn scope_child_inherits_parent() {
     Scope::with(|| {
-        provide(String::from("from-parent")).unwrap();
+        provide(Name("from-parent")).unwrap();
         Scope::with(|| {
-            assert_eq!(try_inject::<String>(), Some(String::from("from-parent")));
+            assert_eq!(try_inject::<Name>(), Some(Name("from-parent")));
         });
     });
 }
@@ -24,10 +41,10 @@ fn scope_child_inherits_parent() {
 #[test]
 fn scope_child_shadows_parent() {
     Scope::with(|| {
-        provide(1u32).unwrap();
+        provide(Count(1)).unwrap();
         Scope::with(|| {
-            provide(2u32).unwrap();
-            assert_eq!(try_inject::<u32>(), Some(2));
+            provide(Count(2)).unwrap();
+            assert_eq!(try_inject::<Count>(), Some(Count(2)));
         });
     });
 }
@@ -35,20 +52,20 @@ fn scope_child_shadows_parent() {
 #[test]
 fn scope_drop_restores_parent() {
     Scope::with(|| {
-        provide(String::from("parent")).unwrap();
+        provide(Name("parent")).unwrap();
         Scope::with(|| {
-            provide(String::from("child")).unwrap();
-            assert_eq!(try_inject::<String>().as_deref(), Some("child"));
+            provide(Name("child")).unwrap();
+            assert_eq!(try_inject::<Name>(), Some(Name("child")));
         });
-        assert_eq!(try_inject::<String>().as_deref(), Some("parent"));
+        assert_eq!(try_inject::<Name>(), Some(Name("parent")));
     });
 }
 
 #[test]
 fn with_service_non_clone() {
     Scope::with(|| {
-        provide(Rc::new(RefCell::new(vec![1, 2, 3]))).unwrap();
-        let len = with_service(|v: &Rc<RefCell<Vec<i32>>>| v.borrow().len());
+        provide(Log(vec![1, 2, 3])).unwrap();
+        let len = with_service(|log: &Log| log.0.len());
         assert_eq!(len, Some(3));
     });
 }
@@ -56,27 +73,36 @@ fn with_service_non_clone() {
 #[test]
 fn try_inject_missing_returns_none() {
     Scope::with(|| {
-        assert_eq!(try_inject::<u64>(), None);
+        assert_eq!(try_inject::<Count>(), None);
+    });
+}
+
+#[test]
+fn a_second_provide_on_one_owner_is_refused() {
+    Scope::with(|| {
+        provide(Count(1)).unwrap();
+        assert_eq!(provide(Count(2)), Err(ServiceError::AlreadyRegistered));
+        assert_eq!(try_inject::<Count>(), Some(Count(1)));
     });
 }
 
 #[test]
 fn scope_with_provides_service() {
     Scope::with(|| {
-        provide(42u32).unwrap();
-        assert_eq!(try_inject::<u32>(), Some(42));
+        provide(Count(42)).unwrap();
+        assert_eq!(try_inject::<Count>(), Some(Count(42)));
     });
-    assert_eq!(try_inject::<u32>(), None);
+    assert_eq!(try_inject::<Count>(), None);
 }
 
 #[test]
 fn scope_with_cleans_up_after_closure_returns() {
     Scope::with(|| {
-        provide(String::from("ephemeral")).unwrap();
-        assert!(try_inject::<String>().is_some());
+        provide(Name("ephemeral")).unwrap();
+        assert!(try_inject::<Name>().is_some());
     });
     assert_eq!(
-        try_inject::<String>(),
+        try_inject::<Name>(),
         None,
         "service must not be visible after Scope::with returns"
     );
@@ -85,11 +111,11 @@ fn scope_with_cleans_up_after_closure_returns() {
 #[test]
 fn scope_with_nested() {
     Scope::with(|| {
-        provide(String::from("outer")).unwrap();
+        provide(Name("outer")).unwrap();
         Scope::with(|| {
-            provide(String::from("inner")).unwrap();
-            assert_eq!(try_inject::<String>().as_deref(), Some("inner"));
+            provide(Name("inner")).unwrap();
+            assert_eq!(try_inject::<Name>(), Some(Name("inner")));
         });
-        assert_eq!(try_inject::<String>().as_deref(), Some("outer"));
+        assert_eq!(try_inject::<Name>(), Some(Name("outer")));
     });
 }
