@@ -294,3 +294,7 @@ fn fill() -> LayoutStyle {
 #[cfg(test)]
 #[path = "canvas.test.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "canvas.focus.test.rs"]
+mod focus_tests;

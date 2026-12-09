@@ -744,7 +744,7 @@ fn a_menu_shows_the_keyboard_s_ring_only_when_the_keyboard_opened_it() {
                 Rect::new(40.0, 50.0, 100.0, 30.0),
             ))),
             false => {
-                focus::blur_from_pointer(40.0, 60.0);
+                focus::pointer_took_over();
                 props.target(crate::test_support::asked(crate::MenuPlace::At((
                     40.0, 60.0,
                 ))))
@@ -768,7 +768,7 @@ fn a_menu_shows_the_keyboard_s_ring_only_when_the_keyboard_opened_it() {
 fn an_arrow_key_in_a_menu_opened_by_a_press_shows_the_ring() {
     fresh_layout_runtime();
     focus::clear();
-    focus::blur_from_pointer(40.0, 60.0);
+    focus::pointer_took_over();
     let said: Said = Rc::default();
     let menu = context_menu(
         ContextMenuProps::props()

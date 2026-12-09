@@ -308,7 +308,6 @@ fn the_keyboard_rings_it_and_a_press_focuses_it_without_a_ring() {
     assert!(ringed(&tree), "the keyboard reached it, so it shows");
 
     focus::clear();
-    focus::blur_from_pointer(20.0, 20.0);
     tree.on_event(&pressed_at(20.0, 20.0));
     assert_eq!(focus::current(), Some(id), "a press inside focuses it");
     assert!(!ringed(&tree), "as a tap focuses, without a ring");

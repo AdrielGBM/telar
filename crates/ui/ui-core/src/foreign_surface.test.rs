@@ -454,6 +454,23 @@ fn focus_taken_inside_brings_the_stop_focus_and_a_dropped_stop_clears_it() {
 }
 
 #[test]
+fn focus_taken_inside_after_a_press_brings_the_stop_focus_without_a_ring() {
+    host_world();
+    let (fake, boundary) = foreign(Vec::new());
+    let (_row, before, node, _after) = host_row();
+    let stop = boundary.focus_stop(node, || Transform::IDENTITY);
+    focus::request_from_pointer(before);
+
+    fake.focused.set(Some(1));
+    stop.follow_inside();
+    assert!(focus::is_focused(stop.id()), "the keys follow focus inside");
+    assert!(
+        !focus::is_focus_visible(stop.id()),
+        "the press out here was the last word on focus, so the stop shows no ring"
+    );
+}
+
+#[test]
 fn a_box_event_reaches_the_foreign_world_by_the_name_it_knows_its_surface_by() {
     host_world();
     let guest = key(1);

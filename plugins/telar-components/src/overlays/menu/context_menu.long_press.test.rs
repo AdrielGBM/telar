@@ -414,7 +414,8 @@ fn on_a_narrow_surface_a_long_press_opens_the_menu_on_a_sheet() {
         menu.y + menu.height > NARROW.1 as f32 / 2.0,
         "on a sheet from the bottom edge"
     );
-    mounted.send(&[named(NamedKey::Escape)]);
+    let away = (NARROW.0 as f64 / 2.0, 10.0);
+    mounted.send(&[finger_press(away.0, away.1), finger_release(away.0, away.1)]);
     assert_eq!(mounted.menu(), None);
     assert_eq!(
         mounted.document_paint(),

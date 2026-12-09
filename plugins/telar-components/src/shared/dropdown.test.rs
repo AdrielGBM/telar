@@ -215,7 +215,6 @@ fn every_way_of_closing_a_select_leaves_the_keyboard_on_it() {
     route(&mut tree, &named(NamedKey::Enter));
     settle(&tree);
     let (x, y) = center(drawn(Role::Option)[2]);
-    telar::focus::blur_from_pointer(x as f32, y as f32);
     route(&mut tree, &press(x, y));
     route(&mut tree, &release(x, y));
     settle(&tree);
@@ -236,9 +235,72 @@ fn every_way_of_closing_a_select_leaves_the_keyboard_on_it() {
         "and closing gives it back"
     );
     assert!(
-        telar::focus::is_focus_visible(trigger),
-        "as the keyboard had it, ring and all"
+        !telar::focus::is_focus_visible(trigger),
+        "as the press away left it, without a ring"
     );
+}
+
+/// An option picked with the pointer from a select the keyboard opened leaves the trigger as the press left it: the press is the last word on focus, though the list's layer took it, so no ring.
+#[test]
+fn an_option_picked_with_the_pointer_leaves_the_trigger_without_a_ring() {
+    let (mut tree, picked) = opened(3, 0.0);
+    let trigger = exposed(Role::ComboBox).id;
+    assert!(
+        telar::focus::is_focus_visible(trigger),
+        "opened from the keyboard"
+    );
+    let (x, y) = center(drawn(Role::Option)[2]);
+    route(&mut tree, &press(x, y));
+    route(&mut tree, &release(x, y));
+    settle(&tree);
+    assert_eq!(picked.get(), Some(2));
+    assert_eq!(telar::focus::current(), Some(trigger));
+    assert!(!telar::focus::is_focus_visible(trigger));
+}
+
+/// A key closing a select a press opened is the keyboard taking over, though the list's layer took the key: Escape, or Enter confirming the option the cursor is on, leaves the trigger with its ring.
+#[test]
+fn a_key_closing_a_select_a_press_opened_leaves_the_trigger_with_its_ring() {
+    let (mut tree, _) = opened(3, 0.0);
+    let trigger = exposed(Role::ComboBox).id;
+    route(&mut tree, &named(NamedKey::Escape));
+    settle(&tree);
+    let (tx, ty) = center(drawn(Role::ComboBox)[0]);
+    for closing in [NamedKey::Escape, NamedKey::Enter] {
+        route(&mut tree, &press(tx, ty));
+        route(&mut tree, &release(tx, ty));
+        settle(&tree);
+        assert!(
+            telar::focus::controls_state(trigger).is_some(),
+            "the press opened it"
+        );
+        assert!(
+            !telar::focus::is_focus_visible(trigger),
+            "opened by a press"
+        );
+        route(&mut tree, &named(closing.clone()));
+        settle(&tree);
+        assert_eq!(
+            telar::focus::controls_state(trigger),
+            None,
+            "{closing:?} shut it"
+        );
+        assert_eq!(telar::focus::current(), Some(trigger), "{closing:?}");
+        assert!(telar::focus::is_focus_visible(trigger), "{closing:?}");
+    }
+}
+
+/// Keyboard all the way through: an option picked with the keys leaves the trigger ring and all.
+#[test]
+fn an_option_picked_with_the_keys_leaves_the_trigger_with_its_ring() {
+    let (mut tree, picked) = opened(3, 0.0);
+    let trigger = exposed(Role::ComboBox).id;
+    route(&mut tree, &named(NamedKey::ArrowDown));
+    route(&mut tree, &named(NamedKey::Enter));
+    settle(&tree);
+    assert_eq!(picked.get(), Some(1));
+    assert_eq!(telar::focus::current(), Some(trigger));
+    assert!(telar::focus::is_focus_visible(trigger));
 }
 
 /// Enter and Space on an open select confirm the row the cursor is on and shut the list, rather than pressing the trigger that would shut it with nothing chosen; on a shut one they open it again.

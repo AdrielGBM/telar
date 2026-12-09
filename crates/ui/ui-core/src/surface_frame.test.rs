@@ -1691,6 +1691,30 @@ fn focus_moved_inside_by_the_app_brings_the_frame_the_keys() {
 }
 
 #[test]
+fn a_press_inside_a_frame_gives_the_window_focus_without_a_ring() {
+    reset_layout_runtime();
+    let [before, after, first, second] = [(); 4].map(|_| signal(false));
+    let window = focus_window(
+        row_of(vec![first, second]),
+        focusable(Color::BLACK, before),
+        focusable(Color::WHITE, after),
+    );
+    let window_ring = || focus::current().is_some_and(focus::is_focus_visible);
+
+    window.click(35.0, 55.0);
+    assert!(first.get());
+    assert!(
+        !window_ring(),
+        "the window's focus, on the frame, shows no ring for a press inside it"
+    );
+
+    window.send(key(NamedKey::Tab, false));
+    window.send(key(NamedKey::Tab, false));
+    assert!(before.get());
+    assert!(window_ring(), "Tab out of the frame shows the ring");
+}
+
+#[test]
 fn a_press_on_nothing_inside_a_frame_lets_the_keyboard_inside_go() {
     reset_layout_runtime();
     let [first, second] = [(); 2].map(|_| signal(false));

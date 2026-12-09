@@ -255,6 +255,8 @@ pub use virtual_list::{RowGroup, VirtualItem, VirtualList, VirtualRows, visible_
 pub use window_root::WindowRoot;
 
 /// Routes an event to the overlay layer before the widget tree sees it, telling a held stroke where the pointer went and resolving a live drag first, then Escape/Enter against the dismiss stack, ahead of `ui_tree`'s own pointer routing.
+///
+/// Every runner offers each event here first, a window's and a nested canvas's alike, so this is where any press says [the pointer took over](focus::pointer_took_over), and any key the keyboard did, in the surface it reaches, whatever goes on to take it.
 pub fn dispatch_overlays(event: &platform_core::Event) -> EventResult {
     use platform_core::{Event, Key, NamedKey};
     let key = match event {
@@ -264,6 +266,11 @@ pub fn dispatch_overlays(event: &platform_core::Event) -> EventResult {
         } => Some(key),
         _ => None,
     };
+    match event {
+        Event::PointerPressed { .. } => focus::pointer_took_over(),
+        Event::KeyPressed { key, .. } => focus::keyboard_took_over(key),
+        _ => {}
+    }
     drag::follow_held(event);
     let canceled_drag = match event {
         Event::PointerPressed { button, .. } => drag::cancel_live_by(button),

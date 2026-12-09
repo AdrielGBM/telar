@@ -530,7 +530,7 @@ pub(crate) struct WaitingTable {
 
 /// Delivers `event` through `walk`, the outermost delivery fixing who a key belongs to ([`is_key_target`]) for as long as it lasts, and then, as `then` says, offering a press nothing took to the shortcut tables the walk passed ([`wait_with_table`]) in the order it passed them.
 ///
-/// So the box that holds focus answers a key before any shortcut table, whichever box the table is on, a surface drawn behind a focus stop answering for its own boxes and tables before a table around it hears the key. A key press is the keyboard taking over from the pointer, so focus shows its ring from then on, as `:focus-visible` does after a keystroke.
+/// So the box that holds focus answers a key before any shortcut table, whichever box the table is on, a surface drawn behind a focus stop answering for its own boxes and tables before a table around it hears the key.
 pub(crate) fn deliver(
     event: &Event,
     then: Walk,
@@ -561,9 +561,6 @@ pub(crate) fn deliver(
         return walk();
     }
     let _guard = KeystrokeGuard;
-    if let Event::KeyPressed { .. } = event {
-        set_pointer_focus(false);
-    }
     let walked = walk();
     let answered = match event {
         Event::KeyPressed { key, modifiers, .. }
@@ -603,9 +600,26 @@ fn answer_waiting(key: &Key, modifiers: ModifiersState) -> EventResult {
 
 struct KeystrokeGuard;
 
-/// Says the pointer took over from the keyboard without moving focus, as it does when it moves the cursor of the list focus is on: focus shows no ring from then on, until the next key brings it back. A ring left on the row the keyboard was on while the pointer walks the others says the keyboard is somewhere it is not.
+/// Says the pointer took over from the keyboard without moving focus: focus shows no ring from then on, until the next key brings it back.
+///
+/// Every press says so, with any button and by a mouse or a finger alike, wherever it lands, on a control, on a layer drawn over the page or on nothing, as [`dispatch_overlays`](crate::dispatch_overlays) has each one say before anything hears it: a tap on a row of a list that holds focus, which moves only the list's cursor, hides the ring as a tap on a control does, and focus [passed on](pass_to) from there, as a menu a press opens takes it and a pick in it hands it back, shows none either. A list moving its cursor under the pointer says so too: a ring left on the row the keyboard was on while the pointer walks the others says the keyboard is somewhere it is not.
 pub fn pointer_took_over() {
     set_pointer_focus(true);
+}
+
+/// Says the keyboard took over from the pointer: focus shows its ring from then on, as `:focus-visible` does after a keystroke, until the next press takes it away.
+///
+/// Every key pressed says so, wherever it goes, to the control that holds focus, to a shortcut table or to a layer it closes, as [`dispatch_overlays`](crate::dispatch_overlays) has each one say before anything hears it: a menu opened with a press and closed with Escape, or picked from with Enter, gives focus back with its ring.
+///
+/// A modifier or a lock key pressed alone does not: Shift held for Shift+click, Control for Control+click or for a shortcut, or Caps Lock, says nothing about where focus goes, and the key it is held with says so itself. Shift, Control, Alt and Meta reach a surface only as [`Event::ModifiersChanged`], never as a key, so the lock key is the one left to tell apart here.
+pub(crate) fn keyboard_took_over(key: &Key) {
+    if !is_modifier_or_lock(key) {
+        set_pointer_focus(false);
+    }
+}
+
+fn is_modifier_or_lock(key: &Key) -> bool {
+    matches!(key, Key::Named(NamedKey::CapsLock))
 }
 
 impl Drop for KeystrokeGuard {
@@ -866,11 +880,8 @@ pub(crate) fn reach_changed() {
 /// **The rule every platform has, and the one a toolkit cannot leave to its applications.** Focus was only ever *taken* here — by a tap on a focusable, by Tab — so a field kept the caret until something else asked for it, and clicking away from a form left it sitting there looking editable, eating the keys, and telling an application asking [`text_entry_focused`] that somebody was still typing.
 ///
 /// Asked before the press is dispatched, so a focusable that is pressed takes focus back on its way through and only a press with no focusable under it clears anything. The test is the on-screen shape — where the widget is drawn rather than where it was laid out — so a field inside a scrolled viewport answers about the place the pointer actually is.
-///
-/// Every press is the latest word on how focus moves, whatever it lands on, so focus shows no ring from it until a key brings the ring back: a tap on a row of a list that holds focus, which moves only the list's cursor, hides the ring as a tap on a control does, and focus [passed on](pass_to) from there, as a menu the press opens takes it, shows none either.
 pub fn blur_from_pointer(x: f32, y: f32) {
     if current().is_none() {
-        set_pointer_focus(true);
         return;
     }
     // Collected before the rects are asked for: reading layout under the focus borrow would hold one runtime across a call into another. A scroll area is left out: one that is a stop takes focus from the press itself, as it reaches it. So is a region announced around content, such as a tab panel, which nobody presses.
@@ -888,7 +899,6 @@ pub fn blur_from_pointer(x: f32, y: f32) {
     if !on_a_focusable {
         clear();
     }
-    set_pointer_focus(true);
 }
 
 /// Clears focus entirely, whoever holds it, and withdraws any request still waiting on its batch.
@@ -2396,27 +2406,23 @@ pub(crate) fn track_holds_within(node: NodeId) -> bool {
     within(node).get()
 }
 
-/// Where focus was before something that holds it for a while took it — a dialog, a menu — and how it got there: what that thing gives back when it closes.
+/// Where focus was before something that holds it for a while took it — a dialog, a menu —: what that thing gives back when it closes.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Remembered {
     id: FocusId,
-    from_pointer: bool,
 }
 
 /// Where focus is now, read without subscribing: what a dialog or a menu remembers as it opens. `None` with nothing focused.
 pub fn remember() -> Option<Remembered> {
     let id = focused_signal().peek()?;
-    Some(Remembered {
-        id,
-        from_pointer: pointer_focus_signal().peek(),
-    })
+    Some(Remembered { id })
 }
 
 impl Remembered {
-    /// Gives focus back the way it was held: with its ring if the keyboard put it there, without if a press did, as a browser hands `:focus-visible` on. Nothing if the widget is gone.
+    /// Gives focus back [passed on](pass_to) from what held it inside, showing its ring as the last press or key says: a menu opened from the keyboard and picked from with a press gives it back without one, a dialog opened with a press and closed with Escape with one. Nothing if the widget is gone.
     pub fn restore(self) {
         if is_registered(self.id) {
-            take(self.id, self.from_pointer);
+            pass_to(self.id);
         }
     }
 }

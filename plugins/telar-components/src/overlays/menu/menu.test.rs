@@ -713,6 +713,108 @@ fn every_way_of_closing_a_menu_gives_the_keyboard_back_to_its_trigger() {
     );
 }
 
+/// A key closing a menu a press opened is the keyboard taking over, though the menu's layer took the key: Escape, or Enter on the row the pointer rests on, gives the trigger back with its ring.
+#[test]
+fn a_key_closing_a_menu_a_press_opened_gives_the_trigger_back_with_its_ring() {
+    let mut tree = mounted_menu();
+    telar::focus::focus_next();
+    let trigger = telar::focus::current().expect("the trigger is a stop");
+    let (tx, ty) = (
+        (panel_width() / 2.0) as f64,
+        (crate::shared::control_height(telar::ControlSize::Regular) / 2.0) as f64,
+    );
+    for closing in [NamedKey::Escape, NamedKey::Enter] {
+        route(&mut tree, &press(tx, ty));
+        route(&mut tree, &release(tx, ty));
+        settle(&tree);
+        let menu = exposed(telar::focus::Role::Menu).expect("the press opened it");
+        assert!(!telar::focus::is_focus_visible(menu), "opened by a press");
+        if closing == NamedKey::Enter {
+            let (x, y) =
+                telar::testing::center(crate::test_support::drawn(telar::focus::Role::MenuItem)[1]);
+            route(&mut tree, &telar::testing::moved(x, y));
+            settle(&tree);
+        }
+        route(&mut tree, &named(closing.clone()));
+        settle(&tree);
+        assert_eq!(
+            exposed(telar::focus::Role::Menu),
+            None,
+            "{closing:?} closed it"
+        );
+        assert_eq!(telar::focus::current(), Some(trigger), "{closing:?}");
+        assert!(telar::focus::is_focus_visible(trigger), "{closing:?}");
+    }
+}
+
+/// A context menu over a button the keyboard is on, opened with the context-menu key, and that button.
+fn context_menu_opened_from_the_key() -> (ComponentList, telar::focus::FocusId) {
+    crate::test_support::fresh_layout_runtime();
+    telar::focus::clear();
+    let target = Children::one(|| {
+        crate::controls::button::button::button(
+            crate::controls::button::button::ButtonProps::props()
+                .label("Document")
+                .on_press(|| {})
+                .build(),
+        )
+    });
+    let item = context_menu(
+        ContextMenuProps::props()
+            .target(target)
+            .children(rows(&["Cut", "Copy"]))
+            .build(),
+    )
+    .unwrap();
+    lay_out_in_window(item.layout_node());
+    let mut tree = ComponentList::new(item);
+    settle(&tree);
+    telar::focus::focus_next();
+    let holder = telar::focus::current().expect("the button is a stop");
+    route(&mut tree, &named(NamedKey::ContextMenu));
+    settle(&tree);
+    let menu = exposed(telar::focus::Role::Menu).expect("the key opened the menu");
+    assert!(
+        telar::focus::is_focus_visible(menu),
+        "opened from the keyboard"
+    );
+    (tree, holder)
+}
+
+/// A row picked with the pointer from a menu the keyboard opened gives the keyboard back as the press left it: the press is the last word on focus, though the menu's layer took it, so no ring.
+#[test]
+fn a_row_picked_with_the_pointer_gives_the_keyboard_back_without_a_ring() {
+    let (mut tree, holder) = context_menu_opened_from_the_key();
+    let (x, y) =
+        telar::testing::center(crate::test_support::drawn(telar::focus::Role::MenuItem)[1]);
+    route(&mut tree, &press(x, y));
+    route(&mut tree, &release(x, y));
+    settle(&tree);
+    assert_eq!(
+        exposed(telar::focus::Role::Menu),
+        None,
+        "the pick closed it"
+    );
+    assert_eq!(telar::focus::current(), Some(holder));
+    assert!(!telar::focus::is_focus_visible(holder));
+}
+
+/// Keyboard all the way through: a row picked with the keys gives the keyboard back ring and all.
+#[test]
+fn a_row_picked_with_the_keys_gives_the_keyboard_back_with_its_ring() {
+    let (mut tree, holder) = context_menu_opened_from_the_key();
+    route(&mut tree, &named(NamedKey::ArrowDown));
+    route(&mut tree, &named(NamedKey::Enter));
+    settle(&tree);
+    assert_eq!(
+        exposed(telar::focus::Role::Menu),
+        None,
+        "the pick closed it"
+    );
+    assert_eq!(telar::focus::current(), Some(holder));
+    assert!(telar::focus::is_focus_visible(holder));
+}
+
 /// A menu of three rows whose trigger stands `top` px down a 400 × 300 window, opened from the keyboard, with the trigger's box and the panel's list.
 fn opened_under(
     top: f32,

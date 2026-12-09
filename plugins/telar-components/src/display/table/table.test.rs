@@ -961,6 +961,27 @@ fn a_table_of_several_choices_is_multiselectable_and_each_row_says_if_it_is_chos
     assert!(!single.of_role(Role::Grid)[0].multiselectable);
 }
 
+/// Control+click and Shift+click are the pointer's, the modifier held alone saying nothing about the keyboard: the rows chosen with them show no ring, and Shift+Tab, a key pressed with the modifier, brings it back.
+#[test]
+fn choosing_rows_with_a_modifier_held_shows_no_ring() {
+    let mut table = several();
+    let ring = || telar::focus::current().is_some_and(telar::focus::is_focus_visible);
+    table.grid.click(Role::GridCell, "beta.txt");
+    assert!(!ring(), "a click");
+    table
+        .grid
+        .holding(ctrl(), |grid| grid.click(Role::GridCell, "Image"));
+    assert!(!ring(), "Control+click");
+    table
+        .grid
+        .holding(shift(), |grid| grid.click(Role::GridCell, "Alpha.rs"));
+    assert!(!ring(), "Shift+click");
+    assert_eq!(table.chosen(), ["a", "c"]);
+
+    table.grid.key(Key::Named(NamedKey::Tab), shift());
+    assert!(ring(), "Shift+Tab");
+}
+
 #[test]
 fn enter_and_a_double_press_on_a_row_activate_it_and_the_header_never_is() {
     let mut table = several();

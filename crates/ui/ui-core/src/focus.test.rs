@@ -614,27 +614,33 @@ fn a_fresh_layout_runtime_forgets_the_focusables_of_the_tree_it_replaced() {
     unregister(id);
 }
 
-/// What a menu or a dialog gives back as it closes is focus as it was: a button a press focused comes back without its ring, one Tab reached with it.
+/// What a menu or a dialog gives back as it closes is focus as the last press or key left it, however it was held before: a button Tab reached comes back without its ring after a press inside, one a press focused with it after a key inside.
 #[test]
-fn remembered_focus_comes_back_the_way_it_was_held() {
+fn remembered_focus_comes_back_as_the_last_press_or_key_left_it() {
     clear();
     let opener = next_id();
     register_as(opener, FocusKind::Widget);
     let inside = next_id();
     register_as(inside, FocusKind::Widget);
 
-    request_from_pointer(opener);
-    let back = remember().expect("something is focused");
-    request(inside);
-    back.restore();
-    assert!(is_focused(opener));
-    assert!(!is_focus_visible(opener), "a press focused it, so no ring");
-
     request(opener);
     let back = remember().expect("something is focused");
     request_from_pointer(inside);
     back.restore();
-    assert!(is_focus_visible(opener), "Tab reached it, so the ring");
+    assert!(is_focused(opener));
+    assert!(
+        !is_focus_visible(opener),
+        "a press was the last word, so no ring"
+    );
+
+    request_from_pointer(opener);
+    let back = remember().expect("something is focused");
+    request(inside);
+    back.restore();
+    assert!(
+        is_focus_visible(opener),
+        "a key was the last word, so the ring"
+    );
 
     let back = remember().expect("something is focused");
     unregister(opener);
@@ -648,6 +654,73 @@ fn remembered_focus_comes_back_the_way_it_was_held() {
     clear();
     assert_eq!(remember(), None);
     unregister(inside);
+}
+
+/// A modifier or a lock key alone leaves the pointer in charge, so Shift held for Shift+click shows no ring; a key pressed with it, as Shift+Tab, brings the ring back.
+#[test]
+fn only_a_key_beyond_a_modifier_or_a_lock_brings_the_ring_back() {
+    use platform_core::Delivery;
+    clear();
+    let id = next_id();
+    register_as(id, FocusKind::Widget);
+    request_from_pointer(id);
+    let shift = ModifiersState {
+        is_shift: true,
+        ..ModifiersState::default()
+    };
+    let key = |key: NamedKey, modifiers: ModifiersState| Event::KeyPressed {
+        key: Key::Named(key),
+        modifiers,
+        unmodified: None,
+        delivery: Delivery::Direct,
+    };
+
+    crate::dispatch_overlays(&Event::ModifiersChanged { modifiers: shift });
+    assert!(!is_focus_visible(id), "Shift held alone");
+    crate::dispatch_overlays(&key(NamedKey::CapsLock, ModifiersState::default()));
+    assert!(!is_focus_visible(id), "Caps Lock");
+
+    crate::dispatch_overlays(&key(NamedKey::Tab, shift));
+    assert!(is_focus_visible(id), "Shift+Tab");
+    crate::dispatch_overlays(&Event::ModifiersChanged {
+        modifiers: ModifiersState::default(),
+    });
+    unregister(id);
+}
+
+/// Any press offered to a surface is the pointer taking over, whatever its button and whether a mouse or a finger made it, before anything takes it: focus shows no ring after it until a key brings the ring back.
+#[test]
+fn any_press_takes_the_ring_away() {
+    use platform_core::{Delivery, PointerButton, PointerSource};
+    clear();
+    let id = next_id();
+    register_as(id, FocusKind::Widget);
+    let presses = [
+        (PointerButton::Primary, PointerSource::Mouse),
+        (PointerButton::Secondary, PointerSource::Mouse),
+        (PointerButton::Primary, PointerSource::Touch { id: 1 }),
+    ];
+    for (button, source) in presses {
+        request(id);
+        assert!(is_focus_visible(id), "the keyboard put it there");
+        crate::dispatch_overlays(&Event::PointerPressed {
+            x: 0.0,
+            y: 0.0,
+            button,
+            source: source.clone(),
+            count: None,
+        });
+        crate::dispatch_overlays(&Event::PointerReleased {
+            x: 0.0,
+            y: 0.0,
+            button,
+            source: source.clone(),
+            delivery: Delivery::Direct,
+        });
+        assert!(is_focused(id), "{button:?} by {source:?} moves no focus");
+        assert!(!is_focus_visible(id), "{button:?} by {source:?}");
+    }
+    unregister(id);
 }
 
 /// A popup closing gives the keyboard back only when the keyboard is still inside it or nowhere: one that went somewhere else on its own stays there.

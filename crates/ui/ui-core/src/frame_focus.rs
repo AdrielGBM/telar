@@ -128,7 +128,7 @@ impl FrameFocus {
         }
     }
 
-    /// Gives the stop focus once something inside holds it, however it got there, so the box that shows the focus is the one the keys reach.
+    /// Gives the stop focus once something inside holds it, however it got there, so the box that shows the focus is the one the keys reach; whether it shows its ring stays with the last press or key out here.
     pub fn follow_inside(&self) {
         self.0.follow_inside();
     }
@@ -147,7 +147,7 @@ impl Stop {
         if self.inside.holds_focus() {
             self.in_home(|| {
                 if !focus::is_focused(self.id) {
-                    focus::request(self.id);
+                    focus::pass_to(self.id);
                 }
             });
         }

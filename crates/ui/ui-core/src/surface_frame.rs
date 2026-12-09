@@ -297,16 +297,16 @@ fn forward_pointer_shape(canvas: &SurfaceCanvas) {
     }
 }
 
-/// Brings the frame the outer focus whenever focus moves onto a box inside while it does not hold it, however it moved there — a play step, a field focusing itself — so the box that shows the focus is the one the keys reach.
+/// Brings the frame the outer focus whenever focus moves onto a box inside, however it moved there — a press, a play step, a field focusing itself — so the box that shows the focus is the one the keys reach. The frame only follows: whether focus out here shows its ring is left to the last press or key out here, so a press inside does not leave the surface around showing the keyboard's ring on what it opens next.
 fn follow_inner_focus(id: FocusId, surface: Weak<Surface>) {
     effect(move || {
         let Some(surface) = surface.upgrade() else {
             return;
         };
         let held_inside = surface.with_entered(|| focus::current().is_some());
-        // `request` reads the outer focus without subscribing, so losing it out here never takes it back.
+        // `pass_to` reads the outer focus without subscribing, so losing it out here never takes it back.
         if held_inside {
-            focus::request(id);
+            focus::pass_to(id);
         }
     });
 }
