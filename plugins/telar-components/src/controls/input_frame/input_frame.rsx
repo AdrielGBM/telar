@@ -23,7 +23,7 @@ pub struct Props {
     /// The text of the lines it holds, when it holds several (`track_text:` on the `input`): the frame then pads them so one line stands as tall as an input of one line, and sets what its edges hold level with the first. `None` (the default) holds one line.
     #[props(some, default)]
     pub lines: Option<RwSignal<BoxText>>,
-    /// The control whose focus the frame shows and that a tap on the frame outside it reaches, as the `focus_id:` its `input` publishes. While that control's cursor rests on a suggestion of the list it walks, the suggestion wears the ring instead, so one ring says where the keyboard is. `None` (the default) shows none and passes no tap.
+    /// The control whose focus the frame shows and that a tap on the frame outside it reaches, as the `focus_id:` its `input` publishes. The keyboard stays in that control while it walks a list of suggestions, so the frame keeps its ring then too, and the suggestion its cursor rests on wears only the cursor's highlight. `None` (the default) shows none and passes no tap.
     #[props(some, into, default)]
     pub focus: Option<RwSignal<Option<FocusId>>>,
     /// Whether what it holds is unavailable: the frame, its ink and what its edges hold draw muted, and none of it takes a press.
@@ -82,11 +82,7 @@ let edge_ink = {
     }
 };
 let focus = props.focus;
-let ringed = move || {
-    focus
-        .and_then(|focus| focus.get())
-        .filter(|id| telar::focus::active_descendant_state(*id).is_none())
-};
+let framed = move || focus.and_then(|focus| focus.get());
 let preferred = props.preferred_width.clone();
 let width = move || match &preferred {
     Some(width) => SizeDimension::Px(width.get()),
@@ -105,8 +101,8 @@ row axis:(if slotted { Axis::Horizontal } else { Axis::Vertical })
         width:(width()) max_width:(if bounded { SizeDimension::Percent(1.0) } else { SizeDimension::Auto })
         min_width:(if bounded { SizeDimension::Px(0.0) } else { SizeDimension::Auto })
         fill:(shared::surface_alt()) stroke:(edge_ink()) stroke_width:($tokens.border_width()) radius:($tokens.radius())
-        surface:props.style frames_focus_of:(ringed())
-        presses:(focus.and_then(|focus| focus.get()))
+        surface:props.style frames_focus_of:(framed())
+        presses:(framed())
         disabled:(disabled.get()) color:(if disabled.get() { shared::muted() } else { $text.ink })
     if leads
         row min_width:(shared::icon_size(size)) min_height:(shared::icon_size(size)) shrink:0 align:center justify:center

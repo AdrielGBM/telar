@@ -20,7 +20,7 @@ use crate::controls::checkbox::checkbox_box::{CheckboxBoxProps, checkbox_box};
 use crate::feedback::spinner::spinner::{SpinnerProps, spinner};
 use crate::overlays::menu::context_menu::{ContextMenuContext, MenuPlace, focused_rect};
 use crate::shared;
-use crate::shared::collection::{Collection, CollectionState, Ends, Entry};
+use crate::shared::collection::{Collection, CollectionState, Ends, Entry, KeyboardOn};
 use crate::shared::rows::{RowKey, RowPlaces, RowState, cursor_ring, row_wash, with_empty_state};
 use crate::shared::selection::{Gesture, RowSelection, Selection};
 use telar::ControlSize;
@@ -432,7 +432,7 @@ pub fn tree_view<K: RowKey>(props: TreeViewProps<K>) -> Result<Box<dyn LayoutIte
         true => scroll.multiselectable(),
         false => scroll,
     };
-    tree.state.set_focus(scroll.focus_id());
+    tree.state.set_keyboard(scroll.focus_id().map(KeyboardOn::Rows));
     let scroll = match label {
         Some(label) => box_item(scroll.a11y_label(move || label.get())),
         None => box_item(scroll),

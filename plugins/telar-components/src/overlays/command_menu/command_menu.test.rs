@@ -108,6 +108,42 @@ fn the_field_names_the_menu_it_controls_while_there_is_one() {
     assert!(mounted.field().active_descendant.is_some());
 }
 
+/// The arrows walk the rows from the field, which keeps the keyboard: the field keeps its ring and points a reader at the row the cursor is on, and that row wears the cursor's highlight rather than a ring of its own.
+#[test]
+fn the_field_keeps_the_ring_while_the_arrows_walk_the_rows() {
+    let mut mounted = Mounted::opened();
+    route(
+        &mut mounted.tree,
+        &telar::testing::named(telar::NamedKey::ArrowDown),
+    );
+    mounted.settle();
+    crate::test_support::assert_walked_from_beside(
+        &mounted.tree,
+        Role::TextInput,
+        Role::MenuItem,
+        "Save",
+    );
+}
+
+/// The pointer resting on a row puts the cursor there without a ring on any row.
+#[test]
+fn the_pointer_resting_on_a_row_rings_no_row() {
+    let mut mounted = Mounted::opened();
+    let about = mounted
+        .nodes()
+        .into_iter()
+        .find(|node| node.role == Role::MenuItem && node.name == "About")
+        .expect("the row is shown");
+    let (x, y) = telar::testing::center(about.rect);
+    route(&mut mounted.tree, &telar::testing::moved(x, y));
+    mounted.settle();
+    assert_eq!(mounted.field().active_descendant, about.id);
+    assert_eq!(
+        crate::test_support::ringed_rows(&mounted.tree, Role::MenuItem),
+        Vec::<String>::new()
+    );
+}
+
 #[derive(Clone)]
 struct Themed {
     menus: Option<CommandMenuTokens>,

@@ -687,9 +687,11 @@ inside it, which holds nothing but its rows: its `empty_label`, or the children 
 "Nothing to show". The status is there all along, so a reader hears the message as the last row goes; the list and
 the tree keep a row's height, the table its header, so the control still has a box to hold focus in. With no row for the keyboard's cursor to rest
 on, a list or a tree wears the ring on its own box, and a table on its header, so the keyboard still shows where it is.
-A menu, a select's list and the command menu mark the row their cursor is on with the keyboard's ring as well as
-the pointer's wash while the keyboard shows focus there; a menu a press opened shows no ring, as a press that hands
-focus on shows none, and the list a select opens is called what the select is called.
+A menu marks the row its cursor is on with the keyboard's ring as well as the pointer's wash while the keyboard shows
+focus there; a menu a press opened shows no ring, as a press that hands focus on shows none. Where the keyboard stays
+in a control beside the rows, a select's combobox, a combobox's field or the search field of a menu, a select or the
+command menu, that control keeps its ring and caret and points at the row as its active descendant, and the row wears
+only the pointer's wash. The list a select opens is called what the select is called.
 
 A `table` column that is `resizable` holds a splitter on its header's inline-end edge, the catalog's
 `resize_handle`, named for the column ("Resize Name column") and reading its width and its narrowest: a Tab stop

@@ -15,7 +15,7 @@ use telar::{
 
 use crate::layout::list::list::{ItemProps, ListTokens, heading, lead_of, toned};
 use crate::shared;
-use crate::shared::collection::{CollectionState, Ends, Mode};
+use crate::shared::collection::{CollectionState, Ends, KeyboardOn, Mode};
 use crate::shared::declared_rows::{Row, RowCollection, RowId, RowKind, Rows, ShownRow};
 use crate::shared::rows::{RowKey, RowPlaces, RowState, cursor_ring, row_wash, with_empty_state};
 use crate::shared::selection::{Gesture, RowSelection, Selection};
@@ -117,7 +117,7 @@ pub fn list<K: RowKey>(props: ListProps<K>) -> Result<Box<dyn LayoutItem>, Layou
         true => scroll.multiselectable(),
         false => scroll,
     };
-    list.state.set_focus(scroll.focus_id());
+    list.state.set_keyboard(scroll.focus_id().map(KeyboardOn::Rows));
     let scroll = match label {
         Some(label) => box_item(scroll.a11y_label(move || label.get())),
         None => box_item(scroll),

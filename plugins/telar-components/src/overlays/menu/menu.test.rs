@@ -583,6 +583,89 @@ fn an_open_menu_takes_the_keyboard_into_its_list() {
     );
 }
 
+/// The menu `mounted_menu` builds, with a search field over its rows.
+fn mounted_searched_menu() -> ComponentList {
+    crate::test_support::fresh_layout_runtime();
+    telar::focus::clear();
+    telar::testing::reset_keyboard();
+    let item = menu(
+        MenuProps::props()
+            .trigger(crate::test_support::menu_trigger("Actions"))
+            .search(true)
+            .children(rows(&["Rename", "Duplicate", "Delete"]))
+            .build(),
+    )
+    .unwrap();
+    lay_out_in_window(item.layout_node());
+    let tree = ComponentList::new(item);
+    settle(&tree);
+    tree
+}
+
+/// Searched, a menu opened from the keyboard keeps it in its field while the arrows walk the rows: the field keeps its ring and points a reader at the row the cursor is on, and that row wears the cursor's highlight rather than a ring of its own.
+#[test]
+fn a_searched_menu_keeps_the_ring_in_its_field_while_the_arrows_walk_the_rows() {
+    let mut tree = mounted_searched_menu();
+    telar::focus::focus_next();
+    route(&mut tree, &named(NamedKey::ArrowDown));
+    settle(&tree);
+    route(&mut tree, &named(NamedKey::ArrowDown));
+    settle(&tree);
+    crate::test_support::assert_walked_from_beside(
+        &tree,
+        telar::focus::Role::TextInput,
+        telar::focus::Role::MenuItem,
+        "Duplicate",
+    );
+}
+
+/// Searched, a menu opened by a press and walked with the pointer rings none of its rows.
+#[test]
+fn a_searched_menu_walked_with_the_pointer_rings_no_row() {
+    let mut tree = mounted_searched_menu();
+    let (x, y) = telar::testing::center(crate::test_support::drawn(telar::focus::Role::Button)[0]);
+    route(&mut tree, &press(x, y));
+    route(&mut tree, &release(x, y));
+    settle(&tree);
+    let delete = telar::inspect::snapshot(&tree.commands())
+        .into_iter()
+        .find(|node| node.role == telar::focus::Role::MenuItem && node.name == "Delete")
+        .expect("the menu is open");
+    let (x, y) = telar::testing::center(delete.rect);
+    route(&mut tree, &telar::testing::moved(x, y));
+    settle(&tree);
+    assert_eq!(
+        crate::test_support::ringed_rows(&tree, telar::focus::Role::MenuItem),
+        Vec::<String>::new()
+    );
+}
+
+/// With no search the keyboard is on the menu's rows themselves, so the row the arrows reach wears the ring.
+#[test]
+fn a_menu_with_no_search_rings_the_row_the_arrows_reach() {
+    let mut tree = mounted_menu();
+    telar::focus::focus_next();
+    route(&mut tree, &named(NamedKey::ArrowDown));
+    settle(&tree);
+    route(&mut tree, &named(NamedKey::ArrowDown));
+    settle(&tree);
+    let nodes = telar::inspect::snapshot(&tree.commands());
+    let list = nodes
+        .iter()
+        .find(|node| node.focused)
+        .expect("a control holds the keyboard");
+    assert_eq!(list.role, telar::focus::Role::Menu);
+    let duplicate = nodes
+        .iter()
+        .find(|node| node.role == telar::focus::Role::MenuItem && node.name == "Duplicate")
+        .expect("the row is shown");
+    assert_eq!(list.active_descendant, duplicate.id);
+    assert_eq!(
+        crate::test_support::ringed_rows(&tree, telar::focus::Role::MenuItem),
+        ["Duplicate"]
+    );
+}
+
 /// However the menu goes — Escape, a pick, a press away — the keyboard comes back to the trigger, which is where it was before the menu took it.
 #[test]
 fn every_way_of_closing_a_menu_gives_the_keyboard_back_to_its_trigger() {

@@ -170,6 +170,75 @@ pub(crate) fn drawn_at(tree: &telar::ComponentList, at: telar::Rect) -> Option<t
     painted
 }
 
+/// Whether the keyboard's ring is drawn round `at`, where a node a reader is told of stands: a box enclosing it whose edge is the ring's band.
+pub(crate) fn ringed_around(tree: &telar::ComponentList, at: telar::Rect) -> bool {
+    let band = crate::shared::focus_ring().band;
+    let encloses = |rect: telar::Rect| {
+        rect.x <= at.x + 0.5
+            && rect.y <= at.y + 0.5
+            && rect.x + rect.width >= at.x + at.width - 0.5
+            && rect.y + rect.height >= at.y + at.height - 0.5
+    };
+    let mut ringed = false;
+    telar::for_each_with_matrix(&tree.commands(), |command, matrix| {
+        if let telar::DrawCommand::Rect { rect, style, .. } = command
+            && style
+                .border
+                .is_some_and(|border| border.paint.solid_color() == band)
+            && encloses(telar::transform_clip_rect(matrix, *rect))
+        {
+            ringed = true;
+        }
+    });
+    ringed
+}
+
+/// The names of the rows in `role` the keyboard's ring is drawn round, in the order a reader meets them.
+pub(crate) fn ringed_rows(tree: &telar::ComponentList, role: telar::focus::Role) -> Vec<String> {
+    telar::inspect::snapshot(&tree.commands())
+        .into_iter()
+        .filter(|node| node.role == role && ringed_around(tree, node.rect))
+        .map(|node| node.name)
+        .collect()
+}
+
+/// Asserts what a list walked from a control beside it shows and says while its cursor rests on the row in `row_role` called `active`: the control, in `role`, keeps the keyboard and its ring and tells a reader that row is its active one, and the row wears the cursor's highlight and no ring.
+pub(crate) fn assert_walked_from_beside(
+    tree: &telar::ComponentList,
+    role: telar::focus::Role,
+    row_role: telar::focus::Role,
+    active: &str,
+) {
+    let nodes = telar::inspect::snapshot(&tree.commands());
+    let control = nodes
+        .iter()
+        .find(|node| node.focused)
+        .expect("a control holds the keyboard");
+    assert_eq!(control.role, role, "the keyboard stays beside the rows");
+    let row = nodes
+        .iter()
+        .find(|node| node.role == row_role && node.name == active)
+        .unwrap_or_else(|| panic!("the row {active} is shown"));
+    assert_eq!(
+        control.active_descendant, row.id,
+        "a reader is told {active} is the active one"
+    );
+    assert!(
+        ringed_around(tree, control.rect),
+        "the control holding the keyboard wears the ring"
+    );
+    assert_eq!(
+        ringed_rows(tree, row_role),
+        Vec::<String>::new(),
+        "no row wears the ring"
+    );
+    assert_eq!(
+        drawn_at(tree, row.rect).and_then(|style| style.fill),
+        Some(telar::Paint::Solid(crate::shared::hover_wash())),
+        "{active} wears the cursor's highlight"
+    );
+}
+
 /// The corner role a floating panel is rounded by.
 #[derive(Clone, Copy, Debug)]
 pub(crate) enum PanelRole {

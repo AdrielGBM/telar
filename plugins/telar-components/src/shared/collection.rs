@@ -313,6 +313,23 @@ impl<E: Entry + Clone> Collection<E> {
     }
 }
 
+/// The control that holds the keyboard while a component's rows are walked, and so whether the cursor's row stands for its ring.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum KeyboardOn {
+    /// The control the rows stand in, a list's, a tree's or a table's, which shows where the keyboard is by the ring on the cursor's row.
+    Rows(FocusId),
+    /// A control beside the rows that walks them and points a reader at the cursor's row as its active one, a select's trigger or a field searching them: it wears its own ring, and leaves the cursor's row its highlight.
+    Driver(FocusId),
+}
+
+impl KeyboardOn {
+    fn control(self) -> FocusId {
+        match self {
+            Self::Rows(id) | Self::Driver(id) => id,
+        }
+    }
+}
+
 /// The cursor, the selection, activation and type-ahead of a component walked by a cursor, kept by key over the [`Collection`] it shows, with where its rows stand for paging and revealing, and the controls of the stops built for pointing a reader at the cursor's.
 ///
 /// The cursor rests on a [`Stop`]: an entry's key for a list or a tree, the default, or a [`GridCell`] for a table. It is deliberately not the selection: walking the rows chooses nothing.
@@ -327,7 +344,7 @@ pub(crate) struct CollectionState<E: Entry, C: Stop<E::Key> = <E as Entry>::Key>
     search: RefCell<TypeAhead>,
     places: RowPlaces,
     built: BuiltRows<C>,
-    focus: Cell<Option<FocusId>>,
+    keyboard: Cell<Option<KeyboardOn>>,
     open: RwSignal<Vec<E::Key>>,
     query: Option<RwSignal<String>>,
     found: Option<Memo<Vec<Found>>>,
@@ -354,7 +371,7 @@ impl<E: Entry + 'static, C: Stop<E::Key>> CollectionState<E, C> {
             search: RefCell::default(),
             places,
             built: BuiltRows::new(),
-            focus: Cell::new(None),
+            keyboard: Cell::new(None),
             open: signal(Vec::new()),
             query: None,
             found: None,
@@ -392,14 +409,14 @@ impl<E: Entry + 'static, C: Stop<E::Key>> CollectionState<E, C> {
     }
 
     /// Records the control that holds the keyboard for the whole component, once it is built.
-    pub(crate) fn set_focus(&self, focus: Option<FocusId>) {
-        self.focus.set(focus);
+    pub(crate) fn set_keyboard(&self, keyboard: Option<KeyboardOn>) {
+        self.keyboard.set(keyboard);
     }
 
     /// Moves the keyboard to the component, as a press on one of its rows does, showing its ring as the input pressing the row says: none after a tap, and still after Enter.
     pub(crate) fn take_focus(&self) {
-        if let Some(id) = self.focus.get() {
-            focus::pass_to(id);
+        if let Some(keyboard) = self.keyboard.get() {
+            focus::pass_to(keyboard.control());
         }
     }
 
@@ -452,9 +469,9 @@ impl<E: Entry + 'static, C: Stop<E::Key>> CollectionState<E, C> {
         self.cursor.with(|cursor| cursor.as_ref() == Some(stop))
     }
 
-    /// Whether the stop `stop` wears the cursor's ring: while it is the cursor's and the keyboard, not the pointer, moved the focus.
+    /// Whether the stop `stop` wears the cursor's ring: while it is the cursor's, the rows' own control holds the keyboard, and the keyboard, not the pointer, moved the focus there. A control driving the rows from beside them wears the ring itself.
     pub(crate) fn shows_cursor(&self, stop: &C) -> bool {
-        self.focus.get().is_some_and(focus::is_focus_visible)
+        matches!(self.keyboard.get(), Some(KeyboardOn::Rows(id)) if focus::is_focus_visible(id))
             && self.cursor.with(|cursor| cursor.as_ref() == Some(stop))
     }
 
@@ -550,8 +567,8 @@ impl<E: Entry + 'static, C: Stop<E::Key>> CollectionState<E, C> {
         if let Some(line) = entries.line_of(stop) {
             self.walk_line(&entries, line, stop.across(), None, false);
         }
-        if let Some(component) = self.focus.get() {
-            focus::request(component);
+        if let Some(keyboard) = self.keyboard.get() {
+            focus::request(keyboard.control());
         }
     }
 

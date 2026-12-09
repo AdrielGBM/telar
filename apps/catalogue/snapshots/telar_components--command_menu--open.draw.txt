@@ -29,7 +29,8 @@ element group
       rect 120,96 560x291 fill=#ffffffff border=1 border-color=#dbdeedff radius=16
       element group
         element group
-          rect 128,104 544x32 fill=#f5f7fcff border=1 border-color=#7e8398ff radius=10
+          rect 128,104 544x32 fill=#f5f7fcff border=2 border-color=#171a2eff radius=10
+          rect 130,106 540x28 border=1 border-color=#ffffffff radius=8
           element group
             matrix 1,0,0,1,140,104
               clip 0,0 520x32
@@ -56,8 +57,7 @@ element group
                         end
                       end
                       element menuitem
-                        rect 0,18 544x36 fill=#0000000a border=2 border-color=#171a2eff radius=6
-                        rect 2,20 540x32 border=1 border-color=#ffffffff radius=4
+                        rect 0,18 544x36 fill=#0000000a radius=6
                         element group
                         end
                         element group

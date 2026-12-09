@@ -31,7 +31,8 @@ element group
       matrix 1,0,0,1,16,56
         rect 0,0 199x156 fill=#ffffffff border=1 border-color=#dbdeedff radius=12
         element group
-          rect 4,4 191x32 fill=#f5f7fcff border=1 border-color=#7e8398ff radius=10
+          rect 4,4 191x32 fill=#f5f7fcff border=2 border-color=#171a2eff radius=10
+          rect 6,6 187x28 border=1 border-color=#ffffffff radius=8
           element group
             matrix 1,0,0,1,16,4
               clip 0,0 167x32
@@ -69,8 +70,7 @@ element group
                     end
                   end
                   element menuitem
-                    rect 0,36 191x36 fill=#0000000a border=2 border-color=#171a2eff radius=6
-                    rect 2,38 187x32 border=1 border-color=#ffffffff radius=4
+                    rect 0,36 191x36 fill=#0000000a radius=6
                     element group
                     end
                     element group

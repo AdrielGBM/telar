@@ -384,6 +384,43 @@ fn the_keys_of_an_open_select_move_the_cursor_and_choose_only_when_told() {
     assert!(!is_open());
 }
 
+/// The arrows walk the open list from the control that keeps the keyboard, its search field where it has one and else the select itself: that control keeps its ring and points a reader at the row the cursor is on, and that row wears the cursor's highlight rather than a ring of its own.
+#[test]
+fn the_control_keeping_the_keyboard_keeps_the_ring_while_the_arrows_walk_the_rows() {
+    for (searched, role) in [(true, Role::TextInput), (false, Role::ComboBox)] {
+        let mut tree = mounted(
+            SelectProps::props()
+                .value(signal(None::<Size>))
+                .search(searched)
+                .children(sizes())
+                .build(),
+        );
+        telar::focus::focus_next();
+        key(&mut tree, NamedKey::ArrowDown);
+        key(&mut tree, NamedKey::ArrowDown);
+        key(&mut tree, NamedKey::ArrowDown);
+        crate::test_support::assert_walked_from_beside(&tree, role, Role::Option, "Medium");
+    }
+}
+
+/// Opened by a press, a searched select rings none of its rows, the one the cursor starts on included.
+#[test]
+fn a_searched_select_opened_by_a_press_rings_no_row() {
+    let mut tree = mounted(
+        SelectProps::props()
+            .value(signal(Some(Size::Small)))
+            .search(true)
+            .children(sizes())
+            .build(),
+    );
+    tap(&mut tree, drawn(Role::ComboBox)[0]);
+    assert!(is_open());
+    assert_eq!(
+        crate::test_support::ringed_rows(&tree, Role::Option),
+        Vec::<String>::new()
+    );
+}
+
 /// The keys the select keeps from a host now, as a document is told them.
 fn kept(tree: &ComponentList) -> telar::ConsumedKeys {
     tree.commands()

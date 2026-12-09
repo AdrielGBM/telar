@@ -119,8 +119,8 @@ struct Menu {
     panels: RefCell<Vec<Rc<Panel>>>,
     /// What holds the keyboard for each panel built, by level.
     keyboards: RwSignal<Vec<FocusId>>,
-    /// The controls that hold the keyboard while the rows are walked: the search field and every panel's list. Their ring is what the cursor's row wears while one of them shows focus.
-    holders: RefCell<Vec<FocusId>>,
+    /// Every panel's list: the controls the rows stand in, whose ring the cursor's row wears while one of them shows focus. Not the search field, which wears its own ring while it keeps the keyboard and the rows are walked from it.
+    lists: RefCell<Vec<FocusId>>,
     /// How every panel of the menu stands, its first panel's way, decided as the menu opened: a menu on a sheet opens each submenu on a sheet stacked over it.
     presentation: Presentation,
 }
@@ -255,7 +255,7 @@ pub(crate) fn panel(spec: Spec, config: Rc<Config>) -> Result<Built, LayoutError
                 kept: RefCell::default(),
                 panels: RefCell::default(),
                 keyboards: signal(Vec::new()),
-                holders: RefCell::default(),
+                lists: RefCell::default(),
                 presentation,
             });
             let root = Panel::new(0, size, top, places);
@@ -294,9 +294,7 @@ pub(crate) fn panel(spec: Spec, config: Rc<Config>) -> Result<Built, LayoutError
     controlled.set(Some(list));
     let keyboard = field.peek().unwrap_or(list);
     menu.keyboards.set(vec![keyboard]);
-    menu.holders
-        .borrow_mut()
-        .extend(field.peek().into_iter().chain([list]));
+    menu.lists.borrow_mut().push(list);
     match query {
         Some(query) => menu.follow(query),
         None if seed => menu.seed(&root),
@@ -364,10 +362,10 @@ impl Menu {
 
     /// The way the menu reads: that of the place it is declared, which its panels inherit.
     fn direction(&self) -> telar::Direction {
-        self.holders
+        self.lists
             .borrow()
             .iter()
-            .find_map(|holder| focus::node_of(*holder))
+            .find_map(|list| focus::node_of(*list))
             .map_or_else(telar::use_direction, telar::direction_at)
     }
 
@@ -640,12 +638,12 @@ impl Menu {
             .unwrap_or_default()
     }
 
-    /// Whether a control holding the keyboard for the rows shows focus, which is when the cursor's row wears the ring.
+    /// Whether a list the rows stand in shows focus, which is when the cursor's row wears the ring: while the search field keeps the keyboard instead, the row wears only its highlight.
     fn shows_focus(&self) -> bool {
-        self.holders
+        self.lists
             .borrow()
             .iter()
-            .any(|holder| focus::is_focus_visible(*holder))
+            .any(|list| focus::is_focus_visible(*list))
     }
 
     /// The wash behind a row under the cursor or the pointer: the tokens' highlight, unless the row's `tone`, or else the menu's color, tints the theme's.
@@ -1069,7 +1067,7 @@ impl Menu {
             keyboards.truncate(level);
             keyboards.push(list);
         });
-        self.holders.borrow_mut().push(list);
+        self.lists.borrow_mut().push(list);
         let menu = self.clone();
         on_cleanup(move || {
             let mut panels = menu.panels.borrow_mut();
@@ -1086,7 +1084,7 @@ impl Menu {
             {
                 menu.keyboards.update(|keyboards| keyboards.truncate(level));
             }
-            menu.holders.borrow_mut().retain(|holder| *holder != list);
+            menu.lists.borrow_mut().retain(|held| *held != list);
         });
     }
 

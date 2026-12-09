@@ -11,7 +11,8 @@ element group
             end
           end
           element group
-            rect 309,295 182x32 fill=#f5f7fcff border=1 border-color=#7e8398ff radius=10
+            rect 309,295 182x32 fill=#f5f7fcff border=2 border-color=#171a2eff radius=10
+            rect 311,297 178x28 border=1 border-color=#ffffffff radius=8
             element group
               element group
                 element group
@@ -89,8 +90,7 @@ element group
                 end
               end
               element option
-                rect 0,108 174x36 fill=#00000014 border=2 border-color=#171a2eff radius=6
-                rect 2,110 170x32 border=1 border-color=#ffffffff radius=4
+                rect 0,108 174x36 fill=#00000014 radius=6
                 element group
                   element group
                   end

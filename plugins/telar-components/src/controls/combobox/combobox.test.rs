@@ -280,6 +280,45 @@ fn escape_shuts_the_list_and_then_puts_back_what_the_field_showed() {
     assert_eq!(held.get(), Some("tally"));
 }
 
+/// The arrows walk the open list from the field, which keeps the keyboard: the field keeps its ring and points a reader at the row the cursor is on, and that row wears the cursor's highlight rather than a ring of its own.
+#[test]
+fn the_field_keeps_the_ring_while_the_arrows_walk_the_rows() {
+    let mut tree = mounted(
+        ComboboxProps::props()
+            .label("Typeface")
+            .children(typefaces())
+            .build(),
+    );
+    focus_field();
+    key(&mut tree, NamedKey::ArrowDown);
+    key(&mut tree, NamedKey::ArrowDown);
+    crate::test_support::assert_walked_from_beside(
+        &tree,
+        Role::EditableComboBox,
+        Role::Option,
+        "Harbor Grotesk",
+    );
+}
+
+/// Opened by a press, the list rings none of its rows, the one the cursor starts on included.
+#[test]
+fn the_list_opened_by_a_press_rings_no_row() {
+    let (_, selection) = one(Some("harbor"));
+    let mut tree = mounted(
+        ComboboxProps::props()
+            .label("Typeface")
+            .selection(selection)
+            .children(typefaces())
+            .build(),
+    );
+    tap(&mut tree, drawn(Role::EditableComboBox)[0]);
+    assert!(is_open(&tree));
+    assert_eq!(
+        crate::test_support::ringed_rows(&tree, Role::Option),
+        Vec::<String>::new()
+    );
+}
+
 #[test]
 fn the_keys_open_the_shut_list_where_they_say() {
     let mut tree = mounted(

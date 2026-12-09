@@ -14,7 +14,7 @@ use telar::{
 use crate::layout::list::list::ListTokens;
 use crate::layout::list::list_box::{Host, Options, Picking};
 use crate::shared;
-use crate::shared::collection::{CollectionState, Ends};
+use crate::shared::collection::{CollectionState, Ends, KeyboardOn};
 use crate::shared::declared_rows::RowCollection;
 use crate::shared::popup;
 use crate::shared::rows::{RowKey, RowPlaces};
@@ -380,7 +380,9 @@ pub(crate) fn drop_list<T: RowKey>(
                     );
                     let rows = options.rows()?;
                     let Beside { search, keyboard } = beside(&options, row_height, list)?;
-                    options.state.set_focus(Some(keyboard));
+                    options
+                        .state
+                        .set_keyboard(Some(KeyboardOn::Driver(keyboard)));
                     let pointed = {
                         let options = options.clone();
                         move || options.state.cursor_control()

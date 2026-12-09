@@ -19,7 +19,7 @@ use telar::{
 use crate::display::table::content::{
     CellAlign, ColumnDecl, ColumnWidth, Declared, SortKey, TableContent, TableLine,
 };
-use crate::shared::collection::{Collection, CollectionState, GridCell};
+use crate::shared::collection::{Collection, CollectionState, GridCell, KeyboardOn};
 use crate::shared::rows::{
     Line, RowKey, RowPlaces, RowState, counted, cursor_ring, row_wash, with_empty_state,
 };
@@ -297,7 +297,7 @@ fn built<K: RowKey>(
                 true => scroll.multiselectable(),
                 false => scroll,
             };
-            grid.set_focus(scroll.focus_id());
+            grid.set_keyboard(scroll.focus_id().map(KeyboardOn::Rows));
             scroll
         }
         None => scroll.reserve_bar(),
