@@ -36,6 +36,8 @@ const CANCEL_POLL: Duration = Duration::from_millis(500);
 ///
 /// A file is watched through its parent directory, so it survives atomic saves (write a temp file, rename over it) and may not exist yet: its creation is a change. If the parent directory does not exist either, the watch cannot start and a `tracing` warning says why. A watcher error or a lost-events rescan is also reported as a change, since events may have been missed.
 ///
+/// It returns once the platform has the watch registered and the tree as it stands is recorded, so every change made after it returns is reported. Both walk the watched directory on this thread, once: recorded later, a change made in between would read as the tree it started from.
+///
 /// The returned [`Task`] owns the watch: keep it for as long as the reload should happen, and drop or [`cancel`](Task::cancel) it to stop. Dropping it detaches instead — the watcher keeps running and the callback keeps firing — which is what a watch that should outlive its setup function wants.
 ///
 /// `on_change` takes no argument on purpose. What changed is a question with a different answer on every platform (and no answer at all for a coalesced batch), while *something under here changed, re-read it* is the same everywhere and is what a reloading caller acts on.
@@ -45,7 +47,16 @@ const CANCEL_POLL: Duration = Duration::from_millis(500);
 /// ```
 pub fn watch_path(path: impl Into<PathBuf>, mut on_change: impl FnMut() + 'static) -> Task {
     let path = path.into();
-    spawn_stream(move |out| run(&path, out), move |()| on_change(), || {})
+    let watch = Watch::start(&path);
+    spawn_stream(
+        move |out| {
+            if let Some(watch) = watch {
+                watch.run(&path, out);
+            }
+        },
+        move |()| on_change(),
+        || {},
+    )
 }
 
 /// Whether an event is worth looking at the tree for. `Access` is the class inotify opens and reads under, so dropping it keeps a caller that re-reads on every change from waking itself forever.
@@ -122,77 +133,94 @@ fn names_file(event: &Event, file_name: &OsStr) -> bool {
     event.paths.iter().any(|p| p.file_name() == Some(file_name))
 }
 
-fn run(path: &Path, out: Emitter<()>) {
-    let target = match target(path) {
-        Ok(target) => target,
-        Err(reason) => {
-            tracing::warn!("cannot watch {}: {reason}", path.display());
-            return;
+/// A registered platform watch, the signals it sends, and the tree as it stood when it was registered.
+struct Watch {
+    // Kept only to stay registered: dropping it ends the platform watch and disconnects `signals`.
+    _watcher: RecommendedWatcher,
+    signals: mpsc::Receiver<Signal>,
+    seen: Vec<(PathBuf, u64, Option<SystemTime>)>,
+}
+
+impl Watch {
+    /// Registers the platform watch for `path` and records the tree after it, so a change made once this returns is one the watch reports; `None`, with a `tracing` warning saying why, when it cannot start.
+    fn start(path: &Path) -> Option<Self> {
+        let target = match target(path) {
+            Ok(target) => target,
+            Err(reason) => {
+                tracing::warn!("cannot watch {}: {reason}", path.display());
+                return None;
+            }
+        };
+        let (tx, signals) = mpsc::channel();
+        let file_name = target.file_name.clone();
+        let watched = target.watched.clone();
+        let mut watcher: RecommendedWatcher = match notify::recommended_watcher(
+            move |result: notify::Result<Event>| {
+                let signal = match result {
+                    Ok(event) if event.need_rescan() => Signal::Lost,
+                    Ok(event) if !worth_checking(&event) => return,
+                    Ok(event) => match &file_name {
+                        Some(name) if !names_file(&event, name) => return,
+                        _ => Signal::Touched,
+                    },
+                    Err(e) => {
+                        tracing::warn!(
+                            "watcher error under {}: {e}; if this is the inotify limit, raise fs.inotify.max_user_watches",
+                            watched.display()
+                        );
+                        Signal::Lost
+                    }
+                };
+                let _ = tx.send(signal);
+            },
+        ) {
+            Ok(watcher) => watcher,
+            Err(e) => {
+                tracing::warn!("cannot watch {}: {e}", path.display());
+                return None;
+            }
+        };
+        if let Err(e) = watcher.watch(&target.watched, target.mode) {
+            tracing::warn!(
+                "cannot watch {}: {e}; if this is the inotify limit, raise fs.inotify.max_user_watches",
+                path.display()
+            );
+            return None;
         }
-    };
-    let (tx, rx) = mpsc::channel();
-    let file_name = target.file_name.clone();
-    let watched = target.watched.clone();
-    let mut watcher: RecommendedWatcher = match notify::recommended_watcher(
-        move |result: notify::Result<Event>| {
-            let signal = match result {
-                Ok(event) if event.need_rescan() => Signal::Lost,
-                Ok(event) if !worth_checking(&event) => return,
-                Ok(event) => match &file_name {
-                    Some(name) if !names_file(&event, name) => return,
-                    _ => Signal::Touched,
-                },
-                Err(e) => {
-                    tracing::warn!(
-                        "watcher error under {}: {e}; if this is the inotify limit, raise fs.inotify.max_user_watches",
-                        watched.display()
-                    );
-                    Signal::Lost
-                }
-            };
-            let _ = tx.send(signal);
-        },
-    ) {
-        Ok(watcher) => watcher,
-        Err(e) => {
-            tracing::warn!("cannot watch {}: {e}", path.display());
-            return;
-        }
-    };
-    if let Err(e) = watcher.watch(&target.watched, target.mode) {
-        tracing::warn!(
-            "cannot watch {}: {e}; if this is the inotify limit, raise fs.inotify.max_user_watches",
-            path.display()
-        );
-        return;
+        Some(Self {
+            _watcher: watcher,
+            signals,
+            seen: fingerprint(path),
+        })
     }
 
-    let mut seen = fingerprint(path);
-    loop {
-        let mut lost = match rx.recv_timeout(CANCEL_POLL) {
-            Ok(signal) => matches!(signal, Signal::Lost),
-            Err(mpsc::RecvTimeoutError::Timeout) => {
-                if out.is_canceled() {
-                    return;
+    /// Reports every change to `path` through `out` until the stream is canceled.
+    fn run(mut self, path: &Path, out: Emitter<()>) {
+        loop {
+            let mut lost = match self.signals.recv_timeout(CANCEL_POLL) {
+                Ok(signal) => matches!(signal, Signal::Lost),
+                Err(mpsc::RecvTimeoutError::Timeout) => {
+                    if out.is_canceled() {
+                        return;
+                    }
+                    continue;
                 }
+                Err(mpsc::RecvTimeoutError::Disconnected) => return,
+            };
+            // Drain the rest of the burst before reporting, so a save that lands as four events is one reload.
+            while let Ok(signal) = self.signals.recv_timeout(COALESCE) {
+                lost |= matches!(signal, Signal::Lost);
+            }
+            if out.is_canceled() {
+                return;
+            }
+            let now = fingerprint(path);
+            if now == self.seen && !lost {
                 continue;
             }
-            // The watcher was dropped, which only happens on the way out of this function.
-            Err(mpsc::RecvTimeoutError::Disconnected) => return,
-        };
-        // Drain the rest of the burst before reporting, so a save that lands as four events is one reload.
-        while let Ok(signal) = rx.recv_timeout(COALESCE) {
-            lost |= matches!(signal, Signal::Lost);
+            self.seen = now;
+            out.emit(());
         }
-        if out.is_canceled() {
-            return;
-        }
-        let now = fingerprint(path);
-        if now == seen && !lost {
-            continue;
-        }
-        seen = now;
-        out.emit(());
     }
 }
 

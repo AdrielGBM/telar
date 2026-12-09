@@ -35,8 +35,6 @@ fn a_write_under_the_watched_directory_reaches_the_ui_thread() {
     let counted = Rc::clone(&hits);
     let watch = watch_path(&dir, move || counted.set(counted.get() + 1));
 
-    // Give the platform watcher a moment to register before touching anything, or the change races the watch.
-    std::thread::sleep(Duration::from_millis(200));
     std::fs::write(dir.join("config.toml"), "a = 1\n").unwrap();
 
     assert!(
@@ -56,7 +54,6 @@ fn a_canceled_watch_stops_reporting() {
 
     let counted = Rc::clone(&hits);
     let watch = watch_path(&dir, move || counted.set(counted.get() + 1));
-    std::thread::sleep(Duration::from_millis(200));
     std::fs::write(dir.join("first.toml"), "a = 1\n").unwrap();
     let before = settle_until(&hits, 1, Duration::from_secs(10));
     assert!(before >= 1, "the watch never reported at all");
@@ -82,7 +79,6 @@ fn reading_a_watched_file_is_not_a_change() {
     let hits = Rc::new(Cell::new(0usize));
     let counted = Rc::clone(&hits);
     let watch = watch_path(&dir, move || counted.set(counted.get() + 1));
-    std::thread::sleep(Duration::from_millis(200));
 
     for _ in 0..20 {
         let _ = std::fs::read_to_string(&file).unwrap();
@@ -118,7 +114,6 @@ fn a_watched_file_survives_repeated_atomic_saves() {
     let hits = Rc::new(Cell::new(0usize));
     let counted = Rc::clone(&hits);
     let watch = watch_path(&file, move || counted.set(counted.get() + 1));
-    std::thread::sleep(Duration::from_millis(200));
 
     atomic_save(&file, "a = 2\n");
     assert!(
@@ -145,7 +140,6 @@ fn a_sibling_file_is_not_a_change_to_the_watched_file() {
     let hits = Rc::new(Cell::new(0usize));
     let counted = Rc::clone(&hits);
     let watch = watch_path(&file, move || counted.set(counted.get() + 1));
-    std::thread::sleep(Duration::from_millis(200));
 
     std::fs::write(dir.join("other.toml"), "b = 1\n").unwrap();
     std::thread::sleep(Duration::from_millis(300));
@@ -164,7 +158,6 @@ fn a_file_that_does_not_exist_yet_reports_its_creation() {
     let hits = Rc::new(Cell::new(0usize));
     let counted = Rc::clone(&hits);
     let watch = watch_path(&file, move || counted.set(counted.get() + 1));
-    std::thread::sleep(Duration::from_millis(200));
 
     std::fs::write(&file, "a = 1\n").unwrap();
     assert!(
@@ -184,7 +177,6 @@ fn a_path_with_no_existing_directory_never_reports() {
     let hits = Rc::new(Cell::new(0usize));
     let counted = Rc::clone(&hits);
     let watch = watch_path(&file, move || counted.set(counted.get() + 1));
-    std::thread::sleep(Duration::from_millis(200));
 
     std::fs::create_dir_all(file.parent().unwrap()).unwrap();
     std::fs::write(&file, "a = 1\n").unwrap();
