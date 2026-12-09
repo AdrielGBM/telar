@@ -134,7 +134,7 @@ pub fn table_column(_: TableColumnProps) -> Result<DeclaredRow, LayoutError> {
 /// One row of a [`table`](crate::table): the key it is named by and a [`cell`] per column, in the order of the columns.
 #[derive(Props)]
 pub struct TableRowProps<K: Clone + 'static = Unkeyed> {
-    /// What the row is named by among the table's rows: what its selection and `on_activate` name it by. [`Unkeyed`] (the default) leaves it to the `for … key` loop it is written in, whose key names it; a row written outside one states its own.
+    /// What the row is named by among the table's rows: what its selection and `on_activate` name it by. [`Unkeyed`] (the default) leaves it to the `for … key` loop it is written in, whose key names it; a row written outside one, or under an `if` or a `match` inside one, states its own.
     #[props(default)]
     pub key: K,
     /// Its cells, one per column in the order of the columns: a row with fewer leaves the columns after its last empty.
@@ -500,7 +500,7 @@ impl<K: RowKey, P: TablePart<K>> MarkupCall<P, DeclaredRow> for TableSink<K> {
 #[diagnostic::on_unimplemented(
     message = "`{Self}` is no row, keyed by `{K}`, of a table's loop",
     label = "not a row here",
-    note = "a `for … key` loop in a table writes `table_row`s, each named by the loop's key unless it states its own `key:`; its columns are written outside the loop"
+    note = "a `for … key` loop in a table writes `table_row`s, each named by the loop's key unless it states its own `key:`, as one under an `if` or a `match` there does; its columns are written outside the loop"
 )]
 pub trait LoopPart<K> {
     /// Declares this row into `rows`.
@@ -534,6 +534,107 @@ impl<K: RowKey, P: LoopPart<K>> MarkupCall<P, DeclaredRow> for LoopRows<K> {
         _: impl Fn(P) -> Result<DeclaredRow, LayoutError> + 'static,
     ) -> Result<(), LayoutError> {
         props.declare(self)
+    }
+}
+
+impl<K: RowKey> MarkupFlow for LoopRows<K> {
+    type Branch = LoopBranch<K>;
+
+    /// Declares the rows the branch taken writes as it reads now. The branch shifts which of the item's rows the loop's key would name, so each row there states its own key ([`LoopBranchPart`]).
+    fn branch<Key: Hash + Clone + 'static>(
+        &mut self,
+        _source: impl Fn() -> Key + 'static,
+        body: impl Fn(&mut LoopBranch<K>) -> Result<(), LayoutError> + 'static,
+    ) -> Result<(), LayoutError> {
+        let mut branch = LoopBranch { rows: Vec::new() };
+        body(&mut branch)?;
+        self.rows.append(&mut branch.rows);
+        Ok(())
+    }
+
+    /// Declares what `body` writes for every item as it reads now, the item's first row given no key named by the loop's key as the body's own rows are.
+    fn repeat<Key: Hash + Clone + 'static>(
+        &mut self,
+        _source: impl Fn() -> Key + 'static,
+        body: impl Fn(&mut Self) -> Result<(), LayoutError> + 'static,
+    ) -> Result<(), LayoutError> {
+        body(self)
+    }
+
+    /// Declares what `arm` writes for the value `source` reads now, as a branch does.
+    fn choose<T: 'static, Key: Hash + 'static>(
+        &mut self,
+        source: impl Fn() -> T + 'static,
+        _key: impl Fn(&T) -> Key + 'static,
+        arm: impl Fn(&mut LoopBranch<K>, T) -> Result<(), LayoutError> + 'static,
+    ) -> Result<(), LayoutError> {
+        let mut branch = LoopBranch { rows: Vec::new() };
+        arm(&mut branch, source())?;
+        self.rows.append(&mut branch.rows);
+        Ok(())
+    }
+}
+
+/// What a branch of an `if` or a `match` inside a table's `for … key` loop declares its rows into: only rows that state their own key ([`LoopBranchPart`]).
+pub struct LoopBranch<K: 'static> {
+    rows: Vec<Rc<TableLine<K>>>,
+}
+
+/// What a branch inside a table's `for … key` loop may write: a [`table_row`] that states its own key.
+#[diagnostic::on_unimplemented(
+    message = "`{Self}` stands under an `if` or a `match` inside a table's loop with no key of its own",
+    label = "needs a key here",
+    note = "a branch shifts which of an item's rows the loop's key would name: write `key:` on a `table_row` there, of the type its table's other rows are keyed by"
+)]
+pub trait LoopBranchPart<K> {
+    /// Declares this row into `branch`.
+    #[doc(hidden)]
+    fn declare(self, branch: &mut LoopBranch<K>) -> Result<(), LayoutError>;
+}
+
+impl<K: RowKey> LoopBranchPart<K> for TableRowProps<K> {
+    fn declare(self, branch: &mut LoopBranch<K>) -> Result<(), LayoutError> {
+        branch.rows.push(line(self.key, &self.children)?);
+        Ok(())
+    }
+}
+
+impl<K: RowKey, P: LoopBranchPart<K>> MarkupCall<P, DeclaredRow> for LoopBranch<K> {
+    fn call(
+        &mut self,
+        props: P,
+        _: impl Fn(P) -> Result<DeclaredRow, LayoutError> + 'static,
+    ) -> Result<(), LayoutError> {
+        props.declare(self)
+    }
+}
+
+impl<K: RowKey> MarkupFlow for LoopBranch<K> {
+    type Branch = Self;
+
+    fn branch<Key: Hash + Clone + 'static>(
+        &mut self,
+        _source: impl Fn() -> Key + 'static,
+        body: impl Fn(&mut Self) -> Result<(), LayoutError> + 'static,
+    ) -> Result<(), LayoutError> {
+        body(self)
+    }
+
+    fn repeat<Key: Hash + Clone + 'static>(
+        &mut self,
+        _source: impl Fn() -> Key + 'static,
+        body: impl Fn(&mut Self) -> Result<(), LayoutError> + 'static,
+    ) -> Result<(), LayoutError> {
+        body(self)
+    }
+
+    fn choose<T: 'static, Key: Hash + 'static>(
+        &mut self,
+        source: impl Fn() -> T + 'static,
+        _key: impl Fn(&T) -> Key + 'static,
+        arm: impl Fn(&mut Self, T) -> Result<(), LayoutError> + 'static,
+    ) -> Result<(), LayoutError> {
+        arm(self, source())
     }
 }
 

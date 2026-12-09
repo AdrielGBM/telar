@@ -80,6 +80,51 @@ canvas.click(view)?;
 canvas.hover(theme)?;
 canvas.expect_toggled(by_role(Role::MenuItemRadio).containing("Light"), true)?;
 
+[preview "A submenu under an if" args(sharing:false) layout:padded tags:[stateful]]
+col gap:12 align:start
+    switch selected:sharing label:"Sharing"
+    menu on_activate:(|_| {})
+        button slot:"trigger" label:"File" variant:outline
+        item key:(String::from("open")) label:"Open…"
+        if $sharing
+            submenu key:(String::from("share")) label:"Share"
+                item key:(String::from("mail")) label:"Mail"
+                item key:(String::from("link")) label:"Copy link"
+        item key:(String::from("close")) label:"Close"
+
+[play]
+let file = by_role(Role::Button).named("File");
+let open = by_role(Role::MenuItem).named("Open…");
+let share = by_role(Role::MenuItem).named("Share");
+let close = by_role(Role::MenuItem).named("Close");
+canvas.click(file.clone())?;
+canvas.expect_absent(share.clone())?;
+canvas.press(Key::Named(NamedKey::ArrowDown))?;
+canvas.expect_cursor(open.clone())?;
+canvas.press(Key::Named(NamedKey::ArrowDown))?;
+canvas.expect_cursor(close.clone())?;
+canvas.press(Key::Named(NamedKey::Escape))?;
+canvas.click(by_role(Role::Switch).named("Sharing"))?;
+canvas.click(file.clone())?;
+canvas.expect(share.clone())?;
+canvas.press(Key::Named(NamedKey::ArrowDown))?;
+canvas.expect_cursor(open.clone())?;
+canvas.press(Key::Named(NamedKey::ArrowDown))?;
+canvas.expect_cursor(share.clone())?;
+canvas.press(Key::Named(NamedKey::ArrowRight))?;
+canvas.expect_expanded(share.clone(), true)?;
+canvas.expect_cursor(by_role(Role::MenuItem).named("Mail"))?;
+canvas.press(Key::Named(NamedKey::ArrowLeft))?;
+canvas.expect_expanded(share.clone(), false)?;
+canvas.press(Key::Named(NamedKey::ArrowDown))?;
+canvas.expect_cursor(close)?;
+canvas.expect_accessible()?;
+canvas.press(Key::Named(NamedKey::Escape))?;
+canvas.click(by_role(Role::Switch).named("Sharing"))?;
+canvas.click(file)?;
+canvas.expect_absent(share)?;
+canvas.expect(open)?;
+
 [preview "Switches" args(chosen:0usize motion:false contrast:true) layout:padded tags:[stateful] matrix:themes]
 menu
     button slot:"trigger" label:"Settings"

@@ -654,21 +654,21 @@
 4077..4109	11771	`|| todos.update(|v| v.reverse())`
 4163..4168	11941	`ghost`
 4179..4237	11991	`|| todos.update(|v| { if !v.is_empty() { v.remove(0); } })`
-4426..4436	13350	`todo.label`
-4757..4761	15962	`todo`
-5047..5063	18024	`|| show.toggle()`
-5273..5278	19537	`count`
-5904..5926	23362	`|| show_panel.toggle()`
-5978..6018	24201	`let _ = panel_builds.update(|n| *n += 1)`
-6101..6113	24608	`panel_builds`
-7019..7023	29873	`name`
-7029..7034	29885	`email`
-7458..7469	31810	`box_focused`
-7387..7409	32465	`|f| box_focused.set(f)`
-7814..7864	34835	`|px, _py| slider.set((px / 280.0).clamp(0.0, 1.0))`
-7984..7987	35189	`pct`
-8308..8331	36882	`|| show_modal.set(true)`
-8860..8867	39386	`outline`
-8878..8902	39448	`|| show_modal.set(false)`
-8581..8586	39907	`|| ()`
-8456..8480	40365	`|| show_modal.set(false)`
+4426..4436	13342	`todo.label`
+4757..4761	15942	`todo`
+5047..5063	18000	`|| show.toggle()`
+5273..5278	19513	`count`
+5904..5926	23338	`|| show_panel.toggle()`
+5978..6018	24177	`let _ = panel_builds.update(|n| *n += 1)`
+6101..6113	24584	`panel_builds`
+7019..7023	29849	`name`
+7029..7034	29861	`email`
+7458..7469	31786	`box_focused`
+7387..7409	32441	`|f| box_focused.set(f)`
+7814..7864	34811	`|px, _py| slider.set((px / 280.0).clamp(0.0, 1.0))`
+7984..7987	35165	`pct`
+8308..8331	36858	`|| show_modal.set(true)`
+8860..8867	39362	`outline`
+8878..8902	39424	`|| show_modal.set(false)`
+8581..8586	39883	`|| ()`
+8456..8480	40341	`|| show_modal.set(false)`

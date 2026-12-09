@@ -10,7 +10,7 @@ use crate::display::table::content::{
 };
 use crate::shared::selection::Selection;
 use telar::{
-    AccessNode, ComponentList, Delivery, Event, MarkupCall, MarkupEach, PressCount, Rect, markup,
+    AccessNode, ComponentList, Delivery, Event, MarkupCall, MarkupEach, MarkupFlow, PressCount, Rect, markup,
     relayout_if_dirty,
 };
 
@@ -183,18 +183,18 @@ impl Mounted {
     }
 
     fn build(rows: Vec<Row>, height: f32, sort_rows: bool) -> Self {
-        Self::mount(rows, height, sort_rows, columns())
+        Self::mount(content(columns(), move || rows.clone()), height, sort_rows)
     }
 
     fn wrapping(rows: Vec<Row>, height: f32) -> Self {
         let mut columns = columns();
         columns[0] = columns[0].clone().wrap(true);
-        let mut mounted = Self::mount(rows, height, true, columns);
+        let mut mounted = Self::mount(content(columns, move || rows.clone()), height, true);
         mounted.settle();
         mounted
     }
 
-    fn mount(rows: Vec<Row>, height: f32, sort_rows: bool, columns: Vec<Col>) -> Self {
+    fn mount(rows: TableContent<Arc<str>>, height: f32, sort_rows: bool) -> Self {
         crate::test_support::fresh_layout_runtime();
         telar::focus::clear();
         let sort = signal(None);
@@ -204,7 +204,7 @@ impl Mounted {
         let tree = telar::testing::scoped(|| {
             let item = table(
                 TableProps::props()
-                    .children(content(columns, move || rows.clone()))
+                    .children(rows)
                     .sort(sort)
                     .sort_rows(sort_rows)
                     .on_sort(move |sort| {
@@ -304,6 +304,104 @@ impl Mounted {
         self.send(press(x, y));
         self.send(release(x, y));
     }
+}
+
+fn cells_of(texts: Vec<String>) -> Cells {
+    markup(move |cells| {
+        for text in &texts {
+            MarkupCall::call(cells, CellProps::props().text(text.clone()).build(), cell)?;
+        }
+        Ok(())
+    })
+}
+
+/// A row stating its own key under an `if` inside a `for … key` loop comes and goes with what the `if` reads while the table is shown, beside the row the loop's key names, and the keyboard walks onto it while it is there and past where it stood once it is gone.
+#[test]
+fn a_keyed_row_under_an_if_inside_a_loop_comes_and_goes_with_what_it_reads() {
+    let detailed = signal(false);
+    let rows: TableContent<Arc<str>> = markup(move |table| {
+        for column in &columns() {
+            column.declare(table)?;
+        }
+        MarkupEach::each(
+            table,
+            files,
+            |row: &Row| row.0.clone(),
+            move |rows, (id, texts)| {
+                let name = texts[0].clone();
+                MarkupCall::call(
+                    rows,
+                    TableRowProps::props().children(cells_of(texts)).build(),
+                    row_decl,
+                )?;
+                MarkupFlow::branch(
+                    rows,
+                    move || detailed.get(),
+                    move |rows| match detailed.get() {
+                        true => {
+                            let detail = vec![format!("{name} details"), String::new(), String::new()];
+                            let key: Arc<str> = format!("{id}/details").into();
+                            MarkupCall::call(
+                                rows,
+                                TableRowProps::props()
+                                    .key(key)
+                                    .children(cells_of(detail))
+                                    .build(),
+                                row_decl,
+                            )
+                        }
+                        false => Ok(()),
+                    },
+                )
+            },
+            0.0,
+        )
+    });
+    let mut mounted = Mounted::mount(rows, 300.0, false);
+    let grid = telar::focus::exposed()
+        .into_iter()
+        .find(|exposed| exposed.role == Role::Grid)
+        .expect("a grid");
+    telar::focus::request(grid.id);
+    mounted.settle();
+    assert_eq!(
+        mounted.first_column(),
+        ["beta.txt", "Alpha.rs", "gamma.png"]
+    );
+
+    detailed.set(true);
+    mounted.settle();
+    assert_eq!(
+        mounted.first_column(),
+        [
+            "beta.txt",
+            "beta.txt details",
+            "Alpha.rs",
+            "Alpha.rs details",
+            "gamma.png",
+            "gamma.png details"
+        ],
+        "each item's row under the `if` stands after the row its key names"
+    );
+    assert_eq!(mounted.pointed().as_deref(), Some("beta.txt"));
+    mounted.key(NamedKey::ArrowDown);
+    assert_eq!(mounted.pointed().as_deref(), Some("beta.txt details"));
+    mounted.key(NamedKey::ArrowDown);
+    assert_eq!(mounted.pointed().as_deref(), Some("Alpha.rs"));
+
+    detailed.set(false);
+    mounted.settle();
+    assert_eq!(
+        mounted.first_column(),
+        ["beta.txt", "Alpha.rs", "gamma.png"]
+    );
+    assert_eq!(
+        mounted.pointed().as_deref(),
+        Some("Alpha.rs"),
+        "the cursor stays on its row, named by its key"
+    );
+    mounted.key(NamedKey::ArrowDown);
+    assert_eq!(mounted.pointed().as_deref(), Some("gamma.png"));
 }
 
 #[test]

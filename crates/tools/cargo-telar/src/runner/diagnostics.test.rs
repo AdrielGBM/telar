@@ -367,7 +367,20 @@ fn rustc_error(
     let start = generated
         .find(needle)
         .unwrap_or_else(|| panic!("`{needle}` is not in:\n{generated}"));
-    let line = generated[..start].matches('\n').count() + 1;
+    let end = start + needle.trim_end_matches(['(', ')']).len();
+    rustc_error_at(root, generated, code, message, start..end, children)
+}
+
+/// One rustc `compiler-message`, shaped as [`rustc_error`] shapes one, whose primary span covers `span` of the generated file.
+fn rustc_error_at(
+    root: &Path,
+    generated: &str,
+    code: &str,
+    message: &str,
+    span: std::ops::Range<usize>,
+    children: serde_json::Value,
+) -> String {
+    let line = generated[..span.start].matches('\n').count() + 1;
     serde_json::json!({
         "reason": "compiler-message",
         "message": {
@@ -377,8 +390,8 @@ fn rustc_error(
             "rendered": format!("error[{code}]: {message}\n --> .telar/build-hot/home.rs:{line}\n"),
             "spans": [{
                 "file_name": root.join(".telar/build-hot/home.rs").to_str().unwrap(),
-                "byte_start": start,
-                "byte_end": start + needle.trim_end_matches(['(', ')']).len(),
+                "byte_start": span.start,
+                "byte_end": span.end,
                 "line_start": line,
                 "is_primary": true,
             }],
@@ -563,6 +576,70 @@ fn a_call_its_holder_refuses_is_said_of_the_tag_and_its_holder() {
         text.contains("\n  |     ^^^^^^\n"),
         "the tag is underlined:\n{text}"
     );
+}
+
+/// What rustc reports of every `compile_error!` the transpiler wrote, whatever else the file does: each is an error wherever it stands.
+fn transpiler_refusals(root: &Path, generated: &str) -> String {
+    const OPEN: &str = "compile_error!(\"";
+    generated
+        .match_indices(OPEN)
+        .map(|(at, _)| {
+            let message = &generated[at + OPEN.len()..];
+            let message = &message[..message.find("\")").unwrap()];
+            let span = at..at + OPEN.len();
+            rustc_error_at(root, generated, "", message, span, serde_json::json!([])) + "\n"
+        })
+        .collect()
+}
+
+/// A `virtual` loop in a host that takes none, a `list`, is wrong for one reason that neither a `scroll` around it nor an empty place beside it would answer: written with no `scroll` around it, or beside a row, the host's refusal is the one error on the loop's line.
+#[test]
+fn a_virtual_loop_in_a_host_that_takes_none_is_one_error_however_it_stands() {
+    for (tag, view, line) in [
+        (
+            "unscrolled_virtual",
+            "list\n    for row in $rows key *row virtual row_height:20\n        item key:row label:\"Row\"\n",
+            6,
+        ),
+        (
+            "virtual_beside",
+            "scroll\n    list\n        item key:0u32 label:\"First\"\n        for row in $rows key *row virtual row_height:20\n            item key:row label:\"Row\"\n",
+            8,
+        ),
+    ] {
+        let (root, generated) = transpiled_package(
+            tag,
+            DEPENDS_ON_COMPONENTS,
+            "[telar]\nprelude = [\"telar-components\"]\n",
+            &format!("[logic]\nlet rows = signal(vec![1u32]);\n\n[view]\n{view}"),
+        );
+        let call = generated
+            .find("virtual_loop(")
+            .unwrap_or_else(|| panic!("the loop is handed to its sink:\n{generated}"));
+        let sink = call + generated[call..].find("__m").unwrap();
+        let mut stream = transpiler_refusals(&root, &generated);
+        stream.push_str(&rustc_error_at(
+            &root,
+            &generated,
+            "E0277",
+            "`RowsSink<_>` holds no `virtual` loop keyed by `u32`",
+            sink..sink + "__m".len(),
+            serde_json::json!([]),
+        ));
+
+        let text = collect(stream.as_bytes()).render(false);
+        std::fs::remove_dir_all(&root).ok();
+
+        assert_eq!(text.matches("error: ").count(), 1, "{tag}: {text}");
+        assert!(
+            text.contains("error: `RowsSink<_>` holds no `virtual` loop keyed by `u32`\n"),
+            "{tag}: {text}"
+        );
+        assert!(
+            points_at(&text, &format!("src/home.rsx:{line}")),
+            "{tag}: {text}"
+        );
+    }
 }
 
 /// A prelude crate the package does not depend on fails the glob import in every generated file. The check reads `Cargo.toml` and says so on the `telar.toml` line; rustc's copies of it land on the same line in the same words, so there is one error.

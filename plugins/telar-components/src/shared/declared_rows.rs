@@ -106,7 +106,7 @@ pub trait RowDecl<K>: Clone + 'static {
 #[diagnostic::on_unimplemented(
     message = "`{Self}` stands under an `if` or a `match` with no key of its own, where its place among its host's rows can change",
     label = "needs a key here",
-    note = "a host names a row given no key by its place, which a branch shifts: write `key:` on an `item`, of the type its host's other rows are keyed by; a `submenu`, which takes none, stands outside the `if` or the `match`"
+    note = "a host names a row given no key by its place, which a branch shifts: write `key:` on an `item` or a `submenu`, of the type its host's other rows are keyed by"
 )]
 pub trait NamedRow<K>: RowDecl<K> {}
 
@@ -952,15 +952,30 @@ impl<K: RowKey> RowDecl<K> for GroupProps<K> {
 
 impl<K: RowKey> NamedRow<K> for GroupProps<K> {}
 
-impl<K: RowKey> RowDecl<K> for SubmenuProps<K> {
+fn submenu_entry<K: RowKey, N: Clone>(props: &SubmenuProps<K, N>, key: Option<K>) -> RowEntry<K> {
+    RowEntry {
+        key,
+        kind: RowKind::Branch,
+        text: props.label.get(),
+        keywords: Vec::new(),
+        disabled: props.disabled.get(),
+    }
+}
+
+fn submenu_item<K: RowKey, N: Clone>(props: &SubmenuProps<K, N>) -> ItemProps {
+    let submenu = props.clone();
+    ItemProps::props()
+        .label(submenu.label)
+        .size(submenu.size)
+        .disabled(submenu.disabled)
+        .maybe_hint(submenu.hint)
+        .leading(submenu.leading)
+        .build()
+}
+
+impl<K: RowKey> RowDecl<K> for SubmenuProps<K, K> {
     fn entry(&self) -> RowEntry<K> {
-        RowEntry {
-            key: None,
-            kind: RowKind::Branch,
-            text: self.label.get(),
-            keywords: Vec::new(),
-            disabled: self.disabled.get(),
-        }
+        submenu_entry(self, Some(self.key.clone()))
     }
 
     fn rows(&self) -> Option<&Rows<K>> {
@@ -968,15 +983,23 @@ impl<K: RowKey> RowDecl<K> for SubmenuProps<K> {
     }
 
     fn item(&self) -> Option<ItemProps> {
-        let submenu = self.clone();
-        let item = ItemProps::props()
-            .label(submenu.label)
-            .size(submenu.size)
-            .disabled(submenu.disabled)
-            .maybe_hint(submenu.hint)
-            .leading(submenu.leading)
-            .build();
-        Some(item)
+        Some(submenu_item(self))
+    }
+}
+
+impl<K: RowKey> NamedRow<K> for SubmenuProps<K, K> {}
+
+impl<K: RowKey> RowDecl<K> for SubmenuProps<K, Unkeyed> {
+    fn entry(&self) -> RowEntry<K> {
+        submenu_entry(self, None)
+    }
+
+    fn rows(&self) -> Option<&Rows<K>> {
+        Some(&self.children)
+    }
+
+    fn item(&self) -> Option<ItemProps> {
+        Some(submenu_item(self))
     }
 }
 

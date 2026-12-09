@@ -216,9 +216,9 @@ pub use controls::toggle_group::toggle_group::{Pressed, ToggleGroupProps, toggle
 pub use controls::toggle_group::toggle_item::{ToggleItemProps, toggle_item};
 pub use display::kbd::kbd::{KbdCaps, KbdProps, KbdTokens, kbd};
 pub use display::table::content::{
-    CellAlign, CellProps, Cells, CellsSink, ColumnWidth, LoopPart, LoopRows, MIN_COLUMN_WIDTH,
-    SortKey, TableColumnProps, TableContent, TablePart, TableRowProps, TableSink, cell,
-    table_column, table_row,
+    CellAlign, CellProps, Cells, CellsSink, ColumnWidth, LoopBranch, LoopBranchPart, LoopPart,
+    LoopRows, MIN_COLUMN_WIDTH, SortKey, TableColumnProps, TableContent, TablePart, TableRowProps,
+    TableSink, cell, table_column, table_row,
 };
 pub use display::table::table::{ColumnWidths, TableProps, TableSort, TableTokens, table};
 pub use display::tag::tag::{TagProps, TagTokens, tag};

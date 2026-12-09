@@ -4,7 +4,9 @@ use std::fmt::Write;
 
 use telar_parser::{ForBlock, IfBlock, MatchBlock, ViewNode, VirtualClause};
 
-use super::signals::{RECLONE, ScopedSnippet, pattern_idents, scoped_snippets, substitute_reads};
+use super::signals::{
+    Hoisted, RECLONE, ScopedSnippet, pattern_idents, scoped_snippets, substitute_reads,
+};
 use super::style_helpers::HostAxis;
 use super::{ChildEmit, ChildMode, ViewGen, expr_marker};
 
@@ -597,19 +599,22 @@ impl ViewGen<'_> {
     ) -> ChildEmit {
         let pattern = block.pattern.trim();
         let row = self.emit_markup_row(block, key_expr.is_some(), pad);
-        let code = match key_expr {
+        let closure = &row.closure;
+        let call = match key_expr {
             Some(key_expr) => format!(
-                "{pad}MarkupEach::each(\n{pad}    __m,\n{pad}    {source},\n{pad}    |{pattern}| {key_expr},\n{row},\n{pad}    {gap},\n{pad})?;"
+                "{pad}MarkupEach::each(\n{pad}    __m,\n{pad}    {source},\n{pad}    |{pattern}| {key_expr},\n{closure},\n{pad}    {gap},\n{pad})?;"
             ),
             None => format!(
-                "{pad}MarkupPositional::each_positional(\n{pad}    __m,\n{pad}    {source},\n{row},\n{pad}    {gap},\n{pad})?;"
+                "{pad}MarkupPositional::each_positional(\n{pad}    __m,\n{pad}    {source},\n{closure},\n{pad}    {gap},\n{pad})?;"
             ),
         };
-        ChildEmit::Dynamic { code }
+        ChildEmit::Dynamic {
+            code: row.around(call, pad),
+        }
     }
 
-    /// The `move |__m, pattern| { … }` closure a loop inside markup hands its sink, writing what a row holds into the sink it is handed. A keyless loop's pattern binds the row's item signal.
-    fn emit_markup_row(&mut self, block: &ForBlock, keyed: bool, pad: &str) -> String {
+    /// The `move |__m, pattern| { … }` closure a loop inside markup hands its sink, writing what a row holds into the sink it is handed, with the clones it takes apart for a block around the loop's call. A keyless loop's pattern binds the row's item signal.
+    fn emit_markup_row(&mut self, block: &ForBlock, keyed: bool, pad: &str) -> Hoisted {
         let pattern = block.pattern.trim();
         let mut row = String::new();
         let _ = writeln!(row, "{pad}    move |__m, {pattern}| {{");
@@ -629,7 +634,7 @@ impl ViewGen<'_> {
         let _ = writeln!(row, "{ipad}Ok(())");
         self.indent -= 2;
         let _ = write!(row, "{pad}    }}");
-        self.owning_subtree(&snippets, row, &format!("{pad}    "))
+        self.owning_hoisted(&snippets, row, &format!("{pad}    "))
     }
 
     /// The `move |params| -> Result<…>` row closure a reactive `for` hands its list constructor, with the clone prelude its body reads.
@@ -666,7 +671,7 @@ impl ViewGen<'_> {
         self.owning_subtree(&snippets, body, &format!("{pad}    "))
     }
 
-    /// A `virtual` loop: only the rows the enclosing scroll shows get built, instead of every row up front. Inside a prop's content written as markup it is handed to the sink as how it is windowed and what builds a row, through `MarkupVirtual::windowed`, or `MarkupVirtualPositional::windowed_positional` without a `key`, so the prop's type windows its rows itself and a sink whose holder windows them its own way does not implement it. A loop beside anything else in its content first says so through `MarkupVirtualBeside::beside`, which a holder that windows one loop as all it holds leaves out.
+    /// A `virtual` loop: only the rows the enclosing scroll shows get built, instead of every row up front. Inside a prop's content written as markup it is handed to the sink as how it is windowed and what builds a row, through `virtual_loop`, or `virtual_loop_positional` without a `key`, so the prop's type windows its rows itself and a sink whose holder windows them its own way does not implement `MarkupVirtual`. A loop beside anything else in its content says so, and a holder that windows one loop as all it holds refuses it.
     ///
     /// Elsewhere it is always boxed — a `VirtualList` owns the container its rows scroll inside, so it cannot be a transparent fragment. `row_height:` is the fixed-height `VirtualList::new`; `estimated_height:` is `VirtualList::measured` over a `VirtualRows` made here, which `rows:handle` also stores in a signal for the view to `reveal` with. Without a `key` they are `VirtualList::positional` and `VirtualList::measured_positional`, whose rows bind a signal of their item as a keyless reactive `for`'s do.
     fn emit_virtual_for(
@@ -689,6 +694,7 @@ impl ViewGen<'_> {
         if self.in_markup() {
             return self.emit_markup_virtual(block, &source, key_expr, window, &pad);
         }
+        let window = window.map_err(|unwindowed| unwindowed.message().to_string());
         let (prelude, key_expr) = match (window, key_expr) {
             (Ok(window), Ok(key_expr)) => (window, key_expr),
             (Err(why), _) | (_, Err(why)) => {
@@ -744,9 +750,9 @@ impl ViewGen<'_> {
     }
 
     /// How a `virtual` loop's `clause` windows it in the enclosing scroll, with the code that has to run first, or why it cannot be windowed.
-    fn virtual_window(&mut self, clause: &VirtualClause, pad: &str) -> Result<Window, String> {
+    fn virtual_window(&mut self, clause: &VirtualClause, pad: &str) -> Result<Window, Unwindowed> {
         let Some(viewport) = self.scroll_viewport.clone() else {
-            return Err("a `virtual` loop needs an enclosing `scroll`: it builds only the rows that viewport shows, and outside one there is no viewport to ask".to_string());
+            return Err(Unwindowed::NoScroll);
         };
         match (&clause.row_height, &clause.estimated_height) {
             (Some(row_height), _) => Ok(Window {
@@ -775,21 +781,20 @@ impl ViewGen<'_> {
                     window: Windowed::Measured { rows, overscan },
                 })
             }
-            (None, None) => {
-                Err("a `virtual` loop needs `row_height:` or `estimated_height:`".to_string())
-            }
+            (None, None) => Err(Unwindowed::NoHeight),
         }
     }
 
-    /// A `virtual` loop inside a prop's content written as markup, handed to the sink as `window` and the row its body describes. A loop that cannot be windowed is still handed to the sink, with the refusal where the window would be, so a sink that takes no `virtual` loop of any shape gives its own refusal, which is the one its author needs there.
+    /// A `virtual` loop inside a prop's content written as markup, handed to the sink through `virtual_loop` with its window, where it stands, and the row its body describes. A loop outside any `scroll` is handed `Unscrolled` in its window's place and one beside anything else `LoopBeside`, both asked of the row type the sink writes rows into, so a sink that takes no `virtual` loop at all gives its own refusal alone, the one its author needs there. A loop refused for another reason is still handed to the sink, with the refusal where the window would be.
     fn emit_markup_virtual(
         &mut self,
         block: &ForBlock,
         source: &str,
         key_expr: Result<Option<&str>, String>,
-        window: Result<Window, String>,
+        window: Result<Window, Unwindowed>,
         pad: &str,
     ) -> ChildEmit {
+        let refused = |why: &str| format!("::core::compile_error!({why:?})");
         let (prelude, window) = match window {
             Ok(Window { code, window }) => (
                 code,
@@ -805,28 +810,31 @@ impl ViewGen<'_> {
                     ),
                 },
             ),
-            Err(why) => (String::new(), format!("::core::compile_error!({why:?})")),
+            Err(Unwindowed::NoScroll) => (String::new(), "::telar::Unscrolled".to_string()),
+            Err(unwindowed) => (String::new(), refused(unwindowed.message())),
         };
         let (key_expr, window) = match key_expr {
             Ok(key_expr) => (key_expr, window),
-            Err(why) => (None, format!("::core::compile_error!({why:?})")),
+            Err(why) => (None, refused(&why)),
         };
         let pattern = block.pattern.trim();
         let row = self.emit_markup_row(block, key_expr.is_some(), pad);
-        let beside = match self.sole_markup_loop {
-            Some(sole) if std::ptr::eq(sole, block) => String::new(),
-            _ => format!("{pad}MarkupVirtualBeside::beside(__m);\n"),
+        let closure = &row.closure;
+        let placement = match self.sole_markup_loop {
+            Some(sole) if std::ptr::eq(sole, block) => "::telar::LoopAlone",
+            _ => "::telar::LoopBeside",
         };
+        let head = format!(
+            "{pad}    {window},\n{pad}    {placement},\n{pad}    __m,\n{pad}    {source},\n"
+        );
         let call = match key_expr {
             Some(key_expr) => format!(
-                "{pad}MarkupVirtual::windowed(\n{pad}    __m,\n{pad}    {window},\n{pad}    {source},\n{pad}    |{pattern}| {key_expr},\n{row},\n{pad})?;"
+                "{pad}::telar::virtual_loop(\n{head}{pad}    |{pattern}| {key_expr},\n{closure},\n{pad})?;"
             ),
-            None => format!(
-                "{pad}MarkupVirtualPositional::windowed_positional(\n{pad}    __m,\n{pad}    {window},\n{pad}    {source},\n{row},\n{pad})?;"
-            ),
+            None => format!("{pad}::telar::virtual_loop_positional(\n{head}{closure},\n{pad})?;"),
         };
         ChildEmit::Dynamic {
-            code: format!("{prelude}{beside}{call}"),
+            code: format!("{prelude}{}", row.around(call, pad)),
         }
     }
 
@@ -983,4 +991,22 @@ enum Windowed {
 struct Window {
     code: String,
     window: Windowed,
+}
+
+/// Why a `virtual` loop has no window.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Unwindowed {
+    NoScroll,
+    NoHeight,
+}
+
+impl Unwindowed {
+    fn message(self) -> &'static str {
+        match self {
+            Self::NoScroll => {
+                "a `virtual` loop needs an enclosing `scroll`: it builds only the rows that viewport shows, and outside one there is no viewport to ask"
+            }
+            Self::NoHeight => "a `virtual` loop needs `row_height:` or `estimated_height:`",
+        }
+    }
 }

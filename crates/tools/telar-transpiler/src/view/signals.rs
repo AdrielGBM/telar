@@ -353,6 +353,24 @@ fn capture_block(idents: &[String], copies: &[String], closure: String) -> Strin
 }
 
 /// [`capture_block`] for a closure whose body spans lines: the clones go on lines of their own above it at `pad`, so the generated code stays readable and the source map keeps pointing at the right `.rsx` lines.
+/// A closure whose captures are cloned before the statement it is handed to rather than in a block around it: rustc checks a closure handed bare after the other arguments, so it learns its parameters' types from them, which a closure inside a block does not.
+pub(super) struct Hoisted {
+    /// The clone statements, each on a line of its own, for a block around the call.
+    pub(super) clones: String,
+    /// The `move` closure, taking the clones.
+    pub(super) closure: String,
+}
+
+impl Hoisted {
+    /// `call`, inside a block opening with the clones where there are any.
+    pub(super) fn around(&self, call: String, pad: &str) -> String {
+        match self.clones.is_empty() {
+            true => call,
+            false => format!("{pad}{{\n{}{call}\n{pad}}}", self.clones),
+        }
+    }
+}
+
 fn capture_block_multiline(
     idents: &[String],
     copies: &[String],
@@ -470,6 +488,27 @@ impl ViewGen<'_> {
             .collect();
         let (idents, copies, closure) = self.captures(&scoped, &closure);
         capture_block_multiline(&idents, &copies, closure, pad)
+    }
+
+    /// [`Self::owning_subtree`] with its clones apart, as lines at `pad` for a block around the call it is handed to, and the closure bare, so the call checks it after the other closures it is handed.
+    pub(super) fn owning_hoisted(
+        &self,
+        snippets: &[ScopedSnippet],
+        closure: String,
+        pad: &str,
+    ) -> Hoisted {
+        let scoped: Vec<(&str, &[String])> = snippets
+            .iter()
+            .map(|s| (s.text.as_str(), s.shadowed.as_slice()))
+            .collect();
+        let (idents, copies, closure) = self.captures(&scoped, &closure);
+        let clones = idents
+            .iter()
+            .map(|name| clone_statement(name))
+            .chain(copies)
+            .map(|line| format!("{pad}{line}\n"))
+            .collect();
+        Hoisted { clones, closure }
     }
 
     /// [`Self::owning_subtree`] for a closure that runs again and may move what it reads, as the code of a region rebuilt when what it read changes: each name and copy it takes is cloned again where `closure` writes [`RECLONE`], the top of its body, so a move takes that run's own.

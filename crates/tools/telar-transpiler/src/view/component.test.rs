@@ -239,6 +239,51 @@ fn control_flow_among_the_calls_is_handed_to_the_sink() {
     );
 }
 
+/// A row's `key:` reaches its props whichever row it is, an `item` or a `submenu`, so a `submenu` under an `if` is handed to the branch named as an `item` there is, and its own rows to the sink it opens.
+#[test]
+fn a_rows_key_reaches_its_props_under_an_if_whichever_row_it_is() {
+    let code = transpiled(
+        "[logic]\nlet sharing = signal(true);\n\n[view]\nmenu\n    button slot:\"trigger\" label:\"File\"\n    if $sharing\n        item key:(String::from(\"copy\")) label:\"Copy\"\n        submenu key:(String::from(\"share\")) label:\"Share\"\n            item key:(String::from(\"mail\")) label:\"Mail\"\n",
+    )
+    .rust_code;
+    let branch = code
+        .find("MarkupFlow::branch(")
+        .unwrap_or_else(|| panic!("the `if` is a branch:\n{code}"));
+    for call in [
+        "ItemProps::props().__follow_key(move || String::from(\"copy\"))",
+        "SubmenuProps::props().__follow_key(move || String::from(\"share\"))",
+        "ItemProps::props().__follow_key(move || String::from(\"mail\"))",
+    ] {
+        let at = code
+            .find(call)
+            .unwrap_or_else(|| panic!("`{call}`:\n{code}"));
+        assert!(at > branch, "`{call}` is declared in the branch:\n{code}");
+    }
+}
+
+/// An `if` inside a `for … key` loop is a branch of the loop's own rows, handed to the sink each item's rows are written into, with the row under it stating its own key.
+#[test]
+fn an_if_inside_a_keyed_loop_is_a_branch_of_the_loop_s_rows() {
+    let code = transpiled(
+        "[logic]\nlet files = signal(vec![File { id: 1 }]);\nlet detailed = signal(true);\n\n[view]\ntable\n    table_column id:\"name\" label:\"Name\"\n    for file in $files key file.id\n        table_row\n            cell text:\"File\"\n        if $detailed\n            table_row key:(file.id + 1000)\n                cell text:\"Details\"\n",
+    )
+    .rust_code;
+    let each = code
+        .find("MarkupEach::each(")
+        .unwrap_or_else(|| panic!("the loop is handed to the sink:\n{code}"));
+    let branch = code
+        .find("MarkupFlow::branch(")
+        .unwrap_or_else(|| panic!("the `if` is a branch:\n{code}"));
+    assert!(
+        branch > each,
+        "the branch is written in the loop's row:\n{code}"
+    );
+    let keyed = code
+        .find("TableRowProps::props().__follow_key(")
+        .unwrap_or_else(|| panic!("the row under the `if` states its key:\n{code}"));
+    assert!(keyed > branch, "{code}");
+}
+
 /// A call written with `shown:` keeps it among its own keys, so content whose holder lays out what it holds refuses the call where it is written.
 #[test]
 fn a_call_shown_or_not_hands_shown_to_the_sink_with_its_keys() {
@@ -272,6 +317,38 @@ fn a_keyed_loop_over_a_value_is_handed_to_the_sink_as_a_keyed_loop() {
     assert!(!code.contains("MarkupFlow::"), "{code}");
 }
 
+/// A loop's row that takes clones of what it reads is handed to the sink bare, its clones made in a block around the loop's call: rustc checks a bare closure after the loop's source and learns its item's type from it, which a closure inside a block is checked too early to, where the sink's type is known only once the content is handed to its prop.
+#[test]
+fn a_loops_row_is_handed_over_bare_with_its_clones_made_before_the_call() {
+    for (header, call) in [
+        ("for plan in plans() key plan.id", "MarkupEach::each("),
+        (
+            "for plan in plans() key plan.id virtual row_height:20",
+            "::telar::virtual_loop(",
+        ),
+    ] {
+        let code = transpiled(&format!(
+            "[logic]\nlet yearly = signal(false);\n\n[view]\nscroll\n    card\n        {header}\n            text \"{{plan.name}} {{$yearly}}\"\n"
+        ))
+        .rust_code;
+        let clone = code
+            .find("let yearly = yearly.clone();")
+            .unwrap_or_else(|| panic!("the row clones what it reads:\n{code}"));
+        let at = code
+            .find(call)
+            .unwrap_or_else(|| panic!("`{call}`:\n{code}"));
+        assert!(clone < at, "the clone is made before the call:\n{code}");
+        let row = code[at..]
+            .find("move |__m, plan| {")
+            .unwrap_or_else(|| panic!("the row is a closure:\n{code}"));
+        let between = &code[at..at + row];
+        assert!(
+            !between.contains("yearly"),
+            "nothing stands between the call's other arguments and the bare row:\n{code}"
+        );
+    }
+}
+
 /// Outside markup content a keyed loop over a value is the reconciled list a loop over a reading is.
 #[test]
 fn a_keyed_loop_over_a_value_outside_markup_is_a_reconciled_list() {
@@ -284,14 +361,14 @@ fn a_keyed_loop_over_a_value_outside_markup_is_a_reconciled_list() {
     );
 }
 
-/// A `virtual` loop inside markup content is handed to the sink as its window and its row, never as a list already built, so the content's type windows its rows itself; refused for want of a `scroll`, it is handed over all the same, so a sink that takes no `virtual` loop says so.
+/// A `virtual` loop inside markup content is handed to the sink as its window and its row, never as a list already built, so the content's type windows its rows itself.
 #[test]
 fn a_virtual_loop_is_handed_to_the_sink_as_its_window_and_its_row() {
     let fixed = transpiled(
         "[logic]\nlet rows = signal(vec![1u32]);\n\n[view]\nscroll\n    card\n        for row in $rows key *row virtual row_height:20\n            text \"{row}\"\n",
     )
     .rust_code;
-    assert!(fixed.contains("MarkupVirtual::windowed("), "{fixed}");
+    assert!(fixed.contains("::telar::virtual_loop("), "{fixed}");
     assert!(
         fixed
             .contains("RowWindow::Fixed { viewport: __viewport.clone(), row_height: (20) as f32 }"),
@@ -304,47 +381,52 @@ fn a_virtual_loop_is_handed_to_the_sink_as_its_window_and_its_row() {
     )
     .rust_code;
     assert!(
-        measured.contains("MarkupVirtualPositional::windowed_positional("),
+        measured.contains("::telar::virtual_loop_positional("),
         "{measured}"
     );
     assert!(
         measured.contains("RowWindow::Measured { rows: __"),
         "{measured}"
     );
-
-    let unscrolled = transpiled(
-        "[logic]\nlet rows = signal(vec![1u32]);\n\n[view]\ncard\n    for row in $rows key *row virtual row_height:20\n        text \"{row}\"\n",
-    )
-    .rust_code;
-    assert!(
-        unscrolled
-            .contains("::core::compile_error!(\"a `virtual` loop needs an enclosing `scroll`"),
-        "{unscrolled}"
-    );
-    assert!(
-        unscrolled.contains("MarkupVirtual::windowed("),
-        "{unscrolled}"
-    );
 }
 
-/// A `virtual` loop that is all its content holds is handed over as it is, and one beside anything else first says so, so a holder that windows one loop as all it holds refuses the second where it is written.
+/// A `virtual` loop inside markup content with no `scroll` around it has no window to hand its sink, so it is handed `Unscrolled` in its window's place, which the sink refuses as needing a `scroll` only where it takes a `virtual` loop at all: a sink that takes none says so alone, rather than beside a refusal no `scroll` would answer.
 #[test]
-fn a_virtual_loop_beside_something_else_says_so_to_the_sink() {
+fn a_virtual_loop_outside_any_scroll_is_handed_over_unscrolled() {
+    for (header, call) in [
+        ("for row in $rows key *row", "::telar::virtual_loop("),
+        ("for row in $rows", "::telar::virtual_loop_positional("),
+    ] {
+        let unscrolled = transpiled(&format!(
+            "[logic]\nlet rows = signal(vec![1u32]);\n\n[view]\ncard\n    {header} virtual row_height:20\n        text \"Row\"\n"
+        ))
+        .rust_code;
+        assert!(unscrolled.contains(call), "{unscrolled}");
+        assert!(
+            unscrolled.contains("::telar::Unscrolled,\n"),
+            "{unscrolled}"
+        );
+        assert!(!unscrolled.contains("compile_error!"), "{unscrolled}");
+        assert!(!unscrolled.contains("RowWindow::"), "{unscrolled}");
+    }
+}
+
+/// A `virtual` loop is handed over saying where it stands, alone in its content or beside anything else, so a holder that windows one loop as all it holds refuses the second where it is written, and a holder that takes no `virtual` loop at all gives its own refusal alone.
+#[test]
+fn a_virtual_loop_says_whether_it_stands_alone_or_beside_something_else() {
     let alone = transpiled(
         "[logic]\nlet rows = signal(vec![1u32]);\n\n[view]\nscroll\n    card\n        // the rows\n        for row in $rows key *row virtual row_height:20\n            text \"{row}\"\n",
     )
     .rust_code;
-    assert!(alone.contains("MarkupVirtual::windowed("), "{alone}");
-    assert!(!alone.contains("MarkupVirtualBeside::beside("), "{alone}");
+    assert!(alone.contains("::telar::LoopAlone,\n"), "{alone}");
+    assert!(!alone.contains("::telar::LoopBeside"), "{alone}");
 
     let beside = transpiled(
         "[logic]\nlet rows = signal(vec![1u32]);\n\n[view]\nscroll\n    card\n        button label:\"Title\"\n        for row in $rows key *row virtual row_height:20\n            text \"{row}\"\n",
     )
     .rust_code;
-    assert!(
-        beside.contains("MarkupVirtualBeside::beside(__m);\n"),
-        "{beside}"
-    );
+    assert!(beside.contains("::telar::LoopBeside,\n"), "{beside}");
+    assert!(!beside.contains("::telar::LoopAlone"), "{beside}");
 }
 
 /// An `if` and a `match` are branches to the sink, and a `for` without a `key` a loop it repeats, so a sink can hold what stands in a branch to rules of its own.
@@ -383,7 +465,7 @@ fn a_keyed_loop_over_a_value_may_be_virtual() {
     )
     .rust_code;
     assert!(!windowed.contains("compile_error!"), "{windowed}");
-    assert!(windowed.contains("MarkupVirtual::windowed("), "{windowed}");
+    assert!(windowed.contains("::telar::virtual_loop("), "{windowed}");
     assert!(
         windowed
             .contains("::std::iter::IntoIterator::into_iter(::std::clone::Clone::clone(&(rows)))"),

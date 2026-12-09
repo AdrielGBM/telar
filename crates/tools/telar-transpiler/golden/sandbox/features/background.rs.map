@@ -317,4 +317,4 @@
 4176..4183	11799	`outline`
 4213..4304	11955	`|| { if let Some(task) = scan.borrow_mut().take() { task.cancel(); } scanning.set(false); }`
 4405..4410	14446	`found`
-4650..4654	15888	`name`
+4650..4654	15880	`name`

@@ -17,7 +17,7 @@ use crate::virtual_list::{VirtualItem, VirtualList, VirtualRows};
 ///
 /// A `.rsx` describes a prop's content knowing nothing of the prop's type — a component call is a call, a loop a loop — so the type is what decides what the description builds. [`Children`] builds each call into an item where the component places it; a type that only declares what it holds can keep the props of each call and build nothing.
 ///
-/// Which calls a description may make is what the sink implements: [`MarkupCall`], [`MarkupCallKeys`], [`MarkupNode`], [`MarkupVirtual`], [`MarkupVirtualPositional`], [`MarkupVirtualBeside`], [`MarkupEach`], [`MarkupPositional`] and [`MarkupFlow`]. A sink that leaves one out refuses that call at compile time, on the line of markup that made it.
+/// Which calls a description may make is what the sink implements: [`MarkupCall`], [`MarkupCallKeys`], [`MarkupNode`], [`MarkupVirtual`] and [`MarkupVirtualPositional`] (handed over through [`virtual_loop`] and [`virtual_loop_positional`], which ask [`MarkupVirtualBeside`] of a loop beside anything else), [`MarkupEach`], [`MarkupPositional`] and [`MarkupFlow`]. A sink that leaves one out refuses that call at compile time, on the line of markup that made it.
 pub trait Markup: Sized + 'static {
     /// What the description writes into, one call per thing it holds.
     type Sink: 'static;
@@ -123,25 +123,96 @@ pub trait MarkupVirtual<Key> {
     note = "this content's holder builds only the rows of it that are shown, as a `virtual` loop would, or names what it holds by a key: write the loop without `virtual`, or give it a `key`"
 )]
 pub trait MarkupVirtualPositional {
+    /// What a row is written into.
+    type Row;
+
     /// Holds the rows `row` describes, one per position `source` reads, built while `window` finds them on screen.
     fn windowed_positional<T: VirtualItem>(
         &mut self,
         window: RowWindow,
         source: impl Fn() -> Vec<T> + 'static,
-        row: impl Fn(&mut Self, ReadSignal<T>) -> Result<(), LayoutError> + 'static,
+        row: impl Fn(&mut Self::Row, ReadSignal<T>) -> Result<(), LayoutError> + 'static,
     ) -> Result<(), LayoutError>;
 }
 
-/// A `virtual` loop written beside anything else in its content, a title above it or a second loop: a holder that windows the loop's rows as all it holds leaves this out, so the markup that puts something beside the loop is refused where it is written.
+/// What a `virtual` loop written outside any `scroll` is handed in place of its window, which no holder's rows are windowed by.
+#[derive(Clone, Copy, Debug)]
+pub struct Unscrolled;
+
+/// A `virtual` loop that is all its content holds.
+#[derive(Clone, Copy, Debug)]
+pub struct LoopAlone;
+
+/// A `virtual` loop written beside anything else in its content, a title above it or a second loop.
+#[derive(Clone, Copy, Debug)]
+pub struct LoopBeside;
+
+/// What a holder's rows are windowed by, a [`RowWindow`] or [`Unscrolled`]: implemented on the row type rather than the holder, so a holder that takes no `virtual` loop has no row type to ask, and gives its own refusal alone.
+#[diagnostic::on_unimplemented(
+    message = "a `virtual` loop needs an enclosing `scroll`: it builds only the rows that viewport shows, and outside one there is no viewport to ask",
+    label = "a `virtual` loop outside any `scroll`",
+    note = "write the loop inside a `scroll`, or without `virtual`"
+)]
+pub trait WindowedBy<W> {
+    /// The window the rows are built in.
+    fn window(window: W) -> RowWindow;
+}
+
+impl<R> WindowedBy<RowWindow> for R {
+    fn window(window: RowWindow) -> RowWindow {
+        window
+    }
+}
+
+/// Where a `virtual` loop stands among what its holder `S` holds, [`LoopAlone`] or [`LoopBeside`]: implemented on the row type rather than the holder, so a holder that takes no `virtual` loop has no row type to ask, and gives its own refusal alone.
+pub trait PlacedIn<S, P> {}
+
+impl<R, S> PlacedIn<S, LoopAlone> for R {}
+
+impl<R, S: MarkupVirtualBeside> PlacedIn<S, LoopBeside> for R {}
+
+/// A `virtual` loop with a `key`, as markup hands it to `sink`: windowed by `window` and standing as `placement` says. Refused where the sink takes no such loop, and otherwise where it is unscrolled or stands beside something its sink holds it apart from. `window` and `placement` come first, so they are what the loop says rather than what the sink would infer them as.
+pub fn virtual_loop<Key, S, T, W, P>(
+    window: W,
+    placement: P,
+    sink: &mut S,
+    source: impl Fn() -> Vec<T> + 'static,
+    key: impl Fn(&T) -> Key + 'static,
+    row: impl Fn(&mut S::Row, T) -> Result<(), LayoutError> + 'static,
+) -> Result<(), LayoutError>
+where
+    S: MarkupVirtual<Key>,
+    S::Row: WindowedBy<W> + PlacedIn<S, P>,
+    T: VirtualItem,
+{
+    let _ = placement;
+    sink.windowed(S::Row::window(window), source, key, row)
+}
+
+/// A `virtual` loop without a `key`, as markup hands it to `sink`, refused as [`virtual_loop`] refuses one with a `key`.
+pub fn virtual_loop_positional<S, T, W, P>(
+    window: W,
+    placement: P,
+    sink: &mut S,
+    source: impl Fn() -> Vec<T> + 'static,
+    row: impl Fn(&mut S::Row, ReadSignal<T>) -> Result<(), LayoutError> + 'static,
+) -> Result<(), LayoutError>
+where
+    S: MarkupVirtualPositional,
+    S::Row: WindowedBy<W> + PlacedIn<S, P>,
+    T: VirtualItem,
+{
+    let _ = placement;
+    sink.windowed_positional(S::Row::window(window), source, row)
+}
+
+/// A holder that takes a `virtual` loop beside anything else in its content: one that windows the loop's rows as all it holds leaves this out, so the markup that puts something beside the loop is refused where it is written.
 #[diagnostic::on_unimplemented(
     message = "`{Self}` takes a `virtual` loop only as all it holds",
     label = "a `virtual` loop beside something else",
     note = "this content's holder windows the rows of one `virtual` loop and holds nothing else: write the loop alone in it, or without `virtual`"
 )]
-pub trait MarkupVirtualBeside {
-    /// Says the loop written next stands beside something else in its content.
-    fn beside(&mut self) {}
-}
+pub trait MarkupVirtualBeside {}
 
 /// A loop over a reading, `for x in $items key x.id`, or over a value named by a `key`: one row per item, kept while an item with its key is there.
 ///
@@ -387,6 +458,8 @@ impl<Key: Hash + 'static> MarkupVirtual<Key> for ChildrenSink {
 impl MarkupVirtualBeside for ChildrenSink {}
 
 impl MarkupVirtualPositional for ChildrenSink {
+    type Row = Self;
+
     fn windowed_positional<T: VirtualItem>(
         &mut self,
         window: RowWindow,

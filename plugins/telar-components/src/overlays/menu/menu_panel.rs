@@ -26,7 +26,7 @@ use crate::overlays::menu::menu::MenuTokens;
 use crate::shared;
 use crate::shared::collection::{CollectionState, Ends, Mode};
 use crate::shared::declared_rows::{
-    DeclaredRow, Row, RowCollection, RowId, RowKind, Rows, ShownRow,
+    DeclaredRow, Row, RowCollection, RowId, RowKind, Rows, ShownRow, Unkeyed,
 };
 use crate::shared::popup;
 use crate::shared::rows::{RowKey, RowPlaces, cursor_ring};
@@ -1262,7 +1262,10 @@ fn take_keyboard(within: Vec<NodeId>, keyboard: FocusId, deepest: Deepest, from_
 
 /// A row of a menu that opens another panel beside it, whose rows are this one's children.
 #[derive(Props)]
-pub struct SubmenuProps<K: RowKey> {
+pub struct SubmenuProps<K: RowKey, N: Clone + 'static = Unkeyed> {
+    /// What the row is named by among the menu's rows, a `K` as an item's `key:` is: what the cursor and the path of submenus open name it by, so one written under an `if` or a `match` keeps its name as the rows before it change. [`Unkeyed`] (the default) leaves it to the loop it is written in, whose `key` names it, or to where it stands, for a row whose place cannot change.
+    #[props(default)]
+    pub key: N,
     /// What the row says, and what a reader, type-ahead and a search field know it by.
     #[props(into)]
     pub label: Reactive<String>,
@@ -1284,7 +1287,9 @@ pub struct SubmenuProps<K: RowKey> {
 }
 
 /// A row that opens another panel beside it: pointed at, pressed, or reached with the rightward arrow, Enter or Space; and shut again with the leftward arrow or Escape. Belongs inside a `menu`, a `context_menu` or a `command_menu`, which lists it from its props and draws it, so it is never built where it is written, and it does not compile anywhere else.
-pub fn submenu<K: RowKey>(_: SubmenuProps<K>) -> Result<DeclaredRow, LayoutError> {
+pub fn submenu<K: RowKey, N: Clone + 'static>(
+    _: SubmenuProps<K, N>,
+) -> Result<DeclaredRow, LayoutError> {
     DeclaredRow::written()
 }
 

@@ -941,6 +941,96 @@ fn a_groups_row_given_no_key_under_an_if_is_refused() {
     );
 }
 
+/// The rows of the open menu a reader meets, by name, and the one its cursor points a reader at.
+fn menu_rows(tree: &ComponentList) -> (Vec<String>, Option<String>) {
+    let nodes = telar::inspect::snapshot(&tree.commands());
+    let rows = nodes
+        .iter()
+        .filter(|node| node.role == telar::Role::MenuItem)
+        .map(|node| node.name.clone())
+        .collect();
+    let cursor = nodes
+        .iter()
+        .filter(|node| node.focused)
+        .find_map(|node| node.active_descendant)
+        .and_then(|row| nodes.iter().find(|node| node.id == Some(row)))
+        .map(|node| node.name.clone());
+    (rows, cursor)
+}
+
+/// A submenu given a `key:` stands under an `if` as an item does: it comes and goes with what the `if` reads while the menu is open, the keyboard walks onto it and into it while it is there, and past it once it is gone.
+#[test]
+fn a_keyed_submenu_comes_and_goes_under_an_if_while_the_menu_is_open() {
+    use crate::overlays::menu::menu_panel::{SubmenuProps, submenu};
+    crate::test_support::fresh_layout_runtime();
+    telar::focus::clear();
+    let sharing = signal(false);
+    let seen = signal(None::<String>);
+    let structured = markup(move |rows| {
+        MarkupCall::call(rows, row("Open", false), item)?;
+        MarkupFlow::branch(
+            rows,
+            move || sharing.get(),
+            move |rows| match sharing.get() {
+                true => {
+                    let targets = markup(|rows| MarkupCall::call(rows, row("Mail", false), item));
+                    let share = SubmenuProps::props()
+                        .key(String::from("share"))
+                        .label("Share")
+                        .children(targets)
+                        .build();
+                    MarkupCall::call(rows, share, submenu)
+                }
+                false => Ok(()),
+            },
+        )?;
+        MarkupCall::call(rows, row("Close", false), item)
+    });
+    let item = reporting(structured, seen);
+    lay_out_in_window(item.layout_node());
+    let mut tree = ComponentList::new(item);
+    telar::focus::focus_next();
+    route(&mut tree, &named(NamedKey::ArrowDown));
+    settle(&tree);
+    let (rows, cursor) = menu_rows(&tree);
+    assert_eq!(rows, ["Open", "Close"]);
+    assert_eq!(cursor.as_deref(), Some("Open"));
+
+    sharing.set(true);
+    settle(&tree);
+    let (rows, cursor) = menu_rows(&tree);
+    assert_eq!(rows, ["Open", "Share", "Close"], "declared while open");
+    assert_eq!(cursor.as_deref(), Some("Open"), "the cursor stays put");
+    route(&mut tree, &named(NamedKey::ArrowDown));
+    settle(&tree);
+    assert_eq!(menu_rows(&tree).1.as_deref(), Some("Share"));
+    route(&mut tree, &named(NamedKey::ArrowRight));
+    settle(&tree);
+    assert_eq!(
+        menu_rows(&tree).1.as_deref(),
+        Some("Mail"),
+        "the keyboard goes into the submenu"
+    );
+    route(&mut tree, &named(NamedKey::ArrowLeft));
+    settle(&tree);
+    assert_eq!(menu_rows(&tree).1.as_deref(), Some("Share"));
+
+    sharing.set(false);
+    settle(&tree);
+    let (rows, _) = menu_rows(&tree);
+    assert_eq!(rows, ["Open", "Close"], "gone while open");
+    route(&mut tree, &named(NamedKey::Home));
+    route(&mut tree, &named(NamedKey::ArrowDown));
+    settle(&tree);
+    assert_eq!(
+        menu_rows(&tree).1.as_deref(),
+        Some("Close"),
+        "the keyboard passes from the first row to the last"
+    );
+    route(&mut tree, &named(NamedKey::Enter));
+    assert_eq!(seen.get().as_deref(), Some("Close"));
+}
+
 type Labels = &'static [&'static str];
 
 struct Asking {

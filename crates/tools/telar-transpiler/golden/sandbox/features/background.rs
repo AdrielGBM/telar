@@ -247,12 +247,12 @@ move || vec![scanning.get()]
                                     )?
                                 };
                                 MarkupNode::node(__m, __text_2);
+                                {
+                                    let theme = theme.clone();
                                 MarkupEach::each(
                                     __m,
                                     { let found = found.clone(); move || found.get() },
                                     |name| name.clone(),
-                                    {
-                                        let theme = theme.clone();
                                     move |__m, name| {
                                         let __row_4 = {
                                             let __sbox_1 = {
@@ -269,10 +269,10 @@ move || vec![scanning.get()]
                                         };
                                         MarkupNode::node(__m, __row_4);
                                         Ok(())
-                                    }
                                     },
                                     0.0,
                                 )?;
+                                }
                                 Ok(())
                             }
                             }

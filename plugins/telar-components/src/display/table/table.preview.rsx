@@ -130,7 +130,7 @@ fn plans() -> Vec<Plan> {
 }
 
 [previews "Display/Table" layout:centered props:(TableProps<String>)]
-Rows of data under a header of columns, declared in the markup: `table_column`s, then `table_row`s written by hand or in a `for … key` loop, each holding a `cell` per column. A sortable column's header sorts the rows by it, and again the other way; a resizable one is resized from its edge. Handed a `selection` or an `on_activate`, the table is a grid: one Tab stop whose cursor walks cell by cell, building only the rows on screen. Without either it is a table a reader walks with its own commands, every row built.
+Rows of data under a header of columns, declared in the markup: `table_column`s, then `table_row`s written by hand or in a `for … key` loop, each holding a `cell` per column; a row under an `if` or a `match` inside the loop states its own `key:`. A sortable column's header sorts the rows by it, and again the other way; a resizable one is resized from its edge. Handed a `selection` or an `on_activate`, the table is a grid: one Tab stop whose cursor walks cell by cell, building only the rows on screen. Without either it is a table a reader walks with its own commands, every row built.
 
 [preview "Files" values(size:ControlSize::Regular) tags:[stateful] matrix:(mode size)]
 table on_sort:(|_| {}) on_activate:(|_| {}) label:"Files" size:size width:420 height:320
@@ -260,6 +260,34 @@ if first(canvas) != ["Team", "Studio", "Starter"] {
     )));
 }
 canvas.expect_accessible()?;
+
+[preview "Rows under an if in a loop" args(yearly:false) layout:padded tags:[stateful]]
+col gap:12 align:start
+    switch selected:yearly label:"Yearly prices"
+    table label:"Plans" width:360 height:200
+        table_column id:"plan" label:"Plan"
+        table_column id:"price" label:"Price" fixed:120.0 align:(CellAlign::End)
+        for plan in plans() key plan.name.to_string()
+            table_row
+                cell text:(plan.name)
+                cell text:(format!("${} a month", plan.price))
+            if $yearly
+                table_row key:(format!("{}/yearly", plan.name))
+                    cell text:(format!("{}, yearly", plan.name))
+                    cell text:(format!("${} a year", plan.price * 10))
+
+[play]
+let yearly = by_role(Role::Switch).named("Yearly prices");
+let team_yearly = by_role(Role::Cell).named("Team, yearly");
+canvas.expect(by_role(Role::Cell).named("Team"))?;
+canvas.expect_absent(team_yearly.clone())?;
+canvas.click(yearly.clone())?;
+canvas.expect(team_yearly.clone())?;
+canvas.expect(by_role(Role::Cell).named("$120 a year"))?;
+canvas.expect_accessible()?;
+canvas.click(yearly)?;
+canvas.expect_absent(team_yearly)?;
+canvas.expect(by_role(Role::Cell).named("Team"))?;
 
 [preview "Empty" matrix:themes]
 table label:"Files" empty_label:"No files match" width:420 height:320

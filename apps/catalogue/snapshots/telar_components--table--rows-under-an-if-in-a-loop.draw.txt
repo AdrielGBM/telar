@@ -1,0 +1,141 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#ffffffff
+  element group
+    element group
+      element group
+        element group
+          element switch
+            element group
+              element group
+                element group
+                  rect 16,22 36x20 fill=#00000024 border=1.5 border-color=#7e8398ff radius=10
+                  element group
+                    rect 18,24 16x16 fill=#171a2eff radius=8
+                  end
+                end
+              end
+              element group
+                element group
+                  element group
+                    matrix 1,0,0,1,60,16
+                      text 0,8 86.27x16.8 "Yearly prices" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                    end
+                  end
+                end
+              end
+            end
+          end
+          element group
+            element group
+              element group
+                element scrollarea
+                  clip 16,60 360x200
+                    matrix 1,0,0,1,16,60
+                      element table
+                        element group
+                          element row
+                            element cell
+                              element group
+                                clip 8,36 45x36
+                                  matrix 1,0,0,1,8,36
+                                    text 0,10 45x16.8 "Starter" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                                  end
+                                end
+                              end
+                            end
+                            element cell
+                              element group
+                                clip 269,36 75x36
+                                  matrix 1,0,0,1,269,36
+                                    text 0,10 75.34x16.8 "$0 a month" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                                  end
+                                end
+                              end
+                            end
+                          end
+                          element row
+                            element cell
+                              element group
+                                clip 8,72 36x36
+                                  matrix 1,0,0,1,8,72
+                                    text 0,10 36.38x16.8 "Team" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                                  end
+                                end
+                              end
+                            end
+                            element cell
+                              element group
+                                clip 263,72 81x36
+                                  matrix 1,0,0,1,263,72
+                                    text 0,10 81x16.8 "$12 a month" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                                  end
+                                end
+                              end
+                            end
+                          end
+                          element row
+                            element cell
+                              element group
+                                clip 8,108 42x36
+                                  matrix 1,0,0,1,8,108
+                                    text 0,10 42.2x16.8 "Studio" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                                  end
+                                end
+                              end
+                            end
+                            element cell
+                              element group
+                                clip 269,108 75x36
+                                  matrix 1,0,0,1,269,108
+                                    text 0,10 75.2x16.8 "$6 a month" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                                  end
+                                end
+                              end
+                            end
+                          end
+                        end
+                        element row
+                          rect 0,0 360x36 fill=#ffffffff border=0,0,1,0 border-color=#dbdeedff
+                          element columnheader
+                            element group
+                              clip 8,0 29x36
+                                matrix 1,0,0,1,8,0
+                                  text 0,10 29.31x16.8 "Plan" size=14 family=sans-serif weight=600 color=#171a2eff wrap=none lang=en
+                                end
+                              end
+                            end
+                            element group
+                              element group
+                                element group
+                                  rect 227,4 2x28 fill=#dbdeedff radius=1
+                                end
+                              end
+                            end
+                          end
+                          element columnheader
+                            element group
+                              clip 309,0 35x36
+                                matrix 1,0,0,1,309,0
+                                  text 0,10 35x16.8 "Price" size=14 family=sans-serif weight=600 color=#171a2eff wrap=none lang=en
+                                end
+                              end
+                            end
+                          end
+                        end
+                      end
+                    end
+                  end
+                end
+              end
+              element status
+                element group
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end

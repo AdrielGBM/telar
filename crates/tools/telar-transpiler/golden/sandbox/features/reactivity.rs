@@ -203,12 +203,12 @@ pub fn reactivity(props: ReactivityProps) -> Result<Box<dyn LayoutItem>, LayoutE
                                     Container::new(LayoutStyle::new().flex_row().gap(8.0), children![__node_12, __node_13, __node_14])?
                                 };
                                 MarkupNode::node(__m, __row_1);
+                                {
+                                    let theme = theme.clone();
                                 MarkupEach::each(
                                     __m,
                                     { let todos = todos.clone(); move || todos.get() },
                                     |todo| todo.id,
-                                    {
-                                        let theme = theme.clone();
                                     move |__m, todo| {
                                         let __row_2 = {
                                             let __sbox_1 = {
@@ -225,10 +225,10 @@ pub fn reactivity(props: ReactivityProps) -> Result<Box<dyn LayoutItem>, LayoutE
                                         };
                                         MarkupNode::node(__m, __row_2);
                                         Ok(())
-                                    }
                                     },
                                     0.0,
                                 )?;
+                                }
                                 Ok(())
                             }
                             }
@@ -254,11 +254,11 @@ pub fn reactivity(props: ReactivityProps) -> Result<Box<dyn LayoutItem>, LayoutE
                                 let todos = todos.clone();
                                 let theme = theme.clone();
                             move |__m| {
+                                {
+                                    let theme = theme.clone();
                                 MarkupPositional::each_positional(
                                     __m,
                                     { let todos = todos.clone(); move || todos.get() },
-                                    {
-                                        let theme = theme.clone();
                                     move |__m, todo| {
                                         let __text_6 = {
                                             Text::declaring(
@@ -269,10 +269,10 @@ pub fn reactivity(props: ReactivityProps) -> Result<Box<dyn LayoutItem>, LayoutE
                                         };
                                         MarkupNode::node(__m, __text_6);
                                         Ok(())
-                                    }
                                     },
                                     0.0,
                                 )?;
+                                }
                                 Ok(())
                             }
                             }

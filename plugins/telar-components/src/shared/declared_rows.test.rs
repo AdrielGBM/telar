@@ -252,6 +252,57 @@ fn a_branch_holds_rows_keyed_by_their_own_key_and_rules_by_their_place() {
     );
 }
 
+/// A submenu is named as an item is: by its own `key:` under a branch, and by the key of the loop it is written in, so the rows it opens stand under that name wherever the rows before it go.
+#[test]
+fn a_submenu_is_named_by_its_own_key_under_a_branch_and_by_a_loops_key_in_one() {
+    let shown = signal(true);
+    let rows: Rows<Key> = markup(move |rows| {
+        MarkupFlow::branch(
+            rows,
+            move || shown.get(),
+            move |rows| match shown.get() {
+                true => {
+                    let props = SubmenuProps::props()
+                        .key("share")
+                        .label("Share")
+                        .children(markup(|rows| keyed(rows, "mail", "Mail")))
+                        .build();
+                    MarkupCall::call(rows, props, crate::submenu)
+                }
+                false => Ok(()),
+            },
+        )?;
+        MarkupEach::each(
+            rows,
+            || vec!["recent"],
+            |name| *name,
+            |rows, _| submenu(rows, "Recent", markup(|rows| keyed(rows, "a", "a.md"))),
+            0.0,
+        )
+    });
+    let named: Vec<_> = shape(&listed(&rows, Mode::Activating))
+        .into_iter()
+        .map(|(text, id, _, _, parent, _)| (text, id, parent))
+        .collect();
+    assert_eq!(
+        named,
+        vec![
+            ("Share".into(), RowId::Keyed("share"), None),
+            (
+                "Mail".into(),
+                RowId::Keyed("mail"),
+                Some(RowId::Keyed("share"))
+            ),
+            ("Recent".into(), RowId::Keyed("recent"), None),
+            (
+                "a.md".into(),
+                RowId::Keyed("a"),
+                Some(RowId::Keyed("recent"))
+            ),
+        ],
+    );
+}
+
 /// A group's rows are declared apart from the branch holding the group, so the branch cannot refuse one given no key as it is written; it is refused as it is listed.
 #[test]
 fn a_groups_row_given_no_key_under_a_branch_is_refused() {

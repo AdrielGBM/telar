@@ -1211,8 +1211,10 @@ type Recipe<K> = dyn Fn(&mut ReorderSink<K>) -> Result<(), LayoutError>;
 /// use telar::{MarkupVirtualBeside, markup};
 /// use telar_components::ReorderItems;
 ///
+/// fn takes_a_loop_beside_others(_: &mut impl MarkupVirtualBeside) {}
+///
 /// let items: ReorderItems<u32> = markup(|list| {
-///     MarkupVirtualBeside::beside(list);
+///     takes_a_loop_beside_others(list);
 ///     Ok(())
 /// });
 /// ```

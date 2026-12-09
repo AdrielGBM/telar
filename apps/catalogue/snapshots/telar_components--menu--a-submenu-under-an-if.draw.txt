@@ -1,0 +1,97 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#ffffffff
+  element group
+    element group
+      element group
+        element group
+          element switch
+            element group
+              element group
+                element group
+                  rect 16,22 36x20 fill=#00000024 border=1.5 border-color=#7e8398ff radius=10
+                  element group
+                    rect 18,24 16x16 fill=#171a2eff radius=8
+                  end
+                end
+              end
+              element group
+                element group
+                  element group
+                    matrix 1,0,0,1,60,16
+                      text 0,8 51x16.8 "Sharing" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                    end
+                  end
+                end
+              end
+            end
+          end
+          element group
+            element group
+              element button
+                rect 16,60 63x32 fill=#4261ed0a border=1.5 border-color=#4261edff radius=10
+                element group
+                  matrix 1,0,0,1,28,60
+                    text 0,8 23.22x16.8 "File" size=14 family=sans-serif weight=400 color=#4059d8ff wrap=none lang=en
+                  end
+                end
+                element group
+                  matrix 1,0,0,1,55,73
+                    path M0,0 L6,6 L12,0 stroke=1.5 stroke-color=#4059d8ff
+                  end
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end
+element group
+  element group
+    element group
+      matrix 1,0,0,1,16,100
+        rect 0,0 182x80 fill=#ffffffff border=1 border-color=#dbdeedff radius=12
+        element group
+          element menu
+            clip 4,4 174x72
+              matrix 1,0,0,1,4,4
+                element group
+                  element menuitem
+                    element group
+                    end
+                    element group
+                    end
+                    element group
+                      matrix 1,0,0,1,8,0
+                        text 0,10 158x16.8 "Open…" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                      end
+                    end
+                  end
+                  element menuitem
+                    element group
+                    end
+                    element group
+                    end
+                    element group
+                      matrix 1,0,0,1,8,36
+                        text 0,10 158x16.8 "Close" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                      end
+                    end
+                  end
+                end
+              end
+            end
+          end
+          element group
+          end
+          element group
+          end
+        end
+      end
+    end
+    element group
+    end
+  end
+end
