@@ -2,7 +2,7 @@
 
 use std::collections::HashSet;
 
-use telar_parser::{Element, RsxDocument, ViewNode};
+use telar_parser::{Element, LogicZone, RsxDocument, ViewNode};
 
 use crate::{Diagnostic, Span};
 
@@ -116,10 +116,10 @@ fn check_i18n_keys(el: &Element, ctx: &Ctx, span: &Span, diagnostics: &mut Vec<D
     // An attribute's catalog lookup is `t!("…")` now, and the macro validates its own key.
 }
 
-/// Bindings a `[logic]` zone constructs from something that is certainly not `Copy`, with the line each was bound on.
+/// Bindings a `[logic]` zone constructs from something that is certainly not `Copy`, with the 1-based `.rsx` line each was bound on.
 ///
 /// Certainly, not probably: only shapes whose type is knowable from the text alone. Nothing here has type information, so a guess would warn about an `i32` a closure captures perfectly well, and a warning that fires on correct code is worse than none.
-fn non_copy_bindings(logic: &str) -> Vec<(String, usize)> {
+fn non_copy_bindings(logic: &LogicZone) -> Vec<(String, usize)> {
     const CONSTRUCTORS: [&str; 8] = [
         "Rc::new(",
         "Arc::new(",
@@ -131,6 +131,7 @@ fn non_copy_bindings(logic: &str) -> Vec<(String, usize)> {
         ".to_string()",
     ];
     logic
+        .source
         .lines()
         .enumerate()
         .filter_map(|(index, line)| {
@@ -144,7 +145,7 @@ fn non_copy_bindings(logic: &str) -> Vec<(String, usize)> {
                 .trim()
                 .trim_start_matches("mut ")
                 .trim();
-            is_plain_ident(name).then(|| (name.to_string(), index + 1))
+            is_plain_ident(name).then(|| (name.to_string(), logic.start_line + index))
         })
         .collect()
 }
@@ -191,7 +192,7 @@ fn closure_bodies(nodes: &[ViewNode], out: &mut Vec<String>) {
 fn unsigiled_captures(doc: &RsxDocument) -> Vec<Diagnostic> {
     let mut bodies = Vec::new();
     closure_bodies(&doc.view.nodes, &mut bodies);
-    non_copy_bindings(&doc.logic.source)
+    non_copy_bindings(&doc.logic)
         .into_iter()
         .filter(|(name, _)| {
             let sigiled = format!("${name}");
