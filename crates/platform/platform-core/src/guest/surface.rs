@@ -3,6 +3,8 @@
 use super::contract::TypeLayout;
 use super::lent::{Handle, LentBytes};
 use super::outcome::{CallOutcome, guest_entry};
+use geometry_core::Rect;
+
 use crate::{AccessAction, AccessId, AccessNode, ConsumedKeys, Event, TextInput};
 
 /// The guest's side of a surface its host draws as a foreign one, each answer in the surface's own coordinates and ids. The host keeps one focus stop for the surface, so exactly one side has a focus owner: focus arrives from the host, moves inside on Tab, leaves on Tab past either end, and is cleared when the stop loses it.
@@ -36,6 +38,9 @@ pub trait ReportsSurface: 'static {
 
     /// What the shortcut tables inside answer wherever the keyboard is, which the host keeps from its own host as well while its stop holds focus.
     fn shortcut_keys(&self) -> ConsumedKeys;
+
+    /// The boxes the overlays and fixed layers of the surface, and of every surface nested in it, draw over its page, cut to the surface: what the host keeps its own controls clear of.
+    fn overlaid_boxes(&self) -> Vec<Rect>;
 }
 
 /// Declares [`SurfaceReport`], its `serving` constructor and the layout the stamp hashes from one list, so an entry's signature is hashed as it is declared.
@@ -89,6 +94,7 @@ surface_report! {
     text_entry_focused: fn(*mut bool);
     kept_keys: fn(*mut LentBytes<ConsumedKeys>);
     shortcut_keys: fn(*mut LentBytes<ConsumedKeys>);
+    overlaid_boxes: fn(*mut LentBytes<Vec<Rect>>);
 }
 
 impl<T> Clone for SurfaceReport<T> {
@@ -194,6 +200,16 @@ unsafe extern "C" fn shortcut_keys<T: ReportsSurface>(
     guest_entry(|| {
         let answered = unsafe { surface.get() }.shortcut_keys();
         unsafe { keys.write(LentBytes::answer(&answered)) };
+    })
+}
+
+unsafe extern "C" fn overlaid_boxes<T: ReportsSurface>(
+    surface: Handle<T>,
+    boxes: *mut LentBytes<Vec<Rect>>,
+) -> CallOutcome {
+    guest_entry(|| {
+        let drawn = unsafe { surface.get() }.overlaid_boxes();
+        unsafe { boxes.write(LentBytes::answer(&drawn)) };
     })
 }
 

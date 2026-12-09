@@ -52,6 +52,13 @@ puts a toolbar at the bottom center. Percentages and `sw`/`sh` resolve against t
   its far side: an anchor followed or a control focused lands below a top bar instead of under it. A bar that
   floats clear of the edge does not count; declare it with `ScrollPage::arrival_margin` (see
   [docs/primary-scroll.md](primary-scroll.md#arrival-margin)).
+- **What it draws over the page.** `overlaid_boxes(frame)` answers, for the surface it is read in and the frame
+  it drew, the boxes its layers and open overlays draw over the page, in surface coordinates and cut to it: a
+  box that fills the whole surface, such as a scrim, is looked through to the boxes standing on it, and an
+  overlay playing its exit draws nothing. A surface nested in the frame, a canvas, an embedded or a
+  hot-reloaded guest, adds its own, read in its world or as it reports itself and placed where the frame shows
+  it. It is what something drawn over the surface from outside keeps clear of: the devtools badge steps aside
+  from a sheet or a toast stack in its corner with it, a sheet in a workshop canvas included.
 
 ## Pointer, keyboard and stacking
 

@@ -191,6 +191,10 @@ impl crate::guest::ReportsSurface for u32 {
     fn shortcut_keys(&self) -> crate::ConsumedKeys {
         crate::ConsumedKeys::EMPTY
     }
+
+    fn overlaid_boxes(&self) -> Vec<geometry_core::Rect> {
+        Vec::new()
+    }
 }
 
 crate::entry_table! {

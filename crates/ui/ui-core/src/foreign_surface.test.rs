@@ -21,6 +21,7 @@ struct Fake {
     actions: RefCell<Vec<(AccessId, AccessAction)>>,
     input: Cell<Option<TextInput>>,
     focused: Cell<Option<u32>>,
+    boxes: Vec<Rect>,
 }
 
 const CONTROLS: u32 = 2;
@@ -76,6 +77,10 @@ impl ForeignSurface for Fake {
 
     fn shortcut_keys(&self) -> ConsumedKeys {
         ConsumedKeys::EMPTY
+    }
+
+    fn overlaid_boxes(&self) -> Vec<Rect> {
+        self.boxes.clone()
     }
 }
 
@@ -665,4 +670,22 @@ fn a_stop_follows_focus_inside_in_its_own_world() {
     Surface::new().with_entered(|| stop.follow_inside());
     assert!(focus::is_focused(stop.id()));
     assert!(stop.holds_keys());
+}
+
+#[test]
+fn what_a_foreign_surface_draws_over_its_page_is_placed_where_the_frame_shows_it() {
+    host_world();
+    crate::context::set_surface_size(Size::new(400.0, 300.0));
+    let fake = Rc::new(Fake {
+        boxes: vec![Rect::new(0.0, 60.0, 100.0, 40.0)],
+        ..Fake::default()
+    });
+    let source: Rc<dyn ForeignSurface> = fake.clone();
+    let boundary = ForeignBoundary::new(&source);
+    let frame = host_frame(&boundary, Vec::new());
+
+    assert_eq!(
+        crate::overlaid_boxes(&frame),
+        vec![Rect::new(AT.0, AT.1 + 60.0, 100.0, 40.0)]
+    );
 }

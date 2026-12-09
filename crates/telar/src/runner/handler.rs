@@ -1066,6 +1066,10 @@ where
             tree.walk(&mut nodes);
             self.dev.on_tree(&nodes);
         }
+        if self.dev.wants_overlaid_boxes() {
+            self.dev
+                .on_overlaid_boxes(&ui_core::overlaid_boxes(base_slice));
+        }
         // The app's own frame, before the overlay draws over it: the overlay inspects the app, not itself.
         if self.dev.wants_access()
             && let Some(audit) = self.app.access_audit(base_slice, crate::inspect::audit)

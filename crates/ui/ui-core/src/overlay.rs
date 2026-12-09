@@ -17,7 +17,7 @@ use crate::dismiss::{DismissRegistration, Heard};
 use crate::handler::Handler;
 use crate::inherit::direction_at;
 use crate::input_region::{
-    Answering, InputHandle, receives_input, track_hidden, visible_rect, withhold,
+    Answering, InputHandle, is_hidden, receives_input, track_hidden, visible_rect, withhold,
 };
 use crate::layout_item::{LayoutItem, TrackedChildren, register_container};
 use crate::pointer::dispatch_container_event;
@@ -427,6 +427,67 @@ impl OverlaySink for OverlaySinkImpl {
     fn blocking(&self) -> bool {
         self.holds == Holds::Surface
     }
+
+    fn drawn_boxes(&self) -> Vec<Rect> {
+        match receives_input(self.content) {
+            true => standing_boxes(vec![self.content]),
+            false => Vec::new(),
+        }
+    }
+}
+
+/// The boxes the overlays and fixed layers of the surface entered now draw over its page, and those of every surface nested in `frame`, the frame it drew, each in the surface's coordinates and cut to it: a box that fills the whole surface, such as a scrim, is looked through to the boxes standing on it, and an overlay playing its exit draws nothing.
+///
+/// A surface nested in the frame ([`DrawCommand::PushSurface`](renderer_core::DrawCommand::PushSurface)) is read in its own world, or, for a [foreign](crate::ForeignSurface) one, as it reports itself, and placed where the frame shows it, as a reader's snapshot places it: a sheet open in a canvas the window shows is a box of the window's.
+pub fn overlaid_boxes(frame: &[renderer_core::DrawCommand]) -> Vec<Rect> {
+    let surface = layout_reactive::surface_size();
+    let whole = Rect::new(0.0, 0.0, surface.width, surface.height);
+    let nested = crate::accessibility::nested_surfaces(frame)
+        .into_iter()
+        .flat_map(|nested| {
+            let inner = match nested.foreign() {
+                Some(foreign) => foreign.overlaid_boxes(),
+                None => nested
+                    .with_entered(|| overlaid_boxes(&frame[nested.commands.clone()]))
+                    .unwrap_or_default(),
+            };
+            inner
+                .into_iter()
+                .map(move |drawn| nested.place_rect(drawn))
+                .collect::<Vec<_>>()
+        });
+    ui_tree::drawn_by_overlays()
+        .into_iter()
+        .chain(nested)
+        .filter_map(|drawn| drawn.intersect(whole))
+        .filter(|drawn| drawn.width > 0.0 && drawn.height > 0.0)
+        .collect()
+}
+
+/// How near an edge of the surface a box has to reach to count as filling the surface, so that layout rounding does not decide it.
+const FILLS_WITHIN: f32 = 0.5;
+
+/// The boxes `roots` and what they hold draw over the page, in surface coordinates, as drawn: each shown box that is smaller than the surface, and for one that fills it or has no size of its own, such as a scrim or the box an overlay lays its content out in, the boxes inside it.
+pub(crate) fn standing_boxes(roots: Vec<NodeId>) -> Vec<Rect> {
+    let surface = layout_reactive::surface_size();
+    let fills = |rect: Rect| {
+        rect.x <= FILLS_WITHIN
+            && rect.y <= FILLS_WITHIN
+            && rect.x + rect.width >= surface.width - FILLS_WITHIN
+            && rect.y + rect.height >= surface.height - FILLS_WITHIN
+    };
+    let mut boxes = Vec::new();
+    let mut open = roots;
+    while let Some(node) = open.pop() {
+        if is_hidden(node) {
+            continue;
+        }
+        match visible_rect(node) {
+            Some(rect) if rect.width > 0.0 && rect.height > 0.0 && !fills(rect) => boxes.push(rect),
+            _ => open.extend(layout_reactive::children(node)),
+        }
+    }
+    boxes
 }
 
 /// The control an overlay was opened from: a box, one held in an `Option`, or the signal a box writes its node into (`node_id:`), naming none while it holds none.
@@ -844,3 +905,7 @@ mod exit_tests;
 #[cfg(test)]
 #[path = "overlay.modeless.test.rs"]
 mod modeless_tests;
+
+#[cfg(test)]
+#[path = "overlay.overlaid.test.rs"]
+mod overlaid_tests;

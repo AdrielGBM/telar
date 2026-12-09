@@ -248,6 +248,10 @@ impl ForeignSurface for Silent {
     fn shortcut_keys(&self) -> platform_core::ConsumedKeys {
         platform_core::ConsumedKeys::EMPTY
     }
+
+    fn overlaid_boxes(&self) -> Vec<geometry_core::Rect> {
+        Vec::new()
+    }
 }
 
 #[test]
@@ -440,6 +444,9 @@ impl ui_tree::OverlaySink for Blanket {
     }
     fn dispatch(&self, _event: &Event) -> EventResult {
         EventResult::Handled
+    }
+    fn drawn_boxes(&self) -> Vec<Rect> {
+        vec![self.content_rect()]
     }
 }
 

@@ -107,6 +107,10 @@ impl ReportsSurface for Field {
             false => ConsumedKeys::EMPTY,
         }
     }
+
+    fn overlaid_boxes(&self) -> Vec<Rect> {
+        vec![Rect::new(0.0, 60.0, 120.0, 40.0)]
+    }
 }
 
 const SERVED: SurfaceReport<Field> = SurfaceReport::serving();
@@ -151,6 +155,10 @@ fn every_answer_crosses_as_what_the_surface_said() {
         assert_eq!(
             reads::<ConsumedKeys>(|keys| (SERVED.shortcut_keys)(surface, keys)),
             ConsumedKeys::character('k').chord(crate::ChordModifiers::CTRL)
+        );
+        assert_eq!(
+            reads::<Vec<Rect>>(|boxes| (SERVED.overlaid_boxes)(surface, boxes)),
+            vec![Rect::new(0.0, 60.0, 120.0, 40.0)]
         );
         let nodes: Vec<AccessNode> = reads(|nodes| (SERVED.access_snapshot)(surface, nodes));
         assert_eq!(nodes.len(), 1);
@@ -198,9 +206,9 @@ fn every_answer_crosses_as_what_the_surface_said() {
 fn the_report_is_hashed_entry_by_entry_with_what_each_takes() {
     assert_eq!(
         SURFACE_REPORT_LAYOUT.size,
-        10 * std::mem::size_of::<unsafe extern "C" fn() -> CallOutcome>()
+        11 * std::mem::size_of::<unsafe extern "C" fn() -> CallOutcome>()
     );
-    assert_eq!(SURFACE_REPORT_LAYOUT.fields.len(), 10);
+    assert_eq!(SURFACE_REPORT_LAYOUT.fields.len(), 11);
     assert!(
         SURFACE_REPORT_LAYOUT
             .fields

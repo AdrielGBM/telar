@@ -338,4 +338,8 @@ impl ReportsSurface for GuestInstance {
     fn shortcut_keys(&self) -> ConsumedKeys {
         self.instance.canvas.shortcut_keys()
     }
+
+    fn overlaid_boxes(&self) -> Vec<geometry_core::Rect> {
+        self.instance.canvas.overlaid_boxes()
+    }
 }

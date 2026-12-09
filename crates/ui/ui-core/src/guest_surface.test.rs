@@ -94,6 +94,10 @@ impl ReportsSurface for Field {
     fn shortcut_keys(&self) -> platform_core::ConsumedKeys {
         platform_core::ConsumedKeys::EMPTY
     }
+
+    fn overlaid_boxes(&self) -> Vec<geometry_core::Rect> {
+        Vec::new()
+    }
 }
 
 mod guest {

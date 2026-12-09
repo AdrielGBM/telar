@@ -133,6 +133,12 @@ impl<E: Entries<Upper = UpperTable>> ForeignSurface for GuestSurface<E> {
         })
     }
 
+    fn overlaid_boxes(&self) -> Vec<geometry_core::Rect> {
+        self.read(|entries, surface, boxes| unsafe {
+            (entries.report().overlaid_boxes)(surface, boxes)
+        })
+    }
+
     fn access_audit(&self, background: Option<Color>) -> Option<AccessAudit> {
         (self.audit?)(&self.library, self.surface.get()?, background)
     }

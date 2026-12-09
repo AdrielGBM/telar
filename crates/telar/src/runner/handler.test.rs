@@ -937,6 +937,10 @@ impl ui_tree::OverlaySink for LowerBlanket {
     fn dispatch(&self, _event: &Event) -> EventResult {
         EventResult::Handled
     }
+
+    fn drawn_boxes(&self) -> Vec<geometry_core::Rect> {
+        vec![self.content_rect()]
+    }
 }
 
 /// A move the overlay layer takes skips the tree's hit-testing, not the tree: the box the pointer slid off hears it leave, and a drag under way keeps going.
@@ -1731,6 +1735,78 @@ fn an_overlay_reads_the_apps_frame_with_what_the_checks_found_and_not_its_own() 
     assert!(
         handler.dev.findings.is_some(),
         "and is told what the checks found in the same frame"
+    );
+}
+
+/// A 200x40 window whose app pins a bar 12 tall across the bottom of it, in a layer over its page.
+struct BottomBar;
+
+impl App for BottomBar {
+    fn root(&self) -> Box<dyn ui_core::LayoutItem> {
+        ui_core::reset_layout_runtime();
+        let layer = ui_core::FixedLayer::new(
+            layout_core::LayoutStyle::column().justify_content(layout_core::JustifyContent::END),
+            || {
+                let bar = ui_core::StyledContainer::new(
+                    layout_core::LayoutStyle::new()
+                        .width(layout_core::SizeDimension::Percent(1.0))
+                        .height(12.0),
+                    |_| renderer_core::RectStyle::default(),
+                    vec![],
+                )?;
+                Ok(vec![ui_core::box_item(bar)])
+            },
+        )
+        .expect("a layer builds");
+        Box::new(
+            ui_core::Container::new(
+                layout_core::LayoutStyle::column(),
+                vec![ui_core::box_item(layer)],
+            )
+            .expect("a page builds"),
+        )
+    }
+}
+
+/// An overlay that keeps what the app draws over its page.
+#[derive(Default)]
+struct Clearing {
+    covered: Vec<geometry_core::Rect>,
+}
+
+impl DevOverlay for Clearing {
+    fn on_frame<'a>(
+        &mut self,
+        base: &'a [renderer_core::DrawCommand],
+        _window_w: f32,
+        _window_h: f32,
+        _tree_dirty: bool,
+    ) -> std::borrow::Cow<'a, [renderer_core::DrawCommand]> {
+        std::borrow::Cow::Borrowed(base)
+    }
+
+    fn wants_overlaid_boxes(&self) -> bool {
+        true
+    }
+
+    fn on_overlaid_boxes(&mut self, boxes: &[geometry_core::Rect]) {
+        self.covered = boxes.to_vec();
+    }
+}
+
+#[test]
+fn an_overlay_is_told_what_the_app_draws_over_its_page() {
+    crate::open_default_text_metrics();
+    let window = HeadlessWindow::new(200, 40);
+    let mut handler = overlaid::<Clearing>(Box::new(LocalApp(BottomBar)));
+    handler.new_events();
+    assert!(handler.on_resume(&window));
+    run_a_pass(&mut handler, &window);
+    run_a_pass(&mut handler, &window);
+
+    assert_eq!(
+        handler.dev.covered,
+        vec![geometry_core::Rect::new(0.0, 28.0, 200.0, 12.0)]
     );
 }
 

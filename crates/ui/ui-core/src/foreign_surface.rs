@@ -4,7 +4,7 @@
 
 use std::rc::{Rc, Weak};
 
-use geometry_core::Transform;
+use geometry_core::{Rect, Transform};
 use layout_core::NodeId;
 use platform_core::{
     AccessAction, AccessAudit, AccessId, AccessNode, ConsumedKeys, Event, FocusId, SurfaceKey,
@@ -48,6 +48,9 @@ pub trait ForeignSurface {
 
     /// What [`shortcut_keys`](crate::shortcut_keys) answers inside, which the host counts while its stop holds focus.
     fn shortcut_keys(&self) -> ConsumedKeys;
+
+    /// What [`overlaid_boxes`](crate::overlaid_boxes) answers for the surface where its world is, in its own coordinates.
+    fn overlaid_boxes(&self) -> Vec<Rect>;
 
     /// The surface checked where its world is, for an inspector; `None` for one that cannot check itself, which an inspector reads unchecked.
     fn access_audit(&self, _background: Option<Color>) -> Option<AccessAudit> {

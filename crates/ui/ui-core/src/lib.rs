@@ -199,7 +199,7 @@ pub use named_overlay::{
 };
 pub use overlay::{
     AnchorAlign, AnchorTarget, Anchored, Anchoring, IntoAnchorTarget, IntoOverlayOwner, Modality,
-    Overlay, PressAway, Side, anchor_rect,
+    Overlay, PressAway, Side, anchor_rect, overlaid_boxes,
 };
 pub use page_anchor::PageAnchor;
 pub use path::Path;

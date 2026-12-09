@@ -115,6 +115,13 @@ impl OverlaySink for LayerSink {
     fn fixed(&self) -> bool {
         true
     }
+
+    fn drawn_boxes(&self) -> Vec<Rect> {
+        match receives_input(self.content) {
+            true => crate::overlay::standing_boxes(vec![self.content]),
+            false => Vec::new(),
+        }
+    }
 }
 
 impl LayoutItem for FixedLayer {

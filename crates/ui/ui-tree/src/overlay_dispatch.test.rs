@@ -13,6 +13,9 @@ struct RecordingSink {
 }
 
 impl OverlaySink for RecordingSink {
+    fn drawn_boxes(&self) -> Vec<Rect> {
+        Vec::new()
+    }
     fn content_rect(&self) -> Rect {
         self.rect
     }
@@ -219,6 +222,9 @@ struct LayerSink {
 }
 
 impl OverlaySink for LayerSink {
+    fn drawn_boxes(&self) -> Vec<Rect> {
+        Vec::new()
+    }
     fn content_rect(&self) -> Rect {
         Rect::new(0.0, 0.0, 800.0, 600.0)
     }
@@ -293,6 +299,9 @@ struct LoggingLayer {
 }
 
 impl OverlaySink for LoggingLayer {
+    fn drawn_boxes(&self) -> Vec<Rect> {
+        Vec::new()
+    }
     fn content_rect(&self) -> Rect {
         self.bar
     }

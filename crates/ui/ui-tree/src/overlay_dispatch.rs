@@ -33,6 +33,8 @@ pub trait OverlaySink {
     fn fixed(&self) -> bool {
         false
     }
+    /// The boxes the overlay draws over the page now, in surface coordinates, looking through any that fills the whole surface, such as a scrim, to the panels standing on it; none while it takes no input, as it does playing its exit. What something else drawn over the surface keeps clear of.
+    fn drawn_boxes(&self) -> Vec<Rect>;
 }
 
 reactive_core::surface_local! {
@@ -183,6 +185,14 @@ fn route(
         with_overlays(|r| r.captured = Some(Capture::Tree));
     }
     EventResult::Ignored
+}
+
+/// The boxes every overlay and fixed layer of the active surface draws over the page now, in surface coordinates: see [`OverlaySink::drawn_boxes`].
+pub fn drawn_by_overlays() -> Vec<Rect> {
+    // Snapshot first, as dispatch does: reading a box's layout may flush effects that register or unregister an overlay.
+    let sinks: Vec<Rc<dyn OverlaySink>> =
+        with_overlays_ref(|r| r.entries.iter().map(|(_, sink)| Rc::clone(sink)).collect());
+    sinks.iter().flat_map(|sink| sink.drawn_boxes()).collect()
 }
 
 /// Makes `reached` the overlays under the pointer, and sends every one the previous move reached and this one did not [`Event::CursorLeft`].

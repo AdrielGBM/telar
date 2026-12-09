@@ -461,6 +461,12 @@ impl SurfaceCanvas {
         self.with_entered(crate::shortcut_keys::shortcut_keys)
     }
 
+    /// What its overlays and layers, and those of the surfaces nested in it, draw over its page, in its own coordinates. See [`overlaid_boxes`](crate::overlaid_boxes).
+    pub fn overlaid_boxes(&self) -> Vec<Rect> {
+        let commands = self.frame_commands();
+        self.with_entered(|| crate::overlaid_boxes(&commands))
+    }
+
     /// Drains what the tree asked of the window — a pointer shape, a title bar's drag. The surface has no window of its own, so whoever holds it decides which of these reach the real one.
     pub fn take_window_commands(&self) -> Vec<WindowCommand> {
         self.with_entered(platform_core::take_window_commands)

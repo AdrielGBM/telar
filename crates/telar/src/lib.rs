@@ -327,8 +327,8 @@ pub use services_core::app_paths as paths;
 pub use services_core::{AppPathsProvider, NoPaths};
 pub use services_core::{Clipboard, clipboard, clipboard_text, set_clipboard, set_clipboard_text};
 pub use services_core::{
-    FileStore, MemoryStore, PreferenceStore, set_preference_store, store_preference,
-    stored_preference,
+    FileStore, MemoryStore, PreferenceStore, preference_store, set_preference_store,
+    store_preference, stored_preference,
 };
 pub use services_core::{
     SourceOpener, UriOpener, open_beside, open_source, open_uri, set_source_opener, set_uri_opener,
@@ -442,13 +442,13 @@ pub use ui_core::{
     interactive_rects, is_hidden, item_lines, kept, key_held, key_nav_apply, key_nav_apply_grid,
     key_pressed, line_box, logical_border_radius, logical_border_widths, mark_dirty, markup,
     modifiers, new_container, new_leaf, observe_keyboard, observe_pointer, on_relayout,
-    open_overlay, overlay_state, place_item, pointer_buttons, pointer_hover, pointer_position,
-    provide_theme, register_transaction, register_transaction_within, relayout_if_dirty,
-    remove_node, requested_cursor, set_children, set_direction, set_display, set_min_height,
-    set_pointer_hover, shortcut_key, shortcut_keys, single_line_box, step_factor, style_follows,
-    track_document_order, track_hidden, track_inside, track_layout, transform_pointer, undeclare,
-    use_context, use_direction, use_dismiss_depth, use_membership, use_pointer_hover, virtual_loop,
-    virtual_loop_positional, visible_rect, visible_window,
+    open_overlay, overlaid_boxes, overlay_state, place_item, pointer_buttons, pointer_hover,
+    pointer_position, provide_theme, register_transaction, register_transaction_within,
+    relayout_if_dirty, remove_node, requested_cursor, set_children, set_direction, set_display,
+    set_min_height, set_pointer_hover, shortcut_key, shortcut_keys, single_line_box, step_factor,
+    style_follows, track_document_order, track_hidden, track_inside, track_layout,
+    transform_pointer, undeclare, use_context, use_direction, use_dismiss_depth, use_membership,
+    use_pointer_hover, virtual_loop, virtual_loop_positional, visible_rect, visible_window,
 };
 #[cfg(feature = "async-assets")]
 pub use ui_core::{

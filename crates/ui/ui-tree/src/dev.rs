@@ -5,6 +5,7 @@
 use std::borrow::Cow;
 
 use crate::SegmentNodeInfo;
+use geometry_core::Rect;
 use platform_core::build_report::BuildReport;
 use platform_core::guest::GuestStop;
 use platform_core::{AccessNode, AccessViolation, ConsumedKeys, Event};
@@ -67,7 +68,7 @@ pub trait DevOverlay: Default + 'static {
         OverlayResponse::IGNORED
     }
 
-    /// The keys and chords the overlay answers in [`on_event`](Self::on_event) wherever focus is, which the runner reports with the app's own so a platform keeps them from its host.
+    /// The keys and chords the overlay answers in [`on_event`](Self::on_event) wherever focus is, and those a control of its own keeps while it holds the keyboard, which the runner reports with the app's own so a platform keeps them from its host.
     fn shortcut_keys(&self) -> ConsumedKeys {
         ConsumedKeys::EMPTY
     }
@@ -126,6 +127,16 @@ pub trait DevOverlay: Default + 'static {
 
     /// The mounted component tree as the inspector sees it, once per frame for which [`wants_tree`](Self::wants_tree) said yes. Takes the walked slice rather than a trait that walks on demand: the two questions the trait offered were asked one after the other, and each walked the whole tree.
     fn on_tree(&mut self, _nodes: &[SegmentNodeInfo]) {}
+
+    /// Whether the runner should read what the app draws over its own page after each frame and hand it to [`on_overlaid_boxes`](Self::on_overlaid_boxes).
+    fn wants_overlaid_boxes(&self) -> bool {
+        false
+    }
+
+    /// The boxes the app's open overlays and fixed layers, and those of every surface its frame shows, draw over its page, in window coordinates, once per frame for which [`wants_overlaid_boxes`](Self::wants_overlaid_boxes) said yes: a sheet pinned to an edge, a drawer, a stack of toasts. What a control of the overlay's own keeps clear of, so it never covers them.
+    fn on_overlaid_boxes(&mut self, boxes: &[Rect]) {
+        let _ = boxes;
+    }
 
     /// Drops whatever the overlay kept of the frames and trees it was handed, before the runner unloads the hot-reloaded library that built them: a node's `name`, like a command's empty `Arc`, can point into that library's image.
     fn forget_frames(&mut self) {}

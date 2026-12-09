@@ -140,6 +140,10 @@ impl ReportsSurface for HotTree {
     fn shortcut_keys(&self) -> ConsumedKeys {
         ui_core::shortcut_keys()
     }
+
+    fn overlaid_boxes(&self) -> Vec<geometry_core::Rect> {
+        ui_core::overlaid_boxes(&self.tree.list.commands())
+    }
 }
 
 #[cfg(test)]
