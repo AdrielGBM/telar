@@ -155,6 +155,7 @@ fn a_dialog_with_nothing_to_start_on_holds_the_keyboard_itself_and_one_escape_cl
 /// An open dialog in a 400×400 window, built after the caller installed its theme.
 fn open_dialog(props: DialogProps) -> telar::testing::Scoped<ComponentList> {
     crate::test_support::fresh_layout_runtime();
+    telar::set_surface_size(telar::Size::new(400.0, 400.0));
     let tree = telar::testing::scoped(|| {
         let dialog = dialog(DialogProps {
             children: text_body("Body"),
@@ -345,6 +346,7 @@ fn open_dialog_sized(
     window: (f32, f32),
 ) -> telar::testing::Scoped<ComponentList> {
     crate::test_support::fresh_layout_runtime();
+    telar::set_surface_size(telar::Size::new(window.0, window.1));
     let tree = telar::testing::scoped(|| {
         let dialog = dialog(
             DialogProps::props()
@@ -605,4 +607,61 @@ fn the_title_takes_the_heading_level_it_is_given() {
             Some(Role::Dialog)
         )]
     );
+}
+
+/// An open dialog bound to `open`, in an app whose root is a 200×100 box on an 800×600 surface.
+fn open_in_a_small_root(open: telar::RwSignal<bool>) -> telar::testing::Scoped<ComponentList> {
+    crate::test_support::fresh_layout_runtime();
+    let tree = telar::testing::mount(
+        move || {
+            let dialog = dialog(
+                DialogProps::props()
+                    .control(open)
+                    .title("Confirm")
+                    .children(text_body("Body"))
+                    .build(),
+            )
+            .expect("the dialog builds");
+            Container::new(LayoutStyle::new().width(200.0).height(100.0), vec![dialog])
+                .expect("the root builds")
+        },
+        800,
+        600,
+    );
+    telar::testing::settle_motion();
+    relayout_if_dirty();
+    tree
+}
+
+/// Whatever box the app's root is, a dialog's scrim covers the surface and its card stands in the surface's middle.
+#[test]
+fn the_scrim_covers_the_surface_whatever_box_the_app_s_root_is() {
+    let tree = open_in_a_small_root(signal(true));
+    let scrim = Some(crate::shared::overlay().into());
+    let scrims: Vec<telar::Rect> = tree
+        .commands()
+        .iter()
+        .filter_map(|command| match command {
+            DrawCommand::Rect { rect, style } if style.fill == scrim => Some(*rect),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(scrims, vec![telar::Rect::new(0.0, 0.0, 800.0, 600.0)]);
+    let card = card_rect(&tree);
+    assert_eq!(
+        (card.x + card.width / 2.0, card.y + card.height / 2.0),
+        (400.0, 300.0),
+        "the card is centered on the surface: {card:?}"
+    );
+}
+
+/// A press on the scrim far outside the app's root dismisses the dialog as a press beside its card does.
+#[test]
+fn a_press_on_the_scrim_outside_the_app_s_root_dismisses_the_dialog() {
+    let open = signal(true);
+    let mut tree = open_in_a_small_root(open);
+    telar::testing::route(&mut tree, &telar::testing::press(700.0, 500.0));
+    telar::testing::route(&mut tree, &telar::testing::release(700.0, 500.0));
+    relayout_if_dirty();
+    assert!(!open.get(), "the press away put the dialog away");
 }

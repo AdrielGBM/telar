@@ -24,7 +24,7 @@ fn trigger() -> Children {
     })
 }
 
-/// A hint is sized from the text it is describing, not from the theme: a compact panel that says its region is 11px gets a bubble at that panel's scale, and `TooltipProps` has no size to correct it with.
+/// A hint is sized from the text it is describing, not from the theme: a compact panel that says its region is 11px gets a bubble at that panel's scale, though the bubble is drawn apart from the panel, and the tooltip's own `size` scales from there.
 #[test]
 fn a_bubble_takes_the_size_the_region_around_it_declared() {
     crate::test_support::fresh_layout_runtime();
@@ -35,12 +35,13 @@ fn a_bubble_takes_the_size_the_region_around_it_declared() {
             .build(),
     )
     .unwrap();
+    let panel = new_container(LayoutStyle::new().flex_column(), &[tooltip.layout_node()]).unwrap();
+    telar::declare(panel, telar::Declared::default().with_font_size(11.0));
     let root = new_container(
         LayoutStyle::new().flex_column().width(400.0).height(400.0),
-        &[tooltip.layout_node()],
+        &[panel],
     )
     .unwrap();
-    telar::declare(root, telar::Declared::default().with_font_size(11.0));
     compute_layout(
         root,
         AvailableSpace::Definite(400.0),
@@ -77,7 +78,6 @@ fn a_hint_shows_once_the_pointer_rests_on_its_trigger_and_goes_as_it_leaves() {
     )
     .unwrap();
 
-    // A parent-less root computed against the window registers the overlay host the bubble anchors into.
     let root = new_container(
         LayoutStyle::new().flex_column().width(400.0).height(400.0),
         &[tooltip.layout_node()],
@@ -1171,6 +1171,7 @@ fn the_size_pads_and_sizes_the_bubble() {
 /// How wide the bubble of a hint saying a long sentence is drawn under a trigger as wide as a surface `surface` wide, the room across it.
 fn bubble_width_on(surface: f32) -> f32 {
     crate::test_support::fresh_layout_runtime();
+    telar::set_surface_size(telar::Size::new(surface, 400.0));
     let mut tree = telar::testing::scoped(|| {
         let tooltip = tooltip(
             TooltipProps::props()

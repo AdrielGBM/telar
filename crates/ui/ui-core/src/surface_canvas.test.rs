@@ -49,13 +49,9 @@ fn counting_scrim(hits: Rc<Cell<u32>>) -> Result<Box<dyn LayoutItem>, LayoutErro
 fn dropping_a_host_withdraws_its_overlays_from_its_own_surface_only() {
     reset_layout_runtime();
     let page_hits = Rc::new(Cell::new(0));
-    let page_overlay = counting_scrim(page_hits.clone()).unwrap();
-    crate::compute_layout(
-        page_overlay.layout_node(),
-        layout_core::AvailableSpace::Definite(100.0),
-        layout_core::AvailableSpace::Definite(100.0),
-    )
-    .unwrap();
+    let _page_overlay = counting_scrim(page_hits.clone()).unwrap();
+    crate::set_surface_size(Size::new(100.0, 100.0));
+    crate::relayout_if_dirty();
 
     let component = owner_scope();
     let canvas = SurfaceCanvas::new(Size::new(100.0, 100.0), || {

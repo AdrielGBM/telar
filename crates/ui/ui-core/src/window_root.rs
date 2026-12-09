@@ -4,13 +4,13 @@ use layout_core::AvailableSpace;
 use platform_core::Event;
 use ui_tree::{Component, EventResult, RenderNode};
 
-use crate::context::{compute_layout, mark_dirty};
+use crate::context::{compute_layout, mark_dirty, relayout_if_dirty};
 use crate::focus_mode::FocusMode;
 use crate::layout_item::LayoutItem;
 
 /// Lays its content out against the window: the root a runner mounts an application's tree on.
 ///
-/// A percent-sized tree resolves to nothing until something hands it a definite space, so a runner never mounts what an application returns as it is. It mounts it on this, which lays the content's own node out at the window's size on every [`Event::WindowResized`]: as a layout root, content with an auto width or height fills the window on that axis, and a percent size is a fraction of it.
+/// A percent-sized tree resolves to nothing until something hands it a definite space, so a runner never mounts what an application returns as it is. It mounts it on this, which lays the content's own node out at the window's size on every [`Event::WindowResized`]: as a layout root, content with an auto width or height fills the window on that axis, and a percent size is a fraction of it. Every root that stands against the surface, each open overlay's among them, is laid out in the same step, whatever box the content is.
 ///
 /// Not a [`LayoutItem`]: it is the top of a tree and never a child, so nothing nests one inside a box of another size, where it would still lay its content out at the window's.
 pub struct WindowRoot {
@@ -32,6 +32,7 @@ impl WindowRoot {
             AvailableSpace::Definite(height as f32),
         )
         .ok();
+        relayout_if_dirty();
     }
 }
 

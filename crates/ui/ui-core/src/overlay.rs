@@ -12,7 +12,7 @@ use ui_tree::{
     Component, EventResult, OverlaySink, RenderNode, register_overlay, unregister_overlay,
 };
 
-use crate::context::{attach_overlay, track_layout, use_direction};
+use crate::context::track_layout;
 use crate::dismiss::{DismissRegistration, Heard};
 use crate::handler::Handler;
 use crate::inherit::direction_at;
@@ -52,6 +52,16 @@ impl Side {
     fn vertical(self) -> bool {
         matches!(self, Self::Above | Self::Below)
     }
+
+    /// The edge this side is in a box written `direction`: its start is the left one left to right and the right one right to left.
+    pub fn edge(self, direction: Direction) -> Edge {
+        match self {
+            Self::Above => Edge::Top,
+            Self::Below => Edge::Bottom,
+            Self::Start | Self::End if self.after(direction) => Edge::Right,
+            Self::Start | Self::End => Edge::Left,
+        }
+    }
 }
 
 /// The world-vs-local anchor fallback shared by the anchored menu/select/tooltip panels.
@@ -64,9 +74,10 @@ pub fn anchor_rect(node: NodeId, fallback: &RwSignal<Rect>) -> Rect {
 /// Gap kept between an anchored panel and the edge it was pushed off, so a shifted bubble does not sit flush against the window.
 const EDGE_MARGIN: f32 = 4.0;
 
-/// The area an anchored panel has to stay inside. Falls back to an unbounded box before the host has been laid out (the very first frame), where clamping to nothing is the same as not clamping.
-fn anchor_viewport() -> Rect {
-    crate::context::overlay_viewport().unwrap_or(Rect::new(0.0, 0.0, f32::MAX, f32::MAX))
+/// The area an anchored panel has to stay inside: the whole surface, whatever box its root is, read reactively so a panel follows a resize.
+fn overlay_viewport() -> Rect {
+    let size = crate::context::use_surface_size();
+    Rect::new(0.0, 0.0, size.width, size.height)
 }
 
 /// Which part of the anchor's edge a panel lines up with, across the side it opens on.
@@ -93,7 +104,7 @@ pub struct Anchoring {
     pub align: AnchorAlign,
     /// Between the anchor and the panel.
     pub gap: f32,
-    /// The area the panel has to stay inside: the overlay's, see [`overlay_viewport`](crate::overlay_viewport).
+    /// The area the panel has to stay inside: the surface an [`Anchored`] panel is drawn on.
     pub viewport: Rect,
     /// The way the surface reads, which [`Side::Start`], [`Side::End`], [`AnchorAlign::Start`] and [`AnchorAlign::End`] are resolved against.
     pub direction: Direction,
@@ -305,18 +316,17 @@ impl Anchored {
         self
     }
 
-    /// The placement this reads as now, following the target's box and the surface's size; `None` while there is no target, or its box is not laid out.
-    pub fn anchoring(&self) -> Option<Anchoring> {
-        layout_reactive::use_surface_size();
+    /// The placement this reads as now for `placed`, the box set beside the target, following the target's box and the surface's size; `None` while there is no target, or its box is not laid out. A box target is read the way it reads; a rect, which reads no way of its own, the way `placed` does, which is the way the place it is declared reads.
+    pub fn anchoring(&self, placed: NodeId) -> Option<Anchoring> {
+        let surface = overlay_viewport();
         let (anchor, direction) = match self.target? {
             AnchorTarget::Node(node) => {
                 let laid = track_layout(node)?;
                 laid.get();
                 (anchor_rect(node, &laid), direction_at(node))
             }
-            AnchorTarget::Rect(rect) => (rect, use_direction()),
+            AnchorTarget::Rect(rect) => (rect, direction_at(placed)),
         };
-        let surface = anchor_viewport();
         let viewport = self
             .within
             .and_then(|area| surface.intersect(area))
@@ -493,9 +503,9 @@ fn backdrop(
     })
 }
 
-/// A top layer: its content is laid out out-of-flow, filling the viewport, and hoisted to the top at compose time — drawn above everything and free of any ancestor clip/transform. A base primitive: unstyled; wrap content in a `box` for a scrim/panel, and position it with normal flex (`align`/`justify`).
+/// A top layer: its content is laid out out-of-flow, filling the surface, and hoisted to the top at compose time — drawn above everything and free of any ancestor clip/transform. A base primitive: unstyled; wrap content in a `box` for a scrim/panel, and position it with normal flex (`align`/`justify`).
 ///
-/// The content is a separate layout node **attached to the layout root** (the overlay host), not to the box it is declared in — so an overlay declared deep in the tree (e.g. inside a reactive `if`) still covers the whole window instead of collapsing to its parent's box. The widget hands that box only an empty placeholder, which takes no room in the flow, so it never affects sibling layout. An overlay open before its surface has been laid out — built open, with its tree — waits for the host and is attached on the first layout pass.
+/// The content is a layout root of its own, laid out against the surface (see [`layout_reactive::lay_out_against_surface`]) rather than inside the box it is declared in or the app's root — so an overlay declared deep in the tree (e.g. inside a reactive `if`) covers the whole surface whatever size the app's root is, and its scrim, its hit-testing and the room an anchored panel flips into are the surface's. The widget hands the box it is declared in only an empty placeholder, which takes no room in the flow, so it never affects sibling layout. Its content still inherits from that placeholder, as a scroll's content inherits from its area: a `theme:`, a text style, a `dir:` or a `lang:` around where the overlay is declared reaches what it shows.
 ///
 /// Every constructor takes the content as a builder the overlay runs once, where no [`Membership`](crate::Membership) is in force: a menu opened from a toolbar button holds items that are not members of that toolbar, while the theme and every ordinary context reach them as they would inline.
 ///
@@ -506,10 +516,8 @@ fn backdrop(
 /// - [`Overlay::dismissable`] — something asks it to close, and its [`Modality`] says whether it holds the surface as a modal does or takes only the presses on its own boxes and lets Tab out into the page.
 /// - [`Overlay::click_through`] — fills the viewport like a modal and takes no pointer, so whatever its content places anywhere on the surface leaves the tree behind it usable.
 pub struct Overlay {
-    // Handed to the box it is declared in: an empty placeholder when hoisted, the content itself otherwise.
-    layout_node: NodeId,
-    // The viewport-filling content node; `Some` and attached to the host only when hoisted.
-    hoisted_content: Option<NodeId>,
+    placeholder: NodeId,
+    content: NodeId,
     children: TrackedChildren,
     // Registry id for priority pointer routing; removed on drop.
     overlay_id: u64,
@@ -641,14 +649,15 @@ impl Overlay {
             }
             Ok(children)
         })?;
-        // `absolute_fill` takes the layer out of flow and sizes it to its container, which attaching to the host makes the viewport. An anchored overlay instead sizes intrinsically and moves with a transform.
         let (content, content_rect, children) = register_container(
             match on_sheet {
-                true => LayoutStyle::column().absolute_fill(),
-                false => layout_style.absolute_fill(),
+                true => LayoutStyle::column(),
+                false => layout_style,
             },
             children,
         )?;
+        let (placeholder, _rect) = crate::context::new_leaf(LayoutStyle::new())?;
+        let mut input = crate::context::stand_against_surface(content, placeholder)?;
         let press_away = dismiss.as_ref().map(|(_, press_away)| *press_away);
         let heard = match holds {
             Holds::OwnBoxes => Heard::FromInside(content),
@@ -679,17 +688,14 @@ impl Overlay {
         };
         // Named by node rather than by the ids inside it: the children were built before this overlay existed, so ancestry has to answer at the moment Tab is pressed.
         let focus_scope = crate::focus::register_layer(content, move || !leaving(), walked);
-        let mut input = InputHandle::new();
         if modal {
             input.answer(content, content_rect.read_only(), Answering::Watches);
         }
 
-        let attached = attach_overlay(content);
         let back = Rc::new(Cell::new(back));
         if dismissal.is_some() {
             take_keyboard(content);
             let back = Rc::clone(&back);
-            // Registered after the content is attached, so it runs while the content still hangs where the keyboard is asked about.
             reactive_core::on_cleanup(move || give_keyboard_back(content, back.get()));
         }
         if let Some(departure) = departure {
@@ -723,41 +729,16 @@ impl Overlay {
                 });
             });
         }
-        if attached {
-            // An empty leaf takes no room in the flow, and left auto-sized it fills the space it is laid out in when the overlay is the root itself, which then hosts the overlay.
-            let (placeholder, _r) = crate::context::new_leaf(LayoutStyle::new())?;
-            layout_reactive::free_with(content, placeholder);
-            let home = HomeSurface::here();
-            // Only taken off the host here, and freed with its placeholder: a cleanup registered after this one may still climb to the content, as a menu giving the keyboard back does.
-            reactive_core::on_cleanup(move || {
-                home.with_entered(|| {
-                    layout_reactive::detach_overlay(content);
-                });
-            });
-            input.link(content, placeholder, true);
-            Ok(Overlay {
-                layout_node: placeholder,
-                hoisted_content: Some(content),
-                children,
-                overlay_id,
-                focus_scope,
-                home,
-                dismissal,
-                _input: input,
-            })
-        } else {
-            // Refused by a host that sits inside the content, so the content covers its parent rather than the viewport.
-            Ok(Overlay {
-                layout_node: content,
-                hoisted_content: None,
-                children,
-                overlay_id,
-                focus_scope,
-                home: HomeSurface::here(),
-                dismissal,
-                _input: input,
-            })
-        }
+        Ok(Overlay {
+            placeholder,
+            content,
+            children,
+            overlay_id,
+            focus_scope,
+            home: HomeSurface::here(),
+            dismissal,
+            _input: input,
+        })
     }
 }
 
@@ -793,18 +774,18 @@ impl Overlay {
         self
     }
 
-    /// The node its content actually hangs from, which is the hoisted one unless the host refused it. What a caller asks for to reason about the content by ancestry — autofocusing what is inside it, say — since [`layout_node`](LayoutItem::layout_node) is an empty placeholder once hoisted.
+    /// The root its content hangs from. What a caller asks for to reason about the content by ancestry — autofocusing what is inside it, say — since [`layout_node`](LayoutItem::layout_node) is an empty placeholder.
     pub fn content_node(&self) -> NodeId {
-        self.hoisted_content.unwrap_or(self.layout_node)
+        self.content
     }
 }
 
 impl LayoutItem for Overlay {
     fn layout_node(&self) -> NodeId {
-        self.layout_node
+        self.placeholder
     }
 
-    /// Reached through the overlay registry ahead of the tree walk, so its in-tree node never covers its siblings, which matters when the host refused the content and it is laid out in place.
+    /// Reached through the overlay registry ahead of the tree walk; its place in the tree covers nothing.
     fn occludes(&self) -> bool {
         false
     }
@@ -813,7 +794,7 @@ impl LayoutItem for Overlay {
 impl Component for Overlay {
     fn view(&self) -> RenderNode {
         // A root of its own, it is not hidden by a box hiding where it was declared unless it asks.
-        if track_hidden(self.layout_node) {
+        if track_hidden(self.placeholder) {
             return RenderNode::Empty;
         }
         let boundaries = self.children.iter().map(|c| c.segment.boundary());
@@ -830,7 +811,7 @@ impl Component for Overlay {
         ) {
             return EventResult::Ignored;
         }
-        if !receives_input(self.content_node()) {
+        if !receives_input(self.content) {
             return withhold(event, |event| {
                 dispatch_container_event(&mut self.children, event)
             });

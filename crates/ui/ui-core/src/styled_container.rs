@@ -602,6 +602,7 @@ impl StyledContainer {
         }
         let current = painting(self.node, || {
             placed(
+                self.node,
                 self.transform.as_deref(),
                 self.presence,
                 self.anchored.as_deref(),
@@ -922,7 +923,8 @@ impl StyledContainer {
     }
 
     fn place_matrix(&mut self) {
-        let (rect, transform, presence, anchored) = (
+        let (node, rect, transform, presence, anchored) = (
+            self.node,
             self.rect,
             self.transform.clone(),
             self.presence,
@@ -938,6 +940,7 @@ impl StyledContainer {
             self.node,
             Placement::Transform(Rc::new(move || {
                 placed(
+                    node,
                     transform.as_deref(),
                     presence,
                     anchored.as_deref(),
@@ -957,16 +960,17 @@ impl StyledContainer {
         let anchored: Rc<AnchoredFn> = Rc::new(anchored);
         self.anchored = Some(Rc::clone(&anchored));
         let sized = Rc::clone(&anchored);
-        place_item(self.node, move |style| {
+        let node = self.node;
+        place_item(node, move |style| {
             let style = style.absolute().inset_top(0.0).inset_start(0.0);
-            match sized().anchoring() {
+            match sized().anchoring(node) {
                 Some(anchoring) => style.max_size_within(anchoring.room()),
                 None => style,
             }
         });
         self.with_transform(move |laid| {
             let spot = anchored()
-                .anchoring()?
+                .anchoring(node)?
                 .place(geometry_core::Size::new(laid.width, laid.height));
             Some(Transform::translate(spot.x - laid.x, spot.y - laid.y))
         })
@@ -2015,6 +2019,7 @@ impl StyledContainer {
             None => content,
         };
         let (matrix, shown) = placed(
+            self.node,
             self.transform.as_deref(),
             self.presence,
             self.anchored.as_deref(),
@@ -2356,8 +2361,9 @@ enum Reading {
     Now,
 }
 
-/// The matrix and opacity a box laid out at `laid` is drawn with: its `own` transform, with what its `presence` does as it comes and goes applied after it, the matrix `None` when neither moves the box. A presence that emerges from what the box is `anchored` beside travels out of the side of the box that faces it.
+/// The matrix and opacity `node`, a box laid out at `laid`, is drawn with: its `own` transform, with what its `presence` does as it comes and goes applied after it, the matrix `None` when neither moves the box. A presence that emerges from what the box is `anchored` beside travels out of the side of the box that faces it.
 fn placed(
+    node: NodeId,
     own: Option<&TransformFn>,
     presence: Option<Mount>,
     anchored: Option<&AnchoredFn>,
@@ -2377,11 +2383,15 @@ fn placed(
         laid.height,
     );
     let facing = anchored.filter(|_| mount.emerges()).and_then(|anchored| {
-        let anchoring = anchored().anchoring()?;
+        let anchoring = anchored().anchoring(node)?;
         let spot = anchoring.place(geometry_core::Size::new(laid.width, laid.height));
         Some(anchoring.facing(spot))
     });
-    let stance = Stance { rect, facing };
+    let stance = Stance {
+        rect,
+        facing,
+        direction: crate::inherit::direction_at(node),
+    };
     let (around, opacity) = match reading {
         Reading::Tracked => mount.frame(stance),
         Reading::Now => mount.frame_now(stance),

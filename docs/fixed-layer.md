@@ -41,9 +41,10 @@ puts a toolbar at the bottom center. Percentages and `sw`/`sh` resolve against t
   `layout_node()` is that place, and a style set on it would put the layer's padding into the page.
 - **Safe area.** The layer spans the whole surface. A bar that has to stay clear of a notch pads itself with
   [`use_safe_area_insets()`](surface-size.md).
-- **The cascade starts over.** Like an overlay, a layer's content inherits from the surface rather than from
-  the boxes around where it is declared, so a `theme:`, a `font_family:` or a `lang:` meant for it goes on
-  the layer's children or inside them.
+- **It inherits from where it is declared.** Like an overlay's, and like a scroll's content from its area, a
+  layer's content inherits from the place it is declared though its boxes are placed against the surface: a
+  `theme:`, a text style, a `dir:` or a `lang:` around the layer reaches it, and a `start` or `end` inside it
+  reads the way that place does.
 - **Scrolls.** A box inside a layer is in no scroll: `view_progress:` reads nothing there and `anchor:`
   reveals nothing. To follow the page's scroll from a layer, read [`use_primary_scroll()`](#reading-the-page-scroll-from-a-layer).
 - **What it covers.** A box of the layer that stands against the top edge of the surface and not the bottom

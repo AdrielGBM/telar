@@ -1,7 +1,5 @@
 //! The layout runtime as widgets reach it: creating nodes, tracking their rects, and the surface-local worlds those live in.
 
-pub use layout_reactive::overlay_viewport;
-
 /// Empties the layout runtime for a fresh tree — and the cascade with it.
 ///
 /// A replaced `LayoutRuntime` is a fresh `SlotMap` whose versions start over, so the next tree is handed the previous tree's `NodeId`s exactly. A declaration left behind therefore lands on whatever the next tree builds on that id, which never shows up as a failure: the text under a node nobody declared for simply comes out the wrong size.
@@ -24,15 +22,31 @@ pub fn reset_layout_runtime() {
     layout_reactive::reset_layout_runtime();
 }
 pub use layout_reactive::{
-    NodeId, RelayoutHook, absolute_rect, after_layout, attach_overlay, container_is_row,
-    current_direction, layout_generation, layout_grid, live_node_count, mark_dirty, measure_again,
-    new_container, new_drawn_leaf, new_leaf, new_measured_leaf, on_relayout, record_nodes,
-    remove_node, set_children, set_container_row, set_direction, set_display, set_height_share,
-    set_layout_style, set_leading_margin, set_min_height, set_overlay_host, set_safe_area_insets,
-    set_sticky_view, set_surface_maximized, set_surface_size, surface_size, track_layout,
-    use_direction, use_safe_area_insets, use_surface_height, use_surface_maximized,
-    use_surface_size, use_surface_width,
+    NodeId, RelayoutHook, absolute_rect, after_layout, container_is_row, current_direction,
+    layout_generation, layout_grid, live_node_count, mark_dirty, measure_again, new_container,
+    new_drawn_leaf, new_leaf, new_measured_leaf, on_relayout, record_nodes, remove_node,
+    set_children, set_container_row, set_direction, set_display, set_height_share,
+    set_layout_style, set_leading_margin, set_min_height, set_safe_area_insets, set_sticky_view,
+    set_surface_maximized, set_surface_size, surface_size, track_layout, use_direction,
+    use_safe_area_insets, use_surface_height, use_surface_maximized, use_surface_size,
+    use_surface_width,
 };
+
+/// Stands `content` against the surface as declared at `site`, the empty box its parent holds: laid out at the surface's size, it inherits from `site`, takes input as `site` does, and is freed with it.
+///
+/// What an overlay's content and a fixed layer's are: drawn apart from where they are declared, but in every other way still there.
+pub(crate) fn stand_against_surface(
+    content: NodeId,
+    site: NodeId,
+) -> Result<crate::input_region::InputHandle, layout_core::LayoutError> {
+    layout_reactive::lay_out_against_surface(content, site)?;
+    layout_reactive::free_with(content, site);
+    crate::inherit::restructured();
+    let mut input = crate::input_region::InputHandle::new();
+    // Linked as hoisted: whether it takes input is asked of where it was declared, but its geometry is the surface's own.
+    input.link(content, site, true);
+    Ok(input)
+}
 
 /// Lays out `root` in the given space, measuring its text again first if a face has arrived since it was last measured. See [`layout_reactive::compute_layout`].
 pub fn compute_layout(

@@ -8,7 +8,7 @@ use telar::{
     NodeId, NodeVec, Reactive, Rect, RectStyle, RenderNode, Role, RwSignal, ShapeStyle,
     SizeDimension, StyledContainer, Template, Text, TextStyle, Transform, compute_layout,
     hot_signal, mark_dirty, new_container, new_leaf, reset_layout_runtime, set_display,
-    set_overlay_host, signal, style_follows, transform_pointer, use_direction, use_dismiss_depth,
+    signal, style_follows, transform_pointer, use_direction, use_dismiss_depth,
     use_safe_area_insets,
 };
 use telar_icons::{IconProps, icon};
@@ -926,8 +926,6 @@ impl ShellPage {
             AvailableSpace::Definite(height),
         )
         .ok();
-        // Pin the window-spanning root as the overlay host: the sidebar is computed as its own parent-less root below, and auto-detection would otherwise make that 248px sidebar the host, hoisting modals over it.
-        set_overlay_host(self.root);
         compute_layout(
             self.rail_root,
             AvailableSpace::Definite(SIDEBAR_W),

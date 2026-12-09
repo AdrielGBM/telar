@@ -927,6 +927,22 @@ struct Scope {
     direction: Option<Direction>,
 }
 
+impl Scope {
+    /// What the boxes `node` inherits from say of its language and direction, for an element drawn at the top of the frame: the page's root says nothing, while an overlay's or a fixed layer's content is drawn apart from the place it is declared and still reads as that place does.
+    fn declared_around(node: NodeId) -> Self {
+        let around = || {
+            crate::inherit::lineage(node)
+                .skip(1)
+                .filter_map(crate::annotation::peek)
+        };
+        Self {
+            hidden: false,
+            lang: around().find_map(|annotation| annotation.lang),
+            direction: around().find_map(|annotation| annotation.direction),
+        }
+    }
+}
+
 /// A box the application gave a name to, and what it drew that a reader would otherwise have found.
 struct Named {
     node: NodeId,
@@ -1289,6 +1305,10 @@ impl Reading {
                             .annotated(annotation.role.clone()),
                     };
                     let utterance = annotation.utterance_of(&role);
+                    let scope = match open.is_empty() {
+                        true => Scope::declared_around(node),
+                        false => scope,
+                    };
                     let inner = Scope {
                         hidden: scope.hidden || annotation.hides(),
                         lang: annotation.lang.or(scope.lang),

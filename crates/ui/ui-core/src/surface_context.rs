@@ -11,7 +11,7 @@ use std::rc::{Rc, Weak};
 
 use i18n_core::LocaleContext;
 use layout_reactive::{
-    DirectionContext, LayoutContext, LayoutGridContext, ParentsContext, ScrollHostsContext,
+    DirectionContext, HostsContext, LayoutContext, LayoutGridContext, ParentsContext,
     SurfaceSizeContext,
 };
 use platform_core::{KeyboardConventionContext, WindowCommandContext};
@@ -74,7 +74,7 @@ surface_worlds! {
     layout: LayoutContext,
     /// Which node hangs from which, swapped with `layout` and never apart from it. Each surface's layout tree mints its node ids from its own counter, so the same `NodeId` names a different node in every surface — one shared map would have them overwrite each other's links, and a climb would leave the surface it started in. It is a separate world only because a measure closure runs inside the layout runtime's borrow and reaching back into it would re-enter.
     parents: ParentsContext,
-    scroll_hosts: ScrollHostsContext,
+    hosts: HostsContext,
     size: SurfaceSizeContext,
     grid: LayoutGridContext,
     keyboard: KeyboardConventionContext,

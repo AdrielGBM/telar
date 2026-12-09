@@ -113,7 +113,6 @@ struct Menu {
     config: Rc<Config>,
     state: CollectionState<MenuRow>,
     on_activate: Option<Handler<fn(String)>>,
-    arrows: Arrows,
     /// The toggles of rows that keep their own state, by row, for as long as the menu is open.
     kept: RefCell<HashMap<RowId<String>, Binding<bool>>>,
     /// The panels built, by level: the first panel's at 0, and each submenu's open below it.
@@ -253,7 +252,6 @@ pub(crate) fn panel(spec: Spec, config: Rc<Config>) -> Result<Built, LayoutError
                 config: config.clone(),
                 state,
                 on_activate,
-                arrows: Arrows::reading(telar::use_direction()),
                 kept: RefCell::default(),
                 panels: RefCell::default(),
                 keyboards: signal(Vec::new()),
@@ -364,6 +362,15 @@ impl Menu {
         Some(untrack(|| panel.rows.get()))
     }
 
+    /// The way the menu reads: that of the place it is declared, which its panels inherit.
+    fn direction(&self) -> telar::Direction {
+        self.holders
+            .borrow()
+            .iter()
+            .find_map(|holder| focus::node_of(*holder))
+            .map_or_else(telar::use_direction, telar::direction_at)
+    }
+
     fn on_key(self: &Rc<Self>, key: &Key) -> bool {
         if shared::walk_chord(key, telar::modifiers()) {
             return false;
@@ -377,12 +384,13 @@ impl Menu {
             .cursor()
             .and_then(|cursor| rows.position(&cursor));
         let typing_ahead = self.state.query().is_none();
+        let arrows = Arrows::reading(self.direction());
         let target = match key {
             Key::Named(NamedKey::ArrowDown) => rows.step(at, true, Ends::Wrap),
             Key::Named(NamedKey::ArrowUp) => rows.step(at, false, Ends::Wrap),
             Key::Named(NamedKey::Home) => rows.first(),
             Key::Named(NamedKey::End) => rows.last(),
-            key if *key == self.arrows.on => {
+            key if *key == arrows.on => {
                 return match at.map(|i| &rows[i]) {
                     Some(row) if row.kind == RowKind::Branch && !row.disabled => {
                         self.open_from_keyboard(level, &row.id);
@@ -391,7 +399,7 @@ impl Menu {
                     _ => false,
                 };
             }
-            key if *key == self.arrows.back => return self.state.close_branch().is_some(),
+            key if *key == arrows.back => return self.state.close_branch().is_some(),
             Key::Named(NamedKey::Escape) => {
                 if self.state.close_branch().is_none() {
                     self.config.close.run();
@@ -1164,7 +1172,7 @@ fn leading_column(
     Ok(box_item(column))
 }
 
-/// The arrows that open a submenu and close it again: toward where a line reads on and back, so they swap in a surface written right to left, and stay put when a submenu opens on its other side for want of room.
+/// The arrows that open a submenu and close it again: toward where a line reads on and back, so they swap where the menu is declared in a place written right to left, and stay put when a submenu opens on its other side for want of room.
 #[derive(Clone)]
 struct Arrows {
     on: Key,

@@ -46,6 +46,7 @@ fn release(x: f64, y: f64) -> Event {
 fn overlay_draws_on_top_and_captures_the_tap() {
     let (w, h) = (200u32, 200u32);
     reset_layout_runtime();
+    ui_core::set_surface_size(geometry_core::Size::new(w as f32, h as f32));
 
     let bg_clicked = signal(false);
     let overlay_clicked = signal(false);
@@ -67,6 +68,8 @@ fn overlay_draws_on_top_and_captures_the_tap() {
         AvailableSpace::Definite(h as f32),
     )
     .unwrap();
+
+    ui_core::relayout_if_dirty();
 
     let mut tree = ComponentList::new(root);
 

@@ -4,7 +4,7 @@ use std::rc::Rc;
 use std::time::Duration;
 
 use telar::motion::{Easing, Tween, tween};
-use telar::{Edge, ThemeTokens, Transition, untrack, use_theme_tokens};
+use telar::{Side, ThemeTokens, Transition, untrack, use_theme_tokens};
 
 /// The tokens as they are when the box is built: a transition is fixed for the box's life, so reading them subscribes nothing.
 fn tokens() -> Rc<dyn ThemeTokens> {
@@ -27,14 +27,14 @@ pub(crate) fn zooming() -> Transition {
     Transition::zoom(tokens.motion_zoom(), eased(tokens.motion_medium()))
 }
 
-/// A panel pinned to `edge` of the window, a drawer or a sheet a popover opens on, which crosses in from it and back out over it.
-pub(crate) fn crossing(edge: Edge) -> Transition {
-    Transition::cross(edge, eased(tokens().motion_long()))
+/// A panel pinned to `side` of the window, a drawer or a sheet a popover opens on, which crosses in from it and back out over it.
+pub(crate) fn crossing(side: Side) -> Transition {
+    Transition::cross(side, eased(tokens().motion_long()))
 }
 
-/// A note stacked at `edge` of the window, which crosses in from it and fades out where it stands.
-pub(crate) fn posted(edge: Edge) -> Transition {
-    Transition::cross(edge, eased(tokens().motion_medium())).leaves_fading()
+/// A note stacked at `side` of the window, which crosses in from it and fades out where it stands.
+pub(crate) fn posted(side: Side) -> Transition {
+    Transition::cross(side, eased(tokens().motion_medium())).leaves_fading()
 }
 
 /// A body under a header, which opens its height and shuts it again.

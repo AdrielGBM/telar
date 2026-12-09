@@ -245,7 +245,7 @@ and back out on departure:
 | `Transition::fade` | nothing |
 | `Transition::slide(edge, distance, tween)` | travels `distance` px in from `edge` |
 | `Transition::emerge(distance, tween)` | travels `distance` px out of the target an `anchored:` box is set beside, from whichever side it was set on, so it follows a flip and the writing direction |
-| `Transition::cross(edge, tween)` | travels in across its own width or height from `edge`: a panel pinned to that edge |
+| `Transition::cross(side, tween)` | travels in across its own width or height from `side` of the window, its start and end read the way the box reads: a panel pinned to that side |
 | `Transition::zoom(from, tween)` | grows from `from` of its size about its middle |
 | `Transition::collapse(tween)` | opens its height from none, without fading, so what follows it moves along |
 

@@ -3,7 +3,7 @@ use crate::overlays::toast::toast::{Hold, Toasts, toasts};
 use crate::overlays::toast::toast_card::{ToastCardProps, toast_card};
 use crate::shared;
 use crate::strings;
-use telar::{AlignItems, ControlSize, Edge, JustifyContent};
+use telar::{AlignItems, ControlSize, JustifyContent, Side};
 
 /// A notice's own tokens, which an application's theme supplies through a `#[theme(extension)]` field.
 ///
@@ -68,11 +68,11 @@ impl ToastPlacement {
         }
     }
 
-    /// The edge of the surface the stack stands against, which a notice arrives from.
-    fn edge(self) -> Edge {
+    /// The side of the surface the stack stands against, which a notice arrives from.
+    fn side(self) -> Side {
         match self.is_top() {
-            true => Edge::Top,
-            false => Edge::Bottom,
+            true => Side::Above,
+            false => Side::Below,
         }
     }
 }
@@ -129,4 +129,4 @@ layer align:(placement.across()) justify:(placement.along()) pad:(shared::gap_xl
             width:(width()) gap:(shared::gap_md(size))
         for id in $posted key *id
             toast_card id:id queue:queue hold:hold max_visible:max_visible size:size style:props.style
-                    edge:(placement.edge())
+                    side:(placement.side())

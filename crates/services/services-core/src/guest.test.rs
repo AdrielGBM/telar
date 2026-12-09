@@ -810,7 +810,7 @@ const GUEST_OWN: &[(&str, &str, &str)] = &[
     ),
     (
         "crates/layout/layout-reactive/src/context.rs",
-        "SCROLL_HOSTS",
+        "HOSTS",
         "the app's own per-surface layout tree",
     ),
     (

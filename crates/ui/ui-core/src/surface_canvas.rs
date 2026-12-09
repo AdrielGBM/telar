@@ -182,7 +182,7 @@ impl SurfaceCanvas {
         self.size.get()
     }
 
-    /// Lays the tree out at `size` logical units, which every `use_surface_size` inside then reads, and tells the content its box changed with the [`Event::WindowResized`] a windowed tree hears.
+    /// Lays the tree out at `size` logical units, its overlays and fixed layers with it, which every `use_surface_size` inside then reads, and tells the content its box changed with the [`Event::WindowResized`] a windowed tree hears.
     pub fn resize(&self, size: Size) {
         self.lay_out(size);
         // Content that lays itself out on resize — a scroll viewport, a shell that repositions its panels — learns its new box the way a windowed tree does, because that is the idiom it was written to.
@@ -205,6 +205,7 @@ impl SurfaceCanvas {
                 AvailableSpace::Definite(size.width),
                 AvailableSpace::Definite(size.height),
             );
+            crate::relayout_if_dirty();
         })
     }
 

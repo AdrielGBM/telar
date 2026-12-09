@@ -211,6 +211,31 @@ fn the_keyboard_on_the_stack_holds_every_clock() {
     assert!(!mounted.shows("Read me") && !mounted.shows("And me"));
 }
 
+/// Whatever box the app's root is, the stack stands in the corner of the surface it is placed against, its padding off the surface's edges.
+#[test]
+fn a_notice_sits_at_the_surface_s_corner_whatever_box_the_app_s_root_is() {
+    let mut mounted = Mounted::mount(ToastPlacement::BottomEnd, 3, |toaster| {
+        Ok(box_item(Container::new(
+            LayoutStyle::new().width(200.0).height(100.0),
+            vec![toaster],
+        )?))
+    });
+    mounted.queue.push(Toast::new("Saved").until_dismissed());
+    mounted.settle();
+    let stack = mounted
+        .nodes()
+        .into_iter()
+        .find(|node| node.role == Role::Status)
+        .expect("the stack is announced")
+        .rect;
+    let pad = crate::shared::gap_xl(ControlSize::Regular);
+    assert_eq!(
+        (stack.x + stack.width, stack.y + stack.height),
+        (SURFACE.width - pad, SURFACE.height - pad),
+        "{stack:?}"
+    );
+}
+
 #[test]
 fn dismissing_the_notice_the_keyboard_is_on_lets_the_others_clocks_run() {
     let mut mounted = Mounted::new(ToastPlacement::BottomEnd, 3);

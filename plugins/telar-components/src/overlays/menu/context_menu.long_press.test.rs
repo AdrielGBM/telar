@@ -7,8 +7,9 @@ use telar::testing::{
     route, secondary_click, settle_motion,
 };
 use telar::{
-    AccessNode, Children, ComponentList, DrawCommand, Event, LayoutStyle, NamedKey, Rect,
-    RectStyle, Role, ScrollDelta, StyledContainer, relayout_if_dirty, use_theme_tokens,
+    AccessNode, Children, ComponentList, Container, DrawCommand, Event, LayoutItem, LayoutStyle,
+    NamedKey, Rect, RectStyle, Role, ScrollDelta, StyledContainer, box_item, relayout_if_dirty,
+    use_theme_tokens,
 };
 
 use crate::{ButtonProps, ContextMenuProps, button, context_menu};
@@ -26,20 +27,26 @@ struct Mounted {
 impl Mounted {
     /// A context menu of two rows whose target is a button called "Document", which counts its taps.
     fn new(size: (u32, u32)) -> Self {
-        Self::over(size, |taps| {
-            Children::one(move || {
-                let taps = Rc::clone(&taps);
-                button(
-                    ButtonProps::props()
-                        .label("Document")
-                        .on_press(move || taps.set(taps.get() + 1))
-                        .build(),
-                )
-            })
-        })
+        Self::in_region(size, |menu| menu)
+    }
+
+    /// [`new`](Self::new), the menu built inside what `region` builds around it.
+    fn in_region(
+        size: (u32, u32),
+        region: impl FnOnce(Box<dyn LayoutItem>) -> Box<dyn LayoutItem>,
+    ) -> Self {
+        Self::build(size, document, region)
     }
 
     fn over(size: (u32, u32), target: impl FnOnce(Rc<Cell<u32>>) -> Children) -> Self {
+        Self::build(size, target, |menu| menu)
+    }
+
+    fn build(
+        size: (u32, u32),
+        target: impl FnOnce(Rc<Cell<u32>>) -> Children,
+        region: impl FnOnce(Box<dyn LayoutItem>) -> Box<dyn LayoutItem>,
+    ) -> Self {
         crate::test_support::fresh_layout_runtime();
         telar::focus::clear();
         telar::testing::reset_keyboard();
@@ -47,13 +54,15 @@ impl Mounted {
         let target = target(Rc::clone(&taps));
         let tree = mount(
             move || {
-                context_menu(
-                    ContextMenuProps::props()
-                        .target(target)
-                        .children(crate::test_support::menu_items(&["Cut", "Copy"]))
-                        .build(),
+                region(
+                    context_menu(
+                        ContextMenuProps::props()
+                            .target(target)
+                            .children(crate::test_support::menu_items(&["Cut", "Copy"]))
+                            .build(),
+                    )
+                    .expect("the menu builds"),
                 )
-                .expect("the menu builds")
             },
             size.0,
             size.1,
@@ -139,6 +148,29 @@ impl Mounted {
         let scrim = Some(crate::shared::overlay().into());
         self.tree.commands().iter().any(
             |command| matches!(command, DrawCommand::Rect { style, .. } if style.fill == scrim),
+        )
+    }
+}
+
+/// A button called "Document", which counts its taps on `taps`.
+fn document(taps: Rc<Cell<u32>>) -> Children {
+    Children::one(move || {
+        let taps = Rc::clone(&taps);
+        button(
+            ButtonProps::props()
+                .label("Document")
+                .on_press(move || taps.set(taps.get() + 1))
+                .build(),
+        )
+    })
+}
+
+/// A box of `width` × `height` around `menu`, smaller than the window: an app whose root has a size of its own.
+fn sized_root(width: f32, height: f32) -> impl FnOnce(Box<dyn LayoutItem>) -> Box<dyn LayoutItem> {
+    move |menu| {
+        box_item(
+            Container::new(LayoutStyle::new().width(width).height(height), vec![menu])
+                .expect("the root builds"),
         )
     }
 }
@@ -374,4 +406,62 @@ fn on_a_narrow_surface_a_long_press_opens_the_menu_on_a_sheet() {
         "the finger lifted over the scrim still let go of the button it pressed"
     );
     assert_eq!(mounted.taps.get(), 0);
+}
+
+/// An app whose root is a box smaller than the window still opens the menu at the finger, laid out against the window: it reaches past the root's bottom edge rather than being squeezed into it.
+#[test]
+fn in_a_root_smaller_than_the_window_a_long_press_opens_the_menu_at_the_finger() {
+    let mut mounted = Mounted::in_region(WIDE, sized_root(200.0, 60.0));
+    let (x, y) = mounted.document();
+    mounted.long_press((x, y));
+    let menu = mounted.menu().expect("the menu opens");
+    let near = use_theme_tokens().spacing();
+    assert!(
+        (0.0..near).contains(&(menu.x - x)) && (0.0..near).contains(&(menu.y - y)),
+        "its list starts at the finger: {menu:?} from {x}, {y}"
+    );
+    assert!(
+        menu.y + menu.height > 60.0,
+        "past the root's bottom edge: {menu:?}"
+    );
+}
+
+/// On a narrow window, a menu long-pressed open inside a root smaller than the window stands on a sheet as wide as the window, at its bottom edge.
+#[test]
+fn in_a_root_smaller_than_a_narrow_window_a_long_press_opens_the_menu_on_a_sheet_across_it() {
+    let mut mounted = Mounted::in_region(NARROW, sized_root(200.0, 60.0));
+    let at = mounted.document();
+    mounted.long_press(at);
+    mounted.send(&[finger_release(at.0, at.1)]);
+    let menu = mounted.menu().expect("the menu opens");
+    assert!(mounted.scrim_drawn(), "over a scrim");
+    assert!(
+        menu.y + menu.height > NARROW.1 as f32 / 2.0,
+        "on a sheet from the window's bottom edge, far below the root: {menu:?}"
+    );
+    assert!(
+        menu.width > 200.0,
+        "across the window, wider than the root: {menu:?}"
+    );
+}
+
+/// Inside a right-to-left region, a long press opens the menu at the finger reading that way: its list starts at the finger and runs to the left.
+#[test]
+fn in_a_right_to_left_region_a_long_press_opens_the_menu_at_the_finger_toward_the_left() {
+    use telar::Accessible;
+    let mut mounted = Mounted::in_region(WIDE, |menu| {
+        box_item(
+            Container::new(LayoutStyle::new().width(400.0).height(60.0), vec![menu])
+                .expect("the region builds")
+                .dir(telar::Direction::Rtl),
+        )
+    });
+    let (x, y) = mounted.document();
+    mounted.long_press((x, y));
+    let menu = mounted.menu().expect("the menu opens");
+    let near = use_theme_tokens().spacing();
+    assert!(
+        (0.0..near).contains(&(x - (menu.x + menu.width))) && (0.0..near).contains(&(menu.y - y)),
+        "its list starts at the finger and runs left: {menu:?} from {x}, {y}"
+    );
 }

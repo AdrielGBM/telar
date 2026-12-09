@@ -1,4 +1,4 @@
-//! The layout runtime the widget tree drives: node rects as signals, dirty roots, and the overlay host.
+//! The layout runtime the widget tree drives: node rects as signals, dirty roots, and the roots laid out against the surface.
 
 use std::rc::Rc;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -22,10 +22,10 @@ reactive_core::surface_local! {
 }
 
 reactive_core::surface_local! {
-    /// Which scroll area shows each scroll content, kept apart from [`PARENTS`] because a climb up the layout tree stops at a scroll's content, and kept apart from [`LAYOUT_RUNTIME`] for the reason [`PARENTS`] is: inheritance reads it while text is measured.
-    slot SCROLL_HOSTS: FxHashMap<NodeId, NodeId> = FxHashMap::default();
-    access with_scroll_hosts, with_scroll_hosts_ref;
-    context ScrollHostsContext;
+    /// Which box each subtree laid out apart inherits from — the scroll area showing a scroll's content, the place a root standing against the surface was declared — kept apart from [`PARENTS`] because a climb up the layout tree stops at such a subtree, and kept apart from [`LAYOUT_RUNTIME`] for the reason [`PARENTS`] is: inheritance reads it while text is measured.
+    slot HOSTS: FxHashMap<NodeId, NodeId> = FxHashMap::default();
+    access with_hosts, with_hosts_ref;
+    context HostsContext;
 }
 
 reactive_core::surface_local! {
@@ -39,7 +39,7 @@ reactive_core::surface_local! {
 pub fn reset_layout_runtime() {
     with_runtime(|rt| *rt = LayoutRuntime::new());
     with_parents(|p| p.clear());
-    with_scroll_hosts(|h| h.clear());
+    with_hosts(|h| h.clear());
 }
 
 static NEXT_GENERATION: AtomicU64 = AtomicU64::new(0);
@@ -384,13 +384,25 @@ impl Drop for RelayoutHook {
     }
 }
 
-/// Makes `root` a layout root that stands against the surface: every [`relayout_if_dirty`] lays it out at the surface's size and origin, until the node is freed.
+/// Makes `root` a layout root that stands against the surface, declared at `site`: every [`relayout_if_dirty`] lays it out at the surface's size and origin, and it inherits from `site` as if it hung there.
 ///
-/// What a layer fixed over the page is laid out as. It hangs from nothing, so its rects are surface coordinates and its window-absolute positions are recorded like the main root's, and it is never taken as the overlay host, which stays the page it stands over.
-pub fn lay_out_against_surface(root: NodeId) {
-    with_runtime(|rt| {
+/// What a layer fixed over the page and an overlay's content are laid out as, whatever box the page's own root is: it hangs from nothing, so its rects are surface coordinates and its window-absolute positions are recorded like the main root's. Its writing direction is `site`'s, and [`inherits_from`] names `site` for every other inherited value.
+///
+/// It stands there until the node is freed or the owner current here is disposed, whichever comes first: an owner disposed without freeing its nodes takes their rect signals with it, and laying the root out again would write to them.
+pub fn lay_out_against_surface(root: NodeId, site: NodeId) -> Result<(), LayoutError> {
+    relinking(|rt| {
+        rt.engine.set_declared_at(root, site)?;
         rt.surface_roots.insert(root);
+        Ok::<_, LayoutError>(())
+    })?;
+    with_hosts(|h| h.insert(root, site));
+    let surface = reactive_core::current_surface();
+    reactive_core::on_cleanup(move || {
+        reactive_core::enter_surface_if_alive(surface, || {
+            with_runtime(|rt| rt.surface_roots.remove(&root));
+        });
     });
+    Ok(())
 }
 
 /// Frees `root`, a layout root of its own, whenever [`remove_node`] frees `holder`.
@@ -402,7 +414,7 @@ pub fn free_with(root: NodeId, holder: NodeId) {
 
 /// Makes `host` a scroll container showing `content`, as an `overflow: auto` box shows its children in CSS.
 ///
-/// The content is laid out inside the host in the same pass, so the host is sized by it wherever it is sized by its content — a shrink-to-fit parent, an auto height, a `max_height` it is clamped to — and is freed with it. It is still placed apart: its rects are published in a space of its own with its top-left at the origin, the space the scroll offset indexes into, and no parent link joins it to the host, so a climb from inside it ends at the content. [`scroll_host`] answers which host shows it, for a reader that has to cross, as inheritance does.
+/// The content is laid out inside the host in the same pass, so the host is sized by it wherever it is sized by its content — a shrink-to-fit parent, an auto height, a `max_height` it is clamped to — and is freed with it. It is still placed apart: its rects are published in a space of its own with its top-left at the origin, the space the scroll offset indexes into, and no parent link joins it to the host, so a climb from inside it ends at the content. [`inherits_from`] answers which host shows it, for a reader that has to cross, as inheritance does.
 pub fn set_scroll_content(host: NodeId, content: NodeId) -> Result<(), LayoutError> {
     relinking(|rt| {
         let before = rt.engine.children(host);
@@ -416,13 +428,13 @@ pub fn set_scroll_content(host: NodeId, content: NodeId) -> Result<(), LayoutErr
         rt.reordered.insert(host);
         rt.engine.mark_dirty(host)
     })?;
-    with_scroll_hosts(|h| h.insert(content, host));
+    with_hosts(|h| h.insert(content, host));
     Ok(())
 }
 
-/// The scroll area that shows `content`, a scroll's content: `None` for any other node.
-pub fn scroll_host(content: NodeId) -> Option<NodeId> {
-    with_scroll_hosts_ref(|h| h.get(&content).copied())
+/// The box `root`, a subtree laid out apart, inherits from: the scroll area showing a scroll's content, or the place a root [standing against the surface](lay_out_against_surface) was declared. `None` for any other node.
+pub fn inherits_from(root: NodeId) -> Option<NodeId> {
+    with_hosts_ref(|h| h.get(&root).copied())
 }
 
 /// How many layout passes the active surface has run: computes that found something dirty and laid it out, not the calls that found everything clean.
@@ -516,7 +528,7 @@ pub fn unrounded_height(node: NodeId) -> Option<f32> {
 
 /// The node `node` hangs from, or `None` at a root.
 ///
-/// The **layout-tree** parent, which is not always the visual one: a hoisted overlay is recorded against the host it attached to, so anything walking up from inside one arrives where the markup put it rather than where the compositor draws it. That is the link a cascade has to follow — CSS inherits through the document, not through the stacking context — and it is the same one [`is_hidden`] already climbs.
+/// The **layout-tree** parent, the link a cascade follows and the same one [`is_hidden`] climbs. A root laid out [against the surface](lay_out_against_surface) has none, so a climb from inside an overlay or a fixed layer ends at its content.
 pub fn parent(node: NodeId) -> Option<NodeId> {
     with_parents_ref(|p| p.get(&node).copied())
 }
@@ -562,7 +574,7 @@ fn announce_relinks() {
     }
 }
 
-/// The nodes `node` holds, in layout order, a hoisted overlay's content last among its host's; empty for a leaf or a freed node.
+/// The nodes `node` holds, in layout order; empty for a leaf or a freed node.
 pub fn children(node: NodeId) -> Vec<NodeId> {
     with_runtime_ref(|rt| rt.engine.children(node))
 }
@@ -582,7 +594,7 @@ pub fn track_children(node: NodeId) -> Vec<NodeId> {
 
 /// `node` and everything above it, nearest first — and it ends even when the links form a cycle.
 ///
-/// Parent links are a map the runtime maintains, not a tree it owns, so a loop in them is reachable: an overlay attached under its own content closes one. Every climb then spins instead of answering, which costs the whole surface rather than the one node that is wrong — resolving a text's inherited style walks this on every build. Tortoise-and-hare ends the walk at the repeat, allocating nothing and costing one extra lookup per two steps, which is what lets the hot path use it.
+/// Parent links are a map the runtime maintains, not a tree it owns, so a loop in them is reachable. Every climb then spins instead of answering, which costs the whole surface rather than the one node that is wrong — resolving a text's inherited style walks this on every build. Tortoise-and-hare ends the walk at the repeat, allocating nothing and costing one extra lookup per two steps, which is what lets the hot path use it.
 pub fn ancestors(node: NodeId) -> Ancestors {
     Ancestors {
         cursor: Some(node),
@@ -641,14 +653,14 @@ fn unlink_parent(rt: &mut LayoutRuntime, child: NodeId) -> Option<NodeId> {
 
 /// Whether `node` is `ancestor` or sits anywhere beneath it.
 ///
-/// Follows the parent links the runtime records, which is exactly as far as the layout tree reaches: a hoisted overlay is linked to the host it attached to, so the climb crosses into one — but a scroll's content is a root of its own with no link to its viewport at all, so nothing inside one is a descendant of the scroll area that shows it. What bridges that gap is the input registry, which records its own link from the content to the viewport and climbs that instead.
+/// Follows the parent links the runtime records, which is exactly as far as the layout tree reaches: a scroll's content is a root of its own with no link to its viewport at all, and so is an overlay's, so nothing inside one is a descendant of the box that shows it or declared it. What bridges that gap is the input registry, which records its own link from the content to the viewport and climbs that instead.
 pub fn is_descendant_of(node: NodeId, ancestor: NodeId) -> bool {
     with_runtime(|rt| rt.is_in_subtree(node, ancestor))
 }
 
 /// Whether `node` is out of layout flow, by its own `display:none` or any ancestor's.
 ///
-/// The climb is the point: taffy stops laying out under a hidden node, so a descendant keeps the size it had when it was last shown and looks perfectly ordinary to anyone reading its rect. Only the chain says it is gone. Follows the same parent links as [`is_descendant_of`], so it crosses into a hoisted overlay.
+/// The climb is the point: taffy stops laying out under a hidden node, so a descendant keeps the size it had when it was last shown and looks perfectly ordinary to anyone reading its rect. Only the chain says it is gone. Follows the same parent links as [`is_descendant_of`].
 pub fn is_hidden(node: NodeId) -> bool {
     with_runtime(|rt| rt.is_hidden_by_display(node))
 }
@@ -839,7 +851,7 @@ pub fn set_min_height(node: NodeId, px: f32) {
     with_runtime(|rt| rt.engine.set_min_height(node, Some(px)))
 }
 
-/// Replaces `parent`'s children with `children`, in order, marking `parent` dirty. Operates on the thread-local runtime; `parent` must be a container already registered in the runtime. An overlay's content [attached](attach_overlay) to `parent` is not one of the children this sets: it stays, after them, until it is detached.
+/// Replaces `parent`'s children with `children`, in order, marking `parent` dirty. Operates on the thread-local runtime; `parent` must be a container already registered in the runtime.
 pub fn set_children(parent: NodeId, children: &[NodeId]) -> Result<(), LayoutError> {
     relinking(|rt| rt.set_children(parent, children))
 }
@@ -869,118 +881,6 @@ pub fn live_node_count() -> usize {
     with_runtime_ref(|rt| rt.engine.node_count())
 }
 
-/// The area an overlay may occupy: the laid-out rect of the host its content is attached to, which is the window (or the surface) it will be composed into.
-///
-/// What a panel needs to stay on screen. Without it an anchored bubble is placed from its trigger alone and runs off whichever edge the trigger happens to be near — which is not a rare case but the common one, a tooltip on the rightmost button of a toolbar.
-pub fn overlay_viewport() -> Option<geometry_core::Rect> {
-    with_runtime(|rt| {
-        let host = rt.overlay_host.node()?;
-        rt.engine.layout(host).ok()
-    })
-}
-
-/// Pins the overlay host to `node` — the app's window-spanning root — so overlays always fill the viewport even when the app computes several independent layout roots (e.g. a shell with a separate sidebar root computed after the main one, which the auto-detection would otherwise pick as the host). Call it each relayout with the current main root (it survives hot-reload rebuilds, which mint a new root node). Once pinned, auto-detection no longer overrides the host. Content waiting for a host is attached to it at once.
-pub fn set_overlay_host(node: NodeId) {
-    relinking(|rt| {
-        rt.overlay_host.pin(node);
-        rt.attach_waiting_overlays();
-    });
-}
-
-/// Attaches `node` (an overlay's out-of-flow content) as an extra child of the current layout host — the top-level root computed against the window — so it fills the viewport regardless of where the `overlay` was declared in the tree. The host is marked dirty so the next frame lays the overlay out.
-///
-/// With no host yet — an overlay open while its tree is still being built, before the surface's first layout pass — the content waits and is attached as soon as a host is detected or pinned. Returns `false` only when the content is refused, because the host sits inside it.
-pub fn attach_overlay(node: NodeId) -> bool {
-    relinking(|rt| match rt.overlay_host.node() {
-        Some(host) => rt.attach_to_host(host, node),
-        None => {
-            rt.overlay_host.wait(node);
-            true
-        }
-    })
-}
-
-/// Detaches an overlay's content from the layout host (inverse of [`attach_overlay`]), or withdraws it while it still waits for one; the caller frees it afterwards with [`remove_node`]. A no-op if the host is gone.
-pub fn detach_overlay(node: NodeId) {
-    relinking(|rt| {
-        rt.overlay_host.withdraw(node);
-        // The host the overlay actually attached to, recorded at attach — not the current one: auto-detection may have moved the host to another root since, and taffy panics if `node` is not a child of what it is removed from.
-        if let Some(host) = unlink_parent(rt, node) {
-            rt.engine.remove_child(host, node).ok();
-            rt.engine.mark_dirty(host).ok();
-        }
-    });
-}
-
-/// The layout root overlays attach their out-of-flow content to, so an overlay fills the viewport regardless of where it is declared.
-///
-/// One type rather than a node beside a flag, because the two are one rule: who the host is, and when auto-detection is still allowed to say. Split apart, the rule lived in [`Self::offer`]'s caller and nothing tied it to the flag it reads.
-#[derive(Default)]
-struct OverlayHost {
-    node: Option<NodeId>,
-    /// Pinned by the app, so auto-detection must not override it. An app with several independent roots needs this: the window-spanning root is the host, not whichever root happened to be computed last.
-    pinned: bool,
-    /// Content attached while there was no host, in the order it arrived. A tree is built before its surface's first layout pass, so an overlay open from the start would otherwise have nowhere to attach to.
-    waiting: Vec<NodeId>,
-    /// Content hanging from a host, whichever host it was. The host's own children are set by whoever built it, and a list set there knows nothing of these: a root with an `if` in it is the host of what that `if` opens, and its next list would drop it.
-    carried: FxHashSet<NodeId>,
-}
-
-impl OverlayHost {
-    /// The node overlays attach to, or `None` before any root has been computed.
-    fn node(&self) -> Option<NodeId> {
-        self.node
-    }
-
-    /// Pins the host to `node`, so auto-detection no longer overrides it.
-    fn pin(&mut self, node: NodeId) {
-        self.node = Some(node);
-        self.pinned = true;
-    }
-
-    /// Offers `root` as the host for the compute about to run, taking it only when the rule allows.
-    ///
-    /// A top-level root computed against the window is the overlay host, refreshed each compute so it stays current across a hot-reload rebuild. A definite height marks the surface root; a sub-root laid out for its intrinsic height must not become the host, or an overlay declared inside it would attach to that root and be torn down with it.
-    ///
-    /// `is_top_level` is a closure so the parent map is only borrowed once the cheaper terms have already agreed.
-    fn offer(&mut self, root: NodeId, height: AvailableSpace, is_top_level: impl FnOnce() -> bool) {
-        if !self.pinned && matches!(height, AvailableSpace::Definite(_)) && is_top_level() {
-            self.node = Some(root);
-        }
-    }
-
-    fn wait(&mut self, content: NodeId) {
-        self.waiting.push(content);
-    }
-
-    fn withdraw(&mut self, content: NodeId) {
-        self.waiting.retain(|&waiting| waiting != content);
-        self.carried.remove(&content);
-    }
-
-    fn carry(&mut self, content: NodeId) {
-        self.carried.insert(content);
-    }
-
-    /// `parent`'s new child list `children`, with the content `before` shows it carrying kept at the end.
-    fn keeping_carried(&self, before: &[NodeId], children: &[NodeId]) -> Vec<NodeId> {
-        let kept = before
-            .iter()
-            .filter(|&child| self.carried.contains(child) && !children.contains(child));
-        children.iter().chain(kept).copied().collect()
-    }
-
-    /// Lets go of whatever `freed` names. A freed host is forgotten rather than kept, since taffy hands its id back out: an overlay opened while the next tree builds waits for that tree's root instead of attaching to a stale id.
-    fn forget(&mut self, freed: &FxHashSet<NodeId>) {
-        self.waiting.retain(|waiting| !freed.contains(waiting));
-        self.carried.retain(|carried| !freed.contains(carried));
-        if self.node.is_some_and(|host| freed.contains(&host)) {
-            self.node = None;
-            self.pinned = false;
-        }
-    }
-}
-
 struct LayoutRuntime {
     engine: LayoutEngine,
     /// What the caller placing each placed node lays over the style it declares, and that declared style, so a node that declares another keeps the caller's placement: see [`place_layout`].
@@ -991,7 +891,6 @@ struct LayoutRuntime {
     last_space: FxHashMap<NodeId, (AvailableSpace, AvailableSpace)>,
     // Whether each compute-root was authored with an auto width and height, captured on its first compute, before filling the space pins them.
     root_auto: FxHashMap<NodeId, (bool, bool)>,
-    overlay_host: OverlayHost,
     // Captured during the top-level root's walk, which runs from the window origin. Node rect signals stay root-local, so this map is the one place with window-absolute positions — which is what lets `absolute_rect` anchor a hoisted overlay to a trigger in a sub-root.
     abs_pos: FxHashMap<NodeId, (f32, f32)>,
     /// The observable half of `abs_pos`, minted on first `absolute_rect` and never eagerly.
@@ -1043,7 +942,6 @@ impl LayoutRuntime {
             registry: FxHashMap::default(),
             last_space: FxHashMap::default(),
             root_auto: FxHashMap::default(),
-            overlay_host: OverlayHost::default(),
             abs_pos: FxHashMap::default(),
             abs_pos_signals: FxHashMap::default(),
             passes: 0,
@@ -1133,11 +1031,6 @@ impl LayoutRuntime {
         width: AvailableSpace,
         height: AvailableSpace,
     ) -> Result<Vec<Update>, LayoutError> {
-        let stands_on_surface = self.surface_roots.contains(&root);
-        self.overlay_host.offer(root, height, || {
-            !stands_on_surface && with_parents_ref(|parents| !parents.contains_key(&root))
-        });
-        self.attach_waiting_overlays();
         // A changed available space must re-run layout even when the node is clean.
         let is_space_changed = self.last_space.get(&root) != Some(&(width, height));
         if is_space_changed {
@@ -1228,29 +1121,6 @@ impl LayoutRuntime {
         Ok(updates)
     }
 
-    fn attach_to_host(&mut self, host: NodeId, content: NodeId) -> bool {
-        // A host sitting inside the content it would carry closes a parent cycle, and no root is reachable from it.
-        if ancestors(host).any(|above| above == content) {
-            return false;
-        }
-        if self.engine.add_child(host, content).is_err() {
-            return false;
-        }
-        link_parent(self, content, host);
-        self.overlay_host.carry(content);
-        self.engine.mark_dirty(host).ok();
-        true
-    }
-
-    fn attach_waiting_overlays(&mut self) {
-        let Some(host) = self.overlay_host.node() else {
-            return;
-        };
-        for content in std::mem::take(&mut self.overlay_host.waiting) {
-            self.attach_to_host(host, content);
-        }
-    }
-
     /// Places `root`'s sticky subtrees again for a new view, from the layout it already has.
     fn set_sticky_view(&mut self, root: NodeId, view: Rect) -> Vec<Update> {
         if self.sticky_views.insert(root, view) == Some(view) {
@@ -1308,7 +1178,6 @@ impl LayoutRuntime {
 
     fn set_children(&mut self, parent: NodeId, children: &[NodeId]) -> Result<(), LayoutError> {
         let before = self.engine.children(parent);
-        let children = &self.overlay_host.keeping_carried(&before, children)[..];
         // A list that reconciles to the children it already had, as one following a signal that moved without changing what it shows does, lays out nothing anew.
         if before == children && self.engine.is_alive(parent) {
             return Ok(());
@@ -1369,12 +1238,11 @@ impl LayoutRuntime {
             self.surface_roots.remove(&at);
             self.drawn_leaves.remove(&at);
         }
-        self.overlay_host.forget(&freed);
         // A freed id is handed out again, so an anchor left naming one would place whatever reuses it.
         for anchors in self.sticky_anchors.values_mut() {
             anchors.retain(|anchor| !freed.contains(&anchor.node()));
         }
-        let emptied_hosts: Vec<NodeId> = with_scroll_hosts(|h| {
+        let emptied_hosts: Vec<NodeId> = with_hosts(|h| {
             let emptied = h
                 .iter()
                 .filter(|(content, host)| freed.contains(*content) && !freed.contains(*host))

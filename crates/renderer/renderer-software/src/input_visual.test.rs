@@ -170,6 +170,7 @@ fn overlay_visual_png() {
     let (w, h) = (420u32, 260u32);
     let ink = Color::from_rgb_u8(230, 232, 240);
     reset_layout_runtime();
+    ui_core::set_surface_size(geometry_core::Size::new(w as f32, h as f32));
     common::open_text_metrics();
 
     let label = Text::new(
@@ -211,7 +212,7 @@ fn overlay_visual_png() {
     )
     .unwrap();
 
-    // Lay the page out first so it becomes the overlay host, then build the overlay so it attaches there and fills the viewport — even nested under a small wrapper, proving it escapes its parent.
+    // The overlay fills the surface whatever box it is declared beside, so its dialog centers on the surface rather than in the wrapper.
     let wrapper = Container::new(LayoutStyle::new().flex_column(), vec![box_item(page)]).unwrap();
     compute_layout(
         wrapper.layout_node(),
@@ -244,7 +245,7 @@ fn overlay_visual_png() {
     common::save_png(&out, w, h, rgba);
 }
 
-// The overlay's content is laid out via the host, not this tree, so it is rendered here purely by referencing its view.
+// The overlay's content is a root of its own laid out against the surface, so it is rendered here purely by referencing its view.
 struct OverlayRoot {
     wrapper: Container,
     overlay: Overlay,

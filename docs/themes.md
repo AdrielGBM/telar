@@ -9,7 +9,8 @@ col theme:(AppTheme::for_act(Act::Web, $scheme)) fill:$theme.background
 ```
 
 `theme:` works on any built-in tag and provides the theme to that box and everything under it, however many
-children it has; the box's own `$theme` reads resolve it too. The value is a theme, or a `ScopedTheme` the
+children it has, an overlay or a layer fixed over the page declared inside it included, though either is
+drawn over the page; the box's own `$theme` reads resolve it too. The value is a theme, or a `ScopedTheme` the
 caller keeps to switch the subtree later. A value worked out rather than named is followed: when what it read changes the
 theme is swapped in place and only the readers under it run again. The global `set_theme` does not reach the
 subtree.

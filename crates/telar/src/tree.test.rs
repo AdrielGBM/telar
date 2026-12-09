@@ -57,6 +57,7 @@ fn swatch() -> Box<dyn ui_core::LayoutItem> {
 }
 
 fn resize(tree: &mut dyn UiTree) {
+    ui_core::set_surface_size(geometry_core::Size::new(400.0, 300.0));
     tree.on_event(&Event::WindowResized {
         width: 400,
         height: 300,
@@ -64,9 +65,9 @@ fn resize(tree: &mut dyn UiTree) {
     ui_core::relayout_if_dirty();
 }
 
-/// The runner drops a tree before it builds the next. One that took only its owner with it left its nodes behind and its root the overlay host, so the next tree's overlay attached to a dead root and the next layout pass read rect signals its owner had freed — whether or not the first tree had an overlay of its own.
+/// The runner drops a tree before it builds the next. One that took only its owner with it left its nodes behind, so the next layout pass read rect signals its owner had freed — whether or not either tree had an overlay of its own.
 #[test]
-fn a_remounted_tree_portals_onto_its_own_root_and_leaves_no_node_of_the_last_one() {
+fn a_remounted_tree_fills_the_surface_with_its_overlay_and_leaves_no_node_of_the_last_one() {
     ui_core::reset_layout_runtime();
     let baseline = ui_core::live_node_count();
     let mut first = LocalTree::new(swatch);
@@ -95,7 +96,7 @@ fn a_remounted_tree_portals_onto_its_own_root_and_leaves_no_node_of_the_last_one
     assert_eq!(
         ui_core::track_layout(content).map(|rect| rect.peek()),
         Some(geometry_core::Rect::new(0.0, 0.0, 400.0, 300.0)),
-        "the overlay fills the new tree's window"
+        "the overlay fills the surface the new tree is drawn on"
     );
 
     drop(second);

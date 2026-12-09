@@ -7,7 +7,7 @@ use crate::shared::{self, GlyphProps, Mark, glyph};
 use crate::strings;
 use std::cell::RefCell;
 use std::rc::Rc;
-use telar::{AlignItems, ControlSize, Edge, Handler};
+use telar::{AlignItems, ControlSize, Handler, Side};
 
 /// The size of a notice's buttons: a step under the toaster's, as a control set inside another is drawn.
 fn button_size(size: ControlSize) -> ControlSize {
@@ -35,7 +35,7 @@ fn lined_up(toast: &Toast) -> AlignItems {
 
 /// One notice of a [`toaster`](crate::toaster), which shows what the notice `id` of its `queue` says now and keeps its clock.
 ///
-/// What the notice says is built again each time it is updated, so a reader hears the update as a notice just posted, while the card and its dismiss button stay where they are and keep the keyboard. It crosses in from its stack's `edge` as it is posted and fades where it stands as it goes. Out of view while `max_visible` newer notices are posted, its clock stopped, and back in its place once one of them goes.
+/// What the notice says is built again each time it is updated, so a reader hears the update as a notice just posted, while the card and its dismiss button stay where they are and keep the keyboard. It crosses in from its stack's `side` as it is posted and fades where it stands as it goes. Out of view while `max_visible` newer notices are posted, its clock stopped, and back in its place once one of them goes.
 pub(crate) struct Props {
     /// The notice it shows.
     pub id: ToastId,
@@ -51,15 +51,15 @@ pub(crate) struct Props {
     /// Amends the paint of the card.
     #[props(some, default)]
     pub style: Option<SurfaceAmendment>,
-    /// The edge of the surface its stack stands against, which it crosses in from as it is posted.
-    pub edge: Edge,
+    /// The side of the surface its stack stands against, above or below, which it crosses in from as it is posted.
+    pub side: Side,
 }
 
 let id = props.id;
 let queue = props.queue;
 let size = props.size;
 let max_visible = props.max_visible;
-let edge = props.edge;
+let side = props.side;
 let hold = props.hold;
 // Kept once the notice is taken down, so the card still says it while it fades out.
 let last = Rc::new(RefCell::new(None::<Notice>));
@@ -89,7 +89,7 @@ let tokens = memo(ToastTokens::current);
 row revealed:revealed shown:($in_view) align:($alignment) gap:(shared::gap_md(size))
         pad:($tokens.pad(size)) fill:(shared::surface()) stroke:(shared::border()) stroke_width:(shared::border_width())
         radius:($tokens.radius()) surface:props.style font_size:(size.text_scale())em
-        presence:(shared::motion::posted(edge))
+        presence:(shared::motion::posted(side))
     match $notice as shown key shown.as_ref().map(Notice::revision)
         Some(notice)
             row role:(notice.toast.role()) a11y_label:(notice.toast.spoken())

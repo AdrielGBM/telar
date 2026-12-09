@@ -54,6 +54,8 @@ pub struct LayoutEngine {
     sticky: FxHashMap<NodeId, StickyInsets>,
     /// The content of every scroll container: laid out inside its container, so the container is sized by it as CSS sizes an overflow box, yet walked as a root of its own, so its rects stay in the space the scroll offset indexes into.
     scroll_contents: FxHashSet<NodeId>,
+    /// Every root laid out apart from the box it was declared in, with that box: the root takes its direction from there, as a box placed over the page in CSS inherits from where it is written.
+    declared_at: FxHashMap<NodeId, NodeId>,
     /// What the last [`walk_moved`](Self::walk_moved) of each root left behind.
     walks: FxHashMap<NodeId, RootWalk>,
     /// How many [`walk_moved`](Self::walk_moved) walks have run, which is how each numbers the nodes it reaches.
@@ -74,6 +76,7 @@ impl LayoutEngine {
             redirected: FxHashSet::default(),
             sticky: FxHashMap::default(),
             scroll_contents: FxHashSet::default(),
+            declared_at: FxHashMap::default(),
             walks: FxHashMap::default(),
             walks_made: 0,
         }
@@ -84,7 +87,7 @@ impl LayoutEngine {
         self.direction
     }
 
-    /// The direction `node` resolves against: the nearest one said on it or a box above it with [`set_own_direction`](Self::set_own_direction), or the engine's [`direction`](Self::direction).
+    /// The direction `node` resolves against: the nearest one said on it or a box above it with [`set_own_direction`](Self::set_own_direction), or the engine's [`direction`](Self::direction). A root [declared in a box](Self::set_declared_at) climbs on from that box.
     pub fn direction_at(&self, node: NodeId) -> Direction {
         if self.directed.is_empty() {
             return self.direction;
@@ -94,9 +97,25 @@ impl LayoutEngine {
             if let Some(&direction) = self.directed.get(&current) {
                 return direction;
             }
-            at = self.tree.parent(current);
+            at = self.inherits_from(current);
         }
         self.direction
+    }
+
+    /// The box `node` takes its direction from: its parent, or for a root laid out apart, the box it was declared in.
+    fn inherits_from(&self, node: NodeId) -> Option<NodeId> {
+        self.tree
+            .parent(node)
+            .or_else(|| self.declared_at.get(&node).copied())
+    }
+
+    /// Makes `root`, a layout root of its own, take its direction from `site`, the box it was declared in, and re-resolves it against the direction in force there.
+    pub fn set_declared_at(&mut self, root: NodeId, site: NodeId) -> Result<(), LayoutError> {
+        self.alive(root)?;
+        self.alive(site)?;
+        self.declared_at.insert(root, site);
+        self.redirect(root);
+        Ok(())
     }
 
     /// The direction a node built from `style` resolves against before anything holds it.
@@ -106,7 +125,7 @@ impl LayoutEngine {
 
     /// The direction the box holding `node` resolves against, which `node` takes unless it says one of its own.
     fn inherited_direction(&self, node: NodeId) -> Direction {
-        match self.tree.parent(node) {
+        match self.inherits_from(node) {
             Some(parent) => self.direction_at(parent),
             None => self.direction,
         }
@@ -153,6 +172,17 @@ impl LayoutEngine {
     }
 
     fn redirect_children(&mut self, parent: NodeId) {
+        let declared_here = self
+            .declared_at
+            .iter()
+            .filter(|(_, site)| **site == parent)
+            .map(|(root, _)| *root)
+            .collect::<Vec<_>>();
+        for root in declared_here {
+            if self.current_style(root).logical.direction.is_none() {
+                self.redirect(root);
+            }
+        }
         for child in self.tree.children(parent).to_vec() {
             let style = self.current_style(child);
             match style.logical.direction {
@@ -350,6 +380,8 @@ impl LayoutEngine {
         self.redirected.remove(&node);
         self.sticky.remove(&node);
         self.scroll_contents.remove(&node);
+        self.declared_at.remove(&node);
+        self.declared_at.retain(|_, site| *site != node);
         self.walks.remove(&node);
     }
 

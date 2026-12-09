@@ -111,7 +111,7 @@ pub(crate) fn sheet(
     .on_drag_end(move |_x, _y| let_go.let_go())
     .drag_threshold(telar::DRAG_THRESHOLD)
     .input_opaque()
-    .presence(shared::motion::crossing(pinned.edge()));
+    .presence(shared::motion::crossing(pinned.side()));
     pinned.panel().set(Some(held.layout_node()));
     let laid = track_layout(held.layout_node()).expect("a sheet's panel is laid out");
     let whole = pinned.whole();

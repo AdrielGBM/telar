@@ -246,9 +246,7 @@ fn each_surface_reads_its_own_cascade() {
 
 #[test]
 fn dropping_a_surface_frees_its_worlds() {
-    use layout_reactive::{
-        AvailableSpace, LayoutStyle, absolute_rect, compute_layout, new_leaf, set_overlay_host,
-    };
+    use layout_reactive::{AvailableSpace, LayoutStyle, absolute_rect, compute_layout, new_leaf};
     use reactive_core::{live_effect_count, live_owner_count, live_signal_count};
 
     drop(Surface::new());
@@ -292,7 +290,6 @@ fn dropping_a_surface_frees_its_worlds() {
                 AvailableSpace::Definite(100.0),
             )
             .unwrap();
-            set_overlay_host(node);
             assert!(
                 absolute_rect(node).is_some(),
                 "absolute_rect must mint the node's position signal"
@@ -377,6 +374,7 @@ struct Widgets {
 fn widgets() -> Widgets {
     use crate::LayoutItem;
     use layout_reactive::{AvailableSpace, LayoutStyle, compute_layout, new_container};
+    crate::set_surface_size(geometry_core::Size::new(100.0, 100.0));
 
     let control = crate::StyledContainer::new(
         LayoutStyle::new().width(40.0).height(20.0),
@@ -404,6 +402,7 @@ fn widgets() -> Widgets {
         AvailableSpace::Definite(100.0),
     )
     .unwrap();
+    crate::relayout_if_dirty();
     Widgets {
         focus: control.focus_id().expect("a control has a focus id"),
         node: control.layout_node(),

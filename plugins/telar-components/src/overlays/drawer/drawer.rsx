@@ -9,9 +9,9 @@ use crate::shared;
 use crate::shared::scrim::Room;
 use telar::motion::{Animated, plays_instantly};
 use telar::{
-    Axis, BorderRadius, Color, ControlSize, Direction, Edge, GestureVelocity, JustifyContent, Key,
+    Axis, BorderRadius, Color, ControlSize, Edge, GestureVelocity, JustifyContent, Key,
     Modality, NamedKey, NodeId, NumericValue, OverlayControl, Point, Side, Size, batch,
-    current_direction, drag_start, focus::Step, pointer_position, scroll_takes_stroke, untrack,
+    current_direction, direction_at, drag_start, focus::Step, pointer_position, scroll_takes_stroke, untrack,
     use_theme_tokens,
 };
 
@@ -54,21 +54,8 @@ impl DrawerTokens {
     }
 }
 
-/// The edge of the window a drawer on `side` is pinned to, as the surface reads.
-fn pinned_edge(side: Side) -> Edge {
-    let start_is_left = current_direction() != Direction::Rtl;
-    match side {
-        Side::Above => Edge::Top,
-        Side::Below => Edge::Bottom,
-        Side::Start if start_is_left => Edge::Left,
-        Side::End if !start_is_left => Edge::Left,
-        Side::Start | Side::End => Edge::Right,
-    }
-}
-
-/// `radius` on the two corners away from the edge the panel is pinned to, that edge resolved against the way the surface reads.
-fn inner_corners(side: Side, radius: f32) -> BorderRadius {
-    let edge = pinned_edge(side);
+/// `radius` on the two corners away from `edge`, the one the panel is pinned to.
+fn inner_corners(edge: Edge, radius: f32) -> BorderRadius {
     let corner = |touching: [Edge; 2]| match touching.contains(&edge) {
         true => 0.0,
         false => radius,
@@ -150,7 +137,7 @@ struct Stroke {
 ///
 /// Distances toward the edge are measured from where the place showing the most shows all of it. At rest the panel is laid out at its place; while a stroke holds it or it settles, it is laid out at the place showing the most and drawn toward its edge, and the layout follows it to its place in the frame it gets there.
 pub(crate) struct Swipe {
-    edge: Edge,
+    side: Side,
     snaps: Vec<DrawerSnap>,
     rest: RwSignal<DrawerSnap>,
     laid_at: RwSignal<DrawerSnap>,
@@ -166,13 +153,22 @@ pub(crate) struct Swipe {
 }
 
 impl Swipe {
+    /// The edge of the window the panel is pinned to, its side read in the direction of the place the drawer is declared, which the panel inherits; read reactively.
+    fn edge(&self) -> Edge {
+        let direction = self
+            .panel
+            .get()
+            .map_or_else(current_direction, direction_at);
+        self.side.edge(direction)
+    }
+
     fn across(&self) -> bool {
-        matches!(self.edge, Edge::Left | Edge::Right)
+        matches!(self.edge(), Edge::Left | Edge::Right)
     }
 
     /// The sign of a move toward the edge, on the surface's x or y.
     fn outward(&self) -> f32 {
-        match self.edge {
+        match self.edge() {
             Edge::Right | Edge::Bottom => 1.0,
             _ => -1.0,
         }
@@ -394,7 +390,7 @@ impl Swipe {
         let Key::Named(named) = key else {
             return false;
         };
-        let (more, less) = match self.edge {
+        let (more, less) = match self.edge() {
             Edge::Bottom => (NamedKey::ArrowUp, NamedKey::ArrowDown),
             Edge::Top => (NamedKey::ArrowDown, NamedKey::ArrowUp),
             Edge::Left => (NamedKey::ArrowRight, NamedKey::ArrowLeft),
@@ -484,7 +480,7 @@ impl Pinned {
             Some(reach.min(room.map_or(f32::MAX, |room| (room - peek).max(0.0))))
         };
         let swipe = Rc::new(Swipe {
-            edge: pinned_edge(side),
+            side,
             rest: signal(snaps[0]),
             laid_at: signal(snaps[0]),
             snaps,
@@ -530,9 +526,9 @@ impl Pinned {
         self.whole
     }
 
-    /// The edge of the window it is pinned to, as the surface reads.
-    pub(crate) fn edge(&self) -> Edge {
-        pinned_edge(self.side)
+    /// The side of the window it is pinned to.
+    pub(crate) fn side(&self) -> Side {
+        self.side
     }
 
     /// The space between the panel and the window's edges, read reactively.
@@ -576,7 +572,7 @@ impl Pinned {
         let radius = self.tokens.get().radius();
         match self.inset() > 0.0 {
             true => BorderRadius::all(radius),
-            false => inner_corners(self.side, radius),
+            false => inner_corners(self.swipe.edge(), radius),
         }
     }
 
@@ -619,7 +615,7 @@ pub struct Props {
     /// What the drawer is for, in a sentence: drawn quiet under its title, and what a reader hears the drawer described by. `None` (the default) draws and says nothing.
     #[props(some, into, default)]
     pub description: Option<Reactive<String>>,
-    /// Which edge the panel is pinned to, [`Side::Start`] by default: the start and the end of a line follow the way the surface reads, so a drawer at the end opens on the right of a left-to-right surface and on the left of a right-to-left one.
+    /// Which edge the panel is pinned to, [`Side::Start`] by default: the start and the end of a line follow the way the place the drawer is declared in reads, so a drawer at the end opens on the right of a left-to-right page and on the left of a right-to-left one or of a `dir:rtl` region.
     #[props(default = Side::Start)]
     pub side: Side,
     /// What the drawer does to the page while it is open. [`Modality::Modal`], the default, dims the page behind a scrim, takes every press on it, a press on the scrim closing the drawer, holds Tab inside the drawer and leaves a reader nothing else to hear. [`Modality::Modeless`] draws no scrim and leaves the page usable beside it: a press on the page reaches the page and leaves the drawer open, Tab walks out of the drawer into the page and back, the drawer's controls coming after the page's, and a reader still hears the page and hears the drawer as a dialog that is not modal. Either way it takes the keyboard as it opens, and Escape or Back closes it and gives the keyboard back; a modeless one hears them only while the keyboard is inside it or on the control that opened it, and leaves them to the page while the keyboard is anywhere else on it.
@@ -736,4 +732,4 @@ col
                         handle:handle handle_last:(side == Side::Above) shift:(swipe.shift()) whole:whole
                         on_drag:(move |_x, _y| swipe.drag()) on_drag_end:(move |_x, _y| swipe.let_go())
                         grow:1 shrink:1 min_width:0 min_height:0
-                        presence:(shared::motion::crossing(held.edge()))
+                        presence:(shared::motion::crossing(side))

@@ -139,3 +139,190 @@ fn a_press_on_the_panel_keeps_it_open_and_one_away_closes_it() {
     route(&mut tree, &press(395.0, 395.0));
     assert!(!open.get(), "a press away from it closes it");
 }
+
+/// Where an open popover's panel and its trigger's label are drawn, the trigger `trigger_at` down an app root 200 wide and `root_height` tall, on an 800×600 surface.
+fn opened_in_a_root(root_height: f32, trigger_at: f32) -> (telar::Rect, telar::Rect) {
+    crate::test_support::fresh_layout_runtime();
+    let tree = telar::testing::mount(
+        || {
+            let item = popover(
+                PopoverProps::props()
+                    .control(signal(true))
+                    .label("Filters")
+                    .trigger(text_body("Filters"))
+                    .children(text_body("Body"))
+                    .build(),
+            )
+            .expect("the popover builds");
+            telar::Container::new(
+                LayoutStyle::new()
+                    .flex_column()
+                    .width(200.0)
+                    .height(root_height)
+                    .padding_top(trigger_at),
+                vec![item],
+            )
+            .expect("the root builds")
+        },
+        800,
+        600,
+    );
+    telar::testing::settle_motion();
+    relayout_if_dirty();
+    let panel = telar::inspect::snapshot(&tree.commands())
+        .into_iter()
+        .find(|node| node.role == telar::Role::Dialog)
+        .expect("the popover is open")
+        .rect;
+    let trigger = telar::testing::drawn_text(&tree, "Filters")
+        .expect("the trigger is drawn")
+        .rect;
+    (panel, trigger)
+}
+
+/// A popover is placed and flipped against the surface's edges, whatever box the app's root is: it opens under a trigger at the bottom of a short root, and flips over one near the bottom of the surface in a root that runs on past it.
+#[test]
+fn a_popover_opens_and_flips_against_the_surface_s_edges_not_the_root_s() {
+    let (panel, trigger) = opened_in_a_root(100.0, 70.0);
+    assert!(
+        panel.y >= trigger.y + trigger.height && panel.y + panel.height > 100.0,
+        "under its trigger, past the bottom of a root 100 tall: {panel:?}"
+    );
+
+    let (panel, trigger) = opened_in_a_root(1000.0, 570.0);
+    assert!(
+        panel.y + panel.height <= trigger.y,
+        "over its trigger, near the bottom of the surface though the root runs on: {panel:?}"
+    );
+}
+
+type Built = Box<dyn telar::LayoutItem>;
+
+/// An open popover showing `body`, built by `region` around it, on an 800×600 surface.
+fn opened_in(
+    body: telar::Children,
+    region: impl FnOnce(Box<dyn FnOnce() -> Built>) -> Built,
+) -> telar::testing::Scoped<ComponentList> {
+    crate::test_support::fresh_layout_runtime();
+    let open = move || {
+        popover(
+            PopoverProps::props()
+                .control(signal(true))
+                .label("Filters")
+                .trigger(text_body("Filters"))
+                .children(body)
+                .build(),
+        )
+        .expect("the popover builds")
+    };
+    let tree = telar::testing::mount(move || region(Box::new(open)), 800, 600);
+    telar::testing::settle_motion();
+    relayout_if_dirty();
+    tree
+}
+
+fn text_color(tree: &ComponentList, needle: &str) -> Option<telar::Color> {
+    tree.commands().iter().find_map(|command| match command {
+        telar::DrawCommand::Text { text, style, .. } if text.as_ref() == needle => {
+            Some(style.color.solid_color())
+        }
+        _ => None,
+    })
+}
+
+#[derive(Clone)]
+struct Night;
+
+impl telar::ThemeTokens for Night {
+    fn surface(&self) -> telar::Color {
+        telar::Color::rgb(0.05, 0.05, 0.1)
+    }
+    fn ink(&self) -> telar::Color {
+        telar::Color::rgb(0.95, 0.95, 0.9)
+    }
+}
+
+/// A popover declared inside a region of its own theme is drawn in that theme, its panel and the text it holds alike, though it is drawn over the page.
+#[test]
+fn a_popover_inside_a_themed_region_is_drawn_in_that_theme() {
+    let tree = opened_in(text_body("Body"), |item| {
+        Box::new(telar::provide_theme(Night, move || Ok(item())).expect("the region builds"))
+    });
+    let panel = telar::inspect::snapshot(&tree.commands())
+        .into_iter()
+        .find(|node| node.role == telar::Role::Dialog)
+        .expect("the popover is open")
+        .rect;
+    let fill = crate::test_support::painted_at(&tree, panel).fill;
+    assert_eq!(fill, Some(telar::ThemeTokens::surface(&Night).into()));
+    assert_eq!(
+        text_color(&tree, "Body"),
+        Some(telar::ThemeTokens::ink(&Night))
+    );
+}
+
+/// What a box around a popover declares for the text under it reaches the text the popover shows, as it reaches any box declared there.
+#[test]
+fn a_popover_s_text_inherits_from_the_box_it_is_declared_in() {
+    let ink = telar::Color::rgb(0.6, 0.1, 0.3);
+    let tree = opened_in(text_body("Body"), move |item| {
+        let region =
+            telar::Container::new(LayoutStyle::new(), vec![item()]).expect("the region builds");
+        telar::declare(
+            telar::LayoutItem::layout_node(&region),
+            telar::Declared::default().with_color(ink),
+        );
+        Box::new(region)
+    });
+    assert_eq!(text_color(&tree, "Body"), Some(ink));
+}
+
+/// A popover declared inside a right-to-left region lays out right to left: its panel stands at its trigger's start, on the right, and a row inside it runs from the right.
+#[test]
+fn a_popover_inside_a_right_to_left_region_lays_out_right_to_left() {
+    use telar::Accessible;
+    let row = telar::Children::one(|| {
+        let word = |said: &'static str| {
+            telar::Text::declaring(
+                move || said.to_string(),
+                LayoutStyle::new().height(20.0),
+                |t| t,
+            )
+        };
+        let row = telar::Container::new(
+            LayoutStyle::new().flex_row(),
+            telar::children![word("First")?, word("Second")?],
+        )?;
+        Ok(telar::box_item(row))
+    });
+    let tree = opened_in(row, |item| {
+        let region = telar::Container::new(LayoutStyle::new().width(400.0), vec![item()])
+            .expect("the region builds")
+            .dir(telar::Direction::Rtl);
+        Box::new(region)
+    });
+    let at = |needle: &str| {
+        telar::testing::drawn_text(&tree, needle)
+            .unwrap_or_else(|| panic!("`{needle}` is drawn"))
+            .rect
+    };
+    let (first, second, trigger) = (at("First"), at("Second"), at("Filters"));
+    assert!(
+        first.x > second.x,
+        "the row runs from the right: {first:?} {second:?}"
+    );
+    let dialog = telar::inspect::snapshot(&tree.commands())
+        .into_iter()
+        .find(|node| node.role == telar::Role::Dialog)
+        .expect("the popover is open");
+    let panel = dialog.rect;
+    assert!(
+        panel.x + panel.width > 300.0 && trigger.x + trigger.width > 300.0,
+        "the trigger and the panel stand at the region's right: {trigger:?} {panel:?}"
+    );
+    assert_eq!(
+        dialog.direction,
+        Some(telar::Direction::Rtl),
+        "a reader is told it reads right to left"
+    );
+}

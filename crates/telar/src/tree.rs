@@ -62,7 +62,7 @@ pub trait UiTree {
     fn end_frame(&self) {}
 }
 
-/// A [`ComponentList`] that owns everything its root's build made, so dropping it frees the whole tree: the effects and signals the build created, the widgets those effects keep alive, focus registrations with them, and the layout nodes the tree is laid out on. A [`ComponentList`] alone frees nothing it did not create: a mounted tree lives as long as the owner it was built under. Without an owner of its own, a remount left the previous tree running in the surface's root owner until the surface closed. With only the owner, it left the previous tree's nodes behind with their rect signals freed, its root still the overlay host the next tree's overlays attached to.
+/// A [`ComponentList`] that owns everything its root's build made, so dropping it frees the whole tree: the effects and signals the build created, the widgets those effects keep alive, focus registrations with them, and the layout nodes the tree is laid out on. A [`ComponentList`] alone frees nothing it did not create: a mounted tree lives as long as the owner it was built under. Without an owner of its own, a remount left the previous tree running in the surface's root owner until the surface closed. With only the owner, it left the previous tree's nodes behind with their rect signals freed.
 struct OwnedTree {
     list: ComponentList,
     _build: OwnedBuild,

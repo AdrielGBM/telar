@@ -10,7 +10,7 @@ use telar::{
     Key, LayoutError, LayoutItem, LayoutScrollArea, LayoutStyle, NodeId, Rect, RectStyle,
     ScrollViewport, ShapeStyle, StyledContainer, Timer, box_item, children, effect,
     focus::{FocusId, Role},
-    memo,
+    memo, signal,
 };
 
 /// What a panel is placed and sized by.
@@ -187,14 +187,16 @@ pub(crate) fn popup(
         });
     }
 
+    let placed = signal(None::<NodeId>);
     let panel_box = {
         let place = place.clone();
         let gap = search.as_ref().map_or(0.0, |search| search.gap);
         move || match &place {
             Place::Anchored { anchored, width } => {
                 let panel_box = LayoutStyle::column().padding_all(padding).gap(gap);
-                let room = anchored()
-                    .anchoring()
+                let room = placed
+                    .get()
+                    .and_then(|node| anchored().anchoring(node))
                     .map(|anchoring| anchoring.room().width);
                 match width {
                     Width::Exactly(width) => panel_box.width(*width),
@@ -258,14 +260,16 @@ pub(crate) fn popup(
     };
     // A press on a floating panel's own padding is not a press away from it. Answering one would make the box a button, so it says it is the group it is.
     let panel = match place {
-        Place::Anchored { anchored, .. } => box_item(held(
-            StyledContainer::new(panel_box(), paint, parts)?
+        Place::Anchored { anchored, .. } => box_item(held({
+            let panel = StyledContainer::new(panel_box(), paint, parts)?;
+            placed.set(Some(panel.layout_node()));
+            panel
                 .styled_by(panel_box)
                 .anchored(move || anchored())
                 .presence(shared::motion::emerging())
                 .on_press(|| {})
-                .role(Role::Group),
-        )),
+                .role(Role::Group)
+        })),
         Place::Sheet { dismiss } => {
             let panel = StyledContainer::new(panel_box(), |_| RectStyle::default(), parts)?
                 .styled_by(panel_box)

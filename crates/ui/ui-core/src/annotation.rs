@@ -54,9 +54,9 @@ pub(crate) fn peek(node: NodeId) -> Option<Annotation> {
     Some(annotation.peek_with(Clone::clone)).filter(|annotation| !annotation.is_empty())
 }
 
-/// The language `node` is written in: the nearest `lang` said on it or above it, or the surface's own, the active locale. Resolved along the layout tree, the nesting a document writes its `lang` attributes along, so the case a shaper maps text into follows the language the page declares.
+/// The language `node` is written in: the nearest `lang` said on it or above it, or the surface's own, the active locale. Resolved along the [lineage](crate::inherit::lineage) every inherited value follows, the nesting a document writes its `lang` attributes along, so the case a shaper maps text into follows the language the page declares.
 pub(crate) fn language_at(node: NodeId) -> Option<LocaleTag> {
-    layout_reactive::ancestors(node)
+    crate::inherit::lineage(node)
         .find_map(|at| of(at).and_then(|annotation| annotation.lang))
         .or_else(i18n_core::use_locale)
 }

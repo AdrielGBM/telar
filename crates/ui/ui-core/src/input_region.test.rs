@@ -13,7 +13,6 @@ use crate::canvas::Canvas;
 use crate::container::Container;
 use crate::context::{
     compute_layout, mark_dirty, new_container, reset_layout_runtime, set_children, set_display,
-    set_overlay_host,
 };
 use crate::focus::{self, FocusKind};
 use crate::input::Input;
@@ -45,12 +44,14 @@ fn placed(x: f32, y: f32, size: f32) -> LayoutStyle {
 }
 
 fn lay_out(root: &impl LayoutItem) {
+    crate::context::set_surface_size(geometry_core::Size::new(400.0, 400.0));
     compute_layout(
         root.layout_node(),
         AvailableSpace::Definite(400.0),
         AvailableSpace::Definite(400.0),
     )
     .unwrap();
+    crate::context::relayout_if_dirty();
 }
 
 fn counter() -> (Rc<Cell<u32>>, impl Fn() + 'static) {
@@ -817,14 +818,7 @@ fn making_a_subtree_inert_takes_the_focus_out_of_it() {
 fn an_overlay_opened_from_an_inert_subtree_receives_nothing_claims_nothing_and_takes_no_focus() {
     reset_layout_runtime();
     focus::clear();
-    let host = new_container(full(), &[]).unwrap();
-    compute_layout(
-        host,
-        AvailableSpace::Definite(400.0),
-        AvailableSpace::Definite(400.0),
-    )
-    .unwrap();
-    set_overlay_host(host);
+    crate::context::set_surface_size(geometry_core::Size::new(400.0, 400.0));
 
     let locked = signal(true);
     let (taps, on_tap) = counter();
@@ -836,12 +830,7 @@ fn an_overlay_opened_from_an_inert_subtree_receives_nothing_claims_nothing_and_t
     let pane = boxed(full(), vec![Box::new(overlay)]).inert(move || locked.get());
     let root = Container::new(full(), vec![Box::new(pane)]).unwrap();
     lay_out(&root);
-    compute_layout(
-        host,
-        AvailableSpace::Definite(400.0),
-        AvailableSpace::Definite(400.0),
-    )
-    .unwrap();
+    crate::context::relayout_if_dirty();
 
     assert_eq!(tap_overlays(40.0, 20.0), EventResult::Ignored);
     assert_eq!(

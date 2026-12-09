@@ -126,8 +126,8 @@ pub(crate) fn reset_cascade() {
     with_cascade(|c| *c = reactive_core::in_surface_world(Cascade::default));
 }
 
-/// `node` and every node above it, nearest first, crossing from a scroll's content to the area that shows it as an `overflow: auto` box's content inherits in CSS, though the layout tree keeps the two apart.
-fn lineage(node: NodeId) -> Lineage {
+/// `node` and every node above it, nearest first, crossing from a subtree laid out apart to the box it inherits from (see [`layout_reactive::inherits_from`]): a scroll's content to its area, as an `overflow: auto` box's content inherits in CSS, and an overlay's or a fixed layer's content to where it was declared.
+pub(crate) fn lineage(node: NodeId) -> Lineage {
     Lineage {
         climb: layout_reactive::ancestors(node),
         last: None,
@@ -135,10 +135,10 @@ fn lineage(node: NodeId) -> Lineage {
     }
 }
 
-/// How many scroll areas a climb crosses at most, which only a cycle the registry should never hold could reach.
+/// How many subtrees laid out apart a climb crosses at most, which only a cycle the registry should never hold could reach.
 const MAX_CROSSINGS: u32 = 64;
 
-struct Lineage {
+pub(crate) struct Lineage {
     climb: layout_reactive::Ancestors,
     last: Option<NodeId>,
     crossed: u32,
@@ -152,12 +152,12 @@ impl Iterator for Lineage {
             self.last = Some(node);
             return Some(node);
         }
-        let area = layout_reactive::scroll_host(self.last.take()?)?;
+        let host = layout_reactive::inherits_from(self.last.take()?)?;
         self.crossed += 1;
         if self.crossed > MAX_CROSSINGS {
             return None;
         }
-        self.climb = layout_reactive::ancestors(area);
+        self.climb = layout_reactive::ancestors(host);
         self.next()
     }
 }

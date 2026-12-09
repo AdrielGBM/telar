@@ -97,8 +97,7 @@ impl Opener {
                     .build(),
             ),
         };
-        let window = telar::Container::column(vec![built.expect("the control builds")]);
-        telar::box_item(window.expect("the window builds"))
+        built.expect("the control builds")
     }
 }
 
@@ -144,8 +143,21 @@ struct Mounted {
     fixture: Fixture,
 }
 
+/// What the app's root is around the control a test mounts.
+#[derive(Clone, Copy, Debug)]
+enum Root {
+    /// The control itself.
+    Control,
+    /// A box of this fixed size, smaller than the window, holding the control at its top.
+    Fixed(f32, f32),
+}
+
 impl Mounted {
     fn new(opener: Opener, size: (u32, u32)) -> Self {
+        Self::in_root(opener, size, Root::Control)
+    }
+
+    fn in_root(opener: Opener, size: (u32, u32), root: Root) -> Self {
         crate::test_support::fresh_layout_runtime();
         telar::focus::clear();
         telar::testing::reset_keyboard();
@@ -153,7 +165,23 @@ impl Mounted {
             activated: Rc::default(),
             chosen: signal(None),
         };
-        let tree = telar::testing::mount(|| opener.build(&fixture), size.0, size.1);
+        let tree = telar::testing::mount(
+            || {
+                let control = opener.build(&fixture);
+                match root {
+                    Root::Control => control,
+                    Root::Fixed(width, height) => telar::box_item(
+                        telar::Container::new(
+                            telar::LayoutStyle::new().width(width).height(height),
+                            vec![control],
+                        )
+                        .expect("the root builds"),
+                    ),
+                }
+            },
+            size.0,
+            size.1,
+        );
         settled(&tree);
         let trigger = telar::focus::exposed()
             .into_iter()
@@ -275,6 +303,19 @@ impl Mounted {
         scrim_drawn(&self.tree)
     }
 
+    /// Where the theme's scrim is drawn.
+    fn scrims(&self) -> Vec<Rect> {
+        let scrim = Some(crate::shared::overlay().into());
+        self.tree
+            .commands()
+            .iter()
+            .filter_map(|command| match command {
+                DrawCommand::Rect { rect, style } if style.fill == scrim => Some(*rect),
+                _ => None,
+            })
+            .collect()
+    }
+
     /// Whether what a reader is at, the control holding the keyboard or the row it points at, is inside the top panel.
     fn keyboard_inside(&self) -> bool {
         let nodes = self.nodes();
@@ -359,6 +400,27 @@ fn on_a_narrow_surface_every_panel_opens_on_a_sheet_over_a_scrim() {
     for opener in Opener::ALL {
         let mounted = Mounted::opened(opener, NARROW);
         assert!(mounted.on_sheet(), "{opener:?}");
+    }
+}
+
+/// An app whose root is a box smaller than the surface still opens every sheet across the whole surface, over a scrim that covers all of it.
+#[test]
+fn a_sheet_spans_the_surface_whatever_box_the_app_s_root_is() {
+    let surface = Rect::new(0.0, 0.0, NARROW.0 as f32, NARROW.1 as f32);
+    for opener in Opener::ALL {
+        let mut mounted = Mounted::in_root(opener, NARROW, Root::Fixed(200.0, 60.0));
+        mounted.open();
+        settle_motion();
+        mounted.settle();
+        assert!(
+            mounted.on_sheet(),
+            "{opener:?} opens on a sheet as wide as the surface"
+        );
+        assert_eq!(
+            mounted.scrims(),
+            vec![surface],
+            "{opener:?}'s scrim covers the surface"
+        );
     }
 }
 
@@ -581,7 +643,7 @@ fn a_combobox_s_list_stays_beside_its_field_on_a_narrow_surface() {
     telar::focus::clear();
     let mut tree = telar::testing::mount(
         || {
-            let field = crate::combobox(
+            crate::combobox(
                 crate::ComboboxProps::props()
                     .label("Typeface")
                     .children(options([
@@ -589,9 +651,8 @@ fn a_combobox_s_list_stays_beside_its_field_on_a_narrow_surface() {
                         ("ledger", "Ledger Mono"),
                     ]))
                     .build(),
-            );
-            let window = telar::Container::column(vec![field.expect("the field builds")]);
-            telar::box_item(window.expect("the window builds"))
+            )
+            .expect("the field builds")
         },
         NARROW.0,
         NARROW.1,

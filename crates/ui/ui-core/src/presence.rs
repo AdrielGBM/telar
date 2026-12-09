@@ -17,6 +17,7 @@ use crate::context::{
 };
 use crate::input_region::InputHandle;
 use crate::layout_item::{BuildPass, Child, LayoutItem, dispose_child};
+use crate::overlay::Side;
 use crate::pointer::dispatch_container_event;
 use crate::serial::Serial;
 use crate::surface::{Edge, slide_matrix};
@@ -56,7 +57,7 @@ enum Travel {
     Still,
     Slide(Edge, f32),
     Emerge(f32),
-    Cross(Edge),
+    Cross(Side),
     Zoom(f32),
     Collapse,
 }
@@ -77,9 +78,9 @@ impl Transition {
         Self::playing(Travel::Emerge(distance), tween)
     }
 
-    /// Fades while traveling in across its own width or height from `edge`, and back out over it as it leaves: a panel pinned to that edge of the window.
-    pub fn cross(edge: Edge, tween: Tween) -> Self {
-        Self::playing(Travel::Cross(edge), tween)
+    /// Fades while traveling in across its own width or height from `side` of the window, its start and end read the way the box itself reads, and back out over it as it leaves: a panel pinned to that side.
+    pub fn cross(side: Side, tween: Tween) -> Self {
+        Self::playing(Travel::Cross(side), tween)
     }
 
     /// Fades while growing from `from` of its size about its middle, and shrinks back to it as it leaves.
@@ -127,7 +128,10 @@ impl Transition {
             Travel::Emerge(distance) => stance.facing.map_or(Transform::IDENTITY, |edge| {
                 slide_matrix(edge, distance * away)
             }),
-            Travel::Cross(edge) => slide_matrix(edge, extent_toward(edge, rect) * away),
+            Travel::Cross(side) => {
+                let edge = side.edge(stance.direction);
+                slide_matrix(edge, extent_toward(edge, rect) * away)
+            }
             Travel::Zoom(from) => {
                 let scale = from + (1.0 - from) * p;
                 Transform::scale_around(
@@ -170,6 +174,8 @@ pub(crate) struct Stance {
     pub(crate) rect: Rect,
     /// The side of it that faces the target it is set beside, when it is set beside one.
     pub(crate) facing: Option<Edge>,
+    /// The way the box reads, which the start and the end of a side it crosses from are read in.
+    pub(crate) direction: i18n_core::Direction,
 }
 
 /// One box's arrival and departure. Created under the box's owner, so its state and the exit it counts are released with the box however it goes.

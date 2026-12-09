@@ -66,15 +66,15 @@ fn a_panicking_teardown_during_an_unwind_leaves_that_unwind_alone() {
     );
 }
 
-/// Disposing a tree's owner frees only its reactive half: its nodes stayed laid out with their rect signals freed, and its root stayed the overlay host the next tree's overlays attached to.
+/// Disposing a tree's owner frees only its reactive half: its nodes stayed laid out with their rect signals freed, an open overlay's surface-wide root among them.
 #[test]
-fn dropping_an_owned_build_frees_its_nodes_and_lets_go_of_the_host_its_root_was() {
+fn dropping_an_owned_build_frees_its_nodes_its_open_overlay_s_included() {
     use crate::LayoutItem;
     use crate::context::{compute_layout, relayout_if_dirty, reset_layout_runtime};
     use layout_core::AvailableSpace;
-    use layout_reactive::overlay_viewport;
 
     reset_layout_runtime();
+    crate::context::set_surface_size(geometry_core::Size::new(400.0, 400.0));
     let baseline = live_node_count();
     let (root, built) = OwnedBuild::run(|| {
         let panel =
@@ -90,11 +90,9 @@ fn dropping_an_owned_build_frees_its_nodes_and_lets_go_of_the_host_its_root_was(
     )
     .unwrap();
     relayout_if_dirty();
-    assert!(overlay_viewport().is_some(), "its root hosts the overlays");
 
     drop(built);
     assert_eq!(live_node_count(), baseline, "every node it built is freed");
-    assert_eq!(overlay_viewport(), None, "and its root hosts nothing");
     relayout_if_dirty();
     drop(root);
 }

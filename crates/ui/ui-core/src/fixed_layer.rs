@@ -11,7 +11,7 @@ use ui_tree::{
     Component, EventResult, OverlaySink, RenderNode, register_overlay, unregister_overlay,
 };
 
-use crate::context::new_leaf;
+use crate::context::{new_leaf, stand_against_surface};
 use crate::input_region::{
     InputHandle, pointable, receives_input, track_hidden, visible_rect, withhold,
 };
@@ -30,7 +30,7 @@ use crate::surface_context::HomeSurface;
 /// - **Stacking.** It is drawn over every box of the page, sticky ones included, and under every overlay, whatever order the two were declared in. Layers among themselves stack in the order they were declared.
 /// - **Arrival.** A box of it that stands against the top or the bottom edge of the surface, and not both, is a bar over that edge, and a [`ScrollPage`](crate::ScrollPage) that declares no arrival margin of its own stops what it brings into view short of it.
 ///
-/// Like an overlay, its content starts the cascade over from the surface rather than from the boxes around where it is declared, so a `theme:` or a text style meant for it goes on the layer or inside it. And like an overlay's, its content is built where no [`Membership`](crate::Membership) is in force: a button in a layer declared inside a toolbar is drawn over the page, not in the toolbar, so it is no member of it, while every ordinary context still reaches it.
+/// Like an overlay, its content inherits from where it is declared, as a scroll's content inherits from its area: a `theme:`, a text style, a `dir:` or a `lang:` around the layer reaches it, though its boxes are placed against the surface. Unlike that, its content is built where no [`Membership`](crate::Membership) is in force: a button in a layer declared inside a toolbar is drawn over the page, not in the toolbar, so it is no member of it, while every ordinary context still reaches it.
 pub struct FixedLayer {
     /// What its parent holds where it was declared: a box out of the flow and of no size, which takes no room and adds no gap.
     place: NodeId,
@@ -50,17 +50,13 @@ impl FixedLayer {
     ) -> Result<Self, LayoutError> {
         let children = crate::children::outside_memberships(content)?;
         let (content, _rect, children) = register_container(layout_style, children)?;
-        layout_reactive::lay_out_against_surface(content);
         let (place, _rect) = new_leaf(LayoutStyle::new().absolute().width(0.0).height(0.0))?;
-        layout_reactive::free_with(content, place);
+        let input = stand_against_surface(content, place)?;
         let sink: Rc<dyn OverlaySink> = Rc::new(LayerSink {
             children: RefCell::new(children.clone()),
             content,
         });
         let overlay_id = register_overlay(sink);
-        let mut input = InputHandle::new();
-        // Linked as hoisted: whether it takes input is asked of where it was declared, but its geometry is the surface's own.
-        input.link(content, place, true);
         let covers = crate::scroll_viewports::register_layer(
             children.iter().map(|child| child.node()).collect(),
         );

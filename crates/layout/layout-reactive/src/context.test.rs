@@ -6,25 +6,6 @@ use super::*;
 
 // These hang rather than fail when the guard is gone, which is how the bug reached a desktop.
 #[test]
-fn an_overlay_is_refused_a_host_that_sits_inside_it() {
-    reset_layout_runtime();
-    let inner = new_container(LayoutStyle::new(), &[]).unwrap();
-    let content = new_container(LayoutStyle::new(), &[inner]).unwrap();
-    // What auto-detection can leave behind once a sub-root of the overlay has been laid out on its own.
-    set_overlay_host(inner);
-
-    assert!(
-        !attach_overlay(content),
-        "a host beneath the content it would carry closes a parent cycle"
-    );
-    assert_eq!(
-        parent(content),
-        None,
-        "a refused attach leaves the content parentless rather than half-linked"
-    );
-}
-
-#[test]
 fn a_child_that_holds_its_new_parent_is_refused_and_left_where_it_was() {
     reset_layout_runtime();
     let inner = new_container(LayoutStyle::new(), &[]).unwrap();
@@ -733,163 +714,6 @@ fn setting_the_direction_signal_reaches_the_engine_on_the_next_layout_pass() {
     crate::set_direction(i18n_core::Direction::Ltr);
 }
 
-// An overlay's content, attached to the host, fills the viewport — not the small box it was declared in.
-#[test]
-fn attached_overlay_fills_host_viewport_not_its_small_parent() {
-    reset_layout_runtime();
-    let (small, _) = new_leaf(LayoutStyle::new().width(50.0).height(50.0)).unwrap();
-    let root = new_container(LayoutStyle::new().flex_column(), &[small]).unwrap();
-    compute_layout(
-        root,
-        AvailableSpace::Definite(800.0),
-        AvailableSpace::Definite(600.0),
-    )
-    .unwrap();
-
-    let (inner, inner_rect) = new_leaf(
-        LayoutStyle::new()
-            .width(SizeDimension::Percent(1.0))
-            .height(SizeDimension::Percent(1.0)),
-    )
-    .unwrap();
-    let content = new_container(LayoutStyle::new().absolute_fill(), &[inner]).unwrap();
-    assert!(
-        attach_overlay(content),
-        "the host must be set after the first compute"
-    );
-    relayout_if_dirty();
-
-    let r = inner_rect.get();
-    assert!(
-        (r.width - 800.0).abs() < 0.5 && (r.height - 600.0).abs() < 0.5,
-        "an overlay fills the viewport, not its 50px parent: {r:?}"
-    );
-
-    detach_overlay(content);
-    remove_node(content);
-    relayout_if_dirty();
-}
-
-fn viewport_filling_content() -> (NodeId, RwSignal<Rect>) {
-    let (inner, inner_rect) = new_leaf(
-        LayoutStyle::new()
-            .width(SizeDimension::Percent(1.0))
-            .height(SizeDimension::Percent(1.0)),
-    )
-    .unwrap();
-    let content = new_container(LayoutStyle::new().absolute_fill(), &[inner]).unwrap();
-    (content, inner_rect)
-}
-
-#[test]
-fn an_overlay_opened_before_any_host_waits_for_the_first_layout_pass() {
-    reset_layout_runtime();
-    let (content, inner_rect) = viewport_filling_content();
-    assert!(
-        attach_overlay(content),
-        "an overlay built open, with its tree, is taken rather than left in the flow"
-    );
-    assert_eq!(parent(content), None, "there is no host to hang from yet");
-
-    let (small, _) = new_leaf(LayoutStyle::new().width(50.0).height(50.0)).unwrap();
-    let root = new_container(LayoutStyle::new().flex_column(), &[small]).unwrap();
-    compute_layout(
-        root,
-        AvailableSpace::Definite(800.0),
-        AvailableSpace::Definite(600.0),
-    )
-    .unwrap();
-
-    assert_eq!(parent(content), Some(root));
-    assert_eq!(inner_rect.get(), Rect::new(0.0, 0.0, 800.0, 600.0));
-}
-
-#[test]
-fn a_host_whose_own_children_change_keeps_the_overlays_it_carries() {
-    reset_layout_runtime();
-    let (small, _) = new_leaf(LayoutStyle::new().width(50.0).height(50.0)).unwrap();
-    let root = new_container(LayoutStyle::new().flex_column(), &[small]).unwrap();
-    compute_layout(
-        root,
-        AvailableSpace::Definite(800.0),
-        AvailableSpace::Definite(600.0),
-    )
-    .unwrap();
-    let (content, inner_rect) = viewport_filling_content();
-    assert!(attach_overlay(content));
-
-    let (placeholder, _) = new_leaf(LayoutStyle::new()).unwrap();
-    set_children(root, &[small, placeholder]).unwrap();
-    relayout_if_dirty();
-
-    assert_eq!(parent(content), Some(root));
-    assert_eq!(inner_rect.get(), Rect::new(0.0, 0.0, 800.0, 600.0));
-
-    detach_overlay(content);
-    set_children(root, &[small]).unwrap();
-    assert_eq!(
-        children(root),
-        vec![small],
-        "a detached overlay is not kept"
-    );
-}
-
-#[test]
-fn a_pinned_host_takes_the_overlays_waiting_for_one() {
-    reset_layout_runtime();
-    let (content, _) = viewport_filling_content();
-    assert!(attach_overlay(content));
-    let layer = new_container(LayoutStyle::new().absolute_fill(), &[]).unwrap();
-
-    set_overlay_host(layer);
-
-    assert_eq!(parent(content), Some(layer));
-}
-
-#[test]
-fn an_overlay_closed_while_waiting_is_never_attached() {
-    reset_layout_runtime();
-    let (content, _) = viewport_filling_content();
-    assert!(attach_overlay(content));
-    detach_overlay(content);
-
-    let root = new_container(LayoutStyle::new(), &[]).unwrap();
-    compute_layout(
-        root,
-        AvailableSpace::Definite(800.0),
-        AvailableSpace::Definite(600.0),
-    )
-    .unwrap();
-
-    assert_eq!(parent(content), None);
-}
-
-#[test]
-fn a_freed_host_is_forgotten_so_the_next_tree_hosts_its_own_overlays() {
-    reset_layout_runtime();
-    let old = new_container(LayoutStyle::new(), &[]).unwrap();
-    compute_layout(
-        old,
-        AvailableSpace::Definite(800.0),
-        AvailableSpace::Definite(600.0),
-    )
-    .unwrap();
-    remove_node(old);
-
-    let (content, _) = viewport_filling_content();
-    assert!(attach_overlay(content));
-    assert_eq!(parent(content), None, "the freed root hosts nothing");
-    let root = new_container(LayoutStyle::new(), &[]).unwrap();
-    compute_layout(
-        root,
-        AvailableSpace::Definite(800.0),
-        AvailableSpace::Definite(600.0),
-    )
-    .unwrap();
-
-    assert_eq!(parent(content), Some(root));
-}
-
 // Reproduces the sandbox shell's coordinate trap: a `[sidebar | content]` window root, then the `content` computed AGAIN as its own root (for scroll-height measurement) — which rewrites the content subtree's rect signals to content-local coords. `absolute_rect` must still report a trigger's WINDOW-absolute position (past the sidebar), so a hoisted dropdown anchors correctly instead of landing over the sidebar.
 #[test]
 fn absolute_rect_stays_window_absolute_across_a_separate_content_root() {
@@ -905,7 +729,6 @@ fn absolute_rect_stays_window_absolute_across_a_separate_content_root() {
         AvailableSpace::Definite(600.0),
     )
     .unwrap();
-    set_overlay_host(root);
     assert!(
         (absolute_rect(trigger).unwrap().x - 248.0).abs() < 1.0,
         "abs x should be past the 248px sidebar: {:?}",
@@ -1261,10 +1084,11 @@ fn a_new_measurement_generation_relays_measured_text_once() {
 }
 
 #[test]
-fn a_root_against_the_surface_is_laid_out_at_its_size_and_never_hosts_overlays() {
+fn a_root_against_the_surface_is_laid_out_at_its_size_whatever_size_the_page_is() {
     reset_layout_runtime();
     crate::set_surface_size(geometry_core::Size::new(800.0, 600.0));
-    let page = new_container(LayoutStyle::new(), &[]).unwrap();
+    let (site, _) = new_leaf(LayoutStyle::new()).unwrap();
+    let page = new_container(LayoutStyle::new().width(200.0).height(40.0), &[site]).unwrap();
     compute_layout(
         page,
         AvailableSpace::Definite(800.0),
@@ -1273,7 +1097,7 @@ fn a_root_against_the_surface_is_laid_out_at_its_size_and_never_hosts_overlays()
     .unwrap();
     let (bar, _) = new_leaf(LayoutStyle::new().height(48.0)).unwrap();
     let layer = new_container(LayoutStyle::new().flex_column(), &[bar]).unwrap();
-    lay_out_against_surface(layer);
+    lay_out_against_surface(layer, site).unwrap();
 
     relayout_if_dirty();
     assert_eq!(
@@ -1286,17 +1110,53 @@ fn a_root_against_the_surface_is_laid_out_at_its_size_and_never_hosts_overlays()
         "its positions are the surface's, as the main root's are"
     );
 
-    let (content, _) = new_leaf(LayoutStyle::new()).unwrap();
-    assert!(attach_overlay(content));
     assert_eq!(
-        parent(content),
-        Some(page),
-        "overlays still attach to the page, though the layer was laid out after it"
+        parent(layer),
+        None,
+        "it hangs from nothing, the page included"
+    );
+    assert_eq!(
+        crate::inherits_from(layer),
+        Some(site),
+        "it inherits from where it was declared"
     );
 
     remove_node(layer);
     relayout_if_dirty();
     assert!(track_layout(bar).is_none(), "freed with its root");
+}
+
+/// A root standing against the surface is laid out in the direction of the box it was declared in, and follows that box when its direction changes.
+#[test]
+fn a_root_against_the_surface_takes_the_direction_of_where_it_was_declared() {
+    reset_layout_runtime();
+    crate::set_surface_size(geometry_core::Size::new(400.0, 300.0));
+    let (site, _) = new_leaf(LayoutStyle::new()).unwrap();
+    let region = new_container(LayoutStyle::new(), &[site]).unwrap();
+    let page = new_container(LayoutStyle::new().width(400.0).height(300.0), &[region]).unwrap();
+    compute_layout(
+        page,
+        AvailableSpace::Definite(400.0),
+        AvailableSpace::Definite(300.0),
+    )
+    .unwrap();
+    let (first, _) = new_leaf(LayoutStyle::new().width(50.0).height(10.0)).unwrap();
+    let layer = new_container(LayoutStyle::new().flex_row(), &[first]).unwrap();
+    lay_out_against_surface(layer, site).unwrap();
+    relayout_if_dirty();
+    assert_eq!(absolute_rect(first).map(|rect| rect.x), Some(0.0));
+
+    crate::set_own_direction(region, Some(Direction::Rtl));
+    relayout_if_dirty();
+    assert_eq!(
+        absolute_rect(first).map(|rect| rect.x),
+        Some(350.0),
+        "a row starts at the right edge under a right-to-left region"
+    );
+
+    crate::set_own_direction(region, None);
+    relayout_if_dirty();
+    assert_eq!(absolute_rect(first).map(|rect| rect.x), Some(0.0));
 }
 
 #[test]
@@ -1553,13 +1413,6 @@ fn tracked_children_are_read_again_whenever_the_list_changes_a_reorder_included(
         Vec::<NodeId>::new(),
         "a child freed in place"
     );
-
-    set_overlay_host(holder);
-    let content = new_container(LayoutStyle::new(), &[]).unwrap();
-    assert!(attach_overlay(content));
-    assert_eq!(*seen.borrow(), vec![content], "an overlay attached");
-    detach_overlay(content);
-    assert_eq!(*seen.borrow(), Vec::<NodeId>::new(), "and detached");
 }
 
 fn laid_out_clean(root: NodeId) {
@@ -1620,20 +1473,6 @@ fn a_child_given_to_set_children_leaves_the_parent_that_held_it() {
         is_dirty(new),
         "a change inside the child reaches its new parent"
     );
-}
-
-#[test]
-fn a_child_attached_as_an_overlay_leaves_the_parent_that_held_it() {
-    reset_layout_runtime();
-    let (content, _) = new_leaf(LayoutStyle::new()).unwrap();
-    let old = new_container(LayoutStyle::new(), &[content]).unwrap();
-    let host = new_container(LayoutStyle::new(), &[]).unwrap();
-    set_overlay_host(host);
-
-    assert!(attach_overlay(content));
-
-    assert_eq!(children(old), Vec::<NodeId>::new());
-    assert_eq!(children(host), vec![content]);
 }
 
 #[test]

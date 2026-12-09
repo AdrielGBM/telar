@@ -126,7 +126,7 @@ fn a_zooming_box_grows_about_its_middle_as_it_enters() {
 /// A box crossing in from an edge starts wholly past it and travels its own width in, and goes back out over it as it leaves.
 #[test]
 fn a_crossing_box_travels_its_own_width_in_and_out() {
-    let mut shown = Shown::new(Transition::cross(Edge::Right, linear()));
+    let mut shown = Shown::new(Transition::cross(Side::End, linear()));
     shown.set_shown(true);
     shown.play(MS / 2);
     let (top_left, _, _) = shown.drawn();
@@ -143,7 +143,7 @@ fn a_crossing_box_travels_its_own_width_in_and_out() {
 /// A box that leaves fading arrives the way its transition says, and leaves where it stands, only fading.
 #[test]
 fn a_box_that_leaves_fading_fades_where_it_stands() {
-    let mut shown = Shown::new(Transition::cross(Edge::Bottom, linear()).leaves_fading());
+    let mut shown = Shown::new(Transition::cross(Side::Below, linear()).leaves_fading());
     shown.set_shown(true);
     shown.play(MS / 2);
     assert!(near(shown.drawn().0.y, HEIGHT / 2.0), "it arrives crossing");

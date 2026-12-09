@@ -6,6 +6,18 @@ use reactive_core::{RwSignal, signal};
 use super::*;
 use crate::ComponentList;
 
+/// Lays `root` out as a runner lays out a 400×400 window: the surface sized first, then the page, then every root that stands against the surface.
+fn lay_out_window(root: NodeId) {
+    crate::set_surface_size(geometry_core::Size::new(400.0, 400.0));
+    compute_layout(
+        root,
+        AvailableSpace::Definite(400.0),
+        AvailableSpace::Definite(400.0),
+    )
+    .unwrap();
+    crate::relayout_if_dirty();
+}
+
 /// The other half of the same barrier, and what §1.1 of the audit actually asked for: while a modal is up, Tab must not walk out to the content behind the scrim. The pointer has been blocked there all along; the keyboard was not, because the tab order is a list and a list has no notion of in front or behind.
 #[test]
 fn a_modal_that_is_up_holds_tab_inside_itself() {
@@ -313,12 +325,7 @@ fn background_alone_receives_tap() {
     )
     .unwrap();
     let root_node = root.layout_node();
-    compute_layout(
-        root_node,
-        AvailableSpace::Definite(400.0),
-        AvailableSpace::Definite(400.0),
-    )
-    .unwrap();
+    lay_out_window(root_node);
     let mut tree = ComponentList::new(root);
     let _ = tree.commands();
 
@@ -350,12 +357,7 @@ fn overlay_receives_tap_and_blocks_background() {
     )
     .unwrap();
     let root_node = root.layout_node();
-    compute_layout(
-        root_node,
-        AvailableSpace::Definite(400.0),
-        AvailableSpace::Definite(400.0),
-    )
-    .unwrap();
+    lay_out_window(root_node);
     let mut tree = ComponentList::new(root);
     let _ = tree.commands();
 
@@ -372,7 +374,7 @@ fn overlay_receives_tap_and_blocks_background() {
     );
 }
 
-// The hoisted path, where `content_rect` is driven to the viewport by a later relayout: the page is laid out first (registering the host), and only then does the modal open. The test above covers an overlay built before any host exists, which waits and is attached on the first layout pass.
+// The page is laid out first and only then does the modal open, so `content_rect` reaches the surface on a later relayout; the test above covers an overlay built with its page.
 #[test]
 fn hoisted_overlay_blocks_background() {
     use crate::context::relayout_if_dirty;
@@ -387,12 +389,7 @@ fn hoisted_overlay_blocks_background() {
     )
     .unwrap();
     let root_node = root.layout_node();
-    compute_layout(
-        root_node,
-        AvailableSpace::Definite(400.0),
-        AvailableSpace::Definite(400.0),
-    )
-    .unwrap();
+    lay_out_window(root_node);
     let mut tree = ComponentList::new(root);
     let _ = tree.commands();
 
@@ -439,12 +436,7 @@ fn click_through_overlay_lets_background_tap_through() {
     )
     .unwrap();
     let root_node = root.layout_node();
-    compute_layout(
-        root_node,
-        AvailableSpace::Definite(400.0),
-        AvailableSpace::Definite(400.0),
-    )
-    .unwrap();
+    lay_out_window(root_node);
     let mut tree = ComponentList::new(root);
     let _ = tree.commands();
 
@@ -497,12 +489,7 @@ fn anchored_content_tracks_trigger() {
         vec![Box::new(overlay)],
     )
     .unwrap();
-    compute_layout(
-        root.layout_node(),
-        AvailableSpace::Definite(400.0),
-        AvailableSpace::Definite(400.0),
-    )
-    .unwrap();
+    lay_out_window(root.layout_node());
     let tree = ComponentList::new(root);
     let drawn = || {
         let _ = tree.commands();
@@ -595,13 +582,7 @@ fn dropping_a_hoisted_overlay_leaves_its_content_for_the_placeholder_that_holds_
     use crate::context::{live_node_count, relayout_if_dirty, remove_node, track_layout};
 
     reset_layout_runtime();
-    let host = Container::new(LayoutStyle::new().width(400.0).height(400.0), vec![]).unwrap();
-    compute_layout(
-        host.layout_node(),
-        AvailableSpace::Definite(400.0),
-        AvailableSpace::Definite(400.0),
-    )
-    .unwrap();
+    crate::set_surface_size(geometry_core::Size::new(400.0, 400.0));
     let baseline = live_node_count();
     let overlay = Overlay::new(LayoutStyle::new(), || Ok(vec![])).unwrap();
     let content = overlay.content_node();
@@ -623,48 +604,27 @@ fn dropping_a_hoisted_overlay_leaves_its_content_for_the_placeholder_that_holds_
     assert_eq!(live_node_count(), baseline);
 }
 
-/// The host is not the overlay's, and outlives the tree the overlay was declared in: still hanging from it, the content was laid out on the next pass with its rect signals freed by the owner, and the pass panicked.
+/// An owner disposed without freeing its nodes takes their rect signals with it: an overlay's content still laid out against the surface on the next pass wrote to them, and the pass panicked.
 #[test]
-fn disposing_its_owner_takes_a_hoisted_overlays_content_off_a_host_that_outlives_it() {
-    use crate::context::relayout_if_dirty;
-    use layout_reactive::children;
+fn disposing_its_owner_stops_an_overlays_content_being_laid_out() {
+    use crate::context::{relayout_if_dirty, set_surface_size};
 
     reset_layout_runtime();
-    let host = Container::new(LayoutStyle::new().width(400.0).height(400.0), vec![]).unwrap();
-    let host_node = host.layout_node();
-    compute_layout(
-        host_node,
-        AvailableSpace::Definite(400.0),
-        AvailableSpace::Definite(400.0),
-    )
-    .unwrap();
+    set_surface_size(geometry_core::Size::new(400.0, 400.0));
     let scope = reactive_core::owner_scope();
     let panel = Container::new(LayoutStyle::new().width(50.0).height(20.0), vec![]).unwrap();
     let overlay = Overlay::new(LayoutStyle::new(), || Ok(vec![Box::new(panel)])).unwrap();
-    let content = overlay.content_node();
     let tree = ComponentList::new(
         Container::new(LayoutStyle::new().flex_column(), vec![Box::new(overlay)]).unwrap(),
     );
     let owner = scope.id();
     drop(scope);
     relayout_if_dirty();
-    assert!(
-        children(host_node).contains(&content),
-        "hoisted to the host"
-    );
 
     drop(tree);
     reactive_core::dispose_owner(owner);
-    assert!(
-        !children(host_node).contains(&content),
-        "taken off the host with its owner"
-    );
-    compute_layout(
-        host_node,
-        AvailableSpace::Definite(500.0),
-        AvailableSpace::Definite(500.0),
-    )
-    .expect("the host lays out without the content");
+    set_surface_size(geometry_core::Size::new(500.0, 500.0));
+    relayout_if_dirty();
 }
 
 /// Its content is a root of its own, so a box hiding the place it was declared in has to tell it, as it tells a fixed layer: an open overlay is hidden with that box rather than closed, and back when the box is.

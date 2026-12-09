@@ -22,6 +22,7 @@ pub(super) fn opened(
     closed: Rc<Cell<usize>>,
 ) -> Scoped<ComponentList> {
     crate::test_support::fresh_layout_runtime();
+    telar::set_surface_size(telar::Size::new(WINDOW, WINDOW));
     telar::focus::clear();
     telar::testing::reset_keyboard();
     let tree = telar::testing::scoped(|| {

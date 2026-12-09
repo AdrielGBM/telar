@@ -947,3 +947,34 @@ fn a_named_box_names_a_select_with_no_label_in_place_of_its_placeholder() {
         ["Select", "Size", "Kind"]
     );
 }
+
+/// The size `text` is drawn at, wherever it is first drawn.
+fn font_size_of(tree: &ComponentList, text: &str) -> Option<f32> {
+    tree.commands().iter().find_map(|command| match command {
+        telar::DrawCommand::Text {
+            text: drawn, style, ..
+        } if drawn.as_ref() == text => Some(style.font_size),
+        _ => None,
+    })
+}
+
+/// The list a select opens is drawn apart from it yet inherits from where it is declared, so a small select's choices are drawn at the select's size once, as its own text is, and not at that size twice.
+#[test]
+fn a_small_select_s_choices_are_drawn_at_its_size_once() {
+    let mut tree = mounted(
+        SelectProps::props()
+            .value(signal(Some(Size::Small)))
+            .size(ControlSize::Small)
+            .children(sizes())
+            .build(),
+    );
+    let shown = font_size_of(&tree, "Small").expect("the select shows its choice");
+    tap(&mut tree, drawn(Role::ComboBox)[0]);
+    assert!(is_open());
+    let listed = font_size_of(&tree, "Large").expect("the list shows every choice");
+    assert_eq!(listed, shown);
+    assert_eq!(
+        listed,
+        telar::Inherited::initial().text_style().font_size * ControlSize::Small.text_scale()
+    );
+}

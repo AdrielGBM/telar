@@ -91,6 +91,7 @@ impl Group {
             AvailableSpace::Definite(400.0),
         )
         .unwrap();
+        telar::relayout_if_dirty();
         let _ = self.tree.commands();
     }
 

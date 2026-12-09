@@ -61,6 +61,7 @@ fn open_drawer_in(
     props: DrawerProps,
 ) -> telar::testing::Scoped<ComponentList> {
     crate::test_support::fresh_layout_runtime();
+    telar::set_surface_size(telar::Size::new(window.0, window.1));
     let tree = telar::testing::scoped(|| {
         let drawer = drawer(DrawerProps {
             control: Some(signal(true).into()),
@@ -171,6 +172,37 @@ fn a_drawer_at_the_end_opens_on_the_right_of_a_left_to_right_surface_and_on_the_
         ((true, true, true, false), rounded(9.0, 0.0)),
         "and the start the other way round"
     );
+}
+
+/// A drawer declared inside a right-to-left region of a left-to-right surface reads the way that region does: its start is the right edge of the surface, where it is pinned, rounded on the side facing the page.
+#[test]
+fn a_drawer_at_the_start_of_a_right_to_left_region_opens_on_the_right() {
+    use telar::Accessible;
+    plain_theme(None);
+    crate::test_support::fresh_layout_runtime();
+    let tree = telar::testing::mount(
+        || {
+            let drawer = drawer(
+                DrawerProps::props()
+                    .control(signal(true))
+                    .title("Filters")
+                    .children(text_body("Drawer body"))
+                    .side(Side::Start)
+                    .build(),
+            )
+            .expect("the drawer builds");
+            telar::Container::new(LayoutStyle::new().width(100.0), vec![drawer])
+                .expect("the region builds")
+                .dir(Direction::Rtl)
+        },
+        400,
+        400,
+    );
+    telar::testing::settle_motion();
+    relayout_if_dirty();
+    let (rect, paint) = panel(&tree);
+    assert_eq!(rect.x + rect.width, 400.0, "{rect:?}");
+    assert_eq!(paint.radius, rounded(9.0, 0.0));
 }
 
 #[test]

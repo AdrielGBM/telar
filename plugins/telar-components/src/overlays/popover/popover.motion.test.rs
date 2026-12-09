@@ -9,9 +9,10 @@ use telar::{
 use crate::test_support::text_body;
 use crate::{PopoverProps, popover};
 
-/// A popover whose trigger stands at the top of a 400 px window, or at its bottom where `low`, so its panel opens under it or flips over it.
+/// A popover whose trigger stands at the top of a window 400 px tall, wide enough for it to open beside its trigger, or at its bottom where `low`, so its panel opens under it or flips over it.
 fn mounted(open: RwSignal<bool>, low: bool) -> ComponentList {
     crate::test_support::fresh_layout_runtime();
+    telar::set_surface_size(telar::Size::new(800.0, 400.0));
     let item = popover(
         PopoverProps::props()
             .control(open)
@@ -29,14 +30,14 @@ fn mounted(open: RwSignal<bool>, low: bool) -> ComponentList {
         LayoutStyle::new()
             .flex_column()
             .justify_content(justify)
-            .width(400.0)
+            .width(800.0)
             .height(400.0),
         &[item.layout_node()],
     )
     .unwrap();
     compute_layout(
         root,
-        AvailableSpace::Definite(400.0),
+        AvailableSpace::Definite(800.0),
         AvailableSpace::Definite(400.0),
     )
     .unwrap();
