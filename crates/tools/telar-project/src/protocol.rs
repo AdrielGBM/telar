@@ -614,9 +614,72 @@ pub const TEST_REPORT_FILE: &str = "report.json";
 /// The name of the test `library_previews!` emits in a library's preview build, which `cargo telar test -p <library>` runs by this name alone, wherever the macro sits in the module tree: no other test should contain it.
 pub const LIBRARY_TEST_NAME: &str = "__telar_library_previews";
 
-/// Where the session running `package`'s workshop names the loopback port it takes [`HotEvent::Goto`] and [`HotEvent::Focus`] requests on.
+/// Where the session running `package`'s workshop names the loopback port it takes [`HotEvent::Goto`] and [`HotEvent::Focus`] requests on, and itself, as a [`WorkshopChannelFile`].
 pub fn workshop_channel_file(workspace_root: &Path, package: &str) -> PathBuf {
     workshop_dir(workspace_root).join(format!("{package}.channel"))
+}
+
+/// Starts the line a connection to a workshop channel opens with, naming the session its file named, and the line the session answers with, naming itself. The number is the channel's version: a session that does not know it closes the connection, and a client that does not know the answer takes the file for one a session that is gone left behind.
+pub const WORKSHOP_HELLO_PREFIX: &str = "hello:1:";
+
+/// The id a workshop session draws for itself as it opens its channel, so a client can tell that session from whatever else listens on the port its file names now. Lowercase hex, which no separator of the file or the channel's lines can split.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct WorkshopSession(String);
+
+impl WorkshopSession {
+    /// The session these drawn bytes name.
+    pub fn from_bytes(bytes: [u8; 16]) -> Self {
+        Self(bytes.iter().map(|byte| format!("{byte:02x}")).collect())
+    }
+
+    /// The session `text` names, or `None` when it is no id.
+    pub fn parse(text: &str) -> Option<Self> {
+        let is_id = !text.is_empty()
+            && text
+                .bytes()
+                .all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte));
+        is_id.then(|| Self(text.to_owned()))
+    }
+
+    /// The id as written.
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
+
+    /// The hello naming this session, without its line break.
+    pub fn hello_line(&self) -> String {
+        format!("{WORKSHOP_HELLO_PREFIX}{}", self.0)
+    }
+
+    /// The session a hello of this version names, or `None` for any other line.
+    pub fn from_hello(line: &str) -> Option<Self> {
+        Self::parse(line.strip_prefix(WORKSHOP_HELLO_PREFIX)?)
+    }
+}
+
+/// What a workshop channel file says: the loopback port its session listens on, and the session.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct WorkshopChannelFile {
+    /// The loopback port the session takes requests on.
+    pub port: u16,
+    /// The session that wrote the file.
+    pub session: WorkshopSession,
+}
+
+impl WorkshopChannelFile {
+    /// The file's text: one line, the port and the session split by a space.
+    pub fn text(&self) -> String {
+        format!("{} {}\n", self.port, self.session.as_str())
+    }
+
+    /// What the text of a channel file says, or `None` when it names no port and session.
+    pub fn parse(text: &str) -> Option<Self> {
+        let (port, session) = text.trim().split_once(' ')?;
+        Some(Self {
+            port: port.parse().ok()?,
+            session: WorkshopSession::parse(session)?,
+        })
+    }
 }
 
 /// Where `cargo telar preview --target web` names the address it serves `package`'s workshop at, one line like `http://localhost:8080/`, which a location such as [`preview_location`] is appended to. While the session is still building it holds [`starting_server_line`] instead, so the editor can tell a session that is booting from one that died.

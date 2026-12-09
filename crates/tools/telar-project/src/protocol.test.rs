@@ -11,6 +11,40 @@ fn the_channel_file_is_per_package_under_the_workshop_directory() {
 }
 
 #[test]
+fn a_channel_file_names_its_port_and_session_and_reads_back() {
+    let session = WorkshopSession::from_bytes([0xab; 16]);
+    assert_eq!(session.as_str(), "ab".repeat(16));
+    let named = WorkshopChannelFile {
+        port: 40123,
+        session: session.clone(),
+    };
+    assert_eq!(named.text(), format!("40123 {}\n", "ab".repeat(16)));
+    assert_eq!(WorkshopChannelFile::parse(&named.text()), Some(named));
+}
+
+#[test]
+fn a_channel_file_without_a_session_is_not_parsed() {
+    assert_eq!(WorkshopChannelFile::parse("40123\n"), None);
+    assert_eq!(WorkshopChannelFile::parse("40123 \n"), None);
+    assert_eq!(WorkshopChannelFile::parse("40123 not-an-id\n"), None);
+    assert_eq!(WorkshopChannelFile::parse("port 00ff\n"), None);
+}
+
+#[test]
+fn a_hello_names_a_session_in_this_version_only() {
+    let session = WorkshopSession::parse("00ff").unwrap();
+    assert_eq!(session.hello_line(), "hello:1:00ff");
+    assert_eq!(
+        WorkshopSession::from_hello(&session.hello_line()),
+        Some(session)
+    );
+    assert_eq!(WorkshopSession::from_hello("hello:2:00ff"), None);
+    assert_eq!(WorkshopSession::from_hello("00ff"), None);
+    assert_eq!(WorkshopSession::from_hello("hello:1:"), None);
+    assert_eq!(HotEvent::parse("hello:1:00ff"), None);
+}
+
+#[test]
 fn a_package_names_its_workshop_files_by_its_package_name_under_its_workspace() {
     let root = std::env::temp_dir().join(format!("telar-protocol-{}", std::process::id()));
     let member = root.join("apps").join("demo");

@@ -1,6 +1,7 @@
-use super::super::interrupt::removes_on_interrupt;
 use super::*;
-use telar_project::protocol::{HotEvent, workshop_channel_file, workshop_server_file};
+use telar_project::protocol::{
+    HotEvent, WorkshopChannelFile, WorkshopSession, workshop_channel_file, workshop_server_file,
+};
 use test_process::OwnProcess;
 
 fn scratch(name: &str) -> PathBuf {
@@ -116,15 +117,167 @@ fn no_file_means_no_session() {
     assert!(!goto(&workshop_channel_file(&dir, "demo"), "/preview/x"));
 }
 
+/// Writes a channel file at `file` naming `port` and a session that is gone.
+fn write_stale(file: &Path, port: u16) -> WorkshopChannelFile {
+    let named = WorkshopChannelFile {
+        port,
+        session: WorkshopSession::from_bytes([7; 16]),
+    };
+    std::fs::create_dir_all(file.parent().unwrap()).unwrap();
+    std::fs::write(file, named.text()).unwrap();
+    named
+}
+
+/// A process that took over a port: answers the first line of one connection with `reply`, and hands back everything that connection sent before it closed.
+fn listen_as_another_process(reply: &'static str) -> (u16, std::thread::JoinHandle<String>) {
+    let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).unwrap();
+    let port = listener.local_addr().unwrap().port();
+    let heard = std::thread::spawn(move || {
+        let (stream, _) = listener.accept().unwrap();
+        stream
+            .set_read_timeout(Some(Duration::from_secs(20)))
+            .unwrap();
+        let mut client = BufReader::new(stream);
+        let mut heard = String::new();
+        client.read_line(&mut heard).unwrap();
+        client.get_mut().write_all(reply.as_bytes()).unwrap();
+        client.read_to_string(&mut heard).unwrap();
+        heard
+    });
+    (port, heard)
+}
+
 #[test]
 fn a_file_left_by_a_session_that_is_gone_is_removed() {
     let dir = scratch("stale");
     let file = workshop_channel_file(&dir, "demo");
     let gone = UnansweredPort::hold();
-    std::fs::create_dir_all(file.parent().unwrap()).unwrap();
-    std::fs::write(&file, format!("{}\n", gone.port())).unwrap();
+    write_stale(&file, gone.port());
     assert!(!focus(&file));
     assert!(!file.exists());
+}
+
+#[test]
+fn another_process_on_the_port_is_sent_no_request_and_its_file_is_removed() {
+    let dir = scratch("taken-over");
+    let file = workshop_channel_file(&dir, "demo");
+    let (port, heard) = listen_as_another_process("HTTP/1.1 400 Bad Request\r\n\r\n");
+    let stale = write_stale(&file, port);
+    assert!(!goto(&file, "/preview/demo--card--a"));
+    assert!(!file.exists());
+    assert_eq!(
+        heard.join().unwrap(),
+        format!("{}\n", stale.session.hello_line()),
+        "only the hello reaches it"
+    );
+}
+
+#[test]
+fn another_session_on_the_port_takes_no_request_and_keeps_its_own_file() {
+    let dir = scratch("other-session");
+    let other_file = workshop_channel_file(&dir, "other");
+    let other = WorkshopChannel::open(other_file.clone()).expect("a loopback port");
+    let file = workshop_channel_file(&dir, "demo");
+    write_stale(&file, read_channel_file(&other_file).unwrap().port);
+    assert!(!goto(&file, "/preview/demo--card--a"));
+    assert!(!file.exists());
+    assert_eq!(other.take(None), None);
+    assert!(focus(&other_file));
+    assert_eq!(other.take(None), Some(HotEvent::Focus));
+}
+
+#[test]
+fn a_listener_that_never_answers_the_hello_is_taken_for_a_session_that_is_gone() {
+    let dir = scratch("silent");
+    let file = workshop_channel_file(&dir, "demo");
+    let silent = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).unwrap();
+    write_stale(&file, silent.local_addr().unwrap().port());
+    assert!(!focus(&file));
+    assert!(!file.exists());
+}
+
+#[test]
+fn a_session_that_writes_its_file_after_a_failed_connect_keeps_it() {
+    let dir = scratch("fresh-after-failure");
+    let file = workshop_channel_file(&dir, "demo");
+    let gone = UnansweredPort::hold();
+    let stale = write_stale(&file, gone.port());
+    assert!(greet(&stale).is_none());
+    let fresh = WorkshopChannel::open(file.clone()).expect("a loopback port");
+    retire(&file, &stale.session);
+    assert!(goto(&file, "/preview/demo--card--a"));
+    assert_eq!(
+        fresh.take(None),
+        Some(HotEvent::Goto("/preview/demo--card--a".into()))
+    );
+}
+
+#[test]
+fn a_removal_waits_for_a_write_under_way_and_keeps_what_it_wrote() {
+    let dir = scratch("write-under-way");
+    let file = workshop_channel_file(&dir, "demo");
+    let gone = UnansweredPort::hold();
+    let stale = write_stale(&file, gone.port());
+    let writing = lock_channel_file(&file).unwrap();
+    let removal = {
+        let file = file.clone();
+        std::thread::spawn(move || retire(&file, &stale.session))
+    };
+    let fresh = WorkshopChannelFile {
+        port: gone.port(),
+        session: WorkshopSession::from_bytes([9; 16]),
+    };
+    std::fs::write(&file, fresh.text()).unwrap();
+    drop(writing);
+    removal.join().unwrap();
+    assert_eq!(read_channel_file(&file), Some(fresh));
+}
+
+#[test]
+fn closing_a_channel_leaves_the_file_a_later_session_wrote() {
+    let dir = scratch("later-session");
+    let file = workshop_channel_file(&dir, "demo");
+    let first = WorkshopChannel::open(file.clone()).expect("a loopback port");
+    let later = WorkshopChannel::open(file.clone()).expect("a loopback port");
+    drop(first);
+    assert!(focus(&file));
+    assert_eq!(later.take(None), Some(HotEvent::Focus));
+}
+
+#[test]
+fn silent_connections_hold_up_no_client() {
+    let dir = scratch("silent-neighbors");
+    let file = workshop_channel_file(&dir, "demo");
+    let channel = WorkshopChannel::open(file.clone()).expect("a loopback port");
+    let port = read_channel_file(&file).unwrap().port;
+    let _silent: Vec<TcpStream> = (0..3)
+        .map(|_| TcpStream::connect((Ipv4Addr::LOCALHOST, port)).unwrap())
+        .collect();
+    assert!(focus(&file));
+    assert!(file.exists());
+    assert_eq!(channel.take(None), Some(HotEvent::Focus));
+}
+
+#[test]
+fn closing_a_channel_keeps_a_later_one_on_the_same_file_taken_back_on_interrupt() {
+    let dir = scratch("later-interrupt");
+    let file = workshop_channel_file(&dir, "demo");
+    let first = WorkshopChannel::open(file.clone()).expect("a loopback port");
+    let later = WorkshopChannel::open(file.clone()).expect("a loopback port");
+    drop(first);
+    assert!(later._taken_back.is_held());
+}
+
+#[test]
+fn every_session_draws_its_own_id() {
+    let dir = scratch("ids");
+    let [a, b] = ["a", "b"].map(|package| workshop_channel_file(&dir, package));
+    let _first = WorkshopChannel::open(a.clone()).expect("a loopback port");
+    let _second = WorkshopChannel::open(b.clone()).expect("a loopback port");
+    assert_ne!(
+        read_channel_file(&a).unwrap().session,
+        read_channel_file(&b).unwrap().session
+    );
 }
 
 /// Answers every connection the way the development server answers its build counter.
@@ -142,25 +295,23 @@ fn serve_build_counter() -> u16 {
 }
 
 #[test]
-fn an_open_channel_is_removed_on_an_interruption_and_a_closed_one_is_not() {
+fn an_open_channel_is_taken_back_on_an_interruption() {
     let dir = scratch("channel-interrupt");
     let file = workshop_channel_file(&dir, "demo");
-    let channel = WorkshopChannel::open(file.clone()).expect("a loopback port");
-    assert!(removes_on_interrupt(&file));
-    drop(channel);
-    assert!(!removes_on_interrupt(&file));
+    let channel = WorkshopChannel::open(file).expect("a loopback port");
+    assert!(channel._taken_back.is_held());
 }
 
 #[test]
 fn a_claim_marks_the_server_file_with_its_process_and_serves_nothing_yet() {
     let dir = scratch("starting");
     let file = workshop_server_file(&dir, "demo");
-    let _claim = ServerClaim::claim(&file).expect("an unclaimed file");
+    let claim = ServerClaim::claim(&file).expect("an unclaimed file");
     assert_eq!(
         std::fs::read_to_string(&file).unwrap(),
         format!("starting {}\n", std::process::id())
     );
-    assert!(removes_on_interrupt(&file));
+    assert!(claim._taken_back.is_held());
 }
 
 #[test]
@@ -254,7 +405,6 @@ fn a_session_that_ends_removes_its_server_file_and_frees_the_workshop() {
     let claim = ServerClaim::claim(&file).expect("an unclaimed file");
     drop(claim);
     assert!(!file.exists());
-    assert!(!removes_on_interrupt(&file));
     assert!(ServerClaim::claim(&file).is_ok());
 }
 

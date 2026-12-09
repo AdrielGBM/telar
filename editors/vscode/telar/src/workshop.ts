@@ -46,11 +46,14 @@ export function isPreviewTarget(value: unknown): value is PreviewTarget {
   );
 }
 
-// The wire format of cargo-telar's `runner/workshop_channel.rs`: one `goto:<location>` (line breaks and backslashes escaped) or `focus` line, answered `ok` once the session has taken it.
+// The wire format of cargo-telar's `runner/workshop_channel.rs`: the file names `<port> <session>`; a connection opens with a hello naming that session, which only that session answers with the same hello; then one `goto:<location>` (line breaks and backslashes escaped) or `focus` line, answered `ok` once the session has taken it.
+const CHANNEL_FILE = /^(\d+) ([0-9a-f]+)$/;
+const HELLO_PREFIX = "hello:1:";
 const GOTO_PREFIX = "goto:";
 const FOCUS_LINE = "focus";
 const ACCEPTED = "ok";
 const ANSWER_TIMEOUT_MS = 2000;
+const LINE_LIMIT = 64 * 1024;
 
 export function goto(workshop: Workshop, location: string): Promise<boolean> {
   return request(workshop.channel, `${GOTO_PREFIX}${escapeLines(location)}`);
@@ -69,29 +72,42 @@ function escapeLines(text: string): string {
 }
 
 async function request(channel: string, line: string): Promise<boolean> {
-  let port: number;
+  let text: string;
   try {
-    port = Number((await fs.promises.readFile(channel, "utf8")).trim());
+    text = await fs.promises.readFile(channel, "utf8");
   } catch {
     return false;
   }
-  if (!Number.isInteger(port) || port <= 0 || port > 65535) return false;
+  const named = CHANNEL_FILE.exec(text.trim());
+  if (!named) return false;
+  const port = Number(named[1]);
+  if (port <= 0 || port > 65535) return false;
+  const hello = `${HELLO_PREFIX}${named[2]}`;
   return new Promise((resolve) => {
     const socket = net.createConnection({ host: "127.0.0.1", port });
-    let answer = "";
+    let received = "";
+    let greeted = false;
     const settle = (accepted: boolean) => {
       socket.destroy();
       resolve(accepted);
     };
     socket.setEncoding("utf8");
     socket.setTimeout(ANSWER_TIMEOUT_MS, () => settle(false));
-    socket.on("connect", () => socket.write(`${line}\n`));
+    socket.on("connect", () => socket.write(`${hello}\n`));
     socket.on("data", (chunk: string) => {
-      answer += chunk;
-      const end = answer.indexOf("\n");
-      if (end >= 0) settle(answer.slice(0, end).trim() === ACCEPTED);
+      received += chunk;
+      let end: number;
+      while ((end = received.indexOf("\n")) >= 0) {
+        const answer = received.slice(0, end).trim();
+        received = received.slice(end + 1);
+        if (greeted) return settle(answer === ACCEPTED);
+        if (answer !== hello) return settle(false);
+        greeted = true;
+        socket.write(`${line}\n`);
+      }
+      if (received.length > LINE_LIMIT) settle(false);
     });
-    socket.on("end", () => settle(answer.trim() === ACCEPTED));
+    socket.on("end", () => settle(false));
     socket.on("error", () => settle(false));
   });
 }
