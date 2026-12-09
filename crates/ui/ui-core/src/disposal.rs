@@ -103,13 +103,28 @@ pub(crate) fn assert_no_build_outlives_its_runtime() {
 }
 
 fn schedule(retired: Retired) {
-    if DEPTH.with(Cell::get) == 0 {
-        let mut panicked = None;
-        free(retired, &mut panicked);
-        report(panicked);
-        return;
-    }
     RETIRED.with(|r| r.borrow_mut().push(retired));
+    if DEPTH.with(Cell::get) == 0 {
+        drain();
+    }
+}
+
+/// Frees everything retired, and what freeing it retires in turn, each only once the one before it is freed whole: a child retired by the teardown of another, as a [`Movable`](crate::Movable) built inside it is, keeps its nodes until every cleanup of that teardown has run, as any box inside it does.
+fn drain() {
+    DEPTH.with(|depth| depth.set(depth.get() + 1));
+    let mut panicked = None;
+    // Taken rather than drained in place: freeing an owner runs teardown that may retire something else.
+    loop {
+        let batch = RETIRED.with(|r| std::mem::take(&mut *r.borrow_mut()));
+        if batch.is_empty() {
+            break;
+        }
+        for retired in batch {
+            free(retired, &mut panicked);
+        }
+    }
+    DEPTH.with(|depth| depth.set(depth.get().saturating_sub(1)));
+    report(panicked);
 }
 
 /// Marks a dispatch walk as running. The outermost guard frees what the walk retired.
@@ -130,21 +145,9 @@ impl Drop for DispatchGuard {
             depth.set(left);
             left == 0
         });
-        if !outermost {
-            return;
+        if outermost {
+            drain();
         }
-        let mut panicked = None;
-        // Taken rather than drained in place: freeing an owner runs teardown that may retire something else.
-        loop {
-            let batch = RETIRED.with(|r| std::mem::take(&mut *r.borrow_mut()));
-            if batch.is_empty() {
-                break;
-            }
-            for retired in batch {
-                free(retired, &mut panicked);
-            }
-        }
-        report(panicked);
     }
 }
 

@@ -454,6 +454,46 @@ fn the_scope_it_was_made_in_frees_it_even_while_a_handle_and_an_outlet_remain() 
     drop(movable);
 }
 
+/// A subtree made and shown inside a row that is taken out stands where it is shown until every cleanup of the row has run, as any box built in the row does: a cleanup giving the keyboard back from inside it still finds it there.
+#[test]
+fn a_subtree_made_in_a_row_taken_out_stays_in_place_through_the_row_s_cleanups() {
+    reset_layout_runtime();
+    focus::clear();
+    let shown = signal(true);
+    let seen: Rc<Cell<Option<(NodeId, Option<bool>)>>> = Rc::default();
+    let list = {
+        let seen = Rc::clone(&seen);
+        ReactiveList::new(
+            move || shown.get().then_some(()).into_iter().collect::<Vec<_>>(),
+            |_: &()| (),
+            move |()| {
+                let probe = Rc::new(Probe::default());
+                let movable = Movable::new(probe.build())?;
+                let content = movable.layout_node().expect("built");
+                let outlet = movable.outlet(fill())?;
+                let outlet_node = outlet.layout_node();
+                let cleaned = Rc::clone(&seen);
+                on_cleanup(move || {
+                    let hung = layout_reactive::parent(content) == Some(outlet_node);
+                    cleaned.set(Some((content, Some(hung))));
+                    drop(movable);
+                });
+                seen.set(Some((content, None)));
+                Ok(box_item(outlet))
+            },
+            0.0,
+        )
+        .unwrap()
+    };
+    lay_out(list.layout_node());
+
+    shown.set(false);
+
+    let (content, hung) = seen.get().expect("the row was built");
+    assert_eq!(hung, Some(true), "still shown as the row's cleanup ran");
+    assert!(track_layout(content).is_none(), "and freed once it had");
+}
+
 #[test]
 fn disposing_both_ends_in_one_wave_leaves_nothing_behind_whichever_goes_first() {
     for outlet_first in [true, false] {
