@@ -744,6 +744,25 @@ fn a_props_field_keeps_its_doc_lines() {
     );
 }
 
+/// The component's function carries its props struct's doc, where a link to a prop through `Self` would resolve to nothing, so the function's copy names the props type.
+#[test]
+fn a_prop_linked_in_the_component_doc_resolves_from_the_function() {
+    let src = "[logic]\n/// Hands what was typed to [`on_submit`](Self::on_submit).\npub struct Props {\n    #[props(default)]\n    pub on_submit: bool,\n}\n[view]\ntext \"hi\"\n";
+    let code = transpile_source(src, "card", None, None).unwrap().rust_code;
+    assert!(
+        code.contains(
+            "/// Hands what was typed to [`on_submit`](Self::on_submit).\n#[derive(::telar::Props)]"
+        ),
+        "the struct keeps its own `Self`:\n{code}"
+    );
+    assert!(
+        code.contains(
+            "/// Hands what was typed to [`on_submit`](CardProps::on_submit).\n#[allow(dead_code, unused_variables, unused_mut)]\npub fn card("
+        ),
+        "and the function names the props type:\n{code}"
+    );
+}
+
 #[test]
 fn expr_spans_map_interpolation_verbatim() {
     let src = "[logic]\nlet count = signal(0i32);\n[view]\ntext \"Count: {count}\"\n";

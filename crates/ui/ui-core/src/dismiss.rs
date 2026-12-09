@@ -225,7 +225,7 @@ fn take(id: DismissId) -> Option<Entry> {
     })
 }
 
-/// Dismisses the topmost open overlay of the active surface that is shown and [hears](Heard) the keyboard where it is, reporting whether there was one. An overlay inside a hidden box stays registered, and is reachable again when the box is shown.
+/// Dismisses the topmost open overlay of the active surface that is shown and hears the keyboard where it is, reporting whether there was one. An overlay inside a hidden box stays registered, and is reachable again when the box is shown.
 ///
 /// The entry is removed before its handler runs: the handler sets the overlay's `open` signal false, which re-runs the registering effect and would otherwise withdraw an entry this call already consumed.
 pub fn dismiss_top() -> bool {

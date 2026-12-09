@@ -57,7 +57,7 @@ pub struct Props<T: Clone + PartialEq + 'static> {
     /// Drawn in place of the label, in a square tab: an icon, `set:name` (`icon:"lucide:layers"`), or one of the catalog's marks (`icon:Mark::Close`), as a [`button`](crate::button)'s icon is. A tooltip then shows the label, which stays its name.
     #[props(some, into, default)]
     pub icon: Option<Picture>,
-    /// What stands before the label, in the tab's ink: an [`icon`](crate::icon). Nothing by default.
+    /// What stands before the label, in the tab's ink: an `icon`. Nothing by default.
     #[props(default)]
     pub leading: Children,
     /// What stands after the label, in the tab's ink: a count of what the panel holds. Not part of the name a reader hears.

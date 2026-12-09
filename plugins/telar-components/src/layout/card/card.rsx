@@ -36,7 +36,7 @@ pub struct Props {
     /// What acts on the card as a whole, a [`button`](crate::button) or a [`tag`](crate::tag), set at the end of its title and description, level with their top. Nothing by default.
     #[props(default)]
     pub action: Children,
-    /// A picture of what the card shows, an [`image`](crate::image) or any box, laid edge to edge across the card's top, above its title, and cut to its top corners. Nothing by default.
+    /// A picture of what the card shows, an `image` or any box, laid edge to edge across the card's top, above its title, and cut to its top corners. Nothing by default.
     #[props(default)]
     pub cover: Children,
     /// What the card holds, in a column, under its title.

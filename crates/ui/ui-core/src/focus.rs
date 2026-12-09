@@ -1370,7 +1370,7 @@ pub fn keeps(id: FocusId, keys: ConsumedKeys) -> bool {
     kept_keys(id).contains(keys)
 }
 
-/// The activation keys that press the control `id` for an owner holding the keyboard on its behalf: Enter presses every control, and Space only one that [keeps](keeps) it, so a link is followed on Enter alone.
+/// The activation keys that press the control `id` for an owner holding the keyboard on its behalf: Enter presses every control, and Space only one that [keeps] it, so a link is followed on Enter alone.
 pub fn keys_pressing(id: FocusId) -> ConsumedKeys {
     match keeps(id, ConsumedKeys::SPACE) {
         true => ConsumedKeys::ACTIVATION,
@@ -1383,7 +1383,7 @@ pub fn press_with_key(id: FocusId, key: ConsumedKeys) -> bool {
     keys_pressing(id).contains(key) && perform(id, AccessAction::Activate)
 }
 
-/// The keys and chords the control `id` keeps for itself now, as [`focusable_of`] reads them: what it declared for the state it is in ([`declare_keys`]), or what its role keeps; and for a stop that hands its keyboard to a surface drawn behind it, what the control holding focus there keeps.
+/// The keys and chords the control `id` keeps for itself now, as [`focusable_of`] reads them: what it declared for the state it is in ([`StyledContainer::consumes_keys`](crate::StyledContainer::consumes_keys)), or what its role keeps; and for a stop that hands its keyboard to a surface drawn behind it, what the control holding focus there keeps.
 pub fn kept_keys(id: FocusId) -> ConsumedKeys {
     match delegated(id) {
         Some(keyboard) => keyboard.kept_keys().unwrap_or_default(),

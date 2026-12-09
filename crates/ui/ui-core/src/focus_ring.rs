@@ -12,7 +12,7 @@ use ui_tree::RenderNode;
 pub struct FocusRing {
     /// The outer band, on the box's edge or [`focus_ring_offset`](theme_core::ThemeTokens::focus_ring_offset) inside it.
     pub band: Color,
-    /// The hairline just inside the band, between it and the box's fill, unless that fill hides it: see [`FocusRing::place`].
+    /// The hairline just inside the band, between it and the box's fill, unless that fill hides it.
     pub hairline: Color,
     /// Width of the band; the hairline is half of it.
     pub width: f32,

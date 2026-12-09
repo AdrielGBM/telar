@@ -34,7 +34,7 @@ pub struct Props {
     /// Whether it cannot be opened or shut now: its header takes no press, is passed over by Tab and the arrows, is announced as disabled, and draws muted.
     #[props(into, default)]
     pub disabled: Reactive<bool>,
-    /// What stands before the title, level with its first line: an [`icon`](crate::icon) or a [`picture`](crate::picture). Nothing by default.
+    /// What stands before the title, level with its first line: an `icon` or a `picture`. Nothing by default.
     #[props(default)]
     pub leading: Children,
     /// Amends the paint of the header, the item's **principal surface**. See [`telar::SurfaceStyle`] for when a theme token or [`AccordionTokens`] is the right instrument instead.

@@ -100,7 +100,7 @@ impl Container {
 
     /// What this box *is*, beyond a box: a region of the screen, a list, a heading.
     ///
-    /// Only a description — it does not make the box focusable, because a region is not something the keyboard stops at. A control says so with [`StyledContainer::control`](crate::StyledContainer::control), which declares the role *and* joins the tab order.
+    /// Only a description — it does not make the box focusable, because a region is not something the keyboard stops at. A control says so with [`StyledContainer::stop`](crate::StyledContainer::stop), which declares the role *and* joins the tab order.
     ///
     /// What it buys: a screen reader that can jump between the regions of a screen, and a document backend that writes `<nav>` where a box said it was the navigation. A target that has no use for it drops it.
     pub fn role(mut self, role: renderer_core::Role) -> Self {

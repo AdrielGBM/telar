@@ -176,7 +176,7 @@ pub fn border_width() -> f32 {
 pub fn border_width_strong() -> f32 {
     use_theme_tokens().border_width_strong()
 }
-/// The theme's focus ring, for the cursor a list, a tree or a toolbar draws with [`StyledContainer::keyboard_cursor`] on the item the arrows reached. A focusable box wears the same ring by itself.
+/// The theme's focus ring, for the cursor a list, a tree or a toolbar draws with [`StyledContainer::keyboard_cursor`](telar::StyledContainer::keyboard_cursor) on the item the arrows reached. A focusable box wears the same ring by itself.
 pub fn focus_ring() -> telar::FocusRing {
     telar::focus_ring()
 }

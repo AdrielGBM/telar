@@ -591,8 +591,11 @@ pub(crate) fn transpile(input: TranspileInput<'_>) -> Result<TranspiledSource, T
     }
 
     // The component is called by its function, so the function carries the doc its props struct was given.
-    for line in props_struct.iter().flat_map(|code| component_doc(code)) {
-        code.push(line, None);
+    for line in props_struct
+        .iter()
+        .flat_map(|code| component_doc(code, &props_type))
+    {
+        code.push(&line, None);
         code.push("\n", None);
     }
     code.push("#[allow(dead_code, unused_variables, unused_mut)]\n", None);
@@ -930,12 +933,16 @@ fn props_generics(props_struct: &str, props_type: &str) -> (String, String) {
     (declared.to_string(), format!("<{}>", names.join(", ")))
 }
 
-/// The `///` lines written above a props struct, which document the component itself.
-fn component_doc(struct_code: &str) -> impl Iterator<Item = &str> {
+/// The `///` lines written above a props struct, which document the component itself. A `Self::` link there names a prop of the struct, and the function the lines are copied onto has no `Self`, so it is spelled through `props_type`.
+fn component_doc<'a>(
+    struct_code: &'a str,
+    props_type: &'a str,
+) -> impl Iterator<Item = String> + 'a {
     struct_code
         .lines()
         .take_while(|line| !line.trim_start().starts_with("pub"))
         .filter(|line| line.trim_start().starts_with("///"))
+        .map(move |line| line.replace("Self::", &format!("{props_type}::")))
 }
 
 fn extract_props_struct(logic: &str, fn_name: &str) -> ExtractedProps {
