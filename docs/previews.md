@@ -520,9 +520,11 @@ on a Mac.
 | Alt+Shift+R | Remount |
 
 A hot reload keeps everything the workshop shows. A restart reopens on the same preview and view, with the same pane
-sizes and canvas settings, which are kept in `<workspace>/.telar/workshop/state`. Edited args and a preview's own
-preferences are not stored. **Copy link** in the canvas header copies a link that carries the preview, its edited
-args and the canvas settings; `cargo telar preview '<link>'` opens it again.
+sizes and canvas settings, which are kept in `<workspace>/.telar/workshop/state` with what the framework keeps of the
+workshop itself: the renderer you switched to and the corner you put the devtools badge in. Edited args, a preview's own
+preferences and the framework choices a preview makes for itself, such as a color scheme, are not stored. **Copy
+link** in the canvas header copies a link that carries the preview, its edited args and the canvas settings;
+`cargo telar preview '<link>'` opens it again.
 
 `cargo telar preview --target web` serves the workshop as a page instead, and reloads it after every rebuild. The
 page keeps the same state in the browser's `localStorage`, and its address carries the preview, the view, the edited

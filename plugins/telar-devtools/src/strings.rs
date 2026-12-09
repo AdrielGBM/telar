@@ -24,6 +24,10 @@ pub(crate) const COLLAPSE_ALL: &str = "collapse_all";
 pub(crate) const COMPONENTS: &str = "components";
 pub(crate) const COPIED: &str = "copied";
 pub(crate) const COPY_REPORT: &str = "copy_report";
+pub(crate) const CORNER_BOTTOM_LEFT: &str = "corner_bottom_left";
+pub(crate) const CORNER_BOTTOM_RIGHT: &str = "corner_bottom_right";
+pub(crate) const CORNER_TOP_LEFT: &str = "corner_top_left";
+pub(crate) const CORNER_TOP_RIGHT: &str = "corner_top_right";
 pub(crate) const DEPTH: &str = "depth";
 pub(crate) const DETAILS: &str = "details";
 pub(crate) const DEV: &str = "dev";
@@ -41,6 +45,7 @@ pub(crate) const HELP: &str = "help";
 pub(crate) const INSPECTOR: &str = "inspector";
 pub(crate) const MARGIN: &str = "margin";
 pub(crate) const MEASURE: &str = "measure";
+pub(crate) const MOVES_WITH_ALT: &str = "moves_with_alt";
 pub(crate) const NEXT_ERROR: &str = "next_error";
 pub(crate) const NODES: &str = "nodes";
 pub(crate) const NOTE: &str = "note";
@@ -114,6 +119,10 @@ static CATALOG: Catalog = Catalog {
         english!(COMPONENTS, "Components"),
         english!(COPIED, "Copied"),
         english!(COPY_REPORT, "Copy the report"),
+        english!(CORNER_BOTTOM_LEFT, "Bottom left corner"),
+        english!(CORNER_BOTTOM_RIGHT, "Bottom right corner"),
+        english!(CORNER_TOP_LEFT, "Top left corner"),
+        english!(CORNER_TOP_RIGHT, "Top right corner"),
         english!(DEPTH, "Depth"),
         english!(DETAILS, "Details"),
         english!(DEV, "DEV"),
@@ -131,6 +140,7 @@ static CATALOG: Catalog = Catalog {
         english!(INSPECTOR, "Inspector"),
         english!(MARGIN, "Margin"),
         english!(MEASURE, "Measure"),
+        english!(MOVES_WITH_ALT, { arg }, ". Alt with an arrow moves it."),
         english!(NEXT_ERROR, "Next error"),
         english!(NODES, { arg }, " components"),
         english!(NOTE, "Note"),

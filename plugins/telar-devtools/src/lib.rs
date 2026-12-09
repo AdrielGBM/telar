@@ -32,25 +32,32 @@ use std::borrow::Cow;
 
 use telar::{
     AccessNode, AccessViolation, BuildOutcome, Chord, ConsumedKeys, DevAction, DevOverlay,
-    DrawCommand, Event, GuestStop, Key, ModifiersState, OverlayResponse, SegmentNodeInfo, Size,
+    DrawCommand, Event, GuestStop, Key, ModifiersState, OverlayResponse, Rect, SegmentNodeInfo,
+    Size,
 };
 
 use inspect::WindowSource;
 use meter::{Clock, FrameMeter};
-use overlay::Overlay;
+use overlay::{Keeping, Overlay};
 
 /// The chords the overlay answers, wherever the application runs: Ctrl rather than the primary modifier, so they never meet a Command shortcut of the application or the browser.
 pub(crate) const SWITCH_RENDERER_CHORD: &str = "Ctrl+Shift+B";
 pub(crate) const SHOW_PANEL_CHORD: &str = "Ctrl+Shift+D";
 pub(crate) const SHOW_INSPECTOR_CHORD: &str = "Ctrl+Shift+I";
 
+/// The namespace of the preferences the overlay keeps, each under a `telar_devtools.<name>` key of the process's preference store: the corner the badge stands in. A host with a store of its own keeps it between runs.
+pub const PREFERENCE_NAMESPACE: &str = "telar_devtools";
+
 /// The dev overlay: an FPS badge and panel, the inspection panels, and the indicator and panel that say what a rebuild came to.
 ///
 /// It takes the pointer only over its own panels and the keyboard only while one of them holds focus; everything else reaches the application. Ctrl+Shift+B switches the renderer, Ctrl+Shift+D opens the panel and Ctrl+Shift+I the inspector, and the application hears those chords too.
+///
+/// The badge stands in the corner of the window the person chose, by dragging it or with Alt and an arrow while it has focus, kept in the process's preference store; it steps aside from what the application pins over that corner, as [`on_overlaid_boxes`](DevOverlay::on_overlaid_boxes) tells it.
 #[derive(Default)]
 pub struct DevTools {
     meter: FrameMeter,
     clock: Clock,
+    keeping: Keeping,
     overlay: Built,
     window: WindowSource,
 }
@@ -65,9 +72,9 @@ enum Built {
 }
 
 impl Built {
-    fn ready(&mut self) -> Option<&mut Overlay> {
+    fn ready(&mut self, keeping: Keeping) -> Option<&mut Overlay> {
         if matches!(self, Built::Pending) {
-            *self = match Overlay::new() {
+            *self = match Overlay::new(keeping.store()) {
                 Ok(overlay) => Built::Ready(Box::new(overlay)),
                 Err(error) => {
                     tracing::error!("the devtools overlay could not be built: {error}");
@@ -84,11 +91,11 @@ impl Built {
 
 impl DevTools {
     fn overlay(&mut self) -> Option<&mut Overlay> {
-        self.overlay.ready()
+        self.overlay.ready(self.keeping)
     }
 
     fn show_window(&mut self) {
-        if let Some(overlay) = self.overlay.ready() {
+        if let Some(overlay) = self.overlay.ready(self.keeping) {
             overlay.refresh(&self.window);
         }
     }
@@ -121,7 +128,7 @@ impl DevOverlay for DevTools {
         tree_dirty: bool,
     ) -> Cow<'a, [DrawCommand]> {
         let reading = self.meter.sample(self.clock.now(), tree_dirty);
-        let Some(overlay) = self.overlay.ready() else {
+        let Some(overlay) = self.overlay.ready(self.keeping) else {
             return Cow::Borrowed(base);
         };
         overlay.show_reading(reading);
@@ -149,7 +156,7 @@ impl DevOverlay for DevTools {
 
     fn shortcut_keys(&self) -> ConsumedKeys {
         let panels = !matches!(self.overlay, Built::Failed);
-        [
+        let chords = [
             (SWITCH_RENDERER_CHORD, true),
             (SHOW_PANEL_CHORD, panels),
             (SHOW_INSPECTOR_CHORD, panels),
@@ -159,7 +166,11 @@ impl DevOverlay for DevTools {
         .filter_map(|(chord, _)| Chord::parse(chord).ok())
         .fold(ConsumedKeys::EMPTY, |keys, chord| {
             keys | chord.consumed_keys(telar::keyboard_convention())
-        })
+        });
+        match &self.overlay {
+            Built::Ready(overlay) => chords | overlay.held_keys(),
+            _ => chords,
+        }
     }
 
     fn on_event(&mut self, event: &Event) -> OverlayResponse {
@@ -212,6 +223,16 @@ impl DevOverlay for DevTools {
 
     fn forget_frames(&mut self) {
         self.window.set_nodes(&[]);
+    }
+
+    fn wants_overlaid_boxes(&self) -> bool {
+        true
+    }
+
+    fn on_overlaid_boxes(&mut self, boxes: &[Rect]) {
+        if let Some(overlay) = self.overlay() {
+            overlay.set_overlaid(boxes);
+        }
     }
 
     fn wants_access(&self) -> bool {

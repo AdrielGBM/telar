@@ -4,21 +4,26 @@
 
 mod build;
 mod inspector;
+mod place;
 mod stats;
 
 use std::cell::Ref;
+use std::sync::Arc;
 use std::time::Duration;
 
 use telar::{
-    BuildOutcome, Container, DevAction, Direction, DrawCommand, Event, EventResult, GuestStop,
-    LayoutError, LayoutItem, LayoutStyle, OverlayResponse, RwSignal, Size, SizeDimension,
-    SurfaceCanvas, SurfaceEnv, Timer, box_item, focus, interactive_rects, run_after, signal,
+    BuildOutcome, ConsumedKeys, Container, DevAction, Direction, DrawCommand, Event, EventResult,
+    GuestStop, LayoutError, LayoutItem, LayoutStyle, OverlayResponse, PreferenceStore, Rect,
+    RwSignal, Size, SizeDimension, SurfaceCanvas, SurfaceEnv, Timer, box_item, focus,
+    interactive_rects, run_after, signal,
 };
 
 use crate::inspect::{InspectSource, Inspection};
 use crate::meter::Reading;
 use crate::panels::mounted_while;
 use crate::workbench::workbench_scope;
+use place::Corner;
+pub(crate) use place::Keeping;
 
 const DRAWER_WIDTH: f32 = 320.0;
 /// How long the indicator says a rebuild loaded.
@@ -50,10 +55,14 @@ pub(crate) struct Model {
     pub drawer_tab: RwSignal<DrawerTab>,
     pub inspection: Inspection,
     pub drawer_width: RwSignal<f32>,
+    /// The corner the person chose for the stats, kept for the app across runs.
+    pub corner: RwSignal<Corner>,
+    /// What the app draws over its own page, in window coordinates, which the stats step aside from.
+    pub overlaid: RwSignal<Vec<Rect>>,
 }
 
 impl Model {
-    fn new() -> Self {
+    fn new(corner: Corner) -> Self {
         Self {
             reading: signal(Reading::default()),
             renderer: signal(None),
@@ -67,6 +76,8 @@ impl Model {
             drawer_tab: signal(DrawerTab::default()),
             inspection: Inspection::new(),
             drawer_width: signal(DRAWER_WIDTH),
+            corner: signal(corner),
+            overlaid: signal(Vec::new()),
         }
     }
 }
@@ -81,14 +92,17 @@ pub(crate) struct Overlay {
 }
 
 impl Overlay {
-    pub fn new() -> Result<Self, LayoutError> {
+    /// The overlay, in the corner the person last chose in `store`, where it keeps the next one they choose.
+    pub fn new(store: Arc<dyn PreferenceStore>) -> Result<Self, LayoutError> {
+        let corner = Corner::kept_in(&*store);
         let mut built = None;
         let env = SurfaceEnv {
             conventions: telar::surface_conventions(),
             ..SurfaceEnv::default()
         };
         let canvas = SurfaceCanvas::new_in(Size::ZERO, &env, || {
-            let model = Model::new();
+            let model = Model::new(corner);
+            place::keep_corner(model.corner, store);
             built = Some(model);
             Ok(box_item(workbench_scope(move || root(model))?))
         })?;
@@ -163,6 +177,15 @@ impl Overlay {
     pub fn refresh(&self, source: &dyn InspectSource) {
         self.canvas.with_entered(|| {
             self.model.inspection.refresh(source);
+        })
+    }
+
+    /// Reads what the app draws over its own page this frame, which only reaches the widgets where it differs from the last.
+    pub fn set_overlaid(&self, boxes: &[Rect]) {
+        self.canvas.with_entered(|| {
+            if self.model.overlaid.with(|kept| kept.as_slice() != boxes) {
+                self.model.overlaid.set(boxes.to_vec());
+            }
         })
     }
 
@@ -262,6 +285,14 @@ impl Overlay {
     fn claims(&self, x: f32, y: f32) -> bool {
         self.canvas
             .with_entered(|| interactive_rects().iter().any(|rect| rect.contains(x, y)))
+    }
+
+    /// What the overlay's control holding the keyboard keeps, such as Alt with an arrow on the badge, which the host keeps from its own host while it does; nothing while the keyboard is the app's.
+    pub fn held_keys(&self) -> ConsumedKeys {
+        match self.holds_keyboard() {
+            true => self.canvas.kept_keys(),
+            false => ConsumedKeys::EMPTY,
+        }
     }
 
     fn holds_keyboard(&self) -> bool {

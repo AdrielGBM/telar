@@ -38,17 +38,13 @@ pub(super) fn drawer(model: Model) -> Result<Box<dyn LayoutItem>, LayoutError> {
     )
 }
 
-/// Where the drawer leaves the app showing, with a failure's panel centered in it and the stats at its bottom. It claims no pointer itself, so a press there is the app's.
+/// Where the drawer leaves the app showing, with a failure's panel centered in it and the stats in a corner of it. It claims no pointer itself, so a press there is the app's.
 fn uncovered(model: Model) -> Result<Box<dyn LayoutItem>, LayoutError> {
     Ok(box_item(Container::new(
         LayoutStyle::column()
             .flex_grow(1.0)
             .padding_all(WORKBENCH_GRID),
-        vec![
-            build::beside_drawer(model)?,
-            spacer()?,
-            stats::beside_drawer(model)?,
-        ],
+        vec![build::beside_drawer(model)?, stats::beside_drawer(model)?],
     )?))
 }
 
@@ -142,12 +138,5 @@ fn components(model: Model) -> Result<Box<dyn LayoutItem>, LayoutError> {
     Ok(box_item(Container::new(
         workbench_fill(),
         vec![box_item(toggles), inspector_panel(inspection)?],
-    )?))
-}
-
-fn spacer() -> Result<Box<dyn LayoutItem>, LayoutError> {
-    Ok(box_item(Container::new(
-        LayoutStyle::new().flex_grow(1.0),
-        Vec::new(),
     )?))
 }
