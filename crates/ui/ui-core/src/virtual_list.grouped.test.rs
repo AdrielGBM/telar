@@ -66,6 +66,7 @@ impl Mounted {
                             source,
                             |at: &usize| *at,
                             group,
+                            RunMotion::Instant,
                             row,
                         )?
                     }
@@ -79,6 +80,7 @@ impl Mounted {
                             source,
                             |at: &usize| *at,
                             group,
+                            RunMotion::Instant,
                             row,
                         )?
                     }

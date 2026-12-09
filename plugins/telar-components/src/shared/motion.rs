@@ -39,7 +39,12 @@ pub(crate) fn posted(side: Side) -> Transition {
 
 /// A body under a header, which opens its height and shuts it again.
 pub(crate) fn collapsing() -> Transition {
-    Transition::collapse(eased(tokens().motion_medium()))
+    Transition::collapse(unfolding())
+}
+
+/// The pace a body opens and shuts at, which the rows a windowed list gains or loses together, a tree's branch opened or shut, keep too.
+pub(crate) fn unfolding() -> Tween {
+    eased(tokens().motion_medium())
 }
 
 /// A panel moved by a swipe or a key, which settles at the place it rests: a drawer at a snap point.

@@ -11,117 +11,129 @@ element group
                 matrix 1,0,0,1,270,140
                   element group
                     element group
-                      element treeitem
-                        element group
+                      element group
+                        element treeitem
                           element group
                             element group
-                              matrix 1,0,0,1,14,15
-                                path M0,0 L6,6 L12,0 stroke=1.5 stroke-color=#ebedf5b3
+                              element group
+                                matrix 1,0,0,1,14,15
+                                  path M0,0 L6,6 L12,0 stroke=1.5 stroke-color=#ebedf5b3
+                                end
                               end
                             end
-                          end
-                          element group
-                          end
-                        end
-                        element group
-                          element group
-                            clip 32,10 216x16
-                              matrix 1,0,0,1,32,10
-                                text 0,0 216x16.8 "Landing page, desktop width" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
-                              end
+                            element group
                             end
                           end
-                        end
-                      end
-                      element treeitem
-                        element group
-                          rect 20,36 1x58 fill=#3d4252ff
-                        end
-                        element group
-                        end
-                        element group
-                          element group
-                            clip 48,40 200x50
-                              matrix 1,0,0,1,48,40
-                                text 0,0 200x50.4 "Hero image, cropped to the frame and masked by a rounded rectangle" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
-                              end
-                            end
-                          end
-                        end
-                      end
-                      element treeitem
-                        element group
-                          rect 20,94 1x36 fill=#3d4252ff
-                        end
-                        element group
-                        end
-                        element group
-                          element group
-                            clip 48,104 172x17
-                              matrix 1,0,0,1,48,104
-                                text 0,0 172x16.8 "Headline" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
-                              end
-                            end
-                          end
-                          element group
-                            matrix 1,0,0,1,224,104
-                              text 0,2 24.05x14.28 "Text" size=11.9 family=sans-serif weight=400 color=#ebedf5b3 wrap=none lang=en
-                            end
-                          end
-                        end
-                      end
-                      element treeitem
-                        rect 4,130 252x59 fill=#ffffff1a radius=6
-                        element group
-                          rect 20,130 1x59 fill=#3d4252ff
-                        end
-                        element group
-                        end
-                        element group
-                          element group
-                            clip 48,134 200x51
-                              matrix 1,0,0,1,48,134
-                                text 0,0 200x50.4 "Sign-up form with its email field, its button and the note under them" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
-                              end
-                            end
-                          end
-                        end
-                      end
-                      element treeitem
-                        rect 4,189 252x36 border=2 border-color=#ebedf5ff radius=6
-                        rect 6,191 248x32 border=1 border-color=#1c1f29ff radius=4
-                        element group
                           element group
                             element group
-                              matrix 1,0,0,1,14,204
-                                path M0,0 L6,6 L12,0 stroke=1.5 stroke-color=#ebedf5b3
-                              end
-                            end
-                          end
-                          element group
-                          end
-                        end
-                        element group
-                          element group
-                            clip 32,198 216x17
-                              matrix 1,0,0,1,32,198
-                                text 0,0 216x16.8 "Footer" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+                              clip 32,10 216x16
+                                matrix 1,0,0,1,32,10
+                                  text 0,0 216x16.8 "Landing page, desktop width" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+                                end
                               end
                             end
                           end
                         end
                       end
-                      element treeitem
-                        element group
-                          rect 20,225 1x36 fill=#3d4252ff
-                        end
-                        element group
-                        end
-                        element group
+                      element group
+                        element treeitem
                           element group
-                            clip 48,234 200x17
-                              matrix 1,0,0,1,48,234
-                                text 0,0 200x16.8 "Legal notice" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+                            rect 20,36 1x58 fill=#3d4252ff
+                          end
+                          element group
+                          end
+                          element group
+                            element group
+                              clip 48,40 200x50
+                                matrix 1,0,0,1,48,40
+                                  text 0,0 200x50.4 "Hero image, cropped to the frame and masked by a rounded rectangle" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+                                end
+                              end
+                            end
+                          end
+                        end
+                      end
+                      element group
+                        element treeitem
+                          element group
+                            rect 20,94 1x36 fill=#3d4252ff
+                          end
+                          element group
+                          end
+                          element group
+                            element group
+                              clip 48,104 172x17
+                                matrix 1,0,0,1,48,104
+                                  text 0,0 172x16.8 "Headline" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+                                end
+                              end
+                            end
+                            element group
+                              matrix 1,0,0,1,224,104
+                                text 0,2 24.05x14.28 "Text" size=11.9 family=sans-serif weight=400 color=#ebedf5b3 wrap=none lang=en
+                              end
+                            end
+                          end
+                        end
+                      end
+                      element group
+                        element treeitem
+                          rect 4,130 252x59 fill=#ffffff1a radius=6
+                          element group
+                            rect 20,130 1x59 fill=#3d4252ff
+                          end
+                          element group
+                          end
+                          element group
+                            element group
+                              clip 48,134 200x51
+                                matrix 1,0,0,1,48,134
+                                  text 0,0 200x50.4 "Sign-up form with its email field, its button and the note under them" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+                                end
+                              end
+                            end
+                          end
+                        end
+                      end
+                      element group
+                        element treeitem
+                          rect 4,189 252x36 border=2 border-color=#ebedf5ff radius=6
+                          rect 6,191 248x32 border=1 border-color=#1c1f29ff radius=4
+                          element group
+                            element group
+                              element group
+                                matrix 1,0,0,1,14,204
+                                  path M0,0 L6,6 L12,0 stroke=1.5 stroke-color=#ebedf5b3
+                                end
+                              end
+                            end
+                            element group
+                            end
+                          end
+                          element group
+                            element group
+                              clip 32,198 216x17
+                                matrix 1,0,0,1,32,198
+                                  text 0,0 216x16.8 "Footer" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+                                end
+                              end
+                            end
+                          end
+                        end
+                      end
+                      element group
+                        element treeitem
+                          element group
+                            rect 20,225 1x36 fill=#3d4252ff
+                          end
+                          element group
+                          end
+                          element group
+                            element group
+                              clip 48,234 200x17
+                                matrix 1,0,0,1,48,234
+                                  text 0,0 200x16.8 "Legal notice" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+                                end
                               end
                             end
                           end

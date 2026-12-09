@@ -195,6 +195,11 @@ impl Mount {
         // Built away from its goal and retargeted, because an `Animated` born settled never registers with the ticker and nothing would schedule the frames that carry it in.
         let progress = Animated::new(if animates { 0.0 } else { 1.0 }, transition.tween);
         progress.retarget(1.0);
+        Self::following(transition, progress)
+    }
+
+    /// A mount playing `progress`, which the mounts of other boxes may play too: the rows of one run of a list, which open and shut as one. It lives in the owner it is created under, so a run made under an owner of its own takes its mounts with it once it has played.
+    pub(crate) fn following(transition: Transition, progress: Animated<f32>) -> Self {
         let mount = Self {
             transition,
             progress,
@@ -387,6 +392,11 @@ impl Departure {
 
     pub(crate) fn entering(&self) -> bool {
         self.0.entering
+    }
+
+    /// Whether `other` is this same departure.
+    pub(crate) fn is(&self, other: &Self) -> bool {
+        Rc::ptr_eq(&self.0, &other.0)
     }
 
     pub(crate) fn declare(&self, mount: Mount) {

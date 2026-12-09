@@ -7,7 +7,7 @@ use std::sync::Arc;
 
 use telar::{
     Accessible, AlignItems, Border, BorderRadius, BoxText, Children, Clip, ClippedItem, ConsumedKeys, Container,
-    Declared, Direction, DropPlace, Handler, JustifyContent, Key, LayoutError, LayoutItem,
+    Declared, Direction, DropPlace, Handler, Identified, JustifyContent, Key, LayoutError, LayoutItem,
     LayoutScrollArea, LayoutStyle, Memo, NamedKey, Props, Reactive, Rect, RectStyle,
     RwSignal, ShapeStyle, StyledContainer, Template, Text, TextLength, TextWrap, Toggle, Transform,
     box_item, direction_at, effect,
@@ -223,6 +223,8 @@ impl<K: RowKey + Send + Sync> TreeLoader<K> {
 ///
 /// It fills the height its parent gives it and scrolls within it, building only the rows on screen and the row the keyboard's cursor is on, so a tree of thousands of nodes costs what a screenful does and a reader is pointed at the cursor's row wherever the view is scrolled. Every row stands at [`TreeViewTokens::row_height`] of the tree's size, unless [`wrap`](Self::wrap) lets rows grow: then each is measured once built, and stands at the row height until then.
 ///
+/// A branch opening opens the height of the rows it shows, children loaded as it opens included, and shutting it shuts that height again, at the pace a [`collapsible`](crate::collapsible) keeps, the rows below moving along. The keyboard walks the rows at once meanwhile, a row shutting is out of reach, and a change of more rows than the view shows, every branch opened at once say, comes at once, as everything does under reduced motion.
+///
 /// A row draws its node's level as an indent, a faint guide under each open branch above it running down what it holds, a chevron on a branch, a checkbox while the tree has [`checked`](Self::checked), then what [`row`](Self::row) builds of the node, or its label and detail, muted on a disabled node. A reader hears the row by its node's label, told its detail as a description, whether it is selected, open, checked, mixed included, and disabled, and where it sits; what the row draws after its checkbox is not heard.
 ///
 /// The keyboard walks a cursor over the rows, passing over disabled ones: Up and Down, Home and End, Page Up and Page Down, type-ahead on the labels, Right to open a branch or enter it and Left to shut it or climb out, the two swapped in right-to-left text. Enter, or a press, chooses the row the cursor is on, or opens or shuts it where branches are not chosen. Space toggles the row's check while the tree has checkboxes, and otherwise chooses as a press does. Bound to a [`Selection::Many`], the tree says it takes several rows, Space adds or takes away the row, and Shift, Ctrl (Command on a Mac) and Ctrl+A choose rows as [`Selection::Many`] says, Shift with Up, Down, Home, End, Page Up or Page Down choosing every row from the active one. Enter, or a second press on a row soon after the first, activates a row it chooses as well, telling [`on_activate`](Self::on_activate).
@@ -329,7 +331,7 @@ pub fn tree_view<K: RowKey>(props: TreeViewProps<K>) -> Result<Box<dyn LayoutIte
     let menu = telar::use_membership::<ContextMenuContext>();
     let mut made: Option<Rc<Tree<K>>> = None;
     let scroll = LayoutScrollArea::new_with(fill(), |viewport| {
-        let places = RowPlaces::new(viewport, size, row_height, wrap);
+        let places = RowPlaces::new(viewport, size, row_height, wrap).unfolding();
         let drag = drag.map(|drag| {
             drag.bind(TreeRows {
                 flat,
@@ -388,14 +390,16 @@ pub fn tree_view<K: RowKey>(props: TreeViewProps<K>) -> Result<Box<dyn LayoutIte
                     TreeChildren::Loaded(children) => (1, Arc::as_ptr(children).addr()),
                     TreeChildren::Unloaded => (2, 0),
                 };
-                (
-                    row.node.id.clone(),
-                    row.node.label.clone(),
-                    row.node.detail.clone(),
-                    row.node.disabled,
-                    children,
-                    row.position,
-                )
+                Identified {
+                    id: row.node.id.clone(),
+                    shown: (
+                        row.node.label.clone(),
+                        row.node.detail.clone(),
+                        row.node.disabled,
+                        children,
+                        row.position,
+                    ),
+                }
             },
             |_| None,
             move |_, row| build_row(&builds, row),

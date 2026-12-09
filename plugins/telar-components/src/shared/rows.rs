@@ -4,8 +4,8 @@ use std::collections::HashMap;
 use std::hash::Hash;
 
 use telar::{
-    LayoutError, LayoutItem, LayoutStyle, Rect, RowGroup, RwSignal, ScrollViewport, VirtualList,
-    VirtualRows, focus::FocusId, on_cleanup, signal,
+    LayoutError, LayoutItem, LayoutStyle, ListKey, Rect, RowGroup, RunMotion, RwSignal,
+    ScrollViewport, VirtualList, VirtualRows, focus::FocusId, on_cleanup, signal,
 };
 
 use crate::shared;
@@ -107,6 +107,8 @@ pub(crate) struct RowPlaces {
     measured: Option<VirtualRows>,
     /// Whether a row may run onto more lines than one, growing to hold them.
     wraps: bool,
+    /// How the rows the list gains or loses next to each other come and go.
+    runs: RunMotion,
 }
 
 impl RowPlaces {
@@ -119,6 +121,7 @@ impl RowPlaces {
             header: 0.0,
             measured: None,
             wraps: false,
+            runs: RunMotion::Instant,
         }
     }
 
@@ -158,6 +161,14 @@ impl RowPlaces {
         }
     }
 
+    /// Rows whose runs gained or lost together, a branch's children as it opens or shuts, open their height and shut it again at the pace of a body under a header, as [`RunMotion::Unfold`] says.
+    pub(crate) fn unfolding(self) -> Self {
+        Self {
+            runs: RunMotion::Unfold(shared::motion::unfolding()),
+            ..self
+        }
+    }
+
     pub(crate) fn viewport(&self) -> &ScrollViewport {
         &self.viewport
     }
@@ -193,7 +204,7 @@ impl RowPlaces {
         cursor: impl Fn() -> Option<usize> + 'static,
     ) -> Result<VirtualList, LayoutError>
     where
-        Key: Hash + 'static,
+        Key: ListKey + 'static,
         Item: Clone + 'static,
         S: Fn() -> Vec<Item> + 'static,
         K: Fn(&Item) -> Key + 'static,
@@ -209,6 +220,7 @@ impl RowPlaces {
                 source,
                 key,
                 group,
+                self.runs,
                 build,
             ),
             Some(rows) => VirtualList::measured_grouped(
@@ -218,6 +230,7 @@ impl RowPlaces {
                 source,
                 key,
                 group,
+                self.runs,
                 build,
             ),
         }?;

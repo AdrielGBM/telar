@@ -34,6 +34,7 @@ mod fling;
 pub mod focus;
 mod focus_mode;
 mod focus_ring;
+mod folds;
 mod foreign_surface;
 mod frame_focus;
 mod guest_surface;
@@ -251,7 +252,9 @@ pub use theme_core::follow_theme;
 pub use theme_provider::{ScopeProvider, provide_theme};
 pub use transform_origin::{TransformOrigin, box_transform_about};
 pub use ui_tree::{Component, ComponentList, EventResult, NodeVec, RenderNode};
-pub use virtual_list::{RowGroup, VirtualItem, VirtualList, VirtualRows, visible_window};
+pub use virtual_list::{
+    Identified, ListKey, RowGroup, RunMotion, VirtualItem, VirtualList, VirtualRows, visible_window,
+};
 pub use window_root::WindowRoot;
 
 /// Routes an event to the overlay layer before the widget tree sees it, telling a held stroke where the pointer went and resolving a live drag first, then Escape/Enter against the dismiss stack, ahead of `ui_tree`'s own pointer routing.

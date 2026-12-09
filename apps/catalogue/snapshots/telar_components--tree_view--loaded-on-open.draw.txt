@@ -11,132 +11,144 @@ element group
                 matrix 1,0,0,1,270,150
                   element group
                     element group
-                      element treeitem
-                        element group
+                      element group
+                        element treeitem
                           element group
                             element group
-                              matrix 1,0,0,1,17,12
-                                path M0,0 L6,6 L0,12 stroke=1.5 stroke-color=#171a2eb3
+                              element group
+                                matrix 1,0,0,1,17,12
+                                  path M0,0 L6,6 L0,12 stroke=1.5 stroke-color=#171a2eb3
+                                end
                               end
                             end
-                          end
-                          element group
-                          end
-                        end
-                        element group
-                          element group
-                            clip 32,10 216x16
-                              matrix 1,0,0,1,32,10
-                                text 0,0 216x16.8 "Local components" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
-                              end
+                            element group
                             end
                           end
-                        end
-                      end
-                      element treeitem
-                        rect 4,36 252x36 fill=#00000014 border=2 border-color=#171a2eff radius=6
-                        rect 6,38 248x32 border=1 border-color=#ffffffff radius=4
-                        element group
                           element group
                             element group
-                              matrix 1,0,0,1,14,51
-                                path M0,0 L6,6 L12,0 stroke=1.5 stroke-color=#171a2eb3
-                              end
-                            end
-                          end
-                          element group
-                          end
-                        end
-                        element group
-                          element group
-                            clip 32,46 216x16
-                              matrix 1,0,0,1,32,46
-                                text 0,0 216x16.8 "Team library" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                              clip 32,10 216x16
+                                matrix 1,0,0,1,32,10
+                                  text 0,0 216x16.8 "Local components" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                                end
                               end
                             end
                           end
                         end
                       end
-                      element treeitem
-                        element group
-                          rect 20,72 1x36 fill=#dbdeedff
-                        end
-                        element group
-                        end
-                        element group
-                          element group
-                            clip 48,82 184x16
-                              matrix 1,0,0,1,48,82
-                                text 0,0 184x16.8 "Colors" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
-                              end
-                            end
-                          end
-                          element group
-                            matrix 1,0,0,1,236,82
-                              text 0,1 12.11x14.28 "12" size=11.9 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
-                            end
-                          end
-                        end
-                      end
-                      element treeitem
-                        element group
-                          rect 20,108 1x36 fill=#dbdeedff
-                        end
-                        element group
-                        end
-                        element group
-                          element group
-                            clip 48,118 189x16
-                              matrix 1,0,0,1,48,118
-                                text 0,0 189x16.8 "Text styles" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
-                              end
-                            end
-                          end
-                          element group
-                            matrix 1,0,0,1,241,118
-                              text 0,1 7.39x14.28 "6" size=11.9 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
-                            end
-                          end
-                        end
-                      end
-                      element treeitem
-                        element group
-                          rect 20,144 1x36 fill=#dbdeedff
-                        end
-                        element group
-                        end
-                        element group
-                          element group
-                            clip 48,154 181x16
-                              matrix 1,0,0,1,48,154
-                                text 0,0 181x16.8 "Icons" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
-                              end
-                            end
-                          end
-                          element group
-                            matrix 1,0,0,1,233,154
-                              text 0,1 15.06x14.28 "48" size=11.9 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
-                            end
-                          end
-                        end
-                      end
-                      element treeitem
-                        element group
+                      element group
+                        element treeitem
+                          rect 4,36 252x36 fill=#00000014 border=2 border-color=#171a2eff radius=6
+                          rect 6,38 248x32 border=1 border-color=#ffffffff radius=4
                           element group
                             element group
-                              matrix 1,0,0,1,17,192
-                                path M0,0 L6,6 L0,12 stroke=1.5 stroke-color=#171a2eb3
+                              element group
+                                matrix 1,0,0,1,14,51
+                                  path M0,0 L6,6 L12,0 stroke=1.5 stroke-color=#171a2eb3
+                                end
                               end
+                            end
+                            element group
                             end
                           end
                           element group
+                            element group
+                              clip 32,46 216x16
+                                matrix 1,0,0,1,32,46
+                                  text 0,0 216x16.8 "Team library" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                                end
+                              end
+                            end
                           end
                         end
-                        element group
+                      end
+                      element group
+                        element treeitem
                           element group
-                            clip 32,190 216x16
-                              matrix 1,0,0,1,32,190
-                                text 0,0 216x16.8 "Archived library" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                            rect 20,72 1x36 fill=#dbdeedff
+                          end
+                          element group
+                          end
+                          element group
+                            element group
+                              clip 48,82 184x16
+                                matrix 1,0,0,1,48,82
+                                  text 0,0 184x16.8 "Colors" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                                end
+                              end
+                            end
+                            element group
+                              matrix 1,0,0,1,236,82
+                                text 0,1 12.11x14.28 "12" size=11.9 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
+                              end
+                            end
+                          end
+                        end
+                      end
+                      element group
+                        element treeitem
+                          element group
+                            rect 20,108 1x36 fill=#dbdeedff
+                          end
+                          element group
+                          end
+                          element group
+                            element group
+                              clip 48,118 189x16
+                                matrix 1,0,0,1,48,118
+                                  text 0,0 189x16.8 "Text styles" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                                end
+                              end
+                            end
+                            element group
+                              matrix 1,0,0,1,241,118
+                                text 0,1 7.39x14.28 "6" size=11.9 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
+                              end
+                            end
+                          end
+                        end
+                      end
+                      element group
+                        element treeitem
+                          element group
+                            rect 20,144 1x36 fill=#dbdeedff
+                          end
+                          element group
+                          end
+                          element group
+                            element group
+                              clip 48,154 181x16
+                                matrix 1,0,0,1,48,154
+                                  text 0,0 181x16.8 "Icons" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                                end
+                              end
+                            end
+                            element group
+                              matrix 1,0,0,1,233,154
+                                text 0,1 15.06x14.28 "48" size=11.9 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
+                              end
+                            end
+                          end
+                        end
+                      end
+                      element group
+                        element treeitem
+                          element group
+                            element group
+                              element group
+                                matrix 1,0,0,1,17,192
+                                  path M0,0 L6,6 L0,12 stroke=1.5 stroke-color=#171a2eb3
+                                end
+                              end
+                            end
+                            element group
+                            end
+                          end
+                          element group
+                            element group
+                              clip 32,190 216x16
+                                matrix 1,0,0,1,32,190
+                                  text 0,0 216x16.8 "Archived library" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                                end
                               end
                             end
                           end

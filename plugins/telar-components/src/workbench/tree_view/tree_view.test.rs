@@ -712,6 +712,7 @@ fn several() -> (
         })
     });
     tree.expanded.set(set(&["inputs", "button"]));
+    telar::testing::settle_motion();
     (tree, chosen, active)
 }
 
@@ -778,6 +779,7 @@ fn a_multiple_tree_that_selects_only_leaves_runs_over_its_branches() {
             .select_branches(false)
     });
     tree.expanded.set(set(&["inputs", "button"]));
+    telar::testing::settle_motion();
     tree.click("Primary");
     tree.click_holding("Checkbox", shift());
     assert_eq!(
@@ -1449,3 +1451,6 @@ fn a_row_carried_past_the_rows_built_is_still_dropped() {
         "landed past what was in view at the press: row {after}"
     );
 }
+
+#[path = "tree_view.motion.test.rs"]
+mod motion;

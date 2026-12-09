@@ -510,6 +510,7 @@ fn a_secondary_press_on_a_component_offers_to_open_or_shut_the_tree() {
     let (x, y) = center_of(&mut dev, "Collapse all");
     dev.on_event(&press(x, y));
     dev.on_event(&release(x, y));
+    telar::testing::settle_motion();
     let text = texts(&mut dev);
     assert!(
         !text.iter().any(|t| t == "Column"),
