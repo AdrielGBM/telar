@@ -163,9 +163,9 @@ pub struct WebPlatformConfig {
     ///
     /// Set where the app is drawn as a document: the boxes that scroll are real scroll containers, and a wheel the platform claimed for the app would be a wheel the compositor never sees.
     pub owns_scroll: bool,
-    /// Whether a right-click belongs to the app rather than to the browser.
+    /// Whether a right-click, and a finger held still, belong to the app rather than to the browser: neither its context menu nor its long-press callout shows anywhere on the host.
     ///
-    /// Set where the app draws pixels: there is nothing on a canvas the browser's own menu could act on — no text to copy, no link to open, no image to save — so the only menu worth showing is the app's. A document is the other case entirely, and taking that menu away there takes away the page.
+    /// Set where the app draws pixels: there is nothing on a canvas the browser's own menu could act on — no text to copy, no link to open, no image to save — so the only menu worth showing is the app's. A document is the other case entirely, and taking that menu away there takes away the page: there the renderer keeps it off only the boxes that answer a long press or a context menu request themselves.
     pub owns_context_menu: bool,
     /// Whether every key the app might use is the app's, whatever holds focus.
     ///
@@ -318,6 +318,10 @@ fn prepare_host(host: &web_sys::HtmlElement, config: &WebPlatformConfig) {
         // Without these a drag inside the app pans the page under it, and a fling at the edge triggers the browser's own overscroll — both of which read as the app losing the gesture.
         let _ = style.set_property("touch-action", "none");
         let _ = style.set_property("overscroll-behavior", "contain");
+    }
+    if config.owns_context_menu {
+        // A finger held still brings up the browser's callout, its context menu in touch form, over the menu the app opens for the same long press.
+        let _ = style.set_property("-webkit-touch-callout", "none");
     }
     // Focusable but not in the tab order: the app manages focus within itself, and a page that embeds it should not gain a stop that lands on an opaque box.
     if host.get_attribute("tabindex").is_none() {

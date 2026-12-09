@@ -101,13 +101,18 @@ pub(crate) fn with_semantics(node: NodeId, semantics: Semantics) -> Arc<Element>
     Arc::new(element_of(node, semantics))
 }
 
-/// The element for a box that paints, carrying the frame its paint declares without showing. See [`renderer_core::Element::unpainted_frame`].
-pub(crate) fn framed_without_paint(
+/// The element for a box that paints, carrying the frame its paint declares without showing and whether the box answers its own context menu. See [`renderer_core::Element::unpainted_frame`] and [`renderer_core::Element::owns_context_menu`].
+pub(crate) fn painted_box(
     node: NodeId,
     semantics: Semantics,
     frame: Option<renderer_core::UnpaintedFrame>,
+    owns_context_menu: bool,
 ) -> Arc<Element> {
-    Arc::new(element_of(node, semantics).with_unpainted_frame(frame))
+    Arc::new(
+        element_of(node, semantics)
+            .with_unpainted_frame(frame)
+            .with_context_menu(owns_context_menu),
+    )
 }
 
 /// The element for a field, carrying what it shows while it holds the keyboard. See [`renderer_core::Element::editing`].

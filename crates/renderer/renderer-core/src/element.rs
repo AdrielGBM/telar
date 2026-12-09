@@ -53,6 +53,8 @@ pub struct Element {
     pub forced_colors: ForcedColors,
     /// The frame of a box whose own paint shows nothing, which is therefore never drawn: a document still declares it, in no color, so a reader's forced colors have a line to repaint, as they do for a box whose fill shows and whose frame is clear. Every other target ignores it. See [`UnpaintedFrame`].
     pub unpainted_frame: Option<UnpaintedFrame>,
+    /// Whether the app answers a long press or a request for the context menu on this box itself: a document keeps the browser's own context menu, long-press callout and long-press selection off it, so only the app's menu shows. Every other target ignores it, as a canvas keeps the browser's menu off everything it draws.
+    pub owns_context_menu: bool,
 }
 
 /// A field that holds the keyboard, as a document mirrors it in the element a browser types into.
@@ -182,7 +184,14 @@ impl Element {
             editing: None,
             forced_colors: ForcedColors::Adjust,
             unpainted_frame: None,
+            owns_context_menu: false,
         }
+    }
+
+    /// Says whether the app answers a long press or a context menu request on the box itself; see [`Element::owns_context_menu`].
+    pub fn with_context_menu(mut self, owns: bool) -> Self {
+        self.owns_context_menu = owns;
+        self
     }
 
     /// Says whether the box is color content; see [`Element::forced_colors`].

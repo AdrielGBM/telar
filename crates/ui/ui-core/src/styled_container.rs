@@ -578,10 +578,11 @@ impl StyledContainer {
                 current: self.is_current(),
             });
         }
-        crate::element::framed_without_paint(
+        crate::element::painted_box(
             self.node,
             semantics,
             painted.unpainted_frame(self.rect.get()),
+            self.press.answers_long_press(),
         )
     }
 

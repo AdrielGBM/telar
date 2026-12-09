@@ -221,6 +221,7 @@ fn every_attribute_is_named_in_the_order_it_is_written() {
             "target",
             "rel",
             "data-telar-caught",
+            "data-telar-menu",
             "lang",
             "dir",
             "id",

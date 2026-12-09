@@ -432,6 +432,23 @@ impl Play {
         self.step(format!("secondary click {query}"), outcome)
     }
 
+    /// Lands a finger on the node `query` matches, holds it still for the canvas theme's `motion_long_press` on the canvas's timer clock, and lifts it: what asks for a context menu on touch. What the long press opens is open when the step returns, and the lift activates nothing under the finger.
+    pub fn long_press(&mut self, query: Query) -> PlayResult {
+        let outcome = self.find(&query).map(|node| {
+            let (x, y) = testing::center(node.rect);
+            let canvas = self.canvas();
+            let held = canvas.with_entered(|| crate::use_theme_tokens().motion_long_press());
+            self.dispatch(&testing::finger_press(x, y));
+            self.settle_now();
+            reactive_core::advance_surface_clock(canvas.surface().handle(), held);
+            reactive_core::fire_timers();
+            self.settle_now();
+            self.dispatch(&testing::finger_release(x, y));
+            self.settle_now();
+        });
+        self.step(format!("long press {query}"), outcome)
+    }
+
     /// Presses and releases the pointer on the canvas beside the node `query` matches, in the widest room left around it, as a person taps outside a panel to put it away. What lies there is not looked for: behind a modal layer a reader finds nothing.
     pub fn click_outside(&mut self, query: Query) -> PlayResult {
         let size = self.canvas().size();
@@ -966,6 +983,7 @@ impl Play {
     }
 
     fn dispatch(&self, event: &Event) -> EventResult {
+        crate::observe_pointer(event);
         self.canvas().dispatch_own(event)
     }
 

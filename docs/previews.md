@@ -271,7 +271,7 @@ scope in a `[play]` zone, and an `Ok(())` is added at its end.
 
 | Does | Steps |
 | --- | --- |
-| Acts | `click`, `double_click`, `click_with`, `click_outside`, `hover`, `drag`, `fling`, `type_text`, `press`, `press_with`, `tab`, `tab_back` |
+| Acts | `click`, `double_click`, `click_with`, `click_outside`, `secondary_click`, `long_press`, `hover`, `drag`, `fling`, `type_text`, `press`, `press_with`, `tab`, `tab_back` |
 | Waits | `settle`, `advance`, `finish_tasks` |
 | Asserts | `expect`, `expect_absent`, `expect_text`, `expect_no_text`, `expect_focused`, `expect_cursor`, `expect_toggled`, `expect_expanded`, `expect_checked`, `expect_described`, `expect_inside`, `expect_busy`, `expect_value`, `expect_action`, `expect_followed`, `expect_accessible` |
 
@@ -298,6 +298,15 @@ A stroke takes the time a hand would. `drag` moves the pointer at a steady `DRAG
 lands what it moves where it was let go, and `fling` at `FLING_SPEED`, a throw that carries a panel or a list on.
 The canvas's timer clock moves with each step of the stroke, so whatever reads a gesture's speed sees that pace;
 a wait the stroke brings due runs at the next `advance`, as every other wait does.
+
+`secondary_click` and `long_press` ask for a context menu, as a mouse and a finger do. `long_press` lands a finger on
+its target, holds it still for the canvas theme's `motion_long_press` on the canvas's timer clock and lifts it, so
+what the long press opens is open when the step returns, and the lift activates nothing under the finger:
+
+```rust
+canvas.long_press(by_text("Frame 1"))?;
+canvas.expect(by_role(Role::MenuItem).containing("Cut"))?;
+```
 
 A link never leaves a preview's canvas, in the workshop or headless: following one, on a press, Enter or with
 Ctrl, Cmd or Shift held, opens nothing, adds nothing to the host's history and switches no locale, and is logged

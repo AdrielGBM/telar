@@ -48,6 +48,9 @@ pub(crate) const AUDIT_ATTRIBUTE: &str = "data-telar-rect";
 /// Marks a link, a box's or a paragraph run's, on a surface that keeps the links followed on it: the document takes back every activation of it, and lets the browser follow none.
 pub(crate) const CAUGHT_ATTRIBUTE: &str = "data-telar-caught";
 
+/// Marks a box the app answers a long press or a context menu request on itself ([`Element::owns_context_menu`]): the document keeps the browser's own context menu, long-press callout and long-press selection off it and everything inside it.
+pub(crate) const MENU_ATTRIBUTE: &str = "data-telar-menu";
+
 /// Marks the text a box is read by in place of what it draws, which a reader finds and the page does not show: see [`speak_names_in_place`].
 pub(crate) const SPOKEN_ATTRIBUTE: &str = "data-telar-spoken";
 
@@ -66,6 +69,8 @@ pub(crate) const SPOKEN_ATTRIBUTE: &str = "data-telar-spoken";
 /// The field entry's own selection goes as well: it is invisible text parked over the field, and the band an input method's selected clause gets there would sit over the text Telar draws, which marks the clause itself.
 ///
 /// A name spoken in place of what a box draws ([`SPOKEN_ATTRIBUTE`]) is one clipped pixel taken out of the flow: still text to a reader, and nothing that moves a box.
+///
+/// A box that answers a long press itself ([`MENU_ATTRIBUTE`]) shows no callout of the browser's under a finger held on it, which would cover the app's menu; the menu and the selection a long press would bring up instead are kept off it by the host's listeners.
 pub(crate) const RESET: &str = "[data-telar]{font:400 16px sans-serif;color-scheme:light dark;color:CanvasText}\
 [data-telar] *{margin:0;border:0;padding:0;background:none;font:inherit;color:inherit;\
 text-align:inherit;text-decoration:none;box-sizing:border-box;appearance:none;scrollbar-width:none;\
@@ -79,6 +84,7 @@ text-align:inherit;text-decoration:none;box-sizing:border-box;appearance:none;sc
 [data-telar] :focus-visible{border-color:Highlight!important;outline-color:Highlight!important}}\
 [data-telar] *::-webkit-scrollbar{display:none}\
 [data-telar] [data-telar-entry]::selection{background:transparent;color:transparent}\
+[data-telar] [data-telar-menu]{-webkit-touch-callout:none}\
 [data-telar] [data-telar-spoken]{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;\
 clip-path:inset(50%);white-space:nowrap}";
 
@@ -230,6 +236,8 @@ pub(crate) struct Described {
     pub opens_beside: bool,
     /// Whether the link is on a surface that keeps the links followed on it, which the browser may then follow none of.
     pub caught: bool,
+    /// Whether the app answers a long press or a context menu request on the box itself, which keeps the browser's own off it.
+    pub owns_context_menu: bool,
     pub lang: Option<String>,
     pub direction: Option<Direction>,
     pub anchor: Option<String>,
@@ -333,6 +341,7 @@ impl Described {
             ("target", self.opens_beside.then(|| "_blank".to_string())),
             ("rel", self.external.then(|| "noopener".to_string())),
             (CAUGHT_ATTRIBUTE, self.caught.then(String::new)),
+            (MENU_ATTRIBUTE, self.owns_context_menu.then(String::new)),
             ("lang", self.lang.clone()),
             (
                 "dir",
@@ -1842,6 +1851,7 @@ fn describe(element: &Element, tag: &'static str, links: SurfaceLinks) -> Descri
         external: matches!(destination, Some(Destination::External(_))),
         opens_beside: matches!(destination, Some(Destination::External(uri)) if uri.is_web()),
         caught: destination.is_some() && links == SurfaceLinks::Caught,
+        owns_context_menu: element.owns_context_menu,
         lang: semantics.lang.as_ref().map(ToString::to_string),
         direction: semantics.direction,
         anchor: semantics.anchor.as_deref().map(str::to_string),
@@ -1916,6 +1926,7 @@ pub(crate) fn describe_access_node(node: &AccessNode, holds: bool) -> Described 
         external: false,
         opens_beside: false,
         caught: false,
+        owns_context_menu: false,
         lang: node.lang.as_ref().map(ToString::to_string),
         direction: node.direction,
         anchor: None,

@@ -209,6 +209,7 @@ fn element() -> Element {
         kind: BorderKind::FocusRing,
         radius: BorderRadius::all(6.0),
     }))
+    .with_context_menu(true)
 }
 
 fn pixels() -> Arc<ImageData> {

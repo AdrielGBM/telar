@@ -112,6 +112,34 @@ fn a_click_presses_the_control_a_reader_would_name() {
     );
 }
 
+fn asks_for_a_menu(p: &PreviewCtx) -> Built {
+    let (asked, pressed) = (p.actions(), p.actions());
+    Ok(box_item(
+        StyledContainer::new(
+            LayoutStyle::new().padding_all(16.0),
+            |_| RectStyle::default(),
+            vec![button(
+                || String::from("Inside"),
+                move || pressed.log("on_press", Vec::new()),
+            )],
+        )?
+        .on_context_menu(move |_, _| asked.log("on_context_menu", Vec::new())),
+    ))
+}
+
+#[test]
+fn a_long_press_asks_for_a_menu_and_activates_nothing_under_the_finger() {
+    let mut play = Play::mount(&entry(asks_for_a_menu)).unwrap();
+    let inside = by_role(Role::Button).named("Inside");
+    play.long_press(inside.clone()).unwrap();
+    play.expect_action("on_context_menu", 1).unwrap();
+    play.expect_action("on_press", 0).unwrap();
+    play.click(inside).unwrap();
+    play.expect_action("on_press", 1).unwrap();
+    play.expect_action("on_context_menu", 1).unwrap();
+    assert_eq!(play.steps()[0].action, "long press button \"Inside\"");
+}
+
 fn doubled(p: &PreviewCtx) -> Built {
     let actions = p.actions();
     Ok(box_item(

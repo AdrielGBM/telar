@@ -3,7 +3,7 @@ use telar::preview::{by_role, by_text};
 use telar::{Key, NamedKey, Role};
 
 [previews "Overlays/Context menu" layout:padded]
-A menu of rows about what its `target` holds, opened where it was asked for: at the pointer for a secondary press on the target, or under the control the keyboard is on for the context-menu key or Shift+F10, its cursor then on its first row. Committing a row, Escape or a press away closes it, and the keyboard goes back to what held it.
+A menu of rows about what its `target` holds, opened where it was asked for: where it was pressed for a secondary press or a long press on the target, or under the control the keyboard is on for the context-menu key or Shift+F10, its cursor then on its first row. Committing a row, Escape or a press away closes it, and the keyboard goes back to what held it.
 
 [preview "Default" matrix:themes]
 context_menu on_activate:(|_| {})
@@ -26,7 +26,7 @@ canvas.expect_expanded(by_role(Role::MenuItem).containing("Share"), false)?;
 canvas.click(by_role(Role::MenuItem).containing("Copy"))?;
 canvas.expect_action("on_activate", 1)?;
 canvas.expect_absent(by_role(Role::MenuItem))?;
-canvas.secondary_click(frame)?;
+canvas.long_press(frame)?;
 canvas.expect(by_role(Role::MenuItem).containing("Cut"))?;
 canvas.expect_accessible()?;
 
