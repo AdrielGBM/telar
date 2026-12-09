@@ -2,9 +2,9 @@
 //!
 //! The mapping itself lives in [`super::diagnostics`], which the `cargo telar dev` rebuild loop shares.
 
-use std::io::BufReader;
-use std::process::{Command, Stdio};
+use std::process::Command;
 
+use super::artifacts::run_with_diagnostics;
 use super::cli::{CheckArgs, Target};
 use super::diagnostics;
 use super::frontend_args;
@@ -15,11 +15,7 @@ pub(crate) fn run_check_cmd(args: CheckArgs) {
         common,
         all_targets,
     } = args;
-    let mut cargo_args = vec![
-        "check".to_string(),
-        "--message-format=json".to_string(),
-        "--color=always".to_string(),
-    ];
+    let mut cargo_args = vec!["check".to_string(), "--message-format=json".to_string()];
     if let Some(package) = &common.package {
         cargo_args.push("-p".to_string());
         cargo_args.push(package.clone());
@@ -53,22 +49,13 @@ pub(crate) fn run_check_cmd(args: CheckArgs) {
 
     let mut cmd = Command::new("cargo");
     cmd.args(&cargo_args);
-    // cargo writes its JSON stream to stdout and its human progress to stderr; letting stderr through keeps the familiar "Checking foo v0.1.0" output while the machine-readable half is consumed here.
-    cmd.stdout(Stdio::piped()).stderr(Stdio::inherit());
-
-    let mut child = match cmd.spawn() {
-        Ok(child) => child,
-        Err(e) => {
-            eprintln!("[cargo-telar] could not run cargo check: {e}");
+    let (status, mut report) = match run_with_diagnostics(&mut cmd) {
+        Ok(ran) => ran,
+        Err(message) => {
+            eprintln!("[cargo-telar] {message}");
             std::process::exit(1);
         }
     };
-
-    let mut report = match child.stdout.take() {
-        Some(stdout) => diagnostics::collect(BufReader::new(stdout)),
-        None => diagnostics::Report::default(),
-    };
-    let status = child.wait();
 
     report.add_all_semantic();
     report.add_all_prelude_problems();
@@ -79,10 +66,7 @@ pub(crate) fn run_check_cmd(args: CheckArgs) {
         eprint!("{}", report.render(true));
     }
 
-    std::process::exit(exit_code(
-        status.ok().and_then(|status| status.code()),
-        report.has_errors(),
-    ));
+    std::process::exit(exit_code(status.code(), report.has_errors()));
 }
 
 fn exit_code(cargo_code: Option<i32>, report_has_errors: bool) -> i32 {

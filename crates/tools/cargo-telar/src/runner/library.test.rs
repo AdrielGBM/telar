@@ -581,3 +581,63 @@ fn a_git_failure_other_than_not_a_repository_is_an_error() {
 
     assert!(result.unwrap_err().contains("dubious ownership"));
 }
+
+/// A workspace whose member `kit` compiles a generated `home.rs` with a type error on its second line, which the map places on line 2 of `src/home.rsx`.
+fn broken_workspace(root: &Path) -> Member {
+    let dir = root.join("kit");
+    write(
+        root,
+        "Cargo.toml",
+        "[workspace]\nmembers = [\"kit\"]\nresolver = \"3\"\n",
+    );
+    write(
+        &dir,
+        "Cargo.toml",
+        "[package]\nname = \"kit\"\nversion = \"0.0.0\"\nedition = \"2024\"\n",
+    );
+    write(
+        &dir,
+        "src/lib.rs",
+        "#[path = \"../.telar/build/home.rs\"]\npub mod home;\n",
+    );
+    write(
+        &dir,
+        "src/home.rsx",
+        "[logic]\nlet count: u32 = \"zero\";\n",
+    );
+    write(
+        &dir,
+        ".telar/build/home.rs",
+        "pub fn home() {\n    let _count: u32 = \"zero\";\n}\n",
+    );
+    let map = telar_transpiler::SourceMap::new(vec![None, Some(1), None], vec![]);
+    write(&dir, ".telar/build/home.rs.map", &map.to_json());
+    Member {
+        name: "kit".to_string(),
+        dir,
+        library: false,
+    }
+}
+
+/// A member that does not compile is reported on the `.rsx` line its error came from before anything is packaged, rather than by cargo's verification of the packaged copy.
+#[test]
+fn a_compile_error_in_a_member_to_ship_is_reported_on_its_rsx_line() {
+    let scratch = tempfile::tempdir().unwrap();
+    let root = scratch.path().join("workspace");
+    let member = broken_workspace(&root);
+    let mut check = Command::new(std::env::var_os("CARGO").unwrap_or_else(|| "cargo".into()));
+    check
+        .args(check_invocation(&root, &[member]))
+        .env("CARGO_TARGET_DIR", scratch.path().join("target"))
+        .env("CARGO_NET_OFFLINE", "true");
+
+    let (status, report) = crate::runner::artifacts::run_with_diagnostics(&mut check).unwrap();
+
+    let text = report.render(false);
+    assert!(!status.success(), "{text}");
+    assert!(
+        text.replace('\\', "/")
+            .contains("workspace/kit/src/home.rsx:2"),
+        "{text}"
+    );
+}

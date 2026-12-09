@@ -5,6 +5,7 @@ use std::process::Command;
 
 use telar_project::protocol::RENDERER_BACKEND_VAR;
 
+use super::artifacts::{build_with_diagnostics, with_json_messages};
 use super::config::{
     ResolvedPackage, TelarSection, default_app_id, resolve_package, split_android_flag,
 };
@@ -88,7 +89,33 @@ fn load_dotenv(cmd: &mut Command) -> Result<(), String> {
     Ok(())
 }
 
-pub(crate) fn make_android_cmd(cargo_args: Vec<String>, config: TelarSection) -> Command {
+/// Compiles the package's library for Android with its diagnostics mapped onto the `.rsx`, then packages the APK from that build; exits with the failure when either step fails.
+///
+/// Two steps because `cargo apk build` takes no `--message-format`: `cargo apk --` runs the same build under the same NDK environment and reports it as JSON, and the packaging then finds every unit fresh.
+pub(crate) fn build_apk(cargo_args: &[String], config: &TelarSection) {
+    let mut compile_args = ["apk", "--", "build", "--lib"].map(String::from).to_vec();
+    compile_args.extend_from_slice(cargo_args);
+    with_json_messages(&mut compile_args);
+    let (compiled, _) = build_with_diagnostics(&mut make_android_cmd(compile_args, config));
+    if !compiled {
+        std::process::exit(1);
+    }
+    let mut package_args = ["apk", "build", "--lib"].map(String::from).to_vec();
+    package_args.extend_from_slice(cargo_args);
+    let status = make_android_cmd(package_args, config)
+        // The compile before this one already reported every warning on its `.rsx`; cargo would replay them here as rustc wrote them, pointing into `.telar/`.
+        .env("CARGO_BUILD_WARNINGS", "allow")
+        .status()
+        .unwrap_or_else(|e| {
+            eprintln!("[cargo-telar] could not run cargo apk: {e}");
+            std::process::exit(1);
+        });
+    if !status.success() {
+        std::process::exit(status.code().unwrap_or(1));
+    }
+}
+
+fn make_android_cmd(cargo_args: Vec<String>, config: &TelarSection) -> Command {
     let ndk_root = resolve_ndk_root();
     let mut cmd = Command::new("cargo");
     cmd.args(cargo_args).env(
@@ -152,14 +179,7 @@ pub(crate) fn installed_android_platforms(sdk_root: &Path) -> Vec<u32> {
 
 pub(crate) fn build_android_package(cargo_args: Vec<String>, config: TelarSection) -> ! {
     let (_android, rest) = split_android_flag(cargo_args);
-    let mut build_args = vec!["apk".to_string(), "build".to_string(), "--lib".to_string()];
-    build_args.extend(rest.clone());
-    let status = make_android_cmd(build_args, config)
-        .status()
-        .expect("[cargo-telar] failed to invoke cargo");
-    if !status.success() {
-        std::process::exit(status.code().unwrap_or(1));
-    }
+    build_apk(&rest, &config);
 
     let resolved = resolve_package(&rest).unwrap_or_else(|error| error.exit());
     let apk = apk_path(&resolved, &rest);

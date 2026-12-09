@@ -5,7 +5,7 @@ use std::process::Command;
 
 use telar_project::protocol::RENDERER_BACKEND_VAR;
 
-use super::artifacts::{self, build_with_diagnostics, with_json_messages};
+use super::artifacts::{build_binary, with_json_messages};
 use super::config::{ResolvedPackage, TelarSection, resolve_package, split_android_flag};
 
 mod appimage;
@@ -71,23 +71,18 @@ fn run_release_build(cargo_args: Vec<String>, config: TelarSection) -> (PathBuf,
 
     let build_args = release_build_args(&rest);
     eprintln!("[cargo-telar] Building release binary...");
-    let (succeeded, report) = build_with_diagnostics(Command::new("cargo").args(&build_args).env(
-        RENDERER_BACKEND_VAR,
-        config.backend.unwrap_or_default().as_str(),
-    ));
-    if !succeeded {
-        std::process::exit(1);
-    }
-
     let resolved = resolve_package(&rest).unwrap_or_else(|error| error.exit());
-    match artifacts::binary(
-        report.artifacts(),
-        &resolved.package_dir,
-        resolved.default_run.as_deref(),
-    ) {
+    let built = build_binary(
+        Command::new("cargo").args(&build_args).env(
+            RENDERER_BACKEND_VAR,
+            config.backend.unwrap_or_default().as_str(),
+        ),
+        &resolved,
+    );
+    match built {
         Ok(bin_path) => (bin_path, resolved),
         Err(e) => {
-            eprintln!("[cargo-telar] Build succeeded, but {e}");
+            eprintln!("[cargo-telar] {e}");
             std::process::exit(1);
         }
     }

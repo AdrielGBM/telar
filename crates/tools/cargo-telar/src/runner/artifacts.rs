@@ -4,10 +4,12 @@
 
 use std::io::BufReader;
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
+use std::process::{Command, ExitStatus, Stdio};
 
 use serde::Deserialize;
 
+use super::cargo_args::manifest_path;
+use super::config::ResolvedPackage;
 use super::diagnostics;
 
 /// One `compiler-artifact` message: a target cargo built, and the files it left.
@@ -15,6 +17,7 @@ use super::diagnostics;
 pub(crate) struct Artifact {
     manifest_path: PathBuf,
     target: ArtifactTarget,
+    profile: ArtifactProfile,
     filenames: Vec<PathBuf>,
     executable: Option<PathBuf>,
 }
@@ -23,6 +26,12 @@ pub(crate) struct Artifact {
 struct ArtifactTarget {
     name: String,
     kind: Vec<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+struct ArtifactProfile {
+    /// Whether this is a test harness rather than the target itself.
+    test: bool,
 }
 
 impl Artifact {
@@ -72,7 +81,9 @@ pub(crate) fn binary(
 ) -> Result<PathBuf, String> {
     let built: Vec<(&str, &Path)> = artifacts
         .iter()
-        .filter(|artifact| artifact.is("bin") && artifact.belongs_to(package_dir))
+        .filter(|artifact| {
+            artifact.is("bin") && !artifact.profile.test && artifact.belongs_to(package_dir)
+        })
         .filter_map(|artifact| {
             Some((
                 artifact.target.name.as_str(),
@@ -102,6 +113,45 @@ pub(crate) fn binary(
     }
 }
 
+/// The test harness `cargo test --no-run --lib` reported for the library of the package in `package_dir`.
+pub(crate) fn library_test_harness(
+    artifacts: &[Artifact],
+    package_dir: &Path,
+) -> Result<PathBuf, String> {
+    artifacts
+        .iter()
+        .filter(|artifact| artifact.profile.test && artifact.belongs_to(package_dir))
+        .find_map(|artifact| artifact.executable.clone())
+        .ok_or_else(|| {
+            format!(
+                "cargo reported no test harness for the library in {}.",
+                package_dir.display()
+            )
+        })
+}
+
+/// Builds with `cmd`, a cargo build printing JSON, and returns the executable `pick` finds among what it reported; on failure, why there is none, the build's own report being already on the terminal.
+pub(crate) fn build_executable(
+    cmd: &mut Command,
+    pick: impl FnOnce(&[Artifact]) -> Result<PathBuf, String>,
+) -> Result<PathBuf, String> {
+    let (succeeded, report) = build_with_diagnostics(cmd);
+    if !succeeded {
+        return Err("The build failed.".to_string());
+    }
+    pick(report.artifacts()).map_err(|e| format!("The build succeeded, but {e}"))
+}
+
+/// Builds with `cmd`, a cargo build printing JSON, and returns the binary it reported for `package`, chosen as [`binary`] chooses.
+pub(crate) fn build_binary(
+    cmd: &mut Command,
+    package: &ResolvedPackage,
+) -> Result<PathBuf, String> {
+    build_executable(cmd, |built| {
+        binary(built, &package.package_dir, package.default_run.as_deref())
+    })
+}
+
 /// Adds `--message-format=json` unless the caller already chose a format, which cargo would reject as two of them rather than honor the later one.
 pub(crate) fn with_json_messages(args: &mut Vec<String>) {
     if !args.iter().any(|a| a.starts_with("--message-format")) {
@@ -111,23 +161,78 @@ pub(crate) fn with_json_messages(args: &mut Vec<String>) {
 
 /// Runs a cargo build and re-points whatever it says about generated Rust back onto the `.rsx` it came from; the report also carries the artifacts cargo reported.
 ///
-/// stdout carries the JSON message stream and is consumed here; stderr is cargo's own progress and is left on the terminal, so a build still looks like a build. The report is printed here, warnings included, so a build that succeeds still shows them.
+/// The report is printed here, warnings included, so a build that succeeds still shows them.
 pub(crate) fn build_with_diagnostics(cmd: &mut Command) -> (bool, diagnostics::Report) {
-    cmd.arg("--color=always")
-        .stdout(Stdio::piped())
-        .stderr(Stdio::inherit());
-    let mut child = cmd.spawn().expect("[cargo-telar] failed to invoke cargo");
-    // Drained before `wait`, or a report larger than the pipe buffer deadlocks the build it is reading.
-    let report = match child.stdout.take() {
-        Some(stdout) => diagnostics::collect(BufReader::new(stdout)),
-        None => diagnostics::Report::default(),
+    let (succeeded, report) = match run_with_diagnostics(cmd) {
+        Ok((status, report)) => (status.success(), report),
+        Err(message) => {
+            eprintln!("[cargo-telar] {message}");
+            (false, diagnostics::Report::default())
+        }
     };
-    let succeeded = child.wait().map(|status| status.success()).unwrap_or(false);
     if report.has_diagnostics() {
         eprintln!();
         eprint!("{}", report.render(true));
     }
     (succeeded, report)
+}
+
+/// Runs a cargo command that prints `--message-format=json` and reads what it says into a report, every path in it resolved against the workspace cargo builds.
+///
+/// stdout carries the JSON message stream and is consumed here; stderr is cargo's own progress and is left on the terminal, so a build still looks like a build.
+pub(crate) fn run_with_diagnostics(
+    cmd: &mut Command,
+) -> Result<(ExitStatus, diagnostics::Report), String> {
+    let workspace_root = workspace_root(cmd)?;
+    cmd.arg("--color=always")
+        .stdout(Stdio::piped())
+        .stderr(Stdio::inherit());
+    let mut child = cmd
+        .spawn()
+        .map_err(|e| format!("could not run cargo: {e}"))?;
+    // Drained before `wait`, or a report larger than the pipe buffer deadlocks the build it is reading.
+    let report = match child.stdout.take() {
+        Some(stdout) => diagnostics::collect(BufReader::new(stdout), &workspace_root),
+        None => diagnostics::Report::default(),
+    };
+    let status = child
+        .wait()
+        .map_err(|e| format!("could not wait for cargo: {e}"))?;
+    Ok((status, report))
+}
+
+/// The root of the workspace `cmd` builds, as cargo locates it from the same directory, environment and `--manifest-path`.
+///
+/// rustc names a workspace member's files relative to this root whichever directory cargo was started in, so it and not the current directory is what those names are read against.
+fn workspace_root(cmd: &Command) -> Result<PathBuf, String> {
+    let mut locate = Command::new(cmd.get_program());
+    locate.args(["locate-project", "--workspace", "--message-format", "plain"]);
+    if let Some(manifest) = manifest_path(cmd.get_args()) {
+        locate.arg("--manifest-path").arg(manifest);
+    }
+    if let Some(dir) = cmd.get_current_dir() {
+        locate.current_dir(dir);
+    }
+    for (name, value) in cmd.get_envs() {
+        match value {
+            Some(value) => locate.env(name, value),
+            None => locate.env_remove(name),
+        };
+    }
+    let output = locate
+        .stderr(Stdio::inherit())
+        .output()
+        .map_err(|e| format!("could not run cargo: {e}"))?;
+    if !output.status.success() {
+        return Err("cargo could not locate the workspace to build".to_string());
+    }
+    let manifest = PathBuf::from(String::from_utf8_lossy(&output.stdout).trim_end());
+    manifest.parent().map(Path::to_path_buf).ok_or_else(|| {
+        format!(
+            "cargo located the workspace at {}, which is no manifest",
+            manifest.display()
+        )
+    })
 }
 
 #[cfg(test)]

@@ -34,13 +34,83 @@ fn points_at(text: &str, suffix: &str) -> bool {
 /// Lays out a package the way a hot-reload build leaves one: the `.rsx` the author wrote, the generated `.rs` nobody wrote, and the map between them. Returns the package root.
 fn fake_package(tag: &str, rsx: &str, generated: &str, map: SourceMap) -> PathBuf {
     let root = std::env::temp_dir().join(format!("telar_diag_{tag}_{}", std::process::id()));
+    lay_out_package(&root, rsx, generated, map);
+    root
+}
+
+fn lay_out_package(root: &Path, rsx: &str, generated: &str, map: SourceMap) {
     let build = root.join(".telar/build-hot");
     std::fs::create_dir_all(&build).unwrap();
     std::fs::create_dir_all(root.join("src")).unwrap();
     std::fs::write(root.join("src/home.rsx"), rsx).unwrap();
     std::fs::write(build.join("home.rs"), generated).unwrap();
     std::fs::write(build.join("home.rs.map"), map.to_json()).unwrap();
-    root
+}
+
+/// A workspace root for spans whose file is never read, so only how a relative name is joined to it matters.
+const WORKSPACE: &str = "/work";
+
+/// A rustc span naming `file` exactly as given, the way cargo passes it on: relative to the workspace root for a member, absolute otherwise.
+fn message_in(file: &str, line: u64) -> String {
+    serde_json::json!({
+        "reason": "compiler-message",
+        "message": {
+            "level": "error",
+            "message": "mismatched types",
+            "rendered": format!("error: mismatched types\n --> {file}:{line}\n"),
+            "spans": [{ "file_name": file, "line_start": line, "is_primary": true }],
+        },
+    })
+    .to_string()
+}
+
+fn places(report: &Report) -> Vec<(PathBuf, usize)> {
+    report
+        .projected
+        .iter()
+        .map(|item| (item.source.clone(), item.line))
+        .collect()
+}
+
+/// rustc names a member's files from the workspace root wherever cargo was started, so a relative name and the absolute one it stands for reach the same `.rsx` line, in a member nested in a workspace as much as in a package that is its own.
+#[test]
+fn a_relative_and_an_absolute_rustc_path_reach_the_same_rsx_line() {
+    let workspace = std::env::temp_dir().join(format!("telar_diag_ws_{}", std::process::id()));
+    let standalone = std::env::temp_dir().join(format!("telar_diag_lone_{}", std::process::id()));
+    let rsx = "[logic]\nlet n = signal(0);\n";
+    let generated = "fn home() {\n    let n = signal(0);\n}\n";
+    let map = || SourceMap::new(vec![None, Some(1), None], vec![]);
+    lay_out_package(&workspace.join("apps/app"), rsx, generated, map());
+    lay_out_package(&standalone, rsx, generated, map());
+
+    for (root, member) in [(&workspace, "apps/app/"), (&standalone, "")] {
+        let relative = format!("{member}.telar/build-hot/home.rs");
+        let absolute = root.join(&relative);
+        let expected = vec![(root.join(format!("{member}src/home.rsx")), 2)];
+        for file in [relative.as_str(), absolute.to_str().unwrap()] {
+            let report = collect(message_in(file, 2).as_bytes(), root);
+            assert_eq!(places(&report), expected, "{file}");
+        }
+    }
+    std::fs::remove_dir_all(&workspace).ok();
+    std::fs::remove_dir_all(&standalone).ok();
+}
+
+/// A hand-written file rustc names relatively is read from the workspace root too, so the app's report quotes its lines whichever directory the build was started in.
+#[test]
+fn a_hand_written_error_is_quoted_from_the_workspace_root() {
+    let root = std::env::temp_dir().join(format!("telar_diag_hand_{}", std::process::id()));
+    std::fs::create_dir_all(root.join("apps/app/src")).unwrap();
+    std::fs::write(root.join("apps/app/src/state.rs"), "fn a() {}\nfn b() {}\n").unwrap();
+
+    let report = collect(message_in("apps/app/src/state.rs", 2).as_bytes(), &root).build_report();
+
+    let [error] = report.errors.as_slice() else {
+        panic!("one error: {report:?}");
+    };
+    let excerpt = error.excerpt.as_ref().expect("the lines around it");
+    assert_eq!(excerpt.lines, ["fn a() {}", "fn b() {}"]);
+    std::fs::remove_dir_all(&root).ok();
 }
 
 fn message_line(root: &Path, level: &str, message: &str, line: u64) -> String {
@@ -85,7 +155,10 @@ fn a_type_error_is_reported_against_the_rsx_line_not_the_generated_one() {
         "1\n2\n3\n4\n5\n    let n = signal(0);\n",
         SourceMap::new(vec![None, None, None, None, None, Some(1)], vec![]),
     );
-    let report = collect(message_line(&root, "error", "mismatched types", 6).as_bytes());
+    let report = collect(
+        message_line(&root, "error", "mismatched types", 6).as_bytes(),
+        &root,
+    );
     let text = report.render(false);
 
     assert!(text.contains("error: mismatched types"), "{text}");
@@ -110,7 +183,10 @@ fn a_warning_is_not_silently_swallowed() {
         "boilerplate\n    let unused = 1;\n",
         SourceMap::new(vec![None, Some(1)], vec![]),
     );
-    let report = collect(message_line(&root, "warning", "unused variable: `unused`", 2).as_bytes());
+    let report = collect(
+        message_line(&root, "warning", "unused variable: `unused`", 2).as_bytes(),
+        &root,
+    );
 
     assert!(
         report.has_diagnostics(),
@@ -136,7 +212,7 @@ fn a_diagnostic_about_hand_written_rust_is_passed_through_untouched() {
         },
     })
     .to_string();
-    let text = collect(message.as_bytes()).render(false);
+    let text = collect(message.as_bytes(), Path::new(WORKSPACE)).render(false);
     assert_eq!(text, "error: cannot find value `x`\n --> src/state.rs:9\n");
 }
 
@@ -173,9 +249,11 @@ fn a_logic_error_underlines_the_columns_rustc_gave_it() {
         SourceMap::new(vec![None, Some(1), None], vec![]),
     );
 
-    let text =
-        collect(message_span(&root, "error", "mismatched types", 2, Some((at, at + 5))).as_bytes())
-            .render(false);
+    let text = collect(
+        message_span(&root, "error", "mismatched types", 2, Some((at, at + 5))).as_bytes(),
+        &root,
+    )
+    .render(false);
 
     assert!(points_at(&text, "src/home.rsx:2"), "{text}");
     assert!(
@@ -207,7 +285,7 @@ fn the_app_s_report_places_an_rsx_error_in_the_rsx() {
     message["message"]["children"] =
         serde_json::json!([{ "level": "help", "message": "consider borrowing here" }]);
 
-    let report = collect(message.to_string().as_bytes()).build_report();
+    let report = collect(message.to_string().as_bytes(), &root).build_report();
 
     let [error] = report.errors.as_slice() else {
         panic!("one error: {report:?}");
@@ -247,15 +325,16 @@ fn the_app_s_report_places_a_hand_written_error_where_rustc_did() {
     };
     let stream = format!("{}\n{}", message("error"), message("warning"));
 
-    let report = collect(stream.as_bytes()).build_report();
+    let report = collect(stream.as_bytes(), Path::new(WORKSPACE)).build_report();
 
     let [error] = report.errors.as_slice() else {
         panic!("one error: {report:?}");
     };
     let at = error.at.as_ref().expect("a place");
+    let state = Path::new(WORKSPACE).join("src/state.rs");
     assert_eq!(
         (at.file.as_str(), at.line, at.columns.clone()),
-        ("src/state.rs", 9, Some(5..6))
+        (state.display().to_string().as_str(), 9, Some(5..6))
     );
     assert_eq!(error.excerpt, None, "a file that is not there has no lines");
 }
@@ -289,6 +368,7 @@ fn a_verbatim_view_expression_is_underlined_exactly() {
             Some((gen_at, gen_at + 7)),
         )
         .as_bytes(),
+        &root,
     )
     .render(false);
 
@@ -312,9 +392,11 @@ fn a_rewritten_view_line_is_not_underlined_at_all() {
         SourceMap::new(vec![None, Some(4), None], vec![]),
     );
 
-    let text =
-        collect(message_span(&root, "error", "no method `new`", 2, Some((at, at + 4))).as_bytes())
-            .render(false);
+    let text = collect(
+        message_span(&root, "error", "no method `new`", 2, Some((at, at + 4))).as_bytes(),
+        &root,
+    )
+    .render(false);
 
     assert!(points_at(&text, "src/home.rsx:5"), "{text}");
     assert!(
@@ -468,7 +550,7 @@ fn an_unknown_tag_is_one_error_on_the_tag() {
     ]
     .join("\n");
 
-    let text = collect(stream.as_bytes()).render(false);
+    let text = collect(stream.as_bytes(), &root).render(false);
     std::fs::remove_dir_all(&root).ok();
 
     assert_eq!(
@@ -526,7 +608,7 @@ fn a_tag_two_crates_export_names_both_and_the_use_that_settles_it() {
     ]
     .join("\n");
 
-    let text = collect(stream.as_bytes()).render(false);
+    let text = collect(stream.as_bytes(), &root).render(false);
     std::fs::remove_dir_all(&root).ok();
 
     assert_eq!(text.matches("error:").count(), 1, "{text}");
@@ -564,7 +646,7 @@ fn a_call_its_holder_refuses_is_said_of_the_tag_and_its_holder() {
         &format!("\"byte_end\":{}", sink + "__m".len()),
     );
 
-    let text = collect(stream.as_bytes()).render(false);
+    let text = collect(stream.as_bytes(), &root).render(false);
     std::fs::remove_dir_all(&root).ok();
 
     assert!(
@@ -627,7 +709,7 @@ fn a_virtual_loop_in_a_host_that_takes_none_is_one_error_however_it_stands() {
             serde_json::json!([]),
         ));
 
-        let text = collect(stream.as_bytes()).render(false);
+        let text = collect(stream.as_bytes(), &root).render(false);
         std::fs::remove_dir_all(&root).ok();
 
         assert_eq!(text.matches("error: ").count(), 1, "{tag}: {text}");
@@ -660,7 +742,7 @@ fn a_prelude_crate_that_is_not_a_dependency_is_one_error_on_its_telar_toml_line(
         serde_json::json!([{ "level": "help", "message": "you might be missing a crate named `telar_components`", "spans": [], "children": [] }]),
     );
 
-    let mut report = collect(stream.as_bytes());
+    let mut report = collect(stream.as_bytes(), &root);
     report.add_prelude_problems(&telar_project::prelude_problems(&root).unwrap());
     let text = report.render(false);
     std::fs::remove_dir_all(&root).ok();
@@ -728,7 +810,7 @@ fn a_prelude_path_that_does_not_resolve_is_reported_on_its_telar_toml_line() {
         serde_json::json!([]),
     );
 
-    let text = collect(stream.as_bytes()).render(false);
+    let text = collect(stream.as_bytes(), &root).render(false);
     std::fs::remove_dir_all(&root).ok();
 
     assert!(

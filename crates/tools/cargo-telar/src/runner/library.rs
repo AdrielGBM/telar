@@ -10,6 +10,7 @@ use std::process::Command;
 
 use telar_project::BuildFlavor;
 
+use super::artifacts::{build_with_diagnostics, with_json_messages};
 use super::bake::bake_workspace;
 use super::cli::{PackageArgs, PublishArgs};
 use super::config::{find_package_dir, read_package_manifest_in};
@@ -602,7 +603,7 @@ fn asset_problems(assets_root: &Path, telar_dir: &Path, telar_version: &str) -> 
     problems
 }
 
-/// Runs `cargo package` or `cargo publish` over every one of `members` in one call, after refusing sources that are not committed the way cargo itself would.
+/// Runs `cargo package` or `cargo publish` over every one of `members` in one call, after refusing sources that are not committed the way cargo itself would and, unless `--no-verify` skips compiling, members that do not compile.
 ///
 /// Cargo refuses a package holding any file git does not have committed, and the gitignored `.telar/` a library has to carry is exactly that, so cargo is asked to allow a dirty tree and the check is made here instead, for plain crates and libraries alike, over every packaged source git does not ignore.
 fn run_cargo(shipment: Shipment, workspace_root: &Path, members: &[Member], cargo_args: &[String]) {
@@ -632,6 +633,16 @@ fn run_cargo(shipment: Shipment, workspace_root: &Path, members: &[Member], carg
             ));
         }
     }
+    if !cargo_args.iter().any(|arg| arg == "--no-verify") {
+        let (compiled, _) = build_with_diagnostics(
+            Command::new("cargo").args(check_invocation(workspace_root, members)),
+        );
+        if !compiled {
+            fail(&format!(
+                "the members to {verb} do not compile; fix the errors above and run this again"
+            ));
+        }
+    }
     let names: Vec<&str> = members.iter().map(|member| member.name.as_str()).collect();
     eprintln!("[cargo-telar] cargo {verb} -p {}", names.join(" -p "));
     let status = Command::new("cargo")
@@ -647,6 +658,23 @@ fn run_cargo(shipment: Shipment, workspace_root: &Path, members: &[Member], carg
         Ok(status) => std::process::exit(status.code().unwrap_or(1)),
         Err(e) => fail(&format!("could not run `cargo {verb}`: {e}")),
     }
+}
+
+/// The arguments of the check that compiles `members` before they ship, so an error is reported on its `.rsx` as every other build reports it rather than by cargo's verification of the packaged copy, which names the generated Rust.
+///
+/// None of the caller's arguments: they are `cargo package`'s and `cargo publish`'s, which `cargo check` mostly refuses.
+pub(super) fn check_invocation(workspace_root: &Path, members: &[Member]) -> Vec<String> {
+    let mut args = vec![
+        "check".to_string(),
+        "--manifest-path".to_string(),
+        workspace_root.join("Cargo.toml").display().to_string(),
+    ];
+    for member in members {
+        args.push("-p".to_string());
+        args.push(member.name.clone());
+    }
+    with_json_messages(&mut args);
+    args
 }
 
 /// The arguments of the cargo call that ships `members`: always `--allow-dirty`, since the committed-sources check has already been made, a `-p` for each member, then the caller's own arguments.

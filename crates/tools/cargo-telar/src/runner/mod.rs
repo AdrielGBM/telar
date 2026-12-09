@@ -397,17 +397,25 @@ fn run_preview_once(
     var: &str,
     value: &str,
 ) -> ! {
-    let status = preview_once_command(common, release, feature)
-        .env(var, value)
-        .status()
-        .expect("[cargo-telar] failed to invoke cargo");
+    let status = preview_once_app(common, release, feature)
+        .and_then(|mut app| {
+            app.env(var, value)
+                .status()
+                .map_err(|e| format!("could not run the app: {e}"))
+        })
+        .unwrap_or_else(|e| {
+            eprintln!("[cargo-telar] {e}");
+            std::process::exit(1);
+        });
     std::process::exit(status.code().unwrap_or(1));
 }
 
-fn preview_once_command(common: &CommonArgs, release: bool, feature: &str) -> Command {
-    let mut cargo_args = vec!["run".to_string()];
+/// The app binary built under the `telar` feature `feature`, ready to start with whatever followed a `--` among the cargo arguments.
+fn preview_once_app(common: &CommonArgs, release: bool, feature: &str) -> Result<Command, String> {
+    let (extra, forwarded) = cargo_args::split_app_args(common.cargo_args.clone());
+    let mut cargo_args = vec!["build".to_string()];
     cargo_args.extend(build_cargo_args(&common.package, release, &common.features));
-    cargo_args.extend(common.cargo_args.clone());
+    cargo_args.extend(extra);
     // A host binary either way, so a browser target names nothing here; the rest keep the terminal listing and the PNG render off the frontend the project does not build.
     if let Some(target) = common.target.filter(|target| *target != Target::Web) {
         let selected = frontend_args(target, common.renderer, &cargo_args);
@@ -417,9 +425,12 @@ fn preview_once_command(common: &CommonArgs, release: bool, feature: &str) -> Co
     config::warn_if_tooling_unlocked(&cargo_args, &[&tooling]);
     cargo_args.push("--features".to_string());
     cargo_args.push(tooling);
-    let mut command = Command::new("cargo");
-    command.args(&cargo_args);
-    command
+    artifacts::with_json_messages(&mut cargo_args);
+    let resolved = resolve_package(&cargo_args).map_err(|error| error.to_string())?;
+    let binary = artifacts::build_binary(Command::new("cargo").args(&cargo_args), &resolved)?;
+    let mut app = Command::new(binary);
+    app.args(forwarded);
+    Ok(app)
 }
 
 fn run_build_cmd(args: BuildArgs) -> ! {

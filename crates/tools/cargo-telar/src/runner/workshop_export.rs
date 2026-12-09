@@ -10,7 +10,7 @@ use super::cli::{CommonArgs, Target};
 use super::config::TelarSection;
 use super::package::{SitePlan, WebBuild, build_web_site, check_site_dir};
 use super::watch::{HotMode, with_web_features};
-use super::{BuildPlan, preview_once_command};
+use super::{BuildPlan, preview_once_app};
 
 pub(super) fn run_workshop_export(common: CommonArgs, out: &Path, base: Option<&str>) -> ! {
     match export(common, out, base) {
@@ -74,11 +74,11 @@ fn list_previews(common: &CommonArgs) -> Result<Vec<ListedPreview>, String> {
     let scratch = crate::runner::scratch::scratch_dir("preview-list")?;
     let file = scratch.path().join("previews.json");
     eprintln!("[cargo-telar] Listing the previews...");
-    let status = preview_once_command(common, false, "previews")
+    let status = preview_once_app(common, false, "previews")?
         .env(PREVIEW_LIST_VAR, "1")
         .env(PREVIEW_LIST_FILE_VAR, &file)
         .status()
-        .map_err(|e| format!("failed to invoke cargo: {e}"))?;
+        .map_err(|e| format!("could not run the app: {e}"))?;
     if !status.success() {
         return Err("listing the previews failed".to_string());
     }

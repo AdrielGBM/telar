@@ -92,22 +92,66 @@ fn a_report_format_is_json_or_junit() {
     assert!(error.contains("`xml`"), "{error}");
 }
 
+/// A library's run is handed the one previews test by name, after whatever came after `--`.
 #[test]
-fn an_application_is_run_and_a_library_runs_its_previews_test() {
-    let cargo_args = vec![String::from("-p"), String::from("demo")];
-    assert_eq!(invocation(false, &cargo_args), ["run", "-p", "demo"]);
+fn a_library_runs_only_its_previews_test() {
+    let forwarded = vec![String::from("--quiet")];
+    assert_eq!(run_arguments(false, &forwarded), ["--quiet"]);
     assert_eq!(
-        invocation(true, &cargo_args),
-        [
-            "test",
-            "-p",
-            "demo",
-            "--lib",
-            "--",
-            "__telar_library_previews",
-            "--nocapture"
-        ]
+        run_arguments(true, &forwarded),
+        ["--quiet", "__telar_library_previews", "--nocapture"]
     );
+}
+
+/// A package with an app and a library whose generated `home.rs` has a type error on its second line, which the map places on line 2 of `src/home.rsx`.
+fn broken_app(dir: &Path) {
+    let build = dir.join(".telar/build");
+    std::fs::create_dir_all(&build).unwrap();
+    std::fs::create_dir_all(dir.join("src")).unwrap();
+    let files = [
+        (
+            "Cargo.toml",
+            "[package]\nname = \"broken\"\nversion = \"0.0.0\"\nedition = \"2024\"\n\n[workspace]\n",
+        ),
+        (
+            "src/lib.rs",
+            "#[path = \"../.telar/build/home.rs\"]\npub mod home;\n",
+        ),
+        ("src/main.rs", "fn main() {}\n"),
+        ("src/home.rsx", "[logic]\nlet count: u32 = \"zero\";\n"),
+        (
+            ".telar/build/home.rs",
+            "pub fn home() {\n    let _count: u32 = \"zero\";\n}\n",
+        ),
+    ];
+    for (relative, contents) in files {
+        std::fs::write(dir.join(relative), contents).unwrap();
+    }
+    let map = telar_transpiler::SourceMap::new(vec![None, Some(1), None], vec![]);
+    std::fs::write(build.join("home.rs.map"), map.to_json()).unwrap();
+}
+
+/// A compile error in what `cargo telar test` builds, an application's binary or a library's test harness, is reported on the `.rsx` line it came from.
+#[test]
+fn a_compile_error_in_what_the_test_builds_is_reported_on_its_rsx_line() {
+    let scratch = tempfile::tempdir().unwrap();
+    let package = scratch.path().join("broken");
+    broken_app(&package);
+    for library in [false, true] {
+        let mut build = Command::new(std::env::var_os("CARGO").unwrap_or_else(|| "cargo".into()));
+        build
+            .args(build_invocation(library, &[]))
+            .current_dir(&package)
+            .env("CARGO_TARGET_DIR", scratch.path().join("target"))
+            .env("CARGO_NET_OFFLINE", "true");
+        let (status, report) = crate::runner::artifacts::run_with_diagnostics(&mut build).unwrap();
+        let text = report.render(false);
+        assert!(!status.success(), "{text}");
+        assert!(
+            text.replace('\\', "/").contains("broken/src/home.rsx:2"),
+            "library: {library}\n{text}"
+        );
+    }
 }
 
 #[test]

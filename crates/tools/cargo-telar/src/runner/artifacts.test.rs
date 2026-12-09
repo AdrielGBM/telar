@@ -6,7 +6,7 @@ const RECORDED: &str = r#"{"reason":"compiler-artifact","package_id":"path+file:
 {"reason":"build-finished","success":true}"#;
 
 fn artifacts_of(messages: &str) -> Vec<Artifact> {
-    diagnostics::collect(messages.as_bytes())
+    diagnostics::collect(messages.as_bytes(), Path::new("/work"))
         .artifacts()
         .to_vec()
 }
@@ -16,6 +16,7 @@ fn bin_message(manifest: &str, name: &str, executable: &str) -> String {
         "reason": "compiler-artifact",
         "manifest_path": manifest,
         "target": { "name": name, "kind": ["bin"] },
+        "profile": { "test": false },
         "filenames": [executable],
         "executable": executable,
     })
@@ -83,4 +84,83 @@ fn json_messages_are_asked_for_unless_a_format_was_chosen() {
         chosen,
         ["build", "--message-format=json-render-diagnostics"]
     );
+}
+
+/// A package whose `src/lib.rs` compiles the generated `home.rs` the way the transpiler wires it, with a type error on its second line, which the map places on line 2 of `src/home.rsx`.
+fn broken_package(dir: &Path, name: &str) {
+    let build = dir.join(".telar/build");
+    std::fs::create_dir_all(&build).unwrap();
+    std::fs::create_dir_all(dir.join("src")).unwrap();
+    std::fs::write(
+        dir.join("Cargo.toml"),
+        format!("[package]\nname = \"{name}\"\nversion = \"0.0.0\"\nedition = \"2024\"\n"),
+    )
+    .unwrap();
+    std::fs::write(
+        dir.join("src/lib.rs"),
+        "#[path = \"../.telar/build/home.rs\"]\npub mod home;\n",
+    )
+    .unwrap();
+    std::fs::write(
+        dir.join("src/home.rsx"),
+        "[logic]\nlet count: u32 = \"zero\";\n",
+    )
+    .unwrap();
+    std::fs::write(
+        build.join("home.rs"),
+        "pub fn home() {\n    let _count: u32 = \"zero\";\n}\n",
+    )
+    .unwrap();
+    let map = telar_transpiler::SourceMap::new(vec![None, Some(1), None], vec![]);
+    std::fs::write(build.join("home.rs.map"), map.to_json()).unwrap();
+}
+
+/// What `cargo check` started in `dir` reports, drawn as the terminal shows it.
+fn checked_from(dir: &Path, target_dir: &Path) -> String {
+    let mut cmd = Command::new(std::env::var_os("CARGO").unwrap_or_else(|| "cargo".into()));
+    cmd.args(["check", "--message-format=json"])
+        .current_dir(dir)
+        .env("CARGO_TARGET_DIR", target_dir)
+        .env("CARGO_NET_OFFLINE", "true");
+    let (status, report) = run_with_diagnostics(&mut cmd).unwrap();
+    assert!(!status.success(), "the fixture does not compile");
+    report.render(false)
+}
+
+/// The same `.rsx` file and line whether the build starts in the package's own directory or at the root above it, in a workspace member as much as in a package that is its own workspace: rustc names the files from the workspace root either way.
+#[test]
+fn a_build_started_in_a_member_or_at_the_root_reports_the_same_rsx_line() {
+    let scratch = tempfile::tempdir().unwrap();
+    let target_dir = scratch.path().join("target");
+    let workspace = scratch.path().join("workspace");
+    broken_package(&workspace.join("apps/app"), "app");
+    std::fs::write(
+        workspace.join("Cargo.toml"),
+        "[workspace]\nmembers = [\"apps/app\"]\nresolver = \"3\"\n",
+    )
+    .unwrap();
+    let standalone = scratch.path().join("standalone");
+    broken_package(&standalone, "standalone");
+
+    for (root, inner, rsx) in [
+        (
+            &workspace,
+            workspace.join("apps/app"),
+            "workspace/apps/app/src/home.rsx:2",
+        ),
+        (
+            &standalone,
+            standalone.join("src"),
+            "standalone/src/home.rsx:2",
+        ),
+    ] {
+        let from_root = checked_from(root, &target_dir);
+        let from_inside = checked_from(&inner, &target_dir);
+        assert!(
+            from_root.replace('\\', "/").contains(rsx),
+            "{rsx}:\n{from_root}"
+        );
+        assert!(!from_root.contains(".telar"), "{from_root}");
+        assert_eq!(from_inside, from_root);
+    }
 }

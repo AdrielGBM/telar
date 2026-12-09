@@ -17,8 +17,9 @@ use telar_project::protocol::{
 };
 use telar_project::{AssetKind, DEVTOOLS_PACKAGE, ManifestError, TelarManifest, WORKSHOP_PACKAGE};
 
-use super::android::{android_install_and_launch, make_android_cmd};
+use super::android::{android_install_and_launch, build_apk};
 use super::artifacts::{self, build_with_diagnostics, with_json_messages};
+use super::cargo_args::split_app_args;
 use super::config::{
     ResolvedPackage, TelarSection, missing_devtools_note, resolve_package, split_android_flag,
     warn_if_tooling_unlocked,
@@ -739,20 +740,40 @@ fn watch_and_hot_reload(
     }
 }
 
-fn watch_and_run(
-    cargo_args: Vec<String>,
+/// The app the restarting loop runs: what its binary is started with, and the environment its build shares.
+struct RestartLaunch {
+    args: Vec<String>,
     envs: Vec<(String, String)>,
+}
+
+fn watch_and_run(
+    build_args: Vec<String>,
+    package: &ResolvedPackage,
+    launch: RestartLaunch,
     changes: ChangeFeed<WatchSet>,
 ) -> ! {
+    let RestartLaunch { args, envs } = launch;
+    let envs = || envs.iter().map(|(k, v)| (k.as_str(), v.as_str()));
     loop {
         eprintln!("[cargo-telar] Starting...");
         super::bake::bake_workspace();
         super::transpile::transpile_workspace();
-        let mut child = Command::new("cargo")
-            .args(&cargo_args)
-            .envs(envs.iter().map(|(k, v)| (k.as_str(), v.as_str())))
+        let mut build = Command::new("cargo");
+        build.args(&build_args).envs(envs());
+        let binary = match artifacts::build_binary(&mut build, package) {
+            Ok(binary) => binary,
+            Err(e) => {
+                eprintln!("[cargo-telar] {e} Watching for changes...");
+                changes.wait();
+                changes.settle(DEBOUNCE);
+                continue;
+            }
+        };
+        let mut child = Command::new(&binary)
+            .args(&args)
+            .envs(envs())
             .spawn()
-            .expect("[cargo-telar] failed to spawn cargo");
+            .expect("[cargo-telar] failed to spawn app binary");
 
         let mut last_event = Instant::now();
         let mut pending_restart = false;
@@ -890,18 +911,6 @@ pub(crate) struct HotLoopOpts {
     pub(crate) workshop: Option<WorkshopChannel>,
 }
 
-/// `cargo run`'s arguments with `app_args` handed on to the binary.
-fn with_app_args(mut cargo_args: Vec<String>, app_args: &[String]) -> Vec<String> {
-    if app_args.is_empty() {
-        return cargo_args;
-    }
-    if !cargo_args.iter().any(|arg| arg == "--") {
-        cargo_args.push("--".to_string());
-    }
-    cargo_args.extend(app_args.iter().cloned());
-    cargo_args
-}
-
 /// What every build and run of the app is launched with.
 fn launch_envs(
     config: &TelarSection,
@@ -953,7 +962,9 @@ pub(crate) fn run_hot_loop(mode: HotMode, opts: HotLoopOpts) -> ! {
         workshop,
     } = opts;
 
-    let (android, rest) = split_android_flag(args);
+    let (android, args) = split_android_flag(args);
+    let (rest, forwarded) = split_app_args(args);
+    let app_args = [forwarded, app_args].concat();
     let resolved = resolve_package(&rest).unwrap_or_else(|error| error.exit());
     let tooling_features: Vec<String> = devtools_feature(&resolved, &config)
         .into_iter()
@@ -967,19 +978,11 @@ pub(crate) fn run_hot_loop(mode: HotMode, opts: HotLoopOpts) -> ! {
     if android {
         warn_if_tooling_unlocked(&rest, mode.features());
         // `cargo apk run --lib` crashes on UID parsing when launching; work around by doing build → adb install → adb shell am start manually.
-        let mut build_args = vec!["apk".to_string(), "build".to_string(), "--lib".to_string()];
-        build_args.extend(rest.iter().cloned());
+        let mut build_args = rest.clone();
         for feature in &features {
             inject_feature(&mut build_args, feature);
         }
-
-        let status = make_android_cmd(build_args, config)
-            .status()
-            .expect("[cargo-telar] failed to invoke cargo");
-        if !status.success() {
-            std::process::exit(status.code().unwrap_or(1));
-        }
-
+        build_apk(&build_args, &config);
         android_install_and_launch(&rest);
         std::process::exit(0);
     }
@@ -992,11 +995,12 @@ pub(crate) fn run_hot_loop(mode: HotMode, opts: HotLoopOpts) -> ! {
         envs,
     );
 
-    let mut cargo_args = vec!["run".to_string()];
-    cargo_args.extend(rest.clone());
+    let mut restart_build_args = vec!["build".to_string()];
+    restart_build_args.extend(rest.clone());
     for feature in &features {
-        inject_feature(&mut cargo_args, feature);
+        inject_feature(&mut restart_build_args, feature);
     }
+    with_json_messages(&mut restart_build_args);
 
     let workspace_root = resolved.workspace_root.clone();
 
@@ -1096,7 +1100,15 @@ pub(crate) fn run_hot_loop(mode: HotMode, opts: HotLoopOpts) -> ! {
 
     // An app restarted on every change has no channel to hand a request on, so a later invocation is left to open a workshop of its own.
     drop(workshop);
-    watch_and_run(with_app_args(cargo_args, &app_args), launch_envs, changes);
+    watch_and_run(
+        restart_build_args,
+        &resolved,
+        RestartLaunch {
+            args: app_args,
+            envs: launch_envs,
+        },
+        changes,
+    );
 }
 
 /// Rebuilds on every change until `rebuild` succeeds, so a session whose first build failed starts the app with hot reload once the error is fixed, instead of falling back to restarts for good.

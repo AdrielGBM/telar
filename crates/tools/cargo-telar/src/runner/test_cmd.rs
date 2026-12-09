@@ -10,6 +10,8 @@ use telar_project::protocol::{
     TEST_TOLERANCE_CHANNEL_VAR, TEST_TOLERANCE_PIXELS_VAR, TEST_VAR,
 };
 
+use super::artifacts::{binary, build_executable, library_test_harness, with_json_messages};
+use super::cargo_args::split_app_args;
 use super::cli::{CommonArgs, Target, TestArgs};
 use super::config::{self, load_config, resolve_package};
 use super::junit::junit_from_report;
@@ -85,39 +87,70 @@ pub(super) fn run_test_cmd(args: TestArgs) -> ! {
     let written = target_dir.join(TEST_OUT_DIR).join(TEST_REPORT_FILE);
     // A build that fails writes no report, and the one an earlier run left would then pass for this run's.
     let _ = std::fs::remove_file(&written);
-    let mut command = Command::new("cargo");
-    command.args(invocation(section.library, &cargo_args));
-    for (name, value) in env.vars() {
-        match value {
-            Some(value) => command.env(name, value),
-            None => command.env_remove(name),
-        };
+    let (cargo_args, forwarded) = split_app_args(cargo_args);
+    let mut vars = env.vars();
+    if !section.library {
+        vars.push((TEST_VAR, Some("1".to_string())));
     }
-    if section.library {
-        eprintln!("[cargo-telar] Testing the previews of a library through `cargo test`...");
-    } else {
-        eprintln!("[cargo-telar] Testing previews...");
-        command.env(TEST_VAR, "1");
-    }
-    let status = command
-        .status()
-        .expect("[cargo-telar] failed to invoke cargo");
-    std::process::exit(exit_code(
-        status.code(),
-        section.library,
-        &written,
-        report.as_ref(),
-    ));
+    let with_vars = |command: &mut Command| {
+        for (name, value) in &vars {
+            match value {
+                Some(value) => command.env(name, value),
+                None => command.env_remove(name),
+            };
+        }
+    };
+    let mut build = Command::new("cargo");
+    build.args(build_invocation(section.library, &cargo_args));
+    with_vars(&mut build);
+    let built = build_executable(&mut build, |built| match section.library {
+        true => library_test_harness(built, &resolved.package_dir),
+        false => binary(
+            built,
+            &resolved.package_dir,
+            resolved.default_run.as_deref(),
+        ),
+    });
+    let code = match built {
+        Ok(executable) => {
+            if section.library {
+                eprintln!(
+                    "[cargo-telar] Testing the previews of a library through its unit test..."
+                );
+            } else {
+                eprintln!("[cargo-telar] Testing previews...");
+            }
+            let mut run = Command::new(&executable);
+            run.args(run_arguments(section.library, &forwarded));
+            with_vars(&mut run);
+            // The test harness runs where `cargo test` would start it, at the package root.
+            if section.library {
+                run.current_dir(&resolved.package_dir);
+            }
+            match run.status() {
+                Ok(status) => status.code(),
+                Err(e) => {
+                    eprintln!("[cargo-telar] could not run {}: {e}", executable.display());
+                    Some(1)
+                }
+            }
+        }
+        Err(e) => {
+            eprintln!("[cargo-telar] {e}");
+            Some(1)
+        }
+    };
+    std::process::exit(exit_code(code, section.library, &written, report.as_ref()));
 }
 
-/// How the command exits once cargo ended with `cargo_code`: with cargo's code when it failed, else with a failure when the run left no report at `written` or the copy `report` asks for could not be written, since cargo also succeeds when no preview test ran at all.
+/// How the command exits once the build and the run ended with `run_code`: with that code when it failed, else with a failure when the run left no report at `written` or the copy `report` asks for could not be written, since a run also succeeds when no preview test ran at all.
 fn exit_code(
-    cargo_code: Option<i32>,
+    run_code: Option<i32>,
     library: bool,
     written: &Path,
     report: Option<&ReportRequest>,
 ) -> i32 {
-    let mut failed = cargo_code != Some(0);
+    let mut failed = run_code != Some(0);
     if !failed && !written.is_file() {
         eprintln!("[cargo-telar] {}", no_report(library, written));
         failed = true;
@@ -137,33 +170,43 @@ fn exit_code(
             }
         }
     }
-    match cargo_code {
+    match run_code {
         Some(code) if code != 0 => code,
         _ if failed => 1,
         _ => 0,
     }
 }
 
-/// Why a run cargo calls a success wrote no report at `written`. The previews test of a library writes one whenever it runs and passes, so a library's run that wrote none found no test of that name to run: its crate never wrote `library_previews!`.
+/// Why a run that succeeded wrote no report at `written`. The previews test of a library writes one whenever it runs and passes, so a library's run that wrote none found no test of that name to run: its crate never wrote `library_previews!`.
 fn no_report(library: bool, written: &Path) -> String {
     match library {
         true => format!(
-            "cargo succeeded, but no previews test ran: a `[telar] library` has its previews tested by the test `telar::library_previews!()` emits, so write `telar::library_previews!();` once at its crate root (no report at {}).",
+            "the run succeeded, but no previews test ran: a `[telar] library` has its previews tested by the test `telar::library_previews!()` emits, so write `telar::library_previews!();` once at its crate root (no report at {}).",
             written.display()
         ),
         false => format!(
-            "cargo succeeded, but the run wrote no report at {}: no preview was tested.",
+            "the run succeeded, but wrote no report at {}: no preview was tested.",
             written.display()
         ),
     }
 }
 
-/// The cargo command that tests the package: running its binary, or, for a library, which has none, the one unit test `library_previews!` emits for it, matched by its name alone so the module the macro is written in does not matter.
-fn invocation(library: bool, cargo_args: &[String]) -> Vec<String> {
-    let mut args = vec![String::from(if library { "test" } else { "run" })];
+/// The cargo build of what tests the package: its binary, or, for a library, which has none, its unit test harness.
+fn build_invocation(library: bool, cargo_args: &[String]) -> Vec<String> {
+    let mut args = vec![String::from(if library { "test" } else { "build" })];
     args.extend_from_slice(cargo_args);
     if library {
-        args.extend(["--lib", "--", LIBRARY_TEST_NAME, "--nocapture"].map(String::from));
+        args.extend(["--lib", "--no-run"].map(String::from));
+    }
+    with_json_messages(&mut args);
+    args
+}
+
+/// What the built executable is started with after `forwarded`: for a library, the one unit test `library_previews!` emits, matched by its name alone so the module the macro is written in does not matter.
+fn run_arguments(library: bool, forwarded: &[String]) -> Vec<String> {
+    let mut args = forwarded.to_vec();
+    if library {
+        args.extend([LIBRARY_TEST_NAME, "--nocapture"].map(String::from));
     }
     args
 }

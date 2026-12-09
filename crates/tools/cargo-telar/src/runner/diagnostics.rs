@@ -267,8 +267,8 @@ impl Projected {
     }
 }
 
-/// Reads cargo's `--message-format=json` stream, mapping every diagnostic it can onto its `.rsx`.
-pub(crate) fn collect(reader: impl BufRead) -> Report {
+/// Reads cargo's `--message-format=json` stream, mapping every diagnostic it can onto its `.rsx`. A relative file in a span is read from `workspace_root`, which is where cargo runs rustc.
+pub(crate) fn collect(reader: impl BufRead, workspace_root: &Path) -> Report {
     let mut origins: HashMap<PathBuf, Option<Origin>> = HashMap::new();
     let mut preludes: HashMap<PathBuf, PackagePrelude> = HashMap::new();
     let mut report = Report::default();
@@ -302,7 +302,7 @@ pub(crate) fn collect(reader: impl BufRead) -> Report {
             let Some(file) = span.get("file_name").and_then(serde_json::Value::as_str) else {
                 continue;
             };
-            let generated = PathBuf::from(file);
+            let generated = workspace_root.join(file);
             if !telar_project::is_generated_output(&generated) {
                 continue;
             }
@@ -368,7 +368,7 @@ pub(crate) fn collect(reader: impl BufRead) -> Report {
         }
         if !mapped_any && !rendered.is_empty() {
             report.passthrough.push(rendered);
-            if let Some(item) = hand_written(message, level, &text) {
+            if let Some(item) = hand_written(message, level, &text, workspace_root) {
                 report.hand_written.push(item);
             }
         }
@@ -377,9 +377,14 @@ pub(crate) fn collect(reader: impl BufRead) -> Report {
 }
 
 /// A diagnostic about a file someone wrote, at its first primary span: its columns only when the span stays on one line, as rustc counts them from 1 in characters.
-fn hand_written(message: &serde_json::Value, level: &str, text: &str) -> Option<Projected> {
+fn hand_written(
+    message: &serde_json::Value,
+    level: &str,
+    text: &str,
+    workspace_root: &Path,
+) -> Option<Projected> {
     let span = primary_spans(message).into_iter().next()?;
-    let source = PathBuf::from(span.get("file_name")?.as_str()?);
+    let source = workspace_root.join(span.get("file_name")?.as_str()?);
     let number = |key: &str| span.get(key).and_then(serde_json::Value::as_u64);
     let line = number("line_start")? as usize;
     let underline = match (
