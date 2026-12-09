@@ -555,7 +555,10 @@ the same dialog, menu or listbox by the same name, the keyboard lands where it l
 layer is the same modal one, so nothing is announced twice. Its grab handle is hidden from a reader and is no Tab
 stop: it is a grip for the pointer, and Escape and the panel's own controls do everything it does. A submenu opens
 on a sheet of its own stacked over its menu's, and closing it leaves the menu's sheet and the keyboard on its row.
-Whether a panel stands on a sheet is decided as it opens and holds until it closes.
+A window resized across the breakpoint while a panel is open moves the panel between the sheet and its place beside
+the control without building it again: its controls keep their identities, the keyboard stays on the control that
+held it, a select's search and cursor and a submenu open stay as they were, and a reader is told of no new dialog or
+menu, only of the panel's new place.
 
 A live region stays too: a box whose role is `status`, `log` or `alert`, and what it says, are read whatever layer
 is up, so a notice arriving while a dialog is open is still announced. Only what it says stays: the controls

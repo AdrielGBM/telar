@@ -1,19 +1,20 @@
-//! The sheet a panel opened from a control stands on while the surface is narrow: a drawer's panel pinned below, over a scrim, holding the panel that would otherwise float beside the control. Whether a panel opens as one is decided once, as it opens, by [`Presentation::opening`], for every `popover`, `select`, `color_input`, `menu`, `context_menu` and submenu alike.
+//! Where a panel opened from a control stands: beside the control while the surface is wide, and while it is narrow on a sheet, a drawer's panel pinned below over a scrim. [`Presentation::now`] says which for every `popover`, `select`, `color_input`, `menu`, `context_menu` and submenu alike, and [`standing`] moves a panel that is open from one to the other as the surface crosses the theme's `breakpoint_narrow`.
 
 use std::rc::Rc;
 
 use telar::{
     AlignItems, ControlSize, Handler, JustifyContent, LayoutError, LayoutItem, LayoutStyle,
-    PointerButton, Rect, RectStyle, ShapeStyle, Side, StyledContainer, Transition, box_item,
-    box_transform, effect, track_layout, untrack, use_surface_width, use_theme_tokens,
+    Movable, NodeId, PointerButton, ReactiveList, Rect, RectStyle, ShapeStyle, Side,
+    StyledContainer, Transition, box_item, box_transform, effect, memo, track_layout,
+    use_surface_width, use_theme_tokens,
 };
 
 use crate::overlays::drawer::drawer::{DrawerSnap, Pinned};
 use crate::overlays::drawer::drawer_handle::HandleReach;
 use crate::shared;
 
-/// How a panel opened from a control stands, decided as it opens and kept until it closes.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+/// How a panel opened from a control stands.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub(crate) enum Presentation {
     /// Floating beside the control it opened from.
     Beside,
@@ -22,18 +23,17 @@ pub(crate) enum Presentation {
 }
 
 impl Presentation {
-    /// How a panel opening now stands: on a sheet while the surface is narrower than the theme's `breakpoint_narrow`, else beside its control. Read without subscribing, so a surface resized while the panel is open leaves it as it opened.
-    pub(crate) fn opening() -> Self {
-        untrack(
-            || match use_surface_width() < use_theme_tokens().breakpoint_narrow() {
-                true => Self::Sheet,
-                false => Self::Beside,
-            },
-        )
+    /// How a panel opened from a control stands now: on a sheet while the surface is narrower than the theme's `breakpoint_narrow`, else beside its control. Read reactively, so a panel open as the surface is resized across it changes its stand.
+    pub(crate) fn now() -> Self {
+        match use_surface_width() < use_theme_tokens().breakpoint_narrow() {
+            true => Self::Sheet,
+            false => Self::Beside,
+        }
     }
 }
 
 /// What a sheet is drawn at and put away with.
+#[derive(Clone)]
 pub(crate) struct Sheet {
     /// How large its handle and the lane the handle stands in are drawn.
     pub size: ControlSize,
@@ -41,34 +41,88 @@ pub(crate) struct Sheet {
     pub dismiss: Handler,
 }
 
-/// `panel` on a sheet pinned to the bottom of the window over a scrim, as a drawer below is, painted as `paint` says on the drawer's corners: it crosses in from the bottom edge with the drawer's motion, is as tall as `panel` up to all but the drawer's peek of the window, past which `panel` scrolls what it holds, and is put away by a press on the scrim or by a swipe down on it or on the grab handle over its top edge, a grip only the pointer drags.
+/// The box `panel` is shown in, beside its control or on a sheet: as large as what the panel holds, up to the room the box around it leaves, past which the panel scrolls what it holds.
+fn outlet_style() -> LayoutStyle {
+    LayoutStyle::column()
+        .align_items(AlignItems::STRETCH)
+        .min_width(0.0)
+        .min_height(0.0)
+        .flex_shrink(1.0)
+}
+
+/// `panel`, built once, standing as [`Presentation::now`] says: beside its control as `beside` sets the box it is shown in, or on a sheet pinned to the bottom of the window over a scrim, painted as `paint` says on the drawer's corners. As the surface is resized across the breakpoint while it is open, the panel moves from one to the other rather than being built again, so what it holds, the keyboard inside it and what a reader knows of it stay as they are.
 ///
-/// It adds nothing a reader hears or Tab reaches: `panel` keeps its own role and name, and the overlay the sheet stands in is what makes it modal, as it is for a panel beside its control.
-pub(crate) fn sheet(
-    spec: Sheet,
-    panel: Box<dyn LayoutItem>,
+/// The form it moves into plays its entrance, the sheet crossing in from the bottom edge and a panel beside its control emerging out of it, while the form it leaves is gone at once, so the panel is never drawn twice; the scrim fades in and out with the sheet. Under reduced motion each stands in place at once.
+///
+/// On the sheet it is as tall as `panel` up to all but the drawer's peek of the window, and is put away by a press on the scrim or by a swipe down on it or on the grab handle over its top edge, a grip only the pointer drags. It adds nothing a reader hears or Tab reaches either way: `panel` keeps its own role and name, and the overlay it stands in is what makes it modal.
+pub(crate) fn standing(
+    panel: Movable,
+    beside: impl Fn(Box<dyn LayoutItem>) -> Result<Box<dyn LayoutItem>, LayoutError> + 'static,
+    sheet: Sheet,
     paint: impl Fn(Rect) -> RectStyle + 'static,
 ) -> Result<Box<dyn LayoutItem>, LayoutError> {
-    let Sheet { size, dismiss } = spec;
-    let pinned = Pinned::new(
-        Side::Below,
-        size,
-        None,
-        vec![DrawerSnap::Content],
-        dismiss.clone(),
-    );
-    let swipe = pinned.swipe();
-
+    let presentation = memo(Presentation::now);
+    let on_sheet = move || presentation.get() == Presentation::Sheet;
+    let scrim_box = move || LayoutStyle::column().absolute_fill().shown(on_sheet());
+    let dismiss = sheet.dismiss.clone();
     let scrim = StyledContainer::new(
-        LayoutStyle::column().absolute_fill(),
+        scrim_box(),
         |_| RectStyle::default().with_fill(shared::overlay()),
         Vec::new(),
     )?
+    .styled_by(scrim_box)
     .presence(Transition::default())
     // Put away as the button goes down, as a press away from a panel beside its control is: a hand that presses and moves on never lets go over the scrim.
     .on_drag(move |_x, _y| dismiss.run())
     .drag_button(PointerButton::Secondary);
-    pinned.backdrop().set(Some(scrim.layout_node()));
+    let backdrop = scrim.layout_node();
+    let paint: Rc<dyn Fn(Rect) -> RectStyle> = Rc::new(paint);
+    let forms = ReactiveList::swapping(
+        LayoutStyle::column()
+            .flex_grow(1.0)
+            .min_height(0.0)
+            .justify_content(JustifyContent::END)
+            .align_items(AlignItems::STRETCH),
+        move || vec![presentation.get()],
+        |form: &Presentation| *form,
+        move |form| {
+            let outlet = box_item(panel.outlet(outlet_style())?);
+            match form {
+                Presentation::Beside => beside(outlet),
+                Presentation::Sheet => pinned(&sheet, backdrop, outlet, Rc::clone(&paint)),
+            }
+        },
+    )?;
+    // Over the whole window, so the panel beside its control is placed against all of it, yet letting a press beside the panel through to the scrim or to what is under the frame.
+    let over = StyledContainer::new(
+        LayoutStyle::column().absolute_fill(),
+        |_| RectStyle::default(),
+        vec![box_item(forms)],
+    )?
+    .input_transparent();
+    Ok(box_item(StyledContainer::new(
+        LayoutStyle::column().absolute_fill(),
+        |_| RectStyle::default(),
+        vec![box_item(scrim), box_item(over)],
+    )?))
+}
+
+/// The sheet `panel` stands on, pinned to the bottom of the window as a drawer below is, whose room is what `backdrop` covers.
+fn pinned(
+    sheet: &Sheet,
+    backdrop: NodeId,
+    panel: Box<dyn LayoutItem>,
+    paint: Rc<dyn Fn(Rect) -> RectStyle>,
+) -> Result<Box<dyn LayoutItem>, LayoutError> {
+    let pinned = Pinned::new(
+        Side::Below,
+        sheet.size,
+        None,
+        vec![DrawerSnap::Content],
+        sheet.dismiss.clone(),
+    );
+    let swipe = pinned.swipe();
+    pinned.backdrop().set(Some(backdrop));
 
     let held = {
         let pinned = Rc::clone(&pinned);
@@ -121,16 +175,7 @@ pub(crate) fn sheet(
             whole.set(height);
         }
     });
-
-    let frame = LayoutStyle::column()
-        .absolute_fill()
-        .justify_content(JustifyContent::END)
-        .align_items(AlignItems::STRETCH);
-    Ok(box_item(StyledContainer::new(
-        frame,
-        |_| RectStyle::default(),
-        vec![box_item(scrim), box_item(held)],
-    )?))
+    Ok(box_item(held))
 }
 
 #[cfg(test)]

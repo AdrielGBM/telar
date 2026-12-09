@@ -101,10 +101,10 @@ defaults to a primitive or a convention, so a theme that names none of them stil
 
 The sheet those panels open on is a drawer's below: it takes the drawer's `DrawerTokens` (its corners, the lane of
 its grab handle, the peek of the page left above it, its inset), the `overlay` scrim, and the drawer's motion; the
-panel on it keeps its own fill, border and padding. A panel reads the surface's width as it opens and keeps the
-form it opened in until it closes, so a window resized across the breakpoint while a menu is open leaves the menu
-as it is, and the next one opens in the new form. A combobox's list, typed into beside its field, and a tooltip stay
-beside what they belong to at any width.
+panel on it keeps its own fill, border and padding. A panel follows the surface's width while it is open: a window
+resized across the breakpoint moves an open menu from beside its button onto a sheet, or back, with each submenu
+open, keeping what it holds and the keyboard inside it. A combobox's list, typed into beside its field, and a
+tooltip stay beside what they belong to at any width.
 
 A pill (a radio, a toggle's track, a progress bar) is fully rounded at whatever size it is laid out, which no
 number can say, so it is not a role: a component rounds it with `metrics::pill(rect)`. The focus ring's offset

@@ -9,7 +9,6 @@ use crate::shared::declared_rows::Rows;
 use crate::shared::dropdown;
 use crate::shared::popup;
 use crate::shared::search::Searching;
-use crate::shared::sheet::Presentation;
 use crate::shared::trigger::TriggerContext;
 use crate::strings;
 use telar::{
@@ -189,18 +188,17 @@ let panel = {
                     rows,
                     size,
                     on_activate,
-                    place: popup::Place::opened(
-                        Presentation::opening(),
-                        Rc::new(move || {
+                    place: popup::Place::Opened {
+                        anchored: Rc::new(move || {
                             Anchored::new(trigger, side).align(align).gap(offset.get())
                         }),
-                        popup::Width::AtLeast(dropdown::panel_width(
+                        width: popup::Width::AtLeast(dropdown::panel_width(
                             look.width(size),
                             trigger,
                             &laid,
                         )),
-                        config.close.clone(),
-                    ),
+                        dismiss: config.close.clone(),
+                    },
                     seed: seed.take(),
                     search,
                 },

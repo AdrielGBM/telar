@@ -32,60 +32,66 @@ element group
         rect 0,0 240x320 fill=#00000080
       end
       element group
-        rect 0,215 240x105 fill=#ffffffff border=1 border-color=#dbdeedff radius=16,16,0,0
         element group
           element group
+            rect 0,215 240x105 fill=#ffffffff border=1 border-color=#dbdeedff radius=16,16,0,0
             element group
-              rect 103,221 35x4 fill=#616680ff radius=2
-            end
-          end
-        end
-        element group
-          element group
-            element menu
-              clip 4,235 232x81
-                matrix 1,0,0,1,4,235
-                  element group
-                    element menuitem
-                      rect 0,0 232x36 fill=#0000000a radius=6
-                      element group
-                      end
-                      element group
-                      end
-                      element group
-                        matrix 1,0,0,1,8,0
-                          text 0,10 202x16.8 "Size" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
-                        end
-                      end
-                      element group
-                        matrix 1,0,0,1,218,12
-                          path M0,0 L6,6 L0,12 stroke=1.5 stroke-color=#616680ff
-                        end
-                      end
-                    end
-                    element group
-                      element separator
-                        rect 6,40 220x1 fill=#dbdeedff
-                      end
-                    end
-                    element menuitem
-                      element group
-                      end
-                      element group
-                      end
-                      element group
-                        matrix 1,0,0,1,8,45
-                          text 0,10 216x16.8 "Rulers" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
-                        end
-                      end
-                    end
-                  end
+              element group
+                element group
+                  rect 103,221 35x4 fill=#616680ff radius=2
                 end
               end
             end
             element group
-            end
-            element group
+              element group
+                element group
+                  element menu
+                    clip 4,235 232x81
+                      matrix 1,0,0,1,4,235
+                        element group
+                          element menuitem
+                            rect 0,0 232x36 fill=#0000000a radius=6
+                            element group
+                            end
+                            element group
+                            end
+                            element group
+                              matrix 1,0,0,1,8,0
+                                text 0,10 202x16.8 "Size" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                              end
+                            end
+                            element group
+                              matrix 1,0,0,1,218,12
+                                path M0,0 L6,6 L0,12 stroke=1.5 stroke-color=#616680ff
+                              end
+                            end
+                          end
+                          element group
+                            element separator
+                              rect 6,40 220x1 fill=#dbdeedff
+                            end
+                          end
+                          element menuitem
+                            element group
+                            end
+                            element group
+                            end
+                            element group
+                              matrix 1,0,0,1,8,45
+                                text 0,10 216x16.8 "Rulers" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                              end
+                            end
+                          end
+                        end
+                      end
+                    end
+                  end
+                  element group
+                  end
+                  element group
+                  end
+                end
+              end
             end
           end
         end
@@ -98,59 +104,65 @@ element group
             rect 0,0 240x320 fill=#00000080
           end
           element group
-            rect 0,224 240x96 fill=#ffffffff border=1 border-color=#dbdeedff radius=16,16,0,0
             element group
               element group
+                rect 0,224 240x96 fill=#ffffffff border=1 border-color=#dbdeedff radius=16,16,0,0
                 element group
-                  rect 103,230 35x4 fill=#616680ff radius=2
-                end
-              end
-            end
-            element group
-              element group
-                element menu
-                  clip 4,244 232x72
-                    matrix 1,0,0,1,4,244
-                      element group
-                        element menuitem
-                          element group
-                          end
-                          element group
-                          end
-                          element group
-                            matrix 1,0,0,1,8,0
-                              text 0,10 170x16.8 "Larger" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
-                            end
-                          end
-                          element group
-                            matrix 1,0,0,1,186,0
-                              text 0,10 38x15.12 "Ctrl+=" size=12.6 family=sans-serif weight=400 color=#616680ff wrap=none lang=en
-                            end
-                          end
-                        end
-                        element menuitem
-                          element group
-                          end
-                          element group
-                          end
-                          element group
-                            matrix 1,0,0,1,8,36
-                              text 0,10 173x16.8 "Smaller" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
-                            end
-                          end
-                          element group
-                            matrix 1,0,0,1,189,36
-                              text 0,10 35.45x15.12 "Ctrl+-" size=12.6 family=sans-serif weight=400 color=#616680ff wrap=none lang=en
-                            end
-                          end
-                        end
-                      end
+                  element group
+                    element group
+                      rect 103,230 35x4 fill=#616680ff radius=2
                     end
                   end
                 end
                 element group
-                end
-                element group
+                  element group
+                    element group
+                      element menu
+                        clip 4,244 232x72
+                          matrix 1,0,0,1,4,244
+                            element group
+                              element menuitem
+                                element group
+                                end
+                                element group
+                                end
+                                element group
+                                  matrix 1,0,0,1,8,0
+                                    text 0,10 170x16.8 "Larger" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                                  end
+                                end
+                                element group
+                                  matrix 1,0,0,1,186,0
+                                    text 0,10 38x15.12 "Ctrl+=" size=12.6 family=sans-serif weight=400 color=#616680ff wrap=none lang=en
+                                  end
+                                end
+                              end
+                              element menuitem
+                                element group
+                                end
+                                element group
+                                end
+                                element group
+                                  matrix 1,0,0,1,8,36
+                                    text 0,10 173x16.8 "Smaller" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                                  end
+                                end
+                                element group
+                                  matrix 1,0,0,1,189,36
+                                    text 0,10 35.45x15.12 "Ctrl+-" size=12.6 family=sans-serif weight=400 color=#616680ff wrap=none lang=en
+                                  end
+                                end
+                              end
+                            end
+                          end
+                        end
+                      end
+                      element group
+                      end
+                      element group
+                      end
+                    end
+                  end
                 end
               end
             end

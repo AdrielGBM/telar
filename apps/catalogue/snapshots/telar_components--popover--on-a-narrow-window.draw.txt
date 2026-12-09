@@ -26,53 +26,59 @@ element group
       rect 0,0 240x320 fill=#00000080
     end
     element group
-      rect 0,185 240x135 fill=#ffffffff border=1 border-color=#dbdeedff radius=16,16,0,0
       element group
         element group
+          rect 0,185 240x135 fill=#ffffffff border=1 border-color=#dbdeedff radius=16,16,0,0
           element group
-            rect 103,191 35x4 fill=#616680ff radius=2
-          end
-        end
-      end
-      element dialog
-        element scrollarea
-          clip 12,213 216x95
-            matrix 1,0,0,1,12,213
+            element group
               element group
-                element group
-                  element group
-                    matrix 1,0,0,1,0,0
-                      text 0,2 216x14.28 "Name" size=11.9 family=sans-serif weight=400 color=#616680ff lang=en
-                    end
-                  end
-                  element group
-                    rect 0,23 216x32 fill=#f5f7fcff border=2 border-color=#171a2eff radius=10
-                    rect 2,25 212x28 border=1 border-color=#ffffffff radius=8
-                    element group
-                      matrix 1,0,0,1,12,23
-                        clip 0,0 192x32
-                          text 0,8 192x16.8 "" size=14 family=sans-serif weight=400 color=#171a2eff line-height=1.2 wrap=none
-                          rect 0,8 1.5x16.8 fill=#4261edff
-                        end
-                      end
-                    end
-                  end
-                end
-                element switch
-                  element group
-                    element group
-                      element group
-                        rect 0,69 36x20 fill=#00000024 border=1.5 border-color=#7e8398ff radius=10
-                        element group
-                          rect 2,71 16x16 fill=#171a2eff radius=8
-                        end
-                      end
-                    end
+                rect 103,191 35x4 fill=#616680ff radius=2
+              end
+            end
+          end
+          element group
+            element dialog
+              element scrollarea
+                clip 12,213 216x95
+                  matrix 1,0,0,1,12,213
                     element group
                       element group
                         element group
-                          matrix 1,0,0,1,44,63
-                            text 0,8 66.34x16.8 "Only mine" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                          matrix 1,0,0,1,0,0
+                            text 0,2 216x14.28 "Name" size=11.9 family=sans-serif weight=400 color=#616680ff lang=en
+                          end
+                        end
+                        element group
+                          rect 0,23 216x32 fill=#f5f7fcff border=2 border-color=#171a2eff radius=10
+                          rect 2,25 212x28 border=1 border-color=#ffffffff radius=8
+                          element group
+                            matrix 1,0,0,1,12,23
+                              clip 0,0 192x32
+                                text 0,8 192x16.8 "" size=14 family=sans-serif weight=400 color=#171a2eff line-height=1.2 wrap=none
+                                rect 0,8 1.5x16.8 fill=#4261edff
+                              end
+                            end
+                          end
+                        end
+                      end
+                      element switch
+                        element group
+                          element group
+                            element group
+                              rect 0,69 36x20 fill=#00000024 border=1.5 border-color=#7e8398ff radius=10
+                              element group
+                                rect 2,71 16x16 fill=#171a2eff radius=8
+                              end
+                            end
+                          end
+                          element group
+                            element group
+                              element group
+                                matrix 1,0,0,1,44,63
+                                  text 0,8 66.34x16.8 "Only mine" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                                end
+                              end
+                            end
                           end
                         end
                       end

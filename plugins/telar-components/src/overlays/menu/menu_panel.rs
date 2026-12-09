@@ -121,8 +121,8 @@ struct Menu {
     keyboards: RwSignal<Vec<FocusId>>,
     /// Every panel's list: the controls the rows stand in, whose ring the cursor's row wears while one of them shows focus. Not the search field, which wears its own ring while it keeps the keyboard and the rows are walked from it.
     lists: RefCell<Vec<FocusId>>,
-    /// How every panel of the menu stands, its first panel's way, decided as the menu opened: a menu on a sheet opens each submenu on a sheet stacked over it.
-    presentation: Presentation,
+    /// Whether the menu's first panel stands on a sheet while the surface is narrow, and so does each submenu, on a sheet stacked over it; else every panel floats beside what opened it.
+    follows_width: bool,
 }
 
 /// One panel of a menu: the rows it shows, and where they stand.
@@ -216,7 +216,7 @@ pub(crate) fn panel(spec: Spec, config: Rc<Config>) -> Result<Built, LayoutError
     };
     let query = search.as_ref().map(|_| signal(String::new()));
     let floats = !matches!(place, popup::Place::Inline { .. });
-    let presentation = place.presentation();
+    let follows_width = place.follows_width();
     let padding = match floats {
         true => config.look().padding(size),
         false => 0.0,
@@ -256,7 +256,7 @@ pub(crate) fn panel(spec: Spec, config: Rc<Config>) -> Result<Built, LayoutError
                 panels: RefCell::default(),
                 keyboards: signal(Vec::new()),
                 lists: RefCell::default(),
-                presentation,
+                follows_width,
             });
             let root = Panel::new(0, size, top, places);
             menu.panels.borrow_mut().push(root.clone());
@@ -288,7 +288,7 @@ pub(crate) fn panel(spec: Spec, config: Rc<Config>) -> Result<Built, LayoutError
     )?;
     let (menu, root) = made.expect("a panel builds its content before it returns");
     let panel = opened.panel;
-    root.stand(panel.layout_node(), opened.view);
+    root.stand(opened.body, opened.view);
 
     let list = opened.list;
     controlled.set(Some(list));
@@ -348,6 +348,14 @@ impl Panel {
 }
 
 impl Menu {
+    /// How the menu's panels stand now, read reactively.
+    fn presentation(&self) -> Presentation {
+        match self.follows_width {
+            true => Presentation::now(),
+            false => Presentation::Beside,
+        }
+    }
+
     /// The keys the menu answers, wherever the keyboard is in it.
     fn keys(self: &Rc<Self>) -> Keys {
         let menu = self.clone();
@@ -783,7 +791,7 @@ impl Menu {
                     focus::pointer_took_over();
                     menu.state.put_cursor(&id);
                     // A submenu on a sheet would cover the row the pointer rests on, so there a branch opens only as it is pressed.
-                    if menu.presentation == Presentation::Beside {
+                    if menu.presentation() == Presentation::Beside {
                         menu.state.open_branch(level, &id);
                     }
                 }
@@ -943,16 +951,16 @@ impl Menu {
         )
     }
 
-    /// The panels the submenus open stand in, one for each branch on the open path, built as its branch opens and dropped as it shuts: from the corner each panel beside its row is placed from, or over the whole window each sheet covers, letting a press where no sheet is yet through to the menu's own.
+    /// The panels the submenus open stand in, one for each branch on the open path, built as its branch opens and dropped as it shuts: from the corner each panel beside its row is placed from, or, for a menu whose panels stand on a sheet while the surface is narrow, over the whole window each sheet covers, letting a press where no panel is through to the menu's own.
     fn layers(self: &Rc<Self>) -> Result<Box<dyn LayoutItem>, LayoutError> {
-        Ok(match self.presentation {
-            Presentation::Beside => box_item(self.branches(
+        Ok(match self.follows_width {
+            false => box_item(self.branches(
                 LayoutStyle::new()
                     .absolute()
                     .inset_top(0.0)
                     .inset_start(0.0),
             )?),
-            Presentation::Sheet => box_item(
+            true => box_item(
                 StyledContainer::new(
                     LayoutStyle::new().absolute_fill(),
                     |_| RectStyle::default(),
@@ -1009,6 +1017,7 @@ impl Menu {
             memo(move || menu.state.entries().children_of(Some(&branch)))
         };
         let config = self.config.clone();
+        let width = popup::Width::AtLeast(config.panel_width(size));
         let mut made = None;
         let shut = {
             let menu = self.clone();
@@ -1020,12 +1029,14 @@ impl Menu {
         };
         let opened = popup::popup(
             popup::Popup {
-                place: popup::Place::opened(
-                    self.presentation,
-                    anchored,
-                    popup::Width::AtLeast(config.panel_width(size)),
-                    shut,
-                ),
+                place: match self.follows_width {
+                    true => popup::Place::Opened {
+                        anchored,
+                        width,
+                        dismiss: shut,
+                    },
+                    false => popup::Place::Anchored { anchored, width },
+                },
                 padding: config.look().padding(size),
                 size,
                 fill: fill(&config),
@@ -1051,7 +1062,7 @@ impl Menu {
         )?;
         let panel = made.expect("a panel builds its content before it returns");
         let built = opened.panel;
-        panel.stand(built.layout_node(), opened.view);
+        panel.stand(opened.body, opened.view);
         self.hold(level, panel, opened.list);
         Ok(built)
     }

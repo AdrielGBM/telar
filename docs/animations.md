@@ -283,8 +283,11 @@ A catalog panel that opens beside its control (a popover, a menu, a select's lis
 narrower than the theme's `breakpoint_narrow` it opens on a sheet instead (see [themes.md](themes.md#roles)), and
 moves as a drawer below does: the sheet crosses in from the bottom edge over `motion_long` while its scrim fades in,
 leaves back over it, and is put away by a swipe down past `motion_swipe_share` or flung faster than
-`motion_swipe_speed`. Under reduced motion it stands in place the moment it opens. Which of the two it does is
-decided as it opens and kept until it closes.
+`motion_swipe_speed`. Under reduced motion it stands in place the moment it opens. A window resized across the
+breakpoint while the panel is open moves it in place: the form it moves into plays its entrance, the sheet crossing
+in from the bottom edge as its scrim fades in, or the panel emerging out of its control as the scrim fades out, while
+the form it leaves is gone at once, so the panel is never drawn twice. Under reduced motion it stands in its new form
+at once.
 
 ```rsx
 if $open

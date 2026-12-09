@@ -6,7 +6,6 @@ use crate::overlays::menu::menu_panel::{self, Config, Spec};
 use crate::shared::collection::Mode;
 use crate::shared::declared_rows::Rows;
 use crate::shared::popup;
-use crate::shared::sheet::Presentation;
 use telar::{
     AnchorAlign, Anchored, ChordModifiers, ConsumedKeys, ControlSize, Handler, Key, Membership,
     NamedKey, NodeId, Rect, Side, focus, memo, track_layout, untrack,
@@ -198,12 +197,11 @@ let panel = {
                     rows,
                     size,
                     on_activate,
-                    place: popup::Place::opened(
-                        Presentation::opening(),
+                    place: popup::Place::Opened {
                         anchored,
-                        popup::Width::AtLeast(config.panel_width(size)),
-                        config.close.clone(),
-                    ),
+                        width: popup::Width::AtLeast(config.panel_width(size)),
+                        dismiss: config.close.clone(),
+                    },
                     seed: matches!(place, MenuPlace::FromKeyboard(_)),
                     search: None,
                 },

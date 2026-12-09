@@ -20,7 +20,6 @@ use crate::shared::popup;
 use crate::shared::rows::{RowKey, RowPlaces};
 use crate::shared::search::{self, Searched, Searching};
 use crate::shared::selection::{Gesture, RowSelection, Selection};
-use crate::shared::sheet::Presentation;
 use crate::shared::type_ahead::is_typed;
 use telar::ControlSize;
 
@@ -95,11 +94,20 @@ pub(crate) enum Layer {
 }
 
 impl Layer {
-    /// How a list opening now in this layer stands: a modal one on a sheet while the surface is narrow, and one beside the page always under the control it drops from, whose field is typed into while it is open.
-    fn presentation(self) -> Presentation {
+    /// Where a list in this layer stands, floating where `anchored` reads as wide as `width` says: a modal one on a sheet `dismiss` puts away while the surface is narrow, and one beside the page always under the control it drops from, whose field is typed into while it is open.
+    fn place(
+        self,
+        anchored: Rc<dyn Fn() -> Anchored>,
+        width: popup::Width,
+        dismiss: Handler,
+    ) -> popup::Place {
         match self {
-            Self::Modal { .. } => Presentation::opening(),
-            Self::Beside => Presentation::Beside,
+            Self::Modal { .. } => popup::Place::Opened {
+                anchored,
+                width,
+                dismiss,
+            },
+            Self::Beside => popup::Place::Anchored { anchored, width },
         }
     }
 }
@@ -334,13 +342,11 @@ pub(crate) fn drop_list<T: RowKey>(
             create.clone(),
         );
         let (query, beside, opened) = (Rc::clone(&query), Rc::clone(&beside), Rc::clone(&opened));
-        let presentation = layer.presentation();
         let content = move || {
             let row_height = ListTokens::current().row_height(size);
             let mut made = None;
             let placed = popup::Popup {
-                place: popup::Place::opened(
-                    presentation,
+                place: layer.place(
                     {
                         let gap = memo(move || offset(size));
                         Rc::new(move || Anchored::below(frame).gap(gap.get()))
