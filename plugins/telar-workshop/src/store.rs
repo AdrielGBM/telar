@@ -1,4 +1,4 @@
-//! What the workshop remembers between runs: the selection, the view, the sidebar groups left open, the pane sizes, the canvas toolbar's settings and whether a play runs as its canvas mounts, each under a `workshop.*` key of the preference store.
+//! What the workshop remembers between runs: the selection, the view, the sidebar groups left open, the pane sizes, the canvas toolbar's settings and whether a play runs as its canvas mounts, each under a `workshop.*` key of the preference store, and what the framework keeps of the workshop itself: the devtools overlay's `telar_devtools.*` keys and the renderer a person switched to.
 //!
 //! The workshop installs a store of its own, which keeps those keys where its target keeps things — `<workspace>/.telar/workshop/state` on the desktop, the page's `localStorage` in a browser — and every other key in memory: a preview's own preferences last the run and no longer. Edited args are never stored; they live in memory, and in the workshop's address.
 
@@ -28,19 +28,43 @@ pub(crate) mod keys {
     pub(crate) const PLAY_AUTO_RUN: &str = "workshop.play.auto_run";
 }
 
-const PREFIX: &str = "workshop.";
+/// A part of the preference store the workshop keeps between runs.
+enum Owned {
+    /// Every key `<namespace>.*`.
+    Namespace(&'static str),
+    /// The one key.
+    Key(&'static str),
+}
+
+impl Owned {
+    fn holds(&self, key: &str) -> bool {
+        match self {
+            Self::Namespace(namespace) => key
+                .strip_prefix(namespace)
+                .is_some_and(|rest| rest.starts_with('.')),
+            Self::Key(kept) => key == *kept,
+        }
+    }
+}
+
+/// What the workshop keeps between runs, the one list of it: its own state, what the devtools overlay it hosts keeps, and the renderer a person switched it to. Everything else is a preview's, kept for the run: a preview's own preferences, and the framework's choices a preview makes for itself, such as a color scheme, must not carry into the next preview or run.
+const OWNED: [Owned; 3] = [
+    Owned::Namespace("workshop"),
+    Owned::Namespace(telar_devtools::PREFERENCE_NAMESPACE),
+    Owned::Key(telar::user_preferences::BACKEND_KEY),
+];
 
 /// How long the state rests before a change to it is written.
 pub(crate) const WRITE_DELAY: Duration = Duration::from_millis(500);
 
-/// The store the workshop installs: `workshop.*` keys where its target keeps them, every other key in memory.
+/// The store the workshop installs: the keys of [`OWNED`] where its target keeps them, every other key in memory.
 pub(crate) struct WorkshopStore {
     kept: Box<dyn PreferenceStore>,
     memory: MemoryStore,
 }
 
 impl WorkshopStore {
-    /// The store keeping the workshop's own keys in `kept`, with what it already holds.
+    /// The store keeping the keys of [`OWNED`] in `kept`, with what it already holds.
     pub(crate) fn keeping(kept: impl PreferenceStore) -> Self {
         Self {
             kept: Box::new(kept),
@@ -49,7 +73,7 @@ impl WorkshopStore {
     }
 
     fn holding(&self, key: &str) -> &dyn PreferenceStore {
-        match key.starts_with(PREFIX) {
+        match OWNED.iter().any(|owned| owned.holds(key)) {
             true => self.kept.as_ref(),
             false => &self.memory,
         }

@@ -20,20 +20,34 @@ fn the_state_lives_under_the_workspace_s_telar_directory() {
 }
 
 #[test]
-fn only_the_workshop_s_own_keys_outlive_the_run() {
+fn the_workshop_s_keys_and_what_the_framework_keeps_of_it_outlive_the_run_and_a_preview_s_do_not() {
     let file = state_file(&scratch("keys"));
     let store = WorkshopStore::keeping(FileStore::open(&file));
+    let corner = format!("{}.corner", telar_devtools::PREFERENCE_NAMESPACE);
     store.set(keys::SIDEBAR_WIDTH, Some("300.0"));
+    store.set(&corner, Some("top-left"));
+    store.set(telar::user_preferences::BACKEND_KEY, Some("software"));
     store.set("telar.scheme", Some("dark"));
+    store.set("reader.font", Some("serif"));
+    store.set("workshopper.notes", Some("kept?"));
     assert_eq!(store.get("telar.scheme").as_deref(), Some("dark"));
 
     let next_run = WorkshopStore::keeping(FileStore::open(&file));
     assert_eq!(next_run.get(keys::SIDEBAR_WIDTH).as_deref(), Some("300.0"));
+    assert_eq!(next_run.get(&corner).as_deref(), Some("top-left"));
     assert_eq!(
-        next_run.get("telar.scheme"),
-        None,
-        "a preview's preferences stay in memory"
+        next_run
+            .get(telar::user_preferences::BACKEND_KEY)
+            .as_deref(),
+        Some("software")
     );
+    for preview_s in ["telar.scheme", "reader.font", "workshopper.notes"] {
+        assert_eq!(
+            next_run.get(preview_s),
+            None,
+            "{preview_s} is a preview's, kept for the run"
+        );
+    }
 }
 
 mod across_runs {
