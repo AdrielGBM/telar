@@ -249,7 +249,10 @@ pub fn compute_layout(
         let again = rt.compute_layout(root, width, height)?;
         Ok(if again.is_empty() { updates } else { again })
     })?;
-    publish(updates);
+    batch(|| {
+        crate::surface_size::laid_out_at(surface);
+        publish(updates);
+    });
     announce_relinks();
     Ok(())
 }

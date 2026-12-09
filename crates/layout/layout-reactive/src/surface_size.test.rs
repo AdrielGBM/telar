@@ -71,3 +71,29 @@ fn each_surface_keeps_its_own_size() {
         assert_eq!(surface_size(), Size::new(800.0, 600.0));
     })
 }
+
+#[test]
+fn the_laid_out_size_moves_with_the_pass_that_answers_a_resize() {
+    crate::reset_layout_runtime();
+    set_surface_size(Size::new(320.0, 480.0));
+    let (root, _) = crate::new_leaf(layout_core::LayoutStyle::new()).unwrap();
+    let lay_out = || {
+        crate::compute_layout(
+            root,
+            layout_core::AvailableSpace::Definite(320.0),
+            layout_core::AvailableSpace::Definite(480.0),
+        )
+        .unwrap();
+    };
+    lay_out();
+    assert_eq!(use_laid_out_surface_size(), Size::new(320.0, 480.0));
+
+    set_surface_size(Size::new(320.0, 400.0));
+    assert_eq!(
+        use_laid_out_surface_size(),
+        Size::new(320.0, 480.0),
+        "the rects have not moved yet"
+    );
+    lay_out();
+    assert_eq!(use_laid_out_surface_size(), Size::new(320.0, 400.0));
+}

@@ -11,11 +11,13 @@ struct Sides {
     height: RwSignal<f32>,
     safe_area: RwSignal<Insets>,
     maximized: RwSignal<bool>,
+    /// The size the last layout pass resolved against, which moves only as that pass publishes its rects.
+    laid_out: RwSignal<Size>,
 }
 
 reactive_core::surface_local! {
     /// The active surface's size, in the logical units its layout is written in.
-    slot SIDES: Sides = Sides { width: signal(0.0), height: signal(0.0), safe_area: signal(Insets::default()), maximized: signal(false) };
+    slot SIDES: Sides = Sides { width: signal(0.0), height: signal(0.0), safe_area: signal(Insets::default()), maximized: signal(false), laid_out: signal(Size::new(0.0, 0.0)) };
     access with_sides, with_sides_ref;
     context SurfaceSizeContext;
 }
@@ -36,6 +38,19 @@ pub fn set_surface_size(size: Size) {
             sides.height.set(size.height);
         }
     });
+}
+
+/// Records `size` as the one the layout pass publishing now resolved against.
+pub(crate) fn laid_out_at(size: Size) {
+    let laid_out = sides().laid_out;
+    if laid_out.peek() != size {
+        laid_out.set(size);
+    }
+}
+
+/// Reactive read of the active surface's size as the last layout pass resolved it: what the rects that pass published stand against. A box held against the surface's edges reads this rather than [`use_surface_size`], which moves on as the window is resized while the rects wait for the next pass. Zero before any pass.
+pub fn use_laid_out_surface_size() -> Size {
+    sides().laid_out.get()
 }
 
 /// Non-reactive read of the active surface's size, for the layout pass and event handlers.

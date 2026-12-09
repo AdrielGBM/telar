@@ -1009,6 +1009,73 @@ mod first_frame {
     }
 }
 
+mod resized {
+    use std::cell::Cell;
+    use std::rc::Rc;
+
+    use layout_core::{AvailableSpace, JustifyContent, LayoutStyle};
+    use ui_tree::RenderNode;
+
+    use super::super::*;
+    use crate::canvas::Canvas;
+    use crate::container::Container;
+    use crate::context::{compute_layout, reset_layout_runtime, set_surface_size};
+    use crate::layout_item::box_item;
+    use crate::scroll_area::LayoutScrollArea;
+
+    const WIDTH: f32 = 200.0;
+
+    /// A window resized shorter cuts a list at its foot where the next pass lays the list out, not where it stood before the window moved, so the rows that stay on screen are never built again.
+    #[test]
+    fn a_list_at_the_foot_of_a_window_resized_shorter_keeps_its_rows() {
+        reset_layout_runtime();
+        set_surface_size(geometry_core::Size::new(WIDTH, 200.0));
+        let built = Rc::new(Cell::new(0));
+        let counted = Rc::clone(&built);
+        let scroll = LayoutScrollArea::new_with(LayoutStyle::new().height(40.0), |viewport| {
+            let list = VirtualList::new(
+                LayoutStyle::new().flex_column(),
+                viewport,
+                20.0,
+                0,
+                || (0..2).collect::<Vec<usize>>(),
+                |item: &usize| *item,
+                move |_, _| {
+                    counted.set(counted.get() + 1);
+                    Ok(box_item(Canvas::new(
+                        LayoutStyle::new().height(20.0),
+                        |_| RenderNode::Empty,
+                    )?))
+                },
+            )?;
+            Ok(box_item(list))
+        })
+        .unwrap();
+        let page = Container::new(
+            LayoutStyle::new()
+                .flex_column()
+                .justify_content(JustifyContent::END),
+            vec![box_item(scroll)],
+        )
+        .unwrap();
+        let lay_out = |height: f32| {
+            compute_layout(
+                page.layout_node(),
+                AvailableSpace::Definite(WIDTH),
+                AvailableSpace::Definite(height),
+            )
+            .unwrap();
+        };
+        lay_out(200.0);
+        assert_eq!(built.get(), 2);
+
+        set_surface_size(geometry_core::Size::new(WIDTH, 150.0));
+        assert_eq!(built.get(), 2, "nothing is cut before the pass");
+        lay_out(150.0);
+        assert_eq!(built.get(), 2, "and the pass keeps both rows on screen");
+    }
+}
+
 mod positional {
     use layout_core::{AvailableSpace, LayoutStyle};
     use reactive_core::{RwSignal, signal};

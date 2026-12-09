@@ -31,11 +31,16 @@ moves.
 | `use_surface_width()` | yes | `f32` |
 | `use_surface_height()` | yes | `f32` |
 | `surface_size()` | no | `Size`, for event handlers |
+| `use_laid_out_surface_size()` | yes | `Size`, as the last layout pass saw it |
 
 The runner sets the size before it builds the tree, so the first build already has the real size. Then it
 updates the size on every resize, before the tree gets the `WindowResized` event. So the layout pass for a
 resize uses the new size. `set_surface_size` writes the size. The runner calls it. A test, or a tool with no
 platform, can call it too.
+
+Between the resize and the next layout pass, the size has moved and the boxes have not. Code that holds a box's
+laid-out rect against the surface's edge, as a list does to build only the rows on screen, reads
+`use_laid_out_surface_size()`, which moves in the same pass as the rects.
 
 ### More than one surface
 

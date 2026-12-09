@@ -18,7 +18,7 @@ use ui_tree::{Component, EventResult, RenderNode};
 
 use crate::annotation::Accessible;
 use crate::container::Container;
-use crate::context::{set_height_share, track_layout, use_surface_size};
+use crate::context::{set_height_share, track_layout, use_laid_out_surface_size, use_surface_size};
 use crate::folds::{Change, Folds, Heights, Uniform};
 use crate::height_index::HeightIndex;
 use crate::keyed_values::KeyedValues;
@@ -1120,15 +1120,18 @@ struct Band {
 }
 
 /// What of `viewport`'s view is on screen, read reactively: the view cut by every scroll around it and by the surface, so a list in a page that scrolls builds only the rows the page shows. Until the view is laid out, a surface's height from its top, since nothing taller can be on screen at once; `None` while the surface's size is not known either, when there is no telling which rows show.
+///
+/// The view is cut by the surface as the pass that laid it out saw it: a window resized shorter moves the view only at the next pass, and cutting the view where it stood by the new edge would take out rows that pass keeps on screen.
 fn shown_band(viewport: &ScrollViewport) -> Option<Band> {
-    let surface = use_surface_size();
     let view = viewport.rect().get();
     if view.height <= 0.0 {
+        let surface = use_surface_size();
         return (surface.height > 0.0).then_some(Band {
             top: 0.0,
             height: surface.height,
         });
     }
+    let surface = use_laid_out_surface_size();
     let (mut top, mut bottom) = (0.0f32, view.height);
     // Where the view's top edge stands in the content of the scroll around it, then of the one around that, out to the surface.
     let mut at = view.y;
