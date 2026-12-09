@@ -2,7 +2,7 @@
 
 use std::fmt::Write;
 
-use telar_parser::{ForBlock, IfBlock, MatchBlock, ViewNode, VirtualClause};
+use telar_parser::{ForBlock, IfBlock, LoopItem, MatchBlock, ViewNode, VirtualClause};
 
 use super::signals::{
     Hoisted, RECLONE, ScopedSnippet, pattern_idents, scoped_snippets, substitute_reads,
@@ -570,7 +570,7 @@ impl ViewGen<'_> {
             (true, true) => "ReactiveList::new",
             (true, false) => "ReactiveList::positional",
         };
-        let item_builder = self.emit_item_closure(block, pattern, key_expr.is_some(), &pad);
+        let item_builder = self.emit_item_closure(block, pattern, &pad);
         let closer = self.boxed_list_closer(boxed);
 
         let mut code = String::new();
@@ -598,7 +598,7 @@ impl ViewGen<'_> {
         pad: &str,
     ) -> ChildEmit {
         let pattern = block.pattern.trim();
-        let row = self.emit_markup_row(block, key_expr.is_some(), pad);
+        let row = self.emit_markup_row(block, pad);
         let closure = &row.closure;
         let call = match key_expr {
             Some(key_expr) => format!(
@@ -614,7 +614,7 @@ impl ViewGen<'_> {
     }
 
     /// The `move |__m, pattern| { … }` closure a loop inside markup hands its sink, writing what a row holds into the sink it is handed, with the clones it takes apart for a block around the loop's call. A keyless loop's pattern binds the row's item signal.
-    fn emit_markup_row(&mut self, block: &ForBlock, keyed: bool, pad: &str) -> Hoisted {
+    fn emit_markup_row(&mut self, block: &ForBlock, pad: &str) -> Hoisted {
         let pattern = block.pattern.trim();
         let mut row = String::new();
         let _ = writeln!(row, "{pad}    move |__m, {pattern}| {{");
@@ -622,9 +622,9 @@ impl ViewGen<'_> {
         let ipad = self.indent_str();
         let idents = pattern_idents(pattern);
         let snippets = scoped_snippets(&block.body, &idents);
-        let row_signals = match keyed {
-            true => Vec::new(),
-            false => idents.clone(),
+        let row_signals = match block.item() {
+            LoopItem::Signal => idents.clone(),
+            LoopItem::Value => Vec::new(),
         };
         self.with_row_signals(row_signals, |g| {
             g.with_loop_bindings(idents, |g| {
@@ -640,13 +640,7 @@ impl ViewGen<'_> {
     /// The `move |params| -> Result<…>` row closure a reactive `for` hands its list constructor, with the clone prelude its body reads.
     ///
     /// The body is walked with this loop's own pattern idents already bound: those are the closure's parameters, so a `$rect` under `for (m, rect) in $chips` names one of them and cloning it above the closure would name a binding that does not exist there. A keyless loop's pattern binds the row's item signal, so the body is walked with it counted among the signals.
-    fn emit_item_closure(
-        &mut self,
-        block: &ForBlock,
-        params: &str,
-        keyed: bool,
-        pad: &str,
-    ) -> String {
+    fn emit_item_closure(&mut self, block: &ForBlock, params: &str, pad: &str) -> String {
         let mut body = String::new();
         let _ = writeln!(
             body,
@@ -655,9 +649,9 @@ impl ViewGen<'_> {
         self.indent += 2;
         let idents = pattern_idents(block.pattern.trim());
         let snippets = scoped_snippets(&block.body, &idents);
-        let row_signals = match keyed {
-            true => Vec::new(),
-            false => idents.clone(),
+        let row_signals = match block.item() {
+            LoopItem::Signal => idents.clone(),
+            LoopItem::Value => Vec::new(),
         };
         let cell = self.with_row_signals(row_signals, |g| {
             g.with_loop_bindings(idents, |g| {
@@ -707,12 +701,8 @@ impl ViewGen<'_> {
         let var = self.next_variable_name("node");
 
         // `VirtualList` hands a row its index alongside the item; the author's pattern binds the item, `__index` the index.
-        let item_builder = self.emit_item_closure(
-            block,
-            &format!("__index: usize, {pattern}"),
-            key_expr.is_some(),
-            &pad,
-        );
+        let item_builder =
+            self.emit_item_closure(block, &format!("__index: usize, {pattern}"), &pad);
         let (fixed, measured) = match key_expr {
             Some(_) => ("VirtualList::new", "VirtualList::measured"),
             None => (
@@ -818,7 +808,7 @@ impl ViewGen<'_> {
             Err(why) => (None, refused(&why)),
         };
         let pattern = block.pattern.trim();
-        let row = self.emit_markup_row(block, key_expr.is_some(), pad);
+        let row = self.emit_markup_row(block, pad);
         let closure = &row.closure;
         let placement = match self.sole_markup_loop {
             Some(sole) if std::ptr::eq(sole, block) => "::telar::LoopAlone",

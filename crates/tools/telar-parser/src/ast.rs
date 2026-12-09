@@ -360,6 +360,53 @@ pub struct ForBlock {
     pub line: usize,
 }
 
+impl ForBlock {
+    /// What the loop's pattern binds for each row.
+    pub fn item(&self) -> LoopItem {
+        LoopItem::of(&self.iterable, self.key_expr.as_deref())
+    }
+}
+
+/// The pieces of a `for` header line, `for <pattern> in <iterable> [key <expr>] [gap:<expr>] [virtual …]`, read without its body.
+#[derive(Debug, Clone)]
+pub struct ForHeader {
+    /// The loop pattern bound to each item.
+    pub pattern: String,
+    /// The Rust expression iterated over; a leading `$` marks a reactive list.
+    pub iterable: String,
+    /// The `key <expr>` clause, when one is written.
+    pub key_expr: Option<String>,
+    /// The trailing `gap:<expr>` clause, when one is written.
+    pub gap_expr: Option<String>,
+    /// The `virtual` clause, when one is written.
+    pub virtual_clause: Option<VirtualClause>,
+}
+
+impl ForHeader {
+    /// What the loop's pattern binds for each row.
+    pub fn item(&self) -> LoopItem {
+        LoopItem::of(&self.iterable, self.key_expr.as_deref())
+    }
+}
+
+/// What a `for` pattern binds for each row.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum LoopItem {
+    /// A loop over a reading (`$items`) with no `key` keys each row on its index, so its pattern binds a signal of the item now at that index: a handle the body reads as `$item` and hands on bare.
+    Signal,
+    /// Any other loop builds each row from its item, so its pattern binds the item's value.
+    Value,
+}
+
+impl LoopItem {
+    fn of(iterable: &str, key_expr: Option<&str>) -> Self {
+        match (iterable.trim_start().starts_with('$'), key_expr) {
+            (true, None) => Self::Signal,
+            _ => Self::Value,
+        }
+    }
+}
+
 /// What a `virtual` loop says about its rows. Exactly one of `row_height` (every row the same height, the fast path) and `estimated_height` (rows of different heights, measured as they are built) is set; `overscan` and `rows` belong to the second.
 #[derive(Debug, Clone, Default)]
 pub struct VirtualClause {

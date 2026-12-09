@@ -62,6 +62,30 @@ fn detects_memo() {
 }
 
 #[test]
+fn detects_a_signal_or_memo_typed_by_a_turbofish() {
+    let s =
+        scan_signals("let open = signal::<Option<u8>>(None);\nlet twice = memo::<u8>(move || 2);");
+    let found: Vec<_> = s.iter().map(|s| (s.name.as_str(), s.kind)).collect();
+    assert_eq!(
+        found,
+        vec![("open", SignalKind::RwSignal), ("twice", SignalKind::Memo)]
+    );
+}
+
+#[test]
+fn an_annotation_holding_an_equals_sign_still_names_the_signal() {
+    let s = scan_signals("let it: RwSignal<Box<dyn Iterator<Item = u8>>> = signal(empty());");
+    assert_eq!(s.len(), 1, "{s:?}");
+    assert_eq!(s[0].name, "it");
+}
+
+#[test]
+fn a_call_whose_name_only_begins_like_a_constructor_declares_no_signal() {
+    let s = scan_signals("let s = signals(0);\nlet m = memoize(1);");
+    assert!(s.is_empty(), "{s:?}");
+}
+
+#[test]
 fn ignores_plain_let() {
     let s = scan_signals("let x = 5;");
     assert!(s.is_empty(), "a plain let declares no signal: {s:?}");

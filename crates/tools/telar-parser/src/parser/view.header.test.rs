@@ -1,7 +1,7 @@
 use super::*;
 
 fn for_header(rest: &str) -> ForHeader {
-    split_for_in(rest).unwrap_or_else(|why| panic!("{why}"))
+    parse_for_header(rest).unwrap_or_else(|why| panic!("{why}"))
 }
 
 #[test]
@@ -81,8 +81,18 @@ fn a_for_header_still_splits_on_its_own_keywords() {
 
 #[test]
 fn a_for_header_without_an_iterable_is_refused() {
-    assert!(split_for_in(r#"x in"#).is_err());
-    assert!(split_for_in(r#""in" x"#).is_err());
+    assert!(parse_for_header(r#"x in"#).is_err());
+    assert!(parse_for_header(r#""in" x"#).is_err());
+}
+
+#[test]
+fn only_a_loop_over_a_reading_without_a_key_binds_an_item_signal() {
+    let item = |rest: &str| for_header(rest).item();
+    assert_eq!(item("todo in $todos"), LoopItem::Signal);
+    assert_eq!(item("todo in $todos gap:4"), LoopItem::Signal);
+    assert_eq!(item("todo in $todos key todo.id"), LoopItem::Value);
+    assert_eq!(item("todo in todos key todo.id"), LoopItem::Value);
+    assert_eq!(item("todo in todos.iter()"), LoopItem::Value);
 }
 
 #[test]

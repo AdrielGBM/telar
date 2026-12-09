@@ -907,6 +907,45 @@ fn a_line_knows_its_preview_section() {
 }
 
 #[test]
+fn every_word_that_opens_a_control_flow_line_is_a_keyword() {
+    for (word, keyword) in [
+        ("if", ControlFlowKeyword::If),
+        ("else", ControlFlowKeyword::Else),
+        ("for", ControlFlowKeyword::For),
+        ("match", ControlFlowKeyword::Match),
+        ("let", ControlFlowKeyword::Let),
+    ] {
+        assert_eq!(ControlFlowKeyword::of(word), Some(keyword), "{word}");
+    }
+    assert_eq!(ControlFlowKeyword::of("col"), None);
+    assert_eq!(ControlFlowKeyword::of("None"), None);
+}
+
+#[test]
+fn a_match_arm_line_is_a_direct_child_of_the_match_that_is_no_note() {
+    let src = "[view]\ncol\n    match mode()\n        // The empty case.\n        None\n            text \"none\"\n            match inner()\n                On\n                    box\n        Some(mode)\n            box\n    text \"after\"\n[preview \"A\"]\nNone\n";
+    let arms: Vec<usize> = match_arm_lines(src)
+        .into_iter()
+        .enumerate()
+        .filter_map(|(line, arm)| arm.then_some(line))
+        .collect();
+    assert_eq!(arms, vec![4, 7, 9]);
+}
+
+#[test]
+fn every_line_has_the_section_a_lookup_of_it_finds() {
+    let sections = line_sections(PREVIEWS_EXAMPLE);
+    assert_eq!(sections.len(), PREVIEWS_EXAMPLE.lines().count());
+    for (line, section) in sections.into_iter().enumerate() {
+        assert_eq!(
+            section,
+            find_section_at(PREVIEWS_EXAMPLE, line as u32),
+            "line {line}"
+        );
+    }
+}
+
+#[test]
 fn an_args_default_may_be_a_braced_struct_literal() {
     let src = "[view]\ncol\n\n[preview \"A\" args(x:Foo{ a: 1 } y:(Bar { b: 2 }) n:2)]\nbox\n";
     let preview = &parse(src).unwrap().previews[0];

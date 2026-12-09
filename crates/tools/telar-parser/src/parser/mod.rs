@@ -7,7 +7,10 @@ mod preview;
 mod style;
 mod view;
 
-pub use view::{continued_element_line, continues_element};
+pub use view::{
+    ControlFlowKeyword, continued_element_line, continues_element, match_arm_lines,
+    parse_for_header,
+};
 
 use crate::ast::*;
 use crate::error::ParseError;

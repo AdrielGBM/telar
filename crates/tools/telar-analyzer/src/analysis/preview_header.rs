@@ -99,10 +99,32 @@ pub const VALUES_DECL_DOC: &str = "Declares preview-scoped values, read in the b
 pub enum TokenKind {
     /// The key of an option, `args` of `args(…)` and `values` of `values(…)` included.
     OptionKey,
-    /// A name `args(…)` or `values(…)` declares.
-    ArgName,
+    /// A name `args(…)`, `values(…)` or `controls(…)` lists.
+    ArgName(ArgList),
     /// An axis of an inline `matrix:(…)`.
     MatrixAxis,
+}
+
+/// Which of a header's lists an arg name is written in.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ArgList {
+    /// `args(…)`, which declares live signals the body reads and hands on.
+    Args,
+    /// `values(…)`, which declares plain values.
+    Values,
+    /// `controls(…)`, which refines the control of an arg the other two declare.
+    Controls,
+}
+
+impl ArgList {
+    fn of(key: &str) -> Option<Self> {
+        match key {
+            "args" => Some(Self::Args),
+            "values" => Some(Self::Values),
+            "controls" => Some(Self::Controls),
+            _ => None,
+        }
+    }
 }
 
 /// A [`TokenKind`] and the bytes of the line it spans.
@@ -265,10 +287,12 @@ impl<'a> Scanner<'a> {
         let key = self.text(start);
         match self.peek() {
             None => Err(Place::OptionKey),
-            Some(b'(') if matches!(key.as_str(), "args" | "values" | "controls") => {
+            Some(b'(') if let Some(list) = ArgList::of(&key) => {
                 self.push(TokenKind::OptionKey, start);
                 self.at += 1;
-                self.list(TokenKind::ArgName, Place::ArgName, |_| Place::ArgValue)
+                self.list(TokenKind::ArgName(list), Place::ArgName, |_| {
+                    Place::ArgValue
+                })
             }
             Some(b':') => {
                 self.push(TokenKind::OptionKey, start);

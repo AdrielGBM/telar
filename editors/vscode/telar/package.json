@@ -36,6 +36,29 @@
         }
       }
     ],
+    "semanticTokenModifiers": [
+      {
+        "id": "reactive",
+        "description": "A value that follows state: a `$x` read, a handle, or a signal a preview's `args(…)` declares."
+      },
+      {
+        "id": "handle",
+        "description": "A reactive value named bare, as where it is handed on or written to rather than read."
+      }
+    ],
+    "semanticTokenScopes": [
+      {
+        "language": "rsx",
+        "scopes": {
+          "variable.reactive": [
+            "variable.other.readwrite.reactive.rsx"
+          ],
+          "variable.reactive.handle": [
+            "variable.other.constant.handle.rsx"
+          ]
+        }
+      }
+    ],
     "snippets": [
       {
         "language": "rsx",

@@ -11,10 +11,6 @@ fn builtin_and_control_flow_classification() {
         !is_builtin_tag("btn") && !is_builtin_tag("heading") && !is_builtin_tag("section"),
         "these ship as components, so the registry describes none of them"
     );
-    assert!(
-        is_control_flow_keyword("for") && !is_control_flow_keyword("col"),
-        "`for` drives control flow; `col` is only a tag"
-    );
 }
 
 #[test]

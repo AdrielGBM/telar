@@ -3096,6 +3096,24 @@ fn a_note_between_match_arms_builds_nothing() {
     );
 }
 
+/// An arm of one word is a pattern to match, like any other arm, and never a call to a component of that name.
+#[test]
+fn a_single_word_arm_of_a_plain_match_is_a_pattern() {
+    let code = crate::transpile_source(
+        "[view]\ncol\n    match maybe_mode()\n        None\n            text \"none\"\n        Some(mode)\n            text \"{mode}\"\n",
+        "demo",
+        None,
+        None,
+    )
+    .unwrap()
+    .rust_code;
+    assert!(
+        code.contains("None => {") && code.contains("Some(mode) => {"),
+        "{code}"
+    );
+    assert!(!code.contains("compile_error!"), "{code}");
+}
+
 /// A child naming the value it is built from with `with:` makes its prop a template: the call hands the closure building it in place, to the setter that types its binding, and the binding reads in the child and in every closure inside it, each taking its own copy.
 #[test]
 fn a_child_that_names_its_value_is_built_by_a_template() {

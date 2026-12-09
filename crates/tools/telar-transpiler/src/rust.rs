@@ -159,7 +159,7 @@ fn pattern_bindings(pat: &syn::Pat) -> Vec<&Ident> {
 /// The names a `[view]` `let` binds, or `None` when the text is not a `let` statement.
 ///
 /// A view `let` declares *inside* the closure the clone pass wraps around it, so a `$rect` written under `let rect = …` names that binding — and a prelude that clones `rect` above the closure names something which is not there yet.
-pub(crate) fn let_bindings(source: &str) -> Option<Vec<String>> {
+pub fn let_bindings(source: &str) -> Option<Vec<String>> {
     let source = source.trim().trim_end_matches(';');
     let stmt: syn::Stmt = Fallback::forced(|| syn::parse_str(&format!("{source};"))).ok()?;
     match stmt {
@@ -201,7 +201,7 @@ pub(crate) fn item_value_names(items: &str) -> Vec<String> {
 }
 
 /// The names an `if` condition binds, `if let Some(note) = $props.note` binding `note`; `None` for a condition that binds none, or is no Rust once its reads are written bare.
-pub(crate) fn condition_bindings(condition: &str) -> Option<Vec<String>> {
+pub fn condition_bindings(condition: &str) -> Option<Vec<String>> {
     fn collect(expr: &syn::Expr, names: &mut Vec<String>) {
         match expr {
             syn::Expr::Let(binding) => names.extend(
@@ -224,7 +224,8 @@ pub(crate) fn condition_bindings(condition: &str) -> Option<Vec<String>> {
     (!names.is_empty()).then_some(names)
 }
 
-pub(crate) fn arm_bindings(pattern: &str) -> Option<Vec<String>> {
+/// The names a `match` arm's pattern binds, or `None` when the text is no pattern.
+pub fn arm_bindings(pattern: &str) -> Option<Vec<String>> {
     let arm: syn::Arm = Fallback::forced(|| syn::parse_str(&format!("{pattern} => ()"))).ok()?;
     let mut names: Vec<String> = pattern_bindings(&arm.pat)
         .into_iter()

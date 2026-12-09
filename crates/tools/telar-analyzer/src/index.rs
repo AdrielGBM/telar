@@ -6,8 +6,8 @@ use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
 use lsp_types::{Location, Position, Range, SymbolInformation, SymbolKind, Uri};
-use telar_parser::{parse, section_opened_by};
-use telar_transpiler::{is_builtin_tag, is_control_flow_keyword};
+use telar_parser::{ControlFlowKeyword, match_arm_lines, parse, section_opened_by};
+use telar_transpiler::is_builtin_tag;
 
 use crate::position::Section;
 use crate::text::{leading_token, name_range};
@@ -220,22 +220,23 @@ fn component_module_segment(line: &str) -> Option<(&str, usize)> {
     names_it.then_some((segment, at))
 }
 
-/// Every component `<tag>` usage in `source` (mirrors `occurrences::component_at`): the leading token of a `[view]`/`[preview]` line when it is a plain identifier that is neither a built-in tag nor a control-flow keyword. Section tracking is inline so the whole scan is a single pass.
+/// Every component `<tag>` usage in `source` (mirrors `occurrences::component_at`): the leading token of a `[view]`/`[preview]` line when it is a plain identifier that is neither a built-in tag nor a control-flow keyword, on a line that is no `match` arm's pattern.
 fn scan_tags(source: &str) -> Vec<TagUse> {
     let mut out = Vec::new();
     let mut section = Section::Unknown;
+    let arms = match_arm_lines(source);
     for (i, line) in source.lines().enumerate() {
         if let Some(s) = section_opened_by(line.trim()) {
             section = s;
         }
-        if section != Section::View {
+        if section != Section::View || arms[i] {
             continue;
         }
         let Some((lead, token)) = leading_token(line) else {
             continue;
         };
         if !token.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')
-            || is_control_flow_keyword(token)
+            || ControlFlowKeyword::of(token).is_some()
             || is_builtin_tag(token)
         {
             continue;

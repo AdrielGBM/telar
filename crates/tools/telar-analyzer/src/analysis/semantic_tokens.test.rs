@@ -1,101 +1,213 @@
+use serde_json::json;
+
 use super::*;
 
-#[test]
-fn classifies_tags_classes_and_signals() {
-    let src =
-        "[style]\n@card\n[view]\ncol @card\n    text \"{$count}\"\n    feature_card icon:\"x\"\n";
-    let raw = raw_tokens(src);
-
-    let has = |line: u32, col: u32, ty: u32| {
-        raw.iter()
-            .any(|&(l, c, _, t)| l == line && c == col && t == ty)
-    };
-
-    assert!(has(1, 0, CLASS), "style class def: {raw:?}");
-    assert!(has(3, 0, TAG_BUILTIN), "builtin tag: {raw:?}");
-    // `@card` ref in the view (line 3, col 4) → class.
-    assert!(has(3, 4, CLASS), "class ref: {raw:?}");
-    // `$count` inside the interpolation → variable.
-    assert!(
-        raw.iter().any(|&(l, _, _, t)| l == 4 && t == SIGNAL),
-        "signal: {raw:?}"
-    );
-    // `feature_card` non-builtin tag (line 5, col 4) → function (component).
-    assert!(has(5, 4, TAG_COMPONENT), "component tag: {raw:?}");
+/// The tokens an editor decodes from `src` against the legend, one per token: `line:column text type[.modifier…]`.
+fn editor_tokens(src: &str) -> Vec<String> {
+    let (types, modifiers) = (token_types(), token_modifiers());
+    let lines: Vec<Vec<u16>> = src
+        .lines()
+        .map(|line| line.encode_utf16().collect())
+        .collect();
+    let (mut line, mut column) = (0usize, 0usize);
+    semantic_tokens(src)
+        .into_iter()
+        .map(|token| {
+            line += token.delta_line as usize;
+            column = match token.delta_line {
+                0 => column + token.delta_start as usize,
+                _ => token.delta_start as usize,
+            };
+            let text =
+                String::from_utf16_lossy(&lines[line][column..column + token.length as usize]);
+            let mut kind = types[token.token_type as usize].as_str().to_string();
+            for (bit, modifier) in modifiers.iter().enumerate() {
+                if token.token_modifiers_bitset & (1 << bit) != 0 {
+                    kind = format!("{kind}.{}", modifier.as_str());
+                }
+            }
+            format!("{line}:{column} {text} {kind}")
+        })
+        .collect()
 }
 
 #[test]
-fn delta_encoding_is_monotonic() {
-    let src = "[view]\ncol @a\n    text @b\n";
-    let toks = semantic_tokens(src);
-    // First token carries an absolute line; subsequent deltas are non-negative by construction.
-    assert!(!toks.is_empty(), "the document has tokens to encode");
+fn a_read_a_handle_a_plain_local_and_a_prop_handle_each_get_their_own_token() {
+    let src = "\
+[logic]
+pub struct Props {
+    pub label: Reactive<String>,
+    pub size: Size,
+}
+let count = signal(0);
+let name = \"x\";
+[view]
+col
+    text \"{$count}\"
+    stepper value:count label:name
+    chip label:props.label size:props.size
+    text \"{$props.label}\"
+";
+    assert_eq!(
+        editor_tokens(src),
+        vec![
+            "8:0 col keyword",
+            "9:4 text keyword",
+            "9:11 $count variable.reactive",
+            "10:4 stepper function",
+            "10:18 count variable.reactive.handle",
+            "11:4 chip function",
+            "11:15 props.label variable.reactive.handle",
+            "12:4 text keyword",
+            "12:11 $props.label variable.reactive",
+        ]
+    );
+}
+
+#[test]
+fn classifies_tags_and_classes() {
+    let src = "[style]\n@card\n[view]\ncol @card\n    feature_card icon:\"x\"\n";
+    assert_eq!(
+        editor_tokens(src),
+        vec![
+            "1:0 @card class",
+            "3:0 col keyword",
+            "3:4 @card class",
+            "4:4 feature_card function",
+        ]
+    );
 }
 
 #[test]
 fn a_preview_header_marks_its_options_and_args() {
-    let src = "[view]\ncol\n[previews \"Forms/Box\" layout:centered]\nProse.\n[preview \"A\" args(agree:false) matrix:(dir:[ltr rtl])]\nbox\n";
-    let raw = raw_tokens(src);
-    let at = |line: u32, text: &str| {
-        let col = src.lines().nth(line as usize).unwrap().find(text).unwrap() as u32;
-        raw.iter()
-            .find(|&&(l, c, _, _)| l == line && c == col)
-            .map(|&(_, _, len, ty)| (len, ty))
-    };
-    assert_eq!(at(2, "layout"), Some((6, OPTION)), "{raw:?}");
-    assert_eq!(at(4, "args"), Some((4, OPTION)), "{raw:?}");
-    assert_eq!(at(4, "agree"), Some((5, SIGNAL)), "{raw:?}");
-    assert_eq!(at(4, "matrix"), Some((6, OPTION)), "{raw:?}");
-    assert_eq!(at(4, "dir"), Some((3, OPTION)), "{raw:?}");
-    assert!(
-        !raw.iter().any(|&(l, _, _, _)| l == 3),
-        "prose is not markup: {raw:?}"
+    let src = "[view]\ncol\n[previews \"Forms/Box\" layout:centered]\nProse.\n[preview \"A\" args(agree:false) values(tone:Tone::Ink) controls(agree:toggle) matrix:(dir:[ltr rtl])]\nbox\n";
+    assert_eq!(
+        editor_tokens(src),
+        vec![
+            "1:0 col keyword",
+            "2:22 layout property",
+            "4:13 args property",
+            "4:18 agree variable.reactive",
+            "4:31 values property",
+            "4:38 tone variable",
+            "4:54 controls property",
+            "4:63 agree variable.reactive",
+            "4:77 matrix property",
+            "4:85 dir property",
+            "5:0 box keyword",
+        ]
     );
 }
 
-/// A signal handed on or written to is named bare, and is colored as one as much as a `$` read of it; a binding that is no signal is not.
+/// A handle written to in a handler is named bare as much as one handed on, and a preview's `args(…)` are handles in its body while its `values(…)` are not.
 #[test]
-fn a_signal_handed_on_bare_is_colored_as_a_signal() {
-    let src = "[logic]\nlet agree = signal(false);\nlet name = \"x\";\n[view]\ncheckbox selected:agree label:name on_press:(|| agree.set(true))\n";
-    let raw = raw_tokens(src);
-    let line = src.lines().nth(4).unwrap();
-    let signal_at = |word: &str, nth: usize| {
-        let col = line.match_indices(word).nth(nth).unwrap().0 as u32;
-        raw.iter()
-            .any(|&(l, c, _, t)| l == 4 && c == col && t == SIGNAL)
-    };
-    assert!(signal_at("agree", 0), "the handle on the call: {raw:?}");
-    assert!(
-        signal_at("agree", 1),
-        "the handle a handler writes: {raw:?}"
+fn a_preview_arg_is_a_handle_in_its_body_and_a_value_is_not() {
+    let src = "[view]\ncol\n[preview \"A\" args(open:false) values(tone:Tone::Ink)]\ndialog open:open tone:tone on_close:(|| open.set(false))\n";
+    let handles: Vec<String> = editor_tokens(src)
+        .into_iter()
+        .filter(|token| token.starts_with("3:"))
+        .collect();
+    assert_eq!(
+        handles,
+        vec![
+            "3:0 dialog function",
+            "3:12 open variable.reactive.handle",
+            "3:40 open variable.reactive.handle",
+        ]
     );
-    assert!(!signal_at("name", 0), "a plain binding: {raw:?}");
 }
 
 #[test]
-fn a_continuation_line_marks_its_classes_and_signals_and_no_tag() {
-    let src = "[logic]\nlet open = signal(false);\n[style]\n@card\n[view]\nrow gap:4\n        toggled:open @card\n        fill:$theme.accent\n";
-    let raw = raw_tokens(src);
-    let on_line = |line: u32| -> Vec<(u32, u32, u32)> {
-        raw.iter()
-            .filter(|&&(l, ..)| l == line)
-            .map(|&(_, c, len, ty)| (c, len, ty))
-            .collect()
-    };
-    assert_eq!(on_line(6), vec![(16, 4, SIGNAL), (21, 5, CLASS)], "{raw:?}");
-    assert_eq!(on_line(7), vec![(13, 6, SIGNAL)], "{raw:?}");
+fn a_loop_over_a_reading_without_a_key_binds_a_handle_and_a_keyed_one_a_value() {
+    let src = "\
+[logic]
+let todos = signal(Vec::new());
+let todo = signal(0);
+[view]
+col
+    for todo in $todos
+        row done:todo
+    for todo in $todos key todo.id
+        row done:todo
+    row done:todo
+";
+    assert_eq!(
+        editor_tokens(src),
+        vec![
+            "4:0 col keyword",
+            "5:8 todo variable.reactive.handle",
+            "5:16 $todos variable.reactive",
+            "6:8 row keyword",
+            "6:17 todo variable.reactive.handle",
+            "7:16 $todos variable.reactive",
+            "8:8 row keyword",
+            "9:4 row keyword",
+            "9:13 todo variable.reactive.handle",
+        ]
+    );
 }
 
-/// A line that continues the attributes of the element above opens with a key, which is no tag of its own: only the element's own line gets one.
 #[test]
-fn a_continued_attribute_line_is_not_colored_as_a_tag() {
-    let src = "[view]\nrow gap:4\n        disabled:(off()) hover_style(fill:red)\n    text \"x\"\n";
-    let raw = raw_tokens(src);
-    let tags = |line: u32| {
-        raw.iter()
-            .any(|&(l, _, _, t)| l == line && (t == TAG_BUILTIN || t == TAG_COMPONENT))
-    };
-    assert!(tags(1), "{raw:?}");
-    assert!(!tags(2), "{raw:?}");
-    assert!(tags(3), "{raw:?}");
+fn neither_a_match_nor_its_arms_is_a_tag() {
+    let src = "\
+[logic]
+let mode = signal(None);
+[view]
+col
+    match $mode
+        None
+            feature_card
+        Some(mode)
+            text \"{mode}\"
+";
+    assert_eq!(
+        editor_tokens(src),
+        vec![
+            "3:0 col keyword",
+            "4:10 $mode variable.reactive",
+            "6:12 feature_card function",
+            "8:12 text keyword",
+        ]
+    );
+}
+
+#[test]
+fn a_continuation_line_marks_its_classes_reads_and_handles_and_no_tag() {
+    let src = "[logic]\nlet open = signal(false);\n[style]\n@card\n[view]\nrow gap:4\n        toggled:open @card\n        fill:$theme.accent\n        disabled:(off()) hover_style(fill:red)\n    text \"x\"\n";
+    assert_eq!(
+        editor_tokens(src),
+        vec![
+            "3:0 @card class",
+            "5:0 row keyword",
+            "6:16 open variable.reactive.handle",
+            "6:21 @card class",
+            "7:13 $theme variable.reactive",
+            "9:4 text keyword",
+        ]
+    );
+}
+
+#[test]
+fn the_legend_is_adopted_into_an_advertised_one_and_tokens_follow_it() {
+    let mut legend = json!({
+        "tokenTypes": ["comment", "variable", "keyword"],
+        "tokenModifiers": ["declaration", "reactive"],
+    });
+    let adopted = AdoptedLegend::adopt(&mut legend).unwrap();
+    assert_eq!(
+        legend,
+        json!({
+            "tokenTypes": ["comment", "variable", "keyword", "function", "class", "property"],
+            "tokenModifiers": ["declaration", "reactive", "handle"],
+        })
+    );
+    let mut handle =
+        semantic_tokens("[logic]\nlet open = signal(false);\n[view]\nrow toggled:open\n")
+            .pop()
+            .unwrap();
+    adopted.translate(&mut handle);
+    assert_eq!(
+        (handle.token_type, handle.token_modifiers_bitset),
+        (1, 0b110)
+    );
 }

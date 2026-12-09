@@ -109,6 +109,21 @@ pub fn find_section_at(source: &str, line: u32) -> Section {
     current
 }
 
+/// The [`Section`] of every line of `source`, in order: what [`find_section_at`] answers for each, worked out in one pass for a scan that visits them all.
+pub fn line_sections(source: &str) -> Vec<Section> {
+    let mut current = Section::Unknown;
+    source
+        .lines()
+        .map(|line| match classify_header(line.trim()) {
+            Some((own, opened)) => {
+                current = opened;
+                own
+            }
+            None => current,
+        })
+        .collect()
+}
+
 /// Splits `source` into classified lines, switching sections on every header.
 pub fn lex(source: &str) -> Vec<Line> {
     let mut lines = Vec::new();

@@ -1,0 +1,214 @@
+use super::*;
+
+/// The text of every handle `src` names bare in markup, with its 0-based line.
+fn handles(src: &str) -> Vec<(u32, &str)> {
+    let lines: Vec<&str> = src.lines().collect();
+    occurrences(src)
+        .into_iter()
+        .filter(|occurrence| {
+            occurrence.spelling == Spelling::Bare && occurrence.binding.holds == Holds::Handle
+        })
+        .map(|occurrence| {
+            (
+                occurrence.line,
+                &lines[occurrence.line as usize][occurrence.token()],
+            )
+        })
+        .collect()
+}
+
+/// Every place the binding at `line`:`character` is named, as `line:character`, and the text each names.
+fn named(src: &str, line: u32, character: u32) -> Vec<String> {
+    let lines: Vec<&str> = src.lines().collect();
+    let binding = binding_at(src, line, character).expect("a binding under the cursor");
+    binding_ranges(src, &binding)
+        .into_iter()
+        .map(|range| {
+            let text = &lines[range.start.line as usize]
+                [range.start.character as usize..range.end.character as usize];
+            format!("{}:{} {text}", range.start.line, range.start.character)
+        })
+        .collect()
+}
+
+#[test]
+fn a_logic_binding_is_a_handle_by_its_constructor_or_its_written_type() {
+    let src = "\
+[logic]
+let open = signal::<bool>(false);
+let twice = memo(move || 2);
+let selected: Binding<bool> = props
+    .selected;
+let shade = Reactive::of(move || 1);
+let total = derive(open, |on| on as u8);
+let line: telar::RwSignal<Option<u8>> = make();
+let maybe: Option<Memo<u8>> = None;
+let plain: Vec<u8> = Vec::new();
+let reactive_name = 5;
+[view]
+row a:open b:twice c:selected d:shade e:total f:line g:maybe h:plain i:reactive_name
+";
+    let names: Vec<&str> = handles(src).into_iter().map(|(_, text)| text).collect();
+    assert_eq!(
+        names,
+        vec![
+            "open", "twice", "selected", "shade", "total", "line", "maybe"
+        ]
+    );
+}
+
+#[test]
+fn a_prop_is_a_handle_by_its_declared_type_and_only_in_the_component_views() {
+    let src = "\
+[logic]
+pub struct Props {
+    /// What the row says.
+    #[props(into)]
+    pub label: Reactive<String>,
+    pub note: Option<Reactive<String>>,
+    pub checked: telar::Binding<bool>,
+    pub side: Side = Side::Below,
+    pub style: Style,
+}
+[view]
+row a:props.label b:props.note c:props.checked d:props.side e:props.style f:(props.label.clone())
+[view \"part\"]
+text props.label
+[preview \"A\"]
+row a:props.label
+";
+    assert_eq!(
+        handles(src),
+        vec![
+            (11, "props.label"),
+            (11, "props.note"),
+            (11, "props.checked"),
+            (11, "props.label"),
+            (13, "props.label"),
+        ]
+    );
+}
+
+#[test]
+fn a_name_the_view_binds_to_a_value_hides_a_handle_of_the_same_name() {
+    let src = "\
+[logic]
+let open = signal(false);
+[view]
+col
+    if let Some(open) = maybe()
+        checkbox selected:open
+    else
+        checkbox selected:open
+    match mode()
+        Mode::Open(open)
+            checkbox selected:open
+        _
+            checkbox selected:open
+    checkbox selected:open
+    let open = 1;
+    checkbox selected:open
+";
+    let lines: Vec<u32> = handles(src).into_iter().map(|(line, _)| line).collect();
+    assert_eq!(lines, vec![7, 12, 13]);
+}
+
+#[test]
+fn a_view_let_of_a_reactive_constructor_binds_a_handle_from_its_own_name_on() {
+    let src = "[view]\ncol\n    let doubled = memo(move || $count * 2);\n    text value:doubled\n";
+    assert_eq!(handles(src), vec![(2, "doubled"), (3, "doubled")]);
+}
+
+/// A closure's parameter has the type the compiler gives it, which the document does not state, so it is never taken for a handle on its own.
+#[test]
+fn a_closure_parameter_is_not_a_handle() {
+    let src = "[view]\nslider on_change:(|value| apply(value))\n";
+    assert_eq!(handles(src), vec![]);
+}
+
+#[test]
+fn a_logic_signal_is_named_by_its_declaration_its_rust_uses_its_reads_and_its_handles() {
+    let src = "[logic]\nlet agree = signal(false);\nlet shown = settings.agree;\n[view]\ncol\n    checkbox selected:agree on_toggle:(|| agree.set(true))\n    text \"{$agree} agree\"\n    box agree:1 label.agree\n";
+    let expected = vec!["1:4 agree", "5:22 agree", "5:42 agree", "6:12 agree"];
+    assert_eq!(named(src, 1, 5), expected, "from the declaration");
+    assert_eq!(named(src, 5, 23), expected, "from a handle");
+    assert_eq!(named(src, 6, 11), expected, "from the `$` of a read");
+    assert_eq!(binding_at(src, 7, 9), None, "an attribute key is no name");
+    assert_eq!(binding_at(src, 2, 22), None, "a field is no name");
+}
+
+#[test]
+fn the_rust_before_any_header_binds_as_logic_does() {
+    let src = "let open = signal(false);\n[view]\nrow toggled:open\n";
+    assert_eq!(named(src, 2, 13), vec!["0:4 open", "2:12 open"]);
+    assert_eq!(handles(src), vec![(2, "open")]);
+}
+
+#[test]
+fn a_typed_let_is_named_wherever_its_handle_is() {
+    let src = "[logic]\nlet selected: Binding<bool> = make();\n[view]\ncheckbox selected:selected label:\"x\"\n        on_toggle:(|| selected.set(true))\n";
+    assert_eq!(
+        named(src, 3, 19),
+        vec!["1:4 selected", "3:18 selected", "4:22 selected"]
+    );
+}
+
+#[test]
+fn a_prop_handle_is_named_by_its_declaration_its_rust_uses_its_reads_and_its_handles() {
+    let src = "[logic]\npub struct Props {\n    pub label: Reactive<String>,\n}\nlet shown = props.label.clone();\n[view]\ncol\n    chip label:props.label\n    text \"{$props.label}\"\n";
+    let expected = vec!["2:8 label", "4:18 label", "7:21 label", "8:18 label"];
+    assert_eq!(named(src, 7, 16), expected, "from `props.` of a handle");
+    assert_eq!(named(src, 2, 9), expected, "from the declaration");
+    assert_eq!(named(src, 8, 12), expected, "from a read");
+    let binding = binding_at(src, 7, 16).unwrap();
+    assert_eq!(binding.origin, Origin::Prop);
+}
+
+#[test]
+fn a_keyless_loop_row_is_named_within_its_loop_only() {
+    let src = "[logic]\nlet todos = signal(Vec::new());\nlet todo = signal(0);\n[view]\ncol\n    for todo in $todos\n        row done:todo\n        text \"{$todo}\"\n    row done:todo\n";
+    assert_eq!(
+        named(src, 6, 18),
+        vec!["5:8 todo", "6:17 todo", "7:16 todo"]
+    );
+    assert_eq!(
+        named(src, 8, 14),
+        vec!["2:4 todo", "8:13 todo"],
+        "the logic signal outside the loop"
+    );
+    assert_eq!(binding_at(src, 6, 18).unwrap().origin, Origin::Markup(5));
+}
+
+const PREVIEWS: &str = "[logic]\nlet on = signal(false);\n[view]\ncol\n    text \"{$on}\"\n[preview \"A\" args(on:true) controls(on:toggle)]\ncol\n    text \"{$on}\"\n    toggle on:on\n[preview \"B\" args(other:1) values(tone:Tone::Ink)]\ncol\n    text \"{$on}\"\n    chip tone:tone\n";
+
+#[test]
+fn an_arg_is_named_in_its_header_and_its_own_body() {
+    let expected = vec!["5:18 on", "5:36 on", "7:12 on", "8:14 on"];
+    assert_eq!(named(PREVIEWS, 7, 13), expected);
+    assert_eq!(named(PREVIEWS, 5, 19), expected, "from the declaration");
+    assert_eq!(
+        name_range_at(PREVIEWS, 5, 19).map(|range| range.start.character),
+        Some(18)
+    );
+}
+
+#[test]
+fn a_preview_sees_neither_the_logic_nor_the_props_of_the_component() {
+    assert_eq!(named(PREVIEWS, 4, 13), vec!["1:4 on", "4:12 on"]);
+    assert_eq!(binding_at(PREVIEWS, 11, 12), None);
+}
+
+#[test]
+fn a_values_name_is_named_as_a_value() {
+    let binding = binding_at(PREVIEWS, 12, 15).unwrap();
+    assert_eq!(binding.holds, Holds::Value);
+    assert_eq!(named(PREVIEWS, 12, 15), vec!["9:34 tone", "12:14 tone"]);
+}
+
+#[test]
+fn a_dollar_reads_what_is_in_scope_where_it_is_written() {
+    let src = "[logic]\nlet count = signal(0);\nlet name = \"x\";\n[view]\ncol\n    for row in $rows\n        text \"{$row}\"\n    text \"x\"\n[preview \"A\" args(agree:false) values(tone:Tone::Ink)]\ncheckbox selected:$agree\n";
+    assert_eq!(readable_at(src, 6), vec!["count", "row"]);
+    assert_eq!(readable_at(src, 7), vec!["count"]);
+    assert_eq!(readable_at(src, 9), vec!["agree"]);
+}

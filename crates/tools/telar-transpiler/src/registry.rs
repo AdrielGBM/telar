@@ -345,11 +345,6 @@ pub fn is_builtin_tag(tag: &str) -> bool {
     builtin_tags().iter().any(|(name, _)| *name == tag)
 }
 
-/// Whether `word` is a `[view]` control-flow keyword (so it starts a block, not an element).
-pub fn is_control_flow_keyword(word: &str) -> bool {
-    matches!(word, "if" | "for" | "let" | "else")
-}
-
 /// Attribute keys whose value is a color (a hex/keyword literal or a `[style]`/theme reference). The single source of truth for color-aware tooling (swatches, hover, go-to-definition, completion).
 pub fn color_attr_keys() -> &'static [&'static str] {
     &["color", "fill", "stroke", "outline", "shadow_color"]

@@ -5,6 +5,7 @@ pub mod color;
 pub mod completions;
 pub mod definition;
 pub mod folding;
+pub mod handles;
 pub mod hover;
 pub mod lens;
 pub mod links;

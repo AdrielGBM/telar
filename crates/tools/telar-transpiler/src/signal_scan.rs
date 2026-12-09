@@ -78,8 +78,8 @@ fn pattern_bindings(pattern: &str) -> Vec<String> {
 /// Scans the logic source for signal declarations and returns their names.
 ///
 /// Recognized forms:
-/// - `let NAME = signal(...)`
-/// - `let NAME = memo(...)`
+/// - `let NAME = signal(...)` or `signal::<T>(...)`
+/// - `let NAME = memo(...)` or `memo::<T>(...)`
 pub fn scan_signals(logic_source: &str) -> Vec<SignalInfo> {
     let mut signals = Vec::new();
 
@@ -89,15 +89,15 @@ pub fn scan_signals(logic_source: &str) -> Vec<SignalInfo> {
             continue;
         };
 
-        let Some((binding, expr)) = rest.split_once('=') else {
+        let Some(assign) = assignment_at(rest) else {
             continue;
         };
-        let binding = binding.trim();
-        let expr = expr.trim_start();
+        let binding = rest[..assign].trim();
+        let expr = rest[assign + 1..].trim_start();
 
-        let kind = if expr.starts_with("signal(") {
+        let kind = if constructor_call(expr, "signal").is_some() {
             SignalKind::RwSignal
-        } else if expr.starts_with("memo(") {
+        } else if constructor_call(expr, "memo").is_some() {
             SignalKind::Memo
         } else {
             continue;
@@ -131,7 +131,7 @@ pub fn rewrite_signal_decl(line: &str, keyed_in: Option<&str>) -> Option<String>
     let rest = trimmed.strip_prefix("let ")?;
     let assign = assignment_at(rest)?;
     let (binding, expr) = (rest[..assign].trim(), rest[assign + 1..].trim_start());
-    let (value_type, args) = signal_call(expr)?;
+    let (value_type, args) = constructor_call(expr, "signal")?;
     let (pattern, annotation) = match binding.split_once(':') {
         Some((pattern, annotation)) => (pattern.trim(), Some(annotation.trim())),
         None => (binding, None),
@@ -168,12 +168,13 @@ fn assignment_at(rest: &str) -> Option<usize> {
     None
 }
 
-/// `signal(ARGS` or `signal::<T>(ARGS`, as the turbofish type (if any) and everything after the opening parenthesis.
-fn signal_call(expr: &str) -> Option<(Option<&str>, &str)> {
-    if let Some(args) = expr.strip_prefix("signal(") {
+/// A call to `name` written `name(ARGS` or `name::<T>(ARGS`, as the turbofish type (if any) and everything after the opening parenthesis.
+fn constructor_call<'a>(expr: &'a str, name: &str) -> Option<(Option<&'a str>, &'a str)> {
+    let call = expr.strip_prefix(name)?;
+    if let Some(args) = call.strip_prefix('(') {
         return Some((None, args));
     }
-    let generic = expr.strip_prefix("signal::<")?;
+    let generic = call.strip_prefix("::<")?;
     let bytes = generic.as_bytes();
     let mut depth = 1i32;
     for (i, &b) in bytes.iter().enumerate() {

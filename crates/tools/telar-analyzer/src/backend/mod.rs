@@ -17,6 +17,7 @@ use crate::analysis::completions::{
 use crate::analysis::definition::goto_definition;
 use crate::analysis::hover::hover_info;
 use crate::analysis::preview_target::{PreviewHost, PreviewTarget, Workshop, WorkshopsParams};
+use crate::analysis::semantic_tokens::AdoptedLegend;
 use crate::index::WorkspaceIndex;
 use crate::position::{Section, find_section_at};
 use crate::project::ProjectInfo;
@@ -124,8 +125,8 @@ pub struct Backend {
     prelude_cache: Arc<Mutex<prelude::PreludeCache>>,
     // A spawned diagnostics task captures the value it was queued for and bails before the round-trip if a newer edit superseded it, so keystroke-rate edits do not pile up.
     revision: Arc<AtomicU64>,
-    // Our semantic token types as indices into the legend actually advertised, which is rust-analyzer's. `None` until `initialize` has one to map against.
-    token_types: Mutex<Option<Vec<u32>>>,
+    // Our semantic token legend as indices into the one actually advertised, which is rust-analyzer's. `None` until `initialize` has one to map against.
+    token_legend: Mutex<Option<AdoptedLegend>>,
     // The capabilities actually advertised, so the `.rsx` registrations can reuse the shapes already negotiated — the semantic token legend above all, which has to be the one the editor decodes against.
     advertised: Mutex<Option<Value>>,
 }
@@ -147,7 +148,7 @@ impl Backend {
             completion_cache: Arc::new(Mutex::new(CompletionCache::default())),
             prelude_cache: Arc::default(),
             revision: Arc::new(AtomicU64::new(0)),
-            token_types: Mutex::new(None),
+            token_legend: Mutex::new(None),
             advertised: Mutex::new(None),
         }
     }
@@ -210,7 +211,7 @@ impl Backend {
                 SemanticTokensServerCapabilities::SemanticTokensOptions(SemanticTokensOptions {
                     legend: SemanticTokensLegend {
                         token_types: crate::analysis::semantic_tokens::token_types(),
-                        token_modifiers: vec![],
+                        token_modifiers: crate::analysis::semantic_tokens::token_modifiers(),
                     },
                     full: Some(SemanticTokensFullOptions::Bool(true)),
                     range: Some(false),
@@ -250,28 +251,13 @@ impl Backend {
         json!({ "capabilities": merged })
     }
 
-    /// Rewrites our semantic token types as indices into the legend actually advertised. The editor decodes every token against that one legend, so ours have to speak rust-analyzer's numbering; a type it does not carry is appended rather than guessed at.
+    /// Maps our semantic token legend onto the one actually advertised, so our tokens speak rust-analyzer's numbering.
     fn adopt_token_legend(&self, merged: &mut Value) {
-        let Some(names) = merged
-            .pointer_mut("/semanticTokensProvider/legend/tokenTypes")
-            .and_then(Value::as_array_mut)
-        else {
+        let Some(legend) = merged.pointer_mut("/semanticTokensProvider/legend") else {
             return;
         };
-        let mut map = Vec::new();
-        for kind in crate::analysis::semantic_tokens::token_types() {
-            let name = kind.as_str();
-            let at = names
-                .iter()
-                .position(|known| known.as_str() == Some(name))
-                .unwrap_or_else(|| {
-                    names.push(json!(name));
-                    names.len() - 1
-                });
-            map.push(at as u32);
-        }
-        if let Ok(mut slot) = self.token_types.lock() {
-            *slot = Some(map);
+        if let Ok(mut slot) = self.token_legend.lock() {
+            *slot = AdoptedLegend::adopt(legend);
         }
     }
 
@@ -507,9 +493,7 @@ impl Backend {
                         .map(|path| store.style_imports(path, &parsed.document))
                         .unwrap_or_default(),
                 ),
-                CompletionKind::SignalRef => {
-                    signal_items(&parsed.source, &parsed.document, pos.line)
-                }
+                CompletionKind::SignalRef => signal_items(&parsed.source, pos.line),
                 CompletionKind::ThemeToken => theme_items(project.as_ref()),
                 CompletionKind::PreviewOption(kind) => preview_option_items(kind),
                 CompletionKind::PreviewOptionValue(option) => {
@@ -942,7 +926,7 @@ impl Backend {
         Some(out)
     }
 
-    /// `textDocument/documentHighlight`: every occurrence of the symbol under the cursor — `@class` and `$signal` natively, or a Rust identifier in `[logic]`/`[play]`/`[view]` via the embedded analyzer (refs landing in this file).
+    /// `textDocument/documentHighlight`: every occurrence of the symbol under the cursor — `@class` and the names [`handles`](crate::analysis::handles) resolves natively, or a Rust identifier in `[logic]`/`[play]`/`[view]` via the embedded analyzer (refs landing in this file).
     pub async fn document_highlight(
         &self,
         params: DocumentHighlightParams,
@@ -964,9 +948,9 @@ impl Backend {
         {
             crate::analysis::occurrences::class_occurrences(&source, &name)
         } else if let Some(name) =
-            crate::analysis::occurrences::signal_at(&source, pos.line, pos.character)
+            crate::analysis::handles::binding_at(&source, pos.line, pos.character)
         {
-            crate::analysis::occurrences::signal_occurrences(&source, &name)
+            crate::analysis::handles::binding_ranges(&source, &name)
         } else {
             // Rust symbol: keep only references that map back into this document.
             let rsx_path = file_path?;
@@ -991,7 +975,7 @@ impl Backend {
         )
     }
 
-    /// `textDocument/references`: every use of the symbol under the cursor — `@class`/`$signal` (file-scoped) and component tags (cross-file) natively, or a Rust identifier in `[logic]`/`[play]`/`[view]` via the embedded analyzer.
+    /// `textDocument/references`: every use of the symbol under the cursor — `@class`, the names [`handles`](crate::analysis::handles) resolves (file-scoped) and component tags (cross-file) natively, or a Rust identifier in `[logic]`/`[play]`/`[view]` via the embedded analyzer.
     pub async fn references(&self, params: ReferenceParams) -> Option<Vec<Location>> {
         let uri = &params.text_document_position.text_document.uri;
         let pos = params.text_document_position.position;
@@ -1017,11 +1001,8 @@ impl Backend {
                 .collect();
             return Some(locations);
         }
-        // File-scoped signal → single-file occurrences ([logic] decl/uses + `$name` in [view]).
-        if let Some(name) =
-            crate::analysis::occurrences::signal_at(&source, pos.line, pos.character)
-        {
-            let locations = crate::analysis::occurrences::signal_occurrences(&source, &name)
+        if let Some(name) = crate::analysis::handles::binding_at(&source, pos.line, pos.character) {
+            let locations = crate::analysis::handles::binding_ranges(&source, &name)
                 .into_iter()
                 .map(|range| Location {
                     uri: uri.clone(),
@@ -1051,7 +1032,7 @@ impl Backend {
         (!locations.is_empty()).then_some(locations)
     }
 
-    /// `textDocument/prepareRename`: confirm the cursor is on a renameable symbol — `@class`, `$signal`, a component tag, or a Rust identifier in `[logic]`/`[play]`/`[view]` — and return the range to edit.
+    /// `textDocument/prepareRename`: confirm the cursor is on a renameable symbol — `@class`, a name [`handles`](crate::analysis::handles) resolves, a component tag, or a Rust identifier in `[logic]`/`[play]`/`[view]` — and return the range to edit.
     pub async fn prepare_rename(
         &self,
         params: TextDocumentPositionParams,
@@ -1066,10 +1047,8 @@ impl Backend {
             .is_some()
         {
             crate::analysis::occurrences::occurrence_at(&source, pos.line, pos.character)?
-        } else if crate::analysis::occurrences::signal_at(&source, pos.line, pos.character)
-            .is_some()
-        {
-            crate::analysis::occurrences::signal_occurrence_at(&source, pos.line, pos.character)?
+        } else if crate::analysis::handles::binding_at(&source, pos.line, pos.character).is_some() {
+            crate::analysis::handles::name_range_at(&source, pos.line, pos.character)?
         } else if crate::analysis::occurrences::component_at(&source, pos.line, pos.character)
             .is_some()
         {
@@ -1100,7 +1079,7 @@ impl Backend {
         RenameRefused(message)
     }
 
-    /// `textDocument/rename`: rewrite every occurrence of the symbol under the cursor. `@class`/`$signal` are single-file text rewrites; a component tag renames its `.rsx` file + markup usages + Rust references (cross-file); a Rust identifier in `[logic]`/`[play]`/`[view]` is renamed via the analyzer's find-all-references, reverse-mapped onto the `.rsx` (and any real `.rs` files). A rename that cannot be carried out whole is refused rather than applied in part.
+    /// `textDocument/rename`: rewrite every occurrence of the symbol under the cursor. `@class` and the names [`handles`](crate::analysis::handles) resolves are single-file text rewrites, but for a prop, which callers name too; a component tag renames its `.rsx` file + markup usages + Rust references (cross-file); a Rust identifier in `[logic]`/`[play]`/`[view]` is renamed via the analyzer's find-all-references, reverse-mapped onto the `.rsx` (and any real `.rs` files). A rename that cannot be carried out whole is refused rather than applied in part.
     pub async fn rename(
         &self,
         params: RenameParams,
@@ -1121,7 +1100,6 @@ impl Backend {
             (source, theme)
         };
 
-        // File-scoped class / signal → single-file text rewrite.
         let single_file = if let Some(name) =
             crate::analysis::occurrences::class_at(&source, pos.line, pos.character)
         {
@@ -1139,9 +1117,18 @@ impl Backend {
             Some(crate::analysis::occurrences::class_occurrences(
                 &source, &name,
             ))
+        } else if let Some(binding) =
+            crate::analysis::handles::binding_at(&source, pos.line, pos.character)
+        {
+            if binding.origin == crate::analysis::handles::Origin::Prop {
+                return Err(self.rename_refused(&format!(
+                    "`{}` is a prop, which every call to the component names as an attribute, so a rename in this file alone would leave those calls naming the old prop",
+                    binding.name
+                )));
+            }
+            Some(crate::analysis::handles::binding_ranges(&source, &binding))
         } else {
-            crate::analysis::occurrences::signal_at(&source, pos.line, pos.character)
-                .map(|name| crate::analysis::occurrences::signal_occurrences(&source, &name))
+            None
         };
         if let Some(occurrences) = single_file {
             let edits: Vec<TextEdit> = occurrences
@@ -1257,15 +1244,11 @@ impl Backend {
             store.latest_source(uri).cloned()
         }?;
         let mut data = crate::analysis::semantic_tokens::semantic_tokens(&source);
-        // Our types were mapped onto the advertised legend at `initialize`; the editor decodes against that one, not ours.
-        if let Ok(map) = self.token_types.lock()
-            && let Some(map) = map.as_ref()
+        // Our legend was mapped onto the advertised one at `initialize`; the editor decodes against that one, not ours.
+        if let Ok(legend) = self.token_legend.lock()
+            && let Some(legend) = legend.as_ref()
         {
-            for token in &mut data {
-                if let Some(&at) = map.get(token.token_type as usize) {
-                    token.token_type = at;
-                }
-            }
+            data.iter_mut().for_each(|token| legend.translate(token));
         }
         Some(SemanticTokensResult::Tokens(SemanticTokens {
             result_id: None,

@@ -192,7 +192,7 @@ impl Parser {
         self.pos += 1;
 
         // Split on the first standalone ` in `, then peel off the optional trailing clauses.
-        let header = split_for_in(&rest).map_err(|message| ParseError {
+        let header = parse_for_header(&rest).map_err(|message| ParseError {
             message,
             line: number,
         })?;
@@ -344,14 +344,75 @@ impl NodeKind {
         if content.starts_with("//") {
             return Self::Comment;
         }
-        match content.split_whitespace().next().unwrap_or_default() {
-            "if" => Self::If,
-            "for" => Self::For,
-            "match" => Self::Match,
-            "let" => Self::Let,
-            _ => Self::Element,
+        match ControlFlowKeyword::of(content.split_whitespace().next().unwrap_or_default()) {
+            Some(ControlFlowKeyword::If) => Self::If,
+            Some(ControlFlowKeyword::For) => Self::For,
+            Some(ControlFlowKeyword::Match) => Self::Match,
+            Some(ControlFlowKeyword::Let) => Self::Let,
+            Some(ControlFlowKeyword::Else) | None => Self::Element,
         }
     }
+}
+
+/// A word that opens a control-flow line of a view rather than naming an element: the line is Rust, not a tag and its attributes.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ControlFlowKeyword {
+    /// `if <condition>`.
+    If,
+    /// `else` or `else if <condition>`, continuing the `if` above it.
+    Else,
+    /// `for <pattern> in <iterable>`.
+    For,
+    /// `match <scrutinee>`, whose direct children are its arms.
+    Match,
+    /// A verbatim `let` statement.
+    Let,
+}
+
+impl ControlFlowKeyword {
+    /// The keyword `word` is, if it is one.
+    pub fn of(word: &str) -> Option<Self> {
+        match word {
+            "if" => Some(Self::If),
+            "else" => Some(Self::Else),
+            "for" => Some(Self::For),
+            "match" => Some(Self::Match),
+            "let" => Some(Self::Let),
+            _ => None,
+        }
+    }
+}
+
+/// Whether each line of `source` is the pattern of a `match` arm in a view: a line indented as the first child of a `match` line it sits under. A `//` note among the arms is none.
+pub fn match_arm_lines(source: &str) -> Vec<bool> {
+    let mut arms = vec![false; source.lines().count()];
+    let mut open: Vec<(usize, Option<usize>)> = Vec::new();
+    for line in lex(source) {
+        if line.section != Section::View {
+            open.clear();
+            continue;
+        }
+        let kind = NodeKind::of(&line.content);
+        if line.is_blank() || kind == NodeKind::Comment {
+            continue;
+        }
+        while open
+            .last()
+            .is_some_and(|&(indent, _)| indent >= line.indent)
+        {
+            open.pop();
+        }
+        if let Some((_, arms_indent)) = open.last_mut()
+            && *arms_indent.get_or_insert(line.indent) == line.indent
+        {
+            arms[line.number - 1] = true;
+            continue;
+        }
+        if kind == NodeKind::Match {
+            open.push((line.indent, None));
+        }
+    }
+    arms
 }
 
 /// Whether a view line opens with an attribute — `key:value` or a directive `key(…)` — and so continues the attribute list of the element above it.
@@ -463,8 +524,8 @@ fn join_header(lines: &[Line]) -> String {
 
 const FOR_USAGE: &str = "expected `for <pattern> in <expr> [key <expr>] [gap:<expr>] [virtual row_height:<expr> | virtual estimated_height:<expr> [overscan:<px>] [rows:<handle>]]`";
 
-/// Splits a `for` header into `(pattern, iterable, key_expr, gap_expr, virtual clause)`: on the first ` in ` keyword, then an optional trailing `virtual …` clause, then an optional trailing ` gap:<expr>` clause (item spacing, reactive-list only), then an optional ` key <expr>` clause (identity for reconciliation; without it a reactive list keys each row on its index). `gap` is the last token once `virtual` is gone, so it's peeled off before the `key` search.
-fn split_for_in(rest: &str) -> Result<ForHeader, String> {
+/// Splits what follows `for` on a header line into a [`ForHeader`]: on the first ` in ` keyword, then an optional trailing `virtual …` clause, then an optional trailing ` gap:<expr>` clause (item spacing, reactive-list only), then an optional ` key <expr>` clause (identity for reconciliation; without it a reactive list keys each row on its index). `gap` is the last token once `virtual` is gone, so it's peeled off before the `key` search.
+pub fn parse_for_header(rest: &str) -> Result<ForHeader, String> {
     let malformed = || format!("{FOR_USAGE}, got `for {rest}`");
     let tokens = Tokens::of(rest);
     let in_idx = tokens
@@ -545,15 +606,6 @@ fn parse_virtual_clause(tokens: &[&str]) -> Result<VirtualClause, String> {
             _ => Ok(clause),
         },
     }
-}
-
-/// The parsed pieces of a `for` header line.
-struct ForHeader {
-    pattern: String,
-    iterable: String,
-    key_expr: Option<String>,
-    gap_expr: Option<String>,
-    virtual_clause: Option<VirtualClause>,
 }
 
 /// Splits `<scrutinee> [as <name>] [key <expr>]` into its three parts. `key` is peeled first so an `as` inside the key expression cannot be mistaken for the binding.

@@ -275,3 +275,90 @@ async fn a_component_nobody_defines_is_declined_without_asking_rust_analyzer() {
     assert!(matches!(renamed, Ok(None)));
     assert!(shown_messages(&mut editor).is_empty());
 }
+
+/// Renames what is under `line`:`character` of an open `source`, answered without rust-analyzer.
+async fn rename_in(
+    source: &str,
+    line: u32,
+    character: u32,
+    new_name: &str,
+) -> (
+    Result<Option<WorkspaceEdit>, RenameRefused>,
+    UnboundedReceiver<Value>,
+) {
+    let (backend, editor) = backend_with(AnalyzerState::Failed);
+    let uri = crate::uri::from_path(&std::env::temp_dir().join("handles.rsx")).unwrap();
+    backend
+        .store
+        .write()
+        .await
+        .reparse(uri.clone(), source.to_owned());
+    let renamed = backend
+        .rename(RenameParams {
+            text_document_position: TextDocumentPositionParams {
+                text_document: TextDocumentIdentifier { uri },
+                position: Position { line, character },
+            },
+            new_name: new_name.to_owned(),
+            work_done_progress_params: Default::default(),
+        })
+        .await;
+    (renamed, editor)
+}
+
+/// The text `source` holds once `edit`'s changes are applied to it.
+fn applied(source: &str, edit: &WorkspaceEdit) -> String {
+    let edits = edit.changes.as_ref().unwrap().values().next().unwrap();
+    let mut lines: Vec<String> = source.lines().map(str::to_owned).collect();
+    let mut edits: Vec<&TextEdit> = edits.iter().collect();
+    edits
+        .sort_by_key(|edit| std::cmp::Reverse((edit.range.start.line, edit.range.start.character)));
+    for edit in edits {
+        let line = &mut lines[edit.range.start.line as usize];
+        let (start, end) = (
+            edit.range.start.character as usize,
+            edit.range.end.character as usize,
+        );
+        line.replace_range(start..end, &edit.new_text);
+    }
+    lines.join("\n") + "\n"
+}
+
+#[tokio::test]
+async fn renaming_a_typed_let_handle_renames_its_declaration_and_every_use() {
+    let source = "[logic]\nlet selected: Binding<bool> = make();\n[view]\ncheckbox selected:selected label:\"x\"\n        on_toggle:(|| selected.set(true))\n    text \"{$selected}\"\n";
+    let (renamed, _) = rename_in(source, 3, 20, "chosen").await;
+    let edit = renamed.unwrap().unwrap();
+    assert_eq!(
+        applied(source, &edit),
+        "[logic]\nlet chosen: Binding<bool> = make();\n[view]\ncheckbox selected:chosen label:\"x\"\n        on_toggle:(|| chosen.set(true))\n    text \"{$chosen}\"\n"
+    );
+}
+
+#[tokio::test]
+async fn renaming_a_keyless_loop_row_renames_it_within_its_loop_alone() {
+    let source = "[logic]\nlet todos = signal(Vec::new());\nlet todo = signal(0);\n[view]\ncol\n    for todo in $todos\n        row done:todo\n        text \"{$todo}\"\n    row done:todo\n";
+    let (renamed, _) = rename_in(source, 6, 18, "item").await;
+    let edit = renamed.unwrap().unwrap();
+    assert_eq!(
+        applied(source, &edit),
+        "[logic]\nlet todos = signal(Vec::new());\nlet todo = signal(0);\n[view]\ncol\n    for item in $todos\n        row done:item\n        text \"{$item}\"\n    row done:todo\n"
+    );
+}
+
+/// A prop is named by every call to the component, in other files and in Rust, so renaming it here alone would break them: the rename is refused, and the user told why.
+#[tokio::test]
+async fn renaming_a_prop_handle_is_refused_and_the_user_told_why() {
+    let source = "[logic]\npub struct Props {\n    pub label: Reactive<String>,\n}\n[view]\nchip label:props.label\n";
+    let (renamed, mut editor) = rename_in(source, 5, 18, "title").await;
+    let refused = renamed.expect_err("a prop rename cannot reach the calls to the component");
+    assert!(
+        refused.message().contains("`label` is a prop"),
+        "{}",
+        refused.message()
+    );
+    assert_eq!(
+        shown_messages(&mut editor),
+        vec![refused.message().to_owned()]
+    );
+}

@@ -1,6 +1,6 @@
 //! Completion: what may be written at the cursor, decided from the `.rsx` section it is in.
 
-use crate::analysis::occurrences::declared_signals;
+use crate::analysis::handles;
 use crate::analysis::preview_header::{self, HeaderKind, Place, TokenKind};
 use crate::position::{Section, find_section_at};
 use crate::project::ProjectInfo;
@@ -11,10 +11,10 @@ use lsp_types::{
 };
 use std::collections::HashSet;
 use std::path::Path;
-use telar_parser::{Preview, RsxDocument, ViewNode, continued_element_line};
+use telar_parser::{ControlFlowKeyword, RsxDocument, ViewNode, continued_element_line};
 use telar_project::naming::to_pascal_case;
 use telar_transpiler::PreviewOption;
-use telar_transpiler::{color_attr_keys, color_keywords, is_builtin_tag, is_control_flow_keyword};
+use telar_transpiler::{color_attr_keys, color_keywords, is_builtin_tag};
 
 /// What may be written at the cursor: an element name, an attribute key, a color, a class, a signal, the name after `$theme.`, or a preview header's option, its value, or an inline matrix's axis or value.
 #[derive(Debug, PartialEq, Eq)]
@@ -77,7 +77,7 @@ pub fn completion_context(source: &str, line: u32, character: u32) -> Option<Com
     };
 
     // Control-flow lines carry Rust expressions, and `:|` marks a closure attribute value that runs to end of line — neither is an element/attr position.
-    if is_control_flow_keyword(&tag) || rest.contains(":|") {
+    if ControlFlowKeyword::of(&tag).is_some() || rest.contains(":|") {
         return None;
     }
 
@@ -357,18 +357,9 @@ pub fn style_class_items(
         .collect()
 }
 
-/// The signals a `$` may read on 0-based `line`, offered after it. A preview builds in a fn of its own, out of reach of the component's `[logic]`, so in a preview's body these are the signals its `args(…)` declares, a `values(…)` name being a plain value written bare; anywhere else, the signals and memos `[logic]` declares. `insert_text` drops the `$` (the trigger char is already typed), so completing leaves a single `$name`.
-pub fn signal_items(source: &str, doc: &RsxDocument, line: u32) -> Vec<CompletionItem> {
-    let names = match preview_at(doc, line) {
-        Some(preview) => preview
-            .args
-            .iter()
-            .filter(|arg| arg.kind == telar_parser::ArgKind::Signal)
-            .map(|arg| arg.name.clone())
-            .collect(),
-        None => declared_signals(source),
-    };
-    names
+/// The handles a `$` may read on 0-based `line`, offered after it: those [`handles::readable_at`] finds in scope there. `insert_text` drops the `$` (the trigger char is already typed), so completing leaves a single `$name`.
+pub fn signal_items(source: &str, line: u32) -> Vec<CompletionItem> {
+    handles::readable_at(source, line)
         .into_iter()
         .map(|name| CompletionItem {
             label: format!("${name}"),
@@ -377,14 +368,6 @@ pub fn signal_items(source: &str, doc: &RsxDocument, line: u32) -> Vec<Completio
             ..Default::default()
         })
         .collect()
-}
-
-/// The preview whose header or body holds 0-based `line`.
-fn preview_at(doc: &RsxDocument, line: u32) -> Option<&Preview> {
-    doc.previews
-        .iter()
-        .rev()
-        .find(|preview| preview.line <= line as usize + 1)
 }
 
 /// The options a preview header takes, and on a variant, `args(…)`.
@@ -528,7 +511,7 @@ pub fn matrix_axis_items(doc: &RsxDocument, line: u32, line_text: &str) -> Vec<C
         .collect();
     let declared = preview_header::header_tokens(line_text)
         .into_iter()
-        .filter(|token| token.kind == TokenKind::ArgName)
+        .filter(|token| matches!(token.kind, TokenKind::ArgName(_)))
         .map(|token| line_text[token.start..token.start + token.len].to_string());
     let arg_names: Vec<&str> = doc
         .previews

@@ -38,10 +38,10 @@ fn names_option_keys_arg_names_and_matrix_axes() {
         spans(line),
         vec![
             (TokenKind::OptionKey, "args"),
-            (TokenKind::ArgName, "agree"),
-            (TokenKind::ArgName, "label"),
+            (TokenKind::ArgName(ArgList::Args), "agree"),
+            (TokenKind::ArgName(ArgList::Args), "label"),
             (TokenKind::OptionKey, "values"),
-            (TokenKind::ArgName, "tone"),
+            (TokenKind::ArgName(ArgList::Values), "tone"),
             (TokenKind::OptionKey, "layout"),
             (TokenKind::OptionKey, "matrix"),
             (TokenKind::MatrixAxis, "dir"),
