@@ -412,3 +412,23 @@ fn an_overlay_taken_down_is_not_told_the_pointer_left() {
     dispatch_overlays(&moved(400.0, 300.0));
     assert_eq!(*log.borrow(), ["moved"]);
 }
+
+#[test]
+fn an_overlay_opened_under_a_pointer_held_in_the_tree_leaves_the_gesture_to_the_tree() {
+    reset();
+    assert_eq!(dispatch_overlays(&press(50.0, 50.0)), EventResult::Ignored);
+    let (menu, hits) = sink(Rect::new(0.0, 0.0, 100.0, 100.0));
+    let id = register_overlay(menu);
+
+    assert_eq!(dispatch_overlays(&moved(52.0, 50.0)), EventResult::Ignored);
+    assert_eq!(
+        dispatch_overlays(&released(52.0, 50.0)),
+        EventResult::Ignored
+    );
+    assert_eq!(hits.get(), 0, "the menu opened mid-press hears none of it");
+
+    assert_eq!(dispatch_overlays(&press(50.0, 50.0)), EventResult::Handled);
+    assert_eq!(hits.get(), 1, "the next press is the menu's");
+
+    unregister_overlay(id);
+}

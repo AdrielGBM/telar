@@ -462,7 +462,12 @@ open a submenu with its cursor on its first row; the arrow back or Escape shut i
 the panel it opened from; Escape on the first panel closes the menu and gives the keyboard back to what held it
 before, the menu's button or, for a context menu, whatever had it. A context menu asked for from the keyboard —
 the context-menu key or Shift+F10 while the keyboard is inside its target — opens under the focused control, or where a widget in the target says (a tree, under its cursor row), with
-its cursor on its first row. A
+its cursor on its first row. One asked for with the pointer opens where it pressed with its cursor on no row: a
+secondary click, or on a touch screen a long press, a finger or a pen held still on the target for the theme's
+`motion_long_press` (half a second by default) without moving past the tap slop, which a screen has no other
+way to ask with. Lifting that finger activates nothing under it, a scroll or a drag started instead never opens
+the menu, and a mouse held still is a click like any other. What the finger pressed is drawn at rest as the menu
+opens, and in a browser neither its own context menu, its long-press callout nor a selection shows over the app's. A
 `select` is a `combobox` whose list is a `listbox` of `option`s, the select-only combobox of WAI-ARIA: the
 keyboard stays on the combobox, and each option is `selected` while it is the bound choice, not while the
 cursor is on it. It is named by its label, or with none by a box that holds it alone, and failing that by its placeholder, and says the choice it holds as its value. Shut, Down, Up, Enter and Space open the list on that choice, Home and End on the first and last, and a character on the first choice it starts; open, the arrows move the cursor without choosing, Enter, Space, Alt+Up and Tab choose (Tab then moves on, as a field keeps what was typed when it is left), and Escape shuts it with the choice unchanged. A `menu` or a `select` with `search` on, and the `command_menu`,

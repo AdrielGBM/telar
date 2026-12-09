@@ -865,7 +865,7 @@ fn alt_with_a_side_arrow_is_not_kept_from_the_host() {
 }
 
 fn secondary(pressed: bool, x: f64, y: f64) -> Event {
-    let (button, source) = (PointerButton::Secondary, telar::PointerSource::Mouse);
+    let (button, source) = (telar::PointerButton::Secondary, telar::PointerSource::Mouse);
     match pressed {
         true => Event::PointerPressed {
             x,
@@ -978,6 +978,21 @@ fn a_secondary_press_on_a_row_asks_for_its_menu_and_moves_the_cursor_there() {
         "the row it was about holds the cursor"
     );
     assert_eq!(tree.selected(), None, "asking for a menu chooses nothing");
+}
+
+#[test]
+fn a_long_press_on_a_row_asks_for_its_menu_and_chooses_nothing() {
+    let mut tree = Mounted::in_a_menu(catalog());
+    let (x, y) = telar::testing::center(tree.row("Layout").rect);
+    tree.send(telar::testing::finger_press(x, y));
+    advance_time(telar::use_theme_tokens().motion_long_press());
+    tree.send(telar::testing::finger_release(x, y));
+    let asked = tree.asked.borrow().clone();
+    assert_eq!(asked.len(), 1);
+    assert_eq!(&*asked[0].id, "layout", "the row under the finger");
+    assert_eq!(menus(), 1, "the menu opens");
+    assert_eq!(tree.selected(), None, "lifting the finger chooses nothing");
+    assert!(tree.picked.borrow().is_empty(), "nor activates the row");
 }
 
 #[test]

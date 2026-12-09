@@ -1,4 +1,4 @@
-//! The sidebar's context menu: what a secondary press or the context-menu key offers on a preview, on a group, or on the empty space under the rows.
+//! The sidebar's context menu: what a secondary press, a long press or the context-menu key offers on a preview, on a group, or on the empty space under the rows.
 
 use std::collections::HashSet;
 use std::sync::Arc;

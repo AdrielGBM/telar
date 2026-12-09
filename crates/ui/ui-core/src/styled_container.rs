@@ -1,5 +1,6 @@
 //! [`StyledContainer`]: the painted box every interactive widget is built on — state styles, gestures, focus and transforms.
 
+use std::cell::Cell;
 use std::rc::Rc;
 
 use crate::painting::painting;
@@ -230,9 +231,11 @@ struct StateStyle {
     // Mouse only, like the hover callback.
     hover: Option<Box<dyn Fn(Rect) -> RectStyle>>,
     is_hovered: RwSignal<bool>,
-    // The pressed / CSS `:active` state, taking precedence over `hover`. Mouse and touch; cleared on release, leave, or drag-off.
+    // The pressed / CSS `:active` state, taking precedence over `hover`. Mouse and touch; cleared on release, leave, drag-off, or a long press answering it.
     active: Option<Box<dyn Fn(Rect) -> RectStyle>>,
     is_active: RwSignal<bool>,
+    // The press that made the box active, whose pressed look a long press answering it ends before the finger lifts.
+    pressed_by: Cell<Pointing>,
     // Ahead of every other state: a control that cannot be used must not also look pressable.
     disabled: Option<Box<dyn Fn(Rect) -> RectStyle>>,
     // Laid *over* whichever state won, not instead of it.
@@ -253,6 +256,7 @@ impl Default for StateStyle {
             is_hovered: signal(false),
             active: None,
             is_active: signal(false),
+            pressed_by: Cell::new(Pointing::Mouse),
             disabled: None,
             focus: None,
             keyboard_cursor: None,
@@ -655,7 +659,10 @@ impl StyledContainer {
     fn state_style(&self, state: PaintState) -> Option<&dyn Fn(Rect) -> RectStyle> {
         let (style, is_engaged): (_, fn(&Self) -> bool) = match state {
             PaintState::Disabled => (&self.state.disabled, Self::is_disabled),
-            PaintState::Active => (&self.state.active, |box_| box_.state.is_active.get()),
+            PaintState::Active => (&self.state.active, |box_| {
+                box_.state.is_active.get()
+                    && !crate::press::long_pressed(box_.state.pressed_by.get())
+            }),
             PaintState::Hover => (&self.state.hover, |box_| box_.state.is_hovered.get()),
         };
         style.as_deref().filter(|_| is_engaged(self))
@@ -684,11 +691,8 @@ impl StyledContainer {
         let was_dragging = self.drag.has_started();
         let dragged = self.drag.moved(event, rect) == EventResult::Handled || sourced;
         // A stroke past its drag threshold has committed to being a drag, so it is no longer a tap, on this box or on anything it holds, which the drag may carry along under the pointer. Only for a box that set one: without a threshold both have always fired, and a slider taking a press keeps that.
-        if self.drag.has_threshold() && self.drag.has_started() {
-            self.press.cancel();
-            if !was_dragging {
-                self.dispatch_children(&Event::CursorLeft);
-            }
+        if self.drag.has_threshold() && self.drag.has_started() && !was_dragging {
+            self.cancel_presses_within();
         }
         let child = self.dispatch_children(event);
         // A move is broadcast for gestures already running, but only the topmost box under the pointer is hovered.
@@ -737,14 +741,21 @@ impl StyledContainer {
             return below;
         }
         // A child takes the tap; the innermost drag takes the stroke. Standing this drag down because a child took the press made a strip draggable only where nothing pressable sat in it; arming it regardless moved the band and reordered the tab on one press. So the children are asked who claimed the stroke.
-        let (below, claimed) = crate::drag::claimed(|| self.dispatch_children(event));
+        let ((below, claimed), held_below) = crate::press::long_press_claimed(|| {
+            crate::drag::claimed(|| self.dispatch_children(event))
+        });
         let swallows = self.swallows(hit, x, y);
         // Said after the children have had the press and before this returns, so it reaches whatever contains this box.
         if swallows || (self.holds_stroke && hit.contains(x as f32, y as f32)) {
             crate::drag::claim();
         }
+        // Whoever a child's tap belongs to, a long press is the innermost box's that answers one, unless a child took the whole stroke, as a drag or a box that swallows it does.
+        let holds = !claimed && !held_below;
         if below == EventResult::Handled {
             self.press.cancel();
+            if holds {
+                self.press.hold(event, hit);
+            }
             if self.drag.is_set() && !claimed {
                 self.drag.press(event, rect, hit);
             }
@@ -767,6 +778,9 @@ impl StyledContainer {
         };
         let tapped =
             self.press.is_set() && self.press.arm(event, rect, hit) == EventResult::Handled;
+        if holds {
+            self.press.hold(event, hit);
+        }
         let dragged = !claimed
             && self.drag.is_set()
             && self.drag.press(event, rect, hit) == EventResult::Handled;
@@ -799,6 +813,12 @@ impl StyledContainer {
             if let Some(source) = &mut self.drag_source {
                 source.disarm();
             }
+        }
+        // The long press already answered this finger, so lifting it taps nothing it held; reporting it handled cancels the taps of the boxes around too.
+        if self.press.ends_long_press(event) {
+            self.drag.end(None);
+            self.cancel_presses_within();
+            return EventResult::Handled;
         }
         if self.dispatch_children(event) == EventResult::Handled {
             self.press.cancel();
@@ -1400,6 +1420,9 @@ impl StyledContainer {
     }
 
     fn set_active(&self, active: bool) {
+        if active {
+            self.state.pressed_by.set(crate::pointer::pointing_now());
+        }
         if self.state.active.is_some() && self.state.is_active.get() != active {
             self.state.is_active.set(active);
         }
@@ -1410,6 +1433,12 @@ impl StyledContainer {
             || self.pointer.hover.is_some()
             || self.pointer.cursor.is_some()
             || self.pointer.engagement.is_some()
+    }
+
+    /// Ends the press as a tap and as a long press, here and on everything the box holds, whose pressed look goes with it: the stroke has become something else, a drag, or a long press that answered it.
+    fn cancel_presses_within(&mut self) {
+        self.press.cancel();
+        self.dispatch_children(&Event::CursorLeft);
     }
 
     /// Drops everything that meant *the pointer is inside this box*: hover, the pressed look, and a tap still waiting for a release within the bounds. Deliberately not the drag — that one is measured from the press and does not care where the pointer has wandered to.
@@ -1577,7 +1606,7 @@ impl StyledContainer {
 
     /// Fire `f(button)` on a tap with a **non-primary** button — `Secondary` (right) or `Auxiliary` (middle). Same tap-on-release semantics as [`Self::on_press`]: a child that handles the press wins, and travel past the tap slop cancels it.
     ///
-    /// Opt-in per box rather than folded into `on_press`, because a non-primary press otherwise falls through to whatever is behind it — silently swallowing right-clicks on every pressable box would break that.
+    /// Opt-in per box rather than folded into `on_press`, because a non-primary press otherwise falls through to whatever is behind it — silently swallowing right-clicks on every pressable box would break that. It reports the button; a box that opens a menu about what it holds answers [`on_context_menu`](Self::on_context_menu) instead, which a finger asks for too.
     pub fn on_alt_press(self, f: impl Fn(PointerButton) + 'static) -> Self {
         self.maybe_on_alt_press(Some(Handler::from(f)))
     }
@@ -1586,6 +1615,21 @@ impl StyledContainer {
     pub fn maybe_on_alt_press(mut self, f: Option<Handler<fn(PointerButton)>>) -> Self {
         let Some(f) = f else { return self };
         self.press.set_alt_press(f);
+        self.mark_interactive(Answering::Operated);
+        self
+    }
+
+    /// Fire `f(x, y)` when the pointer asks for a context menu on the box, with where it asked in the surface's coordinates, which a menu anchored at the point opens at: a tap with the secondary button, as [`on_alt_press`](Self::on_alt_press) completes one, or a [long press](Self::on_long_press) by a finger or a pen. The keyboard's request, the context-menu key or Shift+F10, is the focused control's to answer, as a key is.
+    ///
+    /// Like `on_alt_press`, it takes no primary press from the box around: a box answering only this is no button, and a tap on it still reaches whatever holds it.
+    pub fn on_context_menu(self, f: impl Fn(f32, f32) + 'static) -> Self {
+        self.maybe_on_context_menu(Some(Handler::from(f)))
+    }
+
+    /// [`on_context_menu`](Self::on_context_menu) for a handler the caller may not have supplied.
+    pub fn maybe_on_context_menu(mut self, f: Option<Handler<fn(f32, f32)>>) -> Self {
+        let Some(f) = f else { return self };
+        self.press.set_context_menu(f);
         self.mark_interactive(Answering::Operated);
         self
     }
@@ -1605,7 +1649,9 @@ impl StyledContainer {
         self
     }
 
-    /// Fires once a press inside the box is held past ~500ms without moving past the tap slop, instead of `on_press`'s tap-on-release. There is no dedicated timer in the gesture pipeline, so the threshold is only checked on the next pointer event after the press (a move or the release) — it fires slightly late, never at exactly 500ms, and a release before that next check-in is a normal tap.
+    /// Fires once a finger or a pen pressed inside the box rests there for the theme's [`motion_long_press`](theme_core::ThemeTokens::motion_long_press), timed on the timer clock, without traveling past the tap slop; lifting it then completes no tap, on this box or on anything it holds or sits in. Moving past the slop, lifting it sooner, a drag or a scroll taking the stroke, or the pointer being canceled ends it unfired. A mouse held still is a press like any other: a mouse asks for more with its other buttons.
+    ///
+    /// The innermost box that answers a long press takes it, whichever takes the tap, unless something inside took the whole stroke as a drag. It fires alongside [`on_context_menu`](Self::on_context_menu) on a box that answers both.
     pub fn on_long_press(self, on_long_press: impl Into<Handler>) -> Self {
         self.maybe_on_long_press(Some(on_long_press.into()))
     }
@@ -2172,7 +2218,13 @@ impl StyledContainer {
             }
             // Children get first refusal; only then does an `on_scroll` box under the wheel consume it.
             Event::Scrolled { delta, x, y, .. } => {
-                if self.dispatch_children(event) == EventResult::Handled {
+                let (child, scrolled) =
+                    crate::press::scrolled_within(|| self.dispatch_children(event));
+                if scrolled {
+                    self.press.cancel();
+                    self.set_active(false);
+                }
+                if child == EventResult::Handled {
                     return EventResult::Handled;
                 }
                 let Some(cb) = &self.pointer.scroll else {
@@ -2382,3 +2434,7 @@ mod hit_outset_tests;
 #[cfg(test)]
 #[path = "styled_container.moves_window.test.rs"]
 mod moves_window_tests;
+
+#[cfg(test)]
+#[path = "styled_container.long_press.test.rs"]
+mod long_press_tests;

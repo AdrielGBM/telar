@@ -928,48 +928,6 @@ fn on_press_fires_on_tap_not_press() {
     assert!(flag.get(), "release inside the box fires on_press");
 }
 
-// Fired on the next pointer event, since there is no dedicated timer, and it suppresses the tap.
-#[test]
-fn on_long_press_fires_after_threshold_not_on_quick_release() {
-    let long_flag = Rc::new(Cell::new(false));
-    let tap_flag = Rc::new(Cell::new(false));
-    let lf = long_flag.clone();
-    let tf = tap_flag.clone();
-    reset_layout_runtime();
-    let mut card = StyledContainer::new(
-        LayoutStyle::new().flex_column().width(200.0).height(100.0),
-        |_r| RectStyle::default(),
-        vec![],
-    )
-    .unwrap()
-    .on_press(move || tf.set(true))
-    .on_long_press(move || lf.set(true));
-    compute_layout(
-        card.layout_node(),
-        AvailableSpace::Definite(200.0),
-        AvailableSpace::Definite(100.0),
-    )
-    .unwrap();
-
-    card.on_event(&press(100.0, 50.0, PointerSource::Mouse));
-    card.on_event(&release(100.0, 50.0, PointerSource::Mouse));
-    assert!(tap_flag.get(), "a quick release still fires on_press");
-    assert!(
-        !long_flag.get(),
-        "a quick release must not fire on_long_press"
-    );
-
-    tap_flag.set(false);
-    card.on_event(&press(100.0, 50.0, PointerSource::Mouse));
-    std::thread::sleep(std::time::Duration::from_millis(550));
-    card.on_event(&release(100.0, 50.0, PointerSource::Mouse));
-    assert!(
-        long_flag.get(),
-        "a release after the threshold fires on_long_press"
-    );
-    assert!(!tap_flag.get(), "a long press must not also fire on_press");
-}
-
 fn counted_press(x: f64, count: u8) -> Event {
     Event::PointerPressed {
         x,
@@ -1162,7 +1120,7 @@ fn roles_on_every_target(card: StyledContainer) -> [renderer_core::Role; 2] {
 
 // The workshop's stage answers a right-click with a menu around a preview full of controls; as a button it nested every one of them inside it (axe's nested-interactive).
 #[test]
-fn a_box_answering_only_alt_or_long_presses_is_no_button() {
+fn a_box_answering_only_alt_presses_long_presses_or_context_menus_is_no_button() {
     use renderer_core::Role;
     assert_eq!(
         roles_on_every_target(laid_out_box().on_alt_press(|_| ())),
@@ -1170,6 +1128,10 @@ fn a_box_answering_only_alt_or_long_presses_is_no_button() {
     );
     assert_eq!(
         roles_on_every_target(laid_out_box().on_long_press(|| ())),
+        [Role::Group, Role::Group]
+    );
+    assert_eq!(
+        roles_on_every_target(laid_out_box().on_context_menu(|_, _| ())),
         [Role::Group, Role::Group]
     );
     assert_eq!(

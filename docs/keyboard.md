@@ -166,7 +166,10 @@ control does from the report.
 
 Declaring a chord takes it from the host for as long as the table answers it, so a table declares only the
 chords it means to take: the workshop's Alt+← and Alt+→ walk its previews instead of the browser's history,
-and a `context_menu` keeps Shift+F10 only while focus is inside its target.
+and a `context_menu` keeps Shift+F10 only while focus is inside its target. The context-menu key and Shift+F10
+are the keyboard's way of asking for that menu, opening it under the focused control; the pointer asks with a
+secondary click or, by a finger or a pen, a long press, and opens it where it pressed. All three end in the
+same request, so the menu, its rows, focus and dismissal are the same whichever asked.
 
 ## Groups that are one Tab stop
 

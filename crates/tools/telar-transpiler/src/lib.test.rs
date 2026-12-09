@@ -2848,6 +2848,21 @@ fn a_forwarded_alt_press_wires_the_maybe_form() {
     );
 }
 
+#[test]
+fn an_rsx_box_answers_a_context_menu_asked_for_at_a_point() {
+    let src = "[view]\nbox width:20 on_context_menu:(|x, y| println!(\"{x} {y}\"))\n";
+    let code = transpile_source(src, "demo", None, None).unwrap().rust_code;
+    assert!(code.contains(".on_context_menu("), "{code}");
+    assert!(code.contains("StyledContainer::"), "{code}");
+
+    let src = "[logic]\nlet menu: Option<Handler<fn(f32, f32)>> = None;\n\n[view]\nbox width:20 on_context_menu:menu\n";
+    let code = transpile_source(src, "demo", None, None).unwrap().rust_code;
+    assert!(
+        code.contains(".maybe_on_context_menu(::telar::IntoHandler::into_handler("),
+        "{code}"
+    );
+}
+
 /// The one escape hatch a 1069-line application needed: a node paints wherever its commands say, so without a clip an axis line runs straight over the header. `ClippedItem` existed the whole time; the markup had no way to ask for it, so the `.rsx` dropped into Rust and spliced the widget back in.
 #[test]
 fn a_clip_attribute_cuts_a_node_to_its_own_rect() {

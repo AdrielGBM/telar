@@ -9,14 +9,13 @@ use crate::shared::popup;
 use crate::shared::sheet::Presentation;
 use telar::{
     AnchorAlign, Anchored, ChordModifiers, ConsumedKeys, ControlSize, Handler, Key, Membership,
-    NamedKey, NodeId, PointerButton, Rect, Side, focus, memo, pointer_position, track_layout,
-    untrack,
+    NamedKey, NodeId, Rect, Side, focus, memo, track_layout, untrack,
 };
 
-/// How a context menu was asked for, which says where it opens and where its cursor starts: with a secondary press, at the pointer and on no row, or from the keyboard, under the box of the control the keyboard is on and on its first row.
+/// How a context menu was asked for, which says where it opens and where its cursor starts: with the pointer, a secondary press or a long press by a finger or a pen, where it was pressed and on no row, or from the keyboard, under the box of the control the keyboard is on and on its first row.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum MenuPlace {
-    /// Asked for with a secondary press: the pointer's position when it was pressed, where the menu opens.
+    /// Asked for with the pointer, a secondary press or a long press: where it was pressed, in the surface's coordinates, where the menu opens.
     At((f32, f32)),
     /// Asked for from the keyboard: the box of the control the keyboard is on, which the menu opens under.
     FromKeyboard(Rect),
@@ -25,7 +24,7 @@ pub enum MenuPlace {
 /// Where a member says a menu asked for from the keyboard opens, and what it is about, `None` to leave it to the menu.
 type KeyboardPlace = Rc<dyn Fn() -> Option<MenuPlace>>;
 
-/// The membership a [`context_menu`] gives what its `target` slot holds, which finds it with [`use_membership`](telar::use_membership): a widget that knows better than the menu where it was asked for, as a tree knows the row under the pointer or the one its cursor is on, opens it with [`ask`](Self::ask) and says where the context-menu key opens it with [`answers_keyboard`](Self::answers_keyboard). Anything else in the target opens it with a secondary press, at the pointer, or the context-menu key, under the control the keyboard is on.
+/// The membership a [`context_menu`] gives what its `target` slot holds, which finds it with [`use_membership`](telar::use_membership): a widget that knows better than the menu where it was asked for, as a tree knows the row under the pointer or the one its cursor is on, opens it with [`ask`](Self::ask) and says where the context-menu key opens it with [`answers_keyboard`](Self::answers_keyboard). Anything else in the target opens it with a secondary press or a long press, where it was pressed, or the context-menu key, under the control the keyboard is on.
 #[derive(Clone)]
 pub struct ContextMenuContext {
     asked: RwSignal<Option<MenuPlace>>,
@@ -71,7 +70,7 @@ pub(crate) fn focused_rect() -> Option<Rect> {
     Some(telar::anchor_rect(node, &laid))
 }
 
-/// A menu of rows about what its `target` holds, opened where it was asked for: at the pointer for a secondary press on the target, or under the control the keyboard is on for the context-menu key or Shift+F10 while the keyboard is inside it, the cursor then starting on its first row. A widget in the target that knows better where it was asked for opens it through a [`ContextMenuContext`].
+/// A menu of rows about what its `target` holds, opened where it was asked for: where it was pressed for a secondary press or a long press by a finger or a pen on the target, or under the control the keyboard is on for the context-menu key or Shift+F10 while the keyboard is inside it, the cursor then starting on its first row. A widget in the target that knows better where it was asked for opens it through a [`ContextMenuContext`].
 ///
 /// Not [`menu`](crate::menu), which drops from a button. Committing a row closes the menu, tells `on_activate` the row's key where it has one, and runs the row's own `on_press`; Escape or a press away closes it too, and the keyboard goes back to what held it before. Its rows are its children — `item`, `separator`, `group`, `submenu` — exactly as a `menu`'s are, declared again each time it opens and whenever what they read changes, so they may read what the target says was asked about.
 pub struct Props {
@@ -105,7 +104,7 @@ pub struct Props {
     /// Amends the paint of every panel — this component's **principal surface**. See [`telar::SurfaceStyle`] for when a theme token or [`MenuTokens`] is the right instrument instead.
     #[props(some, default)]
     pub style: Option<SurfaceAmendment>,
-    /// What the menu is about: the area a secondary press or the context-menu key asks for it on.
+    /// What the menu is about: the area a secondary press, a long press or the context-menu key asks for it on.
     pub target: Children,
     /// The rows, as a [`menu`](crate::menu)'s are, keyed by a `String` where a row's `key:` names it.
     #[props(default)]
@@ -132,11 +131,7 @@ let close = {
         }
     })
 };
-let asks_at_pointer = move |button: PointerButton| {
-    if button == PointerButton::Secondary {
-        asked.set(Some(MenuPlace::At(pointer_position().unwrap_or_default())));
-    }
-};
+let asks_at = move |x: f32, y: f32| asked.set(Some(MenuPlace::At((x, y))));
 let keyboard_keys = move || match area.peek().is_some_and(focus::holds_within) && asked.peek().is_none() {
     true => ConsumedKeys::function_key(10).chord(ChordModifiers::SHIFT),
     false => ConsumedKeys::EMPTY,
@@ -221,7 +216,7 @@ let panel = {
 
 [view]
 col
-    col node_id:area grow:1 min_width:0 min_height:0 on_alt_press:asks_at_pointer on_any_key:(move |key: &Key| asks_from_keyboard(key)) shortcut_keys:(keyboard_keys())
+    col node_id:area grow:1 min_width:0 min_height:0 on_context_menu:asks_at on_any_key:(move |key: &Key| asks_from_keyboard(key)) shortcut_keys:(keyboard_keys())
         children props.target member_of:context
     if $asked.is_some()
         overlay on_dismiss:close owned_by:area

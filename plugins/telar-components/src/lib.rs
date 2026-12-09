@@ -54,6 +54,9 @@ mod command_menu_test;
 #[path = "consistency.test.rs"]
 mod consistency_test;
 #[cfg(test)]
+#[path = "overlays/menu/context_menu.long_press.test.rs"]
+mod context_menu_long_press_test;
+#[cfg(test)]
 #[path = "control_boundary.test.rs"]
 mod control_boundary_test;
 #[cfg(test)]

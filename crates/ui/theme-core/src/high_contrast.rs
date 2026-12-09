@@ -146,6 +146,9 @@ impl ThemeTokens for HighContrast {
     fn motion_swipe_speed(&self) -> f32 {
         self.0.motion_swipe_speed()
     }
+    fn motion_long_press(&self) -> Duration {
+        self.0.motion_long_press()
+    }
     fn breakpoint_narrow(&self) -> f32 {
         self.0.breakpoint_narrow()
     }

@@ -231,24 +231,41 @@ pub fn secondary_click(x: impl Into<f64>, y: impl Into<f64>) -> [Event; 2] {
 /// A finger pressing and lifting at `(x, y)`, as a touch screen reports a tap.
 pub fn finger_tap(x: impl Into<f64>, y: impl Into<f64>) -> [Event; 2] {
     let (x, y) = (x.into(), y.into());
-    let finger = PointerSource::Touch { id: 0 };
-    [
-        Event::PointerPressed {
-            x,
-            y,
-            button: PointerButton::Primary,
-            source: finger.clone(),
-            count: None,
-        },
-        Event::PointerReleased {
-            x,
-            y,
-            button: PointerButton::Primary,
-            source: finger,
-            delivery: Delivery::Direct,
-        },
-    ]
+    [finger_press(x, y), finger_release(x, y)]
 }
+
+/// A finger landing at `(x, y)`: held there while the timer clock runs ([`advance_time`]), a long press.
+pub fn finger_press(x: impl Into<f64>, y: impl Into<f64>) -> Event {
+    Event::PointerPressed {
+        x: x.into(),
+        y: y.into(),
+        button: PointerButton::Primary,
+        source: FINGER,
+        count: None,
+    }
+}
+
+/// The finger that pressed moving to `(x, y)`.
+pub fn finger_moved(x: impl Into<f64>, y: impl Into<f64>) -> Event {
+    Event::PointerMoved {
+        x: x.into(),
+        y: y.into(),
+        source: FINGER,
+    }
+}
+
+/// The finger that pressed lifting at `(x, y)`, delivered to the tree alone ([`Delivery::Direct`]).
+pub fn finger_release(x: impl Into<f64>, y: impl Into<f64>) -> Event {
+    Event::PointerReleased {
+        x: x.into(),
+        y: y.into(),
+        button: PointerButton::Primary,
+        source: FINGER,
+        delivery: Delivery::Direct,
+    }
+}
+
+const FINGER: PointerSource = PointerSource::Touch { id: 0 };
 
 /// The mouse moving to `(x, y)`.
 pub fn moved(x: impl Into<f64>, y: impl Into<f64>) -> Event {

@@ -8,7 +8,7 @@ use std::sync::Arc;
 use telar::{
     Accessible, AlignItems, Border, BorderRadius, BoxText, Children, Clip, ClippedItem, ConsumedKeys, Container,
     Declared, Direction, DropPlace, Handler, JustifyContent, Key, LayoutError, LayoutItem,
-    LayoutScrollArea, LayoutStyle, Memo, NamedKey, PointerButton, Props, Reactive, Rect, RectStyle,
+    LayoutScrollArea, LayoutStyle, Memo, NamedKey, Props, Reactive, Rect, RectStyle,
     RwSignal, ShapeStyle, StyledContainer, Template, Text, TextLength, TextWrap, Toggle, Transform,
     box_item, direction_at, effect,
     focus::{self, Role, SetPosition},
@@ -251,7 +251,7 @@ pub struct TreeViewProps<K: RowKey> {
     /// Fired with the key of a node acted on: Enter on its row, or a second press on it soon after a first, each choosing it alone. A disabled node, or a branch where branches are not chosen, is never activated: Enter or a press opens or shuts such a branch instead.
     #[props(some, default)]
     pub on_activate: Option<Handler<fn(K)>>,
-    /// Fired with the row a context menu is asked about, before the menu opens, so its rows can say what they act on. Inside the `target` of a [`context_menu`](crate::context_menu), a secondary press on a row, or the context-menu key or Shift+F10 on the row the keyboard is on, opens that menu, at the pointer or under the row, and the row takes the keyboard cursor first, so it reads as the one the menu is about. Outside one, a secondary press is left to what is behind the tree.
+    /// Fired with the row a context menu is asked about, before the menu opens, so its rows can say what they act on. Inside the `target` of a [`context_menu`](crate::context_menu), a secondary press or a long press on a row, or the context-menu key or Shift+F10 on the row the keyboard is on, opens that menu, where it was pressed or under the row, and the row takes the keyboard cursor first, so it reads as the one the menu is about. Outside one, a secondary press is left to what is behind the tree.
     #[props(some, default)]
     pub on_context: Option<Handler<fn(TreeNode<K>)>>,
     /// Asked first about every key the tree hears, with the node the keyboard is on, and answering whether it took the key: the app's own commands, such as F2, Delete or Alt+↑, ahead of the tree's. It hears only the keys the tree keeps and those [`consumes_keys`](Self::consumes_keys) names. The tree walks only on bare arrows, Home, End, Page Up and Page Down, and bound to a [`Selection::Many`] on Shift with them, so any other combination with a modifier held is never the tree's.
@@ -1015,14 +1015,11 @@ fn build_row<K: RowKey>(
         .positioned(row.position)
         .on_press(press)
         .on_double_press(double_press)
-        .maybe_on_alt_press(tree.menu.is_some().then(|| {
+        .maybe_on_context_menu(tree.menu.is_some().then(|| {
             let (tree, row) = (tree.clone(), row.clone());
-            Handler::from(move |button: PointerButton| {
-                if button == PointerButton::Secondary {
-                    tree.state.take_focus();
-                    let at = telar::pointer_position().unwrap_or_default();
-                    tree.ask_context(&row, MenuPlace::At(at));
-                }
+            Handler::from(move |x: f32, y: f32| {
+                tree.state.take_focus();
+                tree.ask_context(&row, MenuPlace::At((x, y)));
             })
         }));
     let built = match row.node.is_branch() {

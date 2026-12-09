@@ -231,6 +231,14 @@ impl Component for Container {
                     input_region::target_for(self.node, rect, event),
                 )
             }
+            Event::Scrolled { .. } => {
+                let (child, scrolled) =
+                    crate::press::scrolled_within(|| self.dispatch_children(event));
+                if scrolled {
+                    self.press.cancel();
+                }
+                child
+            }
             // Neither delivers the release a tap needs, and a press left armed would pair with the next release and fire a click nobody made.
             Event::CursorLeft | Event::FocusChanged { is_focused: false } => {
                 self.press.cancel();

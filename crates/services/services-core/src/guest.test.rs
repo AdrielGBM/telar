@@ -1079,6 +1079,21 @@ const GUEST_OWN: &[(&str, &str, &str)] = &[
         "the app's own drag state",
     ),
     (
+        "crates/ui/ui-core/src/press.rs",
+        "LONG_PRESS_CLAIMED",
+        "the app's own press dispatch",
+    ),
+    (
+        "crates/ui/ui-core/src/press.rs",
+        "SCROLLED",
+        "the app's own press dispatch",
+    ),
+    (
+        "crates/ui/ui-core/src/press.rs",
+        "LONG_PRESSED",
+        "the app's own press state, set by a timer of its own",
+    ),
+    (
         "crates/ui/ui-core/src/keyboard.rs",
         "KEYBOARD",
         "the app's own keyboard state",

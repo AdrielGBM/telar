@@ -257,6 +257,10 @@ what was shown it has to be pulled past where it rests to be put away rather tha
 `motion_swipe_speed`, the px a second that carry it on to its next snap point or away however short the pull. It
 settles over `motion_long`, and at once under reduced motion, drawn toward its edge while it moves and laid out at
 the size of the place it rests in the frame it gets there, so its footer and the end of its body stay within reach.
+One more times a gesture rather than an animation: `motion_long_press`, how long a finger or a pen rests where it
+pressed before the press is a long press, as a context menu is asked for by touch (`on_long_press:` and
+`on_context_menu:` on a box). It runs on the timer clock, so neither the motion engine's time scale nor reduced
+motion changes it: shortened, a slow tap would open a menu.
 
 A catalog panel that opens beside its control (a popover, a menu, a select's list) emerges out of it; on a surface
 narrower than the theme's `breakpoint_narrow` it opens on a sheet instead (see [themes.md](themes.md#roles)), and

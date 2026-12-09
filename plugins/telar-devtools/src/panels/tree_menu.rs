@@ -1,4 +1,4 @@
-//! The context menu the inspection panels' trees share: opening or shutting a branch with everything under it, or the whole tree, from a secondary press or the context-menu key.
+//! The context menu the inspection panels' trees share: opening or shutting a branch with everything under it, or the whole tree, from a secondary press, a long press or the context-menu key.
 
 use std::collections::HashSet;
 use std::sync::Arc;

@@ -257,7 +257,7 @@ pub(super) fn cell(
     Ok(box_item(column))
 }
 
-/// The rows of the menu a secondary press on the cell opens: the preview on the Canvas view as the cell shows it.
+/// The rows of the menu a secondary press or a long press on the cell opens: the preview on the Canvas view as the cell shows it.
 fn cell_rows(state: &WorkshopState, entry: PreviewEntry, cell: MatrixCell) -> Rows<String> {
     let state = state.clone();
     markup(move |rows| {

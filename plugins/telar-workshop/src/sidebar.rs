@@ -1,4 +1,4 @@
-//! The sidebar: a search field over the previews, grouped by their title path in a tree, with a context menu on a secondary press.
+//! The sidebar: a search field over the previews, grouped by their title path in a tree, with a context menu on a secondary press or a long press.
 
 mod context;
 mod model;

@@ -6,7 +6,7 @@
 //!
 //! Click-through: an overlay may opt out of blocking ([`OverlaySink::blocking`] = false). Then, even for a point inside its content rect, the event is consumed only when one of its children actually handles it; otherwise it falls through to the overlays/tree behind. This is how a full-viewport toast or tooltip layer stays non-modal — clicks on its transparent area reach the page, only its visible panel captures.
 //!
-//! Capture: the overlay that handles a press captures the gesture, so the following moves/releases route to it regardless of where the pointer travels (a drag started in an overlay keeps tracking after the pointer leaves the overlay's box), until the release.
+//! Capture: the overlay that handles a press captures the gesture, so the following moves/releases route to it regardless of where the pointer travels (a drag started in an overlay keeps tracking after the pointer leaves the overlay's box), until the release. A press no overlay took captures the gesture for the tree the same way, so an overlay that opens under a pointer still held down — a menu a long press opened — does not take the release from the box that was pressed.
 
 use std::rc::Rc;
 
@@ -45,11 +45,20 @@ reactive_core::surface_local! {
 struct OverlayRegistry {
     // In document order; the last entry is topmost, so hit-tested first.
     entries: Vec<(u64, Rc<dyn OverlaySink>)>,
-    // Set on a press it handled, cleared on release.
-    captured: Option<u64>,
+    // Set on every press, cleared on release.
+    captured: Option<Capture>,
     // Every overlay the last move was dispatched to, so the next one that is not tells it the pointer left.
     hovered: Vec<u64>,
     next_id: u64,
+}
+
+/// Who a pointer gesture under way belongs to, from its press until its release.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+enum Capture {
+    /// The overlay with this id, which took the press.
+    Overlay(u64),
+    /// The tree, where a press no overlay took fell through.
+    Tree,
 }
 
 impl OverlayRegistry {
@@ -78,7 +87,7 @@ pub fn unregister_overlay(id: u64) {
     with_overlays(|r| {
         r.entries.retain(|(entry_id, _)| *entry_id != id);
         r.hovered.retain(|hovered| *hovered != id);
-        if r.captured == Some(id) {
+        if r.captured == Some(Capture::Overlay(id)) {
             r.captured = None;
         }
     });
@@ -93,7 +102,7 @@ fn pointer_pos(event: &Event) -> Option<(f32, f32)> {
     }
 }
 
-/// Routes a positioned pointer event to the overlay layer with priority over the main tree. Returns `Handled` when an overlay consumed the event (the caller then skips the tree walk, blocking content behind the overlay — but for a move, which the tree still hears with everything in it covered, so a box hovered under the overlay hears the pointer leave it) and `Ignored` when it should fall through to the tree (no overlays, or the point is outside every overlay and no gesture is captured). Non-pointer events always return `Ignored` so keyboard and `CursorLeft` keep broadcasting through the tree.
+/// Routes a positioned pointer event to the overlay layer with priority over the main tree. Returns `Handled` when an overlay consumed the event (the caller then skips the tree walk, blocking content behind the overlay — but for a move, which the tree still hears with everything in it covered, so a box hovered under the overlay hears the pointer leave it) and `Ignored` when it should fall through to the tree (no overlays, a gesture pressed in the tree, or a press outside every overlay). Non-pointer events always return `Ignored` so keyboard and `CursorLeft` keep broadcasting through the tree.
 ///
 /// A move reaches only the overlays it lands on, where the tree broadcasts one to every box. So an overlay the previous move reached and this one does not is sent [`Event::CursorLeft`], which is how its hover settles once the pointer is off it.
 pub fn dispatch_overlays(event: &Event) -> EventResult {
@@ -111,9 +120,6 @@ pub fn dispatch_overlays(event: &Event) -> EventResult {
     }
     // Snapshot and drop the borrow before dispatching: a handler may write signals whose deferred flush registers or unregisters an overlay, which would re-enter the borrow.
     let (entries, captured) = with_overlays_ref(|r| (r.entries.clone(), r.captured));
-    if entries.is_empty() {
-        return EventResult::Ignored;
-    }
     let mut reached = Vec::new();
     let result = route(&entries, captured, event, &mut reached);
     if moved {
@@ -125,7 +131,7 @@ pub fn dispatch_overlays(event: &Event) -> EventResult {
 /// [`dispatch_overlays`] for a pointer event, noting every overlay it was dispatched to in `reached`.
 fn route(
     entries: &[(u64, Rc<dyn OverlaySink>)],
-    captured: Option<u64>,
+    captured: Option<Capture>,
     event: &Event,
     reached: &mut Vec<u64>,
 ) -> EventResult {
@@ -133,18 +139,27 @@ fn route(
     let release = matches!(event, Event::PointerReleased { .. });
     let (x, y) = pointer_pos(event).unwrap();
 
-    // A gesture that began on an overlay stays there wherever the pointer goes, until it is released.
-    if !press && let Some(cap_id) = captured {
-        if let Some((_, sink)) = entries.iter().find(|(id, _)| *id == cap_id) {
-            reached.push(cap_id);
-            sink.dispatch(event);
+    // A gesture stays where it began wherever the pointer goes, until it is released.
+    match captured.filter(|_| !press) {
+        Some(Capture::Tree) => {
             if release {
                 with_overlays(|r| r.captured = None);
             }
-            return EventResult::Handled;
+            return EventResult::Ignored;
         }
-        // The capturing overlay was dismissed mid-gesture, so drop the stale capture.
-        with_overlays(|r| r.captured = None);
+        Some(Capture::Overlay(cap_id)) => {
+            if let Some((_, sink)) = entries.iter().find(|(id, _)| *id == cap_id) {
+                reached.push(cap_id);
+                sink.dispatch(event);
+                if release {
+                    with_overlays(|r| r.captured = None);
+                }
+                return EventResult::Handled;
+            }
+            // The capturing overlay was dismissed mid-gesture, so drop the stale capture.
+            with_overlays(|r| r.captured = None);
+        }
+        None => {}
     }
 
     // Topmost first: the overlays, then the layers fixed under them. A modal consumes the event over its whole barrier; a click-through overlay only where a child took it, otherwise the walk continues below and ultimately to the tree.
@@ -159,10 +174,13 @@ fn route(
         if sink.blocking() || handled {
             if press {
                 // So following moves and releases route here wherever the pointer goes.
-                with_overlays(|r| r.captured = Some(*id));
+                with_overlays(|r| r.captured = Some(Capture::Overlay(*id)));
             }
             return EventResult::Handled;
         }
+    }
+    if press {
+        with_overlays(|r| r.captured = Some(Capture::Tree));
     }
     EventResult::Ignored
 }

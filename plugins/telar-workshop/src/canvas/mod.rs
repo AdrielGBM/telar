@@ -243,7 +243,7 @@ fn more(
 /// How far the wheel turns, in px, for one step of zoom: a notch of a mouse wheel, which a trackpad reaches by many smaller ones.
 const WHEEL_STEP: f32 = 60.0;
 
-/// The stage, which takes what its preview leaves of the pointer: a secondary press opens every tool as a menu, and the wheel with Ctrl or ⌘ held zooms the canvas.
+/// The stage, which takes what its preview leaves of the pointer: a secondary press or a long press opens every tool as a menu, and the wheel with Ctrl or ⌘ held zooms the canvas.
 fn acting_on(
     state: &WorkshopState,
     stage: Box<dyn LayoutItem>,

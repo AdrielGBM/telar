@@ -60,6 +60,7 @@ pub const DERIVED: &[&str] = &[
     "motion_zoom",
     "motion_swipe_share",
     "motion_swipe_speed",
+    "motion_long_press",
     "breakpoint_narrow",
 ];
 
@@ -133,7 +134,9 @@ pub fn token_type(name: &str) -> Option<TokenType> {
         "root" => TokenType::Declared,
         "font_family_mono" => TokenType::FontFamily,
         "font_weight_strong" => TokenType::Weight,
-        "motion_short" | "motion_medium" | "motion_long" => TokenType::Duration,
+        "motion_short" | "motion_medium" | "motion_long" | "motion_long_press" => {
+            TokenType::Duration
+        }
         "motion_zoom" | "motion_swipe_share" => TokenType::Factor,
         "motion_swipe_speed" => TokenType::Speed,
         _ if LENGTHS.contains(&name) => TokenType::Length,
