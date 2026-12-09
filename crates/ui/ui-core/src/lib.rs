@@ -211,7 +211,7 @@ pub use presence::{Presence, Transition, exits_in_flight};
 pub use press_count::count_press;
 pub use reactive_list::ReactiveList;
 pub use rect::Rectangle;
-pub use reorder::{apply_move, insertion_index};
+pub use reorder::{apply_move, insertion_index, item_lines};
 pub use roving::{RovingAxis, RovingGroup};
 pub use scroll_area::{LayoutScrollArea, ScrollViewport, ScrollbarStyle};
 pub use scroll_page::ScrollPage;

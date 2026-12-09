@@ -21,7 +21,7 @@ fn area(accepts: impl Fn(&(), DropPlace<usize>) -> bool + 'static) -> DropArea<(
 }
 
 fn at(area: &DropArea<()>, y: f32) -> Option<DropPlace<usize>> {
-    place_at(area, &(), &rows(), (50.0, y))
+    place_at(area, &(), &rows(), (50.0, y), Direction::Ltr)
 }
 
 #[test]
@@ -64,9 +64,59 @@ fn an_area_with_no_items_takes_a_payload_into_its_one_gap() {
         items: Vec::new(),
     };
     assert_eq!(
-        place_at(&area, &(), &empty, (50.0, 20.0)),
+        place_at(&area, &(), &empty, (50.0, 20.0), Direction::Ltr),
         Some(DropPlace::Between(0))
     );
+}
+
+/// Five 100x40 items in rows of three, 10 apart both ways, in a horizontal area that takes a payload only between them.
+fn wrapped() -> (DropArea<()>, AreaLayout) {
+    reset_layout_runtime();
+    let (node, _) = new_leaf(LayoutStyle::new()).unwrap();
+    let area = DropArea::new(
+        node,
+        Axis::Horizontal,
+        |_, place| matches!(place, DropPlace::Between(_)),
+        |_, _| {},
+    );
+    let layout = AreaLayout {
+        bounds: Rect::new(0.0, 0.0, 320.0, 90.0),
+        items: (0..5)
+            .map(|i| Rect::new((i % 3) as f32 * 110.0, (i / 3) as f32 * 50.0, 100.0, 40.0))
+            .collect(),
+    };
+    (area, layout)
+}
+
+#[test]
+fn over_items_that_wrap_a_payload_lands_on_the_line_the_pointer_is_on() {
+    let (area, layout) = wrapped();
+    let at = |x, y| place_at(&area, &(), &layout, (x, y), Direction::Ltr);
+    assert_eq!(at(20.0, 20.0), Some(DropPlace::Between(0)));
+    assert_eq!(at(20.0, 70.0), Some(DropPlace::Between(3)));
+    assert_eq!(at(130.0, 70.0), Some(DropPlace::Between(4)));
+    assert_eq!(at(300.0, 70.0), Some(DropPlace::Between(5)));
+    assert_eq!(at(300.0, 20.0), Some(DropPlace::Between(3)));
+    assert_eq!(
+        at(130.0, 45.0),
+        Some(DropPlace::Between(1)),
+        "between two lines is still the line above"
+    );
+}
+
+#[test]
+fn over_items_that_wrap_right_to_left_a_payload_lands_counted_from_the_right_end() {
+    let (area, mut layout) = wrapped();
+    for item in &mut layout.items {
+        item.x = 320.0 - item.x - item.width;
+    }
+    let at = |x, y| place_at(&area, &(), &layout, (x, y), Direction::Rtl);
+    assert_eq!(at(300.0, 20.0), Some(DropPlace::Between(0)));
+    assert_eq!(at(240.0, 20.0), Some(DropPlace::Between(1)));
+    assert_eq!(at(20.0, 20.0), Some(DropPlace::Between(3)));
+    assert_eq!(at(300.0, 70.0), Some(DropPlace::Between(3)));
+    assert_eq!(at(190.0, 70.0), Some(DropPlace::Between(4)));
+    assert_eq!(at(20.0, 70.0), Some(DropPlace::Between(5)));
 }
 
 #[test]

@@ -4,11 +4,13 @@
 
 use std::cell::{Cell, RefCell};
 use std::cmp::Reverse;
+use std::ops::Range;
 use std::rc::Rc;
 use std::sync::Arc;
 use std::time::Duration;
 
 use geometry_core::Rect;
+use i18n_core::Direction;
 use layout_core::NodeId;
 use platform_core::{Cursor, PointerButton};
 use reactive_core::{
@@ -20,11 +22,12 @@ use web_time::Instant;
 use crate::Axis;
 use crate::context::track_layout;
 use crate::drag::{Held, HeldStroke, drag_start, hold_stroke};
+use crate::inherit::direction_at;
 use crate::input_region::{
     DRAG_THRESHOLD, from_surface, placed_in, placement_depth, to_surface, visible_rect,
 };
 use crate::layout_item::LayoutItem;
-use crate::reorder::insertion_index;
+use crate::reorder::{Run, insertion_index, item_lines};
 use crate::scroll_area::ScrollViewport;
 use crate::scroll_viewports::scroll_viewports_of;
 use crate::styled_container::StyledContainer;
@@ -81,7 +84,7 @@ pub struct DropAreaId(u64);
 pub struct AreaLayout {
     /// Where the pointer is over the area at all.
     pub bounds: Rect,
-    /// The items a drop lands between or onto, in display order along the area's axis.
+    /// The items a drop lands between or onto, in display order: along the area's axis, and line after line across it where they wrap.
     pub items: Vec<Rect>,
 }
 
@@ -160,7 +163,7 @@ pub struct DropArea<P> {
 }
 
 impl<P> DropArea<P> {
-    /// The box `node`, whose items run along `axis`. `accepts` answers whether a payload may land at a place, and `on_drop` is told one that did.
+    /// The box `node`, whose items run along `axis`, on one line or wrapping onto further lines across it. `accepts` answers whether a payload may land at a place, and `on_drop` is told one that did.
     ///
     /// Until [`layout`](Self::layout) says otherwise the area is the box's own rect with no items, so the only place in it is `Between(0)`.
     pub fn new(
@@ -388,14 +391,19 @@ impl<P: Clone + 'static> Session<P> {
         if self.stroke.peek().is_some() {
             return;
         }
-        let Some((grabbed, at)) = surface_point(from, local) else {
+        let start = drag_start();
+        // Measured from the press rather than from where the threshold was crossed, so a pointer that traveled far before the first move it reported still holds the item where it took it.
+        let pressed = start.map_or(local, |start| start.at);
+        let (Some((grabbed, _)), Some((_, at))) =
+            (surface_point(from, pressed), surface_point(from, local))
+        else {
             return;
         };
         let Some(payload) = (item.payload)() else {
             return;
         };
         self.settle();
-        let button = drag_start().map_or(PointerButton::Primary, |start| start.button);
+        let button = start.map_or(PointerButton::Primary, |start| start.button);
         let session = Rc::downgrade(self);
         let held = hold_stroke(button, move |heard| {
             if let Some(session) = session.upgrade() {
@@ -408,7 +416,7 @@ impl<P: Clone + 'static> Session<P> {
             item: Rc::clone(item),
         };
         *self.hand.borrow_mut() = Some(hand);
-        self.update(Stroke {
+        let stroke = Stroke {
             payload,
             label: item.label.as_ref().map(|label| Arc::from(label())),
             from,
@@ -416,7 +424,11 @@ impl<P: Clone + 'static> Session<P> {
             grabbed,
             at,
             over: None,
-        });
+        };
+        // Held before it is measured, so a widget asked where its own item may go already knows the item is in hand.
+        self.stroke.set(Some(stroke.clone()));
+        let at = self.confined(&stroke, at);
+        self.update(Stroke { at, ..stroke });
     }
 
     fn hear(self: &Rc<Self>, heard: Held) {
@@ -583,10 +595,15 @@ impl<P: Clone + 'static> Session<P> {
             })
             .collect();
         let resting = under.first().and_then(|(id, area, local, layout)| {
-            item_under(&layout.items, area.axis, *local).map(|index| (*id, index))
+            let run = Run {
+                axis: area.axis,
+                direction: direction_at(area.node),
+            };
+            item_under(&layout.items, run, *local).map(|index| (*id, index))
         });
         let over = under.iter().find_map(|(id, area, local, layout)| {
-            place_at(area, payload, layout, *local).map(|place| (*id, place))
+            place_at(area, payload, layout, *local, direction_at(area.node))
+                .map(|place| (*id, place))
         });
         Reading { over, resting }
     }
@@ -756,31 +773,64 @@ fn span(axis: Axis, rect: &Rect) -> (f32, f32) {
     }
 }
 
-/// The item whose span along `axis` holds the point `at`.
-fn item_under(items: &[Rect], axis: Axis, at: (f32, f32)) -> Option<usize> {
-    let along = axis.of(at);
-    items.iter().position(|rect| {
-        let (start, length) = span(axis, rect);
-        start <= along && along < start + length
-    })
+/// The run of `items` on the line the point `at` is across `axis`: the last line it has reached, or the first before them all.
+fn line_at(items: &[Rect], axis: Axis, at: (f32, f32)) -> Range<usize> {
+    let across = axis.across().of(at);
+    let lines = item_lines(items, axis);
+    let reached = |line: &Range<usize>| {
+        items[line.clone()]
+            .iter()
+            .any(|rect| span(axis.across(), rect).0 <= across)
+    };
+    lines
+        .iter()
+        .rev()
+        .find(|line| reached(line))
+        .or(lines.first())
+        .cloned()
+        .unwrap_or_default()
+}
+
+/// The item on the line the point `at` is on whose span along the run holds it.
+fn item_under(items: &[Rect], run: Run, at: (f32, f32)) -> Option<usize> {
+    let line = line_at(items, run.axis, at);
+    let along = run.along(at);
+    items[line.clone()]
+        .iter()
+        .position(|rect| {
+            let (start, length) = run.span(rect);
+            start <= along && along < start + length
+        })
+        .map(|index| line.start + index)
+}
+
+/// The gap the point `at` is in, between or past the items on the line it is on.
+fn gap_at(items: &[Rect], run: Run, at: (f32, f32)) -> usize {
+    let line = line_at(items, run.axis, at);
+    line.start + insertion_index(&items[line], at, run.axis, run.direction)
 }
 
 /// Where in `area`, laid out as `layout`, `payload` lands with the pointer at `at`, or `None` where the area accepts it nowhere near.
 ///
-/// Over an item that accepts the payload inside, the middle half of it is inside and each outer quarter the gap on that side; over one that does not, each half is the gap on its side. Between the items, it is the gap the pointer is in. A place the area refuses gives way to the other one the pointer is near, and a gap refused next to an item refused inside is no place at all.
+/// The pointer is measured against the line of items it is on: the last line it has reached across the axis, or the first. Over an item that accepts the payload inside, the middle half of it is inside and each outer quarter the gap on that side; over one that does not, each half is the gap on its side. Between the items, it is the gap the pointer is in. A place the area refuses gives way to the other one the pointer is near, and a gap refused next to an item refused inside is no place at all.
 fn place_at<P>(
     area: &DropArea<P>,
     payload: &P,
     layout: &AreaLayout,
     at: (f32, f32),
+    direction: Direction,
 ) -> Option<DropPlace<usize>> {
+    let run = Run {
+        axis: area.axis,
+        direction,
+    };
     let accepts = |place| (area.accepts)(payload, place);
-    let Some(index) = item_under(&layout.items, area.axis, at) else {
-        let gap = DropPlace::Between(insertion_index(&layout.items, at, area.axis));
+    let Some(index) = item_under(&layout.items, run, at) else {
+        let gap = DropPlace::Between(gap_at(&layout.items, run, at));
         return accepts(gap).then_some(gap);
     };
-    let along = area.axis.of(at);
-    let (start, length) = span(area.axis, &layout.items[index]);
+    let along = run.along(at);
+    let (start, length) = run.span(&layout.items[index]);
     let inside = DropPlace::Inside(index);
     if !accepts(inside) {
         let gap = DropPlace::Between(if along < start + length / 2.0 {
