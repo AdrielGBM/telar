@@ -246,19 +246,33 @@ mod owned {
 }
 
 #[derive(Clone, Default)]
-struct WarningCount(std::sync::Arc<std::sync::Mutex<Vec<String>>>);
+struct WarningLog(std::sync::Arc<std::sync::Mutex<Vec<String>>>);
 
-impl WarningCount {
-    fn capture<R>(&self, run: impl FnOnce() -> R) -> R {
-        tracing::subscriber::with_default(self.clone(), run)
+impl WarningLog {
+    // Process-wide on purpose: a scoped subscriber leaves a callsite another thread registers first cached as never interested.
+    fn installed() -> &'static Self {
+        static LOG: std::sync::OnceLock<WarningLog> = std::sync::OnceLock::new();
+        LOG.get_or_init(|| {
+            let log = WarningLog::default();
+            tracing::subscriber::set_global_default(log.clone())
+                .expect("no other test in this binary installs a subscriber");
+            log
+        })
     }
 
-    fn messages(&self) -> Vec<String> {
-        self.0.lock().unwrap().clone()
+    fn about(&self, key: &str) -> Vec<String> {
+        let needle = format!("`{key}`");
+        self.0
+            .lock()
+            .unwrap()
+            .iter()
+            .filter(|message| message.contains(&needle))
+            .cloned()
+            .collect()
     }
 }
 
-impl tracing::Subscriber for WarningCount {
+impl tracing::Subscriber for WarningLog {
     fn enabled(&self, _: &tracing::Metadata<'_>) -> bool {
         true
     }
@@ -294,8 +308,8 @@ impl tracing::Subscriber for WarningCount {
 
 #[test]
 fn an_unserializable_value_warns_once_and_leaves_the_other_keys() {
-    let warnings = WarningCount::default();
-    let blob = warnings.capture(|| {
+    let warnings = WarningLog::installed();
+    let blob = {
         let ok = hot_signal("t4::ok", 5i32);
         ok.set(6);
         hot_signal(
@@ -304,33 +318,32 @@ fn an_unserializable_value_warns_once_and_leaves_the_other_keys() {
         );
         hot_snapshot_json();
         hot_snapshot_json()
-    });
+    };
     let map: HashMap<String, String> = serde_json::from_str(&blob).unwrap();
     assert_eq!(map.get("t4::ok").map(String::as_str), Some("6"));
     assert!(!map.contains_key("t4::grid"));
-    let messages = warnings.messages();
+    let messages = warnings.about("t4::grid");
     assert_eq!(messages.len(), 1, "{messages:?}");
-    assert!(messages[0].contains("t4::grid"), "{messages:?}");
+    assert!(messages[0].contains("key must be a string"), "{messages:?}");
     assert!(messages[0].contains("key must be a string"), "{messages:?}");
 }
 
 #[test]
 fn an_undeserializable_value_warns_once_and_leaves_the_other_keys() {
-    let warnings = WarningCount::default();
-    let (bad, bad_again, good) = warnings.capture(|| {
+    let warnings = WarningLog::installed();
+    let (bad, bad_again, good) = {
         hot_restore_json("{\"t5::bad\": \"null\", \"t5::good\": \"8\"}");
         let bad = hot_signal("t5::bad", 1.5f64);
         let good = hot_signal("t5::good", 0i32);
         hot_restore_json("{\"t5::bad\": \"null\"}");
         let bad_again = hot_signal("t5::bad", 2.5f64);
         (bad, bad_again, good)
-    });
+    };
     assert_eq!(bad.peek(), 1.5);
     assert_eq!(bad_again.peek(), 2.5);
     assert_eq!(good.peek(), 8);
-    let messages = warnings.messages();
+    let messages = warnings.about("t5::bad");
     assert_eq!(messages.len(), 1, "{messages:?}");
-    assert!(messages[0].contains("t5::bad"), "{messages:?}");
 }
 
 #[test]
