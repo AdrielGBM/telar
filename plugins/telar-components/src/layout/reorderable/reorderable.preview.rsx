@@ -55,6 +55,27 @@ reads(canvas, &["Drafts", "Inbox", "Archive", "Sent"])?;
 canvas.expect_action("on_move", 2)?;
 canvas.expect_accessible()?;
 
+[preview "Wrapping" values(tags:signal(vec!["Design", "Review", "Build", "Test", "Ship", "Launch"])) tags:[stateful]]
+reorderable label:"Tags" orientation:horizontal wrap:true gap:8 width:280 drop_preview:(DropPreview::Gap) on_move:(move |from, to| tags.update(|tags| { apply_move(tags, from, to); }))
+    for tag in tags.get() key *tag
+        text "{tag}"
+
+[play]
+let item = |name: &str| by_role(Role::ListItem).named(name);
+let design = canvas.find(&item("Design"))?.rect;
+let ship = canvas.find(&item("Ship"))?.rect;
+if (ship.y - design.y).abs() < design.height {
+    return Err(telar::preview::PlayError::new("expected Ship on a line below Design"));
+}
+let before_ship = (
+    ship.x + ship.width / 4.0 - (design.x + design.width / 2.0),
+    ship.y + ship.height / 2.0 - (design.y + design.height / 2.0),
+);
+canvas.drag(item("Design"), before_ship.0, before_ship.1)?;
+reads(canvas, &["Review", "Build", "Test", "Design", "Ship", "Launch"])?;
+canvas.expect_action("on_move", 1)?;
+canvas.expect_accessible()?;
+
 [preview "Stepped from the keyboard" values(folders:signal(vec!["Inbox", "Drafts", "Sent", "Archive"])) tags:[stateful] matrix:themes]
 reorderable label:"Folders" gap:4 on_move:(move |from, to| folders.update(|folders| { apply_move(folders, from, to); }))
     for folder in folders.get() key *folder

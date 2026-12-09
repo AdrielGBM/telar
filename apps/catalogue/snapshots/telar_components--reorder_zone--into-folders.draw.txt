@@ -8,6 +8,7 @@ element group
           element list
             element group
               element listitem
+                rect 362,238 76x36 fill=#0000000a radius=6
                 element group
                   matrix 1,0,0,1,370,238
                     text 0,10 60x16.8 "Drafts (1)" size=14 family=sans-serif weight=400 color=#171a2eff lang=en

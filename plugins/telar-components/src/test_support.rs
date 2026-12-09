@@ -495,3 +495,179 @@ pub(crate) fn tabs_named(names: &'static [&'static str]) -> telar::Children {
             .collect()
     })
 }
+
+/// How wide and tall the swatch a reorderable item holds in [`swatch`] is drawn.
+pub(crate) const SWATCH: (f32, f32) = (60.0, 20.0);
+
+/// The color only the swatch of the item named `name` is drawn in.
+fn shade(name: char) -> telar::Color {
+    telar::Color::from_rgb_u8(u8::try_from(name).unwrap_or(0), 0x5a, 0x17)
+}
+
+/// What a reorderable item named `name` holds: a [`SWATCH`]-sized box in a color of its own, so a frame can be read for where each item is drawn and how often.
+pub(crate) fn swatch(name: char) -> Result<Box<dyn telar::LayoutItem>, telar::LayoutError> {
+    Ok(telar::box_item(telar::StyledContainer::new(
+        telar::LayoutStyle::new().width(SWATCH.0).height(SWATCH.1),
+        move |_| telar::RectStyle::filled(shade(name), 0.0),
+        vec![],
+    )?))
+}
+
+/// The box a reorderable item holding a [`swatch`] stands in, and where the swatch is drawn inside it.
+pub(crate) fn swatch_slot() -> (telar::Size, (f32, f32)) {
+    let tokens = crate::ListTokens::current();
+    let pad = tokens.pad_x(telar::ControlSize::Regular);
+    let height = tokens.row_height(telar::ControlSize::Regular).max(SWATCH.1);
+    (
+        telar::Size::new(SWATCH.0 + 2.0 * pad, height),
+        (pad, (height - SWATCH.1) / 2.0),
+    )
+}
+
+/// The box slot `index` of a reorderable container laid out in `rect` stands in, its items running along `axis` `gap` apart, `per_line` to a line when they wrap, from the right end in a row read in `direction` right to left.
+pub(crate) fn slot_rect(
+    rect: telar::Rect,
+    index: usize,
+    axis: telar::Axis,
+    per_line: Option<usize>,
+    gap: f32,
+    direction: telar::Direction,
+) -> telar::Rect {
+    let (slot, _) = swatch_slot();
+    let (column, line) =
+        per_line.map_or((index, 0), |per_line| (index % per_line, index / per_line));
+    let size = (slot.width, slot.height);
+    let along = column as f32 * (axis.of(size) + gap);
+    let across = line as f32 * (axis.across().of(size) + gap);
+    match axis {
+        telar::Axis::Horizontal => {
+            let x = match direction {
+                telar::Direction::Rtl => rect.x + rect.width - along - slot.width,
+                telar::Direction::Ltr => rect.x + along,
+            };
+            telar::Rect::new(x, rect.y + across, slot.width, slot.height)
+        }
+        telar::Axis::Vertical => {
+            telar::Rect::new(rect.x + across, rect.y + along, rect.width, slot.height)
+        }
+    }
+}
+
+/// Reorderable containers as a frame shows them: what stands in each of their slots, and what is drawn off them.
+#[derive(Debug, PartialEq)]
+pub(crate) struct Shown {
+    /// Each container's slots, line by line with `/` between lines: the name of the item drawn in a slot, or `_` where a slot is empty.
+    pub(crate) slots: Vec<String>,
+    /// The items drawn in no slot, as the one the pointer carries is, each with where the box it stands in is drawn.
+    pub(crate) off: Vec<(char, (f32, f32))>,
+    /// The items drawn more than once.
+    pub(crate) repeated: Vec<char>,
+}
+
+impl Shown {
+    /// The slots once `name` is put in the first empty one: what the containers hold after a drop into the room they show.
+    pub(crate) fn put_down(&self, name: char) -> Vec<String> {
+        let mut put = false;
+        self.slots
+            .iter()
+            .map(|slots| {
+                slots
+                    .chars()
+                    .map(|at| match at == '_' && !put {
+                        true => {
+                            put = true;
+                            name
+                        }
+                        false => at,
+                    })
+                    .collect()
+            })
+            .collect()
+    }
+}
+
+/// How `tree`'s frame shows the [`swatch`]es of the items of reorderable containers laid out in `containers`, whose items run along `axis`, [`swatch_slot`] apart by `gap`, on as many lines as each container is deep when they `wrap`, slot after slot in the order a row read in `direction` is read.
+pub(crate) fn shown(
+    tree: &telar::ComponentList,
+    containers: &[telar::Rect],
+    axis: telar::Axis,
+    wrap: bool,
+    gap: f32,
+    direction: telar::Direction,
+) -> Shown {
+    let (slot, inset) = swatch_slot();
+    let reversed = axis == telar::Axis::Horizontal && direction == telar::Direction::Rtl;
+    let pitch = (slot.width + gap, slot.height + gap);
+    let along = |at: (f32, f32)| axis.of(at);
+    let across = |at: (f32, f32)| axis.across().of(at);
+    let count = |extent: f32, pitch: f32| ((extent + gap) / pitch).round().max(0.0) as usize;
+    let mut grids: Vec<(usize, Vec<char>)> = containers
+        .iter()
+        .map(|rect| {
+            let size = (rect.width, rect.height);
+            let per_line = count(along(size), along(pitch));
+            let lines = match wrap {
+                true => count(across(size), across(pitch)),
+                false => 1,
+            };
+            (per_line, vec!['_'; per_line * lines])
+        })
+        .collect();
+    let mut drawn: Vec<(char, (f32, f32))> = Vec::new();
+    telar::for_each_with_matrix(&tree.commands(), |command, matrix| {
+        if let telar::DrawCommand::Rect { rect, style, .. } = command
+            && let Some(fill) = &style.fill
+            && let Some(name) = ('a'..='z').find(|name| *fill == telar::Paint::from(shade(*name)))
+        {
+            let rect = telar::transform_clip_rect(matrix, *rect);
+            drawn.push((name, (rect.x - inset.0, rect.y - inset.1)));
+        }
+    });
+    let mut off = Vec::new();
+    let mut repeated = Vec::new();
+    for (index, (name, at)) in drawn.iter().enumerate() {
+        if drawn[..index].iter().any(|(seen, _)| seen == name) {
+            repeated.push(*name);
+            continue;
+        }
+        let placed =
+            containers
+                .iter()
+                .zip(grids.iter_mut())
+                .find_map(|(rect, (per_line, grid))| {
+                    let from = match reversed {
+                        true => (rect.x + rect.width - at.0 - slot.width, at.1 - rect.y),
+                        false => (at.0 - rect.x, at.1 - rect.y),
+                    };
+                    let column = (along(from) / along(pitch)).round();
+                    let line = match wrap {
+                        true => (across(from) / across(pitch)).round(),
+                        false => 0.0,
+                    };
+                    let on_slot = (along(from) - column * along(pitch)).abs() < 0.5
+                        && (across(from) - line * across(pitch)).abs() < 0.5
+                        && column >= 0.0
+                        && line >= 0.0
+                        && (column as usize) < *per_line;
+                    let index = line as usize * *per_line + column as usize;
+                    (on_slot && grid.get(index) == Some(&'_')).then(|| grid[index] = *name)
+                });
+        if placed.is_none() {
+            off.push((*name, *at));
+        }
+    }
+    let slots = grids
+        .into_iter()
+        .map(|(per_line, grid)| {
+            grid.chunks(per_line.max(1))
+                .map(|line| line.iter().collect::<String>())
+                .collect::<Vec<_>>()
+                .join("/")
+        })
+        .collect();
+    Shown {
+        slots,
+        off,
+        repeated,
+    }
+}

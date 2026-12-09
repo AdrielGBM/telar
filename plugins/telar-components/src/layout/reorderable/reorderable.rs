@@ -29,6 +29,9 @@ pub struct ReorderableProps<K: RowKey> {
     #[props(default)]
     /// The space between the items. `0` by default.
     pub gap: f32,
+    /// Whether the items run on into further lines once they reach the end of the list, `gap` apart both ways, rather than staying on one. An item is then carried across the lines, and lands on the line the pointer is on.
+    #[props(default)]
+    pub wrap: bool,
     /// How far the pointer must travel before a press counts as a drag rather than a click on the item. [`telar::DRAG_THRESHOLD`] by default, as every drag a person starts.
     #[props(default = telar::DRAG_THRESHOLD)]
     pub drag_threshold: f32,
@@ -42,7 +45,7 @@ pub struct ReorderableProps<K: RowKey> {
 
 /// A list whose items are reordered in place: a [`ReorderGroup`] of one container in a session of its own, whose moves are reported as positions in that container.
 ///
-/// The list is announced as a list under its [`label`](ReorderableProps::label) and each item as a list item that takes focus. An item is dragged along the list's axis, never past its ends, and Escape mid-drag puts it back. From the keyboard, Alt with an arrow along the list moves the focused item one place earlier or later (Alt+← and Alt+→ in a row, mirrored right to left; Alt+↑ and Alt+↓ in a column), and Alt+Home and Alt+End to the first or last place. Each step tells a reader the place the item lands in, and a step at an end of the list, with nowhere to go, the place it still stands in.
+/// The list is announced as a list under its [`label`](ReorderableProps::label) and each item as a list item that takes focus. An item is dragged along the list's axis, or across its lines when it wraps, never past its ends, and Escape mid-drag puts it back. From the keyboard, Alt with an arrow along the list moves the focused item one place earlier or later (Alt+← and Alt+→ in a row, mirrored right to left; Alt+↑ and Alt+↓ in a column), and Alt+Home and Alt+End to the first or last place. Each step tells a reader the place the item lands in, and a step at an end of the list, with nowhere to go, the place it still stands in.
 pub fn reorderable<K: RowKey>(
     props: ReorderableProps<K>,
 ) -> Result<Box<dyn LayoutItem>, LayoutError> {
@@ -52,6 +55,7 @@ pub fn reorderable<K: RowKey>(
         on_move,
         orientation,
         gap,
+        wrap,
         drag_threshold,
         drop_preview,
         size,
@@ -73,6 +77,7 @@ pub fn reorderable<K: RowKey>(
             .label(label)
             .orientation(orientation)
             .gap(gap)
+            .wrap(wrap)
             .build(),
     )
 }
@@ -80,3 +85,7 @@ pub fn reorderable<K: RowKey>(
 #[cfg(test)]
 #[path = "reorderable.test.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "reorderable.room.test.rs"]
+mod room_tests;

@@ -1,0 +1,63 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#ffffffff
+  element group
+    element group
+      element group
+        element group
+          element list
+            element group
+              element listitem
+                element group
+                  matrix 1,0,0,1,268,260
+                    text 0,10 47.33x16.8 "Review" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                  end
+                end
+              end
+              element listitem
+                element group
+                  matrix 1,0,0,1,339,260
+                    text 0,10 33x16.8 "Build" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                  end
+                end
+              end
+              element listitem
+                element group
+                  matrix 1,0,0,1,396,260
+                    text 0,10 28.08x16.8 "Test" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                  end
+                end
+              end
+              element listitem
+                element group
+                  matrix 1,0,0,1,448,260
+                    text 0,10 46x16.8 "Design" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                  end
+                end
+              end
+              element listitem
+                rect 260,304 45x36 fill=#0000000a radius=6
+                element group
+                  matrix 1,0,0,1,268,304
+                    text 0,10 29.23x16.8 "Ship" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                  end
+                end
+              end
+              element listitem
+                element group
+                  matrix 1,0,0,1,321,304
+                    text 0,10 49x16.8 "Launch" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                  end
+                end
+              end
+            end
+            element group
+            end
+          end
+          element status
+          end
+        end
+      end
+    end
+  end
+end

@@ -75,6 +75,10 @@ view under a held pointer, and a tree's row carried to the far end of the tree i
 naming the box the drag started on, so a widget that builds its items again knows its own payload by a key of its
 own rather than by the box.
 
+The payload is carried from where the press landed on the item, not from where the pointer crossed the threshold:
+a quick flick whose first move is reported far from the press still holds the item at the point it was taken by,
+and an item kept `within` its container is never drawn on the far side of where the pointer was stopped.
+
 ## Areas
 
 `session.area(DropArea::new(node, axis, accepts, on_drop))` registers an area until the owner that registered it
@@ -85,7 +89,11 @@ session maps the pointer into each area's space through the scroll offsets as th
 `layout` an area is its box's own rect with no items.
 
 A drop lands at a `DropPlace`: `Between(n)`, the gap before the `n`th item (`Between(len)` is after the last),
-or `Inside(n)`, onto the `n`th item. With the pointer at a point of an area:
+or `Inside(n)`, onto the `n`th item. The items run along the area's axis, on one line or wrapping onto further
+lines across it, as a row of chips does: the pointer is measured against the line it is on, the last line it has
+reached across the axis (a pointer between two lines is still on the one above). A line is read in the direction
+of the area's box, so in a row read right to left the first item is the rightmost, and its gaps are counted from
+the right as the keyboard steps them. On that line, with the pointer at a point of the area:
 
 - **Over an item that accepts the payload inside**, the middle half of the item is `Inside`, and each outer
   quarter the gap on that side.
@@ -122,9 +130,20 @@ The session draws nothing. Each widget reads it, reactively, and draws its own i
 | `label()`, `pointer()` | What the payload is called, and where the pointer is on the surface. |
 | `travel()` | How far the payload has been carried, in the space its item is laid out in, counting the content scrolled under a still pointer: what moves the item along with the pointer. |
 
-`ReorderGroup` draws a line at a gap, highlights an item a payload would land onto, and with `label(f)` shows
-the label beside the pointer, in an overlay that takes no pointer (`Overlay::click_through`), so it stays
-readable once the payload has left the scroll area that clips its item. A tree does the same for its rows, with
+`ReorderGroup` highlights an item a payload would land onto, and with `label(f)` shows the label beside the
+pointer, in an overlay that takes no pointer (`Overlay::click_through`), so it stays readable once the payload has
+left the scroll area that clips its item. How it shows a gap is its `drop_preview`:
+
+- `DropPreview::Line` draws a rule across the line of items the gap is on, and nothing moves, the item in hand
+  included.
+- `DropPreview::Gap` lifts its own item in hand out of its container and carries it with the pointer, and the
+  containers show the order the drop would leave: exactly one room of the item's size, in the gap under the
+  pointer, and back in the gap it came out of while the pointer is over no gap of the group. The container it
+  left closes over it the moment the room is anywhere else, so the item is drawn once and has one place, across
+  containers and across the lines of one that wraps. A payload from another widget is shown with the rule.
+
+A `reorder_zone` or a `reorderable` written with `wrap:true` runs its items on into further lines, `gap` apart both
+ways; one kept to its own container (`Reach::OwnZone`) is then carried across its lines rather than along one. A tree does the same for its rows, with
 the line set in to the level of the nodes the gap lies among, and always shows its own row's label.
 
 ## A tree

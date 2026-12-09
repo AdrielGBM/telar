@@ -166,8 +166,9 @@ impl Board {
         hold(false, false);
     }
 
-    /// Whether the insertion rule is drawn: a filled bar as thin as a focus ring.
+    /// Whether the insertion rule is drawn, once the frame is laid out: a filled bar as thin as a focus ring.
     fn draws_a_line(&self) -> bool {
+        telar::relayout_if_dirty();
         let mut found = false;
         telar::for_each_with_matrix(&self.tree.commands(), |command, _| {
             if let telar::DrawCommand::Rect { rect, style, .. } = command
