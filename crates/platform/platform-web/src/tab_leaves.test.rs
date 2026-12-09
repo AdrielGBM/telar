@@ -23,7 +23,7 @@ impl EventHandler<WebWindow> for Idle {
         true
     }
 
-    fn on_event(&mut self, _event: Event, _window: &WebWindow) {}
+    fn on_event(&mut self, _event: Event, _at: web_time::Instant, _window: &WebWindow) {}
 
     fn on_redraw(&mut self, _window: &WebWindow) {}
 }

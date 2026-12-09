@@ -2,8 +2,9 @@ use std::cell::Cell;
 use std::rc::Rc;
 use std::time::Duration;
 
+use crate::test_support::tick_at;
 use layout_core::AvailableSpace;
-use motion_core::{Easing, tick, tween};
+use motion_core::{Easing, tween};
 use platform_core::{AccessNode, Event, PointerButton, PointerSource};
 use reactive_core::{RwSignal, signal};
 use renderer_core::{Color, DrawCommand, RectStyle, Role, ShapeStyle};
@@ -99,16 +100,16 @@ impl Page {
             tree: ComponentList::new(column),
             open,
             presses,
-            clock: Instant::now(),
+            clock: reactive_core::thread_clock_now(),
         };
         relayout_if_dirty();
         page
     }
 
     fn play(&mut self, ms: u64) {
-        tick(self.clock);
+        tick_at(self.clock);
         self.clock += Duration::from_millis(ms);
-        tick(self.clock);
+        tick_at(self.clock);
         relayout_if_dirty();
     }
 

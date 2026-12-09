@@ -54,7 +54,7 @@ fn load(library: &Path) -> Box<dyn AppRuntime> {
 
 fn draw(handler: &mut AppHandler<HeadlessWindow, ()>, window: &HeadlessWindow) {
     handler.new_events();
-    std::thread::sleep(super::super::FRAME_BUDGET);
+    window.clock().advance(super::super::FRAME_BUDGET);
     handler.on_redraw(window);
     handler.about_to_wait();
     assert!(

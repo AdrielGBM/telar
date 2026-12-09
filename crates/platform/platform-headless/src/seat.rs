@@ -1,7 +1,8 @@
 //! A simulated seat: one pointer and its data device, shared by every headless window attached to it, in one run or across runs on other threads, the way a compositor's seat is shared by every client.
 
 use std::collections::{HashMap, HashSet, VecDeque};
-use std::sync::{Arc, Mutex, PoisonError};
+use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
+use std::time::Duration;
 
 use platform_core::{
     Delivery, DragOutcome, DropAnswer, Event, OutgoingDrag, PointerButton, PointerSource, SurfaceId,
@@ -37,7 +38,14 @@ pub enum PointerStep {
 /// The seat every attached headless window shares. Steps run one at a time, each once every surface it reached has handled what it delivered, so a script reads the same however the runs driving those surfaces interleave.
 #[derive(Clone, Default)]
 pub struct HeadlessSeat {
-    inner: Arc<Mutex<Seat>>,
+    inner: Arc<Shared>,
+}
+
+#[derive(Default)]
+struct Shared {
+    seat: Mutex<Seat>,
+    /// Told whenever a run reaches the seat, which is what a run waiting on another thread's surface waits for.
+    reached: Condvar,
 }
 
 #[derive(Default)]
@@ -131,12 +139,68 @@ impl HeadlessSeat {
         }
     }
 
-    fn lock(&self) -> std::sync::MutexGuard<'_, Seat> {
-        self.inner.lock().unwrap_or_else(PoisonError::into_inner)
+    /// Waits while the next step waits on a surface none of `surfaces` is, which only a run on another thread can take, for at most `patience`; whether it stopped waiting before then.
+    pub(crate) fn wait_on_others(&self, surfaces: &[SurfaceId], patience: Duration) -> bool {
+        let seat = self
+            .inner
+            .seat
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner);
+        let (seat, waited) = self
+            .inner
+            .reached
+            .wait_timeout_while(seat, patience, |seat| seat.waits_on_others(surfaces))
+            .unwrap_or_else(PoisonError::into_inner);
+        drop(seat);
+        !waited.timed_out()
+    }
+
+    fn lock(&self) -> Reached<'_> {
+        Reached {
+            seat: self
+                .inner
+                .seat
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner),
+            reached: &self.inner.reached,
+        }
+    }
+}
+
+/// The seat as one run holds it, telling every run waiting on it once let go.
+struct Reached<'a> {
+    seat: MutexGuard<'a, Seat>,
+    reached: &'a Condvar,
+}
+
+impl Drop for Reached<'_> {
+    fn drop(&mut self) {
+        self.reached.notify_all();
+    }
+}
+
+impl std::ops::Deref for Reached<'_> {
+    type Target = Seat;
+
+    fn deref(&self) -> &Seat {
+        &self.seat
+    }
+}
+
+impl std::ops::DerefMut for Reached<'_> {
+    fn deref_mut(&mut self) -> &mut Seat {
+        &mut self.seat
     }
 }
 
 impl Seat {
+    fn waits_on_others(&self, surfaces: &[SurfaceId]) -> bool {
+        !self.unsettled.is_empty()
+            && !surfaces.iter().any(|surface| {
+                self.unsettled.contains(surface) || self.delivered.contains_key(surface)
+            })
+    }
+
     fn deliver(&mut self, surface: SurfaceId, event: Event) {
         self.delivered.entry(surface).or_default().push(event);
         self.unsettled.insert(surface);

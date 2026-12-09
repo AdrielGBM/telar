@@ -24,7 +24,7 @@ impl EventHandler<HeadlessWindow> for Recorder {
         true
     }
 
-    fn on_event(&mut self, event: Event, _window: &HeadlessWindow) {
+    fn on_event(&mut self, event: Event, _at: web_time::Instant, _window: &HeadlessWindow) {
         match event {
             Event::SystemPreferencesChanged { preferences } => {
                 self.0.borrow_mut().push(Step::Preferences(preferences))
@@ -129,7 +129,7 @@ impl EventHandler<HeadlessWindow> for FrameLog {
         true
     }
 
-    fn on_event(&mut self, event: Event, window: &HeadlessWindow) {
+    fn on_event(&mut self, event: Event, _at: web_time::Instant, window: &HeadlessWindow) {
         if let Event::WindowResized { width, height } = event {
             self.0.borrow_mut().push(Frame::Resized {
                 event: (width, height),
@@ -200,7 +200,7 @@ impl EventHandler<HeadlessWindow> for HistoryLog {
         true
     }
 
-    fn on_event(&mut self, event: Event, _window: &HeadlessWindow) {
+    fn on_event(&mut self, event: Event, _at: web_time::Instant, _window: &HeadlessWindow) {
         if let Event::LocationChanged { history } = event {
             self.0
                 .borrow_mut()
@@ -223,5 +223,58 @@ fn each_scripted_location_change_lands_before_its_frame() {
     assert_eq!(
         *log.borrow(),
         ["moved to 1", "drawn", "moved to 2", "drawn"]
+    );
+}
+
+struct DrawTimes(Rc<RefCell<Vec<web_time::Instant>>>);
+
+impl EventHandler<HeadlessWindow> for DrawTimes {
+    fn on_resume(&mut self, _window: &HeadlessWindow) -> bool {
+        true
+    }
+
+    fn on_event(&mut self, _event: Event, _at: web_time::Instant, _window: &HeadlessWindow) {}
+
+    fn on_redraw(&mut self, window: &HeadlessWindow) {
+        self.0.borrow_mut().push(window.now());
+    }
+}
+
+fn steps(times: &[web_time::Instant]) -> Vec<std::time::Duration> {
+    times.windows(2).map(|pair| pair[1] - pair[0]).collect()
+}
+
+#[test]
+fn a_run_lets_exactly_a_frame_pass_before_each_frame() {
+    let times = Rc::new(RefCell::new(Vec::new()));
+    HeadlessPlatform::new(4, 4)
+        .with_frames(4)
+        .run(WindowConfig::default(), DrawTimes(times.clone()))
+        .unwrap();
+    assert_eq!(steps(&times.borrow()), [super::FRAME_BUDGET; 3]);
+}
+
+#[test]
+fn every_surface_of_a_run_reads_the_same_time() {
+    let times = Rc::new(RefCell::new(Vec::new()));
+    let factory_times = times.clone();
+    HeadlessPlatform::new(4, 4)
+        .with_frames(2)
+        .run_surfaces(
+            vec![
+                (SurfaceId(1), WindowConfig::default()),
+                (SurfaceId(2), WindowConfig::default()),
+            ],
+            move |_| DrawTimes(factory_times.clone()),
+        )
+        .unwrap();
+    assert_eq!(
+        steps(&times.borrow()),
+        [
+            std::time::Duration::ZERO,
+            super::FRAME_BUDGET,
+            std::time::Duration::ZERO
+        ],
+        "both surfaces draw each frame at one time, a frame after the last"
     );
 }

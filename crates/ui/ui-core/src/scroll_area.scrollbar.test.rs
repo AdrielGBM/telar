@@ -2,6 +2,7 @@ use super::tests::{make_scroll_area, make_scroll_area_wide};
 use super::*;
 use crate::canvas::Canvas;
 use crate::context::{compute_layout, reset_layout_runtime};
+use crate::test_support::tick_at;
 use layout_core::AvailableSpace;
 use platform_core::{PointerButton, PointerSource};
 
@@ -227,13 +228,13 @@ fn default_style_follows_the_theme_after_construction() {
 }
 
 fn settle_fade() {
-    let now = web_time::Instant::now();
-    motion_core::tick(now);
-    motion_core::tick(now + BARS_FADE * 2);
+    let now = reactive_core::thread_clock_now();
+    tick_at(now);
+    tick_at(now + BARS_FADE * 2);
 }
 
 fn idle() {
-    reactive_core::advance_timer_clock(BARS_IDLE);
+    reactive_core::advance_clock(BARS_IDLE);
     reactive_core::fire_timers();
     settle_fade();
 }

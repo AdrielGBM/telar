@@ -4,7 +4,7 @@ use std::rc::Rc;
 
 use super::*;
 use crate::runtime::{set_current_surface, set_surface_enter_hook};
-use crate::{effect, signal};
+use crate::{advance_clock, advance_surface_clock, clock_now, effect, signal};
 
 const DELAY: Duration = Duration::from_millis(500);
 
@@ -15,7 +15,7 @@ fn counter() -> (Rc<Cell<u32>>, impl FnOnce() + 'static) {
 }
 
 fn pass(by: Duration) {
-    advance_timer_clock(by);
+    advance_clock(by);
     fire_timers();
 }
 
@@ -52,7 +52,7 @@ fn the_earliest_deadline_reads_the_same_until_it_changes() {
     let later = run_after(DELAY * 2, done);
     let due = next_timer_due().expect("a deadline");
 
-    advance_timer_clock(DELAY / 2);
+    advance_clock(DELAY / 2);
     assert_eq!(
         next_timer_due(),
         Some(due),
@@ -70,18 +70,18 @@ fn the_earliest_deadline_reads_the_same_until_it_changes() {
 }
 
 #[test]
-fn the_loop_is_told_how_long_to_sleep() {
-    assert_eq!(until_next_timer(), None, "nothing to wake for");
+fn the_loop_is_told_when_to_wake() {
+    assert_eq!(next_timer_due(), None, "nothing to wake for");
     let (_, done) = counter();
     let later = run_after(DELAY * 2, done);
     let (_, done) = counter();
     let sooner = run_after(DELAY, done);
 
-    let wait = until_next_timer().expect("a wait");
-    assert!(wait <= DELAY && wait > DELAY / 2, "{wait:?}");
-
-    advance_timer_clock(DELAY * 3);
-    assert_eq!(until_next_timer(), Some(Duration::ZERO), "overdue");
+    assert_eq!(
+        next_timer_due(),
+        Some(clock_now() + DELAY),
+        "exactly the sooner delay from now"
+    );
     drop((later, sooner));
 }
 
@@ -95,7 +95,7 @@ fn a_paused_timer_keeps_what_was_left_and_wakes_nobody() {
 
     pass(DELAY * 4);
     assert_eq!(fired.get(), 0, "paused, it does not come due");
-    assert_eq!(until_next_timer(), None, "and the loop sleeps until woken");
+    assert_eq!(next_timer_due(), None, "and the loop sleeps until woken");
 
     timer.resume();
     assert!(!timer.is_paused());
@@ -229,7 +229,7 @@ fn a_surface_s_clock_moves_its_own_waits_and_what_it_times_alone() {
         timers.borrow_mut().push(run_after(DELAY, done));
     });
     let started = Cell::new(None);
-    on(11, &|| started.set(Some(timer_now())));
+    on(11, &|| started.set(Some(clock_now())));
 
     advance_surface_clock(handle(11), DELAY);
     fire_timers();
@@ -241,25 +241,31 @@ fn a_surface_s_clock_moves_its_own_waits_and_what_it_times_alone() {
 
     let timed = Cell::new(Duration::ZERO);
     on(11, &|| {
-        timed.set(timer_now().duration_since(started.get().expect("read")));
+        timed.set(clock_now().duration_since(started.get().expect("read")));
     });
-    assert!(
-        timed.get() >= DELAY,
+    assert_eq!(
+        timed.get(),
+        DELAY,
         "a gesture on it is timed with what it moved"
     );
     let elsewhere = Cell::new(Duration::ZERO);
     on(12, &|| {
-        elsewhere.set(timer_now().duration_since(started.get().expect("read")));
+        elsewhere.set(clock_now().duration_since(started.get().expect("read")));
     });
-    assert!(elsewhere.get() < DELAY, "and one on another surface is not");
+    assert_eq!(
+        elsewhere.get(),
+        Duration::ZERO,
+        "and one on another surface is not"
+    );
 
     cancel_timers_for(handle(11));
     let after = Cell::new(Duration::ZERO);
     on(11, &|| {
-        after.set(timer_now().duration_since(started.get().expect("read")));
+        after.set(clock_now().duration_since(started.get().expect("read")));
     });
-    assert!(
-        after.get() < DELAY,
+    assert_eq!(
+        after.get(),
+        Duration::ZERO,
         "a torn down surface's clock is the thread's again"
     );
 }
@@ -283,7 +289,7 @@ fn releasing_a_thread_drops_the_callbacks_of_its_pending_timers() {
         crate::thread_exit::release_thread();
         assert!(dropped.get());
         assert!(!timer.is_pending());
-        assert_eq!(until_next_timer(), None);
+        assert_eq!(next_timer_due(), None);
     })
     .join()
     .unwrap();
@@ -309,7 +315,7 @@ fn a_delay_too_long_to_reach_never_comes_due_and_the_loop_does_not_wait_for_it()
     let timer = run_after(Duration::MAX, done);
 
     assert!(timer.is_pending());
-    assert_eq!(until_next_timer(), None);
+    assert_eq!(next_timer_due(), None);
     pass(DELAY * 4);
     assert_eq!(fired.get(), 0);
     assert!(timer.is_pending());
@@ -322,7 +328,7 @@ fn a_timer_that_never_comes_due_does_not_hide_one_that_does() {
     let _unreachable = run_after(Duration::MAX, never_done);
     let _reachable = run_after(DELAY, soon_done);
 
-    assert!(until_next_timer().is_some());
+    assert!(next_timer_due().is_some());
     pass(DELAY);
     assert_eq!((never.get(), soon.get()), (0, 1));
 }
@@ -336,7 +342,7 @@ fn pausing_and_resuming_a_wait_too_long_to_reach_does_not_panic_or_fire() {
     assert!(timer.is_paused());
     timer.resume();
     assert!(!timer.is_paused());
-    assert_eq!(until_next_timer(), None);
+    assert_eq!(next_timer_due(), None);
     pass(DELAY);
     assert_eq!(fired.get(), 0);
 }

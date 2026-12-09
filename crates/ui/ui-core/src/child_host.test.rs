@@ -702,11 +702,11 @@ fn a_branch_cell_is_the_widget_itself_when_the_branch_built_one() {
 #[test]
 fn a_branch_whose_box_declares_an_exit_keeps_its_place_until_the_exit_has_played() {
     use crate::layout_item::box_item;
+    use crate::test_support::tick_at;
     use crate::{StyledContainer, Transition};
-    use motion_core::{Easing, tick, tween};
+    use motion_core::{Easing, tween};
     use std::cell::Cell;
     use std::time::Duration;
-    use web_time::Instant;
 
     reset_layout_runtime();
     motion_core::reset();
@@ -742,9 +742,9 @@ fn a_branch_whose_box_declares_an_exit_keeps_its_place_until_the_exit_has_played
     assert_eq!(group_len(&container.view()), 2);
 
     shown.set(false);
-    let start = Instant::now();
-    tick(start);
-    tick(start + Duration::from_millis(100));
+    let start = reactive_core::thread_clock_now();
+    tick_at(start);
+    tick_at(start + Duration::from_millis(100));
     assert_eq!(group_len(&container.view()), 2, "still there halfway out");
 
     shown.set(true);
@@ -752,8 +752,8 @@ fn a_branch_whose_box_declares_an_exit_keeps_its_place_until_the_exit_has_played
     assert_eq!(builds.get(), 1, "as the same box, never built again");
 
     shown.set(false);
-    tick(start + Duration::from_millis(200));
-    tick(start + Duration::from_millis(500));
+    tick_at(start + Duration::from_millis(200));
+    tick_at(start + Duration::from_millis(500));
     assert_eq!(
         group_len(&container.view()),
         1,

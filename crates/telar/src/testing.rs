@@ -234,7 +234,7 @@ pub fn finger_tap(x: impl Into<f64>, y: impl Into<f64>) -> [Event; 2] {
     [finger_press(x, y), finger_release(x, y)]
 }
 
-/// A finger landing at `(x, y)`: held there while the timer clock runs ([`advance_time`]), a long press.
+/// A finger landing at `(x, y)`: held there while the clock runs ([`advance_time`]), a long press.
 pub fn finger_press(x: impl Into<f64>, y: impl Into<f64>) -> Event {
     Event::PointerPressed {
         x: x.into(),
@@ -320,31 +320,32 @@ pub fn route(tree: &mut ComponentList, event: &Event) {
     });
 }
 
-/// Lets `by` pass on the timer clock and runs every [`run_after`](crate::run_after) that came due, as the runner's next frame would, without the test waiting it out.
+/// Lets `by` pass on the clock ([`clock_now`](crate::clock_now)) and runs every [`run_after`](crate::run_after) that came due, as the runner's next frame would, without the test waiting it out.
 pub fn advance_time(by: Duration) {
-    crate::advance_timer_clock(by);
+    crate::advance_clock(by);
     crate::fire_timers();
 }
 
-reactive_core::dropless_thread_local! {
-    // Where the frames `play_motion` drew last left the clock, which the next play goes on from, so time a test plays never runs backward however little passed on the wall clock meanwhile.
-    static MOTION_CLOCK: std::cell::Cell<Option<web_time::Instant>> = const { std::cell::Cell::new(None) };
-}
-
-/// Plays every animation in flight for `by`, as the runner's frames would, without the test waiting it out: what a test reads partway through an entrance or an exit.
+/// Lets `by` pass on the clock and plays every animation in flight across it, as the runner's frames would, without the test waiting it out: what a test reads partway through an entrance or an exit. A timer that came due meanwhile runs at the next [`advance_time`].
 pub fn play_motion(by: Duration) {
-    let now = web_time::Instant::now();
-    let start = MOTION_CLOCK.get().map_or(now, |clock| clock.max(now));
-    let end = start + by;
-    motion_core::tick(start);
-    motion_core::tick(end);
-    MOTION_CLOCK.set(Some(end));
+    motion_core::tick();
+    crate::advance_clock(by);
+    motion_core::tick();
 }
 
-/// Plays every animation in flight to its end, as the runner's frames would over the next few seconds, without the test waiting them out.
+/// Plays every animation in flight to its end a frame at a time, as the runner's frames would, letting exactly as much pass on the clock as they take, without the test waiting them out. Something that never settles, such as a spinner, plays for [`SETTLE_LIMIT`].
 pub fn settle_motion() {
-    play_motion(Duration::from_secs(5));
+    motion_core::tick();
+    let mut played = Duration::ZERO;
+    while motion_core::has_active() && played < SETTLE_LIMIT {
+        crate::advance_clock(crate::runner::FRAME_BUDGET);
+        motion_core::tick();
+        played += crate::runner::FRAME_BUDGET;
+    }
 }
+
+/// The longest [`settle_motion`] plays before it stops waiting for an animation to come to rest.
+pub const SETTLE_LIMIT: Duration = Duration::from_secs(5);
 
 /// Lays `node` out as the only child of a `width`×`height` column, on a surface that size as the runner lays a window out, and answers its absolute rect.
 pub fn lay_out(node: NodeId, width: f32, height: f32) -> Rect {

@@ -1,4 +1,4 @@
-//! The headless runner: no compositor, frames paced by a clock, for tests and offscreen rendering.
+//! The headless runner: no compositor, a frame's time passing on the run's own clock before each frame, and a loop with nothing due sleeping until woken, for tests and offscreen rendering.
 
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
@@ -10,14 +10,18 @@ use platform_core::{
     SystemPreferences, Window, WindowConfig,
 };
 
+use crate::HeadlessClock;
 use crate::seat::HeadlessSeat;
-use crate::window::{HeadlessWindow, TitleSink};
+use crate::window::{HeadlessWindow, TitleSink, Wake};
 
-// AppHandler paces content frames off a real wall clock at 60fps; the run loop waits out this budget before each redraw so the frame actually rasterizes instead of being deferred by the pacing gate.
+// How much time a run lets pass on its clock before each frame, the 60fps budget a handler paces its frames by, so every redraw of a run rasterizes; and how long of real time a frame with nothing due sleeps for work on another thread to wake it, as long as the frame would last on a screen.
 const FRAME_BUDGET: Duration = Duration::from_nanos(1_000_000_000 / 60);
 
-// How many frames past its own count a run waits on a seat that still has something for a surface, before calling the script stuck: a surface it names that never attaches.
+// How many frames past its own count a run plays on a seat that still has something for one of its surfaces, before calling the script stuck.
 const SEAT_PATIENCE: u32 = 600;
+
+// How long a run waits on a seat whose next step is for a surface of a run on another thread, before calling the script stuck: a surface it names that never attaches. Real time, because what it waits on is another thread.
+const SEAT_WAIT: Duration = Duration::from_secs(10);
 
 /// A shared slot the platform writes the final frame's pixels into. `Platform::run` yields no value, so a caller that wants the rendered pixels passes one of these via [`HeadlessPlatform::capture_into`] and reads it after `run` returns.
 pub type FrameSink = Arc<Mutex<Option<Vec<u8>>>>;
@@ -171,6 +175,7 @@ impl Platform for HeadlessPlatform {
         mut handler: H,
     ) -> Result<(), PlatformError> {
         let window = HeadlessWindow::new(self.width, self.height);
+        let clock = window.clock();
         if let Some(sink) = &self.title_sink {
             window.record_titles_into(sink.clone());
         }
@@ -185,12 +190,14 @@ impl Platform for HeadlessPlatform {
             Event::SystemPreferencesChanged {
                 preferences: self.system_preferences.clone(),
             },
+            window.now(),
             &window,
         );
         handler.on_event(
             Event::PointerHoverChanged {
                 hover: self.pointer_hover,
             },
+            window.now(),
             &window,
         );
         let resumed = handler.on_resume(&window);
@@ -208,7 +215,12 @@ impl Platform for HeadlessPlatform {
             .max(self.location_changes.len() as u32);
         let mut frame = 0;
         while frame < frames || self.seat.as_ref().is_some_and(HeadlessSeat::is_busy) {
-            if frame >= frames + SEAT_PATIENCE {
+            let others_stalled = frame >= frames
+                && self
+                    .seat
+                    .as_ref()
+                    .is_some_and(|seat| !seat.wait_on_others(&[self.surface], SEAT_WAIT));
+            if frame >= frames + SEAT_PATIENCE || others_stalled {
                 handler.on_suspend();
                 return Err(PlatformError(
                     "the seat still has steps for a surface that never took them".to_string(),
@@ -223,6 +235,7 @@ impl Platform for HeadlessPlatform {
                         width: platform_core::logical_extent(width, scale),
                         height: platform_core::logical_extent(height, scale),
                     },
+                    window.now(),
                     &window,
                 );
             }
@@ -231,17 +244,20 @@ impl Platform for HeadlessPlatform {
                     Event::LocationChanged {
                         history: history.clone(),
                     },
+                    window.now(),
                     &window,
                 );
             }
             if let Some(seat) = &self.seat {
                 for event in seat.take_events(self.surface) {
-                    handler.on_event(event, &window);
+                    handler.on_event(event, window.now(), &window);
                 }
             }
-            std::thread::sleep(FRAME_BUDGET);
+            clock.advance(FRAME_BUDGET);
             handler.on_redraw(&window);
-            handler.about_to_wait();
+            if handler.about_to_wait().is_none() {
+                window.wake().sleep(FRAME_BUDGET);
+            }
             frame += 1;
         }
 
@@ -277,11 +293,15 @@ impl MultiSurfacePlatform for HeadlessPlatform {
         let sink = self.surface_sink.clone();
         let preferences = self.system_preferences;
         let hover = self.pointer_hover;
+        let clock = HeadlessClock::new();
+        let wake = Arc::new(Wake::default());
 
         // Build every handler and window up front, on this thread.
         let mut states: Vec<(SurfaceId, HeadlessWindow, H)> = Vec::with_capacity(surfaces.len());
         for (id, config) in surfaces {
             let window = HeadlessWindow::new(config.width, config.height);
+            window.run_on(clock.clone());
+            window.wake_through(Arc::clone(&wake));
             window.set_title(config.shown_title());
             if let Some(seat) = &self.seat {
                 window.attach_to(seat.clone(), id);
@@ -297,9 +317,10 @@ impl MultiSurfacePlatform for HeadlessPlatform {
                     Event::SystemPreferencesChanged {
                         preferences: preferences.clone(),
                     },
+                    window.now(),
                     window,
                 );
-                handler.on_event(Event::PointerHoverChanged { hover }, window);
+                handler.on_event(Event::PointerHoverChanged { hover }, window.now(), window);
                 handler.on_resume(window)
             }));
             let _ =
@@ -310,11 +331,16 @@ impl MultiSurfacePlatform for HeadlessPlatform {
             matches!(resumed, Ok(true))
         });
 
-        // Drive the scripted frame count: pace once per round (so every surface's frame budget has elapsed and its redraw actually rasterizes), then redraw every surface. A surface that panics mid-frame is unmounted so the rest keep rendering.
+        // Drive the scripted frame count: let a frame's time pass once per round, for every surface at once, then redraw every surface. A surface that panics mid-frame is unmounted so the rest keep rendering.
         let seat = self.seat;
         let mut frame = 0;
         while frame < frames || seat.as_ref().is_some_and(HeadlessSeat::is_busy) {
-            if frame >= frames + SEAT_PATIENCE {
+            let ids: Vec<SurfaceId> = states.iter().map(|(id, ..)| *id).collect();
+            let others_stalled = frame >= frames
+                && seat
+                    .as_ref()
+                    .is_some_and(|seat| !seat.wait_on_others(&ids, SEAT_WAIT));
+            if frame >= frames + SEAT_PATIENCE || others_stalled {
                 for (_, _, handler) in &mut states {
                     handler.on_suspend();
                 }
@@ -323,7 +349,8 @@ impl MultiSurfacePlatform for HeadlessPlatform {
                 ));
             }
             frame += 1;
-            std::thread::sleep(FRAME_BUDGET);
+            clock.advance(FRAME_BUDGET);
+            let mut idle = true;
             states.retain_mut(|(id, window, handler)| {
                 handler.new_events();
                 let events = seat
@@ -332,18 +359,22 @@ impl MultiSurfacePlatform for HeadlessPlatform {
                     .unwrap_or_default();
                 let drawn = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
                     for event in events {
-                        handler.on_event(event, window);
+                        handler.on_event(event, window.now(), window);
                     }
                     handler.on_redraw(window)
                 }));
-                let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                let waits = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
                     handler.about_to_wait()
                 }));
+                idle &= matches!(waits, Ok(None));
                 if drawn.is_err() {
                     tracing::error!(?id, "the surface panicked during redraw; unmounting it");
                 }
                 drawn.is_ok()
             });
+            if idle {
+                wake.sleep(FRAME_BUDGET);
+            }
         }
 
         if let Some(sink) = &sink {

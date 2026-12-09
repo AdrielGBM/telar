@@ -2,7 +2,8 @@ use std::cell::Cell;
 use std::rc::Rc;
 use std::time::Duration;
 
-use motion_core::{Easing, tick, tween};
+use crate::test_support::tick_at;
+use motion_core::{Easing, tween};
 use platform_core::{AccessNode, PointerSource};
 use reactive_core::{RwSignal, signal};
 use renderer_core::{Color, DrawCommand, RectStyle, Role, ShapeStyle, TextStyle};
@@ -105,8 +106,8 @@ impl Page {
         });
         relayout_if_dirty();
         focus::request(opener_id);
-        let clock = Instant::now();
-        tick(clock);
+        let clock = reactive_core::thread_clock_now();
+        tick_at(clock);
         Self {
             tree,
             open,
@@ -118,9 +119,9 @@ impl Page {
 
     /// Lets `ms` pass, as the runner's frames would.
     fn play(&mut self, ms: u64) {
-        tick(self.clock);
+        tick_at(self.clock);
         self.clock += Duration::from_millis(ms);
-        tick(self.clock);
+        tick_at(self.clock);
         relayout_if_dirty();
     }
 

@@ -267,8 +267,6 @@ fn animated_rect_x(root: &SegmentRoot) -> f32 {
 #[test]
 fn animated_get_reflects_tick_in_commands_and_settles() {
     use std::time::Duration;
-    use web_time::Instant;
-
     // The registry is thread-local, so other tests on a reused libtest thread must not leak active animations into this one.
     motion_core::reset();
     motion_core::set_scale(1.0);
@@ -288,8 +286,7 @@ fn animated_get_reflects_tick_in_commands_and_settles() {
         "retarget must register an active animation"
     );
 
-    let base = Instant::now();
-    motion_core::tick(base);
+    motion_core::tick();
     assert_eq!(
         root.generation(),
         g0,
@@ -298,7 +295,8 @@ fn animated_get_reflects_tick_in_commands_and_settles() {
     assert_eq!(animated_rect_x(&root), 0.0);
 
     // `generation()` only bumps inside the lazy recompose, so read the value first and capture the generation right after: capturing it beforehand would show the stale pre-tick generation and make the assert vacuous.
-    motion_core::tick(base + Duration::from_millis(50));
+    reactive_core::advance_clock(Duration::from_millis(50));
+    motion_core::tick();
     let mid_x = animated_rect_x(&root);
     let g1 = root.generation();
     assert!(
@@ -307,7 +305,8 @@ fn animated_get_reflects_tick_in_commands_and_settles() {
     );
     assert_ne!(g1, g0, "an in-flight tick must bump the compose generation");
 
-    motion_core::tick(base + Duration::from_millis(100));
+    reactive_core::advance_clock(Duration::from_millis(50));
+    motion_core::tick();
     let end_x = animated_rect_x(&root);
     let g2 = root.generation();
     assert_eq!(end_x, 10.0);
@@ -317,7 +316,8 @@ fn animated_get_reflects_tick_in_commands_and_settles() {
         "a settled tween must deregister"
     );
 
-    motion_core::tick(base + Duration::from_millis(200));
+    reactive_core::advance_clock(Duration::from_millis(100));
+    motion_core::tick();
     assert_eq!(animated_rect_x(&root), 10.0);
     assert_eq!(
         root.generation(),

@@ -432,7 +432,7 @@ impl Play {
         self.step(format!("secondary click {query}"), outcome)
     }
 
-    /// Lands a finger on the node `query` matches, holds it still for the canvas theme's `motion_long_press` on the canvas's timer clock, and lifts it: what asks for a context menu on touch. What the long press opens is open when the step returns, and the lift activates nothing under the finger.
+    /// Lands a finger on the node `query` matches, holds it still for the canvas theme's `motion_long_press` on the canvas's clock, and lifts it: what asks for a context menu on touch. What the long press opens is open when the step returns, and the lift activates nothing under the finger.
     pub fn long_press(&mut self, query: Query) -> PlayResult {
         let outcome = self.find(&query).map(|node| {
             let (x, y) = testing::center(node.rect);
@@ -482,7 +482,7 @@ impl Play {
         self.settle_now();
     }
 
-    /// Presses on the node `query` matches, moves the pointer `dx`, `dy` logical px away in even steps at [`DRAG_SPEED`], and releases it there, as a person drags a thumb, a divider or a row: deliberately, so what is dragged lands where it was let go rather than being thrown on. The canvas's timer clock moves with the hand, so what times a gesture reads that pace; a wait it brings due runs at the next [`advance`](Self::advance).
+    /// Presses on the node `query` matches, moves the pointer `dx`, `dy` logical px away in even steps at [`DRAG_SPEED`], and releases it there, as a person drags a thumb, a divider or a row: deliberately, so what is dragged lands where it was let go rather than being thrown on. The canvas's clock moves with the hand, so what times a gesture reads that pace; a wait it brings due runs at the next [`advance`](Self::advance).
     pub fn drag(&mut self, query: Query, dx: f32, dy: f32) -> PlayResult {
         let outcome = self
             .enabled_target(&query)
@@ -498,13 +498,13 @@ impl Play {
         self.step(format!("fling {query} by ({dx}, {dy})"), outcome)
     }
 
-    /// A press at the middle of `rect`, a move `by` away at `speed` logical px a second, a frame of the canvas's timer clock or less between moves, and a release there.
+    /// A press at the middle of `rect`, a move `by` away at `speed` logical px a second, a frame of the canvas's clock or less between moves, and a release there.
     fn stroke(&self, rect: crate::Rect, by: (f32, f32), speed: f32) {
         let (x, y) = testing::center(rect);
         let (dx, dy) = (f64::from(by.0), f64::from(by.1));
-        let length = by.0.hypot(by.1);
-        let steps = ((length / (speed * STROKE_FRAME.as_secs_f32())).ceil() as u32).max(DRAG_STEPS);
-        let each = Duration::from_secs_f32(length / speed / steps as f32);
+        let (length, speed) = (dx.hypot(dy), f64::from(speed));
+        let steps = ((length / (speed * STROKE_FRAME.as_secs_f64())).ceil() as u32).max(DRAG_STEPS);
+        let each = Duration::from_secs_f64(length / speed / f64::from(steps));
         let surface = self.canvas().surface().handle();
         self.dispatch(&testing::moved(x, y));
         self.dispatch(&testing::counted_press(x, y, PressCount::ONE));
@@ -584,7 +584,7 @@ impl Play {
         self.step(String::from("settle"), Ok(()))
     }
 
-    /// Lets `by` pass on the canvas's timer clock, runs every [`run_after`](crate::run_after) that came due — a notice that puts itself away, a tooltip that opens once the pointer rests — and settles what they changed, without the play waiting it out. Nothing else a play does fires a timer, so one fires where the play says. Only the waits scheduled on this canvas move, so a copy a check replays the play on leaves this one's where they were.
+    /// Lets `by` pass on the canvas's clock, runs every [`run_after`](crate::run_after) that came due — a notice that puts itself away, a tooltip that opens once the pointer rests — and settles what they changed, without the play waiting it out. Nothing else a play does fires a timer, so one fires where the play says. Only the waits scheduled on this canvas move, so a copy a check replays the play on leaves this one's where they were.
     pub fn advance(&mut self, by: Duration) -> PlayResult {
         reactive_core::advance_surface_clock(self.canvas().surface().handle(), by);
         reactive_core::fire_timers();
@@ -1036,11 +1036,8 @@ impl Play {
         let canvas = self.canvas();
         let scale = motion::scale();
         motion::set_scale(0.0);
-        let now = web_time::Instant::now();
         for _ in 0..SETTLE_ROUNDS {
-            canvas.with_entered(|| {
-                motion::tick(now);
-            });
+            canvas.with_entered(motion::tick);
             canvas.relayout_if_dirty();
             if !motion::has_active() {
                 break;

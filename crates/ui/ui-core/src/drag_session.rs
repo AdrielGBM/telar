@@ -12,8 +12,8 @@ use geometry_core::Rect;
 use layout_core::NodeId;
 use platform_core::{Cursor, PointerButton};
 use reactive_core::{
-    OwnerId, Reactive, RwSignal, Timer, dispose_owner, effect, on_cleanup, root_scope, run_after,
-    signal, timer_now, untrack,
+    OwnerId, Reactive, RwSignal, Timer, clock_now, dispose_owner, effect, on_cleanup, root_scope,
+    run_after, signal, untrack,
 };
 use web_time::Instant;
 
@@ -281,7 +281,7 @@ impl<P: Clone + 'static> DragSession<P> {
             resting: Cell::new(None),
             hold: RefCell::new(None),
             scroll: RefCell::new(None),
-            scrolled_at: Cell::new(timer_now()),
+            scrolled_at: Cell::new(clock_now()),
         }))
     }
 
@@ -627,7 +627,7 @@ impl<P: Clone + 'static> Session<P> {
         let running = self.scroll.borrow().is_some();
         match (wanted, running) {
             (true, false) => {
-                self.scrolled_at.set(timer_now());
+                self.scrolled_at.set(clock_now());
                 let session = Rc::downgrade(self);
                 let timer = run_after(SCROLL_TICK, move || {
                     if let Some(session) = session.upgrade() {
@@ -651,7 +651,7 @@ impl<P: Clone + 'static> Session<P> {
         let Some((viewport, (across, down))) = self.scroll_at(stroke.at) else {
             return;
         };
-        let now = timer_now();
+        let now = clock_now();
         let seconds = now
             .saturating_duration_since(self.scrolled_at.get())
             .min(MAX_SCROLL_STEP)

@@ -4,7 +4,7 @@ use std::time::Duration;
 
 use layout_core::AvailableSpace;
 use platform_core::{Delivery, PointerSource, ScrollDelta, TAP_SLOP};
-use reactive_core::{advance_timer_clock, fire_timers};
+use reactive_core::{advance_clock, fire_timers};
 use theme_core::use_theme_tokens;
 
 use super::*;
@@ -45,13 +45,16 @@ fn send(root: &mut StyledContainer, event: Event) -> EventResult {
 }
 
 fn hold_for(by: Duration) {
-    advance_timer_clock(by);
+    advance_clock(by);
     fire_timers();
 }
 
 fn long_press_time() -> Duration {
     use_theme_tokens().motion_long_press()
 }
+
+/// How far short of the long press a finger is checked as not having pressed long yet.
+const STEP: Duration = Duration::from_millis(1);
 
 fn counter() -> (Rc<Cell<u32>>, impl Fn() + 'static) {
     let count = Rc::new(Cell::new(0));
@@ -104,11 +107,11 @@ fn a_finger_held_still_asks_for_the_context_menu_where_it_pressed_once_the_token
         &mut area,
         pressed(40.0, 30.0, PointerButton::Primary, FINGER),
     );
-    hold_for(long_press_time() * 9 / 10);
+    hold_for(long_press_time() - STEP);
     assert_eq!(long_presses.get(), 0, "not yet");
     assert!(menus.borrow().is_empty());
 
-    hold_for(long_press_time() / 10);
+    hold_for(STEP);
     assert_eq!(long_presses.get(), 1);
     assert_eq!(*menus.borrow(), vec![(40.0, 30.0)]);
 

@@ -296,11 +296,11 @@ second counted as the second of a run, which is what activates a row or maximize
 
 A stroke takes the time a hand would. `drag` moves the pointer at a steady `DRAG_SPEED`, a deliberate drag that
 lands what it moves where it was let go, and `fling` at `FLING_SPEED`, a throw that carries a panel or a list on.
-The canvas's timer clock moves with each step of the stroke, so whatever reads a gesture's speed sees that pace;
+The canvas's clock moves with each step of the stroke, so whatever reads a gesture's speed sees that pace;
 a wait the stroke brings due runs at the next `advance`, as every other wait does.
 
 `secondary_click` and `long_press` ask for a context menu, as a mouse and a finger do. `long_press` lands a finger on
-its target, holds it still for the canvas theme's `motion_long_press` on the canvas's timer clock and lifts it, so
+its target, holds it still for the canvas theme's `motion_long_press` on the canvas's clock and lifts it, so
 what the long press opens is open when the step returns, and the lift activates nothing under the finger:
 
 ```rust

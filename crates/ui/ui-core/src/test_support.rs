@@ -57,3 +57,9 @@ impl std::ops::Sub for Live {
         }
     }
 }
+
+/// A runner's frame at `at`: the clock moves there and every animation is ticked to it.
+pub(crate) fn tick_at(at: web_time::Instant) {
+    reactive_core::advance_clock_to(at);
+    motion_core::tick();
+}

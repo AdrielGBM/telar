@@ -1,12 +1,12 @@
 use super::*;
 use crate::curve::{spring, tween};
-use crate::ticker::{has_active, reset, set_scale, tick};
+use crate::ticker::{has_active, reset, set_scale, tick_at};
 use crate::{Animated, Easing};
 
 fn fresh() -> Instant {
     reset();
     set_scale(1.0);
-    Instant::now()
+    reactive_core::thread_clock_now()
 }
 
 // Regression: restart()'s signal set flushes synchronously at batch depth 0, re-running any subscribed effect that calls get() — which must not hit a live RefCell borrow (the sandbox Replay button panicked here).
@@ -22,8 +22,8 @@ fn restart_with_subscribed_effect_does_not_reentrantly_panic() {
     let seen_c = Rc::clone(&seen);
     let kf_read = kf.clone();
     reactive_core::effect(move || seen_c.set(kf_read.get()));
-    tick(base);
-    tick(base + Duration::from_millis(200));
+    tick_at(base);
+    tick_at(base + Duration::from_millis(200));
     assert!(kf.is_finished(), "200ms is past the only 100ms step");
     assert_eq!(seen.get(), 10.0);
 
@@ -34,8 +34,8 @@ fn restart_with_subscribed_effect_does_not_reentrantly_panic() {
         "effect observes the reset value during restart's flush"
     );
     assert!(has_active(), "restart re-registers with the ticker");
-    tick(base + Duration::from_millis(300));
-    tick(base + Duration::from_millis(350));
+    tick_at(base + Duration::from_millis(300));
+    tick_at(base + Duration::from_millis(350));
     assert_eq!(seen.get(), 5.0, "sequence replays after restart");
 }
 
@@ -47,22 +47,22 @@ fn once_respects_easing_mid_step_then_chains_then_holds_then_settles() {
         .then(2.0, Duration::from_millis(100), Easing::Linear)
         .hold(Duration::from_millis(50))
         .start(Repeat::Once);
-    tick(base); // establishes t0, no movement yet
+    tick_at(base); // establishes t0, no movement yet
     assert_eq!(kf.get(), 0.0);
 
-    tick(base + Duration::from_millis(100));
+    tick_at(base + Duration::from_millis(100));
     let expected = 0.0f32.lerp(&1.0, Easing::EaseInOut.apply(0.5));
     assert!((kf.get() - expected).abs() < 1e-4, "{}", kf.get());
 
-    tick(base + Duration::from_millis(250));
+    tick_at(base + Duration::from_millis(250));
     assert!((kf.get() - 1.5).abs() < 1e-4, "{}", kf.get());
 
-    tick(base + Duration::from_millis(320));
+    tick_at(base + Duration::from_millis(320));
     assert!((kf.get() - 2.0).abs() < 1e-4, "{}", kf.get());
     assert!(has_active(), "the 50ms hold is still running");
     assert!(!kf.is_finished(), "a hold is not completion");
 
-    tick(base + Duration::from_millis(400));
+    tick_at(base + Duration::from_millis(400));
     assert!((kf.get() - 2.0).abs() < 1e-6, "{}", kf.get());
     assert!(
         kf.is_finished(),
@@ -77,8 +77,8 @@ fn loop_wraps_with_a_discrete_jump_and_stays_active() {
     let kf = Keyframes::new(0.0f32)
         .then(1.0, Duration::from_millis(100), Easing::Linear)
         .start(Repeat::Loop);
-    tick(base);
-    tick(base + Duration::from_millis(250));
+    tick_at(base);
+    tick_at(base + Duration::from_millis(250));
     assert!((kf.get() - 0.5).abs() < 1e-4, "{}", kf.get());
     assert!(has_active(), "Loop must stay registered indefinitely");
 }
@@ -89,10 +89,10 @@ fn pingpong_reverses_and_decreases_on_the_way_back() {
     let kf = Keyframes::new(0.0f32)
         .then(1.0, Duration::from_millis(100), Easing::Linear)
         .start(Repeat::PingPong);
-    tick(base);
-    tick(base + Duration::from_millis(100));
+    tick_at(base);
+    tick_at(base + Duration::from_millis(100));
     assert!((kf.get() - 1.0).abs() < 1e-4, "{}", kf.get());
-    tick(base + Duration::from_millis(120));
+    tick_at(base + Duration::from_millis(120));
     assert!(kf.get() < 1.0, "did not decrease: {}", kf.get());
     assert!((kf.get() - 0.8).abs() < 1e-4, "{}", kf.get());
     assert!(has_active(), "PingPong must stay registered indefinitely");
@@ -104,8 +104,8 @@ fn restart_after_finished_resets_and_reregisters() {
     let kf = Keyframes::new(0.0f32)
         .then(1.0, Duration::from_millis(100), Easing::Linear)
         .start(Repeat::Once);
-    tick(base);
-    tick(base + Duration::from_millis(100));
+    tick_at(base);
+    tick_at(base + Duration::from_millis(100));
     assert!(kf.is_finished(), "the single 100ms step is over");
     assert!(!has_active(), "and nothing is left to tick");
 
@@ -114,8 +114,8 @@ fn restart_after_finished_resets_and_reregisters() {
     assert!(!kf.is_finished(), "restart clears the finished flag");
     assert!(has_active(), "and puts it back on the ticker");
 
-    tick(base + Duration::from_millis(200)); // re-establishes t0 after restart
-    tick(base + Duration::from_millis(250));
+    tick_at(base + Duration::from_millis(200)); // re-establishes t0 after restart
+    tick_at(base + Duration::from_millis(250));
     assert!((kf.get() - 0.5).abs() < 1e-4, "{}", kf.get());
 }
 
@@ -125,8 +125,8 @@ fn stop_deregisters_and_freezes_without_marking_finished() {
     let kf = Keyframes::new(0.0f32)
         .then(1.0, Duration::from_millis(200), Easing::Linear)
         .start(Repeat::Once);
-    tick(base);
-    tick(base + Duration::from_millis(100));
+    tick_at(base);
+    tick_at(base + Duration::from_millis(100));
     assert!((kf.get() - 0.5).abs() < 1e-4, "{}", kf.get());
 
     kf.stop();
@@ -141,12 +141,12 @@ fn zero_scale_settles_a_loop_instead_of_ticking_forever() {
     let kf = Keyframes::new(0.0f32)
         .then(1.0, Duration::from_millis(100), Easing::Linear)
         .start(Repeat::Loop);
-    tick(base);
-    tick(base + Duration::from_millis(40));
+    tick_at(base);
+    tick_at(base + Duration::from_millis(40));
     assert!(has_active(), "still playing at full scale");
 
     set_scale(0.0);
-    tick(base + Duration::from_millis(50));
+    tick_at(base + Duration::from_millis(50));
     assert_eq!(kf.get(), 1.0, "holds at the end of the step in flight");
     assert!(
         !has_active(),
@@ -154,7 +154,7 @@ fn zero_scale_settles_a_loop_instead_of_ticking_forever() {
     );
 
     // Further ticks at scale 0 are no-ops, not a growing backlog of redundant snaps.
-    tick(base + Duration::from_millis(200));
+    tick_at(base + Duration::from_millis(200));
     assert_eq!(kf.get(), 1.0);
     assert!(!has_active());
     set_scale(1.0);
@@ -166,12 +166,12 @@ fn zero_scale_settles_pingpong_at_the_edge_in_flight() {
     let kf = Keyframes::new(0.0f32)
         .then(1.0, Duration::from_millis(100), Easing::Linear)
         .start(Repeat::PingPong);
-    tick(base);
-    tick(base + Duration::from_millis(120)); // past the forward edge, now heading back
+    tick_at(base);
+    tick_at(base + Duration::from_millis(120)); // past the forward edge, now heading back
     assert!(kf.get() < 1.0, "already reversing: {}", kf.get());
 
     set_scale(0.0);
-    tick(base + Duration::from_millis(130));
+    tick_at(base + Duration::from_millis(130));
     assert_eq!(
         kf.get(),
         0.0,
@@ -187,15 +187,15 @@ fn a_paused_loop_resumes_when_the_scale_moves_again() {
     let kf = Keyframes::new(0.0f32)
         .then(1.0, Duration::from_millis(100), Easing::Linear)
         .start(Repeat::Loop);
-    tick(base);
-    tick(base + Duration::from_millis(40));
+    tick_at(base);
+    tick_at(base + Duration::from_millis(40));
 
     set_scale(0.0);
-    tick(base + Duration::from_millis(50));
+    tick_at(base + Duration::from_millis(50));
     assert!(!has_active(), "paused under a zero scale");
 
     set_scale(1.0);
-    tick(base + Duration::from_millis(200)); // re-establishes t0, no jump
+    tick_at(base + Duration::from_millis(200)); // re-establishes t0, no jump
     assert_eq!(
         kf.get(),
         1.0,
@@ -203,7 +203,7 @@ fn a_paused_loop_resumes_when_the_scale_moves_again() {
     );
     assert!(has_active(), "resumed: a paused loop is not a dead one");
 
-    tick(base + Duration::from_millis(230));
+    tick_at(base + Duration::from_millis(230));
     assert!(
         kf.get() < 1.0,
         "advancing again from where it paused: {}",
@@ -217,9 +217,9 @@ fn zero_scale_still_finishes_once_for_good() {
     let kf = Keyframes::new(0.0f32)
         .then(1.0, Duration::from_millis(100), Easing::Linear)
         .start(Repeat::Once);
-    tick(base);
+    tick_at(base);
     set_scale(0.0);
-    tick(base + Duration::from_millis(10));
+    tick_at(base + Duration::from_millis(10));
     assert!(kf.is_finished(), "Once still jumps straight to its end");
     assert!(!has_active(), "and stays gone, same as before this fix");
     set_scale(1.0);
@@ -271,8 +271,8 @@ fn keyframes_matches_timeline_sample_at_the_same_progress() {
     let kf = Keyframes::new(0.0f32)
         .then(1.0, Duration::from_millis(200), Easing::EaseInOut)
         .start(Repeat::Once);
-    tick(base);
-    tick(base + Duration::from_millis(80));
+    tick_at(base);
+    tick_at(base + Duration::from_millis(80));
     assert!(
         (kf.get() - tl.sample(0.4)).abs() < 1e-4,
         "kf={} tl={}",
@@ -290,14 +290,14 @@ fn ticker_tracks_animated_and_keyframes_together() {
         .then(1.0, Duration::from_millis(100), Easing::Linear)
         .start(Repeat::Loop);
 
-    tick(base);
+    tick_at(base);
     assert!(has_active(), "both the tween and the loop are registered");
-    tick(base + Duration::from_millis(50));
+    tick_at(base + Duration::from_millis(50));
     assert!((anim.get() - 0.5).abs() < 1e-4, "{}", anim.get());
     assert!((kf.get() - 0.5).abs() < 1e-4, "{}", kf.get());
     assert!(has_active(), "neither has reached its end");
 
-    tick(base + Duration::from_millis(100));
+    tick_at(base + Duration::from_millis(100));
     assert!((anim.get() - 1.0).abs() < 1e-6, "{}", anim.get());
     assert!(anim.is_settled(), "the tween reached its target");
     assert!(has_active(), "Keyframes loop must keep the ticker active");

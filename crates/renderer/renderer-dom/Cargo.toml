@@ -39,6 +39,7 @@ ui-tree = { workspace = true }
 wasm-bindgen-futures = { workspace = true }
 wasm-bindgen-test = { workspace = true }
 web-sys = { workspace = true, features = ["KeyboardEventInit", "EventInit", "NodeList", "FocusEvent", "FontFace", "FontFaceSet", "Blob", "BlobPropertyBag", "Url", "MouseEvent", "MouseEventInit", "PointerEvent", "PointerEventInit", "MutationObserver", "MutationObserverInit", "MutationRecord", "Range", "CompositionEvent", "CompositionEventInit", "InputEventInit", "ClipboardEventInit", "DataTransfer", "ClipboardEvent"] }
+web-time = { workspace = true }
 
 [[test]]
 name = "layout_parity"

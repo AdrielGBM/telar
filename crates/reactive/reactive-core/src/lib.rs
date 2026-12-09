@@ -3,6 +3,7 @@
 #![warn(missing_docs)]
 #![warn(rustdoc::broken_intra_doc_links)]
 
+mod clock;
 mod effect;
 mod memo;
 mod reactive;
@@ -17,6 +18,10 @@ mod transaction;
 mod task;
 mod timer;
 
+pub use clock::{
+    advance_clock, advance_clock_to, advance_surface_clock, clock_now, during_event, event_time,
+    thread_clock_now,
+};
 pub use effect::{effect, reads_state, untrack};
 pub use memo::{Memo, memo};
 pub use reactive::{IntoReading, Reactive};
@@ -40,10 +45,7 @@ pub use task::{
     Emitter, Task, cancel_tasks_for, drain_tasks, hold_tasks, release_tasks, reset_tasks,
     run_held_tasks, set_task_waker, spawn_stream, spawn_task,
 };
-pub use timer::{
-    Timer, advance_surface_clock, advance_timer_clock, cancel_timers_for, fire_timers,
-    next_timer_due, reset_timers, run_after, timer_now, until_next_timer,
-};
+pub use timer::{Timer, cancel_timers_for, fire_timers, next_timer_due, reset_timers, run_after};
 pub use transaction::{Transaction, TransactionError};
 
 #[cfg(test)]

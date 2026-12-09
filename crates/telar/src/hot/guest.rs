@@ -7,8 +7,6 @@ use platform_core::guest::{
     CWaker, CallOutcome, FrameCtx, Handle, HostServices, LentBytes, Timestamp, guest_entry,
     host_epoch,
 };
-use std::time::Duration;
-
 use platform_core::{AccessAudit, Event, Location, SystemPreferences, WindowCommand, WindowConfig};
 use reactive_core::OpenBatch;
 use renderer_core::Color;
@@ -130,11 +128,14 @@ pub(super) unsafe extern "C" fn tree_release(tree: Handle<HotTree>) -> CallOutco
 pub(super) unsafe extern "C" fn tree_on_event(
     tree: Handle<HotTree>,
     event: LentBytes<Event>,
+    at: Timestamp,
     handled: *mut bool,
 ) -> CallOutcome {
     guest_entry(|| {
         let event: Event = unsafe { event.read() };
-        let taken = unsafe { tree.get() }.on_event(&event);
+        let taken = reactive_core::during_event(host_epoch().instant(at), || {
+            unsafe { tree.get() }.on_event(&event)
+        });
         unsafe { handled.write(taken) };
     })
 }
@@ -142,10 +143,13 @@ pub(super) unsafe extern "C" fn tree_on_event(
 pub(super) unsafe extern "C" fn tree_on_covered_event(
     tree: Handle<HotTree>,
     event: LentBytes<Event>,
+    at: Timestamp,
 ) -> CallOutcome {
     guest_entry(|| {
         let event: Event = unsafe { event.read() };
-        unsafe { tree.get() }.on_covered_event(&event);
+        reactive_core::during_event(host_epoch().instant(at), || {
+            unsafe { tree.get() }.on_covered_event(&event)
+        });
     })
 }
 
@@ -233,9 +237,14 @@ pub(super) unsafe extern "C" fn hot_restore(blob: LentBytes<String>) -> CallOutc
     })
 }
 
+/// This library's clock is its own copy, so the host moves it to its time before anything here reads it.
+pub(super) extern "C" fn advance_clock(at: Timestamp) -> CallOutcome {
+    guest_entry(|| reactive_core::advance_clock_to(host_epoch().instant(at)))
+}
+
 /// The `Animated` values live in this library's motion registry, so the host ticks this one rather than its own.
-pub(super) extern "C" fn motion_tick(now: Timestamp) -> CallOutcome {
-    guest_entry(|| crate::motion::tick(host_epoch().instant(now)))
+pub(super) extern "C" fn motion_tick() -> CallOutcome {
+    guest_entry(crate::motion::tick)
 }
 
 pub(super) unsafe extern "C" fn motion_has_active(active: *mut bool) -> CallOutcome {
@@ -265,11 +274,15 @@ pub(super) extern "C" fn relayout() -> CallOutcome {
 
 pub(super) unsafe extern "C" fn dispatch_overlays(
     event: LentBytes<Event>,
+    at: Timestamp,
     handled: *mut bool,
 ) -> CallOutcome {
     guest_entry(|| {
         let event: Event = unsafe { event.read() };
-        unsafe { handled.write(crate::dispatch_overlays(&event)) };
+        let taken = reactive_core::during_event(host_epoch().instant(at), || {
+            crate::dispatch_overlays(&event)
+        });
+        unsafe { handled.write(taken) };
     })
 }
 
@@ -372,12 +385,17 @@ pub(super) extern "C" fn fire_timers() -> CallOutcome {
     guest_entry(crate::fire_timers)
 }
 
-pub(super) unsafe extern "C" fn until_next_timer(
-    after: *mut LentBytes<Option<Duration>>,
+/// The earliest deadline on this library's clock, as a timestamp on the host's.
+pub(super) unsafe extern "C" fn next_timer_due(
+    due: *mut Timestamp,
+    found: *mut bool,
 ) -> CallOutcome {
     guest_entry(|| {
-        let due = crate::until_next_timer();
-        unsafe { after.write(LentBytes::answer(&due)) };
+        let stamp = crate::next_timer_due().map(|next| host_epoch().stamp(next));
+        unsafe {
+            found.write(stamp.is_some());
+            due.write(stamp.unwrap_or_default());
+        }
     })
 }
 

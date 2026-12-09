@@ -1,7 +1,8 @@
 use std::time::Duration;
 
+use crate::test_support::tick_at;
 use layout_core::AvailableSpace;
-use motion_core::{Easing, tick, tween};
+use motion_core::{Easing, tween};
 use ui_tree::ComponentList;
 use web_time::Instant;
 
@@ -84,7 +85,7 @@ impl Mounted {
             tree: ComponentList::new(scroll),
             viewport: handed.expect("the scroll built its content"),
             items,
-            clock: std::cell::Cell::new(Instant::now()),
+            clock: std::cell::Cell::new(reactive_core::thread_clock_now()),
         };
         mounted.settle();
         mounted
@@ -100,9 +101,9 @@ impl Mounted {
     /// Plays whatever is animating for `ms`, as the runner's frames would.
     fn play(&self, ms: u64) {
         let start = self.clock.get();
-        tick(start);
+        tick_at(start);
         let end = start + Duration::from_millis(ms);
-        tick(end);
+        tick_at(end);
         self.clock.set(end);
         self.settle();
     }

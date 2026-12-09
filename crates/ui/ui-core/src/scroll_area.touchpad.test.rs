@@ -1,8 +1,8 @@
 use super::tests::make_scroll_area;
 use super::*;
+use crate::test_support::tick_at;
 use platform_core::ScrollDelta;
 use std::time::Duration;
-use web_time::Instant;
 
 fn glided(y: f32) -> Event {
     Event::Scrolled {
@@ -21,14 +21,14 @@ fn lifted() -> Event {
 fn flick(sa: &mut ScrollArea) {
     for _ in 0..6 {
         sa.on_event(&glided(-30.0));
-        std::thread::sleep(Duration::from_millis(8));
+        reactive_core::advance_clock(Duration::from_millis(8));
     }
 }
 
 fn run_frames(count: u32) {
-    let start = Instant::now();
+    let start = reactive_core::thread_clock_now();
     for frame in 1..=count {
-        motion_core::tick(start + Duration::from_millis(16 * frame as u64));
+        tick_at(start + Duration::from_millis(16 * frame as u64));
     }
 }
 
@@ -83,7 +83,7 @@ fn a_gesture_this_area_never_applied_is_not_its_to_carry() {
             y: 900.0,
             delivery: Delivery::Direct,
         });
-        std::thread::sleep(Duration::from_millis(8));
+        reactive_core::advance_clock(Duration::from_millis(8));
     }
     sa.on_event(&lifted());
     run_frames(20);

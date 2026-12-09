@@ -549,11 +549,6 @@ const BRIDGED: &[(&str, &str, &[&str])] = &[
 /// The stores a guest's copy keeps for itself, by file and name, and why the host's has nothing to hand it.
 const GUEST_OWN: &[(&str, &str, &str)] = &[
     (
-        "crates/telar/src/testing.rs",
-        "MOTION_CLOCK",
-        "the clock a test plays animations by, which a guest, running no tests, never reads",
-    ),
-    (
         "crates/platform/platform-core/src/event_sink.rs",
         "EVENT_SINK",
         "it feeds the loop of the platform that installed it, and a guest runs none: what it reports back crosses through its own exports",
@@ -752,6 +747,11 @@ const GUEST_OWN: &[(&str, &str, &str)] = &[
         "crates/reactive/reactive-core/src/surface_scoped.rs",
         "THREAD",
         "the app's own surface-scoped state",
+    ),
+    (
+        "crates/reactive/reactive-core/src/clock.rs",
+        "CLOCK",
+        "the app's own clock, which its host moves to the host's time through the boundary's exports",
     ),
     (
         "crates/reactive/reactive-core/src/timer.rs",

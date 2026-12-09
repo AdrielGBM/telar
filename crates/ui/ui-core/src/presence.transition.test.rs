@@ -1,8 +1,8 @@
 use std::time::Duration;
 
+use crate::test_support::tick_at;
 use geometry_core::{Point, Transform};
 use layout_core::AvailableSpace;
-use motion_core::tick;
 use reactive_core::{RwSignal, signal};
 use renderer_core::{DrawCommand, RectStyle};
 use ui_tree::ComponentList;
@@ -52,7 +52,7 @@ impl Shown {
         Self {
             tree: ComponentList::new(presence),
             shown,
-            clock: Instant::now(),
+            clock: reactive_core::thread_clock_now(),
         }
     }
 
@@ -62,9 +62,9 @@ impl Shown {
     }
 
     fn play(&mut self, ms: u64) {
-        tick(self.clock);
+        tick_at(self.clock);
         self.clock += Duration::from_millis(ms);
-        tick(self.clock);
+        tick_at(self.clock);
         relayout_if_dirty();
     }
 

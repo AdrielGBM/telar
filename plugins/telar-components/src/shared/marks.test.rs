@@ -271,10 +271,10 @@ fn a_spinner_turns_the_icon_its_arc_is_mapped_to() {
         mapping([(Mark::Arc, telar::icon!("lucide:rotate-cw"))]),
         || spinner(SpinnerProps::props().build()).unwrap(),
     );
-    let start = web_time::Instant::now();
-    telar::motion::tick(start);
+    telar::motion::tick();
     let before = outline(&tree);
-    telar::motion::tick(start + std::time::Duration::from_millis(225));
+    telar::advance_clock(std::time::Duration::from_millis(225));
+    telar::motion::tick();
     let after = outline(&tree);
     assert!(same_shape(&before, &icon), "the icon stands for the arc");
     assert!(!same_shape(&after, &before), "and turns");

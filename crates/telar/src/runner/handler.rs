@@ -17,10 +17,10 @@ use crate::config;
 use crate::user_preferences;
 
 use super::COMMAND_BUF_POOL_CAP;
+use super::HW_KEEPALIVE_INTERVAL;
 use super::frame_thread::{FrameMsg, Recovery, RenderMsg, RenderRecovery, frame_step_succeeded};
 use super::host::{RawHandles, RendererHost, RendererRequest, RendererStart, SurfaceRenderer};
 use super::state::{AppEnv, FramePacer, LoopBatch, WindowTitle};
-use super::{FRAME_BUDGET, HW_KEEPALIVE_INTERVAL, IDLE_GRACE};
 
 pub(super) struct AppHandler<W, D: DevOverlay>
 where
@@ -145,7 +145,7 @@ where
         renderer: None,
         renderer_host: host,
         raw_handles,
-        pacer: FramePacer::default(),
+        pacer: FramePacer::new(),
         renderer_transparent: false,
         generation: FrameGeneration::default(),
         backend,
@@ -872,13 +872,11 @@ where
     /// Keepalive is a power policy of the renderer that is running, not a property of having a render thread: hardware keeps taking frames while idle so the blit holds the device in an active power state, whereas re-rasterizing an unchanged frame on the CPU buys nothing. Every backend has a render thread, so the host reports which kind it started rather than it being inferred here.
     ///
     /// What it is worth paying for is decided by **focus**, and that is the whole point: holding the GPU awake is insurance against the next frame arriving late, and a frame only arrives from somebody who is there. A window nobody is looking at will not be typed into, so it can sleep at once; a focused one is one key press away from needing the GPU, however long it has been still. [`IDLE_GRACE`] is only the backstop for the window left focused and abandoned.
-    fn keepalive_due(&self) -> bool {
+    fn keepalive_due(&self, now: web_time::Instant) -> bool {
         if self.dev.needs_frame() {
             return true;
         }
-        self.pacer.renderer_keepalive
-            && self.pacer.focused
-            && self.pacer.last_input.elapsed() < IDLE_GRACE
+        self.pacer.renderer_keepalive && self.pacer.focused && self.pacer.touched_recently(now)
     }
 
     /// Whether to submit a frame now, and whether it carries new content. The second of the pass's three clocks: the frame budget gates the whole pass, this gates submission, `about_to_wait` reports the next wake. `None` means skip this turn.
@@ -892,12 +890,12 @@ where
             || self.app.motion_has_continuous();
         // Not content of the app's own: the overlay's change is due now, but the app drew nothing new, which is what an FPS readout counts.
         let fresh = has_content || self.dev.is_dirty();
-        let needs_keepalive = self.keepalive_due();
+        let needs_keepalive = self.keepalive_due(now);
         if !fresh && !needs_keepalive {
             return None;
         }
         // A keepalive blit carries no new content, so it runs at its own cadence. Enforced here rather than in `about_to_wait` because a submitted frame is itself a wakeup: its commit returns the next dispatch at once.
-        if !fresh && now.duration_since(self.pacer.last_submit) < HW_KEEPALIVE_INTERVAL {
+        if !fresh && self.pacer.kept_alive_recently(now) {
             return None;
         }
         Some(has_content)
@@ -958,28 +956,34 @@ where
         rendered
     }
 
-    /// This frame's start instant, or `None` while the previous one is still inside [`FRAME_BUDGET`] — which leaves the frame owed, for `about_to_wait` to schedule once the budget allows it.
+    /// Whether a frame starting at `now` may run: not while the previous one is still inside [`FRAME_BUDGET`], which leaves the frame owed, for `about_to_wait` to schedule once the budget allows it.
     ///
     /// Ahead of every other phase because everything below it composes a frame: a platform may call `on_redraw` every loop turn, and the tick's own writes notify it to redraw again, so an ungated pass would free-run instead of sleeping.
-    fn claim_frame_budget(&mut self) -> Option<web_time::Instant> {
-        let now = web_time::Instant::now();
-        let inside_budget = now.duration_since(self.pacer.last_tick) < FRAME_BUDGET;
+    fn claim_frame_budget(&mut self, now: web_time::Instant) -> bool {
+        let inside_budget = self.pacer.inside_budget(now);
         self.pacer.frame_owed = inside_budget;
-        if inside_budget {
-            return None;
+        if !inside_budget {
+            self.pacer.last_tick = Some(now);
         }
-        self.pacer.last_tick = now;
-        Some(now)
+        !inside_budget
+    }
+
+    /// Reads the platform's time and moves the app's clock to it, before the app hears of the event or frame it is the time of. Everything the app times, its timers, its animations and its gestures, reads that clock and nothing else.
+    fn follow_time(&mut self, window: &W) -> web_time::Instant {
+        let now = window.now();
+        self.pacer.read_at = Some(now);
+        self.app.advance_clock_to(now);
+        now
     }
 
     /// Runs the frame's reactive work — due timers and queued tasks, then the motion tick — and relayouts whatever they dirtied, leaving a fresh batch open for the app's own frame.
     ///
     /// Ahead of the dirtiness [`frame_is_due`](Self::frame_is_due) reads: `motion_tick`'s writes only enqueue effects while a batch is open, so flushing here re-runs any segment reading an animated value in this frame rather than the next.
-    fn advance_reactive_state(&mut self, now: web_time::Instant) {
+    fn advance_reactive_state(&mut self) {
         // Before the tick: the loop's batch defers their flush to the lift below, so a timer or task that dirties layout is picked up by the `relayout` that follows instead of waiting a frame.
         self.app.fire_timers();
         self.app.drain_tasks();
-        self.app.motion_tick(now);
+        self.app.motion_tick();
         // A reactive change may mutate the layout tree during the flush above while the app shell only recomputes on resize or route change. Outside a batch, so the rect updates flush their segment effects before the frame is composed. Routed through the app, so a dylib-backed tree relayouts its own runtime.
         let app = &self.app;
         self.loop_batch.lift(|| app.relayout());
@@ -1023,11 +1027,7 @@ where
     /// The reactive flush lands here rather than in [`build_frame`](Self::build_frame) so `clear_color` and the draw commands come from one pass: without it a redraw firing before `about_to_wait` reads the new color against commands from the previous `view()`. [`FramePass::generation`] is stamped after that flush, since the number has to describe the commands this frame ships and the effects deciding them have only just run.
     fn open_frame_pass(&mut self, now: web_time::Instant, window: &W) -> Option<FramePass> {
         let has_content = self.frame_is_due(now)?;
-        self.pacer.last_submit = now;
-        // Keepalive blits must not reset the budget clock, which would delay the next content render.
-        if has_content {
-            self.pacer.last_frame = now;
-        }
+        self.pacer.last_submit = Some(now);
         let size = (window.width(), window.height());
         tracing::debug!(
             "on_redraw: window {}x{} scale={} has_content={}",
@@ -1157,7 +1157,12 @@ where
         self.render_inline(msg)
     }
 
-    fn handle_event(&mut self, mut event: Event, window: &W) {
+    fn handle_event(&mut self, event: Event, at: web_time::Instant, window: &W) {
+        let now = self.follow_time(window);
+        reactive_core::during_event(at, || self.dispatch_event(event, now, window));
+    }
+
+    fn dispatch_event(&mut self, mut event: Event, now: web_time::Instant, window: &W) {
         ui_core::count_press(&mut event);
         // Before dispatch, so a handler running on this very event sees the state it establishes: a Shift-click must read the modifiers the click arrived under.
         ui_core::observe_keyboard(&event);
@@ -1178,7 +1183,7 @@ where
                 | Event::PointerReleased { .. }
                 | Event::Scrolled { .. }
         ) {
-            self.pacer.last_input = web_time::Instant::now();
+            self.pacer.last_input = Some(now);
         }
         match &event {
             Event::ScaleFactorChanged { scale_factor } => self.scale_factor = *scale_factor as f32,
@@ -1253,6 +1258,7 @@ where
     }
 
     fn redraw(&mut self, window: &W) {
+        let now = self.follow_time(window);
         #[cfg(all(
             feature = "dev",
             not(target_os = "android"),
@@ -1261,10 +1267,10 @@ where
         if self.poll_hot_reload(window) {
             return;
         }
-        let Some(now) = self.claim_frame_budget() else {
+        if !self.claim_frame_budget(now) {
             return;
-        };
-        self.advance_reactive_state(now);
+        }
+        self.advance_reactive_state();
         self.run_app_frame(window);
         if let Some(pass) = self.open_frame_pass(now, window) {
             let msg = self.build_frame(&pass);
@@ -1290,6 +1296,8 @@ where
     }
 
     fn resume(&mut self, window: &W) -> bool {
+        let now = self.follow_time(window);
+        self.pacer.last_input.get_or_insert(now);
         // Before the tree measures a word of text. Building a renderer loads them too — which is what makes measure and draw agree — but a hardware renderer builds on its own thread, so the first layout would be sized in the platform's fonts. A renderer that does not shape glyphs skips the scan.
         #[cfg(feature = "shaper")]
         if self.renderer_host.shapes_text() {
@@ -1383,17 +1391,19 @@ where
     /// Builds the app's UI again on the surface it is already running on, dropping the previous tree first so its effects and their subscriptions go with it. The window, the renderer and the surface's place on screen are untouched — this is a re-render, not a restart. The one exception is transparency, which a renderer is *built* with: an app that now asks for the other kind gets its renderer rebuilt on the next frame, which is the same path a backend switch takes.
     fn remount(&mut self, window: &W) {
         self.entered(|this| {
+            this.follow_time(window);
             this.mount_tree(window);
             window.request_redraw();
         });
     }
 
-    fn on_event(&mut self, event: Event, window: &W) {
-        self.entered(|this| this.handle_event(event, window));
+    fn on_event(&mut self, event: Event, at: web_time::Instant, window: &W) {
+        self.entered(|this| this.handle_event(event, at, window));
     }
 
     fn on_back(&mut self, window: &W) -> bool {
         self.entered(|this| {
+            this.follow_time(window);
             let app = &this.app;
             let went_back = app.event_batch(|| app.navigate_back());
             this.apply_window_commands(window);
@@ -1426,29 +1436,28 @@ where
         std::mem::take(&mut self.exit_requested)
     }
 
-    fn about_to_wait(&mut self) -> Option<std::time::Duration> {
+    fn about_to_wait(&mut self) -> Option<web_time::Instant> {
         self.show_app_stop();
         self.loop_batch.close();
+        // A handler that has handled nothing yet has no tree and owes no frame.
+        let now = self.pacer.read_at?;
         let tree_dirty = self.tree.as_ref().map(|t| t.is_dirty()).unwrap_or(false);
         // Against `last_tick`, the clock `on_redraw` gates on: reporting a deadline the pass would decline wakes the loop early and it spins re-asking.
-        let budget_left = FRAME_BUDGET.saturating_sub(self.pacer.last_tick.elapsed());
+        let budget_ends = self.pacer.budget_ends(now);
         // An unsettled animation must keep the loop scheduling frames even while the tree is momentarily clean.
         let frame = if self.pacer.frame_owed
             || tree_dirty
             || self.app.motion_has_active()
             || self.app.motion_has_continuous()
         {
-            Some(budget_left)
-        } else if self.keepalive_due() {
-            Some(HW_KEEPALIVE_INTERVAL)
+            Some(budget_ends)
+        } else if self.keepalive_due(now) {
+            Some(now + HW_KEEPALIVE_INTERVAL)
         } else {
             None
         };
         // Timers fire inside the frame pass, so the same budget bounds how early one may wake the loop.
-        let timer = self
-            .app
-            .until_next_timer()
-            .map(|wait| wait.max(budget_left));
+        let timer = self.app.next_timer_due().map(|due| due.max(budget_ends));
         match (frame, timer) {
             (Some(frame), Some(timer)) => Some(frame.min(timer)),
             (frame, timer) => frame.or(timer),

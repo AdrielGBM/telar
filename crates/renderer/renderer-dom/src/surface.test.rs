@@ -44,7 +44,7 @@ impl EventHandler<WebWindow> for Recorder {
         true
     }
 
-    fn on_event(&mut self, event: Event, _window: &WebWindow) {
+    fn on_event(&mut self, event: Event, _at: web_time::Instant, _window: &WebWindow) {
         RECORDED.with(|recorded| recorded.borrow_mut().push(event));
     }
 

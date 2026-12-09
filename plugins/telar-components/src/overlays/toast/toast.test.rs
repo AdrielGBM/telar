@@ -16,6 +16,9 @@ use crate::{
     toasts,
 };
 
+/// How far short of the moment its time runs out a notice is checked as still there.
+const STEP: Duration = Duration::from_millis(1);
+
 const SURFACE: Size = Size {
     width: 800.0,
     height: 600.0,
@@ -122,6 +125,14 @@ impl Mounted {
     fn after(&mut self, elapsed: Duration) {
         advance_time(elapsed);
         self.settle();
+    }
+
+    /// Lets the clock reach `moment`, which what the test did since must not have played past, running what came due on the way.
+    fn at(&mut self, moment: Instant) {
+        let left = moment
+            .checked_duration_since(telar::clock_now())
+            .expect("the clock has not passed the moment yet");
+        self.after(left);
     }
 
     fn drawn(&self) -> Vec<String> {
@@ -258,6 +269,7 @@ fn dismissing_the_notice_the_keyboard_is_on_lets_the_others_clocks_run() {
 #[test]
 fn the_pointer_resting_on_the_stack_holds_every_clock() {
     let mut mounted = Mounted::new(ToastPlacement::BottomEnd, 3);
+    let posted = telar::clock_now();
     mounted
         .queue
         .push(Toast::new("Read me").lasting(Duration::from_secs(1)));
@@ -265,20 +277,23 @@ fn the_pointer_resting_on_the_stack_holds_every_clock() {
         .queue
         .push(Toast::new("And me").lasting(Duration::from_secs(1)));
     mounted.settle();
-    mounted.after(Duration::from_millis(600));
+    mounted.at(posted + Duration::from_millis(600));
 
     let over = mounted.button("Dismiss");
+    let rested = telar::clock_now();
     mounted.send(moved(over.0, over.1));
     mounted.after(Duration::from_secs(5));
     assert!(mounted.shows("Read me") && mounted.shows("And me"));
 
+    let left = telar::clock_now();
     mounted.send(moved(10.0, 10.0));
-    mounted.after(Duration::from_millis(300));
+    let runs_out = left + (posted + Duration::from_secs(1) - rested);
+    mounted.at(runs_out - STEP);
     assert!(
         mounted.shows("Read me") && mounted.shows("And me"),
         "the time the pointer rested there does not count"
     );
-    mounted.after(Duration::from_millis(200));
+    mounted.at(runs_out);
     assert!(!mounted.shows("Read me") && !mounted.shows("And me"));
 }
 
@@ -326,12 +341,14 @@ fn a_notice_arriving_under_a_resting_pointer_waits_too() {
 #[test]
 fn a_modal_layer_up_holds_every_clock() {
     let (mut mounted, layer) = Mounted::beside_a_modal_layer();
+    let posted = telar::clock_now();
     mounted
         .queue
         .push(Toast::new("Read me").lasting(Duration::from_secs(1)));
     mounted.settle();
-    mounted.after(Duration::from_millis(600));
+    mounted.at(posted + Duration::from_millis(600));
 
+    let raised = telar::clock_now();
     layer.set(true);
     mounted.settle();
     mounted.after(Duration::from_secs(5));
@@ -339,12 +356,14 @@ fn a_modal_layer_up_holds_every_clock() {
 
     layer.set(false);
     mounted.settle();
-    mounted.after(Duration::from_millis(300));
+    let lowered = telar::clock_now();
+    let runs_out = lowered + (posted + Duration::from_secs(1) - raised);
+    mounted.at(runs_out - STEP);
     assert!(
         mounted.shows("Read me"),
         "the time the layer was up does not count"
     );
-    mounted.after(Duration::from_millis(200));
+    mounted.at(runs_out);
     assert!(!mounted.shows("Read me"));
 }
 
@@ -418,19 +437,21 @@ fn an_update_to_an_error_interrupts_as_a_new_error_would() {
 #[test]
 fn an_update_starts_the_clock_afresh_by_its_new_end() {
     let mut mounted = Mounted::new(ToastPlacement::BottomEnd, 3);
+    let posted = telar::clock_now();
     let id = mounted
         .queue
         .push(Toast::new("Brief").lasting(Duration::from_secs(1)));
     mounted.settle();
-    mounted.after(Duration::from_millis(800));
+    mounted.at(posted + Duration::from_millis(800));
 
+    let updated = telar::clock_now();
     mounted
         .queue
         .update(id, Toast::new("Longer").lasting(Duration::from_secs(1)));
     mounted.settle();
-    mounted.after(Duration::from_millis(800));
+    mounted.at(updated + Duration::from_secs(1) - STEP);
     assert!(mounted.shows("Longer"), "the first clock no longer counts");
-    mounted.after(Duration::from_millis(300));
+    mounted.at(updated + Duration::from_secs(1));
     assert!(!mounted.shows("Longer"));
 }
 
@@ -487,22 +508,26 @@ fn a_notice_out_of_view_comes_back_in_its_place_once_another_goes() {
 #[test]
 fn a_notice_out_of_view_keeps_the_time_it_had_left() {
     let mut mounted = Mounted::new(ToastPlacement::BottomEnd, 2);
+    let posted = telar::clock_now();
     mounted
         .queue
         .push(Toast::new("Brief").lasting(Duration::from_secs(1)));
     mounted.settle();
-    mounted.after(Duration::from_millis(600));
+    mounted.at(posted + Duration::from_millis(600));
+    let hidden = telar::clock_now();
     mounted.queue.push(Toast::new("Two").until_dismissed());
     let newest = mounted.queue.push(Toast::new("Three").until_dismissed());
     mounted.settle();
     mounted.after(Duration::from_secs(5));
     assert_eq!(mounted.queue.len(), 3, "its time does not run out of view");
 
+    let back = telar::clock_now();
     mounted.queue.dismiss(newest);
     mounted.settle();
-    mounted.after(Duration::from_millis(300));
+    let runs_out = back + (posted + Duration::from_secs(1) - hidden);
+    mounted.at(runs_out - STEP);
     assert!(mounted.shows("Brief"));
-    mounted.after(Duration::from_millis(200));
+    mounted.at(runs_out);
     assert!(!mounted.shows("Brief"));
 }
 

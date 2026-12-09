@@ -89,8 +89,9 @@ fn should_prune(weak: &Weak<dyn Tickable>) -> bool {
     }
 }
 
-/// Integrate every active animation to `now`, publishing changed values and deregistering settled ones.
-pub fn tick(now: Instant) {
+/// Integrates every active animation to the thread's clock ([`reactive_core::thread_clock_now`]), publishing changed values and deregistering settled ones. An animation moves only as far as whatever drives that clock moved it: the runner between frames, a test or a play otherwise.
+pub fn tick() {
+    let now = reactive_core::thread_clock_now();
     // Snapshot handles under a short borrow, then integrate without holding the registry borrow: each `.set()` may flush effects that re-enter the registry (register new animations).
     let (scale, follow, entries): (f32, bool, Vec<Weak<dyn Tickable>>) = REGISTRY.with(|r| {
         let reg = r.borrow();
@@ -192,6 +193,12 @@ pub fn plays_instantly() -> bool {
         (reg.scale, reg.follow_reduced_motion)
     });
     scale <= 0.0 || (follow && preferences_core::reduced_motion() == Some(true))
+}
+
+#[cfg(test)]
+pub(crate) fn tick_at(at: Instant) {
+    reactive_core::advance_clock_to(at);
+    tick();
 }
 
 #[cfg(test)]

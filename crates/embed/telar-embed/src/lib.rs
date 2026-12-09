@@ -27,7 +27,6 @@ mod host;
 
 use std::cell::{Ref, RefCell};
 use std::rc::Rc;
-use std::time::Duration;
 use web_time::Instant;
 
 use geometry_core::{Rect, Size, Transform};
@@ -228,10 +227,10 @@ impl EmbedInstance {
         })
     }
 
-    /// Advance the guest's motion engine and flush its runtime so animations progress and re-render.
-    pub fn motion_tick(&self, now: Instant) {
+    /// Advance the guest's motion engine to its clock and flush its runtime so animations progress and re-render.
+    pub fn motion_tick(&self) {
         self.canvas
-            .with_entered(|| reactive_core::batch(|| motion_core::tick(now)))
+            .with_entered(|| reactive_core::batch(motion_core::tick))
     }
 
     /// Drain window-management commands the guest's UI enqueued (its title bar drag/minimize/close).
@@ -264,12 +263,7 @@ impl EmbedInstance {
         })
     }
 
-    /// How long until the guest's earliest [`run_after`](reactive_core::run_after) timer comes due, which [`on_frame`](Self::on_frame) fires; `None` when none is waiting.
-    pub fn until_next_timer(&self) -> Option<Duration> {
-        reactive_core::until_next_timer()
-    }
-
-    /// When that timer comes due, on the guest's own timer clock: the same answer until the deadline itself moves. See [`reactive_core::next_timer_due`].
+    /// When the guest's earliest [`run_after`](reactive_core::run_after) timer comes due on its clock, which [`on_frame`](Self::on_frame) fires; `None` when none is waiting. The same answer until the deadline itself moves; see [`reactive_core::next_timer_due`].
     pub fn next_timer_due(&self) -> Option<Instant> {
         reactive_core::next_timer_due()
     }

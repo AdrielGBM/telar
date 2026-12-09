@@ -1,6 +1,6 @@
 //! [`AppRuntime`]: the application as the *runner* drives it, which is not the same object an author writes.
 //!
-//! Everything an application's widgets touch — signals, layout nodes, overlays, the motion registry, the task queue — lives in a thread-local. In an ordinary build there is one copy of each and the runner can reach them directly. Under `cargo telar dev` the application is a dylib with its **own** copies, and every one of those has to be driven across the boundary instead: the host's `motion::tick` advances an empty registry, the host's `drain_tasks` runs callbacks nobody queued, the host's overlay dispatch consults a registry no widget ever registered in.
+//! Everything an application's widgets touch — signals, layout nodes, overlays, the motion registry, the clock, the task queue — lives in a thread-local. In an ordinary build there is one copy of each and the runner can reach them directly. Under `cargo telar dev` the application is a dylib with its **own** copies, and every one of those has to be driven across the boundary instead: the host's `motion::tick` advances an empty registry, the host's `drain_tasks` runs callbacks nobody queued, the host's overlay dispatch consults a registry no widget ever registered in.
 //!
 //! So there are two runtimes, and the runner drives whichever it was handed: [`LocalApp`] for a tree in this process, `crate::hot::HotApp` for one behind a dylib. This trait is the difference between them.
 //!
@@ -49,9 +49,14 @@ pub trait AppRuntime: 'static {
     /// Hands the snapshot the previous library produced to this one, before its tree mounts.
     fn hot_restore(&self, _blob: &str) {}
 
-    /// Advances the motion engine this application's animations were registered in.
-    fn motion_tick(&self, now: Instant) {
-        motion_core::tick(now);
+    /// Moves the clock of the runtime this application's timers, animations and gestures read to `at`, the runner's time; see [`reactive_core::advance_clock_to`].
+    fn advance_clock_to(&self, at: Instant) {
+        reactive_core::advance_clock_to(at);
+    }
+
+    /// Advances the motion engine this application's animations were registered in to that runtime's clock.
+    fn motion_tick(&self) {
+        motion_core::tick();
     }
 
     /// Whether any animation is still in flight.
@@ -188,9 +193,9 @@ pub trait AppRuntime: 'static {
         reactive_core::fire_timers();
     }
 
-    /// How long until the earliest pending timer comes due, so the loop sleeps exactly that long rather than drawing frames to find out.
-    fn until_next_timer(&self) -> Option<std::time::Duration> {
-        reactive_core::until_next_timer()
+    /// When the earliest pending timer comes due, on the runner's time, so the loop sleeps until exactly then rather than drawing frames to find out.
+    fn next_timer_due(&self) -> Option<Instant> {
+        reactive_core::next_timer_due()
     }
 
     /// Gives the reactive runtime the wake a finishing worker, or a timer due sooner than the loop meant to sleep, uses to run a frame. Without it a task delivers its result into a runtime whose waker slot is empty, and nothing runs until the next input event.

@@ -1,4 +1,5 @@
 use crate::context::reset_layout_runtime;
+use crate::test_support::tick_at;
 use layout_core::AvailableSpace;
 use platform_core::PointerSource;
 use renderer_core::{Color, DrawCommand, LineHeight, Paint, TextAlign};
@@ -237,10 +238,10 @@ fn the_caret_blinks_while_the_field_holds_the_keyboard() {
     motion_core::reset();
     input.editor.blink.follow(true);
 
-    let start = web_time::Instant::now();
-    motion_core::tick(start);
+    let start = reactive_core::thread_clock_now();
+    tick_at(start);
     let lit = caret_lit(&input);
-    motion_core::tick(start + Duration::from_millis(700));
+    tick_at(start + Duration::from_millis(700));
     let out = caret_lit(&input);
 
     assert!(lit > 0.9, "el cursor empieza encendido, no en {lit}");
@@ -253,9 +254,9 @@ fn typing_lights_the_caret_again() {
     let (mut input, _) = focused_input("hola");
     motion_core::reset();
     input.editor.blink.follow(true);
-    let start = web_time::Instant::now();
-    motion_core::tick(start);
-    motion_core::tick(start + Duration::from_millis(700));
+    let start = reactive_core::thread_clock_now();
+    tick_at(start);
+    tick_at(start + Duration::from_millis(700));
     assert!(caret_lit(&input) < 0.1, "el cursor debería estar apagado");
 
     input.on_event(&key(Key::Char('x')));
@@ -316,7 +317,7 @@ fn a_field_without_the_keyboard_asks_for_no_frames() {
     motion_core::reset();
     let input = aligned_input("hola", TextAlign::Start);
     input.editor.blink.follow(false);
-    motion_core::tick(web_time::Instant::now());
+    tick_at(reactive_core::thread_clock_now());
     assert!(
         !motion_core::has_active(),
         "un campo sin el teclado sigue pidiendo cuadros"

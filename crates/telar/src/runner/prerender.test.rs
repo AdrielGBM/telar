@@ -1,6 +1,10 @@
+use std::cell::Cell;
+use std::rc::Rc;
+
 use platform_core::ColorScheme;
 
 use super::*;
+use crate::app_runtime::{AppRuntime, LocalApp};
 
 #[test]
 fn an_assumed_scheme_is_reported_as_the_platform_would() {
@@ -60,4 +64,46 @@ fn a_page_is_never_written_through_something_already_at_its_path() {
     assert!(through_link.is_err());
     assert!(fresh.is_ok());
     assert_eq!(kept, b"keep");
+}
+
+/// A page whose one rectangle fades in from the moment it mounts, telling the test what it reached.
+struct FadingIn(Rc<Cell<Option<motion_core::Animated<f32>>>>);
+
+impl App for FadingIn {
+    fn root(&self) -> Box<dyn ui_core::LayoutItem> {
+        ui_core::reset_layout_runtime();
+        let fade = motion_core::Animated::new(
+            0.0f32,
+            motion_core::tween(FADE, motion_core::Easing::Linear),
+        );
+        fade.retarget(1.0);
+        self.0.set(Some(fade));
+        Box::new(
+            ui_core::Rectangle::new(
+                layout_core::LayoutStyle::new().width(10.0).height(10.0),
+                move || {
+                    renderer_core::RectStyle::filled(
+                        renderer_core::Color::rgba(1.0, 1.0, 1.0, fade.get()),
+                        0.0,
+                    )
+                },
+            )
+            .expect("a rectangle builds"),
+        )
+    }
+}
+
+const FADE: std::time::Duration = std::time::Duration::from_millis(200);
+
+/// A prerender lets a frame's time pass before each frame, so a page that animates as it mounts is written where its animation ends, however fast the machine composes the frames.
+#[test]
+fn a_page_animating_as_it_mounts_is_written_where_its_animation_ends() {
+    let fade = Rc::new(Cell::new(None));
+    let mut app = LocalApp(FadingIn(Rc::clone(&fade)));
+    let tree = app.mount();
+    let started = reactive_core::thread_clock_now();
+
+    assert!(settle(&mut app, tree.as_ref()), "the page settles");
+    assert_eq!(fade.get().expect("mounted").get(), 1.0);
+    assert!(reactive_core::thread_clock_now() - started >= FADE);
 }

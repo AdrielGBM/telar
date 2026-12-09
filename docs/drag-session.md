@@ -260,7 +260,7 @@ or reached by Tab before it is placed.
 While a payload is carried, a scroll area that holds one of the session's areas scrolls when the pointer is
 within 40 px of an edge it can still scroll toward (or a quarter of the area, when that is less), faster the
 nearer the pointer is to the edge, up to 1200 px a second. The innermost such scroll area scrolls first. It
-runs on the timer clock rather than on animation frames, so it is not shortened by the reduced-motion
+runs on timers on the clock rather than on animation frames, so it is not shortened by the reduced-motion
 preference, and it stops at the end of the content, when the pointer leaves the edge and when the stroke ends.
 After each step the pointer is measured again against what scrolled under it.
 

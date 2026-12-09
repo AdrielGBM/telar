@@ -3,13 +3,13 @@ use std::time::Duration;
 use super::*;
 use crate::curve::{spring, tween};
 use crate::easing::Easing;
-use crate::ticker::{has_active, reset, set_scale, tick};
+use crate::ticker::{has_active, reset, set_scale, tick_at};
 use geometry_core::Rect;
 
 fn fresh() -> Instant {
     reset();
     set_scale(1.0);
-    Instant::now()
+    reactive_core::thread_clock_now()
 }
 
 #[test]
@@ -17,8 +17,8 @@ fn tween_reaches_eased_value_at_half_duration() {
     let base = fresh();
     let a = Animated::new(0.0f32, tween(Duration::from_millis(200), Easing::EaseInOut));
     a.retarget(1.0);
-    tick(base);
-    tick(base + Duration::from_millis(100));
+    tick_at(base);
+    tick_at(base + Duration::from_millis(100));
     let expected = 0.0f32.lerp(&1.0, Easing::EaseInOut.apply(0.5));
     assert!(
         (a.get() - expected).abs() < 1e-4,
@@ -32,8 +32,8 @@ fn tween_settles_at_target_and_goes_inactive() {
     let base = fresh();
     let a = Animated::new(0.0f32, tween(Duration::from_millis(200), Easing::Linear));
     a.retarget(1.0);
-    tick(base);
-    tick(base + Duration::from_millis(200));
+    tick_at(base);
+    tick_at(base + Duration::from_millis(200));
     assert!((a.get() - 1.0).abs() < 1e-6, "{}", a.get());
     assert!(a.is_settled(), "reaching the target is what settling means");
     assert!(!has_active(), "a settled tween leaves the ticker");
@@ -44,7 +44,7 @@ fn first_tick_does_not_move_the_value() {
     let base = fresh();
     let a = Animated::new(0.0f32, tween(Duration::from_millis(200), Easing::Linear));
     a.retarget(1.0);
-    tick(base);
+    tick_at(base);
     assert_eq!(a.get(), 0.0);
     assert!(
         has_active(),
@@ -57,11 +57,11 @@ fn spring_settles_at_target() {
     let base = fresh();
     let a = Animated::new(0.0f32, spring(120.0, 22.0));
     a.retarget(1.0);
-    tick(base);
+    tick_at(base);
     let mut now = base;
     for _ in 0..1000 {
         now += Duration::from_millis(16);
-        tick(now);
+        tick_at(now);
         if !has_active() {
             break;
         }
@@ -75,13 +75,13 @@ fn spring_preserves_velocity_across_retarget() {
     let base = fresh();
     let a = Animated::new(0.0f32, spring(120.0, 14.0));
     a.retarget(1.0);
-    tick(base);
-    tick(base + Duration::from_millis(16));
-    tick(base + Duration::from_millis(32));
+    tick_at(base);
+    tick_at(base + Duration::from_millis(16));
+    tick_at(base + Duration::from_millis(32));
     let value_before = a.get();
     a.retarget(value_before);
-    tick(base + Duration::from_millis(33));
-    tick(base + Duration::from_millis(37));
+    tick_at(base + Duration::from_millis(33));
+    tick_at(base + Duration::from_millis(37));
     assert!(
         a.get() > value_before,
         "momentum lost: {} !> {value_before}",
@@ -106,11 +106,11 @@ fn same_target_retarget_does_not_restart_the_tween() {
     let base = fresh();
     let a = Animated::new(0.0f32, tween(Duration::from_millis(200), Easing::Linear));
     a.retarget(1.0);
-    tick(base);
-    tick(base + Duration::from_millis(100));
+    tick_at(base);
+    tick_at(base + Duration::from_millis(100));
     assert!((a.get() - 0.5).abs() < 1e-4, "{}", a.get());
     a.retarget(1.0);
-    tick(base + Duration::from_millis(150));
+    tick_at(base + Duration::from_millis(150));
     assert!((a.get() - 0.75).abs() < 1e-4, "restarted: {}", a.get());
 }
 
@@ -119,17 +119,17 @@ fn a_jump_in_flight_rests_where_it_lands_and_a_later_leg_runs_its_full_length() 
     let base = fresh();
     let a = Animated::new(0.0f32, tween(Duration::from_millis(200), Easing::Linear));
     a.retarget(1.0);
-    tick(base);
-    tick(base + Duration::from_millis(100));
+    tick_at(base);
+    tick_at(base + Duration::from_millis(100));
     a.jump(0.0);
     assert_eq!(a.get(), 0.0, "published at once");
     assert!(a.is_settled(), "and resting there");
-    tick(base + Duration::from_millis(150));
+    tick_at(base + Duration::from_millis(150));
     assert_eq!(a.get(), 0.0, "nothing carries it on");
 
     a.retarget(1.0);
-    tick(base + Duration::from_millis(200));
-    tick(base + Duration::from_millis(300));
+    tick_at(base + Duration::from_millis(200));
+    tick_at(base + Duration::from_millis(300));
     assert!((a.get() - 0.5).abs() < 1e-4, "{}", a.get());
 }
 
@@ -139,7 +139,7 @@ fn scale_zero_jumps_straight_to_target() {
     set_scale(0.0);
     let a = Animated::new(0.0f32, spring(120.0, 14.0));
     a.retarget(1.0);
-    tick(base);
+    tick_at(base);
     assert_eq!(a.get(), 1.0);
     assert!(a.is_settled(), "a zero scale settles on arrival");
     assert!(!has_active(), "so nothing stays registered");
@@ -152,11 +152,11 @@ fn spring_on_large_coordinates_stops_being_active() {
     let base = fresh();
     let a = Animated::new(Rect::new(1920.0, 1080.0, 240.0, 64.0), spring(180.0, 26.0));
     a.retarget(Rect::new(2400.0, 1080.0, 240.0, 64.0));
-    tick(base);
+    tick_at(base);
     let mut now = base;
     for _ in 0..600 {
         now += Duration::from_micros(16_667);
-        tick(now);
+        tick_at(now);
         if !has_active() {
             break;
         }
@@ -175,12 +175,12 @@ fn sub_frame_ticks_do_not_consume_elapsed_time() {
     let base = fresh();
     let a = Animated::new(0.0f32, tween(Duration::from_millis(200), Easing::Linear));
     a.retarget(1.0);
-    tick(base);
+    tick_at(base);
     for extra in 1..7u64 {
-        tick(base + Duration::from_micros(extra * 20));
+        tick_at(base + Duration::from_micros(extra * 20));
     }
     assert_eq!(a.get(), 0.0, "a sub-frame tick moved the value");
-    tick(base + Duration::from_millis(100));
+    tick_at(base + Duration::from_millis(100));
     assert!(
         (a.get() - 0.5).abs() < 1e-3,
         "elapsed time was lost to the sub-frame ticks: {}",
@@ -198,7 +198,7 @@ fn an_animation_ends_with_the_scope_that_made_it() {
     let owner = scope.id();
     let a = Animated::new(0.0f32, tween(Duration::from_millis(200), Easing::Linear));
     a.retarget(1.0);
-    tick(base);
+    tick_at(base);
     assert!(has_active(), "the tween is running");
 
     drop(scope);
@@ -217,7 +217,7 @@ fn run(a: &Animated<f32>, from: Instant, ms: u64, step_ms: u64) -> (Instant, Opt
     while spent < ms {
         spent += step_ms;
         now += Duration::from_millis(step_ms);
-        tick(now);
+        tick_at(now);
         if a.is_settled() {
             return (now, Some(spent));
         }
@@ -230,9 +230,9 @@ fn a_reversed_linear_tween_takes_the_time_it_had_spent() {
     let base = fresh();
     let a = Animated::new(0.0f32, tween(Duration::from_millis(200), Easing::Linear));
     a.retarget(1.0);
-    tick(base);
+    tick_at(base);
     let turned = base + Duration::from_millis(60);
-    tick(turned);
+    tick_at(turned);
     assert!((a.get() - 0.3).abs() < 1e-4, "{}", a.get());
 
     a.retarget(0.0);
@@ -250,9 +250,9 @@ fn a_reversed_eased_tween_takes_its_share_of_the_distance() {
     let base = fresh();
     let a = Animated::new(0.0f32, tween(Duration::from_millis(200), Easing::EaseOut));
     a.retarget(1.0);
-    tick(base);
+    tick_at(base);
     let turned = base + Duration::from_millis(40);
-    tick(turned);
+    tick_at(turned);
     let traveled = a.get();
 
     a.retarget(0.0);
@@ -270,9 +270,9 @@ fn a_tween_nudged_further_takes_the_time_that_was_left() {
     let base = fresh();
     let a = Animated::new(0.0f32, tween(Duration::from_millis(200), Easing::Linear));
     a.retarget(1.0);
-    tick(base);
+    tick_at(base);
     let nudged = base + Duration::from_millis(100);
-    tick(nudged);
+    tick_at(nudged);
     a.retarget(1.1);
     let (_, settled_after) = run(&a, nudged, 400, 1);
     let took = settled_after.expect("the leg settles");
@@ -287,12 +287,12 @@ fn a_tween_from_rest_takes_its_full_duration_after_an_earlier_leg() {
     let base = fresh();
     let a = Animated::new(0.0f32, tween(Duration::from_millis(200), Easing::Linear));
     a.retarget(1.0);
-    tick(base);
+    tick_at(base);
     let (rested, _) = run(&a, base, 200, 10);
     assert!(a.is_settled());
 
     a.retarget(0.9);
-    tick(rested);
+    tick_at(rested);
     let (_, settled_after) = run(&a, rested, 400, 1);
     let took = settled_after.expect("the leg settles");
     assert!(
@@ -306,12 +306,12 @@ fn an_interrupting_retarget_moves_on_the_very_next_frame() {
     let base = fresh();
     let a = Animated::new(0.0f32, tween(Duration::from_millis(200), Easing::Linear));
     a.retarget(1.0);
-    tick(base);
-    tick(base + Duration::from_millis(100));
+    tick_at(base);
+    tick_at(base + Duration::from_millis(100));
     let at_interrupt = a.get();
     a.retarget(0.0);
     assert_eq!(a.get(), at_interrupt, "retargeting never jumps the value");
-    tick(base + Duration::from_millis(116));
+    tick_at(base + Duration::from_millis(116));
     assert!(
         a.get() < at_interrupt,
         "the frame after an interruption already moves: {}",
@@ -325,10 +325,10 @@ fn displacing_publishes_at_once_and_eases_back_to_the_target() {
     let a = Animated::new(0.0f32, tween(Duration::from_millis(200), Easing::Linear));
     a.displace(40.0);
     assert_eq!(a.get(), 40.0, "the jump is drawn in the frame it happens");
-    tick(base);
-    tick(base + Duration::from_millis(100));
+    tick_at(base);
+    tick_at(base + Duration::from_millis(100));
     assert!((a.get() - 20.0).abs() < 1e-3, "{}", a.get());
-    tick(base + Duration::from_millis(200));
+    tick_at(base + Duration::from_millis(200));
     assert_eq!(a.get(), 0.0);
     assert!(a.is_settled());
 }
@@ -338,20 +338,20 @@ fn displacing_a_spring_keeps_its_velocity() {
     let base = fresh();
     let a = Animated::new(0.0f32, spring(170.0, 26.0));
     a.displace(100.0);
-    tick(base);
+    tick_at(base);
     let mut now = base;
     for _ in 0..4 {
         now += Duration::from_millis(16);
-        tick(now);
+        tick_at(now);
     }
     let before = a.get();
-    tick(now + Duration::from_millis(16));
+    tick_at(now + Duration::from_millis(16));
     let speed = before - a.get();
     now += Duration::from_millis(16);
     let shifted = a.get();
     a.displace(50.0);
     assert_eq!(a.get(), shifted + 50.0);
-    tick(now + Duration::from_millis(16));
+    tick_at(now + Duration::from_millis(16));
     let speed_after = shifted + 50.0 - a.get();
     assert!(
         speed_after > speed * 0.5,
@@ -393,8 +393,8 @@ fn an_animation_whose_scope_another_disposes_mid_frame_is_passed_over() {
             }
         });
     }
-    tick(base);
-    tick(base + Duration::from_millis(200));
+    tick_at(base);
+    tick_at(base + Duration::from_millis(200));
     assert!(
         !has_active(),
         "one landed and the other went with its scope"

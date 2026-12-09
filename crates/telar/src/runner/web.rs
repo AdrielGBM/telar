@@ -240,8 +240,8 @@ mod described {
             self.handler.on_resume(window)
         }
 
-        fn on_event(&mut self, event: Event, window: &WebWindow) {
-            self.handler.on_event(event, window);
+        fn on_event(&mut self, event: Event, at: web_time::Instant, window: &WebWindow) {
+            self.handler.on_event(event, at, window);
         }
 
         fn on_redraw(&mut self, window: &WebWindow) {
@@ -281,7 +281,7 @@ mod described {
             self.handler.new_events();
         }
 
-        fn about_to_wait(&mut self) -> Option<std::time::Duration> {
+        fn about_to_wait(&mut self) -> Option<web_time::Instant> {
             self.handler.about_to_wait()
         }
 

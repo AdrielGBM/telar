@@ -242,11 +242,11 @@ pub use platform_desktop::DesktopPathsProvider;
 #[cfg(feature = "runtime")]
 pub use reactive_core::{
     Binding, Emitter, IntoReading, Memo, OwnerGuard, OwnerId, Reactive, ReadSignal, RwSignal,
-    Source, Task, Timer, Transaction, TransactionError, advance_timer_clock, after_settle, batch,
-    current_owner, derive, derive_pair, detached, dispose_owner, drain_tasks,
-    dropless_thread_local, effect, fire_timers, memo, on_cleanup, owner_scope, reads_state,
-    released_static, reset_runtime, reset_tasks, reset_timers, run_after, set_task_waker, signal,
-    spawn_stream, spawn_task, threads, timer_now, until_next_timer, untrack, with_owner,
+    Source, Task, Timer, Transaction, TransactionError, advance_clock, after_settle, batch,
+    clock_now, current_owner, derive, derive_pair, detached, dispose_owner, drain_tasks,
+    dropless_thread_local, effect, event_time, fire_timers, memo, next_timer_due, on_cleanup,
+    owner_scope, reads_state, released_static, reset_runtime, reset_tasks, reset_timers, run_after,
+    set_task_waker, signal, spawn_stream, spawn_task, threads, untrack, with_owner,
 };
 #[cfg(feature = "svg")]
 pub use renderer_assets::{SvgData, SvgError, VectorCommand};

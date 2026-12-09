@@ -6,7 +6,7 @@ use std::time::Duration;
 use geometry_core::{CellSize, LayoutGrid};
 use platform_core::{
     Event, EventHandler, Key, KeyboardConvention, ModifiersState, Platform, PlatformError,
-    PointerHover, SurfaceConventions, WindowConfig,
+    PointerHover, SurfaceConventions, Window, WindowConfig,
 };
 
 use crate::map::Mapper;
@@ -137,9 +137,10 @@ impl TuiPlatform {
             Event::SystemPreferencesChanged {
                 preferences: crate::preferences::read(),
             },
+            window.now(),
             window,
         );
-        handler.on_event(Event::PointerHoverChanged { hover }, window);
+        handler.on_event(Event::PointerHoverChanged { hover }, window.now(), window);
         let resumed = handler.on_resume(window);
         handler.about_to_wait();
         if !resumed {
@@ -174,7 +175,7 @@ impl TuiPlatform {
                         (height as f32 / self.cell_height()).round() as u16,
                     );
                 }
-                handler.on_event(event, window);
+                handler.on_event(event, window.now(), window);
             }
 
             handler.on_redraw(window);
@@ -183,7 +184,12 @@ impl TuiPlatform {
                 return Ok(());
             }
 
-            let wait = handler.about_to_wait().unwrap_or(IDLE_POLL).min(IDLE_POLL);
+            let wait = handler
+                .about_to_wait()
+                .map_or(IDLE_POLL, |deadline| {
+                    deadline.saturating_duration_since(window.now())
+                })
+                .min(IDLE_POLL);
             // A redraw asked for by a reactive flush is served on the next turn rather than waited out.
             if !window.take_redraw_request() {
                 crossterm::event::poll(wait)

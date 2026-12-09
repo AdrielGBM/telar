@@ -42,3 +42,12 @@ fn a_title_is_written_as_one_window_title_sequence() {
 fn a_control_character_cannot_end_the_title_sequence_early() {
     assert_eq!(title_sequence("a\x07b\x1b]0;c\nd"), "\x1b]0;ab]0;cd\x07");
 }
+
+/// A terminal's time is the machine's own monotonic time, which the runner moves the app's clock to.
+#[test]
+fn a_terminal_window_reads_the_machine_s_time() {
+    let w = TuiWindow::new(80, 24, 8.0, 16.0);
+    let before = std::time::Instant::now();
+    let read = w.now();
+    assert!(before <= read && read <= std::time::Instant::now());
+}

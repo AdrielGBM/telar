@@ -1,10 +1,10 @@
 //! Does a click alone keep frames coming? A navigation starts a `NavTransition::Fade`, and the loop must keep scheduling frames for as long as it is unsettled — without the user moving the mouse to generate events. Driven through the same `EventHandler` seam winit uses, so a regression here is a regression on the desktop.
 //!
-//! Asserted as a contract, not as a frame count: how many frames a 220ms fade gets depends on what a frame costs (in a debug build with the software renderer, a section swap costs tens of ms), so the invariant is "the loop asks to be woken exactly while something is animating".
+//! Asserted as a contract, not as a frame count: the invariant is "the loop asks to be woken exactly while something is animating". The window's time passes a frame at a time, as a headless run lets it, so what a frame costs on the machine running it changes nothing.
 
 use std::time::Duration;
 
-use platform_core::{Delivery, Event, EventHandler, PointerButton, PointerSource};
+use platform_core::{Delivery, Event, EventHandler, PointerButton, PointerSource, Window};
 use platform_headless::HeadlessWindow;
 #[path = "nav.test.rs"]
 mod nav;
@@ -18,9 +18,12 @@ fn feed(
     event: Event,
 ) -> Option<Duration> {
     handler.new_events();
-    handler.on_event(event, window);
-    handler.about_to_wait()
+    handler.on_event(event, window.now(), window);
+    wait(handler, window)
 }
+
+/// The time a frame lets pass, the 60fps budget the handler paces frames by.
+const FRAME: Duration = Duration::from_nanos(1_000_000_000 / 60);
 
 /// Longer than any frame the loop asks for while something animates: a wait this long is a timer's, such as a scroll bar fading at rest.
 const SLOWER_THAN_A_FRAME: Duration = Duration::from_millis(100);
@@ -31,8 +34,19 @@ fn frame(
     window: &HeadlessWindow,
 ) -> Option<Duration> {
     handler.new_events();
+    window.clock().advance(FRAME);
     handler.on_redraw(window);
-    handler.about_to_wait()
+    wait(handler, window)
+}
+
+/// How long from the window's time the handler asks to be woken, closing the loop iteration.
+fn wait(
+    handler: &mut Box<dyn EventHandler<HeadlessWindow>>,
+    window: &HeadlessWindow,
+) -> Option<Duration> {
+    handler
+        .about_to_wait()
+        .map(|deadline| deadline.saturating_duration_since(window.now()))
 }
 
 fn press(x: f64, y: f64) -> Event {
@@ -121,7 +135,6 @@ fn a_nav_click_keeps_the_loop_scheduling_frames_until_the_fade_settles() {
             );
             return;
         }
-        std::thread::sleep(Duration::from_millis(4));
     }
     panic!("the transition never settled — the loop would keep spinning");
 }

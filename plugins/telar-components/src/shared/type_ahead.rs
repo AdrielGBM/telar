@@ -12,6 +12,10 @@ pub(crate) fn is_typed(c: char) -> bool {
 /// How long a pause ends a query: past it the next character starts a fresh search, the same second every native list allows.
 const TIMEOUT: Duration = Duration::from_millis(1000);
 
+fn since(at: Instant) -> Duration {
+    telar::event_time().saturating_duration_since(at)
+}
+
 /// The query typed so far and when it was last typed into.
 #[derive(Default)]
 pub(crate) struct TypeAhead {
@@ -28,18 +32,18 @@ pub(crate) struct Needle {
 impl TypeAhead {
     /// Whether a query is still running, which is what makes a space a character rather than a key.
     pub(crate) fn is_searching(&self) -> bool {
-        !self.query.is_empty() && self.typed_at.is_some_and(|t| t.elapsed() < TIMEOUT)
+        !self.query.is_empty() && self.typed_at.is_some_and(|t| since(t) < TIMEOUT)
     }
 
     /// Appends `c`, starting a new query if the last keystroke has gone stale.
     ///
     /// A repeated character cycles: `d`, `d`, `d` walks the rows starting with *d* rather than searching for "ddd", which is the only way to reach the second of two rows sharing a first letter. A refined query holds still: `de` after `d` may keep the row `d` landed on, so only a one-character needle skips the current row.
     pub(crate) fn extend(&mut self, c: char) -> Needle {
-        if self.typed_at.is_none_or(|t| t.elapsed() >= TIMEOUT) {
+        if self.typed_at.is_none_or(|t| since(t) >= TIMEOUT) {
             self.query.clear();
         }
         self.query.extend(c.to_lowercase());
-        self.typed_at = Some(Instant::now());
+        self.typed_at = Some(telar::event_time());
         let first = self.query.chars().next().unwrap_or(c);
         let repeated = self.query.chars().count() > 1 && self.query.chars().all(|q| q == first);
         let text = if repeated {

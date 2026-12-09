@@ -2,8 +2,9 @@ use std::cell::Cell;
 use std::rc::Rc;
 use std::time::Duration;
 
+use crate::test_support::tick_at;
 use layout_core::JustifyContent;
-use motion_core::{Easing, tick, tween};
+use motion_core::{Easing, tween};
 use platform_core::{
     AccessNode, Delivery, Key, ModifiersState, NamedKey, PointerButton, PointerSource,
 };
@@ -152,8 +153,8 @@ impl Page {
         });
         relayout_if_dirty();
         focus::request(opener_id);
-        let clock = Instant::now();
-        tick(clock);
+        let clock = reactive_core::thread_clock_now();
+        tick_at(clock);
         Self {
             tree,
             open,
@@ -174,9 +175,9 @@ impl Page {
     }
 
     fn play(&mut self, ms: u64) {
-        tick(self.clock);
+        tick_at(self.clock);
         self.clock += Duration::from_millis(ms);
-        tick(self.clock);
+        tick_at(self.clock);
         relayout_if_dirty();
     }
 

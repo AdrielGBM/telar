@@ -25,7 +25,7 @@ const STOP_VELOCITY: f32 = 40.0;
 
 /// How fast a gesture is going, as a rolling estimate of the movements folded into it: what a scroll carries on at once the finger lets go, and what a panel swiped toward its edge is thrown at.
 ///
-/// Rolling rather than the last delta alone: a finger lifting often reports one short move as it goes, and a fling built from that one sample stops almost immediately no matter how fast the gesture was. Measured on the timer clock, so a scripted drive that lets time pass between moves is measured as a hand that took that long.
+/// Rolling rather than the last delta alone: a finger lifting often reports one short move as it goes, and a fling built from that one sample stops almost immediately no matter how fast the gesture was. Timed by each movement's own moment ([`reactive_core::event_time`]): in a running application the time the platform stamped on it, so moves a stalled loop delivers at once are still as far apart as the hand made them, and a scripted drive that lets time pass between moves is measured as a hand that took that long.
 #[derive(Default)]
 pub struct GestureVelocity {
     estimate: f32,
@@ -35,7 +35,7 @@ pub struct GestureVelocity {
 impl GestureVelocity {
     /// Folds one movement into the estimate. `delta` is how far it moved, in logical pixels.
     pub fn record(&mut self, delta: f32) {
-        let now = reactive_core::timer_now();
+        let now = reactive_core::event_time();
         let seconds = self
             .last
             .replace(now)

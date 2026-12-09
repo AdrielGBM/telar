@@ -64,12 +64,12 @@ fn a_press_within_the_interval_counts_on_and_one_past_it_starts_over() {
     );
 }
 
-/// **The timer clock is the one a press is counted on**, so a test or a scripted drive that moves it on past the interval separates two presses without waiting.
+/// **The clock is the one a press is counted on**, so a test or a scripted drive that moves it on past the interval separates two presses without waiting.
 #[test]
 fn moving_the_timer_clock_past_the_interval_makes_the_next_press_a_single_one() {
     assert_eq!(primary(0.0, 0.0), 1);
     assert_eq!(primary(0.0, 0.0), 2);
-    reactive_core::advance_timer_clock(DOUBLE_PRESS + Duration::from_millis(1));
+    reactive_core::advance_clock(DOUBLE_PRESS + Duration::from_millis(1));
     assert_eq!(primary(0.0, 0.0), 1, "the interval has passed");
 }
 

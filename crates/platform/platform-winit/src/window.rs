@@ -59,6 +59,10 @@ impl PlatformWindow for WinitWindow {
         self.window.request_redraw();
     }
 
+    fn now(&self) -> std::time::Instant {
+        std::time::Instant::now()
+    }
+
     fn scale_factor(&self) -> f64 {
         self.window.scale_factor()
     }

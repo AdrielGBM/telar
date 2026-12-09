@@ -1,3 +1,5 @@
+use std::time::Duration;
+
 use super::*;
 use crate::guest::GuestInstance;
 use layout_core::LayoutStyle;
@@ -387,17 +389,20 @@ fn a_guest_timer_is_reported_until_its_frame_fires_it() {
     let due = inst
         .next_timer_due()
         .expect("the guest reports its deadline");
-    let wait = inst.until_next_timer().expect("and how long until it");
-    assert!(wait <= DELAY && wait > DELAY / 2, "{wait:?}");
+    assert_eq!(
+        due,
+        reactive_core::thread_clock_now() + DELAY,
+        "its delay from when it was scheduled"
+    );
 
     run_frame(&mut inst, None);
     assert!(!fired.get(), "not before it is due");
     assert_eq!(inst.next_timer_due(), Some(due), "the deadline holds still");
 
-    reactive_core::advance_timer_clock(DELAY);
+    reactive_core::advance_clock(DELAY);
     run_frame(&mut inst, None);
     assert!(fired.get(), "the guest's frame runs what came due");
-    assert_eq!(inst.until_next_timer(), None);
+    assert_eq!(inst.next_timer_due(), None);
 }
 
 #[test]
@@ -469,37 +474,80 @@ fn a_move_an_overlay_takes_still_reaches_the_content_under_it() {
 
 #[cfg(all(feature = "host", not(target_arch = "wasm32")))]
 #[test]
-fn the_host_follows_a_guest_deadline_without_arming_it_again() {
+fn the_host_wakes_for_a_guest_deadline_on_its_own_clock() {
     let mirror = crate::host::TimerMirror::default();
-    let due = web_time::Instant::now() + DELAY;
-    mirror.follow(Some(due), Some(DELAY));
-    let wait = reactive_core::until_next_timer().expect("the host's loop wakes for it");
-    assert!(wait <= DELAY && wait > DELAY / 2, "{wait:?}");
+    let due = reactive_core::clock_now() + DELAY;
+    mirror.follow(Some(due));
+    assert_eq!(
+        reactive_core::next_timer_due(),
+        Some(due),
+        "the host's loop wakes for it"
+    );
 
-    reactive_core::advance_timer_clock(DELAY / 2);
-    mirror.follow(Some(due), Some(DELAY * 4));
-    let wait = reactive_core::until_next_timer().expect("still waking for it");
-    assert!(
-        wait <= DELAY / 2,
-        "the same deadline is not armed again: {wait:?}"
+    reactive_core::advance_clock(DELAY / 2);
+    mirror.follow(Some(due));
+    assert_eq!(
+        reactive_core::next_timer_due(),
+        Some(due),
+        "time passing moves no deadline"
     );
 
     let later = due + DELAY;
-    mirror.follow(Some(later), Some(DELAY * 3));
-    let wait = reactive_core::until_next_timer().expect("a moved deadline is followed");
-    assert!(wait > DELAY * 2, "{wait:?}");
-
-    mirror.follow(None, None);
+    mirror.follow(Some(later));
     assert_eq!(
-        reactive_core::until_next_timer(),
+        reactive_core::next_timer_due(),
+        Some(later),
+        "a moved deadline is followed"
+    );
+
+    mirror.follow(None);
+    assert_eq!(
+        reactive_core::next_timer_due(),
         None,
         "nothing left to wake for"
     );
 }
 
+/// The guest's clock follows the host's: the entry the host drives it through moves it to the time the host hands it, and never back.
+#[test]
+fn the_host_moves_the_guest_clock_to_its_own_time() {
+    let before = reactive_core::thread_clock_now();
+    let later = platform_core::guest::host_epoch().stamp(before + DELAY);
+
+    let outcome = unsafe { (TELAR_EMBED_ENTRIES.advance_clock)(later) };
+    assert_eq!(outcome.status(), CallOutcome::RETURNED);
+    assert_eq!(reactive_core::thread_clock_now(), before + DELAY);
+
+    let earlier = platform_core::guest::host_epoch().stamp(before);
+    unsafe { (TELAR_EMBED_ENTRIES.advance_clock)(earlier) };
+    assert_eq!(reactive_core::thread_clock_now(), before + DELAY);
+}
+
+/// An event crosses with the time it happened, which is what the guest times it by, while its clock stays where the host's is.
+#[test]
+fn the_guest_times_an_event_by_the_stamp_it_crossed_with() {
+    let (built, instance) = create_with(|_| Box::new(BorrowsTwice::new(false)));
+    assert_eq!(built.status(), CallOutcome::RETURNED, "the guest builds");
+    let happened = reactive_core::thread_clock_now();
+    reactive_core::advance_clock(DELAY);
+    let handled = reactive_core::thread_clock_now();
+
+    let pressed = wire_core::encode(&press());
+    let at = platform_core::guest::host_epoch().stamp(happened);
+    let mut taken = false;
+    let outcome = unsafe {
+        (TELAR_EMBED_ENTRIES.on_event)(instance, LentBytes::lend(&pressed), at, &mut taken)
+    };
+
+    assert_eq!(outcome.status(), CallOutcome::RETURNED);
+    assert_eq!(PRESSED_AT.with(std::cell::Cell::get), Some(happened));
+    assert_eq!(reactive_core::thread_clock_now(), handled);
+}
+
 thread_local! {
     static PRESSES_HEARD: std::cell::Cell<u32> = const { std::cell::Cell::new(0) };
     static APPS_DROPPED: std::cell::Cell<u32> = const { std::cell::Cell::new(0) };
+    static PRESSED_AT: std::cell::Cell<Option<web_time::Instant>> = const { std::cell::Cell::new(None) };
 }
 
 /// A guest whose press handler panics, as one that writes a signal its own effect still borrows does, and which counts the presses it hears and the times it is dropped.
@@ -536,6 +584,7 @@ impl EmbeddedApp for BorrowsTwice {
     fn on_event(&mut self, event: &Event) -> EventResult {
         if matches!(event, Event::PointerPressed { .. }) {
             PRESSES_HEARD.with(|heard| heard.set(heard.get() + 1));
+            PRESSED_AT.with(|at| at.set(Some(reactive_core::event_time())));
             if self.panics {
                 panic!("RUNTIME is already borrowed");
             }
@@ -585,9 +634,10 @@ fn a_panic_in_a_guest_entry_comes_back_as_its_report() {
     let (built, instance) = create_with(|_| Box::new(BorrowsTwice::new(true)));
     assert_eq!(built.status(), CallOutcome::RETURNED, "the guest builds");
     let pressed = wire_core::encode(&press());
+    let at = platform_core::guest::host_epoch().stamp(reactive_core::clock_now());
     let mut handled = false;
     let outcome = unsafe {
-        (TELAR_EMBED_ENTRIES.on_event)(instance, LentBytes::lend(&pressed), &mut handled)
+        (TELAR_EMBED_ENTRIES.on_event)(instance, LentBytes::lend(&pressed), at, &mut handled)
     };
     let panic = unsafe { outcome.into_result() }.expect_err("the panic is caught");
     assert_eq!(panic.message, "RUNTIME is already borrowed");
@@ -744,16 +794,17 @@ fn a_host_reads_what_a_guest_answers_into_its_own_values() {
     assert_eq!(embed.icon(), None);
     assert_eq!(embed.clear_color(), None);
     assert!(embed.drain_window_commands().is_empty());
-    let wait = embed.until_next_timer().expect("the guest's timer crosses");
-    assert!(wait <= DELAY && wait > DELAY / 2, "{wait:?}");
-    let due = embed.next_timer_due().expect("and its deadline");
+    let due = embed.next_timer_due().expect("the guest's timer crosses");
     assert_eq!(
         embed.next_timer_due(),
         Some(due),
         "the same deadline reads the same on the host's clock"
     );
-    let from_now = due.saturating_duration_since(Instant::now());
-    assert!(from_now <= DELAY && from_now > DELAY / 2, "{from_now:?}");
+    assert_eq!(
+        due,
+        reactive_core::clock_now() + DELAY,
+        "its delay from when it was scheduled, on the host's clock"
+    );
     assert_eq!(embed.stopped(), None);
 }
 
@@ -874,6 +925,12 @@ extern "C" fn does_nothing() -> CallOutcome {
     CallOutcome::OK
 }
 
+// This process stands in for a guest it loaded, so adopting an epoch would move the one every table it serves itself counts from, under the tests running beside it.
+#[cfg(all(feature = "host", unix))]
+extern "C" fn keep_epoch(_now: platform_core::guest::Timestamp) -> CallOutcome {
+    CallOutcome::OK
+}
+
 /// A guest carries its own copy of every store, which left alone answers for nothing: its build already reads the host's clipboard, preferences and paths.
 #[cfg(all(feature = "host", unix))]
 #[test]
@@ -885,9 +942,9 @@ fn a_guest_is_handed_the_host_services_before_it_is_built() {
             lifecycle: Lifecycle {
                 install_services: record_services,
                 loaded: does_nothing,
+                adopt_epoch: keep_epoch,
                 unloading: does_nothing,
                 quiesce: does_nothing,
-                ..TELAR_EMBED_ENTRIES.lifecycle
             },
             ..TELAR_EMBED_ENTRIES
         },
@@ -983,10 +1040,10 @@ fn embedded_as_loaded(create: CreateInstance) -> Result<LoadedEmbed, GuestStop> 
             create,
             lifecycle: Lifecycle {
                 loaded: live_loaded,
+                adopt_epoch: keep_epoch,
                 unloading: live_unloading,
                 quiesce: live_quiesce,
                 install_services: serves_nothing,
-                ..TELAR_EMBED_ENTRIES.lifecycle
             },
             ..TELAR_EMBED_ENTRIES
         },
@@ -1049,9 +1106,7 @@ fn an_animation_that_panics_mid_tick_leaves_later_flushes_working() {
         motion_core::register(motion_core::next_id(), std::rc::Rc::downgrade(&animation))
     });
 
-    let ticked = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-        inst.motion_tick(Instant::now())
-    }));
+    let ticked = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| inst.motion_tick()));
     assert!(ticked.is_err(), "precondition: the tick panicked");
     drop(animation);
 

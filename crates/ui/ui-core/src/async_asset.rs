@@ -224,7 +224,7 @@ impl<V: Clone + Send + 'static> Inner<V> {
             }
             Err(error) => {
                 entry.failures = entry.failures.saturating_add(1);
-                entry.failed_at = error.is_transient().then(Instant::now);
+                entry.failed_at = error.is_transient().then(reactive_core::thread_clock_now);
                 AssetState::Failed(error)
             }
         };
@@ -374,9 +374,10 @@ impl<V: Clone + Send + 'static> AssetLoader<V> {
         let mut states = self.inner.states.borrow_mut();
         if let Some(entry) = states.get_mut(id) {
             let signal = entry.signal;
-            let due = entry
-                .failed_at
-                .is_some_and(|at| at.elapsed() >= self.inner.backoff.get().delay(entry.failures));
+            let due = entry.failed_at.is_some_and(|at| {
+                reactive_core::thread_clock_now().saturating_duration_since(at)
+                    >= self.inner.backoff.get().delay(entry.failures)
+            });
             if due {
                 entry.failed_at = None;
                 drop(states);

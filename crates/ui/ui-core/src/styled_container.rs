@@ -1654,7 +1654,7 @@ impl StyledContainer {
         self
     }
 
-    /// Fires once a finger or a pen pressed inside the box rests there for the theme's [`motion_long_press`](theme_core::ThemeTokens::motion_long_press), timed on the timer clock, without traveling past the tap slop; lifting it then completes no tap, on this box or on anything it holds or sits in. Moving past the slop, lifting it sooner, a drag or a scroll taking the stroke, or the pointer being canceled ends it unfired. A mouse held still is a press like any other: a mouse asks for more with its other buttons.
+    /// Fires once a finger or a pen pressed inside the box rests there for the theme's [`motion_long_press`](theme_core::ThemeTokens::motion_long_press), timed on the clock, without traveling past the tap slop; lifting it then completes no tap, on this box or on anything it holds or sits in. Moving past the slop, lifting it sooner, a drag or a scroll taking the stroke, or the pointer being canceled ends it unfired. A mouse held still is a press like any other: a mouse asks for more with its other buttons.
     ///
     /// The innermost box that answers a long press takes it, whichever takes the tap, unless something inside took the whole stroke as a drag. It fires alongside [`on_context_menu`](Self::on_context_menu) on a box that answers both.
     pub fn on_long_press(self, on_long_press: impl Into<Handler>) -> Self {

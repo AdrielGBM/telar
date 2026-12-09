@@ -6274,6 +6274,7 @@ dependencies = [
  "raw-window-handle",
  "telar-platform-core",
  "tracing",
+ "web-time",
 ]
 
 [[package]]
@@ -6303,6 +6304,7 @@ dependencies = [
  "wasm-bindgen-futures",
  "wasm-bindgen-test",
  "web-sys",
+ "web-time",
 ]
 
 [[package]]
@@ -6425,6 +6427,7 @@ dependencies = [
  "wasm-bindgen-futures",
  "wasm-bindgen-test",
  "web-sys",
+ "web-time",
 ]
 
 [[package]]

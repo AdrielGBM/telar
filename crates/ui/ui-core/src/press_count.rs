@@ -13,7 +13,7 @@ reactive_core::dropless_thread_local! {
     static COUNTER: Cell<PressCounter> = const { Cell::new(PressCounter { last: None }) };
 }
 
-/// Tells a press the platform left uncounted how many presses in a row it is, on the timer clock ([`reactive_core::timer_now`]): one more than the press before it when that was of the same button, within [`TAP_SLOP`] of it and no longer than the double-press interval ago, and otherwise 1. A press the platform counted keeps its count, which honors the interval the person set for their system. The runner calls this for every event before anything hears it; anything but a press is left as it is.
+/// Tells a press the platform left uncounted how many presses in a row it is, as the presses happened ([`reactive_core::event_time`]): one more than the press before it when that was of the same button, within [`TAP_SLOP`] of it and no longer than the double-press interval ago, and otherwise 1. A press the platform counted keeps its count, which honors the interval the person set for their system. The runner calls this for every event before anything hears it; anything but a press is left as it is.
 pub fn count_press(event: &mut Event) {
     if let Event::PointerPressed {
         x,
@@ -24,7 +24,7 @@ pub fn count_press(event: &mut Event) {
     } = event
     {
         let press = Press {
-            at: reactive_core::timer_now(),
+            at: reactive_core::event_time(),
             x: *x,
             y: *y,
             button: *button,

@@ -262,6 +262,8 @@ fn a_dropped_reply_becomes_a_transient_failure() {
 
 #[test]
 fn a_transient_failure_is_requested_again_only_after_the_backoff() {
+    const BACKOFF: Duration = Duration::from_millis(300);
+    const STEP: Duration = Duration::from_millis(1);
     let transport = Arc::new(FlakyTransport {
         succeed_from: 2,
         ..Default::default()
@@ -271,19 +273,20 @@ fn a_transient_failure_is_requested_again_only_after_the_backoff() {
         None,
         Arc::new(EchoDecoder),
     )
-    .with_retry_backoff(Duration::from_millis(300), Duration::from_secs(5));
+    .with_retry_backoff(BACKOFF, Duration::from_secs(5));
 
     let read = loader.get("x");
     settle(&read, Duration::from_secs(5));
     assert!(matches!(read.get(), AssetState::Failed(_)));
 
+    reactive_core::advance_clock(BACKOFF - STEP);
     loader.get("x");
-    std::thread::sleep(Duration::from_millis(20));
-    drain_tasks();
-    assert_eq!(*transport.calls.lock().unwrap(), 1, "too early to retry");
-    assert!(matches!(read.get(), AssetState::Failed(_)));
+    assert!(
+        matches!(read.get(), AssetState::Failed(_)),
+        "too early to retry"
+    );
 
-    std::thread::sleep(Duration::from_millis(350));
+    reactive_core::advance_clock(STEP);
     let again = loader.get("x");
     assert!(matches!(again.get(), AssetState::Loading));
     settle(&read, Duration::from_secs(5));
@@ -327,7 +330,7 @@ fn a_permanent_failure_is_never_requested_again() {
 
     let read = loader.get("x");
     settle(&read, Duration::from_secs(5));
-    std::thread::sleep(Duration::from_millis(120));
+    reactive_core::advance_clock(Duration::from_millis(50));
 
     let again = loader.get("x");
     drain_tasks();

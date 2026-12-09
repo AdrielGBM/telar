@@ -10,7 +10,6 @@ use telar_project::{
     PRERENDER_ENV, PageLocation, PageRequest, Preferences, PrerenderRequest, PrerenderState,
     PrerenderedPage, STATE_VERSION,
 };
-use web_time::Instant;
 
 use crate::app::App;
 use crate::app_config::AppConfig;
@@ -148,14 +147,14 @@ pub fn prerender_page<A: App>(
     page
 }
 
-/// Runs frames on the runner's clock until two in a row compose the same commands and nothing is animating, and says whether that happened before [`MAX_FRAMES`].
+/// Runs frames, letting a frame's budget pass on the clock before each, until two in a row compose the same commands and nothing is animating, and says whether that happened before [`MAX_FRAMES`].
 fn settle(app: &mut LocalApp<impl App>, tree: &dyn crate::tree::UiTree) -> bool {
-    let start = Instant::now();
     let mut last = None;
-    for frame in 0..MAX_FRAMES {
+    for _ in 0..MAX_FRAMES {
+        reactive_core::advance_clock(super::FRAME_BUDGET);
         reactive_core::batch(|| {
             app.drain_tasks();
-            app.motion_tick(start + super::FRAME_BUDGET * frame);
+            app.motion_tick();
         });
         app.relayout();
         let mut redraw_requested = false;

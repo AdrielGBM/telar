@@ -264,6 +264,8 @@ pub trait Window {
     fn height(&self) -> u32;
     /// Asks for a frame, which arrives as [`EventHandler::on_redraw`]; may be called repeatedly before it does.
     fn request_redraw(&self);
+    /// The platform's time now, on the timeline its loop wakes by: what the runner moves the app's clock to before it hands the app an event or a frame. A window on a display reads the system's monotonic clock; a scripted one reads the time its script has let pass.
+    fn now(&self) -> web_time::Instant;
     /// The number of physical pixels in one logical pixel; defaults to `1.0`.
     fn scale_factor(&self) -> f64 {
         1.0
@@ -335,8 +337,8 @@ pub fn window_waker<W: Window + Clone + Send + Sync + 'static>(
 pub trait EventHandler<W: Window> {
     /// Starts presenting on `window`: the UI is built on the first resume and kept by every later one. `false` means nothing can present on it.
     fn on_resume(&mut self, window: &W) -> bool;
-    /// Handles an event the surface reported, between [`new_events`](Self::new_events) and [`about_to_wait`](Self::about_to_wait).
-    fn on_event(&mut self, event: Event, window: &W);
+    /// Handles an event the surface reported, between [`new_events`](Self::new_events) and [`about_to_wait`](Self::about_to_wait). `at` is when it happened, on the timeline of [`Window::now`]: the platform's own stamp where its source carries one, and otherwise the moment the platform read it.
+    fn on_event(&mut self, event: Event, at: web_time::Instant, window: &W);
     /// Draws a frame onto `window`, after [`Window::request_redraw`] or when the platform needs the surface repainted.
     fn on_redraw(&mut self, window: &W);
     /// Releases the renderer and window but keeps the UI and its state, so a later [`on_resume`](Self::on_resume) shows it again as it was.
@@ -372,8 +374,8 @@ pub trait EventHandler<W: Window> {
     fn owe_presentation(&mut self) {}
     /// Called by the platform at the start of each event-loop iteration, before dispatching any events. Pairs with [`about_to_wait`](Self::about_to_wait) to bracket all event processing within a reactive batch.
     fn new_events(&mut self) {}
-    /// Called by the platform after all events in the iteration have been dispatched, before idling. Must close the reactive batch opened by [`new_events`](Self::new_events); returning `Some(duration)` sets the idle timeout. Pairs with [`new_events`](Self::new_events) — the platform guarantees these are called in matching pairs for each iteration.
-    fn about_to_wait(&mut self) -> Option<std::time::Duration> {
+    /// Called by the platform after all events in the iteration have been dispatched, before idling. Must close the reactive batch opened by [`new_events`](Self::new_events); returning `Some(deadline)`, on the timeline of [`Window::now`], wakes the loop then, and `None` sleeps until something else wakes it. Pairs with [`new_events`](Self::new_events) — the platform guarantees these are called in matching pairs for each iteration.
+    fn about_to_wait(&mut self) -> Option<web_time::Instant> {
         None
     }
     /// Whether the handler asked to close this window (e.g. a custom title-bar close button pushed [`crate::WindowCommand::Close`]). The platform polls this after each dispatch; `true` exits the window's run loop. Implementations clear the request when returning `true`. Defaults to `false`.
@@ -399,8 +401,8 @@ impl<W: Window> EventHandler<W> for Box<dyn EventHandler<W>> {
     fn on_resume(&mut self, window: &W) -> bool {
         (**self).on_resume(window)
     }
-    fn on_event(&mut self, event: Event, window: &W) {
-        (**self).on_event(event, window)
+    fn on_event(&mut self, event: Event, at: web_time::Instant, window: &W) {
+        (**self).on_event(event, at, window)
     }
     fn on_redraw(&mut self, window: &W) {
         (**self).on_redraw(window)
@@ -429,7 +431,7 @@ impl<W: Window> EventHandler<W> for Box<dyn EventHandler<W>> {
     fn new_events(&mut self) {
         (**self).new_events()
     }
-    fn about_to_wait(&mut self) -> Option<std::time::Duration> {
+    fn about_to_wait(&mut self) -> Option<web_time::Instant> {
         (**self).about_to_wait()
     }
     fn take_exit_request(&mut self) -> bool {

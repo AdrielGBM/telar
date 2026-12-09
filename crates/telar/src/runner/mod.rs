@@ -80,7 +80,8 @@ pub(crate) fn overlay_disabled() -> bool {
         .is_ok_and(|value| telar_project::protocol::decode_flag(&value) == Ok(false))
 }
 
-const FRAME_BUDGET: std::time::Duration = std::time::Duration::from_nanos(1_000_000_000 / 60);
+pub(crate) const FRAME_BUDGET: std::time::Duration =
+    std::time::Duration::from_nanos(1_000_000_000 / 60);
 
 // Long, because what it guards against is somebody walking away from a window they left open, and what it must not do is punish somebody who paused to read: a screen being read produces no frames, so timing this from the last frame slept while they were still there.
 const IDLE_GRACE: std::time::Duration = std::time::Duration::from_secs(60);

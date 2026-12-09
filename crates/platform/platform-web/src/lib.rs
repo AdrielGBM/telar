@@ -20,6 +20,7 @@ mod platform;
 mod preferences;
 mod served;
 mod storage;
+mod time;
 mod uri;
 mod window;
 

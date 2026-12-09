@@ -92,6 +92,15 @@ impl Mounted {
         self.settle();
     }
 
+    /// Holds on until the clock reaches `moment`, which what the test did since must not have played past.
+    fn hold_until(&self, moment: web_time::Instant) {
+        self.hold(
+            moment
+                .checked_duration_since(telar::clock_now())
+                .expect("the clock has not passed the moment yet"),
+        );
+    }
+
     fn nodes(&self) -> Vec<AccessNode> {
         relayout_if_dirty();
         telar::inspect::snapshot(&self.tree.commands())
@@ -120,8 +129,9 @@ impl Mounted {
     }
 
     fn long_press(&mut self, (x, y): (f32, f32)) {
+        let pressed = telar::clock_now();
         self.send(&[finger_press(x, y)]);
-        self.hold(long_press_time());
+        self.hold_until(pressed + long_press_time());
     }
 
     fn focused(&self) -> Option<AccessNode> {
@@ -179,6 +189,9 @@ fn long_press_time() -> Duration {
     use_theme_tokens().motion_long_press()
 }
 
+/// How far short of the long press a finger is checked as not having pressed long yet.
+const STEP: Duration = Duration::from_millis(1);
+
 /// How the pointer asks for a context menu.
 #[derive(Clone, Copy, Debug)]
 enum Opener {
@@ -190,11 +203,12 @@ enum Opener {
 fn a_long_press_on_the_target_opens_the_menu_where_the_finger_rests() {
     let mut mounted = Mounted::new(WIDE);
     let (x, y) = mounted.document();
+    let pressed = telar::clock_now();
     mounted.send(&[finger_press(x, y)]);
-    mounted.hold(long_press_time() * 9 / 10);
+    mounted.hold_until(pressed + long_press_time() - STEP);
     assert_eq!(mounted.menu(), None, "not held long enough yet");
 
-    mounted.hold(long_press_time() / 10);
+    mounted.hold_until(pressed + long_press_time());
     let menu = mounted.menu().expect("held long enough, the menu opens");
     let (after, below) = (menu.x - x, menu.y - y);
     let near = use_theme_tokens().spacing();
@@ -259,8 +273,9 @@ fn lifting_the_finger_after_a_long_press_activates_nothing_under_it() {
 fn a_short_press_opens_nothing_and_taps() {
     let mut mounted = Mounted::new(WIDE);
     let (x, y) = mounted.document();
+    let pressed = telar::clock_now();
     mounted.send(&[finger_press(x, y)]);
-    mounted.hold(long_press_time() / 2);
+    mounted.hold_until(pressed + long_press_time() - STEP);
     mounted.send(&[finger_release(x, y)]);
     mounted.hold(long_press_time());
     assert_eq!(mounted.menu(), None);
@@ -364,10 +379,11 @@ fn reduced_motion_leaves_the_long_press_as_long() {
     telar::set_reduced_motion_override(Some(true));
     let mut mounted = Mounted::new(WIDE);
     let (x, y) = mounted.document();
+    let pressed = telar::clock_now();
     mounted.send(&[finger_press(x, y)]);
-    mounted.hold(long_press_time() * 9 / 10);
+    mounted.hold_until(pressed + long_press_time() - STEP);
     let early = mounted.menu();
-    mounted.hold(long_press_time() / 10);
+    mounted.hold_until(pressed + long_press_time());
     let held = mounted.menu();
     telar::set_reduced_motion_override(None);
     assert_eq!(early, None, "a gesture, not an animation: not shortened");

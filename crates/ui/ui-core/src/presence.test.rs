@@ -1,8 +1,8 @@
 use std::cell::{Cell, RefCell};
 use std::time::Duration;
 
+use crate::test_support::tick_at;
 use layout_core::AvailableSpace;
-use motion_core::tick;
 use platform_core::{Delivery, PointerButton, PointerSource};
 use reactive_core::{effect, signal};
 use renderer_core::RectStyle;
@@ -73,9 +73,9 @@ fn press(target: &mut dyn LayoutItem) -> EventResult {
 
 /// Plays whatever is animating for `ms` from `start`, as the runner's frames would.
 fn play(start: Instant, ms: u64) -> Instant {
-    tick(start);
+    tick_at(start);
     let end = start + Duration::from_millis(ms);
-    tick(end);
+    tick_at(end);
     end
 }
 
@@ -103,7 +103,7 @@ fn a_hidden_child_takes_no_input_while_it_leaves_and_is_gone_after_its_exit() {
     assert!(!presence.is_mounted(), "nothing is built while hidden");
 
     visible.set(true);
-    let shown = play(Instant::now(), MS + 50);
+    let shown = play(reactive_core::thread_clock_now(), MS + 50);
     compute_layout(
         presence.layout_node(),
         AvailableSpace::Definite(100.0),
@@ -161,7 +161,7 @@ fn shown_again_mid_exit_it_turns_back_as_the_same_node_with_the_same_state() {
     let node = child_node(&presence);
 
     visible.set(false);
-    let midway = play(Instant::now(), MS / 2);
+    let midway = play(reactive_core::thread_clock_now(), MS / 2);
     visible.set(true);
     play(midway, MS * 2);
 
@@ -193,7 +193,7 @@ fn exits_in_flight_counts_an_exit_from_its_start_to_its_end() {
     }
 
     visible.set(false);
-    play(Instant::now(), MS + 50);
+    play(reactive_core::thread_clock_now(), MS + 50);
 
     assert_eq!(*seen.borrow(), vec![0, 1, 0]);
 }
@@ -265,7 +265,7 @@ fn a_leaving_child_inside_a_failing_boundary_is_cleaned_up() {
         "boundary and fallback; the leaving child is freed"
     );
     assert!(!mentions(leaving), "its input registrations are withdrawn");
-    play(Instant::now(), MS + 50);
+    play(reactive_core::thread_clock_now(), MS + 50);
     assert_eq!(live_node_count(), baseline + 2);
 }
 
@@ -318,20 +318,20 @@ fn an_exit_turned_back_returns_in_the_time_it_had_spent_leaving() {
     let tree = ui_tree::ComponentList::new(Presence::new(move || visible.get(), leaf).unwrap());
 
     visible.set(false);
-    let start = Instant::now();
-    tick(start);
+    let start = reactive_core::thread_clock_now();
+    tick_at(start);
     let turned = start + Duration::from_millis(MS / 4);
-    tick(turned);
+    tick_at(turned);
     assert!((drawn_opacity(&tree) - 0.75).abs() < 1e-3);
 
     visible.set(true);
-    tick(turned + Duration::from_millis(MS / 8));
+    tick_at(turned + Duration::from_millis(MS / 8));
     assert!(
         (drawn_opacity(&tree) - 0.875).abs() < 1e-3,
         "halfway back after half the time it spent leaving: {}",
         drawn_opacity(&tree)
     );
-    tick(turned + Duration::from_millis(MS / 4 + 1));
+    tick_at(turned + Duration::from_millis(MS / 4 + 1));
     assert_eq!(
         drawn_opacity(&tree),
         1.0,

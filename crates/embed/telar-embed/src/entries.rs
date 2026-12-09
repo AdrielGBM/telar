@@ -1,7 +1,5 @@
 //! [`EmbedEntries`]: the one table an embedded guest exports, and the [`EMBED_CONTRACT`] its host checks before reading it.
 
-use std::time::Duration;
-
 use platform_core::guest::{
     CWaker, ContractStamp, Entries, FrameCtx, Handle, LentBytes, Timestamp,
 };
@@ -29,12 +27,12 @@ platform_core::entry_table! {
         pixels: fn(Handle<GuestInstance>, u64, *mut LentBytes<Pixels>, *mut bool);
         reset_frames: fn(Handle<GuestInstance>);
         generation: fn(Handle<GuestInstance>, *mut u64);
-        on_event: fn(Handle<GuestInstance>, LentBytes<Event>, *mut bool);
-        dispatch_overlays: fn(Handle<GuestInstance>, LentBytes<Event>, *mut bool);
+        on_event: fn(Handle<GuestInstance>, LentBytes<Event>, Timestamp, *mut bool);
+        dispatch_overlays: fn(Handle<GuestInstance>, LentBytes<Event>, Timestamp, *mut bool);
         end_frame: fn(Handle<GuestInstance>);
-        motion_tick: fn(Handle<GuestInstance>, Timestamp);
+        advance_clock: fn(Timestamp);
+        motion_tick: fn(Handle<GuestInstance>);
         motion_has_active: fn(Handle<GuestInstance>, *mut bool);
-        until_next_timer: fn(Handle<GuestInstance>, *mut LentBytes<Option<Duration>>);
         next_timer_due: fn(Handle<GuestInstance>, *mut Timestamp, *mut bool);
         drain_window_commands: fn(Handle<GuestInstance>, *mut LentBytes<WindowCommands>);
         set_system_preferences: fn(Handle<GuestInstance>, LentBytes<SystemPreferences>);

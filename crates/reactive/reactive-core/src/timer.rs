@@ -1,10 +1,8 @@
 //! [`run_after`]: a callback the UI thread runs once a stretch of time has passed, which the loop sleeps until rather than polls for.
 //!
-//! A notice that puts itself away, a "Copied" that turns back into "Copy", a hover that opens a tooltip only once it rests: each wants to be told when a moment arrives, and nothing else. Driving that from the frame ticker keeps frames coming for the whole wait. A timer instead hands the runner a deadline: it reports how long until the earliest one with [`until_next_timer`], sleeps that long without drawing anything, and runs what came due with [`fire_timers`] on the next turn.
+//! A notice that puts itself away, a "Copied" that turns back into "Copy", a hover that opens a tooltip only once it rests: each wants to be told when a moment arrives, and nothing else. Driving that from the frame ticker keeps frames coming for the whole wait. A timer instead hands the runner a deadline: it reads the earliest one with [`next_timer_due`], sleeps until then without drawing anything, and runs what came due with [`fire_timers`] on the next turn.
 //!
-//! Timers run on wall-clock time, not motion time: neither the motion engine's time scale nor the user's reduced-motion preference shortens one, because waiting is not animation.
-//!
-//! The clock is the timer service's own ([`timer_now`]): real time, moved forward by [`advance_timer_clock`] where a test or a scripted drive needs the wait to pass without waiting it out, and for one surface alone by [`advance_surface_clock`]. A wait comes due on the clock of the surface it was scheduled from.
+//! Timers run on the thread's clock ([`clock_now`](crate::clock_now)), not on motion's time scale: neither the motion engine's scale nor the user's reduced-motion preference shortens one, because waiting is not animation. A wait comes due on the clock of the surface it was scheduled from, so it passes exactly as fast as whatever drives that clock moves it: the runner in a running application, the test or the play otherwise.
 
 use std::marker::PhantomData;
 use std::time::Duration;
@@ -12,6 +10,7 @@ use std::time::Duration;
 use rustc_hash::FxHashMap;
 use web_time::Instant;
 
+use crate::clock::{forget_surface_clock, now_on, surface_lead};
 use crate::runtime::{SurfaceHandle, current_surface, enter_surface, is_surface_disposed};
 
 type TimerId = u64;
@@ -32,45 +31,26 @@ struct PendingTimer {
 struct TimerRegistry {
     next_id: TimerId,
     pending: FxHashMap<TimerId, PendingTimer>,
-    advanced: Duration,
-    /// How far each surface's own clock runs ahead of the thread's, by [`advance_surface_clock`].
-    ahead: FxHashMap<SurfaceHandle, Duration>,
+}
+
+fn clock_after(surface: Option<SurfaceHandle>, wait: Duration) -> Clock {
+    match now_on(surface).checked_add(wait) {
+        Some(due) => Clock::Running { due },
+        None => Clock::Unreachable,
+    }
+}
+
+/// When `timer` comes due on the thread's clock, which every surface's clock is read against.
+fn due_on_thread(timer: &PendingTimer) -> Option<Instant> {
+    match timer.clock {
+        Clock::Running { due } => Some(due.checked_sub(surface_lead(timer.surface)).unwrap_or(due)),
+        Clock::Paused { .. } | Clock::Unreachable => None,
+    }
 }
 
 impl TimerRegistry {
-    fn ahead_of(&self, surface: Option<SurfaceHandle>) -> Duration {
-        surface
-            .and_then(|surface| self.ahead.get(&surface).copied())
-            .unwrap_or_default()
-    }
-
-    /// The clock of `surface`, the thread's own for `None`.
-    fn now_on(&self, surface: Option<SurfaceHandle>) -> Instant {
-        Instant::now() + self.advanced + self.ahead_of(surface)
-    }
-
-    fn clock_after(&self, surface: Option<SurfaceHandle>, wait: Duration) -> Clock {
-        match self.now_on(surface).checked_add(wait) {
-            Some(due) => Clock::Running { due },
-            None => Clock::Unreachable,
-        }
-    }
-
-    /// When `timer` comes due on the thread's clock, which every surface's clock is read against.
-    fn due_on_thread(&self, timer: &PendingTimer) -> Option<Instant> {
-        match timer.clock {
-            Clock::Running { due } => {
-                Some(due.checked_sub(self.ahead_of(timer.surface)).unwrap_or(due))
-            }
-            Clock::Paused { .. } | Clock::Unreachable => None,
-        }
-    }
-
     fn earliest(&self) -> Option<Instant> {
-        self.pending
-            .values()
-            .filter_map(|timer| self.due_on_thread(timer))
-            .min()
+        self.pending.values().filter_map(due_on_thread).min()
     }
 }
 
@@ -95,7 +75,7 @@ impl Timer {
             let Some(surface) = registry.pending.get(&self.id).map(|timer| timer.surface) else {
                 return;
             };
-            let now = registry.now_on(surface);
+            let now = now_on(surface);
             if let Some(timer) = registry.pending.get_mut(&self.id) {
                 match timer.clock {
                     Clock::Running { due } => {
@@ -126,15 +106,12 @@ impl Timer {
             else {
                 return false;
             };
-            let clock = registry.clock_after(surface, left);
+            let clock = clock_after(surface, left);
             let Some(timer) = registry.pending.get_mut(&self.id) else {
                 return false;
             };
             timer.clock = clock;
-            let due = registry
-                .pending
-                .get(&self.id)
-                .and_then(|timer| registry.due_on_thread(timer));
+            let due = registry.pending.get(&self.id).and_then(due_on_thread);
             due.is_some() && registry.earliest() == due
         });
         if is_earliest {
@@ -189,13 +166,12 @@ pub fn run_after(delay: Duration, callback: impl FnOnce() + 'static) -> Timer {
         let surface = current_surface();
         let earliest = registry.earliest();
         let timer = PendingTimer {
-            clock: registry.clock_after(surface, delay),
+            clock: clock_after(surface, delay),
             callback: Box::new(callback),
             surface,
         };
-        let is_earliest = registry
-            .due_on_thread(&timer)
-            .is_some_and(|due| earliest.is_none_or(|earliest| due < earliest));
+        let is_earliest =
+            due_on_thread(&timer).is_some_and(|due| earliest.is_none_or(|earliest| due < earliest));
         registry.pending.insert(id, timer);
         (id, is_earliest)
     });
@@ -215,12 +191,12 @@ pub fn run_after(delay: Duration, callback: impl FnOnce() + 'static) -> Timer {
 pub fn fire_timers() {
     let due = TIMERS.with(|t| {
         let registry = t.borrow();
-        let now = registry.now_on(None);
+        let now = now_on(None);
         let mut due: Vec<(Instant, TimerId)> = registry
             .pending
             .iter()
             .filter_map(|(id, timer)| {
-                let due = registry.due_on_thread(timer)?;
+                let due = due_on_thread(timer)?;
                 (due <= now).then_some((due, *id))
             })
             .collect();
@@ -251,42 +227,16 @@ pub fn fire_timers() {
     });
 }
 
-/// How long until the earliest running timer comes due, on the timer clock: `Some(ZERO)` when one already has, `None` when none is waiting. The runner sleeps no longer than this.
-pub fn until_next_timer() -> Option<Duration> {
-    TIMERS.with(|t| {
-        let registry = t.borrow();
-        let now = registry.now_on(None);
-        registry
-            .earliest()
-            .map(|due| due.saturating_duration_since(now))
-    })
-}
-
-/// When the earliest running timer comes due, on the timer clock, or `None` when none is waiting. Unlike [`until_next_timer`], which shrinks with every read, it reads the same until the earliest deadline itself changes, so another runtime mirroring this one can tell a new deadline from an old one.
+/// When the earliest running timer comes due on the thread's clock, or `None` when none is waiting. The runner sleeps until then, and it reads the same until the earliest deadline itself changes, so another runtime mirroring this one can tell a new deadline from an old one.
 pub fn next_timer_due() -> Option<Instant> {
     TIMERS.with(|t| t.borrow().earliest())
 }
 
-/// The time the active surface's timers are scheduled and come due against, and what a gesture on it is timed by: real time, plus everything [`advance_timer_clock`] added and, for that surface, everything [`advance_surface_clock`] added.
-pub fn timer_now() -> Instant {
-    TIMERS.with(|t| t.borrow().now_on(current_surface()))
-}
-
-/// Moves this thread's timer clock forward by `by`, so a wait passes without being waited out. For a test or a scripted, windowless drive; nothing in a running application calls it. Call [`fire_timers`] afterwards to run what came due.
-pub fn advance_timer_clock(by: Duration) {
-    TIMERS.with(|t| t.borrow_mut().advanced += by);
-}
-
-/// Moves the timer clock of `surface` alone forward by `by`: every wait scheduled while it was the active surface comes due that much sooner, a paused one keeping what it has left, a gesture on it is timed as having taken that much longer, and no other surface's clock moves. For a scripted drive of one surface beside others, as a preview's play drives its canvas beside the copy a check replays it on. Call [`fire_timers`] afterwards to run what came due.
-pub fn advance_surface_clock(surface: SurfaceHandle, by: Duration) {
-    TIMERS.with(|t| *t.borrow_mut().ahead.entry(surface).or_default() += by);
-}
-
 /// Cancels every timer scheduled while `surface` was the active one, and lets its clock go back to the thread's. A surface's teardown calls this, so a wait started for it cannot write into the world it left.
 pub fn cancel_timers_for(surface: SurfaceHandle) {
+    forget_surface_clock(surface);
     let canceled: Vec<PendingTimer> = TIMERS.with(|t| {
         let mut registry = t.borrow_mut();
-        registry.ahead.remove(&surface);
         let ids: Vec<TimerId> = registry
             .pending
             .iter()

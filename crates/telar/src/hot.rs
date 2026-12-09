@@ -12,7 +12,7 @@ pub use entries::{CreateApp, HOT_CONTRACT, HotEntries};
 #[doc(hidden)]
 pub use platform_core::export_contract_stamp;
 use platform_core::guest::GuestStop;
-use platform_core::guest::{CWaker, FrameCtx, LentBytes};
+use platform_core::guest::{CWaker, FrameCtx, LentBytes, Timestamp};
 #[doc(hidden)]
 pub use platform_core::guest::{CallOutcome, Handle, HostServices};
 use renderer_core::wire::FrameDecoder;
@@ -110,8 +110,9 @@ impl UiTree for HotTreeHandle {
             },
             event => encode(event),
         };
+        let at = self.library().epoch().stamp(reactive_core::event_time());
         let handled = self.library().ask(|entries, handled| unsafe {
-            (entries.tree_on_event)(tree, LentBytes::lend(&event), handled)
+            (entries.tree_on_event)(tree, LentBytes::lend(&event), at, handled)
         });
         if handled {
             ui_core::EventResult::Handled
@@ -122,8 +123,9 @@ impl UiTree for HotTreeHandle {
 
     fn on_covered_event(&mut self, event: &platform_core::Event) {
         let tree = self.tree;
+        let at = self.library().epoch().stamp(reactive_core::event_time());
         self.library().send(event, |entries, event| unsafe {
-            (entries.tree_on_covered_event)(tree, event)
+            (entries.tree_on_covered_event)(tree, event, at)
         });
     }
 
@@ -270,12 +272,19 @@ impl crate::app_runtime::AppRuntime for HotApp {
             });
     }
 
-    // The app's motion registry is the dylib's motion-core copy; the host's animates what the host draws itself, the devtools overlay.
-    fn motion_tick(&self, now: web_time::Instant) {
-        motion_core::tick(now);
-        let now = self.library().epoch().stamp(now);
+    // The dylib's timers, animations and gestures read its own reactive-core copy of the clock, which has to move with the host's.
+    fn advance_clock_to(&self, at: web_time::Instant) {
+        reactive_core::advance_clock_to(at);
+        let at = self.library().epoch().stamp(at);
         self.library()
-            .call(|entries| unsafe { (entries.motion_tick)(now) });
+            .call(|entries| unsafe { (entries.advance_clock)(at) });
+    }
+
+    // The app's motion registry is the dylib's motion-core copy; the host's animates what the host draws itself, the devtools overlay.
+    fn motion_tick(&self) {
+        motion_core::tick();
+        self.library()
+            .call(|entries| unsafe { (entries.motion_tick)() });
     }
 
     fn motion_has_active(&self) -> bool {
@@ -314,8 +323,9 @@ impl crate::app_runtime::AppRuntime for HotApp {
     // `overlay` widgets register in the dylib where the view is built, so a modal's priority routing must be driven across this boundary.
     fn dispatch_overlays(&self, event: &platform_core::Event) -> bool {
         let event = encode(event);
+        let at = self.library().epoch().stamp(reactive_core::event_time());
         self.library().ask(|entries, handled| unsafe {
-            (entries.dispatch_overlays)(LentBytes::lend(&event), handled)
+            (entries.dispatch_overlays)(LentBytes::lend(&event), at, handled)
         })
     }
 
@@ -418,12 +428,16 @@ impl crate::app_runtime::AppRuntime for HotApp {
     }
 
     // The loop wakes for whichever side's timer comes due first.
-    fn until_next_timer(&self) -> Option<std::time::Duration> {
-        let host = reactive_core::until_next_timer();
+    fn next_timer_due(&self) -> Option<web_time::Instant> {
+        let host = reactive_core::next_timer_due();
+        let mut found = false;
         let app = self
             .library()
-            .read(|entries, after| unsafe { (entries.until_next_timer)(after) })
-            .flatten();
+            .answer(Timestamp::default(), |entries, due| unsafe {
+                (entries.next_timer_due)(due, &mut found)
+            })
+            .filter(|_| found)
+            .map(|due| self.library().epoch().instant(due));
         match (host, app) {
             (Some(host), Some(app)) => Some(host.min(app)),
             (host, app) => host.or(app),

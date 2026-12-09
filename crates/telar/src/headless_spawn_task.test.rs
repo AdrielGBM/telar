@@ -19,7 +19,7 @@ use telar::{
 const INITIAL: [u8; 3] = [200, 40, 40];
 const FROM_TASK: [u8; 3] = [40, 200, 40];
 
-// Enough frames (paced at 60fps by the headless platform) for a worker returning a constant to finish and be drained several times over.
+// Enough frames for a worker returning a constant to finish and be drained several times over: a headless run sleeps through a frame with nothing due until the worker's result wakes it.
 const FRAMES: u32 = 60;
 
 /// Fills its window with a color that only a background task can produce.

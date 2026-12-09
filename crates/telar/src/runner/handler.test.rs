@@ -1,10 +1,11 @@
-use std::cell::Cell;
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use super::*;
 use crate::app::App;
 use crate::app_runtime::LocalApp;
 use crate::runner::host::RenderChannels;
+use crate::runner::{FRAME_BUDGET, IDLE_GRACE};
 use platform_headless::HeadlessWindow;
 use test_process::OwnProcess;
 
@@ -46,24 +47,25 @@ fn handler() -> AppHandler<HeadlessWindow, ()> {
 /// The keepalive exists so the next frame does not wait for the GPU to clock back up, and only somebody who is there can ask for a next frame. What it used to key on was a timer since the last *frame*, which measures the wrong thing: a screen being read produces no frames at all, so it slept three seconds into somebody looking straight at it.
 #[test]
 fn the_gpu_is_held_awake_for_whoever_is_there_to_notice() {
-    let mut handler = handler();
+    let (mut handler, window) = resumed_and_settled();
     handler.pacer.renderer_keepalive = true;
 
+    window.clock().advance(IDLE_GRACE - FRAME_BUDGET * 2);
     assert!(
-        handler.keepalive_due(),
+        handler.keepalive_due(window.now()),
         "a focused window keeps the GPU warm however long it has been still"
     );
 
     handler.pacer.focused = false;
     assert!(
-        !handler.keepalive_due(),
+        !handler.keepalive_due(window.now()),
         "a window nobody is looking at will not be typed into"
     );
 
     handler.pacer.focused = true;
-    handler.pacer.last_input = web_time::Instant::now() - IDLE_GRACE - FRAME_BUDGET;
+    window.clock().advance(FRAME_BUDGET);
     assert!(
-        !handler.keepalive_due(),
+        !handler.keepalive_due(window.now()),
         "a window left focused and abandoned sleeps on the backstop"
     );
 }
@@ -71,10 +73,10 @@ fn the_gpu_is_held_awake_for_whoever_is_there_to_notice() {
 /// A software renderer has no GPU to hold awake, so re-rasterizing an unchanged frame buys nothing.
 #[test]
 fn the_rasterizer_never_asks_for_an_idle_frame() {
-    let mut handler = handler();
+    let (mut handler, window) = resumed_and_settled();
     handler.pacer.renderer_keepalive = false;
     assert!(
-        !handler.keepalive_due(),
+        !handler.keepalive_due(window.now()),
         "a rasterizing run draws on demand, never on a timer"
     );
 }
@@ -211,14 +213,12 @@ fn a_clean_tree_with_a_continuous_region_is_still_worth_a_frame() {
     assert!(handler.on_resume(&window), "a headless resume builds one");
     handler.new_events();
 
-    // Forced open before each pass: this is about what counts as content, not about the frame clock.
-    let opened = || web_time::Instant::now() - FRAME_BUDGET * 2;
-
-    handler.pacer.last_tick = opened();
+    // A frame's time passes before each pass: this is about what counts as content, not about the frame clock.
+    window.clock().advance(FRAME_BUDGET);
     handler.on_redraw(&window);
     let first = handler.pacer.last_submit;
 
-    handler.pacer.last_tick = opened();
+    window.clock().advance(FRAME_BUDGET);
     handler.on_redraw(&window);
     assert_eq!(
         handler.pacer.last_submit, first,
@@ -226,7 +226,7 @@ fn a_clean_tree_with_a_continuous_region_is_still_worth_a_frame() {
     );
 
     let _awake = motion_core::Continuous::new();
-    handler.pacer.last_tick = opened();
+    window.clock().advance(FRAME_BUDGET);
     handler.on_redraw(&window);
     assert!(
         handler.pacer.last_submit > first,
@@ -236,14 +236,13 @@ fn a_clean_tree_with_a_continuous_region_is_still_worth_a_frame() {
 
 fn run_a_pass<D: DevOverlay>(handler: &mut AppHandler<HeadlessWindow, D>, window: &HeadlessWindow) {
     handler.new_events();
-    handler.pacer.last_tick = web_time::Instant::now() - FRAME_BUDGET * 2;
+    window.clock().advance(FRAME_BUDGET);
     handler.on_redraw(window);
 }
 
 fn redraw_inside_the_budget(handler: &mut AppHandler<HeadlessWindow, ()>, window: &HeadlessWindow) {
     handler.new_events();
-    let ticked = web_time::Instant::now();
-    handler.pacer.last_tick = ticked;
+    let ticked = handler.pacer.last_tick;
     handler.on_redraw(window);
     assert_eq!(
         handler.pacer.last_tick, ticked,
@@ -267,16 +266,16 @@ fn resumed_and_settled() -> (AppHandler<HeadlessWindow, ()>, HeadlessWindow) {
 }
 
 #[test]
-fn a_redraw_declined_by_the_frame_budget_leaves_a_deadline_within_it() {
+fn a_redraw_declined_by_the_frame_budget_leaves_a_deadline_at_its_end() {
     let (mut handler, window) = resumed_and_settled();
 
     redraw_inside_the_budget(&mut handler, &window);
-    let remaining = FRAME_BUDGET.saturating_sub(handler.pacer.last_tick.elapsed());
-    let deadline = handler.about_to_wait();
+    let budget_ends = handler.pacer.last_tick.expect("a pass ran") + FRAME_BUDGET;
 
-    assert!(
-        deadline.is_some_and(|d| d <= remaining),
-        "a declined redraw must be scheduled no later than the {remaining:?} left of the budget, got {deadline:?}"
+    assert_eq!(
+        handler.about_to_wait(),
+        Some(budget_ends),
+        "a declined redraw is scheduled for the moment the budget allows it"
     );
 }
 
@@ -298,11 +297,49 @@ fn a_pass_that_runs_with_nothing_due_lets_the_loop_sleep_again() {
     );
 }
 
-/// A timer is a deadline, not an animation: the loop sleeps until it comes due rather than drawing frames to find out, and the pass at the deadline runs it.
+/// The app's clock is the window's time: an event or a frame the runner hands on finds the clock where the platform's own time source reads, and nothing else moves it.
+#[test]
+fn the_window_s_time_is_the_app_s_clock() {
+    let (mut handler, window) = resumed_and_settled();
+    assert_eq!(reactive_core::clock_now(), window.now());
+
+    window.clock().advance(std::time::Duration::from_secs(3));
+    assert_ne!(
+        reactive_core::clock_now(),
+        window.now(),
+        "the clock waits for the runner"
+    );
+    handler.new_events();
+    handler.on_event(
+        platform_core::Event::PointerMoved {
+            x: 1.0,
+            y: 1.0,
+            source: platform_core::PointerSource::Mouse,
+        },
+        window.now(),
+        &window,
+    );
+    assert_eq!(
+        reactive_core::clock_now(),
+        window.now(),
+        "an event moves it"
+    );
+
+    window.clock().advance(FRAME_BUDGET);
+    handler.on_redraw(&window);
+    assert_eq!(
+        reactive_core::clock_now(),
+        window.now(),
+        "and so does a frame"
+    );
+}
+
+/// A timer is a deadline, not an animation: the loop sleeps until it comes due rather than drawing frames to find out, and the pass the window's time brings to the deadline runs it.
 #[test]
 fn a_pending_timer_sleeps_the_loop_until_it_comes_due() {
     let (mut handler, window) = resumed_and_settled();
     let delay = std::time::Duration::from_secs(5);
+    let scheduled = window.now();
     let fired = Rc::new(Cell::new(false));
     let _timer = reactive_core::run_after(delay, {
         let fired = Rc::clone(&fired);
@@ -310,14 +347,16 @@ fn a_pending_timer_sleeps_the_loop_until_it_comes_due() {
     });
 
     run_a_pass(&mut handler, &window);
-    let wait = handler.about_to_wait();
     assert!(!fired.get());
-    assert!(
-        wait.is_some_and(|wait| wait > FRAME_BUDGET && wait <= delay),
-        "the loop sleeps until the timer, no sooner and no later, got {wait:?}"
+    assert_eq!(
+        handler.about_to_wait(),
+        Some(scheduled + delay),
+        "the loop sleeps until the timer, no sooner and no later"
     );
 
-    reactive_core::advance_timer_clock(delay);
+    window.clock().advance(delay - FRAME_BUDGET * 3);
+    run_a_pass(&mut handler, &window);
+    assert!(!fired.get(), "a frame short of the deadline it waits");
     run_a_pass(&mut handler, &window);
     assert!(fired.get(), "the pass at the deadline runs it");
     assert_eq!(
@@ -423,6 +462,7 @@ fn the_runner_feeds_the_keyboard_registry() {
                 ..Default::default()
             },
         },
+        window.now(),
         &window,
     );
     assert!(
@@ -437,6 +477,7 @@ fn the_runner_feeds_the_keyboard_registry() {
             unmodified: None,
             delivery: Delivery::Direct,
         },
+        window.now(),
         &window,
     );
     let up = platform_core::Key::Named(platform_core::NamedKey::ArrowUp);
@@ -469,6 +510,7 @@ fn the_runner_feeds_the_pointer_button_registry() {
             source: platform_core::PointerSource::Mouse,
             count: None,
         },
+        window.now(),
         &window,
     );
     assert!(
@@ -483,6 +525,7 @@ fn the_runner_feeds_the_pointer_button_registry() {
             source: platform_core::PointerSource::Mouse,
             delivery: Delivery::Direct,
         },
+        window.now(),
         &window,
     );
     assert!(
@@ -841,13 +884,13 @@ fn the_window_shows_the_cursor_the_box_under_the_pointer_asks_for() {
         y,
         source: PointerSource::Mouse,
     };
-    handler.on_event(moved(20.0, 20.0), &window);
-    handler.on_event(moved(20.0, 20.0), &window);
+    handler.on_event(moved(20.0, 20.0), window.now(), &window);
+    handler.on_event(moved(20.0, 20.0), window.now(), &window);
     assert_eq!(window.cursor(), Cursor::EwResize, "over the grip");
-    handler.on_event(moved(100.0, 60.0), &window);
+    handler.on_event(moved(100.0, 60.0), window.now(), &window);
     assert_eq!(window.cursor(), Cursor::Grab, "over the card only");
 
-    handler.on_event(moved(20.0, 20.0), &window);
+    handler.on_event(moved(20.0, 20.0), window.now(), &window);
     handler.on_event(
         Event::PointerPressed {
             x: 20.0,
@@ -856,9 +899,10 @@ fn the_window_shows_the_cursor_the_box_under_the_pointer_asks_for() {
             source: PointerSource::Mouse,
             count: None,
         },
+        window.now(),
         &window,
     );
-    handler.on_event(moved(300.0, 300.0), &window);
+    handler.on_event(moved(300.0, 300.0), window.now(), &window);
     assert_eq!(
         window.cursor(),
         Cursor::EwResize,
@@ -872,6 +916,7 @@ fn the_window_shows_the_cursor_the_box_under_the_pointer_asks_for() {
             source: PointerSource::Mouse,
             delivery: Delivery::Direct,
         },
+        window.now(),
         &window,
     );
     assert_eq!(
@@ -919,16 +964,16 @@ fn a_box_hovered_under_an_overlay_hears_the_pointer_move_onto_it() {
         y,
         source: PointerSource::Mouse,
     };
-    handler.on_event(moved(100.0, 20.0), &window);
+    handler.on_event(moved(100.0, 20.0), window.now(), &window);
     assert_eq!(window.cursor(), Cursor::Grab, "over the card");
-    handler.on_event(moved(100.0, 60.0), &window);
+    handler.on_event(moved(100.0, 60.0), window.now(), &window);
     assert_eq!(
         window.cursor(),
         Cursor::Default,
         "the card under the overlay is no longer hovered"
     );
 
-    handler.on_event(moved(20.0, 20.0), &window);
+    handler.on_event(moved(20.0, 20.0), window.now(), &window);
     handler.on_event(
         Event::PointerPressed {
             x: 20.0,
@@ -937,9 +982,10 @@ fn a_box_hovered_under_an_overlay_hears_the_pointer_move_onto_it() {
             source: PointerSource::Mouse,
             count: None,
         },
+        window.now(),
         &window,
     );
-    handler.on_event(moved(20.0, 60.0), &window);
+    handler.on_event(moved(20.0, 60.0), window.now(), &window);
     assert_eq!(
         window.cursor(),
         Cursor::EwResize,
@@ -1012,13 +1058,17 @@ fn focus_the_surface_took_out_of_every_box_leaves_none_focused() {
     ui_core::focus::register_as(id, ui_core::focus::FocusKind::Widget);
     ui_core::focus::request(id);
 
-    handler.on_event(Event::FocusChanged { is_focused: false }, &window);
+    handler.on_event(
+        Event::FocusChanged { is_focused: false },
+        window.now(),
+        &window,
+    );
     assert_eq!(
         ui_core::focus::current(),
         Some(id),
         "a window that only lost focus gets its box back on return"
     );
-    handler.on_event(Event::FocusLeftBoxes, &window);
+    handler.on_event(Event::FocusLeftBoxes, window.now(), &window);
     assert_eq!(ui_core::focus::current(), None);
 }
 
@@ -1058,6 +1108,7 @@ fn a_history_the_platform_reports_is_not_echoed_to_it() {
         Event::LocationChanged {
             history: vec![at("/"), at("/b")],
         },
+        window.now(),
         &window,
     );
     assert_eq!(platform_core::location_history(), [at("/"), at("/b")]);
@@ -1301,7 +1352,7 @@ fn a_press_the_overlay_consumes_never_reaches_the_tree() {
     let mut handler = overlaid::<Shield>(Box::new(LocalApp(Listening(Rc::clone(&heard)))));
     handler.tree = Some(handler.app.mount());
 
-    handler.on_event(press_at(10.0, 10.0), &window);
+    handler.on_event(press_at(10.0, 10.0), window.now(), &window);
     assert_eq!(heard.get(), 0, "the overlay took the press");
     handler.on_event(
         Event::PointerMoved {
@@ -1309,14 +1360,67 @@ fn a_press_the_overlay_consumes_never_reaches_the_tree() {
             y: 10.0,
             source: platform_core::PointerSource::Mouse,
         },
+        window.now(),
         &window,
     );
     assert_eq!(handler.dev.seen, 2, "the overlay sees every event first");
 
     let mut bare = overlaid::<()>(Box::new(LocalApp(Listening(Rc::clone(&heard)))));
     bare.tree = Some(bare.app.mount());
-    bare.on_event(press_at(10.0, 10.0), &window);
+    bare.on_event(press_at(10.0, 10.0), window.now(), &window);
     assert_eq!(heard.get(), 1, "with no overlay the press is the app's");
+}
+
+/// A tree that keeps the count each press reached it with.
+struct PressCounts(
+    Rc<RefCell<Vec<Option<platform_core::PressCount>>>>,
+    layout_core::NodeId,
+);
+
+impl ui_core::LayoutItem for PressCounts {
+    fn layout_node(&self) -> layout_core::NodeId {
+        self.1
+    }
+}
+
+impl ui_tree::Component for PressCounts {
+    fn view(&self) -> ui_tree::RenderNode {
+        ui_tree::RenderNode::group([])
+    }
+
+    fn on_event(&mut self, event: &Event) -> EventResult {
+        if let Event::PointerPressed { count, .. } = event {
+            self.0.borrow_mut().push(*count);
+        }
+        EventResult::Ignored
+    }
+}
+
+struct PressCounting(Rc<RefCell<Vec<Option<platform_core::PressCount>>>>);
+
+impl App for PressCounting {
+    fn root(&self) -> Box<dyn ui_core::LayoutItem> {
+        Box::new(PressCounts(Rc::clone(&self.0), leaf()))
+    }
+}
+
+/// A stalled loop hands on at once what the hand did a while apart: two presses half a second apart are two single presses, however late they arrive, and their stamps leave the clock where the platform's time put it.
+#[test]
+fn presses_delivered_together_are_timed_as_they_happened() {
+    let counts = Rc::new(RefCell::new(Vec::new()));
+    let window = HeadlessWindow::new(120, 80);
+    let mut handler = overlaid::<()>(Box::new(LocalApp(PressCounting(Rc::clone(&counts)))));
+    handler.tree = Some(handler.app.mount());
+    let first = window.now();
+    let gap = std::time::Duration::from_millis(500);
+    window.clock().advance(gap * 3);
+
+    handler.on_event(press_at(10.0, 10.0), first, &window);
+    handler.on_event(press_at(10.0, 10.0), first + gap, &window);
+
+    let single = platform_core::PressCount::new(1);
+    assert_eq!(*counts.borrow(), [single, single]);
+    assert_eq!(reactive_core::clock_now(), window.now());
 }
 
 /// An overlay that wants idle frames, and optionally the accessibility tree.
@@ -1365,10 +1469,10 @@ fn an_overlay_that_needs_frames_keeps_them_coming_while_the_app_is_idle() {
 
     assert_eq!(
         handler.about_to_wait(),
-        Some(HW_KEEPALIVE_INTERVAL),
+        Some(window.now() + HW_KEEPALIVE_INTERVAL),
         "a clean tree still wakes the loop for the overlay"
     );
-    handler.pacer.last_submit = web_time::Instant::now() - HW_KEEPALIVE_INTERVAL;
+    window.clock().advance(HW_KEEPALIVE_INTERVAL);
     run_a_pass(&mut handler, &window);
     assert_eq!(
         handler.dev.frames,
@@ -1715,6 +1819,7 @@ fn a_stroke_the_window_system_takes_over_ends_where_it_was_handed_over() {
             source: PointerSource::Mouse,
             count: None,
         },
+        window.now(),
         &window,
     );
     assert_eq!(MOVES_ASKED.with(Cell::get), 1);
@@ -1734,6 +1839,7 @@ fn a_stroke_the_window_system_takes_over_ends_where_it_was_handed_over() {
             y: 10.0,
             source: PointerSource::Mouse,
         },
+        window.now(),
         &window,
     );
     assert_eq!(
@@ -1760,6 +1866,7 @@ fn the_app_hears_whether_its_window_is_maximized_as_the_window_resizes() {
             width: 400,
             height: 300,
         },
+        window.now(),
         &window,
     );
     handler.about_to_wait();
@@ -2073,7 +2180,7 @@ fn a_panic_in_the_app_is_shown_and_the_next_build_takes_over() {
     );
 
     handler.new_events();
-    handler.on_event(press_at(10.0, 10.0), &window);
+    handler.on_event(press_at(10.0, 10.0), window.now(), &window);
     assert_eq!(PRESSES_HEARD.with(Cell::get), 1);
     handler.about_to_wait();
     let report = handler
@@ -2090,7 +2197,7 @@ fn a_panic_in_the_app_is_shown_and_the_next_build_takes_over() {
     assert!(handler.tree.is_none(), "the tree that panicked is let go");
 
     handler.new_events();
-    handler.on_event(press_at(10.0, 10.0), &window);
+    handler.on_event(press_at(10.0, 10.0), window.now(), &window);
     handler.on_redraw(&window);
     handler.about_to_wait();
     assert_eq!(
@@ -2107,7 +2214,7 @@ fn a_panic_in_the_app_is_shown_and_the_next_build_takes_over() {
     assert_eq!(handler.dev.app_stop, None, "a build that loads clears it");
     assert_eq!(handler.dev.build, ui_tree::BuildOutcome::Loaded);
     handler.new_events();
-    handler.on_event(press_at(10.0, 10.0), &window);
+    handler.on_event(press_at(10.0, 10.0), window.now(), &window);
     assert_eq!(
         PRESSES_HEARD.with(Cell::get),
         2,
@@ -2676,6 +2783,10 @@ impl platform_core::Window for OnScreen {
     }
 
     fn request_redraw(&self) {}
+
+    fn now(&self) -> web_time::Instant {
+        web_time::Instant::now()
+    }
 }
 
 /// An overlay that builds a surface of its own with a label on it as soon as it hears which renderer is up, as the dev overlay builds its stats corner.

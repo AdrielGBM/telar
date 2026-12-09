@@ -64,7 +64,7 @@ fn a_hot_guest_with_an_allocator_of_its_own_runs_reloads_and_unloads() {
         let snapshot = app.hot_snapshot().expect("its state crosses");
         app.hot_restore(&snapshot);
         app.drain_window_commands();
-        app.until_next_timer();
+        app.next_timer_due();
 
         let window = telar::inspect::snapshot(&tree.frame());
         let save = control(&window, focus::Role::Button);
@@ -164,7 +164,7 @@ fn an_embedded_guest_with_an_allocator_of_its_own_runs_and_unloads() {
         );
         assert_eq!(embed.generation(), embed.generation());
         embed.end_frame();
-        embed.motion_tick(web_time::Instant::now());
+        embed.motion_tick();
         assert!(!embed.motion_has_active());
         assert!(
             !embed.on_event(&key('t')),
@@ -194,7 +194,8 @@ fn an_embedded_guest_with_an_allocator_of_its_own_runs_and_unloads() {
             wakes.load(Ordering::Relaxed) > 0,
             "and it wakes the host's loop"
         );
-        let wait = embed.until_next_timer().expect("its timer crosses");
+        let due = embed.next_timer_due().expect("its timer crosses");
+        let wait = due.saturating_duration_since(telar::clock_now());
         assert!(wait.as_secs() <= 60, "{wait:?}");
         assert_eq!(embed.stopped(), None, "precondition: nothing panicked");
 

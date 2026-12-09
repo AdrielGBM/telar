@@ -133,8 +133,11 @@ impl<H: EventHandler<WinitWindow>> ApplicationHandler<UserEvent> for WinitRunner
                         .preferences
                         .modify(|preferences| setting.apply(preferences))
                 {
-                    self.handler
-                        .on_event(Event::SystemPreferencesChanged { preferences }, window);
+                    self.handler.on_event(
+                        Event::SystemPreferencesChanged { preferences },
+                        window.now(),
+                        window,
+                    );
                 }
             }
             #[cfg(any(target_os = "windows", target_os = "macos"))]
@@ -142,8 +145,11 @@ impl<H: EventHandler<WinitWindow>> ApplicationHandler<UserEvent> for WinitRunner
                 if let Some(window) = &self.window
                     && let Some(preferences) = self.preferences.reread(window)
                 {
-                    self.handler
-                        .on_event(Event::SystemPreferencesChanged { preferences }, window);
+                    self.handler.on_event(
+                        Event::SystemPreferencesChanged { preferences },
+                        window.now(),
+                        window,
+                    );
                 }
             }
             UserEvent::Wake => {
@@ -162,17 +168,17 @@ impl<H: EventHandler<WinitWindow>> ApplicationHandler<UserEvent> for WinitRunner
     fn about_to_wait(&mut self, event_loop: &ActiveEventLoop) {
         if let (Some(seat), Some(window)) = (&self.seat, &self.window) {
             for (_, event) in seat.dispatch() {
-                self.handler.on_event(event, window);
+                self.handler.on_event(event, window.now(), window);
             }
         }
-        if let Some(d) = self.handler.about_to_wait() {
+        if let Some(deadline) = self.handler.about_to_wait() {
             // Only on timer expiry, not every drain; reactive changes call it themselves via `flush_notify`.
             if self.timer_has_fired
                 && let Some(window) = &self.window
             {
                 window.request_redraw();
             }
-            event_loop.set_control_flow(ControlFlow::WaitUntil(std::time::Instant::now() + d));
+            event_loop.set_control_flow(ControlFlow::WaitUntil(deadline));
         } else {
             event_loop.set_control_flow(ControlFlow::Wait);
         }
@@ -187,9 +193,13 @@ impl<H: EventHandler<WinitWindow>> ApplicationHandler<UserEvent> for WinitRunner
             return;
         };
         let preferences = self.preferences.refresh(&window);
+        self.handler.on_event(
+            Event::SystemPreferencesChanged { preferences },
+            window.now(),
+            &window,
+        );
         self.handler
-            .on_event(Event::SystemPreferencesChanged { preferences }, &window);
-        self.handler.on_event(DESKTOP_POINTER_HOVER, &window);
+            .on_event(DESKTOP_POINTER_HOVER, window.now(), &window);
         if !self.handler.on_resume(&window) {
             event_loop.exit();
             return;
@@ -237,8 +247,11 @@ impl<H: EventHandler<WinitWindow>> ApplicationHandler<UserEvent> for WinitRunner
         if matches!(outcome, WindowEventOutcome::PreferencesStale)
             && let Some(preferences) = self.preferences.reread(&window)
         {
-            self.handler
-                .on_event(Event::SystemPreferencesChanged { preferences }, &window);
+            self.handler.on_event(
+                Event::SystemPreferencesChanged { preferences },
+                window.now(),
+                &window,
+            );
         }
         // A custom title-bar close button sets the handler's exit request during dispatch, so it is honored alongside the OS close.
         if matches!(outcome, WindowEventOutcome::CloseRequested) || self.handler.take_exit_request()
@@ -304,20 +317,22 @@ fn dispatch_intent<H: EventHandler<WinitWindow>>(
     window: &WinitWindow,
     intent: SurfaceIntent,
 ) -> WindowEventOutcome {
+    // A window system event carries no time of its own here, so it happened when it was read.
+    let at = window.now();
     match intent {
-        SurfaceIntent::Event(e) => handler.on_event(e, window),
+        SurfaceIntent::Event(e) => handler.on_event(e, at, window),
         SurfaceIntent::RereadPreferences => return WindowEventOutcome::PreferencesStale,
         SurfaceIntent::Dragged(scrolled, moved) => {
-            handler.on_event(scrolled, window);
-            handler.on_event(moved, window);
+            handler.on_event(scrolled, at, window);
+            handler.on_event(moved, at, window);
         }
         SurfaceIntent::Resized(e) => {
-            handler.on_event(e, window);
+            handler.on_event(e, at, window);
             window.request_redraw();
         }
         SurfaceIntent::Redraw => handler.on_redraw(window),
         SurfaceIntent::Close(e) => {
-            handler.on_event(e, window);
+            handler.on_event(e, at, window);
             return WindowEventOutcome::CloseRequested;
         }
         // A desktop window has nothing of its own to do with a back nobody took.
@@ -436,7 +451,7 @@ struct SurfaceRunner {
     modifiers: platform_core::ModifiersState,
     touch: TouchDrag,
     keys: KeyPairing<PhysicalKey>,
-    pace: Option<std::time::Duration>,
+    pace: Option<std::time::Instant>,
     // `None` for a statically declared surface; `Some` for one opened at runtime through `request_dynamic_surface`.
     close_flag: Option<Arc<std::sync::atomic::AtomicBool>>,
     // A dynamically opened window defers `on_resume` until its first event, when the compositor has given it its real size: rendering before that would size the surface and the layout differently.
@@ -471,10 +486,14 @@ fn resume_surface(surface: &mut SurfaceRunner, preferences: SystemPreferences) -
     let window = surface.window.clone();
     surface.handler.new_events();
     let built = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        surface.handler.on_event(
+            Event::SystemPreferencesChanged { preferences },
+            window.now(),
+            &window,
+        );
         surface
             .handler
-            .on_event(Event::SystemPreferencesChanged { preferences }, &window);
-        surface.handler.on_event(DESKTOP_POINTER_HOVER, &window);
+            .on_event(DESKTOP_POINTER_HOVER, window.now(), &window);
         surface.handler.on_resume(&window)
     }));
     surface.pace = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
@@ -512,6 +531,7 @@ impl WinitMultiRunner {
                 Event::SystemPreferencesChanged {
                     preferences: preferences.clone(),
                 },
+                surface.window.now(),
                 &surface.window,
             );
             surface.pace = surface.handler.about_to_wait();
@@ -536,7 +556,7 @@ impl WinitMultiRunner {
             let window = surface.window.clone();
             surface.handler.new_events();
             let dispatched = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                surface.handler.on_event(event, &window)
+                surface.handler.on_event(event, window.now(), &window)
             }));
             surface.pace = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
                 surface.handler.about_to_wait()
@@ -703,19 +723,17 @@ impl ApplicationHandler<UserEvent> for WinitMultiRunner {
         }
 
         // Wake each animating surface for its own frame on a timer tick; reactive changes call `request_redraw` themselves via `flush_notify`.
-        let mut next_wake: Option<std::time::Duration> = None;
+        let mut next_wake: Option<std::time::Instant> = None;
         for surface in self.surfaces.values() {
-            if let Some(d) = surface.pace {
+            if let Some(deadline) = surface.pace {
                 if self.timer_has_fired {
                     surface.window.request_redraw();
                 }
-                next_wake = Some(next_wake.map_or(d, |cur| cur.min(d)));
+                next_wake = Some(next_wake.map_or(deadline, |cur| cur.min(deadline)));
             }
         }
         match next_wake {
-            Some(d) => {
-                event_loop.set_control_flow(ControlFlow::WaitUntil(std::time::Instant::now() + d))
-            }
+            Some(deadline) => event_loop.set_control_flow(ControlFlow::WaitUntil(deadline)),
             None => event_loop.set_control_flow(ControlFlow::Wait),
         }
     }

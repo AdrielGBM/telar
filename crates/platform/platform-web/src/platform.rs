@@ -20,7 +20,7 @@ const FRAME_INTERVAL: Duration = Duration::from_nanos(1_000_000_000 / 60);
 
 // Separate from the running app on purpose: a listener must be able to record an event while a frame is running, and the browser can dispatch one synchronously from inside our own code. Sharing a cell with the running handler would make that a panic.
 reactive_local::dropless_thread_local! {
-    static QUEUE: ManuallyDrop<RefCell<Vec<Event>>> = const { ManuallyDrop::new(RefCell::new(Vec::new())) };
+    static QUEUE: ManuallyDrop<RefCell<Vec<(Event, web_time::Instant)>>> = const { ManuallyDrop::new(RefCell::new(Vec::new())) };
     static APP: ManuallyDrop<RefCell<Option<App>>> = const { ManuallyDrop::new(RefCell::new(None)) };
     static FRAME: ManuallyDrop<RefCell<Frame>> = const { ManuallyDrop::new(RefCell::new(Frame { scheduled: false, callback: None, timeout: None, wake: None, host: None, idle: false })) };
     // The pointer that went down and where, until it travels far enough to be a drag or comes back up.
@@ -75,9 +75,9 @@ struct App {
 /// The part of an [`EventHandler`] the browser's loop drives, boxed in its place because a trait object links every method it has: a page would otherwise carry the native accessibility tree and the rest of what only a desktop asks a handler for, though the document is already what a screen reader reads.
 trait PageHandler {
     fn new_events(&mut self);
-    fn on_event(&mut self, event: Event, window: &WebWindow);
+    fn on_event(&mut self, event: Event, at: web_time::Instant, window: &WebWindow);
     fn on_redraw(&mut self, window: &WebWindow);
-    fn about_to_wait(&mut self) -> Option<Duration>;
+    fn about_to_wait(&mut self) -> Option<web_time::Instant>;
     fn take_exit_request(&mut self) -> bool;
     fn on_suspend(&mut self);
 }
@@ -87,15 +87,15 @@ impl<H: EventHandler<WebWindow>> PageHandler for H {
         EventHandler::new_events(self);
     }
 
-    fn on_event(&mut self, event: Event, window: &WebWindow) {
-        EventHandler::on_event(self, event, window);
+    fn on_event(&mut self, event: Event, at: web_time::Instant, window: &WebWindow) {
+        EventHandler::on_event(self, event, at, window);
     }
 
     fn on_redraw(&mut self, window: &WebWindow) {
         EventHandler::on_redraw(self, window);
     }
 
-    fn about_to_wait(&mut self) -> Option<Duration> {
+    fn about_to_wait(&mut self) -> Option<web_time::Instant> {
         EventHandler::about_to_wait(self)
     }
 
@@ -145,8 +145,13 @@ pub fn request_frame() {
     });
 }
 
-pub(crate) fn push(events: impl IntoIterator<Item = Event>) {
-    QUEUE.with(|queue| queue.borrow_mut().extend(events));
+/// Queues `events`, which all happened `at`, for the next turn.
+pub(crate) fn push(events: impl IntoIterator<Item = Event>, at: web_time::Instant) {
+    QUEUE.with(|queue| {
+        queue
+            .borrow_mut()
+            .extend(events.into_iter().map(|event| (event, at)))
+    });
     request_frame();
 }
 
@@ -274,7 +279,9 @@ impl Platform for WebPlatform {
         // A capture-free closure, so it satisfies the `Send + Sync` the waker is declared with. It reaches a thread-local, which on a target with one thread is the same thing as reaching the loop.
         platform_core::set_loop_waker(std::sync::Arc::new(request_frame));
         // The other half: a document backend creates elements that notice things the platform cannot, and this is the way in for what they notice.
-        platform_core::set_event_sink(std::sync::Arc::new(|event| push([event])));
+        platform_core::set_event_sink(std::sync::Arc::new(|event| {
+            push([event], web_time::Instant::now())
+        }));
 
         install_frame_callback(&host);
 
@@ -284,12 +291,14 @@ impl Platform for WebPlatform {
             Event::SystemPreferencesChanged {
                 preferences: crate::preferences::read(),
             },
+            window.now(),
             &window,
         );
         handler.on_event(
             Event::PointerHoverChanged {
                 hover: crate::hover::read(),
             },
+            window.now(),
             &window,
         );
         let resumed = handler.on_resume(&window);
@@ -411,12 +420,15 @@ fn install_listeners(
                 event.prevent_default();
             }
             let (x, y) = window.to_local(event.client_x() as f64, event.client_y() as f64);
-            push([Event::Scrolled {
-                delta: map::scroll_delta(&event),
-                x,
-                y,
-                delivery,
-            }]);
+            push(
+                [Event::Scrolled {
+                    delta: map::scroll_delta(&event),
+                    x,
+                    y,
+                    delivery,
+                }],
+                crate::time::event_instant(&event),
+            );
         }));
     }
 
@@ -445,17 +457,20 @@ fn install_listeners(
             if !focused {
                 KEYS.with(|keys| keys.borrow_mut().clear());
             }
-            push([Event::FocusChanged {
-                is_focused: focused,
-            }]);
+            push(
+                [Event::FocusChanged {
+                    is_focused: focused,
+                }],
+                crate::time::event_instant(&event),
+            );
         }));
     }
 
-    listeners.push(listen(target, "pointerenter", true, move |_| {
-        push([Event::CursorEntered]);
+    listeners.push(listen(target, "pointerenter", true, move |event| {
+        push([Event::CursorEntered], crate::time::event_instant(&event));
     }));
-    listeners.push(listen(target, "pointerleave", true, move |_| {
-        push([Event::CursorLeft]);
+    listeners.push(listen(target, "pointerleave", true, move |event| {
+        push([Event::CursorLeft], crate::time::event_instant(&event));
     }));
 
     // Only where the app has a menu of its own to show instead — see `owns_context_menu`. Swallowed everywhere, it left a page without the one thing every other page offers on a right-click.
@@ -475,28 +490,36 @@ fn install_listeners(
     for query in crate::preferences::WATCHED_QUERIES {
         if let Some(list) = crate::preferences::media_query(query) {
             let target: web_sys::EventTarget = list.into();
-            listeners.push(listen(&target, "change", true, |_| push_preferences()));
+            listeners.push(listen(&target, "change", true, |event| {
+                push_preferences(&event)
+            }));
         }
     }
-    listeners.push(listen(&viewport, "languagechange", true, |_| {
-        push_preferences()
+    listeners.push(listen(&viewport, "languagechange", true, |event| {
+        push_preferences(&event)
     }));
     if let Some(list) = crate::preferences::media_query(crate::hover::HOVER_QUERY) {
         let target: web_sys::EventTarget = list.into();
-        listeners.push(listen(&target, "change", true, |_| {
-            push([Event::PointerHoverChanged {
-                hover: crate::hover::read(),
-            }])
+        listeners.push(listen(&target, "change", true, |event| {
+            push(
+                [Event::PointerHoverChanged {
+                    hover: crate::hover::read(),
+                }],
+                crate::time::event_instant(&event),
+            )
         }));
     }
 
     listeners
 }
 
-fn push_preferences() {
-    push([Event::SystemPreferencesChanged {
-        preferences: crate::preferences::read(),
-    }]);
+fn push_preferences(event: &web_sys::Event) {
+    push(
+        [Event::SystemPreferencesChanged {
+            preferences: crate::preferences::read(),
+        }],
+        crate::time::event_instant(event),
+    );
 }
 
 #[derive(Clone, Copy)]
@@ -517,7 +540,7 @@ fn count_queued_press(event: &web_sys::MouseEvent) {
     };
     QUEUE.with(|queue| {
         let mut queue = queue.borrow_mut();
-        let press = queue.iter_mut().rev().find_map(|event| match event {
+        let press = queue.iter_mut().rev().find_map(|(event, _)| match event {
             Event::PointerPressed {
                 source: PointerSource::Mouse,
                 count,
@@ -594,7 +617,7 @@ fn on_pointer(
             events.push(Event::CursorLeft);
         }
     }
-    push(events);
+    push(events, crate::time::event_instant(event));
 }
 
 pub(crate) fn set_tab_leaves(leaves: platform_core::TabLeaves) {
@@ -606,6 +629,7 @@ pub(crate) fn set_kept_keys(kept: platform_core::KeptKeys) {
 }
 
 fn on_key(pressed: bool, owns_keyboard: bool, delivery: Delivery, event: &web_sys::KeyboardEvent) {
+    let at = crate::time::event_instant(event);
     let modifiers = map::key_modifiers(event);
     let read = map::key_of(&event.key());
     let code = event.code();
@@ -660,7 +684,7 @@ fn on_key(pressed: bool, owns_keyboard: bool, delivery: Delivery, event: &web_sy
     } else {
         Event::KeyReleased { key, modifiers }
     };
-    push([Event::ModifiersChanged { modifiers }, event]);
+    push([Event::ModifiersChanged { modifiers }, event], at);
 }
 
 /// The keys the element a key was sent to keeps, as the document backend wrote them on it. Nothing for an element that declared none: the host itself, or anything that is not a Telar box.
@@ -738,29 +762,39 @@ fn turn() {
             Event::ScaleFactorChanged {
                 scale_factor: app.window.scale_factor(),
             },
+            app.window.now(),
             &app.window,
         );
     }
     if measured.size {
         // The logical size, not the device one: what this drives is layout, which works in CSS pixels.
         let (width, height) = app.window.logical_size();
-        app.handler
-            .on_event(Event::WindowResized { width, height }, &app.window);
+        app.handler.on_event(
+            Event::WindowResized { width, height },
+            app.window.now(),
+            &app.window,
+        );
         // A rotation moves the notch and a resize is the only word of it the page gets.
         let insets = dom::safe_area_insets();
         if SAFE_AREA.replace(Some(insets)) != Some(insets) {
-            app.handler
-                .on_event(Event::SafeAreaChanged { insets }, &app.window);
+            app.handler.on_event(
+                Event::SafeAreaChanged { insets },
+                app.window.now(),
+                &app.window,
+            );
         }
     }
 
     let events = QUEUE.with(|queue| std::mem::take(&mut *queue.borrow_mut()));
-    for event in events {
-        app.handler.on_event(event, &app.window);
+    for (event, at) in events {
+        app.handler.on_event(event, at, &app.window);
     }
 
     app.handler.on_redraw(&app.window);
-    let next_turn = app.handler.about_to_wait();
+    let next_turn = app
+        .handler
+        .about_to_wait()
+        .map(|deadline| deadline.saturating_duration_since(app.window.now()));
 
     if app.handler.take_exit_request() {
         app.handler.on_suspend();

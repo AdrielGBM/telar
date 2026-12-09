@@ -425,7 +425,7 @@ const CONTAINER_PAINT: &[AttrSpec] = &[
         "Separate from `on_press`, or every pressable box would swallow right- and middle-clicks too.",
     ),
     AttrSpec::free("on_long_press").doc(
-        "A finger or a pen held still on the box for the theme's `motion_long_press`, timed on the timer clock; lifting it then taps nothing. A mouse held still is a press like any other.",
+        "A finger or a pen held still on the box for the theme's `motion_long_press`, timed on the clock; lifting it then taps nothing. A mouse held still is a press like any other.",
     ),
     AttrSpec::free("on_context_menu").doc(
         "A closure `|x, y|` told where the pointer asked for a menu about the box, in the surface's coordinates: a secondary click, or a long press by a finger or a pen. What a menu about what the box holds answers, rather than `on_alt_press`, so a finger can ask for it too.",

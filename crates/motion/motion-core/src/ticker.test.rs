@@ -92,7 +92,7 @@ fn scales_seen(reduced: Option<bool>) -> (Option<f32>, Option<f32>) {
     reduced_motion(reduced);
     let decorative = probe(true);
     let momentum = probe(false);
-    tick(Instant::now());
+    tick();
     reduced_motion(None);
     (decorative.seen.get(), momentum.seen.get())
 }

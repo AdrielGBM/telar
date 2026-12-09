@@ -12,13 +12,14 @@ use telar::{
     PlatformError, RectStyle, Rectangle, Text, TextStyle, Window, WindowConfig,
 };
 
-// The handler paces the frame pass at 60fps off a wall clock, so a faster loop is declined and draws nothing.
+// The handler paces the frame pass at 60fps on the window's time, so a loop that lets less pass is declined and draws nothing.
 const FRAME_BUDGET: Duration = Duration::from_nanos(1_000_000_000 / 60);
 
 /// A window with no `raw-window-handle` impls whatsoever. It implements [`Window`] and stops there, which is the point: nothing about hosting an app requires a surface a GPU could bind to.
 #[derive(Clone)]
 struct CellWindow {
     redraws: Arc<AtomicU32>,
+    clock: platform_headless::HeadlessClock,
 }
 
 impl Window for CellWindow {
@@ -32,6 +33,10 @@ impl Window for CellWindow {
 
     fn request_redraw(&self) {
         self.redraws.fetch_add(1, Ordering::SeqCst);
+    }
+
+    fn now(&self) -> web_time::Instant {
+        self.clock.now()
     }
 }
 
@@ -50,6 +55,7 @@ impl Platform for CellPlatform {
     ) -> Result<(), PlatformError> {
         let window = CellWindow {
             redraws: Arc::new(AtomicU32::new(0)),
+            clock: platform_headless::HeadlessClock::new(),
         };
         handler.new_events();
         if !handler.on_resume(&window) {
@@ -60,7 +66,7 @@ impl Platform for CellPlatform {
         handler.about_to_wait();
         for _ in 0..self.frames {
             handler.new_events();
-            std::thread::sleep(FRAME_BUDGET);
+            window.clock.advance(FRAME_BUDGET);
             handler.on_redraw(&window);
             handler.about_to_wait();
         }

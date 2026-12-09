@@ -4,8 +4,6 @@ use platform_core::guest::{
     CWaker, ContractStamp, Entries, FrameCtx, Handle, LentBytes, Timestamp,
 };
 
-use std::time::Duration;
-
 use platform_core::{
     AccessAudit, Event, Location, PointerHover, SurfaceConventions, SystemPreferences, UriSchemes,
     WindowCommand, WindowConfig,
@@ -33,8 +31,8 @@ platform_core::entry_table! {
         on_frame: fn(Handle<GuestApp>, *mut FrameCtx);
         mount: fn(Handle<GuestApp>, *mut Handle<HotTree>);
         tree_release: fn(Handle<HotTree>);
-        tree_on_event: fn(Handle<HotTree>, LentBytes<Event>, *mut bool);
-        tree_on_covered_event: fn(Handle<HotTree>, LentBytes<Event>);
+        tree_on_event: fn(Handle<HotTree>, LentBytes<Event>, Timestamp, *mut bool);
+        tree_on_covered_event: fn(Handle<HotTree>, LentBytes<Event>, Timestamp);
         tree_end_frame: fn(Handle<HotTree>);
         tree_paint: fn(Handle<HotTree>, *mut LentBytes<DrawList>);
         tree_pixels: fn(Handle<HotTree>, u64, *mut LentBytes<Pixels>, *mut bool);
@@ -45,13 +43,14 @@ platform_core::entry_table! {
         tree_access_audit: fn(Handle<HotTree>, LentBytes<Option<Color>>, *mut LentBytes<AccessAudit>);
         hot_snapshot: fn(*mut LentBytes<String>);
         hot_restore: fn(LentBytes<String>);
-        motion_tick: fn(Timestamp);
+        advance_clock: fn(Timestamp);
+        motion_tick: fn();
         motion_has_active: fn(*mut bool);
         motion_has_continuous: fn(*mut bool);
         begin_batch: fn();
         end_batch: fn();
         relayout: fn();
-        dispatch_overlays: fn(LentBytes<Event>, *mut bool);
+        dispatch_overlays: fn(LentBytes<Event>, Timestamp, *mut bool);
         set_system_preferences: fn(LentBytes<SystemPreferences>);
         set_surface_size: fn(f32, f32);
         set_safe_area_insets: fn(f32, f32, f32, f32);
@@ -66,7 +65,7 @@ platform_core::entry_table! {
         navigate_back: fn(*mut bool);
         drain_tasks: fn();
         fire_timers: fn();
-        until_next_timer: fn(*mut LentBytes<Option<Duration>>);
+        next_timer_due: fn(*mut Timestamp, *mut bool);
         install_task_waker: fn(CWaker);
     }
 }

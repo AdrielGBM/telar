@@ -53,6 +53,11 @@ extern "C" fn keep_services(_: HostServices<UpperTable>) -> CallOutcome {
     CallOutcome::OK
 }
 
+// Adopting an epoch would move the one every table this process serves itself counts from, under the tests running beside it.
+extern "C" fn keep_epoch(_: Timestamp) -> CallOutcome {
+    CallOutcome::OK
+}
+
 /// The library's lifecycle with `install_services`, recording the calls that would make this test process a guest rather than running them.
 fn recorded(
     install_services: unsafe extern "C" fn(HostServices<UpperTable>) -> CallOutcome,
@@ -61,6 +66,7 @@ fn recorded(
         loaded: record_loaded,
         unloading: record_unloading,
         quiesce: record_quiesce,
+        adopt_epoch: keep_epoch,
         ..Lifecycle::serving(install_services)
     }
 }
@@ -187,28 +193,28 @@ fn a_frame_the_host_cannot_read_is_painted_again_on_its_own() {
     assert_eq!(app.take_stop(), None);
 }
 
-unsafe extern "C" fn tick_at(now: Timestamp) -> CallOutcome {
-    TICKED.set(Some(now));
+unsafe extern "C" fn moved_to(at: Timestamp) -> CallOutcome {
+    MOVED_TO.set(Some(at));
     CallOutcome::OK
 }
 
 thread_local! {
-    static TICKED: std::cell::Cell<Option<Timestamp>> = const { std::cell::Cell::new(None) };
+    static MOVED_TO: std::cell::Cell<Option<Timestamp>> = const { std::cell::Cell::new(None) };
 }
 
-/// An `Instant` means nothing to another copy of std, so a tick crosses as the time since the epoch the guest adopted when it loaded.
+/// The guest's clock is its own copy, moved with the host's: an `Instant` means nothing to another copy of std, so the time crosses as the time since the epoch the guest adopted when it loaded.
 #[test]
-fn a_tick_crosses_as_the_time_since_the_epoch_the_guest_adopted() {
+fn the_host_moves_the_guest_clock_as_the_time_since_the_epoch_it_adopted() {
     use crate::app_runtime::AppRuntime;
     let entries = HotEntries {
         lifecycle: Lifecycle::serving(keep_services),
-        motion_tick: tick_at,
+        advance_clock: moved_to,
         ..HotEntries::serving(build_blank)
     };
     let app = HotApp::start(entries, None);
     let later = app.library().epoch().instant(Timestamp { nanos: 5_000 });
-    app.motion_tick(later);
-    assert_eq!(TICKED.get(), Some(Timestamp { nanos: 5_000 }));
+    app.advance_clock_to(later);
+    assert_eq!(MOVED_TO.get(), Some(Timestamp { nanos: 5_000 }));
 }
 
 /// What the guest answers in bytes reads back on the host's side as the values it spelled.

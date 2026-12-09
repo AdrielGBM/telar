@@ -269,7 +269,7 @@ impl EventHandler<WebWindow> for Forward {
         true
     }
 
-    fn on_event(&mut self, event: Event, _window: &WebWindow) {
+    fn on_event(&mut self, event: Event, _at: web_time::Instant, _window: &WebWindow) {
         APP.with(|app| {
             if let Some(app) = app.borrow_mut().as_mut() {
                 let tree = &mut app.tree;

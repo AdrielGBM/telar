@@ -92,10 +92,9 @@ pub(super) fn settle_motion(
 ) {
     let scale = motion_core::scale();
     motion_core::set_scale(0.0);
-    let now = web_time::Instant::now();
     for _ in 0..SETTLE_ROUNDS {
         app.drain_tasks();
-        app.motion_tick(now);
+        app.motion_tick();
         loop_batch.lift(|| app.relayout());
         if !app.motion_has_active() {
             break;

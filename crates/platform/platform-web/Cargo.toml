@@ -60,6 +60,7 @@ web-sys = { workspace = true, features = [
     "Window",
     "console",
 ] }
+web-time = { workspace = true }
 
 [target.'cfg(target_arch = "wasm32")'.dev-dependencies]
 wasm-bindgen-test = { workspace = true }
@@ -107,3 +108,7 @@ path = "src/shortcut_keys.canvas.test.rs"
 [[test]]
 name = "hover"
 path = "src/hover.test.rs"
+
+[[test]]
+name = "time"
+path = "src/time.test.rs"

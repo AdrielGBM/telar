@@ -11,6 +11,9 @@ impl Window for TestWindow {
         600
     }
     fn request_redraw(&self) {}
+    fn now(&self) -> web_time::Instant {
+        web_time::Instant::now()
+    }
 }
 
 struct TestHandler;
@@ -18,7 +21,7 @@ impl EventHandler<TestWindow> for TestHandler {
     fn on_resume(&mut self, _window: &TestWindow) -> bool {
         true
     }
-    fn on_event(&mut self, _event: Event, _window: &TestWindow) {}
+    fn on_event(&mut self, _event: Event, _at: web_time::Instant, _window: &TestWindow) {}
     fn on_redraw(&mut self, _window: &TestWindow) {}
     fn accessibility(&self) -> Vec<crate::AccessNode> {
         vec![crate::AccessNode {

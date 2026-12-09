@@ -266,7 +266,7 @@ impl<H: EventHandler<AndroidWindow>> AndroidRunner<H> {
         };
         if self.safe_area.replace(insets) != Some(insets) {
             self.handler
-                .on_event(Event::SafeAreaChanged { insets }, window);
+                .on_event(Event::SafeAreaChanged { insets }, window.now(), window);
         }
     }
 
@@ -275,7 +275,7 @@ impl<H: EventHandler<AndroidWindow>> AndroidRunner<H> {
         let hover = crate::hover::read(&self.app);
         if self.pointer_hover.replace(hover) != Some(hover) {
             self.handler
-                .on_event(Event::PointerHoverChanged { hover }, window);
+                .on_event(Event::PointerHoverChanged { hover }, window.now(), window);
         }
     }
 
@@ -292,8 +292,11 @@ impl<H: EventHandler<AndroidWindow>> AndroidRunner<H> {
             return;
         }
         self.preferences = Some(preferences.clone());
-        self.handler
-            .on_event(Event::SystemPreferencesChanged { preferences }, &window);
+        self.handler.on_event(
+            Event::SystemPreferencesChanged { preferences },
+            window.now(),
+            &window,
+        );
     }
 }
 
@@ -310,12 +313,11 @@ impl<H: EventHandler<AndroidWindow>> ApplicationHandler<UserEvent> for AndroidRu
     }
 
     fn about_to_wait(&mut self, event_loop: &ActiveEventLoop) {
-        if let Some(_d) = self.handler.about_to_wait() {
+        if let Some(deadline) = self.handler.about_to_wait() {
             #[cfg(target_os = "android")]
             {
-                if _d > VSYNC_WAIT {
-                    event_loop
-                        .set_control_flow(ControlFlow::WaitUntil(std::time::Instant::now() + _d));
+                if deadline.saturating_duration_since(std::time::Instant::now()) > VSYNC_WAIT {
+                    event_loop.set_control_flow(ControlFlow::WaitUntil(deadline));
                     return;
                 }
                 // On Android, use Choreographer vsync callbacks instead of WaitUntil wall-clock timers. This aligns frame wakeups to vsync edges, eliminating jank at any refresh rate (60/90/120 Hz).
@@ -328,9 +330,7 @@ impl<H: EventHandler<AndroidWindow>> ApplicationHandler<UserEvent> for AndroidRu
                     } else if let Some(window) = &self.window {
                         // Fallback when Choreographer is unavailable (pre-API-24): request an immediate redraw and rely on WaitUntil.
                         window.request_redraw();
-                        event_loop.set_control_flow(ControlFlow::WaitUntil(
-                            std::time::Instant::now() + _d,
-                        ));
+                        event_loop.set_control_flow(ControlFlow::WaitUntil(deadline));
                         return;
                     }
                 }
@@ -338,7 +338,7 @@ impl<H: EventHandler<AndroidWindow>> ApplicationHandler<UserEvent> for AndroidRu
             }
             #[cfg(not(target_os = "android"))]
             {
-                event_loop.set_control_flow(ControlFlow::WaitUntil(std::time::Instant::now() + _d));
+                event_loop.set_control_flow(ControlFlow::WaitUntil(deadline));
             }
         } else {
             event_loop.set_control_flow(ControlFlow::Wait);
@@ -392,8 +392,11 @@ impl<H: EventHandler<AndroidWindow>> ApplicationHandler<UserEvent> for AndroidRu
                 let preferences = crate::preferences::read(&self.app);
                 self.preferences = Some(preferences.clone());
                 self.last_preferences_poll = Some(std::time::Instant::now());
-                self.handler
-                    .on_event(Event::SystemPreferencesChanged { preferences }, &window);
+                self.handler.on_event(
+                    Event::SystemPreferencesChanged { preferences },
+                    window.now(),
+                    &window,
+                );
                 self.safe_area = None;
                 self.reread_safe_area(&window);
                 self.pointer_hover = None;
@@ -427,6 +430,8 @@ impl<H: EventHandler<AndroidWindow>> ApplicationHandler<UserEvent> for AndroidRu
         let Some(window) = self.window.clone() else {
             return;
         };
+        // A window system event carries no time of its own here, so it happened when it was read.
+        let at = window.now();
         match map_window_event(
             event,
             &mut self.cursor_position,
@@ -435,13 +440,13 @@ impl<H: EventHandler<AndroidWindow>> ApplicationHandler<UserEvent> for AndroidRu
             &mut self.touch,
             &mut self.keys,
         ) {
-            SurfaceIntent::Event(e) => self.handler.on_event(e, &window),
+            SurfaceIntent::Event(e) => self.handler.on_event(e, at, &window),
             SurfaceIntent::Dragged(scrolled, moved) => {
-                self.handler.on_event(scrolled, &window);
-                self.handler.on_event(moved, &window);
+                self.handler.on_event(scrolled, at, &window);
+                self.handler.on_event(moved, at, &window);
             }
             SurfaceIntent::Resized(e) => {
-                self.handler.on_event(e, &window);
+                self.handler.on_event(e, at, &window);
                 self.reread_safe_area(&window);
                 window.request_redraw();
             }
@@ -452,7 +457,7 @@ impl<H: EventHandler<AndroidWindow>> ApplicationHandler<UserEvent> for AndroidRu
                 self.publish_accessibility();
             }
             SurfaceIntent::Close(e) => {
-                self.handler.on_event(e, &window);
+                self.handler.on_event(e, at, &window);
                 event_loop.exit();
             }
             SurfaceIntent::RereadPreferences => self.reread_preferences(),

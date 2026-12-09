@@ -1,3 +1,4 @@
+use crate::test_support::tick_at;
 use std::time::Duration;
 
 use layout_core::LayoutStyle;
@@ -31,12 +32,12 @@ fn a_surface_arrives_see_through_and_settles_opaque() {
     reset_layout_runtime();
     motion_core::reset();
     let fade = SurfaceFade::new(panel(), SurfaceTransition::enter());
-    let start = web_time::Instant::now();
+    let start = reactive_core::thread_clock_now();
 
-    motion_core::tick(start);
+    tick_at(start);
     assert!(opacity(&fade) < 0.1, "it opens transparent");
 
-    motion_core::tick(start + Duration::from_millis(400));
+    tick_at(start + Duration::from_millis(400));
     assert_eq!(opacity(&fade), 1.0, "and is drawn as it is once it arrived");
 }
 
@@ -46,13 +47,13 @@ fn a_surface_sent_back_fades_out_the_way_it_came() {
     motion_core::reset();
     let transition = SurfaceTransition::enter();
     let fade = SurfaceFade::new(panel(), transition.clone());
-    let start = web_time::Instant::now();
-    motion_core::tick(start);
-    motion_core::tick(start + Duration::from_millis(400));
+    let start = reactive_core::thread_clock_now();
+    tick_at(start);
+    tick_at(start + Duration::from_millis(400));
 
     transition.leave();
-    motion_core::tick(start + Duration::from_millis(410));
-    motion_core::tick(start + Duration::from_millis(800));
+    tick_at(start + Duration::from_millis(410));
+    tick_at(start + Duration::from_millis(800));
 
     assert!(opacity(&fade) < 0.1, "it left transparent");
 }

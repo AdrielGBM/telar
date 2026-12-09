@@ -368,7 +368,7 @@ let rest = move |now: bool| {
     hovered.set(now);
     rested.set(false);
     resting.set(now.then(|| {
-        let delay = Duration::from_secs_f32(handles.get().hover_delay() / 1_000.0);
+        let delay = Duration::from_secs_f64(f64::from(handles.get().hover_delay()) / 1_000.0);
         run_after(delay, move || rested.set(true))
     }));
 };

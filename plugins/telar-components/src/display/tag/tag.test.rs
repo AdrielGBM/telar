@@ -819,10 +819,10 @@ fn a_spinner_leading_a_tag_turns() {
     .unwrap();
     in_a_row_node(item.layout_node());
     let tree = ComponentList::new(item);
-    let start = web_time::Instant::now();
-    telar::motion::tick(start);
+    telar::motion::tick();
     let before = format!("{:?}", tree.commands());
-    telar::motion::tick(start + std::time::Duration::from_millis(225));
+    telar::advance_clock(std::time::Duration::from_millis(225));
+    telar::motion::tick();
     assert_ne!(
         format!("{:?}", tree.commands()),
         before,

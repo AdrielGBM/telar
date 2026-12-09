@@ -4,6 +4,7 @@ use std::cell::Cell;
 use super::*;
 use crate::container::Container;
 use crate::context::reset_layout_runtime;
+use crate::test_support::tick_at;
 use reactive_core::signal;
 
 fn leaf() -> Result<Box<dyn LayoutItem>, LayoutError> {
@@ -395,9 +396,9 @@ fn fade() -> crate::presence::Transition {
 }
 
 fn play(start: web_time::Instant, ms: u64) -> web_time::Instant {
-    motion_core::tick(start);
+    tick_at(start);
     let end = start + std::time::Duration::from_millis(ms);
-    motion_core::tick(end);
+    tick_at(end);
     end
 }
 
@@ -436,7 +437,7 @@ fn a_list_row_removed_and_added_back_mid_exit_keeps_its_identity() {
     assert!(list.state.borrow().children[1].is_leaving());
     assert_eq!(crate::presence::exits_in_flight().get(), 1);
 
-    let midway = play(web_time::Instant::now(), EXIT_MS / 2);
+    let midway = play(reactive_core::thread_clock_now(), EXIT_MS / 2);
     items.set(vec![1, 2, 3]);
     assert_eq!(row_nodes(&list), before, "the same node, in the same place");
     assert_eq!(builds.get(), 3, "never rebuilt");
@@ -489,7 +490,7 @@ fn a_failed_pass_leaves_a_returning_row_leaving() {
         "the failed pass did not turn it back"
     );
     assert_eq!(crate::presence::exits_in_flight().get(), 1);
-    play(web_time::Instant::now(), EXIT_MS + 50);
+    play(reactive_core::thread_clock_now(), EXIT_MS + 50);
     assert_eq!(row_nodes(&list), vec![before[0], before[2]], "and it went");
 }
 
@@ -535,7 +536,7 @@ fn a_row_added_after_the_list_is_built_plays_its_entrance() {
         vec![0.0],
         "a row added later starts transparent"
     );
-    play(web_time::Instant::now(), EXIT_MS + 50);
+    play(reactive_core::thread_clock_now(), EXIT_MS + 50);
     assert!(drawn_opacities(&tree).is_empty(), "and arrives");
 }
 
@@ -594,7 +595,7 @@ fn a_keyed_row_that_returns_mid_exit_keeps_its_value_handle() {
     let held = seen.get().expect("built");
 
     items.set(Vec::new());
-    let midway = play(web_time::Instant::now(), EXIT_MS / 2);
+    let midway = play(reactive_core::thread_clock_now(), EXIT_MS / 2);
     items.set(vec![(1, "again")]);
     play(midway, EXIT_MS * 2);
 
@@ -803,7 +804,7 @@ mod layout_animation {
     use std::time::Duration;
 
     use layout_core::AvailableSpace;
-    use motion_core::{Easing, Spring, set_scale, tick, tween};
+    use motion_core::{Easing, Spring, set_scale, tween};
     use platform_core::{PointerButton, PointerSource};
     use renderer_core::RectStyle;
     use web_time::Instant;
@@ -875,7 +876,7 @@ mod layout_animation {
     /// One frame as the runner drives it: the animations advance, then whatever they dirtied is laid out.
     fn frame(now: Instant, ms: u64) -> Instant {
         let next = now + Duration::from_millis(ms);
-        tick(next);
+        tick_at(next);
         relayout_if_dirty();
         next
     }
@@ -904,8 +905,8 @@ mod layout_animation {
         assert_eq!(drawn_y(&first), 0.0);
 
         let passes = layout_reactive::layout_passes();
-        let start = Instant::now();
-        tick(start);
+        let start = reactive_core::thread_clock_now();
+        tick_at(start);
         let mut now = start;
         for _ in 0..4 {
             now = frame(now, 25);
@@ -936,8 +937,8 @@ mod layout_animation {
         items.set(vec![3, 1, 2]);
         relayout_if_dirty();
         let third = row(&list, 0);
-        let start = Instant::now();
-        tick(start);
+        let start = reactive_core::thread_clock_now();
+        tick_at(start);
         let now = frame(start, SLIDE_MS / 2);
         let before = drawn_y(&third);
         assert!(close(before, 10.0), "{before}");
@@ -971,8 +972,8 @@ mod layout_animation {
         items.set(vec![3, 1, 2]);
         relayout_if_dirty();
         let third = row(&list, 0);
-        let start = Instant::now();
-        tick(start);
+        let start = reactive_core::thread_clock_now();
+        tick_at(start);
         let mut now = start;
         for _ in 0..3 {
             now = frame(now, 16);
@@ -1022,8 +1023,8 @@ mod layout_animation {
         );
 
         let passes = layout_reactive::layout_passes();
-        let start = Instant::now();
-        tick(start);
+        let start = reactive_core::thread_clock_now();
+        tick_at(start);
         let now = frame(start, EXIT_MS / 2);
         assert!(
             close(drawn_y(&last), 15.0),
@@ -1049,8 +1050,8 @@ mod layout_animation {
         relayout_if_dirty();
         let last = row(&list, 2);
         assert_eq!(laid_out_y(&last), 20.0);
-        let start = Instant::now();
-        tick(start);
+        let start = reactive_core::thread_clock_now();
+        tick_at(start);
         let now = frame(start, EXIT_MS / 2);
         assert_eq!(drawn_y(&last), 20.0);
         frame(now, EXIT_MS / 2);
@@ -1066,8 +1067,8 @@ mod layout_animation {
         items.set(vec![1, 3]);
         relayout_if_dirty();
         let (returning, last) = (row(&list, 1), row(&list, 2));
-        let start = Instant::now();
-        tick(start);
+        let start = reactive_core::thread_clock_now();
+        tick_at(start);
         let now = frame(start, EXIT_MS / 2);
         let before = drawn_y(&last);
 
@@ -1147,8 +1148,8 @@ mod layout_animation {
         assert!(crate::input_region::pointable(second.node(), 20.0, 60.0));
         assert!(!crate::input_region::pointable(second.node(), 20.0, 20.0));
 
-        let start = Instant::now();
-        tick(start);
+        let start = reactive_core::thread_clock_now();
+        tick_at(start);
         frame(start, SLIDE_MS);
         press(&mut list, 20.0, 20.0);
         assert_eq!(presses[1].get(), 2, "and follows it to where it lands");

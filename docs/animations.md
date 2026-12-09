@@ -38,7 +38,7 @@ the last step's end, and the sampling itself is the same `value_at` interpolatio
 frame. A `Timeline` owns no clock and registers with nothing: it is what something that already has a
 progress value — a scroll or view range, a drag gesture, a scrubber — samples directly.
 
-`Keyframes<T>` is a `Timeline<T>` driven by the ticker: it converts elapsed wall-clock time into a
+`Keyframes<T>` is a `Timeline<T>` driven by the ticker: it converts time elapsed on the clock (D8) into a
 progress fraction of the sequence's total duration and samples the same machinery every frame. The two
 are not a parallel pair of interpolators; `KeyframesBuilder` builds a `Timeline` internally and
 `Keyframes` never re-implements `value_at`.
@@ -152,9 +152,26 @@ let sway = memo(move || (time.get().as_secs_f32() * TAU / 0.9).sin() * 0.04);
 
 **Frames.** The clock registers with the ticker like any animation and reports itself unsettled only while it has a reader and is not paused. That is the one signal every runner already uses to keep scheduling frames (`about_to_wait` → `motion_has_active`), so there is nothing per target to implement: web `requestAnimationFrame`, the desktop and Android frame callbacks (Choreographer on Android), the terminal's tick and the headless loop all take their next frame from it, and all go to sleep when the last reader leaves. Each tick writes the signal, which re-runs only its readers and dirties the tree through the usual path.
 
-**Headless and tests.** Nothing ticks by itself: the test calls `motion::tick(now)` with a hand-advanced `Instant`, as for `Keyframes`. The first tick after a clock gains a reader only sets its origin.
+**Headless and tests.** Nothing ticks by itself: the test moves the clock (D8) and calls `motion::tick()`, as for `Keyframes`. The first tick after a clock gains a reader only sets its origin.
 
 **Terminal.** Frames are paced by the terminal loop's tick, so a clock reads smoothly only as fast as that loop redraws; the readings stay correct because they come from timestamps, not from counting frames.
+
+### D8. One clock, moved only by whoever drives the thread
+
+Animations, timers and gesture timing all read one clock per UI thread, `reactive_core`'s (`telar::clock_now`). Nothing in the runtime reads the wall: the clock stands still until its driver moves it.
+
+| Driver | How it moves the clock |
+| --- | --- |
+| A running application | Before it hands the app an event, a frame, a resume or a back gesture, the runner moves the clock to the time its platform reads (`Window::now`): the machine's monotonic time on the desktop, Android and the terminal, the page's on the web. It then sleeps until the deadline `about_to_wait` returns, on that same time. |
+| The headless runner | Its own scripted time (`HeadlessClock`), which a run moves by one frame budget before each frame instead of sleeping, so a headless run takes no wall time and every surface of a multi-surface run reads the same time. |
+| A prerender | One frame budget before each frame it runs to settle the page. |
+| A test | `telar::testing::advance_time` (the clock, then the timers that came due), `play_motion` (the clock across one stretch of animation) and `settle_motion` (a frame at a time until every animation rests). Scheduling something and checking it at the exact moment it is due holds, since nothing else moves the clock. |
+| A preview's play | Each step of a scripted stroke, and `canvas.advance(…)`, on the canvas's own clock. |
+| A hot-reloaded or embedded guest | Its own copy, which the host moves to the host's time before every call that runs the guest's code; an event goes over with its stamp. |
+
+The motion engine integrates over the thread's clock, so animating takes the time it takes on it: a timer and an animation started together see the same time pass. Each surface can run ahead of the thread by a lead of its own (`advance_surface_clock`), for a scripted drive of one surface beside others; timers and gestures on that surface read the lead, animations do not. A stall of the machine, a slow test runner or a debugger pause moves nothing the app reads until the runner next reads its time source, and then it moves the clock once, by what passed.
+
+An event is timed by when it happened, not when it is handled. The platform hands each event over with its time (`EventHandler::on_event`'s `at`): the page stamps it with the DOM event's `timeStamp`, and the desktop, Android, the terminal and the headless runner, whose sources carry no time of their own, with the moment they read it. While the event is handled, `telar::event_time` reads that stamp, and what times a gesture reads it: its speed (`GestureVelocity`), the count of a press in a row, a type-ahead's pause. Events a stalled page delivers in one burst therefore keep the spacing the hand gave them. The clock itself never goes backward: a stamp earlier than the clock leaves it where it stands, and timers count from the clock.
 
 ## The `.rsx` transition syntax
 
@@ -259,8 +276,8 @@ settles over `motion_long`, and at once under reduced motion, drawn toward its e
 the size of the place it rests in the frame it gets there, so its footer and the end of its body stay within reach.
 One more times a gesture rather than an animation: `motion_long_press`, how long a finger or a pen rests where it
 pressed before the press is a long press, as a context menu is asked for by touch (`on_long_press:` and
-`on_context_menu:` on a box). It runs on the timer clock, so neither the motion engine's time scale nor reduced
-motion changes it: shortened, a slow tap would open a menu.
+`on_context_menu:` on a box). It is a timer on the clock (D8), outside the motion engine's time scale, so neither that scale
+nor reduced motion changes it: shortened, a slow tap would open a menu.
 
 A catalog panel that opens beside its control (a popover, a menu, a select's list) emerges out of it; on a surface
 narrower than the theme's `breakpoint_narrow` it opens on a sheet instead (see [themes.md](themes.md#roles)), and

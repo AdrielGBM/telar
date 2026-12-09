@@ -69,10 +69,10 @@ fn what_the_call_nests_turns_in_place_of_the_arc_and_sizes_the_spinner() {
 #[test]
 fn a_spinner_turns_as_time_passes() {
     let tree = &shown(SpinnerProps::props().build()).1;
-    let start = web_time::Instant::now();
-    telar::motion::tick(start);
+    telar::motion::tick();
     let before = format!("{:?}", tree.commands());
-    telar::motion::tick(start + std::time::Duration::from_millis(225));
+    telar::advance_clock(std::time::Duration::from_millis(225));
+    telar::motion::tick();
     assert_ne!(format!("{:?}", tree.commands()), before);
 }
 

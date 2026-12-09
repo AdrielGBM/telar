@@ -467,7 +467,7 @@ let left = {
         hovered.set(now);
         match now {
             true => {
-                let delay = Duration::from_secs_f32(tokens.get().hover_delay() / 1_000.0);
+                let delay = Duration::from_secs_f64(f64::from(tokens.get().hover_delay()) / 1_000.0);
                 resting.set(Some(run_after(delay, move || {
                     rested.set(true);
                     if cornered.peek() {

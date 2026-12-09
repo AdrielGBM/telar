@@ -4,7 +4,6 @@ use std::borrow::Cow;
 use std::cell::{Cell, RefCell};
 use std::path::Path;
 use std::rc::Rc;
-use std::time::Duration;
 
 use geometry_core::{Size, Transform};
 use platform_core::guest::{CWaker, CallOutcome, FrameCtx, Handle, LentBytes, Timestamp};
@@ -75,6 +74,7 @@ impl LoadedEmbed {
         let args = encode(&args.to_vec());
         let conventions = encode(&ui_core::surface_conventions());
         let uri_schemes = encode(&ui_core::surface_uri_schemes());
+        follow_clock(&library);
         let instance = library.answer(Handle::NULL, |entries, instance| unsafe {
             (entries.create)(
                 LentBytes::lend(&args),
@@ -162,9 +162,13 @@ impl LoadedEmbed {
 
     fn send(&self, event: &Event) -> bool {
         let instance = self.instance;
-        self.deliver(event, Layer::Content, |entries, event, handled| unsafe {
-            (entries.on_event)(instance, event, handled)
-        })
+        self.deliver(
+            event,
+            Layer::Content,
+            |entries, event, at, handled| unsafe {
+                (entries.on_event)(instance, event, at, handled)
+            },
+        )
     }
 
     /// Hands `event` to the guest's `layer` through `entry`, then keeps up with the drag the guest heard of and performs the drag commands it queued meanwhile.
@@ -172,12 +176,14 @@ impl LoadedEmbed {
         &self,
         event: &Event,
         layer: Layer,
-        entry: impl FnOnce(&EmbedEntries, LentBytes<Event>, *mut bool) -> CallOutcome,
+        entry: impl FnOnce(&EmbedEntries, LentBytes<Event>, Timestamp, *mut bool) -> CallOutcome,
     ) -> bool {
+        follow_clock(&self.library);
+        let at = self.library.epoch().stamp(reactive_core::event_time());
         let bytes = encode(event);
         let taken = self
             .library
-            .ask(|entries, handled| entry(entries, LentBytes::lend(&bytes), handled));
+            .ask(|entries, handled| entry(entries, LentBytes::lend(&bytes), at, handled));
         if taken || layer == Layer::Content {
             self.follow_drag(event);
         }
@@ -307,9 +313,13 @@ impl LoadedEmbed {
         };
         let instance = self.instance;
         let taken = reaches.is_some_and(|event| {
-            self.deliver(&event, Layer::Overlays, |entries, event, handled| unsafe {
-                (entries.dispatch_overlays)(instance, event, handled)
-            })
+            self.deliver(
+                &event,
+                Layer::Overlays,
+                |entries, event, at, handled| unsafe {
+                    (entries.dispatch_overlays)(instance, event, at, handled)
+                },
+            )
         });
         self.follow_guest_focus();
         taken
@@ -328,12 +338,12 @@ impl LoadedEmbed {
             .call(|entries| unsafe { (entries.end_frame)(instance) });
     }
 
-    /// Advances the guest's motion engine to `now`, on the clock the host and guest share.
-    pub fn motion_tick(&self, now: Instant) {
+    /// Advances the guest's motion engine to the host's clock.
+    pub fn motion_tick(&self) {
+        follow_clock(&self.library);
         let instance = self.instance;
-        let now = self.library.epoch().stamp(now);
         self.library
-            .call(|entries| unsafe { (entries.motion_tick)(instance, now) });
+            .call(|entries| unsafe { (entries.motion_tick)(instance) });
     }
 
     /// Whether an animation is still in flight in the guest.
@@ -416,25 +426,18 @@ impl LoadedEmbed {
                 .call(move |entries| unsafe { (entries.install_task_waker)(waker) });
             self.task_waker_installed.set(true);
         }
+        follow_clock(&self.library);
         let instance = self.instance;
         FrameCtx::lend(ctx, |frame| {
             self.library
                 .call(|entries| unsafe { (entries.on_frame)(instance, frame) })
         });
-        self.timer_mirror
-            .follow(self.next_timer_due(), self.until_next_timer());
+        self.timer_mirror.follow(self.next_timer_due());
         self.follow_guest_focus();
     }
 
-    /// How long until the guest's earliest timer comes due; `None` when none is waiting. [`on_frame`](Self::on_frame) already keeps the host's loop waking for it.
-    pub fn until_next_timer(&self) -> Option<Duration> {
-        let instance = self.instance;
-        self.library
-            .read(|entries, after| unsafe { (entries.until_next_timer)(instance, after) })
-            .flatten()
-    }
-
-    pub(crate) fn next_timer_due(&self) -> Option<Instant> {
+    /// When the guest's earliest timer comes due, on the host's clock; `None` when none is waiting. [`on_frame`](Self::on_frame) already keeps the host's loop waking for it.
+    pub fn next_timer_due(&self) -> Option<Instant> {
         let instance = self.instance;
         let mut found = false;
         let due = self
@@ -473,6 +476,12 @@ fn is_drag_command(command: &WindowCommand) -> bool {
     }
 }
 
+/// Moves the guest's clock, a copy of its own, to the host's, so what the guest times reads the time the host's runner gave the event or frame it is handed next, and a guest building reads the time it was opened at.
+fn follow_clock(library: &GuestLibrary<EmbedEntries>) {
+    let now = library.epoch().stamp(reactive_core::clock_now());
+    library.call(|entries| unsafe { (entries.advance_clock)(now) });
+}
+
 fn stop_of(library: &GuestLibrary<EmbedEntries>) -> GuestStop {
     library.guest().stop().cloned().unwrap_or_else(|| {
         GuestStop::Panicked(GuestPanic {
@@ -487,16 +496,17 @@ fn stop_of(library: &GuestLibrary<EmbedEntries>) -> GuestStop {
 pub(crate) struct TimerMirror(RefCell<Option<(Instant, reactive_core::Timer)>>);
 
 impl TimerMirror {
-    /// Follows the guest's earliest deadline, `due` on its clock and `wait` from now. A deadline already followed is left alone: scheduling it again would wake the loop every frame for a timer that has not moved.
-    pub(crate) fn follow(&self, due: Option<Instant>, wait: Option<Duration>) {
+    /// Follows the guest's earliest deadline, `due` on the host's clock, which the guest's follows. A deadline already followed is left alone: scheduling it again would wake the loop every frame for a timer that has not moved.
+    pub(crate) fn follow(&self, due: Option<Instant>) {
         let mut mirrored = self.0.borrow_mut();
         let following = mirrored
             .as_ref()
             .is_some_and(|(at, timer)| Some(*at) == due && timer.is_pending());
         if !following {
-            *mirrored = due
-                .zip(wait)
-                .map(|(due, wait)| (due, reactive_core::run_after(wait, || {})));
+            *mirrored = due.map(|due| {
+                let wait = due.saturating_duration_since(reactive_core::clock_now());
+                (due, reactive_core::run_after(wait, || {}))
+            });
         }
     }
 }

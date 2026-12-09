@@ -14,13 +14,16 @@ use std::path::PathBuf;
 use std::rc::Rc;
 use std::time::Duration;
 
-use platform_core::{Delivery, Event, EventHandler, PointerButton, PointerSource};
+use platform_core::{Delivery, Event, EventHandler, PointerButton, PointerSource, Window};
 use platform_headless::HeadlessWindow;
 // `AppRuntime` and not `App`: `mount` is a runtime concern, and what this drives is a tree that lives in a dylib.
 #[path = "nav.test.rs"]
 mod nav;
 
 use telar::{AppPathsProvider, AppRuntime, NoPaths, build_surface_handler};
+
+/// The time a frame lets pass, the 60fps budget the handler paces frames by.
+const FRAME: Duration = Duration::from_nanos(1_000_000_000 / 60);
 
 fn load(path: &std::path::Path) -> telar::hot::HotApp {
     // SAFETY: the library is this package built as the module docs describe, from this checkout.
@@ -97,6 +100,7 @@ fn a_click_keeps_recomposing_frames_with_the_app_in_a_dylib() {
             width: w,
             height: h,
         },
+        window.now(),
         &window,
     );
     handler.about_to_wait();
@@ -133,7 +137,7 @@ fn a_click_keeps_recomposing_frames_with_the_app_in_a_dylib() {
         },
     ] {
         handler.new_events();
-        handler.on_event(event, &window);
+        handler.on_event(event, window.now(), &window);
         handler.about_to_wait();
     }
 
@@ -142,6 +146,7 @@ fn a_click_keeps_recomposing_frames_with_the_app_in_a_dylib() {
     let mut previous: Option<Vec<u8>> = None;
     for _ in 0..12 {
         handler.new_events();
+        window.clock().advance(FRAME);
         handler.on_redraw(&window);
         let paced = handler.about_to_wait();
         if let Some(pixels) = handler.last_frame_rgba() {
@@ -153,7 +158,6 @@ fn a_click_keeps_recomposing_frames_with_the_app_in_a_dylib() {
         if paced.is_none() {
             break;
         }
-        std::thread::sleep(Duration::from_millis(4));
     }
     assert!(
         distinct >= 2,
@@ -173,7 +177,7 @@ fn the_host_runtime_is_driven_alongside_the_dylibs() {
     let fired = Rc::new(Cell::new(false));
     let firing = Rc::clone(&fired);
     let _timer = telar::run_after(Duration::ZERO, move || firing.set(true));
-    assert_eq!(app.until_next_timer(), Some(Duration::ZERO));
+    assert_eq!(app.next_timer_due(), Some(telar::clock_now()));
     app.fire_timers();
     assert!(fired.get(), "the host's timer fired");
 
@@ -195,12 +199,8 @@ fn the_host_runtime_is_driven_alongside_the_dylibs() {
     );
     fade.retarget(1.0);
     assert!(app.motion_has_active(), "the host's animation is in flight");
-    for _ in 0..50 {
-        app.motion_tick(std::time::Instant::now());
-        if fade.get() > 0.0 {
-            break;
-        }
-        std::thread::sleep(Duration::from_millis(5));
-    }
+    app.motion_tick();
+    app.advance_clock_to(telar::clock_now() + Duration::from_millis(50));
+    app.motion_tick();
     assert!(fade.get() > 0.0, "the host's animation was ticked");
 }

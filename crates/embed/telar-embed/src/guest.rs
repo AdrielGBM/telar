@@ -1,7 +1,5 @@
 //! The guest's side of the embedding boundary: what each of the [`EmbedEntries`](crate::EmbedEntries) runs inside the library, every body under [`guest_entry`], every output written through a pointer the host passed in and every rich value read from or lent as bytes.
 
-use std::time::Duration;
-
 use platform_core::guest::{
     CWaker, CallOutcome, FrameCtx, Handle, HostServices, LentBytes, ReportsSurface, Timestamp,
     guest_entry, host_epoch,
@@ -141,11 +139,14 @@ pub(crate) unsafe extern "C" fn generation(
 pub(crate) unsafe extern "C" fn on_event(
     instance: Handle<GuestInstance>,
     event: LentBytes<Event>,
+    at: Timestamp,
     handled: *mut bool,
 ) -> CallOutcome {
     guest_entry(|| {
         let event: Event = unsafe { event.read() };
-        let taken = unsafe { instance.get() }.instance.on_event(&event);
+        let taken = reactive_core::during_event(host_epoch().instant(at), || {
+            unsafe { instance.get() }.instance.on_event(&event)
+        });
         unsafe { handled.write(taken) };
     })
 }
@@ -153,11 +154,14 @@ pub(crate) unsafe extern "C" fn on_event(
 pub(crate) unsafe extern "C" fn dispatch_overlays(
     instance: Handle<GuestInstance>,
     event: LentBytes<Event>,
+    at: Timestamp,
     handled: *mut bool,
 ) -> CallOutcome {
     guest_entry(|| {
         let event: Event = unsafe { event.read() };
-        let taken = unsafe { instance.get() }.instance.dispatch_overlays(&event);
+        let taken = reactive_core::during_event(host_epoch().instant(at), || {
+            unsafe { instance.get() }.instance.dispatch_overlays(&event)
+        });
         unsafe { handled.write(taken) };
     })
 }
@@ -166,14 +170,13 @@ pub(crate) unsafe extern "C" fn end_frame(instance: Handle<GuestInstance>) -> Ca
     guest_entry(|| unsafe { instance.get() }.instance.end_frame())
 }
 
-pub(crate) unsafe extern "C" fn motion_tick(
-    instance: Handle<GuestInstance>,
-    now: Timestamp,
-) -> CallOutcome {
-    guest_entry(|| {
-        let now = host_epoch().instant(now);
-        unsafe { instance.get() }.instance.motion_tick(now);
-    })
+/// Moves this copy's clock, which every instance's timers, animations and gestures read, to `at`, the host's time; see [`reactive_core::advance_clock_to`].
+pub(crate) extern "C" fn advance_clock(at: Timestamp) -> CallOutcome {
+    guest_entry(|| reactive_core::advance_clock_to(host_epoch().instant(at)))
+}
+
+pub(crate) unsafe extern "C" fn motion_tick(instance: Handle<GuestInstance>) -> CallOutcome {
+    guest_entry(|| unsafe { instance.get() }.instance.motion_tick())
 }
 
 pub(crate) unsafe extern "C" fn motion_has_active(
@@ -186,17 +189,7 @@ pub(crate) unsafe extern "C" fn motion_has_active(
     })
 }
 
-pub(crate) unsafe extern "C" fn until_next_timer(
-    instance: Handle<GuestInstance>,
-    after: *mut LentBytes<Option<Duration>>,
-) -> CallOutcome {
-    guest_entry(|| {
-        let due: Option<Duration> = unsafe { instance.get() }.instance.until_next_timer();
-        unsafe { after.write(LentBytes::answer(&due)) };
-    })
-}
-
-/// The deadline on this side's timer clock, as a timestamp on the host's: the same deadline answers with the same timestamp, which is all the host compares.
+/// The deadline on this side's clock, as a timestamp on the host's: the same deadline answers with the same timestamp, which is all the host compares.
 pub(crate) unsafe extern "C" fn next_timer_due(
     instance: Handle<GuestInstance>,
     due: *mut Timestamp,

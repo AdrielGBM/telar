@@ -85,7 +85,7 @@ pub(crate) struct PressGesture {
     long_press: Option<LongPress>,
 }
 
-/// A finger held on the box, from the press until it lifts: waiting on the timer clock, then fired.
+/// A finger held on the box, from the press until it lifts: waiting on the clock, then fired.
 struct LongPress {
     press: TouchPress,
     origin: (f32, f32),
@@ -243,7 +243,7 @@ impl PressGesture {
         }
     }
 
-    /// Starts timing a long press if a finger or a pen lands inside `hit` on a box that answers one: held for the theme's [`motion_long_press`](theme_core::ThemeTokens::motion_long_press) on the timer clock without traveling past `TAP_SLOP`, it runs `on_long_press` and asks for the context menu where it landed. Nothing else is taken: the tap stays with whichever box takes it, and a mouse held still is a press like any other. Claims the press for the long press, so no box around this one starts timing its own.
+    /// Starts timing a long press if a finger or a pen lands inside `hit` on a box that answers one: held for the theme's [`motion_long_press`](theme_core::ThemeTokens::motion_long_press) on the clock without traveling past `TAP_SLOP`, it runs `on_long_press` and asks for the context menu where it landed. Nothing else is taken: the tap stays with whichever box takes it, and a mouse held still is a press like any other. Claims the press for the long press, so no box around this one starts timing its own.
     pub(crate) fn hold(&mut self, event: &Event, hit: Rect) {
         self.long_press = None;
         let Event::PointerPressed {

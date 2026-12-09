@@ -11,7 +11,7 @@ impl EventHandler<TuiWindow> for Screen {
     fn on_resume(&mut self, _window: &TuiWindow) -> bool {
         true
     }
-    fn on_event(&mut self, _event: Event, _window: &TuiWindow) {}
+    fn on_event(&mut self, _event: Event, _at: std::time::Instant, _window: &TuiWindow) {}
     fn on_redraw(&mut self, _window: &TuiWindow) {}
     fn accessibility(&self) -> Vec<AccessNode> {
         self.0.borrow().clone()
@@ -107,7 +107,7 @@ fn no_path_reads_nothing() {
         fn on_resume(&mut self, _window: &TuiWindow) -> bool {
             true
         }
-        fn on_event(&mut self, _event: Event, _window: &TuiWindow) {}
+        fn on_event(&mut self, _event: Event, _at: std::time::Instant, _window: &TuiWindow) {}
         fn on_redraw(&mut self, _window: &TuiWindow) {}
         fn accessibility(&self) -> Vec<AccessNode> {
             panic!("the snapshot is only built for a reading someone asked for")

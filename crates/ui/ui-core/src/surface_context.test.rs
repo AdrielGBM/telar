@@ -535,9 +535,7 @@ fn an_owner_disposed_on_another_surfaces_turn_tears_down_inside_its_own() {
 /// A window from `open_window` or the multi-window runner is a bare `Surface`, with no canvas around it to cancel what it started: closing it has to, or its work finishes later and writes its freed state under whichever window is active then.
 #[test]
 fn dropping_a_surface_cancels_its_tasks_and_timers_and_leaves_anothers() {
-    use reactive_core::{
-        advance_timer_clock, drain_tasks, fire_timers, run_after, signal, spawn_task,
-    };
+    use reactive_core::{advance_clock, drain_tasks, fire_timers, run_after, signal, spawn_task};
     use std::time::Duration;
 
     let main = Surface::new();
@@ -577,7 +575,7 @@ fn dropping_a_surface_cancels_its_tasks_and_timers_and_leaves_anothers() {
 
     release_tx.send(()).ok();
     main.with_entered(|| {
-        advance_timer_clock(Duration::from_millis(10));
+        advance_clock(Duration::from_millis(10));
         fire_timers();
         let deadline = std::time::Instant::now() + Duration::from_secs(5);
         while main_task.is_pending() {

@@ -40,7 +40,7 @@ impl EventHandler<WebWindow> for Forward {
         true
     }
 
-    fn on_event(&mut self, event: Event, _window: &WebWindow) {
+    fn on_event(&mut self, event: Event, _at: web_time::Instant, _window: &WebWindow) {
         PAGE.with(|page| {
             if let Some(page) = page.borrow_mut().as_mut() {
                 page.tree.on_event(&event);

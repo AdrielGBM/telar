@@ -844,7 +844,7 @@ fn the_pointer_resting_on_the_end_of_a_long_list_scrolls_it() {
     let (x, bottom) = (list.x + list.width / 2.0, list.y + list.height - 2.0);
     route(&mut tree, &telar::testing::moved(x, bottom));
     for _ in 0..10 {
-        telar::advance_timer_clock(std::time::Duration::from_millis(20));
+        telar::advance_clock(std::time::Duration::from_millis(20));
         telar::fire_timers();
     }
     settle(&tree);
@@ -860,7 +860,7 @@ fn the_pointer_resting_on_the_end_of_a_long_list_scrolls_it() {
     );
     let resting = drawn(Role::Option)[0];
     for _ in 0..10 {
-        telar::advance_timer_clock(std::time::Duration::from_millis(20));
+        telar::advance_clock(std::time::Duration::from_millis(20));
         telar::fire_timers();
     }
     settle(&tree);

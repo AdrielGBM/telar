@@ -138,7 +138,7 @@ pub trait ThemeTokens: 'static {
     fn motion_swipe_speed(&self) -> f32 {
         500.0
     }
-    /// How long a finger or a pen has to rest where it pressed, never moving past the tap slop, for the press to be a long press: what asks for a context menu by touch. Timed on the timer clock, so reduced motion leaves it as it is.
+    /// How long a finger or a pen has to rest where it pressed, never moving past the tap slop, for the press to be a long press: what asks for a context menu by touch. Timed on the clock, not by motion's time scale, so reduced motion leaves it as it is.
     fn motion_long_press(&self) -> Duration {
         Duration::from_millis(500)
     }

@@ -62,6 +62,10 @@ impl Window for AndroidWindow {
         self.surface.request_redraw();
     }
 
+    fn now(&self) -> std::time::Instant {
+        std::time::Instant::now()
+    }
+
     fn scale_factor(&self) -> f64 {
         self.surface.scale_factor()
     }

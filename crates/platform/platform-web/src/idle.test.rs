@@ -29,12 +29,13 @@ impl EventHandler<WebWindow> for Waiting {
         true
     }
 
-    fn on_event(&mut self, _event: Event, _window: &WebWindow) {}
+    fn on_event(&mut self, _event: Event, _at: web_time::Instant, _window: &WebWindow) {}
 
     fn on_redraw(&mut self, _window: &WebWindow) {}
 
-    fn about_to_wait(&mut self) -> Option<Duration> {
-        self.waits.borrow_mut().pop_front()
+    fn about_to_wait(&mut self) -> Option<web_time::Instant> {
+        let wait = self.waits.borrow_mut().pop_front()?;
+        Some(web_time::Instant::now() + wait)
     }
 }
 

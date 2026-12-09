@@ -93,7 +93,7 @@ fn a_hand_on_the_screen_stops_it_where_it_stands() {
 fn a_pause_mid_gesture_is_not_a_fling() {
     let mut velocity = GestureVelocity::default();
     velocity.record(20.0);
-    reactive_core::advance_timer_clock(Duration::from_millis(120));
+    reactive_core::advance_clock(Duration::from_millis(120));
     velocity.record(1.0);
     assert_eq!(
         velocity.take(),
@@ -107,7 +107,7 @@ fn a_steady_gesture_is_measured_at_its_pace_on_the_timer_clock() {
     let mut velocity = GestureVelocity::default();
     velocity.record(0.0);
     for _ in 0..6 {
-        reactive_core::advance_timer_clock(Duration::from_millis(20));
+        reactive_core::advance_clock(Duration::from_millis(20));
         velocity.record(-10.0);
     }
     let speed = velocity.take();
@@ -116,6 +116,24 @@ fn a_steady_gesture_is_measured_at_its_pace_on_the_timer_clock() {
         "10 px each 20 ms the way it went is 500 px a second: {speed}"
     );
     assert_eq!(velocity.take(), 0.0, "and taking it starts over from rest");
+}
+
+#[test]
+fn moves_handled_together_are_measured_as_the_hand_made_them() {
+    let mut velocity = GestureVelocity::default();
+    let start = reactive_core::thread_clock_now();
+    let step = Duration::from_millis(20);
+    reactive_core::advance_clock(step * 10);
+
+    for n in 0..7 {
+        reactive_core::during_event(start + step * n, || velocity.record(-10.0));
+    }
+
+    let speed = velocity.take();
+    assert!(
+        (speed + 500.0).abs() < 25.0,
+        "10 px each 20 ms the hand moved is 500 px a second, however late it was handled: {speed}"
+    );
 }
 
 #[test]

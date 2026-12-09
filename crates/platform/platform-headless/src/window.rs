@@ -1,19 +1,20 @@
 //! A window with no window behind it: a size, a scale factor and nothing to present to.
 
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
-use std::sync::{Arc, Mutex, PoisonError};
+use std::sync::{Arc, Condvar, Mutex, PoisonError};
+use std::time::Duration;
 
 use platform_core::{Cursor, DropAnswer, OutgoingDrag, SurfaceId, TextInput, Window};
 use raw_window_handle::{
     DisplayHandle, HandleError, HasDisplayHandle, HasWindowHandle, WindowHandle,
 };
 
-use crate::HeadlessSeat;
+use crate::{HeadlessClock, HeadlessSeat};
 
 /// Every title a [`HeadlessWindow`] was given, oldest first. Shared, because the window is made inside a run that yields nothing back: a caller hands one in with [`HeadlessPlatform::record_titles_into`](crate::HeadlessPlatform::record_titles_into) and reads it after the run returns.
 pub type TitleSink = Arc<Mutex<Vec<String>>>;
 
-/// The one canonical offscreen window marker. It implements [`platform_core::Window`], so a single type satisfies both the renderer bound (which needs only the raw-window-handle traits) and the platform bound (`Window`). Its handles are always [`HandleError::Unavailable`] — there is no surface — so a renderer built against it must use its `new_headless` constructor, and `AppHandler` detects the unavailable handle to build an offscreen renderer. `request_redraw` is a no-op: [`crate::HeadlessPlatform`] drives frames explicitly rather than through a windowing system's redraw queue.
+/// The one canonical offscreen window marker. It implements [`platform_core::Window`], so a single type satisfies both the renderer bound (which needs only the raw-window-handle traits) and the platform bound (`Window`). Its handles are always [`HandleError::Unavailable`] — there is no surface — so a renderer built against it must use its `new_headless` constructor, and `AppHandler` detects the unavailable handle to build an offscreen renderer. `request_redraw` only wakes a run sleeping through an idle frame: [`crate::HeadlessPlatform`] drives frames explicitly rather than through a windowing system's redraw queue.
 ///
 /// This replaces the ad-hoc `HeadlessWindow` that lived in `renderer-hardware` and the per-test `struct Fake;` markers that renderer tests each defined for themselves.
 #[derive(Clone)]
@@ -32,6 +33,32 @@ struct Inner {
     decorated: AtomicBool,
     text_input: Mutex<Option<TextInput>>,
     seat: Mutex<Option<(HeadlessSeat, SurfaceId)>>,
+    clock: Mutex<HeadlessClock>,
+    wake: Mutex<Arc<Wake>>,
+}
+
+/// Whether something asked the run for a frame since it last looked, as work finishing on another thread does through the window's waker.
+#[derive(Default)]
+pub(crate) struct Wake {
+    asked: Mutex<bool>,
+    told: Condvar,
+}
+
+impl Wake {
+    fn ask(&self) {
+        *lock(&self.asked) = true;
+        self.told.notify_all();
+    }
+
+    /// Sleeps as an idle loop does, until something asks for a frame, for at most `patience` of real time: what it waits on is another thread.
+    pub(crate) fn sleep(&self, patience: Duration) {
+        let asked = lock(&self.asked);
+        let (mut asked, _) = self
+            .told
+            .wait_timeout_while(asked, patience, |asked| !*asked)
+            .unwrap_or_else(PoisonError::into_inner);
+        *asked = false;
+    }
 }
 
 impl HeadlessWindow {
@@ -54,6 +81,8 @@ impl HeadlessWindow {
                 decorated: AtomicBool::new(true),
                 text_input: Mutex::new(None),
                 seat: Mutex::new(None),
+                clock: Mutex::new(HeadlessClock::new()),
+                wake: Mutex::default(),
             }),
         }
     }
@@ -82,6 +111,26 @@ impl HeadlessWindow {
     /// The field an input method would compose into, as [`Window::set_text_input`] last said: where its caret is, or `None` for no field.
     pub fn text_input(&self) -> Option<TextInput> {
         *lock(&self.inner.text_input)
+    }
+
+    /// The time this window reads as [`Window::now`]: its own, starting when it was made, until [`run_on`](Self::run_on) puts it on a run's.
+    pub fn clock(&self) -> HeadlessClock {
+        lock(&self.inner.clock).clone()
+    }
+
+    /// Reads `clock` from now on, as every window of one run reads the same time.
+    pub fn run_on(&self, clock: HeadlessClock) {
+        *lock(&self.inner.clock) = clock;
+    }
+
+    /// What wakes the run this window is on.
+    pub(crate) fn wake(&self) -> Arc<Wake> {
+        Arc::clone(&lock(&self.inner.wake))
+    }
+
+    /// Wakes the run through `wake`, which every window of a run shares.
+    pub(crate) fn wake_through(&self, wake: Arc<Wake>) {
+        *lock(&self.inner.wake) = wake;
     }
 
     /// Puts this window on `seat` as `surface`, which is how the seat's script names it.
@@ -126,7 +175,12 @@ impl Window for HeadlessWindow {
     fn height(&self) -> u32 {
         self.inner.height.load(Ordering::Relaxed)
     }
-    fn request_redraw(&self) {}
+    fn request_redraw(&self) {
+        lock(&self.inner.wake).ask();
+    }
+    fn now(&self) -> web_time::Instant {
+        lock(&self.inner.clock).now()
+    }
     fn scale_factor(&self) -> f64 {
         self.inner.scale_factor
     }

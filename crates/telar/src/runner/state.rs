@@ -6,41 +6,65 @@ use std::sync::Arc;
 
 use services_core::AppPathsProvider;
 
-use super::{FRAME_BUDGET, HW_KEEPALIVE_INTERVAL};
+use super::{FRAME_BUDGET, HW_KEEPALIVE_INTERVAL, IDLE_GRACE};
+
 /// The clocks and flags that decide whether a frame is due, and whether the GPU should be held awake between them.
 ///
-/// One value because they are read together and only ever mean something together: `keepalive_due` weighs three of them at once, and each was a loose field on a handler that had thirty of them.
+/// One value because they are read together and only ever mean something together: `keepalive_due` weighs three of them at once, and each was a loose field on a handler that had thirty of them. Every instant is the platform's ([`Window::now`](platform_core::Window::now)), so a run whose time is scripted paces its frames by its script; `None` is a moment that has not happened yet.
 pub(super) struct FramePacer {
     /// Whether the renderer asked to be kept warm — a GPU that sleeps costs the next frame its wake-up.
     pub(super) renderer_keepalive: bool,
     /// Whether this window has the keyboard. The keepalive rides on it: somebody who can type is somebody whose next frame should not wait for the GPU to wake up.
     pub(super) focused: bool,
-    pub(super) last_input: web_time::Instant,
-    pub(super) last_frame: web_time::Instant,
-    /// Unlike `last_frame`, which advances only on a frame carrying new content, so the pass costs the same however often the platform calls `on_redraw`.
-    pub(super) last_tick: web_time::Instant,
+    /// The platform's time at the event or frame the handler last handled, which is what it counts the next wait from.
+    pub(super) read_at: Option<web_time::Instant>,
+    /// Opening the window counts, so a window nobody has touched yet still gets the grace a touched one does.
+    pub(super) last_input: Option<web_time::Instant>,
+    /// Advances on every pass, so the pass costs the same however often the platform calls `on_redraw`.
+    pub(super) last_tick: Option<web_time::Instant>,
     /// Content or keepalive; paces the keepalive blit.
-    pub(super) last_submit: web_time::Instant,
+    pub(super) last_submit: Option<web_time::Instant>,
     pub(super) frame_owed: bool,
     /// A renderer started with nothing of this tree retained, so the next frame goes out whether or not the tree changed. Cleared once a renderer takes one, not when one is composed: frames composed while a renderer is still being built reach nobody.
     pub(super) presentation_owed: bool,
 }
 
-impl Default for FramePacer {
-    fn default() -> Self {
-        let now = web_time::Instant::now();
+impl FramePacer {
+    /// A pacer for a window nothing has happened on yet. A platform that never reports focus is one whose window is the only thing on screen, so being believed focused is both the safe answer and the true one.
+    pub(super) fn new() -> Self {
         Self {
             renderer_keepalive: false,
-            // A platform that never reports focus is one whose window is the only thing on screen, so being believed focused is both the safe answer and the true one.
             focused: true,
-            last_input: now,
-            last_frame: now,
-            // Backdated so the first `on_redraw` after resume composes immediately, and the first keepalive blit is already due. `checked_sub` because an `Instant` this early in the process may have nothing to subtract from.
-            last_tick: now.checked_sub(FRAME_BUDGET).unwrap_or(now),
-            last_submit: now.checked_sub(HW_KEEPALIVE_INTERVAL).unwrap_or(now),
+            read_at: None,
+            last_input: None,
+            last_tick: None,
+            last_submit: None,
             frame_owed: false,
             presentation_owed: false,
         }
+    }
+
+    /// Whether `now` is still inside the frame budget the last pass opened.
+    pub(super) fn inside_budget(&self, now: web_time::Instant) -> bool {
+        self.last_tick
+            .is_some_and(|tick| now.saturating_duration_since(tick) < FRAME_BUDGET)
+    }
+
+    /// When the frame budget the last pass opened ends, which is `now` when no pass has run.
+    pub(super) fn budget_ends(&self, now: web_time::Instant) -> web_time::Instant {
+        self.last_tick.map_or(now, |tick| tick + FRAME_BUDGET)
+    }
+
+    /// Whether a keepalive blit went out less than its interval before `now`.
+    pub(super) fn kept_alive_recently(&self, now: web_time::Instant) -> bool {
+        self.last_submit
+            .is_some_and(|submit| now.saturating_duration_since(submit) < HW_KEEPALIVE_INTERVAL)
+    }
+
+    /// Whether somebody gave the window input, or opened it, less than [`IDLE_GRACE`] before `now`.
+    pub(super) fn touched_recently(&self, now: web_time::Instant) -> bool {
+        self.last_input
+            .is_some_and(|input| now.saturating_duration_since(input) < IDLE_GRACE)
     }
 }
 

@@ -1,11 +1,11 @@
 use std::cell::Cell;
 use std::time::Duration;
 
+use crate::test_support::tick_at;
 use layout_core::{AvailableSpace, LayoutError, LayoutStyle};
-use motion_core::{Easing, set_scale, tick, tween};
+use motion_core::{Easing, set_scale, tween};
 use platform_core::{Delivery, PointerButton, PointerSource};
 use renderer_core::RectStyle;
-use web_time::Instant;
 
 use super::*;
 use crate::container::Container;
@@ -96,9 +96,9 @@ fn a_node_pushed_down_by_a_growing_sibling_slides_there_and_takes_the_pointer_on
     assert_eq!(press(&mut moving, 5.0, 15.0), EventResult::Handled);
     assert_eq!(presses.get(), 1, "pressed where it is drawn");
 
-    let start = Instant::now();
-    tick(start);
-    tick(start + Duration::from_millis(SLIDE_MS / 2));
+    let start = reactive_core::thread_clock_now();
+    tick_at(start);
+    tick_at(start + Duration::from_millis(SLIDE_MS / 2));
     assert!(
         (drawn_y(&moving) - 20.0).abs() < 1e-3,
         "{}",
@@ -107,7 +107,7 @@ fn a_node_pushed_down_by_a_growing_sibling_slides_there_and_takes_the_pointer_on
     assert_eq!(press(&mut moving, 5.0, 25.0), EventResult::Handled);
     assert_eq!(presses.get(), 2);
 
-    tick(start + Duration::from_millis(SLIDE_MS));
+    tick_at(start + Duration::from_millis(SLIDE_MS));
     assert_eq!(drawn_y(&moving), 30.0);
     assert_eq!(press(&mut moving, 5.0, 15.0), EventResult::Ignored);
     assert_eq!(press(&mut moving, 5.0, 35.0), EventResult::Handled);
@@ -188,9 +188,9 @@ fn a_node_rejoining_a_parent_that_moved_while_it_was_out_slides_from_where_it_wa
     assert_eq!(track_layout(node).unwrap().peek().y, 30.0);
     assert_eq!(drawn_y(&moving), 10.0, "rejoined, still drawn where it was");
 
-    let start = Instant::now();
-    tick(start);
-    tick(start + Duration::from_millis(SLIDE_MS));
+    let start = reactive_core::thread_clock_now();
+    tick_at(start);
+    tick_at(start + Duration::from_millis(SLIDE_MS));
     assert_eq!(drawn_y(&moving), 30.0, "and slid to its place");
 }
 
