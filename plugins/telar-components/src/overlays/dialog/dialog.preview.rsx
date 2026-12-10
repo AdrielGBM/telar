@@ -1,6 +1,8 @@
 [logic]
 use telar::preview::by_role;
-use telar::{ControlSize, HeadingLevel, Key, NamedKey, Role};
+use telar::{ControlSize, HeadingLevel, Key, NamedKey, OverlayName, Role, open_overlay};
+
+const SHORTCUTS: OverlayName = OverlayName::new("shortcuts");
 
 [previews "Overlays/Dialog" layout:centered]
 A dialog centered over a scrim that dims the page, for what has to be answered before going on, opened from the button in its trigger slot or from its control. It takes the keyboard onto the first control of its body or else of its footer, or else onto the dialog itself, keeps Tab inside it, and closes with that Close, Escape or a press on the scrim, giving the keyboard back to where it was. What it holds starts over each time it opens. An alert asks for an answer instead: it has no Close, a press on the scrim leaves it up, and it is answered from its footer or turned down with Escape.
@@ -144,3 +146,17 @@ dialog control:open title:"Confirm"
 [play]
 canvas.expect_focused(by_role(Role::Dialog).named("Confirm"))?;
 canvas.expect_accessible()?;
+
+[preview "Opened by its name" tags:[stateful] matrix:themes]
+col gap:12 align:center
+    button label:"Keyboard shortcuts" variant:outline on_press:(|| open_overlay(SHORTCUTS))
+    dialog control:SHORTCUTS title:"Keyboard shortcuts"
+        text "Press ? anywhere to open this list."
+
+[play]
+let dialog = by_role(Role::Dialog).named("Keyboard shortcuts");
+canvas.expect_absent(dialog.clone())?;
+canvas.click(by_role(Role::Button).named("Keyboard shortcuts"))?;
+canvas.expect(dialog.clone())?;
+canvas.press(Key::Named(NamedKey::Escape))?;
+canvas.expect_absent(dialog)?;

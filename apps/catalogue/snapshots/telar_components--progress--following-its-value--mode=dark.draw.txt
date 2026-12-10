@@ -1,0 +1,28 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#1c1f29ff
+  element group
+    element group
+      element group
+        element group
+          element progressbar
+            clip 240,276 320x8 radius=4
+              rect 240,276 320x8 fill=#7394ff1a radius=4
+              element group
+                rect 240,276 192x8 fill=#7394ffff radius=4
+              end
+            end
+          end
+          element button
+            rect 240,292 153x32 fill=#7394ff0d border=1.5 border-color=#7394ffff radius=10
+            element group
+              matrix 1,0,0,1,252,292
+                text 0,8 129x16.8 "Upload the next file" size=14 family=sans-serif weight=400 color=#7e9dffff wrap=none lang=en
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end

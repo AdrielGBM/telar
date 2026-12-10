@@ -1,0 +1,23 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#ffffffff
+  element group
+    element group
+      element group
+        element group
+          element button
+            rect 323,278 154x32 fill=#4261ed0a border=2 border-color=#171a2eff radius=10
+            rect 325,280 150x28 border=1 border-color=#ffffffff radius=8
+            element group
+              matrix 1,0,0,1,335,278
+                text 0,8 130x16.8 "Keyboard shortcuts" size=14 family=sans-serif weight=400 color=#4059d8ff wrap=none lang=en
+              end
+            end
+          end
+          element group
+          end
+        end
+      end
+    end
+  end
+end

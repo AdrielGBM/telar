@@ -21,3 +21,14 @@ col gap:(shared::gap_sm(ControlSize::Regular)) width:320 pad:(shared::gap_lg(Con
 
 [preview "Right to left" dir:rtl]
 progress value:0.3 a11y_label:"Exporting"
+
+[preview "Following its value" args(done:0.4f32) tags:[stateful] matrix:themes]
+col gap:(shared::gap_md(ControlSize::Regular)) width:320 align:start
+    progress value:done width:100% a11y_label:"Uploading"
+    button label:"Upload the next file" variant:outline on_press:(move || done.set((done.get() + 0.2).min(1.0)))
+
+[play]
+let upload = by_role(Role::ProgressBar).named("Uploading");
+canvas.expect_value(upload.clone(), 40.0)?;
+canvas.click(by_role(Role::Button).named("Upload the next file"))?;
+canvas.expect_value(upload, 60.0)?;
