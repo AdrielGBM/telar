@@ -130,11 +130,17 @@ fn non_copy_bindings(logic: &LogicZone) -> Vec<(String, usize)> {
         "BTreeMap::new(",
         ".to_string()",
     ];
+    let mut depth = 0usize;
     logic
         .source
         .lines()
         .enumerate()
         .filter_map(|(index, line)| {
+            let outermost = depth == 0;
+            depth = depth_after(line, depth);
+            if !outermost {
+                return None;
+            }
             let rest = line.trim().strip_prefix("let ")?;
             if !CONSTRUCTORS.iter().any(|c| rest.contains(c)) {
                 return None;
@@ -148,6 +154,18 @@ fn non_copy_bindings(logic: &LogicZone) -> Vec<(String, usize)> {
             is_plain_ident(name).then(|| (name.to_string(), logic.start_line + index))
         })
         .collect()
+}
+
+/// How deep in braces the logic is after `line`, starting `depth` deep: a `let` the view can capture is one written at the outermost level, not one inside a `fn`, an `impl` or a block, which no closure of the view sees.
+fn depth_after(line: &str, depth: usize) -> usize {
+    let quoted = string_spans(line);
+    line.char_indices()
+        .filter(|(at, _)| !quoted.iter().any(|span| span.contains(at)))
+        .fold(depth, |depth, (_, ch)| match ch {
+            '{' => depth + 1,
+            '}' => depth.saturating_sub(1),
+            _ => depth,
+        })
 }
 
 fn is_plain_ident(s: &str) -> bool {

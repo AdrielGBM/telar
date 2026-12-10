@@ -27,6 +27,15 @@ fn the_sigil_settles_it() {
     assert!(found.is_empty(), "{found:?}");
 }
 
+/// A `let` inside a helper's body binds a local of that helper, which no closure of the view can capture, however the view's own bindings happen to be named.
+#[test]
+fn a_binding_inside_a_function_is_not_the_views() {
+    let found = warnings(
+        "[logic]\nfn build() -> Rc<u8> {\n    let held = Rc::new(0);\n    held\n}\nlet held = build();\n\n[view]\ncol\n    button label:\"a\" on_press:(|| { held.take(); })\n    button label:\"b\" on_press:(|| { held.take(); })\n",
+    );
+    assert!(found.is_empty(), "{found:?}");
+}
+
 /// One closure moves it and that is correct, so there is nothing to warn about.
 #[test]
 fn one_closure_may_take_it() {
