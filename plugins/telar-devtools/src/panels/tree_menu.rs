@@ -1,16 +1,12 @@
-//! The context menu the inspection panels' trees share: opening or shutting a branch with everything under it, or the whole tree, from a secondary press, a long press or the context-menu key.
+//! What the context menu the inspection panels' trees share does: opening or shutting a branch with everything under it, or the whole tree, from a secondary press, a long press or the context-menu key.
 
 use std::collections::HashSet;
 use std::sync::Arc;
 
-use telar::{
-    Children, LayoutError, LayoutItem, MarkupCall, Memo, Reactive, RwSignal, markup, signal,
-};
-use telar_components::{
-    ContextMenuProps, ItemProps, Rows, SeparatorProps, TreeNode, context_menu, item, separator,
-};
+use telar::{Memo, RwSignal, signal};
+use telar_components::TreeNode;
 
-use crate::strings::{self, COLLAPSE, COLLAPSE_ALL, EXPAND, EXPAND_ALL};
+use crate::strings::{COLLAPSE, COLLAPSE_ALL, EXPAND, EXPAND_ALL};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Command {
@@ -21,7 +17,8 @@ pub(crate) enum Command {
 }
 
 impl Command {
-    fn label(self) -> &'static str {
+    /// The key of what its row says.
+    pub(crate) fn label(self) -> &'static str {
         match self {
             Self::Expand => EXPAND,
             Self::Collapse => COLLAPSE,
@@ -45,7 +42,7 @@ pub(crate) fn commands(node: Option<&TreeNode<Arc<str>>>) -> Vec<Option<Command>
 
 /// The menu over a tree of `items` whose open branches `expanded` holds.
 #[derive(Clone, Copy)]
-pub(super) struct TreeMenu {
+pub(crate) struct TreeMenu {
     items: Memo<Vec<TreeNode<Arc<str>>>>,
     expanded: RwSignal<HashSet<Arc<str>>>,
     /// The row the menu was asked about, `None` for the space under the rows.
@@ -53,7 +50,7 @@ pub(super) struct TreeMenu {
 }
 
 impl TreeMenu {
-    pub(super) fn new(
+    pub(crate) fn new(
         items: Memo<Vec<TreeNode<Arc<str>>>>,
         expanded: RwSignal<HashSet<Arc<str>>>,
     ) -> Self {
@@ -65,8 +62,22 @@ impl TreeMenu {
     }
 
     /// What the tree calls when a row asks for its menu.
-    pub(super) fn on_context(self) -> impl Fn(TreeNode<Arc<str>>) + 'static {
+    pub(crate) fn on_context(self) -> impl Fn(TreeNode<Arc<str>>) + 'static {
         move |node| self.asked.set(Some(node))
+    }
+
+    /// The menu's rows for the row it was asked about, read as they are built rather than followed: each command with that row, `None` standing for a separator.
+    pub(crate) fn rows(self) -> Vec<Option<(Command, Option<TreeNode<Arc<str>>>)>> {
+        let node = self.asked.peek();
+        commands(node.as_ref())
+            .into_iter()
+            .map(|command| command.map(|command| (command, node.clone())))
+            .collect()
+    }
+
+    /// Lets go of the row the menu was asked about, as it closes.
+    pub(crate) fn forget(self) {
+        self.asked.set(None);
     }
 
     pub(crate) fn run(self, command: Command, node: Option<&TreeNode<Arc<str>>>) {
@@ -86,45 +97,6 @@ impl TreeMenu {
             }
             Command::CollapseAll => self.expanded.set(HashSet::new()),
         }
-    }
-
-    /// The tree `tree` builds with the menu over it, asked for on its rows or on the space under them: built inside the menu, so its rows open it.
-    pub(super) fn around(
-        self,
-        tree: impl Fn() -> Result<Box<dyn LayoutItem>, LayoutError> + 'static,
-    ) -> Result<Box<dyn LayoutItem>, LayoutError> {
-        let asked = self.asked;
-        let menu = context_menu(
-            ContextMenuProps::props()
-                .on_close(move || asked.set(None))
-                .target(Children::one(tree))
-                .children(self.rows())
-                .build(),
-        )?;
-        telar::place_item(menu.layout_node(), |style| {
-            style.flex_grow(1.0).min_width(0.0).min_height(0.0)
-        });
-        Ok(menu)
-    }
-
-    fn rows(self) -> Rows<String> {
-        markup(move |rows| {
-            let node = self.asked.peek();
-            for command in commands(node.as_ref()) {
-                match command {
-                    Some(command) => {
-                        let node = node.clone();
-                        let row = ItemProps::props()
-                            .label(Reactive::of(move || strings::text(command.label())))
-                            .on_press(move || self.run(command, node.as_ref()))
-                            .build();
-                        MarkupCall::call(rows, row, item)?;
-                    }
-                    None => MarkupCall::call(rows, SeparatorProps::props().build(), separator)?,
-                }
-            }
-            Ok(())
-        })
     }
 }
 

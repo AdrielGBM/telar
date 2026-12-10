@@ -6,10 +6,9 @@ use std::sync::Arc;
 
 use telar::motion::{Animated, Easing, plays_instantly, tween};
 use telar::{
-    AlignItems, Announcement, Chord, ChordModifiers, ConsumedKeys, GestureVelocity, Key,
-    LayoutStyle, Memo, NamedKey, NodeId, Point, PreferenceStore, Rect, RwSignal, Size,
-    SizeDimension, Transform, chord_pressed, drag_start, effect, memo, pointer_position, signal,
-    track_layout, untrack, use_theme_tokens,
+    AlignItems, Announcement, Chord, ChordModifiers, ConsumedKeys, GestureVelocity, Key, Memo,
+    NamedKey, NodeId, Point, PreferenceStore, Rect, RwSignal, Size, chord_pressed, drag_start,
+    effect, memo, pointer_position, signal, track_layout, untrack, use_theme_tokens,
 };
 
 use super::Model;
@@ -142,19 +141,31 @@ impl Stand {
         Self { corner, lift: 0.0 }
     }
 
-    /// The box the stats are laid out in at this stand, against the room they are shown in.
-    fn style(self) -> LayoutStyle {
-        let inset = WORKBENCH_GRID;
-        let style = LayoutStyle::column()
-            .absolute()
-            .max_width(SizeDimension::Percent(1.0));
-        let style = match self.corner.top() {
-            true => style.inset_top(inset + self.lift),
-            false => style.inset_bottom(inset + self.lift),
-        };
+    /// How far the stats stand from the top of the room they are shown in: lifted off it in a corner at the top, and not held to it in one at the bottom.
+    pub(crate) fn inset_top(self) -> Option<f32> {
+        self.corner.top().then_some(WORKBENCH_GRID + self.lift)
+    }
+
+    /// How far they stand from the bottom.
+    pub(crate) fn inset_bottom(self) -> Option<f32> {
+        (!self.corner.top()).then_some(WORKBENCH_GRID + self.lift)
+    }
+
+    /// How far they stand from the start, the left of the overlay's left-to-right writing.
+    pub(crate) fn inset_start(self) -> Option<f32> {
+        self.corner.left().then_some(WORKBENCH_GRID)
+    }
+
+    /// How far they stand from the end.
+    pub(crate) fn inset_end(self) -> Option<f32> {
+        (!self.corner.left()).then_some(WORKBENCH_GRID)
+    }
+
+    /// Where the stats line up across the room: along the side of the corner they stand in.
+    pub(crate) fn align(self) -> AlignItems {
         match self.corner.left() {
-            true => style.inset_start(inset).align_items(AlignItems::FLEX_START),
-            false => style.inset_end(inset).align_items(AlignItems::FLEX_END),
+            true => AlignItems::FLEX_START,
+            false => AlignItems::FLEX_END,
         }
     }
 
@@ -269,15 +280,9 @@ impl Place {
         self.stand.get()
     }
 
-    /// The box the stats are laid out in, read reactively.
-    pub(crate) fn style(&self) -> LayoutStyle {
-        self.stand().style()
-    }
-
     /// How far from their place the stats are drawn, read reactively.
-    pub(crate) fn shift(&self) -> Option<Transform> {
-        let at = self.offset.get();
-        (at != Point::new(0.0, 0.0)).then(|| Transform::translate(at.x, at.y))
+    pub(crate) fn offset(&self) -> Point {
+        self.offset.get()
     }
 
     /// What the badge says after its name: the corner it stands in, and how to move it.

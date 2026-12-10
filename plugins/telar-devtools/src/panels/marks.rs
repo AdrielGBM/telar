@@ -29,7 +29,11 @@ const GLYPH_ASPECT: f32 = 0.62;
 /// A layer that fills the box it is given and draws the inspection's marks over what is inspected, through the source's placement, clipped to that box. It answers no pointer and tells a reader nothing, so whatever it covers keeps both.
 ///
 /// The selection is marked while an inspector panel is mounted, and the accessibility panel's chosen row while one of those is; the outline and the measure follow their toggles.
-pub fn inspection_marks(inspection: Inspection) -> Result<Box<dyn LayoutItem>, LayoutError> {
+#[telar::component]
+pub fn inspection_marks(
+    /// What the marks are drawn over.
+    inspection: Inspection,
+) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let placed_at: Rc<OnceCell<RwSignal<Rect>>> = Rc::default();
     let origin = Rc::clone(&placed_at);
     let canvas = Canvas::new(LayoutStyle::new().absolute_fill(), move |area| {

@@ -1,87 +1,50 @@
-//! The component inspector: what is mounted, as a tree, over the selected component's box.
+//! What the component inspector reads off what is mounted: the tree it lists, which way its details face, and how it writes the selected component's box.
 
 use std::sync::Arc;
 
-use telar::{
-    Accessible, AlignItems, Axis, Children, Container, Insets, LayoutError, LayoutItem,
-    LayoutStyle, Reactive, ReactiveList, Rect, Role, RwSignal, Size, Text, box_item, children,
-    memo, signal, track_layout,
-};
-use telar_components::{
-    PaneLimit, PaneSize, Selection, SizedPane, SplitPaneProps, TreeNode, TreeViewProps, split_pane,
-    tree_view,
-};
+use telar::{Axis, Insets, Rect, RwSignal, Size};
+use telar_components::TreeNode;
 
-use super::tree_menu::{TreeMenu, with_any};
-use super::{count_mounted, mounted_while, number};
+use super::number;
+use super::tree_menu::with_any;
 use crate::inspect::{InspectedNode, Inspection};
-use crate::strings::{
-    self, BORDER, COMPONENTS, DEPTH, DETAILS, GAP, MARGIN, NOTHING_SELECTED, PADDING, POSITION,
-    RESIZE_DETAILS, SIZE,
-};
-use crate::workbench::{WORKBENCH_GRID, workbench_fill, workbench_mono, workbench_muted};
+use crate::strings::{BORDER, DEPTH, GAP, MARGIN, PADDING, POSITION, SIZE};
 
 const DETAILS_MIN_HEIGHT: f32 = 96.0;
 const DETAILS_MIN_WIDTH: f32 = 200.0;
-const DETAILS_MAX_FRACTION: f32 = 0.7;
-const LABEL_WIDTH: f32 = 72.0;
 
-/// The components of what `inspection` reads, nested as they are mounted, over the selected one's details: its name, depth, position, size and box model.
-pub fn inspector_panel(inspection: Inspection) -> Result<Box<dyn LayoutItem>, LayoutError> {
-    count_mounted(inspection.inspecting);
-    let laid = signal(None::<RwSignal<Rect>>);
-    let panel = ReactiveList::with_style(
-        workbench_fill(),
-        move || vec![facing(laid.get().map(|rect| rect.get()))],
-        |orientation: &Axis| *orientation,
-        move |orientation| split(inspection, orientation),
-    )?;
-    laid.set(track_layout(panel.layout_node()));
-    Ok(box_item(panel))
-}
+/// What one line of the details says of a component.
+pub(crate) type Describe = fn(&InspectedNode) -> String;
+
+/// The facts the details list under the selected component's name: the key of each one's label, and what it says.
+pub(crate) const FACTS: [(&str, Describe); 7] = [
+    (DEPTH, |node| format!("{} · #{}", node.depth, node.id)),
+    (POSITION, |node| {
+        format!("{}, {}", number(node.rect.x), number(node.rect.y))
+    }),
+    (SIZE, |node| {
+        size(Size::new(node.rect.width, node.rect.height))
+    }),
+    (PADDING, |node| edges(node.padding)),
+    (MARGIN, |node| edges(node.margin)),
+    (BORDER, |node| edges(node.border)),
+    (GAP, |node| size(node.gap)),
+];
 
 /// Beside the tree in a panel wider than it is tall, and under it in one that is not: the details are a short column, so put across a wide panel they leave most of it empty.
-fn facing(panel: Option<Rect>) -> Axis {
-    match panel {
-        Some(panel) if panel.width > panel.height => Axis::Horizontal,
-        _ => Axis::Vertical,
+pub(crate) fn facing(panel: Rect) -> Axis {
+    match panel.width > panel.height {
+        true => Axis::Horizontal,
+        false => Axis::Vertical,
     }
 }
 
-fn split(inspection: Inspection, orientation: Axis) -> Result<Box<dyn LayoutItem>, LayoutError> {
-    let (size, min) = match orientation {
+/// The details' size while they face `orientation`, kept apart for each, and the least they may take.
+pub(crate) fn details_size(inspection: Inspection, orientation: Axis) -> (RwSignal<f32>, f32) {
+    match orientation {
         Axis::Horizontal => (inspection.details_width, DETAILS_MIN_WIDTH),
         Axis::Vertical => (inspection.details_height, DETAILS_MIN_HEIGHT),
-    };
-    split_pane(
-        SplitPaneProps::props()
-            .orientation(orientation)
-            .sized(SizedPane::Second)
-            .size(PaneSize::Px(size.into()))
-            .min(PaneLimit::Px(min))
-            .max(PaneLimit::Fraction(DETAILS_MAX_FRACTION))
-            .label(Reactive::of(|| strings::text(RESIZE_DETAILS)))
-            .first(Children::one(move || components(inspection)))
-            .second(Children::one(move || details(inspection)))
-            .build(),
-    )
-}
-
-fn components(inspection: Inspection) -> Result<Box<dyn LayoutItem>, LayoutError> {
-    let items = memo(move || inspection.nodes.with(|nodes| tree_items(nodes)));
-    let menu = TreeMenu::new(items, inspection.expanded);
-    let tree = move || {
-        tree_view(
-            TreeViewProps::props()
-                .items(items)
-                .selection(Selection::One(inspection.selected))
-                .expanded(inspection.expanded)
-                .on_context(menu.on_context())
-                .label(Reactive::of(|| strings::text(COMPONENTS)))
-                .build(),
-        )
-    };
-    menu.around(tree)
+    }
 }
 
 /// Nests a pre-order walk by depth. Only what the tree shows goes in, so a walk whose rects moved and whose shape did not leaves the rows alone.
@@ -111,87 +74,18 @@ fn level(nodes: &[InspectedNode], at: &mut usize, depth: usize) -> Vec<TreeNode<
     siblings
 }
 
-fn details(inspection: Inspection) -> Result<Box<dyn LayoutItem>, LayoutError> {
-    let chosen = mounted_while(
-        LayoutStyle::column().gap(WORKBENCH_GRID / 2.0),
-        move || inspection.selected_node().is_some(),
-        move || box_model(inspection),
-    )?;
-    let placeholder = mounted_while(
-        LayoutStyle::new(),
-        move || inspection.selected_node().is_none(),
-        || {
-            Ok(box_item(Text::declaring(
-                || strings::text(NOTHING_SELECTED),
-                LayoutStyle::new(),
-                workbench_muted,
-            )?))
-        },
-    )?;
-    let details = Container::new(
-        workbench_fill()
-            .gap(WORKBENCH_GRID)
-            .padding_all(WORKBENCH_GRID * 1.5),
-        vec![placeholder, chosen],
-    )?
-    .role(Role::Section)
-    .a11y_label(|| strings::text(DETAILS));
-    Ok(box_item(details))
+/// What `describe` says of the selected component, or nothing while none is.
+pub(crate) fn selected(inspection: Inspection, describe: Describe) -> String {
+    inspection
+        .selected_node()
+        .as_ref()
+        .map(describe)
+        .unwrap_or_default()
 }
 
-fn box_model(inspection: Inspection) -> Result<Box<dyn LayoutItem>, LayoutError> {
-    let read = move |describe: fn(&InspectedNode) -> String| {
-        move || {
-            inspection
-                .selected_node()
-                .as_ref()
-                .map(describe)
-                .unwrap_or_default()
-        }
-    };
-    let name = Text::declaring(
-        read(|node| node.name.to_string()),
-        LayoutStyle::new(),
-        |text| workbench_mono(text).with_font_weight(600),
-    )?;
-    let rows = vec![
-        box_item(name),
-        fact(DEPTH, read(|node| format!("{} · #{}", node.depth, node.id)))?,
-        fact(
-            POSITION,
-            read(|node| format!("{}, {}", number(node.rect.x), number(node.rect.y))),
-        )?,
-        fact(
-            SIZE,
-            read(|node| size(Size::new(node.rect.width, node.rect.height))),
-        )?,
-        fact(PADDING, read(|node| edges(node.padding)))?,
-        fact(MARGIN, read(|node| edges(node.margin)))?,
-        fact(BORDER, read(|node| edges(node.border)))?,
-        fact(GAP, read(|node| size(node.gap)))?,
-    ];
-    Ok(box_item(Container::new(
-        LayoutStyle::column().gap(WORKBENCH_GRID / 2.0),
-        rows,
-    )?))
-}
-
-fn fact(
-    label: &'static str,
-    value: impl Fn() -> String + 'static,
-) -> Result<Box<dyn LayoutItem>, LayoutError> {
-    let label = Text::declaring(
-        move || strings::text(label),
-        LayoutStyle::new().width(LABEL_WIDTH).flex_shrink(0.0),
-        workbench_muted,
-    )?;
-    let value = Text::declaring(value, LayoutStyle::new(), workbench_mono)?;
-    Ok(box_item(Container::new(
-        LayoutStyle::row()
-            .align_items(AlignItems::CENTER)
-            .gap(WORKBENCH_GRID),
-        children![label, value],
-    )?))
+/// The selected component's name.
+pub(crate) fn name(node: &InspectedNode) -> String {
+    node.name.to_string()
 }
 
 pub(crate) fn size(size: Size) -> String {

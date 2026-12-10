@@ -21,8 +21,8 @@ use telar_components::{
     ButtonProps, ItemProps, Rows, TabProps, TabsProps, TabsVariant, item, metrics, tab, tabs,
 };
 use telar_devtools::{
-    WORKBENCH_GRID, accessibility_panel, inspection_toggles, inspector_panel, use_workbench_tokens,
-    workbench_fill,
+    AccessibilityPanelProps, InspectionTogglesProps, InspectorPanelProps, WORKBENCH_GRID,
+    accessibility_panel, inspection_toggles, inspector_panel, use_workbench_tokens, workbench_fill,
 };
 use telar_icons::icon;
 
@@ -214,8 +214,16 @@ fn panel(state: &WorkshopState, shown: PanelTab) -> Result<Box<dyn LayoutItem>, 
         PanelTab::Controls => controls::controls(state),
         PanelTab::Actions => actions::actions(state),
         PanelTab::Interactions => interactions::panel(state),
-        PanelTab::Layout => inspector_panel(state.inspection()),
-        PanelTab::Accessibility => accessibility_panel(state.inspection()),
+        PanelTab::Layout => inspector_panel(
+            InspectorPanelProps::props()
+                .inspection(state.inspection())
+                .build(),
+        ),
+        PanelTab::Accessibility => accessibility_panel(
+            AccessibilityPanelProps::props()
+                .inspection(state.inspection())
+                .build(),
+        ),
         PanelTab::Snapshot => snapshot::panel(state),
     }?;
     Ok(box_item(Container::new(workbench_fill(), vec![panel])?))
@@ -276,7 +284,11 @@ fn spread_tools(state: &WorkshopState, tab: PanelTab) -> Result<Box<dyn LayoutIt
     match tab {
         PanelTab::Controls => reset_all(state),
         PanelTab::Interactions => interactions::tools(state),
-        PanelTab::Layout => inspection_toggles(state.inspection()),
+        PanelTab::Layout => inspection_toggles(
+            InspectionTogglesProps::props()
+                .inspection(state.inspection())
+                .build(),
+        ),
         PanelTab::Actions | PanelTab::Accessibility | PanelTab::Snapshot => nothing(),
     }
 }

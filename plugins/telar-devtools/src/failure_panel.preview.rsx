@@ -54,7 +54,7 @@ fn errors() -> Vec<BuildError> {
 [previews "Workbench/Failure panel" layout:padded]
 What went wrong with an application or a preview while it is being worked on: each error the build gave with where it is and the code around it, one at a time.
 
-[preview "Default" matrix:themes]
+[preview "Default"]
 failure_panel title:"Build failed" hint:"The app keeps running the last build that compiled." errors:(errors()) text:REPORT on_open:(|_| {}) on_fold:(|| {}) max_width:640
 
 [play]
@@ -62,12 +62,12 @@ canvas.expect(by_text("cannot find value `opacity` in this scope"))?;
 canvas.click(by_role(Role::Button).named("Next error"))?;
 canvas.expect(by_text("mismatched types"))?;
 
-[preview "As the compiler wrote it" matrix:themes]
+[preview "As the compiler wrote it"]
 failure_panel title:"Build failed" errors:(errors()) text:REPORT max_width:640
 
 [play]
 canvas.click(by_role(Role::Button).named("Raw output"))?;
 canvas.expect_toggled(by_role(Role::Button).named("Raw output"), true)?;
 
-[preview "With nothing to point at" matrix:themes]
+[preview "With nothing to point at"]
 failure_panel title:"App panicked" hint:"Nothing more of this build runs; the next build that compiles takes over." text:"panicked at src/layers/stack.rs:88:14:\nindex out of bounds: the len is 3 but the index is 3" max_width:640

@@ -20,8 +20,8 @@ use telar_components::{
     ContextMenuProps, ItemProps, Rows, TagProps, TooltipProps, context_menu, item, tag, tooltip,
 };
 use telar_devtools::{
-    WORKBENCH_GRID, WORKBENCH_RADIUS, inspection_marks, use_workbench_tokens, workbench_mono,
-    workbench_muted,
+    InspectionMarksProps, WORKBENCH_GRID, WORKBENCH_RADIUS, inspection_marks, use_workbench_tokens,
+    workbench_mono, workbench_muted,
 };
 
 use super::open_cell;
@@ -420,7 +420,7 @@ fn mounted(
             false => Vec::new(),
         },
         |_: &()| (),
-        move |()| inspection_marks(inspection),
+        move |()| inspection_marks(InspectionMarksProps::props().inspection(inspection).build()),
     )?;
     let marks =
         Container::new(LayoutStyle::new().absolute_fill(), children![marks])?.input_transparent();

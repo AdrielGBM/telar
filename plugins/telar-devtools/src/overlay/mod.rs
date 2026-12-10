@@ -2,26 +2,26 @@
 //!
 //! The canvas is a surface of its own, so its focus, overlays and direction never mix with the app's, whether the app shares this runtime or lives in a hot-reloaded dylib with one of its own. Whoever holds the [`Overlay`] decides which events reach it: a pointer only over a panel, the keyboard only while a press on a panel left it focused there.
 
+telar::rsx_modules!();
+
 mod build;
-mod inspector;
 mod place;
-mod stats;
 
 use std::cell::Ref;
 use std::sync::Arc;
 use std::time::Duration;
 
 use telar::{
-    BuildOutcome, ConsumedKeys, Container, DevAction, Direction, DrawCommand, Event, EventResult,
-    GuestStop, LayoutError, LayoutItem, LayoutStyle, OverlayResponse, PreferenceStore, Rect,
-    RwSignal, Size, SizeDimension, SurfaceCanvas, SurfaceEnv, Timer, box_item, focus,
-    interactive_rects, run_after, signal,
+    BuildOutcome, ConsumedKeys, DevAction, Direction, DrawCommand, Event, EventResult, GuestStop,
+    LayoutError, OverlayResponse, PreferenceStore, Rect, RwSignal, Size, SurfaceCanvas, SurfaceEnv,
+    Timer, box_item, focus, interactive_rects, run_after, signal,
 };
 
 use crate::inspect::{InspectSource, Inspection};
 use crate::meter::Reading;
-use crate::panels::mounted_while;
+use crate::strings::{self, FPS};
 use crate::workbench::workbench_scope;
+use layers::{LayersProps, layers};
 use place::Corner;
 pub(crate) use place::Keeping;
 
@@ -104,7 +104,9 @@ impl Overlay {
             let model = Model::new(corner);
             place::keep_corner(model.corner, store);
             built = Some(model);
-            Ok(box_item(workbench_scope(move || root(model))?))
+            Ok(box_item(workbench_scope(move || {
+                layers(LayersProps::props().model(model).build())
+            })?))
         })?;
         canvas.set_direction(Some(Direction::Ltr));
         let model = built.expect("the canvas runs its build before it returns");
@@ -316,24 +318,9 @@ const REDRAWN: OverlayResponse = OverlayResponse {
     action: Some(DevAction::Redraw),
 };
 
-fn root(model: Model) -> Result<Box<dyn LayoutItem>, LayoutError> {
-    let layers = vec![
-        mounted_while(
-            LayoutStyle::new().absolute_fill(),
-            move || model.inspector_open.get(),
-            move || crate::panels::inspection_marks(model.inspection),
-        )?,
-        inspector::drawer(model)?,
-        stats::corner(model)?,
-        build::over_app(model)?,
-    ];
-    let root = Container::new(
-        LayoutStyle::new()
-            .width(SizeDimension::Percent(1.0))
-            .height(SizeDimension::Percent(1.0)),
-        layers,
-    )?;
-    Ok(box_item(root))
+/// The frame rate, as the badge and the panel say it.
+fn fps_label(model: Model) -> String {
+    strings::text_with(FPS, &model.reading.get().fps.to_string())
 }
 
 #[cfg(test)]

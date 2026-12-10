@@ -1,72 +1,37 @@
-//! The accessibility panel: what the checks found, and what a reader is told, as the tree a reader steps through.
+//! What the accessibility panel reads off an audit: what the checks found, and what a reader is told, as the tree a reader steps through.
 
 use std::sync::Arc;
-use telar::{
-    AccessAudit, AccessNode, AccessSeverity, AlignItems, Container, LayoutError, LayoutItem,
-    LayoutStyle, Reactive, Text, box_item, children, memo,
-};
 
-use telar_components::{Selection, TreeNode, TreeViewProps, tree_view};
+use telar::{AccessAudit, AccessNode, AccessSeverity};
+use telar_components::TreeNode;
 
-use super::count_mounted;
-use super::tree_menu::{TreeMenu, with_any};
+use super::tree_menu::with_any;
 use crate::inspect::Inspection;
 use crate::strings::{
-    self, ACCESSIBILITY, AUDIT_CLEAN, AUDIT_UNAVAILABLE, ERRORS, FOCUSED, PROBLEMS, READER,
-    UNNAMED, WARNINGS,
+    self, AUDIT_CLEAN, AUDIT_UNAVAILABLE, ERRORS, FOCUSED, PROBLEMS, READER, UNNAMED, WARNINGS,
 };
-use crate::workbench::{WORKBENCH_GRID, workbench_fill, workbench_muted};
 
 pub(crate) const VIOLATIONS_ROW: &str = "violations";
 pub(crate) const READER_ROW: &str = "reader";
 
-/// What the accessibility checks found in what `inspection` reads, over everything a reader is told about it, in reading order. Choosing a row marks where it is.
-///
-/// While one is mounted the inspection reads the audit; with none, nothing pays for it.
-pub fn accessibility_panel(inspection: Inspection) -> Result<Box<dyn LayoutItem>, LayoutError> {
-    count_mounted(inspection.auditing);
-    let summary = Text::declaring(
-        move || match inspection.audit.get() {
-            None => strings::text(AUDIT_UNAVAILABLE),
-            Some(audit) => summary(&audit),
-        },
-        LayoutStyle::new(),
-        workbench_muted,
-    )?;
-    let header = Container::new(
-        LayoutStyle::row()
-            .flex_shrink(0.0)
-            .align_items(AlignItems::CENTER)
-            .padding_horizontal(WORKBENCH_GRID * 1.5)
-            .padding_vertical(WORKBENCH_GRID / 2.0),
-        children![summary],
-    )?;
-    let items = memo(move || {
-        inspection
-            .audit
-            .get()
-            .map(|audit| audit_rows(&audit))
-            .unwrap_or_default()
-    });
-    let menu = TreeMenu::new(items, inspection.access_expanded);
-    let tree = move || {
-        tree_view(
-            TreeViewProps::props()
-                .items(items)
-                .selection(Selection::One(inspection.access_selected))
-                .expanded(inspection.access_expanded)
-                .on_context(menu.on_context())
-                .label(Reactive::of(|| strings::text(ACCESSIBILITY)))
-                .build(),
-        )
-    };
-    Ok(box_item(Container::new(
-        workbench_fill(),
-        vec![box_item(header), menu.around(tree)?],
-    )?))
+/// What the panel says over its rows: how many errors and warnings the checks found, or that there is no audit to read yet.
+pub(crate) fn summary(inspection: Inspection) -> String {
+    match inspection.audit.get() {
+        None => strings::text(AUDIT_UNAVAILABLE),
+        Some(audit) => counts(&audit),
+    }
 }
 
-fn summary(audit: &AccessAudit) -> String {
+/// The panel's rows, or none while there is no audit to read.
+pub(crate) fn rows(inspection: Inspection) -> Vec<TreeNode<Arc<str>>> {
+    inspection
+        .audit
+        .get()
+        .map(|audit| audit_rows(&audit))
+        .unwrap_or_default()
+}
+
+fn counts(audit: &AccessAudit) -> String {
     let count = |severity| {
         audit
             .violations

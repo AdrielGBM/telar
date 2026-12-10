@@ -1,24 +1,13 @@
-//! What the overlay says about the build: the panel of a failure, centered over the app where it can be read while the app keeps running, and the indicator in the corner that says a rebuild is under way, that one loaded, or that a failure's panel was folded away.
+//! What the overlay says about the build: which failure its panel shows, whether that panel may be folded away, and what the indicator in the corner says.
 
-use telar::{
-    AlignItems, BuildError, BuildOutcome, GuestStop, JustifyContent, LayoutError, LayoutItem,
-    LayoutStyle, Reactive, SizeDimension,
-};
+use telar::{BuildError, BuildOutcome, GuestStop, Handler};
 
 use super::Model;
-use crate::build_indicator::{BuildIndicatorProps, BuildState, build_indicator};
-use crate::failure_panel::{FailurePanelProps, failure_panel};
-use crate::panels::layer;
+use crate::build_indicator::BuildState;
 use crate::strings::{
     self, APP_PANICKED, APP_PANICKED_HINT, APP_UNREADABLE, APP_UNREADABLE_HINT, BUILD_ERRORS,
     BUILD_FAILED, BUILD_FAILED_HINT, RELOAD_REFUSED, RELOAD_REFUSED_HINT,
 };
-use crate::workbench::WORKBENCH_GRID;
-
-/// How wide the panel of a failure may get: a line of code and its message, not the whole window.
-const PANEL_MAX_WIDTH: f32 = 640.0;
-/// How much of the height it may take, the rest of the app showing around it.
-const PANEL_MAX_HEIGHT: f32 = 0.7;
 
 /// What failed, as the panel says it.
 #[derive(Clone, Debug, PartialEq)]
@@ -80,88 +69,44 @@ fn is_folded(model: Model, failure: &Failure) -> bool {
 }
 
 /// Whether the panel shows, and whether it may be folded: a panel is built again only when that changes, and otherwise follows the failure it shows.
-fn panel_kind(model: Model) -> Option<bool> {
+pub(crate) fn panel_kind(model: Model) -> Option<bool> {
     failure(model)
         .filter(|failure| !is_folded(model, failure))
         .map(|failure| failure.foldable)
 }
 
-/// The panel centered over the app while the inspector is closed.
-pub(super) fn over_app(model: Model) -> Result<Box<dyn LayoutItem>, LayoutError> {
-    panel_while(
-        centered(LayoutStyle::new().absolute_fill()),
-        move || panel_kind(model).filter(|_| !model.inspector_open.get()),
-        model,
-    )
+/// What the panel shows of the failure there is now, and nothing while there is none.
+pub(crate) fn shown<T: Default>(model: Model, part: impl FnOnce(Failure) -> T) -> T {
+    failure(model).map(part).unwrap_or_default()
 }
 
-/// The panel centered in the room the inspector drawer leaves.
-pub(super) fn beside_drawer(model: Model) -> Result<Box<dyn LayoutItem>, LayoutError> {
-    panel_while(
-        centered(LayoutStyle::column().flex_grow(1.0).min_height(0.0)),
-        move || panel_kind(model),
-        model,
-    )
+/// The heading of the failure there is now.
+pub(crate) fn title(failure: Failure) -> String {
+    strings::text(failure.title)
 }
 
-/// The panel in a [`layer`] of `style` while `kind` says there is one, built again only when whether it may be folded changes.
-fn panel_while(
-    style: LayoutStyle,
-    kind: impl Fn() -> Option<bool> + 'static,
-    model: Model,
-) -> Result<Box<dyn LayoutItem>, LayoutError> {
-    layer(
-        style,
-        move || kind().into_iter().collect(),
-        |foldable: &bool| *foldable,
-        move |foldable| panel(model, foldable),
-    )
+/// What still runs, or what to do, under the heading.
+pub(crate) fn hint(failure: Failure) -> String {
+    strings::text(failure.hint)
 }
 
-/// The box it is centered in: it claims no pointer, so a press beside the panel is the app's.
-fn centered(style: LayoutStyle) -> LayoutStyle {
-    style
-        .flex_column()
-        .align_items(AlignItems::CENTER)
-        .justify_content(JustifyContent::CENTER)
-        .padding_all(WORKBENCH_GRID * 2.0)
+/// The errors a build gave.
+pub(crate) fn errors(failure: Failure) -> Vec<BuildError> {
+    failure.errors
 }
 
-/// The panel of whatever failure is shown, following it as it changes.
-fn panel(model: Model, foldable: bool) -> Result<Box<dyn LayoutItem>, LayoutError> {
-    let read = move |part: fn(Failure) -> String| {
-        Reactive::of(move || failure(model).map(part).unwrap_or_default())
-    };
-    let props = FailurePanelProps::props()
-        .title(read(|failure| strings::text(failure.title)))
-        .hint(read(|failure| strings::text(failure.hint)))
-        .errors(Reactive::of(move || {
-            failure(model)
-                .map(|failure| failure.errors)
-                .unwrap_or_default()
-        }))
-        .text(read(|failure| failure.text))
-        .on_open(|spot: telar::SourceSpot| {
-            telar::open_source(&spot);
-        });
-    let props = match foldable {
-        true => props.on_fold(move || {
-            model.folded.set(failure(model).map(|failure| failure.text));
-        }),
-        false => props,
-    };
-    let panel = failure_panel(props.build())?;
-    telar::place_item(panel.layout_node(), |style| {
-        style
-            .width(SizeDimension::Percent(1.0))
-            .max_width(PANEL_MAX_WIDTH)
-            .max_height(SizeDimension::Percent(PANEL_MAX_HEIGHT))
-    });
-    Ok(panel)
+/// The whole report as text.
+pub(crate) fn text(failure: Failure) -> String {
+    failure.text
+}
+
+/// Folds away the panel of the failure there is now, for a panel that may be folded.
+pub(crate) fn fold(model: Model, foldable: bool) -> Option<Handler> {
+    foldable.then(|| Handler::from(move || model.folded.set(failure(model).map(text))))
 }
 
 /// What the indicator says now: a rebuild under way first, then a failure whose panel is folded, then a reload that just landed.
-fn state(model: Model) -> BuildState {
+pub(crate) fn indicator_state(model: Model) -> BuildState {
     if model.building.get() {
         return BuildState::Building;
     }
@@ -175,14 +120,4 @@ fn state(model: Model) -> BuildState {
         true => BuildState::Reloaded,
         false => BuildState::Quiet,
     }
-}
-
-/// The indicator, above the stats in their corner.
-pub(super) fn indicator(model: Model) -> Result<Box<dyn LayoutItem>, LayoutError> {
-    build_indicator(
-        BuildIndicatorProps::props()
-            .state(Reactive::of(move || state(model)))
-            .on_unfold(move || model.folded.set(None))
-            .build(),
-    )
 }

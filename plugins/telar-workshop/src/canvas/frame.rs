@@ -14,7 +14,8 @@ use telar_components::{
     ResizeCorner, ResizeEdge, ResizeGrowth, ResizeHandleProps, SizeEdit, resize_handle,
 };
 use telar_devtools::{
-    WORKBENCH_GRID, inspection_marks, use_workbench_tokens, workbench_mono, workbench_muted,
+    InspectionMarksProps, WORKBENCH_GRID, inspection_marks, use_workbench_tokens, workbench_mono,
+    workbench_muted,
 };
 
 use super::guides;
@@ -53,7 +54,11 @@ pub(super) fn stage(
             vec![
                 box_item(frame),
                 interactions::frame_layer(state)?,
-                inspection_marks(state.inspection())?,
+                inspection_marks(
+                    InspectionMarksProps::props()
+                        .inspection(state.inspection())
+                        .build(),
+                )?,
             ],
         )?;
         return Ok(Stage {
@@ -115,7 +120,11 @@ fn framed(
         vec![
             box_item(checker),
             box_item(surface),
-            inspection_marks(state.inspection())?,
+            inspection_marks(
+                InspectionMarksProps::props()
+                    .inspection(state.inspection())
+                    .build(),
+            )?,
         ],
     )?
     .styled_by(box_style);

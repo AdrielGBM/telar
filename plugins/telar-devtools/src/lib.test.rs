@@ -712,6 +712,16 @@ fn the_drawer_takes_its_presses_under_the_layer_of_a_failure_that_is_not_shown()
     assert!(!shows(&mut dev, "4 components"), "the drawer closed");
 }
 
+/// The layer of a failure that is shown takes only the presses on its panel: the badge under it, beside the panel, still opens the stats.
+#[test]
+fn the_badge_takes_its_presses_under_the_layer_of_a_failure_that_is_shown() {
+    let mut dev = devtools();
+    dev.set_build_outcome(two_errors());
+    assert!(shows(&mut dev, "Build failed"));
+    press_control(&mut dev, "Devtools panel");
+    assert!(shows(&mut dev, "Telar devtools"), "the stats opened");
+}
+
 #[test]
 fn the_panel_and_the_inspector_drawer_share_the_window_without_covering_each_other() {
     let mut dev = devtools();
