@@ -12,7 +12,7 @@ element group
           end
           element group
             rect 56,31 168x32 fill=#f5f7fcff border=1 border-color=#7e8398ff radius=10
-            element group
+            element spinbutton
               matrix 1,0,0,1,68,31
                 clip 0,0 98x32
                   text 0,8 98x16.8 "4" size=14 family=sans-serif weight=400 color=#171a2eff line-height=1.2 wrap=none
@@ -24,7 +24,7 @@ element group
                 element group
                   element group
                     element button
-                      element group
+                      element drawing
                         matrix 1,0,0,1,178,43
                           path M0,4 L8,4 stroke=1.5 stroke-color=#171a2eff
                         end
@@ -35,7 +35,7 @@ element group
                 element group
                   element group
                     element button
-                      element group
+                      element drawing
                         matrix 1,0,0,1,204,43
                           path M0,4 L8,4 M4,0 L4,8 stroke=1.5 stroke-color=#171a2eff
                         end

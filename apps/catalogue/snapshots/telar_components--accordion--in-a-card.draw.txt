@@ -36,7 +36,7 @@ element group
                             end
                           end
                           element group
-                            element group
+                            element drawing
                               matrix 1,0,0,1,556,272
                                 path M0,0 L6,6 L12,0 stroke=1.5 stroke-color=#171a2eb3
                               end
@@ -59,7 +59,7 @@ element group
                             end
                           end
                           element group
-                            element group
+                            element drawing
                               matrix 1,0,0,1,556,307
                                 path M0,0 L6,6 L12,0 stroke=1.5 stroke-color=#171a2eb3
                               end
@@ -82,7 +82,7 @@ element group
                             end
                           end
                           element group
-                            element group
+                            element drawing
                               matrix 1,0,0,1,556,343
                                 path M0,6 L6,0 L12,6 stroke=1.5 stroke-color=#171a2eb3
                               end

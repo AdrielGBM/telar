@@ -6,11 +6,11 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use telar::{
-    Accessible, AlignItems, Border, BorderRadius, BoxText, Children, Clip, ClippedItem, ConsumedKeys, Container,
-    Declared, Direction, DropPlace, Handler, Identified, JustifyContent, Key, LayoutError, LayoutItem,
-    LayoutScrollArea, LayoutStyle, Memo, NamedKey, Props, Reactive, Rect, RectStyle,
-    RwSignal, ShapeStyle, StyledContainer, Template, Text, TextLength, TextWrap, Toggle, Transform,
-    box_item, direction_at, effect,
+    Accessible, AlignItems, Border, BorderRadius, BoxText, Children, Clip, ClippedItem,
+    ConsumedKeys, Container, Declared, Direction, DropPlace, Handler, Identified, JustifyContent,
+    Key, LayoutError, LayoutItem, LayoutScrollArea, LayoutStyle, Memo, NamedKey, Props, Reactive,
+    Rect, RectStyle, RwSignal, ShapeStyle, StyledContainer, Template, Text, TextLength, TextWrap,
+    Toggle, Transform, box_item, direction_at, effect,
     focus::{self, Role, SetPosition},
     memo, signal, spawn_task, track_layout,
 };
@@ -436,7 +436,8 @@ pub fn tree_view<K: RowKey>(props: TreeViewProps<K>) -> Result<Box<dyn LayoutIte
         true => scroll.multiselectable(),
         false => scroll,
     };
-    tree.state.set_keyboard(scroll.focus_id().map(KeyboardOn::Rows));
+    tree.state
+        .set_keyboard(scroll.focus_id().map(KeyboardOn::Rows));
     let scroll = match label {
         Some(label) => box_item(scroll.a11y_label(move || label.get())),
         None => box_item(scroll),

@@ -1,8 +1,7 @@
 use telar::testing::{key_with, lay_out, named, route};
 use telar::{
     AccessNode, ComponentList, Delivery, Event, MarkupCall, MarkupEach, RwSignal, ScrollDelta,
-    WindowRoot,
-    relayout_if_dirty, signal,
+    WindowRoot, relayout_if_dirty, signal,
 };
 
 use super::*;
@@ -328,7 +327,10 @@ fn tab_arriving_brings_the_chosen_row_into_view() {
 
     mounted.key(NamedKey::Tab);
     assert_eq!(mounted.pointed().as_deref(), Some("Row 150"));
-    assert!(shows(&mounted), "and the keyboard arriving brings it into view");
+    assert!(
+        shows(&mounted),
+        "and the keyboard arriving brings it into view"
+    );
 }
 
 /// Enter presses the row under the cursor as a reader activating it does, choosing it, and the ring stays drawn; a tap on a row chooses it and hides the ring, which the next arrow brings back.
@@ -350,10 +352,16 @@ fn the_ring_follows_the_input_that_pressed_a_row() {
     mounted.send(telar::testing::release(x, y));
     assert_eq!(mounted.chosen(), ["cherry"]);
     assert_eq!(telar::focus::current(), Some(list), "the list keeps focus");
-    assert!(!telar::focus::is_focus_visible(list), "a tap hides the ring");
+    assert!(
+        !telar::focus::is_focus_visible(list),
+        "a tap hides the ring"
+    );
 
     mounted.key(NamedKey::ArrowUp);
-    assert!(telar::focus::is_focus_visible(list), "an arrow brings it back");
+    assert!(
+        telar::focus::is_focus_visible(list),
+        "an arrow brings it back"
+    );
 }
 
 /// The keyboard arriving puts the cursor on the row chosen, and Enter reaches that row however far the wheel then scrolls the view from it: the row Enter acts on is kept built.
@@ -439,7 +447,8 @@ fn a_reader_still_hears_the_cursor_s_row_once_the_view_scrolls_far_from_it() {
             y: 1_000_000.0,
         },
         x,
-        y, delivery: Delivery::Direct, 
+        y,
+        delivery: Delivery::Direct,
     });
     telar::testing::settle_motion();
     mounted.settle();
@@ -469,7 +478,10 @@ fn two_groups() -> Mounted {
                     0.0,
                 )
             });
-            let group = crate::GroupProps::props().label(name).children(held).build();
+            let group = crate::GroupProps::props()
+                .label(name)
+                .children(held)
+                .build();
             MarkupCall::call(rows, group, crate::group)?;
         }
         Ok(())
@@ -527,7 +539,9 @@ fn a_reader_hears_each_group_of_a_windowed_list_around_its_rows() {
     };
     assert_eq!(heard.first(), Some(&fruit(1)));
     assert!(
-        heard.iter().all(|(_, group, _)| group.as_deref() == Some("Fruit")),
+        heard
+            .iter()
+            .all(|(_, group, _)| group.as_deref() == Some("Fruit")),
         "the rows of Tools are not built yet: {heard:?}"
     );
 
@@ -824,7 +838,10 @@ fn a_with_more_than_the_primary_modifier_reaches_the_app_s_shortcuts_from_a_list
                 [Key::Char('a')],
                 "{convention:?}: A with {more:?} is the app's shortcut"
             );
-            assert!(chosen.get().is_empty(), "{convention:?}: nothing was chosen");
+            assert!(
+                chosen.get().is_empty(),
+                "{convention:?}: nothing was chosen"
+            );
         }
 
         heard.borrow_mut().clear();

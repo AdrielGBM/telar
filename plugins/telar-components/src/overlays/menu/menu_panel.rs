@@ -7,12 +7,11 @@ use std::collections::HashMap;
 use std::rc::Rc;
 
 use telar::{
-    Accessible, AlignItems, AnchorAlign, Anchored, Binding, Border, Children, Color, Container,
-    ConsumedKeys, ControlSize, Declared, DismissRegistration, Handler, HasPopup, Key, KeySequence,
-    LayoutError,
-    LayoutItem, LayoutStyle, Memo, NamedKey, NodeId, Props, Reactive, ReactiveList, Rect,
-    RectStyle, RwSignal, ScrollViewport, ShapeStyle, Side, StyledContainer, SurfaceStyle, Text,
-    TextWrap, VirtualList, amend_surface, box_item, effect,
+    Accessible, AlignItems, AnchorAlign, Anchored, Binding, Border, Children, Color, ConsumedKeys,
+    Container, ControlSize, Declared, DismissRegistration, Handler, HasPopup, Key, KeySequence,
+    LayoutError, LayoutItem, LayoutStyle, Memo, NamedKey, NodeId, Props, Reactive, ReactiveList,
+    Rect, RectStyle, RwSignal, ScrollViewport, ShapeStyle, Side, StyledContainer, SurfaceStyle,
+    Text, TextWrap, VirtualList, amend_surface, box_item, effect,
     focus::{self, FocusId, Role},
     memo, on_cleanup, signal, track_layout, untrack,
 };
@@ -31,8 +30,8 @@ use crate::shared::declared_rows::{
 use crate::shared::popup;
 use crate::shared::rows::{RowKey, RowPlaces, cursor_ring};
 use crate::shared::search::{self, Searched, Searching};
-use crate::shared::sheet::Presentation;
 use crate::shared::selection::RowSelection;
+use crate::shared::sheet::Presentation;
 use crate::shared::shown_chord;
 use crate::shared::type_ahead::is_typed;
 
@@ -954,19 +953,19 @@ impl Menu {
     /// The panels the submenus open stand in, one for each branch on the open path, built as its branch opens and dropped as it shuts: from the corner each panel beside its row is placed from, or, for a menu whose panels stand on a sheet while the surface is narrow, over the whole window each sheet covers, letting a press where no panel is through to the menu's own.
     fn layers(self: &Rc<Self>) -> Result<Box<dyn LayoutItem>, LayoutError> {
         Ok(match self.follows_width {
-            false => box_item(self.branches(
-                LayoutStyle::new()
-                    .absolute()
-                    .inset_top(0.0)
-                    .inset_start(0.0),
-            )?),
+            false => box_item(
+                self.branches(
+                    LayoutStyle::new()
+                        .absolute()
+                        .inset_top(0.0)
+                        .inset_start(0.0),
+                )?,
+            ),
             true => box_item(
                 StyledContainer::new(
                     LayoutStyle::new().absolute_fill(),
                     |_| RectStyle::default(),
-                    vec![box_item(
-                        self.branches(LayoutStyle::new().absolute_fill())?,
-                    )],
+                    vec![box_item(self.branches(LayoutStyle::new().absolute_fill())?)],
                 )?
                 .input_transparent(),
             ),

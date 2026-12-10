@@ -434,7 +434,7 @@ element group
                           end
                           element group
                             element group
-                              element group
+                              element drawing
                                 matrix 1,0,0,1,52,15
                                   path M0,6 L6,0 L12,6 stroke=1.5 stroke-color=#ebedf5ff
                                 end

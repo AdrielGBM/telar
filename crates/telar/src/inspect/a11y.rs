@@ -782,6 +782,7 @@ struct Walk {
     shapes: Vec<Shape>,
     shape_bands: Bands,
     text: Vec<Run>,
+    /// Everything painted that can be part of a picture, where it shows: which of it is, the reading of the frame says.
     art: Vec<Art>,
     boxes: HashMap<NodeId, Rect>,
     /// The clip in force where the frame draws each box, for a box whose layer shows at all: the part of the canvas it can be seen in.
@@ -1075,7 +1076,22 @@ impl Walk {
                         Some(Ink::Unknown) => walk.fills.push(Fill::Unknown { rect }),
                         None => {}
                     }
+                    if fill.is_some() || edge.is_some() {
+                        walk.art.push(Art { index, rect });
+                    }
                     walk.push_shape(rect, fill, edge, under);
+                }
+                DrawCommand::Line { p1, p2, style } => {
+                    let reach = style.width / 2.0;
+                    let span = Rect::new(
+                        p1.x.min(p2.x) - reach,
+                        p1.y.min(p2.y) - reach,
+                        (p1.x - p2.x).abs() + style.width,
+                        (p1.y - p2.y).abs() + style.width,
+                    );
+                    if let Some(rect) = placed(span) {
+                        walk.art.push(Art { index, rect });
+                    }
                 }
                 DrawCommand::Image { rect, .. } => {
                     if let Some(placed) = placed(*rect) {
@@ -1124,6 +1140,7 @@ impl Walk {
                         return;
                     }
                     let Some(rect) = placed(*rect) else { return };
+                    walk.art.push(Art { index, rect });
                     let color = match Ink::of(&style.color, layer.opacity) {
                         Some(Ink::Solid(color)) => Some(color),
                         Some(Ink::Unknown) => None,

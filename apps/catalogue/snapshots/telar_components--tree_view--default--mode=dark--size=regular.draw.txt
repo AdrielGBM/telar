@@ -15,7 +15,7 @@ element group
                         element treeitem
                           element group
                             element group
-                              element group
+                              element drawing
                                 matrix 1,0,0,1,14,15
                                   path M0,0 L6,6 L12,0 stroke=1.5 stroke-color=#ebedf5b3
                                 end
@@ -42,7 +42,7 @@ element group
                           end
                           element group
                             element group
-                              element group
+                              element drawing
                                 matrix 1,0,0,1,30,51
                                   path M0,0 L6,6 L12,0 stroke=1.5 stroke-color=#ebedf5b3
                                 end
@@ -155,7 +155,7 @@ element group
                         element treeitem
                           element group
                             element group
-                              element group
+                              element drawing
                                 matrix 1,0,0,1,17,228
                                   path M0,0 L6,6 L0,12 stroke=1.5 stroke-color=#ebedf5b3
                                 end

@@ -27,7 +27,7 @@ element group
             end
             element group
               element group
-                element group
+                element drawing
                   clip 254,339 38x38 radius=9
                     matrix 1,0,0,1,254,339
                       rect 0,0 38x38 fill=#1c1f29ff
@@ -109,7 +109,7 @@ element group
                   element group
                     element group
                       element group
-                        element group
+                        element drawing
                           clip 302,365 244x10 radius=5
                             matrix 1,0,0,1,302,365
                               rect 0,0 244x10 fill=#1c1f29ff
@@ -241,7 +241,7 @@ element group
                   end
                 end
                 element group
-                  element group
+                  element drawing
                     matrix 1,0,0,1,308,399
                       path M0,0 L6,6 L12,0 stroke=1.5 stroke-color=#ebedf5b3
                     end
@@ -253,7 +253,7 @@ element group
                   element group
                     element group
                       rect 334,386 52x32 fill=#12141cff border=1 border-color=#63697aff radius=10
-                      element group
+                      element spinbutton
                         matrix 1,0,0,1,346,386
                           clip 0,0 28x32
                             text 0,8 28x16.8 "33" size=14 family=sans-serif weight=400 color=#ebedf5ff line-height=1.2 wrap=none
@@ -270,7 +270,7 @@ element group
                   element group
                     element group
                       rect 388,386 52x32 fill=#12141cff border=1 border-color=#63697aff radius=10
-                      element group
+                      element spinbutton
                         matrix 1,0,0,1,400,386
                           clip 0,0 28x32
                             text 0,8 28x16.8 "153" size=14 family=sans-serif weight=400 color=#ebedf5ff line-height=1.2 wrap=none
@@ -287,7 +287,7 @@ element group
                   element group
                     element group
                       rect 442,386 51x32 fill=#12141cff border=1 border-color=#63697aff radius=10
-                      element group
+                      element spinbutton
                         matrix 1,0,0,1,454,386
                           clip 0,0 27x32
                             text 0,8 27.75x16.8 "77" size=14 family=sans-serif weight=400 color=#ebedf5ff line-height=1.2 wrap=none
@@ -304,7 +304,7 @@ element group
                   element group
                     element group
                       rect 495,386 52x32 fill=#12141cff border=1 border-color=#63697aff radius=10
-                      element group
+                      element spinbutton
                         matrix 1,0,0,1,507,386
                           clip 0,0 28x32
                             text 0,8 28x16.8 "100" size=14 family=sans-serif weight=400 color=#ebedf5ff line-height=1.2 wrap=none

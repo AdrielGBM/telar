@@ -19,7 +19,7 @@ element group
                   element group
                     element group
                       rect 331,287 16x16 fill=#99a1b81a border=1.5 border-color=#00000000 radius=6
-                      element group
+                      element drawing
                         matrix 1,0,0,1,335,291
                           path M0,4.4 L3.04,7.6 L8,0.8 stroke=1.5 stroke-color=#99a1b8ff
                         end
@@ -42,7 +42,7 @@ element group
                   element group
                     element group
                       rect 331,323 16x16 fill=#1c1f29ff border=1.5 border-color=#99a1b8ff radius=6
-                      element group
+                      element drawing
                         matrix 1,0,0,1,335,327
                           path M0,4.4 L3.04,7.6 L8,0.8 stroke=1.5 stroke-color=#00000000
                         end

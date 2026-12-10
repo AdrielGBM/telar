@@ -8,13 +8,13 @@ element group
           rect 260,284 280x32 fill=#f5f7fcff border=2 border-color=#171a2eff radius=10
           rect 262,286 276x28 border=1 border-color=#ffffffff radius=8
           element group
-            element group
+            element drawing
               matrix 1,0,0,1,271,295
                 path M7,3.5 C7,5.43 5.43,7 3.5,7 C1.57,7 0,5.43 0,3.5 C0,1.57 1.57,0 3.5,0 C5.43,0 7,1.57 7,3.5 Z M5.97,5.97 L10,10 stroke=1.5 stroke-color=#171a2eff
               end
             end
           end
-          element group
+          element textbox
             matrix 1,0,0,1,288,284
               clip 0,0 224x32
                 text 0,8 224x16.8 "Search" size=14 family=sans-serif weight=400 color=#171a2eb3 line-height=1.2 wrap=none

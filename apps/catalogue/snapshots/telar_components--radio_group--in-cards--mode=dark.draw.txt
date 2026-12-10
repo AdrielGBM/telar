@@ -50,7 +50,7 @@ element group
                           end
                           element group
                             element group
-                              element group
+                              element drawing
                                 matrix 1,0,0,1,262,289
                                   path M3.33,2 L12.67,2 C13.4,2 14,2.6 14,3.33 L14,12.67 C14,13.4 13.4,14 12.67,14 L3.33,14 C2.6,14 2,13.4 2,12.67 L2,3.33 C2,2.6 2.6,2 3.33,2 Z stroke=1.33 stroke-color=#ebedf5ff cap=round join=round
                                   path M2,6 L14,6 M2,10 L14,10 M6,2 L6,14 M10,2 L10,14 stroke=1.33 stroke-color=#ebedf5ff cap=round join=round
@@ -104,7 +104,7 @@ element group
                           end
                           element group
                             element group
-                              element group
+                              element drawing
                                 matrix 1,0,0,1,444,289
                                   path M3.33,2 L12.67,2 C13.4,2 14,2.6 14,3.33 L14,12.67 C14,13.4 13.4,14 12.67,14 L3.33,14 C2.6,14 2,13.4 2,12.67 L2,3.33 C2,2.6 2.6,2 3.33,2 Z stroke=1.33 stroke-color=#ebedf5ff cap=round join=round
                                 end
@@ -158,7 +158,7 @@ element group
                           end
                           element group
                             element group
-                              element group
+                              element drawing
                                 matrix 1,0,0,1,626,289
                                   path M4,14.67 C3.26,14.67 2.67,14.07 2.67,13.33 L2.67,2.67 C2.67,1.93 3.26,1.33 4,1.33 L9.33,1.33 C9.76,1.33 10.17,1.5 10.47,1.8 L12.86,4.2 C13.16,4.5 13.33,4.91 13.33,5.33 L13.33,13.33 C13.33,14.07 12.74,14.67 12,14.67 Z stroke=1.33 stroke-color=#ebedf5ff cap=round join=round
                                   path M9.33,1.33 L9.33,4.67 C9.33,5.03 9.63,5.33 10,5.33 L13.33,5.33 M6.67,6 L5.33,6 M10.67,8.67 L5.33,8.67 M10.67,11.33 L5.33,11.33 stroke=1.33 stroke-color=#ebedf5ff cap=round join=round

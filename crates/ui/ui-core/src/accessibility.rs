@@ -634,6 +634,15 @@ fn speaks_by_role(role: &Role) -> bool {
     matches!(role, Role::ProgressBar | Role::Separator) || role.live().is_some()
 }
 
+/// Whether `command` draws part of a picture: a bitmap or a path wherever it is drawn, and anything painted inside a [drawing](Role::Drawing), its words included, which are read as its name or, while it has none, not at all.
+fn draws_art(command: &DrawCommand, pictured: bool) -> bool {
+    match command {
+        DrawCommand::Image { .. } | DrawCommand::Path { .. } => true,
+        DrawCommand::Rect { .. } | DrawCommand::Line { .. } | DrawCommand::Text { .. } => pictured,
+        _ => false,
+    }
+}
+
 /// A node on its way into the tree: the box it was read for, if it holds what is inside that box, where in the frame's nesting it sits, and where it falls in reading order.
 struct Found {
     node: AccessNode,
@@ -1076,7 +1085,7 @@ pub struct BoxReading {
     pub direction: Option<Direction>,
 }
 
-/// One bitmap or piece of vector art a frame draws, as a reader meets it.
+/// One bitmap or piece of vector art a frame draws, or anything else it paints inside a drawing, as a reader meets it.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Artwork {
     /// Its command's place in the frame.
@@ -1167,7 +1176,7 @@ impl FrameReading {
         self.boxes.iter().map(|(node, reading)| (*node, reading))
     }
 
-    /// Every bitmap and piece of vector art the frame draws, in draw order.
+    /// Every bitmap and piece of vector art the frame draws, and everything else it paints inside a drawing, in draw order.
     pub fn artwork(&self) -> &[Artwork] {
         &self.artwork
     }
@@ -1197,6 +1206,8 @@ struct Open {
     node: Option<NodeId>,
     /// Whether a named box around the element is read in place of what it draws, with no control between them: see [`Role::name_replaces_content`].
     replaced: bool,
+    /// Whether the element is inside a [drawing](Role::Drawing), with no control between them: the words it draws there are part of the picture, as a document draws them inside an image, and never read on their own.
+    pictured: bool,
     /// How far the element and the boxes around it are moved from their places in the flow by sticking, on screen.
     shift: (f32, f32),
     /// Whether the element is inside a live region and outside every control in it: see [`Reading::announced`].
@@ -1267,6 +1278,7 @@ impl Reading {
                 drawn,
                 node: innermost,
                 replaced,
+                pictured,
                 shift: outer_shift,
                 announced,
             } = open.last().cloned().unwrap_or_default();
@@ -1318,6 +1330,7 @@ impl Reading {
                         && (replaced
                             || (label.is_some() && !inner.hidden && role.name_replaces_content()));
                     let is_control = controls.contains(&node);
+                    let inner_pictured = !is_control && (pictured || role == Role::Drawing);
                     let inner_drawn = match is_control {
                         true => Drawn::inside(&role, label.is_some()),
                         false => drawn,
@@ -1459,6 +1472,7 @@ impl Reading {
                         drawn: inner_drawn,
                         node: Some(node),
                         replaced: inner_replaced,
+                        pictured: inner_pictured,
                         shift,
                         announced,
                     });
@@ -1466,7 +1480,7 @@ impl Reading {
                 DrawCommand::PopElement => {
                     open.pop();
                 }
-                DrawCommand::Image { .. } | DrawCommand::Path { .. } => {
+                _ if draws_art(command, pictured) => {
                     reading.artwork.push(SeenArt {
                         index: at,
                         node: innermost,

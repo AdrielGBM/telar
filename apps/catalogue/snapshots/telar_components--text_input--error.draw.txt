@@ -21,7 +21,7 @@ element group
             element group
               rect 250,279 300x32 fill=#f5f7fcff border=2 border-color=#171a2eff radius=10
               rect 252,281 296x28 border=1 border-color=#ffffffff radius=8
-              element group
+              element textbox
                 matrix 1,0,0,1,262,279
                   clip 0,0 276x32
                     text 0,8 276x16.8 "ada.example.com" size=14 family=sans-serif weight=400 color=#171a2eff line-height=1.2 wrap=none

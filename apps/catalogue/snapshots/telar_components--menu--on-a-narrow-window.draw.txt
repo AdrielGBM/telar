@@ -13,7 +13,7 @@ element group
                   text 0,8 32.42x16.8 "View" size=14 family=sans-serif weight=400 color=#4059d8ff wrap=none lang=en
                 end
               end
-              element group
+              element drawing
                 matrix 1,0,0,1,132,157
                   path M0,0 L6,6 L12,0 stroke=1.5 stroke-color=#4059d8ff
                 end
@@ -60,7 +60,7 @@ element group
                                 text 0,10 202x16.8 "Size" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
                               end
                             end
-                            element group
+                            element drawing
                               matrix 1,0,0,1,218,12
                                 path M0,0 L6,6 L0,12 stroke=1.5 stroke-color=#616680ff
                               end

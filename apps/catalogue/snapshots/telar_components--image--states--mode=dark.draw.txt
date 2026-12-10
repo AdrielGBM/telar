@@ -6,7 +6,7 @@ element group
       element group
         element group
           element group
-            element group
+            element drawing
               matrix 1,0,0,1,192,252
                 clip 0,0 144x96
                   image 0,0 144x96 source=96x64

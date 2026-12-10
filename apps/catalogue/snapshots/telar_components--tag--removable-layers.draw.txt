@@ -21,7 +21,7 @@ element group
                     rect 372,284 32x32 fill=#00000000 border=2 border-color=#171a2eff radius=6
                     rect 374,286 28x28 border=1 border-color=#ffffffff radius=4
                     element group
-                      element group
+                      element drawing
                         matrix 1,0,0,1,380,292
                           path M12,4 L4,12 M4,4 L12,12 stroke=1.33 stroke-color=#ffffffff cap=round join=round
                         end
@@ -47,7 +47,7 @@ element group
                   element button
                     rect 456,284 32x32 fill=#0000000a border=1.5 border-color=#00000000 radius=6
                     element group
-                      element group
+                      element drawing
                         matrix 1,0,0,1,464,292
                           path M12,4 L4,12 M4,4 L12,12 stroke=1.33 stroke-color=#ffffffff cap=round join=round
                         end

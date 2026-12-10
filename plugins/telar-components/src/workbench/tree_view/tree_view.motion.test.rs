@@ -106,7 +106,11 @@ fn shutting_a_branch_moves_the_rows_below_up_along_as_its_rows_go_out_of_reach()
     let (x, y) = center(drawn_text(&tree.tree, "Button").expect("drawn").rect);
     tree.send(press(x, y));
     tree.send(release(x, y));
-    assert_ne!(tree.selected().as_deref(), Some("button"), "and not pressed");
+    assert_ne!(
+        tree.selected().as_deref(),
+        Some("button"),
+        "and not pressed"
+    );
 
     play_share(2);
     let shutting = top(&tree, "Layout");

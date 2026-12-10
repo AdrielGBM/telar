@@ -9,7 +9,7 @@ element group
             rect 28,28 138x44 fill=#eef1f8ff border=1 border-color=#84889aff radius=4
             element group
               element group
-                element group
+                element drawing
                   matrix 1,0,0,1,42,42
                     path M14,14 L11.11,11.11 stroke=1.33 stroke-color=#686d82ff cap=round join=round
                     path M12.67,7.33 C12.67,10.28 10.28,12.67 7.33,12.67 C4.39,12.67 2,10.28 2,7.33 C2,4.39 4.39,2 7.33,2 C10.28,2 12.67,4.39 12.67,7.33 Z stroke=1.33 stroke-color=#686d82ff cap=round join=round
@@ -17,7 +17,7 @@ element group
                 end
               end
             end
-            element group
+            element textbox
               matrix 1,0,0,1,65,28
                 clip 0,0 55x44
                   text 0,14 55.03x16.8 "furigana" size=14 family=sans-serif weight=400 color=#14161fff line-height=1.2 wrap=none
@@ -29,7 +29,7 @@ element group
                 element group
                   element group
                     element button
-                      element group
+                      element drawing
                         matrix 1,0,0,1,140,46
                           path M0,0 L8,8 M8,0 L0,8 stroke=1.5 stroke-color=#14161fff
                         end

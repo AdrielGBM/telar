@@ -10,8 +10,8 @@ use crate::display::table::content::{
 };
 use crate::shared::selection::Selection;
 use telar::{
-    AccessNode, ComponentList, Delivery, Event, MarkupCall, MarkupEach, MarkupFlow, PressCount, Rect, markup,
-    relayout_if_dirty,
+    AccessNode, ComponentList, Delivery, Event, MarkupCall, MarkupEach, MarkupFlow, PressCount,
+    Rect, markup, relayout_if_dirty,
 };
 
 use super::*;
@@ -339,7 +339,8 @@ fn a_keyed_row_under_an_if_inside_a_loop_comes_and_goes_with_what_it_reads() {
                     move || detailed.get(),
                     move |rows| match detailed.get() {
                         true => {
-                            let detail = vec![format!("{name} details"), String::new(), String::new()];
+                            let detail =
+                                vec![format!("{name} details"), String::new(), String::new()];
                             let key: Arc<str> = format!("{id}/details").into();
                             MarkupCall::call(
                                 rows,
@@ -1514,7 +1515,8 @@ impl Mounted {
         self.send(Event::Scrolled {
             delta: telar::ScrollDelta::Pixels { x: 0.0, y },
             x,
-            y: at, delivery: Delivery::Direct, 
+            y: at,
+            delivery: Delivery::Direct,
         });
         telar::testing::settle_motion();
         for _ in 0..4 {

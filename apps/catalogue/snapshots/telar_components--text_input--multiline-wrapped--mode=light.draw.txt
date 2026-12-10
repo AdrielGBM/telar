@@ -16,7 +16,7 @@ element group
             element scrollarea
               clip 262,286 276x51
                 matrix 1,0,0,1,262,286
-                  element group
+                  element textbox
                     matrix 1,0,0,1,0,0
                       clip 0,0 276x51
                         text 0,0 276x51 "Ring twice and leave the parcel with the neighbor at number twelve if nobody answers; the side gate is open until six.!" size=14 family=sans-serif weight=400 color=#171a2eff line-height=1.2

@@ -39,7 +39,7 @@ element group
               element group
                 element group
                   element button
-                    element group
+                    element drawing
                       matrix 1,0,0,1,584,240
                         path M0,0 L10,10 M10,0 L0,10 stroke=1.5 stroke-color=#ebedf5ff
                       end

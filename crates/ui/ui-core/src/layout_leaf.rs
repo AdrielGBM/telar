@@ -3,6 +3,7 @@
 use geometry_core::Rect;
 use layout_core::{LayoutError, LayoutStyle, MeasureInput, NodeId};
 use reactive_core::RwSignal;
+use renderer_core::{Role, Semantics};
 use ui_tree::RenderNode;
 
 use crate::context;
@@ -35,53 +36,61 @@ impl LayoutLeaf {
 
     /// `content`, drawn from the leaf's top-left corner, wherever layout put it.
     pub fn at_layout_position(&self, content: RenderNode) -> RenderNode {
-        self.at_layout_position_as(renderer_core::Semantics::group, content)
+        self.at_layout_position_as(Role::Group, content)
     }
 
     /// As [`Self::at_layout_position_as`], for a picture a document can show by its address: there the box is the picture, and `content` is what every other target draws.
     pub(crate) fn picture_at_layout_position(
         &self,
         picture: impl FnOnce() -> Option<renderer_core::Picture>,
-        semantics: impl FnOnce() -> renderer_core::Semantics,
+        role: Role,
         content: RenderNode,
     ) -> RenderNode {
         if ui_tree::element_capture()
             && let Some(picture) = picture()
         {
-            let element = crate::element::showing(self.node, semantics(), picture);
+            let element = crate::element::showing(self.node, Semantics::of(role), picture);
             return crate::element::holding(element, [content]);
         }
-        self.at_layout_position_as(semantics, content)
+        self.at_layout_position_as(role, content)
     }
 
-    /// As [`Self::at_layout_position_as`], for a field that says what it shows while it holds the keyboard, its caret in the leaf's own coordinates. `editing` is only called on the target that reads it. See [`renderer_core::Element::editing`].
+    /// As [`Self::described_at_layout_position`], for a field that says what it shows while it holds the keyboard, its caret in the leaf's own coordinates. `editing` is only called on the target that reads it. See [`renderer_core::Element::editing`].
     pub(crate) fn at_layout_position_editing(
         &self,
-        semantics: impl FnOnce() -> renderer_core::Semantics,
+        role: Role,
+        semantics: impl FnOnce() -> Semantics,
         editing: impl FnOnce() -> renderer_core::Editing,
         content: RenderNode,
     ) -> RenderNode {
         if ui_tree::element_capture() {
-            let element = crate::element::editing(self.node, semantics(), editing());
+            let element =
+                crate::element::editing(self.node, semantics().with_role(role), editing());
             return crate::element::holding(element, [content]);
         }
-        self.at_layout_position_as(semantics, content)
+        self.described_at_layout_position(role, semantics, content)
     }
 
-    /// As [`Self::at_layout_position`], for a leaf that is more than a box — artwork, a bitmap — and has to say so where the box becomes an element. `semantics` is only called on that target.
-    pub fn at_layout_position_as(
+    /// As [`Self::at_layout_position`], for a leaf that is more than a box — artwork, a bitmap — and says what it is with `role`. The role travels on every target, because the accessibility snapshot reads it along the frame's element nesting: a canvas is a picture to a reader wherever it is drawn.
+    pub fn at_layout_position_as(&self, role: Role, content: RenderNode) -> RenderNode {
+        self.described_at_layout_position(role, Semantics::group, content)
+    }
+
+    /// As [`Self::at_layout_position_as`], for a leaf that says more of itself than its role where the box becomes an element: `semantics`, with `role` in place of its own. `semantics` is only called on that target, so a view that builds no element is not subscribed to what it reads.
+    pub(crate) fn described_at_layout_position(
         &self,
-        semantics: impl FnOnce() -> renderer_core::Semantics,
+        role: Role,
+        semantics: impl FnOnce() -> Semantics,
         content: RenderNode,
     ) -> RenderNode {
         // Every leaf is placed through here, which makes it the one place a document backend has to be told about them. The translation is dropped there rather than carried: it says where the box goes, which on that target is already what the element says, and emitting both stepped a row of cards diagonally down the page.
         if ui_tree::element_capture() {
-            let element = crate::element::with_semantics(self.node, semantics());
+            let element = crate::element::with_semantics(self.node, semantics().with_role(role));
             return crate::element::holding(element, [content]);
         }
         let r = self.rect.get();
         crate::element::holding(
-            crate::element::identity(self.node),
+            crate::element::identity_as(self.node, Semantics::of(role)),
             [RenderNode::translate(r.x, r.y, [content])],
         )
     }

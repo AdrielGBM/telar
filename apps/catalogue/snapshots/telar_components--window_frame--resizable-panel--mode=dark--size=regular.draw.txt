@@ -21,7 +21,7 @@ element group
                   element group
                     element button
                       rect 540,198 32x32 fill=#ffffff0d border=1.5 border-color=#00000000 radius=10
-                      element group
+                      element drawing
                         matrix 1,0,0,1,551,209
                           path M0,0 L10,10 M10,0 L0,10 stroke=1.5 stroke-color=#ebedf5ff
                         end

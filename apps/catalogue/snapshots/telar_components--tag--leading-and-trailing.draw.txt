@@ -26,7 +26,7 @@ element group
               element progressbar
                 element group
                   matrix 1,0,0,1,0,0
-                    element group
+                    element drawing
                       matrix 1,0,0,1,362,295
                         path M5,0 C7.76,0 10,2.24 10,5 C10,7.76 7.76,10 5,10 C2.24,10 0,7.76 0,5 stroke=1.5 stroke-color=#1f6bc7ff
                       end

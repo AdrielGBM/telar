@@ -70,10 +70,8 @@ impl Component for Path {
                 draw(local, &crate::inherit::inherited_text_style(self.leaf.node))
             }
         });
-        self.leaf.at_layout_position_as(
-            renderer_core::Semantics::drawing,
-            RenderNode::path(data, style),
-        )
+        self.leaf
+            .at_layout_position_as(renderer_core::Role::Drawing, RenderNode::path(data, style))
     }
 
     fn on_event(&mut self, _event: &Event) -> EventResult {

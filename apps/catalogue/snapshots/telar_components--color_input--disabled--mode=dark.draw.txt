@@ -16,7 +16,7 @@ element group
                 rect 16,39 301x32 fill=#12141cff border=1 border-color=#99a1b8ff radius=10
                 element group
                   element group
-                    element group
+                    element drawing
                       clip 25,48 14x14 radius=7
                         matrix 1,0,0,1,25,48
                           rect 0,0 14x14 fill=#1c1f29ff
@@ -46,7 +46,7 @@ element group
                   end
                 end
                 element group
-                  element group
+                  element drawing
                     matrix 1,0,0,1,295,52
                       path M0,0 L6,6 L12,0 stroke=1.5 stroke-color=#99a1b8b3
                     end

@@ -7,7 +7,7 @@ element group
         element group
           rect 30,226 300x188 fill=#ffffffff border=1 border-color=#dbdeedff radius=16
           element group
-            element group
+            element drawing
               matrix 1,0,0,1,54,250
                 path M9.33,2.67 L22.67,2.67 C24.14,2.67 25.33,3.86 25.33,5.33 L25.33,26.67 C25.33,28.14 24.14,29.33 22.67,29.33 L9.33,29.33 C7.86,29.33 6.67,28.14 6.67,26.67 L6.67,5.33 C6.67,3.86 7.86,2.67 9.33,2.67 Z stroke=2.67 stroke-color=#bd2461ff cap=round join=round
                 path M16,24 L16.01,24 stroke=2.67 stroke-color=#bd2461ff cap=round join=round

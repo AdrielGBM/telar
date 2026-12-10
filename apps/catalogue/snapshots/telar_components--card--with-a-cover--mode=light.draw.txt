@@ -10,7 +10,7 @@ element group
             clip 261,151 278x298 radius=11
               element group
                 element group
-                  element group
+                  element drawing
                     matrix 1,0,0,1,260,150
                       clip 0,0 280x140
                         image 0,-23.33 280x186.67 source=96x64

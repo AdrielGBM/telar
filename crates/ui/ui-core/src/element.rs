@@ -48,7 +48,7 @@ pub(crate) fn identity(node: NodeId) -> Arc<Element> {
     identity_as(node, Semantics::of(renderer_core::Role::Group))
 }
 
-fn identity_as(node: NodeId, semantics: Semantics) -> Arc<Element> {
+pub(crate) fn identity_as(node: NodeId, semantics: Semantics) -> Arc<Element> {
     Arc::new(Element::new(
         ElementId(node.into()),
         semantics,

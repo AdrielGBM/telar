@@ -32,7 +32,7 @@ element group
           element group
             rect 192,247 32x32 fill=#f06b701a radius=10
             element group
-              element group
+              element drawing
                 matrix 1,0,0,1,200,255
                   path M6.67,7.33 L6.67,11.33 M9.33,7.33 L9.33,11.33 M12.67,4 L12.67,13.33 C12.67,14.07 12.07,14.67 11.33,14.67 L4.67,14.67 C3.93,14.67 3.33,14.07 3.33,13.33 L3.33,4 M2,4 L14,4 M5.33,4 L5.33,2.67 C5.33,1.93 5.93,1.33 6.67,1.33 L9.33,1.33 C10.07,1.33 10.67,1.93 10.67,2.67 L10.67,4 stroke=1.33 stroke-color=#f06b70ff cap=round join=round
                 end

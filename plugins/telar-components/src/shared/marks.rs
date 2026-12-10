@@ -7,7 +7,7 @@ use std::sync::Arc;
 use telar::{
     Accessible, Color, Component, ControlSize, Direction, EventResult, IconName, LayoutError,
     LayoutItem, LayoutLeaf, LayoutStyle, LineCap, LineJoin, NodeId, ObjectFit, Paint, PathData,
-    PathStyle, Point, Rect, RenderNode, Semantics, Stroke, SvgData, TextStyle, Transform, box_item,
+    PathStyle, Point, Rect, RenderNode, Role, Stroke, SvgData, TextStyle, Transform, box_item,
     direction_at, inherited_text_style, style_follows,
 };
 
@@ -406,7 +406,7 @@ impl Component for MarkLeaf {
                 )
             }
         };
-        self.leaf.at_layout_position_as(Semantics::drawing, drawing)
+        self.leaf.at_layout_position_as(Role::Drawing, drawing)
     }
 
     fn on_event(&mut self, _event: &telar::Event) -> EventResult {

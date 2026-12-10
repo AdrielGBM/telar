@@ -11,7 +11,7 @@ element group
               element group
                 element group
                   element button
-                    element group
+                    element drawing
                       matrix 1,0,0,1,275,294
                         path M6,0 L0,6 L6,12 stroke=1.5 stroke-color=#171a2e7d
                       end
@@ -88,7 +88,7 @@ element group
                 end
                 element group
                   element button
-                    element group
+                    element drawing
                       matrix 1,0,0,1,519,294
                         path M0,0 L6,6 L0,12 stroke=1.5 stroke-color=#171a2eb3
                       end

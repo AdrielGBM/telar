@@ -1182,9 +1182,11 @@ impl Editor {
         if !focused {
             self.drawn_caret.set(None);
             let layers = std::iter::once(text_node).chain(underlines);
-            return self
-                .leaf
-                .at_layout_position_as(|| self.semantics(), clipped(area, layers));
+            return self.leaf.described_at_layout_position(
+                self.role.clone(),
+                || self.semantics(),
+                clipped(area, layers),
+            );
         }
         let highlight = match composed {
             Some(_) => None,
@@ -1229,6 +1231,7 @@ impl Editor {
             .chain(composing)
             .chain(caret_node);
         self.leaf.at_layout_position_editing(
+            self.role.clone(),
             || self.semantics(),
             || self.editing(&text, caret, caret_rect),
             clipped(area, layers),

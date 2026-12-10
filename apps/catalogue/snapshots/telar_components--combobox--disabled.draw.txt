@@ -15,7 +15,7 @@ element group
             element group
               element group
                 element group
-                  element group
+                  element combobox
                     matrix 1,0,0,1,321,295
                       clip 0,0 142x32
                         text 0,8 142x16.8 "Marlow" size=14 family=sans-serif weight=400 color=#616680ff line-height=1.2 wrap=none
@@ -30,7 +30,7 @@ element group
               end
             end
             element group
-              element group
+              element drawing
                 matrix 1,0,0,1,469,308
                   path M0,0 L6,6 L12,0 stroke=1.5 stroke-color=#616680b3
                 end

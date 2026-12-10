@@ -13,7 +13,7 @@ element group
                   text 0,8 32.42x16.8 "View" size=14 family=sans-serif weight=400 color=#7e9dffff wrap=none lang=en
                 end
               end
-              element group
+              element drawing
                 matrix 1,0,0,1,64,29
                   path M0,0 L6,6 L12,0 stroke=1.5 stroke-color=#7e9dffff
                 end
@@ -58,7 +58,7 @@ element group
                                   text 0,10 29.48x15.12 "Light" size=12.6 family=sans-serif weight=400 color=#99a1b8ff wrap=none lang=en
                                 end
                               end
-                              element group
+                              element drawing
                                 matrix 1,0,0,1,160,12
                                   path M0,0 L6,6 L0,12 stroke=1.5 stroke-color=#99a1b8ff
                                 end
@@ -74,7 +74,7 @@ element group
                                   text 0,10 120x16.8 "Zoom" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
                                 end
                               end
-                              element group
+                              element drawing
                                 matrix 1,0,0,1,160,48
                                   path M0,0 L6,6 L0,12 stroke=1.5 stroke-color=#99a1b8ff
                                 end
@@ -87,7 +87,7 @@ element group
                             end
                             element menuitemcheckbox
                               element group
-                                element group
+                                element drawing
                                   matrix 1,0,0,1,11,94
                                     path M0,5.5 L3.8,9.5 L10,1 stroke=1.5 stroke-color=#ebedf5ff
                                   end
@@ -136,7 +136,7 @@ element group
                               element group
                                 element menuitemradio
                                   element group
-                                    element group
+                                    element drawing
                                       matrix 1,0,0,1,11,13
                                         path M0,5.5 L3.8,9.5 L10,1 stroke=1.5 stroke-color=#00000000
                                       end
@@ -152,7 +152,7 @@ element group
                                 end
                                 element menuitemradio
                                   element group
-                                    element group
+                                    element drawing
                                       matrix 1,0,0,1,11,49
                                         path M0,5.5 L3.8,9.5 L10,1 stroke=1.5 stroke-color=#ebedf5ff
                                       end
@@ -168,7 +168,7 @@ element group
                                 end
                                 element menuitemradio
                                   element group
-                                    element group
+                                    element drawing
                                       matrix 1,0,0,1,11,85
                                         path M0,5.5 L3.8,9.5 L10,1 stroke=1.5 stroke-color=#00000000
                                       end

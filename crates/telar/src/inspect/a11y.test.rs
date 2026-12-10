@@ -99,6 +99,123 @@ fn a_control_that_draws_no_words_is_unnamed() {
     assert_eq!(found(&report(named_by_the_app), Rule::UnnamedControl), 0);
 }
 
+fn chart() -> crate::Canvas {
+    crate::Canvas::new(LayoutStyle::new().width(120.0).height(80.0), |rect| {
+        let bar = |x: f32, height: f32| {
+            let data = PathData::polygon(&[
+                Point::new(x, rect.height - 16.0 - height),
+                Point::new(x + 20.0, rect.height - 16.0 - height),
+                Point::new(x + 20.0, rect.height - 16.0),
+                Point::new(x, rect.height - 16.0),
+            ]);
+            crate::RenderNode::path(Arc::new(data), PathStyle::default().with_fill(INK))
+        };
+        crate::RenderNode::group([
+            bar(10.0, 40.0),
+            bar(50.0, 24.0),
+            crate::RenderNode::text(
+                "Jan  Feb",
+                Rect::new(10.0, rect.height - 14.0, 100.0, 14.0),
+                TextStyle::new(11.0, INK),
+            ),
+        ])
+    })
+    .unwrap()
+}
+
+fn heard(play: &Play) -> Vec<(Role, String)> {
+    play.snapshot()
+        .into_iter()
+        .map(|node| (node.role, node.name))
+        .collect()
+}
+
+#[test]
+fn a_named_canvas_is_one_picture_whatever_it_draws() {
+    fn named(_: &PreviewCtx) -> Built {
+        column(vec![box_item(chart().a11y_label(|| "Sales by month"))])
+    }
+    let entry = entry(named).locale(const { &crate::locale_tag!("en") });
+    let play = Play::mount(&entry).unwrap();
+    assert_eq!(
+        heard(&play),
+        [(Role::Drawing, "Sales by month".to_string())],
+        "the bars and the words drawn under them are the one picture its name stands for"
+    );
+    assert!(play.check_a11y().is_clean(), "{}", play.check_a11y());
+}
+
+#[test]
+fn an_unnamed_canvas_is_reported_once_and_its_words_are_not_read() {
+    fn bare(_: &PreviewCtx) -> Built {
+        column(vec![box_item(chart())])
+    }
+    let entry = entry(bare).locale(const { &crate::locale_tag!("en") });
+    let play = Play::mount(&entry).unwrap();
+    assert_eq!(heard(&play), []);
+    assert_eq!(found(&play.check_a11y(), Rule::UnnamedPicture), 1);
+}
+
+#[test]
+fn a_canvas_is_a_picture_whatever_shapes_it_paints() {
+    fn meter() -> Result<crate::Canvas, LayoutError> {
+        crate::Canvas::new(LayoutStyle::new().width(120.0).height(12.0), |rect| {
+            crate::RenderNode::group([
+                crate::RenderNode::rect(rect, RectStyle::default().with_fill(GRAY)),
+                crate::RenderNode::rect(
+                    Rect::new(0.0, 0.0, rect.width * 0.4, rect.height),
+                    RectStyle::default().with_fill(INK),
+                ),
+            ])
+        })
+    }
+    fn bare(_: &PreviewCtx) -> Built {
+        column(vec![box_item(meter()?)])
+    }
+    fn named(_: &PreviewCtx) -> Built {
+        column(vec![box_item(meter()?.a11y_label(|| "40% full"))])
+    }
+    assert_eq!(found(&report(bare), Rule::UnnamedPicture), 1);
+    assert_eq!(found(&report(named), Rule::UnnamedPicture), 0);
+}
+
+#[cfg(feature = "svg")]
+#[test]
+fn a_named_svg_is_one_picture() {
+    fn named(_: &PreviewCtx) -> Built {
+        let shape = |points: &[Point]| crate::VectorCommand::Path {
+            data: Arc::new(PathData::polygon(points)),
+            style: Arc::new(PathStyle::default().with_fill(INK)),
+        };
+        let data = Arc::new(crate::SvgData::from_baked_vector(
+            (24.0, 24.0),
+            vec![
+                shape(&[
+                    Point::new(2.0, 2.0),
+                    Point::new(22.0, 2.0),
+                    Point::new(12.0, 22.0),
+                ]),
+                shape(&[
+                    Point::new(10.0, 6.0),
+                    Point::new(14.0, 6.0),
+                    Point::new(12.0, 10.0),
+                ]),
+            ],
+        ));
+        let svg = crate::Svg::new(
+            LayoutStyle::new(),
+            move || Arc::clone(&data),
+            || None,
+            || crate::ObjectFit::Contain,
+        )?;
+        column(vec![box_item(svg.a11y_label(|| "Warning"))])
+    }
+    let entry = entry(named).locale(const { &crate::locale_tag!("en") });
+    let play = Play::mount(&entry).unwrap();
+    assert_eq!(heard(&play), [(Role::Drawing, "Warning".to_string())]);
+    assert!(play.check_a11y().is_clean(), "{}", play.check_a11y());
+}
+
 #[test]
 fn a_picture_needs_a_name_or_to_be_hidden() {
     fn bare(_: &PreviewCtx) -> Built {

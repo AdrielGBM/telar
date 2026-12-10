@@ -3,8 +3,8 @@ use std::rc::Rc;
 
 use telar::testing::{hold, key_with, lay_out, moved, press, release, route};
 use telar::{
-    Accessible, AlignItems, ComponentList, Container, Direction, Key, LayoutStyle, MarkupCall, MarkupEach, NamedKey,
-    Rect, RwSignal, box_item, markup, signal, track_layout,
+    Accessible, AlignItems, ComponentList, Container, Direction, Key, LayoutStyle, MarkupCall,
+    MarkupEach, NamedKey, Rect, RwSignal, box_item, markup, signal, track_layout,
 };
 
 use super::*;
@@ -200,7 +200,10 @@ fn carry(list: &mut List, from: usize, path: &[((f64, f64), &str)]) {
         .chars()
         .filter(char::is_ascii_lowercase)
         .collect();
-    assert_eq!(read, order, "the drop is reported as the move the list showed");
+    assert_eq!(
+        read, order,
+        "the drop is reported as the move the list showed"
+    );
 }
 
 /// The point `by` past the middle of slot `slot` in the order the list is read.
@@ -257,7 +260,10 @@ fn the_first_and_the_last_item_open_one_room_at_either_edge() {
         carry(&mut list, 0, &path);
 
         let mut list = letters("abcd", axis, false, DropPreview::Gap);
-        let path = [(list.slot(3, 0.75), "abc_"), (far(&list, 0, -900.0), "_abc")];
+        let path = [
+            (list.slot(3, 0.75), "abc_"),
+            (far(&list, 0, -900.0), "_abc"),
+        ];
         carry(&mut list, 3, &path);
 
         let mut list = letters("abcd", axis, false, DropPreview::Gap);
@@ -283,8 +289,7 @@ fn an_item_flicked_past_the_end_is_held_where_it_was_pressed() {
 }
 
 #[test]
-fn a_wrapped_list_closes_the_room_in_the_line_the_item_left_and_opens_it_in_the_line_it_is_over()
-{
+fn a_wrapped_list_closes_the_room_in_the_line_the_item_left_and_opens_it_in_the_line_it_is_over() {
     across_lines(Direction::Ltr);
 }
 
@@ -300,7 +305,13 @@ fn a_row_read_right_to_left_shows_one_copy_and_one_room_from_the_middle_to_eithe
 
 /// From the first line to the second and back, to the end of the list, and from the second line to the first, in a list read in `direction`.
 fn across_lines(direction: Direction) {
-    let mut list = letters_in(direction, "abcdef", Axis::Horizontal, true, DropPreview::Gap);
+    let mut list = letters_in(
+        direction,
+        "abcdef",
+        Axis::Horizontal,
+        true,
+        DropPreview::Gap,
+    );
     let path = [
         (list.slot(1, 0.75), "a_c/def"),
         (list.slot(4, 0.25), "acd/_ef"),
@@ -311,7 +322,13 @@ fn across_lines(direction: Direction) {
     carry(&mut list, 1, &path);
     assert_eq!(*list.moves.borrow(), [(1, 4)]);
 
-    let mut list = letters_in(direction, "abcdef", Axis::Horizontal, true, DropPreview::Gap);
+    let mut list = letters_in(
+        direction,
+        "abcdef",
+        Axis::Horizontal,
+        true,
+        DropPreview::Gap,
+    );
     let path = [
         (list.slot(1, 0.25), "a_b/cdf"),
         (far(&list, 0, -400.0), "_ab/cdf"),
@@ -348,7 +365,13 @@ fn a_keyboard_step_moves_the_item_without_lifting_it() {
 #[test]
 fn right_to_left_a_keyboard_step_lands_where_the_pointer_would() {
     stepped_later(Direction::Rtl, NamedKey::ArrowLeft);
-    let mut list = letters_in(Direction::Rtl, "abcd", Axis::Horizontal, false, DropPreview::Gap);
+    let mut list = letters_in(
+        Direction::Rtl,
+        "abcd",
+        Axis::Horizontal,
+        false,
+        DropPreview::Gap,
+    );
     let path = [(list.slot(2, 0.75), "ac_d")];
     carry(&mut list, 1, &path);
 }
@@ -359,7 +382,10 @@ fn stepped_later(direction: Direction, later: NamedKey) {
     let at = list.slot(1, 0.5);
     list.press(at);
     list.release(at);
-    route(&mut list.tree, &key_with(Key::Named(later), hold(false, true)));
+    route(
+        &mut list.tree,
+        &key_with(Key::Named(later), hold(false, true)),
+    );
     hold(false, false);
     telar::testing::advance_time(std::time::Duration::from_millis(16));
     assert_eq!(

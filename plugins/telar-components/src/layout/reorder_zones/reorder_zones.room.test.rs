@@ -53,7 +53,11 @@ struct Board {
 }
 
 /// The items of container `zone` of `items`, each holding its [`swatch`], written as a `for … key` loop, or a `virtual` one under `rows`.
-fn looped(items: RwSignal<Vec<Vec<char>>>, zone: usize, rows: Option<VirtualRows>) -> ReorderItems<char> {
+fn looped(
+    items: RwSignal<Vec<Vec<char>>>,
+    zone: usize,
+    rows: Option<VirtualRows>,
+) -> ReorderItems<char> {
     markup(move |list| {
         let source = move || items.get()[zone].clone();
         let row = |row: &mut ChildrenSink, name: char| MarkupCall::call(row, name, swatch);
@@ -141,11 +145,8 @@ fn board(zones: &[&str], run: Run, preview: DropPreview) -> Board {
         Axis::Horizontal => LayoutStyle::new().flex_column(),
         Axis::Vertical => LayoutStyle::new().flex_row(),
     };
-    let root = Container::new(
-        stacked.gap(24.0).align_items(AlignItems::START),
-        containers,
-    )
-    .unwrap();
+    let root =
+        Container::new(stacked.gap(24.0).align_items(AlignItems::START), containers).unwrap();
     let node = root.layout_node();
     let tree = ComponentList::new(box_item(root));
     lay_out(node, 800.0, 600.0);
@@ -322,7 +323,10 @@ fn a_virtual_column_shows_one_copy_and_one_room() {
         (board.slot(0, 2, 0.75), &["ac_d", "xy"]),
     ];
     board.carry((0, 1), &path);
-    assert_eq!(board.items.peek(), [vec!['a', 'c', 'b', 'd'], vec!['x', 'y']]);
+    assert_eq!(
+        board.items.peek(),
+        [vec!['a', 'c', 'b', 'd'], vec!['x', 'y']]
+    );
 }
 
 #[test]
@@ -334,10 +338,18 @@ fn with_reduced_motion_the_containers_show_the_same_one_copy_and_one_room() {
 
 #[test]
 fn with_a_line_nothing_moves_and_the_item_stays_where_it_is() {
-    let mut board = board(&["abc", "xy"], Run::Strip(Axis::Horizontal), DropPreview::Line);
+    let mut board = board(
+        &["abc", "xy"],
+        Run::Strip(Axis::Horizontal),
+        DropPreview::Line,
+    );
     let from = board.slot(0, 1, 0.5);
     board.route(press(from.0, from.1));
-    for at in [board.slot(1, 1, 0.25), board.slot(0, 0, 0.25), (700.0, 500.0)] {
+    for at in [
+        board.slot(1, 1, 0.25),
+        board.slot(0, 0, 0.25),
+        (700.0, 500.0),
+    ] {
         assert_eq!(
             board.route(moved(at.0, at.1)),
             Shown {
@@ -354,7 +366,11 @@ fn with_a_line_nothing_moves_and_the_item_stays_where_it_is() {
 
 #[test]
 fn a_keyboard_step_across_containers_moves_the_item_without_lifting_it() {
-    let mut board = board(&["abc", "xy"], Run::Strip(Axis::Horizontal), DropPreview::Gap);
+    let mut board = board(
+        &["abc", "xy"],
+        Run::Strip(Axis::Horizontal),
+        DropPreview::Gap,
+    );
     let at = board.slot(0, 2, 0.5);
     board.route(press(at.0, at.1));
     board.route(release(at.0, at.1));

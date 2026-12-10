@@ -13,13 +13,13 @@ element group
           element group
             rect 250,295 300x32 fill=#12141cff border=1 border-color=#63697aff radius=10
             element group
-              element group
+              element drawing
                 matrix 1,0,0,1,261,306
                   path M4,0 L10,0 L10,6 M10,0 L0,10 stroke=1.5 stroke-color=#ebedf5ff
                 end
               end
             end
-            element group
+            element textbox
               matrix 1,0,0,1,278,295
                 clip 0,0 205x32
                   text 0,8 205x16.8 "files.example.com/logo" size=14 family=sans-serif weight=400 color=#ebedf5ff line-height=1.2 wrap=none

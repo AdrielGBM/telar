@@ -12,7 +12,7 @@ element group
           end
           element group
             rect 250,293 300x40 fill=#f5f7fcff border=1 border-color=#7e8398ff radius=10
-            element group
+            element textbox
               matrix 1,0,0,1,265,293
                 clip 0,0 270x40
                   text 0,11 270x18.9 "Ad" size=15.75 family=sans-serif weight=400 color=#171a2eff line-height=1.2 wrap=none

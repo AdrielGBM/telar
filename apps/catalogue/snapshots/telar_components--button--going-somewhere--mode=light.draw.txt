@@ -20,7 +20,7 @@ element group
                 text 0,8 107x16.8 "View the source" size=14 family=sans-serif weight=400 color=#616680ff wrap=none lang=en
               end
             end
-            element group
+            element drawing
               matrix 1,0,0,1,516,295
                 path M4,0 L10,0 L10,6 M10,0 L0,10 stroke=1.5 stroke-color=#616680ff
               end

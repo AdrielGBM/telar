@@ -1,0 +1,21 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#1c1f29ff
+  element group
+    element group
+      element group
+        element drawing
+          matrix 1,0,0,1,16,16
+            path M20,75.2 L60,75.2 L60,120 L20,120 Z fill=#7394ffff
+            text 0,124 80x16 "Jan" size=12 family=sans-serif weight=400 color=#99a1b8ff align=center
+            path M100,45.33 L140,45.33 L140,120 L100,120 Z fill=#7394ffff
+            text 80,124 80x16 "Feb" size=12 family=sans-serif weight=400 color=#99a1b8ff align=center
+            path M180,8 L220,8 L220,120 L180,120 Z fill=#7394ffff
+            text 160,124 80x16 "Mar" size=12 family=sans-serif weight=400 color=#99a1b8ff align=center
+            path M0,120 L240,120 stroke=1 stroke-color=#ebedf5ff
+          end
+        end
+      end
+    end
+  end
+end

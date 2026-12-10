@@ -39,7 +39,7 @@ element group
               element group
                 element group
                   element button
-                    element group
+                    element drawing
                       matrix 1,0,0,1,27,27
                         path M0,0 L10,10 M10,0 L0,10 stroke=1.5 stroke-color=#171a2eff
                       end
@@ -64,7 +64,7 @@ element group
                 element group
                   rect 0,23 248x32 fill=#f5f7fcff border=2 border-color=#171a2eff radius=10
                   rect 2,25 244x28 border=1 border-color=#ffffffff radius=8
-                  element group
+                  element textbox
                     matrix 1,0,0,1,12,23
                       clip 0,0 224x32
                         text 0,8 224x16.8 "" size=14 family=sans-serif weight=400 color=#171a2eff line-height=1.2 wrap=none

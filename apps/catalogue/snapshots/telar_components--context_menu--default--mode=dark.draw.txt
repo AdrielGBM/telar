@@ -107,7 +107,7 @@ element group
                                   text 0,10 144x16.8 "Share" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
                                 end
                               end
-                              element group
+                              element drawing
                                 matrix 1,0,0,1,160,129
                                   path M0,0 L6,6 L0,12 stroke=1.5 stroke-color=#99a1b8ff
                                 end

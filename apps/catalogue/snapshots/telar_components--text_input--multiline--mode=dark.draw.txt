@@ -17,7 +17,7 @@ element group
               element scrollarea
                 clip 262,278 276x50
                   matrix 1,0,0,1,262,278
-                    element group
+                    element textbox
                       matrix 1,0,0,1,0,0
                         clip 0,0 276x50
                           text 0,0 276x50 "Ring twice\nLeave it by the door" size=14 family=sans-serif weight=400 color=#ebedf5ff line-height=1.2

@@ -6,12 +6,11 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use telar::{
-    Accessible, AlignItems, Border, BorderRadius, ChordModifiers, Children, Clip, ClippedItem,
-    ConsumedKeys, Container, Direction, Handler,
-    JustifyContent, Key, KeyNav, KeyNavMove, LayoutError, LayoutItem, LayoutScrollArea,
-    LayoutStyle, Memo, NamedKey, Props, Reactive, ReactiveList, Rect, RectStyle, RwSignal,
-    ScrollbarStyle, ShapeStyle, Size, SortDirection, StyledContainer, Text, TextAlign, TextWrap,
-    box_item, children, direction_at,
+    Accessible, AlignItems, Border, BorderRadius, Children, ChordModifiers, Clip, ClippedItem,
+    ConsumedKeys, Container, Direction, Handler, JustifyContent, Key, KeyNav, KeyNavMove,
+    LayoutError, LayoutItem, LayoutScrollArea, LayoutStyle, Memo, NamedKey, Props, Reactive,
+    ReactiveList, Rect, RectStyle, RwSignal, ScrollbarStyle, ShapeStyle, Size, SortDirection,
+    StyledContainer, Text, TextAlign, TextWrap, box_item, children, direction_at,
     focus::{self, Role, SetPosition},
     memo, signal, track_layout, untrack,
 };
@@ -329,7 +328,9 @@ fn grid_keys(multiple: bool) -> ConsumedKeys {
     let corners = [M::CTRL, M::META, M::CTRL.with(M::META)]
         .into_iter()
         .flat_map(|held| [held, held.with(M::SHIFT)])
-        .fold(ConsumedKeys::EMPTY, |keys, held| keys | ConsumedKeys::EDGES.chord(held));
+        .fold(ConsumedKeys::EMPTY, |keys, held| {
+            keys | ConsumedKeys::EDGES.chord(held)
+        });
     let every = match multiple {
         true => ConsumedKeys::character('a').chord(telar::keyboard_convention().primary_chord()),
         false => ConsumedKeys::EMPTY,

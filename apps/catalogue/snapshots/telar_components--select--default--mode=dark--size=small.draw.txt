@@ -28,7 +28,7 @@ element group
               end
             end
             element group
-              element group
+              element drawing
                 matrix 1,0,0,1,464,308
                   path M0,0 L4,4 L8,0 stroke=1.5 stroke-color=#ebedf5b3
                 end

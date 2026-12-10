@@ -32,7 +32,7 @@ element group
                   element group
                     element group
                       rect 167,234 301x32 fill=#12141cff border=1 border-color=#63697aff radius=10
-                      element group
+                      element textbox
                         matrix 1,0,0,1,179,234
                           clip 0,0 277x32
                             text 0,8 277x16.8 "Logo" size=14 family=sans-serif weight=400 color=#ebedf5ff line-height=1.2 wrap=none
@@ -70,7 +70,7 @@ element group
                         element group
                           element group
                             element button
-                              element group
+                              element drawing
                                 matrix 1,0,0,1,448,299
                                   path M0,4 L8,4 stroke=1.5 stroke-color=#ebedf5ff
                                 end
@@ -80,7 +80,7 @@ element group
                         end
                       end
                     end
-                    element group
+                    element spinbutton
                       matrix 1,0,0,1,332,287
                         clip 0,0 104x32
                           text 0,8 104x16.8 "2" size=14 family=sans-serif weight=400 color=#ebedf5ff align=center line-height=1.2 wrap=none
@@ -92,7 +92,7 @@ element group
                         element group
                           element group
                             element button
-                              element group
+                              element drawing
                                 matrix 1,0,0,1,312,299
                                   path M0,4 L8,4 M4,0 L4,8 stroke=1.5 stroke-color=#ebedf5ff
                                 end
@@ -134,7 +134,7 @@ element group
                       end
                     end
                     element group
-                      element group
+                      element drawing
                         matrix 1,0,0,1,296,336
                           path M0,0 L6,6 L12,0 stroke=1.5 stroke-color=#ebedf5b3
                         end
@@ -174,7 +174,7 @@ element group
                 element group
                   element group
                     rect 167,359 301x32 fill=#12141cff border=1 border-color=#63697aff radius=10
-                    element group
+                    element textbox
                       matrix 1,0,0,1,179,359
                         clip 0,0 277x32
                           text 0,8 277x16.8 "https://" size=14 family=sans-serif weight=400 color=#ebedf5b3 line-height=1.2 wrap=none

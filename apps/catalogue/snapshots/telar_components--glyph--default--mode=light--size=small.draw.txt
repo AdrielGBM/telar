@@ -4,7 +4,7 @@ element group
   element group
     element group
       element group
-        element group
+        element drawing
           matrix 1,0,0,1,16,16
             path M6,3 C6,4.66 4.66,6 3,6 C1.34,6 0,4.66 0,3 C0,1.34 1.34,0 3,0 C4.66,0 6,1.34 6,3 Z M5.12,5.12 L8,8 stroke=1.5 stroke-color=#171a2eff
           end

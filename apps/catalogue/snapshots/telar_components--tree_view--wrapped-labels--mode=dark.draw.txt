@@ -15,7 +15,7 @@ element group
                         element treeitem
                           element group
                             element group
-                              element group
+                              element drawing
                                 matrix 1,0,0,1,14,15
                                   path M0,0 L6,6 L12,0 stroke=1.5 stroke-color=#ebedf5b3
                                 end
@@ -101,7 +101,7 @@ element group
                           rect 6,191 248x32 border=1 border-color=#1c1f29ff radius=4
                           element group
                             element group
-                              element group
+                              element drawing
                                 matrix 1,0,0,1,14,204
                                   path M0,0 L6,6 L12,0 stroke=1.5 stroke-color=#ebedf5b3
                                 end

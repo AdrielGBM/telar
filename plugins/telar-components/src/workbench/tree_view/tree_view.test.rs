@@ -5,7 +5,7 @@ use telar::testing::{
     advance_time, counted_press, key_with, lay_out, moved, named, press, release, route,
 };
 use telar::{
-    AccessNode, ComponentList, DragItem, DragSession, Delivery, Event, ModifiersState, PressCount,
+    AccessNode, ComponentList, Delivery, DragItem, DragSession, Event, ModifiersState, PressCount,
     drain_tasks, relayout_if_dirty,
 };
 
@@ -880,7 +880,8 @@ fn secondary(pressed: bool, x: f64, y: f64) -> Event {
             x,
             y,
             button,
-            source, delivery: Delivery::Direct, 
+            source,
+            delivery: Delivery::Direct,
         },
     }
 }
@@ -896,7 +897,8 @@ impl Mounted {
         self.send(Event::Scrolled {
             delta: telar::ScrollDelta::Pixels { x: 0.0, y },
             x,
-            y: at, delivery: Delivery::Direct, 
+            y: at,
+            delivery: Delivery::Direct,
         });
         telar::testing::settle_motion();
         for _ in 0..8 {

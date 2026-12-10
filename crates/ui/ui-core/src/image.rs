@@ -335,7 +335,7 @@ impl Component for Bitmap {
             image
         };
         self.leaf
-            .picture_at_layout_position(picture, renderer_core::Semantics::drawing, node)
+            .picture_at_layout_position(picture, renderer_core::Role::Drawing, node)
     }
 
     fn on_event(&mut self, _event: &Event) -> EventResult {

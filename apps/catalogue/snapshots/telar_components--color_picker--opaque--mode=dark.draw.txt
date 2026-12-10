@@ -27,7 +27,7 @@ element group
             end
             element group
               element group
-                element group
+                element drawing
                   clip 254,379 14x14 radius=7
                     matrix 1,0,0,1,254,379
                       rect 0,0 14x14 fill=#1c1f29ff
@@ -84,7 +84,7 @@ element group
                   end
                 end
                 element group
-                  element group
+                  element drawing
                     matrix 1,0,0,1,308,415
                       path M0,0 L6,6 L12,0 stroke=1.5 stroke-color=#ebedf5b3
                     end
@@ -94,7 +94,7 @@ element group
               element group
                 element group
                   rect 334,402 213x32 fill=#12141cff border=1 border-color=#63697aff radius=10
-                  element group
+                  element textbox
                     matrix 1,0,0,1,346,402
                       clip 0,0 189x32
                         text 0,8 189x16.8 "#1a1f33" size=14 family=sans-serif weight=400 color=#ebedf5ff line-height=1.2 wrap=none

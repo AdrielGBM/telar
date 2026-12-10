@@ -13,7 +13,7 @@ element group
             end
           end
           element group
-            element group
+            element drawing
               matrix 1,0,0,1,474,295
                 path M4,0 L10,0 L10,6 M10,0 L0,10 stroke=1.5 stroke-color=#96b0feff
               end

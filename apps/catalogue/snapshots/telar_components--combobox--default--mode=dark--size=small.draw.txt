@@ -16,7 +16,7 @@ element group
             element group
               element group
                 element group
-                  element group
+                  element combobox
                     matrix 1,0,0,1,330,298
                       clip 0,0 126x24
                         text 0,5 126x14.7 "Tally Mono" size=12.25 family=sans-serif weight=400 color=#ebedf5ff line-height=1.2 wrap=none
@@ -30,7 +30,7 @@ element group
               end
             end
             element group
-              element group
+              element drawing
                 matrix 1,0,0,1,464,308
                   path M0,0 L4,4 L8,0 stroke=1.5 stroke-color=#ebedf5b3
                 end

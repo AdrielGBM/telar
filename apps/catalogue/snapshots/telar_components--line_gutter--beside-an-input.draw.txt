@@ -15,7 +15,7 @@ element group
                       text 0,0 9.05x67.2 "1\n2\n3\n4" size=14 family=sans-serif weight=400 color=#616680ff align=end wrap=none lang=en
                     end
                   end
-                  element group
+                  element textbox
                     matrix 1,0,0,1,21,0
                       clip 0,0 320x67
                         text 0,0 320x67 "fn main() {\n    println!(\"hello\");\n}\n" size=14 family=sans-serif weight=400 color=#171a2eff line-height=1.2 wrap=none

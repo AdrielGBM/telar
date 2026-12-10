@@ -5,10 +5,10 @@ use std::ops::Range;
 use std::rc::Rc;
 
 use telar::{
-    Accessible, AlignItems, Children, Clip, ClippedItem, Color, ConsumedKeys, Container, ControlSize, Declared,
-    Handler, JustifyContent, Key, KeyNav, KeyNavMove, LayoutError, LayoutItem, LayoutScrollArea,
-    LayoutStyle, Memo, NamedKey, Props, Reactive, Span, StyledContainer, Text, TextWrap,
-    VirtualList, box_item,
+    Accessible, AlignItems, Children, Clip, ClippedItem, Color, ConsumedKeys, Container,
+    ControlSize, Declared, Handler, JustifyContent, Key, KeyNav, KeyNavMove, LayoutError,
+    LayoutItem, LayoutScrollArea, LayoutStyle, Memo, NamedKey, Props, Reactive, Span,
+    StyledContainer, Text, TextWrap, VirtualList, box_item,
     focus::{Role, SetPosition},
     memo, untrack,
 };
@@ -117,7 +117,8 @@ pub fn list<K: RowKey>(props: ListProps<K>) -> Result<Box<dyn LayoutItem>, Layou
         true => scroll.multiselectable(),
         false => scroll,
     };
-    list.state.set_keyboard(scroll.focus_id().map(KeyboardOn::Rows));
+    list.state
+        .set_keyboard(scroll.focus_id().map(KeyboardOn::Rows));
     let scroll = match label {
         Some(label) => box_item(scroll.a11y_label(move || label.get())),
         None => box_item(scroll),

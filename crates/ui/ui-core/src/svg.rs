@@ -69,7 +69,7 @@ impl Component for Svg {
             group
         };
         self.leaf
-            .at_layout_position_as(renderer_core::Semantics::drawing, node)
+            .at_layout_position_as(renderer_core::Role::Drawing, node)
     }
 
     fn on_event(&mut self, _event: &Event) -> EventResult {

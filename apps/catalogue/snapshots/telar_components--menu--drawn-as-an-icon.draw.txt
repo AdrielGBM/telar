@@ -12,7 +12,7 @@ element group
                   rect 384,284 32x32 fill=#0000000a border=2 border-color=#171a2eff radius=10
                   rect 386,286 28x28 border=1 border-color=#ffffffff radius=8
                   element group
-                    element group
+                    element drawing
                       matrix 1,0,0,1,392,292
                         path M2.67,3.33 L13.33,3.33 M2.67,8 L13.33,8 M2.67,12.67 L13.33,12.67 stroke=1.33 stroke-color=#3d51c3ff cap=round join=round
                       end

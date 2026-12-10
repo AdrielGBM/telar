@@ -52,7 +52,7 @@ element group
             element group
               element group
                 element button
-                  element group
+                  element drawing
                     matrix 1,0,0,1,763,27
                       path M0,0 L10,10 M10,0 L0,10 stroke=1.5 stroke-color=#171a2eff
                     end
@@ -82,7 +82,7 @@ element group
                     element group
                       element group
                         element button
-                          element group
+                          element drawing
                             matrix 1,0,0,1,12,35
                               path M0,4 L8,4 stroke=1.5 stroke-color=#171a2eff
                             end
@@ -92,7 +92,7 @@ element group
                     end
                   end
                 end
-                element group
+                element spinbutton
                   matrix 1,0,0,1,32,23
                     clip 0,0 104x32
                       text 0,8 104x16.8 "1280 px" size=14 family=sans-serif weight=400 color=#171a2eff align=center line-height=1.2 wrap=none
@@ -105,7 +105,7 @@ element group
                     element group
                       element group
                         element button
-                          element group
+                          element drawing
                             matrix 1,0,0,1,148,35
                               path M0,4 L8,4 M4,0 L4,8 stroke=1.5 stroke-color=#171a2eff
                             end
