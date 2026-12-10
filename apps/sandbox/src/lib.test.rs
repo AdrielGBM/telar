@@ -1,3 +1,4 @@
+use telar::testing::{Scoped, mount};
 use telar::{App, Event};
 
 use crate::core::contents::Section;
@@ -7,12 +8,7 @@ use crate::core::theme::SandboxTheme;
 #[test]
 fn app_root_builds_and_lays_out() {
     telar::set_theme(SandboxTheme::modern());
-    let mut tree =
-        telar::ComponentList::new(telar::WindowRoot::new(crate::core::app::SandboxRoot.root()));
-    tree.on_event(&Event::WindowResized {
-        width: 1200,
-        height: 900,
-    });
+    let tree = mount(|| crate::core::app::SandboxRoot.root(), 1200, 900);
     let _ = tree.commands();
 }
 
@@ -26,24 +22,23 @@ fn the_baked_catalog_is_installed_without_a_call() {
 #[test]
 fn shell_survives_breakpoint_transition() {
     telar::set_theme(SandboxTheme::modern());
-    let mut tree =
-        telar::ComponentList::new(telar::WindowRoot::new(crate::core::app::SandboxRoot.root()));
+    let mut tree = mount(|| crate::core::app::SandboxRoot.root(), 1200, 900);
     for (width, height) in [(1200u32, 900u32), (380, 720), (1000, 800), (360, 640)] {
         tree.on_event(&Event::WindowResized { width, height });
         let _ = tree.commands();
     }
 }
 
-fn color_page() -> telar::ComponentList {
+fn color_page() -> Scoped<telar::ComponentList> {
     telar::reset_layout_runtime();
-    let page = section_page(SectionPageProps::props().section(Section::Color).build())
-        .expect("the color section builds");
-    let mut tree = telar::ComponentList::new(telar::WindowRoot::new(page));
-    tree.on_event(&Event::WindowResized {
-        width: 1200,
-        height: 6000,
-    });
-    tree
+    mount(
+        || {
+            section_page(SectionPageProps::props().section(Section::Color).build())
+                .expect("the color section builds")
+        },
+        1200,
+        6000,
+    )
 }
 
 #[test]
@@ -94,6 +89,7 @@ fn slot_children_are_built_inside_the_scopes_they_are_placed_in() {
         "the slot children read the panel's theme and context, not the page's"
     );
 
+    drop(tree);
     telar::set_theme(SandboxTheme::pastel());
     let tree = color_page();
     assert_eq!(

@@ -1,4 +1,5 @@
 use platform_core::{Delivery, PointerButton, PointerSource};
+use telar::testing::{Scoped, mount, texts};
 use telar::{AccessNode, App, ComponentList, Event, HeadingLevel, Insets, Role};
 
 use super::SandboxRoot;
@@ -17,11 +18,9 @@ fn resize(tree: &mut ComponentList, (width, height): (u32, u32)) {
     telar::relayout_if_dirty();
 }
 
-fn shell_at(size: (u32, u32)) -> ComponentList {
+fn shell_at((width, height): (u32, u32)) -> Scoped<ComponentList> {
     telar::set_theme(SandboxTheme::modern());
-    let mut tree = ComponentList::new(telar::WindowRoot::new(SandboxRoot.root()));
-    resize(&mut tree, size);
-    tree
+    mount(|| SandboxRoot.root(), width, height)
 }
 
 fn read(tree: &ComponentList) -> Vec<AccessNode> {
@@ -242,14 +241,17 @@ fn a_phone_keeps_the_shell_clear_of_the_system_bars() {
     assert!(every_button_is_below(&shown, bars.top), "{shown:#?}");
 }
 
-fn page_of(section: Section) -> ComponentList {
+fn page_of(section: Section) -> Scoped<ComponentList> {
     telar::reset_layout_runtime();
     telar::set_theme(SandboxTheme::modern());
-    let page = section_page(SectionPageProps::props().section(section).build())
-        .expect("the section builds");
-    let mut tree = ComponentList::new(telar::WindowRoot::new(page));
-    resize(&mut tree, (900, 700));
-    tree
+    mount(
+        || {
+            section_page(SectionPageProps::props().section(section).build())
+                .expect("the section builds")
+        },
+        900,
+        700,
+    )
 }
 
 /// Every control a section shows has a name for a reader to say, so none is announced as a bare "slider" or "edit box".
@@ -264,6 +266,19 @@ fn every_control_of_every_section_is_named() {
             .collect();
         assert!(unnamed.is_empty(), "{section:?}: {unnamed:?}");
     }
+}
+
+/// A section draws every line it draws when shown first, whatever section was shown before it: a page left running past its replacement writes onto the next page's nodes, which reuse its node ids.
+#[test]
+fn a_section_draws_the_same_whichever_section_was_shown_before_it() {
+    let shown_first = std::thread::spawn(|| texts(&page_of(Section::Gradients)))
+        .join()
+        .expect("the section draws on a thread of its own");
+
+    drop(page_of(Section::Boxes));
+    let shown_after_another = texts(&page_of(Section::Gradients));
+
+    assert_eq!(shown_after_another, shown_first);
 }
 
 /// The links in the bar marked current, by where they go.

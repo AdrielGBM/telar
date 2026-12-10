@@ -3,7 +3,9 @@ use telar::{AvailableSpace, LayoutItem, compute_layout, track_layout};
 fn page_rect_at(window_width: f32) -> (f32, f32) {
     telar::set_theme(crate::theme::LandingTheme::light());
     telar::reset_layout_runtime();
-    let page = crate::home::home(crate::home::HomeProps::props().build()).expect("home build");
+    let page = telar::testing::scoped(|| {
+        crate::home::home(crate::home::HomeProps::props().build()).expect("home build")
+    });
     let node = page.layout_node();
     compute_layout(
         node,
