@@ -2155,6 +2155,26 @@ fn a_text_takes_its_runs_from_an_expression() {
     assert!(both.contains("compile_error!"), "{both}");
 }
 
+/// A text's runs read what its style reads, so the closure yielding them takes copies of its own rather than moving them from the style built after it.
+#[test]
+fn a_text_s_runs_take_their_own_copies_of_what_its_style_also_reads() {
+    let src = "[logic]\npub struct Props {\n    pub tone: Reactive<Tone>,\n}\nlet lines = signal(Vec::<u32>::new());\n[view]\nscroll\n    for line in $lines virtual row_height:20\n        text \"x\" spans:(marks(line.get(), $props.tone)) color:(ink(line.get(), $props.tone))\n";
+    let code = crate::transpile_source(src, "demo", None, None)
+        .unwrap()
+        .rust_code;
+    assert!(!code.contains("compile_error!"), "{code}");
+    let runs = code
+        .find("move || marks(")
+        .expect("the runs' closure is emitted");
+    let opened = code[..runs].rfind('{').expect("in a block of its own");
+    assert!(
+        code[opened..runs].contains("let line = line.clone();")
+            && code[opened..runs].contains("tone.clone();"),
+        "{}",
+        &code[opened..runs]
+    );
+}
+
 /// A wavy underline is a style of the underline, declared and cascaded like its other longhands, and a word it does not know is refused.
 #[test]
 fn an_underline_can_be_drawn_wavy() {

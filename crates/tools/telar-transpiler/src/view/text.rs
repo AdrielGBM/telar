@@ -46,10 +46,11 @@ impl ViewGen<'_> {
         let spans = attrs.iter().find(|a| a.key == "spans").map(|attr| {
             let value = attr.value.text().trim();
             let value = super::redundant_parens(value).unwrap_or(value);
-            format!(
+            let closure = format!(
                 "move || {}",
                 super::signals::substitute_reads(value, self.theme_access)
-            )
+            );
+            self.owning(&[value], &closure)
         });
         let (constructor, fit_arg) = match (&spans, fit) {
             (Some(_), Some(_)) => {
