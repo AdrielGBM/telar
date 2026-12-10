@@ -1,0 +1,453 @@
+frame 390x844 lang=en
+element group
+  rect 0,0 390x844 fill=#ffffffff
+  element group
+    element group
+      element group
+        rect 0,0 390x844 fill=#f6f7fbff
+        element banner
+          rect 0,0 390x56 fill=#ffffffff border=0,0,1,0 border-color=#e2e5eeff
+          element group
+            element group
+              element group
+                element group
+                  element button
+                    element group
+                      element group
+                        matrix 1,0,0,1,30,20
+                          path M2.67,3.33 L13.33,3.33 M2.67,8 L13.33,8 M2.67,12.67 L13.33,12.67 stroke=1.33 stroke-color=#14161fff cap=round join=round
+                        end
+                      end
+                    end
+                  end
+                end
+              end
+            end
+          end
+          element group
+            element group
+              matrix 1,0,0,1,72,17
+                text 0,0 44x21.6 "Telar" size=18 family=sans-serif weight=700 color=#14161fff lang=en
+              end
+            end
+          end
+          element group
+            rect 154,12 104x33 fill=#eef1f8ff border=1 border-color=#84889aff radius=4
+            element group
+              element combobox
+                element group
+                  clip 170,-1000000 45x2000000
+                    matrix 1,0,0,1,170,12
+                      text 0,10 45.11x14.7 "Modern" size=12.25 family=sans-serif weight=400 color=#14161fff wrap=none lang=en
+                    end
+                  end
+                end
+              end
+              element group
+                element group
+                end
+              end
+            end
+            element group
+              element group
+                matrix 1,0,0,1,238,26
+                  path M0,0 L4,4 L8,0 stroke=1.5 stroke-color=#14161fb3
+                end
+              end
+            end
+          end
+          element group
+            rect 270,12 104x33 fill=#eef1f8ff border=1 border-color=#84889aff radius=4
+            element group
+              element combobox
+                element group
+                  clip 286,-1000000 42x2000000
+                    matrix 1,0,0,1,286,12
+                      text 0,10 42x14.7 "English" size=12.25 family=sans-serif weight=400 color=#14161fff wrap=none lang=en
+                    end
+                  end
+                end
+              end
+              element group
+                element group
+                end
+              end
+            end
+            element group
+              element group
+                matrix 1,0,0,1,354,26
+                  path M0,0 L4,4 L8,0 stroke=1.5 stroke-color=#14161fb3
+                end
+              end
+            end
+          end
+        end
+        element group
+          element group
+            element group
+              element group
+                element scrollarea
+                  clip 0,56 390x788
+                    matrix 1,0,0,1,0,56
+                      element group
+                        element main
+                          element group
+                            element group
+                              matrix 1,0,0,1,32,32
+                                text 0,0 326x14.4 "Color and paint" size=12 family=sans-serif weight=600 color=#3b5bdbff letter-spacing=0.96 case=upper lang=en
+                              end
+                            end
+                            element group
+                              matrix 1,0,0,1,32,54
+                                text 0,0 326x33.6 "Shadows" size=28 family=sans-serif weight=600 color=#14161fff lang=en
+                              end
+                            end
+                            element group
+                              matrix 1,0,0,1,32,96
+                                text 0,0 326x54 "A drop shadow takes an offset, a blur radius and a color: a soft neutral one lifts a surface, one in the fill's own hue makes it glow." size=15 family=sans-serif weight=400 color=#686d82ff lang=en
+                              end
+                            end
+                          end
+                          element section
+                            rect 32,182 326x889 fill=#00000000 border=1 border-color=#e2e5eeff radius=6
+                            element group
+                              clip 33,183 324x887 radius=5
+                                element group
+                                  element group
+                                    element group
+                                      element group
+                                        matrix 1,0,0,1,53,203
+                                          text 0,0 284x25.2 "Elevation" size=21 family=sans-serif weight=600 color=#14161fff lang=en
+                                        end
+                                      end
+                                      element group
+                                        matrix 1,0,0,1,53,235
+                                          text 0,0 284x50.4 "shadow_y and shadow_blur lift a surface off the page; a color with a little alpha keeps the shadow soft." size=14 family=sans-serif weight=400 color=#686d82ff lang=en
+                                        end
+                                      end
+                                    end
+                                  end
+                                  element group
+                                    element group
+                                      rect 53,293 284x423 fill=#f6f7fbff border=1 border-color=#e2e5eeff radius=10
+                                      element group
+                                        rect 73,313 244x383 fill=#eef1f8ff radius=12
+                                        element group
+                                          element group
+                                            element group
+                                              rect 97,337 150x76 fill=#ffffffff radius=10 shadow=0,2,6,0,#0000002e
+                                            end
+                                            element group
+                                              matrix 1,0,0,1,97,421
+                                                text 0,0 150x14.4 "low" size=12 family=sans-serif weight=400 color=#686d82ff lang=en
+                                              end
+                                            end
+                                          end
+                                          element group
+                                            element group
+                                              rect 97,455 150x76 fill=#ffffffff radius=10 shadow=0,6,16,0,#00000033
+                                            end
+                                            element group
+                                              matrix 1,0,0,1,97,539
+                                                text 0,0 150x14.4 "medium" size=12 family=sans-serif weight=400 color=#686d82ff lang=en
+                                              end
+                                            end
+                                          end
+                                          element group
+                                            element group
+                                              rect 97,573 150x76 fill=#ffffffff radius=10 shadow=0,12,28,0,#0000003d
+                                            end
+                                            element group
+                                              matrix 1,0,0,1,97,657
+                                                text 0,0 150x14.4 "high" size=12 family=sans-serif weight=400 color=#686d82ff lang=en
+                                              end
+                                            end
+                                          end
+                                        end
+                                      end
+                                    end
+                                    element section
+                                      clip 53,730 284x320 radius=6
+                                        rect 53,730 284x320 fill=#eef1f8ff border=1 border-color=#e2e5eeff radius=6
+                                        element group
+                                          element group
+                                            element group
+                                              matrix 1,0,0,1,67,750
+                                                text 0,0 186.08x16.8 "paint/shadows/elevation.rsx" size=14 family=sans-serif weight=400 color=#686d82ff clamp=1 ellipsis=true lang=en
+                                              end
+                                            end
+                                          end
+                                          element group
+                                            element group
+                                              element group
+                                                element button
+                                                  element group
+                                                    element group
+                                                      matrix 1,0,0,1,293,751
+                                                        path M6.67,5.33 L13.33,5.33 C14.07,5.33 14.67,5.93 14.67,6.67 L14.67,13.33 C14.67,14.07 14.07,14.67 13.33,14.67 L6.67,14.67 C5.93,14.67 5.33,14.07 5.33,13.33 L5.33,6.67 C5.33,5.93 5.93,5.33 6.67,5.33 Z stroke=1.33 stroke-color=#14161fff cap=round join=round
+                                                        path M2.67,10.67 C1.93,10.67 1.33,10.07 1.33,9.33 L1.33,2.67 C1.33,1.93 1.93,1.33 2.67,1.33 L9.33,1.33 C10.07,1.33 10.67,1.93 10.67,2.67 stroke=1.33 stroke-color=#14161fff cap=round join=round
+                                                      end
+                                                    end
+                                                  end
+                                                end
+                                              end
+                                            end
+                                          end
+                                        end
+                                        element group
+                                          rect 53,788 284x0 fill=#e2e5eeff
+                                        end
+                                        element scrollarea
+                                          clip 53,788 284x214
+                                            matrix 1,0,0,1,53,788
+                                              element list
+                                                element group
+                                                  element group
+                                                  end
+                                                end
+                                              end
+                                            end
+                                          end
+                                          rect 329,788 6x146.31 fill=#686d828c radius=3
+                                        end
+                                        element group
+                                          rect 53,1002 284x1 fill=#e2e5eeff
+                                        end
+                                        element group
+                                          element button
+                                            element group
+                                              matrix 1,0,0,1,83,1010
+                                                text 0,10 48.52x14.7 "Show all" size=12.25 family=sans-serif weight=400 color=#14161fff wrap=none lang=en
+                                              end
+                                            end
+                                          end
+                                        end
+                                        element status
+                                          layer opacity=0
+                                          end
+                                        end
+                                      end
+                                    end
+                                  end
+                                end
+                              end
+                            end
+                          end
+                          element section
+                            rect 32,1103 326x842 fill=#00000000 border=1 border-color=#e2e5eeff radius=6
+                            element group
+                              clip 33,1104 324x840 radius=5
+                                element group
+                                  element group
+                                    element group
+                                      element group
+                                        matrix 1,0,0,1,53,1124
+                                          text 0,0 284x25.2 "Colored glows" size=21 family=sans-serif weight=600 color=#14161fff lang=en
+                                        end
+                                      end
+                                      element group
+                                        matrix 1,0,0,1,53,1156
+                                          text 0,0 284x33.6 "A shadow_color in the fill's own hue reads as a glow rather than a shadow." size=14 family=sans-serif weight=400 color=#686d82ff lang=en
+                                        end
+                                      end
+                                    end
+                                  end
+                                  element group
+                                    element group
+                                      rect 53,1197 284x393 fill=#f6f7fbff border=1 border-color=#e2e5eeff radius=10
+                                      element group
+                                        element group
+                                          element group
+                                            rect 85,1229 150x72 fill=#3b5bdbff radius=12 shadow=0,8,22,0,#3b5bdbff
+                                          end
+                                          element group
+                                            matrix 1,0,0,1,85,1311
+                                              text 0,0 150x14.4 "primary" size=12 family=sans-serif weight=400 color=#686d82ff lang=en
+                                            end
+                                          end
+                                        end
+                                        element group
+                                          element group
+                                            rect 85,1345 150x72 fill=#e0484aff radius=12 shadow=0,8,22,0,#e0484aff
+                                          end
+                                          element group
+                                            matrix 1,0,0,1,85,1427
+                                              text 0,0 150x14.4 "danger" size=12 family=sans-serif weight=400 color=#686d82ff lang=en
+                                            end
+                                          end
+                                        end
+                                        element group
+                                          element group
+                                            rect 85,1461 150x72 fill=#7a45f0ff radius=12 shadow=0,8,22,0,#7a45f0ff
+                                          end
+                                          element group
+                                            matrix 1,0,0,1,85,1543
+                                              text 0,0 150x14.4 "purple" size=12 family=sans-serif weight=400 color=#686d82ff lang=en
+                                            end
+                                          end
+                                        end
+                                      end
+                                    end
+                                    element section
+                                      clip 53,1604 284x320 radius=6
+                                        rect 53,1604 284x320 fill=#eef1f8ff border=1 border-color=#e2e5eeff radius=6
+                                        element group
+                                          element group
+                                            element group
+                                              matrix 1,0,0,1,67,1624
+                                                text 0,0 157x16.8 "paint/shadows/glow.rsx" size=14 family=sans-serif weight=400 color=#686d82ff clamp=1 ellipsis=true lang=en
+                                              end
+                                            end
+                                          end
+                                          element group
+                                            element group
+                                              element group
+                                                element button
+                                                  element group
+                                                    element group
+                                                      matrix 1,0,0,1,293,1625
+                                                        path M6.67,5.33 L13.33,5.33 C14.07,5.33 14.67,5.93 14.67,6.67 L14.67,13.33 C14.67,14.07 14.07,14.67 13.33,14.67 L6.67,14.67 C5.93,14.67 5.33,14.07 5.33,13.33 L5.33,6.67 C5.33,5.93 5.93,5.33 6.67,5.33 Z stroke=1.33 stroke-color=#14161fff cap=round join=round
+                                                        path M2.67,10.67 C1.93,10.67 1.33,10.07 1.33,9.33 L1.33,2.67 C1.33,1.93 1.93,1.33 2.67,1.33 L9.33,1.33 C10.07,1.33 10.67,1.93 10.67,2.67 stroke=1.33 stroke-color=#14161fff cap=round join=round
+                                                      end
+                                                    end
+                                                  end
+                                                end
+                                              end
+                                            end
+                                          end
+                                        end
+                                        element group
+                                          rect 53,1662 284x0 fill=#e2e5eeff
+                                        end
+                                        element scrollarea
+                                          clip 53,1662 284x214
+                                            matrix 1,0,0,1,53,1662
+                                              element list
+                                                element group
+                                                  element group
+                                                  end
+                                                end
+                                              end
+                                            end
+                                          end
+                                          rect 329,1662 6x122.78 fill=#686d828c radius=3
+                                        end
+                                        element group
+                                          rect 53,1876 284x1 fill=#e2e5eeff
+                                        end
+                                        element group
+                                          element button
+                                            element group
+                                              matrix 1,0,0,1,83,1884
+                                                text 0,10 48.52x14.7 "Show all" size=12.25 family=sans-serif weight=400 color=#14161fff wrap=none lang=en
+                                              end
+                                            end
+                                          end
+                                        end
+                                        element status
+                                          layer opacity=0
+                                          end
+                                        end
+                                      end
+                                    end
+                                  end
+                                end
+                              end
+                            end
+                          end
+                          element section
+                            rect 32,1977 326x421 fill=#00000000 border=1 border-color=#e2e5eeff radius=6
+                            element group
+                              clip 33,1978 324x419 radius=5
+                                element group
+                                  element group
+                                    element group
+                                      element group
+                                        matrix 1,0,0,1,53,1998
+                                          text 0,0 284x25.2 "Offset" size=21 family=sans-serif weight=600 color=#14161fff lang=en
+                                        end
+                                      end
+                                      element group
+                                        matrix 1,0,0,1,53,2030
+                                          text 0,0 284x50.4 "shadow_x and shadow_y push the shadow along either axis; they default to 0 and 4, and shadow_blur to 8." size=14 family=sans-serif weight=400 color=#686d82ff lang=en
+                                        end
+                                      end
+                                    end
+                                  end
+                                  element group
+                                    element group
+                                      rect 53,2087 284x144 fill=#f6f7fbff border=1 border-color=#e2e5eeff radius=10
+                                      element group
+                                        element group
+                                          rect 85,2119 170x80 fill=#eef1f8ff radius=10 shadow=8,8,4,0,#f2a624ff
+                                        end
+                                      end
+                                    end
+                                    element section
+                                      clip 53,2245 284x132 radius=6
+                                        rect 53,2245 284x132 fill=#eef1f8ff border=1 border-color=#e2e5eeff radius=6
+                                        element group
+                                          element group
+                                            element group
+                                              matrix 1,0,0,1,67,2266
+                                                text 0,0 164.36x16.8 "paint/shadows/offset.rsx" size=14 family=sans-serif weight=400 color=#686d82ff clamp=1 ellipsis=true lang=en
+                                              end
+                                            end
+                                          end
+                                          element group
+                                            element group
+                                              element group
+                                                element button
+                                                  element group
+                                                    element group
+                                                      matrix 1,0,0,1,293,2266
+                                                        path M6.67,5.33 L13.33,5.33 C14.07,5.33 14.67,5.93 14.67,6.67 L14.67,13.33 C14.67,14.07 14.07,14.67 13.33,14.67 L6.67,14.67 C5.93,14.67 5.33,14.07 5.33,13.33 L5.33,6.67 C5.33,5.93 5.93,5.33 6.67,5.33 Z stroke=1.33 stroke-color=#14161fff cap=round join=round
+                                                        path M2.67,10.67 C1.93,10.67 1.33,10.07 1.33,9.33 L1.33,2.67 C1.33,1.93 1.93,1.33 2.67,1.33 L9.33,1.33 C10.07,1.33 10.67,1.93 10.67,2.67 stroke=1.33 stroke-color=#14161fff cap=round join=round
+                                                      end
+                                                    end
+                                                  end
+                                                end
+                                              end
+                                            end
+                                          end
+                                        end
+                                        element group
+                                          rect 53,2303 284x1 fill=#e2e5eeff
+                                        end
+                                        element scrollarea
+                                          clip 53,2304 284x73
+                                            matrix 1,0,0,1,53,2304
+                                              element list
+                                                element group
+                                                  element group
+                                                  end
+                                                end
+                                              end
+                                            end
+                                          end
+                                        end
+                                        element status
+                                          layer opacity=0
+                                          end
+                                        end
+                                      end
+                                    end
+                                  end
+                                end
+                              end
+                            end
+                          end
+                        end
+                      end
+                    end
+                  end
+                  rect 382,56 6x255.53 fill=#686d828c radius=3
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end

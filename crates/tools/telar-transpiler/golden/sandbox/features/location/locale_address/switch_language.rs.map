@@ -1,0 +1,63 @@
+# generated line -> rsx line (1-based; '.' means transpiler-injected)
+1	.
+2	.
+3	.
+4	.
+5	.
+6	.
+7	.
+8	.
+9	.
+10	.
+11	.
+12	.
+13	.
+14	.
+15	.
+16	.
+17	.
+18	2
+19	3
+20	4
+21	5
+22	6
+23	7
+24	8
+25	9
+26	10
+27	.
+28	13
+29	14
+30	14
+31	14
+32	14
+33	14
+34	14
+35	14
+36	15
+37	15
+38	15
+39	15
+40	15
+41	15
+42	15
+43	16
+44	17
+45	18
+46	19
+47	16
+48	16
+49	13
+50	13
+51	.
+52	.
+
+# verbatim expression spans: rsx[start..end] -> gen[start] `source text`
+405..411	1573	`active`
+433..440	1587	`address`
+535..540	1927	`ghost`
+551..597	1948	`|| telar::set_locale(telar::locale_tag!("en"))`
+639..644	2101	`ghost`
+655..701	2122	`|| telar::set_locale(telar::locale_tag!("es"))`
+749..754	2281	`ghost`
+765..811	2302	`|| telar::set_locale(telar::locale_tag!("ar"))`

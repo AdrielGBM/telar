@@ -1,0 +1,51 @@
+//! The pages of the Reactivity area.
+
+use crate::core::contents::{Page, concepts};
+
+pub const SIGNALS: Page = Page {
+    intro: "A signal is reactive state and a memo is a value derived from it. Only what reads one is updated when it changes: there is no virtual tree and no diffing.",
+    concepts: concepts![
+        reactivity/signals/signal_and_memos(SignalAndMemosProps) "A signal and its memos" =>
+            "signal(0) holds the count; memo(move || count.get() * 2) derives from it and recomputes only when it changes. {$count} reads one inside a string, and get, set, update and peek work on the handle.";
+        reactivity/signals/reactive_property(ReactivePropertyProps) "A reactive property" =>
+            "Any attribute can read a signal or a memo: opacity:$level restyles the bar in place whenever the level changes.";
+        reactivity/signals/read_through_a_function(ReadThroughAFunctionProps) "Reads through a function" =>
+            "A loop and a match that call a plain function reading a signal follow it too: what a view reads is tracked wherever it is read, with no $ to say so.";
+    ],
+};
+
+pub const CONDITIONS: Page = Page {
+    intro: "if, match and lazy choose what a view builds: once, when nothing they read can change, or again whenever a signal they read does.",
+    concepts: concepts![
+        reactivity/conditions/if_else(IfElseProps) "if and else" =>
+            "if $show swaps its branch when the signal flips: the nodes of the old branch are disposed and the new ones built.";
+        reactivity/conditions/matching_once(MatchingOnceProps) "match, decided once" =>
+            "A match whose scrutinee reads no $ is an ordinary Rust match: its arm is chosen when the view is built.";
+        reactivity/conditions/matching_state(MatchingStateProps) "match on state" =>
+            "match $slot as s key *s chooses its arm again whenever the signal changes; the key decides when an arm is rebuilt rather than kept.";
+        reactivity/conditions/deferred_subtree(DeferredSubtreeProps) "A subtree built when first shown" =>
+            "lazy when:$open builds its subtree the first time it is shown and only shows and hides it afterwards, so a note typed into it is still there after closing and opening it again.";
+    ],
+};
+
+pub const LISTS: Page = Page {
+    intro: "for over a signal is a reactive list: as the vector changes, its rows are reconciled rather than rebuilt.",
+    concepts: concepts![
+        reactivity/lists/keyed_rows(KeyedRowsProps) "Rows by key" =>
+            "for todo in $todos key todo.id keeps each row with its item: a row is reused, moved or dropped by its key as the vector changes.";
+        reactivity/lists/rows_by_place(RowsByPlaceProps) "Rows by place" =>
+            "Without a key each row stays at its index and follows the item now there: todo is the row's item signal, read as $todo.label.";
+    ],
+};
+
+pub const VIRTUAL_LISTS: Page = Page {
+    intro: "A for loop marked virtual builds only the rows its scroll shows, so a list of thousands costs what a screenful does.",
+    concepts: concepts![
+        reactivity/virtual_lists/estimated_rows(EstimatedRowsProps) "Rows of different heights" =>
+            "estimated_height lets rows differ: rows not built yet stand at the estimate, built ones are measured, and the first row on screen holds still while estimates are corrected.";
+        reactivity/virtual_lists/revealing_rows(RevealingRowsProps) "Bringing a row into view" =>
+            "rows:rows hands the loop's VirtualRows to a signal, whose reveal(index, margin) scrolls any row into view, built or not; overscan builds that much past each edge.";
+        reactivity/virtual_lists/fixed_rows(FixedRowsProps) "Rows of one height" =>
+            "row_height says every row is the same height, so the rows on screen are found by division. Without a key each row follows the note now at its index.";
+    ],
+};

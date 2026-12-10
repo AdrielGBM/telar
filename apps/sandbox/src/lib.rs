@@ -1,11 +1,11 @@
-//! Telar's documentation app: one section per feature, each rendered from its own `.rsx`.
+//! A guide to telar's API: each concept a live example beside the `.rsx` file that makes it.
 
 // Module tree (core/, shared/) is declared by `telar::app!`.
 telar::app!(
     core::theme::SandboxTheme,
     {
         let modes = core::theme::register_modes();
-        // Open following the OS light/dark preference (modern for light, midnight for dark); the sidebar buttons still override manually until the next OS change.
+        // Open following the OS light/dark preference (modern for light, midnight for dark); the theme select in the top bar overrides it until the next OS change.
         telar::follow_system(&modes.modern, &modes.midnight);
         telar::follow_locale_direction();
         telar::follow_location_locale(

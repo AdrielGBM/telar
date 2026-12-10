@@ -1,0 +1,652 @@
+frame 900x1400 lang=en
+element group
+  rect 0,0 900x1400 fill=#181b26ff
+  element group
+    element group
+      element scrollarea
+        clip 0,0 900x1400
+          matrix 1,0,0,1,0,0
+            element group
+              element main
+                element group
+                  element group
+                    matrix 1,0,0,1,32,32
+                      text 0,0 836x14.4 "Color and paint" size=12 family=sans-serif weight=600 color=#5b7cfaff letter-spacing=0.96 case=upper lang=en
+                    end
+                  end
+                  element group
+                    matrix 1,0,0,1,32,54
+                      text 0,0 836x33.6 "Gradients" size=28 family=sans-serif weight=600 color=#e7eaf3ff lang=en
+                    end
+                  end
+                  element group
+                    matrix 1,0,0,1,32,96
+                      text 0,0 720x18 "A box fills with a linear or a radial gradient: name the stops in order, and where any of them sits." size=15 family=sans-serif weight=400 color=#8b93a7ff lang=en
+                    end
+                  end
+                end
+                element section
+                  rect 32,146 836x554 fill=#00000000 border=1 border-color=#262a38ff radius=6
+                  element group
+                    clip 33,147 834x552 radius=5
+                      element group
+                        element group
+                          element group
+                            element group
+                              matrix 1,0,0,1,50,164
+                                text 0,0 800x25.2 "Linear" size=21 family=sans-serif weight=600 color=#e7eaf3ff lang=en
+                              end
+                            end
+                            element group
+                              matrix 1,0,0,1,50,195
+                                text 0,0 800x16.8 "linear(…) runs between its stops top to bottom, or along horizontal or diagonal when that leads." size=14 family=sans-serif weight=400 color=#8b93a7ff lang=en
+                              end
+                            end
+                          end
+                        end
+                        element group
+                          element group
+                            rect 50,218 800x132 fill=#0e1017ff border=1 border-color=#262a38ff radius=10
+                            element group
+                              element group
+                                element group
+                                  rect 70,238 245x72 fill=linear(70,274>315,274;#f26d6fff@0;#5b7cfaff@1) radius=10
+                                end
+                                element group
+                                  matrix 1,0,0,1,70,316
+                                    text 0,0 245.33x14.4 "horizontal" size=12 family=sans-serif weight=400 color=#8b93a7ff lang=en
+                                  end
+                                end
+                              end
+                              element group
+                                element group
+                                  rect 327,238 246x72 fill=linear(450,238>450,310;#9d78ffff@0;#34c98aff@1) radius=10
+                                end
+                                element group
+                                  matrix 1,0,0,1,327,316
+                                    text 0,0 246x14.4 "vertical (the default)" size=12 family=sans-serif weight=400 color=#8b93a7ff lang=en
+                                  end
+                                end
+                              end
+                              element group
+                                element group
+                                  rect 585,238 245x72 fill=linear(585,238>830,310;#f2b53cff@0;#f26d6fff@1) radius=10
+                                end
+                                element group
+                                  matrix 1,0,0,1,585,316
+                                    text 0,0 245.33x14.4 "diagonal" size=12 family=sans-serif weight=400 color=#8b93a7ff lang=en
+                                  end
+                                end
+                              end
+                            end
+                          end
+                          element section
+                            clip 50,362 800x320 radius=6
+                              rect 50,362 800x320 fill=#12141dff border=1 border-color=#262a38ff radius=6
+                              element group
+                                element group
+                                  element group
+                                    matrix 1,0,0,1,62,380
+                                      text 0,0 165x16.8 "paint/gradients/linear.rsx" size=14 family=sans-serif weight=400 color=#8b93a7ff clamp=1 ellipsis=true lang=en
+                                    end
+                                  end
+                                end
+                                element group
+                                  element group
+                                    element group
+                                      element button
+                                        element group
+                                          element group
+                                            matrix 1,0,0,1,810,380
+                                              path M6.67,5.33 L13.33,5.33 C14.07,5.33 14.67,5.93 14.67,6.67 L14.67,13.33 C14.67,14.07 14.07,14.67 13.33,14.67 L6.67,14.67 C5.93,14.67 5.33,14.07 5.33,13.33 L5.33,6.67 C5.33,5.93 5.93,5.33 6.67,5.33 Z stroke=1.33 stroke-color=#e7eaf3ff cap=round join=round
+                                              path M2.67,10.67 C1.93,10.67 1.33,10.07 1.33,9.33 L1.33,2.67 C1.33,1.93 1.93,1.33 2.67,1.33 L9.33,1.33 C10.07,1.33 10.67,1.93 10.67,2.67 stroke=1.33 stroke-color=#e7eaf3ff cap=round join=round
+                                            end
+                                          end
+                                        end
+                                      end
+                                    end
+                                  end
+                                end
+                              end
+                              element group
+                                rect 50,414 800x1 fill=#262a38ff
+                              end
+                              element scrollarea
+                                clip 50,415 800x225
+                                  matrix 1,0,0,1,50,415
+                                    element list
+                                      element group
+                                        element listitem
+                                          element group
+                                            element group
+                                              matrix 1,0,0,1,12,12
+                                                text 0,0 13.11x15.46 "1" size=12.88 family=monospace weight=400 color=#8b93a7ff align=end wrap=none lang=en
+                                              end
+                                            end
+                                          end
+                                          element group
+                                            matrix 1,0,0,1,43,12
+                                              text 0,0 745x15.46 "[style]" size=12.88 family=monospace weight=400 color=#e7eaf3ff wrap=none lang=en
+                                            end
+                                          end
+                                        end
+                                        element listitem
+                                          element group
+                                            element group
+                                              matrix 1,0,0,1,12,28
+                                                text 0,0 13.11x15.46 "2" size=12.88 family=monospace weight=400 color=#8b93a7ff align=end wrap=none lang=en
+                                              end
+                                            end
+                                          end
+                                          element group
+                                            matrix 1,0,0,1,43,28
+                                              text 0,0 745x15.46 "@swatch" size=12.88 family=monospace weight=400 color=#e7eaf3ff wrap=none lang=en
+                                            end
+                                          end
+                                        end
+                                        element listitem
+                                          element group
+                                            element group
+                                              matrix 1,0,0,1,12,43
+                                                text 0,0 13.11x15.46 "3" size=12.88 family=monospace weight=400 color=#8b93a7ff align=end wrap=none lang=en
+                                              end
+                                            end
+                                          end
+                                          element group
+                                            matrix 1,0,0,1,43,43
+                                              text 0,0 745x15.46 "    gap: 6" size=12.88 family=monospace weight=400 color=#e7eaf3ff wrap=none lang=en
+                                            end
+                                          end
+                                        end
+                                        element listitem
+                                          element group
+                                            element group
+                                              matrix 1,0,0,1,12,58
+                                                text 0,0 13.11x15.46 "4" size=12.88 family=monospace weight=400 color=#8b93a7ff align=end wrap=none lang=en
+                                              end
+                                            end
+                                          end
+                                          element group
+                                            matrix 1,0,0,1,43,58
+                                              text 0,0 745x15.46 "    align: center" size=12.88 family=monospace weight=400 color=#e7eaf3ff wrap=none lang=en
+                                            end
+                                          end
+                                        end
+                                        element listitem
+                                          element group
+                                            element group
+                                              matrix 1,0,0,1,12,74
+                                                text 0,0 13.11x15.46 "5" size=12.88 family=monospace weight=400 color=#8b93a7ff align=end wrap=none lang=en
+                                              end
+                                            end
+                                          end
+                                          element group
+                                            matrix 1,0,0,1,43,74
+                                              text 0,8 745x0 "" size=12.88 family=monospace weight=400 color=#e7eaf3ff wrap=none lang=en
+                                            end
+                                          end
+                                        end
+                                        element listitem
+                                          element group
+                                            element group
+                                              matrix 1,0,0,1,12,89
+                                                text 0,0 13.11x15.46 "6" size=12.88 family=monospace weight=400 color=#8b93a7ff align=end wrap=none lang=en
+                                              end
+                                            end
+                                          end
+                                          element group
+                                            matrix 1,0,0,1,43,89
+                                              text 0,0 745x15.46 "@band" size=12.88 family=monospace weight=400 color=#e7eaf3ff wrap=none lang=en
+                                            end
+                                          end
+                                        end
+                                        element listitem
+                                          element group
+                                            element group
+                                              matrix 1,0,0,1,12,105
+                                                text 0,0 13.11x15.46 "7" size=12.88 family=monospace weight=400 color=#8b93a7ff align=end wrap=none lang=en
+                                              end
+                                            end
+                                          end
+                                          element group
+                                            matrix 1,0,0,1,43,105
+                                              text 0,0 745x15.46 "    radius: 10" size=12.88 family=monospace weight=400 color=#e7eaf3ff wrap=none lang=en
+                                            end
+                                          end
+                                        end
+                                        element listitem
+                                          element group
+                                            element group
+                                              matrix 1,0,0,1,12,120
+                                                text 0,0 13.11x15.46 "8" size=12.88 family=monospace weight=400 color=#8b93a7ff align=end wrap=none lang=en
+                                              end
+                                            end
+                                          end
+                                          element group
+                                            matrix 1,0,0,1,43,120
+                                              text 0,0 745x15.46 "    width: 100%" size=12.88 family=monospace weight=400 color=#e7eaf3ff wrap=none lang=en
+                                            end
+                                          end
+                                        end
+                                        element listitem
+                                          element group
+                                            element group
+                                              matrix 1,0,0,1,12,136
+                                                text 0,0 13.11x15.46 "9" size=12.88 family=monospace weight=400 color=#8b93a7ff align=end wrap=none lang=en
+                                              end
+                                            end
+                                          end
+                                          element group
+                                            matrix 1,0,0,1,43,136
+                                              text 0,0 745x15.46 "    height: 72" size=12.88 family=monospace weight=400 color=#e7eaf3ff wrap=none lang=en
+                                            end
+                                          end
+                                        end
+                                        element listitem
+                                          element group
+                                            element group
+                                              matrix 1,0,0,1,12,151
+                                                text 0,0 13.11x15.46 "10" size=12.88 family=monospace weight=400 color=#8b93a7ff align=end wrap=none lang=en
+                                              end
+                                            end
+                                          end
+                                          element group
+                                            matrix 1,0,0,1,43,151
+                                              text 0,8 745x0 "" size=12.88 family=monospace weight=400 color=#e7eaf3ff wrap=none lang=en
+                                            end
+                                          end
+                                        end
+                                        element listitem
+                                          element group
+                                            element group
+                                              matrix 1,0,0,1,12,167
+                                                text 0,0 13.11x15.46 "11" size=12.88 family=monospace weight=400 color=#8b93a7ff align=end wrap=none lang=en
+                                              end
+                                            end
+                                          end
+                                          element group
+                                            matrix 1,0,0,1,43,167
+                                              text 0,0 745x15.46 "[view]" size=12.88 family=monospace weight=400 color=#e7eaf3ff wrap=none lang=en
+                                            end
+                                          end
+                                        end
+                                        element listitem
+                                          element group
+                                            element group
+                                              matrix 1,0,0,1,12,182
+                                                text 0,0 13.11x15.46 "12" size=12.88 family=monospace weight=400 color=#8b93a7ff align=end wrap=none lang=en
+                                              end
+                                            end
+                                          end
+                                          element group
+                                            matrix 1,0,0,1,43,182
+                                              text 0,0 745x15.46 "grid cols:\"fit 160\" gap:12 width:100% font_size:12 color:$theme.muted" size=12.88 family=monospace weight=400 color=#e7eaf3ff wrap=none lang=en
+                                            end
+                                          end
+                                        end
+                                        element listitem
+                                          element group
+                                            element group
+                                              matrix 1,0,0,1,12,198
+                                                text 0,0 13.11x15.46 "13" size=12.88 family=monospace weight=400 color=#8b93a7ff align=end wrap=none lang=en
+                                              end
+                                            end
+                                          end
+                                          element group
+                                            matrix 1,0,0,1,43,198
+                                              text 0,0 745x15.46 "    col @swatch" size=12.88 family=monospace weight=400 color=#e7eaf3ff wrap=none lang=en
+                                            end
+                                          end
+                                        end
+                                        element listitem
+                                          element group
+                                            element group
+                                              matrix 1,0,0,1,12,213
+                                                text 0,0 13.11x15.46 "14" size=12.88 family=monospace weight=400 color=#8b93a7ff align=end wrap=none lang=en
+                                              end
+                                            end
+                                          end
+                                          element group
+                                            matrix 1,0,0,1,43,213
+                                              text 0,0 745x15.46 "        box @band fill:linear(horizontal, $theme.danger, $theme.primary)" size=12.88 family=monospace weight=400 color=#e7eaf3ff wrap=none lang=en
+                                            end
+                                          end
+                                        end
+                                        element listitem
+                                          element group
+                                            element group
+                                              matrix 1,0,0,1,12,228
+                                                text 0,0 13.11x15.46 "15" size=12.88 family=monospace weight=400 color=#8b93a7ff align=end wrap=none lang=en
+                                              end
+                                            end
+                                          end
+                                          element group
+                                            matrix 1,0,0,1,43,228
+                                              text 0,0 745x15.46 "        text \"horizontal\"" size=12.88 family=monospace weight=400 color=#e7eaf3ff wrap=none lang=en
+                                            end
+                                          end
+                                        end
+                                        element listitem
+                                          element group
+                                            element group
+                                              matrix 1,0,0,1,12,244
+                                                text 0,0 13.11x15.46 "16" size=12.88 family=monospace weight=400 color=#8b93a7ff align=end wrap=none lang=en
+                                              end
+                                            end
+                                          end
+                                          element group
+                                            matrix 1,0,0,1,43,244
+                                              text 0,0 745x15.46 "    col @swatch" size=12.88 family=monospace weight=400 color=#e7eaf3ff wrap=none lang=en
+                                            end
+                                          end
+                                        end
+                                        element group
+                                        end
+                                      end
+                                    end
+                                  end
+                                end
+                                rect 842,415 6x145.89 fill=#8b93a78c radius=3
+                              end
+                              element group
+                                rect 50,640 800x0 fill=#262a38ff
+                              end
+                              element group
+                                element button
+                                  element group
+                                    matrix 1,0,0,1,76,646
+                                      text 0,8 48.52x14.7 "Show all" size=12.25 family=sans-serif weight=400 color=#e7eaf3ff wrap=none lang=en
+                                    end
+                                  end
+                                end
+                              end
+                              element status
+                                layer opacity=0
+                                end
+                              end
+                            end
+                          end
+                        end
+                      end
+                    end
+                  end
+                end
+                element section
+                  rect 32,732 836x330 fill=#00000000 border=1 border-color=#262a38ff radius=6
+                  element group
+                    clip 33,733 834x328 radius=5
+                      element group
+                        element group
+                          element group
+                            element group
+                              matrix 1,0,0,1,50,750
+                                text 0,0 800x25.2 "More stops" size=21 family=sans-serif weight=600 color=#e7eaf3ff lang=en
+                              end
+                            end
+                            element group
+                              matrix 1,0,0,1,50,782
+                                text 0,0 800x16.8 "Any number of stops can follow; a stop with no position of its own takes an even share of the run." size=14 family=sans-serif weight=400 color=#8b93a7ff lang=en
+                              end
+                            end
+                          end
+                        end
+                        element group
+                          element group
+                            rect 50,804 800x120 fill=#0e1017ff border=1 border-color=#262a38ff radius=10
+                            element group
+                              rect 70,824 760x80 fill=linear(70,864>830,864;#5b7cfaff@0;#9d78ffff@0.5;#f26d6fff@1) radius=10
+                            end
+                          end
+                          element section
+                            clip 50,936 800x108 radius=6
+                              rect 50,936 800x108 fill=#12141dff border=1 border-color=#262a38ff radius=6
+                              element group
+                                element group
+                                  element group
+                                    matrix 1,0,0,1,62,954
+                                      text 0,0 206x16.8 "paint/gradients/three_stops.rsx" size=14 family=sans-serif weight=400 color=#8b93a7ff clamp=1 ellipsis=true lang=en
+                                    end
+                                  end
+                                end
+                                element group
+                                  element group
+                                    element group
+                                      element button
+                                        element group
+                                          element group
+                                            matrix 1,0,0,1,810,954
+                                              path M6.67,5.33 L13.33,5.33 C14.07,5.33 14.67,5.93 14.67,6.67 L14.67,13.33 C14.67,14.07 14.07,14.67 13.33,14.67 L6.67,14.67 C5.93,14.67 5.33,14.07 5.33,13.33 L5.33,6.67 C5.33,5.93 5.93,5.33 6.67,5.33 Z stroke=1.33 stroke-color=#e7eaf3ff cap=round join=round
+                                              path M2.67,10.67 C1.93,10.67 1.33,10.07 1.33,9.33 L1.33,2.67 C1.33,1.93 1.93,1.33 2.67,1.33 L9.33,1.33 C10.07,1.33 10.67,1.93 10.67,2.67 stroke=1.33 stroke-color=#e7eaf3ff cap=round join=round
+                                            end
+                                          end
+                                        end
+                                      end
+                                    end
+                                  end
+                                end
+                              end
+                              element group
+                                rect 50,988 800x1 fill=#262a38ff
+                              end
+                              element scrollarea
+                                clip 50,989 800x55
+                                  matrix 1,0,0,1,50,989
+                                    element list
+                                      element group
+                                        element listitem
+                                          element group
+                                            element group
+                                              matrix 1,0,0,1,12,12
+                                                text 0,0 8x15.46 "1" size=12.88 family=monospace weight=400 color=#8b93a7ff align=end wrap=none lang=en
+                                              end
+                                            end
+                                          end
+                                          element group
+                                            matrix 1,0,0,1,38,12
+                                              text 0,0 750.14x15.46 "[view]" size=12.88 family=monospace weight=400 color=#e7eaf3ff wrap=none lang=en
+                                            end
+                                          end
+                                        end
+                                        element listitem
+                                          element group
+                                            element group
+                                              matrix 1,0,0,1,12,28
+                                                text 0,0 8x15.46 "2" size=12.88 family=monospace weight=400 color=#8b93a7ff align=end wrap=none lang=en
+                                              end
+                                            end
+                                          end
+                                          element group
+                                            matrix 1,0,0,1,38,28
+                                              text 0,0 750.14x15.46 "box fill:linear(horizontal, $theme.primary, $theme.purple, $theme.danger) radius:10 width:100% height:80" size=12.88 family=monospace weight=400 color=#e7eaf3ff wrap=none lang=en
+                                            end
+                                          end
+                                        end
+                                      end
+                                    end
+                                  end
+                                end
+                              end
+                              element status
+                                layer opacity=0
+                                end
+                              end
+                            end
+                          end
+                        end
+                      end
+                    end
+                  end
+                end
+                element section
+                  rect 32,1094 836x580 fill=#00000000 border=1 border-color=#262a38ff radius=6
+                  element group
+                    clip 33,1095 834x578 radius=5
+                      element group
+                        element group
+                          element group
+                            element group
+                              matrix 1,0,0,1,50,1112
+                                text 0,0 800x25.2 "Radial" size=21 family=sans-serif weight=600 color=#e7eaf3ff lang=en
+                              end
+                            end
+                            element group
+                              matrix 1,0,0,1,50,1144
+                                text 0,0 800x33.6 "radial(…) bursts from the center over half the shorter side, or over the radius a leading number names; a number after a stop's color places it between 0 and 1." size=14 family=sans-serif weight=400 color=#8b93a7ff lang=en
+                              end
+                            end
+                          end
+                        end
+                        element group
+                          element group
+                            rect 50,1183 800x141 fill=#0e1017ff border=1 border-color=#262a38ff radius=10
+                            element group
+                              element group
+                                element group
+                                  rect 70,1203 245x80 fill=radial(70,0,0,70,192.5,1243;#38c6e6ff@0;#5b7cfaff@1) radius=10
+                                end
+                                element group
+                                  matrix 1,0,0,1,70,1289
+                                    text 0,0 245.33x14.4 "radius 70" size=12 family=sans-serif weight=400 color=#8b93a7ff lang=en
+                                  end
+                                end
+                              end
+                              element group
+                                element group
+                                  rect 327,1203 246x80 fill=radial(40,0,0,40,450,1243;#f2b53cff@0;#f26d6fff@1) radius=10
+                                end
+                                element group
+                                  matrix 1,0,0,1,327,1289
+                                    text 0,0 246x14.4 "default radius" size=12 family=sans-serif weight=400 color=#8b93a7ff lang=en
+                                  end
+                                end
+                              end
+                              element group
+                                element group
+                                  rect 585,1203 245x80 fill=radial(80,0,0,80,707.5,1243;#34c98aff@0;#38c6e6ff@0.45;#9d78ffff@1) radius=10
+                                end
+                                element group
+                                  matrix 1,0,0,1,585,1289
+                                    text 0,0 245.33x14.4 "3 stops, the middle at 0.45" size=12 family=sans-serif weight=400 color=#8b93a7ff lang=en
+                                  end
+                                end
+                              end
+                            end
+                          end
+                          element section
+                            clip 50,1336 800x320 radius=6
+                              rect 50,1336 800x320 fill=#12141dff border=1 border-color=#262a38ff radius=6
+                              element group
+                                element group
+                                  element group
+                                    matrix 1,0,0,1,62,1353
+                                      text 0,0 166x16.8 "paint/gradients/radial.rsx" size=14 family=sans-serif weight=400 color=#8b93a7ff clamp=1 ellipsis=true lang=en
+                                    end
+                                  end
+                                end
+                                element group
+                                  element group
+                                    element group
+                                      element button
+                                        element group
+                                          element group
+                                            matrix 1,0,0,1,810,1354
+                                              path M6.67,5.33 L13.33,5.33 C14.07,5.33 14.67,5.93 14.67,6.67 L14.67,13.33 C14.67,14.07 14.07,14.67 13.33,14.67 L6.67,14.67 C5.93,14.67 5.33,14.07 5.33,13.33 L5.33,6.67 C5.33,5.93 5.93,5.33 6.67,5.33 Z stroke=1.33 stroke-color=#e7eaf3ff cap=round join=round
+                                              path M2.67,10.67 C1.93,10.67 1.33,10.07 1.33,9.33 L1.33,2.67 C1.33,1.93 1.93,1.33 2.67,1.33 L9.33,1.33 C10.07,1.33 10.67,1.93 10.67,2.67 stroke=1.33 stroke-color=#e7eaf3ff cap=round join=round
+                                            end
+                                          end
+                                        end
+                                      end
+                                    end
+                                  end
+                                end
+                              end
+                              element group
+                                rect 50,1388 800x0 fill=#262a38ff
+                              end
+                              element scrollarea
+                                clip 50,1388 800x225
+                                  matrix 1,0,0,1,50,1388
+                                    element list
+                                      element group
+                                        element listitem
+                                          element group
+                                            element group
+                                              matrix 1,0,0,1,12,12
+                                                text 0,0 13.11x15.46 "1" size=12.88 family=monospace weight=400 color=#8b93a7ff align=end wrap=none lang=en
+                                              end
+                                            end
+                                          end
+                                          element group
+                                            matrix 1,0,0,1,43,12
+                                              text 0,0 745x15.46 "[style]" size=12.88 family=monospace weight=400 color=#e7eaf3ff wrap=none lang=en
+                                            end
+                                          end
+                                        end
+                                        element listitem
+                                          element group
+                                            element group
+                                              matrix 1,0,0,1,12,28
+                                                text 0,0 13.11x15.46 "2" size=12.88 family=monospace weight=400 color=#8b93a7ff align=end wrap=none lang=en
+                                              end
+                                            end
+                                          end
+                                          element group
+                                            matrix 1,0,0,1,43,28
+                                              text 0,0 745x15.46 "@swatch" size=12.88 family=monospace weight=400 color=#e7eaf3ff wrap=none lang=en
+                                            end
+                                          end
+                                        end
+                                        element listitem
+                                          element group
+                                            element group
+                                              matrix 1,0,0,1,12,43
+                                                text 0,0 13.11x15.46 "3" size=12.88 family=monospace weight=400 color=#8b93a7ff align=end wrap=none lang=en
+                                              end
+                                            end
+                                          end
+                                          element group
+                                            matrix 1,0,0,1,43,43
+                                              text 0,0 745x15.46 "    gap: 6" size=12.88 family=monospace weight=400 color=#e7eaf3ff wrap=none lang=en
+                                            end
+                                          end
+                                        end
+                                        element group
+                                        end
+                                      end
+                                    end
+                                  end
+                                end
+                                rect 842,1388 6x148.46 fill=#8b93a78c radius=3
+                              end
+                              element group
+                                rect 50,1613 800x1 fill=#262a38ff
+                              end
+                              element group
+                                element button
+                                  element group
+                                    matrix 1,0,0,1,76,1620
+                                      text 0,8 48.52x14.7 "Show all" size=12.25 family=sans-serif weight=400 color=#e7eaf3ff wrap=none lang=en
+                                    end
+                                  end
+                                end
+                              end
+                              element status
+                                layer opacity=0
+                                end
+                              end
+                            end
+                          end
+                        end
+                      end
+                    end
+                  end
+                end
+              end
+            end
+          end
+        end
+        rect 892,0 6x1148.89 fill=#8b93a78c radius=3
+      end
+    end
+  end
+end

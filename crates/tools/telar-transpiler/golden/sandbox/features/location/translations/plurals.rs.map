@@ -1,0 +1,39 @@
+# generated line -> rsx line (1-based; '.' means transpiler-injected)
+1	.
+2	.
+3	.
+4	.
+5	.
+6	.
+7	.
+8	.
+9	.
+10	.
+11	.
+12	.
+13	.
+14	.
+15	.
+16	.
+17	.
+18	2
+19	.
+20	5
+21	6
+22	7
+23	7
+24	7
+25	7
+26	7
+27	7
+28	7
+29	8
+30	5
+31	5
+32	.
+33	.
+
+# verbatim expression spans: rsx[start..end] -> gen[start] `source text`
+99..106	856	`outline`
+117..162	908	`|| count.update(|n| *n = n.saturating_sub(1))`
+269..276	1413	`outline`

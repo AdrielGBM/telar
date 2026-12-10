@@ -1,0 +1,82 @@
+# generated line -> rsx line (1-based; '.' means transpiler-injected)
+1	.
+2	.
+3	.
+4	.
+5	.
+6	.
+7	.
+8	.
+9	.
+10	.
+11	.
+12	.
+13	.
+14	2
+15	3
+16	4
+17	5
+18	6
+19	.
+20	.
+21	8
+22	9
+23	10
+24	11
+25	12
+26	13
+27	14
+28	.
+29	.
+30	.
+31	.
+32	.
+33	.
+34	16
+35	.
+36	19
+37	19
+38	20
+39	21
+40	22
+41	23
+42	20
+43	20
+44	19
+45	24
+46	24
+47	24
+48	24
+49	24
+50	24
+51	25
+52	26
+53	26
+54	26
+55	27
+56	27
+57	27
+58	27
+59	27
+60	27
+61	27
+62	25
+63	25
+64	24
+65	24
+66	24
+67	24
+68	24
+69	19
+70	19
+71	19
+72	.
+73	.
+
+# verbatim expression spans: rsx[start..end] -> gen[start] `source text`
+393..513	1289	`|| todos.update(|v| { let id = v.iter().map(|t| t.id).max().unwrap_or(0) + 1; v.push(Todo { id, label: "New task" }); })`
+554..561	1517	`outline`
+572..604	1569	`|| todos.update(|v| v.reverse())`
+654..659	1718	`ghost`
+670..728	1768	`|| todos.update(|v| { if !v.is_empty() { v.remove(0); } })`
+885..895	2775	`todo.label`

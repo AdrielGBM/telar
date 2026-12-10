@@ -1,0 +1,59 @@
+# generated line -> rsx line (1-based; '.' means transpiler-injected)
+1	.
+2	.
+3	.
+4	.
+5	.
+6	.
+7	.
+8	.
+9	.
+10	.
+11	.
+12	.
+13	.
+14	.
+15	.
+16	.
+17	.
+18	2
+19	3
+20	.
+21	6
+22	7
+23	8
+24	8
+25	8
+26	8
+27	8
+28	8
+29	8
+30	7
+31	7
+32	9
+33	10
+34	10
+35	10
+36	10
+37	10
+38	10
+39	10
+40	11
+41	11
+42	11
+43	11
+44	11
+45	11
+46	11
+47	9
+48	9
+49	6
+50	6
+51	.
+52	.
+
+# verbatim expression spans: rsx[start..end] -> gen[start] `source text`
+220..257	1697	`|_dx, dy| wheel.set(wheel.get() + dy)`
+273..312	1781	`|button| alt.set(format!("{button:?}"))`
+445..450	1998	`wheel`
+511..514	2372	`alt`

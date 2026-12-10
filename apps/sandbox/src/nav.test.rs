@@ -7,7 +7,7 @@ pub fn center(node: &AccessNode) -> (f64, f64) {
     )
 }
 
-fn has_ancestor_with_role(nodes: &[AccessNode], mut at: Option<usize>, role: Role) -> bool {
+pub fn has_ancestor_with_role(nodes: &[AccessNode], mut at: Option<usize>, role: Role) -> bool {
     while let Some(index) = at {
         if nodes[index].role == role {
             return true;
@@ -17,16 +17,19 @@ fn has_ancestor_with_role(nodes: &[AccessNode], mut at: Option<usize>, role: Rol
     false
 }
 
-/// The center of the contents-rail button titled `title`, in window coordinates, read from the access snapshot so a press lands wherever layout puts the button.
-pub fn nav_button_center(tree: &ComponentList, title: &str) -> (f64, f64) {
+/// The section titled `title` among the contents, as a reader finds it.
+pub fn section_option<'a>(nodes: &'a [AccessNode], title: &str) -> Option<&'a AccessNode> {
+    nodes.iter().find(|node| {
+        node.role == Role::Option
+            && node.name == title
+            && has_ancestor_with_role(nodes, node.parent, Role::Navigation)
+    })
+}
+
+/// The center of the section titled `title` in the contents, in window coordinates, read from the access snapshot so a press lands wherever layout puts it.
+pub fn section_center(tree: &ComponentList, title: &str) -> (f64, f64) {
     let nodes = telar::inspect::snapshot(&tree.commands());
-    let button = nodes
-        .iter()
-        .find(|node| {
-            node.role == Role::Button
-                && node.name == title
-                && has_ancestor_with_role(&nodes, node.parent, Role::Navigation)
-        })
-        .unwrap_or_else(|| panic!("no nav button titled {title:?} in the contents rail"));
-    center(button)
+    let option = section_option(&nodes, title)
+        .unwrap_or_else(|| panic!("no section titled {title:?} in the contents"));
+    center(option)
 }

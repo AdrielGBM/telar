@@ -999,6 +999,25 @@ fn svg_color_signal_reads_reactively_and_clones_into_the_closure() {
     );
 }
 
+/// A component reads the scroll it is shown in with `use_scroll_viewport()`, which answers only while the scroll builds its content: one built before the scroll existed found none.
+#[test]
+fn a_scroll_builds_a_component_inside_its_viewport() {
+    for body in [
+        "    section_body",
+        "    children props.children",
+        "    let _ = 1\n    text \"x\"",
+    ] {
+        let src = format!("[view]\nscroll height:400\n{body}\n");
+        let code = transpile_source(&src, "demo", None, None)
+            .unwrap()
+            .rust_code;
+        assert!(
+            code.contains("LayoutScrollArea::new_with("),
+            "{body:?} is built inside the scroll's viewport:\n{code}"
+        );
+    }
+}
+
 /// `VirtualList` was built, exported, and referenced by nothing in the toolchain, so every `.rsx` list built a widget per row up front and long lists were capped instead. It is opt-in rather than inferred: it needs a fixed row height and an enclosing viewport, and neither is safe to assume of a loop.
 #[test]
 fn a_virtual_loop_builds_only_the_rows_its_scroll_shows() {

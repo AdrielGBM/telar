@@ -1,0 +1,77 @@
+# generated line -> rsx line (1-based; '.' means transpiler-injected)
+1	.
+2	.
+3	.
+4	.
+5	.
+6	.
+7	.
+8	.
+9	.
+10	.
+11	.
+12	.
+13	.
+14	2
+15	3
+16	4
+17	5
+18	6
+19	7
+20	8
+21	.
+22	.
+23	.
+24	.
+25	.
+26	.
+27	10
+28	11
+29	12
+30	13
+31	14
+32	15
+33	.
+34	18
+35	19
+36	19
+37	19
+38	19
+39	19
+40	19
+41	19
+42	20
+43	20
+44	20
+45	20
+46	20
+47	20
+48	20
+49	21
+50	21
+51	21
+52	21
+53	21
+54	21
+55	21
+56	22
+57	23
+58	24
+59	25
+60	22
+61	22
+62	18
+63	18
+64	.
+65	.
+
+# verbatim expression spans: rsx[start..end] -> gen[start] `source text`
+533..539	1411	`system`
+604..610	1772	`chosen`
+668..677	2132	`effective`
+782..787	2484	`ghost`
+798..841	2505	`|| telar::set_reduced_motion_override(None)`
+886..891	2658	`ghost`
+902..951	2679	`|| telar::set_reduced_motion_override(Some(true))`
+996..1001	2838	`ghost`
+1012..1062	2859	`|| telar::set_reduced_motion_override(Some(false))`

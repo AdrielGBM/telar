@@ -1,0 +1,41 @@
+# generated line -> rsx line (1-based; '.' means transpiler-injected)
+1	.
+2	.
+3	.
+4	.
+5	.
+6	.
+7	.
+8	.
+9	.
+10	.
+11	.
+12	.
+13	.
+14	.
+15	.
+16	.
+17	.
+18	2
+19	.
+20	13
+21	14
+22	15
+23	15
+24	15
+25	15
+26	15
+27	15
+28	15
+29	14
+30	14
+31	16
+32	13
+33	13
+34	.
+35	.
+
+# verbatim expression spans: rsx[start..end] -> gen[start] `source text`
+319..323	940	`page`
+384..389	1833	`ghost`
+400..427	1881	`|| page.set(page.get() + 1)`

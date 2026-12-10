@@ -1,0 +1,40 @@
+# generated line -> rsx line (1-based; '.' means transpiler-injected)
+1	.
+2	.
+3	.
+4	.
+5	.
+6	.
+7	.
+8	.
+9	.
+10	.
+11	.
+12	.
+13	.
+14	.
+15	.
+16	.
+17	.
+18	2
+19	.
+20	5
+21	6
+22	7
+23	7
+24	7
+25	7
+26	7
+27	7
+28	7
+29	6
+30	6
+31	6
+32	8
+33	5
+34	5
+35	.
+36	.
+
+# verbatim expression spans: rsx[start..end] -> gen[start] `source text`
+315..385	1831	`|| { let v = fade.peek(); fade.set(if v > 0.5 { 0.15 } else { 1.0 }) }`

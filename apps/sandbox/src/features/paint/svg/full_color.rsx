@@ -1,0 +1,17 @@
+[logic]
+use crate::shared::demo_svgs::{make_blurred, make_logo};
+
+let logo = make_logo();
+let blurred = make_blurred();
+
+[view]
+row gap:24 align:center font_size:12 color:$theme.muted
+    col gap:6 align:center
+        svg src:logo a11y_label:"Overlapping shapes in a gradient" width:88 height:88
+        text "gradient + shapes"
+    col gap:6 align:center
+        svg src:blurred a11y_label:"A blurred red disc" width:88 height:88
+        row gap:4 align:center
+            text "feGaussianBlur"
+            icon name:"lucide:arrow-right" size:12 color:$theme.muted a11y:hidden
+            text "raster"

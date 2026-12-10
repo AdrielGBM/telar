@@ -134,9 +134,10 @@ A field declares the keys its `on_key` answers beyond a field's own the same way
 and `text_input` (`Input::consumes_keys` in Rust): a search field whose hook moves on with Tab declares `tab`.
 A `tree_view` takes `consumes_keys` for the keys its `on_key` answers on a row, such as Delete.
 
-The sandbox's Keyboard page (`apps/sandbox/src/features/keyboard.rsx`) shows a custom control that keeps the
-arrows next to plain buttons, and its Controls with state page (`controls.rsx`) a button, a switch and toggle
-buttons written as boxes with a role.
+The sandbox's Keyboard section (`apps/sandbox/src/features/input/keyboard/consumes_keys.rsx`) shows a custom
+control that keeps the arrows next to plain buttons, and its Roles and states section
+(`apps/sandbox/src/features/accessibility/roles/`) a button, a switch and toggle buttons written as boxes with
+a role.
 
 The result reaches the renderer as `Semantics::focusable`: whether Tab stops on the box right now, and the
 set it keeps. A box that cannot hold focus has `None`.

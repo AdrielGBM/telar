@@ -109,8 +109,9 @@ fn a_click_keeps_recomposing_frames_with_the_app_in_a_dylib() {
     handler.about_to_wait();
 
     let (x, y) = {
-        // The theme the dylib installed lives in its own runtime copy, so the host's copy laying out this tree needs one of its own.
+        // The theme and the surface's size the dylib was given live in its own runtime copy, so the host's copy laying out this tree needs its own.
         telar::set_theme(sandbox::core::theme::SandboxTheme::modern());
+        telar::set_surface_size(telar::Size::new(w as f32, h as f32));
         let mut tree = telar::ComponentList::new(telar::WindowRoot::new(telar::App::root(
             &sandbox::core::app::SandboxRoot,
         )));
@@ -118,7 +119,7 @@ fn a_click_keeps_recomposing_frames_with_the_app_in_a_dylib() {
             width: w,
             height: h,
         });
-        nav::nav_button_center(&tree, "Boxes & borders")
+        nav::section_center(&tree, "Boxes and borders")
     };
     for event in [
         Event::PointerPressed {

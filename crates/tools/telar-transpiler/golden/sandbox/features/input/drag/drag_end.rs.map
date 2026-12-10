@@ -1,0 +1,42 @@
+# generated line -> rsx line (1-based; '.' means transpiler-injected)
+1	.
+2	.
+3	.
+4	.
+5	.
+6	.
+7	.
+8	.
+9	.
+10	.
+11	.
+12	.
+13	.
+14	.
+15	.
+16	.
+17	.
+18	2
+19	3
+20	.
+21	6
+22	7
+23	7
+24	7
+25	8
+26	8
+27	8
+28	8
+29	8
+30	8
+31	8
+32	6
+33	6
+34	.
+35	.
+
+# verbatim expression spans: rsx[start..end] -> gen[start] `source text`
+253..270	1493	`|x, _y| at.set(x)`
+285..330	1564	`|x, y| settled.set(format!("{x:.0}, {y:.0}"))`
+356..358	1820	`at`
+384..391	1838	`settled`

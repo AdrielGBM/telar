@@ -63,7 +63,7 @@ layer
   scroll, in a layer or an overlay, never does. Only where a box runs top to bottom counts: the line
   crosses the whole width of the view.
 - **Any scroll.** `ScrollViewport::anchor_at(line)` asks the same of any scroll: a sticky bar inside a
-  scroll area reads its own area with `use_scroll_viewport()`, as the sandbox's *Current place* page does.
+  scroll area reads its own area with `use_scroll_viewport()`, as the sandbox's *Current place* section does.
 - **Every target alike.** It is worked out from Telar's layout and the scroll's offset, as `scroll_progress`
   is: on web-dom the offset is the document's scroll, which the page hears as `Event::BoxScrolled` one frame
   after the browser moved it; everywhere else it is the scroll area's own offset. Headless and the terminal

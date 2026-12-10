@@ -4,7 +4,7 @@ use std::fmt::Write;
 
 use telar_parser::Element;
 
-use super::{ChildEmit, ChildMode, ViewGen, wrap_as_single_content};
+use super::{ChildEmit, ChildMode, ViewGen, is_component_tag, wrap_as_single_content};
 
 impl ViewGen<'_> {
     pub(super) fn emit_scroll(&mut self, el: &Element) -> ChildEmit {
@@ -96,7 +96,7 @@ impl ViewGen<'_> {
     }
 }
 
-/// Whether any node in this subtree is a `virtual` loop, so the enclosing `scroll` knows to hand its viewport over. A nested `scroll` is not descended into: its own loops are its own to serve.
+/// Whether anything in this subtree may read the scroll it is built in: a `virtual` loop, or code the view does not see — a component call, a placed `children`, a `let` — any of which can call `use_scroll_viewport()`, so the enclosing `scroll` builds its content inside its viewport. A nested `scroll` is not descended into: its own content is its own to serve.
 fn wants_viewport(nodes: &[telar_parser::ViewNode]) -> bool {
     use telar_parser::ViewNode;
     nodes.iter().any(|node| match node {
@@ -106,7 +106,11 @@ fn wants_viewport(nodes: &[telar_parser::ViewNode]) -> bool {
                 || block.else_branch.as_deref().is_some_and(wants_viewport)
         }
         ViewNode::MatchBlock(block) => block.arms.iter().any(|arm| wants_viewport(&arm.body)),
-        ViewNode::Element(el) => el.tag != "scroll" && wants_viewport(&el.children),
-        ViewNode::LetStmt(_) | ViewNode::Comment(_) => false,
+        ViewNode::Element(el) if el.tag == "scroll" => false,
+        ViewNode::Element(el) => {
+            el.tag == "children" || is_component_tag(&el.tag) || wants_viewport(&el.children)
+        }
+        ViewNode::LetStmt(_) => true,
+        ViewNode::Comment(_) => false,
     })
 }

@@ -1,4 +1,4 @@
-//! The sandbox's themes, and the modes the sidebar switches between.
+//! The sandbox's themes, and the modes the top bar switches between.
 
 use telar::{
     Color, ColorScheme, ModeId, ThemeTokens, register_mode_theme, set_mode_scheme, use_theme,
@@ -133,7 +133,7 @@ pub struct SandboxModes {
     pub midnight: ModeId,
 }
 
-/// Registers every theme variant as a mode named after it. Called from the `app!` setup closure (and any test that switches themes via the sidebar buttons), so selecting one installs the matching `SandboxTheme`, and a canvas shown in one of these modes takes its variant without installing it.
+/// Registers every theme variant as a mode named after it. Called from the `app!` setup closure (and any test that switches themes through the top bar), so selecting one installs the matching `SandboxTheme`, and a canvas shown in one of these modes takes its variant without installing it.
 pub fn register_modes() -> SandboxModes {
     let register = |name: &str, scheme| {
         let mode = register_mode_theme(name, SandboxTheme::by_mode(name));
