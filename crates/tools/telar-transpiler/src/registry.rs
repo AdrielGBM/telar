@@ -514,6 +514,9 @@ const CONTAINER_PAINT: &[AttrSpec] = &[
     AttrSpec::free("described").doc(
         "What a reader says after the box's name, role and state, as help rather than identity, re-read when what it reads changes: an expression yielding an `Option<String>`, `None` while there is nothing to say. The hint under a control, the message saying why what it holds is wrong: `aria-description` in a document, AccessKit's description on the desktop, said after the state in a terminal. Any box may carry one, a control or a group of controls.",
     ),
+    AttrSpec::free("announces").doc(
+        "Makes the box a live region that says what it reads, re-read when what it reads changes: an expression yielding an `Announcement`, whose words are the box's name. A reader is told them each time they are said (`Announcement::say`), the same words said again included, which text inside a `role:status` cannot do: words it already holds are no change. Needs a live role, `role:status`, `role:log` or `role:alert`, and holds nothing else.",
+    ),
     AttrSpec::free("invalid").doc(
         "Says what the box holds fails its checks while it reads true, re-read when what it reads changes: `invalid:($error.is_some())`. A reader hears it invalid (`aria-invalid` in a document). Any box may say it, a control or a group of controls; give the reason with `described:`.",
     ),

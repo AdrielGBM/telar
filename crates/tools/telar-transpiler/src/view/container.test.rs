@@ -1041,6 +1041,35 @@ fn positioned_needs_what_it_reads() {
 }
 
 #[test]
+fn a_live_region_says_what_it_reads_as_it_changes() {
+    let code = transpiled("box role:status absolute:fill announces:(said.get())\n");
+    assert!(code.contains(".role(::telar::Role::Status)"), "{code}");
+    assert!(code.contains(".announces(move || said.get())"), "{code}");
+    assert!(!code.contains("compile_error!"), "{code}");
+}
+
+#[test]
+fn announces_needs_a_live_role_and_nothing_inside() {
+    let without_role = transpiled("box announces:(said.get())\n");
+    assert!(
+        without_role.contains("`announces:` makes the box a live region"),
+        "{without_role}"
+    );
+    let not_live = transpiled("box role:section announces:(said.get())\n");
+    assert!(
+        not_live.contains("`announces:` makes the box a live region"),
+        "{not_live}"
+    );
+    let holding = transpiled("box role:status announces:(said.get())\n    text \"x\"\n");
+    assert!(
+        holding.contains("so the box holds nothing else"),
+        "{holding}"
+    );
+    let bare = transpiled("box role:status announces\n");
+    assert!(bare.contains("`announces:` needs"), "{bare}");
+}
+
+#[test]
 fn described_needs_what_it_reads() {
     let code = transpiled("box described\n    text \"x\"\n");
     assert!(code.contains("`described:` needs"), "{code}");

@@ -169,6 +169,18 @@ fn role_contradictions(
                 .to_string(),
         );
     }
+    if has("announces") && !role.as_ref().is_some_and(|role| role.live().is_some()) {
+        errors.push(
+            "`announces:` makes the box a live region that says what it reads: it needs a live role named when the box is built, `role:status`, `role:log` or `role:alert`"
+                .to_string(),
+        );
+    }
+    if has("announces") && !el.children.is_empty() {
+        errors.push(
+            "`announces:` says what it reads as the box's name, so the box holds nothing else: a live region with content of its own announces that content as it changes"
+                .to_string(),
+        );
+    }
     if has("reached_by") && !has("role") {
         errors.push(
             "`reached_by:` announces the box as an item its owner's cursor reaches, or as a part of the control it is built inside: it needs the `role:` it is announced with"
@@ -511,6 +523,12 @@ impl ViewGen<'_> {
             "the place to read: an expression yielding a `SetPosition`",
             &mut errors,
         );
+        let announces = self.reading_call(
+            el,
+            "announces",
+            "what it says: an expression yielding an `Announcement`",
+            &mut errors,
+        );
         let invalid = self.predicate_call(el, "invalid");
         let oriented = axis_call(
             el,
@@ -520,7 +538,7 @@ impl ViewGen<'_> {
             &mut errors,
         );
         let required = self.predicate_call(el, "required");
-        let help = format!("{described}{invalid}{required}{oriented}{positioned}");
+        let help = format!("{described}{announces}{invalid}{required}{oriented}{positioned}");
         let focus_target = written_target(el, "focus_id", &mut errors);
         let node_target = written_target(el, "node_id", &mut errors);
         let engagement = ENGAGEMENT_KEYS
