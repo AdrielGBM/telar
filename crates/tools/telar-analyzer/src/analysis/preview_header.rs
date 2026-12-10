@@ -46,6 +46,10 @@ fn describe(option: PreviewOption) -> (&'static str, &'static str) {
             "The canvas's writing direction, `ltr` or `rtl`, whatever the locale's own.",
             "dir:",
         ),
+        PreviewOption::SafeArea => (
+            "How far in from each edge the system keeps the canvas for itself, as a device's notch and home indicator do: `TOP,RIGHT,BOTTOM,LEFT` in logical px. A device the workshop shows the canvas as brings its own.",
+            "safe_area:${1:47},${2:0},${3:34},${4:0}",
+        ),
         PreviewOption::Tags => (
             "Free-form labels the workshop filters by: `tags:[stateful slow]`.",
             "tags:[${1:name}]",
@@ -396,3 +400,7 @@ impl<'a> Scanner<'a> {
 #[cfg(test)]
 #[path = "preview_header.test.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "preview_header.grammar.test.rs"]
+mod grammar_tests;

@@ -435,6 +435,7 @@ pub fn preview_option_value_items(
         | PreviewOption::Bg
         | PreviewOption::Mode
         | PreviewOption::Locale
+        | PreviewOption::SafeArea
         | PreviewOption::Tags
         | PreviewOption::Decorator
         | PreviewOption::Fixture

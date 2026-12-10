@@ -277,6 +277,23 @@ fn the_meta_section_titles_every_variant_and_sets_what_they_share() {
 }
 
 #[test]
+fn a_safe_area_is_asked_for_edge_by_edge_and_a_variant_s_own_wins() {
+    let code = code(
+        "[previews \"Overlays/Sheet\" safe_area:47,0,34,0]\n\n[preview \"Notched\"]\ncheckbox\n\n[preview \"Landscape\" safe_area:0,47,21,47]\ncheckbox\n",
+    );
+    let (first, second) = code.split_once("--checkbox--landscape").unwrap();
+    assert!(
+        first.contains(".safe_area(::telar::Insets::new(47.0, 0.0, 34.0, 0.0))"),
+        "{first}"
+    );
+    assert!(
+        second.contains(".safe_area(::telar::Insets::new(0.0, 47.0, 21.0, 47.0))"),
+        "{second}"
+    );
+    assert!(!code.contains("compile_error!"), "{code}");
+}
+
+#[test]
 fn a_matrix_is_named_or_written_out() {
     let code = code(
         "[preview \"Themes\" matrix:themes]\ncheckbox\n\n[preview \"Grid\" args(agree:false) matrix:(mode:[light dark] locale:[en \"ar\"] dir:[ltr rtl] viewport:[390x844 phone] size:[12 16] label:[\"Save\" Primary] agree:[true false])]\ncheckbox size:12 label:\"Save\" selected:$agree\n",
@@ -365,7 +382,7 @@ fn an_unknown_option_is_refused_on_the_header_that_wrote_it() {
     let previews = "[previews \"Forms\" color:red]\nProse.\n\n[preview \"Default\" widht:360 layout:sideways layout:centered]\ncheckbox\n";
     let out = transpiled(previews);
     let code = &out.rust_code;
-    let meta = "[previews] has no option `color`: a preview header takes layout, viewport, bg, mode, locale, dir, tags, matrix, decorator, fixture, surface, animate, snapshot, args";
+    let meta = "[previews] has no option `color`: a preview header takes layout, viewport, bg, mode, locale, dir, safe_area, tags, matrix, decorator, fixture, surface, animate, snapshot, args";
     assert!(code.contains(meta), "{code}");
     assert_eq!(
         rsx_line_of(&out, meta),
@@ -389,6 +406,15 @@ fn an_option_value_the_transpiler_cannot_read_is_refused() {
         ("viewport:wide", "`viewport:wide` is not a size"),
         ("bg:surface", "`bg:surface` is not a color"),
         ("dir:up", "`dir:up` is not a direction"),
+        (
+            "safe_area:47,0,34",
+            "`safe_area:47,0,34` is not a safe area",
+        ),
+        (
+            "safe_area:47,0,-1,0",
+            "`safe_area:47,0,-1,0` is not a safe area",
+        ),
+        ("safe_area:notch", "`safe_area:notch` is not a safe area"),
         (
             "locale:english_UK",
             "`locale:english_UK`: `english_UK` is not a BCP 47 language tag",

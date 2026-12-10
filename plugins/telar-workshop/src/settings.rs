@@ -342,7 +342,7 @@ impl CanvasSettings {
             .map(|size| if self.rotated { rotate(size) } else { size })
     }
 
-    /// The canvas's environment: these settings over `env`, the preview's own, while the workshop is in `scheme`. `framed` is false for a fullscreen preview, which takes no size, device or safe area.
+    /// The canvas's environment: these settings over `env`, the preview's own, while the workshop is in `scheme`. `framed` is false for a fullscreen preview, which takes no size or device, and keeps only the safe area it asks for itself.
     pub(crate) fn resolve(
         &self,
         env: &PreviewEnv,
@@ -359,13 +359,12 @@ impl CanvasSettings {
         let safe_area = self
             .device()
             .filter(|_| framed)
-            .map_or_else(Insets::default, |device| {
-                if self.rotated {
-                    rotate_insets(device.safe_area)
-                } else {
-                    device.safe_area
-                }
-            });
+            .map(|device| match self.rotated {
+                true => rotate_insets(device.safe_area),
+                false => device.safe_area,
+            })
+            .or(env.safe_area)
+            .unwrap_or_default();
         CanvasEnv {
             mode: self.mode.mode(env.mode, scheme),
             locale,

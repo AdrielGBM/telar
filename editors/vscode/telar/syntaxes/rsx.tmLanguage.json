@@ -210,7 +210,7 @@
       ]
     },
     "preview-option": {
-      "match": "\\b(layout|viewport|bg|mode|locale|dir|tags|matrix|decorator|fixture|surface|args)(:)",
+      "match": "\\b(layout|viewport|bg|mode|locale|dir|safe_area|tags|matrix|decorator|fixture|surface|snapshot|args|props)(:)",
       "captures": {
         "1": {
           "name": "support.type.property-name.rsx"

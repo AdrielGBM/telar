@@ -189,6 +189,32 @@ fn a_fullscreen_preview_takes_no_size_and_no_safe_area() {
 }
 
 #[test]
+fn a_preview_keeps_the_safe_area_it_asks_for_until_a_device_brings_its_own() {
+    let notched = Insets::new(40.0, 0.0, 34.0, 0.0);
+    let asked = PreviewEnv::NONE.safe_area(notched);
+    assert_eq!(
+        resolve(&CanvasSettings::default(), asked).safe_area,
+        notched
+    );
+    let laptop = CanvasSettings {
+        size: CanvasSize::Preset("laptop".into()),
+        ..CanvasSettings::default()
+    };
+    assert_eq!(resolve(&laptop, asked).safe_area, notched);
+    let fullscreen = CanvasSettings::default().resolve(&asked, false, PROJECT, ColorScheme::Light);
+    assert_eq!(fullscreen.safe_area, notched);
+
+    let phone = CanvasSettings {
+        size: CanvasSize::Device("compact-phone".into()),
+        ..CanvasSettings::default()
+    };
+    assert_eq!(
+        resolve(&phone, asked).safe_area,
+        Insets::new(20.0, 0.0, 0.0, 0.0)
+    );
+}
+
+#[test]
 fn the_backgrounds_cover_or_show_the_checker() {
     let with = |background: Background| {
         let settings = CanvasSettings {

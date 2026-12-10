@@ -5,8 +5,8 @@ use std::rc::Rc;
 use reactive_core::RwSignal;
 
 use crate::{
-    Children, Color, Container, Direction, LayoutError, LayoutItem, LayoutStyle, LinkFollowing,
-    LocaleTag, NestedCanvas, Size, SurfaceFade, SurfaceTransition, UnknownMode,
+    Children, Color, Container, Direction, Insets, LayoutError, LayoutItem, LayoutStyle,
+    LinkFollowing, LocaleTag, NestedCanvas, Size, SurfaceFade, SurfaceTransition, UnknownMode,
 };
 
 use super::a11y::Rule;
@@ -205,6 +205,8 @@ pub struct PreviewEnv {
     pub direction: Option<Direction>,
     /// `Some(true)` to show the preview with more contrast, `Some(false)` with the regular palette.
     pub high_contrast: Option<bool>,
+    /// How far in from each edge the system keeps the canvas for itself, as a device's notch and home indicator do.
+    pub safe_area: Option<Insets>,
 }
 
 impl PreviewEnv {
@@ -216,6 +218,7 @@ impl PreviewEnv {
         locale: None,
         direction: None,
         high_contrast: None,
+        safe_area: None,
     };
 
     /// This environment asking for a canvas of `width` by `height` logical px.
@@ -262,6 +265,14 @@ impl PreviewEnv {
     pub const fn high_contrast(self, high: bool) -> Self {
         Self {
             high_contrast: Some(high),
+            ..self
+        }
+    }
+
+    /// This environment asking the canvas to keep `insets` in from its edges for the system.
+    pub const fn safe_area(self, insets: Insets) -> Self {
+        Self {
+            safe_area: Some(insets),
             ..self
         }
     }
@@ -452,6 +463,12 @@ impl PreviewEntry {
     /// `true` to show the preview with more contrast, `false` with the regular palette, whatever the application and the system say.
     pub const fn high_contrast(self, high: bool) -> Self {
         let env = self.env.high_contrast(high);
+        Self { env, ..self }
+    }
+
+    /// How far in from each edge the system keeps the canvas for itself, as a device's notch and home indicator do: `.safe_area(Insets::new(47.0, 0.0, 34.0, 0.0))` for a preview showing what clears them. A device the workshop's toolbar shows the canvas as brings its own instead.
+    pub const fn safe_area(self, insets: Insets) -> Self {
+        let env = self.env.safe_area(insets);
         Self { env, ..self }
     }
 

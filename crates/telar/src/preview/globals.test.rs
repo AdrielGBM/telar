@@ -24,9 +24,11 @@ fn a_preview_env_seeds_what_it_names() {
         .direction(Direction::Rtl)
         .viewport(390.0, 844.0)
         .background(Color::rgba(0.0, 0.0, 0.0, 1.0))
-        .high_contrast(true);
+        .high_contrast(true)
+        .safe_area(Insets::new(47.0, 0.0, 34.0, 0.0));
     let globals = Globals::seeded(&env).unwrap();
     assert_eq!(globals.high_contrast().get(), Some(true));
+    assert_eq!(globals.safe_area().get(), Insets::new(47.0, 0.0, 34.0, 0.0));
     assert_eq!(globals.mode().get(), Some(dark));
     assert_eq!(globals.locale().get(), Some(crate::locale_tag!("ar")));
     assert_eq!(globals.direction().get(), Some(Direction::Rtl));
@@ -42,9 +44,11 @@ fn seeding_leaves_what_the_env_does_not_name_as_the_host_set_it() {
     let dark = crate::register_mode("dark", || {});
     let globals = Globals::new();
     globals.locale().set(Some(crate::locale_tag!("es")));
+    globals.safe_area().set(Insets::new(20.0, 0.0, 0.0, 0.0));
     globals.seed(&PreviewEnv::NONE.mode("dark")).unwrap();
     assert_eq!(globals.mode().get(), Some(dark));
     assert_eq!(globals.locale().get(), Some(crate::locale_tag!("es")));
+    assert_eq!(globals.safe_area().get(), Insets::new(20.0, 0.0, 0.0, 0.0));
 }
 
 #[test]

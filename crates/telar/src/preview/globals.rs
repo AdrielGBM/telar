@@ -81,6 +81,9 @@ impl Globals {
         if let Some(high) = env.high_contrast {
             self.high_contrast.set(Some(high));
         }
+        if let Some(insets) = env.safe_area {
+            self.safe_area.set(insets);
+        }
         Ok(())
     }
 

@@ -60,6 +60,7 @@ own line, which lists the keys it takes.
 | `mode` | a registered mode's name | The theme mode the preview opens in; a name no mode is registered under fails the preview, saying so |
 | `locale` | a BCP 47 tag, checked when the `.rsx` is transpiled | The language the preview opens in |
 | `dir` | `ltr`, `rtl` | The writing direction, whatever the locale's own |
+| `safe_area` | `47,0,34,0` | How far in from each edge, top, right, bottom and left in logical px, the system keeps the canvas for itself, as a device's notch and home indicator do, so the preview shows what keeps clear of them; a device the workshop's toolbar shows the canvas as brings its own |
 | `tags` | `[stateful slow]` | Free-form labels the workshop filters by |
 | `matrix` | `themes`, `(…)` or `[(…) (…)]` | The cells the preview is also rendered across; see [Matrices](#matrices) |
 | `decorator` | a Rust path | A fn wrapping the preview's root, for a provider or a frame every variant needs |
@@ -123,7 +124,7 @@ telar::__previews! {
 - **`|p| body`** builds the tree and returns what a component call returns, `Result<impl LayoutItem, LayoutError>`.
   It is compiled as a fn, so it cannot capture anything.
 - **Setters** follow the `.rsx` header options: `title`, `docs`, `layout`, `viewport`, `bg`, `mode`, `locale`,
-  `dir`, `tags`, `decorate`, `surface`, `matrix`, `play` and `snapshot`, plus `a11y_ignore` (see
+  `dir`, `safe_area`, `tags`, `decorate`, `surface`, `matrix`, `play` and `snapshot`, plus `a11y_ignore` (see
   [Accessibility checks](#accessibility-checks)).
 
 A crate that writes previews in Rust and also has `.rsx` previews lists both from one `telar_all_previews`, with the

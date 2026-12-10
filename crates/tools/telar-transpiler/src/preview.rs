@@ -699,6 +699,7 @@ struct Options {
     mode: Option<String>,
     locale: Option<LocaleTag>,
     dir: Option<&'static str>,
+    safe_area: Option<[f32; 4]>,
     tags: Vec<String>,
     matrix: Option<Matrix>,
     decorator: Option<String>,
@@ -744,6 +745,8 @@ pub enum PreviewOption {
     Locale,
     /// Sets the text direction, `ltr` or `rtl`.
     Dir,
+    /// Sets how far in from each edge the system keeps the canvas, `TOP,RIGHT,BOTTOM,LEFT` in logical pixels.
+    SafeArea,
     /// Tags the preview with a bracketed list of names for filtering.
     Tags,
     /// Names the matrix of variants the preview is rendered across.
@@ -766,13 +769,14 @@ pub enum PreviewOption {
 
 impl PreviewOption {
     /// Every option, in the order a message lists them.
-    pub const ALL: [PreviewOption; 15] = [
+    pub const ALL: [PreviewOption; 16] = [
         Self::Layout,
         Self::Viewport,
         Self::Bg,
         Self::Mode,
         Self::Locale,
         Self::Dir,
+        Self::SafeArea,
         Self::Tags,
         Self::Matrix,
         Self::Decorator,
@@ -793,6 +797,7 @@ impl PreviewOption {
             Self::Mode => "mode",
             Self::Locale => "locale",
             Self::Dir => "dir",
+            Self::SafeArea => "safe_area",
             Self::Tags => "tags",
             Self::Matrix => "matrix",
             Self::Decorator => "decorator",
@@ -827,6 +832,7 @@ impl PreviewOption {
             Self::Mode => "mode:dark",
             Self::Locale => "locale:ar",
             Self::Dir => "dir:rtl",
+            Self::SafeArea => "safe_area:47,0,34,0",
             Self::Tags => "tags:[stateful]",
             Self::Matrix => "matrix:themes",
             Self::Decorator => "decorator:frames::card",
@@ -920,6 +926,13 @@ impl Options {
                     }
                 })
             }
+            PreviewOption::SafeArea => {
+                self.safe_area = Some(safe_area(text).ok_or_else(|| {
+                    format!(
+                        "`safe_area:{text}` is not a safe area: write the four edges TOP,RIGHT,BOTTOM,LEFT in logical px, none below zero, like safe_area:47,0,34,0"
+                    )
+                })?)
+            }
             PreviewOption::Tags => {
                 let tags = list(value);
                 if tags.iter().any(String::is_empty) || tags.is_empty() {
@@ -997,6 +1010,7 @@ impl Options {
             mode: self.mode.clone().or_else(|| base.mode.clone()),
             locale: self.locale.clone().or_else(|| base.locale.clone()),
             dir: self.dir.or(base.dir),
+            safe_area: self.safe_area.or(base.safe_area),
             tags,
             matrix: self.matrix.clone().or_else(|| base.matrix.clone()),
             decorator: self.decorator.clone().or_else(|| base.decorator.clone()),
@@ -1046,6 +1060,11 @@ impl Options {
         if let Some(dir) = self.dir {
             push(format!("dir(::telar::Direction::{dir})"));
         }
+        if let Some([top, right, bottom, left]) = self.safe_area {
+            push(format!(
+                "safe_area(::telar::Insets::new({top:?}, {right:?}, {bottom:?}, {left:?}))"
+            ));
+        }
         if !self.tags.is_empty() {
             push(format!("tags(&{:?})", self.tags));
         }
@@ -1068,6 +1087,19 @@ impl Options {
             ));
         }
     }
+}
+
+/// The four edges `TOP,RIGHT,BOTTOM,LEFT` of a `safe_area:` value, each a finite number of logical px, none below zero.
+fn safe_area(text: &str) -> Option<[f32; 4]> {
+    let edges: Vec<f32> = text
+        .split(',')
+        .map(|edge| edge.trim().parse::<f32>().ok())
+        .collect::<Option<_>>()?;
+    let edges: [f32; 4] = edges.try_into().ok()?;
+    edges
+        .iter()
+        .all(|edge| edge.is_finite() && *edge >= 0.0)
+        .then_some(edges)
 }
 
 /// `value` without the quotes around it, if it is quoted.

@@ -154,7 +154,9 @@ anything else can pad or place itself by the value.
 | Web | CSS `env(safe-area-inset-*)`, read on each resize. Non-zero only where the page is drawn to the edges (`viewport-fit=cover`, which the built-in template asks for) on a device that keeps any. |
 | Desktop, terminal, headless | Zero: the window manager keeps its decorations outside the surface. |
 
-A platform reports it as `Event::SafeAreaChanged`, which the runner consumes.
+A platform reports it as `Event::SafeAreaChanged`, which the runner consumes and keeps with the rest of the surface's
+environment: every tree it builds on the surface, a hot-reloaded one included, starts with the last insets reported.
+A preview asks its canvas for insets with the `safe_area:` header option (see [previews.md](previews.md)).
 
 ## Breakpoints
 
