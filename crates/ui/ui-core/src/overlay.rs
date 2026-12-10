@@ -577,7 +577,7 @@ fn backdrop(
     children: Vec<Box<dyn LayoutItem>>,
 ) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let sheet = crate::StyledContainer::new(
-        style.clone().flex_grow(1.0).min_width(0.0).min_height(0.0),
+        sheet_style(style.clone()),
         |_| renderer_core::RectStyle::default(),
         children,
     )?;
@@ -589,6 +589,11 @@ fn backdrop(
         ),
         PressAway::Holds => Box::new(sheet),
     })
+}
+
+/// The overlay's own layout style as its sheet lays out by it: stretched over the surface the overlay fills, however much it holds.
+fn sheet_style(style: LayoutStyle) -> LayoutStyle {
+    style.flex_grow(1.0).min_width(0.0).min_height(0.0)
 }
 
 /// A top layer: its content is laid out out-of-flow, filling the surface, and hoisted to the top at compose time — drawn above everything and free of any ancestor clip/transform. A base primitive: unstyled; wrap content in a `box` for a scrim/panel, and position it with normal flex (`align`/`justify`).
@@ -606,6 +611,8 @@ fn backdrop(
 pub struct Overlay {
     placeholder: NodeId,
     content: NodeId,
+    /// The sheet a modal dismissable overlay lays what it holds out on, which its own layout style lays out in place of the content.
+    sheet: Option<NodeId>,
     children: TrackedChildren,
     // Registry id for priority pointer routing; removed on drop.
     overlay_id: u64,
@@ -716,16 +723,14 @@ impl Overlay {
         let modal = holds == Holds::Surface;
         let on_sheet = modal && dismiss.is_some();
         let back = dismiss.as_ref().and(crate::focus::remember());
+        let mut sheet = None;
         let children = crate::children::outside_memberships(|| {
             let children = content()?;
             let children = match &dismiss {
                 Some((dismiss, press_away)) if on_sheet => {
-                    vec![backdrop(
-                        &layout_style,
-                        dismiss.clone(),
-                        *press_away,
-                        children,
-                    )?]
+                    let backdrop = backdrop(&layout_style, dismiss.clone(), *press_away, children)?;
+                    sheet = Some(backdrop.layout_node());
+                    vec![backdrop]
                 }
                 _ => children,
             };
@@ -738,9 +743,9 @@ impl Overlay {
             Ok(children)
         })?;
         let (content, content_rect, children) = register_container(
-            match on_sheet {
-                true => LayoutStyle::column(),
-                false => layout_style,
+            match sheet {
+                Some(_) => LayoutStyle::column(),
+                None => layout_style,
             },
             children,
         )?;
@@ -820,6 +825,7 @@ impl Overlay {
         Ok(Overlay {
             placeholder,
             content,
+            sheet,
             children,
             overlay_id,
             focus_scope,
@@ -858,6 +864,17 @@ impl Overlay {
         }
         for child in &self.children {
             crate::annotation::modal_opened_from(child.node(), owner);
+        }
+        self
+    }
+
+    /// Keeps the overlay's own layout style, the one its constructor took, which lays out what it holds against the surface, in step with the reactive state it was built from, as [`FixedLayer::styled_by`](crate::FixedLayer::styled_by) keeps a layer's.
+    pub fn styled_by(self, style: impl Fn() -> LayoutStyle + 'static) -> Self {
+        match self.sheet {
+            Some(sheet) => {
+                crate::styled_container::style_follows(sheet, move || sheet_style(style()))
+            }
+            None => crate::styled_container::style_follows(self.content, style),
         }
         self
     }
@@ -936,3 +953,7 @@ mod modeless_tests;
 #[cfg(test)]
 #[path = "overlay.overlaid.test.rs"]
 mod overlaid_tests;
+
+#[cfg(test)]
+#[path = "overlay.styled.test.rs"]
+mod styled_tests;

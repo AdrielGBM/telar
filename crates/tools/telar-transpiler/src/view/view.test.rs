@@ -273,24 +273,40 @@ fn layer_builds_a_fixed_layer_laid_out_like_an_overlay() {
 }
 
 #[test]
-fn a_layer_whose_layout_reads_state_follows_it() {
-    let src = "[logic]\nlet gap = signal(16.0f32);\n[view]\ncol\n    layer pad_top:$gap\n        row height:48\n";
-    let code = crate::transpile_source(src, "demo", None, None)
-        .unwrap()
-        .rust_code;
-    assert!(
-        code.contains("})?.styled_by("),
-        "the layer's own style is re-resolved as what it reads changes:\n{code}"
-    );
+fn a_layer_or_an_overlay_whose_layout_reads_state_follows_it() {
+    for (hoisted, ty) in [
+        ("layer", "FixedLayer::new("),
+        ("overlay", "Overlay::new("),
+        ("overlay click_through", "Overlay::click_through("),
+        (
+            "overlay on_dismiss:(move || open.set(false))",
+            "Overlay::dismissable(",
+        ),
+    ] {
+        let src = format!(
+            "[logic]\nlet gap = signal(16.0f32);\nlet open = signal(true);\n[view]\ncol\n    {hoisted} pad_top:$gap\n        row height:48\n"
+        );
+        let code = crate::transpile_source(&src, "demo", None, None)
+            .unwrap()
+            .rust_code;
+        assert!(code.contains(ty), "{hoisted}:\n{code}");
+        assert!(
+            code.contains("})?.styled_by("),
+            "the {hoisted}'s own style is re-resolved as what it reads changes:\n{code}"
+        );
+        assert!(!code.contains("compile_error!"), "{hoisted}:\n{code}");
 
-    let src = "[view]\ncol\n    layer pad:16\n        row height:48\n";
-    let code = crate::transpile_source(src, "demo", None, None)
-        .unwrap()
-        .rust_code;
-    assert!(
-        !code.contains(".styled_by("),
-        "a literal never changes:\n{code}"
-    );
+        let src = format!(
+            "[logic]\nlet open = signal(true);\n[view]\ncol\n    {hoisted} pad:16\n        row height:48\n"
+        );
+        let code = crate::transpile_source(&src, "demo", None, None)
+            .unwrap()
+            .rust_code;
+        assert!(
+            !code.contains(".styled_by("),
+            "a literal never changes:\n{code}"
+        );
+    }
 }
 
 #[test]

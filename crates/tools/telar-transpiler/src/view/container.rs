@@ -888,9 +888,9 @@ impl ViewGen<'_> {
             }
         };
         let reactive = self.reactive_layout_values(tag, &el.attributes);
-        let follows = match ty {
-            "FixedLayer" if !reactive.is_empty() => self.styled_by_call(&reactive, &style),
-            _ => String::new(),
+        let follows = match reactive.is_empty() {
+            true => String::new(),
+            false => self.styled_by_call(&reactive, &style),
         };
         let click_through = el.attributes.iter().any(|a| a.key == "click_through");
         if click_through && dismiss.is_some() {
