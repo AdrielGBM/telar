@@ -1,6 +1,6 @@
 use std::rc::Rc;
 use std::sync::mpsc;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use telar::ShapeStyle;
 use telar::focus::Role;
@@ -10,6 +10,7 @@ use telar::{
     LayoutStyle, PointerHover, RectStyle, RwSignal, Size, Text, box_item, children, drain_tasks,
     relayout_if_dirty, set_surface_size, signal,
 };
+use web_time::Instant;
 
 use crate::{
     Toast, ToastPlacement, ToastTokens, ToastTone, ToasterProps, Toasts, show_toast, toaster,
