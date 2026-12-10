@@ -1,0 +1,152 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#ffffffff
+  element group
+    element group
+      element group
+        element dialog
+          rect 16,16 542x224 fill=#ffffffff border=1 border-color=#e3e6eaff radius=8
+          element group
+            element group
+              element group
+                matrix 1,0,0,1,32,36
+                  text 0,0 391x15.6 "Build failed" size=13 family=sans-serif weight=600 color=#c0262dff lang=en
+                end
+              end
+            end
+            element button
+              rect 431,32 79x24 fill=#80858f31 border=1.5 border-color=#00000000 radius=6
+              element group
+                matrix 1,0,0,1,440,32
+                  text 0,6 61x13.65 "Raw output" size=11.38 family=sans-serif weight=400 color=#1b1f24ff wrap=none lang=en
+                end
+              end
+            end
+            element group
+              element group
+                element button
+                  element group
+                    element group
+                      matrix 1,0,0,1,524,38
+                        path M5,4 L10,4 C10.55,4 11,4.45 11,5 L11,10 C11,10.55 10.55,11 10,11 L5,11 C4.45,11 4,10.55 4,10 L4,5 C4,4.45 4.45,4 5,4 Z stroke=1 stroke-color=#1b1f24ff cap=round join=round
+                        path M2,8 C1.45,8 1,7.55 1,7 L1,2 C1,1.45 1.45,1 2,1 L7,1 C7.55,1 8,1.45 8,2 stroke=1 stroke-color=#1b1f24ff cap=round join=round
+                      end
+                    end
+                  end
+                end
+              end
+            end
+          end
+          element scrollarea
+            clip 32,64 510x160
+              matrix 1,0,0,1,32,64
+                element group
+                  element group
+                    clip 0,0 510x160 radius=8
+                      rect 0,0 510x160 fill=#eef0f3ff border=1 border-color=#d8dce1ff radius=8
+                      element scrollarea
+                        clip 0,0 510x160
+                          matrix 1,0,0,1,0,0
+                            element list
+                              element group
+                                element listitem
+                                  element group
+                                    matrix 1,0,0,1,8,8
+                                      text 0,0 490x14.35 "error[E0425]: cannot find value `opacity` in this scope" size=11.96 family=monospace weight=400 color=#1b1f24ff lang=en
+                                    end
+                                  end
+                                end
+                                element listitem
+                                  element group
+                                    matrix 1,0,0,1,8,22
+                                      text 0,0 490x14.35 " --> src/layers/layer_row.rsx:14:29" size=11.96 family=monospace weight=400 color=#1b1f24ff lang=en
+                                    end
+                                  end
+                                end
+                                element listitem
+                                  element group
+                                    matrix 1,0,0,1,8,37
+                                      text 0,0 490x14.35 "   |" size=11.96 family=monospace weight=400 color=#1b1f24ff lang=en
+                                    end
+                                  end
+                                end
+                                element listitem
+                                  element group
+                                    matrix 1,0,0,1,8,51
+                                      text 0,0 490x14.35 "14 |     slider label:\"Opacity\" value:opacity" size=11.96 family=monospace weight=400 color=#1b1f24ff lang=en
+                                    end
+                                  end
+                                end
+                                element listitem
+                                  element group
+                                    matrix 1,0,0,1,8,65
+                                      text 0,0 490x14.35 "   |                             ^^^^^^^ not found in this scope" size=11.96 family=monospace weight=400 color=#1b1f24ff lang=en
+                                    end
+                                  end
+                                end
+                                element listitem
+                                  element group
+                                    matrix 1,0,0,1,8,80
+                                      text 0,0 490x0 "" size=11.96 family=monospace weight=400 color=#1b1f24ff lang=en
+                                    end
+                                  end
+                                end
+                                element listitem
+                                  element group
+                                    matrix 1,0,0,1,8,80
+                                      text 0,0 490x14.35 "error[E0308]: mismatched types" size=11.96 family=monospace weight=400 color=#1b1f24ff lang=en
+                                    end
+                                  end
+                                end
+                                element listitem
+                                  element group
+                                    matrix 1,0,0,1,8,94
+                                      text 0,0 490x14.35 " --> src/export.rs:31:20" size=11.96 family=monospace weight=400 color=#1b1f24ff lang=en
+                                    end
+                                  end
+                                end
+                                element listitem
+                                  element group
+                                    matrix 1,0,0,1,8,108
+                                      text 0,0 490x14.35 "   |" size=11.96 family=monospace weight=400 color=#1b1f24ff lang=en
+                                    end
+                                  end
+                                end
+                                element listitem
+                                  element group
+                                    matrix 1,0,0,1,8,123
+                                      text 0,0 490x14.35 "31 |     let scale: f32 = settings.scale;" size=11.96 family=monospace weight=400 color=#1b1f24ff lang=en
+                                    end
+                                  end
+                                end
+                                element listitem
+                                  element group
+                                    matrix 1,0,0,1,8,137
+                                      text 0,0 490x14.35 "   |                ---   ^^^^^^^^^^^^^^ expected `f32`, found `u32`" size=11.96 family=monospace weight=400 color=#1b1f24ff lang=en
+                                    end
+                                  end
+                                end
+                              end
+                            end
+                          end
+                        end
+                      end
+                      element status
+                        layer opacity=0
+                        end
+                      end
+                    end
+                  end
+                end
+              end
+            end
+          end
+          element status
+            layer opacity=0
+            end
+          end
+        end
+      end
+    end
+  end
+end

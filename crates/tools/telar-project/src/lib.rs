@@ -55,7 +55,7 @@ pub use catalog::{
     read_catalog_index,
 };
 pub use declared::{DeclaredEntry, EntryProblem};
-pub use dependencies::{DEVTOOLS_PACKAGE, WORKSHOP_PACKAGE, declares_optional_dependency};
+pub use dependencies::{DEVTOOLS_PACKAGE, WORKSHOP_PACKAGE, declares_tooling_dependency};
 pub use discovery::{
     MODULE_CHILDREN_FILENAME, MODULE_ROOT_FILENAME, MODULE_TREE_DIR, ModuleTree, ModuleVisibility,
     SITE_DIR, assets_root, collect_files_by_ext, component_name, find_rsx_files,

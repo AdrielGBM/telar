@@ -467,14 +467,15 @@ include = ["telar-components", "my-plugin"]
 
 For each entry, `telar::app!` calls `::<crate>::telar_all_previews()`. An entry that is not a dependency of the
 package, or is the package itself, is an error on its line, and a crate without the fn fails the build naming the
-crate. There is no automatic registry: what is listed is what is shown.
+crate. There is no automatic registry: what is listed is what is shown. It also names each entry in a build without
+previews, so a dependency the app keeps only for its previews is not reported unused there.
 
 A `.rsx` library carries its previews in the one artifact it ships, since a library compiled as a dependency always
 gets the Plain artifact. They compile to nothing unless `telar/previews` is on, so a library's consumers pay for
 them only in preview and test builds. See [Shipping previews](plugins.md#shipping-previews).
 
-The first-party suite is the previews of `telar-components`, shown through `apps/catalogue`, an ordinary app that
-includes them: `cargo telar preview -p catalogue`.
+The first-party suite is the previews of `telar-components`, `telar-navigate` and `telar-devtools`, shown through
+`apps/catalogue`, an ordinary app that includes them: `cargo telar preview -p catalogue`.
 
 ## The workshop
 

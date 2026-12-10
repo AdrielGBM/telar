@@ -372,12 +372,12 @@ pub(crate) fn missing_devtools_note(package: &str) -> String {
     )
 }
 
-/// Why `cargo telar preview` cannot show `resolved`'s previews, with the command that fixes it, or `None` when the package declares the optional `telar-workshop` they open in.
+/// Why `cargo telar preview` cannot show `resolved`'s previews, with the command that fixes it, or `None` when the package declares the `telar-workshop` they open in with its feature.
 ///
 /// Optional, never a dev-dependency: the preview builds the package's own library, which cannot see dev-dependencies, and a shipping build leaves the feature off. `cargo add --optional` also writes the feature that turns it on.
 pub(crate) fn missing_workshop(resolved: &ResolvedPackage) -> Option<String> {
     let workshop = telar_project::WORKSHOP_PACKAGE;
-    if telar_project::declares_optional_dependency(&resolved.package_dir, workshop) {
+    if telar_project::declares_tooling_dependency(&resolved.package_dir, workshop) {
         return None;
     }
     let package = &resolved.name;

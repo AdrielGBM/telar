@@ -10,7 +10,7 @@ width = 1000
 height = 700
 
 [telar.previews]
-include = ["telar-components", "telar-navigate"]
+include = ["telar-components", "telar-navigate", "telar-devtools"]
 
 # The face every snapshot sets its text in, so goldens match on any machine.
 [[telar.fonts]]

@@ -1,0 +1,189 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#ffffffff
+  element group
+    element group
+      element group
+        element dialog
+          rect 16,16 597x187 fill=#ffffffff border=1 border-color=#e3e6eaff radius=8
+          element group
+            element group
+              element group
+                matrix 1,0,0,1,32,32
+                  text 0,0 314.33x15.6 "Build failed" size=13 family=sans-serif weight=600 color=#c0262dff lang=en
+                end
+              end
+              element group
+                matrix 1,0,0,1,32,50
+                  text 0,0 314.33x15.6 "The app keeps running the last build that compiled." size=13 family=sans-serif weight=400 color=#586170ff lang=en
+                end
+              end
+            end
+            element group
+              element group
+                element group
+                  element button
+                    element group
+                      element group
+                        matrix 1,0,0,1,360,43
+                          path M7.5,9 L4.5,6 L7.5,3 stroke=1 stroke-color=#1b1f24ff cap=round join=round
+                        end
+                      end
+                    end
+                  end
+                end
+              end
+              element group
+                matrix 1,0,0,1,382,37
+                  text 0,4 36x15.6 "2 of 2" size=13 family=sans-serif weight=400 color=#586170ff lang=en
+                end
+              end
+              element group
+                element group
+                  element button
+                    element group
+                      element group
+                        matrix 1,0,0,1,428,43
+                          path M4.5,9 L7.5,6 L4.5,3 stroke=1 stroke-color=#586170ff cap=round join=round
+                        end
+                      end
+                    end
+                  end
+                end
+              end
+            end
+            element button
+              element group
+                matrix 1,0,0,1,463,37
+                  text 0,6 61x13.65 "Raw output" size=11.38 family=sans-serif weight=400 color=#1b1f24ff wrap=none lang=en
+                end
+              end
+            end
+            element group
+              element group
+                element button
+                  element group
+                    element group
+                      matrix 1,0,0,1,547,43
+                        path M5,4 L10,4 C10.55,4 11,4.45 11,5 L11,10 C11,10.55 10.55,11 10,11 L5,11 C4.45,11 4,10.55 4,10 L4,5 C4,4.45 4.45,4 5,4 Z stroke=1 stroke-color=#1b1f24ff cap=round join=round
+                        path M2,8 C1.45,8 1,7.55 1,7 L1,2 C1,1.45 1.45,1 2,1 L7,1 C7.55,1 8,1.45 8,2 stroke=1 stroke-color=#1b1f24ff cap=round join=round
+                      end
+                    end
+                  end
+                end
+              end
+            end
+            element group
+              element group
+                element button
+                  element group
+                    element group
+                      matrix 1,0,0,1,579,43
+                        path M2.5,6 L9.5,6 stroke=1 stroke-color=#1b1f24ff cap=round join=round
+                      end
+                    end
+                  end
+                end
+              end
+            end
+          end
+          element scrollarea
+            clip 32,73 565x114
+              matrix 1,0,0,1,32,73
+                element group
+                  element group
+                    element group
+                      matrix 1,0,0,1,0,0
+                        text 0,0 565x15.6 "mismatched types" size=13 family=sans-serif weight=600 color=#1b1f24ff lang=en
+                      end
+                    end
+                    element group
+                      element button
+                        element group
+                          matrix 1,0,0,1,9,16
+                            text 0,6 101x13.65 "src/export.rs:31:22" size=11.38 family=sans-serif weight=400 color=#2257c8ff wrap=none lang=en
+                          end
+                        end
+                      end
+                    end
+                    element group
+                      clip 0,40 565x59 radius=8
+                        rect 0,40 565x59 fill=#eef0f3ff border=1 border-color=#d8dce1ff radius=8
+                        element scrollarea
+                          clip 0,40 565x59
+                            matrix 1,0,0,1,0,40
+                              element list
+                                element group
+                                  element listitem
+                                    element group
+                                      element group
+                                        matrix 1,0,0,1,8,8
+                                          text 0,0 14.41x14.35 "30" size=11.96 family=monospace weight=400 color=#586170ff align=end wrap=none lang=en
+                                        end
+                                      end
+                                    end
+                                    element group
+                                      matrix 1,0,0,1,34,8
+                                        text 0,0 519x14.35 "fn export(settings: &Settings) -> Result<(), Error> {" size=11.96 family=monospace weight=400 color=#1b1f24ff lang=en
+                                      end
+                                    end
+                                  end
+                                  element listitem
+                                    rect 0,22 565x15 fill=#c0262d21
+                                    element group
+                                      element group
+                                        matrix 1,0,0,1,8,22
+                                          text 0,0 14.41x14.35 "31" size=11.96 family=monospace weight=400 color=#515a68ff align=end wrap=none lang=en
+                                        end
+                                      end
+                                    end
+                                    element group
+                                      matrix 1,0,0,1,34,22
+                                        text 0,0 519x14.35 "    let scale: f32 = settings.scale;" size=11.96 family=monospace weight=400 color=#1b1f24ff lang=en span=21..35[underline=font underline-style=wavy underline-offset=font underline-color=#c0262dff]
+                                      end
+                                    end
+                                  end
+                                  element listitem
+                                    element group
+                                      element group
+                                        matrix 1,0,0,1,8,37
+                                          text 0,0 14.41x14.35 "32" size=11.96 family=monospace weight=400 color=#586170ff align=end wrap=none lang=en
+                                        end
+                                      end
+                                    end
+                                    element group
+                                      matrix 1,0,0,1,34,37
+                                        text 0,0 519x14.35 "    render(scale)" size=11.96 family=monospace weight=400 color=#1b1f24ff lang=en
+                                      end
+                                    end
+                                  end
+                                end
+                              end
+                            end
+                          end
+                        end
+                        element status
+                          layer opacity=0
+                          end
+                        end
+                      end
+                    end
+                    element group
+                      matrix 1,0,0,1,0,99
+                        text 0,0 565x15.6 "Help: you can convert a `u32` to an `f32`: `settings.scale as f32`" size=13 family=sans-serif weight=400 color=#586170ff lang=en
+                      end
+                    end
+                  end
+                end
+              end
+            end
+          end
+          element status
+            layer opacity=0
+            end
+          end
+        end
+      end
+    end
+  end
+end

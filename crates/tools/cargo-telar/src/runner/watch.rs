@@ -862,7 +862,7 @@ fn devtools_feature(resolved: &ResolvedPackage, config: &TelarSection) -> Option
         return None;
     }
     let package = resolved.name.clone();
-    if !telar_project::declares_optional_dependency(&resolved.package_dir, DEVTOOLS_PACKAGE) {
+    if !telar_project::declares_tooling_dependency(&resolved.package_dir, DEVTOOLS_PACKAGE) {
         eprintln!("[cargo-telar] {}", missing_devtools_note(&package));
         return None;
     }

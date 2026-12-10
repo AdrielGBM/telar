@@ -172,13 +172,13 @@ pub(crate) fn run_doctor_cmd() -> ! {
         }
     };
     if let Some(resolved) = &resolved {
-        if telar_project::declares_optional_dependency(
+        if telar_project::declares_tooling_dependency(
             &resolved.package_dir,
             telar_project::DEVTOOLS_PACKAGE,
         ) {
             doc.ok(
                 "devtools overlay",
-                "`telar-devtools` is an optional dependency, which `cargo telar dev` and `cargo telar preview` turn on",
+                "`telar-devtools` is declared with its feature, which `cargo telar dev` and `cargo telar preview` turn on",
             );
         } else {
             doc.warn("devtools overlay", &missing_devtools_note(&resolved.name));
@@ -186,7 +186,7 @@ pub(crate) fn run_doctor_cmd() -> ! {
         match missing_workshop(resolved) {
             None => doc.ok(
                 "preview workshop",
-                "`telar-workshop` is an optional dependency, which `cargo telar preview` turns on",
+                "`telar-workshop` is declared with its feature, which `cargo telar preview` turns on",
             ),
             Some(problem) => doc.warn("preview workshop", &problem),
         }

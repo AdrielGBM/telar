@@ -820,6 +820,23 @@ fn an_application_lists_its_previews_then_each_included_crates() {
     );
 }
 
+/// A build without previews still names each included crate, so the dependency the previews need is used in every build.
+#[test]
+fn an_included_crate_is_named_outside_the_previews_gate() {
+    let includes = ["telar_components", "my_plugin"]
+        .map(|name| proc_macro2::Ident::new(name, proc_macro2::Span::call_site()));
+    let collected = spaced(super::app_previews_fn(&includes));
+    let gate = collected
+        .find(":: telar :: __previews !")
+        .unwrap_or_else(|| panic!("{collected}"));
+    for named in ["use :: telar_components as _ ;", "use :: my_plugin as _ ;"] {
+        let at = collected
+            .find(named)
+            .unwrap_or_else(|| panic!("{named}: {collected}"));
+        assert!(at < gate, "{named} before the gate: {collected}");
+    }
+}
+
 /// The workshop is named only under its own feature, and only for a package that declares it, so a package without it never sees a feature cfg it does not define.
 #[test]
 fn the_preview_shell_is_the_workshop_only_under_its_feature() {

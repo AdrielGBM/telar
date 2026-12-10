@@ -95,7 +95,7 @@ fn the_devtools_are_an_optional_dependency_dev_sessions_turn_on() {
         )
         .unwrap();
         let declared =
-            telar_project::declares_optional_dependency(&dir, telar_project::DEVTOOLS_PACKAGE);
+            telar_project::declares_tooling_dependency(&dir, telar_project::DEVTOOLS_PACKAGE);
         let _ = std::fs::remove_dir_all(&dir);
         assert!(declared, "{}", target_name(target));
     }
@@ -118,7 +118,7 @@ fn the_workshop_is_an_optional_dependency_previews_turn_on() {
         )
         .unwrap();
         let declared =
-            telar_project::declares_optional_dependency(&dir, telar_project::WORKSHOP_PACKAGE);
+            telar_project::declares_tooling_dependency(&dir, telar_project::WORKSHOP_PACKAGE);
         let _ = std::fs::remove_dir_all(&dir);
         assert!(declared, "{}", target_name(target));
     }

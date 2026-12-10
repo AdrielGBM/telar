@@ -1,0 +1,86 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#ffffffff
+  element group
+    element group
+      element group
+        element dialog
+          rect 16,16 501x118 fill=#ffffffff border=1 border-color=#e3e6eaff radius=8
+          element group
+            element group
+              element group
+                matrix 1,0,0,1,32,32
+                  text 0,0 437x15.6 "App panicked" size=13 family=sans-serif weight=600 color=#c0262dff lang=en
+                end
+              end
+              element group
+                matrix 1,0,0,1,32,50
+                  text 0,0 437x15.6 "Nothing more of this build runs; the next build that compiles takes over." size=13 family=sans-serif weight=400 color=#586170ff lang=en
+                end
+              end
+            end
+            element group
+              element group
+                element button
+                  element group
+                    element group
+                      matrix 1,0,0,1,483,43
+                        path M5,4 L10,4 C10.55,4 11,4.45 11,5 L11,10 C11,10.55 10.55,11 10,11 L5,11 C4.45,11 4,10.55 4,10 L4,5 C4,4.45 4.45,4 5,4 Z stroke=1 stroke-color=#1b1f24ff cap=round join=round
+                        path M2,8 C1.45,8 1,7.55 1,7 L1,2 C1,1.45 1.45,1 2,1 L7,1 C7.55,1 8,1.45 8,2 stroke=1 stroke-color=#1b1f24ff cap=round join=round
+                      end
+                    end
+                  end
+                end
+              end
+            end
+          end
+          element scrollarea
+            clip 32,73 469x45
+              matrix 1,0,0,1,32,73
+                element group
+                  element group
+                    clip 0,0 469x45 radius=8
+                      rect 0,0 469x45 fill=#eef0f3ff border=1 border-color=#d8dce1ff radius=8
+                      element scrollarea
+                        clip 0,0 469x45
+                          matrix 1,0,0,1,0,0
+                            element list
+                              element group
+                                element listitem
+                                  element group
+                                    matrix 1,0,0,1,8,8
+                                      text 0,0 449x14.35 "panicked at src/layers/stack.rs:88:14:" size=11.96 family=monospace weight=400 color=#1b1f24ff lang=en
+                                    end
+                                  end
+                                end
+                                element listitem
+                                  element group
+                                    matrix 1,0,0,1,8,23
+                                      text 0,0 449x14.35 "index out of bounds: the len is 3 but the index is 3" size=11.96 family=monospace weight=400 color=#1b1f24ff lang=en
+                                    end
+                                  end
+                                end
+                              end
+                            end
+                          end
+                        end
+                      end
+                      element status
+                        layer opacity=0
+                        end
+                      end
+                    end
+                  end
+                end
+              end
+            end
+          end
+          element status
+            layer opacity=0
+            end
+          end
+        end
+      end
+    end
+  end
+end

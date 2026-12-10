@@ -20,7 +20,10 @@ design: a plugin is a component crate that happens to be somebody else's.
 `Cargo.toml`, and the ones the tooling adds on its own. `telar-devtools` and `telar-workshop` are the latter: an
 application declares each as an optional dependency (`cargo telar new` writes both), `cargo telar dev` turns the
 devtools feature on and `cargo telar preview` the workshop's, and `telar::app!` installs the overlay or the
-workshop only under its feature, so no shipping build compiles either.
+workshop only under its feature, so no shipping build compiles either. `apps/catalogue`, which shows the devtools'
+previews, requires `telar-devtools` instead and keeps a feature of that name to install the overlay under
+([docs/build-tuning.md](build-tuning.md)). `telar-devtools` is itself a `.rsx` library, its panels written in `.rsx` over
+the Rust that reads the app.
 
 `crates/` holds `telar`, the kernel crates behind it, and host-side tooling in `crates/tools/`. A crate that a
 `telar` feature pulls in and compiles into the target is core and lives there, even when it is opt-in.

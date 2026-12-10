@@ -21,7 +21,8 @@ tui = ["telar/tui"]
 web = ["telar/web"]
 web-dom = ["telar/web-dom"]
 android = ["telar/android"]
-telar-devtools = ["dep:telar-devtools"]
+# Required rather than optional, since the catalogue shows its previews; the feature still installs the overlay only in a dev session.
+telar-devtools = []
 telar-workshop = ["dep:telar-workshop"]
 tooling = [
     "telar/dev",
@@ -35,7 +36,7 @@ tooling = [
 [dependencies]
 telar = { workspace = true, features = ["runtime"] }
 telar-components = { workspace = true, features = ["icons"] }
-telar-devtools = { workspace = true, optional = true }
+telar-devtools = { workspace = true }
 telar-navigate = { workspace = true }
 telar-workshop = { workspace = true, optional = true }
 

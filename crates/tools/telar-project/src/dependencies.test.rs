@@ -78,6 +78,20 @@ fn a_required_dependency_is_not_declared() {
     assert!(!declares_with_implicit(manifest, "telar-devtools"));
 }
 
+/// An application that shows the crate's previews requires it, and gates the tooling on a feature of its own of that name, which names a crate every build compiles.
+#[test]
+fn a_required_dependency_beside_a_feature_of_its_name_is_declared() {
+    let manifest = r#"
+        [dependencies]
+        telar-devtools = "0.2"
+
+        [features]
+        telar-devtools = []
+    "#;
+    assert!(declares_with_implicit(manifest, "telar-devtools"));
+    assert!(declares_explicit_only(manifest, "telar-devtools"));
+}
+
 #[test]
 fn an_absent_dependency_is_not_declared() {
     let manifest = r#"
@@ -128,7 +142,7 @@ fn a_feature_of_that_name_that_never_activates_it_is_not_declared() {
 #[test]
 fn an_unreadable_manifest_declares_nothing() {
     let missing = std::env::temp_dir().join("telar-project-no-such-package");
-    assert!(!declares_optional_dependency(&missing, "telar-devtools"));
+    assert!(!declares_tooling_dependency(&missing, "telar-devtools"));
 }
 
 fn scratch(name: &str) -> std::path::PathBuf {
@@ -149,7 +163,7 @@ fn a_package_without_an_edition_gets_the_implicit_feature() {
         format!("[package]\nname = \"app\"\n{IMPLICIT}"),
     )
     .unwrap();
-    let declared = declares_optional_dependency(&dir, "telar-devtools");
+    let declared = declares_tooling_dependency(&dir, "telar-devtools");
     std::fs::remove_dir_all(&dir).ok();
     assert!(declared);
 }
@@ -166,9 +180,9 @@ fn an_edition_inherited_from_the_workspace_is_followed() {
     std::fs::create_dir_all(&app).unwrap();
     let package = "[package]\nname = \"app\"\nedition = { workspace = true }\n";
     std::fs::write(app.join("Cargo.toml"), format!("{package}{IMPLICIT}")).unwrap();
-    let implicit = declares_optional_dependency(&app, "telar-devtools");
+    let implicit = declares_tooling_dependency(&app, "telar-devtools");
     std::fs::write(app.join("Cargo.toml"), format!("{package}{EXPLICIT}")).unwrap();
-    let explicit = declares_optional_dependency(&app, "telar-devtools");
+    let explicit = declares_tooling_dependency(&app, "telar-devtools");
     std::fs::remove_dir_all(&root).ok();
     assert!(!implicit);
     assert!(explicit);

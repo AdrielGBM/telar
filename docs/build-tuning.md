@@ -101,6 +101,18 @@ Without the devtools declaration a dev session runs without the overlay and says
 `cargo telar preview` stops before building and gives the `cargo add` line that adds it. `cargo telar dev --devtools off`
 leaves the overlay out of the build even when it is declared.
 
+An app that lists the crate's previews in `[telar.previews] include`, as `apps/catalogue` lists the devtools', needs it
+in every build that carries previews, `cargo telar test` included, so it requires it and keeps an empty feature of the
+same name, which still installs the overlay only where `cargo telar dev` turns it on:
+
+```toml
+[dependencies]
+telar-devtools = { version = "0.2.4" }
+
+[features]
+telar-devtools = []
+```
+
 ## Do not set `panic = "abort"` on `[profile.dev]` or `[profile.release]`
 
 Telar recovers from two kinds of panic on desktop, TUI, Android and headless builds, and both need

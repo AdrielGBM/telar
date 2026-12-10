@@ -536,12 +536,12 @@ pub fn app(input: TokenStream) -> TokenStream {
     .into()
 }
 
-/// The crate the tooling `package` (`telar-devtools`, `telar-workshop`) is named by in the package being expanded, when its `Cargo.toml` declares it as an optional dependency.
+/// The crate the tooling `package` (`telar-devtools`, `telar-workshop`) is named by in the package being expanded, when its `Cargo.toml` declares it with a feature of the same name.
 ///
 /// A package that does not declare it must not see `cfg(feature = "<package>")` at all: cargo checks every `feature` cfg against the package's own feature list, and would warn about one it never defined.
 fn tooling_crate(package: &str) -> Option<Ident> {
     let manifest_dir = std::env::var("CARGO_MANIFEST_DIR").ok()?;
-    telar_project::declares_optional_dependency(Path::new(&manifest_dir), package)
+    telar_project::declares_tooling_dependency(Path::new(&manifest_dir), package)
         .then(|| Ident::new(&package.replace('-', "_"), Span::call_site()))
 }
 
@@ -1210,8 +1210,11 @@ fn library_previews_test(fonts: TokenStream2) -> TokenStream2 {
 }
 
 /// The list an application shows: its own `telar_all_previews()`, then each `[telar.previews] include` crate's, in order. A crate that defines none fails to compile on its own name.
+///
+/// Each included crate is also named outside the gate, in every build: the package depends on it for these previews, and a build without them would otherwise leave the dependency unused.
 fn app_previews_fn(includes: &[Ident]) -> TokenStream2 {
     quote! {
+        #(use ::#includes as _;)*
         ::telar::__previews! {
             #[doc(hidden)]
             fn __telar_app_previews() -> ::std::vec::Vec<::telar::preview::PreviewEntry> {
