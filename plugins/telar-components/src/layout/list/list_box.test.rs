@@ -302,6 +302,35 @@ fn windowed(rows: Vec<Declared>, height: u32) -> Mounted {
     mounted
 }
 
+/// The keyboard arriving at a list whose chosen row is out of view scrolls that row into it, so the cursor it rests on shows where the keyboard is.
+#[test]
+fn tab_arriving_brings_the_chosen_row_into_view() {
+    let mut mounted = windowed(numbered(200), 300);
+    if let Selection::One(chosen) = mounted.selection {
+        chosen.set(Some("row-150".to_string()));
+    }
+    mounted.settle();
+    let shows = |mounted: &Mounted| {
+        let nodes = mounted.read();
+        let list = nodes
+            .iter()
+            .find(|node| node.role == Role::ListBox)
+            .expect("a list box")
+            .rect;
+        nodes
+            .iter()
+            .find(|node| node.role == Role::Option && node.name == "Row 150")
+            .is_some_and(|row| {
+                row.rect.y >= list.y && row.rect.y + row.rect.height <= list.y + list.height
+            })
+    };
+    assert!(!shows(&mounted), "the chosen row starts out of view");
+
+    mounted.key(NamedKey::Tab);
+    assert_eq!(mounted.pointed().as_deref(), Some("Row 150"));
+    assert!(shows(&mounted), "and the keyboard arriving brings it into view");
+}
+
 /// Enter presses the row under the cursor as a reader activating it does, choosing it, and the ring stays drawn; a tap on a row chooses it and hides the ring, which the next arrow brings back.
 #[test]
 fn the_ring_follows_the_input_that_pressed_a_row() {

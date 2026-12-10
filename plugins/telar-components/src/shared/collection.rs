@@ -480,14 +480,13 @@ impl<E: Entry + 'static, C: Stop<E::Key>> CollectionState<E, C> {
         self.cursor_index().is_none().then(|| cursor_ring(color))
     }
 
-    /// Puts the cursor where Tab arriving at the component should find it, unless it rests on the head or on an entry still listed: on the first entry chosen, else on the first it can stop on, else on the head, at the start across.
+    /// Puts the cursor where Tab arriving at the component should find it, unless it rests on the head or on an entry still listed: on the first entry chosen, else on the first it can stop on, else on the head, at the start across; an entry it rests on is scrolled into view, so the keyboard arriving always shows where it is.
     pub(crate) fn seed_cursor(&self) {
         let entries = self.entries();
-        if self
-            .cursor
-            .peek()
-            .is_some_and(|stop| entries.line_of(&stop).is_some())
-        {
+        if let Some(line) = self.cursor.peek().and_then(|stop| entries.line_of(&stop)) {
+            if let Line::Entry(index) = line {
+                self.places.reveal(index);
+            }
             return;
         }
         match self.first_selected(&entries).or_else(|| entries.first()) {
@@ -495,6 +494,7 @@ impl<E: Entry + 'static, C: Stop<E::Key>> CollectionState<E, C> {
                 let key = entries[i].key();
                 self.cursor.set(Some(C::on(key, C::Across::default())));
                 self.selection.anchor_at(key);
+                self.places.reveal(i);
             }
             None => {
                 if let Some(head) = C::head(C::Across::default()) {
