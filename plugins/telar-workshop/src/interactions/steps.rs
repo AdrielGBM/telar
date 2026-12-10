@@ -19,7 +19,7 @@ use telar_devtools::{
 
 use super::frame::thumbnail;
 use super::{Interactions, Run, Step, StepStatus, Verdict, replay};
-use crate::empty_state::{EmptyState, Example};
+use crate::empty_state::{EmptyState, Example, Snippet};
 use crate::state::WorkshopState;
 use crate::strings::{
     self, BACK_TO_LIVE, NO_PLAY, NO_PLAY_HINT, NOTHING_SELECTED, PLAY_FAILED_AT, PLAY_NEEDS_CANVAS,
@@ -34,11 +34,11 @@ const MESSAGE_MAX_WIDTH: f32 = WORKBENCH_GRID * 90.0;
 
 const PLAY_EXAMPLES: &[Example] = &[
     Example {
-        language: "Rust",
+        language: Snippet::Rust,
         code: ".play(|canvas| {\n    canvas.click(by_role(Role::Button).named(\"Save\"))?;\n    canvas.expect_action(\"on_press\", 1)\n})",
     },
     Example {
-        language: ".rsx",
+        language: Snippet::Rsx,
         code: "[play]\ncanvas.click(by_role(Role::Button).named(\"Save\"))?;\ncanvas.expect_action(\"on_press\", 1)?;",
     },
 ];

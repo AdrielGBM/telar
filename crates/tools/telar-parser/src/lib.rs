@@ -29,11 +29,13 @@ pub mod format;
 
 mod ast;
 mod error;
+mod highlight;
 mod lexer;
 mod parser;
 
 pub use ast::*;
 pub use error::ParseError;
+pub use highlight::{Highlight, SyntaxKind, highlight_rsx, highlight_rust};
 pub use lexer::{
     Section, find_section_at, header_section, is_preview_header, is_previews_header, line_sections,
     section_opened_by,

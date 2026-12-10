@@ -93,11 +93,28 @@ pub fn ink_on(fill: Color) -> Color {
 
 /// `color` taken toward the ink that reads on `background` just far enough to read on it at 4.5:1, so a label keeps its hue where it can: the text of a soft button, a soft or outline tag.
 pub fn readable_on(color: Color, background: Color) -> Color {
+    readable_at(color, background, BODY_TEXT_CONTRAST)
+}
+
+/// `color` taken toward the ink that reads best on `background` just far enough to stand `ratio` from it.
+pub(crate) fn readable_at(color: Color, background: Color, ratio: f32) -> Color {
     let ink = ink_on(background);
+    let ink = match background.contrast_ratio(ink) >= ratio {
+        true => ink,
+        false => background.most_readable(&[ink, Color::BLACK, Color::WHITE]),
+    };
     (0..=READABLE_STEPS)
         .map(|step| color.mix(ink, step as f32 / READABLE_STEPS as f32))
-        .find(|candidate| background.contrast_ratio(*candidate) >= BODY_TEXT_CONTRAST)
+        .find(|candidate| background.contrast_ratio(*candidate) >= ratio)
         .unwrap_or(ink)
+}
+
+/// What text owes its ground: 4.5:1, or 7:1 where the person asked for more contrast.
+pub(crate) fn text_contrast() -> f32 {
+    match telar::use_high_contrast() {
+        Some(true) => telar::ENHANCED_TEXT_CONTRAST,
+        _ => BODY_TEXT_CONTRAST,
+    }
 }
 const READABLE_STEPS: u8 = 10;
 

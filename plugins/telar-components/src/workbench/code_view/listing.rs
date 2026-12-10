@@ -1,23 +1,25 @@
-//! What a [`code_view`](crate::code_view) draws, row by row: each line of the code as it is drawn, the runs its caller marked, and the messages its marks carry on rows of their own.
+//! What a [`code_view`](crate::code_view) draws, row by row: each line of the code as it is drawn, the runs its caller marked or its language colors, and the messages its marks carry on rows of their own.
 
 use std::num::NonZeroU32;
 use std::ops::Range;
 use std::rc::Rc;
 
 use telar::focus::SetPosition;
-use telar::{Color, Declared, DecorationStyle, FontStyle, Span, Tone, use_theme_tokens};
+use telar::{Color, Declared, DecorationStyle, FontStyle, Paint, Span, Tone, use_theme_tokens};
+use telar_parser::{Highlight, SyntaxKind};
 
 use crate::shared;
+use crate::workbench::code_view::code_view::CodeViewTokens;
 
 const TAB_WIDTH: usize = 4;
 
-/// What a run of source is, as far as its color goes. The caller decides which runs are which; nothing here parses a language.
+/// What a run of source is, as far as its color goes: what a [`CodeLanguage`] says of it, or what a caller marked it as.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub enum TokenKind {
     #[default]
     /// Text with no kind of its own, drawn as the theme draws code by default.
     Plain,
-    /// A reserved word of the language.
+    /// A reserved word of the language, a `.rsx` view's `if`, `for` and the like among them.
     Keyword,
     /// The name of a type.
     Type,
@@ -31,8 +33,82 @@ pub enum TokenKind {
     Comment,
     /// Punctuation and operators.
     Punctuation,
-    /// An attribute or annotation.
+    /// An attribute or annotation: a markup attribute's key, a Rust `#[…]`.
     Attribute,
+    /// The tag a markup element opens with.
+    Tag,
+    /// A read of reactive state, such as a `.rsx` `$count`.
+    Reactive,
+    /// A style class, such as a `.rsx` `@card`.
+    Class,
+    /// The header that opens a section of a file, such as a `.rsx` `[view]`.
+    Section,
+}
+
+/// The language a block's code is written in, which colors its tokens.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub enum CodeLanguage {
+    /// No language: only the runs a caller marks are colored.
+    #[default]
+    Plain,
+    /// Rust.
+    Rust,
+    /// A `.rsx` file: its markup and the Rust it holds.
+    Rsx,
+}
+
+impl CodeLanguage {
+    /// The language of the file at `path`, by its extension, [`Plain`](Self::Plain) for one it does not know.
+    pub fn of_path(path: &str) -> Self {
+        match std::path::Path::new(path)
+            .extension()
+            .and_then(|extension| extension.to_str())
+        {
+            Some("rsx") => Self::Rsx,
+            Some("rs") => Self::Rust,
+            _ => Self::Plain,
+        }
+    }
+
+    /// The runs of `code` this language colors, by byte range of `code`.
+    pub(crate) fn spans(self, code: &str) -> Vec<CodeSpan> {
+        let highlights = match self {
+            Self::Plain => return Vec::new(),
+            Self::Rust => telar_parser::highlight_rust(code),
+            Self::Rsx => telar_parser::highlight_rsx(code),
+        };
+        let starts = line_starts(code);
+        highlights
+            .into_iter()
+            .map(|Highlight { line, bytes, kind }| {
+                let start = starts[line as usize];
+                CodeSpan::new(start + bytes.start..start + bytes.end, token_kind(kind))
+            })
+            .collect()
+    }
+}
+
+/// Where each line of `code` starts, as [`str::lines`] splits it.
+fn line_starts(code: &str) -> Vec<usize> {
+    std::iter::once(0)
+        .chain(code.match_indices('\n').map(|(at, _)| at + 1))
+        .collect()
+}
+
+fn token_kind(kind: SyntaxKind) -> TokenKind {
+    match kind {
+        SyntaxKind::Header => TokenKind::Section,
+        SyntaxKind::Tag => TokenKind::Tag,
+        SyntaxKind::ControlFlow | SyntaxKind::Keyword => TokenKind::Keyword,
+        SyntaxKind::Attribute => TokenKind::Attribute,
+        SyntaxKind::String => TokenKind::String,
+        SyntaxKind::Number => TokenKind::Number,
+        SyntaxKind::Read => TokenKind::Reactive,
+        SyntaxKind::Class => TokenKind::Class,
+        SyntaxKind::Comment => TokenKind::Comment,
+        SyntaxKind::Type => TokenKind::Type,
+        SyntaxKind::Function => TokenKind::Function,
+    }
 }
 
 /// A run of the code, by byte range, and what kind of token it is.
@@ -121,26 +197,52 @@ impl CodeMark {
     }
 }
 
-/// The theme's color for each kind of token, read from the tokens every theme answers.
+/// The theme's style for each kind of token, its color from [`CodeViewTokens`].
 pub(crate) fn theme_token_style(kind: TokenKind) -> Declared {
-    let tokens = use_theme_tokens();
+    let tokens = CodeViewTokens::current();
+    let color = match kind {
+        TokenKind::Plain => return Declared::default(),
+        TokenKind::Keyword => tokens.keyword(),
+        TokenKind::Type => tokens.type_name(),
+        TokenKind::Function => tokens.function(),
+        TokenKind::String => tokens.string(),
+        TokenKind::Number => tokens.number(),
+        TokenKind::Comment => tokens.comment(),
+        TokenKind::Punctuation => tokens.punctuation(),
+        TokenKind::Attribute => tokens.attribute(),
+        TokenKind::Tag => tokens.tag(),
+        TokenKind::Reactive => tokens.reactive(),
+        TokenKind::Class => tokens.class(),
+        TokenKind::Section => tokens.section(),
+    };
+    let declared = Declared::default().with_color(color);
     match kind {
-        TokenKind::Plain => Declared::default(),
-        TokenKind::Keyword => Declared::default()
-            .with_color(tokens.primary())
-            .with_font_weight(shared::strong_weight()),
-        TokenKind::Type => Declared::default().with_color(tokens.info()),
-        TokenKind::Function => Declared::default().with_font_weight(shared::strong_weight()),
-        TokenKind::String => Declared::default().with_color(tokens.success()),
-        TokenKind::Number => Declared::default().with_color(tokens.warning()),
-        TokenKind::Comment => Declared::default()
-            .with_color(tokens.muted())
-            .with_font_style(FontStyle::Italic),
-        TokenKind::Punctuation => Declared::default().with_color(tokens.muted()),
-        TokenKind::Attribute => Declared::default()
-            .with_color(tokens.info())
-            .with_font_style(FontStyle::Italic),
+        TokenKind::Keyword | TokenKind::Function | TokenKind::Section => {
+            declared.with_font_weight(shared::strong_weight())
+        }
+        TokenKind::Comment => declared.with_font_style(FontStyle::Italic),
+        _ => declared,
     }
+}
+
+/// The color a kind of token is drawn in when the theme names none, for the mode in force: every one reads at 4.5:1 on the block's quiet ground in its mode, before a row takes it toward the ink its own ground needs.
+pub(crate) fn default_token_color(kind: TokenKind) -> Color {
+    let (light, dark) = match kind {
+        TokenKind::Plain | TokenKind::Function => return use_theme_tokens().ink(),
+        TokenKind::Punctuation => return use_theme_tokens().muted(),
+        TokenKind::Keyword => ([0.60, 0.13, 0.60], [0.80, 0.55, 0.95]),
+        TokenKind::Type => ([0.45, 0.40, 0.0], [0.90, 0.85, 0.45]),
+        TokenKind::String => ([0.10, 0.45, 0.20], [0.55, 0.85, 0.55]),
+        TokenKind::Number => ([0.75, 0.25, 0.10], [1.0, 0.60, 0.45]),
+        TokenKind::Comment => ([0.40, 0.42, 0.45], [0.58, 0.60, 0.64]),
+        TokenKind::Attribute => ([0.55, 0.30, 0.05], [0.90, 0.70, 0.45]),
+        TokenKind::Tag => ([0.10, 0.35, 0.75], [0.45, 0.70, 1.0]),
+        TokenKind::Reactive => ([0.0, 0.42, 0.55], [0.40, 0.85, 0.85]),
+        TokenKind::Class => ([0.70, 0.15, 0.40], [0.95, 0.55, 0.75]),
+        TokenKind::Section => ([0.35, 0.20, 0.70], [0.70, 0.65, 1.0]),
+    };
+    let [r, g, b] = if telar::is_dark() { dark } else { light };
+    Color::rgba(r, g, b, 1.0)
 }
 
 /// One row of the block: a line of the code, or the message a mark on the line above carries.
@@ -189,6 +291,10 @@ pub(crate) fn rows(
         .count();
     let place = placing(lines + messages);
     let mut rows = Vec::with_capacity(lines + messages);
+    let mut by_start: Vec<usize> = (0..spans.len()).collect();
+    by_start.sort_by_key(|&at| spans[at].range.start);
+    let mut unopened = by_start.into_iter().peekable();
+    let mut open: Vec<usize> = Vec::new();
     let mut start = 0;
     for (index, written) in kept.split('\n').enumerate() {
         let number = first_line + index as u32;
@@ -199,8 +305,16 @@ pub(crate) fn rows(
             .map(|(_, mark)| *mark);
         let written = written.strip_suffix('\r').unwrap_or(written);
         let drawn = Drawn::of(written);
-        let tokens = spans
+        let end = start + written.len();
+        while let Some(at) = unopened.next_if(|&at| spans[at].range.start < end) {
+            open.push(at);
+        }
+        open.retain(|&at| spans[at].range.end > start);
+        // The order the caller gave them in, so where two runs cover the same text the earlier one colors it.
+        open.sort_unstable();
+        let tokens = open
             .iter()
+            .map(|&at| spans[at])
             .filter_map(|span| {
                 let from = span.range.start.max(start);
                 let to = span.range.end.min(start + written.len());
@@ -326,8 +440,15 @@ impl Drawn {
     }
 }
 
-/// What a code row's runs declare: each token in its style, and each stretch a mark covers underlined wavy in its tone over that, cut where either changes so no two runs overlap.
-pub(crate) fn row_spans(row: &Row, styler: &TokenStyler) -> Vec<Span> {
+/// What a code row drawn on `ground` declares for its runs: each token in its style, its color taken toward the ink just far enough to read on `ground` (at 7:1 where the person asked for more contrast), and each stretch a mark covers underlined wavy in its tone over that, cut where either changes so no two runs overlap.
+pub(crate) fn row_spans(row: &Row, styler: &TokenStyler, ground: Color) -> Vec<Span> {
+    let owed = shared::text_contrast();
+    let legible = |declared: Declared| match declared.color {
+        Some(Paint::Solid(color)) => {
+            declared.with_color(shared::readable_at(color.over(ground), ground, owed))
+        }
+        _ => declared,
+    };
     let mut cuts: Vec<usize> = row
         .tokens
         .iter()
@@ -355,7 +476,7 @@ pub(crate) fn row_spans(row: &Row, styler: &TokenStyler) -> Vec<Span> {
             if token.is_none() && mark.is_none() {
                 return None;
             }
-            let declared = token.map_or_else(Declared::default, |kind| styler(kind));
+            let declared = token.map_or_else(Declared::default, |kind| legible(styler(kind)));
             let declared = match mark {
                 Some(tone) => declared
                     .with_underline(true)

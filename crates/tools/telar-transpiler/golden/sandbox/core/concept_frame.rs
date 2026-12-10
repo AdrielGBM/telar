@@ -83,7 +83,7 @@ move || long
                                     }
                                     }
                                 );
-                                MarkupCallKeys::call_with_keys(__m, ::telar::in_flow(CodeViewProps::props().__follow_code({ let concept = concept.clone(); move || concept.source }).__follow_label({ let concept = concept.clone(); move || concept.file }).title(__recipe_title).footer(__recipe_footer).build()), code_view, { let expanded = expanded.clone(); move |__node_1: Box<dyn LayoutItem>| {
+                                MarkupCallKeys::call_with_keys(__m, ::telar::in_flow(CodeViewProps::props().__follow_code({ let concept = concept.clone(); move || concept.source }).__forward_language(CodeLanguage::Rsx).__follow_label({ let concept = concept.clone(); move || concept.file }).title(__recipe_title).footer(__recipe_footer).build()), code_view, { let expanded = expanded.clone(); move |__node_1: Box<dyn LayoutItem>| {
                             place_item(__node_1.layout_node(), { let expanded = expanded.clone(); move |__style: LayoutStyle| __style.declaring_if((&::telar::Handed(if expanded.get() { SizeDimension::Auto } else { SizeDimension::Px(CAPPED_HEIGHT) })).declared(), |__s, __v| __s.max_height(__v)) });
                                 Ok(__node_1)
                             } })?;
@@ -106,7 +106,7 @@ move || long
                                     }
                                     }
                                 );
-                                MarkupCall::call(__m, CodeViewProps::props().__follow_code({ let concept = concept.clone(); move || concept.source }).__follow_label({ let concept = concept.clone(); move || concept.file }).title(__recipe_title).build(), code_view)?;
+                                MarkupCall::call(__m, CodeViewProps::props().__follow_code({ let concept = concept.clone(); move || concept.source }).__forward_language(CodeLanguage::Rsx).__follow_label({ let concept = concept.clone(); move || concept.file }).title(__recipe_title).build(), code_view)?;
                             }
                         }
                         Ok(())

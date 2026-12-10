@@ -1,6 +1,6 @@
 [logic]
 use telar::preview::PreviewEntry;
-use telar_components::{CodeViewProps, code_view};
+use telar_components::{CodeLanguage, CodeViewProps, code_view};
 
 use crate::strings::{self, SOURCE_OF};
 
@@ -13,4 +13,4 @@ let name = props.entry.name;
 let first_line = props.entry.source_spans.first().map(|span| span.line);
 
 [view]
-code_view code:props.entry.source line_numbers:(first_line.is_some()) first_line:(first_line.unwrap_or(1)) label:(Reactive::of(move || strings::text_with(SOURCE_OF, name)))
+code_view code:props.entry.source language:(CodeLanguage::of_path(props.entry.file)) line_numbers:(first_line.is_some()) first_line:(first_line.unwrap_or(1)) label:(Reactive::of(move || strings::text_with(SOURCE_OF, name)))

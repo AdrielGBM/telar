@@ -22,7 +22,7 @@ element group
                         end
                         element group
                           matrix 1,0,0,1,28,8
-                            text 0,0 512x15.46 "/// Writes the selected layers to a file." size=12.88 family="DejaVu Sans Mono",monospace weight=400 color=#171a2eff wrap=none lang=en span=0..41[color=#616680ff style=italic]
+                            text 0,0 512x15.46 "/// Writes the selected layers to a file." size=12.88 family="DejaVu Sans Mono",monospace weight=400 color=#171a2eff wrap=none lang=en span=0..41[color=#666b73ff style=italic]
                           end
                         end
                       end
@@ -36,7 +36,7 @@ element group
                         end
                         element group
                           matrix 1,0,0,1,28,23
-                            text 0,0 512x15.46 "fn export(layers: &[Layer], format: Format) -> Result<(), Error> {" size=12.88 family="DejaVu Sans Mono",monospace weight=400 color=#171a2eff wrap=none lang=en span=0..2[weight=600 color=#4261edff] span=3..9[weight=600] span=20..25[color=#1f6bc7ff] span=36..42[color=#1f6bc7ff] span=47..53[color=#1f6bc7ff] span=58..63[color=#1f6bc7ff]
+                            text 0,0 512x15.46 "fn export(layers: &[Layer], format: Format) -> Result<(), Error> {" size=12.88 family="DejaVu Sans Mono",monospace weight=400 color=#171a2eff wrap=none lang=en span=0..2[weight=600 color=#992199ff] span=3..9[weight=600] span=20..25[color=#736600ff] span=36..42[color=#736600ff] span=47..53[color=#736600ff] span=58..63[color=#736600ff]
                           end
                         end
                       end
@@ -51,7 +51,7 @@ element group
                         end
                         element group
                           matrix 1,0,0,1,28,39
-                            text 0,0 512x15.46 "    let canvas = render(layers, 2.0);" size=12.88 family="DejaVu Sans Mono",monospace weight=400 color=#171a2eff wrap=none lang=en span=4..7[weight=600 color=#4261edff] span=17..23[weight=600] span=32..35[color=#995c05ff]
+                            text 0,0 512x15.46 "    let canvas = render(layers, 2.0);" size=12.88 family="DejaVu Sans Mono",monospace weight=400 color=#171a2eff wrap=none lang=en span=4..7[weight=600 color=#992199ff] span=17..23[weight=600] span=32..35[color=#b03737ff]
                           end
                         end
                       end

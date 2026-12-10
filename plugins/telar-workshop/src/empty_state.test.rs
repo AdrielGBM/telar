@@ -8,11 +8,11 @@ use super::*;
 
 const EXAMPLES: &[Example] = &[
     Example {
-        language: "Rust",
+        language: Snippet::Rust,
         code: ".label(p.arg(\"label\", \"Save\"))",
     },
     Example {
-        language: ".rsx",
+        language: Snippet::Rsx,
         code: "[preview \"Default\"]\nbutton label:\"Save\"",
     },
 ];
@@ -97,11 +97,11 @@ fn the_about_text_is_centered_under_the_title() {
 fn blocks(width: f32) -> (telar::Rect, telar::Rect) {
     let examples: &'static [Example] = &[
         Example {
-            language: "Rust",
+            language: Snippet::Rust,
             code: "one line",
         },
         Example {
-            language: ".rsx",
+            language: Snippet::Rsx,
             code: "a\nlonger\nblock",
         },
     ];
@@ -143,7 +143,7 @@ fn one_under_the_other_the_blocks_stand_as_wide_as_each_other() {
 fn code_wider_than_the_panel_keeps_its_block_inside_it() {
     let tree = in_panel(
         EmptyState::new(crate::strings::NO_PLAY).examples(&[Example {
-            language: "Rust",
+            language: Snippet::Rust,
             code: "canvas.click(by_role(Role::Button).named(\"Save\"))?;",
         }]),
         240.0,

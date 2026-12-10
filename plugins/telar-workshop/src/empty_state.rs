@@ -4,7 +4,7 @@ use telar::{
     AlignItems, Container, Handler, JustifyContent, LayoutError, LayoutItem, LayoutScrollArea,
     LayoutStyle, Reactive, Role, SizeDimension, Text, TextAlign, box_item, children, place_item,
 };
-use telar_components::{ButtonProps, CodeViewProps, button, code_view};
+use telar_components::{ButtonProps, CodeLanguage, CodeViewProps, button, code_view};
 use telar_devtools::{WORKBENCH_GRID, workbench_fill, workbench_muted};
 
 use crate::strings;
@@ -15,8 +15,31 @@ const TITLE_WEIGHT: u16 = 600;
 /// A snippet showing how a preview fills the panel, captioned with the language it is written in.
 #[derive(Clone, Copy)]
 pub(crate) struct Example {
-    pub(crate) language: &'static str,
+    pub(crate) language: Snippet,
     pub(crate) code: &'static str,
+}
+
+/// The languages a preview is written in.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Snippet {
+    Rust,
+    Rsx,
+}
+
+impl Snippet {
+    fn caption(self) -> &'static str {
+        match self {
+            Self::Rust => "Rust",
+            Self::Rsx => ".rsx",
+        }
+    }
+
+    fn code(self) -> CodeLanguage {
+        match self {
+            Self::Rust => CodeLanguage::Rust,
+            Self::Rsx => CodeLanguage::Rsx,
+        }
+    }
 }
 
 struct Action {
@@ -139,7 +162,7 @@ fn snippets(examples: &'static [Example]) -> Result<Box<dyn LayoutItem>, LayoutE
 
 fn snippet(example: Example) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let caption = Text::declaring(
-        move || example.language.to_string(),
+        move || example.language.caption().to_string(),
         LayoutStyle::new(),
         workbench_muted,
     )?;
@@ -147,7 +170,8 @@ fn snippet(example: Example) -> Result<Box<dyn LayoutItem>, LayoutError> {
         CodeViewProps::props()
             .code(example.code.to_string())
             .line_numbers(false)
-            .label(example.language.to_string())
+            .language(example.language.code())
+            .label(example.language.caption().to_string())
             .build(),
     )?;
     place_item(code.layout_node(), |style| style.flex_grow(1.0));

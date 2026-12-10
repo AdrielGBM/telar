@@ -5993,6 +5993,7 @@ dependencies = [
  "js-sys",
  "telar",
  "telar-icons",
+ "telar-parser",
  "wasm-bindgen",
  "wasm-bindgen-futures",
  "wasm-bindgen-test",

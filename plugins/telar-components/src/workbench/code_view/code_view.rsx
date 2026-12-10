@@ -5,7 +5,9 @@ use std::time::Duration;
 
 use crate::shared;
 use crate::strings;
-use crate::workbench::code_view::listing::{self, CodeMark, CodeSpan, LineMark, TokenStyler};
+use crate::workbench::code_view::listing::{
+    self, CodeLanguage, CodeMark, CodeSpan, LineMark, TokenKind, TokenStyler,
+};
 use telar::{
     Color, ControlSize, Handler, Role, SizeDimension, TextStyle, Timer, Tone,
     inherited_text_style, measure_text, run_after, use_theme_tokens,
@@ -28,11 +30,47 @@ pub struct CodeViewTokens {
     /// Space between the block's edge and its lines, at the regular size, scaled with the block's own. `None` is [`metrics::gap_md`](crate::metrics::gap_md).
     #[token(or = shared::gap_md, scaled)]
     pub pad: Option<f32>,
+    /// A reserved word, a `.rsx` view's `if` and `for` among them. `None` is a purple of the mode in force.
+    #[token(or = || listing::default_token_color(TokenKind::Keyword))]
+    pub keyword: Option<Color>,
+    /// The name of a type. `None` is an olive of the mode in force.
+    #[token(or = || listing::default_token_color(TokenKind::Type))]
+    pub type_name: Option<Color>,
+    /// A function's name. `None` is the theme's `ink`.
+    #[token(or = || listing::default_token_color(TokenKind::Function))]
+    pub function: Option<Color>,
+    /// A string literal. `None` is a green of the mode in force.
+    #[token(or = || listing::default_token_color(TokenKind::String))]
+    pub string: Option<Color>,
+    /// A numeric literal. `None` is an orange of the mode in force.
+    #[token(or = || listing::default_token_color(TokenKind::Number))]
+    pub number: Option<Color>,
+    /// A comment. `None` is a gray of the mode in force.
+    #[token(or = || listing::default_token_color(TokenKind::Comment))]
+    pub comment: Option<Color>,
+    /// Punctuation and operators. `None` is the theme's `muted`.
+    #[token(or = || listing::default_token_color(TokenKind::Punctuation))]
+    pub punctuation: Option<Color>,
+    /// An attribute or annotation. `None` is a brown of the mode in force.
+    #[token(or = || listing::default_token_color(TokenKind::Attribute))]
+    pub attribute: Option<Color>,
+    /// The tag a markup element opens with. `None` is a blue of the mode in force.
+    #[token(or = || listing::default_token_color(TokenKind::Tag))]
+    pub tag: Option<Color>,
+    /// A read of reactive state. `None` is a teal of the mode in force.
+    #[token(or = || listing::default_token_color(TokenKind::Reactive))]
+    pub reactive: Option<Color>,
+    /// A style class. `None` is a magenta of the mode in force.
+    #[token(or = || listing::default_token_color(TokenKind::Class))]
+    pub class: Option<Color>,
+    /// A section's header. `None` is an indigo of the mode in force.
+    #[token(or = || listing::default_token_color(TokenKind::Section))]
+    pub section: Option<Color>,
 }
 
 /// Source shown as it is written, in a monospace face, with the runs its caller marked in their token colors: the source of a preview, a docs snippet, a tool's output, the excerpt a build error points into. It reads left to right whatever the surface's direction, header and actions included, as code does.
 ///
-/// It reads nothing itself: [`spans`](Self::spans) carries whatever a lexer or a hand-written table said about the text, [`marks`](Self::marks) what a compiler or a checker said about stretches of it, and [`line_marks`](Self::line_marks) which lines a change added, removed or calls out. Long lines scroll sideways unless [`wrap`](Self::wrap) wraps them. The block grows to fit every line and scrolls the rest when a caller places a `max_height:` on it; scrolled, it is a stop of its own that the keyboard scrolls. Only the rows on screen are built, so thousands of lines cost what a screenful does, and a reader hears the rows as the items of a list, each saying where it stands among them all.
+/// Its [`language`](Self::language) colors the code's tokens, read once each time the code changes, and [`spans`](Self::spans) carries whatever a lexer or a hand-written table said about the text over that, [`marks`](Self::marks) what a compiler or a checker said about stretches of it, and [`line_marks`](Self::line_marks) which lines a change added, removed or calls out. Long lines scroll sideways unless [`wrap`](Self::wrap) wraps them. The block grows to fit every line and scrolls the rest when a caller places a `max_height:` on it; scrolled, it is a stop of its own that the keyboard scrolls. Only the rows on screen are built, so thousands of lines cost what a screenful does, and a reader hears the rows as the items of a list, each saying where it stands among them all.
 ///
 /// Its actions, the copy button and whatever [`actions`](Self::actions) holds, stand at the end of a header with its [`title`](Self::title); with neither given they stand in the block's top corner, beside the lines rather than over them, and are drawn only while the pointer is over the block, a finger pressed in it or the keyboard is inside it, or always where the pointer cannot hover; Tab and a reader reach them at all times.
 pub struct Props {
@@ -42,7 +80,10 @@ pub struct Props {
     /// How large the block is drawn: its padding, its lines and their numbers, and its buttons, as [`ControlSize`] works them out.
     #[props(default)]
     pub size: ControlSize,
-    /// Runs of `code` by byte range. A run that does not start and end on a character boundary of `code` is left plain.
+    /// The language `code` is written in, whose tokens are colored under [`spans`](Self::spans). A `.rsx` handle named bare, with no `$`, is left plain: only the editor, holding the whole project, tells it from any other name.
+    #[props(default)]
+    pub language: CodeLanguage,
+    /// Runs of `code` by byte range, which color their text over what [`language`](Self::language) says of it. A run that does not start and end on a character boundary of `code` is left plain.
     #[props(into, default)]
     pub spans: Reactive<Vec<CodeSpan>>,
     /// What is said about stretches of lines: each drawn with a wavy underline in its tone and its message on a row under its line.
@@ -127,6 +168,11 @@ fn frame(tone: Tone) -> Color {
 
 let size = props.size;
 let first_line = props.first_line.max(1);
+let language = props.language;
+let colored = {
+    let code = props.code.clone();
+    memo(move || language.spans(&code.get()))
+};
 let rows = {
     let (code, spans, marks, line_marks) = (
         props.code.clone(),
@@ -135,7 +181,9 @@ let rows = {
         props.line_marks.clone(),
     );
     memo(move || {
-        listing::rows(&code.get(), &spans.get(), &marks.get(), &line_marks.get(), first_line)
+        let mut runs = spans.get();
+        colored.with(|colored| runs.extend_from_slice(colored));
+        listing::rows(&code.get(), &runs, &marks.get(), &line_marks.get(), first_line)
     })
 };
 let styler: TokenStyler = props
@@ -224,11 +272,11 @@ col role:(role) a11y_label:(block_name.as_ref().map(Reactive::get).unwrap_or_def
                                         _ => String::new(),
                                     })
                     if $props.wrap
-                        text "{row.get().text}" spans:(listing::row_spans(&row.get(), &styler)) grow:1 shrink:1 min_width:0
+                        text "{row.get().text}" spans:(listing::row_spans(&row.get(), &styler, listing::row_ground(row.get().line, ground($props.tone)))) grow:1 shrink:1 min_width:0
                                 text_wrap:wrap
                                 color:(row.get().message.map_or(use_theme_tokens().ink(), |tone| listing::tone_ink(tone, listing::row_ground(row.get().line, ground($props.tone)))))
                     else
-                        text "{row.get().text}" spans:(listing::row_spans(&row.get(), &styler)) grow:1 shrink:0 min_width:$widest
+                        text "{row.get().text}" spans:(listing::row_spans(&row.get(), &styler, listing::row_ground(row.get().line, ground($props.tone)))) grow:1 shrink:0 min_width:$widest
                                 text_wrap:nowrap
                                 color:(row.get().message.map_or(use_theme_tokens().ink(), |tone| listing::tone_ink(tone, listing::row_ground(row.get().line, ground($props.tone)))))
     if !headed && (props.copyable || props.actions.is_handed())

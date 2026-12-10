@@ -212,7 +212,7 @@ element group
                                                     end
                                                     element group
                                                       matrix 1,0,0,1,43,12
-                                                        text 0,0 454.02x15.46 "[style]" size=12.88 family=monospace weight=400 color=#e7eaf3ff wrap=none lang=en
+                                                        text 0,0 454.02x15.46 "[style]" size=12.88 family=monospace weight=400 color=#e7eaf3ff wrap=none lang=en span=0..7[weight=600 color=#b3a6ffff]
                                                       end
                                                     end
                                                   end
@@ -226,7 +226,7 @@ element group
                                                     end
                                                     element group
                                                       matrix 1,0,0,1,43,27
-                                                        text 0,0 454.02x15.46 "@card" size=12.88 family=monospace weight=400 color=#e7eaf3ff wrap=none lang=en
+                                                        text 0,0 454.02x15.46 "@card" size=12.88 family=monospace weight=400 color=#e7eaf3ff wrap=none lang=en span=0..5[color=#f28cbfff]
                                                       end
                                                     end
                                                   end
@@ -240,7 +240,7 @@ element group
                                                     end
                                                     element group
                                                       matrix 1,0,0,1,43,42
-                                                        text 0,0 454.02x15.46 "    fill: $theme.surface" size=12.88 family=monospace weight=400 color=#e7eaf3ff wrap=none lang=en
+                                                        text 0,0 454.02x15.46 "    fill: $theme.surface" size=12.88 family=monospace weight=400 color=#e7eaf3ff wrap=none lang=en span=4..8[color=#e6b373ff] span=10..16[color=#66d9d9ff]
                                                       end
                                                     end
                                                   end

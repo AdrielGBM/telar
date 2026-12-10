@@ -3,17 +3,18 @@ use std::rc::Rc;
 
 use telar::testing::{advance_time, center, moved, press, release, route};
 use telar::{
-    AvailableSpace, BorderRadius, Children, Color, ComponentList, Container, ControlSize, Declared,
-    DecorationStyle, Delivery, DrawCommand, Event, FontFamily, Handler, LayoutItem, LayoutStyle,
-    Paint, PointerHover, Reactive, RectStyle, Role, ScrollDelta, ShapeStyle, Span,
-    SurfaceAmendment, Tone, box_item, compute_layout, focus, relayout_if_dirty, track_layout,
+    AvailableSpace, BorderRadius, Children, Color, ColorScheme, ComponentList, Container,
+    ControlSize, Declared, DecorationStyle, Delivery, DrawCommand, Event, FontFamily, Handler,
+    LayoutItem, LayoutStyle, Paint, PointerHover, Reactive, RectStyle, Role, ScrollDelta,
+    ShapeStyle, Span, SurfaceAmendment, Tone, box_item, compute_layout, focus, relayout_if_dirty,
+    track_layout,
 };
 
 use crate::workbench::code_view::code_view::{COPIED_FOR, CodeViewPropsBuilder};
 use crate::workbench::code_view::listing::{self, Row};
 use crate::{
-    ButtonProps, CodeMark, CodeSpan, CodeViewProps, CodeViewTokens, LineMark, TokenKind, button,
-    code_view,
+    ButtonProps, CodeLanguage, CodeMark, CodeSpan, CodeViewProps, CodeViewTokens, LineMark,
+    TokenKind, button, code_view,
 };
 
 const SOURCE: &str = "fn main() {\n    let x = 1;\n}\n";
@@ -157,7 +158,11 @@ fn a_marked_token_is_styled_as_its_kind_and_underlined_wavy_in_the_mark_s_tone()
         &[CodeMark::new(1, 2..6)],
     );
     let styler: listing::TokenStyler = Rc::new(listing::theme_token_style);
-    let spans = listing::row_spans(&rows[0], &styler);
+    let spans = listing::row_spans(
+        &rows[0],
+        &styler,
+        listing::row_ground(None, crate::shared::surface_alt()),
+    );
     assert_eq!(
         spans
             .iter()
@@ -165,7 +170,9 @@ fn a_marked_token_is_styled_as_its_kind_and_underlined_wavy_in_the_mark_s_tone()
             .collect::<Vec<_>>(),
         [0..1, 1..3, 3..5]
     );
-    let keyword = Paint::Solid(telar::use_theme_tokens().primary());
+    let keyword = listing::theme_token_style(TokenKind::Keyword)
+        .color
+        .expect("a keyword has a color of its own");
     let wavy = |span: &Span| span.over.decoration_style == Some(DecorationStyle::Wavy);
     assert!(spans[0].over.color == Some(keyword) && !wavy(&spans[0]));
     assert!(spans[1].over.color == Some(keyword) && wavy(&spans[1]));
@@ -389,7 +396,9 @@ fn each_line_is_drawn_with_its_runs_in_their_token_styles() {
         .find(|(text, _)| text == "    let x = 1;")
         .expect("the second line is drawn as a text of its own");
     let spans = spans.as_ref().expect("with its runs");
-    let keyword = Paint::Solid(telar::use_theme_tokens().primary());
+    let keyword = listing::theme_token_style(TokenKind::Keyword)
+        .color
+        .expect("a keyword has a color of its own");
     let ranges: Vec<_> = spans
         .iter()
         .filter(|span| span.over.color == Some(keyword))
@@ -491,13 +500,12 @@ fn a_mark_s_message_is_drawn_and_heard_under_its_line() {
     );
 }
 
-#[test]
-fn a_caller_can_restyle_a_kind_of_token() {
-    let ink = Color::rgb(0.1, 0.8, 0.3);
+/// The color a caller restyles a kind with, as it is drawn on the number of the second line.
+fn drawn_number_with(color: Color) -> Option<Paint> {
     let mounted = Mounted::new(
         source_props()
             .token_style(Rc::new(move |kind| match kind {
-                TokenKind::Number => Declared::default().with_color(ink),
+                TokenKind::Number => Declared::default().with_color(color),
                 _ => Declared::default(),
             }))
             .build(),
@@ -508,11 +516,27 @@ fn a_caller_can_restyle_a_kind_of_token() {
         .find_map(|(text, spans)| (text == "    let x = 1;").then_some(spans))
         .flatten()
         .expect("the line's runs");
-    let number = spans
+    spans
         .iter()
         .find(|span| span.range == (12..13))
-        .expect("the number's run");
-    assert_eq!(number.over.color, Some(Paint::Solid(ink)));
+        .expect("the number's run")
+        .over
+        .color
+}
+
+/// A caller's color that reads on the code is drawn as it is; one too faint to read is taken toward the ink until it does.
+#[test]
+fn a_caller_can_restyle_a_kind_of_token_and_it_still_reads() {
+    let deep = Color::rgb(0.05, 0.35, 0.15);
+    assert_eq!(drawn_number_with(deep), Some(Paint::Solid(deep)));
+
+    let faint = Color::rgb(0.6, 0.95, 0.7);
+    let drawn = drawn_number_with(faint)
+        .expect("the number is colored")
+        .solid_color();
+    let ground = listing::row_ground(None, crate::shared::surface_alt());
+    assert_ne!(drawn, faint);
+    assert!(drawn.contrast_ratio(ground) >= telar::BODY_TEXT_CONTRAST);
 }
 
 #[test]
@@ -1029,4 +1053,211 @@ fn code_is_set_in_the_theme_s_monospace_family() {
         .expect("the first line is drawn");
     assert_eq!(family, telar::use_theme_tokens().font_family_mono());
     assert_eq!(family, FontFamily::Monospace);
+}
+
+const RSX: &str = "\
+[logic]
+let count = signal(0);
+[style]
+@card: pad:8
+[view]
+// a counter
+col @card gap:4
+    if $count > 0
+        text \"{$count} left\" tone:(Tone::Ink) color:$theme.ink
+";
+
+const KINDS: [TokenKind; 13] = [
+    TokenKind::Keyword,
+    TokenKind::Type,
+    TokenKind::Function,
+    TokenKind::String,
+    TokenKind::Number,
+    TokenKind::Comment,
+    TokenKind::Punctuation,
+    TokenKind::Attribute,
+    TokenKind::Tag,
+    TokenKind::Reactive,
+    TokenKind::Class,
+    TokenKind::Section,
+    TokenKind::Plain,
+];
+
+/// The `.rsx` sample in its language, its `>` marked as punctuation by the caller.
+fn rsx_props() -> CodeViewPropsBuilder {
+    let compare = RSX.find('>').expect("the sample compares");
+    CodeViewProps::props()
+        .code(RSX)
+        .language(CodeLanguage::Rsx)
+        .spans(vec![CodeSpan::new(
+            compare..compare + 1,
+            TokenKind::Punctuation,
+        )])
+        .line_numbers(false)
+        .copyable(false)
+}
+
+/// Every run drawn with a style of its own, as `text Kind` by the kind whose style it is drawn in.
+fn drawn_runs(mounted: &Mounted) -> Vec<String> {
+    mounted
+        .texts()
+        .into_iter()
+        .flat_map(|(text, spans)| {
+            spans.unwrap_or_default().into_iter().map(move |span| {
+                let kind = KINDS
+                    .into_iter()
+                    .find(|kind| listing::theme_token_style(*kind) == span.over)
+                    .map_or_else(|| "Unstyled".to_string(), |kind| format!("{kind:?}"));
+                let run = &text[span.range.start as usize..span.range.end as usize];
+                format!("{run} {kind}")
+            })
+        })
+        .collect()
+}
+
+#[test]
+fn a_rsx_source_is_drawn_with_each_token_in_its_kind_s_style() {
+    let mounted = Mounted::new(rsx_props().build());
+    assert_eq!(
+        drawn_runs(&mounted),
+        [
+            "[logic] Section",
+            "let Keyword",
+            "signal Function",
+            "0 Number",
+            "[style] Section",
+            "@card Class",
+            "pad Attribute",
+            "8 Number",
+            "[view] Section",
+            "// a counter Comment",
+            "col Tag",
+            "@card Class",
+            "gap Attribute",
+            "4 Number",
+            "if Keyword",
+            "$count Reactive",
+            "> Punctuation",
+            "0 Number",
+            "text Tag",
+            "\"{ String",
+            "$count Reactive",
+            "} left\" String",
+            "tone Attribute",
+            "Tone Type",
+            "Ink Type",
+            "color Attribute",
+            "$theme Reactive",
+        ]
+    );
+}
+
+/// A source thousands of lines long is read as it is mounted and never again however far it is scrolled, and the lines the wheel brings into view far below are drawn in the kinds the section opened at its top gives them.
+#[test]
+fn a_long_source_is_read_once_and_its_far_rows_keep_their_kinds() {
+    let source = format!(
+        "[logic]\n{}[view]\ncol gap:4\n",
+        "let a = 1;\n".repeat(5_000)
+    );
+    let reads = Rc::new(std::cell::Cell::new(0usize));
+    let code = {
+        let reads = reads.clone();
+        Reactive::of(move || {
+            reads.set(reads.get() + 1);
+            source.clone()
+        })
+    };
+    let mut mounted = Mounted::placed(
+        CodeViewProps::props()
+            .code(code)
+            .language(CodeLanguage::Rsx)
+            .line_numbers(false)
+            .copyable(false)
+            .build(),
+        |style| style.max_height(200.0),
+    );
+    let read_to_mount = reads.get();
+    for _ in 0..4 {
+        mounted.wheel(0.0, -2_000.0);
+    }
+    mounted.wheel(0.0, -1.0e7);
+    let runs = drawn_runs(&mounted);
+    let last = ["[view] Section", "col Tag", "gap Attribute", "4 Number"].map(String::from);
+    assert!(runs.ends_with(&last), "{runs:?}");
+    assert_eq!(
+        reads.get(),
+        read_to_mount,
+        "the source is read again as it scrolls"
+    );
+}
+
+/// Every way a line can be set apart, and none.
+fn line_settings() -> Vec<Option<LineMark>> {
+    let tones = [
+        Tone::Accent,
+        Tone::Neutral,
+        Tone::Info,
+        Tone::Success,
+        Tone::Warning,
+        Tone::Danger,
+        Tone::Ink,
+    ];
+    [None, Some(LineMark::Added), Some(LineMark::Removed)]
+        .into_iter()
+        .chain(tones.map(|tone| Some(LineMark::Highlight(tone))))
+        .collect()
+}
+
+#[test]
+fn every_code_color_reads_on_its_line_s_ground_in_either_mode_at_high_contrast_and_set_apart() {
+    let mut shortfalls = Vec::new();
+    for scheme in [ColorScheme::Light, ColorScheme::Dark] {
+        for high in [false, true] {
+            for setting in line_settings() {
+                crate::test_support::fresh_layout_runtime();
+                let mode = telar::register_mode(format!("{scheme:?}"), || {});
+                telar::set_mode_scheme(&mode, scheme);
+                telar::set_mode(&mode);
+                telar::set_high_contrast_override(Some(high));
+                let marks: Vec<(u32, LineMark)> = setting
+                    .map(|mark| {
+                        (1..=RSX.lines().count() as u32)
+                            .map(|line| (line, mark))
+                            .collect()
+                    })
+                    .unwrap_or_default();
+                let mounted = Mounted::new(rsx_props().line_marks(marks).build());
+                let ground = listing::row_ground(setting, crate::shared::surface_alt());
+                let owed = match high {
+                    true => telar::ENHANCED_TEXT_CONTRAST,
+                    false => telar::BODY_TEXT_CONTRAST,
+                };
+                let drawn: Vec<(String, Color)> = mounted
+                    .texts()
+                    .into_iter()
+                    .flat_map(|(text, spans)| {
+                        spans
+                            .unwrap_or_default()
+                            .into_iter()
+                            .filter_map(move |span| {
+                                let run = text[span.range.start as usize..span.range.end as usize]
+                                    .to_string();
+                                span.over.color.map(|paint| (run, paint.solid_color()))
+                            })
+                    })
+                    .collect();
+                assert!(drawn.len() > 20, "the sample is drawn with its runs");
+                for (run, color) in drawn {
+                    let ratio = color.over(ground).contrast_ratio(ground);
+                    if ratio < owed {
+                        shortfalls.push(format!(
+                            "{scheme:?} high:{high} {setting:?} `{run}` at {ratio:.2}:1"
+                        ));
+                    }
+                }
+            }
+        }
+    }
+    telar::set_high_contrast_override(None);
+    assert!(shortfalls.is_empty(), "{shortfalls:#?}");
 }

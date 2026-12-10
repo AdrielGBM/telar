@@ -278,7 +278,9 @@ pub use shared::selection::Selection;
 pub use shared::trigger::TriggerContext;
 pub use shared::{GlyphProps, Mark, MarkTokens, Picture, glyph};
 pub use workbench::code_view::code_view::{CodeViewProps, CodeViewTokens, code_view};
-pub use workbench::code_view::listing::{CodeMark, CodeSpan, LineMark, TokenKind, TokenStyler};
+pub use workbench::code_view::listing::{
+    CodeLanguage, CodeMark, CodeSpan, LineMark, TokenKind, TokenStyler,
+};
 pub use workbench::line_gutter::line_gutter::{LineGutterProps, line_gutter};
 pub use workbench::resizable::resizable::{ResizableProps, ResizeEdges, resizable};
 pub use workbench::resizable::resize_handle::{

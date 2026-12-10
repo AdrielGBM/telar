@@ -1,5 +1,5 @@
 [logic]
-use crate::workbench::code_view::listing::{CodeMark, CodeSpan, LineMark, TokenKind};
+use crate::workbench::code_view::listing::{CodeLanguage, CodeMark, CodeSpan, LineMark, TokenKind};
 use telar::preview::{by_role, by_text};
 use telar::{Role, Tone};
 
@@ -9,6 +9,8 @@ const RESIZE_DIFF: &str = "fn resize(frame: &mut Frame, by: f32) {\n    frame.wi
 
 const BROKEN: &str =
     "fn rotate(layer: &mut Layer, turns: f32) {\n    layer.angle += turns * 360\n}\n";
+
+const COUNTER: &str = "[logic]\n/// How many layers are picked.\npub struct Props {\n    pub limit: u32,\n}\n\nlet picked = signal(0);\n\n[style]\n@badge: pad:4 radius:6\n\n[view]\n// The count, and a button that adds one.\nrow @badge gap:8 align:center\n    text \"{$picked} of {$props.limit}\" font_size:14\n    if $picked < props.limit\n        button label:\"Pick\" on_press:(move || picked.set(picked.get() + 1))\n\n[preview \"Default\"]\ncounter limit:3\n";
 
 const FAILED_EXPORT: &str = "$ atlas export poster.atlas --format png\nError: the layer \"Background\" uses the font \"Ledger Mono\", which is not installed, so the PNG could not be written to \"Exports\". Install the font or replace it, then export again.\n";
 
@@ -51,7 +53,7 @@ fn tall_log() -> String {
 }
 
 [previews "Workbench/Code view" layout:padded]
-Source shown as it is written: token colors its caller worked out, line numbers, lines a change added or removed, and what a checker said about a stretch of a line, under it.
+Source shown as it is written: token colors its language or its caller worked out, line numbers, lines a change added or removed, and what a checker said about a stretch of a line, under it.
 
 [preview "Default" matrix:themes]
 code_view code:EXPORT spans:(export_spans()) size:regular on_copy:(|_| {}) line_marks:(vec![(3, LineMark::Highlight(Tone::Accent))])
@@ -60,6 +62,13 @@ code_view code:EXPORT spans:(export_spans()) size:regular on_copy:(|_| {}) line_
 canvas.expect(by_role(Role::Button).named("Copy"))?;
 canvas.click(by_role(Role::Button).named("Copy"))?;
 canvas.expect_action("on_copy", 1)?;
+
+[preview "A .rsx file" matrix:themes]
+code_view code:COUNTER language:(CodeLanguage::Rsx)
+    text "counter.rsx" slot:"title" lines:1 ellipsis
+
+[play]
+canvas.expect(by_text("counter.rsx"))?;
 
 [preview "With a header" values(wrapped:signal(false)) matrix:themes]
 code_view code:FAILED_EXPORT wrap:wrapped

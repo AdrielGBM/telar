@@ -20,11 +20,11 @@ card title:(concept.title) heading_level:2 description:(concept.about)
     col fill:$theme.background stroke:$theme.border radius:10 pad:20 gap:12
         children example
     if long
-        code_view code:(concept.source) label:(concept.file) max_height:(if $expanded { SizeDimension::Auto } else { SizeDimension::Px(CAPPED_HEIGHT) })
+        code_view code:(concept.source) language:(CodeLanguage::Rsx) label:(concept.file) max_height:(if $expanded { SizeDimension::Auto } else { SizeDimension::Px(CAPPED_HEIGHT) })
             text "{concept.file}" slot:"title" lines:1 ellipsis
             button slot:"footer" label:(if $expanded { t!("shell.show_less") } else { t!("shell.show_all") }) variant:ghost tone:ink size:small on_press:(move || expanded.toggle())
     else
-        code_view code:(concept.source) label:(concept.file)
+        code_view code:(concept.source) language:(CodeLanguage::Rsx) label:(concept.file)
             text "{concept.file}" slot:"title" lines:1 ellipsis
 
 [previews "Sandbox/Concept frame" layout:padded]

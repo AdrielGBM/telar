@@ -1048,7 +1048,7 @@ pub(super) fn read_balanced_parens(chars: &[char], open: usize) -> Option<(Strin
 /// The keys whose `key(…)` form is a grammar of its own rather than a Rust value.
 ///
 /// Three shapes, all of them space-separated and none of them Rust: `transition`'s clause list, the nested attribute lists of the state styles, and the track/edge/button lists (`cols(240 1fr auto)`, `stroke_width(0 0 1 0)`, `drag_button(secondary auxiliary)`). Everything else is a value and takes the colon — which is what makes the spelling say which world you are in.
-fn is_directive(key: &str) -> bool {
+pub(crate) fn is_directive(key: &str) -> bool {
     matches!(
         key,
         "transition"

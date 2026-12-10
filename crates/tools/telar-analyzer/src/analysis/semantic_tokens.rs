@@ -2,12 +2,12 @@
 
 use lsp_types::{SemanticToken, SemanticTokenModifier, SemanticTokenType};
 use serde_json::Value;
-use telar_parser::{ControlFlowKeyword, Section, line_sections, match_arm_lines};
+use telar_parser::{Section, SyntaxKind, highlight_rsx, line_sections};
 use telar_transpiler::is_builtin_tag;
 
 use crate::analysis::handles::{self, Holds, Spelling};
 use crate::analysis::preview_header::{self, TokenKind};
-use crate::text::{byte_to_utf16, leading_token};
+use crate::text::byte_to_utf16;
 
 /// A token type of the legend, in legend order.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -210,18 +210,31 @@ fn positions<'a>(names: &mut Vec<Value>, ours: impl IntoIterator<Item = &'a str>
         .collect()
 }
 
-/// Every classified span, sorted by position.
+/// Every classified span, sorted by position: the tags, classes and reads [`highlight_rsx`] finds, refined with what only the whole document says, a tag's kind, a bare handle and a preview header's options. What the editor's grammar colors as well is left to it.
 fn raw_tokens(source: &str) -> Vec<Raw> {
     let mut raw = Vec::new();
     let lines: Vec<&str> = source.lines().collect();
-    let arms = match_arm_lines(source);
+    for highlight in highlight_rsx(source) {
+        let line = lines[highlight.line as usize];
+        let role = match highlight.kind {
+            SyntaxKind::Tag if is_builtin_tag(&line[highlight.bytes.clone()]) => Role::BuiltinTag,
+            SyntaxKind::Tag => Role::ComponentTag,
+            SyntaxKind::Class => Role::Class,
+            SyntaxKind::Read => Role::Read,
+            _ => continue,
+        };
+        push(
+            &mut raw,
+            highlight.line,
+            line,
+            highlight.bytes.start,
+            highlight.bytes.len(),
+            role,
+        );
+    }
     for (i, (line, section)) in lines.iter().zip(line_sections(source)).enumerate() {
-        let li = i as u32;
-        match section {
-            Section::View => view_tokens(line, li, arms[i], &mut raw),
-            Section::Style => style_tokens(line, li, &mut raw),
-            Section::Preview | Section::Previews => header_tokens(line, li, &mut raw),
-            _ => {}
+        if matches!(section, Section::Preview | Section::Previews) {
+            header_tokens(line, i as u32, &mut raw);
         }
     }
     for occurrence in handles::occurrences(source) {
@@ -246,80 +259,12 @@ fn raw_tokens(source: &str) -> Vec<Raw> {
     raw
 }
 
-fn view_tokens(line: &str, li: u32, arm: bool, raw: &mut Vec<Raw>) {
-    // The element tag is the first token, on a line that opens an element rather than continuing the attributes of the one above or matching an arm.
-    if !arm
-        && !telar_parser::continues_element(line.trim_start())
-        && let Some((lead, tag)) = leading_token(line)
-        && tag.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')
-        && ControlFlowKeyword::of(tag).is_none()
-    {
-        let role = match is_builtin_tag(tag) {
-            true => Role::BuiltinTag,
-            false => Role::ComponentTag,
-        };
-        push(raw, li, line, lead, tag.len(), role);
-    }
-    for (start, len) in sigil_tokens(line, b'@') {
-        push(raw, li, line, start, len, Role::Class);
-    }
-    for (start, len) in reads(line) {
-        push(raw, li, line, start, len, Role::Read);
-    }
-}
-
 fn header_tokens(line: &str, li: u32, raw: &mut Vec<Raw>) {
     for token in preview_header::header_tokens(line) {
         if matches!(token.kind, TokenKind::OptionKey | TokenKind::MatrixAxis) {
             push(raw, li, line, token.start, token.len, Role::HeaderKey);
         }
     }
-}
-
-fn style_tokens(line: &str, li: u32, raw: &mut Vec<Raw>) {
-    for (start, len) in sigil_tokens(line, b'@') {
-        push(raw, li, line, start, len, Role::Class);
-    }
-}
-
-/// Byte spans of the `$` reads in `line`: `$name`, and `$props.field` whole, since a prop's read is of the field.
-fn reads(line: &str) -> Vec<(usize, usize)> {
-    sigil_tokens(line, b'$')
-        .into_iter()
-        .map(|(start, len)| {
-            let end = start + len;
-            match (&line[start + 1..end], handles::field_after(&line[end..])) {
-                ("props", Some(field)) => (start, len + 1 + field.len()),
-                _ => (start, len),
-            }
-        })
-        .collect()
-}
-
-/// Byte spans of `<sigil><ident>` tokens in `line` (the span includes the sigil). `@` names allow `-`.
-fn sigil_tokens(line: &str, sigil: u8) -> Vec<(usize, usize)> {
-    let bytes = line.as_bytes();
-    let mut out = Vec::new();
-    let mut i = 0;
-    while i < bytes.len() {
-        if bytes[i] == sigil {
-            let mut j = i + 1;
-            while j < bytes.len()
-                && (bytes[j].is_ascii_alphanumeric()
-                    || bytes[j] == b'_'
-                    || (sigil == b'@' && bytes[j] == b'-'))
-            {
-                j += 1;
-            }
-            if j > i + 1 {
-                out.push((i, j - i));
-            }
-            i = j.max(i + 1);
-        } else {
-            i += 1;
-        }
-    }
-    out
 }
 
 /// Pushes a token, converting the `[byte_start, byte_start+byte_len)` span to UTF-16 columns.

@@ -619,7 +619,7 @@ fn follows(line: &str, at: usize, prefix: &str) -> bool {
 }
 
 /// The field a `.field` at the start of `rest` names.
-pub(super) fn field_after(rest: &str) -> Option<&str> {
+fn field_after(rest: &str) -> Option<&str> {
     let field = rest.strip_prefix('.')?;
     let len = field
         .find(|c: char| !(c.is_ascii_alphanumeric() || c == '_'))

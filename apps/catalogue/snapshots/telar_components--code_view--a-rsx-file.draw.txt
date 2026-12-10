@@ -1,0 +1,337 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#ffffffff
+  element group
+    element group
+      element group
+        element group
+          clip 16,16 625x366 radius=12
+            rect 16,16 625x366 fill=#f5f7fcff border=1 border-color=#dbdeedff radius=12
+            element group
+              element group
+                element group
+                  matrix 1,0,0,1,24,28
+                    text 0,0 74.28x16.8 "counter.rsx" size=14 family=sans-serif weight=400 color=#616680ff clamp=1 ellipsis=true lang=en
+                  end
+                end
+              end
+              element group
+                element group
+                  element group
+                    element button
+                      element group
+                        element drawing
+                          matrix 1,0,0,1,609,28
+                            path M6.67,5.33 L13.33,5.33 C14.07,5.33 14.67,5.93 14.67,6.67 L14.67,13.33 C14.67,14.07 14.07,14.67 13.33,14.67 L6.67,14.67 C5.93,14.67 5.33,14.07 5.33,13.33 L5.33,6.67 C5.33,5.93 5.93,5.33 6.67,5.33 Z stroke=1.33 stroke-color=#171a2eff cap=round join=round
+                            path M2.67,10.67 C1.93,10.67 1.33,10.07 1.33,9.33 L1.33,2.67 C1.33,1.93 1.93,1.33 2.67,1.33 L9.33,1.33 C10.07,1.33 10.67,1.93 10.67,2.67 stroke=1.33 stroke-color=#171a2eff cap=round join=round
+                          end
+                        end
+                      end
+                    end
+                  end
+                end
+              end
+            end
+            element group
+              rect 16,56 625x1 fill=#dbdeedff
+            end
+            element scrollarea
+              clip 16,57 625x325
+                matrix 1,0,0,1,16,57
+                  element list
+                    element group
+                      element listitem
+                        element group
+                          element group
+                            matrix 1,0,0,1,8,8
+                              text 0,0 16x15.46 "1" size=12.88 family="DejaVu Sans Mono",monospace weight=400 color=#616680ff align=end wrap=none lang=en
+                            end
+                          end
+                        end
+                        element group
+                          matrix 1,0,0,1,36,8
+                            text 0,0 581.59x15.46 "[logic]" size=12.88 family="DejaVu Sans Mono",monospace weight=400 color=#171a2eff wrap=none lang=en span=0..7[weight=600 color=#5933b3ff]
+                          end
+                        end
+                      end
+                      element listitem
+                        element group
+                          element group
+                            matrix 1,0,0,1,8,23
+                              text 0,0 16x15.46 "2" size=12.88 family="DejaVu Sans Mono",monospace weight=400 color=#616680ff align=end wrap=none lang=en
+                            end
+                          end
+                        end
+                        element group
+                          matrix 1,0,0,1,36,23
+                            text 0,0 581.59x15.46 "/// How many layers are picked." size=12.88 family="DejaVu Sans Mono",monospace weight=400 color=#171a2eff wrap=none lang=en span=0..31[color=#666b73ff style=italic]
+                          end
+                        end
+                      end
+                      element listitem
+                        element group
+                          element group
+                            matrix 1,0,0,1,8,39
+                              text 0,0 16x15.46 "3" size=12.88 family="DejaVu Sans Mono",monospace weight=400 color=#616680ff align=end wrap=none lang=en
+                            end
+                          end
+                        end
+                        element group
+                          matrix 1,0,0,1,36,39
+                            text 0,0 581.59x15.46 "pub struct Props {" size=12.88 family="DejaVu Sans Mono",monospace weight=400 color=#171a2eff wrap=none lang=en span=0..3[weight=600 color=#992199ff] span=4..10[weight=600 color=#992199ff] span=11..16[color=#736600ff]
+                          end
+                        end
+                      end
+                      element listitem
+                        element group
+                          element group
+                            matrix 1,0,0,1,8,54
+                              text 0,0 16x15.46 "4" size=12.88 family="DejaVu Sans Mono",monospace weight=400 color=#616680ff align=end wrap=none lang=en
+                            end
+                          end
+                        end
+                        element group
+                          matrix 1,0,0,1,36,54
+                            text 0,0 581.59x15.46 "    pub limit: u32," size=12.88 family="DejaVu Sans Mono",monospace weight=400 color=#171a2eff wrap=none lang=en span=4..7[weight=600 color=#992199ff]
+                          end
+                        end
+                      end
+                      element listitem
+                        element group
+                          element group
+                            matrix 1,0,0,1,8,70
+                              text 0,0 16x15.46 "5" size=12.88 family="DejaVu Sans Mono",monospace weight=400 color=#616680ff align=end wrap=none lang=en
+                            end
+                          end
+                        end
+                        element group
+                          matrix 1,0,0,1,36,70
+                            text 0,0 581.59x15.46 "}" size=12.88 family="DejaVu Sans Mono",monospace weight=400 color=#171a2eff wrap=none lang=en
+                          end
+                        end
+                      end
+                      element listitem
+                        element group
+                          element group
+                            matrix 1,0,0,1,8,85
+                              text 0,0 16x15.46 "6" size=12.88 family="DejaVu Sans Mono",monospace weight=400 color=#616680ff align=end wrap=none lang=en
+                            end
+                          end
+                        end
+                        element group
+                          matrix 1,0,0,1,36,85
+                            text 0,8 581.59x0 "" size=12.88 family="DejaVu Sans Mono",monospace weight=400 color=#171a2eff wrap=none lang=en
+                          end
+                        end
+                      end
+                      element listitem
+                        element group
+                          element group
+                            matrix 1,0,0,1,8,101
+                              text 0,0 16x15.46 "7" size=12.88 family="DejaVu Sans Mono",monospace weight=400 color=#616680ff align=end wrap=none lang=en
+                            end
+                          end
+                        end
+                        element group
+                          matrix 1,0,0,1,36,101
+                            text 0,0 581.59x15.46 "let picked = signal(0);" size=12.88 family="DejaVu Sans Mono",monospace weight=400 color=#171a2eff wrap=none lang=en span=0..3[weight=600 color=#992199ff] span=13..19[weight=600] span=20..21[color=#bf401aff]
+                          end
+                        end
+                      end
+                      element listitem
+                        element group
+                          element group
+                            matrix 1,0,0,1,8,116
+                              text 0,0 16x15.46 "8" size=12.88 family="DejaVu Sans Mono",monospace weight=400 color=#616680ff align=end wrap=none lang=en
+                            end
+                          end
+                        end
+                        element group
+                          matrix 1,0,0,1,36,116
+                            text 0,8 581.59x0 "" size=12.88 family="DejaVu Sans Mono",monospace weight=400 color=#171a2eff wrap=none lang=en
+                          end
+                        end
+                      end
+                      element listitem
+                        element group
+                          element group
+                            matrix 1,0,0,1,8,132
+                              text 0,0 16x15.46 "9" size=12.88 family="DejaVu Sans Mono",monospace weight=400 color=#616680ff align=end wrap=none lang=en
+                            end
+                          end
+                        end
+                        element group
+                          matrix 1,0,0,1,36,132
+                            text 0,0 581.59x15.46 "[style]" size=12.88 family="DejaVu Sans Mono",monospace weight=400 color=#171a2eff wrap=none lang=en span=0..7[weight=600 color=#5933b3ff]
+                          end
+                        end
+                      end
+                      element listitem
+                        element group
+                          element group
+                            matrix 1,0,0,1,8,147
+                              text 0,0 16x15.46 "10" size=12.88 family="DejaVu Sans Mono",monospace weight=400 color=#616680ff align=end wrap=none lang=en
+                            end
+                          end
+                        end
+                        element group
+                          matrix 1,0,0,1,36,147
+                            text 0,0 581.59x15.46 "@badge: pad:4 radius:6" size=12.88 family="DejaVu Sans Mono",monospace weight=400 color=#171a2eff wrap=none lang=en span=0..6[color=#b32666ff] span=8..11[color=#8c4d0dff] span=12..13[color=#bf401aff] span=14..20[color=#8c4d0dff] span=21..22[color=#bf401aff]
+                          end
+                        end
+                      end
+                      element listitem
+                        element group
+                          element group
+                            matrix 1,0,0,1,8,163
+                              text 0,0 16x15.46 "11" size=12.88 family="DejaVu Sans Mono",monospace weight=400 color=#616680ff align=end wrap=none lang=en
+                            end
+                          end
+                        end
+                        element group
+                          matrix 1,0,0,1,36,163
+                            text 0,8 581.59x0 "" size=12.88 family="DejaVu Sans Mono",monospace weight=400 color=#171a2eff wrap=none lang=en
+                          end
+                        end
+                      end
+                      element listitem
+                        element group
+                          element group
+                            matrix 1,0,0,1,8,178
+                              text 0,0 16x15.46 "12" size=12.88 family="DejaVu Sans Mono",monospace weight=400 color=#616680ff align=end wrap=none lang=en
+                            end
+                          end
+                        end
+                        element group
+                          matrix 1,0,0,1,36,178
+                            text 0,0 581.59x15.46 "[view]" size=12.88 family="DejaVu Sans Mono",monospace weight=400 color=#171a2eff wrap=none lang=en span=0..6[weight=600 color=#5933b3ff]
+                          end
+                        end
+                      end
+                      element listitem
+                        element group
+                          element group
+                            matrix 1,0,0,1,8,193
+                              text 0,0 16x15.46 "13" size=12.88 family="DejaVu Sans Mono",monospace weight=400 color=#616680ff align=end wrap=none lang=en
+                            end
+                          end
+                        end
+                        element group
+                          matrix 1,0,0,1,36,193
+                            text 0,0 581.59x15.46 "// The count, and a button that adds one." size=12.88 family="DejaVu Sans Mono",monospace weight=400 color=#171a2eff wrap=none lang=en span=0..41[color=#666b73ff style=italic]
+                          end
+                        end
+                      end
+                      element listitem
+                        element group
+                          element group
+                            matrix 1,0,0,1,8,209
+                              text 0,0 16x15.46 "14" size=12.88 family="DejaVu Sans Mono",monospace weight=400 color=#616680ff align=end wrap=none lang=en
+                            end
+                          end
+                        end
+                        element group
+                          matrix 1,0,0,1,36,209
+                            text 0,0 581.59x15.46 "row @badge gap:8 align:center" size=12.88 family="DejaVu Sans Mono",monospace weight=400 color=#171a2eff wrap=none lang=en span=0..3[color=#1a59bfff] span=4..10[color=#b32666ff] span=11..14[color=#8c4d0dff] span=15..16[color=#bf401aff] span=17..22[color=#8c4d0dff]
+                          end
+                        end
+                      end
+                      element listitem
+                        element group
+                          element group
+                            matrix 1,0,0,1,8,224
+                              text 0,0 16x15.46 "15" size=12.88 family="DejaVu Sans Mono",monospace weight=400 color=#616680ff align=end wrap=none lang=en
+                            end
+                          end
+                        end
+                        element group
+                          matrix 1,0,0,1,36,224
+                            text 0,0 581.59x15.46 "    text \"{$picked} of {$props.limit}\" font_size:14" size=12.88 family="DejaVu Sans Mono",monospace weight=400 color=#171a2eff wrap=none lang=en span=4..8[color=#1a59bfff] span=9..11[color=#1a7333ff] span=11..18[color=#006b8cff] span=18..24[color=#1a7333ff] span=24..36[color=#006b8cff] span=36..38[color=#1a7333ff] span=39..48[color=#8c4d0dff] span=49..51[color=#bf401aff]
+                          end
+                        end
+                      end
+                      element listitem
+                        element group
+                          element group
+                            matrix 1,0,0,1,8,240
+                              text 0,0 16x15.46 "16" size=12.88 family="DejaVu Sans Mono",monospace weight=400 color=#616680ff align=end wrap=none lang=en
+                            end
+                          end
+                        end
+                        element group
+                          matrix 1,0,0,1,36,240
+                            text 0,0 581.59x15.46 "    if $picked < props.limit" size=12.88 family="DejaVu Sans Mono",monospace weight=400 color=#171a2eff wrap=none lang=en span=4..6[weight=600 color=#992199ff] span=7..14[color=#006b8cff]
+                          end
+                        end
+                      end
+                      element listitem
+                        element group
+                          element group
+                            matrix 1,0,0,1,8,255
+                              text 0,0 16x15.46 "17" size=12.88 family="DejaVu Sans Mono",monospace weight=400 color=#616680ff align=end wrap=none lang=en
+                            end
+                          end
+                        end
+                        element group
+                          matrix 1,0,0,1,36,255
+                            text 0,0 581.59x15.46 "        button label:\"Pick\" on_press:(move || picked.set(picked.get() + 1))" size=12.88 family="DejaVu Sans Mono",monospace weight=400 color=#171a2eff wrap=none lang=en span=8..14[color=#1a59bfff] span=15..20[color=#8c4d0dff] span=21..27[color=#1a7333ff] span=28..36[color=#8c4d0dff] span=38..42[weight=600 color=#992199ff] span=53..56[weight=600] span=64..67[weight=600] span=72..73[color=#bf401aff]
+                          end
+                        end
+                      end
+                      element listitem
+                        element group
+                          element group
+                            matrix 1,0,0,1,8,271
+                              text 0,0 16x15.46 "18" size=12.88 family="DejaVu Sans Mono",monospace weight=400 color=#616680ff align=end wrap=none lang=en
+                            end
+                          end
+                        end
+                        element group
+                          matrix 1,0,0,1,36,271
+                            text 0,8 581.59x0 "" size=12.88 family="DejaVu Sans Mono",monospace weight=400 color=#171a2eff wrap=none lang=en
+                          end
+                        end
+                      end
+                      element listitem
+                        element group
+                          element group
+                            matrix 1,0,0,1,8,286
+                              text 0,0 16x15.46 "19" size=12.88 family="DejaVu Sans Mono",monospace weight=400 color=#616680ff align=end wrap=none lang=en
+                            end
+                          end
+                        end
+                        element group
+                          matrix 1,0,0,1,36,286
+                            text 0,0 581.59x15.46 "[preview \"Default\"]" size=12.88 family="DejaVu Sans Mono",monospace weight=400 color=#171a2eff wrap=none lang=en span=0..19[weight=600 color=#5933b3ff]
+                          end
+                        end
+                      end
+                      element listitem
+                        element group
+                          element group
+                            matrix 1,0,0,1,8,302
+                              text 0,0 16x15.46 "20" size=12.88 family="DejaVu Sans Mono",monospace weight=400 color=#616680ff align=end wrap=none lang=en
+                            end
+                          end
+                        end
+                        element group
+                          matrix 1,0,0,1,36,302
+                            text 0,0 581.59x15.46 "counter limit:3" size=12.88 family="DejaVu Sans Mono",monospace weight=400 color=#171a2eff wrap=none lang=en span=0..7[color=#1a59bfff] span=8..13[color=#8c4d0dff] span=14..15[color=#bf401aff]
+                          end
+                        end
+                      end
+                    end
+                  end
+                end
+              end
+            end
+            element status
+              layer opacity=0
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end

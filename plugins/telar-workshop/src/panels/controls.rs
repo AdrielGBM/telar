@@ -15,7 +15,7 @@ use telar_devtools::{
 };
 
 use super::editors::{self, ArgView, Binding};
-use crate::empty_state::{EmptyState, Example};
+use crate::empty_state::{EmptyState, Example, Snippet};
 use crate::state::WorkshopState;
 use crate::strings::{
     self, COLUMN_DEFAULT, COLUMN_DESCRIPTION, COLUMN_NAME, COLUMN_VALUE, CONTROLS, NO_ARGS,
@@ -28,11 +28,11 @@ const DOC_LINES: NonZeroU16 = NonZeroU16::new(2).unwrap();
 
 const ARG_EXAMPLES: &[Example] = &[
     Example {
-        language: "Rust",
+        language: Snippet::Rust,
         code: ".label(p.arg(\"label\", \"Save\"))",
     },
     Example {
-        language: ".rsx",
+        language: Snippet::Rsx,
         code: "[preview \"Default\"]\nbutton label:\"Save\"",
     },
 ];

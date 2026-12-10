@@ -94,7 +94,7 @@ element group
                                   end
                                   element group
                                     matrix 1,0,0,1,43,14
-                                      text 0,0 564x15.46 "[view]" size=12.88 family=monospace weight=400 color=#14161fff wrap=none lang=en
+                                      text 0,0 564x15.46 "[view]" size=12.88 family=monospace weight=400 color=#14161fff wrap=none lang=en span=0..6[weight=600 color=#5933b3ff]
                                     end
                                   end
                                 end
@@ -108,7 +108,7 @@ element group
                                   end
                                   element group
                                     matrix 1,0,0,1,43,29
-                                      text 0,0 564x15.46 "col gap:16" size=12.88 family=monospace weight=400 color=#14161fff wrap=none lang=en
+                                      text 0,0 564x15.46 "col gap:16" size=12.88 family=monospace weight=400 color=#14161fff wrap=none lang=en span=0..3[color=#1a59bfff] span=4..7[color=#8c4d0dff] span=8..10[color=#bf401aff]
                                     end
                                   end
                                 end
@@ -122,7 +122,7 @@ element group
                                   end
                                   element group
                                     matrix 1,0,0,1,43,45
-                                      text 0,0 564x15.46 "    row gap:10" size=12.88 family=monospace weight=400 color=#14161fff wrap=none lang=en
+                                      text 0,0 564x15.46 "    row gap:10" size=12.88 family=monospace weight=400 color=#14161fff wrap=none lang=en span=4..7[color=#1a59bfff] span=8..11[color=#8c4d0dff] span=12..14[color=#bf401aff]
                                     end
                                   end
                                 end
@@ -136,7 +136,7 @@ element group
                                   end
                                   element group
                                     matrix 1,0,0,1,43,60
-                                      text 0,0 564x15.46 "        box fill:$theme.primary radius:6 width:44 height:44" size=12.88 family=monospace weight=400 color=#14161fff wrap=none lang=en
+                                      text 0,0 564x15.46 "        box fill:$theme.primary radius:6 width:44 height:44" size=12.88 family=monospace weight=400 color=#14161fff wrap=none lang=en span=8..11[color=#1a59bfff] span=12..16[color=#8c4d0dff] span=17..23[color=#006b8cff] span=32..38[color=#8c4d0dff] span=39..40[color=#bf401aff] span=41..46[color=#8c4d0dff] span=47..49[color=#bf401aff] span=50..56[color=#8c4d0dff] span=57..59[color=#bf401aff]
                                     end
                                   end
                                 end
@@ -150,7 +150,7 @@ element group
                                   end
                                   element group
                                     matrix 1,0,0,1,43,76
-                                      text 0,0 564x15.46 "        box fill:$theme.primary radius:6 width:44 height:44" size=12.88 family=monospace weight=400 color=#14161fff wrap=none lang=en
+                                      text 0,0 564x15.46 "        box fill:$theme.primary radius:6 width:44 height:44" size=12.88 family=monospace weight=400 color=#14161fff wrap=none lang=en span=8..11[color=#1a59bfff] span=12..16[color=#8c4d0dff] span=17..23[color=#006b8cff] span=32..38[color=#8c4d0dff] span=39..40[color=#bf401aff] span=41..46[color=#8c4d0dff] span=47..49[color=#bf401aff] span=50..56[color=#8c4d0dff] span=57..59[color=#bf401aff]
                                     end
                                   end
                                 end
@@ -164,7 +164,7 @@ element group
                                   end
                                   element group
                                     matrix 1,0,0,1,43,91
-                                      text 0,0 564x15.46 "        box fill:$theme.primary radius:6 width:44 height:44" size=12.88 family=monospace weight=400 color=#14161fff wrap=none lang=en
+                                      text 0,0 564x15.46 "        box fill:$theme.primary radius:6 width:44 height:44" size=12.88 family=monospace weight=400 color=#14161fff wrap=none lang=en span=8..11[color=#1a59bfff] span=12..16[color=#8c4d0dff] span=17..23[color=#006b8cff] span=32..38[color=#8c4d0dff] span=39..40[color=#bf401aff] span=41..46[color=#8c4d0dff] span=47..49[color=#bf401aff] span=50..56[color=#8c4d0dff] span=57..59[color=#bf401aff]
                                     end
                                   end
                                 end
@@ -178,7 +178,7 @@ element group
                                   end
                                   element group
                                     matrix 1,0,0,1,43,107
-                                      text 0,0 564x15.46 "    col gap:8" size=12.88 family=monospace weight=400 color=#14161fff wrap=none lang=en
+                                      text 0,0 564x15.46 "    col gap:8" size=12.88 family=monospace weight=400 color=#14161fff wrap=none lang=en span=4..7[color=#1a59bfff] span=8..11[color=#8c4d0dff] span=12..13[color=#bf401aff]
                                     end
                                   end
                                 end
@@ -192,7 +192,7 @@ element group
                                   end
                                   element group
                                     matrix 1,0,0,1,43,122
-                                      text 0,0 564x15.46 "        box fill:$theme.purple radius:6 width:88 height:22" size=12.88 family=monospace weight=400 color=#14161fff wrap=none lang=en
+                                      text 0,0 564x15.46 "        box fill:$theme.purple radius:6 width:88 height:22" size=12.88 family=monospace weight=400 color=#14161fff wrap=none lang=en span=8..11[color=#1a59bfff] span=12..16[color=#8c4d0dff] span=17..23[color=#006b8cff] span=31..37[color=#8c4d0dff] span=38..39[color=#bf401aff] span=40..45[color=#8c4d0dff] span=46..48[color=#bf401aff] span=49..55[color=#8c4d0dff] span=56..58[color=#bf401aff]
                                     end
                                   end
                                 end
@@ -206,7 +206,7 @@ element group
                                   end
                                   element group
                                     matrix 1,0,0,1,43,138
-                                      text 0,0 564x15.46 "        box fill:$theme.purple radius:6 width:88 height:22" size=12.88 family=monospace weight=400 color=#14161fff wrap=none lang=en
+                                      text 0,0 564x15.46 "        box fill:$theme.purple radius:6 width:88 height:22" size=12.88 family=monospace weight=400 color=#14161fff wrap=none lang=en span=8..11[color=#1a59bfff] span=12..16[color=#8c4d0dff] span=17..23[color=#006b8cff] span=31..37[color=#8c4d0dff] span=38..39[color=#bf401aff] span=40..45[color=#8c4d0dff] span=46..48[color=#bf401aff] span=49..55[color=#8c4d0dff] span=56..58[color=#bf401aff]
                                     end
                                   end
                                 end
