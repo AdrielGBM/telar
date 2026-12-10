@@ -18,7 +18,9 @@
 #![warn(missing_docs)]
 #![warn(rustdoc::broken_intra_doc_links)]
 
+use std::collections::hash_map::DefaultHasher;
 use std::ffi::{OsStr, OsString};
+use std::hash::{Hash, Hasher};
 use std::path::{Path, PathBuf};
 use std::sync::mpsc;
 use std::time::{Duration, SystemTime};
@@ -66,11 +68,58 @@ fn worth_checking(event: &Event) -> bool {
     !matches!(event.kind, EventKind::Access(_))
 }
 
-/// What a change moves and a look does not: every path under `path`, with its length and its modification time. Reading a file leaves all three alone, so two equal fingerprints mean nothing happened however the platform labeled its event.
+/// A file whose timestamp is younger than this, when it is looked at, may still be rewritten without moving the timestamp: filesystems stamp at a coarse tick, so a second save of the same size inside it is indistinguishable by metadata. Such a file is compared by content.
+const RACY: Duration = Duration::from_secs(2);
+
+/// One file as a look found it. `digest` is taken only while the timestamp is [`RACY`], because that is the only time metadata cannot be trusted, and reading every file of a large tree on each burst would not be cheap.
+#[derive(Debug)]
+struct Seen {
+    path: PathBuf,
+    len: u64,
+    modified: Option<SystemTime>,
+    digest: Option<u64>,
+}
+
+impl Seen {
+    fn of(path: &Path, meta: &std::fs::Metadata, now: SystemTime) -> Self {
+        let modified = meta.modified().ok();
+        let racy = modified
+            .is_none_or(|at| now.duration_since(at).is_ok_and(|age| age < RACY) || at > now);
+        let digest = racy.then(|| digest(path)).flatten();
+        Self {
+            path: path.to_path_buf(),
+            len: meta.len(),
+            modified,
+            digest,
+        }
+    }
+}
+
+/// Two looks agree when metadata agrees and, where both read the content, the content does too. A file that aged out of the racy window between looks has no digest on one side, and its unchanged timestamp is then the proof.
+impl PartialEq for Seen {
+    fn eq(&self, other: &Self) -> bool {
+        self.path == other.path
+            && self.len == other.len
+            && self.modified == other.modified
+            && match (self.digest, other.digest) {
+                (Some(a), Some(b)) => a == b,
+                _ => true,
+            }
+    }
+}
+
+fn digest(path: &Path) -> Option<u64> {
+    let bytes = std::fs::read(path).ok()?;
+    let mut hasher = DefaultHasher::new();
+    bytes.hash(&mut hasher);
+    Some(hasher.finish())
+}
+
+/// What a change moves and a look does not: every path under `path`, with its length, its modification time and, for a file written moments ago, its content. Reading a file leaves all of these alone, so two equal fingerprints mean nothing happened however the platform labeled its event.
 ///
-/// Cheap because it stats rather than reads, and only reached after a burst of events — which is already the moment the caller re-reads the tree anyway.
-fn fingerprint(path: &Path) -> Vec<(PathBuf, u64, Option<SystemTime>)> {
-    fn walk(path: &Path, out: &mut Vec<(PathBuf, u64, Option<SystemTime>)>) {
+/// Cheap because it stats rather than reads, except for files still inside [`RACY`]; it is only reached after a burst of events, which is already the moment the caller re-reads the tree anyway.
+fn fingerprint(path: &Path) -> Vec<Seen> {
+    fn walk(path: &Path, now: SystemTime, out: &mut Vec<Seen>) {
         let Ok(meta) = std::fs::symlink_metadata(path) else {
             return;
         };
@@ -79,16 +128,16 @@ fn fingerprint(path: &Path) -> Vec<(PathBuf, u64, Option<SystemTime>)> {
                 return;
             };
             for entry in entries.flatten() {
-                walk(&entry.path(), out);
+                walk(&entry.path(), now, out);
             }
             return;
         }
-        out.push((path.to_path_buf(), meta.len(), meta.modified().ok()));
+        out.push(Seen::of(path, &meta, now));
     }
     let mut out = Vec::new();
-    walk(path, &mut out);
+    walk(path, SystemTime::now(), &mut out);
     // `read_dir` answers in whatever order the filesystem holds, which is not stable across calls.
-    out.sort();
+    out.sort_by(|a, b| a.path.cmp(&b.path));
     out
 }
 
@@ -138,7 +187,7 @@ struct Watch {
     // Kept only to stay registered: dropping it ends the platform watch and disconnects `signals`.
     _watcher: RecommendedWatcher,
     signals: mpsc::Receiver<Signal>,
-    seen: Vec<(PathBuf, u64, Option<SystemTime>)>,
+    seen: Vec<Seen>,
 }
 
 impl Watch {
