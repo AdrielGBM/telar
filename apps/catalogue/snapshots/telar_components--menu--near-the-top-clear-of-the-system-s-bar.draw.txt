@@ -1,0 +1,116 @@
+frame 640x400 lang=en
+element group
+  rect 0,0 640x400 fill=#ffffffff
+  element group
+    element group
+      element group
+        element group
+          element group
+            element group
+              element button
+                rect 16,150 63x32 fill=#4261ed0a border=1.5 border-color=#4261edff radius=10
+                element group
+                  matrix 1,0,0,1,28,150
+                    text 0,8 23.22x16.8 "File" size=14 family=sans-serif weight=400 color=#4059d8ff wrap=none lang=en
+                  end
+                end
+                element drawing
+                  matrix 1,0,0,1,55,163
+                    path M0,0 L6,6 L12,0 stroke=1.5 stroke-color=#4059d8ff
+                  end
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end
+element group
+  element group
+    element group
+      element group
+      end
+      element group
+        element group
+          element group
+            matrix 1,0,0,1,16,190
+              rect 0,0 182x125 fill=#ffffffff border=1 border-color=#dbdeedff radius=12
+              element group
+                element group
+                  element group
+                    element menu
+                      clip 4,4 174x117
+                        matrix 1,0,0,1,4,4
+                          element group
+                            element menuitem
+                              element group
+                              end
+                              element group
+                              end
+                              element group
+                                matrix 1,0,0,1,8,0
+                                  text 0,10 111x16.8 "New file" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                                end
+                              end
+                              element group
+                                matrix 1,0,0,1,127,0
+                                  text 0,10 39.16x15.12 "Ctrl+N" size=12.6 family=sans-serif weight=400 color=#616680ff wrap=none lang=en
+                                end
+                              end
+                            end
+                            element menuitem
+                              element group
+                              end
+                              element group
+                              end
+                              element group
+                                matrix 1,0,0,1,8,36
+                                  text 0,10 111x16.8 "Open…" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                                end
+                              end
+                              element group
+                                matrix 1,0,0,1,127,36
+                                  text 0,10 39.3x15.12 "Ctrl+O" size=12.6 family=sans-serif weight=400 color=#616680ff wrap=none lang=en
+                                end
+                              end
+                            end
+                            element group
+                              element separator
+                                rect 6,76 162x1 fill=#dbdeedff
+                              end
+                            end
+                            element menuitem
+                              element group
+                              end
+                              element group
+                              end
+                              element group
+                                matrix 1,0,0,1,8,81
+                                  text 0,10 158x16.8 "Close" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                                end
+                              end
+                            end
+                          end
+                        end
+                      end
+                    end
+                    element group
+                    end
+                    element group
+                    end
+                  end
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+    element group
+      element group
+      end
+    end
+  end
+end

@@ -95,7 +95,7 @@ pub struct Props {
     pub placement: ToastPlacement,
     /// How many notices show at once, the newest ones: three by default.
     pub max_visible: u32 = 3,
-    /// Each notice's width in logical px. `None` (the default) is [`ToastTokens::width`].
+    /// Each notice's width in logical px, never wider than the surface leaves once its padding and the bars and notch the system keeps are taken off. `None` (the default) is [`ToastTokens::width`].
     #[props(some, default)]
     pub toast_width: Option<f32>,
     /// How large the notices are drawn: their padding, text, icons, buttons and the gaps between them, and the width they take when the toaster names none, as [`ControlSize`] works them out.
@@ -130,7 +130,7 @@ let name = {
 layer align:(placement.across()) justify:(placement.along())
         pad_top:($pad.top) pad_bottom:($pad.bottom) pad_start:($pad.start) pad_end:($pad.end)
     col role:status a11y_label:(name()) engaged:engaged node_id:stack
-            width:(width()) gap:(shared::gap_md(size))
+            width:(width()) max_width:100% gap:(shared::gap_md(size))
         for id in $posted key *id
             toast_card id:id queue:queue hold:hold max_visible:max_visible size:size style:props.style
                     side:(placement.side())

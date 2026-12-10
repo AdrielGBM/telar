@@ -67,3 +67,15 @@ canvas.expect_focused(filters.clone())?;
 canvas.click(filters)?;
 canvas.expect(panel)?;
 canvas.expect_accessible()?;
+
+[preview "On a sheet, clear of the system's bars" values(open:signal(true)) viewport:360x640 safe_area:40,0,34,0 tags:[stateful]]
+popover control:open label:"Filters"
+    button slot:"trigger" label:"Filters"
+    text_input label:"Name"
+    switch label:"Only mine"
+    switch label:"Shared with me"
+
+[play]
+canvas.expect(by_role(Role::Dialog).named("Filters"))?;
+canvas.expect_focused(by_role(Role::TextInput).named("Name"))?;
+canvas.expect_accessible()?;

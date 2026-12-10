@@ -283,6 +283,34 @@ fn a_stack_stands_inside_what_the_bars_leave_of_the_surface() {
     }
 }
 
+/// On a phone narrower than a notice's own width, each notice narrows to what the window leaves between its padding and the bars, rather than running off its edges.
+#[test]
+fn on_a_window_narrower_than_a_notice_the_notices_narrow_to_fit() {
+    use crate::test_support::{KEPT, inside, safe_area};
+    let narrow = Size::new(320.0, 640.0);
+    let pad = crate::shared::gap_xl(ControlSize::Regular);
+    assert!(
+        ToastTokens::current().width(ControlSize::Regular) > narrow.width,
+        "precondition: a notice is wider than the window"
+    );
+    let mut mounted = Mounted::new(ToastPlacement::BottomCenter, 3);
+    set_surface_size(narrow);
+    telar::set_safe_area_insets(KEPT);
+    mounted
+        .queue
+        .push(Toast::new("Every change to “Poster” is in the cloud.").until_dismissed());
+    mounted.settle();
+    let notice = mounted
+        .nodes()
+        .into_iter()
+        .find(|node| node.role == Role::Status)
+        .expect("the stack is announced")
+        .rect;
+    let room = safe_area(narrow.width, narrow.height, KEPT);
+    assert!(inside(notice, room), "{notice:?} in {room:?}");
+    assert_eq!(notice.width, room.width - 2.0 * pad, "{notice:?}");
+}
+
 #[test]
 fn dismissing_the_notice_the_keyboard_is_on_lets_the_others_clocks_run() {
     let mut mounted = Mounted::new(ToastPlacement::BottomEnd, 3);

@@ -161,6 +161,14 @@ canvas.expect(failed.nth(1))?;
 canvas.expect_text("A new version is available.")?;
 canvas.expect_accessible()?;
 
+[preview "Clear of the system's bars" values(queue:posted([Toast::new("A new version is available.").until_dismissed(), saved().until_dismissed()])) viewport:360x640 safe_area:40,0,34,0]
+toaster toasts:queue placement:ToastPlacement::BottomCenter
+
+[play]
+canvas.expect(by_role(Role::Status).named("Notifications"))?;
+canvas.expect(by_text("Information: A new version is available."))?;
+canvas.expect_accessible()?;
+
 [preview "Placements" values(queue:posted([Toast::new("A new version is available.").until_dismissed(), saved().until_dismissed()])) matrix:(placement)]
 toaster toasts:queue placement:ToastPlacement::BottomEnd
 

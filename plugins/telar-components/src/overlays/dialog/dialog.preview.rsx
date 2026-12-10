@@ -138,6 +138,18 @@ canvas.expect(by_role(Role::Button).named("Accept"))?;
 canvas.expect(by_role(Role::Button).named("Close"))?;
 canvas.expect_accessible()?;
 
+[preview "Clear of the system's bars" values(open:signal(true)) viewport:360x640 safe_area:40,0,34,0 tags:[stateful]]
+dialog control:open title:"Terms"
+    button slot:"trigger" label:"Read the terms"
+    for line in 0..40
+        text "Paragraph {line} of a body longer than the window."
+    button slot:"footer" label:"Accept" on_press:(move || open.set(false))
+
+[play]
+canvas.expect(by_role(Role::Dialog).named("Terms"))?;
+canvas.expect(by_role(Role::Button).named("Accept"))?;
+canvas.expect_accessible()?;
+
 [preview "Narrow window" values(open:signal(true)) viewport:240x320 tags:[stateful]]
 dialog control:open title:"Confirm"
     button slot:"trigger" label:"Confirm…"

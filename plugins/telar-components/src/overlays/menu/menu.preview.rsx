@@ -1,7 +1,7 @@
 [logic]
 use crate::shared::{PictureProps, picture};
 use telar::preview::by_role;
-use telar::{AnchorAlign, Key, NamedKey, Role};
+use telar::{AnchorAlign, Key, NamedKey, Role, Side};
 
 const THEMES: [&str; 3] = ["System", "Light", "Dark"];
 
@@ -268,6 +268,20 @@ canvas.expect_cursor(by_role(Role::MenuItem).named("Drafts"))?;
 canvas.press(Key::Named(NamedKey::ArrowDown))?;
 canvas.expect_cursor(by_role(Role::MenuItem).containing("Draft landing page"))?;
 canvas.expect_text("Drafts ›")?;
+canvas.expect_accessible()?;
+
+[preview "Near the top, clear of the system's bar" viewport:640x400 safe_area:40,0,0,0 layout:padded]
+col pad_top:134
+    menu side:Side::Above
+        button slot:"trigger" label:"File" variant:outline
+        item label:"New file" shortcut:"Mod+N"
+        item label:"Open…" shortcut:"Mod+O"
+        separator
+        item label:"Close"
+
+[play]
+canvas.click(by_role(Role::Button).named("File"))?;
+canvas.expect(by_role(Role::MenuItem).containing("New file"))?;
 canvas.expect_accessible()?;
 
 [preview "On a narrow window" viewport:240x320 tags:[stateful]]

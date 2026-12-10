@@ -1,0 +1,275 @@
+frame 360x640 lang=en
+element group
+  rect 0,0 360x640 fill=#ffffffff
+  element group
+    element group
+      element group
+        element group
+          element group
+            element button
+              rect 118,304 124x32 fill=#4261edff border=1.5 border-color=#00000000 radius=10
+              element group
+                matrix 1,0,0,1,130,304
+                  text 0,8 100.19x16.8 "Read the terms" size=14 family=sans-serif weight=400 color=#ffffffff wrap=none lang=en
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end
+element group
+  element group
+    element group
+      rect 0,0 360x640 fill=#00000080
+    end
+    element dialog
+      rect 16,56 328x534 fill=#ffffffff border=1 border-color=#dbdeedff radius=16
+      element group
+        element group
+          element group
+            element group
+              element group
+                matrix 1,0,0,1,32,72
+                  text 0,4 64x25.2 "Terms" size=21 family=sans-serif weight=600 color=#171a2eff lang=en
+                end
+              end
+              element group
+                element group
+                  element button
+                    element drawing
+                      matrix 1,0,0,1,307,83
+                        path M0,0 L10,10 M10,0 L0,10 stroke=1.5 stroke-color=#171a2eff
+                      end
+                    end
+                  end
+                end
+              end
+            end
+          end
+        end
+      end
+      element scrollarea
+        clip 32,116 296x414
+          matrix 1,0,0,1,32,116
+            element group
+              element group
+                matrix 1,0,0,1,0,0
+                  text 0,0 296x33.6 "Paragraph 0 of a body longer than the window." size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                end
+              end
+              element group
+                matrix 1,0,0,1,0,46
+                  text 0,0 296x33.6 "Paragraph 1 of a body longer than the window." size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                end
+              end
+              element group
+                matrix 1,0,0,1,0,91
+                  text 0,0 296x33.6 "Paragraph 2 of a body longer than the window." size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                end
+              end
+              element group
+                matrix 1,0,0,1,0,137
+                  text 0,0 296x33.6 "Paragraph 3 of a body longer than the window." size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                end
+              end
+              element group
+                matrix 1,0,0,1,0,182
+                  text 0,0 296x33.6 "Paragraph 4 of a body longer than the window." size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                end
+              end
+              element group
+                matrix 1,0,0,1,0,228
+                  text 0,0 296x33.6 "Paragraph 5 of a body longer than the window." size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                end
+              end
+              element group
+                matrix 1,0,0,1,0,274
+                  text 0,0 296x33.6 "Paragraph 6 of a body longer than the window." size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                end
+              end
+              element group
+                matrix 1,0,0,1,0,319
+                  text 0,0 296x33.6 "Paragraph 7 of a body longer than the window." size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                end
+              end
+              element group
+                matrix 1,0,0,1,0,365
+                  text 0,0 296x33.6 "Paragraph 8 of a body longer than the window." size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                end
+              end
+              element group
+                matrix 1,0,0,1,0,410
+                  text 0,0 296x33.6 "Paragraph 9 of a body longer than the window." size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                end
+              end
+              element group
+                matrix 1,0,0,1,0,456
+                  text 0,0 296x33.6 "Paragraph 10 of a body longer than the window." size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                end
+              end
+              element group
+                matrix 1,0,0,1,0,502
+                  text 0,0 296x33.6 "Paragraph 11 of a body longer than the window." size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                end
+              end
+              element group
+                matrix 1,0,0,1,0,547
+                  text 0,0 296x33.6 "Paragraph 12 of a body longer than the window." size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                end
+              end
+              element group
+                matrix 1,0,0,1,0,593
+                  text 0,0 296x33.6 "Paragraph 13 of a body longer than the window." size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                end
+              end
+              element group
+                matrix 1,0,0,1,0,638
+                  text 0,0 296x33.6 "Paragraph 14 of a body longer than the window." size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                end
+              end
+              element group
+                matrix 1,0,0,1,0,684
+                  text 0,0 296x33.6 "Paragraph 15 of a body longer than the window." size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                end
+              end
+              element group
+                matrix 1,0,0,1,0,730
+                  text 0,0 296x33.6 "Paragraph 16 of a body longer than the window." size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                end
+              end
+              element group
+                matrix 1,0,0,1,0,775
+                  text 0,0 296x33.6 "Paragraph 17 of a body longer than the window." size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                end
+              end
+              element group
+                matrix 1,0,0,1,0,821
+                  text 0,0 296x33.6 "Paragraph 18 of a body longer than the window." size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                end
+              end
+              element group
+                matrix 1,0,0,1,0,866
+                  text 0,0 296x33.6 "Paragraph 19 of a body longer than the window." size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                end
+              end
+              element group
+                matrix 1,0,0,1,0,912
+                  text 0,0 296x33.6 "Paragraph 20 of a body longer than the window." size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                end
+              end
+              element group
+                matrix 1,0,0,1,0,958
+                  text 0,0 296x33.6 "Paragraph 21 of a body longer than the window." size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                end
+              end
+              element group
+                matrix 1,0,0,1,0,1003
+                  text 0,0 296x33.6 "Paragraph 22 of a body longer than the window." size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                end
+              end
+              element group
+                matrix 1,0,0,1,0,1049
+                  text 0,0 296x33.6 "Paragraph 23 of a body longer than the window." size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                end
+              end
+              element group
+                matrix 1,0,0,1,0,1094
+                  text 0,0 296x33.6 "Paragraph 24 of a body longer than the window." size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                end
+              end
+              element group
+                matrix 1,0,0,1,0,1140
+                  text 0,0 296x33.6 "Paragraph 25 of a body longer than the window." size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                end
+              end
+              element group
+                matrix 1,0,0,1,0,1186
+                  text 0,0 296x33.6 "Paragraph 26 of a body longer than the window." size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                end
+              end
+              element group
+                matrix 1,0,0,1,0,1231
+                  text 0,0 296x33.6 "Paragraph 27 of a body longer than the window." size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                end
+              end
+              element group
+                matrix 1,0,0,1,0,1277
+                  text 0,0 296x33.6 "Paragraph 28 of a body longer than the window." size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                end
+              end
+              element group
+                matrix 1,0,0,1,0,1322
+                  text 0,0 296x33.6 "Paragraph 29 of a body longer than the window." size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                end
+              end
+              element group
+                matrix 1,0,0,1,0,1368
+                  text 0,0 296x33.6 "Paragraph 30 of a body longer than the window." size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                end
+              end
+              element group
+                matrix 1,0,0,1,0,1414
+                  text 0,0 296x33.6 "Paragraph 31 of a body longer than the window." size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                end
+              end
+              element group
+                matrix 1,0,0,1,0,1459
+                  text 0,0 296x33.6 "Paragraph 32 of a body longer than the window." size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                end
+              end
+              element group
+                matrix 1,0,0,1,0,1505
+                  text 0,0 296x33.6 "Paragraph 33 of a body longer than the window." size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                end
+              end
+              element group
+                matrix 1,0,0,1,0,1550
+                  text 0,0 296x33.6 "Paragraph 34 of a body longer than the window." size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                end
+              end
+              element group
+                matrix 1,0,0,1,0,1596
+                  text 0,0 296x33.6 "Paragraph 35 of a body longer than the window." size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                end
+              end
+              element group
+                matrix 1,0,0,1,0,1642
+                  text 0,0 296x33.6 "Paragraph 36 of a body longer than the window." size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                end
+              end
+              element group
+                matrix 1,0,0,1,0,1687
+                  text 0,0 296x33.6 "Paragraph 37 of a body longer than the window." size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                end
+              end
+              element group
+                matrix 1,0,0,1,0,1733
+                  text 0,0 296x33.6 "Paragraph 38 of a body longer than the window." size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                end
+              end
+              element group
+                matrix 1,0,0,1,0,1778
+                  text 0,0 296x33.6 "Paragraph 39 of a body longer than the window." size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                end
+              end
+            end
+          end
+        end
+        rect 320,116 6x94.59 fill=#a8adc2ff radius=3
+      end
+      element group
+        element button
+          rect 257,542 71x32 fill=#4261edff border=1.5 border-color=#00000000 radius=10
+          element group
+            matrix 1,0,0,1,269,542
+              text 0,8 47x16.8 "Accept" size=14 family=sans-serif weight=400 color=#ffffffff wrap=none lang=en
+            end
+          end
+        end
+      end
+    end
+  end
+end

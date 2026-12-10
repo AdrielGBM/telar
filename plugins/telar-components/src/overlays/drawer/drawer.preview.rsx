@@ -243,3 +243,15 @@ drawer control:open title:"Comments" side:Side::End
 canvas.expect(by_role(Role::Dialog).named("Comments"))?;
 canvas.expect_focused(by_role(Role::TextInput).named("Reply"))?;
 canvas.expect_accessible()?;
+
+[preview "Clear of the system's bars" values(open:signal(true)) viewport:360x640 safe_area:40,0,34,0 tags:[stateful]]
+drawer control:open title:"Layers" description:"Every layer of the page." side:Side::Start extent:280
+    button slot:"trigger" label:"Layers"
+    for layer in 0..24
+        text "Layer {layer}"
+    button slot:"footer" label:"New layer" on_press:(move || open.set(false))
+
+[play]
+canvas.expect(by_role(Role::Dialog).named("Layers"))?;
+canvas.expect(by_role(Role::Button).named("New layer"))?;
+canvas.expect_accessible()?;
