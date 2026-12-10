@@ -75,6 +75,10 @@ name = "image_blend"
 path = "src/image_blend.test.rs"
 
 [[test]]
+name = "layer_past_edge"
+path = "src/layer_past_edge.test.rs"
+
+[[test]]
 name = "paint_order"
 path = "src/paint_order.test.rs"
 

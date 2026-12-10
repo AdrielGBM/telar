@@ -5,7 +5,7 @@ use super::*;
 use super::pool::{bucket_size, return_pooled_texture, take_layer_textures, take_pooled_texture};
 use super::shadow::{ShadowCacheKind, ShadowKind};
 use super::steps::{Boundary, LayerAccum, MaskSource, merge_batches};
-use crate::composite::MaskParams;
+use crate::composite::{MaskParams, RoundedArea};
 use renderer_core::{BackdropBlur, LayerMask};
 
 // Built from the steps every frame; boxing `Boundary` would put a heap allocation on every layer boundary in the hot path.
@@ -35,6 +35,16 @@ struct LayerTarget {
     viewport_bind_group: wgpu::BindGroup,
     attachment: Attachment,
     clip: wgpu::BindGroup,
+}
+
+/// Where an offscreen texture lies in the window, in logical pixels, and its size in both logical and physical pixels.
+struct TexturePlacement {
+    offset_x: f32,
+    offset_y: f32,
+    texture_width: u32,
+    texture_height: u32,
+    texture_width_logical: u32,
+    texture_height_logical: u32,
 }
 
 enum Acquired {
@@ -583,6 +593,35 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRend
         }
     }
 
+    /// The surface in logical pixels, at the window's corner.
+    fn logical_surface(&self) -> Rect {
+        Rect::new(
+            0.0,
+            0.0,
+            self.width as f32 / self.scale_factor,
+            self.height as f32 / self.scale_factor,
+        )
+    }
+
+    /// The texture an offscreen pass over `area` draws into: the part of `area` on the surface, out to whole logical pixels, or `None` when none of it is. Cut to the surface in both its logical and its physical size, since a texture smaller than the area it stands for is stretched over that area when composited.
+    fn texture_over(&self, area: Rect) -> Option<TexturePlacement> {
+        let shown = area.intersect(self.logical_surface())?;
+        let (left, top) = (shown.x.floor(), shown.y.floor());
+        let logical_width = ((shown.x + shown.width).ceil() - left).max(1.0) as u32;
+        let logical_height = ((shown.y + shown.height).ceil() - top).max(1.0) as u32;
+        let physical = |logical: u32, limit: u32| {
+            ((logical as f32 * self.scale_factor).ceil() as u32).clamp(1, limit.max(1))
+        };
+        Some(TexturePlacement {
+            offset_x: left,
+            offset_y: top,
+            texture_width: physical(logical_width, self.width),
+            texture_height: physical(logical_height, self.height),
+            texture_width_logical: logical_width,
+            texture_height_logical: logical_height,
+        })
+    }
+
     /// Closes the layer a `PopLayer` ends, and hands back the scissor now in force.
     ///
     /// A layer that drew nothing composites nothing and is rewound entirely; one that drew folds its bounds into its parent's; one without a backdrop blur is hashed so an unchanged layer can be re-presented rather than re-rendered. `commands` and `cmd_idx` are what that hash is taken over.
@@ -609,8 +648,14 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRend
                     .truncate(accum.image_instance_start as usize);
                 return current_scissor;
             }
-            // A fully culled opacity layer composites nothing, so emit no layer passes rather than an empty full-screen texture plus render, resolve and composite passes. Emptiness is judged by "produced no draw steps"; backdrop-blur layers are kept, since they sample the framebuffer without content of their own.
-            if self.pending_steps.len() == accum.begin_step_index && accum.backdrop_blur.is_none() {
+            // A fully culled opacity layer composites nothing, so emit no layer passes rather than an empty full-screen texture plus render, resolve and composite passes. Emptiness is judged by "produced no draw steps"; backdrop-blur layers are kept, since they sample the framebuffer without content of their own. A layer drawn wholly off the surface composites nothing either.
+            let drew_nothing =
+                self.pending_steps.len() == accum.begin_step_index && accum.backdrop_blur.is_none();
+            let placement = (!drew_nothing)
+                .then(|| self.texture_over(accum.bounds.unwrap_or(self.logical_surface())))
+                .flatten();
+            let Some(placement) = placement else {
+                self.pending_steps.truncate(accum.begin_step_index);
                 self.pending_instances
                     .truncate(accum.instance_start as usize);
                 self.pending_text_instances
@@ -623,27 +668,15 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRend
                     self.pending_mask = Some(MaskSource::Empty);
                 }
                 return current_scissor;
-            }
-            let (
+            };
+            let TexturePlacement {
                 offset_x,
                 offset_y,
                 texture_width,
                 texture_height,
                 texture_width_logical,
                 texture_height_logical,
-            ) = if let Some(b) = accum.bounds {
-                let ox = b.x.floor().max(0.0);
-                let oy = b.y.floor().max(0.0);
-                let wl = (b.width.ceil() as u32).max(1);
-                let hl = (b.height.ceil() as u32).max(1);
-                let wp = ((wl as f32 * self.scale_factor).ceil() as u32).min(self.width.max(1));
-                let hp = ((hl as f32 * self.scale_factor).ceil() as u32).min(self.height.max(1));
-                (ox, oy, wp, hp, wl, hl)
-            } else {
-                let wl = (self.width as f32 / self.scale_factor).ceil() as u32;
-                let hl = (self.height as f32 / self.scale_factor).ceil() as u32;
-                (0.0, 0.0, self.width.max(1), self.height.max(1), wl, hl)
-            };
+            } = placement;
             // So nested layers are included in the parent's bounds, and therefore its texture size. A mask source draws nothing into its parent.
             if accum.mask != LayerMask::Source
                 && let Some(parent) = layer_accum_stack.last_mut()
@@ -702,7 +735,7 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRend
                                 texture_height_logical as f32,
                             ],
                             alpha: accum.opacity,
-                            clip_radius: 0.0,
+                            rounded: None,
                             content_uv_scale: uv_scale,
                         },
                     )
@@ -770,7 +803,7 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRend
                             texture_height_logical as f32,
                         ],
                         alpha: accum.opacity,
-                        clip_radius: 0.0,
+                        rounded: None,
                         content_uv_scale: uv_scale,
                     },
                 );
@@ -879,16 +912,25 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRend
             return Some(effective);
         }
         // Nested rounded clip: draw into a mini-layer and composite with an SDF mask at `PopClip`.
+        let Some(TexturePlacement {
+            offset_x: ox,
+            offset_y: oy,
+            texture_width,
+            texture_height,
+            texture_width_logical,
+            texture_height_logical,
+        }) = self.texture_over(*rect)
+        else {
+            // Wholly off the surface, so nothing inside can show and the corners need no mask.
+            let effective = self.draw_state.push_clip(*rect);
+            clip_stack.push(ClipEntry::Scissor);
+            self.pending_steps.push(DrawStep::SetScissor {
+                rect: Some(effective),
+            });
+            return Some(effective);
+        };
         let outer_scissor = current_scissor;
         self.draw_state.push_clip(*rect);
-        let ox = rect.x.floor().max(0.0);
-        let oy = rect.y.floor().max(0.0);
-        let texture_width_logical = (rect.width.ceil() as u32).max(1);
-        let texture_height_logical = (rect.height.ceil() as u32).max(1);
-        let texture_width = ((texture_width_logical as f32 * self.scale_factor).ceil() as u32)
-            .min(self.width.max(1));
-        let texture_height = ((texture_height_logical as f32 * self.scale_factor).ceil() as u32)
-            .min(self.height.max(1));
         let bucket_w = bucket_size(texture_width);
         let bucket_h = bucket_size(texture_height);
         let (msaa_texture, msaa_view, resolve_texture, resolve_view) = take_layer_textures(
@@ -922,7 +964,10 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRend
                     texture_height_logical as f32,
                 ],
                 alpha: 1.0,
-                clip_radius: radius.top_left,
+                rounded: Some(RoundedArea {
+                    rect: [rect.x, rect.y, rect.width, rect.height],
+                    radius: radius.top_left,
+                }),
                 content_uv_scale: uv_scale,
             },
         );

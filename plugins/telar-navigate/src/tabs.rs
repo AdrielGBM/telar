@@ -615,3 +615,7 @@ impl<T: Clone + Debug + Eq + 'static, R: Clone + Debug + Eq + 'static> Drop for 
 #[cfg(test)]
 #[path = "tabs.test.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "tabs.frames.test.rs"]
+mod frames;

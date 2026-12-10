@@ -13,10 +13,17 @@ pub(crate) struct CompositeParams {
     /// Destination rect, in the logical space the bound viewport maps onto NDC.
     pub(crate) rect: [f32; 4],
     pub(crate) alpha: f32,
-    /// Rounds the composite's own corners, as a radius on [`Self::rect`]; zero leaves them square.
-    pub(crate) clip_radius: f32,
+    /// The rounded rect the composite is cut to, which may reach past [`Self::rect`] where the texture covers only part of it; `None` leaves it square.
+    pub(crate) rounded: Option<RoundedArea>,
     /// Scales the sampled UVs, for a bucketed texture wider than the content it holds.
     pub(crate) content_uv_scale: [f32; 2],
+}
+
+/// A rect with every corner rounded by one radius, in the logical space [`CompositeParams::rect`] is in.
+#[derive(Clone, Copy)]
+pub(crate) struct RoundedArea {
+    pub(crate) rect: [f32; 4],
+    pub(crate) radius: f32,
 }
 
 impl CompositeParams {
@@ -25,7 +32,7 @@ impl CompositeParams {
         Self {
             rect,
             alpha: 1.0,
-            clip_radius: 0.0,
+            rounded: None,
             content_uv_scale: [1.0, 1.0],
         }
     }
@@ -36,20 +43,26 @@ impl CompositeParams {
 struct CompositeParamsRaw {
     rect: [f32; 4],
     alpha: f32,
-    clip_radius: f32,
+    rounded_radius: f32,
     content_uv_scale: [f32; 2],
+    rounded_rect: [f32; 4],
 }
 
-// Locks the GPU/CPU contract: the WGSL `CompositeParams` is 32 bytes.
-const _: () = assert!(std::mem::size_of::<CompositeParamsRaw>() == 32);
+// Locks the GPU/CPU contract: the WGSL `CompositeParams` is 48 bytes.
+const _: () = assert!(std::mem::size_of::<CompositeParamsRaw>() == 48);
 
 impl From<CompositeParams> for CompositeParamsRaw {
     fn from(params: CompositeParams) -> Self {
+        let rounded = params.rounded.unwrap_or(RoundedArea {
+            rect: params.rect,
+            radius: 0.0,
+        });
         Self {
             rect: params.rect,
             alpha: params.alpha,
-            clip_radius: params.clip_radius,
+            rounded_radius: rounded.radius,
             content_uv_scale: params.content_uv_scale,
+            rounded_rect: rounded.rect,
         }
     }
 }

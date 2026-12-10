@@ -11,8 +11,9 @@ struct Viewport {
 struct CompositeParams {
     rect: vec4<f32>,
     alpha: f32,
-    clip_radius: f32,
+    rounded_radius: f32,
     content_uv_scale: vec2<f32>,
+    rounded_rect: vec4<f32>,
 }
 
 fn sdf_rrect(p: vec2<f32>, half_size: vec2<f32>, r: f32) -> f32 {
@@ -63,8 +64,8 @@ fn source_color(uv: vec2<f32>) -> vec4<f32> {
 fn composite_coverage(uv: vec2<f32>) -> f32 {
     var coverage = 1.0;
     let pos = params.rect.xy + uv * params.rect.zw;
-    if params.clip_radius > 0.0 {
-        coverage = coverage * rrect_coverage(pos, params.rect, params.clip_radius);
+    if params.rounded_radius > 0.0 {
+        coverage = coverage * rrect_coverage(pos, params.rounded_rect, params.rounded_radius);
     }
     if clip.radius > 0.0 {
         coverage = coverage * rrect_coverage(pos, clip.rect, clip.radius);
