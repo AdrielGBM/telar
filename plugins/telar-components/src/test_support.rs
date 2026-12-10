@@ -3,18 +3,41 @@
 /// The surface every catalog test starts on, the size the catalogue's previews are drawn at: wide, so a popover opens beside its trigger until a test narrows it.
 pub(crate) const SURFACE: telar::Size = telar::Size::new(800.0, 600.0);
 
-/// A layout runtime with nothing in it, on a [`SURFACE`]-sized surface, a measurer for the text these widgets contain set in the test face alone, and shortcuts shown as a PC shows them.
+/// A layout runtime with nothing in it, on a [`SURFACE`]-sized surface the system keeps none of, a measurer for the text these widgets contain set in the test face alone, and shortcuts shown as a PC shows them.
 ///
-/// The measurer is the half that is easy to forget: laying a control out asks how wide its label is, and outside a runner nobody has installed anything to answer. The face, the surface and the keyboard are pinned so a label wraps, a popover opens and a shortcut reads the same whichever machine runs the tests and whatever test ran before on its thread.
+/// The measurer is the half that is easy to forget: laying a control out asks how wide its label is, and outside a runner nobody has installed anything to answer. The face, the surface, its safe area and the keyboard are pinned so a label wraps, a popover opens and a shortcut reads the same whichever machine runs the tests and whatever test ran before on its thread.
 pub(crate) fn fresh_layout_runtime() {
     telar::testing::install_test_face();
     // Sized before the runtime is replaced, so whatever a test left following the surface answers the resize against the tree it was built on.
     telar::set_surface_size(SURFACE);
+    telar::set_safe_area_insets(telar::Insets::default());
     telar::reset_layout_runtime();
     telar::set_surface_conventions(telar::SurfaceConventions {
         keyboard: telar::KeyboardConvention::Pc,
         ..telar::SurfaceConventions::default()
     });
+}
+
+/// What a phone keeps of its window on its own edges, the status bar, a notch at the side and the home indicator: something on every edge, the left and the right unlike, so a start and an end read the wrong way round show.
+pub(crate) const KEPT: telar::Insets = telar::Insets::new(40.0, 24.0, 34.0, 16.0);
+
+/// What of a `width`×`height` window the system leaves the app while it keeps `kept`.
+pub(crate) fn safe_area(width: f32, height: f32, kept: telar::Insets) -> telar::Rect {
+    telar::Rect::new(
+        kept.left,
+        kept.top,
+        width - kept.left - kept.right,
+        height - kept.top - kept.bottom,
+    )
+}
+
+/// Whether `drawn` lies wholly inside `area`, give or take the rounding of layout.
+pub(crate) fn inside(drawn: telar::Rect, area: telar::Rect) -> bool {
+    const ROUNDING: f32 = 0.5;
+    drawn.x >= area.x - ROUNDING
+        && drawn.y >= area.y - ROUNDING
+        && drawn.x + drawn.width <= area.x + area.width + ROUNDING
+        && drawn.y + drawn.height <= area.y + area.height + ROUNDING
 }
 
 /// Where each control in `role` is drawn now, in the order a reader meets them: after every transform and scroll between it and the surface.

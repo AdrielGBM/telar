@@ -25,7 +25,7 @@ const SURFACE: Size = Size {
 };
 
 struct Mounted {
-    tree: ComponentList,
+    tree: telar::testing::Scoped<ComponentList>,
     queue: Toasts,
 }
 
@@ -79,18 +79,18 @@ impl Mounted {
         telar::focus::clear();
         set_surface_size(SURFACE);
         let queue = Toasts::new();
-        let item = toaster(
-            ToasterProps::props()
-                .toasts(queue)
-                .placement(placement)
-                .max_visible(max_visible)
-                .build(),
-        )
-        .unwrap();
-        let mut mounted = Self {
-            tree: ComponentList::new(around(item).unwrap()),
-            queue,
-        };
+        let tree = telar::testing::scoped(|| {
+            let item = toaster(
+                ToasterProps::props()
+                    .toasts(queue)
+                    .placement(placement)
+                    .max_visible(max_visible)
+                    .build(),
+            )
+            .unwrap();
+            ComponentList::new(around(item).unwrap())
+        });
+        let mut mounted = Self { tree, queue };
         mounted.settle();
         mounted
     }
@@ -245,6 +245,41 @@ fn a_notice_sits_at_the_surface_s_corner_whatever_box_the_app_s_root_is() {
         (SURFACE.width - pad, SURFACE.height - pad),
         "{stack:?}"
     );
+}
+
+/// On a window with bars and a notch, the stack stands its padding inside what they leave, in whichever corner or edge it is placed against.
+#[test]
+fn a_stack_stands_inside_what_the_bars_leave_of_the_surface() {
+    use crate::test_support::{KEPT, inside, safe_area};
+    let safe = safe_area(SURFACE.width, SURFACE.height, KEPT);
+    let pad = crate::shared::gap_xl(ControlSize::Regular);
+    for placement in [
+        ToastPlacement::TopStart,
+        ToastPlacement::TopCenter,
+        ToastPlacement::TopEnd,
+        ToastPlacement::BottomStart,
+        ToastPlacement::BottomCenter,
+        ToastPlacement::BottomEnd,
+    ] {
+        let mut mounted = Mounted::new(placement, 3);
+        telar::set_safe_area_insets(KEPT);
+        mounted.queue.push(Toast::new("Saved").until_dismissed());
+        mounted.settle();
+        let stack = mounted
+            .nodes()
+            .into_iter()
+            .find(|node| node.role == Role::Status)
+            .expect("the stack is announced")
+            .rect;
+        assert!(inside(stack, safe), "{placement:?}: {stack:?} in {safe:?}");
+        let off_its_edge = match placement {
+            ToastPlacement::TopStart | ToastPlacement::TopCenter | ToastPlacement::TopEnd => {
+                stack.y - safe.y
+            }
+            _ => safe.y + safe.height - (stack.y + stack.height),
+        };
+        assert_eq!(off_its_edge, pad, "{placement:?}: {stack:?}");
+    }
 }
 
 #[test]

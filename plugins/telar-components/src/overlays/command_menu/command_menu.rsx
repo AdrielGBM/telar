@@ -8,7 +8,7 @@ use crate::shared;
 use crate::shared::collection::Mode;
 use crate::shared::declared_rows::Rows;
 use crate::shared::popup;
-use crate::shared::scrim::Room;
+use crate::shared::scrim::{Clear, Room};
 use crate::shared::search::Searching;
 use crate::shared::trigger::TriggerContext;
 use crate::strings;
@@ -31,7 +31,7 @@ pub struct CommandMenuTokens {
     /// Corner radius of the card. `None` is the theme's `radius_dialog`.
     #[token(or = shared::radius_dialog)]
     pub radius: Option<f32>,
-    /// How far below the top of the window the card stands, at the regular size, scaled with the command menu's own. `None` is six of [`metrics::gap_xl`](crate::metrics::gap_xl).
+    /// How far below the top of the window the card stands, past the bar the system keeps there, at the regular size, scaled with the command menu's own. `None` is six of [`metrics::gap_xl`](crate::metrics::gap_xl).
     #[token(or = |size| shared::gap_xl(size) * INSET_IN_GAPS, scaled)]
     pub inset_top: Option<f32>,
 }
@@ -119,6 +119,7 @@ let name = {
 let pad = shared::gap_md(size);
 let room = Room::new();
 let backdrop = room.backdrop();
+let kept = memo(move || Clear::kept(backdrop.get()));
 let width = move || {
     panel_width
         .unwrap_or_else(|| tokens.get().width(size))
@@ -180,8 +181,9 @@ col
             children props.trigger member_of:opener
     if $open
         overlay on_dismiss:(dismiss.clone()) press_away:(PressAway::Dismisses) owned_by:anchor
-            col grow:1 min_height:0 align:center justify:start pad_top:($tokens.inset_top(size))
-                    pad_bottom:(pad) pad_x:(pad) node_id:backdrop
+            col grow:1 min_height:0 align:center justify:start node_id:backdrop
+                    pad_top:($kept.top + $tokens.inset_top(size)) pad_bottom:($kept.bottom + pad)
+                    pad_start:($kept.start + pad) pad_end:($kept.end + pad)
                 col absolute:fill fill:(shared::overlay()) input_transparent presence:fade
                 col width:(width()) min_height:0 pad:(pad) fill:(shared::surface()) stroke:(shared::border())
                         stroke_width:(shared::border_width()) radius:($tokens.radius()) surface:(props.style.clone())

@@ -127,16 +127,19 @@ fn pinned(
     let held = {
         let pinned = Rc::clone(&pinned);
         move || {
-            let inset = pinned.inset();
+            let (margins, clear) = (pinned.margins(), pinned.clear());
             let held = LayoutStyle::column()
                 .align_items(AlignItems::STRETCH)
                 .min_width(0.0)
                 .min_height(0.0)
-                .margin_block_start(inset)
-                .margin_block_end(inset)
-                .margin_inline_start(inset)
-                .margin_inline_end(inset)
-                .padding_top(pinned.pad())
+                .margin_block_start(margins.top)
+                .margin_block_end(margins.bottom)
+                .margin_inline_start(margins.start)
+                .margin_inline_end(margins.end)
+                .padding_top(pinned.pad() + clear.top)
+                .padding_bottom(clear.bottom)
+                .padding_start(clear.start)
+                .padding_end(clear.end)
                 .bordered();
             match pinned.max_height() {
                 Some(max) => held.max_height(max),

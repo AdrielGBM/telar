@@ -5,7 +5,7 @@
 use std::borrow::Cow;
 
 use crate::SegmentNodeInfo;
-use geometry_core::Rect;
+use geometry_core::{Insets, Rect};
 use platform_core::build_report::BuildReport;
 use platform_core::guest::GuestStop;
 use platform_core::{AccessNode, AccessViolation, ConsumedKeys, Event};
@@ -113,6 +113,11 @@ pub trait DevOverlay: Default + 'static {
         self.set_build_outcome(stop.map_or(BuildOutcome::Loaded, |stop| {
             BuildOutcome::Failed(BuildReport::from_text(stop.to_string()))
         }));
+    }
+
+    /// How far in from each edge the system keeps the window for itself, each time the platform reports a change, as the application hears it: what the overlay's own controls keep clear of.
+    fn set_safe_area(&mut self, insets: Insets) {
+        let _ = insets;
     }
 
     /// Names the backend that is now drawing, so the overlay can say which one `ctrl+shift+b` just switched to.

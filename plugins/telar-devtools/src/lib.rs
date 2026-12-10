@@ -35,8 +35,8 @@ use std::borrow::Cow;
 
 use telar::{
     AccessNode, AccessViolation, BuildOutcome, Chord, ConsumedKeys, DevAction, DevOverlay,
-    DrawCommand, Event, GuestStop, Key, ModifiersState, OverlayResponse, Rect, SegmentNodeInfo,
-    Size,
+    DrawCommand, Event, GuestStop, Insets, Key, ModifiersState, OverlayResponse, Rect,
+    SegmentNodeInfo, Size,
 };
 
 use inspect::WindowSource;
@@ -63,6 +63,8 @@ pub struct DevTools {
     keeping: Keeping,
     overlay: Built,
     window: WindowSource,
+    /// Kept rather than handed on, since the platform may report it before the overlay is built.
+    safe_area: Insets,
 }
 
 /// The widget tree is built on first use rather than in `Default`, which the runner may call on another thread than the one that drives it.
@@ -135,7 +137,7 @@ impl DevOverlay for DevTools {
             return Cow::Borrowed(base);
         };
         overlay.show_reading(reading);
-        overlay.fit(Size::new(window_w, window_h));
+        overlay.fit(Size::new(window_w, window_h), self.safe_area);
         let drawn = overlay.frame();
         let mut commands = Vec::with_capacity(base.len() + drawn.len() + 2);
         commands.extend_from_slice(base);
@@ -207,6 +209,10 @@ impl DevOverlay for DevTools {
         if let Some(overlay) = self.overlay() {
             overlay.set_app_stop(stop);
         }
+    }
+
+    fn set_safe_area(&mut self, insets: Insets) {
+        self.safe_area = insets;
     }
 
     fn set_renderer_info(&mut self, info: &str) {

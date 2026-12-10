@@ -877,6 +877,70 @@ fn the_panel_keeps_the_popup_offset_from_its_trigger_on_either_side() {
     );
 }
 
+/// The panel of a menu on `side` of a trigger standing `top` px down an 800 × 600 window the system keeps `kept` of, opened from the keyboard.
+fn opened_with_bars(top: f32, side: telar::Side, kept: telar::Insets) -> Rect {
+    crate::test_support::fresh_layout_runtime();
+    telar::focus::clear();
+    telar::set_safe_area_insets(kept);
+    let mut tree = telar::testing::mount(
+        move || {
+            let item = menu(
+                MenuProps::props()
+                    .trigger(crate::test_support::menu_trigger("File"))
+                    .side(side)
+                    .children(rows(&["New", "Open", "Close"]))
+                    .build(),
+            )
+            .unwrap();
+            telar::Container::new(
+                LayoutStyle::new().flex_column().padding_top(top),
+                vec![telar::box_item(item)],
+            )
+            .unwrap()
+        },
+        800,
+        600,
+    );
+    settle(&tree);
+    telar::focus::focus_next();
+    route(&mut tree, &named(telar::NamedKey::Enter));
+    settle(&tree);
+    let list = crate::test_support::drawn(telar::focus::Role::Menu)[0];
+    let pad = panel_pad(ControlSize::Regular);
+    Rect::new(
+        list.x - pad,
+        list.y - pad,
+        list.width + pad * 2.0,
+        list.height + pad * 2.0,
+    )
+}
+
+/// A menu whose trigger reaches up under a tall status bar opens below the bar rather than under it.
+#[test]
+fn a_menu_under_a_trigger_reaching_under_the_bar_opens_below_the_bar() {
+    use crate::test_support::{inside, safe_area};
+    let kept = telar::Insets::new(80.0, 24.0, 34.0, 16.0);
+    let safe = safe_area(800.0, 600.0, kept);
+    for top in [0.0, 20.0] {
+        let panel = opened_with_bars(top, telar::Side::Below, kept);
+        assert!(inside(panel, safe), "{top}: {panel:?} in {safe:?}");
+    }
+}
+
+/// A menu that would open above a trigger near the top opens there only while it clears the bar, and flips below the trigger otherwise.
+#[test]
+fn a_menu_above_a_trigger_near_the_top_never_runs_under_the_bar() {
+    use crate::test_support::{KEPT, inside, safe_area};
+    let safe = safe_area(800.0, 600.0, KEPT);
+    let mut flipped = false;
+    for top in (0..=12).map(|step| KEPT.top + step as f32 * 20.0) {
+        let panel = opened_with_bars(top, telar::Side::Above, KEPT);
+        assert!(inside(panel, safe), "{top}: {panel:?} in {safe:?}");
+        flipped |= panel.y > top;
+    }
+    assert!(flipped, "the nearest triggers flip their menu below them");
+}
+
 /// The offset is a length of the menu's own size, and the menu's tokens name one of their own at the regular size, scaled with it.
 #[test]
 fn the_popup_offset_scales_with_the_menu_s_size_and_follows_the_tokens() {

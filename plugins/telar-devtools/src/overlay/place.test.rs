@@ -5,7 +5,7 @@ use std::time::Duration;
 
 use telar::testing::{advance_time, hold, key_with, moved, press, release, settle_motion};
 use telar::{
-    AccessNode, Children, ChordModifiers, ConsumedKeys, Container, DevOverlay, DrawCommand,
+    AccessNode, Children, ChordModifiers, ConsumedKeys, Container, DevOverlay, DrawCommand, Insets,
     JustifyContent, Key, LayoutError, LayoutItem, LayoutStyle, MemoryStore, NamedKey, NestedCanvas,
     PreferenceStore, Reactive, Rect, Role, RwSignal, Side, Size, SizeDimension, SurfaceCanvas,
     SurfaceFrame, Text, box_item, signal,
@@ -253,6 +253,47 @@ fn alt_and_an_arrow_step_the_focused_badge_between_corners_and_tell_a_reader_whe
     settled(&mut dev);
     assert!(stands_in(&mut dev, false, true));
     assert_eq!(said(&mut dev), "Bottom left corner");
+}
+
+/// On a window whose system keeps bars and a notch on its edges, the badge stands in every corner inside what they leave, and goes back to the window's own corner once they are gone.
+#[test]
+fn the_badge_stands_clear_of_the_bars_in_every_corner_and_follows_them() {
+    let kept = Insets::new(40.0, 24.0, 34.0, 16.0);
+    let safe = Rect::new(
+        kept.left,
+        kept.top,
+        WIDTH - kept.left - kept.right,
+        HEIGHT - kept.top - kept.bottom,
+    );
+    let mut dev = devtools();
+    dev.set_safe_area(kept);
+    settled(&mut dev);
+    focus_badge(&mut dev);
+    for step in [
+        NamedKey::ArrowUp,
+        NamedKey::ArrowLeft,
+        NamedKey::ArrowDown,
+        NamedKey::ArrowRight,
+    ] {
+        alt(&mut dev, step.clone());
+        settled(&mut dev);
+        let rect = badge(&mut dev).rect;
+        assert!(
+            rect.x >= safe.x
+                && rect.y >= safe.y
+                && rect.x + rect.width <= safe.x + safe.width
+                && rect.y + rect.height <= safe.y + safe.height,
+            "{step:?}: {rect:?} in {safe:?}"
+        );
+    }
+
+    dev.set_safe_area(Insets::default());
+    settled(&mut dev);
+    assert!(
+        stands_in(&mut dev, false, false),
+        "{:?}",
+        badge(&mut dev).rect
+    );
 }
 
 #[test]

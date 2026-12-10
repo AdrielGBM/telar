@@ -1197,6 +1197,7 @@ where
             }
             Event::SafeAreaChanged { insets } => {
                 self.app.set_safe_area_insets(*insets);
+                self.dev.set_safe_area(*insets);
                 window.request_redraw();
                 return;
             }

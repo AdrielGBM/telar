@@ -74,10 +74,16 @@ pub fn anchor_rect(node: NodeId, fallback: &RwSignal<Rect>) -> Rect {
 /// Gap kept between an anchored panel and the edge it was pushed off, so a shifted bubble does not sit flush against the window.
 const EDGE_MARGIN: f32 = 4.0;
 
-/// The area an anchored panel has to stay inside: the whole surface, whatever box its root is, read reactively so a panel follows a resize.
+/// The area an anchored panel has to stay inside: the part of the surface the system leaves to the app, whatever box its root is, read reactively so a panel follows a resize and the system's bars as they come and go.
 fn overlay_viewport() -> Rect {
     let size = crate::context::use_surface_size();
-    Rect::new(0.0, 0.0, size.width, size.height)
+    let kept = crate::context::use_safe_area_insets();
+    Rect::new(
+        kept.left,
+        kept.top,
+        (size.width - kept.left - kept.right).max(0.0),
+        (size.height - kept.top - kept.bottom).max(0.0),
+    )
 }
 
 /// Which part of the anchor's edge a panel lines up with, across the side it opens on.
@@ -93,7 +99,7 @@ pub enum AnchorAlign {
 
 /// How a panel is set beside the thing it belongs to and kept inside the area it may occupy: one rule for every anchored panel, whether a transform moves it there (a tooltip) or it is sized to the room it has (a dropdown's list, a context menu and its submenus).
 ///
-/// A panel is placed from its anchor and then kept on screen. It **flips** to the other side when the asked-for one is too small for it and the other has more room, it is **capped** to the room on the side it ends up on — which is what makes a long list scroll instead of running off the surface — and it **shifts** along the anchor's edge when it overflows across it. Without the second half a tooltip on the rightmost button of a toolbar runs past the window, which is not a rare case but the common one. The anchor is never covered: a flip moves the panel to its other side, and a shift only slides along the edge it is already on.
+/// A panel is placed from its anchor and then kept on screen. It **flips** to the other side when the asked-for one is too small for it and the other has more room, it is **capped** to the room on the side it ends up on — which is what makes a long list scroll instead of running off the surface — and it **shifts** along the anchor's edge when it overflows across it. Without the second half a tooltip on the rightmost button of a toolbar runs past the window, which is not a rare case but the common one. An anchor standing at the area's edge or past it, under a bar the system keeps there, say, **holds** the panel off that edge, inside the area. The anchor is never covered: a flip moves the panel to its other side, a hold only moves it further away, and a shift only slides along the edge it is already on.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Anchoring {
     /// What the panel opens beside, as drawn: a trigger's on-screen rect, or a rect of no size at the point a context menu was asked for.
@@ -104,7 +110,7 @@ pub struct Anchoring {
     pub align: AnchorAlign,
     /// Between the anchor and the panel.
     pub gap: f32,
-    /// The area the panel has to stay inside: the surface an [`Anchored`] panel is drawn on.
+    /// The area the panel has to stay inside: for an [`Anchored`] panel, the part of the surface it is drawn on that the system leaves to the app.
     pub viewport: Rect,
     /// The way the surface reads, which [`Side::Start`], [`Side::End`], [`AnchorAlign::Start`] and [`AnchorAlign::End`] are resolved against.
     pub direction: Direction,
@@ -169,13 +175,14 @@ impl Anchoring {
         let along = along.min(if opens_after { after } else { before });
 
         let (a, v) = (self.anchor, self.viewport);
-        let (a_start, a_extent, a_cross, a_cross_extent, v_cross, v_cross_extent) = match vertical {
-            true => (a.y, a.height, a.x, a.width, v.x, v.width),
-            false => (a.x, a.width, a.y, a.height, v.y, v.height),
-        };
+        let (from, to) = self.bounds();
         let main = match opens_after {
-            true => a_start + a_extent + self.gap,
-            false => a_start - self.gap - along,
+            true => from,
+            false => to - along,
+        };
+        let (a_cross, a_cross_extent, v_cross, v_cross_extent) = match vertical {
+            true => (a.x, a.width, v.x, v.width),
+            false => (a.y, a.height, v.y, v.height),
         };
         let across_size = across_size.min(across(v_cross_extent));
         let leads_from_right = vertical && self.direction == Direction::Rtl;
@@ -216,14 +223,34 @@ impl Anchoring {
 
     /// The room past the anchor's far edge along its side's axis (below it, or to its right) and before its near edge, each short of the gap and the edge margin.
     fn rooms(&self) -> (f32, f32) {
-        let (a, v) = (self.anchor, self.viewport);
-        let (a_start, a_end, v_start, v_end) = match self.side.vertical() {
-            true => (a.y, a.y + a.height, v.y, v.y + v.height),
-            false => (a.x, a.x + a.width, v.x, v.x + v.width),
-        };
-        let after = v_end - EDGE_MARGIN - (a_end + self.gap);
-        let before = a_start - self.gap - (v_start + EDGE_MARGIN);
+        let (v_start, v_end) = self.extent();
+        let (from, to) = self.bounds();
+        let after = v_end - EDGE_MARGIN - from;
+        let before = to - (v_start + EDGE_MARGIN);
         (after.max(0.0), before.max(0.0))
+    }
+
+    /// Where a panel past the anchor starts along its side's axis, and where one before it ends: the gap away from the anchor, and held the edge margin inside the viewport where the anchor stands at its edge or past it, which only ever moves the panel further from the anchor.
+    fn bounds(&self) -> (f32, f32) {
+        let a = self.anchor;
+        let (a_start, a_end) = match self.side.vertical() {
+            true => (a.y, a.y + a.height),
+            false => (a.x, a.x + a.width),
+        };
+        let (v_start, v_end) = self.extent();
+        (
+            (a_end + self.gap).max(v_start + EDGE_MARGIN),
+            (a_start - self.gap).min(v_end - EDGE_MARGIN),
+        )
+    }
+
+    /// Where the viewport starts and ends along the side's axis.
+    fn extent(&self) -> (f32, f32) {
+        let v = self.viewport;
+        match self.side.vertical() {
+            true => (v.y, v.y + v.height),
+            false => (v.x, v.x + v.width),
+        }
     }
 }
 
@@ -266,7 +293,7 @@ impl IntoAnchorTarget for RwSignal<Option<NodeId>> {
     }
 }
 
-/// Where a box drawn in an overlay is set: beside its target on `side`, by the rule [`Anchoring`] states, kept inside the overlay and inside the rect [`within`](Self::within) names. What a box's `anchored:` takes, re-read as the box is laid out and drawn, so it follows a target that moves, a surface that is resized and a theme that changes the gap.
+/// Where a box drawn in an overlay is set: beside its target on `side`, by the rule [`Anchoring`] states, kept inside the surface's safe area ([`use_safe_area_insets`](crate::use_safe_area_insets)) and inside the rect [`within`](Self::within) names. What a box's `anchored:` takes, re-read as the box is laid out and drawn, so it follows a target that moves, a surface that is resized and a theme that changes the gap.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Anchored {
     target: Option<AnchorTarget>,
@@ -310,7 +337,7 @@ impl Anchored {
         self
     }
 
-    /// Kept inside `area` as well as inside the overlay: a menu that belongs to a pane.
+    /// Kept inside `area` as well as inside the safe area: a menu that belongs to a pane.
     pub fn within(mut self, area: Rect) -> Self {
         self.within = Some(area);
         self
@@ -566,7 +593,7 @@ fn backdrop(
 
 /// A top layer: its content is laid out out-of-flow, filling the surface, and hoisted to the top at compose time — drawn above everything and free of any ancestor clip/transform. A base primitive: unstyled; wrap content in a `box` for a scrim/panel, and position it with normal flex (`align`/`justify`).
 ///
-/// The content is a layout root of its own, laid out against the surface (see [`layout_reactive::lay_out_against_surface`]) rather than inside the box it is declared in or the app's root — so an overlay declared deep in the tree (e.g. inside a reactive `if`) covers the whole surface whatever size the app's root is, and its scrim, its hit-testing and the room an anchored panel flips into are the surface's. The widget hands the box it is declared in only an empty placeholder, which takes no room in the flow, so it never affects sibling layout. Its content still inherits from that placeholder, as a scroll's content inherits from its area: a `theme:`, a text style, a `dir:` or a `lang:` around where the overlay is declared reaches what it shows.
+/// The content is a layout root of its own, laid out against the surface (see [`layout_reactive::lay_out_against_surface`]) rather than inside the box it is declared in or the app's root — so an overlay declared deep in the tree (e.g. inside a reactive `if`) covers the whole surface whatever size the app's root is, its scrim and its hit-testing are the surface's, and the room an anchored panel flips into is the surface's safe area. The widget hands the box it is declared in only an empty placeholder, which takes no room in the flow, so it never affects sibling layout. Its content still inherits from that placeholder, as a scroll's content inherits from its area: a `theme:`, a text style, a `dir:` or a `lang:` around where the overlay is declared reaches what it shows.
 ///
 /// Every constructor takes the content as a builder the overlay runs once, where no [`Membership`](crate::Membership) is in force: a menu opened from a toolbar button holds items that are not members of that toolbar, while the theme and every ordinary context reach them as they would inline.
 ///

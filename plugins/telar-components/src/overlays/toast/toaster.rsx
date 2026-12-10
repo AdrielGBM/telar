@@ -2,8 +2,9 @@
 use crate::overlays::toast::toast::{Hold, Toasts, toasts};
 use crate::overlays::toast::toast_card::{ToastCardProps, toast_card};
 use crate::shared;
+use crate::shared::scrim::Clear;
 use crate::strings;
-use telar::{AlignItems, ControlSize, JustifyContent, Side};
+use telar::{AlignItems, ControlSize, JustifyContent, NodeId, Side};
 
 /// A notice's own tokens, which an application's theme supplies through a `#[theme(extension)]` field.
 ///
@@ -77,7 +78,7 @@ impl ToastPlacement {
     }
 }
 
-/// Where the notices of a [`Toasts`] queue show: a stack against one edge of the surface, over the page and out of its scroll, announced to a reader as each one arrives or is updated, a dialog or a menu up or not.
+/// Where the notices of a [`Toasts`] queue show: a stack against one edge of the surface, clear of the bars and the notch the system keeps there, over the page and out of its scroll, announced to a reader as each one arrives or is updated, a dialog or a menu up or not.
 ///
 /// Each notice is a card holding an icon in its tone's color, or a spinner in the ink of its text while it is [loading](crate::Toast::loading), then its title and message, its action as a small button, and a button that dismisses it. That button shows while the pointer is over the notice, a finger pressed in it or the keyboard is inside it, and always where the pointer cannot hover, its room kept while it is hidden, and a reader and Tab reach it at all times.
 ///
@@ -117,6 +118,8 @@ let hold = Hold::new();
 let engaged = hold.engaged();
 let posted = memo(move || queue.ids(placement.is_top()));
 let tokens = memo(ToastTokens::current);
+let stack: RwSignal<Option<NodeId>> = signal(None);
+let pad = memo(move || Clear::kept(stack.get()).plus(shared::gap_xl(size)));
 let width = move || toast_width.unwrap_or_else(|| tokens.get().width(size));
 let name = {
     let label = props.label.clone();
@@ -124,8 +127,9 @@ let name = {
 };
 
 [view]
-layer align:(placement.across()) justify:(placement.along()) pad:(shared::gap_xl(size))
-    col role:status a11y_label:(name()) engaged:engaged
+layer align:(placement.across()) justify:(placement.along())
+        pad_top:($pad.top) pad_bottom:($pad.bottom) pad_start:($pad.start) pad_end:($pad.end)
+    col role:status a11y_label:(name()) engaged:engaged node_id:stack
             width:(width()) gap:(shared::gap_md(size))
         for id in $posted key *id
             toast_card id:id queue:queue hold:hold max_visible:max_visible size:size style:props.style

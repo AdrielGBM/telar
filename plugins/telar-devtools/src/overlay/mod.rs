@@ -13,8 +13,8 @@ use std::time::Duration;
 
 use telar::{
     BuildOutcome, ConsumedKeys, DevAction, Direction, DrawCommand, Event, EventResult, GuestStop,
-    LayoutError, OverlayResponse, PreferenceStore, Rect, RwSignal, Size, SurfaceCanvas, SurfaceEnv,
-    Timer, box_item, focus, interactive_rects, run_after, signal,
+    Insets, LayoutError, OverlayResponse, PreferenceStore, Rect, RwSignal, Size, SurfaceCanvas,
+    SurfaceEnv, Timer, box_item, focus, interactive_rects, run_after, signal,
 };
 
 use crate::inspect::{InspectSource, Inspection};
@@ -196,10 +196,13 @@ impl Overlay {
         self.model.inspection.wants_audit()
     }
 
-    /// Lays the canvas out at the window's logical size whenever that changes.
-    pub fn fit(&self, size: Size) {
+    /// Lays the canvas out at the window's logical size and keeps it to the window's safe area, whenever either changes.
+    pub fn fit(&self, size: Size, safe_area: Insets) {
         if self.canvas.size() != size {
             self.canvas.resize(size);
+        }
+        if self.canvas.safe_area() != safe_area {
+            self.canvas.set_safe_area(safe_area);
         }
     }
 

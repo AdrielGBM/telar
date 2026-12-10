@@ -665,3 +665,51 @@ fn a_press_on_the_scrim_outside_the_app_s_root_dismisses_the_dialog() {
     relayout_if_dirty();
     assert!(!open.get(), "the press away put the dialog away");
 }
+
+/// On a window with bars and a notch, the scrim still covers all of it, while a dialog too tall for the window stands inside what the bars leave, its Close among it.
+#[test]
+fn a_dialog_stands_inside_what_the_bars_leave_of_the_window() {
+    use crate::test_support::{KEPT, inside, safe_area};
+    crate::test_support::fresh_layout_runtime();
+    telar::set_safe_area_insets(KEPT);
+    let tree = telar::testing::mount(
+        || {
+            dialog(
+                DialogProps::props()
+                    .control(signal(true))
+                    .title("Confirm")
+                    .children(tall_body(60))
+                    .build(),
+            )
+            .expect("the dialog builds")
+        },
+        800,
+        600,
+    );
+    telar::testing::settle_motion();
+    relayout_if_dirty();
+    let safe = safe_area(800.0, 600.0, KEPT);
+    let card = card_rect(&tree);
+    assert!(inside(card, safe), "{card:?} in {safe:?}");
+    assert!(
+        card.height > safe.height / 2.0,
+        "as tall as the room lets it be: {card:?}"
+    );
+    let close = telar::inspect::snapshot(&tree.commands())
+        .into_iter()
+        .find(|node| node.role == Role::Button && node.name == "Close")
+        .expect("the dialog draws its Close")
+        .rect;
+    assert!(inside(close, safe), "{close:?} in {safe:?}");
+
+    let scrim = Some(crate::shared::overlay().into());
+    let scrims: Vec<telar::Rect> = tree
+        .commands()
+        .iter()
+        .filter_map(|command| match command {
+            DrawCommand::Rect { rect, style } if style.fill == scrim => Some(*rect),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(scrims, vec![telar::Rect::new(0.0, 0.0, 800.0, 600.0)]);
+}

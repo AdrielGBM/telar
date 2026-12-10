@@ -2,7 +2,7 @@
 use crate::overlays::dialog::dialog_card::{DialogCardProps, dialog_card};
 use crate::shared::trigger::TriggerContext;
 use crate::shared::{self, Picture};
-use crate::shared::scrim::Room;
+use crate::shared::scrim::{Clear, Room};
 use telar::{BorderRadius, ControlSize, NodeId, OverlayControl, PressAway, Role, Tone};
 
 /// A dialog's own tokens, which an application's theme supplies through a `#[theme(extension)]` field.
@@ -13,7 +13,7 @@ pub struct DialogTokens {
     /// Corner radius. `None` is the theme's `radius_dialog`.
     #[token(or = shared::radius_dialog)]
     pub radius: Option<f32>,
-    /// Space between the dialog's edge and its content, and between the dialog and the window's edge, at the regular size, scaled with the dialog's own. `None` is [`metrics::gap_xl`](crate::metrics::gap_xl).
+    /// Space between the dialog's edge and its content, and between the dialog and the edges of the window the system leaves to the app, past its bars and notch, at the regular size, scaled with the dialog's own. `None` is [`metrics::gap_xl`](crate::metrics::gap_xl).
     #[token(or = shared::gap_xl, scaled)]
     pub pad: Option<f32>,
     /// The narrowest the dialog is drawn, at the regular size, scaled with the dialog's own. `None` is 24 ems of the document's text.
@@ -67,7 +67,7 @@ impl DialogKind {
     }
 }
 
-/// A dialog centered over a scrim that dims the page, for what has to be answered before going on. It holds its `title` beside a Close, a `description` under them when it has one, its `icon` on a badge before both when it has one, then its `children`, which scroll when the window is too short for them, and last its `footer`, the actions that answer it, which stay in view while the body scrolls.
+/// A dialog centered over a scrim that dims the page, in the part of the window its bars and notch leave in view, for what has to be answered before going on. It holds its `title` beside a Close, a `description` under them when it has one, its `icon` on a badge before both when it has one, then its `children`, which scroll when the window is too short for them, and last its `footer`, the actions that answer it, which stay in view while the body scrolls.
 ///
 /// It is built each time it opens, growing a little as it fades in over its scrim, and shrinks back as it fades out as it closes, already out of reach of the pointer, Tab and a reader, and is taken out once it has faded, so what it holds starts over on every open unless it is opened again while still fading; what has to last from one opening to the next is held by the caller. Close, Escape, Back or a press on the scrim closes it and runs `on_close`, while a press on the dialog stays there. Its `kind` can make it an [alert](DialogKind::Alert), which asks for an answer: it has no Close, and a press on the scrim leaves it up. It takes the keyboard as it opens: onto the first control of its body, else of its footer, else onto the dialog itself, which shows no ring and which Tab leaves for the first control inside it. It keeps Tab inside it, and as it closes gives the keyboard back to where it was.
 ///
@@ -141,6 +141,7 @@ let dismiss = {
 let room = Room::new();
 let backdrop = room.backdrop();
 let fits = move || room.inside(tokens.get().pad(size));
+let pad = memo(move || Clear::kept(backdrop.get()).plus(tokens.get().pad(size)));
 
 [view]
 col
@@ -149,7 +150,8 @@ col
             children props.trigger member_of:opener
     if $open
         overlay on_dismiss:(dismiss.clone()) press_away:(kind.press_away()) owned_by:anchor
-            col grow:1 min_height:0 align:center justify:center pad:($tokens.pad(size)) node_id:backdrop
+            col grow:1 min_height:0 align:center justify:center node_id:backdrop
+                    pad_top:($pad.top) pad_bottom:($pad.bottom) pad_start:($pad.start) pad_end:($pad.end)
                 col absolute:fill fill:(shared::overlay()) input_transparent presence:fade
                 dialog_card title:props.title heading_level:heading_level description:props.description kind:kind size:size
                         pad:($tokens.pad(size)) corners:(BorderRadius::all($tokens.radius()))

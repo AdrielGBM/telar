@@ -1,6 +1,7 @@
 [logic]
 use crate::look::ToneLook;
 use crate::overlays::dialog::dialog::{DialogKind, DialogTokens};
+use crate::shared::scrim::Clear;
 use crate::shared::{self, Picture, PictureProps, picture};
 use crate::strings;
 use telar::{BorderRadius, ControlSize, Point, Rect, Tone, Transition, Variant};
@@ -26,6 +27,9 @@ pub(crate) struct Props {
     /// Space between the card's edge and what it holds.
     #[props(into)]
     pub pad: Reactive<f32>,
+    /// Space kept between the card's edges and what it holds on top of `pad`, for a card that reaches under the bars the system keeps on the edges of the window. None by default.
+    #[props(into)]
+    pub clear: Reactive<Clear> = Reactive::Const(Clear::default()),
     /// The radius of each of the card's corners.
     #[props(into)]
     pub corners: Reactive<BorderRadius>,
@@ -95,7 +99,7 @@ let top = signal(Rect::default());
 let held = signal(Rect::default());
 let foot = signal(Rect::default());
 if let Some(whole) = props.whole {
-    let pad = props.pad.clone();
+    let (pad, clear) = (props.pad.clone(), props.clear.clone());
     let (has_body, has_foot) = (props.children.is_handed(), props.footer.is_handed());
     effect(move || {
         let card = card.get();
@@ -109,7 +113,7 @@ if let Some(whole) = props.whole {
             true => gap + foot.get().height,
             false => 0.0,
         };
-        let laid = top.y + top.height - card.y + body + footer + pad.get();
+        let laid = top.y + top.height - card.y + body + footer + pad.get() + clear.get().bottom;
         if card.height > 0.0 && whole.peek() != laid {
             whole.set(laid);
         }
@@ -117,7 +121,8 @@ if let Some(whole) = props.whole {
 }
 
 [view]
-col gap:(shared::gap_lg(size)) pad:($props.pad)
+col gap:(shared::gap_lg(size)) pad_top:($props.pad + $props.clear.top) pad_bottom:($props.pad + $props.clear.bottom)
+        pad_start:($props.pad + $props.clear.start) pad_end:($props.pad + $props.clear.end)
         fill:(shared::resolve(&props.color, shared::surface)) stroke:(shared::border())
         stroke_width:(shared::border_width()) radius_top_left:(corners.get().top_left)
         radius_top_right:(corners.get().top_right) radius_bottom_right:(corners.get().bottom_right)

@@ -3,6 +3,7 @@ use std::rc::Rc;
 
 use crate::overlays::drawer::drawer::{DrawerTokens, Swipe};
 use crate::shared;
+use crate::shared::scrim::Clear;
 use crate::strings;
 use telar::{BorderRadius, ConsumedKeys, ControlSize, Cursor, Key, Side};
 
@@ -21,6 +22,9 @@ pub(crate) struct Props {
     pub swipe: Rc<Swipe>,
     /// The edge the drawer is pinned to: the handle sits on the opposite one.
     pub side: Side,
+    /// How far in from the panel's edges what it holds keeps past its padding, which the handle keeps to along the edge it stands on.
+    #[props(into)]
+    pub clear: Reactive<Clear>,
     /// How large the bar and the space around it are drawn.
     pub size: ControlSize,
     /// What the handle is to the keyboard and a reader.
@@ -64,8 +68,8 @@ let (bar_width, bar_height) = match across {
 
 [view]
 row absolute justify:center align:center
-        inset_top:((side != Side::Above).then_some(0.0)) inset_bottom:((side != Side::Below).then_some(0.0))
-        inset_start:((side != Side::Start).then_some(0.0)) inset_end:((side != Side::End).then_some(0.0))
+        inset_top:((side != Side::Above).then_some($props.clear.top)) inset_bottom:((side != Side::Below).then_some($props.clear.bottom))
+        inset_start:((side != Side::Start).then_some($props.clear.start)) inset_end:((side != Side::End).then_some($props.clear.end))
         width:(across.then(pad)) height:((!across).then(pad))
     if props.reach == HandleReach::Splitter
         box role:splitter oriented:(swipe.runs()) a11y_label:(name()) valued:(swipe.reading())

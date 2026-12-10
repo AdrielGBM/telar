@@ -75,6 +75,9 @@ mod drawer_motion_test;
 #[path = "overlays/drawer/drawer.nesting.test.rs"]
 mod drawer_nesting_test;
 #[cfg(test)]
+#[path = "overlays/drawer/drawer.safe_area.test.rs"]
+mod drawer_safe_area_test;
+#[cfg(test)]
 #[path = "overlays/drawer/drawer.snaps.test.rs"]
 mod drawer_snaps_test;
 #[cfg(test)]

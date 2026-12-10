@@ -273,6 +273,27 @@ fn layer_builds_a_fixed_layer_laid_out_like_an_overlay() {
 }
 
 #[test]
+fn a_layer_whose_layout_reads_state_follows_it() {
+    let src = "[logic]\nlet gap = signal(16.0f32);\n[view]\ncol\n    layer pad_top:$gap\n        row height:48\n";
+    let code = crate::transpile_source(src, "demo", None, None)
+        .unwrap()
+        .rust_code;
+    assert!(
+        code.contains("})?.styled_by("),
+        "the layer's own style is re-resolved as what it reads changes:\n{code}"
+    );
+
+    let src = "[view]\ncol\n    layer pad:16\n        row height:48\n";
+    let code = crate::transpile_source(src, "demo", None, None)
+        .unwrap()
+        .rust_code;
+    assert!(
+        !code.contains(".styled_by("),
+        "a literal never changes:\n{code}"
+    );
+}
+
+#[test]
 fn box_hover_emits_hover_style() {
     let src = "[view]\nbox fill:#101010 hover_style(fill:#f0f0f0 stroke:#ff0000) radius:10\n    text \"x\"\n";
     let out = crate::transpile_source(src, "demo", None, None).unwrap();

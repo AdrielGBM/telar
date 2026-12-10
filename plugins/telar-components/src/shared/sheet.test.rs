@@ -12,7 +12,7 @@ use telar::{
 };
 
 use crate::drawer_swipe_test::{Hand, Pace, swipe};
-use crate::test_support::options;
+use crate::test_support::{KEPT, inside, options, safe_area};
 use crate::{
     ButtonProps, ColorInputProps, ContextMenuProps, ItemProps, MenuProps, PopoverProps,
     SelectProps, SubmenuProps, TextInputProps, button, color_input, context_menu, item, menu,
@@ -924,4 +924,41 @@ fn the_handle_of_a_sheet_is_neither_heard_nor_a_tab_stop() {
     assert_eq!(stops, [Role::Button, Role::Button], "the trigger and Apply");
     mounted.key(NamedKey::Tab);
     assert!(mounted.keyboard_inside(), "Tab stays in the panel");
+}
+
+/// On a phone with bars and a notch, a sheet reaches the bottom edge under the home indicator, while its grab handle and its last row stand clear of every bar.
+#[test]
+fn a_sheet_reaches_under_the_bottom_bar_and_keeps_its_handle_and_rows_clear_of_the_bars() {
+    let mut mounted = Mounted::new(Opener::Menu, NARROW);
+    telar::set_safe_area_insets(KEPT);
+    mounted.open();
+    settle_motion();
+    mounted.settle();
+    assert!(
+        mounted.on_sheet(),
+        "reaching the bottom edge across the window"
+    );
+
+    let safe = safe_area(NARROW.0 as f32, NARROW.1 as f32, KEPT);
+    let last = mounted
+        .nodes()
+        .into_iter()
+        .filter(|node| node.role == Role::MenuItem)
+        .map(|node| node.rect)
+        .max_by(|a, b| a.y.total_cmp(&b.y))
+        .expect("the menu's rows");
+    assert!(inside(last, safe), "{last:?} in {safe:?}");
+
+    let bar = Some(crate::DrawerTokens::current().handle().into());
+    let handles: Vec<Rect> = mounted
+        .tree
+        .commands()
+        .iter()
+        .filter_map(|command| match command {
+            DrawCommand::Rect { rect, style } if style.fill == bar => Some(*rect),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(handles.len(), 1, "one grab handle: {handles:?}");
+    assert!(inside(handles[0], safe), "{handles:?} in {safe:?}");
 }

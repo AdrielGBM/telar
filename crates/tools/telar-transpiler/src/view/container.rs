@@ -887,6 +887,11 @@ impl ViewGen<'_> {
                 }
             }
         };
+        let reactive = self.reactive_layout_values(tag, &el.attributes);
+        let follows = match ty {
+            "FixedLayer" if !reactive.is_empty() => self.styled_by_call(&reactive, &style),
+            _ => String::new(),
+        };
         let click_through = el.attributes.iter().any(|a| a.key == "click_through");
         if click_through && dismiss.is_some() {
             errors.push(
@@ -912,7 +917,7 @@ impl ViewGen<'_> {
         let _ = writeln!(code, "{inner_pad}{constructor}");
         let children = self.emit_children_collection(&mut code, &child_emits, &build_pad, mode);
         let _ = writeln!(code, "{build_pad}Ok({children})");
-        let _ = writeln!(code, "{inner_pad}}})?{owned_by}");
+        let _ = writeln!(code, "{inner_pad}}})?{owned_by}{follows}");
         let _ = write!(code, "{pad}}};");
         ChildEmit::Simple { name: var, code }
     }

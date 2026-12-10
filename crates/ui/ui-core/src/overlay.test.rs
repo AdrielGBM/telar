@@ -135,6 +135,23 @@ fn a_panel_too_tall_for_either_side_stays_where_it_was_asked_when_that_side_is_r
     assert_eq!(spot.y + spot.height, 400.0 - EDGE_MARGIN);
 }
 
+/// An anchor reaching under a bar at the area's edge, or standing past it, holds the panel off that edge rather than letting it start under the bar, and the room it has is what is left past the edge.
+#[test]
+fn an_anchor_at_the_area_s_edge_holds_the_panel_inside_it() {
+    let area = Rect::new(0.0, 40.0, 400.0, 360.0);
+    let spot = below(trigger_at(0.0), area).place(Size::new(180.0, 100.0));
+    assert_eq!(spot.y, 40.0 + EDGE_MARGIN);
+    assert_eq!(spot.height, 100.0);
+
+    let spot = below(trigger_at(-50.0), area).place(Size::new(180.0, 800.0));
+    assert_eq!(spot.y, 40.0 + EDGE_MARGIN);
+    assert_eq!(spot.y + spot.height, 400.0 - EDGE_MARGIN);
+
+    let above = Anchoring::new(trigger_at(420.0), Side::Above, area, Direction::Ltr);
+    let spot = above.place(Size::new(180.0, 100.0));
+    assert_eq!(spot.y + spot.height, 400.0 - EDGE_MARGIN);
+}
+
 /// The cap a panel is laid out under is the roomier side, and whatever it measures under it is placed without a second pass: it either fits where it was asked to open, or it is no taller than the side it flips to.
 #[test]
 fn the_room_is_the_roomier_side_and_what_fits_it_is_placed_in_full() {
