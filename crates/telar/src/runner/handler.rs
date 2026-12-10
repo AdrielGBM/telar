@@ -81,6 +81,8 @@ where
     pub(super) kept_keys: platform_core::KeptKeys,
     pub(super) conventions: platform_core::SurfaceConventions,
     pub(super) uri_schemes: platform_core::UriSchemes,
+    // The insets last reported, so a tree built again, a hot-reloaded runtime's too, starts with them rather than with none until the next report.
+    pub(super) safe_area: geometry_core::Insets,
     #[cfg(all(
         feature = "dev",
         not(target_os = "android"),
@@ -177,6 +179,7 @@ where
         kept_keys: platform_core::KeptKeys::default(),
         conventions: platform_core::SurfaceConventions::default(),
         uri_schemes: platform_core::UriSchemes::default(),
+        safe_area: geometry_core::Insets::default(),
         #[cfg(all(
             feature = "dev",
             not(target_os = "android"),
@@ -473,6 +476,7 @@ where
         self.app.open_font_family(self.fonts.family.as_ref());
         self.app.set_surface_conventions(self.conventions);
         self.app.set_surface_uri_schemes(&self.uri_schemes);
+        self.app.set_safe_area_insets(self.safe_area);
         self.tree = Some(self.app.mount());
         self.fit_tree_to(window);
         if let Some(hydration) = hydration {
@@ -1196,6 +1200,7 @@ where
                 self.app.set_surface_maximized(window.is_maximized());
             }
             Event::SafeAreaChanged { insets } => {
+                self.safe_area = *insets;
                 self.app.set_safe_area_insets(*insets);
                 self.dev.set_safe_area(*insets);
                 window.request_redraw();
@@ -1483,6 +1488,10 @@ where
 #[cfg(test)]
 #[path = "handler.test.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "handler.safe_area.test.rs"]
+mod safe_area_tests;
 
 #[cfg(all(test, feature = "dev", target_os = "linux"))]
 #[path = "handler.unload.test.rs"]
