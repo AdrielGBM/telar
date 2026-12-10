@@ -223,6 +223,7 @@ impl LayoutEngine {
             return false;
         }
         self.grid = grid;
+        self.tree.set_grid(grid);
         self.push_every_style();
         true
     }

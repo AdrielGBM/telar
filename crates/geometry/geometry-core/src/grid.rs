@@ -123,6 +123,23 @@ impl LayoutGrid {
     pub fn snap_pos_y(self, v: f32) -> f32 {
         snap_to(v, self.y)
     }
+
+    /// Where an edge of a laid-out box is drawn along x: on a whole step, which on the unit grid is a whole pixel. Layout puts a box where its lengths and its alignment take it, and a centered box lands between steps; an edge placed here is where the surface can draw it.
+    pub fn edge_x(self, v: f32) -> f32 {
+        edge(v, self.x)
+    }
+
+    /// Where an edge of a laid-out box is drawn along y, as [`edge_x`](Self::edge_x) says along x.
+    pub fn edge_y(self, v: f32) -> f32 {
+        edge(v, self.y)
+    }
+}
+
+fn edge(v: f32, step: f32) -> f32 {
+    match step == 1.0 {
+        true => v.round(),
+        false => snap_to(v, step),
+    }
 }
 
 /// Rounds half **up**, not half away from zero, and that is the whole of why this is not `f32::round`.

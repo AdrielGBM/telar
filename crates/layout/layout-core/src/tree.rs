@@ -13,6 +13,8 @@ use taffy::{
     compute_root_layout,
 };
 
+use geometry_core::LayoutGrid;
+
 use crate::engine::MeasureFn;
 
 /// Where a walk last placed a node from: its parent's position, whether it was under a hidden box, and whether it was displaced as a sticky one.
@@ -79,6 +81,10 @@ pub(crate) struct LayoutTree {
     measures: SecondaryMap<DefaultKey, MeasureFn>,
     /// How many rounding passes have run, which is what [`moved_in`](Self::moved_in) is counted in.
     rounding_passes: u64,
+    /// The step every edge is rounded onto: a whole pixel, or a whole cell of a surface that quantizes.
+    grid: LayoutGrid,
+    /// The grid changed since the last rounding, which puts every edge somewhere new whether taffy moved it or not.
+    regrid: bool,
 }
 
 impl LayoutTree {
@@ -87,6 +93,16 @@ impl LayoutTree {
             nodes: SlotMap::new(),
             measures: SecondaryMap::new(),
             rounding_passes: 0,
+            grid: LayoutGrid::UNIT,
+            regrid: false,
+        }
+    }
+
+    /// Rounds every edge onto `grid` from the next pass on.
+    pub(crate) fn set_grid(&mut self, grid: LayoutGrid) {
+        if self.grid != grid {
+            self.grid = grid;
+            self.regrid = true;
         }
     }
 
@@ -259,7 +275,8 @@ impl LayoutTree {
             available_space,
         );
         self.rounding_passes += 1;
-        self.round(root, (0.0, 0.0));
+        let regrid = std::mem::take(&mut self.regrid);
+        self.round(root, (0.0, 0.0), regrid);
     }
 
     /// The rounding pass the last [`compute`](Self::compute) ran, which [`moved_in`](Self::moved_in) is compared with.
@@ -307,12 +324,13 @@ impl LayoutTree {
 
     /// Rounds `node`, placed under a parent standing at `from` before rounding, and the children that are stale or whose parent moved; returns whether anything it rounded moved, stamping each such node with this pass.
     ///
-    /// Each edge is rounded where it falls in the root, not where it falls in its parent, so the gaps between boxes stay whole pixels however their fractions add up, and a box ends where its parent's edge would put it.
-    fn round(&mut self, node: NodeId, from: (f32, f32)) -> bool {
+    /// Each edge is rounded where it falls in the root, not where it falls in its parent, so the gaps between boxes stay whole steps however their fractions add up, and a box ends where its parent's edge would put it. `regrid` rounds every node, as a new grid moves them all.
+    fn round(&mut self, node: NodeId, from: (f32, f32), regrid: bool) -> bool {
+        let grid = self.grid;
         let data = self.node_mut(node);
         let unrounded = data.unrounded;
         let at = (from.0 + unrounded.location.x, from.1 + unrounded.location.y);
-        let rounded = rounded(&unrounded, from, at);
+        let rounded = rounded(&unrounded, from, at, grid);
         let mut moved = data.rounded_from.is_none() || data.rounded != rounded;
         data.rounded = rounded;
         data.rounded_from = Some(from);
@@ -321,8 +339,8 @@ impl LayoutTree {
         for index in 0..self.node(node).children.len() {
             let child = self.node(node).children[index];
             let child_data = self.node(child);
-            if child_data.stale || child_data.rounded_from != Some(at) {
-                moved |= self.round(child, at);
+            if regrid || child_data.stale || child_data.rounded_from != Some(at) {
+                moved |= self.round(child, at, regrid);
             }
             let child_data = self.node(child);
             if child_data.style.display == Display::None || child_data.scroll_content {
@@ -342,15 +360,15 @@ impl LayoutTree {
     }
 }
 
-/// `unrounded` with every edge on a whole pixel of the root, for a box whose top-left stands at `at` there before rounding, under a parent standing at `from`.
-fn rounded(unrounded: &Layout, from: (f32, f32), at: (f32, f32)) -> Layout {
+/// `unrounded` with every edge on a whole pixel of the root, and the box's own edges on a whole step of `grid`, for a box whose top-left stands at `at` there before rounding, under a parent standing at `from`.
+fn rounded(unrounded: &Layout, from: (f32, f32), at: (f32, f32), grid: LayoutGrid) -> Layout {
     let (x, y) = at;
     let size = unrounded.size;
     let mut layout = *unrounded;
-    layout.location.x = x.round() - from.0.round();
-    layout.location.y = y.round() - from.1.round();
-    layout.size.width = (x + size.width).round() - x.round();
-    layout.size.height = (y + size.height).round() - y.round();
+    layout.location.x = grid.edge_x(x) - grid.edge_x(from.0);
+    layout.location.y = grid.edge_y(y) - grid.edge_y(from.1);
+    layout.size.width = grid.edge_x(x + size.width) - grid.edge_x(x);
+    layout.size.height = grid.edge_y(y + size.height) - grid.edge_y(y);
     layout.scrollbar_size.width = unrounded.scrollbar_size.width.round();
     layout.scrollbar_size.height = unrounded.scrollbar_size.height.round();
     layout.border.left = (x + unrounded.border.left).round() - x.round();

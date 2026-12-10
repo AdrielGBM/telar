@@ -1,4 +1,5 @@
 use super::*;
+use crate::AlignItems;
 
 fn cells() -> LayoutGrid {
     LayoutGrid::new(8.0, 16.0).expect("a positive, finite step")
@@ -45,6 +46,50 @@ fn the_same_style_snaps_to_the_grid_of_the_engine_it_is_laid_out_in() {
     let pixel_box = pixel_engine.layout(on_pixels).unwrap();
     assert_eq!((pixel_box.width, pixel_box.height), (20.0, 20.0));
     assert_eq!(pixel_box.x, 13.0);
+}
+
+/// Centering splits the room left in two, which for an odd number of cells is half a cell; the box is drawn on a whole cell, at its own size, inside the row.
+#[test]
+fn a_centered_box_lands_on_a_whole_cell() {
+    let mut engine = LayoutEngine::new();
+    engine.set_grid(cells());
+    let heights = [28.0, 52.0, 70.0];
+    let boxes: Vec<NodeId> = heights
+        .iter()
+        .map(|&height| {
+            engine
+                .new_leaf(LayoutStyle::new().width(40.0).height(height))
+                .unwrap()
+        })
+        .collect();
+    let row = engine
+        .new_container(
+            LayoutStyle::row()
+                .height(80.0)
+                .gap(10.0)
+                .align_items(AlignItems::CENTER),
+            &boxes,
+        )
+        .unwrap();
+    let root = engine
+        .new_container(LayoutStyle::new().padding_top(16.0), &[row])
+        .unwrap();
+    engine
+        .compute_layout(
+            root,
+            AvailableSpace::Definite(400.0),
+            AvailableSpace::Definite(400.0),
+        )
+        .unwrap();
+
+    let laid = |node| engine.layout(node).unwrap();
+    for (node, cells_tall) in boxes.iter().zip([2.0, 3.0, 4.0]) {
+        let rect = laid(*node);
+        assert_eq!(rect.height, cells_tall * 16.0, "{rect:?}");
+        assert_eq!(rect.y % 16.0, 0.0, "a centered box at {rect:?}");
+        assert!(rect.y + rect.height <= laid(row).height, "{rect:?}");
+    }
+    assert_eq!(laid(row).y % 16.0, 0.0);
 }
 
 /// A changed grid starts again from what the style was written with: lengths an earlier grid rounded would round twice.
