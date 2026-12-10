@@ -29,6 +29,6 @@ let bar = move |rect: Rect| {
 
 [view]
 row gap:12 align:center wrap
-    canvas paint:bar width:240 height:14
+    canvas paint:bar width:240 height:14 a11y:hidden
     text "{$progress.round()}%" font_size:12 color:$theme.muted
     button label:"Replay" on_press:(|| progress.restart())

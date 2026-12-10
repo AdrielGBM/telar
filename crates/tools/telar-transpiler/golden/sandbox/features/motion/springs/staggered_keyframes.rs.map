@@ -53,8 +53,9 @@
 52	36
 53	.
 54	39
-55	.
+55	39
 56	.
+57	.
 
 # verbatim expression spans: rsx[start..end] -> gen[start] `source text`
 1169..1178	2099	`equalizer`

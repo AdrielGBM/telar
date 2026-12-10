@@ -36,4 +36,4 @@ let equalizer = move |rect: Rect| {
 };
 
 [view]
-canvas paint:equalizer width:196 height:56
+canvas paint:equalizer width:196 height:56 a11y_label:"Six bars rising and falling in turn"

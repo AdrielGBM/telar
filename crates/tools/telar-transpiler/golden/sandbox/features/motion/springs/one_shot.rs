@@ -45,6 +45,7 @@ pub fn one_shot(props: OneShotProps) -> Result<Box<dyn LayoutItem>, LayoutError>
 
     let __row_0 = {
         let __canvas_0 = Canvas::new(LayoutStyle::new().width(240.0).height(14.0), bar)?;
+        let __canvas_0 = __canvas_0.a11y_hidden();
         let __text_0 = {
             Text::declaring(
                 { let progress = progress.clone(); move || format!("{}%", progress.get().round()) },

@@ -46,20 +46,21 @@
 45	.
 46	31
 47	32
-48	33
+48	32
 49	33
 50	33
 51	33
 52	33
 53	33
 54	33
-55	34
-56	31
+55	33
+56	34
 57	31
-58	.
+58	31
 59	.
+60	.
 
 # verbatim expression spans: rsx[start..end] -> gen[start] `source text`
 844..847	1700	`bar`
-880..888	1835	`progress`
-968..989	2181	`|| progress.restart()`
+892..900	1886	`progress`
+980..1001	2232	`|| progress.restart()`

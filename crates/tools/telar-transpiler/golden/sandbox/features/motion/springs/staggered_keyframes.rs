@@ -52,5 +52,6 @@ pub fn staggered_keyframes(props: StaggeredKeyframesProps) -> Result<Box<dyn Lay
     };
 
     let __canvas_0 = Canvas::new(LayoutStyle::new().width(196.0).height(56.0), equalizer)?;
+    let __canvas_0 = __canvas_0.a11y_label(|| "Six bars rising and falling in turn");
     Ok(Box::new(__canvas_0))
 }
