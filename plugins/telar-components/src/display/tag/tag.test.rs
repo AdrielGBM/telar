@@ -7,6 +7,7 @@ use telar::{
     Accessible, AvailableSpace, BorderRadius, Color, ColorScheme, ComponentList, Delivery,
     DrawCommand, Event, Key, LayoutError, LayoutItem, LayoutStyle, NamedKey, Paint, PointerButton,
     PointerSource, Rect, RectStyle, Role, SurfaceAmendment, Toggle, compute_layout, new_container,
+    testing::{Scoped, scoped},
     track_layout,
 };
 
@@ -31,32 +32,30 @@ const VARIANTS: [Variant; 4] = [
     Variant::Ghost,
 ];
 
-fn in_a_row(item: Box<dyn LayoutItem>) -> ComponentList {
-    let root = new_container(
-        LayoutStyle::new().flex_row().width(200.0).height(60.0),
-        &[item.layout_node()],
-    )
-    .unwrap();
-    compute_layout(
-        root,
-        AvailableSpace::Definite(200.0),
-        AvailableSpace::Definite(60.0),
-    )
-    .unwrap();
-    ComponentList::new(item)
+fn mounted(props: TagProps) -> (Scoped<ComponentList>, Rect) {
+    fresh_layout_runtime();
+    let mut rect = None;
+    let tree = scoped(|| {
+        let tag = tag(props).unwrap();
+        let tracked = track_layout(tag.layout_node()).unwrap();
+        compute_layout(
+            tag.layout_node(),
+            AvailableSpace::MaxContent,
+            AvailableSpace::MaxContent,
+        )
+        .unwrap();
+        rect = Some(tracked.get());
+        ComponentList::new(tag)
+    });
+    (tree, rect.expect("the tag is laid out as it is built"))
 }
 
-fn mounted(props: TagProps) -> (ComponentList, Rect) {
-    fresh_layout_runtime();
-    let tag = tag(props).unwrap();
-    let rect = track_layout(tag.layout_node()).unwrap();
-    compute_layout(
-        tag.layout_node(),
-        AvailableSpace::MaxContent,
-        AvailableSpace::MaxContent,
-    )
-    .unwrap();
-    (ComponentList::new(tag), rect.get())
+fn in_a_row(item: impl FnOnce() -> Box<dyn LayoutItem>) -> Scoped<ComponentList> {
+    scoped(|| {
+        let item = item();
+        in_a_row_node(item.layout_node());
+        ComponentList::new(item)
+    })
 }
 
 fn label_rect(tree: &ComponentList, label: &str) -> Rect {
@@ -203,7 +202,7 @@ fn filter_with_an_action(ctx: &PreviewCtx) -> Result<Box<dyn LayoutItem>, Layout
 #[test]
 fn a_tag_draws_its_label() {
     fresh_layout_runtime();
-    let tree = in_a_row(tag(TagProps::props().label("Saved").build()).unwrap());
+    let tree = in_a_row(|| tag(TagProps::props().label("Saved").build()).unwrap());
     assert!(
         find_text(&tree.commands(), "Saved"),
         "a tag draws its label"
@@ -213,7 +212,7 @@ fn a_tag_draws_its_label() {
 #[test]
 fn an_empty_label_builds_without_panic() {
     fresh_layout_runtime();
-    let tree = in_a_row(tag(TagProps::props().label("").build()).unwrap());
+    let tree = in_a_row(|| tag(TagProps::props().label("").build()).unwrap());
     let _ = tree.commands();
 }
 
@@ -343,15 +342,15 @@ fn a_filter_and_its_small_action_are_each_a_full_target_side_by_side_at_every_si
     for size in SIZES {
         fresh_layout_runtime();
         telar::focus::clear();
-        let tag = tag(TagProps::props()
-            .label("3")
-            .size(size)
-            .selected(telar::signal(true))
-            .action(small_remove("Remove 3", telar::Handler::from(|| {})))
-            .build())
-        .unwrap();
-        in_a_row_node(tag.layout_node());
-        let _tree = ComponentList::new(tag);
+        let _tree = in_a_row(|| {
+            tag(TagProps::props()
+                .label("3")
+                .size(size)
+                .selected(telar::signal(true))
+                .action(small_remove("Remove 3", telar::Handler::from(|| {})))
+                .build())
+            .unwrap()
+        });
         let [toggle, remove] = crate::test_support::drawn(Role::Button)[..] else {
             panic!("a {size:?} filter with an action shows two buttons");
         };
@@ -672,28 +671,29 @@ fn behaviors(tone: Tone, variant: Variant) -> Vec<(&'static str, TagProps)> {
 /// The label's ink, and what it sits on over the surface: at rest, then, where the tag has a part the pointer operates, under the pointer on that part and pressed on it.
 fn ink_and_grounds(props: TagProps) -> (Color, Vec<Color>) {
     fresh_layout_runtime();
-    let item = tag(props).unwrap();
-    let rect = track_layout(item.layout_node()).unwrap();
-    in_a_row_node(item.layout_node());
-    let mut tree = ComponentList::new(item);
-    let rest = shown_fill(&tree, rect.get()).over(shared::surface());
-    let ink = ink(&tree);
+    let mut laid = scoped(|| {
+        let item = tag(props).unwrap();
+        let rect = track_layout(item.layout_node()).unwrap();
+        in_a_row_node(item.layout_node());
+        (ComponentList::new(item), rect)
+    });
+    let (tree, rect) = &mut *laid;
+    let rest = shown_fill(tree, rect.get()).over(shared::surface());
+    let ink = ink(tree);
     let mut grounds = vec![rest];
     if let Some(part) = crate::test_support::drawn(Role::Button).first().copied() {
         let (x, y) = center(part);
         tree.on_event(&moved(x, y));
-        grounds.push(shown_fill(&tree, part).over(rest));
+        grounds.push(shown_fill(tree, part).over(rest));
         tree.on_event(&press(x, y));
-        grounds.push(shown_fill(&tree, part).over(rest));
+        grounds.push(shown_fill(tree, part).over(rest));
     }
     (ink, grounds)
 }
 
 fn part_paint(props: TagProps) -> [Option<Paint>; 3] {
     fresh_layout_runtime();
-    let item = tag(props).unwrap();
-    in_a_row_node(item.layout_node());
-    let mut tree = ComponentList::new(item);
+    let mut tree = in_a_row(|| tag(props).unwrap());
     let part = crate::test_support::drawn(Role::Button)[0];
     let (x, y) = center(part);
     let fill = |tree: &ComponentList| drawn_at(tree, part).and_then(|style| style.fill);
@@ -719,10 +719,13 @@ fn a_filter_answers_the_pointer_in_every_variant() {
 fn a_static_tag_never_reacts_to_the_pointer() {
     for variant in VARIANTS {
         fresh_layout_runtime();
-        let item = tag(TagProps::props().label("Beta").variant(variant).build()).unwrap();
-        let rect = track_layout(item.layout_node()).unwrap();
-        in_a_row_node(item.layout_node());
-        let mut tree = ComponentList::new(item);
+        let mut laid = scoped(|| {
+            let item = tag(TagProps::props().label("Beta").variant(variant).build()).unwrap();
+            let rect = track_layout(item.layout_node()).unwrap();
+            in_a_row_node(item.layout_node());
+            (ComponentList::new(item), rect)
+        });
+        let (tree, rect) = &mut *laid;
         let at_rest = format!("{:?}", tree.commands());
         let (x, y) = center(rect.get());
         tree.on_event(&moved(x, y));
@@ -781,9 +784,7 @@ fn leading_and_trailing_sit_before_and_after_the_label_and_before_the_action() {
             true => props.selected(telar::signal(true)),
             false => props,
         };
-        let item = tag(props.build()).unwrap();
-        in_a_row_node(item.layout_node());
-        let tree = ComponentList::new(item);
+        let tree = in_a_row(|| tag(props.build()).unwrap());
         let (leading, label, trailing) = (
             text_x(&tree, "L"),
             text_x(&tree, "Logo"),
@@ -872,14 +873,17 @@ fn a_press_at_the_toggle_s_label_edge_toggles_and_does_not_reach_the_action() {
         let on = telar::signal(false);
         let removed = Rc::new(Cell::new(0));
         let sink = removed.clone();
-        let mut tag = tag(TagProps::props()
-            .label("Images")
-            .size(size)
-            .selected(on)
-            .action(acting("Remove Images", move || sink.set(sink.get() + 1)))
-            .build())
-        .unwrap();
-        in_a_row_node(tag.layout_node());
+        let mut tag = scoped(|| {
+            let tag = tag(TagProps::props()
+                .label("Images")
+                .size(size)
+                .selected(on)
+                .action(acting("Remove Images", move || sink.set(sink.get() + 1)))
+                .build())
+            .unwrap();
+            in_a_row_node(tag.layout_node());
+            tag
+        });
         let body = crate::test_support::drawn(Role::Button)[0];
         let y = (body.y + body.height / 2.0) as f64;
         let label_end = body.x + body.width - TagTokens::current().pad_x(size);

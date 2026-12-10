@@ -21,7 +21,7 @@ impl Drop for AsADocument {
 #[test]
 fn the_thumb_can_be_dragged_and_asks_the_surface_to_move() {
     let _document = AsADocument::new();
-    let mut sa = make_scroll_area();
+    let (mut sa, _built) = make_scroll_area();
     sa.on_event(&moved(396.0, 45.0));
     assert_eq!(
         sa.on_event(&press(396.0, 45.0)),
@@ -112,7 +112,7 @@ fn a_request_stands_until_the_surface_says_where_the_box_went() {
 #[test]
 fn a_scroll_the_surface_reports_drops_the_request_still_pending() {
     let _document = AsADocument::new();
-    let mut sa = make_scroll_area();
+    let (mut sa, _built) = make_scroll_area();
     sa.on_event(&moved(396.0, 45.0));
     sa.on_event(&press(396.0, 45.0));
     sa.on_event(&moved(396.0, 150.0));
@@ -124,7 +124,7 @@ fn a_scroll_the_surface_reports_drops_the_request_still_pending() {
 /// A target that draws the content at the offset needs no request at all — there the signal *is* where the content is, and a backend asked to scroll a box it does not have would be answering nothing.
 #[test]
 fn a_target_that_draws_the_offset_asks_for_nothing() {
-    let mut sa = make_scroll_area();
+    let (mut sa, _built) = make_scroll_area();
     sa.on_event(&moved(396.0, 45.0));
     sa.on_event(&press(396.0, 45.0));
     sa.on_event(&moved(396.0, 150.0));
@@ -136,7 +136,7 @@ fn a_target_that_draws_the_offset_asks_for_nothing() {
 #[test]
 fn the_primary_scroll_leaves_the_bar_to_the_surface() {
     let _document = AsADocument::new();
-    let mut sa = make_scroll_area();
+    let (mut sa, _built) = make_scroll_area();
     sa.core.primary = true;
     assert!(matches!(sa.view(), RenderNode::Clip { .. }));
     assert!(!sa.core.draws_bars());
@@ -148,7 +148,7 @@ fn the_primary_scroll_leaves_the_bar_to_the_surface() {
 
 #[test]
 fn the_primary_scroll_keeps_its_bar_where_the_content_is_drawn_at_the_offset() {
-    let mut sa = make_scroll_area();
+    let (mut sa, _built) = make_scroll_area();
     sa.core.primary = true;
     assert!(sa.core.draws_bars());
 }

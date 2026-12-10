@@ -5,6 +5,7 @@ use layout_core::AvailableSpace;
 use reactive_core::signal;
 
 use super::*;
+use crate::OwnedBuild;
 use crate::container::Container;
 use crate::context::{compute_layout, reset_layout_runtime};
 
@@ -142,12 +143,14 @@ fn a_lazy_build_that_fails_leaves_nothing_behind() {
     for fail in [Failure::Err, Failure::Panic] {
         reset_layout_runtime();
         let show = signal(false);
-        let lazy = Lazy::new(
-            LayoutStyle::new().flex_column(),
-            move || show.get(),
-            move || Ok(vec![stateful_leaf(Failure::None)?, stateful_leaf(fail)?]),
-        )
-        .unwrap();
+        let (lazy, _built) = OwnedBuild::run(|| {
+            Lazy::new(
+                LayoutStyle::new().flex_column(),
+                move || show.get(),
+                move || Ok(vec![stateful_leaf(Failure::None)?, stateful_leaf(fail)?]),
+            )
+            .unwrap()
+        });
         let baseline = live();
 
         let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| show.set(true)));

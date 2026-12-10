@@ -87,6 +87,11 @@ pub fn current_owner() -> Option<OwnerId> {
     RUNTIME.with(|rt| rt.borrow().owner_stack.last().copied().map(OwnerId::from))
 }
 
+/// Whether `owner` has not been disposed yet, so what it owns may still run.
+pub fn owner_is_alive(owner: OwnerId) -> bool {
+    RUNTIME.with(|rt| rt.borrow().owners.contains_key(owner.key))
+}
+
 /// Whether `owner` is `ancestor` or sits anywhere beneath it. `false` once either has been disposed.
 pub fn owner_within(owner: OwnerId, ancestor: OwnerId) -> bool {
     RUNTIME.with(|rt| {

@@ -1,7 +1,7 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use telar::testing::{hold, key_with, lay_out, moved, press, release, route};
+use telar::testing::{Scoped, hold, key_with, lay_out, moved, press, release, route};
 use telar::{
     Accessible, AlignItems, ComponentList, Container, Direction, Key, LayoutStyle, MarkupCall,
     MarkupEach, NamedKey, Rect, RwSignal, box_item, markup, signal, track_layout,
@@ -26,7 +26,7 @@ struct List {
 }
 
 /// A list of one item per name in `names`, each holding its [`swatch`], `GAP` apart along `axis`, wrapping after `PER_LINE` items when it does, laid out as small as it goes at the top of an 800x600 surface.
-fn letters(names: &str, axis: Axis, wrap: bool, preview: DropPreview) -> List {
+fn letters(names: &str, axis: Axis, wrap: bool, preview: DropPreview) -> Scoped<List> {
     letters_in(Direction::Ltr, names, axis, wrap, preview)
 }
 
@@ -37,64 +37,66 @@ fn letters_in(
     axis: Axis,
     wrap: bool,
     preview: DropPreview,
-) -> List {
+) -> Scoped<List> {
     fresh_layout_runtime();
     telar::focus::clear();
     let items = signal(names.chars().collect::<Vec<char>>());
     let moves = Rc::new(RefCell::new(Vec::new()));
     let recorded = Rc::clone(&moves);
-    let widget = reorderable(
-        ReorderableProps::props()
-            .label("Letters")
-            .children(markup(move |list| {
-                MarkupEach::each(
-                    list,
-                    move || items.get(),
-                    |name: &char| *name,
-                    |row, name| MarkupCall::call(row, name, swatch),
-                    0.0,
-                )
-            }))
-            .on_move(move |from, to| {
-                recorded.borrow_mut().push((from, to));
-                items.update(|items| {
-                    telar::apply_move(items, from, to);
-                });
-            })
-            .orientation(axis)
-            .gap(GAP)
-            .wrap(wrap)
-            .drop_preview(preview)
-            .build(),
-    )
-    .unwrap();
-    let rect = track_layout(widget.layout_node()).unwrap();
-    let (slot, _) = swatch_slot();
-    let held = match wrap {
-        true => LayoutStyle::new().width(PER_LINE as f32 * (slot.width + GAP) - GAP),
-        false => LayoutStyle::new(),
-    };
-    let held = Container::new(held, vec![widget]).unwrap().dir(direction);
-    let root = Container::new(
-        LayoutStyle::new()
-            .flex_column()
-            .align_items(AlignItems::START),
-        vec![box_item(held)],
-    )
-    .unwrap();
-    let node = root.layout_node();
-    let tree = ComponentList::new(box_item(root));
-    lay_out(node, 800.0, 600.0);
-    List {
-        tree,
-        items,
-        moves,
-        rect,
-        axis,
-        wrap,
-        direction,
-        pressed: (0.0, 0.0),
-    }
+    telar::testing::scoped(|| {
+        let widget = reorderable(
+            ReorderableProps::props()
+                .label("Letters")
+                .children(markup(move |list| {
+                    MarkupEach::each(
+                        list,
+                        move || items.get(),
+                        |name: &char| *name,
+                        |row, name| MarkupCall::call(row, name, swatch),
+                        0.0,
+                    )
+                }))
+                .on_move(move |from, to| {
+                    recorded.borrow_mut().push((from, to));
+                    items.update(|items| {
+                        telar::apply_move(items, from, to);
+                    });
+                })
+                .orientation(axis)
+                .gap(GAP)
+                .wrap(wrap)
+                .drop_preview(preview)
+                .build(),
+        )
+        .unwrap();
+        let rect = track_layout(widget.layout_node()).unwrap();
+        let (slot, _) = swatch_slot();
+        let held = match wrap {
+            true => LayoutStyle::new().width(PER_LINE as f32 * (slot.width + GAP) - GAP),
+            false => LayoutStyle::new(),
+        };
+        let held = Container::new(held, vec![widget]).unwrap().dir(direction);
+        let root = Container::new(
+            LayoutStyle::new()
+                .flex_column()
+                .align_items(AlignItems::START),
+            vec![box_item(held)],
+        )
+        .unwrap();
+        let node = root.layout_node();
+        let tree = ComponentList::new(box_item(root));
+        lay_out(node, 800.0, 600.0);
+        List {
+            tree,
+            items,
+            moves,
+            rect,
+            axis,
+            wrap,
+            direction,
+            pressed: (0.0, 0.0),
+        }
+    })
 }
 
 impl List {
@@ -258,6 +260,7 @@ fn the_first_and_the_last_item_open_one_room_at_either_edge() {
         let mut list = letters("abcd", axis, false, DropPreview::Gap);
         let path = [(far(&list, 3, 900.0), "bcd_")];
         carry(&mut list, 0, &path);
+        drop(list);
 
         let mut list = letters("abcd", axis, false, DropPreview::Gap);
         let path = [
@@ -265,6 +268,7 @@ fn the_first_and_the_last_item_open_one_room_at_either_edge() {
             (far(&list, 0, -900.0), "_abc"),
         ];
         carry(&mut list, 3, &path);
+        drop(list);
 
         let mut list = letters("abcd", axis, false, DropPreview::Gap);
         let path = [(far(&list, 0, -900.0), "_bcd")];
@@ -321,6 +325,7 @@ fn across_lines(direction: Direction) {
     ];
     carry(&mut list, 1, &path);
     assert_eq!(*list.moves.borrow(), [(1, 4)]);
+    drop(list);
 
     let mut list = letters_in(
         direction,
@@ -341,7 +346,8 @@ fn across_lines(direction: Direction) {
 #[test]
 fn with_a_line_nothing_moves_and_the_item_stays_where_it_is() {
     let mut list = letters("abcd", Axis::Horizontal, false, DropPreview::Line);
-    list.press(list.slot(1, 0.5));
+    let held = list.slot(1, 0.5);
+    list.press(held);
     for at in [list.slot(3, 0.75), far(&list, 0, -400.0)] {
         assert_eq!(
             list.move_to(at),
@@ -352,7 +358,8 @@ fn with_a_line_nothing_moves_and_the_item_stays_where_it_is() {
             }
         );
     }
-    let landed = list.release(list.slot(3, 0.75));
+    let put_down = list.slot(3, 0.75);
+    let landed = list.release(put_down);
     assert_eq!(landed.slots, ["acdb"]);
 }
 

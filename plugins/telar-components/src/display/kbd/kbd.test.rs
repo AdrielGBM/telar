@@ -1,3 +1,4 @@
+use telar::testing::Scoped;
 use telar::{
     AvailableSpace, BorderRadius, ComponentList, Container, ControlSize, DrawCommand, KeySequence,
     KeyboardConvention, LayoutItem, LayoutStyle, Look, Paint, Reactive, RectStyle,
@@ -70,16 +71,18 @@ fn a_chord_is_spoken_as_the_platform_writes_it() {
     assert_eq!(heard("Mod+Shift+P"), "⇧⌘P");
 }
 
-fn mounted(props: KbdProps) -> ComponentList {
+fn mounted(props: KbdProps) -> Scoped<ComponentList> {
     crate::test_support::fresh_layout_runtime();
-    let caps = kbd(props).unwrap();
-    compute_layout(
-        caps.layout_node(),
-        AvailableSpace::MaxContent,
-        AvailableSpace::MaxContent,
-    )
-    .unwrap();
-    ComponentList::new(caps)
+    telar::testing::scoped(|| {
+        let caps = kbd(props).unwrap();
+        compute_layout(
+            caps.layout_node(),
+            AvailableSpace::MaxContent,
+            AvailableSpace::MaxContent,
+        )
+        .unwrap();
+        ComponentList::new(caps)
+    })
 }
 
 fn first_cap(tree: &ComponentList) -> telar::Rect {
@@ -219,14 +222,16 @@ fn each_way_of_putting_keys_on_caps_follows_the_platform() {
     let drawn = |convention, chord: &'static str, caps: KbdCaps| {
         crate::test_support::fresh_layout_runtime();
         crate::test_support::keyboard(convention);
-        let chord = kbd(KbdProps::props().chord(chord).caps(caps).build()).unwrap();
-        compute_layout(
-            chord.layout_node(),
-            AvailableSpace::MaxContent,
-            AvailableSpace::MaxContent,
-        )
-        .unwrap();
-        let tree = ComponentList::new(chord);
+        let tree = telar::testing::scoped(|| {
+            let chord = kbd(KbdProps::props().chord(chord).caps(caps).build()).unwrap();
+            compute_layout(
+                chord.layout_node(),
+                AvailableSpace::MaxContent,
+                AvailableSpace::MaxContent,
+            )
+            .unwrap();
+            ComponentList::new(chord)
+        });
         tree.commands()
             .iter()
             .filter_map(|c| match c {
@@ -283,22 +288,24 @@ fn a_cap_is_painted_as_its_tone_in_its_variant_looks() {
     ] {
         for tone in [Tone::Ink, Tone::Accent, Tone::Danger] {
             crate::test_support::fresh_layout_runtime();
-            let chord = kbd(KbdProps::props()
-                .chord("K")
-                .tone(tone)
-                .variant(variant)
-                .build())
-            .unwrap();
-            let place = Container::new(LayoutStyle::new(), vec![chord])
-                .unwrap()
-                .declaring(move || telar::Declared::default().with_color(around));
-            compute_layout(
-                place.layout_node(),
-                AvailableSpace::MaxContent,
-                AvailableSpace::MaxContent,
-            )
-            .unwrap();
-            let tree = ComponentList::new(box_item(place));
+            let tree = telar::testing::scoped(|| {
+                let chord = kbd(KbdProps::props()
+                    .chord("K")
+                    .tone(tone)
+                    .variant(variant)
+                    .build())
+                .unwrap();
+                let place = Container::new(LayoutStyle::new(), vec![chord])
+                    .unwrap()
+                    .declaring(move || telar::Declared::default().with_color(around));
+                compute_layout(
+                    place.layout_node(),
+                    AvailableSpace::MaxContent,
+                    AvailableSpace::MaxContent,
+                )
+                .unwrap();
+                ComponentList::new(box_item(place))
+            });
             let look = ToneLook::shown(Reactive::Const(tone), variant);
             let cap = caps(&tree)
                 .first()

@@ -9,6 +9,7 @@ use ui_tree::ComponentList;
 use web_time::Instant;
 
 use super::*;
+use crate::OwnedBuild;
 use crate::accessibility::snapshot;
 use crate::context::{compute_layout, relayout_if_dirty, reset_layout_runtime, set_surface_size};
 use crate::focus;
@@ -28,6 +29,7 @@ struct Mounted {
     viewport: ScrollViewport,
     items: RwSignal<Vec<usize>>,
     clock: Cell<Instant>,
+    _built: OwnedBuild,
 }
 
 impl Mounted {
@@ -37,61 +39,70 @@ impl Mounted {
         focus::clear();
         set_surface_size(geometry_core::Size::new(VIEW, VIEW));
         let items = signal(items);
-        let mut handed = None;
-        let motion = RunMotion::Unfold(tween(Duration::from_millis(PLAY_MS), Easing::Linear));
-        let scroll =
-            LayoutScrollArea::new_with(LayoutStyle::new().width(VIEW).height(VIEW), |viewport| {
-                handed = Some(viewport.clone());
-                let source = move || items.get();
-                let row = |_, item: usize| {
-                    let row = StyledContainer::new(
-                        LayoutStyle::new().height(ROW).flex_shrink(0.0),
-                        move |_: Rect| RectStyle::default().with_fill(painted(item)),
-                        Vec::new(),
-                    )?
-                    .presented(Role::Option, || {})
-                    .a11y_label(move || format!("Row {item}"));
-                    Ok(box_item(row))
-                };
-                let list = match measured {
-                    false => VirtualList::grouped(
-                        LayoutStyle::column(),
-                        viewport,
-                        ROW,
-                        0,
-                        source,
-                        |item: &usize| *item,
-                        |_| None,
-                        motion,
-                        row,
-                    )?,
-                    true => VirtualList::measured_grouped(
-                        LayoutStyle::column(),
-                        VirtualRows::new(viewport, ROW),
-                        0.0,
-                        source,
-                        |item: &usize| *item,
-                        |_| None,
-                        motion,
-                        row,
-                    )?,
-                };
-                Ok(box_item(list))
-            })
+        let ((tree, viewport), built) = OwnedBuild::run(|| {
+            let mut handed = None;
+            let motion = RunMotion::Unfold(tween(Duration::from_millis(PLAY_MS), Easing::Linear));
+            let scroll = LayoutScrollArea::new_with(
+                LayoutStyle::new().width(VIEW).height(VIEW),
+                |viewport| {
+                    handed = Some(viewport.clone());
+                    let source = move || items.get();
+                    let row = |_, item: usize| {
+                        let row = StyledContainer::new(
+                            LayoutStyle::new().height(ROW).flex_shrink(0.0),
+                            move |_: Rect| RectStyle::default().with_fill(painted(item)),
+                            Vec::new(),
+                        )?
+                        .presented(Role::Option, || {})
+                        .a11y_label(move || format!("Row {item}"));
+                        Ok(box_item(row))
+                    };
+                    let list = match measured {
+                        false => VirtualList::grouped(
+                            LayoutStyle::column(),
+                            viewport,
+                            ROW,
+                            0,
+                            source,
+                            |item: &usize| *item,
+                            |_| None,
+                            motion,
+                            row,
+                        )?,
+                        true => VirtualList::measured_grouped(
+                            LayoutStyle::column(),
+                            VirtualRows::new(viewport, ROW),
+                            0.0,
+                            source,
+                            |item: &usize| *item,
+                            |_| None,
+                            motion,
+                            row,
+                        )?,
+                    };
+                    Ok(box_item(list))
+                },
+            )
             .unwrap()
             .stop(Role::ListBox)
             .a11y_label(|| "Things");
-        compute_layout(
-            scroll.layout_node(),
-            AvailableSpace::Definite(VIEW),
-            AvailableSpace::Definite(VIEW),
-        )
-        .unwrap();
+            compute_layout(
+                scroll.layout_node(),
+                AvailableSpace::Definite(VIEW),
+                AvailableSpace::Definite(VIEW),
+            )
+            .unwrap();
+            (
+                ComponentList::new(scroll),
+                handed.expect("the scroll built its content"),
+            )
+        });
         let mounted = Self {
-            tree: ComponentList::new(scroll),
-            viewport: handed.expect("the scroll built its content"),
+            tree,
+            viewport,
             items,
             clock: Cell::new(reactive_core::thread_clock_now()),
+            _built: built,
         };
         mounted.play(PLAY_MS + 50);
         mounted

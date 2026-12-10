@@ -121,6 +121,7 @@ impl Recording {
 fn note_created(node: NodeId) {
     let owner = reactive_core::current_owner();
     let surface = reactive_core::current_surface();
+    with_runtime(|rt| rt.builders.insert(node, owner));
     RECORDINGS.with(|stack| {
         if let Some(innermost) = stack.borrow_mut().last_mut()
             && innermost.claims(surface, owner)
@@ -884,6 +885,18 @@ pub fn live_node_count() -> usize {
     with_runtime_ref(|rt| rt.engine.node_count())
 }
 
+/// The owner each live node was created under, or `None` for one created under no owner at all, whose build runs in the surface root.
+///
+/// What tells a node still written to from one nothing runs for any more: an effect that names a node lives as long as the owner the node was built under.
+pub fn live_node_builders() -> Vec<Option<OwnerId>> {
+    with_runtime_ref(|rt| rt.builders.values().copied().collect())
+}
+
+/// The owner `node` was created under, or `None` for one created under no owner or not held by this runtime: what something made for the node, rather than by it, is made under so that it goes when the node's build does.
+pub fn node_builder(node: NodeId) -> Option<OwnerId> {
+    with_runtime_ref(|rt| rt.builders.get(&node).copied().flatten())
+}
+
 struct LayoutRuntime {
     engine: LayoutEngine,
     /// What the caller placing each placed node lays over the style it declares, and that declared style, so a node that declares another keeps the caller's placement: see [`place_layout`].
@@ -916,6 +929,8 @@ struct LayoutRuntime {
     drawn_leaves: FxHashSet<NodeId>,
     /// The roots each node frees along with itself. See [`free_with`].
     held_roots: FxHashMap<NodeId, Vec<NodeId>>,
+    /// The owner each node was created under. See [`live_node_builders`].
+    builders: FxHashMap<NodeId, Option<OwnerId>>,
     /// What runs after each [`relayout_if_dirty`], keyed by the handle that withdraws it. See [`on_relayout`].
     relayout_hooks: Vec<(u64, Rc<dyn Fn()>)>,
     next_relayout_hook: u64,
@@ -955,6 +970,7 @@ impl LayoutRuntime {
             surface_roots: FxHashSet::default(),
             drawn_leaves: FxHashSet::default(),
             held_roots: FxHashMap::default(),
+            builders: FxHashMap::default(),
             relayout_hooks: Vec::new(),
             next_relayout_hook: 0,
             css_reads: FxHashMap::default(),
@@ -1240,6 +1256,7 @@ impl LayoutRuntime {
             self.sticky_displacements.remove(&at);
             self.surface_roots.remove(&at);
             self.drawn_leaves.remove(&at);
+            self.builders.remove(&at);
         }
         // A freed id is handed out again, so an anchor left naming one would place whatever reuses it.
         for anchors in self.sticky_anchors.values_mut() {

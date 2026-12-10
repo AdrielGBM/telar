@@ -8,6 +8,7 @@ use ui_tree::{Component, EventResult, RenderNode};
 
 use super::*;
 use crate::Container;
+use crate::OwnedBuild;
 use crate::canvas::Canvas;
 use crate::context::{compute_layout, new_container, track_layout};
 use crate::layout_item::LayoutItem;
@@ -357,21 +358,26 @@ fn a_trigger_scrolled_inside_a_scroll_area_anchors_where_it_is_drawn() {
     );
 }
 
-pub(crate) fn make_scroll_area() -> ScrollArea {
+pub(crate) fn make_scroll_area() -> (ScrollArea, OwnedBuild) {
     reset_layout_runtime();
-    let content = Canvas::new(LayoutStyle::new().width(400.0).height(1000.0), |_| {
-        RenderNode::Empty
-    })
-    .unwrap();
-    let node = content.layout_node();
-    let sa = ScrollArea::new(|| Rect::new(0.0, 0.0, 400.0, 300.0), Box::new(content));
+    let ((sa, node), built) = OwnedBuild::run(|| {
+        let content = Canvas::new(LayoutStyle::new().width(400.0).height(1000.0), |_| {
+            RenderNode::Empty
+        })
+        .unwrap();
+        let node = content.layout_node();
+        (
+            ScrollArea::new(|| Rect::new(0.0, 0.0, 400.0, 300.0), Box::new(content)),
+            node,
+        )
+    });
     compute_layout(
         node,
         AvailableSpace::Definite(400.0),
         AvailableSpace::MaxContent,
     )
     .unwrap();
-    sa
+    (sa, built)
 }
 
 /// A wheel turn in the middle of the 400×300 viewport every fixture here uses.
@@ -391,21 +397,26 @@ fn wheel_over(delta: ScrollDelta) -> Event {
     }
 }
 
-fn make_scroll_area_small() -> ScrollArea {
+fn make_scroll_area_small() -> (ScrollArea, OwnedBuild) {
     reset_layout_runtime();
-    let content = Canvas::new(LayoutStyle::new().width(400.0).height(200.0), |_| {
-        RenderNode::Empty
-    })
-    .unwrap();
-    let node = content.layout_node();
-    let sa = ScrollArea::new(|| Rect::new(0.0, 0.0, 400.0, 300.0), Box::new(content));
+    let ((sa, node), built) = OwnedBuild::run(|| {
+        let content = Canvas::new(LayoutStyle::new().width(400.0).height(200.0), |_| {
+            RenderNode::Empty
+        })
+        .unwrap();
+        let node = content.layout_node();
+        (
+            ScrollArea::new(|| Rect::new(0.0, 0.0, 400.0, 300.0), Box::new(content)),
+            node,
+        )
+    });
     compute_layout(
         node,
         AvailableSpace::Definite(400.0),
         AvailableSpace::MaxContent,
     )
     .unwrap();
-    sa
+    (sa, built)
 }
 
 #[test]
@@ -658,7 +669,7 @@ fn as_layout_item_emits_clip_and_vbar_on_overflow() {
 
 #[test]
 fn scroll_lines_updates_offset() {
-    let mut sa = make_scroll_area();
+    let (mut sa, _built) = make_scroll_area();
     sa.on_event(&wheel_over(ScrollDelta::Lines { x: 0.0, y: -3.0 }));
     settle();
     assert_eq!(sa.core.scroll_y.get(), 60.0);
@@ -667,7 +678,7 @@ fn scroll_lines_updates_offset() {
 // A wheel outside this viewport belongs to an ancestor or to an inner scroll that consumed it.
 #[test]
 fn wheel_outside_viewport_does_not_scroll() {
-    let mut sa = make_scroll_area(); // viewport 400x300
+    let (mut sa, _built) = make_scroll_area(); // viewport 400x300
     let result = sa.on_event(&Event::Scrolled {
         delta: ScrollDelta::Lines { x: 0.0, y: -3.0 },
         x: 500.0,
@@ -685,7 +696,7 @@ fn wheel_outside_viewport_does_not_scroll() {
 /// The wheel carries where it happened, so the first one lands correctly even though the pointer has never moved — the case a viewport that tracked moves itself could only guess at.
 #[test]
 fn wheel_inside_viewport_scrolls_without_a_prior_move() {
-    let mut sa = make_scroll_area();
+    let (mut sa, _built) = make_scroll_area();
     sa.on_event(&wheel_over(ScrollDelta::Lines { x: 0.0, y: -3.0 }));
     settle();
     assert!(
@@ -701,7 +712,7 @@ fn a_surface_that_cannot_show_the_gap_takes_the_notch_whole() {
         smooth_wheel: false,
         ..platform_core::SurfaceConventions::default()
     });
-    let mut sa = make_scroll_area();
+    let (mut sa, _built) = make_scroll_area();
     sa.on_event(&wheel_over(ScrollDelta::Lines { x: 0.0, y: -3.0 }));
     assert_eq!(sa.core.scroll_y.get(), 60.0, "no frame clock involved");
 }
@@ -709,7 +720,7 @@ fn a_surface_that_cannot_show_the_gap_takes_the_notch_whole() {
 /// A finger landing on a laptop that has both a wheel and a touch screen takes the offset over.
 #[test]
 fn a_press_catches_a_notch_still_being_covered() {
-    let mut sa = make_scroll_area();
+    let (mut sa, _built) = make_scroll_area();
     sa.on_event(&wheel_over(ScrollDelta::Lines { x: 0.0, y: -3.0 }));
     let start = reactive_core::thread_clock_now();
     tick_at(start);
@@ -729,28 +740,28 @@ fn a_press_catches_a_notch_still_being_covered() {
 
 #[test]
 fn scroll_pixels_updates_offset() {
-    let mut sa = make_scroll_area();
+    let (mut sa, _built) = make_scroll_area();
     sa.on_event(&wheel_over(ScrollDelta::Pixels { x: 0.0, y: -80.0 }));
     assert_eq!(sa.core.scroll_y.get(), 80.0);
 }
 
 #[test]
 fn scroll_clamps_to_max() {
-    let mut sa = make_scroll_area();
+    let (mut sa, _built) = make_scroll_area();
     sa.on_event(&wheel_over(ScrollDelta::Pixels { x: 0.0, y: -9999.0 }));
     assert_eq!(sa.core.scroll_y.get(), 700.0);
 }
 
 #[test]
 fn scroll_clamps_to_zero() {
-    let mut sa = make_scroll_area();
+    let (mut sa, _built) = make_scroll_area();
     sa.on_event(&wheel_over(ScrollDelta::Pixels { x: 0.0, y: 9999.0 }));
     assert_eq!(sa.core.scroll_y.get(), 0.0);
 }
 
 #[test]
 fn a_press_outside_the_viewport_is_not_this_areas() {
-    let mut sa = make_scroll_area();
+    let (mut sa, _built) = make_scroll_area();
     let result = sa.on_event(&Event::PointerPressed {
         x: 500.0,
         y: 100.0,
@@ -848,7 +859,7 @@ fn moves_and_releases_outside_the_viewport_reach_the_content_as_covered() {
 
 #[test]
 fn view_emits_clip_and_scrollbar_when_content_overflows() {
-    let sa = make_scroll_area();
+    let (sa, _built) = make_scroll_area();
     sa.core.bars_up();
     let view = sa.view();
     if let RenderNode::Group { children, .. } = view {
@@ -871,7 +882,7 @@ fn view_emits_clip_and_scrollbar_when_content_overflows() {
 
 #[test]
 fn view_no_scrollbar_when_content_fits() {
-    let sa = make_scroll_area_small();
+    let (sa, _built) = make_scroll_area_small();
     let view = sa.view();
     if let RenderNode::Group { children, .. } = view {
         assert!(
@@ -949,26 +960,31 @@ fn child_receives_offset_pointer_event() {
     );
 }
 
-pub(crate) fn make_scroll_area_wide() -> ScrollArea {
+pub(crate) fn make_scroll_area_wide() -> (ScrollArea, OwnedBuild) {
     reset_layout_runtime();
-    let content = Canvas::new(LayoutStyle::new().width(1000.0).height(300.0), |_| {
-        RenderNode::Empty
-    })
-    .unwrap();
-    let node = content.layout_node();
-    let sa = ScrollArea::new(|| Rect::new(0.0, 0.0, 400.0, 300.0), Box::new(content));
+    let ((sa, node), built) = OwnedBuild::run(|| {
+        let content = Canvas::new(LayoutStyle::new().width(1000.0).height(300.0), |_| {
+            RenderNode::Empty
+        })
+        .unwrap();
+        let node = content.layout_node();
+        (
+            ScrollArea::new(|| Rect::new(0.0, 0.0, 400.0, 300.0), Box::new(content)),
+            node,
+        )
+    });
     compute_layout(
         node,
         AvailableSpace::Definite(1000.0),
         AvailableSpace::MaxContent,
     )
     .unwrap();
-    sa
+    (sa, built)
 }
 
 #[test]
 fn scroll_x_lines_updates_offset() {
-    let mut sa = make_scroll_area_wide();
+    let (mut sa, _built) = make_scroll_area_wide();
     sa.on_event(&wheel_over(ScrollDelta::Lines { x: -3.0, y: 0.0 }));
     settle();
     assert_eq!(sa.core.scroll_x.get(), 60.0);
@@ -976,28 +992,28 @@ fn scroll_x_lines_updates_offset() {
 
 #[test]
 fn scroll_x_pixels_updates_offset() {
-    let mut sa = make_scroll_area_wide();
+    let (mut sa, _built) = make_scroll_area_wide();
     sa.on_event(&wheel_over(ScrollDelta::Pixels { x: -80.0, y: 0.0 }));
     assert_eq!(sa.core.scroll_x.get(), 80.0);
 }
 
 #[test]
 fn scroll_x_clamps_to_max() {
-    let mut sa = make_scroll_area_wide();
+    let (mut sa, _built) = make_scroll_area_wide();
     sa.on_event(&wheel_over(ScrollDelta::Pixels { x: -9999.0, y: 0.0 }));
     assert_eq!(sa.core.scroll_x.get(), 600.0);
 }
 
 #[test]
 fn scroll_x_clamps_to_zero() {
-    let mut sa = make_scroll_area_wide();
+    let (mut sa, _built) = make_scroll_area_wide();
     sa.on_event(&wheel_over(ScrollDelta::Pixels { x: 9999.0, y: 0.0 }));
     assert_eq!(sa.core.scroll_x.get(), 0.0);
 }
 
 #[test]
 fn view_emits_hbar_when_content_overflows_x() {
-    let sa = make_scroll_area_wide();
+    let (sa, _built) = make_scroll_area_wide();
     sa.core.bars_up();
     let view = sa.view();
     if let RenderNode::Group { children, .. } = view {
@@ -1024,7 +1040,7 @@ fn view_emits_hbar_when_content_overflows_x() {
 
 #[test]
 fn view_no_hbar_when_content_fits_x() {
-    let sa = make_scroll_area();
+    let (sa, _built) = make_scroll_area();
     let view = sa.view();
     if let RenderNode::Group { children, .. } = view {
         assert_eq!(children.len(), 3);
@@ -1086,22 +1102,24 @@ fn a_release_over_content_scrolled_out_of_view_fires_no_tap() {
 
 #[test]
 fn an_area_with_no_room_the_way_the_wheel_turns_hands_it_on() {
-    let mut wide = make_scroll_area_wide();
+    let (mut wide, built) = make_scroll_area_wide();
     let result = wide.on_event(&wheel_over(ScrollDelta::Pixels { x: 0.0, y: -80.0 }));
     assert_eq!(result, EventResult::Ignored, "it only scrolls sideways");
+    drop(built);
 
-    let mut fits = make_scroll_area_small();
+    let (mut fits, built) = make_scroll_area_small();
     let result = fits.on_event(&wheel_over(ScrollDelta::Pixels { x: 0.0, y: -80.0 }));
     assert_eq!(result, EventResult::Ignored, "nothing overflows it");
+    drop(built);
 
-    let mut tall = make_scroll_area();
+    let (mut tall, _built) = make_scroll_area();
     let result = tall.on_event(&wheel_over(ScrollDelta::Pixels { x: 0.0, y: 80.0 }));
     assert_eq!(result, EventResult::Ignored, "it is at its start already");
 }
 
 #[test]
 fn an_area_at_its_end_hands_the_wheel_on_and_takes_it_back_turned_the_other_way() {
-    let mut sa = make_scroll_area();
+    let (mut sa, _built) = make_scroll_area();
     let down = wheel_over(ScrollDelta::Pixels { x: 0.0, y: -9999.0 });
     assert_eq!(sa.on_event(&down), EventResult::Handled);
     assert_eq!(sa.on_event(&down), EventResult::Ignored);
@@ -1167,18 +1185,21 @@ fn a_wheel_over_an_inner_area_that_cannot_take_it_scrolls_the_one_around_it() {
 
 fn scroll_area_laid_out_in_bounded_flex(row: bool, style: LayoutStyle) -> Rect {
     reset_layout_runtime();
-    let content = Canvas::new(LayoutStyle::new().width(900.0).height(900.0), |_| {
-        RenderNode::Empty
-    })
-    .unwrap();
-    let scroll = LayoutScrollArea::new(style, Box::new(content)).unwrap();
-    let scroll_node = scroll.layout_node();
-    let parent = if row {
-        LayoutStyle::new().flex_row().width(200.0).height(100.0)
-    } else {
-        LayoutStyle::new().flex_column().width(200.0).height(100.0)
-    };
-    let surface = new_container(parent, &[scroll_node]).unwrap();
+    let ((_scroll, scroll_node, surface), _built) = OwnedBuild::run(|| {
+        let content = Canvas::new(LayoutStyle::new().width(900.0).height(900.0), |_| {
+            RenderNode::Empty
+        })
+        .unwrap();
+        let scroll = LayoutScrollArea::new(style, Box::new(content)).unwrap();
+        let scroll_node = scroll.layout_node();
+        let parent = if row {
+            LayoutStyle::new().flex_row().width(200.0).height(100.0)
+        } else {
+            LayoutStyle::new().flex_column().width(200.0).height(100.0)
+        };
+        let surface = new_container(parent, &[scroll_node]).unwrap();
+        (scroll, scroll_node, surface)
+    });
     compute_layout(
         surface,
         AvailableSpace::Definite(200.0),
@@ -1215,25 +1236,27 @@ fn a_scroll_area_in_a_bounded_row_shrinks_and_scrolls_without_a_zero_minimum() {
 /// The border colors a control scroll area draws while the keyboard is on it, once its rule answers `ring`.
 fn ring_bands(ring: Option<crate::FocusRing>) -> Vec<renderer_core::Paint> {
     reset_layout_runtime();
-    let content = Canvas::new(LayoutStyle::new().width(100.0).height(40.0), |_| {
-        RenderNode::Empty
-    })
-    .unwrap();
-    let scroll = LayoutScrollArea::new(
-        LayoutStyle::new().width(100.0).height(40.0),
-        Box::new(content),
-    )
-    .unwrap()
-    .stop(crate::focus::Role::ListBox)
-    .focus_ring(move || ring);
-    compute_layout(
-        scroll.layout_node(),
-        AvailableSpace::Definite(100.0),
-        AvailableSpace::Definite(40.0),
-    )
-    .unwrap();
-    crate::focus::request(scroll.focus_id().expect("a control holds focus"));
-    let tree = crate::ComponentList::new(crate::box_item(scroll));
+    let (tree, _built) = OwnedBuild::run(|| {
+        let content = Canvas::new(LayoutStyle::new().width(100.0).height(40.0), |_| {
+            RenderNode::Empty
+        })
+        .unwrap();
+        let scroll = LayoutScrollArea::new(
+            LayoutStyle::new().width(100.0).height(40.0),
+            Box::new(content),
+        )
+        .unwrap()
+        .stop(crate::focus::Role::ListBox)
+        .focus_ring(move || ring);
+        compute_layout(
+            scroll.layout_node(),
+            AvailableSpace::Definite(100.0),
+            AvailableSpace::Definite(40.0),
+        )
+        .unwrap();
+        crate::focus::request(scroll.focus_id().expect("a control holds focus"));
+        crate::ComponentList::new(crate::box_item(scroll))
+    });
     tree.commands()
         .iter()
         .filter_map(|command| match command {

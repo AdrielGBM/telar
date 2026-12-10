@@ -1149,11 +1149,6 @@ const GUEST_OWN: &[(&str, &str, &str)] = &[
         "the app's own deferred disposal queue",
     ),
     (
-        "crates/ui/ui-core/src/disposal.rs",
-        "LIVE_BUILDS",
-        "the app's own deferred disposal queue",
-    ),
-    (
         "crates/ui/ui-core/src/presence.rs",
         "EXITS",
         "the app's own exiting presences, which its host waits on before unmapping",

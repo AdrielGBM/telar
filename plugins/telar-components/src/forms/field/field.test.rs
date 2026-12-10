@@ -1,3 +1,4 @@
+use telar::testing::Scoped;
 use telar::{
     AccessNode, Children, Color, ComponentList, ControlSize, DrawCommand, LayoutItem, Role, signal,
 };
@@ -6,7 +7,10 @@ use crate::{CheckboxProps, FieldProps, checkbox, field};
 
 const SNAPPING: &str = "Objects snap to the 8 px grid as you move them";
 
-fn around_checkbox(field_props: FieldProps, checkbox_props: CheckboxProps) -> ComponentList {
+fn around_checkbox(
+    field_props: FieldProps,
+    checkbox_props: CheckboxProps,
+) -> Scoped<ComponentList> {
     let props = std::cell::RefCell::new(Some(checkbox_props));
     let control = Children::one(move || {
         checkbox(
@@ -16,13 +20,15 @@ fn around_checkbox(field_props: FieldProps, checkbox_props: CheckboxProps) -> Co
                 .expect("the control is built once"),
         )
     });
-    let item: Box<dyn LayoutItem> = field(FieldProps {
-        children: control,
-        ..field_props
+    telar::testing::scoped(|| {
+        let item: Box<dyn LayoutItem> = field(FieldProps {
+            children: control,
+            ..field_props
+        })
+        .unwrap();
+        telar::testing::lay_out(item.layout_node(), 400.0, 200.0);
+        ComponentList::new(item)
     })
-    .unwrap();
-    telar::testing::lay_out(item.layout_node(), 400.0, 200.0);
-    ComponentList::new(item)
 }
 
 fn heard(tree: &ComponentList) -> Vec<AccessNode> {

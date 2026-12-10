@@ -121,18 +121,20 @@ fn a_padded_preview_starts_at_the_inline_start_corner_under_rtl() {
     ] {
         crate::reset_layout_runtime();
         set_direction(direction);
-        let preview = Container::new(LayoutStyle::new().width(80.0).height(40.0), Vec::new())
-            .map(|preview| Box::new(preview) as Box<dyn LayoutItem>)
+        let placed = crate::testing::scoped(|| {
+            let preview = Container::new(LayoutStyle::new().width(80.0).height(40.0), Vec::new())
+                .map(|preview| Box::new(preview) as Box<dyn LayoutItem>)
+                .unwrap();
+            let node = preview.layout_node();
+            let page = page(Layout::Padded, signal(None), preview, None, None).unwrap();
+            compute_layout(
+                page.layout_node(),
+                AvailableSpace::Definite(300.0),
+                AvailableSpace::Definite(200.0),
+            )
             .unwrap();
-        let node = preview.layout_node();
-        let page = page(Layout::Padded, signal(None), preview, None, None).unwrap();
-        compute_layout(
-            page.layout_node(),
-            AvailableSpace::Definite(300.0),
-            AvailableSpace::Definite(200.0),
-        )
-        .unwrap();
-        let placed = crate::absolute_rect(node).unwrap();
+            crate::absolute_rect(node).unwrap()
+        });
         set_direction(Direction::Ltr);
         assert_eq!((placed.x, placed.y), (x, PAGE_PADDING), "{direction:?}");
     }
@@ -149,17 +151,20 @@ fn a_measured_page_reports_the_preview_height_with_its_padding_and_a_fullscreen_
         (Layout::Fullscreen, 0.0),
     ] {
         crate::reset_layout_runtime();
-        let preview = Container::new(LayoutStyle::new().width(80.0).height(40.0), Vec::new())
-            .map(|preview| Box::new(preview) as Box<dyn LayoutItem>)
-            .unwrap();
         let measured = signal(0.0);
-        let page = page(layout, signal(None), preview, Some(measured), None).unwrap();
-        compute_layout(
-            page.layout_node(),
-            AvailableSpace::Definite(300.0),
-            AvailableSpace::Definite(200.0),
-        )
-        .unwrap();
+        let _page = crate::testing::scoped(|| {
+            let preview = Container::new(LayoutStyle::new().width(80.0).height(40.0), Vec::new())
+                .map(|preview| Box::new(preview) as Box<dyn LayoutItem>)
+                .unwrap();
+            let page = page(layout, signal(None), preview, Some(measured), None).unwrap();
+            compute_layout(
+                page.layout_node(),
+                AvailableSpace::Definite(300.0),
+                AvailableSpace::Definite(200.0),
+            )
+            .unwrap();
+            page
+        });
         assert_eq!(measured.get(), expected, "{layout:?}");
     }
 }
@@ -171,25 +176,27 @@ fn a_preview_is_never_given_more_width_than_its_canvas() {
 
     for layout in [Layout::Padded, Layout::Centered] {
         crate::reset_layout_runtime();
-        let preview = Container::new(
-            LayoutStyle::new()
-                .width(300.0)
-                .max_width(SizeDimension::Percent(1.0))
-                .min_width(0.0)
-                .height(40.0),
-            Vec::new(),
-        )
-        .map(|preview| Box::new(preview) as Box<dyn LayoutItem>)
-        .unwrap();
-        let node = preview.layout_node();
-        let page = page(layout, signal(None), preview, None, None).unwrap();
-        compute_layout(
-            page.layout_node(),
-            AvailableSpace::Definite(180.0),
-            AvailableSpace::Definite(200.0),
-        )
-        .unwrap();
-        let placed = crate::absolute_rect(node).unwrap();
+        let placed = crate::testing::scoped(|| {
+            let preview = Container::new(
+                LayoutStyle::new()
+                    .width(300.0)
+                    .max_width(SizeDimension::Percent(1.0))
+                    .min_width(0.0)
+                    .height(40.0),
+                Vec::new(),
+            )
+            .map(|preview| Box::new(preview) as Box<dyn LayoutItem>)
+            .unwrap();
+            let node = preview.layout_node();
+            let page = page(layout, signal(None), preview, None, None).unwrap();
+            compute_layout(
+                page.layout_node(),
+                AvailableSpace::Definite(180.0),
+                AvailableSpace::Definite(200.0),
+            )
+            .unwrap();
+            crate::absolute_rect(node).unwrap()
+        });
         let room = match layout {
             Layout::Padded => 180.0 - 2.0 * PAGE_PADDING,
             _ => 180.0,

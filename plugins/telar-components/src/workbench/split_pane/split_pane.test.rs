@@ -1,8 +1,10 @@
 use std::cell::Cell;
 use std::rc::Rc;
 
-use telar::testing::{counted_press, hold, moved, named, press, release};
-use telar::{Axis, Component, Delivery, LayoutItem, NamedKey, PressCount, Text, focus};
+use telar::testing::{Scoped, counted_press, hold, moved, named, press, release, scoped};
+use telar::{
+    Axis, Component, ComponentList, Delivery, LayoutItem, NamedKey, PressCount, Text, focus,
+};
 
 use telar::{
     Accessible, BorderRadius, Children, Direction, LayoutStyle, Rect, RectStyle, Role, RwSignal,
@@ -39,6 +41,10 @@ fn labeled(label: &'static str) -> Children {
     })
 }
 
+fn panes() -> [Children; 2] {
+    [labeled("first"), labeled("second")]
+}
+
 struct Split {
     item: Box<dyn LayoutItem>,
     root: RwSignal<Rect>,
@@ -47,8 +53,44 @@ struct Split {
 }
 
 impl Split {
-    fn build(props: SplitPaneProps) -> Self {
-        Self::holding(props, [labeled("first"), labeled("second")])
+    fn build(props: SplitPaneProps) -> Scoped<Self> {
+        Self::holding(props, panes())
+    }
+
+    fn holding(props: SplitPaneProps, panes: [Children; 2]) -> Scoped<Self> {
+        Self::held_as(props, panes, |split| split)
+    }
+
+    fn held_as<T>(
+        props: SplitPaneProps,
+        [first, second]: [Children; 2],
+        hold: impl FnOnce(Self) -> T,
+    ) -> Scoped<T> {
+        crate::test_support::fresh_layout_runtime();
+        telar::testing::reset_keyboard();
+        focus::clear();
+        let direction = props.orientation;
+        scoped(|| {
+            let item = split_pane(SplitPaneProps {
+                first,
+                second,
+                ..props
+            })
+            .unwrap();
+            let node = item.layout_node();
+            let root = telar::track_layout(node).unwrap();
+            telar::testing::lay_out(node, WIDTH, HEIGHT);
+            hold(Self {
+                item,
+                root,
+                direction,
+                bar: bar_thickness(),
+            })
+        })
+    }
+
+    fn mounted(self) -> ComponentList {
+        ComponentList::new(self.item)
     }
 
     /// Two clicks at `(x, y)`, the second press counted as the second of the run.
@@ -56,28 +98,6 @@ impl Split {
         for count in [PressCount::ONE, PressCount::TWO] {
             self.item.on_event(&counted_press(x, y, count));
             self.item.on_event(&release(x, y));
-        }
-    }
-
-    fn holding(props: SplitPaneProps, [first, second]: [Children; 2]) -> Self {
-        crate::test_support::fresh_layout_runtime();
-        telar::testing::reset_keyboard();
-        focus::clear();
-        let direction = props.orientation;
-        let item = split_pane(SplitPaneProps {
-            first,
-            second,
-            ..props
-        })
-        .unwrap();
-        let node = item.layout_node();
-        let root = telar::track_layout(node).unwrap();
-        telar::testing::lay_out(node, WIDTH, HEIGHT);
-        Self {
-            item,
-            root,
-            direction,
-            bar: bar_thickness(),
         }
     }
 
@@ -257,13 +277,14 @@ fn limits_that_no_pane_can_keep_to_are_refused() {
 #[test]
 fn escape_during_a_drag_restores_the_size() {
     let size = signal(200.0f32);
-    let split = Split::build(props(size));
-    let (x, y) = split.bar_center();
-    let mut tree = telar::ComponentList::new(split.item);
-    telar::testing::route(&mut tree, &press(x, y));
-    telar::testing::route(&mut tree, &moved(x + 40.0, y));
+    let mut laid = Split::held_as(props(size), panes(), |split| {
+        (split.bar_center(), split.mounted())
+    });
+    let ((x, y), tree) = &mut *laid;
+    telar::testing::route(tree, &press(*x, *y));
+    telar::testing::route(tree, &moved(*x + 40.0, *y));
     assert_eq!(size.get(), 240.0);
-    telar::testing::route(&mut tree, &named(NamedKey::Escape));
+    telar::testing::route(tree, &named(NamedKey::Escape));
     assert_eq!(size.get(), 200.0);
 }
 
@@ -320,13 +341,14 @@ fn a_pane_that_does_not_collapse_is_never_shut_by_a_drag() {
 #[test]
 fn escape_during_a_drag_that_shut_the_pane_opens_it_again() {
     let (size, collapsed) = (signal(200.0f32), signal(false));
-    let split = Split::build(snapping(size, collapsed));
-    let (x, y) = split.bar_center();
-    let mut tree = telar::ComponentList::new(split.item);
-    telar::testing::route(&mut tree, &press(x, y));
-    telar::testing::route(&mut tree, &moved(x - 130.0, y));
+    let mut laid = Split::held_as(snapping(size, collapsed), panes(), |split| {
+        (split.bar_center(), split.mounted())
+    });
+    let ((x, y), tree) = &mut *laid;
+    telar::testing::route(tree, &press(*x, *y));
+    telar::testing::route(tree, &moved(*x - 130.0, *y));
     assert!(collapsed.get());
-    telar::testing::route(&mut tree, &named(NamedKey::Escape));
+    telar::testing::route(tree, &named(NamedKey::Escape));
     assert!(!collapsed.get());
     assert_eq!(size.get(), 200.0);
 }
@@ -538,8 +560,7 @@ fn a_stacked_splitter_is_a_horizontal_bar() {
 
 /// What a reader calls the splitter of a split built from `props`.
 fn splitter_name(props: SplitPaneProps) -> String {
-    let split = Split::build(props);
-    let tree = telar::ComponentList::new(split.item);
+    let tree = Split::held_as(props, panes(), Split::mounted);
     let nodes = telar::inspect::snapshot(&tree.commands());
     nodes
         .iter()
@@ -769,17 +790,23 @@ fn past_the_grab_strip_the_pane_takes_the_press() {
 
 fn past_the_strip_the_pane_takes_the_press(direction: Axis) {
     let panes = heard();
-    let split = Split::holding(sized(direction, signal(200.0)), listening(&panes));
-    let reach = (bar_thickness() / 2.0).max((telar::MIN_TARGET - bar_thickness()) / 2.0);
-    let past = f64::from(bar_thickness() / 2.0 + reach + 1.0);
-    let points: Vec<_> = [-1.0, 1.0]
-        .into_iter()
-        .map(|side| split.across(side * past))
-        .collect();
-    let mut tree = telar::ComponentList::new(split.item);
-    for (pane, (x, y)) in panes.iter().zip(points) {
-        telar::testing::route(&mut tree, &press(x, y));
-        telar::testing::route(&mut tree, &release(x, y));
+    let mut laid = Split::held_as(
+        sized(direction, signal(200.0)),
+        listening(&panes),
+        |split| {
+            let reach = (bar_thickness() / 2.0).max((telar::MIN_TARGET - bar_thickness()) / 2.0);
+            let past = f64::from(bar_thickness() / 2.0 + reach + 1.0);
+            let points: Vec<_> = [-1.0, 1.0]
+                .into_iter()
+                .map(|side| split.across(side * past))
+                .collect();
+            (points, split.mounted())
+        },
+    );
+    let (points, tree) = &mut *laid;
+    for (pane, &(x, y)) in panes.iter().zip(points.iter()) {
+        telar::testing::route(tree, &press(x, y));
+        telar::testing::route(tree, &release(x, y));
         assert_eq!(
             pane.presses.get(),
             1,
@@ -792,8 +819,7 @@ fn past_the_strip_the_pane_takes_the_press(direction: Axis) {
 #[test]
 fn a_reader_is_told_the_splitter_s_grab_area() {
     for direction in [Axis::Horizontal, Axis::Vertical] {
-        let split = Split::build(sized(direction, signal(200.0)));
-        let tree = telar::ComponentList::new(split.item);
+        let tree = Split::held_as(sized(direction, signal(200.0)), panes(), Split::mounted);
         let told = telar::inspect::snapshot(&tree.commands())
             .into_iter()
             .find(|node| node.role == Role::Splitter)
@@ -825,8 +851,7 @@ fn buttons() -> [Children; 2] {
 #[test]
 fn a_splitter_boxed_in_by_buttons_filling_the_panes_is_reported_too_small() {
     for direction in [Axis::Horizontal, Axis::Vertical] {
-        let split = Split::holding(sized(direction, signal(200.0)), buttons());
-        let tree = telar::ComponentList::new(split.item);
+        let tree = Split::held_as(sized(direction, signal(200.0)), buttons(), Split::mounted);
         let commands = tree.commands();
         let told = telar::inspect::snapshot(&commands)
             .into_iter()
@@ -850,25 +875,22 @@ fn a_splitter_boxed_in_by_buttons_filling_the_panes_is_reported_too_small() {
 #[test]
 fn a_drag_lights_a_rule_in_the_middle_of_the_gap_as_every_resize_handle_does() {
     for divider in [true, false] {
-        let split = Split::build(
+        let mut laid = Split::held_as(
             SplitPaneProps::props()
                 .size(PaneSize::Px(signal(200.0).into()))
                 .divider(divider)
                 .build(),
+            panes(),
+            |split| (split.bar_center(), split.mounted()),
         );
-        let (x, y) = split.bar_center();
-        let mut tree = telar::ComponentList::new(split.item);
+        let ((x, y), tree) = &mut *laid;
         let at_rest = divider.then(|| shared::border().into());
-        assert_eq!(rule_fill(&tree), at_rest, "at rest");
-        telar::testing::route(&mut tree, &press(x, y));
-        telar::testing::route(&mut tree, &moved(x + 20.0, y));
-        assert_eq!(
-            rule_fill(&tree),
-            Some(shared::ink().into()),
-            "while dragged"
-        );
-        telar::testing::route(&mut tree, &release(x + 20.0, y));
-        assert_eq!(rule_fill(&tree), at_rest, "let go");
+        assert_eq!(rule_fill(tree), at_rest, "at rest");
+        telar::testing::route(tree, &press(*x, *y));
+        telar::testing::route(tree, &moved(*x + 20.0, *y));
+        assert_eq!(rule_fill(tree), Some(shared::ink().into()), "while dragged");
+        telar::testing::route(tree, &release(*x + 20.0, *y));
+        assert_eq!(rule_fill(tree), at_rest, "let go");
     }
 }
 
@@ -1007,8 +1029,11 @@ fn inside_main(commands: &[telar::DrawCommand]) -> Vec<(String, bool)> {
 #[test]
 fn a_region_holds_the_pane_that_takes_the_rest_and_the_splitter() {
     for (direction, sized) in SPLITS {
-        let split = Split::build(in_region(direction, sized, signal(200.0), signal(false)));
-        let tree = telar::ComponentList::new(split.item);
+        let tree = Split::held_as(
+            in_region(direction, sized, signal(200.0), signal(false)),
+            panes(),
+            Split::mounted,
+        );
         let rest_first = sized == SizedPane::Second;
         let expected = [
             ("first".to_string(), rest_first),
@@ -1053,16 +1078,20 @@ fn a_region_leaves_the_panes_where_they_were() {
 fn the_splitter_stays_in_the_region_and_reopens_a_collapsed_pane() {
     for (direction, sized) in SPLITS {
         let collapsed = signal(true);
-        let split = Split::build(in_region(direction, sized, signal(200.0), collapsed));
-        assert_eq!(split.applied(), 0.0, "{direction:?} {sized:?}");
-        let mut tree = telar::ComponentList::new(split.item);
+        let mut laid = Split::held_as(
+            in_region(direction, sized, signal(200.0), collapsed),
+            panes(),
+            |split| (split.applied(), split.mounted()),
+        );
+        let (applied, tree) = &mut *laid;
+        assert_eq!(*applied, 0.0, "{direction:?} {sized:?}");
         let drawn = inside_main(&tree.commands());
         assert!(
             drawn.contains(&("splitter".to_string(), true)),
             "{direction:?} {sized:?}: {drawn:?}"
         );
         focus::focus_next();
-        telar::testing::route(&mut tree, &named(NamedKey::Enter));
+        telar::testing::route(tree, &named(NamedKey::Enter));
         assert!(!collapsed.get(), "{direction:?} {sized:?}");
     }
 }
@@ -1157,8 +1186,7 @@ impl telar::ThemeTokens for Plain {
 fn bar_paint(style: Option<SurfaceAmendment>) -> (Rect, RectStyle) {
     let mut props = SplitPaneProps::props().build();
     props.style = style;
-    let split = Split::build(props);
-    telar::ComponentList::new(split.item)
+    Split::held_as(props, panes(), Split::mounted)
         .commands()
         .iter()
         .find_map(|command| match command {
@@ -1256,16 +1284,18 @@ fn toward_end(sized: SizedPane) -> f32 {
 fn the_rule_between_rounded_panes_stops_short_of_their_curves() {
     let radius = 10.0;
     for direction in [Axis::Horizontal, Axis::Vertical] {
-        let split = Split::build(
+        let laid = Split::held_as(
             SplitPaneProps::props()
                 .orientation(direction)
                 .size(PaneSize::Px(signal(200.0).into()))
                 .divider(true)
                 .radius(radius)
                 .build(),
+            panes(),
+            |split| (split.root, split.mounted()),
         );
-        let tree = telar::ComponentList::new(split.item);
-        let root = split.root.get();
+        let (root, tree) = &*laid;
+        let root = root.get();
         let rule = tree
             .commands()
             .iter()

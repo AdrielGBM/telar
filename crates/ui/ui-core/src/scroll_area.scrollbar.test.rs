@@ -1,5 +1,6 @@
 use super::tests::{make_scroll_area, make_scroll_area_wide};
 use super::*;
+use crate::OwnedBuild;
 use crate::canvas::Canvas;
 use crate::context::{compute_layout, reset_layout_runtime};
 use crate::test_support::tick_at;
@@ -35,14 +36,14 @@ fn released(x: f32, y: f32) -> Event {
 }
 
 // Viewport 400x300 over content 400x1000: a 90px thumb with 210px of travel over 700px of scroll.
-fn tall() -> ScrollArea {
+fn tall() -> (ScrollArea, OwnedBuild) {
     make_scroll_area()
 }
 
 /// The content moves by its own range, not by the distance the thumb was dragged.
 #[test]
 fn dragging_the_thumb_moves_the_content_in_proportion() {
-    let mut sa = tall();
+    let (mut sa, _built) = tall();
     sa.on_event(&moved(396.0, 45.0));
     assert_eq!(sa.on_event(&press(396.0, 45.0)), EventResult::Handled);
     sa.on_event(&moved(396.0, 150.0));
@@ -57,7 +58,7 @@ fn dragging_the_thumb_moves_the_content_in_proportion() {
 
 #[test]
 fn the_thumb_is_grabbed_where_it_was_taken_hold_of() {
-    let mut sa = tall();
+    let (mut sa, _built) = tall();
     // Held near its lower edge: the thumb must not jump so its top lands under the pointer.
     sa.on_event(&moved(396.0, 80.0));
     sa.on_event(&press(396.0, 80.0));
@@ -67,7 +68,7 @@ fn the_thumb_is_grabbed_where_it_was_taken_hold_of() {
 
 #[test]
 fn a_press_on_the_track_pages_toward_it() {
-    let mut sa = tall();
+    let (mut sa, _built) = tall();
     sa.on_event(&moved(396.0, 200.0));
     sa.on_event(&press(396.0, 200.0));
     assert_eq!(sa.core.scroll_y.get(), 300.0, "one viewport down");
@@ -79,7 +80,7 @@ fn a_press_on_the_track_pages_toward_it() {
 
 #[test]
 fn letting_go_ends_the_drag() {
-    let mut sa = tall();
+    let (mut sa, _built) = tall();
     sa.on_event(&moved(396.0, 45.0));
     sa.on_event(&press(396.0, 45.0));
     sa.on_event(&moved(396.0, 150.0));
@@ -92,7 +93,7 @@ fn letting_go_ends_the_drag() {
 /// The bar is a strip at the edge; a press anywhere else is the content's.
 #[test]
 fn a_press_beside_the_bar_is_not_a_grab() {
-    let mut sa = tall();
+    let (mut sa, _built) = tall();
     sa.on_event(&press(100.0, 45.0));
     sa.on_event(&moved(100.0, 250.0));
     assert_eq!(sa.core.scroll_y.get(), 0.0);
@@ -157,7 +158,7 @@ fn content_a_fraction_wider_than_its_snapped_viewport_does_not_scroll() {
 /// Viewport 400x300 over content 1000x300: a 160px thumb with 240px of travel over 600px of scroll.
 #[test]
 fn the_horizontal_bar_drags_the_same_way() {
-    let mut sa = make_scroll_area_wide();
+    let (mut sa, _built) = make_scroll_area_wide();
     sa.on_event(&moved(80.0, 296.0));
     assert_eq!(sa.on_event(&press(80.0, 296.0)), EventResult::Handled);
     sa.on_event(&moved(200.0, 296.0));
@@ -217,7 +218,7 @@ fn thumb_rect(view: RenderNode) -> (f32, BorderRadius) {
 #[test]
 fn default_style_follows_the_theme_after_construction() {
     theme_core::set_theme(Silent);
-    let sa = tall();
+    let (sa, _built) = tall();
     sa.core.bars_up();
     assert_eq!(thumb_rect(sa.view()), (6.0, BorderRadius::all(3.0)));
 
@@ -249,7 +250,7 @@ fn bars_drawn(sa: &ScrollArea) -> bool {
 #[test]
 fn the_bars_come_up_as_the_area_opens_and_keep_out_of_the_way_until_the_content_moves() {
     reactive_core::reset_timers();
-    let mut sa = tall();
+    let (mut sa, _built) = tall();
     settle_fade();
     assert!(bars_drawn(&sa), "opening shows how far the content goes");
     idle();
@@ -274,7 +275,7 @@ fn the_bars_come_up_as_the_area_opens_and_keep_out_of_the_way_until_the_content_
 #[test]
 fn the_bars_stay_up_while_the_pointer_is_on_their_lane() {
     reactive_core::reset_timers();
-    let mut sa = tall();
+    let (mut sa, _built) = tall();
     sa.on_event(&moved(396.0, 150.0));
     settle_fade();
     assert!(
@@ -295,7 +296,7 @@ fn the_bars_stay_up_while_the_pointer_is_on_their_lane() {
 #[test]
 fn a_held_bar_stays_up() {
     reactive_core::reset_timers();
-    let mut sa = tall();
+    let (mut sa, _built) = tall();
     sa.on_event(&moved(396.0, 45.0));
     sa.on_event(&press(396.0, 45.0));
     sa.on_event(&moved(200.0, 150.0));
@@ -313,7 +314,7 @@ fn a_held_bar_stays_up() {
 #[test]
 fn a_press_on_a_hidden_bar_s_lane_is_the_content_s() {
     reactive_core::reset_timers();
-    let mut sa = tall();
+    let (mut sa, _built) = tall();
     idle();
     assert_ne!(sa.on_event(&press(396.0, 200.0)), EventResult::Handled);
     assert_eq!(sa.core.scroll_y.get(), 0.0, "nothing paged");
@@ -328,7 +329,7 @@ fn a_sideways_area_takes_a_vertical_wheel_sideways_only_when_asked() {
         y: 150.0,
         delivery: Delivery::Direct,
     };
-    let mut sa = make_scroll_area_wide();
+    let (mut sa, _built) = make_scroll_area_wide();
     assert_ne!(sa.on_event(&wheel), EventResult::Handled);
     assert_eq!(sa.core.scroll_x.get(), 0.0);
 
@@ -338,24 +339,28 @@ fn a_sideways_area_takes_a_vertical_wheel_sideways_only_when_asked() {
 }
 
 /// A reserving area 400 wide and 300 tall over a column of `rows` rows 40 tall, laid out until it settles, with the column's box.
-fn reserving(rows: usize) -> (LayoutScrollArea, ReadSignal<Rect>) {
+fn reserving(rows: usize) -> (LayoutScrollArea, ReadSignal<Rect>, OwnedBuild) {
     use crate::Container;
     use crate::context::{relayout_if_dirty, track_layout};
     reset_layout_runtime();
-    let rows = (0..rows)
-        .map(|_| {
-            Box::new(Canvas::new(LayoutStyle::new().height(40.0), |_| RenderNode::Empty).unwrap())
-                as Box<dyn LayoutItem>
-        })
-        .collect();
-    let column = Container::new(LayoutStyle::column(), rows).unwrap();
-    let column_box = track_layout(column.layout_node()).unwrap();
-    let sa = LayoutScrollArea::new(
-        LayoutStyle::new().width(400.0).height(300.0),
-        Box::new(column),
-    )
-    .unwrap()
-    .reserve_bar();
+    let ((sa, column_box), built) = OwnedBuild::run(|| {
+        let rows = (0..rows)
+            .map(|_| {
+                Box::new(
+                    Canvas::new(LayoutStyle::new().height(40.0), |_| RenderNode::Empty).unwrap(),
+                ) as Box<dyn LayoutItem>
+            })
+            .collect();
+        let column = Container::new(LayoutStyle::column(), rows).unwrap();
+        let column_box = track_layout(column.layout_node()).unwrap();
+        let sa = LayoutScrollArea::new(
+            LayoutStyle::new().width(400.0).height(300.0),
+            Box::new(column),
+        )
+        .unwrap()
+        .reserve_bar();
+        (sa, column_box)
+    });
     compute_layout(
         sa.layout_node(),
         AvailableSpace::Definite(400.0),
@@ -363,7 +368,7 @@ fn reserving(rows: usize) -> (LayoutScrollArea, ReadSignal<Rect>) {
     )
     .unwrap();
     relayout_if_dirty();
-    (sa, column_box.read_only())
+    (sa, column_box.read_only(), built)
 }
 
 fn reserving_bars_drawn(sa: &LayoutScrollArea) -> bool {
@@ -375,10 +380,11 @@ fn reserving_bars_drawn(sa: &LayoutScrollArea) -> bool {
 
 #[test]
 fn a_reserved_bar_takes_its_width_from_the_content_only_while_there_is_more_than_shows() {
-    let (_short, column) = reserving(3);
+    let (_short, column, built) = reserving(3);
     assert_eq!(column.get().width, 400.0, "what fits keeps the whole width");
+    drop(built);
 
-    let (_tall, column) = reserving(30);
+    let (_tall, column, _built) = reserving(30);
     assert_eq!(
         column.get().width,
         400.0 - ScrollbarStyle::default().width,
@@ -389,7 +395,7 @@ fn a_reserved_bar_takes_its_width_from_the_content_only_while_there_is_more_than
 #[test]
 fn a_reserved_bar_stays_up_at_rest() {
     reactive_core::reset_timers();
-    let (sa, _) = reserving(30);
+    let (sa, _, _built) = reserving(30);
     idle();
     assert!(reserving_bars_drawn(&sa));
 }

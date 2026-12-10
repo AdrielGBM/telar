@@ -1,4 +1,5 @@
 use super::*;
+use crate::OwnedBuild;
 use crate::context::{
     compute_layout, new_container, relayout_if_dirty, reset_layout_runtime, track_layout,
 };
@@ -14,12 +15,14 @@ fn auto_text_height_grows_when_narrower() {
                 lines when the available width is small, and fewer lines when it is wide.";
     let height_at = |w: f32| -> f32 {
         reset_layout_runtime();
-        let t = Text::new(
-            move || long.to_string(),
-            LayoutStyle::new(),
-            || TextStyle::new(16.0, Color::BLACK),
-        )
-        .unwrap();
+        let (t, _built) = OwnedBuild::run(|| {
+            Text::new(
+                move || long.to_string(),
+                LayoutStyle::new(),
+                || TextStyle::new(16.0, Color::BLACK),
+            )
+            .unwrap()
+        });
         let node = t.layout_node();
         compute_layout(
             node,
@@ -859,28 +862,30 @@ fn clipped_lowercase_text_is_centered_in_a_control_by_its_cap_band() {
                 .with_font_family(family.clone())
                 .with_text_wrap(renderer_core::TextWrap::NoWrap)
         };
-        let text = Text::new(
-            || NAME.to_string(),
-            LayoutStyle::new().min_width(0.0),
-            style.clone(),
-        )
-        .unwrap();
-        let clipped = crate::ClippedItem::new(Box::new(text), crate::Clip::x());
-        let row = new_container(
-            LayoutStyle::new()
-                .flex_row()
-                .align_items(layout_core::AlignItems::CENTER)
-                .height(CONTROL),
-            &[clipped.layout_node()],
-        )
-        .unwrap();
-        compute_layout(
-            row,
-            AvailableSpace::Definite(400.0),
-            AvailableSpace::Definite(CONTROL),
-        )
-        .unwrap();
-        let tree = crate::ComponentList::new(clipped);
+        let (tree, _built) = OwnedBuild::run(|| {
+            let text = Text::new(
+                || NAME.to_string(),
+                LayoutStyle::new().min_width(0.0),
+                style.clone(),
+            )
+            .unwrap();
+            let clipped = crate::ClippedItem::new(Box::new(text), crate::Clip::x());
+            let row = new_container(
+                LayoutStyle::new()
+                    .flex_row()
+                    .align_items(layout_core::AlignItems::CENTER)
+                    .height(CONTROL),
+                &[clipped.layout_node()],
+            )
+            .unwrap();
+            compute_layout(
+                row,
+                AvailableSpace::Definite(400.0),
+                AvailableSpace::Definite(CONTROL),
+            )
+            .unwrap();
+            crate::ComponentList::new(clipped)
+        });
         let mut line_top = None;
         renderer_core::for_each_with_matrix(&tree.commands(), |command, matrix| {
             if let renderer_core::DrawCommand::Text { text, rect, .. } = command
@@ -998,28 +1003,31 @@ fn a_text_scale_of_two_doubles_a_labels_font_size_wherever_the_size_comes_from()
     let sizes = |factor: f32| {
         at_text_scale(factor);
         reset_layout_runtime();
-        let document = drawn_style(label()).font_size;
-        let declared = drawn_style(
-            crate::Container::new(LayoutStyle::new(), vec![crate::box_item(label())])
-                .unwrap()
-                .declaring(|| Declared::default().with_font_size(11.0)),
-        )
-        .font_size;
-        let authored =
-            drawn_style(label().authored_text(|| Declared::default().with_font_size(20.0)))
-                .font_size;
-        let spanned = Text::spanned_declaring(
-            || "a span".to_string(),
-            || vec![Span::new(0..1, Declared::default().with_font_size(30.0))],
-            LayoutStyle::new(),
-            |inherited| inherited,
-        )
-        .unwrap();
-        let span = spanned.spans.as_ref().unwrap()()[0]
-            .over
-            .font_size
-            .map_or(0.0, |size| size.resolve(0.0, geometry_core::Size::ZERO));
-        [document, declared, authored, span]
+        let (drawn, _built) = OwnedBuild::run(|| {
+            let document = drawn_style(label()).font_size;
+            let declared = drawn_style(
+                crate::Container::new(LayoutStyle::new(), vec![crate::box_item(label())])
+                    .unwrap()
+                    .declaring(|| Declared::default().with_font_size(11.0)),
+            )
+            .font_size;
+            let authored =
+                drawn_style(label().authored_text(|| Declared::default().with_font_size(20.0)))
+                    .font_size;
+            let spanned = Text::spanned_declaring(
+                || "a span".to_string(),
+                || vec![Span::new(0..1, Declared::default().with_font_size(30.0))],
+                LayoutStyle::new(),
+                |inherited| inherited,
+            )
+            .unwrap();
+            let span = spanned.spans.as_ref().unwrap()()[0]
+                .over
+                .font_size
+                .map_or(0.0, |size| size.resolve(0.0, geometry_core::Size::ZERO));
+            [document, declared, authored, span]
+        });
+        drawn
     };
     let unscaled = sizes(1.0);
     assert_eq!(

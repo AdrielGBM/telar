@@ -405,31 +405,37 @@ fn a_loop_without_a_key_builds_its_rows_in_place_as_a_branch_does() {
 fn windowed_rows(window: fn(ScrollViewport) -> RowWindow, keyed: bool) -> String {
     reset();
     let mut content = None;
-    let scroll = crate::scroll_area::LayoutScrollArea::new_with(
-        LayoutStyle::new().width(100.0).height(100.0),
-        |viewport| {
-            let window = window(viewport);
-            let described: Children = markup(move |sink| {
-                let source = || vec!["x", "y"];
-                match keyed {
-                    true => {
-                        MarkupVirtual::windowed(sink, window.clone(), source, |name| *name, called)?
+    let (scroll, _built) = crate::OwnedBuild::run(|| {
+        crate::scroll_area::LayoutScrollArea::new_with(
+            LayoutStyle::new().width(100.0).height(100.0),
+            |viewport| {
+                let window = window(viewport);
+                let described: Children = markup(move |sink| {
+                    let source = || vec!["x", "y"];
+                    match keyed {
+                        true => MarkupVirtual::windowed(
+                            sink,
+                            window.clone(),
+                            source,
+                            |name| *name,
+                            called,
+                        )?,
+                        false => MarkupVirtualPositional::windowed_positional(
+                            sink,
+                            window.clone(),
+                            source,
+                            |sink, name: ReadSignal<&'static str>| called(sink, name.peek()),
+                        )?,
                     }
-                    false => MarkupVirtualPositional::windowed_positional(
-                        sink,
-                        window.clone(),
-                        source,
-                        |sink, name: ReadSignal<&'static str>| called(sink, name.peek()),
-                    )?,
-                }
-                called(sink, "after")
-            });
-            let host = Container::new(LayoutStyle::new().flex_column(), described.build()?)?;
-            content = Some(host.layout_node());
-            Ok(box_item(host))
-        },
-    )
-    .unwrap();
+                    called(sink, "after")
+                });
+                let host = Container::new(LayoutStyle::new().flex_column(), described.build()?)?;
+                content = Some(host.layout_node());
+                Ok(box_item(host))
+            },
+        )
+        .unwrap()
+    });
     crate::context::compute_layout(
         scroll.layout_node(),
         layout_core::AvailableSpace::Definite(100.0),

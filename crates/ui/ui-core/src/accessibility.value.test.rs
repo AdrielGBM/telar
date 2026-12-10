@@ -9,6 +9,7 @@ use renderer_core::{Color, RectStyle, TextStyle};
 use ui_tree::ComponentList;
 
 use super::*;
+use crate::OwnedBuild;
 use crate::annotation::Accessible;
 use crate::container::Container;
 use crate::context::{compute_layout, reset_layout_runtime};
@@ -308,10 +309,12 @@ fn a_box_that_is_no_control_carries_its_value() {
         reset_layout_runtime();
         focus::clear();
         let filled = signal(40.0);
-        let tree = mounted(vec![
-            box_item(bar(filled).a11y_label(|| "Upload")),
-            box_item(bar(filled)),
-        ]);
+        let (tree, _built) = OwnedBuild::run(|| {
+            mounted(vec![
+                box_item(bar(filled).a11y_label(|| "Upload")),
+                box_item(bar(filled)),
+            ])
+        });
         let bars = |tree: &ComponentList| -> Vec<(String, Option<f64>, bool)> {
             read(tree)
                 .into_iter()

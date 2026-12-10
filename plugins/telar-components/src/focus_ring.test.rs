@@ -1,5 +1,6 @@
 //! The keyboard's ring has to show on every control it lands on: on a control filled with the accent the ring is drawn in, and on the surface around a control with no fill of its own.
 
+use telar::testing::Scoped;
 use telar::{
     AvailableSpace, Color, ColorScheme, ComponentList, DrawCommand, LayoutError, LayoutItem,
     LayoutStyle, NON_TEXT_CONTRAST, RectStyle, Variant, compute_layout, register_mode,
@@ -52,21 +53,24 @@ fn probes() -> [Probe; 3] {
     ]
 }
 
-fn mounted(item: Box<dyn LayoutItem>) -> ComponentList {
-    let window = telar::Container::new(
-        LayoutStyle::new()
-            .flex_column()
-            .align_items(telar::AlignItems::START),
-        vec![item],
-    )
-    .expect("the window builds");
-    compute_layout(
-        window.layout_node(),
-        AvailableSpace::Definite(800.0),
-        AvailableSpace::Definite(600.0),
-    )
-    .expect("the window lays out");
-    ComponentList::new(telar::box_item(window))
+fn mounted(build: fn() -> Result<Box<dyn LayoutItem>, LayoutError>) -> Scoped<ComponentList> {
+    telar::testing::scoped(|| {
+        let item = build().expect("the control builds");
+        let window = telar::Container::new(
+            LayoutStyle::new()
+                .flex_column()
+                .align_items(telar::AlignItems::START),
+            vec![item],
+        )
+        .expect("the window builds");
+        compute_layout(
+            window.layout_node(),
+            AvailableSpace::Definite(800.0),
+            AvailableSpace::Definite(600.0),
+        )
+        .expect("the window lays out");
+        ComponentList::new(telar::box_item(window))
+    })
 }
 
 fn rects(tree: &ComponentList) -> Vec<RectStyle> {
@@ -94,7 +98,7 @@ fn in_mode(scheme: ColorScheme) {
 fn ring_on_first_control(probe: &Probe) -> (Option<Color>, Vec<Color>) {
     fresh_layout_runtime();
     telar::focus::clear();
-    let tree = mounted((probe.build)().expect("the control builds"));
+    let tree = mounted(probe.build);
     let before = rects(&tree);
     telar::focus::focus_next();
     let changed: Vec<RectStyle> = rects(&tree)

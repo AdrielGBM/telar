@@ -971,31 +971,33 @@ fn a_row_s_shortcut_shows_as_the_platform_writes_it() {
         crate::test_support::fresh_layout_runtime();
         crate::test_support::keyboard(convention);
         telar::focus::clear();
-        let item = menu(
-            MenuProps::props()
-                .trigger(crate::test_support::menu_trigger("Edit"))
-                .children(markup(|rows| {
-                    for (label, shortcut) in [
-                        ("Undo", "Mod+Z"),
-                        ("Redo", "Mod+Shift+Z"),
-                        ("Format", "Mod+K F"),
-                    ] {
-                        let row = ItemProps::props().label(label).shortcut(shortcut).build();
-                        MarkupCall::call(rows, row, item)?;
-                    }
-                    Ok(())
-                }))
-                .build(),
-        )
-        .unwrap();
-        telar::set_surface_size(telar::Size::new(800.0, 400.0));
-        compute_layout(
-            item.layout_node(),
-            AvailableSpace::Definite(400.0),
-            AvailableSpace::Definite(400.0),
-        )
-        .unwrap();
-        let mut tree = ComponentList::new(item);
+        let mut tree = telar::testing::scoped(|| {
+            let item = menu(
+                MenuProps::props()
+                    .trigger(crate::test_support::menu_trigger("Edit"))
+                    .children(markup(|rows| {
+                        for (label, shortcut) in [
+                            ("Undo", "Mod+Z"),
+                            ("Redo", "Mod+Shift+Z"),
+                            ("Format", "Mod+K F"),
+                        ] {
+                            let row = ItemProps::props().label(label).shortcut(shortcut).build();
+                            MarkupCall::call(rows, row, item)?;
+                        }
+                        Ok(())
+                    }))
+                    .build(),
+            )
+            .unwrap();
+            telar::set_surface_size(telar::Size::new(800.0, 400.0));
+            compute_layout(
+                item.layout_node(),
+                AvailableSpace::Definite(400.0),
+                AvailableSpace::Definite(400.0),
+            )
+            .unwrap();
+            ComponentList::new(item)
+        });
         settle(&tree);
         telar::focus::focus_next();
         route(&mut tree, &named(NamedKey::ArrowDown));

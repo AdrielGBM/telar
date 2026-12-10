@@ -5,7 +5,7 @@ use crate::button;
 use crate::layout::toolbar::toolbar::{ToolbarProps, toolbar};
 use crate::test_support::{docs, followed};
 use telar::focus::{self, Role};
-use telar::testing::{center, named, press, release, route};
+use telar::testing::{Scoped, center, named, press, release, route};
 use telar::{
     AvailableSpace, Axis, Children, ComponentList, ConsumedKeys, Container, Direction, Event,
     LayoutError, LayoutItem, LayoutStyle, NamedKey, RwSignal, WindowRoot, box_item, compute_layout,
@@ -13,32 +13,34 @@ use telar::{
 };
 
 struct Bar {
-    tree: ComponentList,
+    tree: Scoped<ComponentList>,
     fired: Rc<[Cell<u32>]>,
 }
 
 fn bar(fired: Rc<[Cell<u32>]>, children: Children) -> Bar {
     crate::test_support::fresh_layout_runtime();
     focus::clear();
-    let bar = toolbar(
-        ToolbarProps::props()
-            .label("Tools")
-            .children(children)
-            .build(),
-    )
-    .unwrap();
-    let root = Container::new(
-        LayoutStyle::new().flex_row().width(400.0).height(100.0),
-        vec![bar],
-    )
-    .unwrap();
-    compute_layout(
-        root.layout_node(),
-        AvailableSpace::Definite(400.0),
-        AvailableSpace::Definite(100.0),
-    )
-    .unwrap();
-    let tree = ComponentList::new(box_item(root));
+    let tree = telar::testing::scoped(|| {
+        let bar = toolbar(
+            ToolbarProps::props()
+                .label("Tools")
+                .children(children)
+                .build(),
+        )
+        .unwrap();
+        let root = Container::new(
+            LayoutStyle::new().flex_row().width(400.0).height(100.0),
+            vec![bar],
+        )
+        .unwrap();
+        compute_layout(
+            root.layout_node(),
+            AvailableSpace::Definite(400.0),
+            AvailableSpace::Definite(100.0),
+        )
+        .unwrap();
+        ComponentList::new(box_item(root))
+    });
     let _ = tree.commands();
     Bar { tree, fired }
 }

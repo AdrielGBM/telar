@@ -8,9 +8,10 @@ use std::cell::Cell;
 use std::panic::{AssertUnwindSafe, catch_unwind, resume_unwind};
 
 use layout_core::NodeId;
+use layout_reactive::live_node_builders;
 use reactive_core::{
     OwnerId, PanicPayload, SurfaceHandle, current_surface, dispose_owner, enter_surface,
-    enter_surface_if_alive, owner_scope,
+    enter_surface_if_alive, owner_is_alive, owner_scope, owner_within,
 };
 
 use crate::context::{layout_generation, record_nodes, remove_node};
@@ -18,7 +19,6 @@ use crate::context::{layout_generation, record_nodes, remove_node};
 reactive_core::dropless_thread_local! {
     static DEPTH: Cell<usize> = const { Cell::new(0) };
     static RETIRED: released Vec<Retired> = const { Vec::new() };
-    static LIVE_BUILDS: released Vec<u64> = const { Vec::new() };
 }
 
 struct Retired {
@@ -62,19 +62,12 @@ impl OwnedBuild {
             surface: current_surface(),
             generation: layout_generation(),
         };
-        LIVE_BUILDS.with(|live| live.borrow_mut().push(owned.generation));
         (built, owned)
     }
 }
 
 impl Drop for OwnedBuild {
     fn drop(&mut self) {
-        LIVE_BUILDS.with(|live| {
-            let mut live = live.borrow_mut();
-            if let Some(at) = live.iter().position(|built| *built == self.generation) {
-                live.swap_remove(at);
-            }
-        });
         schedule(Retired {
             owner: Some(self.owner),
             nodes: std::mem::take(&mut self.roots),
@@ -84,21 +77,35 @@ impl Drop for OwnedBuild {
     }
 }
 
-/// Panics, in a debug build, if a tree an [`OwnedBuild`] still holds lives on the layout runtime about to be reset. The reset hands that tree's node ids to the next tree, so whatever the old tree still runs — an effect styling a node, a list hanging its rows — lands on the new tree's nodes, and nothing fails where it goes wrong. Whoever replaces a tree drops it first, as the runner does.
-pub(crate) fn assert_no_build_outlives_its_runtime() {
+/// Panics, in a debug build, while a node on the layout runtime about to be reset was built by an owner still running. The reset hands that node's id to the next tree, so whatever the owner still runs — an effect styling a node, a list hanging its rows — lands on the next tree's nodes, and nothing fails where it goes wrong. A build already retired is exempt: its teardown disposes its owner and frees no node of a later tree.
+///
+/// A tree an [`OwnedBuild`] holds is dropped first, as the runner drops one it replaces. A tree built under no owner of its own runs in the surface root, which nothing but closing the surface stops, so it cannot be dropped at all.
+pub(crate) fn assert_nothing_built_outlives_its_runtime() {
     if !cfg!(debug_assertions) {
         return;
     }
-    let generation = layout_generation();
-    let live = LIVE_BUILDS.with(|live| {
-        live.borrow()
+    let retiring: Vec<OwnerId> = RETIRED.with(|retired| {
+        retired
+            .borrow()
             .iter()
-            .filter(|built| **built == generation)
-            .count()
+            .filter_map(|retired| retired.owner)
+            .collect()
     });
+    let running = live_node_builders()
+        .into_iter()
+        .filter(|builder| match builder {
+            None => true,
+            Some(owner) => {
+                owner_is_alive(*owner)
+                    && !retiring
+                        .iter()
+                        .any(|retired| owner_within(*owner, *retired))
+            }
+        })
+        .count();
     assert!(
-        live == 0,
-        "the layout runtime was reset under {live} tree(s) still built on it: drop a tree before resetting the runtime it lives on, or what it still runs lands on the next tree's nodes, which reuse its ids"
+        running == 0,
+        "the layout runtime was reset under {running} layout node(s) whose build still runs: what it runs would land on the next tree's nodes, which reuse their ids. Build a tree through `telar::testing::mount` or `telar::testing::scoped` (an `OwnedBuild` beneath `telar`), and drop it before the reset"
     );
 }
 

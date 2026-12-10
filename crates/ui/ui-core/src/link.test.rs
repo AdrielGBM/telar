@@ -1,4 +1,5 @@
 use std::cell::Cell;
+use std::convert::identity;
 use std::rc::Rc;
 use std::sync::{Arc, Mutex, OnceLock};
 
@@ -13,6 +14,7 @@ use services_core::UriOpener;
 use ui_tree::{Component, EventResult, RenderNode};
 
 use super::*;
+use crate::OwnedBuild;
 use crate::context::{compute_layout, reset_layout_runtime};
 use crate::{LayoutItem, StyledContainer, focus};
 
@@ -43,28 +45,38 @@ fn opened() -> &'static Arc<Opened> {
     })
 }
 
-fn link_to(destination: Destination) -> StyledContainer {
-    link_reading(move || destination.clone())
+fn link_to(
+    destination: Destination,
+    finish: impl FnOnce(StyledContainer) -> StyledContainer,
+) -> (StyledContainer, OwnedBuild) {
+    link_reading(move || destination.clone(), finish)
 }
 
-fn link_reading<D: IntoDestination + 'static>(read: impl Fn() -> D + 'static) -> StyledContainer {
+fn link_reading<D: IntoDestination + 'static>(
+    read: impl Fn() -> D + 'static,
+    finish: impl FnOnce(StyledContainer) -> StyledContainer,
+) -> (StyledContainer, OwnedBuild) {
     reset_layout_runtime();
     focus::clear();
     receive_location_history(vec![Location::root()]);
-    let link = StyledContainer::new(
-        LayoutStyle::new().width(100.0).height(40.0),
-        |_| RectStyle::default(),
-        vec![],
-    )
-    .unwrap()
-    .to(read);
+    let (link, built) = OwnedBuild::run(|| {
+        finish(
+            StyledContainer::new(
+                LayoutStyle::new().width(100.0).height(40.0),
+                |_| RectStyle::default(),
+                vec![],
+            )
+            .unwrap()
+            .to(read),
+        )
+    });
     compute_layout(
         link.layout_node(),
         AvailableSpace::Definite(100.0),
         AvailableSpace::Definite(40.0),
     )
     .unwrap();
-    link
+    (link, built)
 }
 
 fn tap(link: &mut StyledContainer, delivery: Delivery) {
@@ -117,14 +129,14 @@ fn current_kind(element: &Element) -> Option<platform_core::CurrentKind> {
 
 #[test]
 fn a_tap_on_a_route_link_pushes_the_route() {
-    let mut link = link_to(Destination::Route(projects()));
+    let (mut link, _built) = link_to(Destination::Route(projects()), identity);
     tap(&mut link, Delivery::Direct);
     assert_eq!(location_history(), vec![Location::root(), projects()]);
 }
 
 #[test]
 fn enter_follows_a_link_and_space_does_not() {
-    let mut link = link_to(Destination::Route(projects()));
+    let (mut link, _built) = link_to(Destination::Route(projects()), identity);
     focus::focus_next();
     assert_eq!(
         link.on_event(&key(NamedKey::Space, Delivery::Direct)),
@@ -141,7 +153,7 @@ fn enter_follows_a_link_and_space_does_not() {
 #[test]
 fn an_external_link_is_handed_to_the_system() {
     let opened = opened();
-    let mut link = link_to(external("https://example.com/tapped").unwrap());
+    let (mut link, _built) = link_to(external("https://example.com/tapped").unwrap(), identity);
     tap(&mut link, Delivery::Direct);
     assert!(
         opened
@@ -157,7 +169,7 @@ fn an_external_link_is_handed_to_the_system() {
 fn an_invalid_runtime_external_renders_a_disabled_link_that_goes_nowhere() {
     let opened = opened();
     receive_location_history(vec![Location::root()]);
-    let mut link = link_reading(|| external("not-a-uri"));
+    let (mut link, _built) = link_reading(|| external("not-a-uri"), identity);
     focus::focus_next();
     tap(&mut link, Delivery::Direct);
     assert_eq!(
@@ -182,7 +194,8 @@ fn an_invalid_runtime_external_renders_a_disabled_link_that_goes_nowhere() {
 #[test]
 fn a_script_uri_built_at_runtime_is_never_handed_to_the_system() {
     let opened = opened();
-    let mut link = link_reading(|| external("javascript:alert(document.cookie)"));
+    let (mut link, _built) =
+        link_reading(|| external("javascript:alert(document.cookie)"), identity);
     focus::focus_next();
     tap(&mut link, Delivery::Direct);
     assert_eq!(
@@ -226,7 +239,7 @@ fn a_link_goes_to_a_scheme_only_on_a_surface_whose_app_allows_it() {
     });
     let destination = external(address).unwrap();
     refusing.with_entered(|| {
-        let mut link = link_to(destination.clone());
+        let (mut link, _built) = link_to(destination.clone(), identity);
         tap(&mut link, Delivery::Direct);
         assert_eq!(
             element_of(&link, true).semantics.role,
@@ -236,7 +249,7 @@ fn a_link_goes_to_a_scheme_only_on_a_surface_whose_app_allows_it() {
     });
     assert!(!opened.uris.lock().unwrap().iter().any(|uri| uri == address));
     allowing.with_entered(|| {
-        let mut link = link_to(destination.clone());
+        let (mut link, _built) = link_to(destination.clone(), identity);
         assert_eq!(
             element_of(&link, true).semantics.role,
             Role::Link(Link::to(destination.clone()))
@@ -279,7 +292,7 @@ fn an_anchor_is_revealed_only_while_something_answers_to_it() {
         sink.set(sink.get() + 1);
         true
     });
-    let mut link = link_to(anchor("contact"));
+    let (mut link, _built) = link_to(anchor("contact"), identity);
     tap(&mut link, Delivery::Direct);
     assert_eq!(revealed.get(), 1);
     drop(registration);
@@ -289,7 +302,7 @@ fn an_anchor_is_revealed_only_while_something_answers_to_it() {
 
 #[test]
 fn a_link_says_where_it_goes_and_keeps_no_keys() {
-    let link = link_to(Destination::Route(projects()));
+    let (link, _built) = link_to(Destination::Route(projects()), identity);
     let element = element_of(&link, true);
     assert_eq!(
         element.semantics.role,
@@ -309,7 +322,7 @@ fn a_link_says_where_it_goes_and_keeps_no_keys() {
 
 #[test]
 fn a_document_follows_its_own_links_and_reports_them_back() {
-    let mut link = link_to(Destination::Route(projects()));
+    let (mut link, _built) = link_to(Destination::Route(projects()), identity);
     let was = ui_tree::set_element_capture(true);
     tap(&mut link, Delivery::Document);
     assert_eq!(location_history(), vec![Location::root()]);
@@ -324,7 +337,7 @@ fn a_document_follows_its_own_links_and_reports_them_back() {
 
 #[test]
 fn a_box_that_is_gone_has_no_link_to_activate() {
-    let link = link_to(Destination::Route(projects()));
+    let (link, _built) = link_to(Destination::Route(projects()), identity);
     let id = renderer_core::ElementId(link.layout_node().into());
     drop(link);
     assert!(!activate_box(
@@ -376,7 +389,7 @@ fn a_locale_link_switches_the_place_shown_and_goes_nowhere_without_one() {
 #[test]
 fn a_link_is_current_while_what_it_reads_says_so() {
     let here = reactive_core::signal(false);
-    let link = link_to(anchor("web")).current(move || here.get());
+    let (link, _built) = link_to(anchor("web"), |link| link.current(move || here.get()));
     assert_eq!(current_kind(&element_of(&link, true)), None);
     here.set(true);
     assert_eq!(
@@ -392,7 +405,7 @@ fn a_link_is_current_while_what_it_reads_says_so() {
 
 #[test]
 fn a_link_with_nowhere_to_go_is_the_current_one_of_nothing() {
-    let link = link_reading(|| external("not-a-uri")).current(|| true);
+    let (link, _built) = link_reading(|| external("not-a-uri"), |link| link.current(|| true));
     let element = element_of(&link, true);
     assert_eq!(
         element.semantics.role,
@@ -409,9 +422,10 @@ fn a_link_with_nowhere_to_go_is_the_current_one_of_nothing() {
 fn a_link_dropped_on_another_surfaces_turn_leaves_that_surfaces_namesake_alone() {
     let home = crate::Surface::new();
     let away = crate::Surface::new();
-    let leaving = home.with_entered(|| link_to(Destination::Route(projects())));
+    let (leaving, _built_at_home) =
+        home.with_entered(|| link_to(Destination::Route(projects()), identity));
     away.with_entered(|| {
-        let staying = link_to(Destination::Route(projects()));
+        let (staying, _built) = link_to(Destination::Route(projects()), identity);
         let id = renderer_core::ElementId(staying.layout_node().into());
         assert_eq!(
             id,
@@ -443,9 +457,10 @@ fn a_link_dropped_on_another_surfaces_turn_leaves_that_surfaces_namesake_alone()
 
 #[test]
 fn a_link_outliving_a_layout_reset_leaves_the_new_trees_link_alone() {
-    let stale = link_to(Destination::Route(projects()));
+    let (stale, built) = link_to(Destination::Route(projects()), identity);
     let stale_id = renderer_core::ElementId(stale.layout_node().into());
-    let fresh = link_to(Destination::Route(projects()));
+    drop(built);
+    let (fresh, _built) = link_to(Destination::Route(projects()), identity);
     assert_eq!(
         stale_id,
         renderer_core::ElementId(fresh.layout_node().into()),

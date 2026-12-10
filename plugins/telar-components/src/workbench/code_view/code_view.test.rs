@@ -1,7 +1,7 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use telar::testing::{advance_time, center, moved, press, release, route};
+use telar::testing::{Scoped, advance_time, center, moved, press, release, route, scoped};
 use telar::{
     AvailableSpace, BorderRadius, Children, Color, ColorScheme, ComponentList, Container,
     ControlSize, Declared, DecorationStyle, Delivery, DrawCommand, Event, FontFamily, Handler,
@@ -182,7 +182,7 @@ fn a_marked_token_is_styled_as_its_kind_and_underlined_wavy_in_the_mark_s_tone()
 }
 
 struct Mounted {
-    tree: ComponentList,
+    tree: Scoped<ComponentList>,
     node: telar::NodeId,
     copied: Rc<RefCell<Vec<String>>>,
 }
@@ -214,19 +214,24 @@ impl Mounted {
         crate::test_support::fresh_layout_runtime();
         telar::set_locale(telar::locale_tag!("en"));
         focus::clear();
-        let item = code_view(props).unwrap();
-        let node = item.layout_node();
-        telar::place_item(node, place);
-        let surface = Container::new(frame.width(600.0).height(400.0), vec![item]).unwrap();
-        compute_layout(
-            surface.layout_node(),
-            AvailableSpace::Definite(600.0),
-            AvailableSpace::Definite(400.0),
-        )
-        .unwrap();
+        let mut made = None;
+        let tree = scoped(|| {
+            let item = code_view(props).unwrap();
+            let node = item.layout_node();
+            made = Some(node);
+            telar::place_item(node, place);
+            let surface = Container::new(frame.width(600.0).height(400.0), vec![item]).unwrap();
+            compute_layout(
+                surface.layout_node(),
+                AvailableSpace::Definite(600.0),
+                AvailableSpace::Definite(400.0),
+            )
+            .unwrap();
+            ComponentList::new(box_item(surface))
+        });
         let mut mounted = Self {
-            tree: ComponentList::new(box_item(surface)),
-            node,
+            tree,
+            node: made.expect("the block is built before it is mounted"),
             copied: Rc::default(),
         };
         mounted.settle();
@@ -240,24 +245,27 @@ impl Mounted {
         telar::set_locale(telar::locale_tag!("en"));
         focus::clear();
         let mut made = None;
-        let page = telar::LayoutScrollArea::new_with(
-            LayoutStyle::new().width(600.0).height(400.0),
-            |viewport| {
-                let item = code_view(props)?;
-                made = Some((item.layout_node(), viewport));
-                Ok(item)
-            },
-        )
-        .unwrap();
+        let tree = scoped(|| {
+            let page = telar::LayoutScrollArea::new_with(
+                LayoutStyle::new().width(600.0).height(400.0),
+                |viewport| {
+                    let item = code_view(props)?;
+                    made = Some((item.layout_node(), viewport));
+                    Ok(item)
+                },
+            )
+            .unwrap();
+            compute_layout(
+                page.layout_node(),
+                AvailableSpace::Definite(600.0),
+                AvailableSpace::Definite(400.0),
+            )
+            .unwrap();
+            ComponentList::new(box_item(page))
+        });
         let (node, page_scroll) = made.expect("the page builds its content before it returns");
-        compute_layout(
-            page.layout_node(),
-            AvailableSpace::Definite(600.0),
-            AvailableSpace::Definite(400.0),
-        )
-        .unwrap();
         let mut mounted = Self {
-            tree: ComponentList::new(box_item(page)),
+            tree,
             node,
             copied: Rc::default(),
         };
@@ -418,6 +426,7 @@ fn the_numbers_count_from_the_first_line_and_are_not_heard() {
         !mounted.heard().iter().any(|node| node.name == "41"),
         "a reader does not hear the numbers"
     );
+    drop(mounted);
     let bare = Mounted::new(source_props().line_numbers(false).build());
     assert!(!bare.drawn().iter().any(|text| text == "1"));
 }
@@ -657,6 +666,7 @@ fn a_block_in_a_tone_is_framed_in_it() {
         frame.border.map(|border| border.paint),
         Some(Paint::Solid(danger))
     );
+    drop(mounted);
     let plain = Mounted::new(source_props().copyable(false).build());
     let frame = crate::test_support::first_painted(&plain.tree);
     assert_ne!(
@@ -692,6 +702,7 @@ fn a_tall_block_stops_at_its_max_height() {
     let tall: String = (0..40).map(|i| format!("line {i}\n")).collect();
     let free = Mounted::new(CodeViewProps::props().code(tall.clone()).build());
     assert!(free.height() > 300.0, "{}", free.height());
+    drop(free);
     let capped = Mounted::placed(CodeViewProps::props().code(tall).build(), |style| {
         style.max_height(120.0)
     });
@@ -702,7 +713,7 @@ fn a_tall_block_stops_at_its_max_height() {
 fn the_block_is_rounded_by_the_surface_role_until_the_tokens_name_a_radius() {
     crate::test_support::assert_panel_corner_follows_its_role(
         crate::test_support::PanelRole::Surface,
-        || telar::testing::scoped(|| Mounted::new(source_props().copyable(false).build()).tree),
+        || Mounted::new(source_props().copyable(false).build()).tree,
         |tree| crate::test_support::first_painted(tree).radius,
         BorderRadius::all,
         |radius| CodeViewTokens {
@@ -831,6 +842,7 @@ fn a_growing_block_takes_the_room_its_parent_leaves() {
         "keeps to its lines: {}",
         kept.height()
     );
+    drop(kept);
     let grown = Mounted::placed(source_props().build(), |style| style.flex_grow(1.0));
     assert_eq!(grown.height(), 400.0);
 }
@@ -898,6 +910,7 @@ fn a_labeled_block_is_a_section_whose_code_is_still_read() {
             .iter()
             .any(|name| name == "let x = 1;")
     );
+    drop(short);
 
     let tall = labeled(tall_code());
     assert_eq!(stop_names(&tall), ["Snippet"]);

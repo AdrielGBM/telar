@@ -1,6 +1,6 @@
 use std::rc::Rc;
 
-use telar::testing::press;
+use telar::testing::{Scoped, press, scoped};
 use telar::{
     AvailableSpace, ComponentList, Delivery, DrawCommand, Event, Key, ModifiersState, NamedKey,
     compute_layout, new_container, track_layout,
@@ -14,27 +14,31 @@ use telar::{
     RwSignal, StyledContainer, SurfaceAmendment, TextWrap, signal,
 };
 
-// Returns the field and its absolute box rect. Valid only when `label` is empty: a labeled field's outer node is the wrapping column, offset above the box by the caption row.
-fn laid_out_field(props: TextInputProps) -> (Box<dyn LayoutItem>, telar::Rect) {
+// Returns the field mounted and its absolute box rect. Valid only when `label` is empty: a labeled field's outer node is the wrapping column, offset above the box by the caption row.
+fn laid_out_field(props: TextInputProps) -> (Scoped<ComponentList>, telar::Rect) {
     crate::test_support::fresh_layout_runtime();
     lay_out_field(props)
 }
 
-fn lay_out_field(props: TextInputProps) -> (Box<dyn LayoutItem>, telar::Rect) {
-    let field = text_input(props).unwrap();
-    let root = new_container(
-        LayoutStyle::new().flex_column().width(400.0).height(200.0),
-        &[field.layout_node()],
-    )
-    .unwrap();
-    compute_layout(
-        root,
-        AvailableSpace::Definite(400.0),
-        AvailableSpace::Definite(200.0),
-    )
-    .unwrap();
-    let rect = track_layout(field.layout_node()).unwrap().get();
-    (field, rect)
+fn lay_out_field(props: TextInputProps) -> (Scoped<ComponentList>, telar::Rect) {
+    let mut rect = None;
+    let tree = scoped(|| {
+        let field = text_input(props).unwrap();
+        let root = new_container(
+            LayoutStyle::new().flex_column().width(400.0).height(200.0),
+            &[field.layout_node()],
+        )
+        .unwrap();
+        compute_layout(
+            root,
+            AvailableSpace::Definite(400.0),
+            AvailableSpace::Definite(200.0),
+        )
+        .unwrap();
+        rect = Some(track_layout(field.layout_node()).unwrap().get());
+        ComponentList::new(field)
+    });
+    (tree, rect.expect("the field is laid out as it is built"))
 }
 
 /// The §1.4 bug, made unwritable: a properties panel that says its region is 11px used to get a field at 14.98 among 11px labels, with no attribute to correct it — `TextInputProps` has no size.
@@ -79,8 +83,7 @@ fn a_field_takes_the_size_the_region_around_it_declared() {
 #[test]
 fn controlled_value_renders_as_input_text() {
     let value = signal("hi".to_string());
-    let (field, _) = laid_out_field(TextInputProps::props().value(value).build());
-    let tree = ComponentList::new(field);
+    let (tree, _) = laid_out_field(TextInputProps::props().value(value).build());
     assert!(
         find_text(&tree.commands(), "hi"),
         "a controlled value is what the field draws"
@@ -89,8 +92,7 @@ fn controlled_value_renders_as_input_text() {
 
 #[test]
 fn empty_value_renders_placeholder() {
-    let (field, _) = laid_out_field(TextInputProps::props().placeholder("Search…").build());
-    let tree = ComponentList::new(field);
+    let (tree, _) = laid_out_field(TextInputProps::props().placeholder("Search…").build());
     assert!(
         find_text(&tree.commands(), "Search…"),
         "an empty field draws its placeholder instead"
@@ -100,8 +102,7 @@ fn empty_value_renders_placeholder() {
 #[test]
 fn typing_into_a_focused_field_edits_the_bound_signal() {
     let value = signal("a".to_string());
-    let (field, rect) = laid_out_field(TextInputProps::props().value(value).build());
-    let mut tree = ComponentList::new(field);
+    let (mut tree, rect) = laid_out_field(TextInputProps::props().value(value).build());
     let _ = tree.commands();
 
     // Past the end of what is in it, which is where a press puts the caret.
@@ -127,13 +128,12 @@ fn enter_fires_on_submit_while_focused() {
     let value = signal("a".to_string());
     let fired = Rc::new(Cell::new(false));
     let sink = fired.clone();
-    let (field, rect) = laid_out_field(
+    let (mut tree, rect) = laid_out_field(
         TextInputProps::props()
             .value(value)
             .on_submit(move || sink.set(true))
             .build(),
     );
-    let mut tree = ComponentList::new(field);
     let _ = tree.commands();
 
     let press_x = (rect.x + rect.width
@@ -153,13 +153,12 @@ fn enter_fires_on_submit_while_focused() {
 
 #[test]
 fn label_adds_a_caption_row_above_the_box() {
-    let (field, _) = laid_out_field(
+    let (tree, _) = laid_out_field(
         TextInputProps::props()
             .label("Name")
             .placeholder("Type your name")
             .build(),
     );
-    let tree = ComponentList::new(field);
     assert!(
         find_text(&tree.commands(), "Name"),
         "the caption row draws the label"
@@ -178,7 +177,7 @@ fn a_key_hook_hears_keys_first_and_takes_only_the_ones_it_answers() {
     let submitted = Rc::new(Cell::new(false));
     let heard = Rc::new(RefCell::new(Vec::new()));
     let (submit, sink) = (submitted.clone(), heard.clone());
-    let (field, rect) = laid_out_field(
+    let (mut tree, rect) = laid_out_field(
         TextInputProps::props()
             .value(value)
             .on_submit(move || submit.set(true))
@@ -188,7 +187,6 @@ fn a_key_hook_hears_keys_first_and_takes_only_the_ones_it_answers() {
             }))
             .build(),
     );
-    let mut tree = ComponentList::new(field);
     let _ = tree.commands();
     tree.on_event(&press(
         (rect.x + rect.width - TextInputTokens::current().pad_x(telar::ControlSize::Regular) - 2.0)
@@ -277,8 +275,7 @@ fn a_long_value_is_drawn_on_the_field_s_one_line() {
     const LONG: &str =
         "a value far longer than the field it is typed into, which used to wrap onto a second row";
     let value = signal(LONG.to_string());
-    let (field, rect) = laid_out_field(TextInputProps::props().value(value).build());
-    let tree = ComponentList::new(field);
+    let (tree, rect) = laid_out_field(TextInputProps::props().value(value).build());
     let commands = tree.commands();
     let wrap = commands
         .iter()
@@ -300,8 +297,8 @@ fn a_long_value_is_drawn_on_the_field_s_one_line() {
     );
 }
 
-fn mounted(props: TextInputProps) -> ComponentList {
-    ComponentList::new(laid_out_field(props).0)
+fn mounted(props: TextInputProps) -> Scoped<ComponentList> {
+    laid_out_field(props).0
 }
 
 #[test]
@@ -357,15 +354,20 @@ fn the_default_width_follows_the_size() {
         telar::ControlSize::Large,
     ] {
         crate::test_support::fresh_layout_runtime();
-        let field = text_input(TextInputProps::props().label("Name").size(size).build()).unwrap();
-        let rect = track_layout(field.layout_node()).unwrap();
-        let root = new_container(
-            LayoutStyle::new().flex_column().width(800.0).height(200.0),
-            &[field.layout_node()],
-        )
-        .unwrap();
+        let laid = scoped(|| {
+            let field =
+                text_input(TextInputProps::props().label("Name").size(size).build()).unwrap();
+            let rect = track_layout(field.layout_node()).unwrap();
+            let root = new_container(
+                LayoutStyle::new().flex_column().width(800.0).height(200.0),
+                &[field.layout_node()],
+            )
+            .unwrap();
+            (field, rect, root)
+        });
+        let (_, rect, root) = &*laid;
         compute_layout(
-            root,
+            *root,
             AvailableSpace::Definite(800.0),
             AvailableSpace::Definite(200.0),
         )
@@ -401,12 +403,15 @@ fn frame_of(tree: &ComponentList) -> telar::Rect {
 fn a_field_narrows_to_a_column_narrower_than_its_width() {
     for props in every_outermost_box() {
         crate::test_support::fresh_layout_runtime();
-        let field = text_input(props).unwrap();
-        let rect = telar::testing::lay_out(field.layout_node(), 120.0, 200.0);
-        let tree = ComponentList::new(field);
+        let laid = scoped(|| {
+            let field = text_input(props).unwrap();
+            let rect = telar::testing::lay_out(field.layout_node(), 120.0, 200.0);
+            (rect, ComponentList::new(field))
+        });
+        let (rect, tree) = &*laid;
         assert!(TextInputTokens::current().width(telar::ControlSize::Regular) > 120.0);
         assert_eq!(rect.width, 120.0);
-        assert_eq!(frame_of(&tree).width, 120.0);
+        assert_eq!(frame_of(tree).width, 120.0);
     }
 }
 
@@ -415,14 +420,17 @@ fn a_field_narrows_to_a_column_narrower_than_its_width() {
 fn a_call_placing_a_field_wider_widens_its_frame() {
     for props in every_outermost_box() {
         crate::test_support::fresh_layout_runtime();
-        let field = text_input(props).unwrap();
-        telar::place_item(field.layout_node(), |style| {
-            style.width(telar::SizeDimension::Percent(1.0))
+        let laid = scoped(|| {
+            let field = text_input(props).unwrap();
+            telar::place_item(field.layout_node(), |style| {
+                style.width(telar::SizeDimension::Percent(1.0))
+            });
+            let rect = telar::testing::lay_out(field.layout_node(), 600.0, 200.0);
+            (rect, ComponentList::new(field))
         });
-        let rect = telar::testing::lay_out(field.layout_node(), 600.0, 200.0);
-        let tree = ComponentList::new(field);
+        let (rect, tree) = &*laid;
         assert_eq!(rect.width, 600.0);
-        assert_eq!(frame_of(&tree).width, 600.0);
+        assert_eq!(frame_of(tree).width, 600.0);
     }
 }
 
@@ -435,7 +443,7 @@ mod multiline {
     use crate::shared;
 
     struct Mounted {
-        tree: ComponentList,
+        tree: Scoped<ComponentList>,
         value: RwSignal<String>,
     }
 
@@ -444,9 +452,11 @@ mod multiline {
             crate::test_support::fresh_layout_runtime();
             focus::clear();
             let value = signal(String::new());
-            let item = text_input(props.multiline(true).value(value).build()).unwrap();
-            lay_out(item.layout_node(), 400.0, 400.0);
-            let tree = ComponentList::new(item);
+            let tree = scoped(|| {
+                let item = text_input(props.multiline(true).value(value).build()).unwrap();
+                lay_out(item.layout_node(), 400.0, 400.0);
+                ComponentList::new(item)
+            });
             let mut mounted = Self { tree, value };
             mounted.settle();
             mounted
@@ -542,6 +552,7 @@ mod multiline {
             three.area().rect.height,
             line()
         );
+        drop(three);
         let one = Mounted::new(TextInputProps::props().rows(1));
         assert!(
             (one.frame_height() - shared::control_height(telar::ControlSize::Regular)).abs() < 1.0,
@@ -658,7 +669,7 @@ mod multiline {
 fn a_paste_hook_decides_what_a_field_of_either_kind_inserts() {
     for multiline in [false, true] {
         let value = signal(String::new());
-        let (field, rect) = laid_out_field(
+        let (mut tree, rect) = laid_out_field(
             TextInputProps::props()
                 .value(value)
                 .multiline(multiline)
@@ -673,7 +684,6 @@ fn a_paste_hook_decides_what_a_field_of_either_kind_inserts() {
                 }))
                 .build(),
         );
-        let mut tree = ComponentList::new(field);
         let _ = tree.commands();
         tree.on_event(&press(
             (rect.x + rect.width / 2.0) as f64,
@@ -697,7 +707,7 @@ fn a_paste_hook_is_told_the_field_s_text_and_where_the_paste_lands() {
         let value = signal("hello".to_string());
         let heard = Rc::new(std::cell::RefCell::new(None));
         let hearing = Rc::clone(&heard);
-        let (field, rect) = laid_out_field(
+        let (mut tree, rect) = laid_out_field(
             TextInputProps::props()
                 .value(value)
                 .multiline(multiline)
@@ -707,7 +717,6 @@ fn a_paste_hook_is_told_the_field_s_text_and_where_the_paste_lands() {
                 }))
                 .build(),
         );
-        let mut tree = ComponentList::new(field);
         let _ = tree.commands();
         tree.on_event(&press(
             (rect.x + rect.width / 2.0) as f64,
@@ -833,25 +842,27 @@ fn a_button_in_a_slot_is_rounded_concentric_with_the_frame() {
             crate::test_support::fresh_layout_runtime();
             telar::focus::clear();
             telar::set_direction(direction);
-            let input = text_input(
-                TextInputProps::props()
-                    .size(size)
-                    .value(signal(String::from("logo")))
-                    .on_clear(|| {})
-                    .trailing(telar::Children::one(|| {
-                        crate::button(
-                            crate::ButtonProps::props()
-                                .label("Copy")
-                                .variant(telar::Variant::Outline)
-                                .size(telar::ControlSize::Small)
-                                .build(),
-                        )
-                    }))
-                    .build(),
-            )
-            .unwrap();
-            telar::testing::lay_out(input.layout_node(), 600.0, 200.0);
-            let mut tree = ComponentList::new(input);
+            let mut tree = scoped(|| {
+                let input = text_input(
+                    TextInputProps::props()
+                        .size(size)
+                        .value(signal(String::from("logo")))
+                        .on_clear(|| {})
+                        .trailing(telar::Children::one(|| {
+                            crate::button(
+                                crate::ButtonProps::props()
+                                    .label("Copy")
+                                    .variant(telar::Variant::Outline)
+                                    .size(telar::ControlSize::Small)
+                                    .build(),
+                            )
+                        }))
+                        .build(),
+                )
+                .unwrap();
+                telar::testing::lay_out(input.layout_node(), 600.0, 200.0);
+                ComponentList::new(input)
+            });
             let read = telar::inspect::snapshot(&tree.commands());
             let button = |name: &str| {
                 read.iter()
@@ -910,32 +921,34 @@ fn what_a_slot_holds_stands_as_far_from_the_side_as_from_the_top() {
         telar::focus::clear();
         let seen: Rc<std::cell::RefCell<Option<crate::FramedContext>>> = Rc::default();
         let held = seen.clone();
-        let input = text_input(
-            TextInputProps::props()
-                .size(size)
-                .leading(telar::Children::one(move || {
-                    crate::glyph(
-                        crate::GlyphProps::props()
-                            .shape(crate::Mark::Search)
-                            .size(size)
-                            .build(),
-                    )
-                }))
-                .trailing(telar::Children::one(move || {
-                    *held.borrow_mut() = telar::use_membership::<crate::FramedContext>();
-                    crate::button(
-                        crate::ButtonProps::props()
-                            .label("Copy")
-                            .variant(telar::Variant::Outline)
-                            .size(telar::ControlSize::Small)
-                            .build(),
-                    )
-                }))
-                .build(),
-        )
-        .unwrap();
-        telar::testing::lay_out(input.layout_node(), 600.0, 200.0);
-        let tree = ComponentList::new(input);
+        let tree = scoped(|| {
+            let input = text_input(
+                TextInputProps::props()
+                    .size(size)
+                    .leading(telar::Children::one(move || {
+                        crate::glyph(
+                            crate::GlyphProps::props()
+                                .shape(crate::Mark::Search)
+                                .size(size)
+                                .build(),
+                        )
+                    }))
+                    .trailing(telar::Children::one(move || {
+                        *held.borrow_mut() = telar::use_membership::<crate::FramedContext>();
+                        crate::button(
+                            crate::ButtonProps::props()
+                                .label("Copy")
+                                .variant(telar::Variant::Outline)
+                                .size(telar::ControlSize::Small)
+                                .build(),
+                        )
+                    }))
+                    .build(),
+            )
+            .unwrap();
+            telar::testing::lay_out(input.layout_node(), 600.0, 200.0);
+            ComponentList::new(input)
+        });
         let copy = telar::inspect::snapshot(&tree.commands())
             .into_iter()
             .find(|node| node.role == telar::Role::Button)
@@ -1041,20 +1054,22 @@ fn heard_in_a_named_box(
     use telar::{Accessible, Container, Role};
     crate::test_support::fresh_layout_runtime();
     telar::focus::clear();
-    let field = text_input(
-        TextInputProps::props()
-            .value(signal("cats".to_string()))
-            .placeholder("Find")
-            .on_clear(|| {})
-            .build(),
-    )
-    .unwrap();
-    let held = [Some(field), beside()].into_iter().flatten().collect();
-    let search = Container::new(LayoutStyle::row(), held)
-        .unwrap()
-        .a11y_label(|| "Search");
-    telar::testing::lay_out(search.layout_node(), 400.0, 200.0);
-    let tree = ComponentList::new(search);
+    let tree = scoped(|| {
+        let field = text_input(
+            TextInputProps::props()
+                .value(signal("cats".to_string()))
+                .placeholder("Find")
+                .on_clear(|| {})
+                .build(),
+        )
+        .unwrap();
+        let held = [Some(field), beside()].into_iter().flatten().collect();
+        let search = Container::new(LayoutStyle::row(), held)
+            .unwrap()
+            .a11y_label(|| "Search");
+        telar::testing::lay_out(search.layout_node(), 400.0, 200.0);
+        ComponentList::new(search)
+    });
     for _ in 0..2 {
         telar::relayout_if_dirty();
         let _ = tree.commands();

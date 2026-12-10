@@ -68,9 +68,12 @@ struct Drawn {
     label: Option<(String, Color)>,
 }
 
-fn drawn(item: Box<dyn LayoutItem>) -> Drawn {
-    telar::testing::lay_out(item.layout_node(), 200.0, 100.0);
-    let tree = ComponentList::new(item);
+fn drawn(props: CheckboxProps) -> Drawn {
+    let tree = telar::testing::scoped(|| {
+        let item = built(props);
+        telar::testing::lay_out(item.layout_node(), 200.0, 100.0);
+        ComponentList::new(item)
+    });
     let commands = tree.commands();
     let (rect, style) = commands
         .iter()
@@ -126,7 +129,7 @@ fn the_box_is_an_icon_square_framed_at_the_strong_width_and_rounded_like_an_item
         item: 3.5,
         checkboxes: None,
     });
-    let drawn = drawn(built(checked(true)));
+    let drawn = drawn(checked(true));
     let side = crate::metrics::icon_size(ControlSize::Regular);
     assert_eq!((drawn.rect.width, drawn.rect.height), (side, side));
     assert_eq!(drawn.style.radius, BorderRadius::all(3.5));
@@ -147,10 +150,7 @@ fn a_theme_with_square_items_draws_square_boxes() {
         item: 0.0,
         checkboxes: None,
     });
-    assert_eq!(
-        drawn(built(checked(false))).style.radius,
-        BorderRadius::all(0.0)
-    );
+    assert_eq!(drawn(checked(false)).style.radius, BorderRadius::all(0.0));
 }
 
 #[test]
@@ -164,7 +164,7 @@ fn the_checkbox_tokens_win_over_the_roles_and_unset_ones_follow_them() {
             border_width: None,
         }),
     });
-    let drawn = drawn(built(checked(true)));
+    let drawn = drawn(checked(true));
     assert_eq!((drawn.rect.width, drawn.rect.height), (22.0, 22.0));
     assert_eq!(drawn.style.radius, BorderRadius::all(11.0));
     assert_eq!(drawn.style.border.map(|b| b.widths[0]), Some(3.0));
@@ -184,7 +184,7 @@ fn the_box_scales_with_the_checkbox_s_size() {
         });
         let mut props = checked(false);
         props.size = size;
-        drawn(built(props)).rect.width
+        drawn(props).rect.width
     };
     let named = CheckboxTokens {
         size: Some(20.0),
@@ -211,7 +211,7 @@ fn a_style_amendment_reshapes_the_box_checked_and_unchecked() {
         let mut props = checked(on);
         props.style = Some(round.clone());
         assert_eq!(
-            drawn(built(props)).style.radius,
+            drawn(props).style.radius,
             BorderRadius::all(5.0),
             "checked {on}"
         );
@@ -227,13 +227,13 @@ fn a_checked_box_is_filled_in_its_tone_and_its_check_reads_on_it() {
         (Tone::from(brand), brand),
     ] {
         crate::test_support::fresh_layout_runtime();
-        let drawn = drawn(built(
+        let drawn = drawn(
             CheckboxProps::props()
                 .label("Snap to grid")
                 .selected(signal(true))
                 .tone(tone)
                 .build(),
-        ));
+        );
         assert_eq!(fill_of(&drawn.style), fill, "{tone:?}");
         let (_, ink) = drawn.mark.expect("a checked box is marked");
         assert!(ink.contrast_ratio(fill) >= NON_TEXT_CONTRAST, "{tone:?}");
@@ -244,12 +244,12 @@ fn a_checked_box_is_filled_in_its_tone_and_its_check_reads_on_it() {
 #[test]
 fn an_indeterminate_box_is_filled_and_marked_with_a_dash() {
     crate::test_support::fresh_layout_runtime();
-    let drawn = drawn(built(
+    let drawn = drawn(
         CheckboxProps::props()
             .label("Select all")
             .indeterminate(true)
             .build(),
-    ));
+    );
     assert_eq!(fill_of(&drawn.style), telar::use_theme_tokens().primary());
     let (mark, _) = drawn.mark.expect("an indeterminate box is marked");
     assert_eq!(mark.height, 0.0, "the dash is level");
@@ -264,16 +264,20 @@ fn a_press_on_an_indeterminate_checkbox_turns_it_on_whatever_it_held() {
         let selected = signal(held);
         let seen = Rc::new(Cell::new(None));
         let sink = seen.clone();
-        let mut widget = built(
-            CheckboxProps::props()
-                .label("Select all")
-                .selected(selected)
-                .indeterminate(true)
-                .on_toggle(move |on| sink.set(Some(on)))
-                .build(),
-        );
-        let at = lay_out(widget.layout_node());
-        tap(&mut widget, at);
+        let mut laid = telar::testing::scoped(|| {
+            let widget = built(
+                CheckboxProps::props()
+                    .label("Select all")
+                    .selected(selected)
+                    .indeterminate(true)
+                    .on_toggle(move |on| sink.set(Some(on)))
+                    .build(),
+            );
+            let at = lay_out(widget.layout_node());
+            (widget, at)
+        });
+        let (widget, at) = &mut *laid;
+        tap(widget, *at);
         assert!(selected.get(), "held {held}");
         assert_eq!(seen.get(), Some(true), "held {held}");
     }
@@ -365,13 +369,13 @@ fn a_disabled_checkbox_draws_muted_on_and_off() {
     let muted = || telar::use_theme_tokens().muted();
     for on in [false, true] {
         crate::test_support::fresh_layout_runtime();
-        let drawn = drawn(built(
+        let drawn = drawn(
             CheckboxProps::props()
                 .label("Snap to grid")
                 .selected(signal(on))
                 .disabled(true)
                 .build(),
-        ));
+        );
         let (_, label) = drawn.label.expect("the label is drawn");
         assert_eq!(label, muted(), "checked {on}");
         match on {

@@ -340,12 +340,17 @@ fn transient_teardown_releases_the_pages_effects() {
 ///
 /// The incoming page is built during the reconcile the outgoing one is torn down by, and a reconcile can be reached from inside the page being left — so a page parented to whichever owner happened to be running became a *child* of the page about to be pruned, and `dispose_owner` uproots descendants. Its layout node survived, so it drew; its effects, signals and contexts were already gone. The window went on composing and painting at full rate, and its handlers went on reporting events as handled, while nothing they set was read by anybody. Nothing logs and nothing panics: the fault is visible only as a window that ignores its user.
 ///
-/// Run both ways because the two differ in what the host can capture, and the fix that serves one does not serve the other: an app root is mounted outside every scope, so a host that read the ambient owner there held `None` — and building under `None` pushes no frame at all, leaving the outgoing page current after all. Only the nested case would have passed.
+/// Run both ways, a test each, because the two differ in what the host can capture, and the fix that serves one does not serve the other: an app root is mounted outside every scope, so a host that read the ambient owner there held `None` — and building under `None` pushes no frame at all, leaving the outgoing page current after all. Only the nested case would have passed.
 ///
 /// Replacing rather than pushing is what makes the two pages share a slot, so the outgoing one is pruned in the same breath the incoming one is built — the narrowest form of the case.
 #[test]
-fn the_page_that_replaces_another_keeps_its_own_effects() {
+fn the_page_that_replaces_another_under_an_owner_keeps_its_own_effects() {
     replacing_a_page_keeps_its_effects(Nesting::UnderAnOwner);
+}
+
+/// [`the_page_that_replaces_another_under_an_owner_keeps_its_own_effects`] for a host built outside every scope.
+#[test]
+fn the_page_that_replaces_another_under_no_owner_keeps_its_own_effects() {
     replacing_a_page_keeps_its_effects(Nesting::UnderNone);
 }
 
@@ -434,7 +439,7 @@ fn displays_only_the_active_page() {
 }
 
 #[test]
-fn transition_wraps_the_incoming_page_while_animating() {
+fn a_slide_wraps_the_incoming_page_in_a_transform_while_animating() {
     let (mut host, nav, _h) = build(NavTransition::SlideHorizontal);
     assert!(
         matches!(host.view(), RenderNode::Empty),
@@ -447,13 +452,16 @@ fn transition_wraps_the_incoming_page_while_animating() {
         matches!(host.view(), RenderNode::Transform { .. }),
         "a slide transition wraps the page in a transform"
     );
+}
 
-    let (mut fade_host, fade_nav, _h2) = build(NavTransition::Fade);
-    fade_nav.push(1);
-    tick(&mut fade_host);
+#[test]
+fn a_fade_wraps_the_incoming_page_in_a_layer_while_animating() {
+    let (mut host, nav, _h) = build(NavTransition::Fade);
+    nav.push(1);
+    tick(&mut host);
     assert!(
-        matches!(fade_host.view(), RenderNode::Layer { .. }),
-        "and a fade wraps it in a layer"
+        matches!(host.view(), RenderNode::Layer { .. }),
+        "a fade transition wraps the page in a layer"
     );
 }
 

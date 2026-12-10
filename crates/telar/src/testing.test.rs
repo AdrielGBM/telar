@@ -75,6 +75,20 @@ fn dropping_what_scoped_built_stops_the_effects_it_started() {
     assert_eq!(runs.get(), 2);
 }
 
+#[test]
+fn a_scoped_box_laid_out_again_after_its_build_leaves_no_node_behind_once_dropped() {
+    ui_core::reset_layout_runtime();
+    let built = scoped(|| plain(LayoutStyle::new().width(40.0).height(20.0), vec![]));
+    let node = built.layout_node();
+    lay_out(node, 200.0, 100.0);
+    let wide = lay_out_row(node, 300.0, 100.0);
+    assert_eq!((wide.width, wide.height), (40.0, 20.0));
+
+    drop(built);
+    assert_eq!(live_node_count(), 0);
+    ui_core::reset_layout_runtime();
+}
+
 fn inked(style: LayoutStyle) -> StyledContainer {
     StyledContainer::new(
         style,

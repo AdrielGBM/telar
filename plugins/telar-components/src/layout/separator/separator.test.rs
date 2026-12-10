@@ -1,3 +1,4 @@
+use telar::testing::Scoped;
 use telar::{
     AccessNode, Axis, Children, ComponentList, Container, DrawCommand, LayoutItem, LayoutStyle,
     Rect, Role, Text, TextStyle, box_item,
@@ -5,14 +6,16 @@ use telar::{
 
 use crate::{SeparatorProps, separator};
 
-fn mounted(props: SeparatorProps, row: bool) -> ComponentList {
+fn mounted(props: SeparatorProps, row: bool) -> Scoped<ComponentList> {
     let style = match row {
         true => LayoutStyle::row().width(300.0).height(40.0),
         false => LayoutStyle::column().width(300.0),
     };
-    let item = Container::new(style, vec![separator(props).unwrap()]).unwrap();
-    telar::testing::lay_out(item.layout_node(), 400.0, 200.0);
-    ComponentList::new(box_item(item))
+    telar::testing::scoped(|| {
+        let item = Container::new(style, vec![separator(props).unwrap()]).unwrap();
+        telar::testing::lay_out(item.layout_node(), 400.0, 200.0);
+        ComponentList::new(box_item(item))
+    })
 }
 
 fn rules(tree: &ComponentList) -> Vec<AccessNode> {

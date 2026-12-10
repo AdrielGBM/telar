@@ -1,3 +1,4 @@
+use crate::OwnedBuild;
 use crate::context::reset_layout_runtime;
 use std::cell::Cell;
 use std::num::NonZeroU32;
@@ -111,20 +112,22 @@ fn key_event(named: NamedKey) -> Event {
 /// A focused control whose press counts into the returned cell, built by `build` from a bare box.
 fn pressable_control(
     build: impl FnOnce(StyledContainer) -> StyledContainer,
-) -> (StyledContainer, Rc<Cell<u32>>) {
+) -> (StyledContainer, Rc<Cell<u32>>, OwnedBuild) {
     reset_layout_runtime();
     focus::clear();
     let fired: Rc<Cell<u32>> = Rc::new(Cell::new(0));
     let sink = fired.clone();
-    let card = build(
-        StyledContainer::new(
-            LayoutStyle::new().width(80.0).height(30.0),
-            |_r| RectStyle::default(),
-            vec![],
+    let (card, built) = OwnedBuild::run(|| {
+        build(
+            StyledContainer::new(
+                LayoutStyle::new().width(80.0).height(30.0),
+                |_r| RectStyle::default(),
+                vec![],
+            )
+            .unwrap(),
         )
-        .unwrap(),
-    )
-    .on_press(move || sink.set(sink.get() + 1));
+        .on_press(move || sink.set(sink.get() + 1))
+    });
     compute_layout(
         card.layout_node(),
         AvailableSpace::Definite(80.0),
@@ -132,7 +135,7 @@ fn pressable_control(
     )
     .unwrap();
     focus::focus_next();
-    (card, fired)
+    (card, fired, built)
 }
 
 /// A control that handles its own keys hears them first, and is still pressed by an activation key its handler leaves: a tab that walks with the arrows is chosen by Enter and Space.
@@ -140,7 +143,7 @@ fn pressable_control(
 fn a_control_s_own_key_handler_goes_first_and_what_it_leaves_still_presses_it() {
     let heard: Rc<std::cell::RefCell<Vec<NamedKey>>> = Rc::default();
     let log = heard.clone();
-    let (mut card, fired) = pressable_control(|card| {
+    let (mut card, fired, _built) = pressable_control(|card| {
         card.stop(focus::Role::Tab)
             .consumes_keys(|| ConsumedKeys::ACTIVATION | ConsumedKeys::ARROWS)
             .on_key(move |key: &Key| {
@@ -180,7 +183,7 @@ fn a_control_s_own_key_handler_goes_first_and_what_it_leaves_still_presses_it() 
 /// A handler that takes Enter keeps it: the press does not fire as well, which is how a dropdown confirms its highlighted row rather than shutting and reopening.
 #[test]
 fn an_activation_key_the_control_s_handler_takes_does_not_also_press_it() {
-    let (mut card, fired) = pressable_control(|card| {
+    let (mut card, fired, _built) = pressable_control(|card| {
         card.stop(focus::Role::ComboBox)
             .on_key(|key: &Key| matches!(key, Key::Named(NamedKey::Enter)))
     });
@@ -194,7 +197,7 @@ fn an_activation_key_the_control_s_handler_takes_does_not_also_press_it() {
 /// Only an activation key the control keeps presses it, so one it hands back to its host is never taken here too.
 #[test]
 fn a_control_is_pressed_only_by_the_activation_keys_it_keeps() {
-    let (mut slider, fired) = pressable_control(|card| card.stop(focus::Role::Slider));
+    let (mut slider, fired, built) = pressable_control(|card| card.stop(focus::Role::Slider));
     assert_eq!(
         slider.on_event(&key_event(NamedKey::Enter)),
         EventResult::Ignored
@@ -204,8 +207,9 @@ fn a_control_is_pressed_only_by_the_activation_keys_it_keeps() {
         EventResult::Ignored
     );
     assert_eq!(fired.get(), 0, "a slider keeps neither");
+    drop(built);
 
-    let (mut button, fired) = pressable_control(|card| {
+    let (mut button, fired, _built) = pressable_control(|card| {
         card.stop(focus::Role::Button)
             .consumes_keys(|| ConsumedKeys::ENTER)
     });
@@ -684,20 +688,9 @@ fn a_focused_button_does_not_swallow_shortcuts() {
 fn a_drag_starts_only_from_the_buttons_the_box_asked_for() {
     let seen = Rc::new(Cell::new(0u32));
     let sink = seen.clone();
-    reset_layout_runtime();
-    let mut plain = StyledContainer::new(
-        LayoutStyle::new().width(100.0).height(100.0),
-        |_r| RectStyle::default(),
-        vec![],
-    )
-    .unwrap()
-    .on_drag(move |_x, _y| sink.set(sink.get() + 1));
-    compute_layout(
-        plain.layout_node(),
-        AvailableSpace::Definite(100.0),
-        AvailableSpace::Definite(100.0),
-    )
-    .unwrap();
+    let (mut plain, built) =
+        laid_out_box(|card| card.on_drag(move |_x, _y| sink.set(sink.get() + 1)));
+    settle(&mut plain);
 
     let press = |button: PointerButton| Event::PointerPressed {
         x: 50.0,
@@ -710,24 +703,15 @@ fn a_drag_starts_only_from_the_buttons_the_box_asked_for() {
     assert_eq!(seen.get(), 0, "a secondary press is not this box's drag");
     plain.on_event(&press(PointerButton::Primary));
     assert_eq!(seen.get(), 1, "the primary one always is");
+    drop(built);
 
     let count = Rc::new(Cell::new(0u32));
     let sink = count.clone();
-    reset_layout_runtime();
-    let mut viewport = StyledContainer::new(
-        LayoutStyle::new().width(100.0).height(100.0),
-        |_r| RectStyle::default(),
-        vec![],
-    )
-    .unwrap()
-    .on_drag(move |_x, _y| sink.set(sink.get() + 1))
-    .drag_button(PointerButton::Secondary);
-    compute_layout(
-        viewport.layout_node(),
-        AvailableSpace::Definite(100.0),
-        AvailableSpace::Definite(100.0),
-    )
-    .unwrap();
+    let (mut viewport, _built) = laid_out_box(|card| {
+        card.on_drag(move |_x, _y| sink.set(sink.get() + 1))
+            .drag_button(PointerButton::Secondary)
+    });
+    settle(&mut viewport);
     assert_eq!(
         viewport.on_event(&press(PointerButton::Secondary)),
         EventResult::Handled
@@ -1040,14 +1024,20 @@ fn release_with(x: f64, y: f64, button: PointerButton) -> Event {
     }
 }
 
-fn laid_out_box() -> StyledContainer {
+fn laid_out_box(
+    build: impl FnOnce(StyledContainer) -> StyledContainer,
+) -> (StyledContainer, OwnedBuild) {
     reset_layout_runtime();
-    StyledContainer::new(
-        LayoutStyle::new().width(100.0).height(100.0),
-        |_r| RectStyle::default(),
-        vec![],
-    )
-    .unwrap()
+    OwnedBuild::run(|| {
+        build(
+            StyledContainer::new(
+                LayoutStyle::new().width(100.0).height(100.0),
+                |_r| RectStyle::default(),
+                vec![],
+            )
+            .unwrap(),
+        )
+    })
 }
 
 fn settle(card: &mut StyledContainer) {
@@ -1063,7 +1053,7 @@ fn settle(card: &mut StyledContainer) {
 fn on_alt_press_reports_which_non_primary_button_tapped() {
     let seen: Rc<Cell<Option<PointerButton>>> = Rc::new(Cell::new(None));
     let sink = seen.clone();
-    let mut card = laid_out_box().on_alt_press(move |b| sink.set(Some(b)));
+    let (mut card, _built) = laid_out_box(|card| card.on_alt_press(move |b| sink.set(Some(b))));
     settle(&mut card);
 
     card.on_event(&press_with(50.0, 50.0, PointerButton::Secondary));
@@ -1079,7 +1069,7 @@ fn on_alt_press_reports_which_non_primary_button_tapped() {
 fn a_box_wanting_only_alt_presses_leaves_the_primary_one_alone() {
     let alt = Rc::new(Cell::new(false));
     let sink = alt.clone();
-    let mut card = laid_out_box().on_alt_press(move |_| sink.set(true));
+    let (mut card, _built) = laid_out_box(|card| card.on_alt_press(move |_| sink.set(true)));
     settle(&mut card);
 
     assert_eq!(
@@ -1094,7 +1084,7 @@ fn a_box_wanting_only_alt_presses_leaves_the_primary_one_alone() {
 // `None` must leave the box transparent to a right-click, not report the press handled and swallow the context menu behind it.
 #[test]
 fn maybe_on_alt_press_of_none_lets_a_secondary_press_fall_through() {
-    let mut card = laid_out_box().maybe_on_alt_press(None);
+    let (mut card, _built) = laid_out_box(|card| card.maybe_on_alt_press(None));
     settle(&mut card);
 
     assert_eq!(
@@ -1110,10 +1100,10 @@ fn derived_role(card: &StyledContainer) -> renderer_core::Role {
     element.semantics.role.clone()
 }
 
-fn roles_on_every_target(card: StyledContainer) -> [renderer_core::Role; 2] {
-    let drawn = derived_role(&card);
+fn roles_on_every_target(card: &StyledContainer) -> [renderer_core::Role; 2] {
+    let drawn = derived_role(card);
     let was = ui_tree::set_element_capture(true);
-    let document = derived_role(&card);
+    let document = derived_role(card);
     ui_tree::set_element_capture(was);
     [drawn, document]
 }
@@ -1123,19 +1113,19 @@ fn roles_on_every_target(card: StyledContainer) -> [renderer_core::Role; 2] {
 fn a_box_answering_only_alt_presses_long_presses_or_context_menus_is_no_button() {
     use renderer_core::Role;
     assert_eq!(
-        roles_on_every_target(laid_out_box().on_alt_press(|_| ())),
+        roles_on_every_target(&laid_out_box(|card| card.on_alt_press(|_| ())).0),
         [Role::Group, Role::Group]
     );
     assert_eq!(
-        roles_on_every_target(laid_out_box().on_long_press(|| ())),
+        roles_on_every_target(&laid_out_box(|card| card.on_long_press(|| ())).0),
         [Role::Group, Role::Group]
     );
     assert_eq!(
-        roles_on_every_target(laid_out_box().on_context_menu(|_, _| ())),
+        roles_on_every_target(&laid_out_box(|card| card.on_context_menu(|_, _| ())).0),
         [Role::Group, Role::Group]
     );
     assert_eq!(
-        roles_on_every_target(laid_out_box().on_press(|| ()).on_alt_press(|_| ())),
+        roles_on_every_target(&laid_out_box(|card| card.on_press(|| ()).on_alt_press(|_| ())).0),
         [Role::Button, Role::Button]
     );
 }
@@ -1144,7 +1134,7 @@ fn a_box_answering_only_alt_presses_long_presses_or_context_menus_is_no_button()
 fn a_document_backend_does_not_cost_a_box_its_press() {
     let tapped = Rc::new(Cell::new(false));
     let sink = tapped.clone();
-    let mut card = laid_out_box().on_press(move || sink.set(true));
+    let (mut card, _built) = laid_out_box(|card| card.on_press(move || sink.set(true)));
     settle(&mut card);
     let previous = ui_tree::set_element_capture(true);
     let _ = card.view();
@@ -1161,7 +1151,7 @@ fn a_document_backend_does_not_cost_a_box_its_press() {
 fn a_plain_pressable_box_still_ignores_non_primary_buttons() {
     let tapped = Rc::new(Cell::new(false));
     let sink = tapped.clone();
-    let mut card = laid_out_box().on_press(move || sink.set(true));
+    let (mut card, _built) = laid_out_box(|card| card.on_press(move || sink.set(true)));
     settle(&mut card);
 
     assert_eq!(
@@ -1179,9 +1169,10 @@ fn releasing_a_different_button_than_armed_completes_nothing() {
     let sink = seen.clone();
     let tapped = Rc::new(Cell::new(false));
     let tap_sink = tapped.clone();
-    let mut card = laid_out_box()
-        .on_press(move || tap_sink.set(true))
-        .on_alt_press(move |b| sink.set(Some(b)));
+    let (mut card, _built) = laid_out_box(|card| {
+        card.on_press(move || tap_sink.set(true))
+            .on_alt_press(move |b| sink.set(Some(b)))
+    });
     settle(&mut card);
 
     card.on_event(&press_with(50.0, 50.0, PointerButton::Secondary));
@@ -1201,7 +1192,7 @@ fn releasing_a_different_button_than_armed_completes_nothing() {
 fn dragging_off_the_box_cancels_an_alt_press() {
     let seen: Rc<Cell<Option<PointerButton>>> = Rc::new(Cell::new(None));
     let sink = seen.clone();
-    let mut card = laid_out_box().on_alt_press(move |b| sink.set(Some(b)));
+    let (mut card, _built) = laid_out_box(|card| card.on_alt_press(move |b| sink.set(Some(b))));
     settle(&mut card);
 
     card.on_event(&press_with(50.0, 50.0, PointerButton::Secondary));
@@ -2023,22 +2014,24 @@ fn a_threshold_splits_a_click_from_a_drag_on_the_same_button() {
         let drags: Rc<RefCell<Vec<(f32, f32)>>> = Rc::new(RefCell::new(Vec::new()));
         reset_layout_runtime();
         let (c, d) = (clicks.clone(), drags.clone());
-        let card = StyledContainer::new(
-            LayoutStyle::new().flex_column().width(200.0).height(200.0),
-            |_r| RectStyle::default(),
-            vec![],
-        )
-        .unwrap()
-        .drag_threshold(4.0)
-        .on_press(move || c.set(c.get() + 1))
-        .on_drag(move |x, y| d.borrow_mut().push((x, y)));
+        let (card, built) = OwnedBuild::run(|| {
+            StyledContainer::new(
+                LayoutStyle::new().flex_column().width(200.0).height(200.0),
+                |_r| RectStyle::default(),
+                vec![],
+            )
+            .unwrap()
+            .drag_threshold(4.0)
+            .on_press(move || c.set(c.get() + 1))
+            .on_drag(move |x, y| d.borrow_mut().push((x, y)))
+        });
         compute_layout(
             card.layout_node(),
             AvailableSpace::Definite(200.0),
             AvailableSpace::Definite(200.0),
         )
         .unwrap();
-        (card, clicks, drags)
+        (card, clicks, drags, built)
     };
     let moved = |x: f64, y: f64| Event::PointerMoved {
         x,
@@ -2046,14 +2039,15 @@ fn a_threshold_splits_a_click_from_a_drag_on_the_same_button() {
         source: PointerSource::Mouse,
     };
 
-    let (mut card, clicks, drags) = build();
+    let (mut card, clicks, drags, built) = build();
     card.on_event(&press(40.0, 40.0, PointerSource::Mouse));
     card.on_event(&moved(41.0, 40.0));
     card.on_event(&release(41.0, 40.0, PointerSource::Mouse));
     assert_eq!(clicks.get(), 1, "the click survives the wobble");
     assert!(drags.borrow().is_empty(), "and nothing was dragged");
+    drop(built);
 
-    let (mut card, clicks, drags) = build();
+    let (mut card, clicks, drags, _built) = build();
     card.on_event(&press(40.0, 40.0, PointerSource::Mouse));
     card.on_event(&moved(90.0, 40.0));
     card.on_event(&release(90.0, 40.0, PointerSource::Mouse));
@@ -2500,7 +2494,7 @@ fn keyboard_of(card: &StyledContainer) -> Option<renderer_core::Focusable> {
 
 #[test]
 fn a_control_s_element_says_how_the_keyboard_reaches_it() {
-    let mut card = laid_out_box().stop(focus::Role::Slider);
+    let (mut card, _built) = laid_out_box(|card| card.stop(focus::Role::Slider));
     settle(&mut card);
     assert_eq!(
         keyboard_of(&card),
@@ -2513,14 +2507,14 @@ fn a_control_s_element_says_how_the_keyboard_reaches_it() {
 
 #[test]
 fn a_box_that_cannot_hold_focus_says_nothing_about_keys() {
-    let mut card = laid_out_box().on_press(|| {});
+    let (mut card, _built) = laid_out_box(|card| card.on_press(|| {}));
     settle(&mut card);
     assert_eq!(keyboard_of(&card), None);
 }
 
 #[test]
 fn a_disabled_control_is_no_stop_and_hands_every_key_back() {
-    let mut card = laid_out_box().stop(focus::Role::Slider).disabled(|| true);
+    let (mut card, _built) = laid_out_box(|card| card.stop(focus::Role::Slider).disabled(|| true));
     settle(&mut card);
     assert_eq!(
         keyboard_of(&card),
@@ -2531,15 +2525,15 @@ fn a_disabled_control_is_no_stop_and_hands_every_key_back() {
 #[test]
 fn declared_keys_follow_the_state_they_are_read_from() {
     let open = signal(false);
-    let mut card = laid_out_box()
-        .stop(focus::Role::ComboBox)
-        .consumes_keys(move || {
+    let (mut card, _built) = laid_out_box(|card| {
+        card.stop(focus::Role::ComboBox).consumes_keys(move || {
             if open.get() {
                 ConsumedKeys::VERTICAL_ARROWS | ConsumedKeys::ACTIVATION
             } else {
                 ConsumedKeys::ARROW_DOWN | ConsumedKeys::ACTIVATION
             }
-        });
+        })
+    });
     settle(&mut card);
     let closed = keyboard_of(&card).expect("a control is focusable");
     assert!(!closed.consumes.contains(ConsumedKeys::ARROW_UP));
@@ -2570,12 +2564,13 @@ fn a_presented_box_is_announced_but_a_tap_leaves_focus_alone() {
         position: NonZeroU32::MIN,
         size: NonZeroU32::new(3).unwrap(),
     };
-    let mut row = laid_out_box()
-        .presented(focus::Role::TreeItem, || {})
-        .toggled(|| true)
-        .expanded(move || open.get())
-        .positioned(place)
-        .on_press(move || sink.set(true));
+    let (mut row, _built) = laid_out_box(|card| {
+        card.presented(focus::Role::TreeItem, || {})
+            .toggled(|| true)
+            .expanded(move || open.get())
+            .positioned(place)
+            .on_press(move || sink.set(true))
+    });
     settle(&mut row);
 
     let said = semantics_of(&row);
@@ -2600,10 +2595,11 @@ fn a_presented_box_is_announced_but_a_tap_leaves_focus_alone() {
 fn a_tree_row_says_its_check_beside_its_selection() {
     focus::clear();
     let ticked = reactive_core::signal(Toggle::Mixed);
-    let mut row = laid_out_box()
-        .presented(focus::Role::TreeItem, || {})
-        .toggled(|| true)
-        .checked(move || ticked.get());
+    let (mut row, built) = laid_out_box(|card| {
+        card.presented(focus::Role::TreeItem, || {})
+            .toggled(|| true)
+            .checked(move || ticked.get())
+    });
     settle(&mut row);
 
     let said = semantics_of(&row);
@@ -2617,10 +2613,12 @@ fn a_tree_row_says_its_check_beside_its_selection() {
     assert_eq!(exposed[0].checked, Some(Toggle::Off));
     assert_eq!(focus::checked_state(exposed[0].id), Some(Toggle::Off));
 
+    drop(built);
     focus::clear();
-    let mut plain = laid_out_box()
-        .presented(focus::Role::TreeItem, || {})
-        .toggled(|| false);
+    let (mut plain, _built) = laid_out_box(|card| {
+        card.presented(focus::Role::TreeItem, || {})
+            .toggled(|| false)
+    });
     settle(&mut plain);
     assert_eq!(semantics_of(&plain).checked, None);
 }
@@ -2634,21 +2632,23 @@ fn a_box_that_is_no_control_says_where_it_sits() {
         position: NonZeroU32::MIN,
         size: NonZeroU32::new(41).unwrap(),
     };
-    let mut header = laid_out_box().role(focus::Role::Row).positioned(place);
+    let (mut header, built) = laid_out_box(|card| card.role(focus::Role::Row).positioned(place));
     settle(&mut header);
     let said = semantics_of(&header);
     assert_eq!(said.role, focus::Role::Row);
     assert_eq!(said.position, Some(place));
     assert_eq!(said.focusable, None);
-    assert_eq!(semantics_of(&laid_out_box()).position, None);
+    drop(built);
+    assert_eq!(semantics_of(&laid_out_box(|card| card).0).position, None);
 
     let rows = reactive_core::signal(NonZeroU32::new(41).unwrap());
-    let mut header = laid_out_box()
-        .role(focus::Role::Row)
-        .positioned_by(move || focus::SetPosition {
-            size: rows.get(),
-            ..place
-        });
+    let (mut header, _built) = laid_out_box(|card| {
+        card.role(focus::Role::Row)
+            .positioned_by(move || focus::SetPosition {
+                size: rows.get(),
+                ..place
+            })
+    });
     settle(&mut header);
     assert_eq!(semantics_of(&header).position, Some(place));
     rows.set(NonZeroU32::new(3).unwrap());
@@ -2664,10 +2664,11 @@ fn a_box_that_is_no_control_says_where_it_sits() {
 fn a_control_says_what_it_opens() {
     focus::clear();
     let open = reactive_core::signal(false);
-    let mut button = laid_out_box()
-        .stop(focus::Role::Button)
-        .has_popup(focus::HasPopup::Menu)
-        .expanded(move || open.get());
+    let (mut button, built) = laid_out_box(|card| {
+        card.stop(focus::Role::Button)
+            .has_popup(focus::HasPopup::Menu)
+            .expanded(move || open.get())
+    });
     settle(&mut button);
 
     let said = semantics_of(&button);
@@ -2684,15 +2685,18 @@ fn a_control_says_what_it_opens() {
     assert_eq!(exposed[0].has_popup, Some(focus::HasPopup::Menu));
     assert_eq!(exposed[0].expanded, Some(true));
 
+    drop(built);
     focus::clear();
-    let mut row = laid_out_box()
-        .presented(focus::Role::MenuItem, || {})
-        .has_popup(focus::HasPopup::Menu);
+    let (mut row, built) = laid_out_box(|card| {
+        card.presented(focus::Role::MenuItem, || {})
+            .has_popup(focus::HasPopup::Menu)
+    });
     settle(&mut row);
     assert_eq!(semantics_of(&row).has_popup, Some(focus::HasPopup::Menu));
 
+    drop(built);
     focus::clear();
-    let mut plain = laid_out_box().stop(focus::Role::Button);
+    let (mut plain, _built) = laid_out_box(|card| card.stop(focus::Role::Button));
     settle(&mut plain);
     assert_eq!(semantics_of(&plain).has_popup, None);
 }
@@ -2749,13 +2753,14 @@ fn a_control_names_the_presented_box_its_cursor_rests_on() {
 #[test]
 fn the_document_focusing_a_presented_box_does_not_move_focus_to_it() {
     focus::clear();
-    let row = laid_out_box().presented(focus::Role::TreeItem, || {});
+    let (row, built) = laid_out_box(|card| card.presented(focus::Role::TreeItem, || {}));
     assert!(!focus::follow_box(renderer_core::ElementId(
         row.layout_node().into()
     )));
     assert_eq!(focus::current(), None);
 
-    let button = laid_out_box().stop(focus::Role::Button);
+    drop(built);
+    let (button, _built) = laid_out_box(|card| card.stop(focus::Role::Button));
     assert!(focus::follow_box(renderer_core::ElementId(
         button.layout_node().into()
     )));
@@ -2790,19 +2795,26 @@ impl ThemeTokens for Ring {
     }
 }
 
-fn framed_box() -> StyledContainer {
+fn laid_out_framed_box(
+    build: impl FnOnce(StyledContainer) -> StyledContainer,
+) -> (StyledContainer, OwnedBuild) {
     reset_layout_runtime();
     let frame = Border::uniform(Color::BLACK, 1.0);
-    StyledContainer::new(
-        LayoutStyle::new().width(100.0).height(40.0),
-        move |_r| {
-            RectStyle::default()
-                .with_border(frame)
-                .with_radius(renderer_core::BorderRadius::all(10.0))
-        },
-        vec![],
-    )
-    .unwrap()
+    let (control, built) = OwnedBuild::run(|| {
+        build(
+            StyledContainer::new(
+                LayoutStyle::new().width(100.0).height(40.0),
+                move |_r| {
+                    RectStyle::default()
+                        .with_border(frame)
+                        .with_radius(renderer_core::BorderRadius::all(10.0))
+                },
+                vec![],
+            )
+            .unwrap(),
+        )
+    });
+    (laid_out(control), built)
 }
 
 fn laid_out(control: StyledContainer) -> StyledContainer {
@@ -2815,11 +2827,11 @@ fn laid_out(control: StyledContainer) -> StyledContainer {
     control
 }
 
-fn focused_control() -> (StyledContainer, FocusId) {
-    let control = laid_out(framed_box().stop(focus::Role::Button));
+fn focused_control() -> (StyledContainer, FocusId, OwnedBuild) {
+    let (control, built) = laid_out_framed_box(|control| control.stop(focus::Role::Button));
     let id = control.focus_id().expect("a control is focusable");
     focus::request(id);
-    (control, id)
+    (control, id, built)
 }
 
 /// Every rect the box draws behind its content, its own first.
@@ -2855,7 +2867,7 @@ fn the_default_ring_is_the_theme_s_band_on_the_box_s_edge_over_a_hairline_inside
         width: 3.0,
         offset: 0.0,
     });
-    let (control, id) = focused_control();
+    let (control, id, _built) = focused_control();
     let rects = drawn_rects(&control.view());
     assert_eq!(
         rects[0].1.border,
@@ -2884,7 +2896,7 @@ fn an_offset_ring_keeps_the_box_s_border_and_stands_inside_it() {
         width: 2.0,
         offset: 4.0,
     });
-    let (control, id) = focused_control();
+    let (control, id, _built) = focused_control();
     let rects = drawn_rects(&control.view());
     assert_eq!(rects[0].1.border, Some(Border::uniform(Color::BLACK, 1.0)));
     let [(box_rect, _), (band_rect, band), (hairline_rect, hairline)] = rects[..] else {
@@ -2912,7 +2924,8 @@ fn a_keyboard_cursor_draws_the_focus_ring_while_it_answers_one() {
     });
     focus::clear();
     let at_cursor = signal(false);
-    let row = laid_out(framed_box().keyboard_cursor(move || at_cursor.get().then(focus_ring)));
+    let (row, built) =
+        laid_out_framed_box(|row| row.keyboard_cursor(move || at_cursor.get().then(focus_ring)));
     assert_eq!(row.focus_id(), None, "the row takes no focus itself");
     let rects = drawn_rects(&row.view());
     assert_eq!(rects.len(), 1);
@@ -2930,7 +2943,9 @@ fn a_keyboard_cursor_draws_the_focus_ring_while_it_answers_one() {
     );
 
     let tone = Color::rgba(0.8, 0.1, 0.5, 1.0);
-    let tinted = laid_out(framed_box().keyboard_cursor(move || Some(focus_ring().with_band(tone))));
+    drop(built);
+    let (tinted, _built) =
+        laid_out_framed_box(|row| row.keyboard_cursor(move || Some(focus_ring().with_band(tone))));
     let rects = drawn_rects(&tinted.view());
     assert_eq!(
         rects[0].1.border,
@@ -2951,9 +2966,10 @@ fn a_control_says_the_keys_that_run_its_command() {
     let parsed = |text: &str| Chord::parse(text).expect("the chord parses");
     focus::clear();
     let chord = reactive_core::signal(Some(parsed("Mod+Shift+Z")));
-    let mut button = laid_out_box()
-        .stop(focus::Role::Button)
-        .keyboard_shortcut(move || chord.get());
+    let (mut button, built) = laid_out_box(|card| {
+        card.stop(focus::Role::Button)
+            .keyboard_shortcut(move || chord.get())
+    });
     settle(&mut button);
 
     set_keyboard_convention(KeyboardConvention::Pc);
@@ -2980,8 +2996,9 @@ fn a_control_says_the_keys_that_run_its_command() {
     chord.set(None);
     assert_eq!(semantics_of(&button).keyboard_shortcut, None);
 
+    drop(built);
     focus::clear();
-    let mut plain = laid_out_box().stop(focus::Role::Button);
+    let (mut plain, _built) = laid_out_box(|card| card.stop(focus::Role::Button));
     settle(&mut plain);
     assert_eq!(semantics_of(&plain).keyboard_shortcut, None);
 }
@@ -2991,9 +3008,10 @@ fn a_control_says_the_keys_that_run_its_command() {
 fn a_column_header_says_which_way_its_column_sorts_the_rows() {
     focus::clear();
     let sort = reactive_core::signal(None);
-    let mut header = laid_out_box()
-        .presented(focus::Role::ColumnHeader, || {})
-        .sorted(move || sort.get());
+    let (mut header, _built) = laid_out_box(|card| {
+        card.presented(focus::Role::ColumnHeader, || {})
+            .sorted(move || sort.get())
+    });
     settle(&mut header);
 
     assert_eq!(semantics_of(&header).sort, None);
@@ -3013,9 +3031,10 @@ fn a_column_header_says_which_way_its_column_sorts_the_rows() {
 fn a_column_header_that_is_no_control_says_which_way_its_column_sorts_the_rows() {
     focus::clear();
     let sort = reactive_core::signal(Some(focus::SortDirection::Descending));
-    let mut header = laid_out_box()
-        .role(focus::Role::ColumnHeader)
-        .sorted(move || sort.get());
+    let (mut header, _built) = laid_out_box(|card| {
+        card.role(focus::Role::ColumnHeader)
+            .sorted(move || sort.get())
+    });
     settle(&mut header);
 
     assert_eq!(
@@ -3031,15 +3050,17 @@ fn a_column_header_that_is_no_control_says_which_way_its_column_sorts_the_rows()
 #[test]
 fn a_control_that_lets_several_items_be_chosen_says_so() {
     focus::clear();
-    let mut several = laid_out_box().stop(focus::Role::ListBox).multiselectable();
+    let (mut several, built) =
+        laid_out_box(|card| card.stop(focus::Role::ListBox).multiselectable());
     settle(&mut several);
     assert!(semantics_of(&several).multiselectable);
     let exposed = focus::exposed();
     assert_eq!(exposed.len(), 1);
     assert!(exposed[0].multiselectable);
 
+    drop(built);
     focus::clear();
-    let mut one = laid_out_box().stop(focus::Role::ListBox);
+    let (mut one, _built) = laid_out_box(|card| card.stop(focus::Role::ListBox));
     settle(&mut one);
     assert!(!semantics_of(&one).multiselectable);
     assert!(!focus::exposed()[0].multiselectable);
@@ -3116,16 +3137,17 @@ fn a_box_is_hidden_while_either_it_or_its_caller_hides_it() {
 #[test]
 fn a_box_handed_no_toggle_state_has_none_and_one_handed_a_state_follows_it() {
     focus::clear();
-    let mut plain = laid_out_box()
-        .stop(focus::Role::Button)
-        .maybe_toggled(None::<RwSignal<bool>>);
+    let (mut plain, built) = laid_out_box(|card| {
+        card.stop(focus::Role::Button)
+            .maybe_toggled(None::<RwSignal<bool>>)
+    });
     settle(&mut plain);
     assert_eq!(semantics_of(&plain).toggled, None);
+    drop(built);
 
     let on = reactive_core::signal(false);
-    let mut toggle = laid_out_box()
-        .stop(focus::Role::Button)
-        .maybe_toggled(Some(on));
+    let (mut toggle, _built) =
+        laid_out_box(|card| card.stop(focus::Role::Button).maybe_toggled(Some(on)));
     settle(&mut toggle);
     assert_eq!(semantics_of(&toggle).toggled, Some(Toggle::Off));
     on.set(true);
@@ -3136,12 +3158,15 @@ fn a_box_handed_no_toggle_state_has_none_and_one_handed_a_state_follows_it() {
 #[test]
 fn a_role_handed_as_an_option_only_describes_the_box() {
     focus::clear();
-    let mut none = laid_out_box().maybe_described_role(None::<renderer_core::Role>);
+    let (mut none, built) =
+        laid_out_box(|card| card.maybe_described_role(None::<renderer_core::Role>));
     settle(&mut none);
     assert_eq!(none.focus_id(), None);
     assert_eq!(none.declared_role(), None);
+    drop(built);
 
-    let mut region = laid_out_box().maybe_described_role(Some(renderer_core::Role::Navigation));
+    let (mut region, _built) =
+        laid_out_box(|card| card.maybe_described_role(Some(renderer_core::Role::Navigation)));
     settle(&mut region);
     assert_eq!(region.focus_id(), None);
     assert_eq!(
@@ -3227,15 +3252,16 @@ fn shown_from_the_root() {
 #[test]
 fn a_control_handed_no_target_stays_one_and_one_handed_a_target_is_a_link() {
     shown_from_the_root();
-    let mut button = laid_out_box()
-        .stop(focus::Role::Button)
-        .maybe_to(None::<LinkTarget>);
+    let (mut button, built) =
+        laid_out_box(|card| card.stop(focus::Role::Button).maybe_to(None::<LinkTarget>));
     settle(&mut button);
     assert_eq!(semantics_of(&button).role, focus::Role::Button);
+    drop(built);
 
-    let mut link = laid_out_box()
-        .stop(focus::Role::Button)
-        .maybe_to(LinkTarget::from(projects()));
+    let (mut link, _built) = laid_out_box(|card| {
+        card.stop(focus::Role::Button)
+            .maybe_to(LinkTarget::from(projects()))
+    });
     settle(&mut link);
     assert_eq!(semantics_of(&link).role, link_to_projects());
     assert_eq!(
@@ -3253,9 +3279,10 @@ fn a_control_handed_no_target_stays_one_and_one_handed_a_target_is_a_link() {
 #[test]
 fn a_target_with_nowhere_to_go_is_a_link_that_cannot_be_followed() {
     shown_from_the_root();
-    let mut link = laid_out_box()
-        .stop(focus::Role::Button)
-        .maybe_to(Some(LinkTarget::of(|| None::<platform_core::Location>)));
+    let (mut link, _built) = laid_out_box(|card| {
+        card.stop(focus::Role::Button)
+            .maybe_to(Some(LinkTarget::of(|| None::<platform_core::Location>)))
+    });
     settle(&mut link);
     let said = semantics_of(&link);
     assert_eq!(
@@ -3268,9 +3295,10 @@ fn a_target_with_nowhere_to_go_is_a_link_that_cannot_be_followed() {
 #[test]
 fn a_box_with_a_destination_stays_a_link_whatever_role_it_is_declared_after() {
     shown_from_the_root();
-    let mut link = laid_out_box()
-        .to(|| Destination::Route(projects()))
-        .stop(focus::Role::Button);
+    let (mut link, _built) = laid_out_box(|card| {
+        card.to(|| Destination::Route(projects()))
+            .stop(focus::Role::Button)
+    });
     settle(&mut link);
     assert_eq!(semantics_of(&link).role, link_to_projects());
     assert_eq!(
@@ -3287,15 +3315,14 @@ fn a_presented_link_is_its_owner_s_item_in_either_order() {
         let reached = Rc::new(Cell::new(false));
         let sink = reached.clone();
         let reach = move || sink.set(true);
-        let item = laid_out_box();
-        let mut item = match link_first {
+        let (mut item, _built) = laid_out_box(|item| match link_first {
             true => item
                 .maybe_to(LinkTarget::from(projects()))
                 .presented(focus::Role::Button, reach),
             false => item
                 .presented(focus::Role::Button, reach)
                 .maybe_to(LinkTarget::from(projects())),
-        };
+        });
         settle(&mut item);
 
         let said = semantics_of(&item);
@@ -3377,7 +3404,7 @@ fn a_frame_passes_a_tap_on_its_padding_to_the_control_it_frames() {
     frame.on_event(&release(40.0, 20.0, PointerSource::Mouse));
     assert_eq!(fired.get(), 2, "and a tap on the control presses it once");
     assert_eq!(
-        roles_on_every_target(frame),
+        roles_on_every_target(&frame),
         [renderer_core::Role::Group, renderer_core::Role::Group]
     );
 }
@@ -3414,7 +3441,7 @@ fn a_control_ringed_by_its_frame_draws_no_ring_of_its_own() {
 #[test]
 fn a_box_that_takes_focus_is_no_stop_and_a_press_on_it_gives_it_the_keyboard() {
     focus::clear();
-    let mut dialog = laid_out_box().takes_focus(focus::Role::Dialog);
+    let (mut dialog, _built) = laid_out_box(|card| card.takes_focus(focus::Role::Dialog));
     settle(&mut dialog);
 
     let said = semantics_of(&dialog);
@@ -3528,7 +3555,7 @@ fn the_focused_control_answers_before_every_shortcut_table() {
 fn a_control_is_offered_only_the_keys_it_keeps() {
     let heard: Rc<std::cell::RefCell<Vec<Key>>> = Rc::default();
     let log = Rc::clone(&heard);
-    let (mut card, _) = pressable_control(|card| {
+    let (mut card, _, _built) = pressable_control(|card| {
         card.stop(focus::Role::Button).on_key(move |key: &Key| {
             log.borrow_mut().push(key.clone());
             true
@@ -3567,7 +3594,7 @@ fn a_control_is_offered_only_the_keys_it_keeps() {
 fn a_declared_key_is_offered_and_alt_reads_the_key_under_the_layout() {
     let heard: Rc<std::cell::RefCell<Vec<Key>>> = Rc::default();
     let log = Rc::clone(&heard);
-    let (mut card, _) = pressable_control(|card| {
+    let (mut card, _, _built) = pressable_control(|card| {
         card.stop(focus::Role::Button)
             .consumes_keys(|| {
                 ConsumedKeys::ESCAPE

@@ -1,4 +1,4 @@
-use telar::testing::{named, press, release};
+use telar::testing::{Scoped, named, press, release};
 use telar::{
     AccessNode, AvailableSpace, Color, ComponentList, Container, DrawCommand, NamedKey, RectStyle,
     ShapeStyle, StyledContainer, Toggle, compute_layout, focus, signal,
@@ -38,23 +38,25 @@ fn three() -> Children {
     ])
 }
 
-fn mounted(props: ToggleGroupProps<Align>) -> ComponentList {
+fn mounted(props: ToggleGroupProps<Align>) -> Scoped<ComponentList> {
     crate::test_support::fresh_layout_runtime();
     telar::testing::reset_keyboard();
     focus::clear();
-    let group = toggle_group(props).unwrap();
-    let root = Container::new(
-        LayoutStyle::new().flex_row().width(400.0).height(100.0),
-        vec![group],
-    )
-    .unwrap();
-    compute_layout(
-        root.layout_node(),
-        AvailableSpace::Definite(400.0),
-        AvailableSpace::Definite(100.0),
-    )
-    .unwrap();
-    let tree = ComponentList::new(box_item(root));
+    let tree = telar::testing::scoped(|| {
+        let group = toggle_group(props).unwrap();
+        let root = Container::new(
+            LayoutStyle::new().flex_row().width(400.0).height(100.0),
+            vec![group],
+        )
+        .unwrap();
+        compute_layout(
+            root.layout_node(),
+            AvailableSpace::Definite(400.0),
+            AvailableSpace::Definite(100.0),
+        )
+        .unwrap();
+        ComponentList::new(box_item(root))
+    });
     let _ = tree.commands();
     tree
 }

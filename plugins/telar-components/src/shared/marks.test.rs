@@ -1,3 +1,4 @@
+use telar::testing::Scoped;
 use telar::{
     AlignItems, ComponentList, Container, Direction, DrawCommand, LayoutStyle, PathVerb, Role,
     signal,
@@ -25,21 +26,26 @@ fn check_as_an_icon() -> Marked {
     mapping([(Mark::Check, telar::icon!("lucide:check"))])
 }
 
-/// `item` laid out alone in a row of a 200 × 100 window.
-fn shown(item: Box<dyn LayoutItem>) -> ComponentList {
-    let row = Container::new(
-        LayoutStyle::row().align_items(AlignItems::CENTER),
-        vec![item],
-    )
-    .unwrap();
-    telar::testing::lay_out(row.layout_node(), 200.0, 100.0);
-    ComponentList::new(row)
+/// What `build` makes, laid out alone in a row of a 200 × 100 window.
+fn shown(build: impl FnOnce() -> Box<dyn LayoutItem>) -> Scoped<ComponentList> {
+    telar::testing::scoped(|| {
+        let row = Container::new(
+            LayoutStyle::row().align_items(AlignItems::CENTER),
+            vec![build()],
+        )
+        .unwrap();
+        telar::testing::lay_out(row.layout_node(), 200.0, 100.0);
+        ComponentList::new(row)
+    })
 }
 
-fn shown_under(theme: Marked, build: impl FnOnce() -> Box<dyn LayoutItem>) -> ComponentList {
+fn shown_under(
+    theme: Marked,
+    build: impl FnOnce() -> Box<dyn LayoutItem>,
+) -> Scoped<ComponentList> {
     crate::test_support::fresh_layout_runtime();
     telar::set_theme(theme);
-    shown(build())
+    shown(build)
 }
 
 fn checked_box() -> Box<dyn LayoutItem> {
@@ -130,17 +136,17 @@ fn a_mark_the_theme_leaves_out_stays_drawn() {
 }
 
 #[cfg(feature = "icons")]
-fn icon_alone(name: IconName) -> ComponentList {
+fn icon_alone(name: IconName) -> Scoped<ComponentList> {
     crate::test_support::fresh_layout_runtime();
-    shown(
+    shown(|| {
         telar_icons::icon(
             telar_icons::IconProps::props()
                 .name(name)
                 .size(24.0)
                 .build(),
         )
-        .unwrap(),
-    )
+        .unwrap()
+    })
 }
 
 #[cfg(feature = "icons")]
@@ -157,16 +163,16 @@ fn a_mapped_mark_draws_its_icon_in_place_of_the_strokes() {
 #[test]
 fn every_component_showing_a_mapped_mark_draws_the_icon() {
     let icon = outline(&icon_alone(telar::icon!("lucide:check")));
-    let filter = shown_under(check_as_an_icon(), || {
+    let filter = outline(&shown_under(check_as_an_icon(), || {
         tag(TagProps::props()
             .label("Frames")
             .selected(signal(true))
             .build())
         .unwrap()
-    });
-    let box_ = shown_under(check_as_an_icon(), checked_box);
-    assert!(same_shape(&outline(&filter), &icon), "a selected filter");
-    assert!(same_shape(&outline(&box_), &icon), "a checked box");
+    }));
+    let box_ = outline(&shown_under(check_as_an_icon(), checked_box));
+    assert!(same_shape(&filter, &icon), "a selected filter");
+    assert!(same_shape(&box_, &icon), "a checked box");
 }
 
 #[cfg(not(feature = "icons"))]
@@ -180,9 +186,9 @@ fn without_the_icons_feature_a_mapped_mark_stays_drawn() {
 #[cfg(feature = "icons")]
 #[test]
 fn a_mark_follows_the_theme_mapping_it_and_letting_it_go() {
+    let icon = outline(&icon_alone(telar::icon!("lucide:check")));
     let tree = shown_under(mapping([]), checked_box);
     let drawn = outline(&tree);
-    let icon = outline(&icon_alone(telar::icon!("lucide:check")));
 
     telar::set_theme(check_as_an_icon());
     assert!(same_shape(&outline(&tree), &icon), "redrawn as the icon");

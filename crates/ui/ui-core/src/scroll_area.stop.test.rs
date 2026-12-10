@@ -8,6 +8,7 @@ use reactive_core::{RwSignal, signal};
 use renderer_core::{DrawCommand, RectStyle, Role};
 
 use super::*;
+use crate::OwnedBuild;
 use crate::container::Container;
 use crate::context::{compute_layout, reset_layout_runtime};
 use crate::layout_item::{LayoutItem, box_item};
@@ -170,14 +171,19 @@ fn an_area_that_fits_or_holds_a_stop_is_none_of_its_own() {
     reset_layout_runtime();
     focus::clear();
     let _document = AsADocument::new();
-    let (fits, _) = area(column(vec![block(80.0, 40.0)]));
-    let (tree, node) = mounted(fits);
+    let ((tree, node), built) = OwnedBuild::run(|| {
+        let (fits, _) = area(column(vec![block(80.0, 40.0)]));
+        mounted(fits)
+    });
     assert_eq!(the_stop(&tree, node), None);
     assert!(stops().is_empty());
+    drop(built);
 
     reset_layout_runtime();
-    let (holds, _) = area(column(vec![block(80.0, 1000.0), box_item(button(30.0))]));
-    let (tree, node) = mounted(holds);
+    let ((tree, node), _built) = OwnedBuild::run(|| {
+        let (holds, _) = area(column(vec![block(80.0, 1000.0), box_item(button(30.0))]));
+        mounted(holds)
+    });
     assert_eq!(the_stop(&tree, node), None);
     assert_eq!(stops(), vec![Role::Button]);
 }

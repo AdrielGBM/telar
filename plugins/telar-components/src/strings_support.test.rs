@@ -1,4 +1,5 @@
 use telar::relayout_if_dirty;
+use telar::testing::Scoped;
 use telar::{
     AvailableSpace, ComponentList, DrawCommand, LayoutItem, LayoutStyle, compute_layout,
     new_container, signal,
@@ -21,32 +22,35 @@ fn drawn_text(tree: &ComponentList) -> Vec<String> {
         .collect()
 }
 
-fn lay_out(item: Box<dyn LayoutItem>) -> ComponentList {
-    let root = new_container(
-        LayoutStyle::new().flex_column().width(400.0).height(400.0),
-        &[item.layout_node()],
-    )
-    .unwrap();
-    compute_layout(
-        root,
-        AvailableSpace::Definite(400.0),
-        AvailableSpace::Definite(400.0),
-    )
-    .unwrap();
-    ComponentList::new(item)
+fn lay_out(build: impl FnOnce() -> Box<dyn LayoutItem>) -> Scoped<ComponentList> {
+    telar::testing::scoped(|| {
+        let item = build();
+        let root = new_container(
+            LayoutStyle::new().flex_column().width(400.0).height(400.0),
+            &[item.layout_node()],
+        )
+        .unwrap();
+        compute_layout(
+            root,
+            AvailableSpace::Definite(400.0),
+            AvailableSpace::Definite(400.0),
+        )
+        .unwrap();
+        ComponentList::new(item)
+    })
 }
 
 pub fn select_placeholder() -> Vec<String> {
     reset();
-    let item = select(SelectProps::props().value(signal(None::<u8>)).build()).unwrap();
-    drawn_text(&lay_out(item))
+    drawn_text(&lay_out(|| {
+        select(SelectProps::props().value(signal(None::<u8>)).build()).unwrap()
+    }))
 }
 
 /// What an open dialog says: the text it draws and the names a reader is told, which is where its Close, drawn as a mark, says its label.
 pub fn open_dialog(props: DialogProps) -> Vec<String> {
     reset();
-    let item = dialog(props).unwrap();
-    let tree = lay_out(item);
+    let tree = lay_out(|| dialog(props).unwrap());
     relayout_if_dirty();
     let named = telar::inspect::snapshot(&tree.commands())
         .into_iter()

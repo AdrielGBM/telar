@@ -1,5 +1,6 @@
 //! A control at rest has to be told apart from the page it sits on: whatever frames it stands 3:1 from the surface, in either mode.
 
+use telar::testing::Scoped;
 use telar::{
     AvailableSpace, Color, ColorScheme, ComponentList, DrawCommand, LayoutError, LayoutItem,
     LayoutStyle, NON_TEXT_CONTRAST, Variant, compute_layout, register_mode, relayout_if_dirty,
@@ -125,21 +126,24 @@ fn probes() -> Vec<Probe> {
     ]
 }
 
-fn mounted(item: Box<dyn LayoutItem>) -> ComponentList {
-    let window = telar::Container::new(
-        LayoutStyle::new()
-            .flex_column()
-            .align_items(telar::AlignItems::START),
-        vec![item],
-    )
-    .expect("the window builds");
-    compute_layout(
-        window.layout_node(),
-        AvailableSpace::Definite(800.0),
-        AvailableSpace::Definite(600.0),
-    )
-    .expect("the window lays out");
-    ComponentList::new(telar::box_item(window))
+fn mounted(build: fn() -> Result<Box<dyn LayoutItem>, LayoutError>) -> Scoped<ComponentList> {
+    telar::testing::scoped(|| {
+        let item = build().expect("the control builds");
+        let window = telar::Container::new(
+            LayoutStyle::new()
+                .flex_column()
+                .align_items(telar::AlignItems::START),
+            vec![item],
+        )
+        .expect("the window builds");
+        compute_layout(
+            window.layout_node(),
+            AvailableSpace::Definite(800.0),
+            AvailableSpace::Definite(600.0),
+        )
+        .expect("the window lays out");
+        ComponentList::new(telar::box_item(window))
+    })
 }
 
 fn frames(tree: &ComponentList) -> Vec<Color> {
@@ -173,7 +177,7 @@ fn every_control_at_rest_is_framed_at_3_to_1_against_the_surface_in_either_mode(
             fresh_layout_runtime();
             in_mode(scheme);
             telar::focus::clear();
-            let tree = mounted((probe.build)().expect("the control builds"));
+            let tree = mounted(probe.build);
             let surface = use_theme_tokens().surface();
             let best = frames(&tree)
                 .into_iter()

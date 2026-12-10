@@ -1,6 +1,6 @@
 use std::cell::RefCell;
 
-use telar::testing::{key_with, named, press, release, route};
+use telar::testing::{Scoped, key_with, named, press, release, route};
 use telar::{
     AvailableSpace, ComponentList, Event, NamedKey, compute_layout, focus, new_container,
     relayout_if_dirty,
@@ -76,8 +76,26 @@ fn hex_carries_the_alpha_only_when_it_is_shown_and_not_opaque() {
     assert_eq!(hex_of(Color::rgba(1.0, 0.0, 0.0, 0.5), false), "#ff0000");
 }
 
+fn laid_out(props: ColorPickerProps, width: f32, height: f32) -> Scoped<ComponentList> {
+    telar::testing::scoped(|| {
+        let picker = color_picker(props).unwrap();
+        let root = new_container(
+            LayoutStyle::new().flex_column().width(width).height(height),
+            &[picker.layout_node()],
+        )
+        .unwrap();
+        compute_layout(
+            root,
+            AvailableSpace::Definite(width),
+            AvailableSpace::Definite(height),
+        )
+        .unwrap();
+        ComponentList::new(picker)
+    })
+}
+
 struct Mounted {
-    tree: ComponentList,
+    tree: Scoped<ComponentList>,
     value: RwSignal<Color>,
     changes: Rc<RefCell<Vec<Color>>>,
 }
@@ -91,31 +109,17 @@ impl Mounted {
         let value = signal(start);
         let changes = Rc::new(RefCell::new(Vec::new()));
         let sink = changes.clone();
-        let picker = color_picker(
-            ColorPickerProps::props()
-                .value(value)
-                .alpha(alpha)
-                .children(swatches(vec![
-                    (Color::rgb(1.0, 0.0, 0.0), "Red"),
-                    (Color::rgb(0.0, 0.0, 1.0), "Blue"),
-                ]))
-                .on_change(move |color| sink.borrow_mut().push(color))
-                .build(),
-        )
-        .unwrap();
-        let root = new_container(
-            LayoutStyle::new().flex_column().width(400.0).height(500.0),
-            &[picker.layout_node()],
-        )
-        .unwrap();
-        compute_layout(
-            root,
-            AvailableSpace::Definite(400.0),
-            AvailableSpace::Definite(500.0),
-        )
-        .unwrap();
+        let props = ColorPickerProps::props()
+            .value(value)
+            .alpha(alpha)
+            .children(swatches(vec![
+                (Color::rgb(1.0, 0.0, 0.0), "Red"),
+                (Color::rgb(0.0, 0.0, 1.0), "Blue"),
+            ]))
+            .on_change(move |color| sink.borrow_mut().push(color))
+            .build();
         let mut mounted = Self {
-            tree: ComponentList::new(picker),
+            tree: laid_out(props, 400.0, 500.0),
             value,
             changes,
         };
@@ -578,20 +582,8 @@ fn in_a_field_the_picker_is_described_and_invalid_and_its_parts_are_not() {
 fn fields_at(width: f32) -> (Rect, Vec<Rect>) {
     crate::test_support::fresh_layout_runtime();
     telar::set_locale(telar::locale_tag!("en"));
-    let picker = color_picker(ColorPickerProps::props().build()).unwrap();
-    let root = new_container(
-        LayoutStyle::new().flex_column().width(width).height(600.0),
-        &[picker.layout_node()],
-    )
-    .unwrap();
-    compute_layout(
-        root,
-        AvailableSpace::Definite(width),
-        AvailableSpace::Definite(600.0),
-    )
-    .unwrap();
     let mut mounted = Mounted {
-        tree: ComponentList::new(picker),
+        tree: laid_out(ColorPickerProps::props().build(), width, 600.0),
         value: signal(Color::WHITE),
         changes: Rc::new(RefCell::new(Vec::new())),
     };

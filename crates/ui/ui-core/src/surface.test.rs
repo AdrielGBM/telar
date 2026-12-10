@@ -6,6 +6,7 @@ use std::cell::Cell;
 use platform_core::{Delivery, PointerSource};
 use renderer_core::RectStyle;
 
+use crate::OwnedBuild;
 use crate::StyledContainer;
 use crate::context::reset_layout_runtime;
 use crate::layout_item::box_item;
@@ -62,15 +63,17 @@ fn escape_dismisses_only_what_the_panel_left_alone() {
     reset_layout_runtime();
     let fired = Rc::new(Cell::new(0u32));
     let f = fired.clone();
-    let mut scaffold = SurfaceScaffold::new(
-        Edge::Top,
-        AlignItems::CENTER,
-        (20, 20, 20, 20),
-        Some(Scrim::Theme),
-        Some(Handler::from(move || f.set(f.get() + 1))),
-        panel(),
-    )
-    .unwrap();
+    let (mut scaffold, built) = OwnedBuild::run(|| {
+        SurfaceScaffold::new(
+            Edge::Top,
+            AlignItems::CENTER,
+            (20, 20, 20, 20),
+            Some(Scrim::Theme),
+            Some(Handler::from(move || f.set(f.get() + 1))),
+            panel(),
+        )
+        .unwrap()
+    });
     scaffold.on_event(&Event::WindowResized {
         width: 200,
         height: 200,
@@ -88,27 +91,30 @@ fn escape_dismisses_only_what_the_panel_left_alone() {
         1,
         "a plain panel lets Escape close the surface"
     );
+    drop(built);
 
     reset_layout_runtime();
     let untouched = Rc::new(Cell::new(0u32));
     let u = untouched.clone();
-    let field = crate::input::Input::new(
-        reactive_core::signal(String::new()),
-        Lines::One,
-        LayoutStyle::new().width(100.0).height(30.0),
-        || TextStyle::new(14.0, Color::BLACK),
-    )
-    .unwrap()
-    .autofocus();
-    let mut focused = SurfaceScaffold::new(
-        Edge::Top,
-        AlignItems::CENTER,
-        (20, 20, 20, 20),
-        Some(Scrim::Theme),
-        Some(Handler::from(move || u.set(u.get() + 1))),
-        box_item(field),
-    )
-    .unwrap();
+    let (mut focused, _built) = OwnedBuild::run(|| {
+        let field = crate::input::Input::new(
+            reactive_core::signal(String::new()),
+            Lines::One,
+            LayoutStyle::new().width(100.0).height(30.0),
+            || TextStyle::new(14.0, Color::BLACK),
+        )
+        .unwrap()
+        .autofocus();
+        SurfaceScaffold::new(
+            Edge::Top,
+            AlignItems::CENTER,
+            (20, 20, 20, 20),
+            Some(Scrim::Theme),
+            Some(Handler::from(move || u.set(u.get() + 1))),
+            box_item(field),
+        )
+        .unwrap()
+    });
     focused.on_event(&Event::WindowResized {
         width: 200,
         height: 200,

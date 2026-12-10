@@ -116,8 +116,9 @@ impl<K: Clone + Default + 'static> telar::ThemeTokens for TokensTheme<K> {
 /// Holds a component's `XTokens::radius` to the rule every token follows: left `None` it is the corner `role_corner` works out from the theme's role, read when the component paints, and a radius the theme names wins until the theme stops naming it.
 pub(crate) fn assert_corner_follows_the_role_until_the_tokens_name_one<
     K: Clone + Default + 'static,
+    Tree: Mounted,
 >(
-    mount: impl FnOnce() -> telar::ComponentList,
+    mount: impl FnOnce() -> Tree,
     corner: impl Fn(&telar::ComponentList) -> telar::BorderRadius,
     role_corner: impl Fn(&telar::ComponentList, f32) -> telar::BorderRadius,
     with_radius: impl Fn(f32) -> K,
@@ -126,10 +127,11 @@ pub(crate) fn assert_corner_follows_the_role_until_the_tokens_name_one<
         role: 7.0,
         tokens: None,
     });
-    let tree = mount();
+    let mounted = mount();
+    let tree = mounted.tree();
     assert_eq!(
-        corner(&tree),
-        role_corner(&tree, 7.0),
+        corner(tree),
+        role_corner(tree, 7.0),
         "an unset radius follows the role"
     );
 
@@ -138,7 +140,7 @@ pub(crate) fn assert_corner_follows_the_role_until_the_tokens_name_one<
         tokens: Some(with_radius(2.0)),
     });
     assert_eq!(
-        corner(&tree),
+        corner(tree),
         telar::BorderRadius::all(2.0),
         "the theme's own radius wins, and the paint follows the switch"
     );
@@ -148,8 +150,8 @@ pub(crate) fn assert_corner_follows_the_role_until_the_tokens_name_one<
         tokens: Some(K::default()),
     });
     assert_eq!(
-        corner(&tree),
-        role_corner(&tree, 12.0),
+        corner(tree),
+        role_corner(tree, 12.0),
         "tokens left unset keep following the role"
     );
 }

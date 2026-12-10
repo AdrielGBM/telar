@@ -1,3 +1,4 @@
+use telar::testing::Scoped;
 use telar::{Children, ComponentList, DrawCommand};
 
 use crate::test_support::text_body;
@@ -16,24 +17,26 @@ impl telar::ThemeTokens for Ruled {
     }
 }
 
-fn mounted(titles: &'static [&'static str]) -> ComponentList {
+fn mounted(titles: &'static [&'static str]) -> Scoped<ComponentList> {
     crate::test_support::fresh_layout_runtime();
-    let items = Children::new(move || {
-        titles
-            .iter()
-            .map(|title| {
-                accordion_item(
-                    AccordionItemProps::props()
-                        .title(*title)
-                        .children(text_body("Body"))
-                        .build(),
-                )
-            })
-            .collect()
-    });
-    let stack = accordion(AccordionProps::props().children(items).build()).unwrap();
-    telar::testing::lay_out(stack.layout_node(), 300.0, 400.0);
-    ComponentList::new(stack)
+    telar::testing::scoped(|| {
+        let items = Children::new(move || {
+            titles
+                .iter()
+                .map(|title| {
+                    accordion_item(
+                        AccordionItemProps::props()
+                            .title(*title)
+                            .children(text_body("Body"))
+                            .build(),
+                    )
+                })
+                .collect()
+        });
+        let stack = accordion(AccordionProps::props().children(items).build()).unwrap();
+        telar::testing::lay_out(stack.layout_node(), 300.0, 400.0);
+        ComponentList::new(stack)
+    })
 }
 
 fn rules(tree: &ComponentList, width: f32) -> usize {

@@ -1,4 +1,5 @@
 use super::*;
+use crate::OwnedBuild;
 use crate::context::{compute_layout, relayout_if_dirty, reset_layout_runtime, track_layout};
 use crate::layout_item::LayoutItem;
 use layout_core::AvailableSpace;
@@ -32,9 +33,10 @@ fn paragraph(reading: Option<&'static str>) -> Text {
 #[test]
 fn a_paragraph_holding_a_reading_takes_a_taller_box() {
     reset_layout_runtime();
-    let plain = laid_height(&paragraph(None));
+    let (plain, built) = OwnedBuild::run(|| laid_height(&paragraph(None)));
+    drop(built);
     reset_layout_runtime();
-    let annotated = laid_height(&paragraph(Some("bs")));
+    let (annotated, _built) = OwnedBuild::run(|| laid_height(&paragraph(Some("bs"))));
     assert!(annotated > plain, "{annotated} over {plain}");
 }
 

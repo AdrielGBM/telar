@@ -1,3 +1,4 @@
+use crate::OwnedBuild;
 use crate::context::reset_layout_runtime;
 use crate::test_support::tick_at;
 use layout_core::AvailableSpace;
@@ -49,7 +50,7 @@ fn shifted(k: Key) -> Event {
 
 #[test]
 fn shift_arrows_grow_a_selection_and_a_plain_one_drops_it() {
-    let (mut input, _) = focused_input("hello");
+    let (mut input, _, _built) = focused_input("hello");
     input.on_event(&shifted(Key::Named(NamedKey::ArrowLeft)));
     input.on_event(&shifted(Key::Named(NamedKey::ArrowLeft)));
     assert_eq!(
@@ -68,7 +69,7 @@ fn shift_arrows_grow_a_selection_and_a_plain_one_drops_it() {
 /// The behavior that makes a selection worth having: what you type lands *instead of* it.
 #[test]
 fn typing_over_a_selection_replaces_it() {
-    let (mut input, value) = focused_input("hello");
+    let (mut input, value, _built) = focused_input("hello");
     input.on_event(&chord(Key::Char('a')));
     input.on_event(&key(Key::Char('x')));
     assert_eq!(value.get(), "x");
@@ -76,7 +77,7 @@ fn typing_over_a_selection_replaces_it() {
 
 #[test]
 fn backspace_takes_the_selection_rather_than_one_character() {
-    let (mut input, value) = focused_input("hello");
+    let (mut input, value, _built) = focused_input("hello");
     input.on_event(&shifted(Key::Named(NamedKey::ArrowLeft)));
     input.on_event(&shifted(Key::Named(NamedKey::ArrowLeft)));
     input.on_event(&key(Key::Named(NamedKey::Backspace)));
@@ -86,7 +87,7 @@ fn backspace_takes_the_selection_rather_than_one_character() {
 /// An unshifted arrow with a selection collapses to its edge — pressing Left with three characters selected puts the caret before them, not one step in from wherever the caret happened to be.
 #[test]
 fn a_plain_arrow_collapses_to_the_selection_edge() {
-    let (mut input, _) = focused_input("hello");
+    let (mut input, _, _built) = focused_input("hello");
     input.on_event(&chord(Key::Char('a')));
     input.on_event(&key(Key::Named(NamedKey::ArrowLeft)));
     assert_eq!(input.editor.caret.get(), 0, "collapsed to the low edge");
@@ -94,7 +95,7 @@ fn a_plain_arrow_collapses_to_the_selection_edge() {
 
 #[test]
 fn cut_removes_the_selection_and_copy_leaves_it() {
-    let (mut input, value) = focused_input("hello");
+    let (mut input, value, _built) = focused_input("hello");
     input.on_event(&chord(Key::Char('a')));
     input.on_event(&chord(Key::Char('c')));
     assert_eq!(value.get(), "hello", "copy leaves the text alone");
@@ -110,30 +111,33 @@ fn cut_removes_the_selection_and_copy_leaves_it() {
 /// Copy and cut with nothing selected report `Ignored`, so a global shortcut table still sees the chord instead of it being swallowed by a field that did nothing with it.
 #[test]
 fn copy_without_a_selection_is_not_consumed() {
-    let (mut input, _) = focused_input("hello");
+    let (mut input, _, _built) = focused_input("hello");
     assert_eq!(input.on_event(&chord(Key::Char('c'))), EventResult::Ignored);
 }
 
-fn focused_input(initial: &str) -> (Input, RwSignal<String>) {
+fn focused_input(initial: &str) -> (Input, RwSignal<String>, OwnedBuild) {
     focused_input_of(initial, 20.0)
 }
 
 /// A field `height` tall holding `initial`, focused, laid out at the top of a column.
-fn focused_input_of(initial: &str, height: f32) -> (Input, RwSignal<String>) {
+fn focused_input_of(initial: &str, height: f32) -> (Input, RwSignal<String>, OwnedBuild) {
     reset_layout_runtime();
     let value = signal(initial.to_string());
-    let input = Input::new(
-        value,
-        Lines::One,
-        LayoutStyle::new().width(200.0).height(height),
-        || TextStyle::new(14.0, Color::BLACK),
-    )
-    .unwrap();
-    let root = new_container(
-        LayoutStyle::new().flex_column().width(200.0).height(100.0),
-        &[input.layout_node()],
-    )
-    .unwrap();
+    let ((input, root), built) = OwnedBuild::run(|| {
+        let input = Input::new(
+            value,
+            Lines::One,
+            LayoutStyle::new().width(200.0).height(height),
+            || TextStyle::new(14.0, Color::BLACK),
+        )
+        .unwrap();
+        let root = new_container(
+            LayoutStyle::new().flex_column().width(200.0).height(100.0),
+            &[input.layout_node()],
+        )
+        .unwrap();
+        (input, root)
+    });
     compute_layout(
         root,
         AvailableSpace::Definite(200.0),
@@ -141,29 +145,32 @@ fn focused_input_of(initial: &str, height: f32) -> (Input, RwSignal<String>) {
     )
     .unwrap();
     focus::request(input.editor.id);
-    (input, value)
+    (input, value, built)
 }
 
 /// A field styled to the given alignment, focused, with its rect laid out.
-fn aligned_input(initial: &str, align: TextAlign) -> Input {
+fn aligned_input(initial: &str, align: TextAlign) -> (Input, OwnedBuild) {
     reset_layout_runtime();
     let value = signal(initial.to_string());
-    let input = Input::new(
-        value,
-        Lines::One,
-        LayoutStyle::new().width(200.0).height(20.0),
-        move || {
-            let mut style = TextStyle::new(14.0, Color::BLACK);
-            style.text_align = align;
-            style
-        },
-    )
-    .unwrap();
-    let root = new_container(
-        LayoutStyle::new().flex_column().width(200.0).height(100.0),
-        &[input.layout_node()],
-    )
-    .unwrap();
+    let ((input, root), built) = OwnedBuild::run(|| {
+        let input = Input::new(
+            value,
+            Lines::One,
+            LayoutStyle::new().width(200.0).height(20.0),
+            move || {
+                let mut style = TextStyle::new(14.0, Color::BLACK);
+                style.text_align = align;
+                style
+            },
+        )
+        .unwrap();
+        let root = new_container(
+            LayoutStyle::new().flex_column().width(200.0).height(100.0),
+            &[input.layout_node()],
+        )
+        .unwrap();
+        (input, root)
+    });
     compute_layout(
         root,
         AvailableSpace::Definite(200.0),
@@ -171,7 +178,7 @@ fn aligned_input(initial: &str, align: TextAlign) -> Input {
     )
     .unwrap();
     focus::request(input.editor.id);
-    input
+    (input, built)
 }
 
 /// Where the caret was drawn, and how lit it was; `None` while it is out, when it paints nothing and is not drawn.
@@ -217,9 +224,9 @@ fn caret_lit(input: &Input) -> f32 {
 /// **The caret goes where the letters went.** A field inherits its alignment from the region around it — a centered column of chrome hands one down — and the text is placed by the shaper while the caret is placed here, so the two have to answer the same question. They did not: the letters sat in the middle of the box and the caret against its left edge, a whole field's width away from the text it was in.
 #[test]
 fn the_caret_follows_the_alignment_the_text_was_drawn_with() {
-    let left = caret_of(&aligned_input("hola", TextAlign::Start)).0.x;
-    let middle = caret_of(&aligned_input("hola", TextAlign::Center)).0.x;
-    let right = caret_of(&aligned_input("hola", TextAlign::End)).0.x;
+    let left = caret_of(&aligned_input("hola", TextAlign::Start).0).0.x;
+    let middle = caret_of(&aligned_input("hola", TextAlign::Center).0).0.x;
+    let right = caret_of(&aligned_input("hola", TextAlign::End).0).0.x;
 
     assert!(
         middle > left && right > middle,
@@ -234,7 +241,7 @@ fn the_caret_follows_the_alignment_the_text_was_drawn_with() {
 /// **A caret that does not blink is a caret nobody finds** — a hairline of ink that may be sitting in an empty field, and the eye goes to what changes.
 #[test]
 fn the_caret_blinks_while_the_field_holds_the_keyboard() {
-    let input = aligned_input("hola", TextAlign::Start);
+    let (input, _built) = aligned_input("hola", TextAlign::Start);
     motion_core::reset();
     input.editor.blink.follow(true);
 
@@ -251,7 +258,7 @@ fn the_caret_blinks_while_the_field_holds_the_keyboard() {
 /// And it is lit again by the key, so it is never missing at the moment somebody is looking for it.
 #[test]
 fn typing_lights_the_caret_again() {
-    let (mut input, _) = focused_input("hola");
+    let (mut input, _, _built) = focused_input("hola");
     motion_core::reset();
     input.editor.blink.follow(true);
     let start = reactive_core::thread_clock_now();
@@ -300,7 +307,7 @@ fn the_caret_is_as_tall_as_the_line_the_text_is_laid_out_on() {
 /// Escape is a key a focused field eats, so an application watching from the outside cannot tell it from a click elsewhere — and where losing focus commits, those are opposite answers.
 #[test]
 fn escape_says_so_before_it_hands_the_keyboard_back() {
-    let (mut input, _) = focused_input("hola");
+    let (mut input, _, _built) = focused_input("hola");
     let given_up = Rc::new(std::cell::Cell::new(false));
     let said = Rc::clone(&given_up);
     input = input.on_cancel(move || said.set(true));
@@ -315,7 +322,7 @@ fn escape_says_so_before_it_hands_the_keyboard_back() {
 #[test]
 fn a_field_without_the_keyboard_asks_for_no_frames() {
     motion_core::reset();
-    let input = aligned_input("hola", TextAlign::Start);
+    let (input, _built) = aligned_input("hola", TextAlign::Start);
     input.editor.blink.follow(false);
     tick_at(reactive_core::thread_clock_now());
     assert!(
@@ -351,7 +358,7 @@ fn the_shortcut_guard_covers_every_key_this_field_edits() {
         .chain(named.into_iter().map(Key::Named))
         .collect();
     for k in keys {
-        let (mut input, _value) = focused_input("hello");
+        let (mut input, _value, _built) = focused_input("hello");
         input.editor.caret.set(2);
         // Asked first, as dispatch does: a global handler decides before the field acts, and Escape proves it — the field answers by giving up the focus the guard reads.
         let guarded = focus::text_entry_takes_key(&k, plain);
@@ -397,7 +404,7 @@ fn alt_with_a_caret_key_or_backspace_is_left_to_the_host_and_the_app_s_shortcuts
     ] {
         for k in keys {
             for held in [alt, shift_alt] {
-                let (mut input, value) = focused_input("hello");
+                let (mut input, value, _built) = focused_input("hello");
                 set_keyboard_convention(convention);
                 input.editor.caret.set(2);
                 let k = Key::Named(k.clone());
@@ -417,31 +424,36 @@ fn autofocus_makes_a_field_typable_without_a_tap() {
     reset_layout_runtime();
     focus::clear();
     let value = signal(String::new());
-    let mut input = Input::new(
-        value,
-        Lines::One,
-        LayoutStyle::new().width(200.0).height(20.0),
-        || TextStyle::new(14.0, Color::BLACK),
-    )
-    .unwrap()
-    .autofocus();
+    let (mut input, built) = OwnedBuild::run(|| {
+        Input::new(
+            value,
+            Lines::One,
+            LayoutStyle::new().width(200.0).height(20.0),
+            || TextStyle::new(14.0, Color::BLACK),
+        )
+        .unwrap()
+        .autofocus()
+    });
     assert!(
         focus::is_focused(input.editor.id),
         "the field holds focus from construction"
     );
     input.on_event(&key(Key::Char('x')));
     assert_eq!(value.get(), "x", "and the very first keystroke is text");
+    drop(built);
 
     reset_layout_runtime();
     focus::clear();
     let untouched = signal(String::new());
-    let mut plain = Input::new(
-        untouched,
-        Lines::One,
-        LayoutStyle::new().width(200.0).height(20.0),
-        || TextStyle::new(14.0, Color::BLACK),
-    )
-    .unwrap();
+    let (mut plain, _built) = OwnedBuild::run(|| {
+        Input::new(
+            untouched,
+            Lines::One,
+            LayoutStyle::new().width(200.0).height(20.0),
+            || TextStyle::new(14.0, Color::BLACK),
+        )
+        .unwrap()
+    });
     assert!(
         !focus::is_focused(plain.editor.id),
         "a field without autofocus is not focused for it"
@@ -453,7 +465,7 @@ fn autofocus_makes_a_field_typable_without_a_tap() {
 /// A capital is typed with `Shift` down, as a keyboard sends it — and `Shift` is the selection modifier, so the anchor it left behind made the next keystroke replace the letter just typed. A name came out with every capital missing but the last, which no test that presses `M` where a hand presses `Shift`+`M` can see.
 #[test]
 fn a_capital_is_not_a_selection() {
-    let (mut input, value) = focused_input("");
+    let (mut input, value, _built) = focused_input("");
     for (c, held) in [
         ('L', true),
         ('a', false),
@@ -477,7 +489,7 @@ fn a_capital_is_not_a_selection() {
 /// `Shift` still selects when the key it is held with is a movement.
 #[test]
 fn a_shifted_arrow_still_selects() {
-    let (mut input, value) = focused_input("hola");
+    let (mut input, value, _built) = focused_input("hola");
     input.on_event(&key(Key::Named(NamedKey::End)));
     for _ in 0..2 {
         input.on_event(&shifted(Key::Named(NamedKey::ArrowLeft)));
@@ -488,7 +500,7 @@ fn a_shifted_arrow_still_selects() {
 
 #[test]
 fn typing_inserts_at_caret() {
-    let (mut input, value) = focused_input("");
+    let (mut input, value, _built) = focused_input("");
     for c in "hi".chars() {
         input.on_event(&key(Key::Char(c)));
     }
@@ -498,7 +510,7 @@ fn typing_inserts_at_caret() {
 
 #[test]
 fn backspace_and_arrows_edit_mid_string() {
-    let (mut input, value) = focused_input("abc");
+    let (mut input, value, _built) = focused_input("abc");
     input.on_event(&key(Key::Named(NamedKey::ArrowLeft)));
     input.on_event(&key(Key::Named(NamedKey::ArrowLeft)));
     assert_eq!(input.editor.caret.get(), 1);
@@ -511,7 +523,7 @@ fn backspace_and_arrows_edit_mid_string() {
 
 #[test]
 fn keys_ignored_when_not_focused() {
-    let (mut input, value) = focused_input("a");
+    let (mut input, value, _built) = focused_input("a");
     focus::clear();
     let r = input.on_event(&key(Key::Char('z')));
     assert_eq!(r, EventResult::Ignored);
@@ -520,7 +532,7 @@ fn keys_ignored_when_not_focused() {
 
 #[test]
 fn a_masked_field_hides_the_text_without_changing_it() {
-    let (mut input, value) = focused_input("");
+    let (mut input, value, _built) = focused_input("");
     input = input.secret();
     for c in ['h', 'u', 'n', 't', 'e', 'r'] {
         input.on_event(&key(Key::Char(c)));
@@ -543,13 +555,13 @@ fn a_masked_field_hides_the_text_without_changing_it() {
 
 #[test]
 fn an_unmasked_field_is_unchanged() {
-    let (input, value) = focused_input("plain");
+    let (input, value, _built) = focused_input("plain");
     assert_eq!(input.editor.shown(&value.get()), "plain");
 }
 
 #[test]
 fn tap_focuses_and_ctrl_chord_is_ignored() {
-    let (mut input, value) = focused_input("hi");
+    let (mut input, value, _built) = focused_input("hi");
     focus::clear();
     let r = input.on_event(&Event::PointerPressed {
         x: 10.0,
@@ -591,7 +603,7 @@ fn a_field_that_selects_on_focus_is_typed_over() {
 /// A field with suggestions under it walks them with the arrows and chooses with Enter, keys the field would otherwise keep: the handler hears them first, and what it does not take still reaches the field.
 #[test]
 fn a_key_handler_hears_the_keys_first_and_takes_only_what_it_answers_for() {
-    let (input, value) = focused_input("ab");
+    let (input, value, _built) = focused_input("ab");
     let submitted = Rc::new(std::cell::Cell::new(false));
     let said = Rc::clone(&submitted);
     let walked = Rc::new(std::cell::Cell::new(0));
@@ -623,7 +635,7 @@ fn a_key_handler_hears_the_keys_first_and_takes_only_what_it_answers_for() {
 /// What inserts at the caret reads it, and leaves it after what it inserted; moving it drops a selection, which would otherwise make the next letter replace text nobody chose.
 #[test]
 fn the_caret_is_read_and_moved_from_outside() {
-    let (mut input, value) = focused_input("hello");
+    let (mut input, value, _built) = focused_input("hello");
     let caret = input.caret();
     input.on_event(&key(Key::Named(NamedKey::ArrowLeft)));
     assert_eq!(caret.get(), 4);
@@ -665,7 +677,7 @@ fn underlines_of(input: &Input) -> Vec<Rect> {
 /// An underline sits under the letters of its run, along the bottom of the line, focused or not; an empty run is a short mark where it starts, and a run past the end of the text is drawn at the end.
 #[test]
 fn an_underline_runs_under_the_letters_it_is_about() {
-    let (input, _) = focused_input("abcdef");
+    let (input, _, _built) = focused_input("abcdef");
     let input = input.underline(|| {
         vec![
             Underline {
@@ -821,7 +833,7 @@ fn a_field_taller_than_its_line_centers_its_cap_band_and_the_caret_stands_on_it(
     let (top, height) = field_cap_band();
     assert!(height > 0.0, "the capital inks");
     for box_height in [20.0_f32, 28.0, 31.0, 40.0] {
-        let (input, _) = focused_input_of("hola", box_height);
+        let (input, _, _built) = focused_input_of("hola", box_height);
         let line = drawn_line(&input);
         let middle = line.y + top + height / 2.0;
         assert!(
@@ -844,7 +856,7 @@ fn a_field_puts_an_odd_spare_row_below_the_cap_band() {
     let (top, height) = field_cap_band();
     for box_height in 20..32 {
         let box_height = box_height as f32;
-        let (input, _) = focused_input_of("hola", box_height);
+        let (input, _, _built) = focused_input_of("hola", box_height);
         let above = drawn_line(&input).y + top;
         let below = box_height - above - height;
         assert_eq!(
@@ -901,7 +913,7 @@ fn a_field_and_a_label_beside_it_share_the_cap_band() {
 /// The selection is drawn on the line the text is, in a field taller than it.
 #[test]
 fn the_selection_follows_the_line_the_text_is_drawn_on() {
-    let (mut input, _) = focused_input_of("hola", 40.0);
+    let (mut input, _, _built) = focused_input_of("hola", 40.0);
     input.on_event(&shifted(Key::Named(NamedKey::ArrowLeft)));
     input.on_event(&shifted(Key::Named(NamedKey::ArrowLeft)));
     let line = drawn_line(&input);
@@ -924,7 +936,7 @@ fn a_press_lands_on_the_letter_drawn_under_it() {
     let style = TextStyle::new(14.0, Color::BLACK);
     let before = crate::text_metrics::measure_text("ho", None, 1.0e6, &style).0;
     for row in [0.1_f32, 0.5, 0.9] {
-        let (mut input, value) = focused_input_of("hola", 40.0);
+        let (mut input, value, _built) = focused_input_of("hola", 40.0);
         let line = drawn_line(&input);
         let (x, y) = (
             f64::from(before + 0.5),
@@ -1002,7 +1014,7 @@ fn composition_lines(input: &Input) -> (Vec<Rect>, Vec<Rect>) {
 /// **A composition is shown, not typed.** What the input method has not decided on is drawn in the field at the caret, underlined, while the value stays what was typed: an application reading it mid-word must not see half a kana.
 #[test]
 fn a_composition_is_drawn_at_the_caret_and_left_out_of_the_value() {
-    let (mut input, value) = focused_input("ab");
+    let (mut input, value, _built) = focused_input("ab");
     input.editor.caret.set(1);
     assert_eq!(
         input.on_event(&ime(Ime::preedit("かな", Some((6, 6))))),
@@ -1022,7 +1034,7 @@ fn a_composition_is_drawn_at_the_caret_and_left_out_of_the_value() {
 
 #[test]
 fn the_part_being_converted_is_marked_and_has_no_caret() {
-    let (mut input, _) = focused_input("");
+    let (mut input, _, _built) = focused_input("");
     input.on_event(&ime(Ime::preedit("日本語", Some((3, 9)))));
     let (thin, heavy) = composition_lines(&input);
     assert_eq!((thin.len(), heavy.len()), (1, 1));
@@ -1041,7 +1053,7 @@ fn the_part_being_converted_is_marked_and_has_no_caret() {
 /// **A commit is typed once.** The composition goes and its text lands at the caret, which ends up after it.
 #[test]
 fn a_commit_inserts_its_text_once_at_the_caret() {
-    let (mut input, value) = focused_input("ab");
+    let (mut input, value, _built) = focused_input("ab");
     input.editor.caret.set(1);
     input.on_event(&ime(Ime::preedit("か", Some((3, 3)))));
     input.on_event(&ime(Ime::preedit("", None)));
@@ -1054,7 +1066,7 @@ fn a_commit_inserts_its_text_once_at_the_caret() {
 /// The behavior typing has, for the text an input method types: a selection gives way to the composition as soon as it starts.
 #[test]
 fn a_composition_replaces_the_selection() {
-    let (mut input, value) = focused_input("hello");
+    let (mut input, value, _built) = focused_input("hello");
     input.on_event(&chord(Key::Char('a')));
     input.on_event(&ime(Ime::preedit("x", None)));
     assert_eq!(value.get(), "");
@@ -1066,7 +1078,7 @@ fn a_composition_replaces_the_selection() {
 /// What an input method sends for a letter it had nothing to compose for: a commit without a composition, typed over the selection like a key.
 #[test]
 fn a_commit_without_a_composition_types_over_the_selection() {
-    let (mut input, value) = focused_input("hello");
+    let (mut input, value, _built) = focused_input("hello");
     input.on_event(&shifted(Key::Named(NamedKey::ArrowLeft)));
     input.on_event(&ime(Ime::Commit("p".into())));
     assert_eq!(value.get(), "hellp");
@@ -1076,7 +1088,7 @@ fn a_commit_without_a_composition_types_over_the_selection() {
 /// An abandoned composition leaves the text as it was.
 #[test]
 fn an_emptied_composition_inserts_nothing() {
-    let (mut input, value) = focused_input("ab");
+    let (mut input, value, _built) = focused_input("ab");
     input.on_event(&ime(Ime::preedit("か", None)));
     input.on_event(&ime(Ime::preedit("", None)));
     input.on_event(&ime(Ime::Commit(String::new())));
@@ -1087,7 +1099,7 @@ fn an_emptied_composition_inserts_nothing() {
 /// While the input method composes, the keys are its own: a Backspace that reached the field anyway must not delete what is already typed.
 #[test]
 fn keys_that_reach_a_composing_field_edit_nothing() {
-    let (mut input, value) = focused_input("ab");
+    let (mut input, value, _built) = focused_input("ab");
     input.on_event(&ime(Ime::preedit("か", None)));
     assert_eq!(
         input.on_event(&key(Key::Named(NamedKey::Backspace))),
@@ -1098,14 +1110,14 @@ fn keys_that_reach_a_composing_field_edit_nothing() {
 
 #[test]
 fn a_single_line_field_keeps_the_first_line_of_a_commit() {
-    let (mut input, value) = focused_input("");
+    let (mut input, value, _built) = focused_input("");
     input.on_event(&ime(Ime::Commit("one\ntwo".into())));
     assert_eq!(value.get(), "one");
 }
 
 #[test]
 fn a_field_without_the_keyboard_hears_no_composition() {
-    let (mut input, value) = focused_input("ab");
+    let (mut input, value, _built) = focused_input("ab");
     focus::clear();
     assert_eq!(
         input.on_event(&ime(Ime::Commit("x".into()))),
@@ -1117,7 +1129,7 @@ fn a_field_without_the_keyboard_hears_no_composition() {
 /// **The keyboard leaving keeps the word on screen.** The input method is turned off with the field, so it will never commit what it was composing: the field types it itself, as a browser's field does, rather than lose it.
 #[test]
 fn losing_the_keyboard_types_the_composition_in() {
-    let (mut input, value) = focused_input("ab");
+    let (mut input, value, _built) = focused_input("ab");
     input.on_event(&ime(Ime::preedit("か", None)));
     focus::clear();
     assert_eq!(value.get(), "abか");
@@ -1133,7 +1145,7 @@ fn losing_the_keyboard_types_the_composition_in() {
 /// A masked field masks what is composed too.
 #[test]
 fn a_masked_field_masks_its_composition() {
-    let (input, _) = focused_input("ab");
+    let (input, _, _built) = focused_input("ab");
     let mut input = input.secret();
     input.on_event(&ime(Ime::preedit("か", None)));
     assert_eq!(drawn_text(&input), "•••");
@@ -1143,7 +1155,7 @@ fn a_masked_field_masks_its_composition() {
 #[test]
 fn the_reported_caret_is_the_drawn_one_in_a_right_to_left_surface() {
     crate::context::set_direction(i18n_core::Direction::Rtl);
-    let input = aligned_input("\u{5e9}\u{5dc}\u{5d5}\u{5dd}", TextAlign::Start);
+    let (input, _built) = aligned_input("\u{5e9}\u{5dc}\u{5d5}\u{5dd}", TextAlign::Start);
     let drawn = caret_of(&input).0;
     let reported = crate::text_input().expect("the field holds the keyboard");
     crate::context::set_direction(i18n_core::Direction::Ltr);
@@ -1165,7 +1177,7 @@ fn editing_of(input: &Input) -> Option<renderer_core::Editing> {
 /// A document is told where the caret is on the field's own element, so the element the browser types into can stand there.
 #[test]
 fn a_document_reads_the_caret_off_the_field_s_element() {
-    let (input, _) = focused_input("ab");
+    let (input, _, _built) = focused_input("ab");
     let editing = editing_of(&input).expect("the focused field says what it shows");
     assert_eq!(editing.caret(), caret_of(&input).0);
 }
@@ -1173,7 +1185,7 @@ fn a_document_reads_the_caret_off_the_field_s_element() {
 /// A document is told what the field holds and what is selected in it, which is what a screen reader reads back.
 #[test]
 fn a_document_reads_the_value_and_the_selection_off_the_field_s_element() {
-    let (mut input, _) = focused_input("señal");
+    let (mut input, _, _built) = focused_input("señal");
     input.on_event(&key(Key::Named(NamedKey::End)));
     input.on_event(&shifted(Key::Named(NamedKey::ArrowLeft)));
     input.on_event(&shifted(Key::Named(NamedKey::ArrowLeft)));
@@ -1185,7 +1197,7 @@ fn a_document_reads_the_value_and_the_selection_off_the_field_s_element() {
 /// A secret field tells a document its mask, never what was typed, with the selection counted in mask characters.
 #[test]
 fn a_secret_field_shows_a_document_only_its_mask() {
-    let (input, _) = focused_input("mañana");
+    let (input, _, _built) = focused_input("mañana");
     let input = input.secret();
     let editing = editing_of(&input).expect("the focused field says what it shows");
     assert!(editing.secret());
@@ -1197,7 +1209,7 @@ fn a_secret_field_shows_a_document_only_its_mask() {
 /// A field without the keyboard tells a document nothing about what it shows.
 #[test]
 fn an_unfocused_field_carries_no_editing_state() {
-    let (input, _) = focused_input("ab");
+    let (input, _, _built) = focused_input("ab");
     focus::clear();
     assert_eq!(editing_of(&input), None);
 }
@@ -1209,7 +1221,7 @@ fn pasted(text: &str) -> Event {
 /// With no hook a paste is inserted as it came, replacing the selection.
 #[test]
 fn a_paste_without_a_hook_replaces_the_selection() {
-    let (mut input, value) = focused_input("hello");
+    let (mut input, value, _built) = focused_input("hello");
     input.on_event(&shifted(Key::Named(NamedKey::ArrowLeft)));
     input.on_event(&shifted(Key::Named(NamedKey::ArrowLeft)));
     assert_eq!(input.on_event(&pasted("p!")), EventResult::Handled);
@@ -1220,7 +1232,7 @@ fn a_paste_without_a_hook_replaces_the_selection() {
 /// The hook's text goes in where the pasted one would have, and what it was given is what arrived.
 #[test]
 fn a_hook_can_insert_other_text_in_place_of_the_selection() {
-    let (input, value) = focused_input("hello world");
+    let (input, value, _built) = focused_input("hello world");
     let heard = Rc::new(RefCell::new(Vec::new()));
     let hearing = Rc::clone(&heard);
     let mut input = input.on_paste(move |request| {
@@ -1243,7 +1255,7 @@ fn a_hook_can_insert_other_text_in_place_of_the_selection() {
 /// The application took the paste: the field inserts nothing and keeps its selection, and the application's own change to the value stands.
 #[test]
 fn a_paste_the_app_handled_inserts_nothing() {
-    let (input, value) = focused_input("hello");
+    let (input, value, _built) = focused_input("hello");
     let taken = value;
     let mut input = input.on_paste(move |request| {
         taken.set(format!("app:{}", request.pasted));
@@ -1255,7 +1267,7 @@ fn a_paste_the_app_handled_inserts_nothing() {
 
 #[test]
 fn a_handled_paste_leaves_the_text_and_the_selection_alone() {
-    let (input, value) = focused_input("hello");
+    let (input, value, _built) = focused_input("hello");
     let mut input = input.on_paste(|_| PasteAnswer::HandledByApp);
     input.on_event(&chord(Key::Char('a')));
     input.on_event(&pasted("block"));
@@ -1266,7 +1278,7 @@ fn a_handled_paste_leaves_the_text_and_the_selection_alone() {
 /// An application that keeps a step per change of the value, as an undo does, finds one step for a transformed paste: the text from before it.
 #[test]
 fn a_transformed_paste_is_one_change_of_the_value() {
-    let (input, value) = focused_input("hello world");
+    let (input, value, _built) = focused_input("hello world");
     let steps = Rc::new(RefCell::new(Vec::<String>::new()));
     let kept = Rc::clone(&steps);
     reactive_core::effect(move || kept.borrow_mut().push(value.get()));
@@ -1287,7 +1299,7 @@ fn a_transformed_paste_is_one_change_of_the_value() {
 /// A field of one line flattens what the hook answers as it flattens a paste with no hook.
 #[test]
 fn a_single_line_field_keeps_one_line_whatever_the_hook_answers() {
-    let (input, value) = focused_input("");
+    let (input, value, _built) = focused_input("");
     let mut input =
         input.on_paste(|request| PasteAnswer::Insert(format!("{}\nmore", request.pasted)));
     input.on_event(&pasted("a"));
@@ -1297,7 +1309,7 @@ fn a_single_line_field_keeps_one_line_whatever_the_hook_answers() {
 /// Only the field that holds the keyboard hears a paste.
 #[test]
 fn a_paste_is_not_taken_by_a_field_that_is_not_the_keyboard_target() {
-    let (mut input, value) = focused_input("hi");
+    let (mut input, value, _built) = focused_input("hi");
     focus::clear();
     assert_eq!(input.on_event(&pasted("x")), EventResult::Ignored);
     assert_eq!(value.get(), "hi");
@@ -1306,7 +1318,7 @@ fn a_paste_is_not_taken_by_a_field_that_is_not_the_keyboard_target() {
 /// The hook is told what the paste lands on: the value as it stands and the bytes it replaces, the caret as an empty range.
 #[test]
 fn a_hook_is_told_the_text_and_the_selection_the_paste_replaces() {
-    let (input, _value) = focused_input("hello world");
+    let (input, _value, _built) = focused_input("hello world");
     let heard = Rc::new(RefCell::new(Vec::new()));
     let hearing = Rc::clone(&heard);
     let mut input = input.on_paste(move |request| {
@@ -1353,33 +1365,35 @@ fn a_clipboard_letter_with_more_than_the_primary_modifier_reaches_the_app_s_shor
         reset_layout_runtime();
         focus::clear();
         let value = signal("uno dos".to_string());
-        let field = Input::new(
-            value,
-            Lines::One,
-            LayoutStyle::new().width(200.0).height(20.0),
-            || TextStyle::new(14.0, Color::BLACK),
-        )
-        .unwrap();
-        let field_focus = field.focus_id();
         let heard: Rc<RefCell<Vec<Key>>> = Rc::default();
         let log = Rc::clone(&heard);
-        let root = StyledContainer::new(
-            LayoutStyle::new().flex_column().width(200.0).height(100.0),
-            |_| RectStyle::default(),
-            vec![box_item(field)],
-        )
-        .unwrap()
-        .on_any_key(move |key: &Key| {
-            log.borrow_mut().push(key.clone());
-            true
+        let ((mut tree, field_focus), _built) = OwnedBuild::run(|| {
+            let field = Input::new(
+                value,
+                Lines::One,
+                LayoutStyle::new().width(200.0).height(20.0),
+                || TextStyle::new(14.0, Color::BLACK),
+            )
+            .unwrap();
+            let field_focus = field.focus_id();
+            let root = StyledContainer::new(
+                LayoutStyle::new().flex_column().width(200.0).height(100.0),
+                |_| RectStyle::default(),
+                vec![box_item(field)],
+            )
+            .unwrap()
+            .on_any_key(move |key: &Key| {
+                log.borrow_mut().push(key.clone());
+                true
+            });
+            compute_layout(
+                root.layout_node(),
+                AvailableSpace::Definite(200.0),
+                AvailableSpace::Definite(100.0),
+            )
+            .unwrap();
+            (ui_tree::ComponentList::new(root), field_focus)
         });
-        compute_layout(
-            root.layout_node(),
-            AvailableSpace::Definite(200.0),
-            AvailableSpace::Definite(100.0),
-        )
-        .unwrap();
-        let mut tree = ui_tree::ComponentList::new(root);
         focus::request(field_focus);
         let primary = convention.primary();
         let press = |letter: char, modifiers: ModifiersState| Event::KeyPressed {

@@ -146,15 +146,10 @@ fn content_bottom_edge(cmds: &[telar::DrawCommand]) -> f32 {
 
 #[test]
 fn drawn_content_stays_within_page_height() {
-    use telar::{App, AvailableSpace, Event, LayoutItem, compute_layout, track_layout};
+    use telar::{App, AvailableSpace, LayoutItem, compute_layout, track_layout};
     let bottom = {
         telar::set_theme(crate::theme::LandingTheme::light());
-        let mut tree =
-            telar::ComponentList::new(telar::WindowRoot::new(crate::app::LandingRoot.root()));
-        tree.on_event(&Event::WindowResized {
-            width: 1000,
-            height: 800,
-        });
+        let tree = telar::testing::mount(|| crate::app::LandingRoot.root(), 1000, 800);
         let cmds = tree.commands();
         content_bottom_edge(&cmds)
     };
@@ -198,15 +193,10 @@ fn collect_bands(cmds: &[telar::DrawCommand], min_width: f32) -> Vec<(f32, f32)>
 // Detects the real symptom: content drawn BEFORE a later full-width band that falls inside that band's vertical range — the band, painted afterwards, covers it ("cross-platform card stays behind Built-in rendering").
 #[test]
 fn no_content_hidden_behind_a_later_band() {
-    use telar::{App, DrawCommand::*, Event};
+    use telar::{App, DrawCommand::*};
     for w in [560u32, 720, 900, 1100, 1280, 1440, 1920] {
         telar::set_theme(crate::theme::LandingTheme::light());
-        let mut tree =
-            telar::ComponentList::new(telar::WindowRoot::new(crate::app::LandingRoot.root()));
-        tree.on_event(&Event::WindowResized {
-            width: w,
-            height: 900,
-        });
+        let tree = telar::testing::mount(|| crate::app::LandingRoot.root(), w, 900);
         let cmds = tree.commands();
 
         // (command_index, top, bottom, is_full_width_band)
@@ -240,15 +230,10 @@ fn no_content_hidden_behind_a_later_band() {
 
 #[test]
 fn section_bands_do_not_overlap() {
-    use telar::{App, Event};
+    use telar::App;
     for w in [820u32, 900, 1000, 1100, 1180] {
         telar::set_theme(crate::theme::LandingTheme::light());
-        let mut tree =
-            telar::ComponentList::new(telar::WindowRoot::new(crate::app::LandingRoot.root()));
-        tree.on_event(&Event::WindowResized {
-            width: w,
-            height: 800,
-        });
+        let tree = telar::testing::mount(|| crate::app::LandingRoot.root(), w, 800);
         let mut bands = {
             let cmds = tree.commands();
             collect_bands(&cmds, w as f32 - 4.0)

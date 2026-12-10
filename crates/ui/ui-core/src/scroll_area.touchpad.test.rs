@@ -34,7 +34,7 @@ fn run_frames(count: u32) {
 
 #[test]
 fn a_flick_carries_on_after_the_fingers_leave() {
-    let mut sa = make_scroll_area();
+    let (mut sa, _built) = make_scroll_area();
     flick(&mut sa);
     let released_at = sa.core.scroll_y.get();
     sa.on_event(&lifted());
@@ -50,7 +50,7 @@ fn a_flick_carries_on_after_the_fingers_leave() {
 /// What macOS does: the system sends its own momentum after the fingers lift. Telar's must not be added on top of it.
 #[test]
 fn a_platform_running_its_own_momentum_takes_the_offset_back() {
-    let mut sa = make_scroll_area();
+    let (mut sa, _built) = make_scroll_area();
     flick(&mut sa);
     sa.on_event(&lifted());
     run_frames(2);
@@ -66,7 +66,7 @@ fn a_platform_running_its_own_momentum_takes_the_offset_back() {
 
 #[test]
 fn fingers_leaving_without_having_moved_carry_nothing() {
-    let mut sa = make_scroll_area();
+    let (mut sa, _built) = make_scroll_area();
     sa.on_event(&lifted());
     run_frames(20);
     assert_eq!(sa.core.scroll_y.get(), 0.0);
@@ -75,7 +75,7 @@ fn fingers_leaving_without_having_moved_carry_nothing() {
 /// The speed belongs to whoever the scroll belonged to: an area that ignored it must not let go of it.
 #[test]
 fn a_gesture_this_area_never_applied_is_not_its_to_carry() {
-    let mut sa = make_scroll_area();
+    let (mut sa, _built) = make_scroll_area();
     for _ in 0..6 {
         sa.on_event(&Event::Scrolled {
             delta: ScrollDelta::Pixels { x: 0.0, y: -30.0 },

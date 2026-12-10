@@ -5,6 +5,7 @@ use reactive_core::{RwSignal, signal};
 
 use super::*;
 use crate::ComponentList;
+use crate::OwnedBuild;
 
 /// Lays `root` out as a runner lays out a 400×400 window: the surface sized first, then the page, then every root that stands against the surface.
 fn lay_out_window(root: NodeId) {
@@ -1097,31 +1098,36 @@ fn a_press_away_closes_a_dismissable_overlay_only_when_it_dismisses_it() {
         focus::clear();
         let asked = Rc::new(Cell::new(0u32));
         let counted = asked.clone();
-        let inside = StyledContainer::new(
-            LayoutStyle::new().width(50.0).height(20.0),
-            |_r| renderer_core::RectStyle::default(),
-            vec![],
-        )
-        .unwrap()
-        .on_focus(|_| {});
-        let inside_id = inside.focus_id();
-        let overlay = Overlay::dismissable(
-            LayoutStyle::column()
-                .align_items(layout_core::AlignItems::CENTER)
-                .justify_content(layout_core::JustifyContent::CENTER),
-            move || counted.set(counted.get() + 1),
-            Modality::Modal,
-            press_away,
-            || Ok(vec![Box::new(inside)]),
-        )
-        .unwrap();
-        let page = Container::new(
-            LayoutStyle::new().flex_column().flex_grow(1.0),
-            vec![Box::new(overlay)],
-        )
-        .unwrap();
-        crate::set_surface_size(geometry_core::Size::new(400.0, 300.0));
-        let mut tree = ComponentList::new(WindowRoot::new(Box::new(page)));
+        let ((mut tree, inside_id), _built) = OwnedBuild::run(|| {
+            let inside = StyledContainer::new(
+                LayoutStyle::new().width(50.0).height(20.0),
+                |_r| renderer_core::RectStyle::default(),
+                vec![],
+            )
+            .unwrap()
+            .on_focus(|_| {});
+            let inside_id = inside.focus_id();
+            let overlay = Overlay::dismissable(
+                LayoutStyle::column()
+                    .align_items(layout_core::AlignItems::CENTER)
+                    .justify_content(layout_core::JustifyContent::CENTER),
+                move || counted.set(counted.get() + 1),
+                Modality::Modal,
+                press_away,
+                || Ok(vec![Box::new(inside)]),
+            )
+            .unwrap();
+            let page = Container::new(
+                LayoutStyle::new().flex_column().flex_grow(1.0),
+                vec![Box::new(overlay)],
+            )
+            .unwrap();
+            crate::set_surface_size(geometry_core::Size::new(400.0, 300.0));
+            (
+                ComponentList::new(WindowRoot::new(Box::new(page))),
+                inside_id,
+            )
+        });
         tree.on_event(&Event::WindowResized {
             width: 400,
             height: 300,

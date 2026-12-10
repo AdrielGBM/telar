@@ -20,31 +20,31 @@ a question about the width it resolved to, which is the whole reason the layout 
 fn band(cap: Option<f32>) -> geometry_core::Rect {
     telar::testing::install_test_face();
     telar::reset_layout_runtime();
-    let text = Text::new(
-        || COPY.to_string(),
-        LayoutStyle::new(),
-        || TextStyle::new(SIZE, Color::BLACK),
-    )
-    .unwrap();
-    let mut style = LayoutStyle::new().flex_column();
-    if let Some(cap) = cap {
-        style = style.max_width(cap);
-    }
-    let band = Container::new(style, vec![box_item(text)]).unwrap();
-    let band_node = band.layout_node();
-    let rect = track_layout(band_node).unwrap();
-    let page = new_container(LayoutStyle::new().flex_column(), &[band_node]).unwrap();
+    let laid = telar::testing::scoped(|| {
+        let text = Text::new(
+            || COPY.to_string(),
+            LayoutStyle::new(),
+            || TextStyle::new(SIZE, Color::BLACK),
+        )
+        .unwrap();
+        let mut style = LayoutStyle::new().flex_column();
+        if let Some(cap) = cap {
+            style = style.max_width(cap);
+        }
+        let band = Container::new(style, vec![box_item(text)]).unwrap();
+        let band_node = band.layout_node();
+        let rect = track_layout(band_node).unwrap();
+        let page = new_container(LayoutStyle::new().flex_column(), &[band_node]).unwrap();
 
-    compute_layout(
-        page,
-        AvailableSpace::Definite(PAGE),
-        AvailableSpace::Definite(800.0),
-    )
-    .unwrap();
-    // Held to the end: dropping the container unregisters its node while the rect is still being read.
-    let out = rect.get();
-    drop(band);
-    out
+        compute_layout(
+            page,
+            AvailableSpace::Definite(PAGE),
+            AvailableSpace::Definite(800.0),
+        )
+        .unwrap();
+        rect.get()
+    });
+    *laid
 }
 
 /// The premise everything below rests on: a capped band stops at its cap rather than filling the page.

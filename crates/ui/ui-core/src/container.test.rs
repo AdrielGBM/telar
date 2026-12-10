@@ -4,6 +4,7 @@ use platform_core::{Delivery, Event, PointerSource};
 use renderer_core::{Color, TextStyle};
 
 use super::*;
+use crate::OwnedBuild;
 use crate::context::{compute_layout, new_container};
 use crate::text::Text;
 
@@ -346,10 +347,12 @@ fn a_box_s_ink_is_the_one_around_it_and_not_its_own() {
 fn role_of_plain_box(role: impl crate::IntoRole) -> renderer_core::Role {
     reset_layout_runtime();
     let was = ui_tree::set_element_capture(true);
-    let view = Container::new(LayoutStyle::new(), vec![])
-        .unwrap()
-        .maybe_described_role(role)
-        .view();
+    let (view, _built) = OwnedBuild::run(|| {
+        Container::new(LayoutStyle::new(), vec![])
+            .unwrap()
+            .maybe_described_role(role)
+            .view()
+    });
     ui_tree::set_element_capture(was);
     match view {
         RenderNode::Element { element, .. } => element.semantics.role.clone(),

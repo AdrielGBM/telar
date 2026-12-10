@@ -750,9 +750,11 @@ fn a_menu_shows_the_keyboard_s_ring_only_when_the_keyboard_opened_it() {
                 ))))
             }
         };
-        let menu = context_menu(props.children(written(rows(3), &said)).build()).unwrap();
-        lay_out(menu.layout_node(), WINDOW.width, WINDOW.height);
-        let tree = ComponentList::new(menu);
+        let tree = scoped(|| {
+            let menu = context_menu(props.children(written(rows(3), &said)).build()).unwrap();
+            lay_out(menu.layout_node(), WINDOW.width, WINDOW.height);
+            ComponentList::new(menu)
+        });
         settle(&tree);
         let menu = lists()[0];
         (focus::is_focus_visible(menu), ringed(&tree))
@@ -1404,16 +1406,18 @@ fn committed(steps: usize) -> (usize, bool) {
         }
         Ok(())
     });
-    let menu = context_menu(
-        ContextMenuProps::props()
-            .target(crate::test_support::asked(crate::MenuPlace::At((0.0, 0.0))))
-            .within(WINDOW)
-            .children(rows)
-            .build(),
-    )
-    .unwrap();
-    lay_out(menu.layout_node(), WINDOW.width, WINDOW.height);
-    let mut tree = ComponentList::new(menu);
+    let mut tree = scoped(|| {
+        let menu = context_menu(
+            ContextMenuProps::props()
+                .target(crate::test_support::asked(crate::MenuPlace::At((0.0, 0.0))))
+                .within(WINDOW)
+                .children(rows)
+                .build(),
+        )
+        .unwrap();
+        lay_out(menu.layout_node(), WINDOW.width, WINDOW.height);
+        ComponentList::new(menu)
+    });
     settle(&tree);
     for _ in 0..steps {
         route(&mut tree, &named(NamedKey::ArrowDown));

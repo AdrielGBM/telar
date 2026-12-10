@@ -1,4 +1,5 @@
 use std::cell::RefCell;
+use std::convert::identity;
 
 use layout_core::AvailableSpace;
 use platform_core::{Delivery, KeyboardConvention, ScrollDelta};
@@ -8,6 +9,7 @@ use ui_tree::Component;
 
 use super::*;
 use crate::Input;
+use crate::OwnedBuild;
 use crate::context::{compute_layout, new_container, relayout_if_dirty, reset_layout_runtime};
 use crate::layout_item::LayoutItem;
 
@@ -125,41 +127,51 @@ fn laid_out(item: &dyn LayoutItem, width: f32) {
     .unwrap();
 }
 
-fn field(initial: &str, width: f32) -> (Input, RwSignal<String>) {
+fn field(
+    initial: &str,
+    width: f32,
+    finish: impl FnOnce(Input) -> Input,
+) -> (Input, RwSignal<String>, OwnedBuild) {
     reset_layout_runtime();
     focus::clear();
     let value = signal(initial.to_string());
-    let input = Input::new(
-        value,
-        Lines::One,
-        LayoutStyle::new().width(width).height(24.0),
-        style,
-    )
-    .unwrap();
-    laid_out(&input, width);
+    let (input, built) = OwnedBuild::run(|| {
+        let input = Input::new(
+            value,
+            Lines::One,
+            LayoutStyle::new().width(width).height(24.0),
+            style,
+        )
+        .unwrap();
+        laid_out(&input, width);
+        finish(input)
+    });
     focus::request(input.editor.id);
     reactive_core::batch(|| {});
-    (input, value)
+    (input, value, built)
 }
 
-fn area(initial: &str, width: f32) -> (Input, RwSignal<String>) {
+fn area(initial: &str, width: f32) -> (Input, RwSignal<String>, OwnedBuild) {
     reset_layout_runtime();
     focus::clear();
     let value = signal(initial.to_string());
-    let area = Input::new(
-        value,
-        Lines::Several {
-            wrap: TextWrap::NoWrap,
-            tab_key: TabKey::MovesFocus,
-        },
-        LayoutStyle::new(),
-        style,
-    )
-    .unwrap();
-    laid_out(&area, width);
+    let (area, built) = OwnedBuild::run(|| {
+        let area = Input::new(
+            value,
+            Lines::Several {
+                wrap: TextWrap::NoWrap,
+                tab_key: TabKey::MovesFocus,
+            },
+            LayoutStyle::new(),
+            style,
+        )
+        .unwrap();
+        laid_out(&area, width);
+        area
+    });
     focus::request(area.editor.id);
     reactive_core::batch(|| {});
-    (area, value)
+    (area, value, built)
 }
 
 fn press_at(editor: &mut Editor, x: f32, y: f32) {
@@ -228,7 +240,7 @@ const LONG: &str = "una línea mucho más larga que el campo donde se escribe";
 /// **A field is one line, whatever it holds.** A value longer than the box is drawn on one line that does not wrap, cut at the box's edges, and scrolled under it so the caret at its end is in the box.
 #[test]
 fn a_long_value_stays_on_one_line_and_scrolls_to_keep_the_caret_in_the_box() {
-    let (input, _) = field(LONG, 120.0);
+    let (input, _, _built) = field(LONG, 120.0, identity);
     let view = input.view();
     let (text, drawn) = drawn_text(&view);
     assert_eq!(drawn.text_wrap, TextWrap::NoWrap, "a field never wraps");
@@ -256,7 +268,7 @@ fn a_long_value_stays_on_one_line_and_scrolls_to_keep_the_caret_in_the_box() {
 
 #[test]
 fn home_scrolls_back_to_the_start_and_typing_at_the_end_scrolls_on() {
-    let (mut input, _) = field(LONG, 120.0);
+    let (mut input, _, _built) = field(LONG, 120.0, identity);
     input.on_event(&key(Key::Named(NamedKey::Home)));
     reactive_core::batch(|| {});
     assert_eq!(input.editor.shape.scroll_x.get(), 0.0);
@@ -277,7 +289,7 @@ fn home_scrolls_back_to_the_start_and_typing_at_the_end_scrolls_on() {
 /// A field nobody is typing into shows how its value begins.
 #[test]
 fn a_field_that_loses_the_keyboard_shows_the_start_of_its_value() {
-    let (input, _) = field(LONG, 120.0);
+    let (input, _, _built) = field(LONG, 120.0, identity);
     assert!(input.editor.shape.scroll_x.get() > 0.0);
     focus::clear();
     reactive_core::batch(|| {});
@@ -288,7 +300,7 @@ fn a_field_that_loses_the_keyboard_shows_the_start_of_its_value() {
 /// What an input method composes past the edge is in view too, and what it marks is drawn where the letters are.
 #[test]
 fn a_composition_past_the_edge_scrolls_into_view() {
-    let (mut input, _) = field("abc", 120.0);
+    let (mut input, _, _built) = field("abc", 120.0, identity);
     let preedit = "にほんごのぶんしょうをにゅうりょくする";
     input.on_event(&Event::Ime(Ime::preedit(
         preedit,
@@ -310,7 +322,7 @@ fn a_composition_past_the_edge_scrolls_into_view() {
 /// A horizontal wheel or swipe over a field whose value runs past it scrolls the value, and stops at its ends.
 #[test]
 fn a_sideways_wheel_scrolls_a_long_value_and_stops_at_its_ends() {
-    let (mut input, _) = field(LONG, 120.0);
+    let (mut input, _, _built) = field(LONG, 120.0, identity);
     let at = input.editor.leaf.rect.get();
     let wheel = |dx: f32| Event::Scrolled {
         delta: ScrollDelta::Pixels { x: dx, y: 0.0 },
@@ -345,7 +357,7 @@ fn a_sideways_wheel_scrolls_a_long_value_and_stops_at_its_ends() {
 #[test]
 fn a_press_puts_the_caret_beside_the_letter_under_it() {
     let text = "mañana";
-    let (mut input, _) = field(text, 200.0);
+    let (mut input, _, _built) = field(text, 200.0, identity);
     focus::clear();
     let y = input.editor.leaf.rect.get().height / 2.0;
     let n = text.find('ñ').unwrap();
@@ -367,7 +379,7 @@ fn a_press_puts_the_caret_beside_the_letter_under_it() {
 #[test]
 fn a_drag_selects_from_the_press_to_the_pointer_either_way() {
     let text = "uno dos tres";
-    let (mut input, _) = field(text, 200.0);
+    let (mut input, _, _built) = field(text, 200.0, identity);
     let y = 12.0;
     press_at(&mut input.editor, advance("uno "), y);
     move_to(&mut input.editor, advance("uno dos t"), y);
@@ -386,7 +398,7 @@ fn a_drag_selects_from_the_press_to_the_pointer_either_way() {
 /// A drag past the end of a field scrolls the value under it to follow, the way the caret does.
 #[test]
 fn a_drag_past_the_edge_selects_to_the_end_and_scrolls_to_it() {
-    let (mut input, _) = field(LONG, 120.0);
+    let (mut input, _, _built) = field(LONG, 120.0, identity);
     input.on_event(&key(Key::Named(NamedKey::Home)));
     reactive_core::batch(|| {});
     press_at(&mut input.editor, 2.0, 12.0);
@@ -404,7 +416,7 @@ fn a_drag_past_the_edge_selects_to_the_end_and_scrolls_to_it() {
 #[test]
 fn a_double_click_takes_a_word_and_a_triple_click_the_whole_line() {
     let text = "dijo «mañana», y se fue";
-    let (mut input, _) = field(text, 300.0);
+    let (mut input, _, built) = field(text, 300.0, identity);
     let n = text.find('ñ').unwrap();
     let x = middle_of(text, n);
     clicks(&mut input.editor, x, 12.0, 2);
@@ -416,8 +428,9 @@ fn a_double_click_takes_a_word_and_a_triple_click_the_whole_line() {
         Some(text),
         "a field's line is all of it"
     );
+    drop(built);
 
-    let (mut input, _) = field(text, 300.0);
+    let (mut input, _, _built) = field(text, 300.0, identity);
     click(&mut input.editor, x, 12.0);
     press_counted(&mut input.editor, x, 12.0, PressCount::TWO);
     let fue = text.find("fue").unwrap();
@@ -440,7 +453,7 @@ fn a_double_click_takes_a_word_and_a_triple_click_the_whole_line() {
 #[test]
 fn shift_with_a_press_extends_the_selection() {
     let text = "uno dos tres";
-    let (mut input, _) = field(text, 200.0);
+    let (mut input, _, _built) = field(text, 200.0, identity);
     click(&mut input.editor, advance("uno "), 12.0);
     shift(true);
     click(&mut input.editor, advance("uno dos t"), 12.0);
@@ -458,7 +471,7 @@ fn shift_with_a_press_extends_the_selection() {
 #[test]
 fn a_touch_puts_the_caret_down_without_dragging_a_selection() {
     let text = "uno dos tres";
-    let (mut input, _) = field(text, 200.0);
+    let (mut input, _, _built) = field(text, 200.0, identity);
     let at = input.editor.leaf.rect.get();
     input.on_event(&Event::PointerPressed {
         x: (at.x + advance("uno ")) as f64,
@@ -476,7 +489,7 @@ fn a_touch_puts_the_caret_down_without_dragging_a_selection() {
 #[test]
 fn presses_and_drags_select_across_the_rows_of_a_text_area() {
     let text = "uno dos\ntres cuatro\ncinco";
-    let (mut area, _) = area(text, 300.0);
+    let (mut area, _, _built) = area(text, 300.0);
     let row = |n: usize| (n as f32 + 0.5) * line_h();
     click(&mut area.editor, advance("tr"), row(1));
     assert_eq!(area.editor.caret.get(), text.find("tres").unwrap() + 2);
@@ -508,7 +521,7 @@ fn presses_and_drags_select_across_the_rows_of_a_text_area() {
 #[test]
 fn a_composition_after_accented_rows_is_marked_under_its_letters_on_its_own_row() {
     let text = "Mañana será\nにほんご\nnaïve ";
-    let (mut area, value) = area(text, 300.0);
+    let (mut area, value, _built) = area(text, 300.0);
     let preedit = "かな";
     area.on_event(&Event::Ime(Ime::preedit(
         preedit,
@@ -543,7 +556,7 @@ fn a_composition_after_accented_rows_is_marked_under_its_letters_on_its_own_row(
 /// A composition that is converting part of itself, after accented letters and across a wrap, marks that part on each row it falls on.
 #[test]
 fn the_part_being_converted_is_marked_on_every_row_it_falls_on() {
-    let (mut area, _) = area("áéíóú ", 300.0);
+    let (mut area, _, _built) = area("áéíóú ", 300.0);
     let preedit = "にほんごのぶんしょう";
     let from = "にほん".len();
     area.on_event(&Event::Ime(Ime::preedit(
@@ -560,7 +573,7 @@ fn the_part_being_converted_is_marked_on_every_row_it_falls_on() {
 #[test]
 fn a_field_marks_a_composition_from_the_end_of_the_space_before_it() {
     let text = "Árbol ñandú ";
-    let (mut input, _) = field(text, 300.0);
+    let (mut input, _, _built) = field(text, 300.0, identity);
     let preedit = "にほん";
     input.on_event(&Event::Ime(Ime::preedit(
         preedit,
@@ -579,11 +592,12 @@ fn a_field_marks_a_composition_from_the_end_of_the_space_before_it() {
 /// **The text is drawn on the rows the marks are placed on.** Its line height is said outright, so a renderer that would grow a row for a character from another face cannot move the rows under the caret.
 #[test]
 fn the_text_is_drawn_at_the_line_height_its_marks_are_placed_at() {
-    let (area, _) = area("uno\nにほん\ntres", 300.0);
+    let (area, _, built) = area("uno\nにほん\ntres", 300.0);
     let (_, drawn) = drawn_text(&area.view());
     let factor = drawn.line_height.factor().expect("said outright");
     assert!((factor * drawn.font_size - line_h()).abs() < 0.001);
-    let (input, _) = field("にほん", 200.0);
+    drop(built);
+    let (input, _, _built) = field("にほん", 200.0, identity);
     let (_, drawn) = drawn_text(&input.view());
     assert!(
         (drawn.line_height.factor().expect("said outright") * drawn.font_size - line_h()).abs()
@@ -595,7 +609,7 @@ fn the_text_is_drawn_at_the_line_height_its_marks_are_placed_at() {
 #[test]
 fn a_text_area_that_does_not_wrap_scrolls_a_long_line_to_the_caret() {
     let text = format!("short\n{LONG}\nshort");
-    let (mut area, _) = area(&text, 120.0);
+    let (mut area, _, _built) = area(&text, 120.0);
     area.editor.caret.set(text.find(LONG).unwrap() + LONG.len());
     reactive_core::batch(|| {});
     let scrolled = area.editor.shape.scroll_x.get();
@@ -682,13 +696,14 @@ fn named(editor: &mut Editor, k: NamedKey) {
 fn backspace_and_delete_take_a_whole_cluster() {
     for cluster in CLUSTERS {
         let text = format!("a{cluster}b");
-        let (mut input, value) = field(&text, 200.0);
+        let (mut input, value, built) = field(&text, 200.0, identity);
         input.editor.caret.set(1 + cluster.len());
         named(&mut input.editor, NamedKey::Backspace);
         assert_eq!(value.get(), "ab", "Backspace after {cluster:?}");
         assert_eq!(input.editor.caret.get(), 1);
+        drop(built);
 
-        let (mut input, value) = field(&text, 200.0);
+        let (mut input, value, _built) = field(&text, 200.0, identity);
         input.editor.caret.set(1);
         named(&mut input.editor, NamedKey::Delete);
         assert_eq!(value.get(), "ab", "Delete before {cluster:?}");
@@ -700,7 +715,7 @@ fn backspace_and_delete_take_a_whole_cluster() {
 fn the_arrows_step_over_a_whole_cluster() {
     for cluster in CLUSTERS {
         let text = format!("a{cluster}b");
-        let (mut input, _) = field(&text, 200.0);
+        let (mut input, _, _built) = field(&text, 200.0, identity);
         input.editor.caret.set(1);
         named(&mut input.editor, NamedKey::ArrowRight);
         assert_eq!(input.editor.caret.get(), 1 + cluster.len(), "{cluster:?}");
@@ -713,7 +728,7 @@ fn the_arrows_step_over_a_whole_cluster() {
 #[test]
 fn a_press_on_hebrew_text_lands_where_the_letters_are_drawn() {
     let text = "\u{5e9}\u{5dc}\u{5d5}\u{5dd}";
-    let (mut input, value) = field(text, 200.0);
+    let (mut input, value, _built) = field(text, 200.0, identity);
     let at_end = caret_of(&input.editor).x;
     click(&mut input.editor, 199.0, 12.0);
     assert_eq!(input.editor.caret.get(), 0);
@@ -734,7 +749,7 @@ fn a_press_on_hebrew_text_lands_where_the_letters_are_drawn() {
 #[test]
 fn a_selection_into_hebrew_is_painted_where_its_letters_are() {
     let text = "ab \u{5d0}\u{5d1} cd";
-    let (mut input, _) = field(text, 200.0);
+    let (mut input, _, _built) = field(text, 200.0, identity);
     input.editor.caret.set(1);
     shift(true);
     for _ in 0..3 {
@@ -762,7 +777,7 @@ fn a_selection_into_hebrew_is_painted_where_its_letters_are() {
 /// A spin button: what a reader hears it as, the steps a reader asks for, and a double-click that takes the whole number, sign and all.
 #[test]
 fn a_spin_button_is_one_number_a_reader_steps() {
-    let (input, value) = field("-12.5", 300.0);
+    let (input, value, _built) = field("-12.5", 300.0, identity);
     let steps = Rc::new(RefCell::new(Vec::new()));
     let heard = Rc::clone(&steps);
     let mut input = input.spin_button(
@@ -792,7 +807,7 @@ fn a_spin_button_is_one_number_a_reader_steps() {
 /// A combobox typed into: what a reader hears it as and what it opens, and the press and the activation that open its list once the field holds the keyboard.
 #[test]
 fn a_combobox_typed_into_opens_its_list_on_a_press_and_an_activation() {
-    let (input, _) = field("Atlas", 300.0);
+    let (input, _, _built) = field("Atlas", 300.0, identity);
     let open = signal(false);
     let opened = Rc::new(RefCell::new(0));
     let count = Rc::clone(&opened);
@@ -827,19 +842,20 @@ fn a_combobox_typed_into_opens_its_list_on_a_press_and_an_activation() {
 }
 
 /// What a scrubbed field reports: where the pointer is since the press, across and up, and the release.
-fn scrubbing(initial: &str) -> (Input, Rc<RefCell<Vec<crate::Scrub>>>) {
-    let (input, _) = field(initial, 300.0);
-    focus::clear();
+fn scrubbing(initial: &str) -> (Input, Rc<RefCell<Vec<crate::Scrub>>>, OwnedBuild) {
     let heard = Rc::new(RefCell::new(Vec::new()));
     let log = Rc::clone(&heard);
-    let input = input.scrubbed(move |scrub| log.borrow_mut().push(scrub));
-    (input, heard)
+    let (input, _, built) = field(initial, 300.0, move |input| {
+        input.scrubbed(move |scrub| log.borrow_mut().push(scrub))
+    });
+    focus::clear();
+    (input, heard, built)
 }
 
 /// A drag on a field that does not hold the keyboard scrubs, either way, once past a click's slop, and reports how far it went from the press rather than from the last move.
 #[test]
 fn a_drag_on_a_field_without_the_keyboard_scrubs_it() {
-    let (mut input, heard) = scrubbing("42");
+    let (mut input, heard, _built) = scrubbing("42");
     press_at(&mut input.editor, 4.0, 12.0);
     move_to(&mut input.editor, 4.0 + platform_core::TAP_SLOP / 2.0, 12.0);
     assert!(heard.borrow().is_empty(), "within a click's slop");
@@ -866,7 +882,7 @@ fn a_drag_on_a_field_without_the_keyboard_scrubs_it() {
 /// A press that never moves is a click: it focuses the field with its whole text selected, for typing over.
 #[test]
 fn a_click_on_a_scrubbed_field_focuses_it_with_its_text_selected() {
-    let (mut input, heard) = scrubbing("1280");
+    let (mut input, heard, _built) = scrubbing("1280");
     click(&mut input.editor, 4.0, 12.0);
     assert!(heard.borrow().is_empty());
     assert!(focus::is_focused(input.editor.id));
@@ -876,7 +892,7 @@ fn a_click_on_a_scrubbed_field_focuses_it_with_its_text_selected() {
 /// Once the field holds the keyboard, the pointer selects as in any field.
 #[test]
 fn a_drag_on_a_focused_scrubbed_field_selects() {
-    let (mut input, heard) = scrubbing("1280");
+    let (mut input, heard, _built) = scrubbing("1280");
     focus::request(input.editor.id);
     press_at(&mut input.editor, 2.0, 12.0);
     move_to(&mut input.editor, 200.0, 12.0);
@@ -888,7 +904,7 @@ fn a_drag_on_a_focused_scrubbed_field_selects() {
 /// A text set from outside the field, a button stepping its number or an app filling it, puts the caret at its end with nothing selected; what the field types itself keeps the caret where the edit left it.
 #[test]
 fn a_text_set_from_outside_puts_the_caret_at_its_end() {
-    let (mut input, value) = field("hello", 300.0);
+    let (mut input, value, _built) = field("hello", 300.0, identity);
     click(&mut input.editor, middle_of("hello", 2), 12.0);
     input.on_event(&key(Key::Char('X')));
     assert_eq!(value.get(), "helXlo");
@@ -925,11 +941,15 @@ fn holding(editor: &mut Editor, k: NamedKey, modifiers: ModifiersState) -> Event
 }
 
 /// A field holding `text` with the caret at byte `at`, on a surface put on `convention`.
-fn field_under(convention: KeyboardConvention, text: &str, at: usize) -> (Input, RwSignal<String>) {
-    let (input, value) = field(text, 400.0);
+fn field_under(
+    convention: KeyboardConvention,
+    text: &str,
+    at: usize,
+) -> (Input, RwSignal<String>, OwnedBuild) {
+    let (input, value, built) = field(text, 400.0, identity);
     platform_core::set_keyboard_convention(convention);
     input.editor.caret.set(at);
-    (input, value)
+    (input, value, built)
 }
 
 /// **A move by word lands after the next word and before the previous one**, past the spaces and punctuation between, with Option on a Mac and Ctrl elsewhere.
@@ -937,7 +957,7 @@ fn field_under(convention: KeyboardConvention, text: &str, at: usize) -> (Input,
 fn the_word_modifier_of_each_convention_moves_the_caret_a_word_at_a_time() {
     const TEXT: &str = "¿Qué  tal?—dijo el niño.";
     for convention in CONVENTIONS {
-        let (mut input, value) = field_under(convention, TEXT, 0);
+        let (mut input, value, _built) = field_under(convention, TEXT, 0);
         let mut stops = Vec::new();
         for _ in 0..3 {
             holding(
@@ -981,7 +1001,7 @@ fn the_word_modifier_of_each_convention_moves_the_caret_a_word_at_a_time() {
 fn shift_with_the_word_modifier_selects_by_word() {
     const TEXT: &str = "uno dos tres cuatro";
     for convention in CONVENTIONS {
-        let (mut input, _) = field_under(convention, TEXT, 3);
+        let (mut input, _, _built) = field_under(convention, TEXT, 3);
         for _ in 0..2 {
             holding(
                 &mut input.editor,
@@ -1032,7 +1052,7 @@ fn the_word_modifier_with_backspace_and_delete_deletes_a_word() {
     const TEXT: &str = "uno, dos  tres";
     let tres = TEXT.find("tres").unwrap();
     for convention in CONVENTIONS {
-        let (mut input, value) = field_under(convention, TEXT, tres);
+        let (mut input, value, built) = field_under(convention, TEXT, tres);
         holding(
             &mut input.editor,
             NamedKey::Backspace,
@@ -1040,8 +1060,9 @@ fn the_word_modifier_with_backspace_and_delete_deletes_a_word() {
         );
         assert_eq!(value.get(), "uno, tres", "{convention:?}");
         assert_eq!(input.editor.caret.get(), "uno, ".len());
+        drop(built);
 
-        let (mut input, value) = field_under(convention, TEXT, "uno".len());
+        let (mut input, value, built) = field_under(convention, TEXT, "uno".len());
         holding(
             &mut input.editor,
             NamedKey::Delete,
@@ -1049,8 +1070,9 @@ fn the_word_modifier_with_backspace_and_delete_deletes_a_word() {
         );
         assert_eq!(value.get(), "uno  tres", "{convention:?}");
         assert_eq!(input.editor.caret.get(), "uno".len());
+        drop(built);
 
-        let (mut input, value) = field_under(convention, "señor niño", "señor niño".len());
+        let (mut input, value, _built) = field_under(convention, "señor niño", "señor niño".len());
         holding(
             &mut input.editor,
             NamedKey::Backspace,
@@ -1065,7 +1087,7 @@ fn the_word_modifier_with_backspace_and_delete_deletes_a_word() {
 #[test]
 fn a_deletion_by_word_takes_only_the_selection_when_there_is_one() {
     for convention in CONVENTIONS {
-        let (mut input, value) = field_under(convention, "uno dos tres", 5);
+        let (mut input, value, _built) = field_under(convention, "uno dos tres", 5);
         input.editor.anchor.set(Some(6));
         holding(
             &mut input.editor,
@@ -1082,7 +1104,7 @@ fn a_deletion_by_word_takes_only_the_selection_when_there_is_one() {
 fn a_move_and_a_deletion_by_word_cross_line_ends() {
     const TEXT: &str = "uno\n\n  dos";
     for convention in CONVENTIONS {
-        let (mut input, value) = area(TEXT, 300.0);
+        let (mut input, value, _built) = area(TEXT, 300.0);
         platform_core::set_keyboard_convention(convention);
         input.editor.caret.set(3);
         holding(
@@ -1111,7 +1133,7 @@ fn a_move_and_a_deletion_by_word_cross_line_ends() {
 #[test]
 fn in_a_secret_field_a_word_reaches_the_end_of_the_text() {
     for convention in CONVENTIONS {
-        let (mut input, value) = field_under(convention, "abre sésamo ya", "abre sé".len());
+        let (mut input, value, _built) = field_under(convention, "abre sésamo ya", "abre sé".len());
         input.editor.set_mask('•');
         holding(
             &mut input.editor,
@@ -1147,12 +1169,13 @@ fn command_with_backspace_on_a_mac_deletes_to_the_start_of_the_row() {
         is_meta: true,
         ..ModifiersState::default()
     };
-    let (mut input, value) = field_under(KeyboardConvention::Mac, "hola mundo", 7);
+    let (mut input, value, built) = field_under(KeyboardConvention::Mac, "hola mundo", 7);
     holding(&mut input.editor, NamedKey::Backspace, command);
     assert_eq!(value.get(), "ndo");
     assert_eq!(input.editor.caret.get(), 0);
+    drop(built);
 
-    let (mut input, value) = field_under(KeyboardConvention::Pc, "hola mundo", 7);
+    let (mut input, value, _built) = field_under(KeyboardConvention::Pc, "hola mundo", 7);
     let result = holding(&mut input.editor, NamedKey::Backspace, command);
     assert_eq!(result, EventResult::Ignored);
     assert_eq!(value.get(), "hola mundo");
@@ -1184,7 +1207,7 @@ fn the_other_convention_s_word_modifier_is_left_to_the_host() {
                     is_shift: shift,
                     ..held
                 };
-                let (mut input, value) = field_under(convention, "uno dos", 5);
+                let (mut input, value, _built) = field_under(convention, "uno dos", 5);
                 let pressed = Key::Named(k.clone());
                 assert!(
                     !focus::text_entry_takes_key(&pressed, held),
@@ -1207,7 +1230,7 @@ fn the_other_convention_s_word_modifier_is_left_to_the_host() {
 #[test]
 fn the_shortcut_guard_takes_the_word_chords_of_the_convention() {
     for convention in CONVENTIONS {
-        let (_input, _) = field_under(convention, "uno dos", 3);
+        let (_input, _, _built) = field_under(convention, "uno dos", 3);
         for k in [
             NamedKey::ArrowLeft,
             NamedKey::ArrowRight,
@@ -1240,14 +1263,15 @@ fn a_field_declares_the_word_chords_of_the_convention_in_force() {
         "ctrl+left ctrl+right ctrl+shift+left ctrl+shift+right ctrl+backspace",
     );
 
-    let (input, _) = field_under(KeyboardConvention::Mac, "uno", 0);
+    let (input, _, built) = field_under(KeyboardConvention::Mac, "uno", 0);
     assert!(declared(&input).contains(mac_words));
     assert!(declared(&input).contains(ConsumedKeys::from_names(
         "meta+left meta+right meta+backspace"
     )));
     assert!(!declared(&input).intersects(pc_words));
+    drop(built);
 
-    let (input, _) = field_under(KeyboardConvention::Pc, "uno", 0);
+    let (input, _, _built) = field_under(KeyboardConvention::Pc, "uno", 0);
     assert!(declared(&input).contains(pc_words));
     assert!(!declared(&input).intersects(mac_words));
     assert!(
@@ -1267,7 +1291,7 @@ fn pressed(k: NamedKey, modifiers: ModifiersState) -> Event {
 
 /// What `event` leaves of "uno dos tres" with the caret after "uno do" and, when `anchor` is given, the selection running from it: the text, the caret, and whether the field took the event.
 fn deleting(event: &Event, anchor: Option<usize>) -> (String, usize, bool) {
-    let (mut input, value) = field("uno dos tres", 300.0);
+    let (mut input, value, _built) = field("uno dos tres", 300.0, identity);
     input.editor.caret.set(6);
     input.editor.anchor.set(anchor);
     let took = input.editor.on_event(event) == EventResult::Handled;

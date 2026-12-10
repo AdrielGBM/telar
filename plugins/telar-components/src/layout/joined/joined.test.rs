@@ -1,6 +1,6 @@
 use std::rc::Rc;
 
-use telar::testing::{center, moved, press, route};
+use telar::testing::{Scoped, center, moved, press, route};
 use telar::{
     AvailableSpace, BorderRadius, Children, ComponentList, Container, LayoutItem, LayoutStyle,
     NodeId, Rect, RectStyle, RwSignal, SurfaceAmendment, Tone, Variant, box_item, compute_layout,
@@ -59,17 +59,19 @@ struct Group {
 }
 
 /// `members` built as the members of a group laid along `axis`, as a component joining controls builds its children.
-fn grouped(axis: Axis, members: Children) -> Group {
+fn grouped(axis: Axis, members: Children) -> Scoped<Group> {
     fresh_layout_runtime();
     telar::focus::clear();
     themed();
-    let node = signal(None);
-    let built = members
-        .build_with_membership(JoinedContext::new(axis, move || node.get()))
-        .unwrap();
-    let group = Container::new(line(axis), built).unwrap();
-    node.set(Some(group.layout_node()));
-    mounted(vec![box_item(group)])
+    telar::testing::scoped(|| {
+        let node = signal(None);
+        let built = members
+            .build_with_membership(JoinedContext::new(axis, move || node.get()))
+            .unwrap();
+        let group = Container::new(line(axis), built).unwrap();
+        node.set(Some(group.layout_node()));
+        mounted(vec![box_item(group)])
+    })
 }
 
 fn mounted(items: Vec<Box<dyn LayoutItem>>) -> Group {
@@ -122,7 +124,7 @@ fn buttons(props: Vec<ButtonProps>) -> Children {
     })
 }
 
-fn three(axis: Axis) -> Group {
+fn three(axis: Axis) -> Scoped<Group> {
     grouped(
         axis,
         buttons(vec![
@@ -134,7 +136,7 @@ fn three(axis: Axis) -> Group {
 }
 
 /// Members whose labels `labels` holds, built again whenever it changes, as a `for` in the group's children builds them.
-fn following(labels: RwSignal<Vec<&'static str>>) -> Group {
+fn following(labels: RwSignal<Vec<&'static str>>) -> Scoped<Group> {
     grouped(
         Axis::Horizontal,
         Children::new(move || {

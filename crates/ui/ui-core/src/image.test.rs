@@ -2,6 +2,7 @@ use crate::context::reset_layout_runtime;
 use layout_core::AvailableSpace;
 
 use super::*;
+use crate::OwnedBuild;
 use crate::context::{compute_layout, new_container};
 use crate::layout_item::LayoutItem;
 
@@ -177,15 +178,17 @@ fn a_contained_picture_is_stretched_into_its_fitted_rect() {
 fn picture_of(fit: ObjectFit, data: ImageData, priority: bool) -> Option<Picture> {
     reset_layout_runtime();
     let data = Arc::new(data);
-    let image = bitmap(
-        LayoutStyle::new().width(100.0).height(50.0),
-        data,
-        fit,
-        Look {
-            priority,
-            ..Look::default()
-        },
-    );
+    let (image, _built) = OwnedBuild::run(|| {
+        bitmap(
+            LayoutStyle::new().width(100.0).height(50.0),
+            data,
+            fit,
+            Look {
+                priority,
+                ..Look::default()
+            },
+        )
+    });
     let was = ui_tree::set_element_capture(true);
     let view = image.view();
     ui_tree::set_element_capture(was);

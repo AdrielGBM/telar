@@ -1,4 +1,5 @@
 use super::*;
+use crate::OwnedBuild;
 use crate::context::{
     compute_layout, new_container, relayout_if_dirty, reset_layout_runtime, track_layout,
 };
@@ -58,7 +59,7 @@ fn shifted(k: Key) -> Event {
 
 #[test]
 fn typing_over_a_selection_replaces_it() {
-    let (mut area, value) = focused("one\ntwo");
+    let (mut area, value, _built) = focused("one\ntwo");
     area.on_event(&chord(Key::Char('a')));
     area.on_event(&key(Key::Char('x')));
     assert_eq!(value.get(), "x");
@@ -67,7 +68,7 @@ fn typing_over_a_selection_replaces_it() {
 /// The case the notebook is: a selection that runs across a line break, cut whole.
 #[test]
 fn a_selection_across_lines_cuts_whole() {
-    let (mut area, value) = focused("one\ntwo\nthree");
+    let (mut area, value, _built) = focused("one\ntwo\nthree");
     area.on_event(&chord(Key::Char('a')));
     area.on_event(&chord(Key::Char('x')));
     assert_eq!(value.get(), "");
@@ -75,7 +76,7 @@ fn a_selection_across_lines_cuts_whole() {
 
 #[test]
 fn shift_arrows_grow_a_selection_and_backspace_takes_it() {
-    let (mut area, value) = focused("hello");
+    let (mut area, value, _built) = focused("hello");
     area.on_event(&shifted(Key::Named(NamedKey::ArrowLeft)));
     area.on_event(&shifted(Key::Named(NamedKey::ArrowLeft)));
     assert_eq!(area.editor.selection("hello"), Some((3, 5)));
@@ -86,7 +87,7 @@ fn shift_arrows_grow_a_selection_and_backspace_takes_it() {
 /// Enter with a selection replaces it with the break, rather than pushing the selected text down a line.
 #[test]
 fn enter_replaces_a_selection() {
-    let (mut area, value) = focused("abcd");
+    let (mut area, value, _built) = focused("abcd");
     area.on_event(&chord(Key::Char('a')));
     area.on_event(&key(Key::Named(NamedKey::Enter)));
     assert_eq!(value.get(), "\n");
@@ -94,24 +95,27 @@ fn enter_replaces_a_selection() {
 
 #[test]
 fn copy_leaves_the_text_and_the_selection_alone() {
-    let (mut area, value) = focused("one\ntwo");
+    let (mut area, value, _built) = focused("one\ntwo");
     area.on_event(&chord(Key::Char('a')));
     assert_eq!(area.on_event(&chord(Key::Char('c'))), EventResult::Handled);
     assert_eq!(value.get(), "one\ntwo");
     assert_eq!(area.editor.selection("one\ntwo"), Some((0, 7)));
 }
-fn focused(initial: &str) -> (Input, RwSignal<String>) {
+fn focused(initial: &str) -> (Input, RwSignal<String>, OwnedBuild) {
     reset_layout_runtime();
     let value = signal(initial.to_string());
-    let area = Input::new(value, AREA, LayoutStyle::new().width(400.0), || {
-        TextStyle::new(14.0, Color::BLACK)
-    })
-    .unwrap();
-    let root = new_container(
-        LayoutStyle::new().flex_column().width(400.0).height(400.0),
-        &[area.layout_node()],
-    )
-    .unwrap();
+    let ((area, root), built) = OwnedBuild::run(|| {
+        let area = Input::new(value, AREA, LayoutStyle::new().width(400.0), || {
+            TextStyle::new(14.0, Color::BLACK)
+        })
+        .unwrap();
+        let root = new_container(
+            LayoutStyle::new().flex_column().width(400.0).height(400.0),
+            &[area.layout_node()],
+        )
+        .unwrap();
+        (area, root)
+    });
     compute_layout(
         root,
         AvailableSpace::Definite(400.0),
@@ -119,7 +123,7 @@ fn focused(initial: &str) -> (Input, RwSignal<String>) {
     )
     .unwrap();
     focus::request(area.editor.id);
-    (area, value)
+    (area, value, built)
 }
 
 /// The multi-line twin of `Input`'s guard test: this editor takes Enter and the vertical arrows as text, so a global shortcut on any of them must stand aside while the caret is here.
@@ -146,7 +150,7 @@ fn the_shortcut_guard_covers_every_key_this_editor_edits() {
         .chain(named.into_iter().map(Key::Named))
         .collect();
     for k in keys {
-        let (mut area, _value) = focused("one\ntwo");
+        let (mut area, _value, _built) = focused("one\ntwo");
         area.editor.caret.set(5);
         // Asked first, as dispatch does — Escape answers by giving up the focus the guard reads.
         let guarded = focus::text_entry_takes_key(&k, plain);
@@ -161,7 +165,7 @@ fn the_shortcut_guard_covers_every_key_this_editor_edits() {
 
 #[test]
 fn enter_inserts_newline_and_typing_continues_on_new_line() {
-    let (mut area, value) = focused("ab");
+    let (mut area, value, _built) = focused("ab");
     area.on_event(&key(Key::Named(NamedKey::Enter)));
     area.on_event(&key(Key::Char('c')));
     assert_eq!(value.get(), "ab\nc");
@@ -170,7 +174,7 @@ fn enter_inserts_newline_and_typing_continues_on_new_line() {
 
 #[test]
 fn backspace_at_line_start_joins_lines() {
-    let (mut area, value) = focused("ab\ncd");
+    let (mut area, value, _built) = focused("ab\ncd");
     area.on_event(&key(Key::Named(NamedKey::Home)));
     area.on_event(&key(Key::Named(NamedKey::Backspace)));
     assert_eq!(value.get(), "abcd");
@@ -178,7 +182,7 @@ fn backspace_at_line_start_joins_lines() {
 
 #[test]
 fn arrow_up_down_moves_between_lines() {
-    let (mut area, _value) = focused("aaaa\nbb");
+    let (mut area, _value, _built) = focused("aaaa\nbb");
     area.on_event(&key(Key::Named(NamedKey::ArrowUp)));
     assert_eq!(row(&area), 0);
     area.on_event(&key(Key::Named(NamedKey::ArrowDown)));
@@ -188,7 +192,7 @@ fn arrow_up_down_moves_between_lines() {
 #[test]
 fn click_focuses_and_positions_caret_without_reborrow() {
     use platform_core::{PointerButton, PointerSource};
-    let (mut area, _value) = focused("hello\nworld");
+    let (mut area, _value, _built) = focused("hello\nworld");
     focus::clear();
     // The caret set must not run inside a `value.with` closure, which would re-borrow the reactive runtime.
     let r = area.editor.leaf.rect.get();
@@ -208,7 +212,7 @@ fn click_focuses_and_positions_caret_without_reborrow() {
 
 #[test]
 fn ctrl_chord_is_ignored_as_shortcut() {
-    let (mut area, value) = focused("hi");
+    let (mut area, value, _built) = focused("hi");
     let save = Event::KeyPressed {
         key: Key::Char('s'),
         modifiers: ModifiersState {
@@ -525,7 +529,7 @@ fn caret_rect(area: &Input) -> Rect {
 
 #[test]
 fn an_area_that_does_not_wrap_keeps_a_long_line_on_one_row() {
-    let (area, value) = focused(PARAGRAPH);
+    let (area, value, _built) = focused(PARAGRAPH);
     let text = value.get();
     let style = (area.editor.style)();
     assert_eq!(area.editor.placed(&text, &style).lines.len(), 1);
@@ -650,7 +654,7 @@ fn down_and_up_keep_the_caret_s_x_across_wrapped_rows() {
 /// The column a run of vertical moves began in is the one it goes on in: a short line on the way takes the caret to its end and does not keep it there.
 #[test]
 fn a_short_row_on_the_way_does_not_pull_the_caret_in_for_good() {
-    let (mut area, _value) = focused("abcdefgh\nab\nabcdefgh");
+    let (mut area, _value, _built) = focused("abcdefgh\nab\nabcdefgh");
     area.editor.caret.set(6);
     area.on_event(&key(Key::Named(NamedKey::ArrowDown)));
     assert_eq!(area.editor.caret.get(), 11);
@@ -706,7 +710,7 @@ fn typing_at_the_end_of_a_wrapped_row_moves_the_caret_on_with_the_letter() {
 fn the_primary_modifier_with_home_and_end_goes_to_the_ends_of_the_text() {
     use platform_core::{KeyboardConvention, set_keyboard_convention};
     set_keyboard_convention(KeyboardConvention::Pc);
-    let (mut area, value) = focused("one\ntwo\nthree");
+    let (mut area, value, _built) = focused("one\ntwo\nthree");
     area.editor.caret.set(5);
     let ctrl = ModifiersState {
         is_ctrl: true,
@@ -894,7 +898,7 @@ fn composition_lines(area: &Input) -> Vec<Rect> {
 
 #[test]
 fn a_commit_types_its_text_once_lines_and_all() {
-    let (mut area, value) = focused("ab");
+    let (mut area, value, _built) = focused("ab");
     area.editor.caret.set(1);
     area.on_event(&ime(Ime::preedit("か", None)));
     assert_eq!(value.get(), "ab", "a composition is not typed yet");
@@ -906,7 +910,7 @@ fn a_commit_types_its_text_once_lines_and_all() {
 
 #[test]
 fn a_composition_replaces_a_selection_across_lines() {
-    let (mut area, value) = focused("one\ntwo");
+    let (mut area, value, _built) = focused("one\ntwo");
     area.on_event(&chord(Key::Char('a')));
     area.on_event(&ime(Ime::preedit("か", Some((3, 3)))));
     assert_eq!(value.get(), "");
@@ -916,7 +920,7 @@ fn a_composition_replaces_a_selection_across_lines() {
 
 #[test]
 fn keys_that_reach_a_composing_area_edit_nothing() {
-    let (mut area, value) = focused("ab");
+    let (mut area, value, _built) = focused("ab");
     area.on_event(&ime(Ime::preedit("か", None)));
     area.on_event(&key(Key::Named(NamedKey::Enter)));
     assert_eq!(value.get(), "ab");
@@ -961,7 +965,7 @@ fn a_composition_that_runs_past_the_edge_wraps_and_grows_the_area() {
 /// What decides between editing at the caret and replacing a selection: the selection read from outside, gone once the caret is moved.
 #[test]
 fn the_selection_is_read_from_outside() {
-    let (mut area, _value) = focused("hello");
+    let (mut area, _value, _built) = focused("hello");
     let caret = area.caret();
     assert_eq!(caret.selection(), None);
     area.on_event(&shifted(Key::Named(NamedKey::ArrowLeft)));
@@ -1000,35 +1004,40 @@ struct Form {
     area: Input,
     after: crate::Input,
     value: RwSignal<String>,
+    _built: OwnedBuild,
 }
 
 fn form(tab: TabKey) -> Form {
     reset_layout_runtime();
     let style = || TextStyle::new(14.0, Color::BLACK);
-    let before =
-        crate::Input::new(signal(String::new()), Lines::One, LayoutStyle::new(), style).unwrap();
     let value = signal("one".to_string());
-    let area = Input::new(
-        value,
-        Lines::Several {
-            wrap: TextWrap::NoWrap,
-            tab_key: tab,
-        },
-        LayoutStyle::new().width(400.0),
-        style,
-    )
-    .unwrap();
-    let after =
-        crate::Input::new(signal(String::new()), Lines::One, LayoutStyle::new(), style).unwrap();
-    let root = new_container(
-        LayoutStyle::new().flex_column().width(400.0).height(400.0),
-        &[
-            before.layout_node(),
-            area.layout_node(),
-            after.layout_node(),
-        ],
-    )
-    .unwrap();
+    let ((before, area, after, root), built) = OwnedBuild::run(|| {
+        let before =
+            crate::Input::new(signal(String::new()), Lines::One, LayoutStyle::new(), style)
+                .unwrap();
+        let area = Input::new(
+            value,
+            Lines::Several {
+                wrap: TextWrap::NoWrap,
+                tab_key: tab,
+            },
+            LayoutStyle::new().width(400.0),
+            style,
+        )
+        .unwrap();
+        let after = crate::Input::new(signal(String::new()), Lines::One, LayoutStyle::new(), style)
+            .unwrap();
+        let root = new_container(
+            LayoutStyle::new().flex_column().width(400.0).height(400.0),
+            &[
+                before.layout_node(),
+                area.layout_node(),
+                after.layout_node(),
+            ],
+        )
+        .unwrap();
+        (before, area, after, root)
+    });
     compute_layout(
         root,
         AvailableSpace::Definite(400.0),
@@ -1041,6 +1050,7 @@ fn form(tab: TabKey) -> Form {
         area,
         after,
         value,
+        _built: built,
     }
 }
 
@@ -1118,6 +1128,7 @@ fn an_area_that_indents_steps_back_on_shift_tab_and_ctrl_shift_tab() {
 fn only_an_area_that_indents_keeps_tab_from_the_host() {
     let form_moving = form(TabKey::MovesFocus);
     assert!(!keeps_tab(&form_moving.area));
+    drop(form_moving);
     focus::clear();
     let form_indenting = form(TabKey::Indents);
     assert!(keeps_tab(&form_indenting.area));
@@ -1127,7 +1138,7 @@ fn only_an_area_that_indents_keeps_tab_from_the_host() {
 /// The hook hears the lines as they came, and an area keeps what it answers with them.
 #[test]
 fn an_area_hands_a_paste_of_several_lines_to_the_hook_whole() {
-    let (area, value) = focused("");
+    let (area, value, _built) = focused("");
     let heard = Rc::new(RefCell::new(String::new()));
     let hearing = Rc::clone(&heard);
     let mut area = area.on_paste(move |request| {
@@ -1143,7 +1154,7 @@ fn an_area_hands_a_paste_of_several_lines_to_the_hook_whole() {
 
 #[test]
 fn an_area_whose_app_handled_the_paste_inserts_nothing() {
-    let (area, value) = focused("kept");
+    let (area, value, _built) = focused("kept");
     let mut area = area.on_paste(|_| PasteAnswer::HandledByApp);
     area.on_event(&Event::Paste {
         text: "x\ny".into(),
@@ -1153,7 +1164,7 @@ fn an_area_whose_app_handled_the_paste_inserts_nothing() {
 
 #[test]
 fn an_area_tells_the_hook_where_in_its_text_the_paste_lands() {
-    let (area, _value) = focused("one\ntwo");
+    let (area, _value, _built) = focused("one\ntwo");
     let heard = Rc::new(RefCell::new(None));
     let hearing = Rc::clone(&heard);
     let mut area = area.on_paste(move |request| {

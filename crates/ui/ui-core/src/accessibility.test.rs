@@ -9,6 +9,7 @@ use platform_core::{Toggle, Value};
 use renderer_core::{RectStyle, TextStyle};
 
 use super::*;
+use crate::OwnedBuild;
 use crate::container::Container;
 use crate::context::{compute_layout, reset_layout_runtime};
 use crate::layout_item::{LayoutItem, box_item};
@@ -1343,59 +1344,61 @@ fn a_modal_layer_holding(role: Role) {
 
     reset_layout_runtime();
     focus::clear();
-    let words = |text: &'static str| {
-        box_item(
-            Text::new(
-                move || text.to_string(),
-                LayoutStyle::new().width(120.0).height(16.0),
-                || TextStyle::new(12.0, renderer_core::Color::BLACK),
-            )
-            .unwrap(),
-        )
-    };
     let open = reactive_core::signal(true);
-    let opener = StyledContainer::new(
-        LayoutStyle::new().width(120.0).height(30.0),
-        |_r| RectStyle::default(),
-        vec![words("Choose")],
-    )
-    .unwrap()
-    .stop(Role::Button)
-    .on_press(|| {});
-    let opener_node = opener.layout_node();
-    let dialog_role = role.clone();
-    let layer = crate::ReactiveList::new(
-        move || vec![open.get()],
-        |open: &bool| *open,
-        move |open| -> Result<Box<dyn LayoutItem>, layout_core::LayoutError> {
-            if !open {
-                return Ok(box_item(Container::new(
-                    LayoutStyle::new().width(0.0).height(0.0),
-                    vec![],
-                )?));
-            }
-            let dialog = StyledContainer::new(
-                LayoutStyle::new().width(200.0).height(100.0),
-                |_r| RectStyle::default(),
-                vec![words("Accept the terms")],
-            )?
-            .role(dialog_role.clone())
-            .a11y_label(|| "Terms");
-            Ok(box_item(
-                Overlay::new(LayoutStyle::new(), || Ok(vec![box_item(dialog)]))?
-                    .owned_by(opener_node),
-            ))
-        },
-        0.0,
-    )
-    .unwrap();
-    let page = Container::new(
-        LayoutStyle::new().flex_column(),
-        vec![words("Background notes"), box_item(opener), box_item(layer)],
-    )
-    .unwrap();
-    crate::set_surface_size(geometry_core::Size::new(400.0, 300.0));
-    let mut tree = ui_tree::ComponentList::new(WindowRoot::new(Box::new(page)));
+    let (mut tree, _built) = OwnedBuild::run(|| {
+        let words = |text: &'static str| {
+            box_item(
+                Text::new(
+                    move || text.to_string(),
+                    LayoutStyle::new().width(120.0).height(16.0),
+                    || TextStyle::new(12.0, renderer_core::Color::BLACK),
+                )
+                .unwrap(),
+            )
+        };
+        let opener = StyledContainer::new(
+            LayoutStyle::new().width(120.0).height(30.0),
+            |_r| RectStyle::default(),
+            vec![words("Choose")],
+        )
+        .unwrap()
+        .stop(Role::Button)
+        .on_press(|| {});
+        let opener_node = opener.layout_node();
+        let dialog_role = role.clone();
+        let layer = crate::ReactiveList::new(
+            move || vec![open.get()],
+            |open: &bool| *open,
+            move |open| -> Result<Box<dyn LayoutItem>, layout_core::LayoutError> {
+                if !open {
+                    return Ok(box_item(Container::new(
+                        LayoutStyle::new().width(0.0).height(0.0),
+                        vec![],
+                    )?));
+                }
+                let dialog = StyledContainer::new(
+                    LayoutStyle::new().width(200.0).height(100.0),
+                    |_r| RectStyle::default(),
+                    vec![words("Accept the terms")],
+                )?
+                .role(dialog_role.clone())
+                .a11y_label(|| "Terms");
+                Ok(box_item(
+                    Overlay::new(LayoutStyle::new(), || Ok(vec![box_item(dialog)]))?
+                        .owned_by(opener_node),
+                ))
+            },
+            0.0,
+        )
+        .unwrap();
+        let page = Container::new(
+            LayoutStyle::new().flex_column(),
+            vec![words("Background notes"), box_item(opener), box_item(layer)],
+        )
+        .unwrap();
+        crate::set_surface_size(geometry_core::Size::new(400.0, 300.0));
+        ui_tree::ComponentList::new(WindowRoot::new(Box::new(page)))
+    });
     tree.on_event(&Event::WindowResized {
         width: 400,
         height: 300,
@@ -1427,46 +1430,48 @@ fn a_live_region_behind_a_modal_layer_is_still_read() {
     for live in [Role::Status, Role::Alert] {
         reset_layout_runtime();
         focus::clear();
-        let words = |text: &'static str| {
-            box_item(
-                Text::new(
-                    move || text.to_string(),
-                    LayoutStyle::new().width(120.0).height(16.0),
-                    || TextStyle::new(12.0, renderer_core::Color::BLACK),
+        let (mut tree, _built) = OwnedBuild::run(|| {
+            let words = |text: &'static str| {
+                box_item(
+                    Text::new(
+                        move || text.to_string(),
+                        LayoutStyle::new().width(120.0).height(16.0),
+                        || TextStyle::new(12.0, renderer_core::Color::BLACK),
+                    )
+                    .unwrap(),
                 )
-                .unwrap(),
+            };
+            let undo = StyledContainer::new(
+                LayoutStyle::new().width(60.0).height(30.0),
+                |_r| RectStyle::default(),
+                vec![words("Undo")],
             )
-        };
-        let undo = StyledContainer::new(
-            LayoutStyle::new().width(60.0).height(30.0),
-            |_r| RectStyle::default(),
-            vec![words("Undo")],
-        )
-        .unwrap()
-        .stop(Role::Button)
-        .on_press(|| {});
-        let region = StyledContainer::new(
-            LayoutStyle::new().flex_column(),
-            |_r| RectStyle::default(),
-            vec![words("File deleted"), box_item(undo)],
-        )
-        .unwrap()
-        .role(live.clone());
-        let dialog = StyledContainer::new(
-            LayoutStyle::new().width(200.0).height(100.0),
-            |_r| RectStyle::default(),
-            vec![words("Accept the terms")],
-        )
-        .unwrap()
-        .role(Role::Dialog);
-        let layer = Overlay::new(LayoutStyle::new(), || Ok(vec![box_item(dialog)])).unwrap();
-        let page = Container::new(
-            LayoutStyle::new().flex_column(),
-            vec![words("Background notes"), box_item(region), box_item(layer)],
-        )
-        .unwrap();
-        crate::set_surface_size(geometry_core::Size::new(400.0, 300.0));
-        let mut tree = ui_tree::ComponentList::new(WindowRoot::new(Box::new(page)));
+            .unwrap()
+            .stop(Role::Button)
+            .on_press(|| {});
+            let region = StyledContainer::new(
+                LayoutStyle::new().flex_column(),
+                |_r| RectStyle::default(),
+                vec![words("File deleted"), box_item(undo)],
+            )
+            .unwrap()
+            .role(live.clone());
+            let dialog = StyledContainer::new(
+                LayoutStyle::new().width(200.0).height(100.0),
+                |_r| RectStyle::default(),
+                vec![words("Accept the terms")],
+            )
+            .unwrap()
+            .role(Role::Dialog);
+            let layer = Overlay::new(LayoutStyle::new(), || Ok(vec![box_item(dialog)])).unwrap();
+            let page = Container::new(
+                LayoutStyle::new().flex_column(),
+                vec![words("Background notes"), box_item(region), box_item(layer)],
+            )
+            .unwrap();
+            crate::set_surface_size(geometry_core::Size::new(400.0, 300.0));
+            ui_tree::ComponentList::new(WindowRoot::new(Box::new(page)))
+        });
         tree.on_event(&Event::WindowResized {
             width: 400,
             height: 300,
@@ -1593,10 +1598,12 @@ fn an_unnamed_box_that_says_where_it_sits_is_read_for_its_place() {
         let was = ui_tree::set_element_capture(capturing);
         reset_layout_runtime();
         focus::clear();
-        let row = header_row(vec![header_cell("N"), header_cell("S")]);
-        let root = Container::new(LayoutStyle::new().flex_column(), vec![box_item(row)]).unwrap();
-
-        let nodes = snapshot_of(root);
+        let (nodes, _built) = OwnedBuild::run(|| {
+            let row = header_row(vec![header_cell("N"), header_cell("S")]);
+            let root =
+                Container::new(LayoutStyle::new().flex_column(), vec![box_item(row)]).unwrap();
+            snapshot_of(root)
+        });
         ui_tree::set_element_capture(was);
         let read: Vec<(Role, &str, Option<u32>)> = nodes
             .iter()
@@ -1948,30 +1955,32 @@ fn a_dialog_taking_focus(role: Role) {
     use crate::annotation::Accessible;
     reset_layout_runtime();
     focus::clear();
-    let ok = StyledContainer::new(
-        LayoutStyle::new().width(60.0).height(24.0),
-        |_r| RectStyle::default(),
-        vec![box_item(words("OK"))],
-    )
-    .unwrap()
-    .stop(Role::Button)
-    .on_press(|| {});
-    let dialog = StyledContainer::new(
-        LayoutStyle::new().flex_column(),
-        |_r| RectStyle::default(),
-        vec![box_item(words("Delete it?")), box_item(ok)],
-    )
-    .unwrap()
-    .takes_focus(role.clone())
-    .a11y_label(|| "Confirm");
-    focus::pass_to(dialog.focus_id().expect("the dialog takes focus"));
-    let root = Container::new(
-        LayoutStyle::new().flex_column(),
-        vec![box_item(dialog), box_item(words("Below"))],
-    )
-    .unwrap();
+    let (nodes, _built) = OwnedBuild::run(|| {
+        let ok = StyledContainer::new(
+            LayoutStyle::new().width(60.0).height(24.0),
+            |_r| RectStyle::default(),
+            vec![box_item(words("OK"))],
+        )
+        .unwrap()
+        .stop(Role::Button)
+        .on_press(|| {});
+        let dialog = StyledContainer::new(
+            LayoutStyle::new().flex_column(),
+            |_r| RectStyle::default(),
+            vec![box_item(words("Delete it?")), box_item(ok)],
+        )
+        .unwrap()
+        .takes_focus(role.clone())
+        .a11y_label(|| "Confirm");
+        focus::pass_to(dialog.focus_id().expect("the dialog takes focus"));
+        let root = Container::new(
+            LayoutStyle::new().flex_column(),
+            vec![box_item(dialog), box_item(words("Below"))],
+        )
+        .unwrap();
+        snapshot_of(root)
+    });
 
-    let nodes = snapshot_of(root);
     assert_listed_as_a_tree(&nodes);
     assert_eq!(
         held(&nodes, None),
@@ -2630,11 +2639,14 @@ fn every_role_said_from_outside_is_read_natively() {
         assert!(role.is_annotatable(), "{role:?}");
         reset_layout_runtime();
         focus::clear();
-        let said = Container::new(LayoutStyle::new(), vec![box_item(words("Inside"))])
-            .unwrap()
-            .a11y_role(role.clone());
-        let root = Container::new(LayoutStyle::new().flex_column(), vec![box_item(said)]).unwrap();
-        let nodes = snapshot_of(root);
+        let (nodes, _built) = OwnedBuild::run(|| {
+            let said = Container::new(LayoutStyle::new(), vec![box_item(words("Inside"))])
+                .unwrap()
+                .a11y_role(role.clone());
+            let root =
+                Container::new(LayoutStyle::new().flex_column(), vec![box_item(said)]).unwrap();
+            snapshot_of(root)
+        });
         let transcript = platform_core::accessibility::transcript(&nodes);
         match role {
             Role::Group => {

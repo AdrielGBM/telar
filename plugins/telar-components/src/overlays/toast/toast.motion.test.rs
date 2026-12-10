@@ -1,23 +1,25 @@
-use telar::testing::{Drawn, drawn_text, play_motion, settle_motion};
+use telar::testing::{Drawn, Scoped, drawn_text, play_motion, settle_motion};
 use telar::{ComponentList, Size, relayout_if_dirty, set_surface_size, use_theme_tokens};
 
 use crate::{Toast, ToastPlacement, ToasterProps, Toasts, toaster};
 
 /// A toaster stacking its notices at `placement` of an 800 × 600 surface.
-fn mounted(placement: ToastPlacement) -> (ComponentList, Toasts) {
+fn mounted(placement: ToastPlacement) -> (Scoped<ComponentList>, Toasts) {
     crate::test_support::fresh_layout_runtime();
     telar::set_locale(telar::locale_tag!("en"));
     telar::focus::clear();
     set_surface_size(Size::new(800.0, 600.0));
     let queue = Toasts::new();
-    let item = toaster(
-        ToasterProps::props()
-            .toasts(queue)
-            .placement(placement)
-            .build(),
-    )
-    .unwrap();
-    let tree = ComponentList::new(item);
+    let tree = telar::testing::scoped(|| {
+        let item = toaster(
+            ToasterProps::props()
+                .toasts(queue)
+                .placement(placement)
+                .build(),
+        )
+        .unwrap();
+        ComponentList::new(item)
+    });
     relayout_if_dirty();
     (tree, queue)
 }

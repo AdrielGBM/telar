@@ -1,4 +1,4 @@
-use telar::testing::{Drawn, drawn_text, play_motion, settle_motion};
+use telar::testing::{Drawn, Scoped, drawn_text, play_motion, settle_motion};
 use telar::{
     AvailableSpace, ComponentList, Direction, LayoutStyle, RwSignal, Side, compute_layout,
     new_container, relayout_if_dirty, signal, use_theme_tokens,
@@ -8,30 +8,32 @@ use crate::test_support::text_body;
 use crate::{DrawerProps, drawer};
 
 /// A drawer titled "Filters" on `side` of a 400 px window, bound to `open`.
-fn mounted(open: RwSignal<bool>, side: Side) -> ComponentList {
+fn mounted(open: RwSignal<bool>, side: Side) -> Scoped<ComponentList> {
     crate::test_support::fresh_layout_runtime();
     telar::focus::clear();
-    let item = drawer(
-        DrawerProps::props()
-            .control(open)
-            .title("Filters")
-            .side(side)
-            .children(text_body("Drawer body"))
-            .build(),
-    )
-    .unwrap();
-    let root = new_container(
-        LayoutStyle::new().flex_column().width(400.0).height(400.0),
-        &[item.layout_node()],
-    )
-    .unwrap();
-    compute_layout(
-        root,
-        AvailableSpace::Definite(400.0),
-        AvailableSpace::Definite(400.0),
-    )
-    .unwrap();
-    ComponentList::new(item)
+    telar::testing::scoped(|| {
+        let item = drawer(
+            DrawerProps::props()
+                .control(open)
+                .title("Filters")
+                .side(side)
+                .children(text_body("Drawer body"))
+                .build(),
+        )
+        .unwrap();
+        let root = new_container(
+            LayoutStyle::new().flex_column().width(400.0).height(400.0),
+            &[item.layout_node()],
+        )
+        .unwrap();
+        compute_layout(
+            root,
+            AvailableSpace::Definite(400.0),
+            AvailableSpace::Definite(400.0),
+        )
+        .unwrap();
+        ComponentList::new(item)
+    })
 }
 
 fn title(tree: &ComponentList) -> Option<Drawn> {

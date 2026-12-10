@@ -1,4 +1,4 @@
-use telar::testing::{key_with, lay_out, named, route};
+use telar::testing::{Scoped, key_with, lay_out, named, route};
 use telar::{
     AccessNode, ComponentList, Delivery, Event, MarkupCall, MarkupEach, RwSignal, ScrollDelta,
     WindowRoot, relayout_if_dirty, signal,
@@ -46,7 +46,7 @@ fn looped(source: RwSignal<Vec<Declared>>) -> Rows<String> {
 }
 
 struct Mounted {
-    tree: ComponentList,
+    tree: Scoped<ComponentList>,
     rows: RwSignal<Vec<Declared>>,
     selection: Selection<String>,
 }
@@ -68,16 +68,18 @@ impl Mounted {
         crate::test_support::fresh_layout_runtime();
         telar::focus::clear();
         let rows = signal(rows);
-        let built = list(
-            ListProps::props()
-                .children(looped(rows))
-                .selection(selection)
-                .label("Fruit")
-                .build(),
-        )
-        .expect("the rows are declared");
-        lay_out(built.layout_node(), 240.0, height);
-        let tree = ComponentList::new(built);
+        let tree = telar::testing::scoped(|| {
+            let built = list(
+                ListProps::props()
+                    .children(looped(rows))
+                    .selection(selection)
+                    .label("Fruit")
+                    .build(),
+            )
+            .expect("the rows are declared");
+            lay_out(built.layout_node(), 240.0, height);
+            ComponentList::new(built)
+        });
         let mounted = Self {
             tree,
             rows,
@@ -282,15 +284,17 @@ fn windowed(rows: Vec<Declared>, height: u32) -> Mounted {
     telar::focus::clear();
     let rows = signal(rows);
     let selection = Selection::One(signal(None));
-    let built = list(
-        ListProps::props()
-            .children(looped(rows))
-            .selection(selection)
-            .label("Fruit")
-            .build(),
-    )
-    .expect("the rows are declared");
-    let mut tree = ComponentList::new(WindowRoot::new(built));
+    let mut tree = telar::testing::scoped(|| {
+        let built = list(
+            ListProps::props()
+                .children(looped(rows))
+                .selection(selection)
+                .label("Fruit")
+                .build(),
+        )
+        .expect("the rows are declared");
+        ComponentList::new(WindowRoot::new(built))
+    });
     tree.on_event(&Event::WindowResized { width: 240, height });
     let mounted = Mounted {
         tree,
@@ -374,18 +378,20 @@ fn enter_reaches_the_cursor_s_row_after_the_wheel_scrolls_it_out_of_view() {
     let rows = signal(numbered(200));
     let chosen = signal(Some("row-150".to_string()));
     let selection = Selection::One(chosen);
-    let built = list(
-        ListProps::props()
-            .children(looped(rows))
-            .selection(selection)
-            .on_activate(move |key: String| sink.borrow_mut().push(key))
-            .label("Rows")
-            .build(),
-    )
-    .expect("the rows are declared");
-    lay_out(built.layout_node(), 240.0, 200.0);
     let mut mounted = Mounted {
-        tree: ComponentList::new(built),
+        tree: telar::testing::scoped(|| {
+            let built = list(
+                ListProps::props()
+                    .children(looped(rows))
+                    .selection(selection)
+                    .on_activate(move |key: String| sink.borrow_mut().push(key))
+                    .label("Rows")
+                    .build(),
+            )
+            .expect("the rows are declared");
+            lay_out(built.layout_node(), 240.0, 200.0);
+            ComponentList::new(built)
+        }),
         rows,
         selection,
     };
@@ -487,17 +493,19 @@ fn two_groups() -> Mounted {
         Ok(())
     });
     let selection = Selection::One(signal(None));
-    let built = list(
-        ListProps::props()
-            .children(rows)
-            .selection(selection)
-            .label("Kit")
-            .build(),
-    )
-    .expect("the rows are declared");
-    lay_out(built.layout_node(), 240.0, 200.0);
     let mounted = Mounted {
-        tree: ComponentList::new(built),
+        tree: telar::testing::scoped(|| {
+            let built = list(
+                ListProps::props()
+                    .children(rows)
+                    .selection(selection)
+                    .label("Kit")
+                    .build(),
+            )
+            .expect("the rows are declared");
+            lay_out(built.layout_node(), 240.0, 200.0);
+            ComponentList::new(built)
+        }),
         rows: signal(Vec::new()),
         selection,
     };
@@ -781,31 +789,33 @@ fn a_with_more_than_the_primary_modifier_reaches_the_app_s_shortcuts_from_a_list
             ..telar::SurfaceConventions::default()
         });
         let chosen = signal(Default::default());
-        let built = list(
-            ListProps::props()
-                .children(looped(signal(fruit())))
-                .selection(Selection::Many {
-                    rows: chosen,
-                    active: None,
-                })
-                .label("Fruit")
-                .build(),
-        )
-        .expect("the rows are declared");
         let heard: Rc<RefCell<Vec<Key>>> = Rc::default();
         let log = Rc::clone(&heard);
-        let app = StyledContainer::new(
-            LayoutStyle::new().flex_column().width(240.0).height(300.0),
-            |_| RectStyle::default(),
-            vec![telar::box_item(built)],
-        )
-        .expect("the app's box builds")
-        .on_any_key(move |key: &Key| {
-            log.borrow_mut().push(key.clone());
-            true
+        let mut tree = telar::testing::scoped(|| {
+            let built = list(
+                ListProps::props()
+                    .children(looped(signal(fruit())))
+                    .selection(Selection::Many {
+                        rows: chosen,
+                        active: None,
+                    })
+                    .label("Fruit")
+                    .build(),
+            )
+            .expect("the rows are declared");
+            let app = StyledContainer::new(
+                LayoutStyle::new().flex_column().width(240.0).height(300.0),
+                |_| RectStyle::default(),
+                vec![telar::box_item(built)],
+            )
+            .expect("the app's box builds")
+            .on_any_key(move |key: &Key| {
+                log.borrow_mut().push(key.clone());
+                true
+            });
+            lay_out(app.layout_node(), 240.0, 300.0);
+            ComponentList::new(app)
         });
-        lay_out(app.layout_node(), 240.0, 300.0);
-        let mut tree = ComponentList::new(app);
         let settle = |tree: &ComponentList| {
             for _ in 0..8 {
                 relayout_if_dirty();

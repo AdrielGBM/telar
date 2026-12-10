@@ -9,6 +9,7 @@ use renderer_core::{Color, RectStyle, TextStyle};
 use ui_tree::{Component, RenderNode};
 
 use super::*;
+use crate::OwnedBuild;
 use crate::canvas::Canvas;
 use crate::container::Container;
 use crate::context::{
@@ -513,38 +514,43 @@ fn the_pointer_passes_through_a_transparent_box_to_what_its_opaque_parent_covers
 #[test]
 fn a_transparent_box_does_not_pierce_the_plain_box_around_it() {
     reset_layout_runtime();
-    let hole = boxed(placed(50.0, 50.0, 100.0), vec![]).input_transparent();
-    let plain = Container::new(placed(0.0, 0.0, 200.0), vec![Box::new(hole)]).unwrap();
-    let panel = boxed(placed(0.0, 0.0, 200.0), vec![Box::new(plain)]).input_opaque();
-    let root = Container::new(full(), vec![Box::new(panel)]).unwrap();
+    let (root, built) = OwnedBuild::run(|| {
+        let hole = boxed(placed(50.0, 50.0, 100.0), vec![]).input_transparent();
+        let plain = Container::new(placed(0.0, 0.0, 200.0), vec![Box::new(hole)]).unwrap();
+        let panel = boxed(placed(0.0, 0.0, 200.0), vec![Box::new(plain)]).input_opaque();
+        Container::new(full(), vec![Box::new(panel)]).unwrap()
+    });
     lay_out(&root);
     assert!(
         claimed(100.0, 100.0),
         "a plain box between them stops the hole, so the panel keeps its whole rect"
     );
     drop(root);
+    drop(built);
 
     reset_layout_runtime();
     let (taps, on_tap) = counter();
     let at: Rc<Cell<Option<(f32, f32)>>> = Rc::new(Cell::new(None));
     let sink = at.clone();
-    let pane = boxed(full(), vec![])
-        .on_press(on_tap)
-        .on_pointer_move(move |x, y| sink.set(Some((x, y))));
-    let hole = boxed(placed(50.0, 50.0, 100.0), vec![]).input_transparent();
-    let plain = Container::new(placed(0.0, 0.0, 200.0), vec![Box::new(hole)]).unwrap();
-    let panel = boxed(placed(0.0, 0.0, 200.0), vec![Box::new(plain)]).input_opaque();
-    let covering_hole = boxed(placed(50.0, 50.0, 100.0), vec![]).input_transparent();
-    let cover = Container::new(
-        rect_at(200.0, 0.0, 200.0, 200.0),
-        vec![Box::new(covering_hole)],
-    )
-    .unwrap();
-    let mut root = Container::new(
-        full(),
-        vec![Box::new(pane), Box::new(panel), Box::new(cover)],
-    )
-    .unwrap();
+    let (mut root, _built) = OwnedBuild::run(|| {
+        let pane = boxed(full(), vec![])
+            .on_press(on_tap)
+            .on_pointer_move(move |x, y| sink.set(Some((x, y))));
+        let hole = boxed(placed(50.0, 50.0, 100.0), vec![]).input_transparent();
+        let plain = Container::new(placed(0.0, 0.0, 200.0), vec![Box::new(hole)]).unwrap();
+        let panel = boxed(placed(0.0, 0.0, 200.0), vec![Box::new(plain)]).input_opaque();
+        let covering_hole = boxed(placed(50.0, 50.0, 100.0), vec![]).input_transparent();
+        let cover = Container::new(
+            rect_at(200.0, 0.0, 200.0, 200.0),
+            vec![Box::new(covering_hole)],
+        )
+        .unwrap();
+        Container::new(
+            full(),
+            vec![Box::new(pane), Box::new(panel), Box::new(cover)],
+        )
+        .unwrap()
+    });
     lay_out(&root);
 
     tap(&mut root, 100.0, 100.0);
@@ -1011,10 +1017,12 @@ fn a_transformed_box_claims_and_takes_the_pointer_where_it_is_drawn() {
 fn a_rotated_box_claims_the_shape_it_draws_and_not_the_corners_around_it() {
     reset_layout_runtime();
     let (_, on_tap) = counter();
-    let turned = boxed(placed(100.0, 100.0, 100.0), vec![])
-        .with_transform(|r| box_transform(r, 45.0, 1.0, 1.0, 0.0, 0.0))
-        .on_press(on_tap);
-    let root = Container::new(full(), vec![Box::new(turned)]).unwrap();
+    let (root, built) = OwnedBuild::run(|| {
+        let turned = boxed(placed(100.0, 100.0, 100.0), vec![])
+            .with_transform(|r| box_transform(r, 45.0, 1.0, 1.0, 0.0, 0.0))
+            .on_press(on_tap);
+        Container::new(full(), vec![Box::new(turned)]).unwrap()
+    });
     lay_out(&root);
 
     assert!(claimed(150.0, 150.0), "the diamond claims its middle");
@@ -1025,15 +1033,18 @@ fn a_rotated_box_claims_the_shape_it_draws_and_not_the_corners_around_it() {
         interactive_rects()
     );
     drop(root);
+    drop(built);
 
     reset_layout_runtime();
     let (pane_taps, pane_tap) = counter();
     let (card_taps, card_tap) = counter();
-    let pane = boxed(full(), vec![]).on_press(pane_tap);
-    let turned = boxed(placed(100.0, 100.0, 100.0), vec![])
-        .with_transform(|r| box_transform(r, 45.0, 1.0, 1.0, 0.0, 0.0))
-        .on_press(card_tap);
-    let mut root = Container::new(full(), vec![Box::new(pane), Box::new(turned)]).unwrap();
+    let (mut root, _built) = OwnedBuild::run(|| {
+        let pane = boxed(full(), vec![]).on_press(pane_tap);
+        let turned = boxed(placed(100.0, 100.0, 100.0), vec![])
+            .with_transform(|r| box_transform(r, 45.0, 1.0, 1.0, 0.0, 0.0))
+            .on_press(card_tap);
+        Container::new(full(), vec![Box::new(pane), Box::new(turned)]).unwrap()
+    });
     lay_out(&root);
 
     tap(&mut root, 150.0, 150.0);
@@ -1127,11 +1138,14 @@ fn a_gate_is_withdrawn_with_its_box() {
 #[test]
 fn a_reset_forgets_what_a_recycled_node_id_would_inherit() {
     reset_layout_runtime();
-    let stale = boxed(full(), vec![]).inert(|| true);
+    let (stale, built) = OwnedBuild::run(|| boxed(full(), vec![]).inert(|| true));
     let stale_node = stale.layout_node();
+    // The box outlives its freed build, as one a dispatch snapshot still holds does, so its gate and claim are still registered when the runtime resets.
+    drop(built);
     reset_layout_runtime();
     let (_, on_tap) = counter();
-    let fresh = boxed(placed(0.0, 0.0, 50.0), vec![]).on_press(on_tap);
+    let (fresh, _built) =
+        OwnedBuild::run(|| boxed(placed(0.0, 0.0, 50.0), vec![]).on_press(on_tap));
     assert_eq!(
         fresh.layout_node(),
         stale_node,

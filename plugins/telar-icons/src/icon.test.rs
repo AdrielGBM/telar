@@ -112,12 +112,15 @@ fn an_unset_size_is_the_themes_icon_size() {
 }
 
 #[test]
-fn an_icon_is_decoration_unless_the_call_names_it() {
+fn an_icon_the_call_does_not_name_is_decoration() {
     reset_layout_runtime();
     let decorative = icon(IconProps::props().name(baked(MONOTONE)).build()).unwrap();
     let laid = lay_out(decorative, Color::RED);
     assert!(telar::inspect::snapshot(&laid.tree.commands()).is_empty());
+}
 
+#[test]
+fn an_icon_the_call_names_is_a_drawing_with_that_name() {
     reset_layout_runtime();
     let named = icon(IconProps::props().name(baked(MONOTONE)).build())
         .unwrap()

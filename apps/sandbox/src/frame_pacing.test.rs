@@ -99,15 +99,8 @@ fn a_nav_click_keeps_the_loop_scheduling_frames_until_the_fade_settles() {
 
     // The press only arms the row; it is chosen on release, which is where the navigation (and its fade) starts.
     let (x, y) = {
-        // A tree laid out outside the handler has no surface of its own, so it is told the window's size as the handler's surface was.
-        telar::set_surface_size(telar::Size::new(w as f32, h as f32));
-        let mut tree = telar::ComponentList::new(telar::WindowRoot::new(telar::App::root(
-            &sandbox::core::app::SandboxRoot,
-        )));
-        tree.on_event(&Event::WindowResized {
-            width: w,
-            height: h,
-        });
+        let tree =
+            telar::testing::mount(|| telar::App::root(&sandbox::core::app::SandboxRoot), w, h);
         nav::section_center(&tree, "Boxes and borders")
     };
     feed(&mut handler, &window, press(x, y));

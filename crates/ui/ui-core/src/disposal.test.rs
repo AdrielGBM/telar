@@ -126,7 +126,9 @@ fn an_owned_build_freed_after_a_reset_frees_nothing_of_the_next_tree() {
 
 #[test]
 #[cfg(debug_assertions)]
-#[should_panic(expected = "the layout runtime was reset under 1 tree(s) still built on it")]
+#[should_panic(
+    expected = "the layout runtime was reset under 1 layout node(s) whose build still runs"
+)]
 fn resetting_the_runtime_under_a_tree_still_built_on_it_fails_loudly() {
     use crate::context::reset_layout_runtime;
 
@@ -134,6 +136,49 @@ fn resetting_the_runtime_under_a_tree_still_built_on_it_fails_loudly() {
     let (_kept, _alive) =
         OwnedBuild::run(|| crate::Container::new(LayoutStyle::new(), vec![]).unwrap());
     reset_layout_runtime();
+}
+
+#[test]
+#[cfg(debug_assertions)]
+#[should_panic(
+    expected = "the layout runtime was reset under 1 layout node(s) whose build still runs"
+)]
+fn resetting_the_runtime_under_a_tree_built_under_no_owner_fails_loudly() {
+    use crate::context::reset_layout_runtime;
+
+    reset_layout_runtime();
+    let _kept = crate::Container::new(LayoutStyle::new(), vec![]).unwrap();
+    reset_layout_runtime();
+}
+
+#[test]
+#[cfg(debug_assertions)]
+#[should_panic(
+    expected = "the layout runtime was reset under 1 layout node(s) whose build still runs"
+)]
+fn resetting_the_runtime_under_a_component_built_under_no_tree_of_its_own_fails_loudly() {
+    use crate::context::reset_layout_runtime;
+
+    reset_layout_runtime();
+    let _kept = {
+        let _component = owner_scope();
+        crate::Container::new(LayoutStyle::new(), vec![]).unwrap()
+    };
+    reset_layout_runtime();
+}
+
+#[test]
+fn a_build_whose_owner_was_disposed_lets_the_runtime_reset() {
+    use crate::context::reset_layout_runtime;
+
+    reset_layout_runtime();
+    let scope = owner_scope();
+    let kept = crate::Container::new(LayoutStyle::new(), vec![]).unwrap();
+    let owner = scope.id();
+    drop(scope);
+    reactive_core::dispose_owner(owner);
+    reset_layout_runtime();
+    drop(kept);
 }
 
 #[test]

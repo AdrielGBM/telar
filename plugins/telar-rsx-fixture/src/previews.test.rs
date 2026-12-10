@@ -70,17 +70,19 @@ telar::__previews! {
             index as u32 + 1
         }
 
-        fn mounted(entry: &PreviewEntry, ctx: &PreviewCtx) -> ComponentList {
+        fn mounted(entry: &PreviewEntry, ctx: &PreviewCtx) -> testing::Scoped<ComponentList> {
             reset_layout_runtime();
             testing::install_test_face();
-            let root = entry.build_root(ctx).expect("the preview builds");
-            compute_layout(
-                root.layout_node(),
-                AvailableSpace::Definite(320.0),
-                AvailableSpace::Definite(120.0),
-            )
-            .expect("the preview lays out");
-            ComponentList::new(root)
+            testing::scoped(|| {
+                let root = entry.build_root(ctx).expect("the preview builds");
+                compute_layout(
+                    root.layout_node(),
+                    AvailableSpace::Definite(320.0),
+                    AvailableSpace::Definite(120.0),
+                )
+                .expect("the preview lays out");
+                ComponentList::new(root)
+            })
         }
 
         const RSX_IDS: [&str; 3] = [

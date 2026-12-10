@@ -1,7 +1,7 @@
 use std::cell::Cell;
 use std::rc::Rc;
 
-use telar::testing::{center, moved, press, release, route};
+use telar::testing::{Scoped, center, moved, press, release, route};
 use telar::{
     AvailableSpace, Children, Color, ComponentList, ControlSize, Handler, LayoutItem, LayoutStyle,
     Rect, RectStyle, Role, RwSignal, ShapeStyle, Size, SizeDimension, StyledContainer,
@@ -189,15 +189,17 @@ fn a_leading_item_and_a_zero_body_pad_reshape_the_frame_without_replacing_it() {
             }),
             false => Children::default(),
         };
-        let _frame = laid_out(
-            WindowFrameProps {
-                leading,
-                children,
-                body_pad: pad,
-                ..framing("Files")
-            },
-            (300.0, 200.0),
-        );
+        let _frame = telar::testing::scoped(|| {
+            laid_out(
+                WindowFrameProps {
+                    leading,
+                    children,
+                    body_pad: pad,
+                    ..framing("Files")
+                },
+                (300.0, 200.0),
+            )
+        });
         (
             body_rect.get().expect("the body was built").get(),
             leading_rect.get().map(|r: RwSignal<Rect>| r.get()),
@@ -252,9 +254,9 @@ fn fills(commands: &[telar::DrawCommand]) -> Vec<telar::Paint> {
         .collect()
 }
 
-fn tree_of(props: WindowFrameProps) -> ComponentList {
+fn tree_of(props: WindowFrameProps) -> Scoped<ComponentList> {
     crate::test_support::fresh_layout_runtime();
-    ComponentList::new(laid_out(props, (300.0, 200.0)))
+    telar::testing::scoped(|| ComponentList::new(laid_out(props, (300.0, 200.0))))
 }
 
 #[test]
@@ -331,7 +333,7 @@ fn asked() -> Vec<WindowCommand> {
 /// A point of the title strip between the title and the controls.
 const STRIP: (f64, f64) = (150.0, 12.0);
 
-fn window(moves_window: bool, maximize: bool) -> ComponentList {
+fn window(moves_window: bool, maximize: bool) -> Scoped<ComponentList> {
     let tree = tree_of(WindowFrameProps {
         moves_window,
         minimize: true,

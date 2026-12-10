@@ -1,4 +1,4 @@
-use telar::testing::lay_out;
+use telar::testing::{Scoped, lay_out, scoped};
 use telar::{
     AccessNode, BODY_TEXT_CONTRAST, ColorScheme, ComponentList, DrawCommand, Rect, Role,
     ThemeTokens, focus, register_mode, relayout_if_dirty, set_mode, set_mode_scheme,
@@ -37,18 +37,20 @@ fn wrapped(field_props: FieldProps, props: TextInputPropsBuilder) -> Children {
     })
 }
 
-fn mounted(build: Children, width: f32) -> ComponentList {
+fn mounted(build: Children, width: f32) -> Scoped<ComponentList> {
     crate::test_support::fresh_layout_runtime();
     focus::clear();
-    let mut built = build.build().unwrap();
-    let item = built.pop().expect("one item is built");
-    lay_out(item.layout_node(), width, 400.0);
-    let tree = ComponentList::new(item);
+    let tree = scoped(|| {
+        let mut built = build.build().unwrap();
+        let item = built.pop().expect("one item is built");
+        lay_out(item.layout_node(), width, 400.0);
+        ComponentList::new(item)
+    });
     settle(&tree);
     tree
 }
 
-fn in_field(field_props: FieldProps, props: TextInputPropsBuilder) -> ComponentList {
+fn in_field(field_props: FieldProps, props: TextInputPropsBuilder) -> Scoped<ComponentList> {
     mounted(wrapped(field_props, props), 400.0)
 }
 
@@ -229,6 +231,7 @@ fn the_frame_takes_the_error_color_while_the_field_has_an_error() {
         TextInputProps::props(),
     );
     assert_eq!(frame_of(&wrong).1, shared::error_ink());
+    drop(wrong);
     let fine = in_field(FieldProps::props().build(), TextInputProps::props());
     assert_ne!(frame_of(&fine).1, shared::error_ink());
 }

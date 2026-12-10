@@ -1,7 +1,7 @@
 use std::cell::Cell;
 use std::rc::Rc;
 
-use telar::testing::{center, lay_out, named, press, release, route};
+use telar::testing::{Scoped, center, lay_out, named, press, release, route};
 use telar::{
     AccessNode, ComponentList, DrawCommand, Link, LinkTarget, Location, Role, anchor, external,
     focus, relayout_if_dirty, signal,
@@ -10,12 +10,14 @@ use telar::{
 use crate::shared;
 use crate::{LinkProps, link};
 
-fn mounted(props: LinkProps) -> ComponentList {
+fn mounted(props: LinkProps) -> Scoped<ComponentList> {
     crate::test_support::fresh_layout_runtime();
     focus::clear();
-    let item = link(props).unwrap();
-    lay_out(item.layout_node(), 400.0, 100.0);
-    let tree = ComponentList::new(item);
+    let tree = telar::testing::scoped(|| {
+        let item = link(props).unwrap();
+        lay_out(item.layout_node(), 400.0, 100.0);
+        ComponentList::new(item)
+    });
     let _ = tree.commands();
     tree
 }

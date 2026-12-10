@@ -5,6 +5,7 @@ use renderer_core::RectStyle;
 use ui_tree::Component;
 
 use super::requested_cursor;
+use crate::OwnedBuild;
 use crate::context::{compute_layout, reset_layout_runtime};
 use crate::layout_item::{LayoutItem, box_item};
 use crate::styled_container::StyledContainer;
@@ -165,9 +166,10 @@ fn a_shape_that_reads_a_signal_follows_it_while_hovered() {
 #[test]
 fn a_tree_dropped_after_a_reset_leaves_the_new_trees_claims_alone() {
     reset_layout_runtime();
-    let old = card_with_grip();
+    let (old, built) = OwnedBuild::run(card_with_grip);
+    drop(built);
     reset_layout_runtime();
-    let mut card = card_with_grip();
+    let (mut card, _built) = OwnedBuild::run(card_with_grip);
     drop(old);
     card.on_event(&moved(20.0, 20.0));
     assert_eq!(requested_cursor(), Cursor::EwResize);

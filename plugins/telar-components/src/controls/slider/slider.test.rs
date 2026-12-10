@@ -88,9 +88,13 @@ fn a_column_narrower_than_the_track_narrows_it() {
     for label in ["", "Volume"] {
         crate::test_support::fresh_layout_runtime();
         let value = signal(0.0f32);
-        let mut widget = slider(SliderProps::props().value(value).label(label).build()).unwrap();
         assert!(SliderTokens::current().width(ControlSize::Regular) > 120.0);
-        let rect = telar::testing::lay_out(widget.layout_node(), 120.0, 100.0);
+        let mut laid = telar::testing::scoped(|| {
+            let widget = slider(SliderProps::props().value(value).label(label).build()).unwrap();
+            let rect = telar::testing::lay_out(widget.layout_node(), 120.0, 100.0);
+            (widget, rect)
+        });
+        let (widget, rect) = &mut *laid;
         assert_eq!(rect.width, 120.0, "{label:?}");
 
         let lane_y = rect.y + rect.height - thumb_size(ControlSize::Regular) / 2.0;

@@ -8,9 +8,9 @@
 ///
 /// # Panics
 ///
-/// In a debug build, when an [`OwnedBuild`](crate::OwnedBuild) built on this runtime is still alive: the tree it holds was not dropped before its replacement was started. A tree built under no owner of its own is invisible to this check.
+/// In a debug build, while a node on this runtime was built by an owner still running: a tree an [`OwnedBuild`](crate::OwnedBuild) holds that was not dropped before its replacement was started, or a tree built under no owner of its own, which nothing can drop.
 pub fn reset_layout_runtime() {
-    crate::disposal::assert_no_build_outlives_its_runtime();
+    crate::disposal::assert_nothing_built_outlives_its_runtime();
     crate::inherit::reset_cascade();
     crate::annotation::reset();
     crate::anchor_line::reset();
@@ -24,8 +24,8 @@ pub fn reset_layout_runtime() {
 pub use layout_reactive::{
     NodeId, RelayoutHook, absolute_rect, after_layout, container_is_row, current_direction,
     layout_generation, layout_grid, live_node_count, mark_dirty, measure_again, new_container,
-    new_drawn_leaf, new_leaf, new_measured_leaf, on_relayout, record_nodes, remove_node,
-    set_children, set_container_row, set_direction, set_display, set_height_share,
+    new_drawn_leaf, new_leaf, new_measured_leaf, node_builder, on_relayout, record_nodes,
+    remove_node, set_children, set_container_row, set_direction, set_display, set_height_share,
     set_layout_style, set_leading_margin, set_min_height, set_safe_area_insets, set_sticky_view,
     set_surface_maximized, set_surface_size, surface_size, track_layout, use_direction,
     use_laid_out_surface_size, use_safe_area_insets, use_surface_height, use_surface_maximized,

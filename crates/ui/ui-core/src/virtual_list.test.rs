@@ -971,25 +971,27 @@ mod first_frame {
         set_surface_size(surface);
         let built = Rc::new(Cell::new(0));
         let counted = Rc::clone(&built);
-        let _scroll = LayoutScrollArea::new_with(LayoutStyle::new().width(200.0), |viewport| {
-            let list = VirtualList::new(
-                LayoutStyle::new().flex_column(),
-                viewport,
-                20.0,
-                2,
-                || (0..100_000).collect::<Vec<usize>>(),
-                |item: &usize| *item,
-                move |_, _| {
-                    counted.set(counted.get() + 1);
-                    Ok(box_item(Canvas::new(
-                        LayoutStyle::new().height(20.0),
-                        |_| RenderNode::Empty,
-                    )?))
-                },
-            )?;
-            Ok(box_item(list))
-        })
-        .unwrap();
+        let (_scroll, _owned) = crate::OwnedBuild::run(|| {
+            LayoutScrollArea::new_with(LayoutStyle::new().width(200.0), |viewport| {
+                let list = VirtualList::new(
+                    LayoutStyle::new().flex_column(),
+                    viewport,
+                    20.0,
+                    2,
+                    || (0..100_000).collect::<Vec<usize>>(),
+                    |item: &usize| *item,
+                    move |_, _| {
+                        counted.set(counted.get() + 1);
+                        Ok(box_item(Canvas::new(
+                            LayoutStyle::new().height(20.0),
+                            |_| RenderNode::Empty,
+                        )?))
+                    },
+                )?;
+                Ok(box_item(list))
+            })
+            .unwrap()
+        });
         built.get()
     }
 
@@ -1106,39 +1108,48 @@ mod positional {
     fn mounted(
         heights: Heights,
         labels: &[&'static str],
-    ) -> (RwSignal<Vec<&'static str>>, ui_tree::SegmentRoot) {
+    ) -> (
+        RwSignal<Vec<&'static str>>,
+        ui_tree::SegmentRoot,
+        crate::OwnedBuild,
+    ) {
         reset_layout_runtime();
         let items = signal(labels.to_vec());
-        let scroll =
-            LayoutScrollArea::new_with(LayoutStyle::new().width(200.0).height(200.0), |viewport| {
-                let source = move || items.get();
-                let list = match heights {
-                    Heights::Fixed => VirtualList::positional(
-                        LayoutStyle::new().flex_column(),
-                        viewport,
-                        20.0,
-                        2,
-                        source,
-                        label,
-                    )?,
-                    Heights::Measured => VirtualList::measured_positional(
-                        LayoutStyle::new().flex_column(),
-                        VirtualRows::new(viewport, 20.0),
-                        40.0,
-                        source,
-                        label,
-                    )?,
-                };
-                Ok(box_item(list))
-            })
+        let (root, built) = crate::OwnedBuild::run(|| {
+            let scroll = LayoutScrollArea::new_with(
+                LayoutStyle::new().width(200.0).height(200.0),
+                |viewport| {
+                    let source = move || items.get();
+                    let list = match heights {
+                        Heights::Fixed => VirtualList::positional(
+                            LayoutStyle::new().flex_column(),
+                            viewport,
+                            20.0,
+                            2,
+                            source,
+                            label,
+                        )?,
+                        Heights::Measured => VirtualList::measured_positional(
+                            LayoutStyle::new().flex_column(),
+                            VirtualRows::new(viewport, 20.0),
+                            40.0,
+                            source,
+                            label,
+                        )?,
+                    };
+                    Ok(box_item(list))
+                },
+            )
             .unwrap();
-        compute_layout(
-            scroll.layout_node(),
-            AvailableSpace::Definite(200.0),
-            AvailableSpace::Definite(200.0),
-        )
-        .unwrap();
-        (items, ui_tree::SegmentRoot::mount(scroll))
+            compute_layout(
+                scroll.layout_node(),
+                AvailableSpace::Definite(200.0),
+                AvailableSpace::Definite(200.0),
+            )
+            .unwrap();
+            ui_tree::SegmentRoot::mount(scroll)
+        });
+        (items, root, built)
     }
 
     fn shown(root: &ui_tree::SegmentRoot) -> Vec<String> {
@@ -1155,7 +1166,7 @@ mod positional {
     #[test]
     fn a_keyless_virtual_list_shows_its_rows_through_a_reorder_and_an_edit_in_place() {
         for heights in [Heights::Fixed, Heights::Measured] {
-            let (items, root) = mounted(heights, &["alpha", "beta", "gamma"]);
+            let (items, root, _built) = mounted(heights, &["alpha", "beta", "gamma"]);
             assert_eq!(shown(&root), ["alpha", "beta", "gamma"]);
 
             items.set(vec!["gamma", "alpha", "beta"]);

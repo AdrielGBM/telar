@@ -4,7 +4,10 @@ use std::rc::Rc;
 use telar::{
     AlignItems, AvailableSpace, Border, BorderRadius, Color, Component, ComponentList, ControlSize,
     Delivery, DrawCommand, Event, LayoutItem, LayoutStyle, PointerButton, PointerSource, Reactive,
-    RectStyle, SurfaceAmendment, Tone, Variant, compute_layout, focus::Role, new_container,
+    RectStyle, SurfaceAmendment, Tone, Variant, compute_layout,
+    focus::Role,
+    new_container,
+    testing::{Scoped, scoped},
     track_layout,
 };
 
@@ -148,9 +151,13 @@ fn the_size_scales_the_padding_through_the_button_s_own_proportions() {
     let width_at = |size: ControlSize| {
         crate::test_support::fresh_layout_runtime();
         set_theme(Plain);
-        let btn = button(ButtonProps::props().label("").size(size).build()).unwrap();
+        let laid = scoped(|| {
+            let btn = button(ButtonProps::props().label("").size(size).build()).unwrap();
+            let rect = track_layout(btn.layout_node()).unwrap();
+            (btn, rect)
+        });
+        let (btn, rect) = &*laid;
         let node = btn.layout_node();
-        let rect = track_layout(node).unwrap();
         compute_layout(node, AvailableSpace::MaxContent, AvailableSpace::MaxContent).unwrap();
         rect.get().width
     };
@@ -169,9 +176,13 @@ fn a_button_stands_at_its_size_s_height() {
         (ControlSize::Large, 40.0),
     ] {
         crate::test_support::fresh_layout_runtime();
-        let btn = button(ButtonProps::props().label("Save").size(size).build()).unwrap();
+        let laid = scoped(|| {
+            let btn = button(ButtonProps::props().label("Save").size(size).build()).unwrap();
+            let rect = track_layout(btn.layout_node()).unwrap();
+            (btn, rect)
+        });
+        let (btn, rect) = &*laid;
         let node = btn.layout_node();
-        let rect = track_layout(node).unwrap();
         compute_layout(node, AvailableSpace::MaxContent, AvailableSpace::MaxContent).unwrap();
         assert_eq!(rect.get().height, height, "{size:?}");
         assert!(height >= telar::MIN_TARGET);
@@ -307,16 +318,18 @@ impl telar::ThemeTokens for Rounded {
     }
 }
 
-fn laid_out(props: ButtonProps) -> ComponentList {
+fn laid_out(props: ButtonProps) -> Scoped<ComponentList> {
     crate::test_support::fresh_layout_runtime();
-    let btn = button(props).unwrap();
-    compute_layout(
-        btn.layout_node(),
-        AvailableSpace::MaxContent,
-        AvailableSpace::MaxContent,
-    )
-    .unwrap();
-    ComponentList::new(btn)
+    scoped(|| {
+        let btn = button(props).unwrap();
+        compute_layout(
+            btn.layout_node(),
+            AvailableSpace::MaxContent,
+            AvailableSpace::MaxContent,
+        )
+        .unwrap();
+        ComponentList::new(btn)
+    })
 }
 
 /// The box the button paints, `None` where it paints none, as a ghost at rest does.
@@ -438,15 +451,17 @@ fn a_style_amendment_reshapes_every_state() {
 
 fn label_height_in(width: f32) -> f32 {
     crate::test_support::fresh_layout_runtime();
-    let btn = button(ButtonProps::props().label("Get started now").build()).unwrap();
-    compute_layout(
-        btn.layout_node(),
-        AvailableSpace::Definite(width),
-        AvailableSpace::MaxContent,
-    )
-    .unwrap();
-    ComponentList::new(btn)
-        .commands()
+    let tree = scoped(|| {
+        let btn = button(ButtonProps::props().label("Get started now").build()).unwrap();
+        compute_layout(
+            btn.layout_node(),
+            AvailableSpace::Definite(width),
+            AvailableSpace::MaxContent,
+        )
+        .unwrap();
+        ComponentList::new(btn)
+    });
+    tree.commands()
         .iter()
         .find_map(|command| match command {
             DrawCommand::Text { rect, .. } => Some(rect.height),
@@ -680,31 +695,33 @@ fn a_color_the_call_authors_is_the_label_s() {
 }
 
 /// Lays `item` out alone in the middle of a 200×80 window, with room around it for a pointer to land past its edges.
-fn centered(item: Box<dyn LayoutItem>) -> ComponentList {
-    let root = telar::Container::new(
-        LayoutStyle::row()
-            .width(200.0)
-            .height(80.0)
-            .align_items(AlignItems::CENTER)
-            .justify_content(telar::JustifyContent::CENTER),
-        vec![item],
-    )
-    .unwrap();
-    compute_layout(
-        root.layout_node(),
-        AvailableSpace::Definite(200.0),
-        AvailableSpace::Definite(80.0),
-    )
-    .unwrap();
-    let tree = ComponentList::new(telar::box_item(root));
-    let _ = tree.commands();
-    tree
+fn centered(item: impl FnOnce() -> Box<dyn LayoutItem>) -> Scoped<ComponentList> {
+    scoped(|| {
+        let root = telar::Container::new(
+            LayoutStyle::row()
+                .width(200.0)
+                .height(80.0)
+                .align_items(AlignItems::CENTER)
+                .justify_content(telar::JustifyContent::CENTER),
+            vec![item()],
+        )
+        .unwrap();
+        compute_layout(
+            root.layout_node(),
+            AvailableSpace::Definite(200.0),
+            AvailableSpace::Definite(80.0),
+        )
+        .unwrap();
+        let tree = ComponentList::new(telar::box_item(root));
+        let _ = tree.commands();
+        tree
+    })
 }
 
-fn mounted(props: ButtonProps) -> ComponentList {
+fn mounted(props: ButtonProps) -> Scoped<ComponentList> {
     crate::test_support::fresh_layout_runtime();
     telar::focus::clear();
-    centered(button(props).unwrap())
+    centered(|| button(props).unwrap())
 }
 
 fn drawn_texts(tree: &ComponentList) -> Vec<String> {
@@ -752,7 +769,7 @@ fn drawn_marks(tree: &ComponentList) -> Vec<Drawn> {
 /// Whether `tree` draws what the picture of `icon` draws alone: its paths under the `icons` feature, its stand-in glyph without it.
 fn draws_icon(tree: &ComponentList, icon: impl Into<telar::IconName>) -> bool {
     let alone =
-        centered(shared::picture(shared::PictureProps::props().icon(icon).build()).unwrap());
+        centered(|| shared::picture(shared::PictureProps::props().icon(icon).build()).unwrap());
     let expected = drawn_marks(&alone);
     let drawn = drawn_marks(tree);
     !expected.is_empty() && expected.iter().all(|mark| drawn.contains(mark))
@@ -859,8 +876,9 @@ fn the_shortcut_is_announced_by_the_button() {
 /// A button handed no state says nothing about being pressed; one handed `selected` is a toggle button that a press flips and that reports the new state to `on_toggle`.
 #[test]
 fn selected_makes_a_toggle_button_that_a_press_flips() {
-    let _tree = mounted(ButtonProps::props().label("Snap to grid").build());
+    let plain = mounted(ButtonProps::props().label("Snap to grid").build());
     assert_eq!(exposed_button().toggled, None);
+    drop(plain);
 
     let snapping = telar::signal(false);
     let told = Rc::new(Cell::new(None));

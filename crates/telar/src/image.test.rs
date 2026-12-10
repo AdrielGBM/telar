@@ -42,13 +42,15 @@ fn picture_box(
     style: LayoutStyle,
 ) -> (f32, f32) {
     fresh();
-    let item = image(
-        style,
-        || pixels(40, 20).into(),
-        || "Wide".into(),
-        ObjectFit::Contain,
-    );
-    let rect = lay_out(item.layout_node(), 400.0, 400.0);
+    let rect = crate::testing::scoped(|| {
+        let item = image(
+            style,
+            || pixels(40, 20).into(),
+            || "Wide".into(),
+            ObjectFit::Contain,
+        );
+        lay_out(item.layout_node(), 400.0, 400.0)
+    });
     (rect.width, rect.height)
 }
 

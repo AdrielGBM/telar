@@ -13,6 +13,7 @@ use renderer_core::{Color, DrawCommand, RectStyle, Role, TextStyle};
 use web_time::Instant;
 
 use super::*;
+use crate::OwnedBuild;
 use crate::child_host::{ChildSlot, fragment_branches};
 use crate::context::{relayout_if_dirty, reset_layout_runtime, set_surface_size};
 use crate::focus::{self, FocusId};
@@ -310,6 +311,7 @@ struct Form {
     open: RwSignal<bool>,
     field: FocusId,
     dialog: FocusId,
+    _built: OwnedBuild,
 }
 
 impl Form {
@@ -317,43 +319,49 @@ impl Form {
         reset_layout_runtime();
         focus::clear();
         let open = signal(true);
-        let opener = button("Open", 80.0, || {});
-        let opener_node = opener.layout_node();
-        let field = crate::Input::new(
-            signal(String::new()),
-            crate::Lines::One,
-            LayoutStyle::new().width(100.0).height(20.0),
-            || TextStyle::new(12.0, Color::BLACK),
-        )
-        .unwrap();
-        let field_id = field.focus_id();
-        let dialog = StyledContainer::new(
-            LayoutStyle::new().flex_column().width(120.0),
-            |_| RectStyle::filled(Color::WHITE, 0.0),
-            vec![box_item(field)],
-        )
-        .unwrap()
-        .takes_focus(Role::Dialog)
-        .a11y_label(|| "Panel");
-        let dialog_id = dialog.focus_id().expect("a box that takes focus has an id");
-        let layer = Overlay::dismissable(
-            LayoutStyle::new()
-                .flex_row()
-                .justify_content(JustifyContent::END),
-            move || open.set(false),
-            modality,
-            modality.press_away(),
-            move || Ok(vec![box_item(dialog)]),
-        )
-        .unwrap()
-        .owned_by(opener_node);
-        let root = Container::new(
-            LayoutStyle::new().flex_column().flex_grow(1.0),
-            vec![box_item(opener), box_item(layer)],
-        )
-        .unwrap();
-        set_surface_size(geometry_core::Size::new(400.0, 300.0));
-        let mut tree = ComponentList::new(WindowRoot::new(Box::new(root)));
+        let ((mut tree, field_id, dialog_id), built) = OwnedBuild::run(|| {
+            let opener = button("Open", 80.0, || {});
+            let opener_node = opener.layout_node();
+            let field = crate::Input::new(
+                signal(String::new()),
+                crate::Lines::One,
+                LayoutStyle::new().width(100.0).height(20.0),
+                || TextStyle::new(12.0, Color::BLACK),
+            )
+            .unwrap();
+            let field_id = field.focus_id();
+            let dialog = StyledContainer::new(
+                LayoutStyle::new().flex_column().width(120.0),
+                |_| RectStyle::filled(Color::WHITE, 0.0),
+                vec![box_item(field)],
+            )
+            .unwrap()
+            .takes_focus(Role::Dialog)
+            .a11y_label(|| "Panel");
+            let dialog_id = dialog.focus_id().expect("a box that takes focus has an id");
+            let layer = Overlay::dismissable(
+                LayoutStyle::new()
+                    .flex_row()
+                    .justify_content(JustifyContent::END),
+                move || open.set(false),
+                modality,
+                modality.press_away(),
+                move || Ok(vec![box_item(dialog)]),
+            )
+            .unwrap()
+            .owned_by(opener_node);
+            let root = Container::new(
+                LayoutStyle::new().flex_column().flex_grow(1.0),
+                vec![box_item(opener), box_item(layer)],
+            )
+            .unwrap();
+            set_surface_size(geometry_core::Size::new(400.0, 300.0));
+            (
+                ComponentList::new(WindowRoot::new(Box::new(root))),
+                field_id,
+                dialog_id,
+            )
+        });
         tree.on_event(&Event::WindowResized {
             width: 400,
             height: 300,
@@ -365,6 +373,7 @@ impl Form {
             open,
             field: field_id,
             dialog: dialog_id,
+            _built: built,
         }
     }
 }

@@ -580,7 +580,7 @@ fn a_text_entry_shows_focus_however_it_was_reached() {
 fn a_fresh_layout_runtime_forgets_the_focusables_of_the_tree_it_replaced() {
     use crate::LayoutItem;
     crate::context::reset_layout_runtime();
-    let old_node = laid_out_box().layout_node();
+    let (old_node, built) = crate::OwnedBuild::run(|| laid_out_box().layout_node());
     let old = next_id();
     register_with_role(old, FocusKind::Widget, old_node, Role::Splitter);
     let scope = register_scope(old_node, || false, Walked::InPlace);
@@ -588,8 +588,9 @@ fn a_fresh_layout_runtime_forgets_the_focusables_of_the_tree_it_replaced() {
     let token = next_id();
     register_as(token, FocusKind::Widget);
 
+    drop(built);
     crate::context::reset_layout_runtime();
-    let node = laid_out_box().layout_node();
+    let (node, _built) = crate::OwnedBuild::run(|| laid_out_box().layout_node());
     assert_eq!(
         node, old_node,
         "the fresh runtime hands the same id out again"

@@ -1,4 +1,4 @@
-use telar::testing::texts;
+use telar::testing::{Scoped, texts};
 use telar::{
     AvailableSpace, ComponentList, Container, ControlSize, DrawCommand, Inherited, Input,
     LayoutItem, LayoutStyle, Lines, RwSignal, TabKey, TextWrap, box_item, compute_layout, line_box,
@@ -14,38 +14,40 @@ fn beside_an_input(
     count: RwSignal<u32>,
     size: ControlSize,
     text: &str,
-) -> ComponentList {
+) -> Scoped<ComponentList> {
     crate::test_support::fresh_layout_runtime();
-    let gutter = line_gutter(
-        LineGutterProps::props()
-            .line_count(count)
-            .first_line(first)
-            .size(size)
-            .build(),
-    )
-    .unwrap();
-    let input = Input::new(
-        signal(text.to_string()),
-        Lines::Several {
-            wrap: TextWrap::NoWrap,
-            tab_key: TabKey::Indents,
-        },
-        LayoutStyle::new().width(300.0),
-        move || shared::control_text(size, Inherited::initial().text, 1.0),
-    )
-    .unwrap();
-    let root = Container::new(
-        LayoutStyle::row().width(600.0).gap(12.0),
-        vec![gutter, box_item(input)],
-    )
-    .unwrap();
-    compute_layout(
-        root.layout_node(),
-        AvailableSpace::Definite(600.0),
-        AvailableSpace::MaxContent,
-    )
-    .unwrap();
-    let tree = ComponentList::new(box_item(root));
+    let tree = telar::testing::scoped(|| {
+        let gutter = line_gutter(
+            LineGutterProps::props()
+                .line_count(count)
+                .first_line(first)
+                .size(size)
+                .build(),
+        )
+        .unwrap();
+        let input = Input::new(
+            signal(text.to_string()),
+            Lines::Several {
+                wrap: TextWrap::NoWrap,
+                tab_key: TabKey::Indents,
+            },
+            LayoutStyle::new().width(300.0),
+            move || shared::control_text(size, Inherited::initial().text, 1.0),
+        )
+        .unwrap();
+        let root = Container::new(
+            LayoutStyle::row().width(600.0).gap(12.0),
+            vec![gutter, box_item(input)],
+        )
+        .unwrap();
+        compute_layout(
+            root.layout_node(),
+            AvailableSpace::Definite(600.0),
+            AvailableSpace::MaxContent,
+        )
+        .unwrap();
+        ComponentList::new(box_item(root))
+    });
     let _ = tree.commands();
     relayout_if_dirty();
     tree

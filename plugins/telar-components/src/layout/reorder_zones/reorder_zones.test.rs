@@ -1071,19 +1071,21 @@ fn items_declare(
         telar::focus::clear();
         let session = DragSession::new();
         let group = shape(ReorderGroup::new(&session, Some));
-        let zone = reorder_zone(
-            ReorderZoneProps::props()
-                .group(group)
-                .zone(0)
-                .children(looped(|| vec!['a', 'b'], None, |_| pill()))
-                .orientation(orientation)
-                .build(),
-        )
-        .unwrap();
-        let node = zone.layout_node();
-        let tree = ComponentList::new(box_item(zone));
-        lay_out(node, 400.0, 200.0);
-        tree
+        telar::testing::scoped(|| {
+            let zone = reorder_zone(
+                ReorderZoneProps::props()
+                    .group(group)
+                    .zone(0)
+                    .children(looped(|| vec!['a', 'b'], None, |_| pill()))
+                    .orientation(orientation)
+                    .build(),
+            )
+            .unwrap();
+            let node = zone.layout_node();
+            let tree = ComponentList::new(box_item(zone));
+            lay_out(node, 400.0, 200.0);
+            tree
+        })
     })
 }
 

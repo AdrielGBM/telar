@@ -612,7 +612,7 @@ fn each_row_built_says_its_index_among_all_the_rows() {
 }
 
 struct Grid {
-    tree: ComponentList,
+    tree: Scoped<ComponentList>,
 }
 
 impl Grid {
@@ -621,10 +621,12 @@ impl Grid {
         telar::testing::reset_keyboard();
         telar::focus::clear();
         crate::test_support::keyboard(telar::KeyboardConvention::Pc);
-        let item = table(props).unwrap();
-        lay_out(item.layout_node(), 400.0, 300.0);
         let mut grid = Self {
-            tree: ComponentList::new(item),
+            tree: telar::testing::scoped(|| {
+                let item = table(props).unwrap();
+                lay_out(item.layout_node(), 400.0, 300.0);
+                ComponentList::new(item)
+            }),
         };
         grid.settle();
         grid
@@ -958,6 +960,7 @@ fn a_table_of_several_choices_is_multiselectable_and_each_row_says_if_it_is_chos
     );
     assert_eq!(table.active().as_deref(), Some("c"), "and leaves it active");
     assert!(table.activated.borrow().is_empty(), "pressing only chooses");
+    drop(table);
     let single = Mounted::new(files(), 300.0);
     assert!(!single.of_role(Role::Grid)[0].multiselectable);
 }
@@ -1076,6 +1079,7 @@ fn an_empty_table_shows_its_own_words_or_its_empty_state() {
             .build(),
     );
     assert_eq!(grid.names(Role::Label), ["No files yet"]);
+    drop(grid);
     let grid = Grid::mount(
         TableProps::props()
             .children(content(columns(), Vec::new))

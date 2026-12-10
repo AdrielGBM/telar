@@ -62,7 +62,7 @@ pub struct Scoped<T> {
     _build: OwnedBuild,
 }
 
-/// Runs `build` under an owner of its own, recording the layout nodes it creates, for what a test builds without mounting it as a tree: a widget it lays out by hand, a preview's root. The layout runtime's ids restart at a reset, so an effect of a build left running past one writes into whatever the next build made on those ids: a list hanging nodes that no longer exist under a box that does. A debug build's [`reset_layout_runtime`](crate::reset_layout_runtime) panics while a `Scoped` built on the runtime it resets is still alive.
+/// Runs `build` under an owner of its own, recording the layout nodes it creates, for what a test builds without mounting it as a tree: a widget it lays out by hand, a preview's root. The layout runtime's ids restart at a reset, so an effect of a build left running past one writes into whatever the next build made on those ids: a list hanging nodes that no longer exist under a box that does. A debug build's [`reset_layout_runtime`](crate::reset_layout_runtime) panics while a node on the runtime it resets was built by something still running: a `Scoped` not yet dropped, or a tree built under no owner of its own, which nothing can stop.
 pub fn scoped<T>(build: impl FnOnce() -> T) -> Scoped<T> {
     let (value, build) = OwnedBuild::run(build);
     Scoped {
@@ -347,7 +347,7 @@ pub fn settle_motion() {
 /// The longest [`settle_motion`] plays before it stops waiting for an animation to come to rest.
 pub const SETTLE_LIMIT: Duration = Duration::from_secs(5);
 
-/// Lays `node` out as the only child of a `width`×`height` column, on a surface that size as the runner lays a window out, and answers its absolute rect.
+/// Lays `node` out as the only child of a `width`×`height` column, on a surface that size as the runner lays a window out, and answers its absolute rect. The column is freed when the build that made `node` is, so laying a scoped tree out again leaves nothing behind it.
 pub fn lay_out(node: NodeId, width: f32, height: f32) -> Rect {
     lay_out_in(
         LayoutStyle::new().flex_column().width(width).height(height),
@@ -370,7 +370,13 @@ pub fn lay_out_row(node: NodeId, width: f32, height: f32) -> Rect {
 fn lay_out_in(root_style: LayoutStyle, node: NodeId, width: f32, height: f32) -> Rect {
     ui_core::set_surface_size(geometry_core::Size::new(width, height));
     let rect = crate::track_layout(node).expect("the node is in the layout tree");
-    let root = crate::new_container(root_style, &[node]).expect("the root container is created");
+    let root = reactive_core::with_owner(ui_core::node_builder(node), || {
+        let (root, build) = OwnedBuild::run(|| {
+            crate::new_container(root_style, &[node]).expect("the root container is created")
+        });
+        reactive_core::on_cleanup(move || drop(build));
+        root
+    });
     crate::compute_layout(
         root,
         crate::AvailableSpace::Definite(width),
