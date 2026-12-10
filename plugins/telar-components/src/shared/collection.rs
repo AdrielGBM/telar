@@ -480,28 +480,40 @@ impl<E: Entry + 'static, C: Stop<E::Key>> CollectionState<E, C> {
         self.cursor_index().is_none().then(|| cursor_ring(color))
     }
 
-    /// Puts the cursor where Tab arriving at the component should find it, unless it rests on the head or on an entry still listed: on the first entry chosen, else on the first it can stop on, else on the head, at the start across; an entry it rests on is scrolled into view, so the keyboard arriving always shows where it is.
+    /// Puts the cursor where Tab arriving at the component should find it, unless it rests on the head or on an entry still listed: on the first entry chosen, else on the first it can stop on, else on the head, at the start across. An entry it rests on is scrolled into view, the least distance that shows it whole, when the keyboard or the application brought focus, so the keyboard arriving always shows where it is; focus a press brought leaves the view where it stands, since the row pressed is already under the pointer.
     pub(crate) fn seed_cursor(&self) {
         let entries = self.entries();
-        if let Some(line) = self.cursor.peek().and_then(|stop| entries.line_of(&stop)) {
-            if let Line::Entry(index) = line {
-                self.places.reveal(index);
-            }
-            return;
-        }
-        match self.first_selected(&entries).or_else(|| entries.first()) {
-            Some(i) => {
-                let key = entries[i].key();
-                self.cursor.set(Some(C::on(key, C::Across::default())));
-                self.selection.anchor_at(key);
-                self.places.reveal(i);
-            }
-            None => {
-                if let Some(head) = C::head(C::Across::default()) {
-                    self.cursor.set(Some(head));
+        let line = match self.cursor.peek().and_then(|stop| entries.line_of(&stop)) {
+            Some(line) => line,
+            None => match self.first_selected(&entries).or_else(|| entries.first()) {
+                Some(i) => {
+                    let key = entries[i].key();
+                    self.cursor.set(Some(C::on(key, C::Across::default())));
+                    self.selection.anchor_at(key);
+                    Line::Entry(i)
                 }
-            }
+                None => {
+                    if let Some(head) = C::head(C::Across::default()) {
+                        self.cursor.set(Some(head));
+                    }
+                    return;
+                }
+            },
+        };
+        if let Line::Entry(index) = line
+            && self.focus_shows()
+        {
+            self.places.reveal(index);
         }
+    }
+
+    /// Whether the component holds focus and shows it, as focus the keyboard or the application brought does and focus a press brought does not; read without subscribing.
+    fn focus_shows(&self) -> bool {
+        telar::untrack(|| {
+            self.keyboard
+                .get()
+                .is_some_and(|keyboard| focus::is_focus_visible(keyboard.control()))
+        })
     }
 
     /// Puts the cursor on `to` at `across` and scrolls an entry's row into view; a cursor with no head stays where it is when sent there.

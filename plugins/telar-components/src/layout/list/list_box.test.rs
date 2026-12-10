@@ -337,6 +337,108 @@ fn tab_arriving_brings_the_chosen_row_into_view() {
     );
 }
 
+impl Mounted {
+    fn list_rect(&self) -> telar::Rect {
+        self.read()
+            .into_iter()
+            .find(|node| node.role == Role::ListBox)
+            .expect("a list box")
+            .rect
+    }
+
+    fn choose(&self, key: &str) {
+        if let Selection::One(chosen) = self.selection {
+            chosen.set(Some(key.to_string()));
+        }
+        self.settle();
+    }
+
+    /// Where the option `name` is drawn on each of `count` frames, as the runner draws them.
+    fn frames_of(&self, name: &str, count: usize) -> Vec<telar::Rect> {
+        (0..count)
+            .map(|_| {
+                relayout_if_dirty();
+                self.option(name).rect
+            })
+            .collect()
+    }
+}
+
+/// The option the list's bottom edge cuts through, its top inside the list and its bottom past it.
+fn cut_by_the_bottom(mounted: &Mounted) -> String {
+    let list = mounted.list_rect();
+    mounted
+        .read()
+        .into_iter()
+        .find(|node| {
+            node.role == Role::Option
+                && node.rect.y < list.y + list.height
+                && node.rect.y + node.rect.height > list.y + list.height
+        })
+        .map(|node| node.name)
+        .expect("a row the bottom edge cuts through")
+}
+
+/// A list whose chosen row shows whole mounts with its first row at its top, and Tab arriving leaves every row where it is drawn, on every frame from the one after the key.
+#[test]
+fn tab_arriving_at_a_list_whose_chosen_row_shows_leaves_the_view_where_it_stands() {
+    let mut mounted = windowed(numbered(200), 300);
+    mounted.choose("row-3");
+    let first = mounted.option("Row 0").rect;
+    assert_eq!(first.y, mounted.list_rect().y, "mounted unscrolled");
+
+    route(&mut mounted.tree, &named(NamedKey::Tab));
+    for (frame, at) in mounted.frames_of("Row 0", 4).into_iter().enumerate() {
+        assert_eq!(at, first, "frame {frame} draws the first row where it was");
+    }
+    assert_eq!(mounted.pointed().as_deref(), Some("Row 3"));
+}
+
+/// Tab arriving at a list whose chosen row the bottom edge cuts through scrolls by just what is hidden of it, so the row is drawn flush with that edge from the frame after the key on.
+#[test]
+fn tab_arriving_scrolls_a_chosen_row_below_the_fold_just_enough_to_show_it() {
+    let mut mounted = windowed(numbered(200), 300);
+    let name = cut_by_the_bottom(&mounted);
+    mounted.choose(&name.replace("Row ", "row-"));
+    let list = mounted.list_rect();
+    let row = mounted.option(&name).rect;
+    let hidden = row.y + row.height - (list.y + list.height);
+    let first = mounted.option("Row 0").rect;
+
+    route(&mut mounted.tree, &named(NamedKey::Tab));
+    for (frame, at) in mounted.frames_of(&name, 4).into_iter().enumerate() {
+        assert!(
+            (at.y + at.height - (list.y + list.height)).abs() < 0.5,
+            "frame {frame} draws the chosen row flush with the bottom edge: {at:?} in {list:?}"
+        );
+    }
+    let moved = first.y - mounted.option("Row 0").rect.y;
+    assert!(
+        (moved - hidden).abs() < 0.5,
+        "the view moved by what was hidden of the row, {hidden}, not {moved}"
+    );
+}
+
+/// A press on a row the bottom edge cuts through chooses it and leaves every row where it is drawn, on every frame from the one after the press: the row is already under the pointer.
+#[test]
+fn a_press_on_a_row_the_bottom_edge_cuts_leaves_the_view_where_it_stands() {
+    let mut mounted = windowed(numbered(200), 300);
+    let name = cut_by_the_bottom(&mounted);
+    let list = mounted.list_rect();
+    let row = mounted.option(&name).rect;
+    let (x, y) = (
+        f64::from(row.x + row.width / 2.0),
+        f64::from((row.y + list.y + list.height) / 2.0),
+    );
+
+    route(&mut mounted.tree, &telar::testing::press(x, y));
+    route(&mut mounted.tree, &telar::testing::release(x, y));
+    for (frame, at) in mounted.frames_of(&name, 4).into_iter().enumerate() {
+        assert_eq!(at, row, "frame {frame} draws the pressed row where it was");
+    }
+    assert_eq!(mounted.chosen(), [name.replace("Row ", "row-")]);
+}
+
 /// Enter presses the row under the cursor as a reader activating it does, choosing it, and the ring stays drawn; a tap on a row chooses it and hides the ring, which the next arrow brings back.
 #[test]
 fn the_ring_follows_the_input_that_pressed_a_row() {
