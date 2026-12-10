@@ -70,7 +70,7 @@ pub(crate) struct Fling {
     /// Where it may travel between, read once when the fling starts: the content does not resize under a gesture nobody is making.
     bounds: (f32, f32),
     velocity: Cell<f32>,
-    last: Cell<Option<Instant>>,
+    last: Cell<Instant>,
     stopped: Cell<bool>,
 }
 
@@ -94,7 +94,7 @@ impl Fling {
             offset,
             bounds,
             velocity: Cell::new(velocity),
-            last: Cell::new(None),
+            last: Cell::new(reactive_core::thread_clock_now()),
             stopped: Cell::new(false),
         });
         let id = motion_core::next_id();
@@ -120,10 +120,7 @@ impl motion_core::Tickable for Fling {
             self.finish();
             return;
         }
-        let Some(last) = self.last.replace(Some(now)) else {
-            // The first tick only establishes when "now" is; there is no elapsed time to integrate yet.
-            return;
-        };
+        let last = self.last.replace(now);
         let seconds = now.duration_since(last).as_secs_f32() * scale;
         if seconds <= 0.0 {
             return;
@@ -182,7 +179,7 @@ const GLIDE_EPSILON: f32 = 0.5;
 pub(crate) struct Glide {
     offset: RwSignal<f32>,
     target: Cell<f32>,
-    last: Cell<Option<Instant>>,
+    last: Cell<Instant>,
     stopped: Cell<bool>,
 }
 
@@ -200,7 +197,7 @@ impl Glide {
         let glide = Rc::new(Self {
             offset,
             target: Cell::new(target),
-            last: Cell::new(None),
+            last: Cell::new(reactive_core::thread_clock_now()),
             stopped: Cell::new(false),
         });
         motion_core::register(
@@ -238,10 +235,7 @@ impl motion_core::Tickable for Glide {
             self.stopped.set(true);
             return;
         }
-        // The first tick only establishes when "now" is; there is no elapsed time to ease over yet.
-        let Some(last) = self.last.replace(Some(now)) else {
-            return;
-        };
+        let last = self.last.replace(now);
         let seconds = now.duration_since(last).as_secs_f32() * scale;
         if seconds <= 0.0 {
             return;

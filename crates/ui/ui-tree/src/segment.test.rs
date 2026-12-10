@@ -290,7 +290,7 @@ fn animated_get_reflects_tick_in_commands_and_settles() {
     assert_eq!(
         root.generation(),
         g0,
-        "the t0-establishing tick must not recompose"
+        "a tick at the moment of the retarget moves nothing, so it must not recompose"
     );
     assert_eq!(animated_rect_x(&root), 0.0);
 

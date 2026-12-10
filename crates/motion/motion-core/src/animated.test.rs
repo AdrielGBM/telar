@@ -40,7 +40,7 @@ fn tween_settles_at_target_and_goes_inactive() {
 }
 
 #[test]
-fn first_tick_does_not_move_the_value() {
+fn a_tick_at_the_moment_of_the_retarget_does_not_move_the_value() {
     let base = fresh();
     let a = Animated::new(0.0f32, tween(Duration::from_millis(200), Easing::Linear));
     a.retarget(1.0);
@@ -48,7 +48,21 @@ fn first_tick_does_not_move_the_value() {
     assert_eq!(a.get(), 0.0);
     assert!(
         has_active(),
-        "the first tick only establishes t0, it does not end the animation"
+        "no time has passed, so the animation is still ahead"
+    );
+}
+
+#[test]
+fn a_leg_starts_when_it_is_asked_for_so_the_first_tick_after_it_moves_the_value() {
+    let base = fresh();
+    let a = Animated::new(0.0f32, tween(Duration::from_millis(200), Easing::Linear));
+    reactive_core::advance_clock(Duration::from_secs(1));
+    a.retarget(1.0);
+    tick_at(base + Duration::from_millis(1050));
+    assert!(
+        (a.get() - 0.25).abs() < 1e-4,
+        "the first tick carries it the 50ms since the retarget, and nothing of the idle second before it: {}",
+        a.get()
     );
 }
 
@@ -128,8 +142,7 @@ fn a_jump_in_flight_rests_where_it_lands_and_a_later_leg_runs_its_full_length() 
     assert_eq!(a.get(), 0.0, "nothing carries it on");
 
     a.retarget(1.0);
-    tick_at(base + Duration::from_millis(200));
-    tick_at(base + Duration::from_millis(300));
+    tick_at(base + Duration::from_millis(250));
     assert!((a.get() - 0.5).abs() < 1e-4, "{}", a.get());
 }
 

@@ -3,8 +3,7 @@ use motion_core::Tickable;
 use std::time::Duration;
 
 fn run(glide: &Glide, frames: u32) {
-    let mut now = Instant::now();
-    glide.tick(now, 1.0);
+    let mut now = reactive_core::thread_clock_now();
     for _ in 0..frames {
         now += Duration::from_millis(16);
         glide.tick(now, 1.0);
@@ -88,7 +87,7 @@ fn a_stopped_glide_takes_no_more_notches_and_moves_no_further() {
 fn a_zero_time_scale_arrives_at_once() {
     let offset = reactive_core::signal(0.0);
     let glide = Glide::start(offset, 60.0, (0.0, 1000.0)).expect("a notch to cover");
-    glide.tick(Instant::now(), 0.0);
+    glide.tick(reactive_core::thread_clock_now(), 0.0);
     assert_eq!(offset.peek(), 60.0);
     assert!(
         glide.is_settled(),

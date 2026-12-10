@@ -39,7 +39,7 @@ fn a_gesture_against_the_edge_it_is_heading_for_carries_nothing() {
 fn what_was_moving_keeps_moving_and_slows_down() {
     let offset = reactive_core::signal(0.0);
     let fling = Fling::start(offset, 1200.0, (0.0, 10_000.0)).expect("fast enough to carry");
-    let start = Instant::now();
+    let start = reactive_core::thread_clock_now();
     let after_two = {
         advance(&fling, start, 2, Duration::from_millis(16));
         offset.peek()
@@ -70,7 +70,12 @@ fn what_was_moving_keeps_moving_and_slows_down() {
 fn meeting_the_end_of_the_content_stops_it() {
     let offset = reactive_core::signal(90.0);
     let fling = Fling::start(offset, 2000.0, (0.0, 100.0)).expect("fast enough to carry");
-    advance(&fling, Instant::now(), 6, Duration::from_millis(16));
+    advance(
+        &fling,
+        reactive_core::thread_clock_now(),
+        6,
+        Duration::from_millis(16),
+    );
     assert_eq!(offset.peek(), 100.0, "it stops at the bound, not past it");
     assert!(
         fling.is_settled(),
@@ -82,7 +87,12 @@ fn meeting_the_end_of_the_content_stops_it() {
 fn a_hand_on_the_screen_stops_it_where_it_stands() {
     let offset = reactive_core::signal(0.0);
     let fling = Fling::start(offset, 1500.0, (0.0, 10_000.0)).expect("fast enough to carry");
-    let now = advance(&fling, Instant::now(), 3, Duration::from_millis(16));
+    let now = advance(
+        &fling,
+        reactive_core::thread_clock_now(),
+        3,
+        Duration::from_millis(16),
+    );
     let caught = offset.peek();
     fling.stop();
     advance(&fling, now, 10, Duration::from_millis(16));
@@ -140,12 +150,17 @@ fn moves_handled_together_are_measured_as_the_hand_made_them() {
 fn a_zero_time_scale_lands_where_the_decay_would_have_stopped() {
     let stepped = reactive_core::signal(0.0);
     let reference = Fling::start(stepped, 1200.0, (0.0, 10_000.0)).expect("fast enough to carry");
-    advance(&reference, Instant::now(), 5000, Duration::from_millis(1));
+    advance(
+        &reference,
+        reactive_core::thread_clock_now(),
+        5000,
+        Duration::from_millis(1),
+    );
     assert!(reference.is_settled());
 
     let offset = reactive_core::signal(0.0);
     let fling = Fling::start(offset, 1200.0, (0.0, 10_000.0)).expect("fast enough to carry");
-    fling.tick(Instant::now(), 0.0);
+    fling.tick(reactive_core::thread_clock_now(), 0.0);
     assert!(
         fling.is_settled(),
         "a zero scale must end it, not freeze it"
@@ -162,7 +177,7 @@ fn a_zero_time_scale_lands_where_the_decay_would_have_stopped() {
 fn a_zero_time_scale_still_stops_at_the_end_of_the_content() {
     let offset = reactive_core::signal(90.0);
     let fling = Fling::start(offset, 2000.0, (0.0, 100.0)).expect("fast enough to carry");
-    fling.tick(Instant::now(), 0.0);
+    fling.tick(reactive_core::thread_clock_now(), 0.0);
     assert_eq!(offset.peek(), 100.0);
     assert!(fling.is_settled());
 }
@@ -172,4 +187,18 @@ fn momentum_is_not_cut_short_by_reduced_motion() {
     let offset = reactive_core::signal(0.0);
     let fling = Fling::start(offset, 1200.0, (0.0, 10_000.0)).expect("fast enough to carry");
     assert!(!fling.reducible());
+}
+
+#[test]
+fn a_fling_moves_on_the_first_frame_after_the_release() {
+    let offset = reactive_core::signal(0.0);
+    let fling = Fling::start(offset, 1200.0, (0.0, 10_000.0)).expect("fast enough to carry");
+    fling.tick(
+        reactive_core::thread_clock_now() + Duration::from_millis(16),
+        1.0,
+    );
+    assert!(
+        offset.peek() > 0.0,
+        "the frame after the release already carries it"
+    );
 }

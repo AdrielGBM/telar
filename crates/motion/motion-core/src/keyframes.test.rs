@@ -34,9 +34,8 @@ fn restart_with_subscribed_effect_does_not_reentrantly_panic() {
         "effect observes the reset value during restart's flush"
     );
     assert!(has_active(), "restart re-registers with the ticker");
-    tick_at(base + Duration::from_millis(300));
-    tick_at(base + Duration::from_millis(350));
-    assert_eq!(seen.get(), 5.0, "sequence replays after restart");
+    tick_at(base + Duration::from_millis(250));
+    assert_eq!(seen.get(), 5.0, "sequence replays from the restart");
 }
 
 #[test]
@@ -47,7 +46,7 @@ fn once_respects_easing_mid_step_then_chains_then_holds_then_settles() {
         .then(2.0, Duration::from_millis(100), Easing::Linear)
         .hold(Duration::from_millis(50))
         .start(Repeat::Once);
-    tick_at(base); // establishes t0, no movement yet
+    tick_at(base);
     assert_eq!(kf.get(), 0.0);
 
     tick_at(base + Duration::from_millis(100));
@@ -114,9 +113,23 @@ fn restart_after_finished_resets_and_reregisters() {
     assert!(!kf.is_finished(), "restart clears the finished flag");
     assert!(has_active(), "and puts it back on the ticker");
 
-    tick_at(base + Duration::from_millis(200)); // re-establishes t0 after restart
-    tick_at(base + Duration::from_millis(250));
+    tick_at(base + Duration::from_millis(150));
     assert!((kf.get() - 0.5).abs() < 1e-4, "{}", kf.get());
+}
+
+#[test]
+fn a_sequence_plays_from_the_moment_it_starts_so_the_first_tick_after_it_moves_it() {
+    let base = fresh();
+    reactive_core::advance_clock(Duration::from_secs(1));
+    let kf = Keyframes::new(0.0f32)
+        .then(1.0, Duration::from_millis(100), Easing::Linear)
+        .start(Repeat::Once);
+    tick_at(base + Duration::from_millis(1025));
+    assert!(
+        (kf.get() - 0.25).abs() < 1e-4,
+        "the first tick carries it the 25ms since it started: {}",
+        kf.get()
+    );
 }
 
 #[test]
@@ -195,11 +208,11 @@ fn a_paused_loop_resumes_when_the_scale_moves_again() {
     assert!(!has_active(), "paused under a zero scale");
 
     set_scale(1.0);
-    tick_at(base + Duration::from_millis(200)); // re-establishes t0, no jump
+    tick_at(base + Duration::from_millis(200));
     assert_eq!(
         kf.get(),
         1.0,
-        "still holding on the tick that re-establishes t0"
+        "the tick that resumes it counts nothing of the pause"
     );
     assert!(has_active(), "resumed: a paused loop is not a dead one");
 

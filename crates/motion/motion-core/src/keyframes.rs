@@ -161,7 +161,8 @@ pub(crate) struct KeyframesInner<T: Lerp + 'static> {
     paused: bool,
     // True only when Repeat::Once ran its sequence to completion (never set by `stop()`).
     completed_once: bool,
-    last: Option<Instant>,
+    // When the sequence was last integrated to, or when it started or resumed: it plays from the moment it is asked to, so the frame after that already moves it.
+    last: Instant,
 }
 
 impl<T: Lerp + 'static> KeyframesInner<T> {
@@ -177,20 +178,15 @@ impl<T: Lerp + 'static> KeyframesInner<T> {
                 return None;
             }
             self.paused = true;
-            // Dropping the clock keeps the paused gap from counting as elapsed time on resume.
-            self.last = None;
             return Some(self.snap_paused());
         }
-        self.paused = false;
-        let last = match self.last {
-            Some(last) => last,
-            None => {
-                self.last = Some(now);
-                return None;
-            }
-        };
-        self.last = Some(now);
-        let dt = now.saturating_duration_since(last).as_secs_f32() * scale;
+        // Resuming restarts the clock, so the paused gap does not count as elapsed time.
+        if std::mem::take(&mut self.paused) {
+            self.last = now;
+            return None;
+        }
+        let dt = now.saturating_duration_since(self.last).as_secs_f32() * scale;
+        self.last = now;
         if dt <= 0.0 {
             return None;
         }
@@ -345,8 +341,7 @@ impl<T: Lerp + 'static> Keyframes<T> {
             inner.settled = false;
             inner.paused = false;
             inner.completed_once = false;
-            // Re-establish t0 on the next tick, same reasoning as Animated::retarget.
-            inner.last = None;
+            inner.last = reactive_core::thread_clock_now();
             (inner.signal, inner.current.clone())
         };
         // Registration is idempotent (keyed by id), so re-registering an already-active sequence is harmless. Register before the set so a re-entrant has_active() during the flush already sees it active.
@@ -359,7 +354,6 @@ impl<T: Lerp + 'static> Keyframes<T> {
     pub fn stop(&self) {
         let mut inner = self.inner.borrow_mut();
         inner.settled = true;
-        inner.last = None;
     }
 
     /// True only once a `Repeat::Once` sequence has played through to its last step.
@@ -403,7 +397,7 @@ impl<T: Lerp + 'static> KeyframesBuilder<T> {
             settled: false,
             paused: false,
             completed_once: false,
-            last: None,
+            last: reactive_core::thread_clock_now(),
         }));
         let kf = Keyframes {
             inner,

@@ -129,6 +129,48 @@ fn with_reduced_motion_a_dialog_comes_and_goes_at_once() {
     assert_eq!(closed, None);
 }
 
+const FRAME: Duration = Duration::from_nanos(1_000_000_000 / 60);
+
+/// One pass of the runner's loop: time moves a frame, due timers and the motion tick run inside the loop's batch, which flushes their writes once it lifts, and the frame is drawn.
+fn runner_frame(tree: &ComponentList) -> Option<Drawn> {
+    telar::batch(|| {
+        telar::testing::advance_time(FRAME);
+        telar::motion::tick();
+    });
+    title(tree)
+}
+
+/// A dialog a timer opens is drawn at its entrance's start on the frame it opens, and one step into it on the next, rather than standing still for a frame first.
+#[test]
+fn a_dialog_a_timer_opens_moves_on_the_frame_after_it_opens() {
+    crate::test_support::fresh_layout_runtime();
+    telar::focus::clear();
+    let open = signal(false);
+    let tree = telar::testing::mount(
+        move || {
+            dialog(
+                DialogProps::props()
+                    .control(open)
+                    .title("Confirm")
+                    .children(text_body("Body"))
+                    .build(),
+            )
+            .unwrap()
+        },
+        400,
+        400,
+    );
+    let _opening = telar::run_after(FRAME, move || open.set(true));
+    let opened = runner_frame(&tree).expect("drawn on the frame it opens");
+    let next = runner_frame(&tree).expect("drawn as it enters");
+
+    assert_eq!(opened.opacity, 0.0, "the entrance's start: {opened:?}");
+    assert!(
+        next.opacity > 0.0 && next.opacity < 1.0,
+        "one step into the entrance: {next:?}"
+    );
+}
+
 /// A command menu's card comes in as a dialog's does, growing as it fades in.
 #[test]
 fn an_opening_command_menu_grows_as_it_fades_in() {

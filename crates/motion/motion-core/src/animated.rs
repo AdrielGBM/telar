@@ -39,8 +39,8 @@ pub(crate) struct AnimInner<T: Lerp + 'static> {
     full_span: f32,
     curve: Curve,
     settled: bool,
-    // Timestamp of the last integration; None means the next tick only establishes t0.
-    last: Option<Instant>,
+    // When the value was last integrated to, or when it last left rest: a leg starts the moment it is asked for, so the frame after that already moves it.
+    last: Instant,
 }
 
 impl<T: Lerp + 'static> AnimInner<T> {
@@ -53,19 +53,12 @@ impl<T: Lerp + 'static> AnimInner<T> {
         if scale <= 0.0 {
             return Some(self.snap_to_target());
         }
-        let last = match self.last {
-            Some(last) => last,
-            None => {
-                self.last = Some(now);
-                return None;
-            }
-        };
-        let dt = now.saturating_duration_since(last).as_secs_f32() * scale;
+        let dt = now.saturating_duration_since(self.last).as_secs_f32() * scale;
         // Before `self.last` advances: a skipped step must leave the clock alone so its time is carried into the next one rather than discarded.
         if dt < MIN_FRAME_DT {
             return None;
         }
-        self.last = Some(now);
+        self.last = now;
         match self.curve {
             Curve::Tween(t) => self.step_tween(t, dt),
             Curve::Spring(s) => self.step_spring(s, dt),
@@ -131,9 +124,9 @@ impl<T: Lerp + 'static> AnimInner<T> {
     }
 
     fn wake(&mut self) {
-        // Reset t0 only from rest, so an idle gap doesn't integrate as one huge step; in flight the clock keeps running.
+        // Restarted only from rest, so an idle gap does not integrate as one huge step; in flight the clock keeps running.
         if self.settled {
-            self.last = None;
+            self.last = reactive_core::thread_clock_now();
         }
         self.settled = false;
     }
@@ -207,7 +200,7 @@ impl<T: Lerp + 'static> Animated<T> {
             full_span: 0.0,
             curve: curve.into(),
             settled: true,
-            last: None,
+            last: reactive_core::thread_clock_now(),
         }));
         Animated {
             state: reactive_core::signal(inner),
