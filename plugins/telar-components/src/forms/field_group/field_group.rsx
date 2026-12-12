@@ -1,15 +1,18 @@
 [logic]
 use crate::forms::field::context::said_together;
 use crate::forms::field_group::context::FieldGroupContext;
+use crate::forms::form::context::ErrorsShown;
 use crate::shared;
 use crate::strings;
-use telar::{Axis, ControlSize, HeadingLevel, use_membership};
+use telar::{Axis, ControlSize, HeadingLevel, NodeId, use_membership};
 
 /// A set of controls under one name: a legend over them that names the group to a reader, what describes the group, and the errors saying why the choice made in it is wrong.
 ///
-/// A reader entering the group hears its name, then that a choice in it is required while it is, its description and each of its errors, and is told it is invalid while there is any error; the members are read inside it. Required is said in the description rather than as a state, since a group is not filled in itself: its members are, and no one of them is required on its own. The errors stand under the members, a line each in the danger tone, and are announced as they appear, without taking focus.
+/// A reader entering the group hears its name, then that a choice in it is required while it is, its description and each error it shows, and is told it is invalid while it shows any; the members are read inside it. Required is said in the description rather than as a state, since a group is not filled in itself: its members are, and no one of them is required on its own. The errors stand under the members, a line each in the danger tone, and are announced as they appear, without taking focus.
 ///
 /// The legend of a group inside no other is a title over what it holds: the outline's third step (`1.25` of the text), in the theme's strong weight, as a `heading` of that level is drawn. A group inside another group's members draws its legend at the size of its members' labels, in the same strong weight, so a nested group reads as a part of the one around it rather than a title of its own; it knows it is nested from the [`FieldGroupContext`] around it, with no prop to say so.
+///
+/// Inside a [`form`](crate::form), its errors show once the person has left the group or tried to submit the form, so a group nobody has reached yet is not drawn wrong; outside one, they show at once.
 ///
 /// Its members find it through a [`FieldGroupContext`] as they build, and are disabled while it is, in addition to while they are themselves. A member inside a [`field`](crate::field) of its own is described by that field, and the group by its own description and errors.
 pub struct Props {
@@ -25,7 +28,7 @@ pub struct Props {
     /// Help drawn under the legend in the quieter ink of a caption, and said to a reader after the group's name. `None` (the default) says nothing.
     #[props(into, default)]
     pub description: Reactive<Option<String>>,
-    /// Each thing wrong with the choice made in the group now, one message to each, as "Choose at least one": drawn under the members, a line each in the danger tone, and announced as it appears; said to a reader after the description, in order; and making the group invalid while there is any. One message is written as it is, and an `Option` of one is that message or none. Empty (the default) is a group with nothing wrong.
+    /// Each thing wrong with the choice made in the group now, one message to each, as "Choose at least one": drawn under the members, a line each in the danger tone, and announced as it appears; said to a reader after the description, in order; and making the group invalid while it shows any. One message is written as it is, and an `Option` of one is that message or none. Empty (the default) is a group with nothing wrong.
     #[props(into, default)]
     pub error: Reactive<Vec<String>>,
     /// Whether a choice must be made in the group before what it belongs to is submitted: a mark after the legend shows it, and a reader hears that it is, first in what describes the group.
@@ -63,11 +66,23 @@ let group = FieldGroupContext::new(
     props.disabled.clone(),
     use_membership::<FieldGroupContext>(),
 );
+let node: RwSignal<Option<NodeId>> = signal(None);
+let shown_errors = {
+    let error = props.error.clone();
+    let shown = ErrorsShown::follow(node, {
+        let error = error.clone();
+        move || !error.get().is_empty()
+    });
+    move || match shown.get() {
+        true => error.get(),
+        false => Vec::new(),
+    }
+};
 let described = {
-    let (required, description, error) = (
+    let (required, description, shown_errors) = (
         props.required.clone(),
         props.description.clone(),
-        props.error.clone(),
+        shown_errors.clone(),
     );
     move || {
         said_together(
@@ -76,7 +91,7 @@ let described = {
                 description.get(),
             ]
             .into_iter()
-            .chain(error.get().into_iter().map(Some)),
+            .chain(shown_errors().into_iter().map(Some)),
         )
     }
 };
@@ -84,8 +99,8 @@ let caption = size.text_scale() * shared::CAPTION_RATIO;
 let legend = size.text_scale() * legend_scale(group.depth());
 
 [view]
-col role:namedgroup a11y_label:$props.label described:(described()) invalid:(!$props.error.is_empty())
-        gap:(shared::gap_sm(size))
+col node_id:node role:namedgroup a11y_label:$props.label described:(described())
+        invalid:(!shown_errors().is_empty()) gap:(shared::gap_sm(size))
     // Hidden from a reader, whom the group's name already tells.
     if !props.label_hidden
         row gap:(shared::gap_xs(size)) font_size:(legend)em font_weight:$theme.font_weight_strong a11y:hidden
@@ -100,5 +115,5 @@ col role:namedgroup a11y_label:$props.label described:(described()) invalid:(!$p
             children props.children member_of:group
         // Always present, so a reader already follows it when an error arrives in it.
         col role:status font_size:(caption)em
-            for error in $props.error
-                text "{$error}" margin_top:(shared::gap_xs(size)) color:(shared::error_ink())
+            for error in shown_errors()
+                text "{error}" margin_top:(shared::gap_xs(size)) color:(shared::error_ink())

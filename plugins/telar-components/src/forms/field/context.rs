@@ -1,13 +1,18 @@
 //! [`FieldContext`]: the membership a [`field`](crate::field) gives the control it wraps, through which the control reads what the field says of it and tells the field how to lay out what stands under it.
 
-use telar::{Children, Membership, Reactive, RwSignal, on_cleanup, signal};
+use telar::{Children, Membership, NodeId, Reactive, RwSignal, on_cleanup, signal, use_membership};
+
+use crate::forms::form::context::{ErrorsShown, FormContext};
+use crate::strings;
 
 /// The membership a [`field`](crate::field) gives the control it wraps: what describes the control, whether it is invalid or required, and how the line under it is laid out.
 ///
 /// A control finds it with [`use_membership`](telar::use_membership) as it builds and decides for itself how each part shows:
 ///
 /// - **Described.** [`description`](Self::description) is what a reader hears after the control's name, role and state: the field's description, then each of its errors.
-/// - **Invalid.** While the field has any error, the control is [`invalid`](Self::invalid): announced so, and drawn in the danger tone where it draws a frame, as a checkbox's box is while off. Invalid always comes with the reasons the errors give.
+/// - **Checked.** What is wrong with the control is what the control finds itself, then what the field's `error` says. A control says when it holds nothing with [`missing_when`](Self::missing_when), which is wrong while the field is required and stands in a [`form`](crate::form), and what else its own limits refuse with [`rejects`](Self::rejects), as a text input past its `max_length` does.
+/// - **Shown.** What is wrong shows at once, unless the field stands in a [`form`](crate::form): there it shows once the person has left the field or tried to submit the form, and until then the field shows nothing wrong.
+/// - **Invalid.** While the field shows any error, the control is [`invalid`](Self::invalid): announced so, and drawn in the danger tone where it draws a frame, as a checkbox's box is while off. Invalid always comes with the reasons the errors give.
 /// - **Required.** While the field is [`required`](Self::required), the control is announced required.
 /// - **Aligned.** A control whose label sits beside it on one line, as a checkbox's does, says where those words begin with [`label_starts_at`](Self::label_starts_at), so the texts under it line up with the label rather than with the box. A control that says nothing has them under its own start edge.
 /// - **Sized.** A control that takes a width of its own where what holds it leaves the room, as a text input does, hands that width to the field with [`prefers_width`](Self::prefers_width): the field is then the box its call places, at that width, and the control takes the field's width, so the line under it ends where the control does. A control that says nothing is as wide as it is, in a field as wide as what holds the field makes it. A label beside the control, as a text input may draw, says how far along the control stands with [`stands_after`](Self::stands_after): the field is that much wider, and its texts begin there.
@@ -19,6 +24,10 @@ pub struct FieldContext {
     description: Reactive<Option<String>>,
     error: Reactive<Vec<String>>,
     required: Reactive<bool>,
+    missing: RwSignal<Option<(MissingValue, Reactive<bool>)>>,
+    rejected: RwSignal<Option<Reactive<Option<String>>>>,
+    in_form: bool,
+    shown: Option<ErrorsShown>,
     label_start: RwSignal<Option<Reactive<f32>>>,
     after: RwSignal<Option<Reactive<f32>>>,
     width: RwSignal<Option<Reactive<f32>>>,
@@ -26,8 +35,23 @@ pub struct FieldContext {
 }
 
 impl FieldContext {
-    /// The membership for a field that says `description` of its control, every message of `error` saying what is wrong with what the control holds, and whether the control is `required`, each read as it changes.
+    /// The membership for a field standing in the box `node` names, that says `description` of its control, every message of `error` saying what is wrong with what the control holds, and whether the control is `required`, each read as it changes. It enrolls with the [`form`](crate::form) around it, if any, until it is cleaned up.
     pub fn new(
+        description: Reactive<Option<String>>,
+        error: Reactive<Vec<String>>,
+        required: Reactive<bool>,
+        node: RwSignal<Option<NodeId>>,
+    ) -> Self {
+        let mut field = Self::unshown(description, error, required);
+        field.in_form = use_membership::<FormContext>().is_some();
+        let wrong = field.clone();
+        field.shown = Some(ErrorsShown::follow(node, move || {
+            !wrong.errors().is_empty()
+        }));
+        field
+    }
+
+    fn unshown(
         description: Reactive<Option<String>>,
         error: Reactive<Vec<String>>,
         required: Reactive<bool>,
@@ -36,6 +60,10 @@ impl FieldContext {
             description,
             error,
             required,
+            missing: signal(None),
+            rejected: signal(None),
+            in_form: false,
+            shown: None,
             label_start: signal(None),
             after: signal(None),
             width: signal(None),
@@ -45,23 +73,60 @@ impl FieldContext {
 
     /// The membership a control made of other controls gives its own parts, shadowing the field around it: the control takes what the field says once, for the whole of it, and none of its parts takes any of it, so a color picker's hex field is not announced invalid beside the picker.
     pub(crate) fn silent() -> Self {
-        Self::new(
+        Self::unshown(
             Reactive::Const(None),
             Reactive::Const(Vec::new()),
             Reactive::Const(false),
         )
     }
 
-    /// What a reader hears after the control's name, role and state: the field's description and each of its errors, in the order they are drawn, or `None` while the field says none of them.
+    /// Says when the control holds nothing, read as it changes, and what holding nothing is for it: wrong while the field is required and stands in a [`form`](crate::form), which is what a required control is filled in for. Said by a control being built, and withdrawn when that control is cleaned up.
+    pub fn missing_when(&self, kind: MissingValue, empty: impl Fn() -> bool + 'static) {
+        self.missing.set(Some((kind, Reactive::of(empty))));
+        let held = self.missing;
+        on_cleanup(move || held.set(None));
+    }
+
+    /// Says what the control's own limits refuse in what it holds, read as it changes, or `None` while they refuse nothing: wrong whether the field is required or not. Said by a control being built, and withdrawn when that control is cleaned up.
+    pub fn rejects(&self, refused: impl Fn() -> Option<String> + 'static) {
+        self.rejected.set(Some(Reactive::of(refused)));
+        let held = self.rejected;
+        on_cleanup(move || held.set(None));
+    }
+
+    /// Everything wrong with what the control holds now, shown or not: that it holds nothing while required, what its own limits refuse, then the field's `error`.
+    pub fn errors(&self) -> Vec<String> {
+        let missing = self.missing.get().and_then(|(kind, empty)| {
+            (self.in_form && self.required.get() && empty.get())
+                .then(|| strings::text(kind.message()))
+        });
+        let rejected = self.rejected.get().and_then(|refused| refused.get());
+        missing
+            .into_iter()
+            .chain(rejected)
+            .chain(self.error.get())
+            .collect()
+    }
+
+    /// What is wrong with what the control holds that shows now: every error, unless the field stands in a form the person has not tried to submit yet and they have not left the field, which shows none.
+    pub fn shown_errors(&self) -> Vec<String> {
+        match self.shown.as_ref().is_some_and(ErrorsShown::get) {
+            true => self.errors(),
+            false => Vec::new(),
+        }
+    }
+
+    /// What a reader hears after the control's name, role and state: the field's description and each error it shows, in the order they are drawn, or `None` while the field says none of them.
     pub fn description(&self) -> Option<String> {
         said_together(
-            std::iter::once(self.description.get()).chain(self.error.get().into_iter().map(Some)),
+            std::iter::once(self.description.get())
+                .chain(self.shown_errors().into_iter().map(Some)),
         )
     }
 
-    /// Whether what the control holds is wrong now: while the field has any error.
+    /// Whether what the control holds is wrong now: while the field shows any error.
     pub fn invalid(&self) -> bool {
-        !self.error.get().is_empty()
+        !self.shown_errors().is_empty()
     }
 
     /// Whether the control must be filled in before what it belongs to is submitted.
@@ -114,6 +179,27 @@ impl FieldContext {
     /// What the control keeps at the end of the line under it, or `None` for a control that keeps nothing there.
     pub fn line_end(&self) -> Option<Children> {
         self.line_end.get()
+    }
+}
+
+/// What a control holds when it holds nothing, which names what a required field asks for.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum MissingValue {
+    /// Text to type, as a text input's.
+    Text,
+    /// A box to check, as a checkbox's.
+    Check,
+    /// An option to choose, as a select's, a combobox's, a radio group's or a toggle group's.
+    Choice,
+}
+
+impl MissingValue {
+    fn message(self) -> &'static str {
+        match self {
+            Self::Text => strings::FILL_IN,
+            Self::Check => strings::CHECK_TO_CONTINUE,
+            Self::Choice => strings::CHOOSE_ONE,
+        }
     }
 }
 

@@ -1,4 +1,5 @@
 [logic]
+use crate::forms::form::context::FormContext;
 use crate::layout::control_part::control_part::ControlPartContext;
 use crate::layout::framed::framed::{FramedContext, corner_in};
 use crate::layout::joined::joined::{JoinedContext, JoinedPlace};
@@ -82,6 +83,9 @@ pub struct Props {
     /// Makes the button a link to where it goes, followed on a press or on Enter once `on_press` has run, and not on Space, which does not follow a link. Cannot be set with `selected`, `on_toggle` or `loading`: a link has no on/off state, and goes where it points rather than waiting on its press.
     #[props(some, into, default, excludes(selected, on_toggle, loading))]
     pub to: Option<LinkTarget>,
+    /// Makes the button submit the [`form`](crate::form) around it on a press, once `on_press` has run: the form's `on_submit` runs while nothing in it is wrong. Outside a form it submits nothing. Cannot be set with `selected`, `on_toggle` or `to`: a submit has no on/off state and goes nowhere of its own.
+    #[props(default, excludes(selected, on_toggle, to))]
+    pub submit: bool,
     /// Whether the button is unavailable. While true it takes no pointer, key or assistive press, is skipped by Tab, is announced as disabled, and draws muted.
     #[props(into, default)]
     pub disabled: Reactive<bool>,
@@ -160,13 +164,15 @@ let at_cursor = {
             .is_some_and(|(toolbar, member)| toolbar.shows_cursor_at(*member))
     }
 };
+let form = props.submit.then(use_membership::<FormContext>).flatten();
 let press = {
-    let (loading, on_press, on_toggle, toggle, opener) = (
+    let (loading, on_press, on_toggle, toggle, opener, form) = (
         props.loading.clone(),
         props.on_press.clone(),
         props.on_toggle.clone(),
         toggle.clone(),
         opener.clone(),
+        form,
     );
     move || {
         if let Some((toolbar, member)) = &item {
@@ -182,6 +188,9 @@ let press = {
             opener.press();
         }
         on_press.run();
+        if let Some(form) = &form {
+            form.submit();
+        }
     }
 };
 let hint = square.then(|| props.label.clone());

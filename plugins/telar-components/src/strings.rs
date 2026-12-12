@@ -8,6 +8,8 @@ pub(crate) const BLUE: &str = "blue";
 pub(crate) const BRIGHTNESS: &str = "brightness";
 pub(crate) const CHARACTERS: &str = "characters";
 pub(crate) const CHARACTERS_OF: &str = "characters_of";
+pub(crate) const CHECK_TO_CONTINUE: &str = "check_to_continue";
+pub(crate) const CHOOSE_ONE: &str = "choose_one";
 pub(crate) const CLEAR: &str = "clear";
 pub(crate) const CLOSE: &str = "close";
 pub(crate) const ADDED: &str = "added";
@@ -23,6 +25,7 @@ pub(crate) const DECREASE: &str = "decrease";
 pub(crate) const DISMISS: &str = "dismiss";
 pub(crate) const ERROR: &str = "error";
 pub(crate) const EXTERNAL_LINK: &str = "external_link";
+pub(crate) const FILL_IN: &str = "fill_in";
 pub(crate) const GREEN: &str = "green";
 pub(crate) const HEX: &str = "hex";
 pub(crate) const HUE: &str = "hue";
@@ -58,6 +61,7 @@ pub(crate) const THEN: &str = "then";
 pub(crate) const THUMB_OF: &str = "thumb_of";
 pub(crate) const TITLED_MESSAGE: &str = "titled_message";
 pub(crate) const TITLED_NOTICE: &str = "titled_notice";
+pub(crate) const TOO_LONG: &str = "too_long";
 pub(crate) const WARNING: &str = "warning";
 pub(crate) const WINDOW: &str = "window";
 
@@ -137,6 +141,31 @@ static CATALOG: Catalog = Catalog {
                         Part::Lit(" caracteres"),
                     ]),
                 ),
+            ],
+        },
+        Entry {
+            key: CHECK_TO_CONTINUE,
+            messages: &[
+                (
+                    locale_tag!("ar"),
+                    Message::Plain("حدّد هذا المربع للمتابعة."),
+                ),
+                (
+                    locale_tag!("en"),
+                    Message::Plain("Check this box to continue."),
+                ),
+                (
+                    locale_tag!("es"),
+                    Message::Plain("Marca esta casilla para continuar."),
+                ),
+            ],
+        },
+        Entry {
+            key: CHOOSE_ONE,
+            messages: &[
+                (locale_tag!("ar"), Message::Plain("اختر أحد الخيارات.")),
+                (locale_tag!("en"), Message::Plain("Choose an option.")),
+                (locale_tag!("es"), Message::Plain("Elige una opción.")),
             ],
         },
         Entry {
@@ -259,6 +288,14 @@ static CATALOG: Catalog = Catalog {
                     locale_tag!("es"),
                     Message::Format(&[Part::Arg("label"), Part::Lit(" (enlace externo)")]),
                 ),
+            ],
+        },
+        Entry {
+            key: FILL_IN,
+            messages: &[
+                (locale_tag!("ar"), Message::Plain("املأ هذا الحقل.")),
+                (locale_tag!("en"), Message::Plain("Fill in this field.")),
+                (locale_tag!("es"), Message::Plain("Rellena este campo.")),
             ],
         },
         Entry {
@@ -688,6 +725,35 @@ static CATALOG: Catalog = Catalog {
                         Part::Arg("title"),
                         Part::Lit(". "),
                         Part::Arg("message"),
+                    ]),
+                ),
+            ],
+        },
+        Entry {
+            key: TOO_LONG,
+            messages: &[
+                (
+                    locale_tag!("ar"),
+                    Message::Format(&[
+                        Part::Lit("استخدم "),
+                        Part::Arg("max"),
+                        Part::Lit(" حرفًا على الأكثر."),
+                    ]),
+                ),
+                (
+                    locale_tag!("en"),
+                    Message::Format(&[
+                        Part::Lit("Use at most "),
+                        Part::Arg("max"),
+                        Part::Lit(" characters."),
+                    ]),
+                ),
+                (
+                    locale_tag!("es"),
+                    Message::Format(&[
+                        Part::Lit("Usa como máximo "),
+                        Part::Arg("max"),
+                        Part::Lit(" caracteres."),
                     ]),
                 ),
             ],

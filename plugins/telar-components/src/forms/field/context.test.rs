@@ -24,6 +24,7 @@ fn the_texts_start_where_the_control_says_its_label_does_until_it_is_cleaned_up(
         Reactive::default(),
         Reactive::default(),
         Reactive::default(),
+        signal(None),
     );
     assert_eq!(field.label_start(), 0.0);
     let inset = signal(24.0);
@@ -40,27 +41,50 @@ fn the_texts_start_where_the_control_says_its_label_does_until_it_is_cleaned_up(
 }
 
 #[test]
-fn errors_make_the_control_invalid_and_are_said_after_the_description_in_order() {
+fn outside_a_form_holding_nothing_is_no_error_and_the_control_s_limits_come_first() {
+    crate::test_support::fresh_layout_runtime();
+    let (long, error) = (signal(false), signal(Vec::<String>::new()));
+    let field = FieldContext::new(
+        Reactive::Const(None),
+        Reactive::of(move || error.get()),
+        Reactive::Const(true),
+        signal(None),
+    );
+    field.missing_when(MissingValue::Text, || true);
+    field.rejects(move || {
+        long.get()
+            .then(|| String::from("Use at most 40 characters."))
+    });
+    assert!(field.errors().is_empty());
+    error.set(vec![String::from("Use a name no other preset has.")]);
+    long.set(true);
+    assert_eq!(
+        field.errors(),
+        [
+            "Use at most 40 characters.",
+            "Use a name no other preset has."
+        ]
+    );
+}
+
+#[test]
+fn outside_a_form_errors_make_the_control_invalid_at_once_and_are_said_after_the_description() {
     crate::test_support::fresh_layout_runtime();
     let error = signal(Vec::<String>::new());
     let field = FieldContext::new(
         Reactive::Const(Some(String::from("Exports every layer."))),
         Reactive::of(move || error.get()),
         Reactive::Const(true),
+        signal(None),
     );
     assert!(!field.invalid());
     assert!(field.required());
     assert_eq!(field.description().as_deref(), Some("Exports every layer."));
-    error.set(vec![String::from("Accept the license first.")]);
-    assert!(field.invalid());
-    assert_eq!(
-        field.description().as_deref(),
-        Some("Exports every layer. Accept the license first.")
-    );
     error.set(vec![
         String::from("Accept the license first."),
         String::from("Pick a folder to export to."),
     ]);
+    assert!(field.invalid());
     assert_eq!(
         field.description().as_deref(),
         Some("Exports every layer. Accept the license first. Pick a folder to export to.")

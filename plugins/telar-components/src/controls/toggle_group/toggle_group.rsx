@@ -2,7 +2,7 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use crate::forms::field::context::FieldContext;
+use crate::forms::field::context::{FieldContext, MissingValue};
 use crate::forms::field_group::context::FieldGroupContext;
 use crate::layout::joined::joined::JoinedContext;
 use crate::{LabelPlacement, shared};
@@ -185,6 +185,13 @@ let context = ToggleGroupContext(Rc::new(Group {
     disabled: Rc::clone(&unavailable),
     on_toggle: props.on_toggle.clone(),
 }));
+if let Some(field) = &field {
+    let pressed = context.0.pressed.clone();
+    field.missing_when(MissingValue::Choice, move || match &pressed {
+        Pressed::One(one) => one.with(Option::is_none),
+        Pressed::Several(several) => several.with(Vec::is_empty),
+    });
+}
 let node: RwSignal<Option<NodeId>> = signal(None);
 let set = {
     let (children, field, unavailable, label) = (

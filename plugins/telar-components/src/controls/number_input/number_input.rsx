@@ -6,6 +6,7 @@ use std::rc::Rc;
 
 use crate::forms::field::context::FieldContext;
 use crate::forms::field_group::context::FieldGroupContext;
+use crate::forms::form::context::FormContext;
 use crate::layout::control_part::control_part::ControlPartContext;
 use crate::shared::edit::write_through;
 use crate::shared::{self, Mark, Picture};
@@ -65,7 +66,7 @@ pub enum NumberButtons {
 ///
 /// While it does not hold the keyboard, a drag on it steps the number, across toward the end or up, a step every few pixels, ten times as far with Shift held and a tenth with Alt, measured from where the drag began so going out and back leaves the number it started at; it turns to the other direction only when that clearly leads. A click focuses it with the whole number selected, for typing over; once it holds the keyboard the pointer puts the caret and selects as in any field. What is typed is read with `parse`, its `unit` with it or without, and kept when Enter is pressed or the input is left, and Escape puts back the number it held. The arrows step it once, Page Up and Page Down ten steps, and Home and End take it to the ends of a range that has them. Its buttons step it and leave the keyboard where it was. Every step is the same, and every change goes through its [`transaction`](Self::transaction).
 ///
-/// Inside a [`field`](crate::field), it is described by the field's description and errors, announced invalid while there is an error and required while the field is, and its frame is drawn in the danger tone while invalid. Inside a [`field_group`](crate::field_group), it is disabled while the group is.
+/// Inside a [`field`](crate::field), it is described by the field's description and errors, announced invalid while there is an error and required while the field is, and its frame is drawn in the danger tone while invalid. Inside a [`field_group`](crate::field_group), it is disabled while the group is. Inside a [`form`](crate::form), Enter takes what was typed and then submits the form.
 pub struct Props {
     /// Bound value. `None` (the default) is uncontrolled: the input owns a signal starting at `0.0` kept in range. Ignored when [`transaction`](Self::transaction) is given: its signal is the value.
     #[props(some, into, default)]
@@ -336,6 +337,15 @@ let commit_draft: Rc<dyn Fn()> = {
         show();
     })
 };
+let enter = {
+    let (commit_draft, form) = (Rc::clone(&commit_draft), use_membership::<FormContext>());
+    move || {
+        commit_draft();
+        if let Some(form) = &form {
+            form.submit();
+        }
+    }
+};
 let step_by: Rc<dyn Fn(f32) -> bool> = {
     let (commit_draft, set, show) = (Rc::clone(&commit_draft), Rc::clone(&set), show.clone());
     Rc::new(move |steps: f32| {
@@ -542,7 +552,7 @@ captioned size:size label:caption placement:(props.label_placement) note:(props.
         input value:draft placeholder:"" a11y_label:(name()) font_size:(size.text_scale())em text_align:(align) focus_id:line
                 accent:(props.tone.get().color(telar::use_theme_tokens().ink()))
                 height:(shared::control_height(size)) grow:1 min_width:0
-                on_submit:(|| commit_draft()) on_cancel:(|| show())
+                on_submit:(|| enter()) on_cancel:(|| show())
                 on_key:(|key, modifiers| keys(key, modifiers)) consumes_keys:paging
                 role:spinbutton valued:(reading()) stepped:(|direction| stepped(direction)) assigned:(|value| assigned(value))
                 scrubbed:(|event| scrub(event))

@@ -3,8 +3,9 @@ use crate::LabelPlacement;
 use std::rc::Rc;
 
 use crate::ButtonProps;
-use crate::forms::field::context::FieldContext;
+use crate::forms::field::context::{FieldContext, MissingValue};
 use crate::forms::field_group::context::FieldGroupContext;
+use crate::forms::form::context::FormContext;
 use crate::layout::control_part::control_part::ControlPartContext;
 use crate::shared;
 use crate::strings;
@@ -86,7 +87,7 @@ pub struct Props {
     /// Shows how many characters were typed, at the end of the line under the box: beside the description and errors of a [`field`](crate::field) around it. Off by default.
     #[props(default)]
     pub counter: bool,
-    /// The count the counter measures against, shown beside it and drawn in the theme's error color once it is passed. `None` (the default) names no limit. Typing past it is not refused: the counter says so, and the form decides.
+    /// The count the counter measures against, shown beside it and drawn in the theme's error color once it is passed. `None` (the default) names no limit. Typing past it is not refused: the counter says so, and in a [`field`](crate::field) it is an error of the field's, which keeps a [`form`](crate::form) from being submitted.
     #[props(some, default)]
     pub max_length: Option<usize>,
     /// What sits in the frame before the line typed into, in the input's ink: a glyph, an `icon`, a `spinner`. It stands as far from the frame's side as from its top and bottom, centered in a square at least an icon wide.
@@ -98,7 +99,7 @@ pub struct Props {
     /// What the field's color says: a named tone, or a color of the caller's (`tone:$theme.brand`), which its caret and selection are drawn in. The typed text keeps the ink of the region around it.
     #[props(into, default)]
     pub tone: Reactive<Tone>,
-    /// Runs when Enter is pressed while an input of one line is focused. A [`multiline`](Self::multiline) input breaks the line instead.
+    /// Runs when Enter is pressed while an input of one line is focused. A [`multiline`](Self::multiline) input breaks the line instead. `None` (the default) inside a [`form`](crate::form) submits the form.
     #[props(some, default)]
     pub on_submit: Option<Handler>,
     /// Gives the input a way to empty itself, for a query or a filter that is typed again from nothing: while it holds text, a small `button` with the Close mark named "Clear" at the end of the frame, and Escape in the input; each empties `value`, runs this, and leaves the keyboard in the line. The button is no Tab stop, since Escape does what it does from the keyboard; a reader finds it by its name and presses it. With nothing left to clear, Escape leaves the input as it would without one. `None` (the default) draws no clear button, and Escape does nothing of the input's own.
@@ -335,6 +336,21 @@ if let Some(field) = &field {
     field.prefers_width(move || TextInputTokens::current().width(size));
 }
 let count = Children::one(move || counted(size, value, props.max_length));
+if let Some(field) = &field {
+    field.missing_when(MissingValue::Text, move || value.with(String::is_empty));
+    if let Some(max) = props.max_length {
+        field.rejects(move || {
+            (value.with(|text| text.chars().count()) > max)
+                .then(|| strings::text_with(strings::TOO_LONG, &[("max", &max.to_string())]))
+        });
+    }
+}
+let submit = match multiline {
+    true => None,
+    false => props.on_submit.clone().or_else(|| {
+        use_membership::<FormContext>().map(|form| Handler::from(move || form.submit()))
+    }),
+};
 let counted_under = props.counter && field.is_none();
 if let (true, Some(field)) = (props.counter, &field) {
     field.ends_line_with(count.clone());
@@ -409,7 +425,7 @@ input_frame size:size leading:(props.leading.clone()) trailing:(trailing.clone()
         input value:value lines:lines placeholder:(hint()) a11y_label:(name()) a11y_fallback_label:(hint())
                 font_size:(size.text_scale())em accent:(marked()) focus_id:line
                 height:(shared::control_height(size)) grow:(if slotted { 1.0 } else { 0.0 }) min_width:(floor(slotted))
-                on_submit:props.on_submit
+                on_submit:submit
                 on_key:(keys.clone().map(|hook| move |key: &Key, modifiers: ModifiersState| hook(key, modifiers)))
                 consumes_keys:(props.consumes_keys)
                 on_paste:(props.on_paste.clone().map(|hook| move |request: PasteRequest<'_>| hook(request)))

@@ -1,7 +1,7 @@
 [logic]
 use std::rc::Rc;
 
-use crate::forms::field::context::{FieldContext, said_together};
+use crate::forms::field::context::{FieldContext, MissingValue, said_together};
 use crate::forms::field_group::context::FieldGroupContext;
 use crate::{LabelPlacement, shared, strings};
 use telar::{
@@ -148,6 +148,9 @@ let described = {
 };
 let wrong = Rc::clone(&invalid);
 let value = props.value.unwrap_or_else(|| signal(None));
+if let Some(field) = &field {
+    field.missing_when(MissingValue::Choice, move || value.with(Option::is_none));
+}
 let on_select = props.on_select.clone();
 let node = signal(None::<NodeId>);
 let roving = RovingGroup::new(RovingAxis::Both, move || node.get());

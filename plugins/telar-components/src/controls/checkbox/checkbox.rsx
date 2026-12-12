@@ -2,7 +2,7 @@
 use crate::controls::checkbox::checkbox_box::{CheckboxBoxProps, checkbox_box};
 use crate::controls::control_label::control_label::{ControlLabelProps, control_label};
 use crate::forms::control_card::context::ControlCardContext;
-use crate::forms::field::context::{FieldContext, said_together};
+use crate::forms::field::context::{FieldContext, MissingValue, said_together};
 use crate::forms::field_group::context::FieldGroupContext;
 use crate::layout::framed::framed::FramedContext;
 use crate::shared;
@@ -97,6 +97,10 @@ let press = {
     }
 };
 let field = use_membership::<FieldContext>();
+if let Some(field) = &field {
+    let selected = selected.clone();
+    field.missing_when(MissingValue::Check, move || !selected.get());
+}
 let group = use_membership::<FieldGroupContext>();
 let disabled = {
     let (own, group) = (props.disabled.clone(), group.clone());

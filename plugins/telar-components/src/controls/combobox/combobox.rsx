@@ -8,7 +8,7 @@ use telar::{
 };
 
 use crate::display::tag::tag;
-use crate::forms::field::context::FieldContext;
+use crate::forms::field::context::{FieldContext, MissingValue};
 use crate::forms::field_group::context::FieldGroupContext;
 use crate::layout::control_part::control_part::ControlPartContext;
 use crate::layout::list::list_box::Picking;
@@ -253,6 +253,9 @@ let chosen = {
     let (rows, held) = (Rc::clone(&rows), RowSelection::new(Some(selection)));
     memo(move || chosen_of(&rows(), &held))
 };
+if let Some(field) = &field {
+    field.missing_when(MissingValue::Choice, move || chosen.with(Vec::is_empty));
+}
 let text = signal(String::new());
 let query = signal(String::new());
 // What the combobox itself last put in the field, so a change to anything else is typing.

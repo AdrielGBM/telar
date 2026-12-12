@@ -4,7 +4,7 @@ use telar::{
     AlignItems, Clip, ClippedItem, StyledContainer, TextWrap, untrack, use_membership,
 };
 
-use crate::forms::field::context::FieldContext;
+use crate::forms::field::context::{FieldContext, MissingValue};
 use crate::forms::field_group::context::FieldGroupContext;
 use crate::shared;
 use crate::shared::collection::Mode;
@@ -124,6 +124,9 @@ let rows: Rc<dyn Fn() -> RowCollection<T>> = Rc::new(move || {
         .unwrap_or_else(|refused| panic!("{}", telar::LayoutError::from(refused)))
 });
 let field = use_membership::<FieldContext>();
+if let Some(field) = &field {
+    field.missing_when(MissingValue::Choice, move || value.with(Option::is_none));
+}
 let group_of = use_membership::<FieldGroupContext>();
 
 let held = {

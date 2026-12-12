@@ -1,11 +1,13 @@
 [logic]
 use crate::forms::field::context::FieldContext;
 use crate::shared;
-use telar::{ControlSize, SizeDimension};
+use telar::{ControlSize, NodeId, SizeDimension};
 
 /// One control with what is said about it: a description under it, and the errors saying why what it holds is wrong.
 ///
-/// The field never names its control: the control names itself, as a checkbox does with its `label`. It finds the field through a [`FieldContext`] as it builds, and is described by the field's description and each of its errors, announced invalid while there is any error and required while the field is, and drawn in the danger tone while invalid, each control in its own way: a checkbox draws its box's frame in it while off, a text input its whole frame. A control takes no `invalid` of its own, so invalid always comes with the reasons the errors give.
+/// The field never names its control: the control names itself, as a checkbox does with its `label`. It finds the field through a [`FieldContext`] as it builds, and is described by the field's description and each error the field shows, announced invalid while it shows any and required while the field is, and drawn in the danger tone while invalid, each control in its own way: a checkbox draws its box's frame in it while off, a text input its whole frame. A control takes no `invalid` of its own, so invalid always comes with the reasons the errors give.
+///
+/// What is wrong is what the control finds itself, then what `error` says: inside a [`form`](crate::form), a required control that holds nothing says so in the locale's words ("Fill in this field."); anywhere, a text input past its `max_length` says that too. Inside a [`form`](crate::form), none of it shows until the person has left the field or tried to submit the form, so a field nobody has reached yet is not drawn wrong; outside one, it shows at once.
 ///
 /// The description and the errors stand under the control, each error on a line of its own in the danger tone and announced as it appears, without taking focus. Under a control whose label sits beside it, as a checkbox's does, they line up with the label's words rather than with the box. What a control keeps under it of its own, as a text input's count of what was typed, ends their first line, and they wrap in the room it leaves them.
 ///
@@ -17,10 +19,10 @@ pub struct Props {
     /// Help drawn under the control in the quieter ink of a caption, and said to a reader after the control's name, role and state. `None` (the default) says nothing.
     #[props(into, default)]
     pub description: Reactive<Option<String>>,
-    /// Each thing wrong with what the control holds now, one message to each: drawn under the description, a line each in the danger tone, and announced as it appears; said to a reader after the description, in order; and making the control invalid while there is any. One message is written as it is (`error:"Accept the license"`), and an `Option` of one is that message or none. Empty (the default) is a control with nothing wrong.
+    /// Each thing wrong with what the control holds now that the control cannot find itself, one message to each, as a format it does not know or a name already taken: drawn under the description, after what the control finds, a line each in the danger tone, and announced as it appears; said to a reader after the description, in order. One message is written as it is (`error:"Use a name no other preset has"`), and an `Option` of one is that message or none. Empty (the default) adds nothing to what the control finds.
     #[props(into, default)]
     pub error: Reactive<Vec<String>>,
-    /// Whether the control must be filled in before what it belongs to is submitted: a reader is told so by the control, and a control whose name is drawn marks it, as a checkbox does after its label and a text input after its caption.
+    /// Whether the control must be filled in before what it belongs to is submitted: a reader is told so by the control, a control whose name is drawn marks it, as a checkbox does after its label and a text input after its caption, and inside a [`form`](crate::form) a control that holds nothing is wrong.
     #[props(into, default)]
     pub required: Reactive<bool>,
     /// How large the texts under the control are drawn, and the space between them and it: the size of the control the field wraps.
@@ -29,14 +31,20 @@ pub struct Props {
 }
 
 let size = props.size;
+let node: RwSignal<Option<NodeId>> = signal(None);
 let field = FieldContext::new(
     props.description.clone(),
     props.error.clone(),
     props.required.clone(),
+    node,
 );
+let shown = {
+    let field = field.clone();
+    move || field.shown_errors()
+};
 
 [view]
-col width:(field.preferred_width()) max_width:(field.preferred_width().map(|_| SizeDimension::Percent(1.0)))
+col node_id:node width:(field.preferred_width()) max_width:(field.preferred_width().map(|_| SizeDimension::Percent(1.0)))
         min_width:(field.preferred_width().map(|_| 0.0))
     children props.children member_of:field
     // The texts stand in a row only beside what the control keeps at the line's end, so a field around any other control lays them out as one column.
@@ -48,8 +56,8 @@ col width:(field.preferred_width()) max_width:(field.preferred_width().map(|_| S
                     text "{description}" margin_top:(shared::gap_xs(size))
                 // Always present, so a reader already follows it when an error arrives in it.
                 col role:status
-                    for error in $props.error
-                        text "{$error}" margin_top:(shared::gap_xs(size)) color:(shared::error_ink())
+                    for error in shown()
+                        text "{error}" margin_top:(shared::gap_xs(size)) color:(shared::error_ink())
             col shrink:0 margin_top:(shared::gap_xs(size))
                 children end
     else
@@ -59,5 +67,5 @@ col width:(field.preferred_width()) max_width:(field.preferred_width().map(|_| S
                 text "{description}" margin_top:(shared::gap_xs(size))
             // Always present, so a reader already follows it when an error arrives in it.
             col role:status
-                for error in $props.error
-                    text "{$error}" margin_top:(shared::gap_xs(size)) color:(shared::error_ink())
+                for error in shown()
+                    text "{error}" margin_top:(shared::gap_xs(size)) color:(shared::error_ink())
