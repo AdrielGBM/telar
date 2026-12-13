@@ -340,7 +340,7 @@ impl Exit for Mount {
     }
 }
 
-/// The exits one build of a host waits on before the host takes out what that build made: the [`Mount`] of every box built in it that declares how it leaves, those inside the regions nested in it included. Provided to the build, where such a box finds it; a host nested in the build opens a departure of its own around what it builds, which hands what is declared there on to this one as well, so the whole build plays out as it goes.
+/// The exits one build of a host waits on before the host takes out what that build made: the [`Mount`] of every box built in it that declares how it leaves, those inside the regions nested in it included. Provided to the build, where such a box finds it; a host nested in the build opens a departure of its own around what it builds, which hands what is declared there on to this one as well, so the whole build plays out as it goes. A layer drawn apart from the flow, as an overlay is, hands what it declares to the host that shows and hides it and no further (see [`on_own_layer`]).
 #[derive(Clone)]
 pub(crate) struct Departure(Rc<DepartureState>);
 
@@ -351,6 +351,8 @@ impl Provided for Departure {
 struct DepartureState {
     entering: bool,
     parent: Option<Departure>,
+    /// Whether what is declared here is waited on by the parent alone, not handed further out.
+    stops_at_parent: bool,
     mounts: RefCell<Vec<Mount>>,
     leaving: RwSignal<bool>,
     owner: Option<OwnerId>,
@@ -366,6 +368,7 @@ impl Departure {
         let departure = Self(Rc::new(DepartureState {
             entering: entering || parent.as_ref().is_some_and(Self::entering),
             parent,
+            stops_at_parent: false,
             mounts: RefCell::default(),
             leaving: signal(false),
             owner: current_owner(),
@@ -382,6 +385,7 @@ impl Departure {
         Self(Rc::new(DepartureState {
             entering: false,
             parent: None,
+            stops_at_parent: false,
             mounts: RefCell::new(vec![mount]),
             leaving: signal(false),
             owner: current_owner(),
@@ -405,13 +409,18 @@ impl Departure {
     }
 
     pub(crate) fn declare(&self, mount: Mount) {
+        self.hold_up(mount);
+        match &self.0.parent {
+            Some(parent) if self.0.stops_at_parent => parent.hold_up(mount),
+            Some(parent) => parent.declare(mount),
+            None => {}
+        }
+    }
+
+    fn hold_up(&self, mount: Mount) {
         let mut mounts = self.0.mounts.borrow_mut();
         mounts.retain(Mount::is_alive);
         mounts.push(mount);
-        drop(mounts);
-        if let Some(parent) = &self.0.parent {
-            parent.declare(mount);
-        }
     }
 
     /// Names `nodes` as what the build handed its host, which a pointer, Tab and a reader pass over from the moment the build starts leaving.
@@ -818,3 +827,21 @@ mod shown;
 #[cfg(test)]
 #[path = "presence.transition.test.rs"]
 mod transition;
+
+/// Builds `build`, the content of a layer drawn apart from the flow, as an overlay's is, so that what it declares is waited on only by the host that shows and hides the layer: a host further out takes out what it holds without leaving it standing while the layer fades, as a row taken out of a list does not wait on the hint over one of its buttons.
+pub(crate) fn on_own_layer<T>(build: impl FnOnce() -> T) -> T {
+    if let Some(holder) = Departure::current() {
+        let layer = Departure(Rc::new(DepartureState {
+            entering: holder.entering(),
+            parent: Some(holder.clone()),
+            stops_at_parent: true,
+            mounts: RefCell::default(),
+            leaving: holder.0.leaving,
+            owner: current_owner(),
+            handed: RefCell::default(),
+            hold: RefCell::default(),
+        }));
+        let _ = services_core::provide(layer);
+    }
+    build()
+}

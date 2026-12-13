@@ -236,3 +236,79 @@ fn reopened_mid_exit_it_turns_back_as_the_one_live_overlay() {
     assert_eq!(page.scrims(), 1, "it stays once settled");
     assert_eq!(page.heard("Inside"), 1);
 }
+
+/// A row of a page holding a hint drawn over it in an overlay, which fades in and out.
+fn row_with_hint(row: RwSignal<bool>, hint: RwSignal<bool>) -> ChildSlot {
+    fragment_branches(
+        move || vec![row.get()],
+        |shown: &bool| *shown,
+        move |shown| {
+            if !shown {
+                return Ok(Vec::new());
+            }
+            let bubble = fragment_branches(
+                move || vec![hint.get()],
+                |shown: &bool| *shown,
+                move |shown| {
+                    if !shown {
+                        return Ok(Vec::new());
+                    }
+                    let overlay = Overlay::click_through(LayoutStyle::new(), || {
+                        let bubble = StyledContainer::new(
+                            LayoutStyle::new(),
+                            |_| RectStyle::default().with_fill(SCRIM),
+                            vec![box_item(words("Hint"))],
+                        )?
+                        .presence(fade());
+                        Ok(vec![box_item(bubble)])
+                    })?;
+                    Ok(vec![ChildSlot::stat(box_item(overlay))])
+                },
+                0.0,
+            );
+            Ok(vec![ChildSlot::stat(box_item(words("Row"))), bubble])
+        },
+        0.0,
+    )
+}
+
+#[test]
+fn a_row_taken_out_goes_at_once_rather_than_wait_on_the_hint_over_it() {
+    reset_layout_runtime();
+    motion_core::reset();
+    let (row, hint) = (signal(true), signal(false));
+    let root = Container::from_slots(
+        LayoutStyle::new().flex_column().flex_grow(1.0),
+        vec![row_with_hint(row, hint)],
+    )
+    .unwrap();
+    set_surface_size(geometry_core::Size::new(400.0, 300.0));
+    let tree = ComponentList::new(WindowRoot::new(Box::new(root)));
+    relayout_if_dirty();
+    let mut clock = reactive_core::thread_clock_now();
+    let mut play = |ms: u64| {
+        tick_at(clock);
+        clock += Duration::from_millis(ms);
+        tick_at(clock);
+        relayout_if_dirty();
+    };
+    let drawn = |caption: &str| {
+        tree.commands()
+            .iter()
+            .any(|command| matches!(command, DrawCommand::Text { text, .. } if &**text == caption))
+    };
+    hint.set(true);
+    play(MS + 50);
+    assert!(drawn("Hint"));
+
+    hint.set(false);
+    play(MS / 2);
+    assert!(drawn("Hint"), "a hint closed on its own fades out");
+    hint.set(true);
+    play(MS + 50);
+
+    row.set(false);
+    relayout_if_dirty();
+    assert!(!drawn("Row"), "the row goes at once");
+    assert!(!drawn("Hint"), "and the hint with it");
+}

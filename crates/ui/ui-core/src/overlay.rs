@@ -725,7 +725,7 @@ impl Overlay {
         let back = dismiss.as_ref().and(crate::focus::remember());
         let mut sheet = None;
         let children = crate::children::outside_memberships(|| {
-            let children = content()?;
+            let children = crate::presence::on_own_layer(content)?;
             let children = match &dismiss {
                 Some((dismiss, press_away)) if on_sheet => {
                     let backdrop = backdrop(&layout_style, dismiss.clone(), *press_away, children)?;

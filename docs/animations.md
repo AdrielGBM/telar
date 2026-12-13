@@ -297,7 +297,10 @@ if $open
 ```
 
 A branch taken out is kept until every box in it that declared a presence, at any depth, has played its exit;
-a branch with none goes at once, as before. Meanwhile it is drawn and nothing else:
+a branch with none goes at once, as before. An overlay or a fixed layer is the exception: the boxes drawn on it are
+waited on only by the branch that shows and hides the layer, so a row taken out of a list goes at once even while
+the hint over one of its buttons is still showing, and the hint goes with it. Meanwhile a branch kept is drawn and
+nothing else:
 
 - It takes no pointer and Tab passes over it, and a reader no longer hears it.
 - An overlay in it releases its barrier, its modal layer and its place on the dismiss stack at once, and gives

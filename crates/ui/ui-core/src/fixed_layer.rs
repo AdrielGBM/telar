@@ -48,7 +48,8 @@ impl FixedLayer {
         layout_style: LayoutStyle,
         content: impl FnOnce() -> Result<Vec<Box<dyn LayoutItem>>, LayoutError>,
     ) -> Result<Self, LayoutError> {
-        let children = crate::children::outside_memberships(content)?;
+        let children =
+            crate::children::outside_memberships(|| crate::presence::on_own_layer(content))?;
         let (content, _rect, children) = register_container(layout_style, children)?;
         let (place, _rect) = new_leaf(LayoutStyle::new().absolute().width(0.0).height(0.0))?;
         let input = stand_against_surface(content, place)?;
