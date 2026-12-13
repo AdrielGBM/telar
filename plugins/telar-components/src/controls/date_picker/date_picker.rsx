@@ -345,9 +345,9 @@ let rows = memo(move || match view.get() {
 });
 let shown_day = move || shown.get().first();
 let week_numbers = props.week_numbers;
-let columns = if week_numbers { 8.0 } else { 7.0 };
-let grid_width =
-    shared::control_height(size) * columns + shared::gap_xs(size) * (columns - 1.0);
+let columns: u16 = if week_numbers { 8 } else { 7 };
+let grid_width = shared::control_height(size) * f32::from(columns)
+    + shared::gap_xs(size) * f32::from(columns - 1);
 let day_disabled = Rc::clone(&disabled);
 let unavailable = move || day_disabled();
 
@@ -379,25 +379,25 @@ row gap:(shared::gap_lg(size)) align:start justify:center wrap
                         col gap:(shared::gap_xs(size)) grow:1 min_width:grid_width max_width:widest_month
                             if months > 1
                                 text "{calendar().month_title(month.first())}" text_align:center font_weight:600 a11y:hidden
-                            col role:grid a11y_label:(calendar().month_title(month.first())) gap:(shared::gap_xs(size))
-                                row role:row gap:(shared::gap_xs(size))
+                            grid cols:(columns) role:grid a11y_label:(calendar().month_title(month.first())) gap:(shared::gap_xs(size))
+                                box role:row contents
                                     if week_numbers
-                                        text "{strings::text(strings::WEEK)}" width:(shared::control_height(size)) text_align:center color:(shared::muted()) font_size:0.75em a11y:hidden
+                                        text "{strings::text(strings::WEEK)}" text_align:center color:(shared::muted()) font_size:0.75em a11y:hidden
                                     for weekday in calendar().weekdays().to_vec()
-                                        box role:columnheader a11y_label:(weekday.long().to_string()) min_width:(shared::control_height(size)) grow:1 basis:0 justify:center
+                                        box role:columnheader a11y_label:(weekday.long().to_string()) min_width:(shared::control_height(size)) justify:center
                                             text "{weekday.narrow()}" text_align:center color:(shared::muted()) a11y:hidden
                                 for week in month.weeks(&calendar())
-                                    row role:row gap:(shared::gap_xs(size))
+                                    box role:row contents
                                         if week_numbers
-                                            text "{calendar().number(i64::from(calendar().week_of_year(week[0].0)))}" width:(shared::control_height(size)) height:(shared::control_height(size))
+                                            text "{calendar().number(i64::from(calendar().week_of_year(week[0].0)))}" height:(shared::control_height(size))
                                                     text_align:center color:(shared::muted()) font_size:0.75em a11y:hidden
                                         for (date, in_month) in week
                                             date_picker_day date:date in_month:in_month roving:(roving.clone()) active:active picked:value range:range
                                                     algorithm:algorithm pick:(Rc::clone(&pick)) out_of_reach:(Rc::clone(&out_of_reach)) disabled:(unavailable()) size:size
             View::Periods(periods)
-                col role:grid a11y_label:(title()) gap:(shared::gap_xs(size)) min_width:grid_width node_id:period_grid
+                grid cols:3 role:grid a11y_label:(title()) gap:(shared::gap_xs(size)) min_width:grid_width node_id:period_grid
                     for line in $rows key iso_key(line[0])
-                        row role:row gap:(shared::gap_xs(size))
+                        box role:row contents
                             for period in line
                                 date_picker_period period:period periods:(periods) roving:(period_roving.clone()) cursor:cursor showing:(shown_day())
                                         algorithm:algorithm pick:(Rc::clone(&pick_period)) out_of_reach:(Rc::new(move |period| period_out_of_reach(periods, period)) as Rc<dyn Fn(Date<Iso>) -> bool>)

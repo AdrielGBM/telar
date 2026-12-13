@@ -69,7 +69,7 @@ let ink = {
 [view]
 box role:gridcell a11y_label:(periods.name(&calendar(), period)) toggled:(current()) disabled:(unavailable())
         roving:(roving.clone()) focus_id:held on_press:press
-        grow:1 basis:0 height:(shared::control_height(size)) align:center justify:center
+        height:(shared::control_height(size)) align:center justify:center
         radius:(shared::radius_control()) fill:(current().then(accent))
         hover_style:(shared::hover_wash())
     text "{periods.name(&calendar(), period)}" color:(ink()) text_align:center a11y:hidden
