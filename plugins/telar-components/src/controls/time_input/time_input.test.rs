@@ -1,0 +1,253 @@
+use telar::testing::{Scoped, key_with, lay_out, route, scoped};
+use telar::{
+    AccessNode, ComponentList, Key, NamedKey, Role, RwSignal, focus, relayout_if_dirty, signal,
+};
+use telar_i18n::{HourCycle, Time};
+
+use crate::{TimeInputProps, time_input};
+
+struct Mounted {
+    tree: Scoped<ComponentList>,
+    value: RwSignal<Option<Time>>,
+}
+
+#[derive(Default)]
+struct Options {
+    seconds: bool,
+    cycle: Option<HourCycle>,
+    min: Option<Time>,
+    max: Option<Time>,
+}
+
+impl Mounted {
+    fn holding(locale: &str, time: Option<Time>) -> Self {
+        Self::build(locale, time, Options::default())
+    }
+
+    fn build(locale: &str, time: Option<Time>, options: Options) -> Self {
+        crate::test_support::fresh_layout_runtime();
+        focus::clear();
+        telar::set_system_preferences(telar::SystemPreferences::headless());
+        telar::set_locale(locale.parse().unwrap());
+        let value = signal(time);
+        let tree = scoped(|| {
+            let mut props = TimeInputProps::props()
+                .label("Departure")
+                .value(value)
+                .seconds(options.seconds);
+            if let Some(cycle) = options.cycle {
+                props = props.hour_cycle(cycle);
+            }
+            if let Some(min) = options.min {
+                props = props.min(min);
+            }
+            if let Some(max) = options.max {
+                props = props.max(max);
+            }
+            let item = time_input(props.build()).unwrap();
+            lay_out(item.layout_node(), 800.0, 600.0);
+            ComponentList::new(item)
+        });
+        let mut mounted = Self { tree, value };
+        mounted.frame();
+        mounted
+    }
+
+    fn frame(&mut self) -> Vec<AccessNode> {
+        relayout_if_dirty();
+        telar::inspect::snapshot(&self.tree.commands())
+    }
+
+    fn part(&mut self, name: &str) -> AccessNode {
+        self.frame()
+            .into_iter()
+            .find(|node| node.role == Role::SpinButton && node.name == name)
+            .unwrap_or_else(|| panic!("a part named {name}"))
+    }
+
+    fn parts(&mut self) -> Vec<String> {
+        self.frame()
+            .into_iter()
+            .filter(|node| node.role == Role::SpinButton)
+            .map(|node| node.name)
+            .collect()
+    }
+
+    fn focused(&mut self) -> String {
+        self.frame()
+            .into_iter()
+            .find(|node| node.focused)
+            .map(|node| node.name)
+            .unwrap_or_default()
+    }
+
+    fn focus_first_part(&mut self) {
+        focus::request(focus::tab_order()[0].id);
+        self.frame();
+    }
+
+    fn key(&mut self, key: Key) {
+        route(&mut self.tree, &key_with(key, Default::default()));
+        self.frame();
+    }
+
+    fn type_text(&mut self, text: &str) {
+        for c in text.chars() {
+            self.key(Key::Char(c));
+        }
+    }
+
+    fn number(&mut self, name: &str) -> Option<f64> {
+        match self.part(name).value? {
+            telar::Value::Number { reading, .. } => Some(reading.now()),
+            _ => None,
+        }
+    }
+
+    fn period(&mut self) -> Option<String> {
+        match self.part("AM/PM").value? {
+            telar::Value::Number { text, .. } => text.map(|text| text.to_string()),
+            _ => None,
+        }
+    }
+}
+
+fn at(hour: u8, minute: u8, second: u8) -> Time {
+    Time::try_new(hour, minute, second, 0).unwrap()
+}
+
+#[test]
+fn a_time_is_typed_a_part_at_a_time_each_moving_on_once_it_says_all_it_can() {
+    let mut field = Mounted::holding("en", None);
+    assert_eq!(field.parts(), ["Hour", "Minute", "AM/PM"]);
+    field.focus_first_part();
+    field.type_text("4");
+    assert_eq!(
+        field.focused(),
+        "Minute",
+        "no hour starts with a 4 and goes on"
+    );
+    field.type_text("05");
+    assert_eq!(field.focused(), "AM/PM");
+    assert_eq!(field.value.get(), None);
+    field.type_text("p");
+    assert_eq!(field.period().as_deref(), Some("PM"));
+    assert_eq!(field.value.get(), Some(at(16, 5, 0)));
+}
+
+#[test]
+fn a_clock_counting_the_whole_day_takes_no_period_and_seconds_take_a_part() {
+    let mut field = Mounted::build(
+        "es",
+        None,
+        Options {
+            seconds: true,
+            ..Options::default()
+        },
+    );
+    assert_eq!(field.parts(), ["Hora", "Minuto", "Segundo"]);
+    field.focus_first_part();
+    field.type_text("163009");
+    assert_eq!(field.value.get(), Some(at(16, 30, 9)));
+}
+
+#[test]
+fn the_hours_are_counted_as_asked_whatever_the_locale_counts() {
+    let mut field = Mounted::build(
+        "en",
+        Some(at(16, 5, 0)),
+        Options {
+            cycle: Some(HourCycle::Clock24),
+            ..Options::default()
+        },
+    );
+    assert_eq!(field.parts(), ["Hour", "Minute"]);
+    assert_eq!(field.number("Hour"), Some(16.0));
+}
+
+#[test]
+fn a_time_held_is_written_on_the_locale_s_clock() {
+    let mut field = Mounted::holding("en", Some(at(0, 30, 0)));
+    assert_eq!(field.number("Hour"), Some(12.0));
+    assert_eq!(field.period().as_deref(), Some("AM"));
+    drop(field);
+
+    let mut korean = Mounted::holding("ko", Some(at(13, 0, 0)));
+    korean.focus_first_part();
+    assert_eq!(korean.focused(), "AM/PM", "the period comes first");
+    assert_eq!(korean.period().as_deref(), Some("오후"));
+}
+
+#[test]
+fn up_and_down_step_a_part_round_its_range_and_turn_the_period() {
+    let mut field = Mounted::holding("en", Some(at(11, 59, 0)));
+    field.focus_first_part();
+    field.key(Key::Named(NamedKey::ArrowUp));
+    assert_eq!(field.number("Hour"), Some(12.0));
+    field.key(Key::Named(NamedKey::ArrowRight));
+    field.key(Key::Named(NamedKey::ArrowUp));
+    assert_eq!(field.number("Minute"), Some(0.0));
+    field.key(Key::Named(NamedKey::ArrowRight));
+    field.key(Key::Named(NamedKey::ArrowDown));
+    assert_eq!(field.value.get(), Some(at(12, 0, 0)));
+}
+
+#[test]
+fn up_on_an_empty_part_starts_from_min_or_from_the_start_of_its_range() {
+    let mut field = Mounted::holding("es", None);
+    field.focus_first_part();
+    field.key(Key::Named(NamedKey::ArrowUp));
+    assert_eq!(field.number("Hora"), Some(0.0));
+    field.key(Key::Named(NamedKey::ArrowRight));
+    field.key(Key::Named(NamedKey::ArrowDown));
+    assert_eq!(field.number("Minuto"), Some(59.0));
+    drop(field);
+
+    let mut opening = Mounted::build(
+        "es",
+        None,
+        Options {
+            min: Some(at(9, 30, 0)),
+            ..Options::default()
+        },
+    );
+    opening.focus_first_part();
+    opening.key(Key::Named(NamedKey::ArrowUp));
+    assert_eq!(opening.number("Hora"), Some(9.0));
+}
+
+#[test]
+fn a_time_outside_min_and_max_or_not_on_the_clock_is_invalid_and_leaves_no_value() {
+    let mut field = Mounted::build(
+        "es",
+        None,
+        Options {
+            min: Some(at(9, 0, 0)),
+            max: Some(at(17, 0, 0)),
+            ..Options::default()
+        },
+    );
+    field.focus_first_part();
+    field.type_text("1830");
+    assert!(field.part("Hora").invalid);
+    assert_eq!(field.value.get(), None);
+    field.focus_first_part();
+    field.type_text("1275");
+    assert!(field.part("Minuto").invalid);
+    assert_eq!(field.value.get(), None);
+    field.focus_first_part();
+    field.type_text("1230");
+    assert!(!field.part("Minuto").invalid);
+    assert_eq!(field.value.get(), Some(at(12, 30, 0)));
+}
+
+#[test]
+fn backspace_in_an_empty_part_goes_back_and_a_mark_typed_moves_on() {
+    let mut field = Mounted::holding("en", None);
+    field.focus_first_part();
+    field.type_text("1:");
+    assert_eq!(field.focused(), "Minute");
+    field.key(Key::Named(NamedKey::Backspace));
+    assert_eq!(field.focused(), "Hour");
+    assert_eq!(field.number("Hour"), Some(1.0));
+}

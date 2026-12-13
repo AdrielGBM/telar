@@ -48,6 +48,8 @@ pub enum Mark {
     Search,
     /// A page of a calendar, ringed at its top: what opens a calendar to pick a date from.
     Calendar,
+    /// A clock face, its long hand up and its short one toward four: what holds a time of day.
+    Clock,
     /// An arrow leaving its box up and toward the end of the line: a link that leaves the application. Turns round in a right-to-left region.
     External,
     /// A ring round an i: what is worth knowing.
@@ -76,6 +78,7 @@ impl Mark {
             | Self::Ring
             | Self::Search
             | Self::Calendar
+            | Self::Clock
             | Self::External => SQUARE_RATIO,
             Self::Arc | Self::Info | Self::Success | Self::Warning | Self::Error => ARC_RATIO,
         }
@@ -159,6 +162,9 @@ const RESTORE_OFFSET: f32 = 0.3;
 
 /// Where a calendar mark's page starts below its rings, where the line under its heading runs, and where its two rings stand across it, as shares of the mark's side.
 const CALENDAR_POINTS: (f32, f32, [f32; 2]) = (0.15, 0.4, [0.3, 0.7]);
+
+/// Where a clock mark's long hand and short hand end, as shares of the mark's width and height; both start at its middle.
+const CLOCK_HANDS: [(f32, f32); 2] = [(0.5, 0.2), (0.7, 0.62)];
 
 /// The distance of a cubic handle from its end, as a share of the radius, that best fits a quarter circle.
 const CIRCLE_HANDLE: f32 = 0.552_284_8;
@@ -269,6 +275,11 @@ fn mark_path(shape: Mark, rect: Rect, direction: Direction) -> PathData {
                 .line_to(at((first, page + (heading - page) / 2.0)))
                 .move_to(at((second, 0.0)))
                 .line_to(at((second, page + (heading - page) / 2.0)))
+        }
+        (Mark::Clock, _) => {
+            let middle = at((w / 2.0, h / 2.0));
+            let [long, short] = CLOCK_HANDS.map(|(x, y)| at((x * w, y * h)));
+            ring(rect).move_to(long).line_to(middle).line_to(short)
         }
         (Mark::External, Direction::Rtl) => {
             let (head_x, head_y) = (w * EXTERNAL_HEAD, h * EXTERNAL_HEAD);

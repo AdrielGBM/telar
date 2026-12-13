@@ -182,6 +182,9 @@ mod text_input_field_test;
 #[path = "controls/text_input/text_input.test.rs"]
 mod text_input_test;
 #[cfg(test)]
+#[path = "controls/time_input/time_input.test.rs"]
+mod time_input_test;
+#[cfg(test)]
 #[path = "overlays/toast/toast.motion.test.rs"]
 mod toast_motion_test;
 #[cfg(test)]
@@ -228,6 +231,7 @@ pub use controls::switch::switch::{SwitchProps, SwitchTokens, switch};
 pub use controls::text_input::text_input::{
     InputKeyHandler, InputPasteHandler, TextInputProps, TextInputTokens, text_input,
 };
+pub use controls::time_input::time_input::{TimeInputProps, time_input};
 pub use controls::toggle_group::toggle_group::{Pressed, ToggleGroupProps, toggle_group};
 pub use controls::toggle_group::toggle_item::{ToggleItemProps, toggle_item};
 pub use display::kbd::kbd::{KbdCaps, KbdProps, KbdTokens, kbd};

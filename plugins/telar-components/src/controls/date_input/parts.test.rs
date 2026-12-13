@@ -42,11 +42,11 @@ fn a_day_steps_round_the_month_typed_and_an_empty_part_starts_from_the_day_aroun
 #[test]
 fn a_part_moves_on_once_no_digit_more_could_fit() {
     let months = 1..=12;
-    assert!(!says_all(DateField::Month, "1", &months));
-    assert!(says_all(DateField::Month, "4", &months));
-    assert!(says_all(DateField::Month, "11", &months));
-    assert!(!says_all(DateField::Year, "202", &YEARS));
-    assert!(says_all(DateField::Year, "2024", &YEARS));
+    assert!(!says_all(DateField::Month.digits(), "1", &months));
+    assert!(says_all(DateField::Month.digits(), "4", &months));
+    assert!(says_all(DateField::Month.digits(), "11", &months));
+    assert!(!says_all(DateField::Year.digits(), "202", &YEARS));
+    assert!(says_all(DateField::Year.digits(), "2024", &YEARS));
 }
 
 #[test]

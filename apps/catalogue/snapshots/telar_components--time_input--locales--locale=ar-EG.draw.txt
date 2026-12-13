@@ -1,0 +1,67 @@
+frame 800x600 lang=ar-EG
+element group
+  rect 0,0 800x600 fill=#ffffffff
+  element group
+    element group
+      element group
+        element group
+          element group
+            matrix 1,0,0,1,250,273
+              text 0,1 301x14.28 "Departure" size=11.9 family=sans-serif weight=400 color=#616680ff lang=ar-EG
+            end
+          end
+          element group
+            rect 250,295 301x32 fill=#f5f7fcff border=1 border-color=#7e8398ff radius=10
+            element namedgroup
+              element group
+                element spinbutton
+                  matrix 1,0,0,1,262,295
+                    clip 0,0 24x32
+                      text 0,8 24x16.8 "٠٤" size=14 family=sans-serif weight=400 color=#171a2eff align=center line-height=1.2 wrap=none
+                    end
+                  end
+                end
+                element group
+                  matrix 1,0,0,1,286,295
+                    text 0,8 4.05x16.8 ":" size=14 family=sans-serif weight=400 color=#616680ff lang=ar-EG
+                  end
+                end
+                element spinbutton
+                  matrix 1,0,0,1,290,295
+                    clip 0,0 24x32
+                      text 0,8 24x16.8 "٠٥" size=14 family=sans-serif weight=400 color=#171a2eff align=center line-height=1.2 wrap=none
+                    end
+                  end
+                end
+                element group
+                  matrix 1,0,0,1,314,295
+                    text 0,8 4.05x16.8 ":" size=14 family=sans-serif weight=400 color=#616680ff lang=ar-EG
+                  end
+                end
+                element spinbutton
+                  matrix 1,0,0,1,318,295
+                    clip 0,0 24x32
+                      text 0,8 24x16.8 "٠٠" size=14 family=sans-serif weight=400 color=#171a2eff align=center line-height=1.2 wrap=none
+                    end
+                  end
+                end
+                element group
+                  matrix 1,0,0,1,342,295
+                    text 0,8 4x16.8 " " size=14 family=sans-serif weight=400 color=#616680ff lang=ar-EG
+                  end
+                end
+                element spinbutton
+                  matrix 1,0,0,1,346,295
+                    clip 0,0 24x32
+                      text 0,8 24.4x16.8 "م" size=14 family=sans-serif weight=400 color=#171a2eff align=center line-height=1.2 wrap=none
+                    end
+                  end
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end

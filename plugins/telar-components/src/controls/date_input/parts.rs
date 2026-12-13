@@ -295,18 +295,18 @@ pub(crate) fn number_of(text: &str) -> Option<i32> {
     })
 }
 
-/// `text`, digits of any script, written in `calendar`'s digits.
-pub(crate) fn localized(calendar: &Calendar, text: &str) -> String {
+/// `text`, digits of any script, each written as `written` writes a digit: in the digits of the locale's calendar or clock.
+pub(crate) fn localized(text: &str, written: impl Fn(i64) -> String) -> String {
     text.chars()
         .filter_map(decimal_digit)
-        .map(|digit| calendar.number(i64::from(digit)))
+        .map(|digit| written(i64::from(digit)))
         .collect()
 }
 
-/// Whether `text` typed into `field` says all it can, so the keyboard moves on: as many digits as the part takes, or a number no digit more could keep within `range`, as a 4 typed for a month is.
-pub(crate) fn says_all(field: DateField, text: &str, range: &RangeInclusive<i32>) -> bool {
+/// Whether `text` typed into a part taking `digits` digits says all it can, so the keyboard moves on: as many digits as the part takes, or a number no digit more could keep within `range`, as a 4 typed for a month is.
+pub(crate) fn says_all(digits: usize, text: &str, range: &RangeInclusive<i32>) -> bool {
     let typed = text.chars().count();
-    typed >= field.digits()
+    typed >= digits
         || number_of(text).is_some_and(|number| number > 0 && number * 10 > *range.end())
 }
 

@@ -1,0 +1,136 @@
+[logic]
+use std::rc::Rc;
+
+use crate::controls::time_input::time_parts::TimeParts;
+use crate::{shared, strings};
+use telar::focus::Step;
+use telar::{Characters, ControlSize, Direction, Key, ModifiersState, NamedKey, NumericValue};
+use telar_i18n::{Clock, HourCycle, Time, TimeField};
+
+/// The period of a [`time_input`](crate::time_input) on a clock counting twelve hours, which half of the day its hour falls in: a spin button a reader hears by the part's name and the half's, set by typing the first letter of its name, or "a" or "p", and turned to the other half with the arrows.
+pub(crate) struct Props {
+    /// What the time's parts hold.
+    pub parts: TimeParts,
+    /// The hours the clock counts, `None` for the locale's.
+    pub cycle: Option<HourCycle>,
+    /// The time an empty period steps from, `None` to step to the morning going up and the afternoon going down.
+    pub from: Option<Time>,
+    /// Which way the parts run, which the left and right arrows walk.
+    pub reads: Direction,
+    /// Hands the keyboard to the part `by` places on from the period, answering whether there was one.
+    pub walk: Rc<dyn Fn(TimeField, isize) -> bool>,
+    /// Whether the time typed fails its checks.
+    #[props(into, default)]
+    pub invalid: Reactive<bool>,
+    /// What describes the time, as its field's description.
+    #[props(into, default)]
+    pub described: Reactive<Option<String>>,
+    /// How large the part is drawn.
+    #[props(default)]
+    pub size: ControlSize,
+}
+
+let parts = props.parts.clone();
+let size = props.size;
+let cycle = props.cycle;
+let from = props.from;
+let clock = move || Clock::current(cycle);
+let afternoon = parts.afternoon();
+let held = parts.held(TimeField::Period);
+let named = move || {
+    afternoon
+        .get()
+        .map(|afternoon| clock().period_name(afternoon).to_string())
+};
+let draft = signal(String::new());
+effect(move || {
+    let shown = named().unwrap_or_default();
+    if draft.get() != shown {
+        draft.set(shown);
+    }
+});
+let walk = {
+    let walk = Rc::clone(&props.walk);
+    move |by: isize| walk(TimeField::Period, by) || true
+};
+let step = {
+    let parts = parts.clone();
+    move |by: i32| parts.step(&clock(), TimeField::Period, by, from)
+};
+let (back, on) = match props.reads {
+    Direction::Ltr => (NamedKey::ArrowLeft, NamedKey::ArrowRight),
+    Direction::Rtl => (NamedKey::ArrowRight, NamedKey::ArrowLeft),
+};
+let keys = {
+    let (step, walk) = (step.clone(), walk.clone());
+    move |key: &Key, modifiers: ModifiersState| match key {
+        _ if shared::walk_chord(key, modifiers) => false,
+        Key::Named(NamedKey::ArrowUp) => step(1) || true,
+        Key::Named(NamedKey::ArrowDown) => step(-1) || true,
+        Key::Named(named) if *named == back => walk(-1),
+        Key::Named(named) if *named == on => walk(1),
+        Key::Named(NamedKey::Backspace | NamedKey::Delete) => {
+            match afternoon.peek() {
+                Some(_) => afternoon.set(None),
+                None => {
+                    walk(-1);
+                }
+            }
+            true
+        }
+        Key::Char(typed) if modifiers.is_plain() => {
+            if let Some(typed) = clock().period_typed(*typed) {
+                afternoon.set(Some(typed));
+            }
+            true
+        }
+        _ => false,
+    }
+};
+let reading = move || {
+    let now = afternoon.get()?;
+    let reading = NumericValue::new(0.0..=1.0, f64::from(u8::from(now))).ok()?;
+    Some(telar::Value::Number {
+        reading,
+        text: named().map(Into::into),
+    })
+};
+let stepped = {
+    let step = step.clone();
+    move |direction: Step| match direction {
+        Step::Increment => step(1),
+        Step::Decrement => step(-1),
+    }
+};
+let assigned = move |value: &telar::Value| {
+    let now = match value {
+        telar::Value::Number { reading, .. } => Some(reading.now() >= 0.5),
+        telar::Value::Text(text) => text
+            .chars()
+            .next()
+            .and_then(|typed| clock().period_typed(typed)),
+    };
+    now.inspect(|now| afternoon.set(Some(*now))).is_some()
+};
+let placeholder = "\u{2013}".repeat(2);
+let width = move || {
+    let clock = clock();
+    let longest = [false, true]
+        .map(|afternoon| clock.period_name(afternoon).chars().count())
+        .into_iter()
+        .max()
+        .unwrap_or(2)
+        .max(2);
+    (shared::control_height(size) * 0.35 * longest as f32 + shared::gap_xs(size))
+        .max(telar::MIN_TARGET)
+};
+let described = props.described.clone();
+let invalid = props.invalid.clone();
+
+[view]
+input value:draft placeholder:placeholder a11y_label:(strings::text(strings::PERIOD)) focus_id:held
+        characters:(Characters::Any) select_on_focus select_on_press
+        font_size:(size.text_scale())em text_align:center height:(shared::control_height(size)) width:(width())
+        on_key:(|key, modifiers| keys(key, modifiers))
+        role:spinbutton valued:(reading()) stepped:(|direction| stepped(direction)) assigned:(|value| assigned(value))
+        described:(described.get()) invalid:(invalid.get())

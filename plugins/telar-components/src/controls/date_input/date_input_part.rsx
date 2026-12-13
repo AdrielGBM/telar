@@ -51,7 +51,7 @@ effect({
     move || {
         let text = draft.get();
         let calendar = calendar();
-        let written = localized(&calendar, &text);
+        let written = localized(&text, |digit| calendar.number(digit));
         if written != text {
             draft.set(written);
             return;
@@ -60,7 +60,13 @@ effect({
             return;
         }
         let typing = untrack(|| held.get().is_some_and(focus::is_focused));
-        if typing && says_all(field, &text, &untrack(|| parts.range(&calendar, field))) {
+        if typing
+            && says_all(
+                field.digits(),
+                &text,
+                &untrack(|| parts.range(&calendar, field)),
+            )
+        {
             walk(1);
         }
     }
@@ -145,7 +151,7 @@ let invalid = props.invalid.clone();
 
 [view]
 input value:draft placeholder:placeholder a11y_label:(name()) focus_id:held
-        characters:(Characters::Digits) max_chars:(field.digits()) overwrites_when_full select_on_focus
+        characters:(Characters::Digits) max_chars:(field.digits()) overwrites_when_full select_on_focus select_on_press
         font_size:(size.text_scale())em text_align:center height:(shared::control_height(size)) width:width
         on_key:(|key, modifiers| keys(key, modifiers))
         role:spinbutton valued:(reading()) stepped:(|direction| stepped(direction)) assigned:(|value| assigned(value))

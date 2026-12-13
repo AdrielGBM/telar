@@ -34,6 +34,7 @@ pub(crate) const EXTERNAL_LINK: &str = "external_link";
 pub(crate) const FILL_IN: &str = "fill_in";
 pub(crate) const GREEN: &str = "green";
 pub(crate) const HEX: &str = "hex";
+pub(crate) const HOUR: &str = "hour";
 pub(crate) const HUE: &str = "hue";
 pub(crate) const INCREASE: &str = "increase";
 pub(crate) const INFORMATION: &str = "information";
@@ -41,6 +42,7 @@ pub(crate) const LIGHTNESS: &str = "lightness";
 pub(crate) const LOADING: &str = "loading";
 pub(crate) const MAXIMIZE: &str = "maximize";
 pub(crate) const MINIMIZE: &str = "minimize";
+pub(crate) const MINUTE: &str = "minute";
 pub(crate) const MONTH: &str = "month";
 pub(crate) const NEXT_MONTH: &str = "next_month";
 pub(crate) const NEXT_YEAR: &str = "next_year";
@@ -50,6 +52,7 @@ pub(crate) const NOTHING_TO_SHOW: &str = "nothing_to_show";
 pub(crate) const NOTICE: &str = "notice";
 pub(crate) const NOTIFICATIONS: &str = "notifications";
 pub(crate) const OPACITY: &str = "opacity";
+pub(crate) const PERIOD: &str = "period";
 pub(crate) const POSITION_OF: &str = "position_of";
 pub(crate) const PRESETS: &str = "presets";
 pub(crate) const PREVIOUS_MONTH: &str = "previous_month";
@@ -68,6 +71,7 @@ pub(crate) const SATURATION_BRIGHTNESS: &str = "saturation_brightness";
 pub(crate) const SEARCH: &str = "search";
 pub(crate) const SEARCH_COMMANDS: &str = "search_commands";
 pub(crate) const SEARCH_LIST: &str = "search_list";
+pub(crate) const SECOND: &str = "second";
 pub(crate) const SELECT: &str = "select";
 pub(crate) const START_DATE: &str = "start_date";
 pub(crate) const SUCCESS: &str = "success";
@@ -422,6 +426,14 @@ static CATALOG: Catalog = Catalog {
             ],
         },
         Entry {
+            key: HOUR,
+            messages: &[
+                (locale_tag!("ar"), Message::Plain("الساعة")),
+                (locale_tag!("en"), Message::Plain("Hour")),
+                (locale_tag!("es"), Message::Plain("Hora")),
+            ],
+        },
+        Entry {
             key: HUE,
             messages: &[
                 (locale_tag!("ar"), Message::Plain("درجة اللون")),
@@ -475,6 +487,14 @@ static CATALOG: Catalog = Catalog {
                 (locale_tag!("ar"), Message::Plain("تصغير")),
                 (locale_tag!("en"), Message::Plain("Minimize")),
                 (locale_tag!("es"), Message::Plain("Minimizar")),
+            ],
+        },
+        Entry {
+            key: MINUTE,
+            messages: &[
+                (locale_tag!("ar"), Message::Plain("الدقيقة")),
+                (locale_tag!("en"), Message::Plain("Minute")),
+                (locale_tag!("es"), Message::Plain("Minuto")),
             ],
         },
         Entry {
@@ -556,6 +576,14 @@ static CATALOG: Catalog = Catalog {
                 (locale_tag!("ar"), Message::Plain("العتامة")),
                 (locale_tag!("en"), Message::Plain("Opacity")),
                 (locale_tag!("es"), Message::Plain("Opacidad")),
+            ],
+        },
+        Entry {
+            key: PERIOD,
+            messages: &[
+                (locale_tag!("ar"), Message::Plain("ص/م")),
+                (locale_tag!("en"), Message::Plain("AM/PM")),
+                (locale_tag!("es"), Message::Plain("a. m./p. m.")),
             ],
         },
         Entry {
@@ -766,6 +794,14 @@ static CATALOG: Catalog = Catalog {
                 (locale_tag!("ar"), Message::Plain("بحث…")),
                 (locale_tag!("en"), Message::Plain("Search…")),
                 (locale_tag!("es"), Message::Plain("Buscar…")),
+            ],
+        },
+        Entry {
+            key: SECOND,
+            messages: &[
+                (locale_tag!("ar"), Message::Plain("الثانية")),
+                (locale_tag!("en"), Message::Plain("Second")),
+                (locale_tag!("es"), Message::Plain("Segundo")),
             ],
         },
         Entry {
