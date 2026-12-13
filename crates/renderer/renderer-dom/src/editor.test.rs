@@ -14,7 +14,9 @@ use platform_core::{
 };
 use platform_web::{PageNames, WebPlatform, WebPlatformConfig, WebWindow};
 use reactive_core::{RwSignal, signal};
-use renderer_core::{Color, DrawCommand, RenderBackend, TextStyle, TextWrap};
+use renderer_core::{
+    Autofill, Characters, Color, DrawCommand, LetterCase, RenderBackend, TextStyle, TextWrap,
+};
 use telar_renderer_dom::{CanvasTextMetrics, DomRenderer, ID_ATTRIBUTE};
 use ui_core::{
     Accessible, ComponentList, Container, Input, LayoutItem, LayoutScrollArea, Lines,
@@ -717,6 +719,41 @@ fn a_secret_field_is_read_as_a_password_showing_only_its_mask() {
         !page.host.inner_html().contains("hunter"),
         "the value is nowhere in the document"
     );
+}
+
+/// A field of digits raises a numeric keyboard, one keeping capitals raises capitals, and one a one-time code fills lets the browser offer the code it received; any other field asks for none of them.
+#[wasm_bindgen_test]
+fn a_code_field_asks_for_its_keyboard_and_the_code_received() {
+    as_a_document();
+    let _page = focused_field(
+        field_holding("")
+            .characters(Characters::Digits)
+            .autofill(Autofill::OneTimeCode)
+            .letter_case(LetterCase::Upper),
+    );
+    let entry = focused_entry();
+    assert_eq!(entry.get_attribute("inputmode").as_deref(), Some("numeric"));
+    assert_eq!(
+        entry.get_attribute("autocapitalize").as_deref(),
+        Some("characters")
+    );
+    assert_eq!(
+        entry.get_attribute("autocomplete").as_deref(),
+        Some("one-time-code")
+    );
+}
+
+#[wasm_bindgen_test]
+fn a_plain_field_asks_for_no_keyboard_and_no_suggestions() {
+    as_a_document();
+    let _page = focused_field(field_holding("hunter"));
+    let entry = focused_entry();
+    assert_eq!(entry.get_attribute("inputmode"), None);
+    assert_eq!(
+        entry.get_attribute("autocapitalize").as_deref(),
+        Some("off")
+    );
+    assert_eq!(entry.get_attribute("autocomplete").as_deref(), Some("off"));
 }
 
 /// **The entry goes by the field's name and no other.** A field the app named is read by that name; one it did not name is read unnamed, never by a fallback the app did not give or by what was typed into it.

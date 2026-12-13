@@ -91,7 +91,13 @@ impl ViewGen<'_> {
                     | "focus_id"
                     | "placeholder"
                     | "secret"
+                    | "undrawn"
+                    | "overwrites"
                     | "lines"
+                    | "characters"
+                    | "max_chars"
+                    | "autofill"
+                    | "letter_case"
                     | "on_key"
                     | "consumes_keys"
                     | "on_paste"
@@ -196,8 +202,44 @@ impl ViewGen<'_> {
                 Err(message) => errors.push(message),
             },
         }
+        for (key, needs) in [
+            (
+                "characters",
+                "the characters the field takes: an expression yielding a `Characters`",
+            ),
+            (
+                "max_chars",
+                "the most characters the field takes: an expression yielding a `usize`",
+            ),
+            (
+                "autofill",
+                "what the platform may offer to fill the field with: an expression yielding an `Autofill`",
+            ),
+            (
+                "letter_case",
+                "the case the field keeps letters in: an expression yielding a `LetterCase`",
+            ),
+        ] {
+            match el.attributes.iter().find(|a| a.key == key) {
+                None => {}
+                Some(attr) if attr.value.is_flag() => {
+                    errors.push(format!("`{key}:` needs {needs}"))
+                }
+                Some(attr) => {
+                    let value = attr.value.text().trim();
+                    let value = super::redundant_parens(value).unwrap_or(value);
+                    tail.push_str(&format!(".{key}({value})"));
+                }
+            }
+        }
         if let Some(p) = placeholder {
             tail.push_str(&format!(".placeholder({p})"));
+        }
+        if el.attributes.iter().any(|a| a.key == "overwrites") {
+            tail.push_str(".overwrites()");
+        }
+        if el.attributes.iter().any(|a| a.key == "undrawn") {
+            tail.push_str(".undrawn()");
         }
         if el.attributes.iter().any(|a| a.key == "secret") {
             tail.push_str(".secret()");

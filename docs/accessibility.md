@@ -852,7 +852,7 @@ the field none. Every edit the browser reports on it is prevented and handed to 
 make it, so the field's next frame is what changes the element; a composition is the one thing the browser
 writes into it, over the field's selection, and it reaches the field as `Ime` steps and one commit. A caret or
 a selection a screen reader or a selection handle moves in it reaches the field as `Event::SelectionMoved`,
-which the field takes as it takes a reader's `SetSelection`.
+which the field takes as it takes a reader's `SetSelection`. A field that takes only digits (`Characters::Digits`) asks for a numeric keyboard (`inputmode="numeric"`), one that keeps capitals (`LetterCase::Upper`) asks for capitals (`autocapitalize="characters"`), and one a one-time code fills (`Autofill::OneTimeCode`) lets the browser offer the code it received (`autocomplete="one-time-code"`); every other field asks for no capitals and no suggestions (`autocapitalize="off"`, `autocomplete="off"`).
 
 ## Contrast of the defaults
 

@@ -14,7 +14,7 @@ use platform_core::consumed_keys::CONSUMED_KEYS_ATTRIBUTE;
 use platform_core::{
     ConsumedKeys, Delivery, Event, Ime, Key, ModifiersState, NamedKey, TextDeletion, TextSelection,
 };
-use renderer_core::Editing;
+use renderer_core::{Autofill, Characters, Editing, LetterCase};
 use wasm_bindgen::JsCast;
 use wasm_bindgen::prelude::Closure;
 
@@ -385,6 +385,30 @@ impl TextEntry {
                 Some(if secret { "password" } else { "text" }),
             );
         }
+        crate::adopt::patch_attribute(
+            &self.node,
+            "inputmode",
+            match shows.map(Editing::characters) {
+                Some(Characters::Digits) => Some("numeric"),
+                Some(Characters::Any | Characters::LettersAndDigits) | None => None,
+            },
+        );
+        crate::adopt::patch_attribute(
+            &self.node,
+            "autocapitalize",
+            Some(match shows.map(Editing::letter_case) {
+                Some(LetterCase::Upper) => "characters",
+                Some(LetterCase::AsTyped) | None => "off",
+            }),
+        );
+        crate::adopt::patch_attribute(
+            &self.node,
+            "autocomplete",
+            Some(match shows.map(Editing::autofill) {
+                Some(Autofill::OneTimeCode) => "one-time-code",
+                Some(Autofill::Off) | None => "off",
+            }),
+        );
         crate::adopt::patch_attribute(
             &self.node,
             "enterkeyhint",

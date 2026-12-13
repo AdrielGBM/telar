@@ -19,6 +19,7 @@ use std::sync::Arc;
 mod colors;
 mod destination;
 mod direction;
+mod entry;
 mod ids;
 mod keys;
 mod locale_tag;
@@ -35,6 +36,7 @@ pub use icu_locale_core as __icu;
 
 pub use destination::{CurrentKind, Destination};
 pub use direction::Direction;
+pub use entry::{Autofill, Characters, LetterCase};
 pub use geometry_core::Axis;
 pub use ids::{ElementId, SurfaceKey};
 pub use keys::{ChordModifiers, ConsumedKeys};

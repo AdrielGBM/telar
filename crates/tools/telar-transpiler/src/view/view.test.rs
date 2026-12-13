@@ -3077,6 +3077,30 @@ fn an_input_lines_written_bare_is_refused() {
 }
 
 #[test]
+fn an_input_takes_the_characters_the_cap_the_autofill_and_the_letter_case_it_names() {
+    let src = "[logic]\nlet code = signal(String::new());\n[view]\ninput value:code characters:Characters::Digits max_chars:6 autofill:(Autofill::OneTimeCode) letter_case:LetterCase::Upper\n";
+    let code = crate::transpile_source(src, "demo", None, None)
+        .unwrap()
+        .rust_code;
+    assert!(code.contains(".characters(Characters::Digits)"), "{code}");
+    assert!(code.contains(".max_chars(6)"), "{code}");
+    assert!(code.contains(".autofill(Autofill::OneTimeCode)"), "{code}");
+    assert!(code.contains(".letter_case(LetterCase::Upper)"), "{code}");
+}
+
+#[test]
+fn an_input_characters_written_bare_is_refused() {
+    let src = "[logic]\nlet code = signal(String::new());\n[view]\ninput value:code characters\n";
+    let code = crate::transpile_source(src, "demo", None, None)
+        .unwrap()
+        .rust_code;
+    assert!(
+        code.contains("compile_error!(\"`characters:` needs"),
+        "{code}"
+    );
+}
+
+#[test]
 fn an_input_mirrors_the_text_it_draws_into_a_signal() {
     let src = "[logic]\nlet text = signal(String::new());\nlet held = signal(BoxText::initial());\n[view]\ninput value:text track_text:held\n";
     let code = crate::transpile_source(src, "demo", None, None)

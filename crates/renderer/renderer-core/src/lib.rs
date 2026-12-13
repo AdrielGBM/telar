@@ -43,9 +43,9 @@ pub use debug_settings::{DebugFlag, DebugSettings};
 pub use dirty::ScrollBlit;
 pub use draw_state::{DrawState, for_each_with_matrix, transform_clip_rect};
 pub use element::{
-    Annotation, ConsumedKeys, CurrentKind, Destination, Editing, Element, ElementId, Focusable,
-    ForcedColors, HeadingLevel, Link, Modal, Picture, PictureFit, Role, Semantics, SurfaceKey,
-    Toggle, ToggleKind, Utterance, Value,
+    Annotation, Autofill, Characters, ConsumedKeys, CurrentKind, Destination, Editing, Element,
+    ElementId, Focusable, ForcedColors, HeadingLevel, LetterCase, Link, Modal, Picture, PictureFit,
+    Role, Semantics, SurfaceKey, Toggle, ToggleKind, Utterance, Value,
 };
 pub use error::RendererError;
 pub use font_config::{

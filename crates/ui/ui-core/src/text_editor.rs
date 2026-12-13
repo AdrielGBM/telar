@@ -14,7 +14,10 @@ use platform_core::{
     TextWay, Value, keyboard_convention,
 };
 use reactive_core::{RwSignal, effect, signal};
-use renderer_core::{Color, LineHeight, RectStyle, Semantics, ShapeStyle, TextStyle, TextWrap};
+use renderer_core::{
+    Autofill, Characters, Color, LetterCase, LineHeight, RectStyle, Semantics, ShapeStyle,
+    TextStyle, TextWrap,
+};
 use ui_tree::{EventResult, RenderNode};
 use unicode_segmentation::UnicodeSegmentation;
 
@@ -179,6 +182,12 @@ pub(crate) struct Shape {
     wrap: TextWrap,
     placeholder: RefCell<String>,
     mask: Cell<Option<char>>,
+    characters: Cell<Characters>,
+    max_chars: Cell<Option<usize>>,
+    autofill: Cell<Autofill>,
+    letter_case: Cell<LetterCase>,
+    undrawn: Cell<bool>,
+    overwrites: Cell<bool>,
     rows: RowCache,
     cap_band: CapBandCache,
     // What the box was last measured from: its row count, the width that count was taken at, and the style.
@@ -190,6 +199,21 @@ pub(crate) struct Shape {
 }
 
 impl Shape {
+    /// What of `inserted` the editor keeps where `kept` characters of its text stay around it: what a field of its lines keeps, of the characters it takes, in the case it keeps letters in, and no more than its cap leaves room for.
+    fn fitted(&self, kept: usize, inserted: &str) -> String {
+        let room = self
+            .max_chars
+            .get()
+            .map_or(usize::MAX, |max| max.saturating_sub(kept));
+        let (characters, letter_case) = (self.characters.get(), self.letter_case.get());
+        admitted(self.lines, inserted)
+            .chars()
+            .flat_map(|c| letter_case.of(c))
+            .filter(|c| characters.takes(*c))
+            .take(room)
+            .collect()
+    }
+
     /// Notes `text` as the editor's own write, about to be set.
     fn wrote(&self, text: &str) {
         *self.wrote.borrow_mut() = Some(text.to_string());
@@ -306,6 +330,12 @@ impl Editor {
             },
             placeholder: RefCell::new(String::new()),
             mask: Cell::new(None),
+            characters: Cell::new(Characters::Any),
+            max_chars: Cell::new(None),
+            autofill: Cell::new(Autofill::Off),
+            letter_case: Cell::new(LetterCase::AsTyped),
+            undrawn: Cell::new(false),
+            overwrites: Cell::new(false),
             rows: RowCache::default(),
             cap_band: CapBandCache::default(),
             measured: RefCell::new(None),
@@ -359,14 +389,7 @@ impl Editor {
         // As the kind that takes keys as text, so an app-level shortcut table stands aside while the caret is here.
         focus::register_with_role(id, focus::FocusKind::TextEntry, node, role.clone());
         let anchor = signal(None);
-        answer_readers(
-            id,
-            lines,
-            &shape,
-            value,
-            Caret { at: caret, anchor },
-            affinity,
-        );
+        answer_readers(id, &shape, value, Caret { at: caret, anchor }, affinity);
         answer_line_starts(id, &shape, &style, LayoutLeaf { node, rect }, value);
         caret_ends_what_is_set(&shape, value, Caret { at: caret, anchor });
         match lines.several() {
@@ -481,7 +504,7 @@ impl Editor {
             .anchor
             .get()
             .map_or(caret, |anchor| floor_boundary(text, anchor));
-        match self.mask() {
+        let shown = match self.mask() {
             Some(bullet) => {
                 let shown = |at: usize| masked(&text[..at], bullet).len();
                 renderer_core::Editing::new(
@@ -493,7 +516,11 @@ impl Editor {
                 )
             }
             None => renderer_core::Editing::new(text, anchor, caret, caret_rect, false),
-        }
+        };
+        shown
+            .taking(self.shape.characters.get())
+            .offering(self.shape.autofill.get())
+            .casing(self.shape.letter_case.get())
     }
 
     /// `text` in the rows the editor draws it in, at the width and scroll it was last laid out at.
@@ -539,8 +566,51 @@ impl Editor {
         self.affinity.set(affinity);
     }
 
-    fn admitted(&self, inserted: &str) -> String {
-        admitted(self.shape.lines, inserted)
+    /// Puts what of `with` the field takes into `text` at `caret`, in place of the selection, or over as many of the characters after the caret as it puts in a field that overwrites, and says where the caret lands; `None`, the text untouched, when it puts nothing: the field takes nothing of a `with` that is not empty, or `with` is empty with no selection to take away.
+    fn put(&self, text: &mut String, caret: usize, with: &str) -> Option<usize> {
+        let (from, to) = self.selection(text).unwrap_or((caret, caret));
+        let overwriting = self.shape.overwrites.get() && from == to;
+        let kept = match overwriting {
+            true => text[..from].chars().count(),
+            false => text.chars().count() - text[from..to].chars().count(),
+        };
+        let fitted = self.shape.fitted(kept, with);
+        if fitted.is_empty() && (from == to || !with.is_empty()) {
+            return None;
+        }
+        let to = match overwriting {
+            true => text[to..]
+                .char_indices()
+                .nth(fitted.chars().count())
+                .map_or(text.len(), |(at, _)| to + at),
+            false => to,
+        };
+        text.replace_range(from..to, &fitted);
+        Some(from + fitted.len())
+    }
+
+    pub(crate) fn set_characters(&self, characters: Characters) {
+        self.shape.characters.set(characters);
+    }
+
+    pub(crate) fn set_max_chars(&self, max: usize) {
+        self.shape.max_chars.set(Some(max));
+    }
+
+    pub(crate) fn set_overwrites(&self) {
+        self.shape.overwrites.set(true);
+    }
+
+    pub(crate) fn set_undrawn(&self) {
+        self.shape.undrawn.set(true);
+    }
+
+    pub(crate) fn set_letter_case(&self, letter_case: LetterCase) {
+        self.shape.letter_case.set(letter_case);
+    }
+
+    pub(crate) fn set_autofill(&self, autofill: Autofill) {
+        self.shape.autofill.set(autofill);
     }
 
     /// Whether Tab pressed with `mods` types the indent rather than moving focus.
@@ -591,9 +661,7 @@ impl Editor {
         });
         let convention = keyboard_convention();
         let replace = |text: &mut String, caret: usize, with: &str| {
-            let at = self.take_selection(text).unwrap_or(caret);
-            text.insert_str(at, with);
-            at + with.len()
+            self.put(text, caret, with).unwrap_or(caret)
         };
         match key {
             Key::Char('a') | Key::Char('A') if *mods == convention.primary() => {
@@ -727,17 +795,13 @@ impl Editor {
             },
             None => pasted.to_string(),
         };
-        let inserted = self.admitted(&inserted);
-        let mut text = self.value.get();
-        let caret = self.caret_at(&text);
-        if inserted.is_empty() && self.selection(&text).is_none() {
+        let mut text = current.clone();
+        let Some(caret) = self.put(&mut text, self.caret_at(&current), &inserted) else {
             return EventResult::Ignored;
-        }
-        let at = self.take_selection(&mut text).unwrap_or(caret);
-        text.insert_str(at, &inserted);
+        };
         self.shape.wrote(&text);
         self.value.set(text);
-        self.caret.set(at + inserted.len());
+        self.caret.set(caret);
         self.affinity.set(Affinity::Downstream);
         self.anchor.set(None);
         EventResult::Handled
@@ -862,20 +926,19 @@ impl Editor {
         EventResult::Handled
     }
 
-    /// Types `inserted` at the caret, in place of the selection, as much of it as [`admitted`](Self::admitted) keeps.
+    /// Types `inserted` at the caret, in place of the selection, as much of it as [`fitted`](Self::fitted) keeps.
     fn insert(&self, inserted: &str) {
-        let inserted = self.admitted(inserted);
         if inserted.is_empty() {
             return;
         }
         let mut text = self.value.get();
-        let caret = self
-            .take_selection(&mut text)
-            .unwrap_or_else(|| self.caret_at(&text));
-        text.insert_str(caret, &inserted);
+        let caret = self.caret_at(&text);
+        let Some(caret) = self.put(&mut text, caret, inserted) else {
+            return;
+        };
         self.shape.wrote(&text);
         self.value.set(text);
-        self.caret.set(caret + inserted.len());
+        self.caret.set(caret);
         self.anchor.set(None);
     }
 
@@ -1179,9 +1242,12 @@ impl Editor {
                     .map(move |rect| RenderNode::rect(rect, fill))
             })
             .collect();
+        let painted = !self.shape.undrawn.get();
         if !focused {
             self.drawn_caret.set(None);
-            let layers = std::iter::once(text_node).chain(underlines);
+            let layers = std::iter::once(text_node)
+                .chain(underlines)
+                .filter(|_| painted);
             return self.leaf.described_at_layout_position(
                 self.role.clone(),
                 || self.semantics(),
@@ -1217,10 +1283,8 @@ impl Editor {
             secret: self.mask().is_some(),
         }));
         // Read here and nowhere else, so the caret is the only thing on the surface redrawing on the blink's account. An input method that asked for no caret, or is converting a part, gets none.
-        let caret_node = composed
-            .as_ref()
-            .is_none_or(|c| c.caret.is_some())
-            .then(|| {
+        let caret_node =
+            (painted && composed.as_ref().is_none_or(|c| c.caret.is_some())).then(|| {
                 let lit = marks.faded(self.blink.opacity());
                 RenderNode::rect(caret_rect, RectStyle::default().with_fill(lit))
             });
@@ -1229,7 +1293,8 @@ impl Editor {
             .chain(std::iter::once(text_node))
             .chain(underlines)
             .chain(composing)
-            .chain(caret_node);
+            .chain(caret_node)
+            .filter(|_| painted);
         self.leaf.at_layout_position_editing(
             self.role.clone(),
             || self.semantics(),
@@ -1306,7 +1371,6 @@ fn caret_ends_what_is_set(shape: &Rc<Shape>, value: RwSignal<String>, caret: Car
 /// Tells a reader what the editor `id` shows, as its value, and takes from one a whole text to hold and a place to put the caret or the selection, each counted in what it shows: a secret field is read, and selected in, as its mask.
 fn answer_readers(
     id: FocusId,
-    lines: Lines,
     shape: &Rc<Shape>,
     value: RwSignal<String>,
     caret: Caret,
@@ -1346,7 +1410,7 @@ fn answer_readers(
         let Value::Text(text) = assigned else {
             return false;
         };
-        let text = admitted(lines, text);
+        let text = wrote.fitted(0, text);
         caret.set(text.len());
         wrote.wrote(&text);
         value.set(text);

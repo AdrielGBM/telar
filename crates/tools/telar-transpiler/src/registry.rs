@@ -1176,6 +1176,24 @@ pub fn tag_attr_specs(tag: &str) -> Vec<AttrSpec> {
                 AttrSpec::free("on_submit"),
                 AttrSpec::free("on_cancel"),
                 AttrSpec::flag("secret"),
+                AttrSpec::flag("overwrites").doc(
+                    "Types over the character after the caret rather than pushing it along, as a code typed into a row of cells does, so a full field still takes a character typed inside it. A selection is replaced as in any field.",
+                ),
+                AttrSpec::flag("undrawn").doc(
+                    "Draws none of what the field holds, its caret or its selection, leaving them to what is drawn around it, as a code typed into a row of cells draws each character in its own cell. It still takes keys, presses and the platform's text entry, and a reader still hears what it holds.",
+                ),
+                AttrSpec::free("characters").doc(
+                    "The characters the field takes, decided when it is built: an expression yielding a `Characters` (`Characters::Digits`). Any other typed, pasted, composed by an input method or set by a reader is left out, and a platform raises the keyboard that types them.",
+                ),
+                AttrSpec::free("max_chars").doc(
+                    "The most characters the field takes, decided when it is built: an expression yielding a `usize`. What is typed, pasted, composed or set past it is left out, so the field never holds more.",
+                ),
+                AttrSpec::free("autofill").doc(
+                    "What the platform may offer to fill the field with, decided when it is built: an expression yielding an `Autofill` (`Autofill::OneTimeCode`). A document names it in the field's `autocomplete`.",
+                ),
+                AttrSpec::free("letter_case").doc(
+                    "The case the field keeps letters in, decided when it is built: an expression yielding a `LetterCase` (`LetterCase::Upper`). A letter typed, pasted or composed in another goes in turned into it, so the value holds what the field shows; a document raises capitals on the keyboard.",
+                ),
                 // Opens holding the keyboard, and says which id it holds it under.
                 AttrSpec::free("autofocus"),
                 AttrSpec::free("focus_id"),

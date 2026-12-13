@@ -1448,3 +1448,104 @@ fn a_clipboard_letter_with_more_than_the_primary_modifier_reaches_the_app_s_shor
     platform_core::set_keyboard_convention(KeyboardConvention::native());
     focus::clear();
 }
+
+/// A field that takes only digits leaves out every other character, however it arrives.
+#[test]
+fn a_field_of_digits_leaves_out_what_is_not_a_digit_however_it_arrives() {
+    let (input, value, _built) = focused_input("");
+    let mut input = input.characters(Characters::Digits);
+    input.on_event(&key(Key::Char('4')));
+    input.on_event(&key(Key::Char('a')));
+    input.on_event(&key(Key::Named(NamedKey::Space)));
+    input.on_event(&pasted("2-0 5"));
+    input.on_event(&ime(Ime::Commit("7x".into())));
+    assert_eq!(value.get(), "42057");
+    assert!(focus::perform(
+        input.focus_id(),
+        focus::AccessAction::SetValue(renderer_core::Value::Text("9 1z8".into()))
+    ));
+    assert_eq!(value.get(), "918");
+}
+
+/// A refused character typed over a selection leaves the selection's text where it was.
+#[test]
+fn a_refused_character_typed_over_a_selection_keeps_it() {
+    let (input, value, _built) = focused_input("123");
+    let mut input = input.characters(Characters::Digits);
+    input.on_event(&chord(Key::Char('a')));
+    input.on_event(&key(Key::Char('x')));
+    assert_eq!(value.get(), "123");
+}
+
+/// A capped field takes no more than its cap, counting what a selection gives back.
+#[test]
+fn a_capped_field_never_holds_more_than_its_cap() {
+    let (input, value, _built) = focused_input("12");
+    let mut input = input.max_chars(4);
+    input.on_event(&pasted("3456"));
+    assert_eq!(value.get(), "1234");
+    input.on_event(&key(Key::Char('5')));
+    input.on_event(&ime(Ime::Commit("6".into())));
+    assert_eq!(value.get(), "1234");
+    input.on_event(&shifted(Key::Named(NamedKey::ArrowLeft)));
+    input.on_event(&pasted("ab"));
+    assert_eq!(value.get(), "123a");
+}
+
+/// A document is told the characters the field takes and what it may offer to fill it with.
+#[test]
+fn the_document_hears_what_the_field_takes_and_offers() {
+    let (input, _, _built) = focused_input("");
+    let input = input
+        .characters(Characters::Digits)
+        .autofill(Autofill::OneTimeCode);
+    let editing = editing_of(&input).expect("the focused field says what it shows");
+    assert_eq!(editing.characters(), Characters::Digits);
+    assert_eq!(editing.autofill(), Autofill::OneTimeCode);
+}
+
+/// An undrawn field draws nothing of its own, text, caret or selection, while it still takes keys and tells the document what it holds.
+#[test]
+fn an_undrawn_field_draws_nothing_and_still_takes_keys() {
+    let (input, value, _built) = focused_input("12");
+    let mut input = input.undrawn();
+    input.on_event(&shifted(Key::Named(NamedKey::ArrowLeft)));
+    input.on_event(&key(Key::Char('3')));
+    assert_eq!(value.get(), "13");
+    let mut painted = 0;
+    walk_view(&input.view(), &mut |_| painted += 1);
+    assert_eq!(painted, 0, "nothing of the field is painted");
+    assert!(
+        editing_of(&input).is_some(),
+        "the document still reads the field"
+    );
+}
+
+/// A field that overwrites types over the character after the caret, so a full code still takes a character typed inside it, and appends past its end up to its cap.
+#[test]
+fn an_overwriting_field_types_over_what_follows_the_caret() {
+    let (input, value, _built) = focused_input("1234");
+    let mut input = input.max_chars(4).overwrites();
+    input.on_event(&key(Key::Named(NamedKey::Home)));
+    input.on_event(&key(Key::Named(NamedKey::ArrowRight)));
+    input.on_event(&key(Key::Char('8')));
+    input.on_event(&key(Key::Char('9')));
+    assert_eq!(value.get(), "1894");
+    input.on_event(&pasted("765"));
+    assert_eq!(value.get(), "1897");
+    input.on_event(&key(Key::Char('0')));
+    assert_eq!(value.get(), "1897", "past the cap nothing is taken");
+}
+
+/// A field keeping capitals turns every letter that goes in into one, whichever way it arrives, and tells the document so.
+#[test]
+fn a_field_keeping_capitals_holds_every_letter_as_one() {
+    let (input, value, _built) = focused_input("");
+    let mut input = input.letter_case(LetterCase::Upper);
+    input.on_event(&key(Key::Char('a')));
+    input.on_event(&pasted("b7c"));
+    input.on_event(&ime(Ime::Commit("d".into())));
+    assert_eq!(value.get(), "AB7CD");
+    let editing = editing_of(&input).expect("the focused field says what it shows");
+    assert_eq!(editing.letter_case(), LetterCase::Upper);
+}

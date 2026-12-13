@@ -5,7 +5,7 @@ use std::rc::Rc;
 use layout_core::{LayoutError, LayoutStyle, NodeId};
 use platform_core::{ConsumedKeys, Event, Key, ModifiersState};
 use reactive_core::{RwSignal, effect};
-use renderer_core::TextStyle;
+use renderer_core::{Autofill, Characters, LetterCase, TextStyle};
 use ui_tree::{Component, EventResult, RenderNode};
 
 use crate::Handler;
@@ -62,6 +62,42 @@ impl Input {
     /// Rendering only — the bound signal keeps the real text, so a submit handler reads what was typed. Worth having as a property of the field rather than as a caller-side transformation: a caller that masked the *signal* would have to keep a second copy of the truth, and the caret would measure the wrong string.
     pub fn masked(self, bullet: char) -> Self {
         self.editor.set_mask(bullet);
+        self
+    }
+
+    /// Takes only `characters`: any other typed, pasted, composed by an input method or set by a reader is left out, and a platform raises the keyboard that types them, as a document raises a numeric one for [`Characters::Digits`].
+    pub fn characters(self, characters: Characters) -> Self {
+        self.editor.set_characters(characters);
+        self
+    }
+
+    /// Takes no more than `max` characters: what is typed, pasted, composed or set past it is left out, so the field never holds more. A field that should say it holds too much rather than refuse it counts the characters itself instead.
+    pub fn max_chars(self, max: usize) -> Self {
+        self.editor.set_max_chars(max);
+        self
+    }
+
+    /// Keeps letters in `letter_case`: a letter typed, pasted, composed by an input method or set by a reader in another goes in turned into it, so the value holds what the field shows, and a platform raises the keyboard that types it, as a document raises capitals for [`LetterCase::Upper`].
+    pub fn letter_case(self, letter_case: LetterCase) -> Self {
+        self.editor.set_letter_case(letter_case);
+        self
+    }
+
+    /// Lets the platform offer `autofill`, as a one-time code it received, which a document names in the field's `autocomplete`.
+    pub fn autofill(self, autofill: Autofill) -> Self {
+        self.editor.set_autofill(autofill);
+        self
+    }
+
+    /// Types over the character after the caret rather than pushing it along, as a code typed into a row of cells does: a key, a paste or an input method's text replaces as many characters as it puts in, so a full field still takes a character typed inside it. A selection is replaced as in any field.
+    pub fn overwrites(self) -> Self {
+        self.editor.set_overwrites();
+        self
+    }
+
+    /// Draws none of what it holds, its caret or its selection, leaving them to what is drawn around it, as a code typed into a row of cells draws each character in its own cell: it still takes keys, presses, the platform's text entry and a reader's requests, and a reader still hears what it holds.
+    pub fn undrawn(self) -> Self {
+        self.editor.set_undrawn();
         self
     }
 

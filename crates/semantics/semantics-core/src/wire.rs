@@ -11,9 +11,10 @@ use wire_core::{
 
 use crate::keys::{CHORDS, Members};
 use crate::{
-    ConsumedKeys, CurrentKind, Destination, Direction, ElementId, Focusable, ForcedColors,
-    HasPopup, HeadingLevel, Link, LocaleTag, Location, Modal, NumericValue, Role, RouteAddress,
-    Semantics, SetPosition, SortDirection, SurfaceKey, Toggle, Uri, UriSchemes, Utterance, Value,
+    Autofill, Characters, ConsumedKeys, CurrentKind, Destination, Direction, ElementId, Focusable,
+    ForcedColors, HasPopup, HeadingLevel, LetterCase, Link, LocaleTag, Location, Modal,
+    NumericValue, Role, RouteAddress, Semantics, SetPosition, SortDirection, SurfaceKey, Toggle,
+    Uri, UriSchemes, Utterance, Value,
 };
 
 wire_enum!(Role {
@@ -97,6 +98,16 @@ wire_enum!(SortDirection {
     Descending = 1
 });
 wire_enum!(Direction { Ltr = 0, Rtl = 1 });
+wire_enum!(Characters {
+    Any = 0,
+    Digits = 1,
+    LettersAndDigits = 2
+});
+wire_enum!(LetterCase { AsTyped = 0, Upper = 1 });
+wire_enum!(Autofill {
+    Off = 0,
+    OneTimeCode = 1
+});
 wire_enum!(HasPopup {
     Menu = 0,
     ListBox = 1,

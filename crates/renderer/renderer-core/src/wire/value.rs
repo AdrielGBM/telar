@@ -446,7 +446,10 @@ impl Shaped for Editing {
             anchor,
             focus,
             caret,
-            secret
+            secret,
+            characters,
+            autofill,
+            letter_case
         }
     );
 }
@@ -458,13 +461,20 @@ impl Wire for Editing {
         self.focus.put(w);
         self.caret.put(w);
         self.secret.put(w);
+        self.characters.put(w);
+        self.autofill.put(w);
+        self.letter_case.put(w);
     }
     fn take(r: &mut Reader<'_>) -> Result<Self, WireError> {
         let text = std::sync::Arc::<str>::take(r)?;
         let anchor = usize::take(r)?;
         let focus = usize::take(r)?;
         let caret = Wire::take(r)?;
-        Ok(Editing::new(text, anchor, focus, caret, bool::take(r)?))
+        let secret = bool::take(r)?;
+        Ok(Editing::new(text, anchor, focus, caret, secret)
+            .taking(Wire::take(r)?)
+            .offering(Wire::take(r)?)
+            .casing(Wire::take(r)?))
     }
 }
 

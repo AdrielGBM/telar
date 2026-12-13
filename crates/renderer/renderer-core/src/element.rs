@@ -10,8 +10,9 @@ use crate::UnpaintedFrame;
 
 /// What a box *is* and what to call it. Shared with the platform layer rather than defined here: the desktop announcing a checkbox and a document drawing one are describing the same box, and two vocabularies for that is how they came to disagree.
 pub use semantics_core::{
-    Annotation, ConsumedKeys, CurrentKind, Destination, ElementId, Focusable, ForcedColors,
-    HeadingLevel, Link, Modal, Role, Semantics, SurfaceKey, Toggle, ToggleKind, Utterance, Value,
+    Annotation, Autofill, Characters, ConsumedKeys, CurrentKind, Destination, ElementId, Focusable,
+    ForcedColors, HeadingLevel, LetterCase, Link, Modal, Role, Semantics, SurfaceKey, Toggle,
+    ToggleKind, Utterance, Value,
 };
 
 /// One box in a frame: what it is, what it was asked for, and what to call it.
@@ -67,6 +68,9 @@ pub struct Editing {
     pub(crate) focus: usize,
     pub(crate) caret: Rect,
     pub(crate) secret: bool,
+    pub(crate) characters: Characters,
+    pub(crate) autofill: Autofill,
+    pub(crate) letter_case: LetterCase,
 }
 
 impl Editing {
@@ -85,6 +89,9 @@ impl Editing {
             text,
             caret,
             secret,
+            characters: Characters::Any,
+            autofill: Autofill::Off,
+            letter_case: LetterCase::AsTyped,
         }
     }
 
@@ -106,6 +113,39 @@ impl Editing {
     /// Where the caret is drawn, in the box's own coordinates.
     pub fn caret(&self) -> Rect {
         self.caret
+    }
+
+    /// The field taking only `characters`, for which a document raises the keyboard that types them.
+    pub fn taking(mut self, characters: Characters) -> Self {
+        self.characters = characters;
+        self
+    }
+
+    /// The field letting the platform offer `autofill`, which a document names in its `autocomplete`.
+    pub fn offering(mut self, autofill: Autofill) -> Self {
+        self.autofill = autofill;
+        self
+    }
+
+    /// The field keeping letters in `letter_case`, for which a document raises the keyboard that types it.
+    pub fn casing(mut self, letter_case: LetterCase) -> Self {
+        self.letter_case = letter_case;
+        self
+    }
+
+    /// The case the field keeps letters in.
+    pub fn letter_case(&self) -> LetterCase {
+        self.letter_case
+    }
+
+    /// The characters the field takes.
+    pub fn characters(&self) -> Characters {
+        self.characters
+    }
+
+    /// What the platform may offer to fill the field with.
+    pub fn autofill(&self) -> Autofill {
+        self.autofill
     }
 
     /// Whether the field hides what is typed into it, which a document says by making it a password field.
