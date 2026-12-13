@@ -26,7 +26,7 @@ system-theme = ["dep:zbus"]
 
 [dependencies]
 platform-accesskit = { workspace = true, optional = true }
-platform-core = { workspace = true }
+platform-core = { workspace = true, features = ["local-day"] }
 platform-winit = { workspace = true }
 reactive-local = { workspace = true }
 renderer-core = { workspace = true }

@@ -13,6 +13,7 @@ fn dark_spanish() -> SystemPreferences {
             platform_core::locale_tag!("en"),
         ],
         text_scale: TextScale::new(1.5).expect("a scale above zero"),
+        today: LocalDate::new(2024, 3, 15),
     }
 }
 
@@ -80,6 +81,27 @@ fn a_reader_of_the_text_scale_follows_it_alone() {
     });
     assert_eq!(runs.get(), 2);
     assert_eq!(text_scale().get(), 2.0);
+}
+
+#[test]
+fn a_reader_of_today_follows_the_turn_of_the_day_alone() {
+    set_system_preferences(dark_spanish());
+    let runs = count_runs(|| {
+        use_today();
+    });
+    set_system_preferences(SystemPreferences {
+        reduced_motion: Some(true),
+        ..dark_spanish()
+    });
+    assert_eq!(runs.get(), 1, "reduced motion is not the date");
+
+    let next_day = LocalDate::new(2024, 3, 16);
+    set_system_preferences(SystemPreferences {
+        today: next_day,
+        ..dark_spanish()
+    });
+    assert_eq!(runs.get(), 2);
+    assert_eq!(today(), next_day);
 }
 
 #[test]

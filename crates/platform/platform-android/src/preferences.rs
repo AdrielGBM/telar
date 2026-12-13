@@ -1,19 +1,19 @@
-//! Android's [`SystemPreferences`]: night mode from the configuration, the rest, the font scale among them, from the settings providers and `LocaleList` over JNI.
+//! Android's [`SystemPreferences`]: night mode from the configuration, the rest, the font scale among them, from the settings providers and `LocaleList` over JNI, and the date from the system clock and time zone.
 
 use android_activity::AndroidApp;
 use android_activity::ndk::configuration::{Configuration, UiModeNight};
 use jni::objects::{JObject, JString, JValue};
 use jni::{Env, JavaVM, jni_sig, jni_str};
-use platform_core::{ColorScheme, LocaleTag, SystemPreferences, TextScale};
+use platform_core::{ColorScheme, LocalDate, LocaleTag, SystemPreferences, TextScale};
 
 use crate::preference_values::{
     animator_scale_reduces_motion, configuration_locale, split_language_tags,
 };
 
-/// Everything the device answers right now.
+/// Everything the device answers right now, with `today` as the date.
 ///
 /// The configuration is read from the **asset manager**, not from `AndroidApp::config()`. That cached `ConfigurationRef` is only refreshed when android-activity receives NativeActivity's `onConfigurationChanged`, and that callback does not always arrive: on a Redmi/HyperOS device the system applied `night` to the activity while the cached config stayed on its launch value for the life of the process. The asset manager tracks the change either way.
-pub(crate) fn read(app: &AndroidApp) -> SystemPreferences {
+pub(crate) fn read(app: &AndroidApp, today: Option<LocalDate>) -> SystemPreferences {
     let configuration = Configuration::from_asset_manager(&app.asset_manager());
     let color_scheme = match configuration.ui_mode_night() {
         UiModeNight::Yes => Some(ColorScheme::Dark),
@@ -40,6 +40,7 @@ pub(crate) fn read(app: &AndroidApp) -> SystemPreferences {
         high_contrast: java.high_contrast,
         locales,
         text_scale: java.text_scale,
+        today,
     }
 }
 

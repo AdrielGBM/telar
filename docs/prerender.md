@@ -219,6 +219,8 @@ Prerendering means something only to a browser, and a page is written once whate
 - The first tree is built under the page's assumed preferences and size, so a reader whose browser differs
   sees the difference arrive with the first frame (the colors of another scheme, the layout of another
   width) rather than in the served page.
+- A page assumes no date: it is written once and read on any day, so `use_today()` is `None` while it is built,
+  and the reader's date arrives with the browser's first snapshot, like any other preference that differs.
 - A page served at an address other than the one it was written for (`404.html` at any path, a host that
   rewrites unknown paths to a page) is built for the address it is at, and whatever differs is patched or
   rebuilt as above.

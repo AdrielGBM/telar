@@ -54,7 +54,8 @@ fn the_snapshot_agrees_with_the_dark_query() {
 
 #[wasm_bindgen_test]
 fn unsupported_features_stay_unknown() {
-    let preferences = MediaAnswers::default().into_preferences(Vec::new(), TextScale::UNSCALED);
+    let preferences =
+        MediaAnswers::default().into_preferences(Vec::new(), TextScale::UNSCALED, None);
     assert_eq!(preferences.color_scheme, None);
     assert_eq!(preferences.reduced_motion, None);
     assert_eq!(preferences.high_contrast, None);
@@ -67,7 +68,7 @@ fn forced_colors_count_as_more_contrast() {
         forced_colors: Some(true),
         ..MediaAnswers::default()
     }
-    .into_preferences(Vec::new(), TextScale::UNSCALED);
+    .into_preferences(Vec::new(), TextScale::UNSCALED, None);
     assert_eq!(preferences.high_contrast, Some(true));
 
     let preferences = MediaAnswers {
@@ -75,7 +76,7 @@ fn forced_colors_count_as_more_contrast() {
         forced_colors: None,
         ..MediaAnswers::default()
     }
-    .into_preferences(Vec::new(), TextScale::UNSCALED);
+    .into_preferences(Vec::new(), TextScale::UNSCALED, None);
     assert_eq!(preferences.high_contrast, Some(false));
 }
 
@@ -92,13 +93,13 @@ fn a_light_or_dark_answer_names_the_scheme() {
         ..MediaAnswers::default()
     };
     assert_eq!(
-        dark.into_preferences(Vec::new(), TextScale::UNSCALED)
+        dark.into_preferences(Vec::new(), TextScale::UNSCALED, None)
             .color_scheme,
         Some(ColorScheme::Dark)
     );
     assert_eq!(
         light
-            .into_preferences(Vec::new(), TextScale::UNSCALED)
+            .into_preferences(Vec::new(), TextScale::UNSCALED, None)
             .color_scheme,
         Some(ColorScheme::Light)
     );
@@ -116,4 +117,25 @@ fn the_text_scale_follows_the_root_font_size() {
     let scaled = read_system_preferences().text_scale;
     root.remove_attribute("style").unwrap();
     assert_eq!(scaled.get(), 1.5);
+}
+
+#[wasm_bindgen_test]
+fn today_is_the_date_the_browser_shows_where_the_reader_is() {
+    let before = js_sys::Date::new_0();
+    let today = read_system_preferences()
+        .today
+        .expect("a browser always knows the date");
+    let after = js_sys::Date::new_0();
+    let date_of = |date: &js_sys::Date| {
+        (
+            date.get_full_year() as i32,
+            date.get_month() as u8 + 1,
+            date.get_date() as u8,
+        )
+    };
+    let read = (today.year(), today.month(), today.day());
+    assert!(
+        read == date_of(&before) || read == date_of(&after),
+        "the date read is the browser's local one"
+    );
 }

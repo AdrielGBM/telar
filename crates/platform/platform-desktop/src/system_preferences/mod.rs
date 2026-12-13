@@ -5,6 +5,8 @@
 //! | Linux | settings portal | portal `reduced-motion` | portal `contrast` | `LANGUAGE`/`LC_*`/`LANG` | portal `org.gnome.desktop.interface` `text-scaling-factor`, where the desktop publishes it | portal `SettingChanged` |
 //! | Windows | winit | `SPI_GETCLIENTAREAANIMATION` | `SPI_GETHIGHCONTRAST` | `GetUserPreferredUILanguages` | `HKCU\Software\Microsoft\Accessibility` `TextScaleFactor` | `WM_SETTINGCHANGE` to a hidden listener window, winit theme change |
 //! | macOS | winit | `accessibilityDisplayShouldReduceMotion` | `accessibilityDisplayShouldIncreaseContrast` | `NSLocale.preferredLanguages` | none, so unscaled | accessibility-options and current-locale notifications, winit theme change |
+//!
+//! On every OS the date is the system clock's in the system time zone, read with every snapshot and again as each local day ends.
 
 #[cfg(any(test, all(target_os = "linux", feature = "system-theme")))]
 pub mod appearance;
@@ -22,47 +24,50 @@ pub use macos::watch;
 #[cfg(target_os = "windows")]
 pub use windows::watch;
 
-use platform_core::{ColorScheme, SystemPreferences};
+use platform_core::{ColorScheme, LocalDate, LocalDay, SystemPreferences};
 use platform_winit::WinitWindow;
 
-/// Everything the OS answers right now. Blocking on Linux, where it is a D-Bus round trip.
-pub fn read(window: &WinitWindow) -> SystemPreferences {
+/// Everything the OS answers right now, with `today` as the date. Blocking on Linux, where it is a D-Bus round trip.
+pub fn read(window: &WinitWindow, today: Option<LocalDate>) -> SystemPreferences {
     let winit_scheme = window.winit().theme().map(|theme| match theme {
         winit::window::Theme::Dark => ColorScheme::Dark,
         winit::window::Theme::Light => ColorScheme::Light,
     });
-    read_os(winit_scheme)
+    read_os(winit_scheme, today)
 }
 
 #[cfg(all(target_os = "linux", feature = "system-theme"))]
-fn read_os(winit_scheme: Option<ColorScheme>) -> SystemPreferences {
+fn read_os(winit_scheme: Option<ColorScheme>, today: Option<LocalDate>) -> SystemPreferences {
     let portal = portal::read();
     SystemPreferences {
         color_scheme: portal.color_scheme.or(winit_scheme),
         locales: platform_core::system_locales_from_env(),
+        today,
         ..portal
     }
 }
 
 #[cfg(target_os = "windows")]
-fn read_os(winit_scheme: Option<ColorScheme>) -> SystemPreferences {
+fn read_os(winit_scheme: Option<ColorScheme>, today: Option<LocalDate>) -> SystemPreferences {
     SystemPreferences {
         color_scheme: winit_scheme,
         reduced_motion: windows::reduced_motion(),
         high_contrast: windows::high_contrast(),
         locales: windows::locales(),
         text_scale: windows::text_scale(),
+        today,
     }
 }
 
 #[cfg(target_os = "macos")]
-fn read_os(winit_scheme: Option<ColorScheme>) -> SystemPreferences {
+fn read_os(winit_scheme: Option<ColorScheme>, today: Option<LocalDate>) -> SystemPreferences {
     SystemPreferences {
         color_scheme: winit_scheme,
         reduced_motion: macos::reduced_motion(),
         high_contrast: macos::high_contrast(),
         locales: macos::locales(),
         text_scale: platform_core::TextScale::UNSCALED,
+        today,
     }
 }
 
@@ -71,26 +76,29 @@ fn read_os(winit_scheme: Option<ColorScheme>) -> SystemPreferences {
     target_os = "windows",
     target_os = "macos"
 )))]
-fn read_os(winit_scheme: Option<ColorScheme>) -> SystemPreferences {
+fn read_os(winit_scheme: Option<ColorScheme>, today: Option<LocalDate>) -> SystemPreferences {
     SystemPreferences {
         color_scheme: winit_scheme,
         reduced_motion: None,
         high_contrast: None,
         locales: platform_core::system_locales_from_env(),
         text_scale: platform_core::TextScale::UNSCALED,
+        today,
     }
 }
 
-/// The snapshot last delivered, so a re-read or a single changed key only produces an event when something moved.
+/// The snapshot last delivered, so a re-read or a single changed key only produces an event when something moved, and the day its date was read on, so the loop wakes as that day ends.
 #[derive(Default)]
 pub struct PreferencesTracker {
     current: Option<SystemPreferences>,
+    day: Option<LocalDay>,
 }
 
 impl PreferencesTracker {
     /// Reads afresh and remembers it, for a surface about to resume: it is owed the snapshot whether or not it changed.
     pub fn refresh(&mut self, window: &WinitWindow) -> SystemPreferences {
-        let preferences = read(window);
+        let today = self.read_today();
+        let preferences = read(window, today);
         self.current = Some(preferences.clone());
         preferences
     }
@@ -105,7 +113,8 @@ impl PreferencesTracker {
 
     /// Reads again, answering the new snapshot only if it differs from the remembered one.
     pub fn reread(&mut self, window: &WinitWindow) -> Option<SystemPreferences> {
-        self.update(read(window))
+        let today = self.read_today();
+        self.update(read(window, today))
     }
 
     pub fn update(&mut self, next: SystemPreferences) -> Option<SystemPreferences> {
@@ -117,7 +126,6 @@ impl PreferencesTracker {
     }
 
     /// Changes one part of the remembered snapshot, answering the whole of it if that changed anything. `None` before the first read: whichever surface resumes first reads everything then.
-    #[cfg(any(test, all(target_os = "linux", feature = "system-theme")))]
     pub fn modify(
         &mut self,
         change: impl FnOnce(&mut SystemPreferences),
@@ -125,6 +133,25 @@ impl PreferencesTracker {
         let mut next = self.current.clone()?;
         change(&mut next);
         self.update(next)
+    }
+
+    /// When the loop should wake for the date to turn over: as the day last read ends. `None` while the system names no date.
+    pub fn next_day_at(&self) -> Option<std::time::Instant> {
+        self.day.map(|day| day.wake_at())
+    }
+
+    /// Reads the date again once the day last read has ended, answering the whole snapshot when that moved it.
+    pub fn roll_day(&mut self) -> Option<SystemPreferences> {
+        if !self.day.is_some_and(|day| day.has_ended()) {
+            return None;
+        }
+        let today = self.read_today();
+        self.modify(|preferences| preferences.today = today)
+    }
+
+    fn read_today(&mut self) -> Option<LocalDate> {
+        self.day = LocalDay::now();
+        self.day.map(|day| day.date())
     }
 }
 

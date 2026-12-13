@@ -90,6 +90,7 @@ fn the_export_macro_builds_a_table_that_answers_in_bytes() {
     let dark = SystemPreferences {
         color_scheme: Some(platform_core::ColorScheme::Dark),
         reduced_motion: Some(true),
+        today: platform_core::LocalDate::new(2024, 2, 29),
         ..SystemPreferences::default()
     };
     let spelled = wire_core::encode(&dark);

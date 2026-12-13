@@ -11,10 +11,11 @@ use crate::{
     ActionSupport, Axis, ColorScheme, Cursor, Delivery, Destination, DragActions, DragData,
     DragIcon, DragOutcome, DropAction, DropAnswer, DroppedData, ElementId, Event, FocusId,
     FollowedBy, FullscreenMode, HasPopup, HistoryStep, HistoryUpdate, Ime, Key, KeyboardConvention,
-    Link, Location, MimeType, ModifiersState, NamedKey, NumericValue, Opening, OutgoingDrag,
-    PointerButton, PointerHover, PointerSource, PressCount, ResizeEdge, Role, ScrollDelta,
-    SetPosition, SortDirection, SurfaceKey, SystemPreferences, TextDeletion, TextInput, TextScale,
-    TextSelection, TextWay, Toggle, Value, WindowCommand, WindowConfig, WindowPosition,
+    Link, LocalDate, Location, MimeType, ModifiersState, NamedKey, NumericValue, Opening,
+    OutgoingDrag, PointerButton, PointerHover, PointerSource, PressCount, ResizeEdge, Role,
+    ScrollDelta, SetPosition, SortDirection, SurfaceKey, SystemPreferences, TextDeletion,
+    TextInput, TextScale, TextSelection, TextWay, Toggle, Value, WindowCommand, WindowConfig,
+    WindowPosition,
 };
 
 fn round_trip<T: Wire + PartialEq + Debug>(value: T) {
@@ -56,6 +57,7 @@ fn preferences() -> SystemPreferences {
             semantics_core::locale_tag!("en"),
         ],
         text_scale: TextScale::new(1.25).expect("a scale above zero"),
+        today: LocalDate::new(2024, 2, 29),
     }
 }
 
@@ -811,4 +813,16 @@ fn a_press_count_of_zero_does_not_decode() {
 fn every_drag_outcome_and_action_has_a_tag_of_its_own() {
     every_tag_decodes_to_a_value_of_its_own::<DropAction>(2, "DropAction");
     every_tag_decodes_to_a_value_of_its_own::<DragActions>(3, "DragActions");
+}
+
+#[test]
+fn a_day_the_calendar_does_not_have_does_not_decode() {
+    let mut w = wire_core::Writer::new();
+    2023i32.put(&mut w);
+    2u8.put(&mut w);
+    29u8.put(&mut w);
+    assert_eq!(
+        decode::<LocalDate>(&w.into_vec()),
+        Err(WireError::Invalid("a day the calendar does not have"))
+    );
 }

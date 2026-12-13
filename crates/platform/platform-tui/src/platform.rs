@@ -5,8 +5,8 @@ use std::time::Duration;
 
 use geometry_core::{CellSize, LayoutGrid};
 use platform_core::{
-    Event, EventHandler, Key, KeyboardConvention, ModifiersState, Platform, PlatformError,
-    PointerHover, SurfaceConventions, Window, WindowConfig,
+    Event, EventHandler, Key, KeyboardConvention, LocalDay, ModifiersState, Platform,
+    PlatformError, PointerHover, SurfaceConventions, Window, WindowConfig,
 };
 
 use crate::map::Mapper;
@@ -132,10 +132,11 @@ impl TuiPlatform {
         mapper: &mut Mapper,
         hover: PointerHover,
     ) -> Result<(), PlatformError> {
+        let mut day = LocalDay::now();
         handler.new_events();
         handler.on_event(
             Event::SystemPreferencesChanged {
-                preferences: crate::preferences::read(),
+                preferences: crate::preferences::read(day.map(|day| day.date())),
             },
             window.now(),
             window,
@@ -153,6 +154,16 @@ impl TuiPlatform {
         let mut reading = Reading::new(self.config.reading.clone());
         loop {
             handler.new_events();
+            if day.is_some_and(|day| day.has_ended()) {
+                day = LocalDay::now();
+                handler.on_event(
+                    Event::SystemPreferencesChanged {
+                        preferences: crate::preferences::read(day.map(|day| day.date())),
+                    },
+                    window.now(),
+                    window,
+                );
+            }
 
             events.clear();
             while crossterm::event::poll(Duration::ZERO)

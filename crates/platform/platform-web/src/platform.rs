@@ -68,6 +68,8 @@ pub const IDLE_ATTRIBUTE: &str = "data-telar-idle";
 struct App {
     handler: Box<dyn PageHandler>,
     window: WebWindow,
+    /// The day the date last reported was read on, so a turn reads the date again once it ends.
+    day: Option<crate::preferences::Day>,
     /// Kept alive for the life of the app: dropping a `Closure` unregisters the listener behind it.
     _listeners: Vec<Listener>,
 }
@@ -285,6 +287,8 @@ impl Platform for WebPlatform {
 
         install_frame_callback(&host);
 
+        // Read before the snapshot, so a snapshot read just past midnight finds this day already ended and is read again on the first turn.
+        let day = crate::preferences::Day::now();
         handler.new_events();
         // The listeners report only changes, and a page opened by someone already in dark mode has no change to report.
         handler.on_event(
@@ -313,6 +317,7 @@ impl Platform for WebPlatform {
             *app.borrow_mut() = Some(App {
                 handler: Box::new(handler),
                 window,
+                day,
                 _listeners: listeners,
             })
         });
@@ -755,6 +760,20 @@ fn turn() {
 
     cancel_pending_timeout();
     app.handler.new_events();
+    if app
+        .day
+        .as_ref()
+        .is_some_and(crate::preferences::Day::has_ended)
+    {
+        app.day = crate::preferences::Day::now();
+        app.handler.on_event(
+            Event::SystemPreferencesChanged {
+                preferences: crate::preferences::read(),
+            },
+            app.window.now(),
+            &app.window,
+        );
+    }
 
     let measured = app.window.measure();
     if measured.scale {
@@ -794,7 +813,10 @@ fn turn() {
     let next_turn = app
         .handler
         .about_to_wait()
-        .map(|deadline| deadline.saturating_duration_since(app.window.now()));
+        .map(|deadline| deadline.saturating_duration_since(app.window.now()))
+        .into_iter()
+        .chain(app.day.as_ref().map(crate::preferences::Day::left))
+        .min();
 
     if app.handler.take_exit_request() {
         app.handler.on_suspend();

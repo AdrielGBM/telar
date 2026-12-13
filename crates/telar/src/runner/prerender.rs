@@ -178,7 +178,7 @@ fn settle(app: &mut LocalApp<impl App>, tree: &dyn crate::tree::UiTree) -> bool 
     false
 }
 
-/// The preferences a reader nobody has asked yet is assumed to have, as the platform would report them. Text is assumed at its designed size: the page writes its type relative to the root font size, so the reader's browser scales it before the app reads the scale it asked for.
+/// The preferences a reader nobody has asked yet is assumed to have, as the platform would report them. Text is assumed at its designed size: the page writes its type relative to the root font size, so the reader's browser scales it before the app reads the scale it asked for. No date is assumed: the page is written once and read on any day, so it shows what the app shows when the platform cannot say, and the reader's browser reports the date once the app takes the page over.
 fn system_preferences(preferences: &Preferences) -> SystemPreferences {
     SystemPreferences {
         color_scheme: preferences.color_scheme,
@@ -186,6 +186,7 @@ fn system_preferences(preferences: &Preferences) -> SystemPreferences {
         high_contrast: preferences.high_contrast,
         locales: preferences.locales.clone(),
         text_scale: TextScale::UNSCALED,
+        today: None,
     }
 }
 

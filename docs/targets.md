@@ -188,8 +188,8 @@ itself, whichever features the project enables, so a preview containing text nee
 
 Nothing is read from a real user: a caller declares the `SystemPreferences` snapshot and the sizes to
 resize through (see [docs/system-preferences.md](system-preferences.md) and
-[docs/surface-size.md](surface-size.md)). Left undeclared, every preference is unknown and the surface keeps
-the size it was created with.
+[docs/surface-size.md](surface-size.md)). Left undeclared, every preference is unknown but the date, fixed at
+2024-03-15 so a run draws the same whatever day it runs on, and the surface keeps the size it was created with.
 
 ## More than one target from one codebase
 

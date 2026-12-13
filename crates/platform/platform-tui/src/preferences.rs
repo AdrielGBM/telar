@@ -1,10 +1,11 @@
-//! What a terminal can say about the user's preferences without a round trip: the locale its environment declares, and a background color hint.
+//! What a terminal can say about the user's preferences without a round trip: the locale its environment declares, a background color hint, and the date the system clock and time zone give.
 //!
 //! Motion and contrast are the terminal emulator's business and reach no program running inside it, so they stay unknown; its cells are its own size, so text stays unscaled.
 
-use platform_core::{ColorScheme, SystemPreferences, TextScale};
+use platform_core::{ColorScheme, LocalDate, SystemPreferences, TextScale};
 
-pub fn read() -> SystemPreferences {
+/// Everything the environment answers, with `today` as the date.
+pub fn read(today: Option<LocalDate>) -> SystemPreferences {
     SystemPreferences {
         color_scheme: std::env::var("COLORFGBG")
             .ok()
@@ -14,6 +15,7 @@ pub fn read() -> SystemPreferences {
         high_contrast: None,
         locales: platform_core::system_locales_from_env(),
         text_scale: TextScale::UNSCALED,
+        today,
     }
 }
 

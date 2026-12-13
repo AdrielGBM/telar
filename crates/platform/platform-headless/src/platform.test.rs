@@ -47,6 +47,7 @@ fn declared() -> SystemPreferences {
             platform_core::locale_tag!("en"),
         ],
         text_scale: TextScale::new(1.25).expect("a scale above zero"),
+        today: platform_core::LocalDate::new(2031, 12, 31),
     }
 }
 
@@ -68,7 +69,7 @@ fn declared_preferences_arrive_before_the_first_resume() {
 }
 
 #[test]
-fn undeclared_preferences_are_unknown_rather_than_defaulted() {
+fn undeclared_preferences_are_unknown_but_for_a_fixed_date() {
     let log = Rc::new(RefCell::new(Vec::new()));
     HeadlessPlatform::new(4, 4)
         .run(WindowConfig::default(), Recorder(log.clone()))
@@ -76,7 +77,10 @@ fn undeclared_preferences_are_unknown_rather_than_defaulted() {
     assert_eq!(
         *log.borrow(),
         [
-            Step::Preferences(SystemPreferences::default()),
+            Step::Preferences(SystemPreferences {
+                today: platform_core::LocalDate::new(2024, 3, 15),
+                ..SystemPreferences::default()
+            }),
             Step::Hover(PointerHover::Available),
             Step::Resumed
         ]

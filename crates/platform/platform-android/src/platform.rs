@@ -2,8 +2,8 @@
 
 use android_activity::AndroidApp;
 use platform_core::{
-    Event, EventHandler, KeyPairing, Platform, PlatformError, PointerHover, SystemPreferences,
-    Window, WindowConfig,
+    Event, EventHandler, KeyPairing, LocalDay, Platform, PlatformError, PointerHover,
+    SystemPreferences, Window, WindowConfig,
 };
 
 // `ANativeWindow_setFrameRate` is API 30+ and may live in libnativewindow.so on some OEM devices, so it is resolved at runtime to avoid a hard dlopen failure where the NDK stub does not match the runtime library.
@@ -199,6 +199,13 @@ const PREFERENCES_POLL_INTERVAL: std::time::Duration = std::time::Duration::from
 #[cfg(target_os = "android")]
 const VSYNC_WAIT: std::time::Duration = std::time::Duration::from_nanos(1_000_000_000 / 60);
 
+fn earliest(
+    deadline: std::time::Instant,
+    next_day: Option<std::time::Instant>,
+) -> std::time::Instant {
+    next_day.map_or(deadline, |at| at.min(deadline))
+}
+
 impl AndroidPlatform {
     /// Builds the event loop on `app`, routes tracing to logcat and installs the URI opener; fails when the event loop cannot be built.
     pub fn try_new(app: AndroidApp) -> Result<Self, PlatformError> {
@@ -237,6 +244,8 @@ struct AndroidRunner<H: EventHandler<AndroidWindow>> {
     // Whether the pointer could hover when last reported, for the same reason.
     pointer_hover: Option<PointerHover>,
     last_preferences_poll: Option<std::time::Instant>,
+    // The day the reported date was read on, so the loop wakes as it ends even with nothing else to do.
+    day: Option<LocalDay>,
     #[cfg(target_os = "android")]
     choreographer: Option<choreographer::Choreographer>,
     #[cfg(target_os = "android")]
@@ -287,7 +296,8 @@ impl<H: EventHandler<AndroidWindow>> AndroidRunner<H> {
         };
         self.reread_safe_area(&window);
         self.reread_pointer_hover(&window);
-        let preferences = crate::preferences::read(&self.app);
+        self.day = LocalDay::now();
+        let preferences = crate::preferences::read(&self.app, self.day.map(|day| day.date()));
         if self.preferences.as_ref() == Some(&preferences) {
             return;
         }
@@ -313,11 +323,13 @@ impl<H: EventHandler<AndroidWindow>> ApplicationHandler<UserEvent> for AndroidRu
     }
 
     fn about_to_wait(&mut self, event_loop: &ActiveEventLoop) {
+        let next_day = self.day.map(|day| day.wake_at());
         if let Some(deadline) = self.handler.about_to_wait() {
             #[cfg(target_os = "android")]
             {
                 if deadline.saturating_duration_since(std::time::Instant::now()) > VSYNC_WAIT {
-                    event_loop.set_control_flow(ControlFlow::WaitUntil(deadline));
+                    event_loop
+                        .set_control_flow(ControlFlow::WaitUntil(earliest(deadline, next_day)));
                     return;
                 }
                 // On Android, use Choreographer vsync callbacks instead of WaitUntil wall-clock timers. This aligns frame wakeups to vsync edges, eliminating jank at any refresh rate (60/90/120 Hz).
@@ -338,10 +350,13 @@ impl<H: EventHandler<AndroidWindow>> ApplicationHandler<UserEvent> for AndroidRu
             }
             #[cfg(not(target_os = "android"))]
             {
-                event_loop.set_control_flow(ControlFlow::WaitUntil(deadline));
+                event_loop.set_control_flow(ControlFlow::WaitUntil(earliest(deadline, next_day)));
             }
         } else {
-            event_loop.set_control_flow(ControlFlow::Wait);
+            match next_day {
+                Some(at) => event_loop.set_control_flow(ControlFlow::WaitUntil(at)),
+                None => event_loop.set_control_flow(ControlFlow::Wait),
+            }
         }
     }
 
@@ -389,7 +404,9 @@ impl<H: EventHandler<AndroidWindow>> ApplicationHandler<UserEvent> for AndroidRu
                     }
                 }
                 let window = AndroidWindow::new(Arc::new(w), self.app.clone());
-                let preferences = crate::preferences::read(&self.app);
+                self.day = LocalDay::now();
+                let preferences =
+                    crate::preferences::read(&self.app, self.day.map(|day| day.date()));
                 self.preferences = Some(preferences.clone());
                 self.last_preferences_poll = Some(std::time::Instant::now());
                 self.handler.on_event(
@@ -508,6 +525,7 @@ impl Platform for AndroidPlatform {
             safe_area: None,
             pointer_hover: None,
             last_preferences_poll: None,
+            day: None,
             #[cfg(target_os = "android")]
             choreographer,
             #[cfg(target_os = "android")]

@@ -148,3 +148,16 @@ fn a_text_scale_is_a_finite_factor_above_zero() {
         assert_eq!(TextScale::new(refused), None, "{refused}");
     }
 }
+
+#[test]
+fn a_headless_run_knows_no_preference_and_a_fixed_date() {
+    let headless = SystemPreferences::headless();
+    assert_eq!(headless.today, LocalDate::new(2024, 3, 15));
+    assert_eq!(
+        SystemPreferences {
+            today: None,
+            ..headless
+        },
+        SystemPreferences::default()
+    );
+}

@@ -7,7 +7,7 @@
 #![warn(missing_docs)]
 #![warn(rustdoc::broken_intra_doc_links)]
 
-pub use platform_core::{ColorScheme, LocaleTag, SystemPreferences, TextScale};
+pub use platform_core::{ColorScheme, LocalDate, LocaleTag, SystemPreferences, TextScale};
 use reactive_core::{RwSignal, detached, signal};
 
 reactive_core::dropless_thread_local! {
@@ -16,6 +16,7 @@ reactive_core::dropless_thread_local! {
     static HIGH_CONTRAST: RwSignal<Option<bool>> = detached(|| signal(None));
     static LOCALES: RwSignal<Vec<LocaleTag>> = detached(|| signal(Vec::new()));
     static TEXT_SCALE: RwSignal<TextScale> = detached(|| signal(TextScale::UNSCALED));
+    static TODAY: RwSignal<Option<LocalDate>> = detached(|| signal(None));
     static REDUCED_MOTION_OVERRIDE: RwSignal<Option<bool>> = detached(|| signal(None));
 }
 
@@ -33,6 +34,7 @@ pub fn set_system_preferences(preferences: SystemPreferences) {
         high_contrast,
         locales,
         text_scale,
+        today,
     } = preferences;
     reactive_core::batch(|| {
         replace(&COLOR_SCHEME, color_scheme);
@@ -40,6 +42,7 @@ pub fn set_system_preferences(preferences: SystemPreferences) {
         replace(&HIGH_CONTRAST, high_contrast);
         replace(&LOCALES, locales);
         replace(&TEXT_SCALE, text_scale);
+        replace(&TODAY, today);
     });
 }
 
@@ -54,7 +57,7 @@ fn replace<T: Clone + PartialEq + 'static>(
     });
 }
 
-/// Reactive read of every field as the system reported it; subscribes the caller to all five.
+/// Reactive read of every field as the system reported it; subscribes the caller to all six.
 pub fn use_system_preferences() -> SystemPreferences {
     SystemPreferences {
         color_scheme: use_color_scheme(),
@@ -62,6 +65,7 @@ pub fn use_system_preferences() -> SystemPreferences {
         high_contrast: use_system_high_contrast(),
         locales: use_preferred_locales(),
         text_scale: use_text_scale(),
+        today: use_today(),
     }
 }
 
@@ -73,6 +77,7 @@ pub fn system_preferences() -> SystemPreferences {
         high_contrast: HIGH_CONTRAST.with(|s| s.peek()),
         locales: LOCALES.with(|s| s.peek()),
         text_scale: text_scale(),
+        today: today(),
     }
 }
 
@@ -165,6 +170,16 @@ pub fn use_text_scale() -> TextScale {
 /// Non-reactive [`use_text_scale`].
 pub fn text_scale() -> TextScale {
     TEXT_SCALE.with(|s| s.peek())
+}
+
+/// The date it is where the user is, `None` where the platform cannot say. It changes as the user's local midnight passes, so a view that shows it follows the turn of the day.
+pub fn use_today() -> Option<LocalDate> {
+    TODAY.with(|s| s.get())
+}
+
+/// Non-reactive [`use_today`], for event handlers.
+pub fn today() -> Option<LocalDate> {
+    TODAY.with(|s| s.peek())
 }
 
 #[cfg(test)]

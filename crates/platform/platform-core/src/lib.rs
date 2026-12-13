@@ -25,6 +25,9 @@ pub mod focus_boundary;
 pub mod guest;
 pub mod history;
 pub mod key_pairing;
+pub mod local_date;
+#[cfg(feature = "local-day")]
+pub mod local_day;
 pub mod location_format;
 pub mod location_source;
 mod logical_extent;
@@ -78,6 +81,9 @@ pub use history::{
     rewrite_location_history, set_anchor_revealer, set_location_locale, unfollow_location_history,
 };
 pub use key_pairing::KeyPairing;
+pub use local_date::LocalDate;
+#[cfg(feature = "local-day")]
+pub use local_day::LocalDay;
 pub use location_format::{
     LocationFormat, installed_location_format, location_format, set_location_format,
 };

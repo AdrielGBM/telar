@@ -1,6 +1,8 @@
-//! The browser's [`SystemPreferences`]: media queries for appearance, `navigator.languages` for locales and the root font size for the text scale, with the listeners that report changes.
+//! The browser's [`SystemPreferences`]: media queries for appearance, `navigator.languages` for locales, the root font size for the text scale and the browser's clock and time zone for the date, with the listeners that report changes.
 
-use platform_core::{ColorScheme, LocaleTag, SystemPreferences, TextScale};
+use std::time::Duration;
+
+use platform_core::{ColorScheme, LocalDate, LocaleTag, SystemPreferences, TextScale};
 
 use crate::dom;
 
@@ -35,6 +37,7 @@ impl MediaAnswers {
         self,
         locales: Vec<LocaleTag>,
         text_scale: TextScale,
+        today: Option<LocalDate>,
     ) -> SystemPreferences {
         let color_scheme = match (self.dark, self.light) {
             (Some(true), _) => Some(ColorScheme::Dark),
@@ -51,6 +54,7 @@ impl MediaAnswers {
             high_contrast,
             locales,
             text_scale,
+            today,
         }
     }
 }
@@ -64,7 +68,7 @@ pub fn read() -> SystemPreferences {
         more_contrast: matches(MORE_CONTRAST),
         forced_colors: matches(FORCED_COLORS),
     }
-    .into_preferences(languages(), root_text_scale())
+    .into_preferences(languages(), root_text_scale(), today())
 }
 
 // A browser that does not know a media feature parses the whole query to `not all`, which is how "unsupported" is told apart from "does not match".
@@ -103,4 +107,45 @@ fn languages() -> Vec<LocaleTag> {
         return platform_core::platform_locales(listed);
     }
     platform_core::platform_locales(navigator.language())
+}
+
+/// The date it is where the reader is, by the browser's clock and time zone.
+fn today() -> Option<LocalDate> {
+    let now = js_sys::Date::new_0();
+    LocalDate::new(
+        i32::try_from(now.get_full_year()).ok()?,
+        u8::try_from(now.get_month() + 1).ok()?,
+        u8::try_from(now.get_date()).ok()?,
+    )
+}
+
+/// The reader's day, kept to tell when the next one begins.
+pub(crate) struct Day {
+    /// When the next day begins, in milliseconds since the epoch.
+    ends: f64,
+}
+
+impl Day {
+    /// The day it is now, or `None` when the browser's clock gives no date.
+    pub(crate) fn now() -> Option<Self> {
+        let now = js_sys::Date::new_0();
+        // A day past the month's last rolls into the next month, and a midnight a time zone change skips becomes the first moment the next day has.
+        let ends = js_sys::Date::new_with_year_month_day(
+            now.get_full_year(),
+            now.get_month() as i32,
+            now.get_date() as i32 + 1,
+        )
+        .get_time();
+        ends.is_finite().then_some(Self { ends })
+    }
+
+    /// Whether the next day has begun, by the wall clock, so a turn after the machine slept sees it even when the timeout set for it has not fired.
+    pub(crate) fn has_ended(&self) -> bool {
+        js_sys::Date::now() >= self.ends
+    }
+
+    /// How long until the next day begins.
+    pub(crate) fn left(&self) -> Duration {
+        Duration::from_secs_f64(((self.ends - js_sys::Date::now()) / 1000.0).max(0.0))
+    }
 }

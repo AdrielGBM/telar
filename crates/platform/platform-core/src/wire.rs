@@ -12,7 +12,7 @@ use raw_window_handle::{
 };
 use semantics_core::LocaleTag;
 use wire_core::{
-    Reader, Shaped, Wire, WireError, Writer, fold_shape, shape_named, wire_enum, wire_struct,
+    Reader, Shaped, Wire, WireError, Writer, fold, fold_shape, shape_named, wire_enum, wire_struct,
 };
 
 use crate::guest::RawHandles;
@@ -20,11 +20,11 @@ use crate::{
     AccessAction, AccessAudit, AccessId, AccessNode, AccessRule, AccessSeverity, AccessViolation,
     ActionSupport, ColorScheme, Cursor, Delivery, DragActions, DragData, DragIcon, DragOffer,
     DragOutcome, DropAction, DropAnswer, DroppedData, Event, FocusBoundary, FocusId, FollowedBy,
-    FullscreenMode, HistoryStep, HistoryUpdate, Ime, Key, KeyboardConvention, LocationFormat,
-    MimeType, ModifiersState, NamedKey, Opening, OutgoingDrag, PointerButton, PointerHover,
-    PointerSource, PressCount, Representation, ResizeEdge, ScrollDelta, SurfaceConventions,
-    SystemPreferences, TextDeletion, TextInput, TextScale, TextSelection, TextWay, WindowCommand,
-    WindowConfig, WindowPosition,
+    FullscreenMode, HistoryStep, HistoryUpdate, Ime, Key, KeyboardConvention, LocalDate,
+    LocationFormat, MimeType, ModifiersState, NamedKey, Opening, OutgoingDrag, PointerButton,
+    PointerHover, PointerSource, PressCount, Representation, ResizeEdge, ScrollDelta,
+    SurfaceConventions, SystemPreferences, TextDeletion, TextInput, TextScale, TextSelection,
+    TextWay, WindowCommand, WindowConfig, WindowPosition,
 };
 
 wire_struct!(crate::build_report::SourceSpot {
@@ -174,12 +174,34 @@ impl Wire for TextScale {
     }
 }
 
+impl Shaped for LocalDate {
+    const SHAPE: u64 = {
+        let hash = fold_shape(fold(shape_named("LocalDate"), b"year"), i32::SHAPE);
+        let hash = fold_shape(fold(hash, b"month"), u8::SHAPE);
+        fold_shape(fold(hash, b"day"), u8::SHAPE)
+    };
+}
+
+impl Wire for LocalDate {
+    fn put(&self, w: &mut Writer) {
+        self.year().put(w);
+        self.month().put(w);
+        self.day().put(w);
+    }
+    fn take(r: &mut Reader<'_>) -> Result<Self, WireError> {
+        let (year, month, day) = (i32::take(r)?, u8::take(r)?, u8::take(r)?);
+        LocalDate::new(year, month, day)
+            .ok_or(WireError::Invalid("a day the calendar does not have"))
+    }
+}
+
 wire_struct!(SystemPreferences {
     color_scheme,
     reduced_motion,
     high_contrast,
     locales,
-    text_scale
+    text_scale,
+    today
 });
 wire_enum!(Event {
     WindowResized { width, height } = 0,

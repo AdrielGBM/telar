@@ -17,6 +17,9 @@ default = []
 # plugin. Off by default: it is the only thing here that reaches for a dynamic loader, and nothing that draws
 # a window needs one.
 dylib = ["dep:libloading", "dep:libc"]
+# Reading the date it is where the user is from the system's clock and time zone, for a native runner to
+# report it and wake when it turns over. Off by default: a browser reads its own clock instead.
+local-day = ["dep:jiff"]
 
 [dependencies]
 geometry-core = { workspace = true }
@@ -24,6 +27,15 @@ reactive-local = { workspace = true }
 semantics-core = { workspace = true }
 wire-core = { workspace = true }
 
+# Defaults off for `tz-fat` and `perf-inline`, which reading one date does not need; what stays is what each OS keeps its
+# time zones in: zoneinfo on Unix, the concatenated file on Android, and a bundled copy on Windows, which has neither.
+jiff = { version = "1.1.1", default-features = false, features = [
+    "std",
+    "tz-system",
+    "tzdb-zoneinfo",
+    "tzdb-concatenated",
+    "tzdb-bundle-platform",
+], optional = true }
 raw-window-handle = { workspace = true }
 serde = { workspace = true, features = ["derive"] }
 thiserror = { workspace = true }

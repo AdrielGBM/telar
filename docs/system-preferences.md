@@ -1,8 +1,9 @@
 # System preferences
 
 The user has already told their system how they want interfaces to look: light or dark, with less motion,
-with more contrast, with larger text, in these languages, in this order. A Telar application reads all of that
-as one value, `SystemPreferences`, on every target, and follows changes live.
+with more contrast, with larger text, in these languages, in this order. It also knows what day it is where they
+are. A Telar application reads all of that as one value, `SystemPreferences`, on every target, and follows changes
+live.
 
 ```rust
 use telar::{ColorScheme, use_color_scheme, use_preferred_locales, use_reduced_motion};
@@ -19,6 +20,7 @@ let languages = use_preferred_locales(); // ["es-CL", "es", "en"]
 | `high_contrast` | `Option<bool>` | the platform cannot say |
 | `locales` | `Vec<LocaleTag>` (most preferred first) | empty |
 | `text_scale` | `TextScale` (a finite factor above zero) | never unknown: a platform with no such setting, or one it cannot read, says `TextScale::UNSCALED` (1.0) |
+| `today` | `Option<LocalDate>` | the platform cannot say what day it is where the user is |
 
 Unknown is never quietly turned into a default. `None` and "the user said no" are different answers, and an
 application keeps its own default for the first. The text scale is the one field with no such gap: a scale nobody
@@ -31,7 +33,7 @@ flips.
 
 | Function | Reactive | Returns |
 | --- | --- | --- |
-| `use_system_preferences()` | yes, all five fields | `SystemPreferences`, as the system reported it |
+| `use_system_preferences()` | yes, all six fields | `SystemPreferences`, as the system reported it |
 | `use_color_scheme()` | yes | `Option<ColorScheme>` |
 | `use_reduced_motion()` | yes | `Option<bool>`, the app's override while it sets one (see [Choosing reduced motion](#choosing-reduced-motion)) |
 | `use_system_reduced_motion()` | yes | `Option<bool>`, the system's alone |
@@ -39,6 +41,7 @@ flips.
 | `use_system_high_contrast()` | yes | `Option<bool>`, the system's alone |
 | `use_preferred_locales()` | yes | `Vec<String>` |
 | `use_text_scale()` | yes | `TextScale` |
+| `use_today()` | yes | `Option<LocalDate>` (see [Today](#today)) |
 | `system_preferences()` | no | `SystemPreferences` as the system reported it, for event handlers |
 
 The tree is built after the first snapshot arrives, so the first layout already follows it. There is no
@@ -46,6 +49,31 @@ flash of the wrong theme.
 
 `set_system_preferences` writes the store. The runner calls it, and a test or a tool with no platform can
 call it too.
+
+## Today
+
+`use_today()` is the calendar date where the user is, in their own time zone: what a calendar marks as today
+and opens on. A `LocalDate` is a year, a month from 1 to 12 and a day that month has; `LocalDate::new(year,
+month, day)` answers `None` for a day the calendar does not have (February 29 only in a leap year), so every
+value names a real day. Dates order from earliest to latest.
+
+```rust
+use telar::use_today;
+
+if let Some(today) = use_today() {
+    let shown = (today.year(), today.month()); // the month a calendar opens on
+}
+```
+
+The date changes while an app runs. Every live platform reports a new snapshot as the user's local midnight
+passes, through the same `Event::SystemPreferencesChanged` as any other change, so a view that reads
+`use_today()` follows the turn of the day without a timer of its own. Each one checks the date against the wall
+clock rather than against its loop's own clock, which stands still while the machine sleeps, so the first turn
+after a night asleep already sees the new day; it also reads the date again with every other snapshot.
+
+`None` means the platform cannot say: a system with no time zone it can read, and a page written ahead of time
+(see [prerender](prerender.md)), which is read on any day. A run with no user to ask is on a fixed date instead,
+2024-03-15, so what it draws does not depend on the day it ran; see [Headless](#where-each-target-reads-them).
 
 ## How they arrive
 
@@ -178,15 +206,15 @@ let locale = negotiate_locale(&system_preferences().locales, &shipped).unwrap_or
 
 ## Where each target reads them
 
-| Target | Color scheme | Reduced motion | High contrast | Locales | Text scale | Changes |
-| --- | --- | --- | --- | --- | --- | --- |
-| Web (both renderers) | `prefers-color-scheme` | `prefers-reduced-motion` | `prefers-contrast: more` or `forced-colors: active` | `navigator.languages` | the root element's font size over 16 px | media-query `change`, `languagechange` |
-| Linux desktop | settings portal `color-scheme` | portal `reduced-motion` | portal `contrast` | `LANGUAGE`, then `LC_ALL`/`LC_MESSAGES`/`LANG` | portal `org.gnome.desktop.interface` `text-scaling-factor`, where the desktop publishes it | portal `SettingChanged` |
-| Windows desktop | the OS theme, via winit | `SPI_GETCLIENTAREAANIMATION` off | `SPI_GETHIGHCONTRAST` | `GetUserPreferredUILanguages` | `TextScaleFactor` under `HKCU\Software\Microsoft\Accessibility` | `WM_SETTINGCHANGE` (`SPI_SETCLIENTAREAANIMATION`, `SPI_SETHIGHCONTRAST`, `intl`), theme change |
-| macOS desktop | the OS appearance, via winit | `accessibilityDisplayShouldReduceMotion` | `accessibilityDisplayShouldIncreaseContrast` | `NSLocale.preferredLanguages` | unscaled: macOS has no system text size | `NSWorkspaceAccessibilityDisplayOptionsDidChangeNotification`, `NSCurrentLocaleDidChangeNotification`, appearance change |
-| Android | `UI_MODE_NIGHT` | `animator_duration_scale` = 0 | `high_text_contrast_enabled` | `LocaleList` (API 24+), else the configuration's one locale | `font_scale` | polled every 500 ms |
-| Terminal | `COLORFGBG` | unknown | unknown | environment, as on Linux | unscaled: a cell is the terminal's size | none |
-| Headless | declared | declared | declared | declared | declared | none |
+| Target | Color scheme | Reduced motion | High contrast | Locales | Text scale | Today | Changes |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Web (both renderers) | `prefers-color-scheme` | `prefers-reduced-motion` | `prefers-contrast: more` or `forced-colors: active` | `navigator.languages` | the root element's font size over 16 px | the browser's local `Date` | media-query `change`, `languagechange`, the local midnight |
+| Linux desktop | settings portal `color-scheme` | portal `reduced-motion` | portal `contrast` | `LANGUAGE`, then `LC_ALL`/`LC_MESSAGES`/`LANG` | portal `org.gnome.desktop.interface` `text-scaling-factor`, where the desktop publishes it | the system clock and time zone | portal `SettingChanged`, the local midnight |
+| Windows desktop | the OS theme, via winit | `SPI_GETCLIENTAREAANIMATION` off | `SPI_GETHIGHCONTRAST` | `GetUserPreferredUILanguages` | `TextScaleFactor` under `HKCU\Software\Microsoft\Accessibility` | the system clock and time zone | `WM_SETTINGCHANGE` (`SPI_SETCLIENTAREAANIMATION`, `SPI_SETHIGHCONTRAST`, `intl`), theme change, the local midnight |
+| macOS desktop | the OS appearance, via winit | `accessibilityDisplayShouldReduceMotion` | `accessibilityDisplayShouldIncreaseContrast` | `NSLocale.preferredLanguages` | unscaled: macOS has no system text size | the system clock and time zone | `NSWorkspaceAccessibilityDisplayOptionsDidChangeNotification`, `NSCurrentLocaleDidChangeNotification`, appearance change, the local midnight |
+| Android | `UI_MODE_NIGHT` | `animator_duration_scale` = 0 | `high_text_contrast_enabled` | `LocaleList` (API 24+), else the configuration's one locale | `font_scale` | the system clock and time zone | polled every 500 ms, and a wake at the local midnight |
+| Terminal | `COLORFGBG` | unknown | unknown | environment, as on Linux | unscaled: a cell is the terminal's size | the system clock and time zone | the local midnight |
+| Headless | declared | declared | declared | declared | declared | declared, 2024-03-15 when not | none |
 
 Notes on the less obvious rows:
 
@@ -215,7 +243,8 @@ Notes on the less obvious rows:
   preferred-language list reach an app that is already running only as far as the locale notification and
   `NSLocale` carry them; macOS applies a new language list fully at the next launch.
 - **No focus polling.** Every desktop source now has a real change signal, so nothing is re-read when a window
-  regains focus.
+  regains focus. The date has no signal to wait on: each loop wakes at the local midnight, and checks the
+  wall clock on every turn in between.
 - **Android.** Reduced motion, high contrast, the font scale and the full locale list come over JNI through the
   activity's `ContentResolver` and `Resources`. `high_text_contrast_enabled` is a secure setting outside the public
   SDK, and `Settings.Secure` reads it by name. If a JNI call fails, only that field is unknown,
@@ -234,7 +263,10 @@ Notes on the less obvious rows:
   })
   ```
 
-  Left undeclared, every field is unknown and text is unscaled. Tests and prerendering both use this.
+  Left undeclared, the snapshot is `SystemPreferences::headless()`: every field unknown and text unscaled, but
+  the date fixed at 2024-03-15, so a test draws the same whatever day it runs on. `cargo telar test` runs its
+  previews on the same snapshot. Prerendering declares its own, with no date (see [prerender](prerender.md)).
+  A test with no platform declares a date through `set_system_preferences`.
 
 ## For a backend author
 
@@ -244,3 +276,8 @@ POSIX environment into ordered `LocaleTag`s following gettext's precedence. A `C
 `LANGUAGE`, as it does in gettext. A name that is no locale is left out with a warning naming the variable, as
 `platform_locales` leaves out a tag another platform reports that does not parse. A backend with no text size setting to read says `TextScale::UNSCALED` in its
 snapshot, by name, rather than leaving it to `..SystemPreferences::default()`.
+
+A live backend also reports a new snapshot as the local date turns over. On a native system,
+`platform_core::LocalDay` (the `local-day` feature) reads the date from the system clock and time zone together
+with the moment the next day begins: report `date()`, wake the loop at `wake_at()`, and read again once
+`has_ended()`, which asks the wall clock and so stays right across a sleep.

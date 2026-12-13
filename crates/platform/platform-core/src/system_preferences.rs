@@ -1,8 +1,10 @@
-//! What the user asked every application on the system for: a color scheme, less motion, more contrast, an ordered list of languages and larger text.
+//! What the user asked every application on the system for: a color scheme, less motion, more contrast, an ordered list of languages and larger text; and the date it is where they are.
 //!
 //! Every field but the text scale can be unknown. A platform that cannot answer says so with `None` (or an empty locale list) rather than guessing, so a consumer can tell "the user wants light" from "nobody said" and keep its own default for the second. The text scale has no such gap: an unset scale and one the platform cannot read both mean text at its designed size, so a platform says [`TextScale::UNSCALED`] for either.
 
 use semantics_core::{LocaleTag, LocaleTagError};
+
+use crate::LocalDate;
 
 /// The light/dark preference, written `light` or `dark` wherever it is spelled out.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
@@ -57,7 +59,7 @@ impl From<ColorScheme> for &'static str {
     }
 }
 
-/// The user's system-wide presentation preferences, as one snapshot.
+/// The user's system-wide presentation preferences, and the date it is where they are, as one snapshot.
 ///
 /// Delivered whole by [`Event::SystemPreferencesChanged`](crate::Event::SystemPreferencesChanged): once before a surface's first resume, and again whenever any field changes.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Hash)]
@@ -72,6 +74,8 @@ pub struct SystemPreferences {
     pub locales: Vec<LocaleTag>,
     /// What the user asked every text to be multiplied by. A platform with no such setting, or one it cannot read, says [`TextScale::UNSCALED`].
     pub text_scale: TextScale,
+    /// The date it is where the user is, in their time zone; `None` when the platform cannot say. A live platform reports the next one as its local midnight passes.
+    pub today: Option<LocalDate>,
 }
 
 /// How much larger than its design the user wants text drawn: `1.0` as designed, `2.0` twice the size. Always finite and above zero, so a reader never has to guard a scale that would make text vanish.
@@ -109,6 +113,14 @@ impl std::hash::Hash for TextScale {
 }
 
 impl SystemPreferences {
+    /// What a run with no user to ask reports, a test or a preview drawn without a window: every preference unknown, text unscaled, and the date fixed at 2024-03-15, so what the run draws does not depend on the day it ran.
+    pub fn headless() -> Self {
+        Self {
+            today: LocalDate::new(2024, 3, 15),
+            ..Self::default()
+        }
+    }
+
     /// `Some(true)` for a dark preference, `None` when the scheme is unknown.
     pub fn prefers_dark(&self) -> Option<bool> {
         self.color_scheme.map(|scheme| scheme == ColorScheme::Dark)

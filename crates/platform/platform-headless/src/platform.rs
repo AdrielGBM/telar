@@ -50,7 +50,7 @@ pub struct HeadlessPlatform {
 }
 
 impl HeadlessPlatform {
-    /// A `width`×`height` offscreen surface at scale 1.0, one render frame, every system preference unknown and a pointer that hovers.
+    /// A `width`×`height` offscreen surface at scale 1.0, one render frame, the system preferences of [`SystemPreferences::headless`] and a pointer that hovers.
     pub fn new(width: u32, height: u32) -> Self {
         Self {
             width,
@@ -58,7 +58,7 @@ impl HeadlessPlatform {
             frames: 1,
             sink: None,
             surface_sink: None,
-            system_preferences: SystemPreferences::default(),
+            system_preferences: SystemPreferences::headless(),
             pointer_hover: PointerHover::Available,
             resizes: Vec::new(),
             location: Vec::new(),
@@ -82,7 +82,7 @@ impl HeadlessPlatform {
         self
     }
 
-    /// The preferences every surface is told the user has, delivered before it first resumes. There is no user here to ask, so a test or a prerender declares them; left alone, every field is unknown.
+    /// The preferences every surface is told the user has, delivered before it first resumes. There is no user here to ask, so a test or a prerender declares them; left alone, they are [`SystemPreferences::headless`]: every field unknown but the date, fixed so a run draws the same whatever day it runs on.
     pub fn with_system_preferences(mut self, preferences: SystemPreferences) -> Self {
         self.system_preferences = preferences;
         self

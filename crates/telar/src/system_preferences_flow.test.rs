@@ -10,8 +10,8 @@ use std::sync::Arc;
 use common::FillApp;
 use platform_headless::HeadlessPlatform;
 use telar::{
-    App, AppConfig, AppPathsProvider, Color, ColorScheme, LayoutItem, NoPaths, SystemPreferences,
-    run_with_platform, system_preferences,
+    App, AppConfig, AppPathsProvider, Color, ColorScheme, LayoutItem, LocalDate, NoPaths,
+    SystemPreferences, run_with_platform, system_preferences,
 };
 
 struct Recorder {
@@ -20,12 +20,14 @@ struct Recorder {
     snapshots: Rc<RefCell<Vec<SystemPreferences>>>,
     seen_at_build: Rc<RefCell<Option<SystemPreferences>>>,
     reduced_motion_at_build: Rc<RefCell<Option<Option<bool>>>>,
+    today_at_build: Rc<RefCell<Option<Option<LocalDate>>>>,
 }
 
 impl App for Recorder {
     fn root(&self) -> Box<dyn LayoutItem> {
         *self.seen_at_build.borrow_mut() = Some(system_preferences());
         *self.reduced_motion_at_build.borrow_mut() = Some(telar::use_reduced_motion());
+        *self.today_at_build.borrow_mut() = Some(telar::use_today());
         self.fill.root()
     }
 
@@ -39,6 +41,10 @@ impl App for Recorder {
 }
 
 fn run(preferences: SystemPreferences) -> Recorder {
+    run_on(HeadlessPlatform::new(8, 8).with_system_preferences(preferences))
+}
+
+fn run_on(platform: HeadlessPlatform) -> Recorder {
     let recorder = Recorder {
         fill: FillApp {
             color: Color::from_rgb_u8(1, 2, 3),
@@ -47,6 +53,7 @@ fn run(preferences: SystemPreferences) -> Recorder {
         snapshots: Rc::default(),
         seen_at_build: Rc::default(),
         reduced_motion_at_build: Rc::default(),
+        today_at_build: Rc::default(),
     };
     let observed = Recorder {
         fill: FillApp {
@@ -56,12 +63,13 @@ fn run(preferences: SystemPreferences) -> Recorder {
         snapshots: recorder.snapshots.clone(),
         seen_at_build: recorder.seen_at_build.clone(),
         reduced_motion_at_build: recorder.reduced_motion_at_build.clone(),
+        today_at_build: recorder.today_at_build.clone(),
     };
     let day = telar::register_mode("day", || {});
     let night = telar::register_mode("night", || {});
     telar::follow_system(&day, &night);
     run_with_platform::<_, _, ()>(
-        HeadlessPlatform::new(8, 8).with_system_preferences(preferences),
+        platform,
         AppConfig::default(),
         Arc::new(NoPaths) as Arc<dyn AppPathsProvider>,
         recorder,
@@ -79,6 +87,7 @@ fn the_tree_is_built_already_knowing_the_preferences() {
         high_contrast: Some(false),
         locales: vec![telar::locale_tag!("es-CL"), telar::locale_tag!("en")],
         text_scale: telar::TextScale::new(1.25).expect("a scale above zero"),
+        today: LocalDate::new(2031, 12, 31),
     };
     let observed = run(declared.clone());
     assert_eq!(observed.seen_at_build.borrow().as_ref(), Some(&declared));
@@ -120,5 +129,14 @@ fn the_apps_reduced_motion_override_outlasts_the_systems_snapshot() {
             .map(|p| p.reduced_motion),
         Some(Some(true)),
         "the snapshot still says what the system reported"
+    );
+}
+
+#[test]
+fn a_headless_run_left_alone_is_on_a_fixed_date() {
+    let observed = run_on(HeadlessPlatform::new(8, 8));
+    assert_eq!(
+        *observed.today_at_build.borrow(),
+        Some(LocalDate::new(2024, 3, 15))
     );
 }

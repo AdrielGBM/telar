@@ -163,6 +163,15 @@ impl<H: EventHandler<WinitWindow>> ApplicationHandler<UserEvent> for WinitRunner
     fn new_events(&mut self, _event_loop: &ActiveEventLoop, cause: StartCause) {
         self.timer_has_fired = matches!(cause, StartCause::ResumeTimeReached { .. });
         self.handler.new_events();
+        if let Some(window) = &self.window
+            && let Some(preferences) = self.preferences.roll_day()
+        {
+            self.handler.on_event(
+                Event::SystemPreferencesChanged { preferences },
+                window.now(),
+                window,
+            );
+        }
     }
 
     fn about_to_wait(&mut self, event_loop: &ActiveEventLoop) {
@@ -171,16 +180,21 @@ impl<H: EventHandler<WinitWindow>> ApplicationHandler<UserEvent> for WinitRunner
                 self.handler.on_event(event, window.now(), window);
             }
         }
-        if let Some(deadline) = self.handler.about_to_wait() {
-            // Only on timer expiry, not every drain; reactive changes call it themselves via `flush_notify`.
-            if self.timer_has_fired
-                && let Some(window) = &self.window
-            {
-                window.request_redraw();
-            }
-            event_loop.set_control_flow(ControlFlow::WaitUntil(deadline));
-        } else {
-            event_loop.set_control_flow(ControlFlow::Wait);
+        let paced = self.handler.about_to_wait();
+        // Only on timer expiry, not every drain; reactive changes call it themselves via `flush_notify`.
+        if paced.is_some()
+            && self.timer_has_fired
+            && let Some(window) = &self.window
+        {
+            window.request_redraw();
+        }
+        match paced
+            .into_iter()
+            .chain(self.preferences.next_day_at())
+            .min()
+        {
+            Some(deadline) => event_loop.set_control_flow(ControlFlow::WaitUntil(deadline)),
+            None => event_loop.set_control_flow(ControlFlow::Wait),
         }
     }
 
@@ -690,6 +704,9 @@ impl ApplicationHandler<UserEvent> for WinitMultiRunner {
     fn new_events(&mut self, _event_loop: &ActiveEventLoop, cause: StartCause) {
         // Only on a real timer expiry, not every event-queue drain.
         self.timer_has_fired = matches!(cause, StartCause::ResumeTimeReached { .. });
+        if let Some(preferences) = self.preferences.roll_day() {
+            self.broadcast_preferences(preferences);
+        }
     }
 
     fn about_to_wait(&mut self, event_loop: &ActiveEventLoop) {
@@ -723,7 +740,7 @@ impl ApplicationHandler<UserEvent> for WinitMultiRunner {
         }
 
         // Wake each animating surface for its own frame on a timer tick; reactive changes call `request_redraw` themselves via `flush_notify`.
-        let mut next_wake: Option<std::time::Instant> = None;
+        let mut next_wake: Option<std::time::Instant> = self.preferences.next_day_at();
         for surface in self.surfaces.values() {
             if let Some(deadline) = surface.pace {
                 if self.timer_has_fired {

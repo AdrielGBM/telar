@@ -55,6 +55,7 @@ pub fn parse_served_state(json: &str) -> Option<ServedState> {
                 })
                 .unwrap_or_default(),
             text_scale: TextScale::UNSCALED,
+            today: None,
         },
         surface: (
             number(&field(&surface, "width")?)?,

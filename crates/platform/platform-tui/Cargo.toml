@@ -12,7 +12,7 @@ repository = { workspace = true }
 
 [dependencies]
 geometry-core = { workspace = true }
-platform-core = { workspace = true }
+platform-core = { workspace = true, features = ["local-day"] }
 services-core = { workspace = true, features = ["system-paths"] }
 
 # Without `derive-more`: it exists for `Display` on crossterm's own key and event enums, which nothing here formats.

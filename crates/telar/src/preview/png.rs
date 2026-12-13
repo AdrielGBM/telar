@@ -21,6 +21,7 @@ pub fn run_preview_png(
     }
     crate::runner::install_preview_text_metrics(&config);
     ui_core::set_surface_conventions(crate::runner::preview_conventions());
+    preferences_core::set_system_preferences(platform_core::SystemPreferences::headless());
     ui_core::open_surface_font_family(config.font_family.clone());
     ui_core::set_surface_uri_schemes(config.uri_schemes.clone());
     let viewport = Size::new(

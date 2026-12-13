@@ -24,6 +24,7 @@ fn a_page_s_state_reads_back_as_the_inputs_it_was_written_from() {
                     platform_core::locale_tag!("en")
                 ],
                 text_scale: TextScale::UNSCALED,
+                today: None,
             },
             surface: (1280, 800),
             signals: vec![
