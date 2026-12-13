@@ -5,12 +5,17 @@ use crate::controls::date_picker::date_picker_day::{DatePickerDayProps, date_pic
 use crate::controls::date_picker::date_picker_period::{
     DatePickerPeriodProps, date_picker_period,
 };
-use crate::controls::date_picker::days::{DateRange, Month, Periods, Shown, View, iso_key};
+use crate::controls::date_picker::days::{
+    DatePreset, DateRange, Month, Periods, Picks, Shown, View, iso_key,
+};
 use crate::forms::field_group::context::FieldGroupContext;
 
 use crate::{Mark, shared, strings};
-use telar::{ControlSize, GridStep, NodeId, RovingGroup, use_membership};
+use telar::{Binding, ControlSize, GridStep, NodeId, RovingGroup, use_membership};
 use telar_i18n::{Calendar, CalendarAlgorithm, Date, DateStep, Iso};
+
+/// How far past the width a month takes the days of a picker given more room grow, before what is left goes either side of it.
+const GROWTH: f32 = 1.5;
 
 /// A date picker: the days of a month laid out in weeks, walked with the arrows and picked with a press, Enter or Space, a day at a time or a range of them. High-level sugar; lives in `telar-components`, not the kernel, so an app can drop it or ship its own.
 ///
@@ -50,9 +55,15 @@ pub struct Props {
     /// Takes the keyboard on the day it stands on as it is built, the day picked, today or the first shown, as a picker opened in a [`popover`](crate::popover) from a field does.
     #[props(default)]
     pub autofocus: bool,
-    /// Runs with the day picked, whenever one is.
+    /// Choices beside the days that pick a day or a range in one press, "Today" or "Last 7 days", in a group a reader hears as Presets, each a toggle button pressed while what it picks is what the picker holds. Empty (the default) shows none.
+    #[props(into, default)]
+    pub presets: Reactive<Vec<DatePreset>>,
+    /// Runs with the day picked, whenever one is, by a press on it or by a preset that picks one day.
     #[props(some, default)]
     pub on_select: Option<Handler<fn(Date<Iso>)>>,
+    /// Runs with the range once its last day is picked, or once a preset picks it whole: what a picker of a [`range`](Self::range) is done with.
+    #[props(some, default)]
+    pub on_range: Option<Handler<fn(DateRange)>>,
     /// How large the days, the headings and the buttons are drawn.
     #[props(default)]
     pub size: ControlSize,
@@ -156,10 +167,11 @@ if props.autofocus {
     roving.reach(start);
 }
 let pick: Rc<dyn Fn(Date<Iso>)> = {
-    let (out_of_reach, disabled, on_select) = (
+    let (out_of_reach, disabled, on_select, on_range) = (
         Rc::clone(&out_of_reach),
         Rc::clone(&disabled),
         props.on_select.clone(),
+        props.on_range.clone(),
     );
     Rc::new(move |date: Date<Iso>| {
         if disabled() || out_of_reach(date) {
@@ -169,8 +181,12 @@ let pick: Rc<dyn Fn(Date<Iso>)> = {
         match range {
             Some(range) => match anchor.peek() {
                 Some(first) => {
-                    range.set(Some(DateRange::new(first, date)));
+                    let picked = DateRange::new(first, date);
+                    range.set(Some(picked));
                     anchor.set(None);
+                    if let Some(on_range) = &on_range {
+                        on_range.run(picked);
+                    }
                 }
                 None => {
                     range.set(Some(DateRange::new(date, date)));
@@ -181,6 +197,50 @@ let pick: Rc<dyn Fn(Date<Iso>)> = {
         }
         if let Some(on_select) = &on_select {
             on_select.run(date);
+        }
+    })
+};
+let presets = props.presets.clone();
+let chosen_by = move |picks: Picks| -> Binding<bool> {
+    match range {
+        Some(range) => range.is(Some(picks.as_range())),
+        None => value.is(Some(picks.as_range().start())),
+    }
+};
+let within_reach = {
+    let out_of_reach = Rc::clone(&out_of_reach);
+    move |picks: Picks| {
+        let picked = picks.as_range();
+        !out_of_reach(picked.start()) && !out_of_reach(picked.end())
+    }
+};
+let apply: Rc<dyn Fn(Picks)> = {
+    let (within_reach, disabled, on_select, on_range) = (
+        within_reach.clone(),
+        Rc::clone(&disabled),
+        props.on_select.clone(),
+        props.on_range.clone(),
+    );
+    Rc::new(move |picks: Picks| {
+        if disabled() || !within_reach(picks) {
+            return;
+        }
+        let picked = picks.as_range();
+        active.set(picked.start());
+        shown.set(Shown::from(&calendar(), picked.start()));
+        view.set(View::Days);
+        match range {
+            Some(range) => {
+                range.set(Some(picked));
+                anchor.set(None);
+            }
+            None => value.set(Some(picked.start())),
+        }
+        if let (Picks::Day(day), Some(on_select)) = (picks, &on_select) {
+            on_select.run(day);
+        }
+        if let (Some(_), Some(on_range)) = (range, &on_range) {
+            on_range.run(picked);
         }
     })
 };
@@ -291,43 +351,54 @@ let grid_width =
 let day_disabled = Rc::clone(&disabled);
 let unavailable = move || day_disabled();
 
+let widest_month = grid_width * GROWTH;
+
 [view]
-col role:namedgroup a11y_label:$props.label gap:(shared::gap_sm(size))
-        font_size:(size.text_scale())em color:(if unavailable() { shared::muted() } else { $text.ink })
-    row align:center gap:(shared::gap_xs(size))
-        button icon:Mark::ChevronBack label:(previous()) variant:ghost tone:ink size:size
-                disabled:(unavailable()) on_press:(move || turn(-1))
-        button label:(title()) variant:ghost tone:ink size:size grow:1
-                disabled:(unavailable()) on_press:(move || open())
-        button icon:Mark::ChevronForward label:(next()) variant:ghost tone:ink size:size
-                disabled:(unavailable()) on_press:(move || turn(1))
-    match $view as now key *now
-        View::Days
-            row gap:(shared::gap_lg(size)) align:start wrap node_id:grids
-                for month in $shown_months key month.key()
-                    col gap:(shared::gap_xs(size))
-                        if months > 1
-                            text "{calendar().month_title(month.first())}" text_align:center font_weight:600 a11y:hidden
-                        col role:grid a11y_label:(calendar().month_title(month.first())) gap:(shared::gap_xs(size))
-                            row role:row gap:(shared::gap_xs(size))
-                                if week_numbers
-                                    text "{strings::text(strings::WEEK)}" width:(shared::control_height(size)) text_align:center color:(shared::muted()) font_size:0.75em a11y:hidden
-                                for weekday in calendar().weekdays().to_vec()
-                                    box role:columnheader a11y_label:(weekday.long().to_string()) width:(shared::control_height(size)) justify:center
-                                        text "{weekday.narrow()}" text_align:center color:(shared::muted()) a11y:hidden
-                            for week in month.weeks(&calendar())
+row gap:(shared::gap_lg(size)) align:start justify:center wrap
+    if !presets.get().is_empty()
+        col role:namedgroup a11y_label:(strings::text(strings::PRESETS)) gap:(shared::gap_xs(size))
+            for preset in presets.get() key preset.label().to_string()
+                let chosen = chosen_by(preset.picks())
+                button label:(preset.label().to_string()) variant:ghost tone:ink size:size
+                        selected:chosen
+                        disabled:(unavailable() || !within_reach(preset.picks()))
+                        on_press:(move || apply(preset.picks()))
+    col role:namedgroup a11y_label:$props.label gap:(shared::gap_sm(size)) grow:1 min_width:grid_width
+            font_size:(size.text_scale())em color:(if unavailable() { shared::muted() } else { $text.ink })
+        row align:center gap:(shared::gap_xs(size))
+            button icon:Mark::ChevronBack label:(previous()) variant:ghost tone:ink size:size
+                    disabled:(unavailable()) on_press:(move || turn(-1))
+            button label:(title()) variant:ghost tone:ink size:size grow:1
+                    disabled:(unavailable()) on_press:(move || open())
+            button icon:Mark::ChevronForward label:(next()) variant:ghost tone:ink size:size
+                    disabled:(unavailable()) on_press:(move || turn(1))
+        match $view as now key *now
+            View::Days
+                row gap:(shared::gap_lg(size)) align:start justify:center wrap node_id:grids
+                    for month in $shown_months key month.key()
+                        col gap:(shared::gap_xs(size)) grow:1 min_width:grid_width max_width:widest_month
+                            if months > 1
+                                text "{calendar().month_title(month.first())}" text_align:center font_weight:600 a11y:hidden
+                            col role:grid a11y_label:(calendar().month_title(month.first())) gap:(shared::gap_xs(size))
                                 row role:row gap:(shared::gap_xs(size))
                                     if week_numbers
-                                        text "{calendar().number(i64::from(calendar().week_of_year(week[0].0)))}" width:(shared::control_height(size)) height:(shared::control_height(size))
-                                                text_align:center color:(shared::muted()) font_size:0.75em a11y:hidden
-                                    for (date, in_month) in week
-                                        date_picker_day date:date in_month:in_month roving:(roving.clone()) active:active picked:value range:range
-                                                algorithm:algorithm pick:(Rc::clone(&pick)) out_of_reach:(Rc::clone(&out_of_reach)) disabled:(unavailable()) size:size
-        View::Periods(periods)
-            col role:grid a11y_label:(title()) gap:(shared::gap_xs(size)) width:grid_width node_id:period_grid
-                for line in $rows key iso_key(line[0])
-                    row role:row gap:(shared::gap_xs(size))
-                        for period in line
-                            date_picker_period period:period periods:(periods) roving:(period_roving.clone()) cursor:cursor showing:(shown_day())
-                                    algorithm:algorithm pick:(Rc::clone(&pick_period)) out_of_reach:(Rc::new(move |period| period_out_of_reach(periods, period)) as Rc<dyn Fn(Date<Iso>) -> bool>)
-                                    disabled:(unavailable()) size:size
+                                        text "{strings::text(strings::WEEK)}" width:(shared::control_height(size)) text_align:center color:(shared::muted()) font_size:0.75em a11y:hidden
+                                    for weekday in calendar().weekdays().to_vec()
+                                        box role:columnheader a11y_label:(weekday.long().to_string()) min_width:(shared::control_height(size)) grow:1 basis:0 justify:center
+                                            text "{weekday.narrow()}" text_align:center color:(shared::muted()) a11y:hidden
+                                for week in month.weeks(&calendar())
+                                    row role:row gap:(shared::gap_xs(size))
+                                        if week_numbers
+                                            text "{calendar().number(i64::from(calendar().week_of_year(week[0].0)))}" width:(shared::control_height(size)) height:(shared::control_height(size))
+                                                    text_align:center color:(shared::muted()) font_size:0.75em a11y:hidden
+                                        for (date, in_month) in week
+                                            date_picker_day date:date in_month:in_month roving:(roving.clone()) active:active picked:value range:range
+                                                    algorithm:algorithm pick:(Rc::clone(&pick)) out_of_reach:(Rc::clone(&out_of_reach)) disabled:(unavailable()) size:size
+            View::Periods(periods)
+                col role:grid a11y_label:(title()) gap:(shared::gap_xs(size)) min_width:grid_width node_id:period_grid
+                    for line in $rows key iso_key(line[0])
+                        row role:row gap:(shared::gap_xs(size))
+                            for period in line
+                                date_picker_period period:period periods:(periods) roving:(period_roving.clone()) cursor:cursor showing:(shown_day())
+                                        algorithm:algorithm pick:(Rc::clone(&pick_period)) out_of_reach:(Rc::new(move |period| period_out_of_reach(periods, period)) as Rc<dyn Fn(Date<Iso>) -> bool>)
+                                        disabled:(unavailable()) size:size

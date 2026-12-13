@@ -50,6 +50,7 @@ pub(crate) const NOTICE: &str = "notice";
 pub(crate) const NOTIFICATIONS: &str = "notifications";
 pub(crate) const OPACITY: &str = "opacity";
 pub(crate) const POSITION_OF: &str = "position_of";
+pub(crate) const PRESETS: &str = "presets";
 pub(crate) const PREVIOUS_MONTH: &str = "previous_month";
 pub(crate) const PREVIOUS_YEAR: &str = "previous_year";
 pub(crate) const PREVIOUS_YEARS: &str = "previous_years";
@@ -578,6 +579,14 @@ static CATALOG: Catalog = Catalog {
                         Part::Arg("count"),
                     ]),
                 ),
+            ],
+        },
+        Entry {
+            key: PRESETS,
+            messages: &[
+                (locale_tag!("ar"), Message::Plain("اختيارات سريعة")),
+                (locale_tag!("en"), Message::Plain("Presets")),
+                (locale_tag!("es"), Message::Plain("Atajos")),
             ],
         },
         Entry {

@@ -218,7 +218,7 @@ pub use controls::combobox::combobox::{ComboboxProps, ComboboxTokens, combobox};
 pub use controls::date_input::date_input::{DateInputProps, date_input};
 pub use controls::date_input::date_range_input::{DateRangeInputProps, date_range_input};
 pub use controls::date_picker::date_picker::{DatePickerProps, date_picker};
-pub use controls::date_picker::days::DateRange;
+pub use controls::date_picker::days::{DatePreset, DateRange, today};
 pub use controls::input_frame::input_frame::{InputFrameProps, input_frame};
 pub use controls::number_input::number_input::{
     Format, NumberButtons, NumberInputProps, NumberInputTokens, Parse, number_input,

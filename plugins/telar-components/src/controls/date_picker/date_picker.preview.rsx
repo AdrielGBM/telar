@@ -1,9 +1,9 @@
 [logic]
-use crate::DateRange;
+use crate::{DatePreset, DateRange, today};
 use std::rc::Rc;
 use telar::preview::by_role;
-use telar::{Key, NamedKey, Role};
-use telar_i18n::{CalendarAlgorithm, Date, Iso};
+use telar::{AnchorAlign, Key, NamedKey, Role};
+use telar_i18n::{Calendar, CalendarAlgorithm, Date, DateStep, Iso, Length, format_date};
 
 fn day(month: u8, day: u8) -> Date<Iso> {
     Date::try_new_iso(2024, month, day).expect("a real date")
@@ -11,6 +11,17 @@ fn day(month: u8, day: u8) -> Date<Iso> {
 
 fn weekend(date: Date<Iso>) -> bool {
     matches!(date.weekday() as u8, 6 | 7)
+}
+
+fn presets() -> Vec<DatePreset> {
+    let today = today().unwrap_or(day(3, 15));
+    let calendar = Calendar::current(None);
+    let back = |days: i32| calendar.step(today, DateStep::Days(-days)).unwrap_or(today);
+    vec![
+        DatePreset::day("Today", today),
+        DatePreset::range("Last 7 days", DateRange::new(back(6), today)),
+        DatePreset::range("Last 30 days", DateRange::new(back(29), today)),
+    ]
 }
 
 [previews "Controls/Date picker" layout:centered]
@@ -86,6 +97,34 @@ date_picker label:"Stay" range:stay months:3
 canvas.expect(by_role(Role::Grid).named("March 2024"))?;
 canvas.expect(by_role(Role::Grid).named("May 2024"))?;
 canvas.expect(by_role(Role::Button).named("March 2024 \u{2013} May 2024"))?;
+
+[preview "Presets" values(span:signal(None::<DateRange>)) tags:[stateful] matrix:themes]
+date_picker label:"Report" range:span presets:(presets())
+
+[play]
+let week = by_role(Role::Button).named("Last 7 days");
+let today = by_role(Role::Button).named("Today");
+canvas.expect(by_role(Role::NamedGroup).named("Presets"))?;
+canvas.click(week.clone())?;
+canvas.expect_toggled(week.clone(), true)?;
+canvas.click(today.clone())?;
+canvas.expect_toggled(today.clone(), true)?;
+canvas.expect_toggled(week.clone(), false)?;
+
+[preview "From a button" args(picked:Some(day(3, 15))) values(open:signal(false)) tags:[stateful] matrix:themes]
+popover control:open label:"Delivery date" align:(AnchorAlign::Center)
+    button slot:"trigger" variant:outline
+            label:(picked.get().map_or_else(|| "Pick a date".to_string(), |date| format_date(date, Length::Long)))
+        glyph slot:"leading" shape:Mark::Calendar
+    date_picker label:"Delivery date" value:picked autofocus on_select:(move |_| open.set(false))
+
+[play]
+let opener = by_role(Role::Button).named("March 15, 2024");
+canvas.click(opener.clone())?;
+canvas.expect_focused(by_role(Role::GridCell).named("Friday, March 15, 2024"))?;
+canvas.click(by_role(Role::GridCell).named("Friday, March 22, 2024"))?;
+canvas.expect_absent(by_role(Role::Dialog))?;
+canvas.expect(by_role(Role::Button).named("March 22, 2024"))?;
 
 [preview "Limits and booked days" args(picked:Some(day(3, 15))) tags:[stateful] matrix:themes]
 date_picker label:"Appointment" value:picked min:(day(3, 4)) max:(day(4, 26)) unavailable:(Rc::new(weekend) as Rc<dyn Fn(Date<Iso>) -> bool>)

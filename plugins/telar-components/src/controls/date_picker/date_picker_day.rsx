@@ -92,10 +92,10 @@ let in_month = props.in_month;
 if in_month
     box role:gridcell a11y_label:(calendar().full_date(date)) toggled:(chosen()) disabled:(unavailable())
             roving:(roving.clone()) focus_id:held on_press:press
-            width:(shared::control_height(size)) height:(shared::control_height(size)) align:center justify:center
+            min_width:(shared::control_height(size)) grow:1 basis:0 height:(shared::control_height(size)) align:center justify:center
             radius:(shared::radius_control()) fill:(fill()) stroke:(edge()) stroke_width:1
             hover_style:(shared::hover_wash())
         text "{calendar().number(i64::from(calendar().day_of_month(date)))}" color:(ink()) text_align:center
                 font_weight:(if is_today() { 600 } else { 400 }) a11y:hidden
 else
-    box width:(shared::control_height(size)) height:(shared::control_height(size)) a11y:hidden
+    box min_width:(shared::control_height(size)) grow:1 basis:0 height:(shared::control_height(size)) a11y:hidden

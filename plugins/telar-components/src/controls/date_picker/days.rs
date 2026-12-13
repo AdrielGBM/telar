@@ -33,6 +33,59 @@ impl DateRange {
     }
 }
 
+/// A choice a [`date_picker`](crate::date_picker) offers beside its days, picking a day or a range in one press: "Today", "Last 7 days". Work its dates out from [`today`] where they hang on it, inside the closure handed to `presets`, so they move on as the day does.
+#[derive(Clone, Debug, PartialEq)]
+pub struct DatePreset {
+    label: String,
+    picks: Picks,
+}
+
+/// What a [`DatePreset`] picks.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Picks {
+    /// One day.
+    Day(Date<Iso>),
+    /// A range of days.
+    Range(DateRange),
+}
+
+impl DatePreset {
+    /// A choice named `label` that picks `day`. In a picker of a range, it picks the range of that one day.
+    pub fn day(label: impl Into<String>, day: Date<Iso>) -> Self {
+        Self {
+            label: label.into(),
+            picks: Picks::Day(day),
+        }
+    }
+
+    /// A choice named `label` that picks `range`. In a picker of one day, it picks the range's first.
+    pub fn range(label: impl Into<String>, range: DateRange) -> Self {
+        Self {
+            label: label.into(),
+            picks: Picks::Range(range),
+        }
+    }
+
+    /// What the choice is called.
+    pub fn label(&self) -> &str {
+        &self.label
+    }
+
+    pub(crate) fn picks(&self) -> Picks {
+        self.picks
+    }
+}
+
+impl Picks {
+    /// The days it picks, as a range: one day's is that day alone.
+    pub(crate) fn as_range(self) -> DateRange {
+        match self {
+            Self::Day(day) => DateRange::new(day, day),
+            Self::Range(range) => range,
+        }
+    }
+}
+
 /// The months a date picker shows, named by the first day of the first of them.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) struct Shown {
@@ -273,8 +326,8 @@ pub(crate) fn iso_key(date: Date<Iso>) -> (i32, u8, u8) {
     )
 }
 
-/// The day it is where the user is, `None` while the platform cannot say.
-pub(crate) fn today() -> Option<Date<Iso>> {
+/// The day it is where the user is, `None` while the platform cannot say, as on a page written ahead of time. Reactive: read where it is followed, it moves on at midnight, as the [`DatePreset`]s worked out from it should.
+pub fn today() -> Option<Date<Iso>> {
     let today = telar::use_today()?;
     Date::try_new_iso(today.year(), today.month(), today.day()).ok()
 }

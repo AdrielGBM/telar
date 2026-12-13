@@ -135,3 +135,29 @@ fn turning_the_month_under_the_pointer_draws_only_the_month_turned_to() {
     let first = Mounted::grids(&picker.frame());
     assert_eq!(first, ["April 2024"]);
 }
+
+#[test]
+fn days_grow_into_room_up_to_half_again_their_width_and_the_picker_centers_past_that() {
+    let cells = |width: f32| {
+        let mut picker = Mounted::laid_out(1, width);
+        let nodes = picker.frame();
+        let grid = nodes
+            .iter()
+            .find(|node| node.role == Role::Grid)
+            .unwrap()
+            .rect;
+        let day = nodes
+            .iter()
+            .find(|node| node.role == Role::GridCell)
+            .unwrap()
+            .rect;
+        (grid, day)
+    };
+    let (_, natural) = cells(250.0);
+    let (_, phone) = cells(390.0);
+    assert!(phone.width > natural.width, "{phone:?} {natural:?}");
+    let (wide_grid, wide) = cells(1600.0);
+    assert!(wide.width <= natural.width * 1.5 + 1.0, "{wide:?}");
+    let (left, right) = (wide_grid.x, 1600.0 - (wide_grid.x + wide_grid.width));
+    assert!((left - right).abs() < 2.0, "centered: {left} {right}");
+}
