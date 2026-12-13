@@ -216,6 +216,7 @@ impl Role {
                 | Self::EditableComboBox
                 | Self::Disclosure
                 | Self::TreeItem
+                | Self::GridCell
                 | Self::Splitter
         )
     }

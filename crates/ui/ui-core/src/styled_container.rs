@@ -1151,7 +1151,7 @@ impl StyledContainer {
         let group: Rc<dyn crate::roving::Roving> = Rc::new(group.clone());
         self.focusable.roving = Some((Rc::clone(&group), member));
         self.declare_kept();
-        self.once_registered(move |id| group.rove(id))
+        self.once_registered(move |id| group.rove(id, member))
     }
 
     /// [`roving`](Self::roving) for a control that may stand alone: the group and the member it is, or `None` for no group.

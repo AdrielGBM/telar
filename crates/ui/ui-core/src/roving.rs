@@ -1,11 +1,13 @@
-//! [`RovingGroup`]: items that are one Tab stop between them and are walked with the arrows, each holding focus itself as the arrows reach it; or, [made](RovingGroup::each_a_stop) for items that each stay a stop, walked with the arrows as well as with Tab.
+//! [`RovingGroup`]: items that are one Tab stop between them and are walked with the arrows, each holding focus itself as the arrows reach it; or, [made](RovingGroup::each_a_stop) for items that each stay a stop, walked with the arrows as well as with Tab; or laid out as a [grid](RovingGroup::grid) whose steps the caller works out from what each item holds.
 //!
 //! A set of tabs or of radios is one control made of several. Tab enters it once, on the item chosen, and leaves it on the next press; the arrows move focus from item to item and choose the one they reach. Unlike a toolbar, which keeps focus while a cursor walks items that never hold it, every item here is a control of its own that takes focus, so a reader follows the arrows the way it follows Tab. Only the item that is the group's stop right now is in the tab order, and the stop moves with focus: whichever item holds focus is it.
 
+use std::cell::RefCell;
 use std::rc::{Rc, Weak};
 
+use i18n_core::Direction;
 use layout_core::NodeId;
-use platform_core::{ConsumedKeys, Key, ModifiersState};
+use platform_core::{ConsumedKeys, Key, ModifiersState, NamedKey};
 use reactive_core::RwSignal;
 
 use crate::context::current_direction;
@@ -36,6 +38,73 @@ impl RovingAxis {
     }
 }
 
+/// A step the keys take across a [grid](RovingGroup::grid), from the item holding focus: Left and Right are read along the writing direction, and Page Up and Page Down step a page, or with Shift held a page further, as a calendar steps a month and a year.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum GridStep {
+    /// The next item along its row: Right, or Left in a right-to-left surface.
+    Forward,
+    /// The item before it along its row.
+    Backward,
+    /// The item below it: Down.
+    Down,
+    /// The item above it: Up.
+    Up,
+    /// The first item of its row: Home.
+    RowStart,
+    /// The last item of its row: End.
+    RowEnd,
+    /// The item a page on: Page Down.
+    PageForward,
+    /// The item a page back: Page Up.
+    PageBackward,
+    /// The item a longer page on: Shift with Page Down.
+    FarForward,
+    /// The item a longer page back: Shift with Page Up.
+    FarBackward,
+}
+
+impl GridStep {
+    /// The step `key` takes with `modifiers` held in a surface written in `direction`, `None` for a key a grid does not walk with.
+    fn of(key: &Key, modifiers: ModifiersState, direction: Direction) -> Option<Self> {
+        let Key::Named(named) = key else {
+            return None;
+        };
+        if !modifiers.is_plain() {
+            return None;
+        }
+        let (forward, backward) = match direction.is_rtl() {
+            true => (NamedKey::ArrowLeft, NamedKey::ArrowRight),
+            false => (NamedKey::ArrowRight, NamedKey::ArrowLeft),
+        };
+        let far = modifiers.is_shift;
+        Some(match named {
+            key if *key == forward => Self::Forward,
+            key if *key == backward => Self::Backward,
+            NamedKey::ArrowDown => Self::Down,
+            NamedKey::ArrowUp => Self::Up,
+            NamedKey::Home => Self::RowStart,
+            NamedKey::End => Self::RowEnd,
+            NamedKey::PageDown if far => Self::FarForward,
+            NamedKey::PageDown => Self::PageForward,
+            NamedKey::PageUp if far => Self::FarBackward,
+            NamedKey::PageUp => Self::PageBackward,
+            _ => return None,
+        })
+    }
+}
+
+/// How the keys move focus across the group's items.
+enum Walk<T> {
+    /// Along the items in the order they are drawn, by the arrows of an axis.
+    Along(RovingAxis),
+    /// Across a grid, to the item holding what `step` answers for the item holding focus; one not drawn yet, as a day in a month a step brings into view, is reached once it is built.
+    Grid {
+        step: Rc<dyn Fn(&T, GridStep) -> Option<T>>,
+        same: fn(&T, &T) -> bool,
+        awaited: RefCell<Option<T>>,
+    },
+}
+
 /// Items that are one stop in the tab order between them: Tab lands on the item chosen, or the first while none is, and the next Tab leaves the group; the arrows, Home and End, pressed alone or with Shift, move focus along the items in the order they are drawn, wrapping at either end, and choose the item they reach. Both pass over an item out of reach, disabled or hidden.
 ///
 /// Each item joins as a member where it is built ([`claim`](Self::claim)), saying whether it is the one chosen and how to choose it, and its control is the item through [`StyledContainer::roving`](crate::StyledContainer::roving). A press or a reader moving to an item gives it focus directly, and the item holding focus is the group's stop, so Tab leaves from wherever focus is.
@@ -48,7 +117,7 @@ impl<T> Clone for RovingGroup<T> {
 }
 
 struct Group<T: 'static> {
-    axis: RovingAxis,
+    walk: Walk<T>,
     each_a_stop: bool,
     items: Members<Item<T>>,
 }
@@ -75,8 +144,8 @@ impl<T: Clone> Clone for Item<T> {
 pub(crate) trait Roving {
     /// The keys an item keeps for the group: the arrows of its axis, Home and End.
     fn keys(&self) -> ConsumedKeys;
-    /// Makes the control `id` one Tab reaches only while it is the group's stop.
-    fn rove(&self, id: FocusId);
+    /// Makes the control `id`, the item `member`, one Tab reaches only while it is the group's stop, giving it focus when it is the item the keys were stepping to as it was built.
+    fn rove(&self, id: FocusId, member: MemberId);
     /// Moves focus from the item `at` to the one `key`, pressed with `modifiers` held, asks for and chooses it, reporting whether it is a press the group walks with: one of its keys pressed plain.
     fn key(&self, at: MemberId, key: &Key, modifiers: ModifiersState) -> bool;
 }
@@ -84,21 +153,21 @@ pub(crate) trait Roving {
 impl<T: Clone + 'static> RovingGroup<T> {
     /// A group walked by the arrows of `axis`, whose items are those drawn inside the box `group` reads, `None` while it has none built.
     pub fn new(axis: RovingAxis, group: impl Fn() -> Option<NodeId> + 'static) -> Self {
-        Self::build(axis, false, group)
+        Self::build(Walk::Along(axis), false, group)
     }
 
     /// A group walked by the arrows of `axis` whose items each stay a stop in the tab order, the arrows only moving focus among them: the headers of an accordion, each a control a reader tabs to, choosing nothing as focus reaches it.
     pub fn each_a_stop(axis: RovingAxis, group: impl Fn() -> Option<NodeId> + 'static) -> Self {
-        Self::build(axis, true, group)
+        Self::build(Walk::Along(axis), true, group)
     }
 
     fn build(
-        axis: RovingAxis,
+        walk: Walk<T>,
         each_a_stop: bool,
         group: impl Fn() -> Option<NodeId> + 'static,
     ) -> Self {
         Self(Rc::new(Group {
-            axis,
+            walk,
             each_a_stop,
             items: Members::new(group),
         }))
@@ -134,8 +203,54 @@ impl<T: Clone + 'static> RovingGroup<T> {
     }
 }
 
+impl<T: Clone + PartialEq + 'static> RovingGroup<T> {
+    /// A group laid out as a grid, whose items are those drawn inside the box `group` reads: the arrows, Home, End, Page Up and Page Down each take a [`GridStep`] from the item holding focus, and `step` answers what the item it reaches holds, or `None` where there is none, as past the last day a calendar offers. The item holding that is chosen and given focus; one not drawn yet, because the step itself brings it into view as a calendar turns to the next month, is chosen and given focus as soon as it is built.
+    pub fn grid(
+        step: impl Fn(&T, GridStep) -> Option<T> + 'static,
+        group: impl Fn() -> Option<NodeId> + 'static,
+    ) -> Self {
+        let walk = Walk::Grid {
+            step: Rc::new(step),
+            same: T::eq,
+            awaited: RefCell::new(None),
+        };
+        Self::build(walk, false, group)
+    }
+
+    /// Chooses the item of a [grid](Self::grid) holding `value` and gives it focus, at once where it is drawn, else as soon as it is built, as a calendar hands focus to a day of the month just picked from a list of months. A group walked along an axis holds no item it is waiting for, and gives focus only to one drawn.
+    pub fn reach(&self, value: T) {
+        match &self.0.walk {
+            Walk::Grid { same, awaited, .. } => self.0.reach_holding(value, *same, awaited),
+            Walk::Along(_) => {
+                if let Some(item) = self.0.holding(&value, T::eq) {
+                    self.0.reach(item);
+                }
+            }
+        }
+    }
+}
+
+impl<T: Clone + 'static> Group<T> {
+    /// The item drawn and in reach holding what `same` takes for `value`.
+    fn holding(&self, value: &T, same: fn(&T, &T) -> bool) -> Option<MemberId> {
+        self.reachable().into_iter().find(|&item| {
+            self.items
+                .get(item)
+                .is_some_and(|item| same(&item.value, value))
+        })
+    }
+
+    /// Reaches the item holding `value` where one is drawn, or waits in `awaited` for one to be built.
+    fn reach_holding(&self, value: T, same: fn(&T, &T) -> bool, awaited: &RefCell<Option<T>>) {
+        match self.holding(&value, same) {
+            Some(item) => self.reach(item),
+            None => *awaited.borrow_mut() = Some(value),
+        }
+    }
+}
+
 impl<T: Clone + 'static> Roving for RovingGroup<T> {
-    fn rove(&self, id: FocusId) {
+    fn rove(&self, id: FocusId, member: MemberId) {
         if self.0.each_a_stop {
             return;
         }
@@ -144,31 +259,42 @@ impl<T: Clone + 'static> Roving for RovingGroup<T> {
         focus::rove(id, move || {
             Weak::upgrade(&group).is_some_and(|group| group.stop() == Some(id))
         });
+        if let Some(item) = self.0.awaited(member) {
+            (item.choose)();
+            focus::request(id);
+        }
     }
 
     fn keys(&self) -> ConsumedKeys {
-        self.0.axis.keys()
+        match &self.0.walk {
+            Walk::Along(axis) => axis.keys(),
+            Walk::Grid { .. } => ConsumedKeys::ARROWS
+                .with(ConsumedKeys::EDGES)
+                .with(ConsumedKeys::PAGING),
+        }
     }
 
     fn key(&self, at: MemberId, key: &Key, modifiers: ModifiersState) -> bool {
-        let Some(movement) = self.0.movement(at, key, modifiers) else {
-            return false;
-        };
-        let reachable = self.0.reachable();
-        if reachable.is_empty() {
-            return false;
+        match &self.0.walk {
+            Walk::Along(axis) => self.0.key_along(*axis, at, key, modifiers),
+            Walk::Grid {
+                step,
+                same,
+                awaited,
+            } => {
+                let Some(grid_step) = GridStep::of(key, modifiers, self.0.direction(at)) else {
+                    return false;
+                };
+                let Some(from) = self.0.items.get(at) else {
+                    return false;
+                };
+                let Some(to) = step(&from.value, grid_step) else {
+                    return true;
+                };
+                self.0.reach_holding(to, *same, awaited);
+                true
+            }
         }
-        let from = reachable.iter().position(|&item| item == at).unwrap_or(0);
-        let target = reachable[key_nav_apply(from, reachable.len(), movement)];
-        let Some(item) = self.0.items.get(target) else {
-            return false;
-        };
-        (item.choose)();
-        // Read after choosing, which may have built the item again under a new id.
-        if let Some(id) = item.focus_id.get() {
-            focus::request(id);
-        }
-        true
     }
 }
 
@@ -176,6 +302,59 @@ impl<T: Clone + 'static> Group<T> {
     /// The control of `item`, while it is built.
     fn control(&self, item: MemberId) -> Option<FocusId> {
         self.items.get(item)?.focus_id.get()
+    }
+
+    /// Chooses `item` and gives it focus.
+    fn reach(&self, item: MemberId) {
+        let Some(item) = self.items.get(item) else {
+            return;
+        };
+        (item.choose)();
+        // Read after choosing, which may have built the item again under a new id.
+        if let Some(id) = item.focus_id.get() {
+            focus::request(id);
+        }
+    }
+
+    /// The item `member`, when it holds what a grid's keys stepped to before it was built, which is no longer waited for once found.
+    fn awaited(&self, member: MemberId) -> Option<Item<T>> {
+        let Walk::Grid { same, awaited, .. } = &self.walk else {
+            return None;
+        };
+        let item = self.items.get(member)?;
+        let mut awaited = awaited.borrow_mut();
+        awaited
+            .as_ref()
+            .is_some_and(|to| same(&item.value, to))
+            .then(|| {
+                awaited.take();
+                item
+            })
+    }
+
+    fn direction(&self, at: MemberId) -> Direction {
+        self.control(at)
+            .and_then(focus::node_of)
+            .map_or_else(current_direction, direction_at)
+    }
+
+    fn key_along(
+        &self,
+        axis: RovingAxis,
+        at: MemberId,
+        key: &Key,
+        modifiers: ModifiersState,
+    ) -> bool {
+        let Some(movement) = self.movement(axis, at, key, modifiers) else {
+            return false;
+        };
+        let reachable = self.reachable();
+        if reachable.is_empty() {
+            return false;
+        }
+        let from = reachable.iter().position(|&item| item == at).unwrap_or(0);
+        self.reach(reachable[key_nav_apply(from, reachable.len(), movement)]);
+        true
     }
 
     /// The item Tab stops at: the one holding focus, else the one chosen while it is in reach, else the first in reach.
@@ -207,7 +386,13 @@ impl<T: Clone + 'static> Group<T> {
             .collect()
     }
 
-    fn movement(&self, at: MemberId, key: &Key, modifiers: ModifiersState) -> Option<KeyNavMove> {
+    fn movement(
+        &self,
+        axis: RovingAxis,
+        at: MemberId,
+        key: &Key,
+        modifiers: ModifiersState,
+    ) -> Option<KeyNavMove> {
         let along = |nav: KeyNav| {
             nav.interpret(key, modifiers).filter(|movement| {
                 matches!(
@@ -216,14 +401,9 @@ impl<T: Clone + 'static> Group<T> {
                 )
             })
         };
-        let direction = || {
-            self.control(at)
-                .and_then(focus::node_of)
-                .map_or_else(current_direction, direction_at)
-        };
-        let across = || along(KeyNav::default().horizontal().reading(direction()));
+        let across = || along(KeyNav::default().horizontal().reading(self.direction(at)));
         let down = || along(KeyNav::default());
-        match self.axis {
+        match axis {
             RovingAxis::Horizontal => across(),
             RovingAxis::Vertical => down(),
             RovingAxis::Both => across().or_else(down),

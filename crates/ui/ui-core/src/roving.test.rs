@@ -379,3 +379,168 @@ fn items_that_each_stay_a_stop_are_walked_by_tab_and_by_the_arrows_alike() {
     assert_eq!(current(), Some(page.after));
     clear();
 }
+
+/// A grid of the values `0..6` drawn as two rows of three, stepped a value along a row and three down a column, past which `step` answers nothing; and the item the keys reach chosen into `chosen`.
+struct Grid {
+    tree: ComponentList,
+    group: RovingGroup<usize>,
+    chosen: RwSignal<usize>,
+    items: Vec<FocusId>,
+}
+
+impl Grid {
+    fn new() -> Self {
+        reset_layout_runtime();
+        clear();
+        let chosen = signal(0);
+        let rows = signal(None::<NodeId>);
+        let group = RovingGroup::grid(
+            |at: &usize, step| match step {
+                GridStep::Forward => Some(at + 1),
+                GridStep::Backward => at.checked_sub(1),
+                GridStep::Down => Some(at + 3),
+                GridStep::Up => at.checked_sub(3),
+                GridStep::RowStart => Some(at - at % 3),
+                GridStep::RowEnd => Some(at - at % 3 + 2),
+                GridStep::PageForward => Some(at + 6),
+                GridStep::PageBackward | GridStep::FarForward | GridStep::FarBackward => None,
+            },
+            move || rows.get(),
+        );
+        let items: Vec<StyledContainer> = (0..6).map(|at| Self::item(&group, chosen, at)).collect();
+        let ids = items.iter().filter_map(StyledContainer::focus_id).collect();
+        let grid = Container::new(
+            LayoutStyle::row().flex_wrap().width(120.0),
+            items.into_iter().map(box_item).collect(),
+        )
+        .unwrap();
+        rows.set(Some(grid.layout_node()));
+        compute_layout(
+            grid.layout_node(),
+            AvailableSpace::Definite(400.0),
+            AvailableSpace::Definite(400.0),
+        )
+        .unwrap();
+        Self {
+            tree: ComponentList::new(grid),
+            group,
+            chosen,
+            items: ids,
+        }
+    }
+
+    /// The item holding `at`, joining `group` and choosing into `chosen`.
+    fn item(group: &RovingGroup<usize>, chosen: RwSignal<usize>, at: usize) -> StyledContainer {
+        let held = signal(None);
+        let member = group.claim(held, move || chosen.get() == at, move || chosen.set(at), at);
+        let item = control().stop(Role::GridCell).roving(group, member);
+        held.set(item.focus_id());
+        item
+    }
+
+    fn key(&mut self, key: NamedKey) -> EventResult {
+        self.key_with(key, ModifiersState::default())
+    }
+
+    fn key_with(&mut self, key: NamedKey, modifiers: ModifiersState) -> EventResult {
+        self.tree.on_event(&Event::KeyPressed {
+            key: Key::Named(key),
+            modifiers,
+            unmodified: None,
+            delivery: Delivery::Direct,
+        })
+    }
+
+    fn at(&self) -> (Option<FocusId>, usize) {
+        (current(), self.chosen.get())
+    }
+}
+
+/// Left and Right step along a row, Up and Down along a column, Home and End to either end of the row, each choosing what it reaches.
+#[test]
+fn a_grid_s_arrows_step_along_rows_and_columns() {
+    let mut grid = Grid::new();
+    focus_next();
+    assert_eq!(grid.at(), (Some(grid.items[0]), 0));
+    grid.key(NamedKey::ArrowRight);
+    assert_eq!(grid.at(), (Some(grid.items[1]), 1));
+    grid.key(NamedKey::ArrowDown);
+    assert_eq!(grid.at(), (Some(grid.items[4]), 4));
+    grid.key(NamedKey::End);
+    assert_eq!(grid.at(), (Some(grid.items[5]), 5));
+    grid.key(NamedKey::Home);
+    assert_eq!(grid.at(), (Some(grid.items[3]), 3));
+    grid.key(NamedKey::ArrowUp);
+    assert_eq!(grid.at(), (Some(grid.items[0]), 0));
+    clear();
+}
+
+/// In a right-to-left surface the row runs from the right, so Left steps forward.
+#[test]
+fn left_steps_forward_in_a_right_to_left_grid() {
+    let mut grid = Grid::new();
+    set_direction(Direction::Rtl);
+    focus_next();
+    grid.key(NamedKey::ArrowLeft);
+    let reached = grid.at();
+    set_direction(Direction::Ltr);
+    assert_eq!(reached, (Some(grid.items[1]), 1));
+    clear();
+}
+
+/// A step with nothing to reach keeps the key, leaving focus where it was.
+#[test]
+fn a_step_past_the_grid_s_edge_keeps_the_key_and_focus() {
+    let mut grid = Grid::new();
+    focus_next();
+    assert_eq!(grid.key(NamedKey::ArrowUp), EventResult::Handled);
+    assert_eq!(grid.at(), (Some(grid.items[0]), 0));
+    clear();
+}
+
+/// A step to what no drawn item holds, as a calendar turning to the next month, reaches the item holding it as that item is built.
+#[test]
+fn a_step_to_an_item_not_drawn_yet_reaches_it_once_built() {
+    let mut grid = Grid::new();
+    focus_next();
+    grid.key(NamedKey::PageDown);
+    assert_eq!(grid.at(), (Some(grid.items[0]), 0), "nothing holds 6 yet");
+    let later = Grid::item(&grid.group, grid.chosen, 6);
+    assert_eq!(grid.at(), (later.focus_id(), 6));
+    clear();
+}
+
+/// Shift with Page Down is the longer step, and a grid keeps the paging keys from a host.
+#[test]
+fn a_grid_keeps_the_paging_keys_and_steps_further_with_shift() {
+    let mut grid = Grid::new();
+    focus_next();
+    let shift = ModifiersState {
+        is_shift: true,
+        ..ModifiersState::default()
+    };
+    assert_eq!(
+        grid.key_with(NamedKey::PageDown, shift),
+        EventResult::Handled,
+        "kept, though this grid answers nothing for it"
+    );
+    assert_eq!(grid.at(), (Some(grid.items[0]), 0));
+    assert!(focus::keeps(grid.items[0], ConsumedKeys::PAGING));
+    clear();
+}
+
+/// A grid asked to reach what no drawn item holds reaches the item holding it once that item is built, as a calendar does a day of a month picked from a list.
+#[test]
+fn a_grid_asked_to_reach_an_item_not_drawn_yet_reaches_it_once_built() {
+    let grid = Grid::new();
+    grid.group.reach(4);
+    assert_eq!(
+        grid.at(),
+        (Some(grid.items[4]), 4),
+        "a drawn item is reached at once"
+    );
+    grid.group.reach(9);
+    let later = Grid::item(&grid.group, grid.chosen, 9);
+    assert_eq!(grid.at(), (later.focus_id(), 9));
+    clear();
+}
