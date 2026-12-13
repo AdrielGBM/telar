@@ -36,6 +36,9 @@ mod card_test;
 #[path = "controls/checkbox/checkbox.test.rs"]
 mod checkbox_test;
 #[cfg(test)]
+#[path = "controls/code_input/code_input.test.rs"]
+mod code_input_test;
+#[cfg(test)]
 #[path = "workbench/code_view/code_view.test.rs"]
 mod code_view_test;
 #[cfg(test)]
@@ -199,6 +202,7 @@ pub use chrome::window_frame::window_edges::window_edges;
 pub use chrome::window_frame::window_frame::{MIN_FRAME_SIZE, WindowFrameProps, window_frame};
 pub use controls::button::button::{ButtonProps, ButtonTokens, button};
 pub use controls::checkbox::checkbox::{CheckboxProps, CheckboxTokens, checkbox};
+pub use controls::code_input::code_input::{CodeInputProps, code_input};
 pub use controls::color_input::color_input::{ColorInputProps, color_input};
 pub use controls::color_picker::color_picker::{ColorPickerProps, ColorPickerTokens, color_picker};
 pub use controls::combobox::combobox::{ComboboxProps, ComboboxTokens, combobox};

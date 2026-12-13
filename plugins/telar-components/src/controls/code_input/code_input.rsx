@@ -1,0 +1,197 @@
+[logic]
+use crate::forms::field::context::{FieldContext, MissingValue};
+use crate::forms::field_group::context::FieldGroupContext;
+use crate::forms::form::context::FormContext;
+use crate::shared;
+use crate::strings;
+use crate::{LabelPlacement, TextInputTokens, captioned};
+use std::rc::Rc;
+use telar::focus::{AccessAction, TextSelection};
+use telar::{
+    Autofill, Characters, ControlSize, FocusId, LetterCase, Tone, focus, use_membership,
+};
+
+/// The bullet a masked cell draws in place of what was typed.
+const BULLET: char = '•';
+
+/// A one-time code or a PIN typed into a row of cells, a character to each, read as one field.
+///
+/// It is one field underneath: typing fills the cell the caret is on and moves to the next, over what that cell held, Backspace takes away the character before the caret, the arrows walk the cells, and a paste, an input method or the platform's offer of a code it received fills them all at once; only the [`characters`](Self::characters) it takes go in, and never more than it has cells. A reader hears one text field named by its `label`, holding what was typed; on the web it asks for a numeric keyboard for digits and lets the browser offer a code received by text message.
+///
+/// The cell the next character goes into is drawn in the accent while the field holds the keyboard, with the focus ring round it when the keyboard brought focus there. A press on a filled cell puts the caret on it, so the next character typed replaces it; a press anywhere else on the code goes to the first empty cell. Filling the last cell runs [`on_complete`](Self::on_complete) with the whole code; nothing is submitted by itself, and Enter inside a [`form`](crate::form) submits it.
+///
+/// Inside a [`field`](crate::field), it is described by the field's description and errors, announced invalid while the field shows an error and required while it is, and its cells are framed in the danger tone while invalid. Inside a form, a code with cells left empty is wrong ("Enter all 6 digits."), as an empty one is while required. Inside a [`field_group`](crate::field_group), it is disabled while the group is.
+pub struct Props {
+    /// What the code is called: the caption over the cells, and its name to assistive technology.
+    #[props(into)]
+    pub label: Reactive<String>,
+    /// Leaves the caption undrawn while it stays the name a reader hears.
+    #[props(default)]
+    pub label_hidden: bool,
+    /// How many cells there are, in one group. Cannot be set with `groups`, which says it as the sum of its groups.
+    #[props(default = 6, excludes(groups))]
+    pub length: usize,
+    /// The cells in groups, as many in each as each number says, with a dash between one group and the next (`groups:(vec![3, 3])` reads "123–456"). Cannot be set with `length`.
+    #[props(some, default)]
+    pub groups: Option<Vec<usize>>,
+    /// What was typed, bound both ways. Leaving it out keeps it inside the field, starting empty.
+    #[props(some, into, default)]
+    pub value: Option<RwSignal<String>>,
+    /// The characters the cells take: digits (the default), or letters and digits.
+    #[props(default = Characters::Digits)]
+    pub characters: Characters,
+    /// The case the cells keep letters in: as typed (the default), or capitals, a letter typed or pasted in lowercase going in as its capital.
+    #[props(default)]
+    pub letter_case: LetterCase,
+    /// Draws a dot in each filled cell in place of its character, for a PIN.
+    #[props(default)]
+    pub masked: bool,
+    /// Runs with the whole code each time the last empty cell is filled.
+    #[props(some, default)]
+    pub on_complete: Option<Handler<fn(String)>>,
+    /// How large the cells and their characters are drawn.
+    #[props(default)]
+    pub size: ControlSize,
+    /// Whether the code is unavailable: it takes no keys or presses, is skipped by Tab, is announced as disabled, and draws muted.
+    #[props(into, default)]
+    pub disabled: Reactive<bool>,
+}
+
+let size = props.size;
+let groups: Vec<usize> = props.groups.clone().unwrap_or_else(|| vec![props.length]);
+let length: usize = groups.iter().sum();
+let mut first = 0;
+let cells: Vec<Vec<usize>> = groups
+    .iter()
+    .map(|&count| {
+        let group = (first..first + count).collect();
+        first += count;
+        group
+    })
+    .collect();
+let value = props.value.unwrap_or_else(|| signal(String::new()));
+let line: RwSignal<Option<FocusId>> = signal(None);
+let field = use_membership::<FieldContext>();
+let group = use_membership::<FieldGroupContext>();
+let disabled: Rc<dyn Fn() -> bool> = {
+    let (own, group) = (props.disabled.clone(), group.clone());
+    Rc::new(move || own.get() || group.as_ref().is_some_and(FieldGroupContext::disabled))
+};
+let filled = move || value.with(|code| code.chars().count());
+if let Some(field) = &field {
+    field.missing_when(MissingValue::Text, move || filled() == 0);
+    let characters = props.characters;
+    field.unfinished_when(move || {
+        let count = filled();
+        (count > 0 && count < length).then(|| {
+            let key = match characters {
+                Characters::Digits => strings::ENTER_ALL_DIGITS,
+                Characters::Any | Characters::LettersAndDigits => strings::ENTER_ALL_CHARACTERS,
+            };
+            strings::text_with(key, &[("count", &length.to_string())])
+        })
+    });
+}
+let required = {
+    let field = field.clone();
+    move || field.as_ref().is_some_and(FieldContext::required)
+};
+let invalid: Rc<dyn Fn() -> bool> = {
+    let field = field.clone();
+    Rc::new(move || field.as_ref().is_some_and(FieldContext::invalid))
+};
+let described = {
+    let field = field.clone();
+    move || field.as_ref().and_then(FieldContext::description)
+};
+let submit = use_membership::<FormContext>().map(|form| Handler::from(move || form.submit()));
+effect({
+    let on_complete = props.on_complete.clone();
+    let was = std::cell::Cell::new(filled());
+    move || {
+        let now = filled();
+        if now == length && was.replace(now) < length {
+            if let Some(on_complete) = &on_complete {
+                on_complete.run(value.peek());
+            }
+        }
+        was.set(now);
+    }
+});
+let focused = move || line.get().is_some_and(focus::is_focused);
+let active = move |cell: usize| {
+    let Some(selection) = line.get().and_then(focus::text_selection_state) else {
+        return false;
+    };
+    match (
+        selection.anchor.min(selection.focus),
+        selection.anchor.max(selection.focus),
+    ) {
+        (from, to) if from != to => (from..to).contains(&cell),
+        (at, _) => at.min(length - 1) == cell,
+    }
+};
+let shown = {
+    let masked = props.masked;
+    move |cell: usize| {
+        value
+            .with(|code| code.chars().nth(cell))
+            .map(|c| match masked {
+                true => BULLET,
+                false => c,
+            })
+    }
+};
+let pick = move |cell: usize| {
+    let Some(id) = line.peek() else {
+        return;
+    };
+    focus::request_from_pointer(id);
+    let at = cell.min(value.peek().chars().count());
+    focus::perform(
+        id,
+        AccessAction::SetSelection(TextSelection {
+            anchor: at,
+            focus: at,
+        }),
+    );
+};
+let edge_ink = {
+    let (disabled, invalid) = (Rc::clone(&disabled), Rc::clone(&invalid));
+    move |cell: usize| match (disabled(), invalid(), focused() && active(cell)) {
+        (true, _, _) => shared::muted(),
+        (false, true, _) => shared::error_ink(),
+        (false, false, true) => Tone::default().color(telar::use_theme_tokens().ink()),
+        (false, false, false) => shared::control_border(),
+    }
+};
+let caption_mark = field.is_some().then(|| Reactive::of(required.clone()));
+let tokens = memo(TextInputTokens::current);
+let caption = match props.label_hidden {
+    true => Reactive::default(),
+    false => props.label.clone(),
+};
+
+[view]
+captioned size:size label:caption placement:LabelPlacement::Above required:caption_mark
+    row self:start align:center disabled:(disabled())
+        input value:value lines:Lines::One a11y_label:$props.label focus_id:line undrawn absolute:fill
+                characters:(props.characters) max_chars:length overwrites letter_case:(props.letter_case) autofill:(Autofill::OneTimeCode)
+                on_submit:submit
+                described:(described()) invalid:(invalid()) required:(required())
+        row gap:(shared::gap_sm(size)) align:center a11y:hidden
+                on_press:({ let disabled = Rc::clone(&disabled); move || if !disabled() { pick(length) } })
+            for (at, group) in cells.clone().into_iter().enumerate()
+                if at > 0
+                    text "–" color:(shared::muted())
+                row gap:(shared::gap_xs(size))
+                    for cell in group
+                        col width:(shared::control_height(size)) height:(shared::control_height(size))
+                                font_size:(size.text_scale() * 1.25)em
+                                fill:(shared::surface_alt()) stroke:(edge_ink(cell))
+                                stroke_width:($tokens.border_width()) radius:($tokens.radius())
+                                frames_focus_of:(if active(cell) { line.get() } else { None })
+                                color:(if disabled() { shared::muted() } else { $text.ink })
+                                on_press:({ let disabled = Rc::clone(&disabled); move || if !disabled() { pick(cell) } })
+                            if let Some(c) = shown(cell)
+                                text "{c}" grow:1 text_align:center

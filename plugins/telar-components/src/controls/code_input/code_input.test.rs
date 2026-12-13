@@ -1,0 +1,86 @@
+use telar::testing::{Scoped, key_with, lay_out, press, release, route, scoped};
+use telar::{AccessNode, ComponentList, Key, RwSignal, focus, relayout_if_dirty, signal};
+
+use crate::{CodeInputProps, code_input};
+
+struct Mounted {
+    tree: Scoped<ComponentList>,
+    value: RwSignal<String>,
+}
+
+impl Mounted {
+    fn holding(code: &str) -> Self {
+        crate::test_support::fresh_layout_runtime();
+        focus::clear();
+        let value = signal(code.to_string());
+        let tree = scoped(|| {
+            let item = code_input(
+                CodeInputProps::props()
+                    .label("Verification code")
+                    .label_hidden(true)
+                    .value(value)
+                    .build(),
+            )
+            .unwrap();
+            lay_out(item.layout_node(), 600.0, 200.0);
+            ComponentList::new(item)
+        });
+        let mut mounted = Self { tree, value };
+        mounted.settle();
+        mounted
+    }
+
+    fn settle(&mut self) {
+        relayout_if_dirty();
+        let _ = self.tree.commands();
+        relayout_if_dirty();
+        let _ = self.tree.commands();
+    }
+
+    fn field(&self) -> AccessNode {
+        telar::inspect::snapshot(&self.tree.commands())
+            .into_iter()
+            .find(|node| node.role == telar::Role::TextInput)
+            .expect("one text field")
+    }
+
+    fn press_cell(&mut self, cell: usize) {
+        let rect = self.field().rect;
+        let x = f64::from(rect.x + rect.width * (cell as f32 + 0.5) / 6.0);
+        let y = f64::from(rect.y + rect.height / 2.0);
+        route(&mut self.tree, &press(x, y));
+        route(&mut self.tree, &release(x, y));
+        self.settle();
+    }
+
+    fn type_char(&mut self, c: char) {
+        route(&mut self.tree, &key_with(Key::Char(c), Default::default()));
+        self.settle();
+    }
+}
+
+#[test]
+fn a_press_on_a_filled_cell_types_over_its_character() {
+    let mut code = Mounted::holding("123");
+    code.press_cell(1);
+    code.type_char('9');
+    assert_eq!(code.value.get(), "193");
+}
+
+#[test]
+fn a_press_on_an_empty_cell_types_into_the_first_empty_one() {
+    let mut code = Mounted::holding("12");
+    code.press_cell(4);
+    code.type_char('7');
+    assert_eq!(code.value.get(), "127");
+}
+
+#[test]
+fn a_full_code_is_typed_over_cell_by_cell_from_a_pressed_cell() {
+    let mut code = Mounted::holding("123456");
+    code.press_cell(0);
+    for c in "9876".chars() {
+        code.type_char(c);
+    }
+    assert_eq!(code.value.get(), "987656");
+}

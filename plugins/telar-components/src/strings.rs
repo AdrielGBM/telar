@@ -23,6 +23,8 @@ pub(crate) const REMOVED: &str = "removed";
 pub(crate) const DECIMAL_SEPARATOR: &str = "decimal_separator";
 pub(crate) const DECREASE: &str = "decrease";
 pub(crate) const DISMISS: &str = "dismiss";
+pub(crate) const ENTER_ALL_CHARACTERS: &str = "enter_all_characters";
+pub(crate) const ENTER_ALL_DIGITS: &str = "enter_all_digits";
 pub(crate) const ERROR: &str = "error";
 pub(crate) const EXTERNAL_LINK: &str = "external_link";
 pub(crate) const FILL_IN: &str = "fill_in";
@@ -263,6 +265,64 @@ static CATALOG: Catalog = Catalog {
                 (locale_tag!("ar"), Message::Plain("تجاهل")),
                 (locale_tag!("en"), Message::Plain("Dismiss")),
                 (locale_tag!("es"), Message::Plain("Descartar")),
+            ],
+        },
+        Entry {
+            key: ENTER_ALL_CHARACTERS,
+            messages: &[
+                (
+                    locale_tag!("ar"),
+                    Message::Format(&[
+                        Part::Lit("أدخل كل الأحرف الـ"),
+                        Part::Arg("count"),
+                        Part::Lit("."),
+                    ]),
+                ),
+                (
+                    locale_tag!("en"),
+                    Message::Format(&[
+                        Part::Lit("Enter all "),
+                        Part::Arg("count"),
+                        Part::Lit(" characters."),
+                    ]),
+                ),
+                (
+                    locale_tag!("es"),
+                    Message::Format(&[
+                        Part::Lit("Escribe los "),
+                        Part::Arg("count"),
+                        Part::Lit(" caracteres."),
+                    ]),
+                ),
+            ],
+        },
+        Entry {
+            key: ENTER_ALL_DIGITS,
+            messages: &[
+                (
+                    locale_tag!("ar"),
+                    Message::Format(&[
+                        Part::Lit("أدخل كل الأرقام الـ"),
+                        Part::Arg("count"),
+                        Part::Lit("."),
+                    ]),
+                ),
+                (
+                    locale_tag!("en"),
+                    Message::Format(&[
+                        Part::Lit("Enter all "),
+                        Part::Arg("count"),
+                        Part::Lit(" digits."),
+                    ]),
+                ),
+                (
+                    locale_tag!("es"),
+                    Message::Format(&[
+                        Part::Lit("Escribe los "),
+                        Part::Arg("count"),
+                        Part::Lit(" dígitos."),
+                    ]),
+                ),
             ],
         },
         Entry {

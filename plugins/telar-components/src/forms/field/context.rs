@@ -10,7 +10,7 @@ use crate::strings;
 /// A control finds it with [`use_membership`](telar::use_membership) as it builds and decides for itself how each part shows:
 ///
 /// - **Described.** [`description`](Self::description) is what a reader hears after the control's name, role and state: the field's description, then each of its errors.
-/// - **Checked.** What is wrong with the control is what the control finds itself, then what the field's `error` says. A control says when it holds nothing with [`missing_when`](Self::missing_when), which is wrong while the field is required and stands in a [`form`](crate::form), and what else its own limits refuse with [`rejects`](Self::rejects), as a text input past its `max_length` does.
+/// - **Checked.** What is wrong with the control is what the control finds itself, then what the field's `error` says. A control says when it holds nothing with [`missing_when`](Self::missing_when), which is wrong while the field is required and stands in a [`form`](crate::form), when it holds something unfinished with [`unfinished_when`](Self::unfinished_when), wrong in a form too, and what else its own limits refuse with [`rejects`](Self::rejects), as a text input past its `max_length` does.
 /// - **Shown.** What is wrong shows at once, unless the field stands in a [`form`](crate::form): there it shows once the person has left the field or tried to submit the form, and until then the field shows nothing wrong.
 /// - **Invalid.** While the field shows any error, the control is [`invalid`](Self::invalid): announced so, and drawn in the danger tone where it draws a frame, as a checkbox's box is while off. Invalid always comes with the reasons the errors give.
 /// - **Required.** While the field is [`required`](Self::required), the control is announced required.
@@ -26,6 +26,7 @@ pub struct FieldContext {
     required: Reactive<bool>,
     missing: RwSignal<Option<(MissingValue, Reactive<bool>)>>,
     rejected: RwSignal<Option<Reactive<Option<String>>>>,
+    unfinished: RwSignal<Option<Reactive<Option<String>>>>,
     in_form: bool,
     shown: Option<ErrorsShown>,
     label_start: RwSignal<Option<Reactive<f32>>>,
@@ -62,6 +63,7 @@ impl FieldContext {
             required,
             missing: signal(None),
             rejected: signal(None),
+            unfinished: signal(None),
             in_form: false,
             shown: None,
             label_start: signal(None),
@@ -94,15 +96,28 @@ impl FieldContext {
         on_cleanup(move || held.set(None));
     }
 
-    /// Everything wrong with what the control holds now, shown or not: that it holds nothing while required, what its own limits refuse, then the field's `error`.
+    /// Says what the control holds that is begun and not finished, read as it changes, or `None` while it is not, as a code with cells left to fill: wrong whether the field is required or not, while the field stands in a [`form`](crate::form), which would submit it half done. Said by a control being built, and withdrawn when that control is cleaned up.
+    pub fn unfinished_when(&self, unfinished: impl Fn() -> Option<String> + 'static) {
+        self.unfinished.set(Some(Reactive::of(unfinished)));
+        let held = self.unfinished;
+        on_cleanup(move || held.set(None));
+    }
+
+    /// Everything wrong with what the control holds now, shown or not: inside a form, that it holds nothing while required or holds something unfinished; anywhere, what its own limits refuse; then the field's `error`.
     pub fn errors(&self) -> Vec<String> {
         let missing = self.missing.get().and_then(|(kind, empty)| {
             (self.in_form && self.required.get() && empty.get())
                 .then(|| strings::text(kind.message()))
         });
+        let unfinished = self
+            .unfinished
+            .get()
+            .filter(|_| self.in_form)
+            .and_then(|unfinished| unfinished.get());
         let rejected = self.rejected.get().and_then(|refused| refused.get());
         missing
             .into_iter()
+            .chain(unfinished)
             .chain(rejected)
             .chain(self.error.get())
             .collect()
