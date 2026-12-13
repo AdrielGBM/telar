@@ -1,8 +1,8 @@
 use fixed_decimal::Decimal;
-use icu_calendar::{Date, Gregorian, Iso};
-use icu_datetime::FixedCalendarDateTimeFormatter;
+use icu_calendar::{Date, Iso};
 use icu_datetime::fieldsets::YMD;
 use icu_datetime::options::Length;
+use icu_datetime::{DateTimeFormatter, DateTimeFormatterPreferences};
 use icu_decimal::DecimalFormatter;
 
 use crate::locale::active_locale;
@@ -18,15 +18,10 @@ pub fn format_number(number: impl Into<Decimal>) -> String {
     }
 }
 
-/// Formats `date` as year, month and day for the active locale, at `length` (`3/15/24`, `Mar 15, 2024`, `March 15, 2024` in English).
-///
-/// Always in the Gregorian calendar, whichever calendar the locale prefers: that keeps every other calendar's names and conversion code out of the binary. Reads the locale reactively, like [`format_number`].
+/// Formats `date` as year, month and day for the active locale, at `length` (`3/15/24`, `Mar 15, 2024`, `March 15, 2024` in English), in the calendar it prefers, as [`Calendar`](crate::Calendar) lays dates out: Persian for `fa`, one named with `-u-ca-` where the locale names it. Reads the locale reactively, like [`format_number`].
 pub fn format_date(date: Date<Iso>, length: Length) -> String {
-    let date = date.to_calendar(Gregorian);
-    match FixedCalendarDateTimeFormatter::<Gregorian, YMD>::try_new(
-        (&active_locale()).into(),
-        YMD::for_length(length),
-    ) {
+    let preferences = DateTimeFormatterPreferences::from(&active_locale());
+    match DateTimeFormatter::try_new(preferences, YMD::for_length(length)) {
         Ok(formatter) => formatter.format(&date).to_string(),
         Err(_) => format!(
             "{:04}-{:02}-{:02}",

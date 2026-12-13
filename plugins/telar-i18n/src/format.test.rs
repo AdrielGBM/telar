@@ -56,6 +56,14 @@ fn dates_take_the_active_locale_pattern_at_each_length() {
 }
 
 #[test]
+fn a_date_is_written_in_the_calendar_the_locale_prefers() {
+    set_locale(tag("fa"));
+    assert_eq!(format_date(ides_of_march(), Length::Long), "۲۵ اسفند ۱۴۰۲");
+    set_locale(tag("th"));
+    assert!(format_date(ides_of_march(), Length::Long).contains("2567"));
+}
+
+#[test]
 fn a_tag_written_with_an_underscore_resolves_like_one_with_a_dash() {
     set_locale(tag("ru_RU"));
     assert_eq!(

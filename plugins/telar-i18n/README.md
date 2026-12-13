@@ -55,8 +55,8 @@ Both read the active locale with `use_locale()`, so text built from them inside 
 re-renders on a language switch. With no locale set, they use the installed catalog's default locale, or English
 where none is installed, as a translated string does.
 
-Dates are formatted in the Gregorian calendar whatever calendar the locale prefers; [`Calendar`](#calendars) lays
-them out in the locale's own.
+Dates are formatted in the calendar the locale prefers, as [`Calendar`](#calendars) lays them out: Persian for `fa`,
+Buddhist for `th`, one named with `-u-ca-` where the locale names it.
 
 Relative time ("3 days ago") is not offered: ICU4X ships it only in `icu_experimental`, whose API is unstable
 across minor releases.
@@ -82,14 +82,14 @@ data this crate links.
 
 ## Binary size
 
-Each ICU4X component is a separate dependency with only `compiled_data` enabled, and the date formatter is the
-fixed-calendar one with a static field set, so the linker keeps the plural rules, number symbols and Gregorian
-year-month-day patterns and drops the rest of ICU4X's data. Only what an application calls is linked: an
+Each ICU4X component is a separate dependency with only `compiled_data` enabled, and each formatter takes a static
+field set, so the linker keeps the plural rules, number symbols and year-month-day patterns, of every calendar
+a locale may prefer, and drops the rest of ICU4X's data. Only what an application calls is linked: an
 application that installs the plural rules and never formats a date carries no date data.
 
 Measured on a `wasm32-unknown-unknown` release build (`opt-level = "z"`, fat LTO, stripped, before `wasm-opt`),
-the plural rules add about 50 KB, number formatting about 50 KB, and date formatting about 300 KB, most of it
-month names for every locale CLDR covers.
+the plural rules add about 50 KB, number formatting about 50 KB, and date formatting about 690 KB, most of it
+month names for every calendar and every locale CLDR covers.
 
 Keep it on the same version as `telar` — the same lockstep `telar` and `telar-macros` already have, and for the
 same reason.
