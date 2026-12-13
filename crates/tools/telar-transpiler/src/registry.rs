@@ -674,6 +674,9 @@ pub const ABSOLUTE_VALUES: &[(&str, &str)] = &[("", "absolute"), ("fill", "absol
 /// `wrap` — a flag, spelled bare or as its own name.
 pub const WRAP_VALUES: &[(&str, &str)] = &[("", "flex_wrap")];
 
+/// `contents` — a flag: the box takes no part in layout.
+pub const CONTENTS_VALUES: &[(&str, &str)] = &[("", "contents")];
+
 /// A key that is the assertion itself: writing it turns the thing on and leaving it out leaves it off.
 ///
 /// `:true` and `:false` were exact synonyms of a shorter spelling and of no spelling at all, so a value here is a mistake now rather than a third way of saying one of two things.
@@ -1104,7 +1107,7 @@ pub fn tag_attr_specs(tag: &str) -> Vec<AttrSpec> {
             specs.push(DIR);
             specs.extend_from_slice(INHERITABLE_TEXT_ATTRS);
             specs.push(AttrSpec::free("cols").doc(
-                "The columns the grid places its children in, required on every `grid`: a count of equal columns (`cols:3`); sizes (`cols(240 25sw 1fr auto)`), each in pixels, a fraction of the surface, a share of the room left (`fr`) or `auto`, the width of what it holds; or `cols(fill 260)`, as many columns at least 260 wide as fit, sharing the room left, and `cols(fit 260)` the same with the columns nothing fills folded away. Children take the columns in order, a new row starting when one is full. Boxes that only run side by side are a `row`.",
+                "The columns the grid places its children in, required on every `grid`: a count of equal columns (`cols:3`, or `cols:(count)` for a name or call yielding a `u16`), each a whole number of pixels, all widening together as the grid does and the few pixels left over split to either side; sizes (`cols(240 25sw 1fr auto)`), each in pixels, a fraction of the surface, a share of the room left (`fr`) or `auto`, the width of what it holds; or `cols(fill 260)`, as many columns at least 260 wide as fit, sharing the room left, and `cols(fit 260)` the same with the columns nothing fills folded away. Children take the columns in order, a new row starting when one is full. Boxes that only run side by side are a `row`.",
             ));
             specs.extend_from_slice(GRID_ITEM_ATTRS);
             specs.push(PRESENCE);
@@ -1117,6 +1120,9 @@ pub fn tag_attr_specs(tag: &str) -> Vec<AttrSpec> {
             specs.extend_from_slice(INHERITABLE_TEXT_ATTRS);
             // A box is a grid *item* wherever its parent is a grid, so it carries the placement keys.
             specs.extend_from_slice(GRID_ITEM_ATTRS);
+            specs.push(AttrSpec::keywords("contents", CONTENTS_VALUES).doc(
+                "Takes the box out of layout, keeping what it holds in it: each is laid out by the box holding this one, as if held there directly, so a `grid` places them in its own columns. Its own box is the smallest covering them, where it is hit, drawn and read, so it takes no sizes, padding, gap or alignment. What a row of cells a reader hears as one needs, `box role:row contents`, its cells lined up with every other row's.",
+            ));
             specs.push(AttrSpec::free("anchored").doc(
                 "Sets the box beside a target inside an `overlay`, re-read as the box is laid out and drawn: an expression yielding an `Anchored`, `anchored:(Anchored::below(anchor).gap(4))` under the box whose `node_id:` writes `anchor`, `Anchored::at(point)` under a point. The box is laid out at the overlay's top-left, as large as what it holds up to the room it has beside its target, and drawn beside it, on the other side where the asked-for one is too small. A stroke that starts on it is its own. Takes no `rotate`, `scale` or `translate`.",
             ));

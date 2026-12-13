@@ -302,6 +302,24 @@ pub(super) fn refused_external(value: &str) -> Option<String> {
 }
 
 impl ViewGen<'_> {
+    /// A box that takes no part in layout given a key only a box laid out reads, as a compile error.
+    fn contents_contradiction(&self, el: &Element) -> Option<String> {
+        el.attributes
+            .iter()
+            .any(|a| a.key == "contents")
+            .then_some(())?;
+        let key = el.attributes.iter().map(|a| a.key.as_str()).find(|&key| {
+            !matches!(key, "contents" | "shown")
+                && !matches!(
+                    crate::style::layout_prop_call(key, "0", self.theme_access),
+                    crate::style::PropCall::Other
+                )
+        })?;
+        Some(format!(
+            "`{key}` says nothing on a box with `contents`: it takes no part in layout, and what it holds is laid out by the box holding it"
+        ))
+    }
+
     pub(super) fn emit_container(&mut self, el: &Element) -> ChildEmit {
         self.emit_styled_container(el, false)
     }
@@ -407,6 +425,7 @@ impl ViewGen<'_> {
         if el.tag == "grid" && !el.attributes.iter().any(|a| a.key == "cols") {
             errors.push(GRID_NEEDS_COLS.to_string());
         }
+        errors.extend(self.contents_contradiction(el));
         errors.extend(input_contradictions(el));
         errors.extend(super::look::flag_error(el));
         let has = |key: &str| el.attributes.iter().any(|a| a.key == key);

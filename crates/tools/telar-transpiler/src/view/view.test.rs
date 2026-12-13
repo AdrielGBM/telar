@@ -3310,3 +3310,33 @@ fn a_placeholder_builds_a_template_with_its_value() {
         "{code}"
     );
 }
+
+#[test]
+fn a_box_with_contents_refuses_a_key_only_a_laid_out_box_reads() {
+    let refused = crate::transpile_source(
+        "[view]\ngrid cols:2\n    box contents gap:4\n        text \"x\"\n",
+        "demo",
+        None,
+        None,
+    )
+    .unwrap();
+    assert!(
+        refused
+            .rust_code
+            .contains("`gap` says nothing on a box with `contents`"),
+        "{}",
+        refused.rust_code
+    );
+    let kept = crate::transpile_source(
+        "[view]\ngrid cols:2\n    box role:row contents shown:true\n        text \"x\"\n",
+        "demo",
+        None,
+        None,
+    )
+    .unwrap();
+    assert!(
+        !kept.rust_code.contains("compile_error") && kept.rust_code.contains(".contents()"),
+        "{}",
+        kept.rust_code
+    );
+}

@@ -164,6 +164,7 @@ fn layout_call(key: &str, value: &str, theme: ThemeAccess) -> Result<Option<Stri
         "basis" | "flex_basis" => format!(".flex_basis({})", format_size(value, theme)?),
         "aspect" | "aspect_ratio" => format!(".aspect_ratio({})", format_number(value, theme)?),
         "wrap" => format!(".{}()", keyword(key, value, registry::WRAP_VALUES)?),
+        "contents" => format!(".{}()", keyword(key, value, registry::CONTENTS_VALUES)?),
         "self" => format!(".{}()", keyword(key, value, registry::SELF_VALUES)?),
         "padding" | "pad" => format!(".padding_all({})", format_number(value, theme)?),
         "padding_x" | "pad_x" => format!(".padding_horizontal({})", format_number(value, theme)?),
@@ -207,12 +208,26 @@ fn layout_call(key: &str, value: &str, theme: ThemeAccess) -> Result<Option<Stri
         "span" => format!(".grid_column_span({})", track_count(key, value)?),
         "row_span" => format!(".grid_row_span({})", track_count(key, value)?),
         "cols" => {
-            let tracks = parse_grid_template(value).ok_or_else(|| {
-                format!(
-                    "`cols:{value}` is not a track list: write a count (`cols:3`), sizes (`cols(240 25sw 1fr auto)`), or `cols(fill 260)`"
-                )
-            })?;
-            format!(".display_grid().grid_template_columns(vec![{tracks}])")
+            let v = value.trim();
+            match (v.parse::<u16>(), parse_grid_template(v)) {
+                (Ok(0), _) => return Err("`cols:0` is a grid with no columns".to_string()),
+                (Ok(count), _) => format!(".display_grid().grid_even_columns({count})"),
+                (_, Some(tracks)) => {
+                    format!(".display_grid().grid_template_columns(vec![{tracks}])")
+                }
+                // One token in parens that is no track is a count worked out in Rust; a list stays a list, so a mistyped track is still named as one.
+                _ if written.trim_start().starts_with('(') && !v.contains(char::is_whitespace) => {
+                    format!(
+                        ".display_grid().grid_even_columns({})",
+                        crate::view::substitute_reads(v, theme)
+                    )
+                }
+                _ => {
+                    return Err(format!(
+                        "`cols:{value}` is not a track list: write a count (`cols:3`, or `cols:(count)` for one worked out in Rust), sizes (`cols(240 25sw 1fr auto)`), or `cols(fill 260)`"
+                    ));
+                }
+            }
         }
         "axis" => match keyword_or_expression(key, written, registry::AXIS_VALUES, theme)? {
             Spelled::Keyword(call) => format!(".{call}()"),

@@ -393,3 +393,26 @@ fn errors_of(classes: &[StyleClass]) -> String {
         .map(|class| class_errors(class, &[], ThemeAccess::Handle))
         .collect()
 }
+
+#[test]
+fn a_count_of_columns_is_a_grid_of_even_columns() {
+    assert_eq!(
+        call("cols", "7").as_deref(),
+        Some(".display_grid().grid_even_columns(7)")
+    );
+}
+
+#[test]
+fn contents_is_a_flag() {
+    assert_eq!(call("contents", "").as_deref(), Some(".contents()"));
+}
+
+#[test]
+fn a_count_of_columns_worked_out_in_rust_is_a_grid_of_even_columns() {
+    assert_eq!(
+        call("cols", "(columns)").as_deref(),
+        Some(".display_grid().grid_even_columns(columns)")
+    );
+    assert!(invalid("cols", "(240 1fx)").is_some_and(|m| m.contains("not a track list")));
+    assert!(invalid("cols", "0").is_some_and(|m| m.contains("no columns")));
+}

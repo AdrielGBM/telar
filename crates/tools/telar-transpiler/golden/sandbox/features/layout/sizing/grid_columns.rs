@@ -66,7 +66,7 @@ pub fn grid_columns(props: GridColumnsProps) -> Result<Box<dyn LayoutItem>, Layo
             };
             StyledContainer::new(LayoutStyle::new().flex_column().height(44.0).align_items(AlignItems::CENTER).justify_content(JustifyContent::CENTER), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().primary).with_radius(BorderRadius::all(6.0)) }, children![__text_4])?
         };
-        Container::new(LayoutStyle::new().display_grid().grid_template_columns(vec![TemplateTrack::repeat(3, TemplateTrack::fr(1.0))]).gap(10.0).width(SizeDimension::Percent(1.0)), children![__sbox_0, __sbox_1, __sbox_2, __sbox_3, __sbox_4])?.declaring({ let theme = theme.clone(); move || Declared::default().with_font_size(13.0).with_color(theme.get().on_primary) })
+        Container::new(LayoutStyle::new().display_grid().grid_even_columns(3).gap(10.0).width(SizeDimension::Percent(1.0)), children![__sbox_0, __sbox_1, __sbox_2, __sbox_3, __sbox_4])?.declaring({ let theme = theme.clone(); move || Declared::default().with_font_size(13.0).with_color(theme.get().on_primary) })
     };
     Ok(Box::new(__node_0))
 }
