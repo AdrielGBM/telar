@@ -16,5 +16,3 @@ fn a_digit_is_worth_the_same_in_every_script() {
     assert_eq!(values, [0, 7, 9, 4, 0, 7, 9, 4, 3, 5, 9, 2].map(Some));
     assert_eq!(decimal_digit('x'), None);
 }
-
-
