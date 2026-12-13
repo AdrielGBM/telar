@@ -26,14 +26,20 @@
 #![warn(rustdoc::broken_intra_doc_links)]
 
 mod calendar;
+mod clock;
 mod format;
 mod locale;
+mod pieces;
 mod plural;
 
 pub use calendar::{Calendar, DateField, DatePiece, DateStep, WeekdayName};
+pub use clock::{Clock, TimeField, TimePiece};
 pub use fixed_decimal::{Decimal, FloatPrecision};
 pub use format::{format_date, format_number};
 pub use icu_calendar::{Date, Iso};
+pub use icu_datetime::input::Time;
 pub use icu_datetime::options::Length;
-pub use icu_locale_core::preferences::extensions::unicode::keywords::CalendarAlgorithm;
+pub use icu_locale_core::preferences::extensions::unicode::keywords::{
+    CalendarAlgorithm, HourCycle,
+};
 pub use plural::{CldrPluralRules, install};

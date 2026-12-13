@@ -1,4 +1,3 @@
-use std::fmt;
 use std::rc::Rc;
 
 use icu_calendar::options::{DateAddOptions, DateFromFieldsOptions, Overflow};
@@ -15,11 +14,12 @@ use icu_decimal::input::Decimal;
 use icu_decimal::options::GroupingStrategy;
 use icu_locale_core::Locale;
 use icu_locale_core::preferences::extensions::unicode::keywords::CalendarAlgorithm;
-use writeable::{Part, PartsWrite, TryWriteable, Writeable};
+use writeable::TryWriteable;
 
 use telar::i18n::Direction;
 
 use crate::locale::active_locale;
+use crate::pieces::Pieces;
 
 /// A step a date takes through a [`Calendar`]: a number of days, months or years, back where it is negative. A step by months or years that lands past the end of a shorter month lands on its last day.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -332,79 +332,25 @@ impl Shown {
 }
 
 /// How a date is written in numbers for `preferences`, read off one written that way.
-fn numeric_layout(preferences: DateTimeFormatterPreferences) -> Pieces {
+fn numeric_layout(preferences: DateTimeFormatterPreferences) -> Pieces<DatePiece> {
     let numeric = YMD::short()
         .with_year_style(YearStyle::Full)
         .with_alignment(Alignment::Column);
     let formatter = DateTimeFormatter::try_new(preferences, numeric).expect(RESOLVES);
     let sample = Date::try_new_iso(2024, 11, 22).expect("a real date");
-    let mut pieces = Pieces::default();
-    let _ = formatter.format(&sample).write_to_parts(&mut pieces);
-    pieces.close_between();
-    pieces
-}
-
-/// Collects the pieces of a date written in numbers, as its formatter hands them over.
-#[derive(Default)]
-struct Pieces {
-    pieces: Vec<DatePiece>,
-    reads: Direction,
-    between: String,
-    in_part: bool,
-}
-
-impl Pieces {
-    /// Ends what stands after the last part, and reads the marks between the parts: a formatter sets a right-to-left mark between them where the locale reads a date in numbers from the right, the parts themselves being numbers that run left to right.
-    fn close_between(&mut self) {
-        let raw = std::mem::take(&mut self.between);
-        if raw.chars().any(|c| matches!(c, '\u{200f}' | '\u{061c}')) {
-            self.reads = Direction::Rtl;
-        }
-        let between: String = raw
-            .chars()
-            .filter(|c| !matches!(c, '\u{200e}' | '\u{200f}' | '\u{061c}'))
-            .collect();
-        if !between.is_empty() && !self.pieces.is_empty() {
-            self.pieces.push(DatePiece::Between(between));
-        }
-    }
-}
-
-impl fmt::Write for Pieces {
-    fn write_str(&mut self, text: &str) -> fmt::Result {
-        if !self.in_part {
-            self.between.push_str(text);
-        }
-        Ok(())
-    }
-}
-
-impl PartsWrite for Pieces {
-    type SubPartsWrite = Self;
-
-    fn with_part(
-        &mut self,
-        part: Part,
-        mut write: impl FnMut(&mut Self) -> fmt::Result,
-    ) -> fmt::Result {
-        let field = match part {
-            icu_datetime::parts::DAY => Some(DateField::Day),
-            icu_datetime::parts::MONTH => Some(DateField::Month),
-            icu_datetime::parts::YEAR | icu_datetime::parts::EXTENDED_YEAR => Some(DateField::Year),
-            _ => None,
-        };
-        match field {
-            Some(field) if !self.in_part => {
-                self.close_between();
-                self.pieces.push(DatePiece::Field(field));
-                self.in_part = true;
-                let written = write(self);
-                self.in_part = false;
-                written
-            }
-            _ => write(self),
-        }
-    }
+    Pieces::read(
+        &formatter.format(&sample),
+        |part| {
+            let field = match part {
+                icu_datetime::parts::DAY => DateField::Day,
+                icu_datetime::parts::MONTH => DateField::Month,
+                icu_datetime::parts::YEAR | icu_datetime::parts::EXTENDED_YEAR => DateField::Year,
+                _ => return None,
+            };
+            Some(DatePiece::Field(field))
+        },
+        DatePiece::Between,
+    )
 }
 
 /// The days of the week named for `preferences`, from `first`.

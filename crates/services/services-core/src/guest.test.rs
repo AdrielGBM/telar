@@ -1333,6 +1333,11 @@ const GUEST_OWN: &[(&str, &str, &str)] = &[
         "SHOWN",
         "the calendars this copy has loaded for a locale, rebuilt from compiled data on a miss",
     ),
+    (
+        "plugins/telar-i18n/src/clock.rs",
+        "SHOWN",
+        "the clocks this copy has loaded for a locale, rebuilt from compiled data on a miss",
+    ),
 ];
 
 /// The crates a guest is built from, each its own workspace root.
