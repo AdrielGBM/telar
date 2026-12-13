@@ -16,22 +16,38 @@ use crate::render_node::RenderNode;
 /// (index into `own` where the child's commands splice, child segment, the stratum the splice point sits in).
 type ChildSlots = Vec<(usize, Rc<Segment>, Stratum)>;
 
-/// Which part of the frame a command is drawn in, bottom to top: the page, the layers fixed over it, and the overlays above both.
+/// Which part of the frame a command is drawn in, bottom to top: the page, the layers fixed over it, and the overlays above both, an overlay opened from inside another a level above it.
 ///
-/// Composed in that order whatever order they were declared in, so a dialog opened from inside the page still covers a bar fixed over it. Within one stratum the order is the document's. A command keeps the highest stratum around it: a tooltip opened from a fixed bar is an overlay, and a layer declared inside an overlay stays one.
+/// Composed in that order whatever order they were declared in, so a dialog opened from inside the page still covers a bar fixed over it, and a list opened from inside the dialog is drawn over it, free of its clip and its transform. Within one stratum the order is the document's. A tooltip opened from a fixed bar is an overlay, and a layer declared inside an overlay stays in its level.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord)]
-pub(crate) enum Stratum {
-    #[default]
-    Page,
-    Fixed,
-    Overlay,
-}
+pub(crate) struct Stratum(u8);
 
 impl Stratum {
-    const COUNT: usize = 3;
+    const PAGE: Self = Self(0);
+    const FIXED: Self = Self(1);
+    /// How many overlays opened one from inside another get a level each; one nested deeper is drawn in the last level, in the document's order, inside the clip and transform of the overlay it was opened from.
+    const OVERLAY_LEVELS: usize = 6;
+    const COUNT: usize = 2 + Self::OVERLAY_LEVELS;
+
+    /// The overlay `depth` levels up, one for an overlay opened from the page.
+    fn overlay(depth: usize) -> Self {
+        Self((1 + depth).min(Self::COUNT - 1) as u8)
+    }
+
+    fn overlay_depth(self) -> usize {
+        usize::from(self.0).saturating_sub(1)
+    }
+
+    /// Where a command of stratum `own` is drawn when its segment is spliced into `self`: an overlay goes as many levels above the overlay it was opened from as it is nested, and anything else stays in the highest stratum around it.
+    fn within(self, own: Self) -> Self {
+        match own.overlay_depth() {
+            0 => self.max(own),
+            depth => Self::overlay(self.overlay_depth() + depth),
+        }
+    }
 
     fn index(self) -> usize {
-        self as usize
+        usize::from(self.0)
     }
 }
 
@@ -202,7 +218,7 @@ impl Segment {
 
     /// Emits this segment's subtree in pre-order (parent before children) into `out`. See `Segment::collect` for how ids, depth, and bounding rects are computed.
     pub fn walk(&self, out: &mut Vec<SegmentNodeInfo>) {
-        self.collect(0, [Transform::IDENTITY; Stratum::COUNT], Stratum::Page, out);
+        self.collect(0, [Transform::IDENTITY; Stratum::COUNT], Stratum::PAGE, out);
     }
 
     /// Recursively appends one [`SegmentNodeInfo`] per segment in pre-order. `id` is the pre-order index, so a consumer can select by both row index and canvas hit-test. Returns this subtree's bounding rect (own draw commands unioned with all descendants') so a container highlights its whole subtree, not just its own commands.
@@ -244,19 +260,18 @@ impl Segment {
         for at in 0..=own.len() {
             while let Some((_, child, stratum)) = slots.get(next_slot).filter(|slot| slot.0 == at) {
                 next_slot += 1;
-                let stratum = enclosing.max(*stratum);
+                let stratum = enclosing.within(*stratum);
                 let child_bounds = within(&surfaces, || match child.composition.get() {
                     // A composition root is spliced as its whole frame, every stratum of it under the matrix of the place it goes in.
                     Some(_) => child.collect(
                         depth + 1,
                         [top(&matrices, stratum); Stratum::COUNT],
-                        Stratum::Page,
+                        Stratum::PAGE,
                         out,
                     ),
                     None => child.collect(
                         depth + 1,
-                        [Stratum::Page, Stratum::Fixed, Stratum::Overlay]
-                            .map(|stratum| top(&matrices, stratum)),
+                        std::array::from_fn(|t| top(&matrices, Stratum(t as u8))),
                         stratum,
                         out,
                     ),
@@ -266,7 +281,7 @@ impl Segment {
             let Some((cmd, own_stratum)) = own.get(at) else {
                 break;
             };
-            let stratum = enclosing.max(*own_stratum);
+            let stratum = enclosing.within(*own_stratum);
             match cmd {
                 DrawCommand::PushMatrix { transform } => {
                     let parent = top(&matrices, stratum);
@@ -354,9 +369,9 @@ fn flatten_segment(
     let mut overlay_depth: usize = 0;
     let mut fixed_depth: usize = 0;
     let stratum = |overlay_depth: usize, fixed_depth: usize| match (overlay_depth, fixed_depth) {
-        (0, 0) => Stratum::Page,
-        (0, _) => Stratum::Fixed,
-        _ => Stratum::Overlay,
+        (0, 0) => Stratum::PAGE,
+        (0, _) => Stratum::FIXED,
+        (depth, _) => Stratum::overlay(depth),
     };
 
     macro_rules! emit_command {
@@ -494,14 +509,14 @@ pub(crate) fn compose_into(
     for (i, (cmd, own)) in own_commands.iter().enumerate() {
         while si < slots.len() && slots[si].0 == i {
             slots[si].1.stale.hang_under(&seg.stale);
-            splice(&slots[si].1, strata, enclosing.max(slots[si].2));
+            splice(&slots[si].1, strata, enclosing.within(slots[si].2));
             si += 1;
         }
-        strata[enclosing.max(*own).index()].push(cmd.clone());
+        strata[enclosing.within(*own).index()].push(cmd.clone());
     }
     while si < slots.len() {
         slots[si].1.stale.hang_under(&seg.stale);
-        splice(&slots[si].1, strata, enclosing.max(slots[si].2));
+        splice(&slots[si].1, strata, enclosing.within(slots[si].2));
         si += 1;
     }
     seg.extent
@@ -624,10 +639,10 @@ fn patch(seg: &Segment, enclosing: Stratum, cursor: &mut Cursor, frame: &mut Pat
     for (i, (cmd, own)) in own_commands.iter().enumerate() {
         while si < slots.len() && slots[si].0 == i {
             slots[si].1.stale.hang_under(&seg.stale);
-            patch_child(&slots[si].1, enclosing.max(slots[si].2), cursor, frame);
+            patch_child(&slots[si].1, enclosing.within(slots[si].2), cursor, frame);
             si += 1;
         }
-        let t = enclosing.max(*own).index();
+        let t = enclosing.within(*own).index();
         if rewrite {
             frame.set(t, cursor.old[t], cmd.clone());
         }
@@ -635,7 +650,7 @@ fn patch(seg: &Segment, enclosing: Stratum, cursor: &mut Cursor, frame: &mut Pat
     }
     while si < slots.len() {
         slots[si].1.stale.hang_under(&seg.stale);
-        patch_child(&slots[si].1, enclosing.max(slots[si].2), cursor, frame);
+        patch_child(&slots[si].1, enclosing.within(slots[si].2), cursor, frame);
         si += 1;
     }
     seg.extent
@@ -671,25 +686,26 @@ impl Segment {
         if !composition.valid.get() {
             let mut cached = composition.commands.borrow_mut();
             cached.clear();
-            // Hoisted content is routed aside during compose, then appended so it draws on top of, and outside any clip of, the main tree: the fixed layers, then the overlays over them.
+            // Hoisted content is routed aside during compose, then appended so it draws on top of, and outside any clip of, the main tree: the fixed layers, then the overlays over them, level by level.
             let mut strata: [Vec<DrawCommand>; Stratum::COUNT] = Default::default();
-            strata[Stratum::Page.index()] = std::mem::take(&mut *cached);
-            compose_into(self, &mut strata, Stratum::Page);
+            strata[Stratum::PAGE.index()] = std::mem::take(&mut *cached);
+            compose_into(self, &mut strata, Stratum::PAGE);
             composition.lens.set(strata.each_ref().map(Vec::len));
-            let [page, fixed, overlay] = strata;
+            let [page, hoisted @ ..] = strata;
             *cached = page;
-            cached.extend(fixed);
-            cached.extend(overlay);
+            for stratum in hoisted {
+                cached.extend(stratum);
+            }
         } else if any_dirty(self) {
             let lens = composition.lens.get();
             let mut cached = composition.commands.borrow_mut();
             let mut frame = Patching {
                 commands: &mut cached,
-                starts: [0, lens[0], lens[0] + lens[1]],
+                starts: starts_of(lens),
                 edits: Vec::new(),
             };
             let mut cursor = Cursor::default();
-            patch(self, Stratum::Page, &mut cursor, &mut frame);
+            patch(self, Stratum::PAGE, &mut cursor, &mut frame);
             frame.apply(&mut composition.spare.borrow_mut());
             composition.lens.set(cursor.new);
         } else {
@@ -706,6 +722,16 @@ impl Segment {
         }
         composition.commands.borrow()
     }
+}
+
+/// Where each stratum starts in a frame whose strata hold `lens` commands each, joined bottom to top.
+fn starts_of(lens: [usize; Stratum::COUNT]) -> [usize; Stratum::COUNT] {
+    let mut start = 0;
+    lens.map(|len| {
+        let at = start;
+        start += len;
+        at
+    })
 }
 
 /// Whether any segment in the subtree has changed since the last compose. One flag, kept by every change marking the segments it is spliced under, so asking costs nothing however large the tree.

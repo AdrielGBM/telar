@@ -1,6 +1,6 @@
 use geometry_core::{Insets, Rect, Size};
 use reactive_core::{RwSignal, signal};
-use renderer_core::{Color, RectStyle, ShapeStyle};
+use renderer_core::{BorderRadius, Color, RectStyle, ShapeStyle};
 
 use super::*;
 
@@ -344,6 +344,48 @@ fn fixed_layers_compose_over_the_page_and_under_every_overlay() {
     let root = SegmentRoot::mount(OverlayBeforeFixed);
     let xs: Vec<f32> = root.commands().iter().map(cmd_x).collect();
     assert_eq!(xs, vec![1.0, 5.0, 3.0, 2.0, 4.0]);
+}
+
+struct NestedOverlays {
+    list: Rc<Segment>,
+}
+impl Component for NestedOverlays {
+    fn view(&self) -> RenderNode {
+        RenderNode::group([
+            rect(1.0),
+            RenderNode::overlay([RenderNode::clip(
+                Rect::new(0.0, 0.0, 10.0, 10.0),
+                BorderRadius::default(),
+                [
+                    rect(2.0),
+                    RenderNode::overlay([self.list.boundary()]),
+                    rect(3.0),
+                ],
+            )]),
+            rect(4.0),
+        ])
+    }
+}
+
+struct ListOpener {
+    list: Rc<Segment>,
+}
+impl Component for ListOpener {
+    fn view(&self) -> RenderNode {
+        RenderNode::group([rect(5.0), RenderNode::overlay([self.list.boundary()])])
+    }
+}
+
+/// A list opened from inside a dialog is drawn after the dialog, out of its clip, however many segments deep each was declared.
+#[test]
+fn an_overlay_opened_from_inside_another_is_drawn_over_it_and_out_of_its_clip() {
+    let list = Segment::mount(ListOpener {
+        list: Segment::mount(Leaf { x: signal(9.0) }),
+    });
+    let root = SegmentRoot::mount(NestedOverlays { list });
+    let commands = root.commands();
+    let xs: Vec<f32> = commands.iter().map(cmd_x).collect();
+    assert_eq!(xs, vec![1.0, 4.0, -1.0, 2.0, 3.0, -1.0, 5.0, 9.0, 14.0]);
 }
 
 struct FixedParent {
