@@ -47,6 +47,9 @@ pub struct Props {
     /// The calendar the days are counted in, in place of the one the active locale prefers: [`CalendarAlgorithm::Gregory`] for days kept as Gregorian ones whatever the locale. `None` (the default) follows the locale.
     #[props(some, default)]
     pub calendar: Option<CalendarAlgorithm>,
+    /// Takes the keyboard on the day it stands on as it is built, the day picked, today or the first shown, as a picker opened in a [`popover`](crate::popover) from a field does.
+    #[props(default)]
+    pub autofocus: bool,
     /// Runs with the day picked, whenever one is.
     #[props(some, default)]
     pub on_select: Option<Handler<fn(Date<Iso>)>>,
@@ -149,6 +152,9 @@ let period_roving = RovingGroup::grid(
     },
     move || period_grid.get(),
 );
+if props.autofocus {
+    roving.reach(start);
+}
 let pick: Rc<dyn Fn(Date<Iso>)> = {
     let (out_of_reach, disabled, on_select) = (
         Rc::clone(&out_of_reach),
@@ -286,7 +292,7 @@ let day_disabled = Rc::clone(&disabled);
 let unavailable = move || day_disabled();
 
 [view]
-col role:group a11y_label:$props.label gap:(shared::gap_sm(size))
+col role:namedgroup a11y_label:$props.label gap:(shared::gap_sm(size))
         font_size:(size.text_scale())em color:(if unavailable() { shared::muted() } else { $text.ink })
     row align:center gap:(shared::gap_xs(size))
         button icon:Mark::ChevronBack label:(previous()) variant:ghost tone:ink size:size

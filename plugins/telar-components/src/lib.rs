@@ -66,8 +66,14 @@ mod control_boundary_test;
 #[path = "forms/control_card/control_card.test.rs"]
 mod control_card_test;
 #[cfg(test)]
+#[path = "controls/date_input/date_input.test.rs"]
+mod date_input_test;
+#[cfg(test)]
 #[path = "controls/date_picker/date_picker.test.rs"]
 mod date_picker_test;
+#[cfg(test)]
+#[path = "controls/date_input/date_range_input.test.rs"]
+mod date_range_input_test;
 #[cfg(test)]
 #[path = "overlays/dialog/dialog.motion.test.rs"]
 mod dialog_motion_test;
@@ -209,6 +215,8 @@ pub use controls::code_input::code_input::{CodeInputProps, code_input};
 pub use controls::color_input::color_input::{ColorInputProps, color_input};
 pub use controls::color_picker::color_picker::{ColorPickerProps, ColorPickerTokens, color_picker};
 pub use controls::combobox::combobox::{ComboboxProps, ComboboxTokens, combobox};
+pub use controls::date_input::date_input::{DateInputProps, date_input};
+pub use controls::date_input::date_range_input::{DateRangeInputProps, date_range_input};
 pub use controls::date_picker::date_picker::{DatePickerProps, date_picker};
 pub use controls::date_picker::days::DateRange;
 pub use controls::input_frame::input_frame::{InputFrameProps, input_frame};

@@ -46,6 +46,8 @@ pub enum Mark {
     Arc,
     /// A magnifying glass: a search field's.
     Search,
+    /// A page of a calendar, ringed at its top: what opens a calendar to pick a date from.
+    Calendar,
     /// An arrow leaving its box up and toward the end of the line: a link that leaves the application. Turns round in a right-to-left region.
     External,
     /// A ring round an i: what is worth knowing.
@@ -73,6 +75,7 @@ impl Mark {
             | Self::Restore
             | Self::Ring
             | Self::Search
+            | Self::Calendar
             | Self::External => SQUARE_RATIO,
             Self::Arc | Self::Info | Self::Success | Self::Warning | Self::Error => ARC_RATIO,
         }
@@ -153,6 +156,9 @@ const ARC_RATIO: f32 = 0.875;
 
 /// How far the square behind a restore mark stands up and across from the one in front, as a share of the mark's side.
 const RESTORE_OFFSET: f32 = 0.3;
+
+/// Where a calendar mark's page starts below its rings, where the line under its heading runs, and where its two rings stand across it, as shares of the mark's side.
+const CALENDAR_POINTS: (f32, f32, [f32; 2]) = (0.15, 0.4, [0.3, 0.7]);
 
 /// The distance of a cubic handle from its end, as a share of the radius, that best fits a quarter circle.
 const CIRCLE_HANDLE: f32 = 0.552_284_8;
@@ -250,6 +256,19 @@ fn mark_path(shape: Mark, rect: Rect, direction: Direction) -> PathData {
             ring(Rect::new(0.0, 0.0, lens, lens))
                 .move_to(at((reach, reach)))
                 .line_to(at((w, h)))
+        }
+        (Mark::Calendar, _) => {
+            let (page, heading, rings) = CALENDAR_POINTS;
+            let (page, heading) = (page * h, heading * h);
+            let [first, second] = rings.map(|x| x * w);
+            stroke(&[(0.0, page), (w, page), (w, h), (0.0, h)])
+                .close()
+                .move_to(at((0.0, heading)))
+                .line_to(at((w, heading)))
+                .move_to(at((first, 0.0)))
+                .line_to(at((first, page + (heading - page) / 2.0)))
+                .move_to(at((second, 0.0)))
+                .line_to(at((second, page + (heading - page) / 2.0)))
         }
         (Mark::External, Direction::Rtl) => {
             let (head_x, head_y) = (w * EXTERNAL_HEAD, h * EXTERNAL_HEAD);

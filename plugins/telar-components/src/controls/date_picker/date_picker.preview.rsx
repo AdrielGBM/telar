@@ -107,6 +107,9 @@ date_picker label:"Delivery date" value:picked week_numbers
 [preview "Persian calendar" args(picked:Some(day(3, 15))) tags:[stateful] matrix:themes]
 date_picker label:"Delivery date" value:picked calendar:CalendarAlgorithm::Persian
 
+[preview "Locales" args(picked:Some(day(3, 15))) tags:[stateful] matrix:(locale:[en es de ja fa ar-EG])]
+date_picker label:"Delivery date" value:picked
+
 [preview "Disabled" args(picked:Some(day(3, 15))) tags:[stateful] matrix:themes]
 date_picker label:"Delivery date" value:picked disabled:true
 

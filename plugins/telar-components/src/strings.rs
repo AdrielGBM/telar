@@ -9,6 +9,7 @@ pub(crate) const BRIGHTNESS: &str = "brightness";
 pub(crate) const CHARACTERS: &str = "characters";
 pub(crate) const CHARACTERS_OF: &str = "characters_of";
 pub(crate) const CHECK_TO_CONTINUE: &str = "check_to_continue";
+pub(crate) const CHOOSE_DATE: &str = "choose_date";
 pub(crate) const CHOOSE_ONE: &str = "choose_one";
 pub(crate) const CLEAR: &str = "clear";
 pub(crate) const CLOSE: &str = "close";
@@ -20,9 +21,11 @@ pub(crate) const COPIED: &str = "copied";
 pub(crate) const COPY: &str = "copy";
 pub(crate) const CREATE: &str = "create";
 pub(crate) const REMOVED: &str = "removed";
+pub(crate) const DAY: &str = "day";
 pub(crate) const DECIMAL_SEPARATOR: &str = "decimal_separator";
 pub(crate) const DECREASE: &str = "decrease";
 pub(crate) const DISMISS: &str = "dismiss";
+pub(crate) const END_DATE: &str = "end_date";
 pub(crate) const ENTER_ALL_CHARACTERS: &str = "enter_all_characters";
 pub(crate) const ENTER_ALL_DIGITS: &str = "enter_all_digits";
 pub(crate) const ERROR: &str = "error";
@@ -37,6 +40,7 @@ pub(crate) const LIGHTNESS: &str = "lightness";
 pub(crate) const LOADING: &str = "loading";
 pub(crate) const MAXIMIZE: &str = "maximize";
 pub(crate) const MINIMIZE: &str = "minimize";
+pub(crate) const MONTH: &str = "month";
 pub(crate) const NEXT_MONTH: &str = "next_month";
 pub(crate) const NEXT_YEAR: &str = "next_year";
 pub(crate) const NEXT_YEARS: &str = "next_years";
@@ -63,6 +67,7 @@ pub(crate) const SEARCH: &str = "search";
 pub(crate) const SEARCH_COMMANDS: &str = "search_commands";
 pub(crate) const SEARCH_LIST: &str = "search_list";
 pub(crate) const SELECT: &str = "select";
+pub(crate) const START_DATE: &str = "start_date";
 pub(crate) const SUCCESS: &str = "success";
 pub(crate) const SWATCHES: &str = "swatches";
 pub(crate) const THEN: &str = "then";
@@ -73,6 +78,7 @@ pub(crate) const TOO_LONG: &str = "too_long";
 pub(crate) const WARNING: &str = "warning";
 pub(crate) const WEEK: &str = "week";
 pub(crate) const WINDOW: &str = "window";
+pub(crate) const YEAR: &str = "year";
 
 static CATALOG: Catalog = Catalog {
     locales: &[locale_tag!("ar"), locale_tag!("en"), locale_tag!("es")],
@@ -170,6 +176,14 @@ static CATALOG: Catalog = Catalog {
             ],
         },
         Entry {
+            key: CHOOSE_DATE,
+            messages: &[
+                (locale_tag!("ar"), Message::Plain("اختيار التاريخ")),
+                (locale_tag!("en"), Message::Plain("Choose date")),
+                (locale_tag!("es"), Message::Plain("Elegir fecha")),
+            ],
+        },
+        Entry {
             key: CHOOSE_ONE,
             messages: &[
                 (locale_tag!("ar"), Message::Plain("اختر أحد الخيارات.")),
@@ -251,6 +265,14 @@ static CATALOG: Catalog = Catalog {
             ],
         },
         Entry {
+            key: DAY,
+            messages: &[
+                (locale_tag!("ar"), Message::Plain("اليوم")),
+                (locale_tag!("en"), Message::Plain("Day")),
+                (locale_tag!("es"), Message::Plain("Día")),
+            ],
+        },
+        Entry {
             key: DECIMAL_SEPARATOR,
             messages: &[
                 (locale_tag!("ar"), Message::Plain(".")),
@@ -272,6 +294,14 @@ static CATALOG: Catalog = Catalog {
                 (locale_tag!("ar"), Message::Plain("تجاهل")),
                 (locale_tag!("en"), Message::Plain("Dismiss")),
                 (locale_tag!("es"), Message::Plain("Descartar")),
+            ],
+        },
+        Entry {
+            key: END_DATE,
+            messages: &[
+                (locale_tag!("ar"), Message::Plain("تاريخ الانتهاء")),
+                (locale_tag!("en"), Message::Plain("End date")),
+                (locale_tag!("es"), Message::Plain("Fecha de fin")),
             ],
         },
         Entry {
@@ -435,6 +465,14 @@ static CATALOG: Catalog = Catalog {
                 (locale_tag!("ar"), Message::Plain("تصغير")),
                 (locale_tag!("en"), Message::Plain("Minimize")),
                 (locale_tag!("es"), Message::Plain("Minimizar")),
+            ],
+        },
+        Entry {
+            key: MONTH,
+            messages: &[
+                (locale_tag!("ar"), Message::Plain("الشهر")),
+                (locale_tag!("en"), Message::Plain("Month")),
+                (locale_tag!("es"), Message::Plain("Mes")),
             ],
         },
         Entry {
@@ -721,6 +759,14 @@ static CATALOG: Catalog = Catalog {
             ],
         },
         Entry {
+            key: START_DATE,
+            messages: &[
+                (locale_tag!("ar"), Message::Plain("تاريخ البدء")),
+                (locale_tag!("en"), Message::Plain("Start date")),
+                (locale_tag!("es"), Message::Plain("Fecha de inicio")),
+            ],
+        },
+        Entry {
             key: SUCCESS,
             messages: &[
                 (locale_tag!("ar"), Message::Plain("نجاح")),
@@ -895,6 +941,14 @@ static CATALOG: Catalog = Catalog {
                 (locale_tag!("ar"), Message::Plain("النافذة")),
                 (locale_tag!("en"), Message::Plain("Window")),
                 (locale_tag!("es"), Message::Plain("Ventana")),
+            ],
+        },
+        Entry {
+            key: YEAR,
+            messages: &[
+                (locale_tag!("ar"), Message::Plain("السنة")),
+                (locale_tag!("en"), Message::Plain("Year")),
+                (locale_tag!("es"), Message::Plain("Año")),
             ],
         },
     ],
