@@ -4,13 +4,16 @@
 
 use std::cell::Cell;
 
+use rustc_hash::FxHashSet;
 use slotmap::{DefaultKey, SecondaryMap, SlotMap};
 use taffy::{
-    BlockContext, Cache, CacheTree, ClearState, Display, Layout, LayoutBlockContainer,
-    LayoutFlexboxContainer, LayoutGridContainer, LayoutInput, LayoutOutput, LayoutPartialTree,
-    NodeId, RunMode, SizingMode, Style, TraversePartialTree, TraverseTree, compute_block_layout,
-    compute_cached_layout, compute_flexbox_layout, compute_grid_layout, compute_hidden_layout,
-    compute_root_layout,
+    BlockContext, BoxSizing, Cache, CacheTree, ClearState, Display, GridTemplateComponent,
+    GridTemplateRepetition, JustifyContent, Layout, LayoutBlockContainer, LayoutFlexboxContainer,
+    LayoutGridContainer, LayoutInput, LayoutOutput, LayoutPartialTree, MaxTrackSizingFunction,
+    MaybeMath, MaybeResolve, MinTrackSizingFunction, NodeId, Overflow, RepetitionCount,
+    RequestedAxis, ResolveOrZero, RunMode, SizingMode, Style, TrackSizingFunction,
+    TraversePartialTree, TraverseTree, compute_block_layout, compute_cached_layout,
+    compute_flexbox_layout, compute_grid_layout, compute_hidden_layout, compute_root_layout,
 };
 
 use geometry_core::LayoutGrid;
@@ -25,9 +28,21 @@ pub(crate) struct PlacedFrom {
     pub(crate) sticky: bool,
 }
 
+/// What the tree itself lays out by, apart from the style taffy reads.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub(crate) struct Arrangement {
+    /// The box takes no part in layout: what it holds is laid out by the box holding it, as if held there directly, and its own box is the smallest covering them.
+    pub(crate) contents: bool,
+    /// A grid of this many columns of one whole width each, the room less than a step a column left over split to either side.
+    pub(crate) even_columns: Option<u16>,
+}
+
 struct Node {
     style: Style,
+    arrangement: Arrangement,
     children: Vec<NodeId>,
+    /// The children taffy lays out, with each box taking no part in layout replaced by what it holds; `None` while that is `children` itself.
+    flow: Option<Vec<NodeId>>,
     parent: Option<NodeId>,
     cache: Cache,
     unrounded: Layout,
@@ -43,8 +58,8 @@ struct Node {
     reach: (f32, f32),
     /// Its unrounded layout, or that of something under it, or the list of its children, changed since it was last rounded. Every ancestor of a stale node is stale too.
     stale: bool,
-    /// The unrounded position of its parent when it was last rounded, `None` before it ever was: rounding depends on it as much as on the node's own layout.
-    rounded_from: Option<(f32, f32)>,
+    /// Where its unrounded location was measured from and where its parent stood, both unrounded, when it was last rounded; `None` before it ever was. The two differ under a box taking no part in layout, whose children are placed from the box laying them out.
+    rounded_from: Option<((f32, f32), (f32, f32))>,
     /// The rounding pass that last changed its rounded layout or that of anything under it, or rounded it for the first time.
     moved_in: u64,
     // Cells, because a walk reads the tree and records where it placed each node as it goes.
@@ -56,7 +71,9 @@ impl Node {
     fn new(style: Style) -> Self {
         Self {
             style,
+            arrangement: Arrangement::default(),
             children: Vec::new(),
+            flow: None,
             parent: None,
             cache: Cache::new(),
             unrounded: Layout::new(),
@@ -85,6 +102,8 @@ pub(crate) struct LayoutTree {
     grid: LayoutGrid,
     /// The grid changed since the last rounding, which puts every edge somewhere new whether taffy moved it or not.
     regrid: bool,
+    /// The boxes whose [`Node::flow`] has to be gathered again before the next pass.
+    reflow: FxHashSet<NodeId>,
 }
 
 impl LayoutTree {
@@ -95,6 +114,7 @@ impl LayoutTree {
             rounding_passes: 0,
             grid: LayoutGrid::UNIT,
             regrid: false,
+            reflow: FxHashSet::default(),
         }
     }
 
@@ -114,25 +134,48 @@ impl LayoutTree {
         &mut self.nodes[DefaultKey::from(node)]
     }
 
-    pub(crate) fn new_leaf(&mut self, style: Style) -> NodeId {
-        self.nodes.insert(Node::new(style)).into()
+    pub(crate) fn new_leaf(&mut self, style: Style, arrangement: Arrangement) -> NodeId {
+        self.nodes
+            .insert(Node {
+                arrangement,
+                ..Node::new(style)
+            })
+            .into()
     }
 
-    pub(crate) fn new_measured_leaf(&mut self, style: Style, measure: MeasureFn) -> NodeId {
+    pub(crate) fn new_measured_leaf(
+        &mut self,
+        style: Style,
+        arrangement: Arrangement,
+        measure: MeasureFn,
+    ) -> NodeId {
         let key = self.nodes.insert(Node {
             has_measure: true,
+            arrangement,
             ..Node::new(style)
         });
         self.measures.insert(key, measure);
         key.into()
     }
 
-    pub(crate) fn new_with_children(&mut self, style: Style, children: &[NodeId]) -> NodeId {
-        let node: NodeId = self.nodes.insert(Node::new(style)).into();
+    pub(crate) fn new_with_children(
+        &mut self,
+        style: Style,
+        arrangement: Arrangement,
+        children: &[NodeId],
+    ) -> NodeId {
+        let node: NodeId = self
+            .nodes
+            .insert(Node {
+                arrangement,
+                ..Node::new(style)
+            })
+            .into();
         for &child in children {
             self.node_mut(child).parent = Some(node);
         }
         self.node_mut(node).children = children.to_vec();
+        self.reflow.insert(node);
         node
     }
 
@@ -188,6 +231,38 @@ impl LayoutTree {
         self.node(node).parent
     }
 
+    /// Whether `node` is shown and takes no part in layout, its children laid out by the box above it.
+    pub(crate) fn passes_through(&self, node: NodeId) -> bool {
+        let data = self.node(node);
+        data.arrangement.contents && data.style.display != Display::None
+    }
+
+    /// The box that lays `node` out: its parent, or past every box taking no part in layout, the first one above them that does.
+    pub(crate) fn layout_parent(&self, node: NodeId) -> Option<NodeId> {
+        let mut at = self.node(node).parent;
+        while let Some(parent) = at.filter(|&parent| self.passes_through(parent)) {
+            at = self.node(parent).parent;
+        }
+        at
+    }
+
+    /// The boxes `node` lays out, with each box taking no part in layout replaced by what it holds.
+    pub(crate) fn flow_children(&self, node: NodeId) -> Vec<NodeId> {
+        let mut flow = Vec::new();
+        self.gather_flow(node, &mut flow);
+        flow
+    }
+
+    fn gather_flow(&self, node: NodeId, flow: &mut Vec<NodeId>) {
+        for &child in &self.node(node).children {
+            if self.passes_through(child) {
+                self.gather_flow(child, flow);
+            } else {
+                flow.push(child);
+            }
+        }
+    }
+
     pub(crate) fn children(&self, node: NodeId) -> &[NodeId] {
         &self.node(node).children
     }
@@ -196,10 +271,15 @@ impl LayoutTree {
         &self.node(node).style
     }
 
-    pub(crate) fn set_style(&mut self, node: NodeId, style: Style) {
+    pub(crate) fn set_style(&mut self, node: NodeId, style: Style, arrangement: Arrangement) {
+        let passed_through = self.passes_through(node);
         let data = self.node_mut(node);
         data.as_item = data.height_share.map(|_| sized_by_answer(&style));
         data.style = style;
+        data.arrangement = arrangement;
+        if passed_through != self.passes_through(node) {
+            self.reshaped_around(node);
+        }
         self.mark_dirty(node);
         // Whether it is shown decides how far its parent reaches, whatever layout makes of it.
         self.mark_stale(node);
@@ -247,8 +327,10 @@ impl LayoutTree {
     pub(crate) fn mark_dirty(&mut self, node: NodeId) {
         let mut at = Some(node);
         while let Some(node) = at {
+            // A box taking no part in layout caches nothing, so its being empty says nothing of the box above it.
+            let passes_through = self.passes_through(node);
             let data = self.node_mut(node);
-            if matches!(data.cache.clear(), ClearState::AlreadyEmpty) {
+            if matches!(data.cache.clear(), ClearState::AlreadyEmpty) && !passes_through {
                 return;
             }
             at = data.parent;
@@ -266,6 +348,7 @@ impl LayoutTree {
         available_space: taffy::Size<taffy::AvailableSpace>,
         measure: impl FnMut(LayoutInput, Option<&mut MeasureFn>, &Style) -> LayoutOutput,
     ) {
+        self.gather_flows();
         compute_root_layout(
             &mut Pass {
                 tree: self,
@@ -276,7 +359,28 @@ impl LayoutTree {
         );
         self.rounding_passes += 1;
         let regrid = std::mem::take(&mut self.regrid);
-        self.round(root, (0.0, 0.0), regrid);
+        self.round(root, (0.0, 0.0), (0.0, 0.0), regrid);
+    }
+
+    fn gather_flows(&mut self) {
+        for node in std::mem::take(&mut self.reflow) {
+            if !self.nodes.contains_key(DefaultKey::from(node)) {
+                continue;
+            }
+            let flow = self
+                .node(node)
+                .children
+                .iter()
+                .any(|&child| self.passes_through(child))
+                .then(|| self.flow_children(node));
+            self.node_mut(node).flow = flow;
+        }
+    }
+
+    /// The children taffy lays `node` out with.
+    fn flow(&self, node: NodeId) -> &[NodeId] {
+        let data = self.node(node);
+        data.flow.as_deref().unwrap_or(&data.children)
     }
 
     /// The rounding pass the last [`compute`](Self::compute) ran, which [`moved_in`](Self::moved_in) is compared with.
@@ -320,27 +424,49 @@ impl LayoutTree {
     fn reshaped(&mut self, parent: NodeId) {
         self.mark_dirty(parent);
         self.mark_stale(parent);
+        let host = match self.passes_through(parent) {
+            true => self.layout_parent(parent),
+            false => Some(parent),
+        };
+        self.reflow.extend(host);
     }
 
-    /// Rounds `node`, placed under a parent standing at `from` before rounding, and the children that are stale or whose parent moved; returns whether anything it rounded moved, stamping each such node with this pass.
+    /// `node` started or stopped taking part in layout, which changes what the box above it lays out.
+    fn reshaped_around(&mut self, node: NodeId) {
+        if let Some(parent) = self.node(node).parent {
+            self.reshaped(parent);
+        }
+        self.reflow.insert(node);
+    }
+
+    /// Rounds `node`, whose unrounded location is measured from `origin`, under a parent standing at `from`, both before rounding, and the children that are stale or whose parent moved; returns whether anything it rounded moved, stamping each such node with this pass.
     ///
     /// Each edge is rounded where it falls in the root, not where it falls in its parent, so the gaps between boxes stay whole steps however their fractions add up, and a box ends where its parent's edge would put it. `regrid` rounds every node, as a new grid moves them all.
-    fn round(&mut self, node: NodeId, from: (f32, f32), regrid: bool) -> bool {
+    fn round(&mut self, node: NodeId, origin: (f32, f32), from: (f32, f32), regrid: bool) -> bool {
+        let passes_through = self.passes_through(node);
+        if passes_through {
+            self.cover_children(node);
+        }
         let grid = self.grid;
         let data = self.node_mut(node);
         let unrounded = data.unrounded;
-        let at = (from.0 + unrounded.location.x, from.1 + unrounded.location.y);
+        let at = (
+            origin.0 + unrounded.location.x,
+            origin.1 + unrounded.location.y,
+        );
         let rounded = rounded(&unrounded, from, at, grid);
         let mut moved = data.rounded_from.is_none() || data.rounded != rounded;
         data.rounded = rounded;
-        data.rounded_from = Some(from);
+        data.rounded_from = Some((origin, from));
         data.stale = false;
+        let children_origin = if passes_through { origin } else { at };
         let mut reach = (0.0f32, 0.0f32);
         for index in 0..self.node(node).children.len() {
             let child = self.node(node).children[index];
             let child_data = self.node(child);
-            if regrid || child_data.stale || child_data.rounded_from != Some(at) {
-                moved |= self.round(child, at, regrid);
+            if regrid || child_data.stale || child_data.rounded_from != Some((children_origin, at))
+            {
+                moved |= self.round(child, children_origin, at, regrid);
             }
             let child_data = self.node(child);
             if child_data.style.display == Display::None || child_data.scroll_content {
@@ -357,6 +483,35 @@ impl LayoutTree {
             self.node_mut(node).moved_in = self.rounding_passes;
         }
         moved
+    }
+
+    /// Lays out `node`, a box taking no part in layout, as the smallest box covering what it holds, measured from where they are: the box laying them out.
+    fn cover_children(&mut self, node: NodeId) {
+        let mut cover: Option<(f32, f32, f32, f32)> = None;
+        for index in 0..self.node(node).children.len() {
+            let child = self.node(node).children[index];
+            if self.node(child).style.display == Display::None {
+                continue;
+            }
+            if self.passes_through(child) {
+                self.cover_children(child);
+            }
+            let layout = self.node(child).unrounded;
+            let (left, top) = (layout.location.x, layout.location.y);
+            let (right, bottom) = (left + layout.size.width, top + layout.size.height);
+            cover = Some(match cover {
+                None => (left, top, right, bottom),
+                Some((l, t, r, b)) => (l.min(left), t.min(top), r.max(right), b.max(bottom)),
+            });
+        }
+        let (left, top, right, bottom) = cover.unwrap_or_default();
+        let mut layout = Layout::new();
+        layout.location = taffy::Point { x: left, y: top };
+        layout.size = taffy::Size {
+            width: right - left,
+            height: bottom - top,
+        };
+        self.node_mut(node).unrounded = layout;
     }
 }
 
@@ -440,13 +595,16 @@ where
         inputs: LayoutInput,
         block_ctx: Option<&mut BlockContext<'_>>,
     ) -> LayoutOutput {
-        let has_children = !self.tree.node(node).children.is_empty();
+        let has_children = !self.tree.flow(node).is_empty();
         match (self.tree.node(node).style.display, has_children) {
             (Display::None, _) => compute_hidden_layout(self, node),
             (Display::Block, true) => compute_block_layout(self, node, inputs, block_ctx),
             (Display::FlowRoot, true) => compute_block_layout(self, node, inputs, None),
             (Display::Flex, true) => compute_flexbox_layout(self, node, inputs),
-            (Display::Grid, true) => compute_grid_layout(self, node, inputs),
+            (Display::Grid, true) => match self.tree.node(node).arrangement.even_columns {
+                Some(count) => self.lay_out_even_grid(node, inputs, count),
+                None => compute_grid_layout(self, node, inputs),
+            },
             (_, false) => {
                 let key = DefaultKey::from(node);
                 let tree = &mut *self.tree;
@@ -460,6 +618,107 @@ where
             }
         }
     }
+
+    /// Lays out a grid of `count` columns of one whole width each wherever the grid's width is settled, as `1fr` columns where it is not, since what each holds is all there is to size them by.
+    fn lay_out_even_grid(&mut self, node: NodeId, inputs: LayoutInput, count: u16) -> LayoutOutput {
+        let Some(room) = settled_room(&self.tree.node(node).style, &inputs) else {
+            return compute_grid_layout(self, node, inputs);
+        };
+        let unwrapped = LayoutInput {
+            run_mode: RunMode::ComputeSize,
+            sizing_mode: SizingMode::ContentSize,
+            axis: RequestedAxis::Horizontal,
+            known_dimensions: taffy::Size::NONE,
+            available_space: taffy::Size {
+                width: taffy::AvailableSpace::MaxContent,
+                ..inputs.available_space
+            },
+            ..inputs
+        };
+        let content = self.lay_out(node, unwrapped, None).size.width;
+        let style = &self.tree.node(node).style;
+        let parent = inputs.parent_size.width;
+        let content_room = content - inset(style, parent) - gutter(style);
+        let even = even_columns(style, room, content_room, count, self.tree.grid);
+        let declared = std::mem::replace(&mut self.tree.node_mut(node).style, even);
+        let laid = compute_grid_layout(self, node, inputs);
+        self.tree.node_mut(node).style = declared;
+        laid
+    }
+}
+
+const NO_CALC: fn(*const (), f32) -> f32 = |_, _| 0.0;
+
+fn inset(style: &Style, parent: Option<f32>) -> f32 {
+    style.padding.left.resolve_or_zero(parent, NO_CALC)
+        + style.padding.right.resolve_or_zero(parent, NO_CALC)
+        + style.border.left.resolve_or_zero(parent, NO_CALC)
+        + style.border.right.resolve_or_zero(parent, NO_CALC)
+}
+
+/// The room a vertical scroll bar keeps beside a box's content.
+fn gutter(style: &Style) -> f32 {
+    match style.overflow.y {
+        Overflow::Scroll => style.scrollbar_width,
+        _ => 0.0,
+    }
+}
+
+/// The width a grid lays its columns out in, once the box laying it out or its own declared width settles it; `None` while it is sized by what it holds, which leaves no room to share.
+fn settled_room(style: &Style, inputs: &LayoutInput) -> Option<f32> {
+    let parent = inputs.parent_size.width;
+    let inset = inset(style, parent);
+    let sizing = match style.box_sizing {
+        BoxSizing::ContentBox => inset,
+        BoxSizing::BorderBox => 0.0,
+    };
+    let declared = match inputs.sizing_mode {
+        SizingMode::InherentSize => style.size.width.maybe_resolve(parent, NO_CALC),
+        SizingMode::ContentSize => None,
+    };
+    let width = inputs
+        .known_dimensions
+        .width
+        .or(declared.map(|width| width + sizing))?
+        .maybe_clamp(
+            style
+                .min_size
+                .width
+                .maybe_resolve(parent, NO_CALC)
+                .map(|min| min + sizing),
+            style
+                .max_size
+                .width
+                .maybe_resolve(parent, NO_CALC)
+                .map(|max| max + sizing),
+        )
+        .max(inset);
+    Some(width - inset - gutter(style))
+}
+
+/// `style` with `count` columns as wide as the widest whole number of steps that fit side by side in `room`, or as what they hold unwrapped needs where that is wider, `content_room` being the room all of them take so, and the room left over centered.
+fn even_columns(
+    style: &Style,
+    room: f32,
+    content_room: f32,
+    count: u16,
+    grid: LayoutGrid,
+) -> Style {
+    let gaps = style.gap.width.resolve_or_zero(Some(room), NO_CALC) * f32::from(count - 1);
+    let whole = ((room - gaps) / f32::from(count) / grid.x()).floor() * grid.x();
+    let unwrapped = (content_room - gaps) / f32::from(count);
+    let column = whole.max(unwrapped);
+    let mut even = style.clone();
+    even.grid_template_columns = vec![GridTemplateComponent::Repeat(GridTemplateRepetition {
+        count: RepetitionCount::Count(count),
+        tracks: vec![TrackSizingFunction {
+            min: MinTrackSizingFunction::auto(),
+            max: MaxTrackSizingFunction::length(column),
+        }],
+        line_names: Vec::new(),
+    })];
+    even.justify_content = Some(JustifyContent::CENTER);
+    even
 }
 
 impl<M> TraversePartialTree for Pass<'_, M> {
@@ -469,15 +728,15 @@ impl<M> TraversePartialTree for Pass<'_, M> {
         Self: 'a;
 
     fn child_ids(&self, parent: NodeId) -> Self::ChildIter<'_> {
-        self.tree.node(parent).children.iter().copied()
+        self.tree.flow(parent).iter().copied()
     }
 
     fn child_count(&self, parent: NodeId) -> usize {
-        self.tree.node(parent).children.len()
+        self.tree.flow(parent).len()
     }
 
     fn get_child_id(&self, parent: NodeId, index: usize) -> NodeId {
-        self.tree.node(parent).children[index]
+        self.tree.flow(parent)[index]
     }
 }
 

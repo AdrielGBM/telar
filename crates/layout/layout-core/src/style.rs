@@ -12,6 +12,7 @@ use i18n_core::Direction;
 
 use crate::sticky::StickyInsets;
 use crate::track::TemplateTrack;
+use crate::tree::Arrangement;
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 /// A width or height: a length in logical pixels, a fraction of the parent, a fraction of the surface, `auto`, or the content's own.
@@ -288,6 +289,10 @@ pub(crate) struct LogicalStyle {
     pub(crate) bordered: bool,
     /// Set by [`LayoutStyle::sticky`] and [`LayoutStyle::sticky_when`]. Taffy has no sticky position and would read the insets as a relative offset, so they are taken out of what it is handed whether the node sticks right now or not.
     pub(crate) sticky: Sticky,
+    /// Set by [`LayoutStyle::contents`].
+    pub(crate) contents: bool,
+    /// Set by [`LayoutStyle::grid_even_columns`], and cleared by [`LayoutStyle::grid_template_columns`].
+    pub(crate) even_columns: Option<u16>,
 }
 
 /// Whether a node was made sticky, and whether it sticks right now.
@@ -438,6 +443,14 @@ impl LayoutStyle {
             .any(SizeDimension::is_surface_relative)
     }
 
+    /// What the tree lays the node out by beside the style taffy reads.
+    pub(crate) fn arrangement(&self) -> Arrangement {
+        Arrangement {
+            contents: self.logical.contents,
+            even_columns: self.logical.even_columns,
+        }
+    }
+
     /// Whether the width or the height is the content's own, which makes how the box aligns depend on its parent.
     pub(crate) fn is_content_sized(&self) -> bool {
         self.inner.size.width.is_sizing_keyword() || self.inner.size.height.is_sizing_keyword()
@@ -497,6 +510,19 @@ impl LayoutStyle {
     /// Declares the node out of layout flow (no space, not laid out) as part of its own style — e.g. a tab panel that should start inactive, as opposed to the out-of-band `LayoutEngine::set_display`.
     pub fn display_none(self) -> Self {
         self.shown(false)
+    }
+
+    /// Takes the box out of layout while keeping what it holds in it, as CSS `display: contents` does: each box it holds is laid out by the box holding this one, as if held there directly, so a grid places them in its own columns. Its own box is the smallest covering them, which is where it is hit, drawn and read; its sizes, padding, gap and alignment say nothing.
+    ///
+    /// What a box that only groups needs, such as a row of cells a reader hears as one, whose cells line up with every other row's.
+    pub fn contents(mut self) -> Self {
+        self.logical.contents = true;
+        self
+    }
+
+    /// Whether [`contents`](Self::contents) takes the box out of layout.
+    pub fn is_contents(&self) -> bool {
+        self.logical.contents
     }
 
     /// Takes the node out of normal flow (`position: absolute`) with all four insets pinned to 0, so it fills its containing block without affecting sibling layout — used by `overlay` to cover the viewport. Combine with `flex_column`/alignment to position the overlay's content within the layer.
@@ -849,7 +875,19 @@ impl LayoutStyle {
 
     /// The explicit column tracks of a grid.
     pub fn grid_template_columns(mut self, tracks: Vec<TemplateTrack>) -> Self {
+        self.logical.even_columns = None;
         self.put_tracks(TrackSlot::TemplateColumns, tracks);
+        self
+    }
+
+    /// `count` columns of one width, a whole number of steps, the widest that fit side by side: as the grid widens they all widen by a step at once, where shares of the room would hand each step to one column after another and shift every box beside it. The room less than a step a column left over is split to either side. A column is wider only where what it holds cannot fit in it, and where the grid's width is not known yet each takes what its content needs, as `1fr` does. Panics on no columns.
+    pub fn grid_even_columns(mut self, count: u16) -> Self {
+        assert!(count > 0, "a grid of even columns needs at least one");
+        self.put_tracks(
+            TrackSlot::TemplateColumns,
+            vec![TemplateTrack::repeat(count, TemplateTrack::fr(1.0))],
+        );
+        self.logical.even_columns = Some(count);
         self
     }
 

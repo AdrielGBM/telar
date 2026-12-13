@@ -1,0 +1,153 @@
+use super::*;
+use crate::track::TemplateTrack;
+
+fn rects(engine: &LayoutEngine, root: NodeId) -> FxHashMap<NodeId, geometry_core::Rect> {
+    let mut seen = FxHashMap::default();
+    engine
+        .walk(root, &mut |node, rect| {
+            seen.insert(node, rect);
+            true
+        })
+        .unwrap();
+    seen
+}
+
+fn lay_out(engine: &mut LayoutEngine, root: NodeId, width: f32) {
+    engine
+        .compute_layout(
+            root,
+            AvailableSpace::Definite(width),
+            AvailableSpace::Definite(400.0),
+        )
+        .unwrap();
+}
+
+fn cell(engine: &mut LayoutEngine, width: f32) -> NodeId {
+    engine
+        .new_leaf(LayoutStyle::new().width(width).height(20.0))
+        .unwrap()
+}
+
+/// Two rows of three cells in a three-column grid, each row a box taking no part in layout, and a cell of each row wider than the rest of its column.
+fn table(engine: &mut LayoutEngine) -> (NodeId, [NodeId; 2], [[NodeId; 3]; 2]) {
+    let cells = [
+        [cell(engine, 30.0), cell(engine, 90.0), cell(engine, 30.0)],
+        [cell(engine, 60.0), cell(engine, 30.0), cell(engine, 30.0)],
+    ];
+    let rows = cells.map(|row| {
+        engine
+            .new_container(LayoutStyle::row().contents(), &row)
+            .unwrap()
+    });
+    let grid = engine
+        .new_container(
+            LayoutStyle::new()
+                .display_grid()
+                .grid_template_columns(vec![TemplateTrack::repeat(3, TemplateTrack::auto())])
+                .gap(10.0),
+            &rows,
+        )
+        .unwrap();
+    (grid, rows, cells)
+}
+
+#[test]
+fn the_cells_of_rows_taking_no_part_in_layout_line_up_in_the_grid_holding_them() {
+    let mut engine = LayoutEngine::new();
+    let (grid, _, cells) = table(&mut engine);
+    lay_out(&mut engine, grid, 400.0);
+    let at = rects(&engine, grid);
+
+    for column in 0..3 {
+        let (top, bottom) = (at[&cells[0][column]], at[&cells[1][column]]);
+        assert_eq!(top.x, bottom.x, "column {column}");
+        assert!(bottom.y >= top.y + top.height + 10.0, "column {column}");
+    }
+    assert_eq!(at[&cells[0][1]].x, at[&cells[0][0]].x + 60.0 + 10.0);
+    assert_eq!(at[&cells[0][2]].x, at[&cells[0][1]].x + 90.0 + 10.0);
+}
+
+#[test]
+fn a_box_taking_no_part_in_layout_covers_what_it_holds() {
+    let mut engine = LayoutEngine::new();
+    let (grid, rows, cells) = table(&mut engine);
+    lay_out(&mut engine, grid, 400.0);
+    let at = rects(&engine, grid);
+
+    for (row, cells) in rows.iter().zip(cells) {
+        let first = at[&cells[0]];
+        let last = at[&cells[2]];
+        assert_eq!(at[row].x, first.x);
+        assert_eq!(at[row].y, first.y);
+        assert_eq!(at[row].width, last.x + last.width - first.x);
+        assert_eq!(at[row].height, 20.0);
+    }
+}
+
+#[test]
+fn a_cell_added_to_such_a_row_is_laid_out_in_the_grid() {
+    let mut engine = LayoutEngine::new();
+    let (grid, rows, cells) = table(&mut engine);
+    lay_out(&mut engine, grid, 400.0);
+
+    let added = cell(&mut engine, 30.0);
+    engine
+        .set_children(rows[1], &[cells[1][0], cells[1][1], cells[1][2], added])
+        .unwrap();
+    lay_out(&mut engine, grid, 400.0);
+    let at = rects(&engine, grid);
+
+    assert_eq!(at[&added].x, at[&cells[0][0]].x, "it starts a third row");
+    assert!(at[&added].y > at[&cells[1][0]].y);
+}
+
+#[test]
+fn a_cell_resized_inside_such_a_row_lays_the_grid_out_again() {
+    let mut engine = LayoutEngine::new();
+    let (grid, _, cells) = table(&mut engine);
+    lay_out(&mut engine, grid, 400.0);
+
+    engine
+        .set_style(cells[1][0], LayoutStyle::new().width(120.0).height(20.0))
+        .unwrap();
+    lay_out(&mut engine, grid, 400.0);
+    let at = rects(&engine, grid);
+
+    assert_eq!(at[&cells[0][1]].x, at[&cells[0][0]].x + 120.0 + 10.0);
+}
+
+#[test]
+fn a_row_that_takes_part_in_layout_again_is_one_item_of_the_grid() {
+    let mut engine = LayoutEngine::new();
+    let (grid, rows, cells) = table(&mut engine);
+    lay_out(&mut engine, grid, 400.0);
+
+    engine.set_style(rows[0], LayoutStyle::row()).unwrap();
+    lay_out(&mut engine, grid, 400.0);
+    let at = rects(&engine, grid);
+
+    assert_eq!(
+        at[&rows[0]].y, at[&rows[1]].y,
+        "both rows share the first line"
+    );
+    assert_eq!(at[&cells[0][1]].x, at[&cells[0][0]].x + 30.0);
+}
+
+#[test]
+fn a_hidden_row_takes_its_cells_out_of_the_grid() {
+    let mut engine = LayoutEngine::new();
+    let (grid, rows, cells) = table(&mut engine);
+    lay_out(&mut engine, grid, 400.0);
+
+    engine.set_display(rows[0], false);
+    lay_out(&mut engine, grid, 400.0);
+    let at = rects(&engine, grid);
+
+    assert_eq!(at[&cells[0][1]].width, 0.0);
+    assert_eq!(at[&cells[1][0]].y, at[&grid].y, "the other row moves up");
+    assert_eq!(
+        at[&cells[1][1]].x,
+        at[&cells[1][0]].x + 60.0 + 10.0,
+        "columns size by what is shown"
+    );
+}

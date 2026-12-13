@@ -318,16 +318,16 @@ impl LayoutEngine {
         }
         self.tree.set_height_share(node, style.logical.height_share);
         self.fall_back_from_stretch(node, &mut resolved);
-        self.tree.set_style(node, resolved);
+        self.tree.set_style(node, resolved, style.arrangement());
     }
 
-    /// Re-resolves the children of `parent` that are sized by their content, whose alignment depends on `parent`'s style.
+    /// Re-resolves the boxes `parent` lays out that are sized by their content, whose alignment depends on `parent`'s style.
     fn refit_children(&mut self, parent: NodeId) {
         let content_sized: Vec<(NodeId, LayoutStyle)> = self
             .tree
-            .children(parent)
-            .iter()
-            .filter_map(|&child| {
+            .flow_children(parent)
+            .into_iter()
+            .filter_map(|child| {
                 let style = self.styles.get(&child)?;
                 style.is_content_sized().then(|| (child, style.clone()))
             })
@@ -341,7 +341,7 @@ impl LayoutEngine {
     fn fall_back_from_stretch(&self, node: NodeId, style: &mut taffy::Style) {
         let Some(parent) = self
             .tree
-            .parent(node)
+            .layout_parent(node)
             .and_then(|parent| self.style_of(parent))
         else {
             return;
@@ -395,11 +395,10 @@ impl LayoutEngine {
 
     /// Adds a node with no children and no content of its own to measure, and returns its id.
     pub fn new_leaf(&mut self, style: LayoutStyle) -> Result<NodeId, LayoutError> {
-        let node = self.tree.new_leaf(style.resolve(
-            self.direction_of_new(&style),
-            self.surface,
-            self.grid,
-        ));
+        let node = self.tree.new_leaf(
+            style.resolve(self.direction_of_new(&style), self.surface, self.grid),
+            style.arrangement(),
+        );
         self.note_sticky(node, &style, self.direction_of_new(&style));
         self.track(node, style);
         Ok(node)
@@ -413,6 +412,7 @@ impl LayoutEngine {
     ) -> Result<NodeId, LayoutError> {
         let node = self.tree.new_measured_leaf(
             style.resolve(self.direction_of_new(&style), self.surface, self.grid),
+            style.arrangement(),
             measure,
         );
         self.note_sticky(node, &style, self.direction_of_new(&style));
@@ -431,6 +431,7 @@ impl LayoutEngine {
         }
         let node = self.tree.new_with_children(
             style.resolve(self.direction_of_new(&style), self.surface, self.grid),
+            style.arrangement(),
             children,
         );
         self.note_sticky(node, &style, self.direction_of_new(&style));
@@ -684,7 +685,7 @@ impl LayoutEngine {
             return false;
         }
         self.tree
-            .parent(node)
+            .layout_parent(node)
             .and_then(|parent| self.style_of(parent))
             .map(|s| {
                 (s.flex_direction == taffy::FlexDirection::RowReverse)
@@ -1274,3 +1275,11 @@ mod grid_tests;
 #[cfg(test)]
 #[path = "engine.content.test.rs"]
 mod content_tests;
+
+#[cfg(test)]
+#[path = "engine.contents.test.rs"]
+mod contents_tests;
+
+#[cfg(test)]
+#[path = "engine.even_columns.test.rs"]
+mod even_columns_tests;

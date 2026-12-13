@@ -80,13 +80,26 @@ impl LayoutStyle {
             &self.resolve(direction, surface, grid),
             self.sticky_insets(direction, surface, grid).as_ref(),
             self.logical.direction.is_some(),
+            self.logical.contents,
         )
     }
 }
 
-fn css_of(style: &Style, sticky: Option<&StickyInsets>, own_direction: bool) -> Css {
+fn css_of(
+    style: &Style,
+    sticky: Option<&StickyInsets>,
+    own_direction: bool,
+    contents: bool,
+) -> Css {
     let mut css = Css::default();
 
+    if contents && style.display != Display::None {
+        css.push("display", "contents");
+        if own_direction {
+            css.push("direction", direction_of(style.direction));
+        }
+        return css;
+    }
     css.push("display", display_of(style.display));
     if style.display == Display::None {
         // Nothing else about a box that is not in the flow can be observed, and saying it anyway is twenty declarations the browser parses to reach the same nothing.
@@ -381,6 +394,13 @@ fn placement_span(line: &taffy::Line<taffy::GridPlacement<String>>) -> Option<St
         }
         (taffy::GridPlacement::Span(n), _) if *n > 1 => Some(format!("span {n}")),
         _ => None,
+    }
+}
+
+fn direction_of(direction: taffy::Direction) -> &'static str {
+    match direction {
+        taffy::Direction::Ltr => "ltr",
+        taffy::Direction::Rtl => "rtl",
     }
 }
 

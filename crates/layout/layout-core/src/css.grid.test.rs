@@ -119,3 +119,18 @@ fn a_grid_says_how_its_items_sit_across_their_cells() {
         .justify_items(AlignItems::CENTER));
     assert!(out.contains("justify-items:center;"), "got {out}");
 }
+
+#[test]
+fn even_columns_say_equal_shares() {
+    let out = css(LayoutStyle::new().display_grid().grid_even_columns(7));
+    assert!(
+        out.contains("grid-template-columns:repeat(7,1fr);"),
+        "got {out}"
+    );
+}
+
+#[test]
+fn a_box_taking_no_part_in_layout_says_only_so() {
+    let out = css(LayoutStyle::row().contents().gap(4.0).width(20.0));
+    assert_eq!(out, "display:contents;");
+}
