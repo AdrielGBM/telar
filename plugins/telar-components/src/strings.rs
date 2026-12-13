@@ -9,6 +9,7 @@ pub(crate) const BRIGHTNESS: &str = "brightness";
 pub(crate) const CHARACTERS: &str = "characters";
 pub(crate) const CHARACTERS_OF: &str = "characters_of";
 pub(crate) const CHECK_TO_CONTINUE: &str = "check_to_continue";
+pub(crate) const CHOOSE_COLOR: &str = "choose_color";
 pub(crate) const CHOOSE_DATE: &str = "choose_date";
 pub(crate) const CHOOSE_ONE: &str = "choose_one";
 pub(crate) const CLEAR: &str = "clear";
@@ -174,6 +175,14 @@ static CATALOG: Catalog = Catalog {
                     locale_tag!("es"),
                     Message::Plain("Marca esta casilla para continuar."),
                 ),
+            ],
+        },
+        Entry {
+            key: CHOOSE_COLOR,
+            messages: &[
+                (locale_tag!("ar"), Message::Plain("اختيار اللون")),
+                (locale_tag!("en"), Message::Plain("Choose color")),
+                (locale_tag!("es"), Message::Plain("Elegir color")),
             ],
         },
         Entry {

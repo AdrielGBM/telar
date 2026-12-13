@@ -36,19 +36,30 @@ element group
                     end
                   end
                 end
-                element combobox
+                element group
                   element group
-                    clip 44,-1000000 60x2000000
-                      matrix 1,0,0,1,44,39
-                        text 0,8 60.16x16.8 "#2663eb" size=14 family=sans-serif weight=400 color=#616680ff wrap=none lang=en
+                    matrix 1,0,0,1,44,39
+                      text 0,8 9x16.8 "#" size=14 family=sans-serif weight=400 color=#616680ff lang=en
+                    end
+                  end
+                  element textbox
+                    matrix 1,0,0,1,53,39
+                      clip 0,0 228x32
+                        text 0,8 228.13x16.8 "2663eb" size=14 family=sans-serif weight=400 color=#616680ff line-height=1.2 wrap=none
                       end
                     end
                   end
                 end
                 element group
-                  element drawing
-                    matrix 1,0,0,1,295,52
-                      path M0,0 L6,6 L12,0 stroke=1.5 stroke-color=#616680b3
+                  element group
+                    element group
+                      element button
+                        element drawing
+                          matrix 1,0,0,1,295,52
+                            path M0,0 L6,6 L12,0 stroke=1.5 stroke-color=#616680ff
+                          end
+                        end
+                      end
                     end
                   end
                 end

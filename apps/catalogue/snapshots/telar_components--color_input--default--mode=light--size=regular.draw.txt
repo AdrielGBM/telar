@@ -33,23 +33,36 @@ element group
                       end
                     end
                     element group
-                      rect 24,47 16x16 fill=#21994dff border=1 border-color=#7e8398ff radius=8
+                      rect 24,47 16x16 fill=#d93340ff border=1 border-color=#7e8398ff radius=8
                     end
                   end
                 end
-                element combobox
+                element group
                   element group
-                    clip 44,-1000000 58x2000000
-                      matrix 1,0,0,1,44,39
-                        text 0,8 58.08x16.8 "#21994d" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                    matrix 1,0,0,1,44,39
+                      text 0,8 9x16.8 "#" size=14 family=sans-serif weight=400 color=#616680ff lang=en
+                    end
+                  end
+                  element textbox
+                    matrix 1,0,0,1,53,39
+                      clip 0,0 228x32
+                        rect 0,8 52.42x16.8 fill=#171a2e40
+                        text 0,8 228.13x16.8 "d93340" size=14 family=sans-serif weight=400 color=#171a2eff line-height=1.2 wrap=none
+                        rect 52.42,8 1.5x16.8 fill=#171a2eff
                       end
                     end
                   end
                 end
                 element group
-                  element drawing
-                    matrix 1,0,0,1,295,52
-                      path M0,0 L6,6 L12,0 stroke=1.5 stroke-color=#171a2eb3
+                  element group
+                    element group
+                      element button
+                        element drawing
+                          matrix 1,0,0,1,295,52
+                            path M0,0 L6,6 L12,0 stroke=1.5 stroke-color=#171a2eff
+                          end
+                        end
+                      end
                     end
                   end
                 end

@@ -1,22 +1,18 @@
 [logic]
+use std::cell::Cell;
 use std::rc::Rc;
 
 use crate::controls::color_picker::color_picker::{chip, hex_of};
 use crate::forms::field::context::FieldContext;
 use crate::forms::field_group::context::FieldGroupContext;
-use crate::shared;
-use crate::shared::trigger::TriggerContext;
-use crate::{
-    ColorPickerProps, InputFrameProps, LabelPlacement, PopoverProps, TextInputTokens,
-    color_picker, input_frame, popover,
-};
-use telar::{
-    AlignItems, Clip, ClippedItem, NamedKey, StyledContainer, Text, TextWrap, use_membership,
-};
+use crate::shared::Mark;
+use crate::{LabelPlacement, TextInputTokens, shared, strings};
+use telar::focus::{self, FocusId};
+use telar::{AnchorAlign, Characters, Key, ModifiersState, NamedKey, use_membership};
 
-/// A field that shows a color and opens a [`color_picker`](crate::color_picker) to change it: a framed box, as a [`text_input`](crate::text_input)'s, holding a chip of the color and its hex, and the picker in a [`popover`](crate::popover) under it while it is open. For a form, where a whole picker standing open would take the room of every field around it.
+/// A field a color is typed into as hex, that opens a [`color_picker`](crate::color_picker) to pick one instead: a framed box, as a [`text_input`](crate::text_input)'s, holding a chip of the color, its hex after a `#`, and a button that opens the picker in a [`popover`](crate::popover) under it. For a form, where a whole picker standing open would take the room of every field around it.
 ///
-/// A reader calls it by its `label` and hears the color's hex as its value. A press, Enter, Space or Down opens the picker, which takes the keyboard; Escape or a press away closes it, and the keyboard comes back to the field. Every change the picker makes is the field's at once.
+/// The hex takes hex digits alone, six, or eight with [`alpha`](Self::alpha) for the opacity after the color, and the color changes as soon as they are all typed; Enter, or leaving the field, also takes three or four, a digit a channel, and puts back the color's own hex over anything that is no color, as Escape does. A reader calls the field by its `label` and hears the hex as its value. The button, or Down in the field, opens the picker, which takes the keyboard; Escape or a press away closes it, and the keyboard comes back to the button.
 ///
 /// Inside a [`field`](crate::field), it is described by the field's description and errors, announced invalid while there is an error and required while the field is, with the required mark after its caption, and its frame is drawn in the danger tone while invalid. Inside a [`field_group`](crate::field_group), it is disabled while the group is.
 pub struct Props {
@@ -44,7 +40,7 @@ pub struct Props {
     /// Whether the field is unavailable. While true, or while a [`field_group`](crate::field_group) it is in is disabled, it does not open, is skipped by Tab, is announced as disabled, and draws muted.
     #[props(into, default)]
     pub disabled: Reactive<bool>,
-    /// Fires with the color every change the picker makes.
+    /// Fires with the color every change makes, typed or picked.
     #[props(some, default)]
     pub on_change: Option<Handler<fn(Color)>>,
     /// Amends the paint of the frame, the field's **principal surface**. See [`telar::SurfaceStyle`] for when a theme token or [`TextInputTokens`] is the right instrument instead.
@@ -78,6 +74,75 @@ let required = {
     let field = field.clone();
     move || field.as_ref().is_some_and(FieldContext::required)
 };
+let digits = move |color: Color| hex_of(color, alpha).trim_start_matches('#').to_string();
+let draft = signal(digits(value.peek()));
+let held = signal(None::<FocusId>);
+effect(move || {
+    let shown = digits(value.get());
+    if !untrack(|| draft.with(|typed| typed.eq_ignore_ascii_case(&shown))) {
+        draft.set(shown);
+    }
+});
+let take: Rc<dyn Fn(&str) -> bool> = {
+    let on_change = props.on_change.clone();
+    Rc::new(move |typed: &str| {
+        let Some(color) = Color::from_hex(typed) else {
+            return false;
+        };
+        let color = if alpha {
+            color
+        } else {
+            color.with_alpha(value.peek().a)
+        };
+        if !digits(color).eq_ignore_ascii_case(&digits(value.peek())) {
+            value.set(color);
+            if let Some(on_change) = &on_change {
+                on_change.run(color);
+            }
+        }
+        true
+    })
+};
+effect({
+    let take = Rc::clone(&take);
+    move || {
+        let typed = draft.get();
+        if typed.len() == 6 || (alpha && typed.len() == 8) {
+            untrack(|| take(&typed));
+        }
+    }
+});
+let settle: Rc<dyn Fn()> = {
+    let take = Rc::clone(&take);
+    Rc::new(move || {
+        take(&draft.peek());
+        draft.set(digits(value.peek()));
+    })
+};
+let left = Cell::new(false);
+effect({
+    let settle = Rc::clone(&settle);
+    move || {
+        let typing = held.get().is_some_and(focus::is_focused);
+        if left.replace(typing) && !typing {
+            untrack(|| settle());
+        }
+    }
+});
+let submit = {
+    let settle = Rc::clone(&settle);
+    Handler::from(move || settle())
+};
+let cancel = Handler::from(move || draft.set(digits(value.peek())));
+let keys = move |key: &Key, modifiers: ModifiersState| {
+    let opens = matches!(key, Key::Named(NamedKey::ArrowDown))
+        && (modifiers.is_plain() || modifiers == shared::ALT);
+    if opens {
+        open.set(true);
+    }
+    opens
+};
+let swatch = Children::one(move || chip(size, value, shared::icon_size(size)));
 if let Some(field) = &field {
     field.prefers_width(move || TextInputTokens::current().width(size));
 }
@@ -91,117 +156,19 @@ let caption = match props.label_hidden {
     false => props.label.clone(),
 };
 
-let frame = {
-    let (label, style, unavailable, invalid) = (
-        props.label.clone(),
-        props.style.clone(),
-        unavailable.clone(),
-        invalid.clone(),
-    );
-    Children::one(move || {
-        let hex = Text::declaring(
-            move || hex_of(value.get(), alpha),
-            LayoutStyle::new().min_width(0.0),
-            move |text| shared::control_text(size, text, 1.0).with_text_wrap(TextWrap::NoWrap),
-        )?;
-        let face_box = move || {
-            LayoutStyle::row()
-                .align_items(AlignItems::CENTER)
-                .min_height(shared::control_height(size))
-                .flex_grow(1.0)
-                .min_width(0.0)
-        };
-        let named = label.clone();
-        let face = StyledContainer::new(
-            face_box(),
-            |_r| RectStyle::default(),
-            children![ClippedItem::new(box_item(hex), Clip::x())],
-        )?
-        .styled_by(face_box)
-        .on_press(move || open.update(|shown| *shown = !*shown))
-        .on_key(move |key: &Key| {
-            let held = telar::modifiers();
-            let opens = matches!(key, Key::Named(NamedKey::ArrowDown))
-                && (held.is_plain() || held == shared::ALT);
-            if opens {
-                open.set(true);
-            }
-            opens
-        })
-        .stop(Role::ComboBox)
-        .ringed_by_frame(|| true);
-        let face = telar::Accessible::a11y_label(face, move || named.get())
-            .valued(move || Some(telar::Value::Text(hex_of(value.get(), alpha).into())))
-            .disabled(unavailable.clone())
-            .described_by(move || note.get())
-            .described(described.clone())
-            .invalid(invalid.clone())
-            .required(required.clone());
-        let focus = signal(face.focus_id());
-        if let Some(opener) = use_membership::<TriggerContext>() {
-            opener.claim(focus);
-        }
-        let face = std::cell::Cell::new(Some(box_item(face)));
-        input_frame(
-            InputFrameProps::props()
-                .size(size)
-                .focus(focus)
-                .disabled(Reactive::of(unavailable.clone()))
-                .invalid(Reactive::of(invalid.clone()))
-                .maybe_preferred_width(frame_width.clone())
-                .maybe_style(style.clone())
-                .leading(Children::one(move || {
-                    chip(size, value, shared::icon_size(size))
-                }))
-                .children(Children::one(move || {
-                    Ok(face.take().expect("a color input's face is placed once"))
-                }))
-                .trailing(Children::one(move || {
-                    shared::mark(
-                        size,
-                        || shared::Mark::ChevronDown,
-                        |text| text.color.faded(shared::QUIET_ALPHA),
-                    )
-                }))
-                .build(),
-        )
-    })
-};
-let picker = {
-    let (label, swatches, on_change) = (
-        props.label.clone(),
-        props.children.clone(),
-        props.on_change.clone(),
-    );
-    Children::one(move || {
-        color_picker(
-            ColorPickerProps::props()
-                .value(value)
-                .alpha(alpha)
-                .size(size)
-                .label(label.clone())
-                .label_hidden(true)
-                .maybe_on_change(on_change.clone())
-                .children(swatches.clone())
-                .build(),
-        )
-    })
-};
-let control = Children::one({
-    let label = props.label.clone();
-    move || {
-        popover(
-            PopoverProps::props()
-                .control(open)
-                .label(label.clone())
-                .size(size)
-                .trigger(frame.clone())
-                .children(picker.clone())
-                .build(),
-        )
-    }
-});
-
 [view]
 captioned size:size label:caption placement:(props.label_placement) note:(props.label_note.clone()) note_id:note required:caption_mark preferred_width:caption_width
-    children control
+    popover control:open label:(props.label.clone()) size:size align:(AnchorAlign::Center)
+        input_frame slot:"trigger" size:size focus:held disabled:(unavailable()) invalid:(invalid())
+                preferred_width:frame_width style:props.style leading:(swatch.clone())
+            row align:center grow:1 min_width:0 font_size:(size.text_scale())em
+                text "#" color:(shared::muted()) a11y:hidden
+                input value:draft a11y_label:(props.label.get()) focus_id:held
+                        characters:(Characters::Hex) max_chars:(if alpha { 8 } else { 6 }) select_on_focus
+                        grow:1 min_width:0 height:(shared::control_height(size))
+                        on_submit:(Some(submit.clone())) on_cancel:(Some(cancel.clone())) on_key:(Some(keys))
+                        described:(described()) invalid:(invalid()) required:(required())
+            button slot:"trailing" icon:Mark::ChevronDown label:(strings::text(strings::CHOOSE_COLOR)) variant:ghost tone:ink size:size
+                    disabled:(unavailable())
+        color_picker label:(props.label.clone()) label_hidden value:value alpha:alpha size:size
+                on_change:(props.on_change.clone()) children:(props.children.clone())

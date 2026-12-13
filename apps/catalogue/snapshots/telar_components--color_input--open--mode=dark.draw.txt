@@ -36,19 +36,30 @@ element group
                     end
                   end
                 end
-                element combobox
+                element group
                   element group
-                    clip 44,-1000000 76x2000000
-                      matrix 1,0,0,1,44,39
-                        text 0,8 76.16x16.8 "#2663ebcc" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
+                    matrix 1,0,0,1,44,39
+                      text 0,8 9x16.8 "#" size=14 family=sans-serif weight=400 color=#99a1b8ff lang=en
+                    end
+                  end
+                  element textbox
+                    matrix 1,0,0,1,53,39
+                      clip 0,0 228x32
+                        text 0,8 228.13x16.8 "2663ebcc" size=14 family=sans-serif weight=400 color=#ebedf5ff line-height=1.2 wrap=none
                       end
                     end
                   end
                 end
                 element group
-                  element drawing
-                    matrix 1,0,0,1,295,52
-                      path M0,0 L6,6 L12,0 stroke=1.5 stroke-color=#ebedf5b3
+                  element group
+                    element group
+                      element button
+                        element drawing
+                          matrix 1,0,0,1,295,52
+                            path M0,0 L6,6 L12,0 stroke=1.5 stroke-color=#ebedf5ff
+                          end
+                        end
+                      end
                     end
                   end
                 end
@@ -67,12 +78,12 @@ element group
     element group
       element group
         element group
-          matrix 1,0,0,1,16,79
-            rect 0,0 318x294 fill=#1c1f29ff border=1 border-color=#3d4252ff radius=12
+          matrix 1,0,0,1,8,79
+            rect 0,0 318x311 fill=#1c1f29ff border=1 border-color=#3d4252ff radius=12
             element group
               element dialog
                 element scrollarea
-                  clip 12,12 294x270
+                  clip 12,12 294x287
                     matrix 1,0,0,1,12,12
                       element group
                         element namedgroup
@@ -293,9 +304,9 @@ element group
                               element group
                                 element combobox
                                   element group
-                                    clip 12,-1000000 26x2000000
+                                    clip 12,-1000000 29x2000000
                                       matrix 1,0,0,1,12,238
-                                        text 0,8 26x16.8 "Hex" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
+                                        text 0,8 29x16.8 "RGB" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
                                       end
                                     end
                                   end
@@ -315,11 +326,71 @@ element group
                             end
                             element group
                               element group
-                                rect 81,238 213x32 fill=#12141cff border=1 border-color=#63697aff radius=10
-                                element textbox
-                                  matrix 1,0,0,1,93,238
-                                    clip 0,0 189x32
-                                      text 0,8 189x16.8 "#2663ebcc" size=14 family=sans-serif weight=400 color=#ebedf5ff line-height=1.2 wrap=none
+                                element group
+                                  element group
+                                    rect 81,238 52x32 fill=#12141cff border=1 border-color=#63697aff radius=10
+                                    element spinbutton
+                                      matrix 1,0,0,1,93,238
+                                        clip 0,0 28x32
+                                          text 0,8 28x16.8 "38" size=14 family=sans-serif weight=400 color=#ebedf5ff line-height=1.2 wrap=none
+                                        end
+                                      end
+                                    end
+                                  end
+                                  element group
+                                    matrix 1,0,0,1,81,272
+                                      text 0,0 52x14.28 "R" size=11.9 family=sans-serif weight=400 color=#ebedf5b3 align=center lang=en
+                                    end
+                                  end
+                                end
+                                element group
+                                  element group
+                                    rect 135,238 52x32 fill=#12141cff border=1 border-color=#63697aff radius=10
+                                    element spinbutton
+                                      matrix 1,0,0,1,147,238
+                                        clip 0,0 28x32
+                                          text 0,8 28x16.8 "99" size=14 family=sans-serif weight=400 color=#ebedf5ff line-height=1.2 wrap=none
+                                        end
+                                      end
+                                    end
+                                  end
+                                  element group
+                                    matrix 1,0,0,1,135,272
+                                      text 0,0 52x14.28 "G" size=11.9 family=sans-serif weight=400 color=#ebedf5b3 align=center lang=en
+                                    end
+                                  end
+                                end
+                                element group
+                                  element group
+                                    rect 189,238 51x32 fill=#12141cff border=1 border-color=#63697aff radius=10
+                                    element spinbutton
+                                      matrix 1,0,0,1,201,238
+                                        clip 0,0 27x32
+                                          text 0,8 27.75x16.8 "235" size=14 family=sans-serif weight=400 color=#ebedf5ff line-height=1.2 wrap=none
+                                        end
+                                      end
+                                    end
+                                  end
+                                  element group
+                                    matrix 1,0,0,1,189,272
+                                      text 0,0 51.75x14.28 "B" size=11.9 family=sans-serif weight=400 color=#ebedf5b3 align=center lang=en
+                                    end
+                                  end
+                                end
+                                element group
+                                  element group
+                                    rect 242,238 52x32 fill=#12141cff border=1 border-color=#63697aff radius=10
+                                    element spinbutton
+                                      matrix 1,0,0,1,254,238
+                                        clip 0,0 28x32
+                                          text 0,8 28x16.8 "80" size=14 family=sans-serif weight=400 color=#ebedf5ff line-height=1.2 wrap=none
+                                        end
+                                      end
+                                    end
+                                  end
+                                  element group
+                                    matrix 1,0,0,1,242,272
+                                      text 0,0 52x14.28 "A" size=11.9 family=sans-serif weight=400 color=#ebedf5b3 align=center lang=en
                                     end
                                   end
                                 end

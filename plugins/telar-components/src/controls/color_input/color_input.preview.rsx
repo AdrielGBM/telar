@@ -7,7 +7,7 @@ const FILL_DESCRIPTION: &str = "Used behind the chart's bars";
 const FILL_ERROR: &str = "Pick a fill that stands out from the page";
 
 [previews "Controls/Color input" layout:padded]
-A field that shows a color and its hex, and opens a color picker under it to change it: the picker for a form, where one standing open would take the room of the fields around it.
+A field a color is typed into as hex, that opens a color picker under it to pick one instead: the picker for a form, where one standing open would take the room of the fields around it.
 
 [preview "Default" args(value:Color::rgba(0.15, 0.39, 0.92, 1.0)) tags:[stateful] matrix:[(mode size)]]
 color_input label:"Accent" value:value alpha:true size:regular label_placement:LabelPlacement::Above label_hidden:false disabled:false on_change:(|_| {})
@@ -19,37 +19,58 @@ color_input label:"Accent" value:value alpha:true size:regular label_placement:L
         box width:24 height:24 radius:12 fill:#d93340 stroke:(shared::control_border()) stroke_width:1
 
 [play]
-let accent = by_role(Role::ComboBox).named("Accent");
-canvas.expect_value(accent.clone(), "#2663eb")?;
-canvas.expect_expanded(accent.clone(), false)?;
-canvas.click(accent.clone())?;
-canvas.expect_expanded(accent.clone(), true)?;
+let accent = by_role(Role::TextInput).named("Accent");
+let choose = by_role(Role::Button).named("Choose color");
+canvas.expect_value(accent.clone(), "2663eb")?;
+canvas.expect_expanded(choose.clone(), false)?;
+canvas.click(choose.clone())?;
+canvas.expect_expanded(choose.clone(), true)?;
 canvas.click(by_role(Role::Button).named("Green"))?;
-canvas.expect_value(accent.clone(), "#21994d")?;
+canvas.expect_value(accent.clone(), "21994d")?;
 canvas.expect_action("on_change", 1)?;
 canvas.click_outside(by_role(Role::Dialog).named("Accent"))?;
-canvas.expect_expanded(accent.clone(), false)?;
-canvas.expect_focused(accent.clone())?;
+canvas.expect_expanded(choose.clone(), false)?;
+canvas.expect_focused(choose.clone())?;
+canvas.type_text(accent.clone(), "D93340")?;
+canvas.expect_action("on_change", 2)?;
 canvas.press(Key::Named(NamedKey::ArrowDown))?;
-canvas.expect_expanded(accent.clone(), true)?;
+canvas.expect_expanded(choose.clone(), true)?;
 canvas.press(Key::Named(NamedKey::Escape))?;
-canvas.expect_expanded(accent.clone(), false)?;
-canvas.expect_focused(accent)?;
+canvas.expect_expanded(choose, false)?;
+
+[preview "Typed" values(tint:signal(Color::rgba(0.15, 0.39, 0.92, 1.0))) tags:[stateful] matrix:themes]
+color_input label:"Tint" value:tint alpha:false
+
+[play]
+let tint = by_role(Role::TextInput).named("Tint");
+canvas.type_text(tint.clone(), "f0x8")?;
+canvas.expect_value(tint.clone(), "f08")?;
+canvas.press(Key::Named(NamedKey::Enter))?;
+canvas.expect_value(tint.clone(), "ff0088")?;
+canvas.type_text(tint.clone(), "12")?;
+canvas.press(Key::Named(NamedKey::Escape))?;
+canvas.expect_value(tint.clone(), "ff0088")?;
+canvas.type_text(tint.clone(), "123456789")?;
+canvas.expect_value(tint, "123456")?;
 
 [preview "Open" matrix:themes]
 color_input label:"Accent" value:(signal(Color::rgba(0.15, 0.39, 0.92, 0.8)))
 
 [play]
-let accent = by_role(Role::ComboBox).named("Accent");
-canvas.click(accent.clone())?;
-canvas.expect_expanded(accent, true)?;
+let choose = by_role(Role::Button).named("Choose color");
+canvas.click(choose.clone())?;
+canvas.expect_expanded(choose, true)?;
+canvas.click(by_role(Role::ComboBox).named("Format"))?;
+canvas.click(by_role(Role::Option).named("RGB"))?;
+canvas.expect(by_role(Role::SpinButton).named("Red"))?;
 canvas.expect_accessible()?;
 
 [preview "Disabled" matrix:themes]
 color_input label:"Accent" value:(signal(Color::rgba(0.15, 0.39, 0.92, 1.0))) disabled:true
 
 [play]
-canvas.expect_disabled(by_role(Role::ComboBox).named("Accent"), true)?;
+canvas.expect_disabled(by_role(Role::TextInput).named("Accent"), true)?;
+canvas.expect_disabled(by_role(Role::Button).named("Choose color"), true)?;
 canvas.expect_accessible()?;
 
 [preview "In a field" values(fill:signal(Color::WHITE)) tags:[stateful] matrix:themes]
@@ -57,6 +78,6 @@ field description:FILL_DESCRIPTION error:(if fill.get() == Color::WHITE { Some(S
     color_input label:"Fill" value:fill
 
 [play]
-let fill = by_role(Role::ComboBox).named("Fill");
+let fill = by_role(Role::TextInput).named("Fill");
 canvas.expect_invalid(fill.clone(), true)?;
 canvas.expect_described(fill, format!("{FILL_DESCRIPTION} {FILL_ERROR}").as_str())?;

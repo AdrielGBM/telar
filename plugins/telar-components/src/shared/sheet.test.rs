@@ -59,8 +59,12 @@ impl Opener {
     /// The role of what opens the panel, which the keyboard goes back to as it closes.
     fn trigger(self) -> Role {
         match self {
-            Self::Popover | Self::Menu | Self::ContextMenu | Self::FormPopover => Role::Button,
-            Self::ColorInput | Self::Select | Self::SearchedSelect => Role::ComboBox,
+            Self::Popover
+            | Self::Menu
+            | Self::ContextMenu
+            | Self::FormPopover
+            | Self::ColorInput => Role::Button,
+            Self::Select | Self::SearchedSelect => Role::ComboBox,
         }
     }
 
