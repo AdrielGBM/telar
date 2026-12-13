@@ -101,7 +101,8 @@ wire_enum!(Direction { Ltr = 0, Rtl = 1 });
 wire_enum!(Characters {
     Any = 0,
     Digits = 1,
-    LettersAndDigits = 2
+    LettersAndDigits = 2,
+    Hex = 3
 });
 wire_enum!(LetterCase { AsTyped = 0, Upper = 1 });
 wire_enum!(Autofill {

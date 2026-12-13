@@ -390,7 +390,9 @@ impl TextEntry {
             "inputmode",
             match shows.map(Editing::characters) {
                 Some(Characters::Digits) => Some("numeric"),
-                Some(Characters::Any | Characters::LettersAndDigits) | None => None,
+                Some(Characters::Any | Characters::LettersAndDigits | Characters::Hex) | None => {
+                    None
+                }
             },
         );
         crate::adopt::patch_attribute(

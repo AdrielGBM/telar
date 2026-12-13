@@ -86,7 +86,9 @@ if let Some(field) = &field {
         (count > 0 && count < length).then(|| {
             let key = match characters {
                 Characters::Digits => strings::ENTER_ALL_DIGITS,
-                Characters::Any | Characters::LettersAndDigits => strings::ENTER_ALL_CHARACTERS,
+                Characters::Any | Characters::LettersAndDigits | Characters::Hex => {
+                    strings::ENTER_ALL_CHARACTERS
+                }
             };
             strings::text_with(key, &[("count", &length.to_string())])
         })

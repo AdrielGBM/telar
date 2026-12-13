@@ -14,6 +14,8 @@ pub enum Characters {
     Digits,
     /// Letters and digits of any script, and nothing between them.
     LettersAndDigits,
+    /// The hexadecimal digits, `0` to `9` and `a` to `f` in either case, as a color is written.
+    Hex,
 }
 
 impl Characters {
@@ -23,6 +25,7 @@ impl Characters {
             Self::Any => true,
             Self::Digits => decimal_digit(c).is_some(),
             Self::LettersAndDigits => c.is_alphanumeric(),
+            Self::Hex => c.is_ascii_hexdigit(),
         }
     }
 }
