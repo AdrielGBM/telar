@@ -993,6 +993,34 @@ fn a_press_lands_on_the_letter_drawn_under_it() {
     }
 }
 
+/// A part of a date pressed while it holds the keyboard is typed over whole, wherever the press lands, as it is when the keyboard comes to it.
+#[test]
+fn a_field_that_selects_on_press_is_typed_over_wherever_it_is_pressed() {
+    let style = TextStyle::new(14.0, Color::BLACK);
+    let before = crate::text_metrics::measure_text("0", None, 1.0e6, &style).0;
+    let (input, value, _built) = focused_input_of("05", 40.0);
+    let mut input = input.select_on_press();
+    let line = drawn_line(&input);
+    let (x, y) = (f64::from(before), f64::from(line.y + line.height / 2.0));
+    input.on_event(&Event::PointerPressed {
+        x,
+        y,
+        button: PointerButton::Primary,
+        source: PointerSource::Mouse,
+        count: None,
+    });
+    input.on_event(&Event::PointerReleased {
+        x,
+        y,
+        button: PointerButton::Primary,
+        source: PointerSource::Mouse,
+        delivery: Delivery::Direct,
+    });
+    input.on_event(&key(Key::Char('3')));
+    assert_eq!(value.get(), "3");
+    focus::clear();
+}
+
 fn ime(event: Ime) -> Event {
     Event::Ime(event)
 }

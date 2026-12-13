@@ -188,6 +188,7 @@ pub(crate) struct Shape {
     letter_case: Cell<LetterCase>,
     undrawn: Cell<bool>,
     overwrites_when_full: Cell<bool>,
+    select_on_press: Cell<bool>,
     rows: RowCache,
     cap_band: CapBandCache,
     // What the box was last measured from: its row count, the width that count was taken at, and the style.
@@ -336,6 +337,7 @@ impl Editor {
             letter_case: Cell::new(LetterCase::AsTyped),
             undrawn: Cell::new(false),
             overwrites_when_full: Cell::new(false),
+            select_on_press: Cell::new(false),
             rows: RowCache::default(),
             cap_band: CapBandCache::default(),
             measured: RefCell::new(None),
@@ -602,6 +604,10 @@ impl Editor {
 
     pub(crate) fn set_overwrites_when_full(&self) {
         self.shape.overwrites_when_full.set(true);
+    }
+
+    pub(crate) fn set_select_on_press(&self) {
+        self.shape.select_on_press.set(true);
     }
 
     pub(crate) fn set_undrawn(&self) {
@@ -959,11 +965,21 @@ impl Editor {
         (range.start, range.end)
     }
 
-    /// A primary press at `(x, y)` inside the box: positions the caret, takes a word on the second press of a run and a line on the third, as `count` the window counted it says, extends the selection with Shift held, and starts a drag that goes on extending it.
+    /// A primary press at `(x, y)` inside the box: positions the caret, takes a word on the second press of a run and a line on the third, as `count` the window counted it says, extends the selection with Shift held, and starts a drag that goes on extending it; on a field that selects on press, takes all it holds instead.
     fn press(&mut self, x: f32, y: f32, source: &PointerSource, count: Option<PressCount>) {
         focus::request_from_pointer(self.id);
         self.goal_x = None;
         self.blink.wake();
+        if self.shape.select_on_press.get() {
+            self.presses.take(count);
+            let end = self.value.with(String::len);
+            self.select(0, end, Affinity::Downstream);
+            self.drag = None;
+            if let Some(on_press) = &self.on_press {
+                on_press.run();
+            }
+            return;
+        }
         let granularity = Granularity::of_presses(self.presses.take(count));
         // Read the text out before setting the caret: a `set` inside a `with` closure would re-borrow the runtime.
         let text = self.value.get();

@@ -1191,6 +1191,9 @@ pub fn tag_attr_specs(tag: &str) -> Vec<AttrSpec> {
                 AttrSpec::flag("select_on_focus").doc(
                     "Selects all the field holds each time it takes focus, so what is typed replaces it, as a part of a date typed one after another does.",
                 ),
+                AttrSpec::flag("select_on_press").doc(
+                    "Selects all the field holds on every press, wherever it lands, so what is typed next replaces it whole, as a part of a date pressed and typed into does: a press never places the caret inside it or starts a selection dragged across it.",
+                ),
                 AttrSpec::free("characters").doc(
                     "The characters the field takes, decided when it is built: an expression yielding a `Characters` (`Characters::Digits`). Any other typed, pasted, composed by an input method or set by a reader is left out, and a platform raises the keyboard that types them.",
                 ),

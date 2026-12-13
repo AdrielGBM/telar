@@ -93,6 +93,7 @@ impl ViewGen<'_> {
                     | "secret"
                     | "undrawn"
                     | "select_on_focus"
+                    | "select_on_press"
                     | "overwrites_when_full"
                     | "lines"
                     | "characters"
@@ -248,6 +249,9 @@ impl ViewGen<'_> {
         }
         if el.attributes.iter().any(|a| a.key == "select_on_focus") {
             tail.push_str(".select_on_focus()");
+        }
+        if el.attributes.iter().any(|a| a.key == "select_on_press") {
+            tail.push_str(".select_on_press()");
         }
         if el.attributes.iter().any(|a| a.key == "secret") {
             tail.push_str(".secret()");

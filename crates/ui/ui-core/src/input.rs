@@ -95,6 +95,12 @@ impl Input {
         self
     }
 
+    /// Selects all it holds on every press, wherever it lands, so what is typed next replaces it whole, as one part of a date typed one after another is: a press never places the caret inside it or starts a selection dragged across it.
+    pub fn select_on_press(self) -> Self {
+        self.editor.set_select_on_press();
+        self
+    }
+
     /// Draws none of what it holds, its caret or its selection, leaving them to what is drawn around it, as a code typed into a row of cells draws each character in its own cell: it still takes keys, presses, the platform's text entry and a reader's requests, and a reader still hears what it holds.
     pub fn undrawn(self) -> Self {
         self.editor.set_undrawn();
