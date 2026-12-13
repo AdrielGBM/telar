@@ -377,15 +377,22 @@ let marked = {
     let tone = props.tone.clone();
     move || tone.get().color(telar::use_theme_tokens().ink())
 };
-let preferred = move |placed: bool| match placed {
-    true => SizeDimension::Px(TextInputTokens::current().width(size)),
-    false => SizeDimension::Auto,
+let filling = shared::sheet::filling();
+let preferred = {
+    let filling = filling.clone();
+    move |placed: bool| match placed && !filling() {
+        true => SizeDimension::Px(TextInputTokens::current().width(size)),
+        false => SizeDimension::Auto,
+    }
 };
-let bounded = move |placed: bool| match placed {
-    true => SizeDimension::Percent(1.0),
-    false => SizeDimension::Auto,
+let bounded = {
+    let filling = filling.clone();
+    move |placed: bool| match placed && !filling() {
+        true => SizeDimension::Percent(1.0),
+        false => SizeDimension::Auto,
+    }
 };
-let floor = move |placed: bool| match placed {
+let floor = move |placed: bool| match placed && !filling() {
     true => SizeDimension::Px(0.0),
     false => SizeDimension::Auto,
 };

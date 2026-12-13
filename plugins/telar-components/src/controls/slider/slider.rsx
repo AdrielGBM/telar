@@ -802,12 +802,13 @@ if let (true, Some(field)) = (horizontal, &field) {
 }
 let caption_width = (horizontal && field.is_none() && has_caption).then(preferred);
 let own_width = horizontal && field.is_none() && !has_caption;
+let filling = shared::sheet::filling();
 let control_box = move || {
     let control = match orientation {
         Axis::Horizontal => LayoutStyle::column().gap(shared::gap_xs(size)),
         Axis::Vertical => LayoutStyle::row().gap(shared::gap_sm(size)),
     };
-    match own_width {
+    match own_width && !filling() {
         true => shared::preferred_width(control, length(size)),
         false => control,
     }

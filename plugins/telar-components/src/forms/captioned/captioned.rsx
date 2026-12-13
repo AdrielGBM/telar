@@ -93,18 +93,22 @@ let column = move || group.as_ref().map_or(0.0, FieldGroupContext::label_column)
 if let (true, Some(field)) = (beside, use_membership::<FieldContext>()) {
     field.stands_after(room);
 }
+let filling = shared::sheet::filling();
 let preferred = props.preferred_width.clone();
-let bounded = preferred.is_some();
-let width = move || match &preferred {
-    Some(width) => SizeDimension::Px(width.get() + room()),
-    None => SizeDimension::Auto,
+let bounded = {
+    let (preferred, filling) = (preferred.clone(), filling.clone());
+    move || preferred.is_some() && !filling()
+};
+let width = move || match (&preferred, filling()) {
+    (Some(width), false) => SizeDimension::Px(width.get() + room()),
+    _ => SizeDimension::Auto,
 };
 
 [view]
 if beside
     row gap:(gap()) align:start track_text:caption_text
-            width:(width()) max_width:(if bounded { SizeDimension::Percent(1.0) } else { SizeDimension::Auto })
-            min_width:(if bounded { SizeDimension::Px(0.0) } else { SizeDimension::Auto })
+            width:(width()) max_width:(if bounded() { SizeDimension::Percent(1.0) } else { SizeDimension::Auto })
+            min_width:(if bounded() { SizeDimension::Px(0.0) } else { SizeDimension::Auto })
         col shrink:0 justify:center min_width:(column()) min_height:(first_line()) track_rect:label_box
             row track_rect:own_label
                 view heading
@@ -112,8 +116,8 @@ if beside
             view control
 else if has_caption
     col gap:(shared::spacing(size) * 0.75) track_text:caption_text
-            width:(width()) max_width:(if bounded { SizeDimension::Percent(1.0) } else { SizeDimension::Auto })
-            min_width:(if bounded { SizeDimension::Px(0.0) } else { SizeDimension::Auto })
+            width:(width()) max_width:(if bounded() { SizeDimension::Percent(1.0) } else { SizeDimension::Auto })
+            min_width:(if bounded() { SizeDimension::Px(0.0) } else { SizeDimension::Auto })
         if valued
             row gap:(shared::gap_sm(size)) align:center
                 row grow:1 min_width:0

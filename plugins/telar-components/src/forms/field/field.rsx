@@ -42,10 +42,14 @@ let shown = {
     let field = field.clone();
     move || field.shown_errors()
 };
+let width = {
+    let (field, filling) = (field.clone(), shared::sheet::filling());
+    move || field.preferred_width().filter(|_| !filling())
+};
 
 [view]
-col node_id:node width:(field.preferred_width()) max_width:(field.preferred_width().map(|_| SizeDimension::Percent(1.0)))
-        min_width:(field.preferred_width().map(|_| 0.0))
+col node_id:node width:(width()) max_width:(width().map(|_| SizeDimension::Percent(1.0)))
+        min_width:(width().map(|_| 0.0))
     children props.children member_of:field
     // The texts stand in a row only beside what the control keeps at the line's end, so a field around any other control lays them out as one column.
     if let Some(end) = field.line_end()

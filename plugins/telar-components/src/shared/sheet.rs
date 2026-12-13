@@ -5,7 +5,7 @@ use std::rc::Rc;
 use telar::{
     AlignItems, ControlSize, Handler, JustifyContent, LayoutError, LayoutItem, LayoutStyle,
     Movable, NodeId, PointerButton, ReactiveList, Rect, RectStyle, ShapeStyle, Side,
-    StyledContainer, Transition, box_item, box_transform, effect, memo, track_layout,
+    StyledContainer, Transition, box_item, box_transform, effect, memo, track_layout, use_context,
     use_surface_width, use_theme_tokens,
 };
 
@@ -30,6 +30,16 @@ impl Presentation {
             false => Self::Beside,
         }
     }
+}
+
+/// What a control built inside a panel opened from a control finds in force: it may come to stand on a sheet, where it takes the sheet's whole width.
+#[derive(Clone, Copy, telar::Context)]
+pub(crate) struct OnPanel;
+
+/// Whether a control built here stands on a sheet now, where it takes the sheet's whole width rather than the width it prefers. Asks once, as it is called, whether it is inside a panel, and then follows the surface reactively, as the panel moves between its sheet and beside its control.
+pub(crate) fn filling() -> impl Fn() -> bool + Clone + 'static {
+    let on_panel = use_context::<OnPanel>().is_some();
+    move || on_panel && Presentation::now() == Presentation::Sheet
 }
 
 /// What a sheet is drawn at and put away with.

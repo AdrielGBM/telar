@@ -83,12 +83,16 @@ let edge_ink = {
 };
 let focus = props.focus;
 let framed = move || focus.and_then(|focus| focus.get());
+let filling = shared::sheet::filling();
 let preferred = props.preferred_width.clone();
-let width = move || match &preferred {
-    Some(width) => SizeDimension::Px(width.get()),
-    None => SizeDimension::Auto,
+let bounded = {
+    let (preferred, filling) = (preferred.clone(), filling.clone());
+    move || preferred.is_some() && !filling()
 };
-let bounded = props.preferred_width.is_some();
+let width = move || match (&preferred, filling()) {
+    (Some(width), false) => SizeDimension::Px(width.get()),
+    _ => SizeDimension::Auto,
+};
 let tokens = memo(TextInputTokens::current);
 
 [view]
@@ -98,8 +102,8 @@ row axis:(if slotted { Axis::Horizontal } else { Axis::Vertical })
         pad_start:(if leads { side(&leading_edge) } else { $tokens.pad_x(size) })
         pad_end:(if trails { side(&trailing_edge) } else { $tokens.pad_x(size) })
         pad_y:(line_height().map_or(0.0, |line| pad_y(size, line)))
-        width:(width()) max_width:(if bounded { SizeDimension::Percent(1.0) } else { SizeDimension::Auto })
-        min_width:(if bounded { SizeDimension::Px(0.0) } else { SizeDimension::Auto })
+        width:(width()) max_width:(if bounded() { SizeDimension::Percent(1.0) } else { SizeDimension::Auto })
+        min_width:(if bounded() { SizeDimension::Px(0.0) } else { SizeDimension::Auto })
         fill:(shared::surface_alt()) stroke:(edge_ink()) stroke_width:($tokens.border_width()) radius:($tokens.radius())
         surface:props.style frames_focus_of:(framed())
         presses:(framed())

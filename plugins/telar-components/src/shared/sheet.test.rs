@@ -966,3 +966,29 @@ fn a_sheet_reaches_under_the_bottom_bar_and_keeps_its_handle_and_rows_clear_of_t
     assert_eq!(handles.len(), 1, "one grab handle: {handles:?}");
     assert!(inside(handles[0], safe), "{handles:?} in {safe:?}");
 }
+
+/// A field on a sheet takes the sheet's whole width, standing as far from either side of it, rather than the width it prefers.
+#[test]
+fn a_field_on_a_sheet_reaches_across_it() {
+    let gaps = || {
+        let mounted = Mounted::opened(Opener::FormPopover, NARROW);
+        let nodes = mounted.nodes();
+        let find = |role: Role| {
+            nodes
+                .iter()
+                .find(|node| node.role == role)
+                .map(|node| node.rect)
+                .unwrap_or_else(|| panic!("a {role:?}"))
+        };
+        let (dialog, field) = (find(Role::Dialog), find(Role::TextInput));
+        (
+            field.x - dialog.x,
+            dialog.x + dialog.width - (field.x + field.width),
+        )
+    };
+    let (start, end) = gaps();
+    assert!(
+        (start - end).abs() < 1.0,
+        "{start} from the start, {end} from the end"
+    );
+}

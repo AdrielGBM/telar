@@ -1,7 +1,7 @@
 [logic]
 use crate::overlays::popover::popover_body::{PopoverBodyProps, popover_body};
 use crate::shared;
-use crate::shared::sheet::{Sheet, standing};
+use crate::shared::sheet::{OnPanel, Sheet, standing};
 use crate::shared::trigger::TriggerContext;
 use telar::{
     AlignItems, AnchorAlign, Anchored, Border, BorderRadius, ControlSize, Movable, NodeId,
@@ -89,7 +89,10 @@ let panel = {
                 .label(label.clone())
                 .maybe_description(description.clone())
                 .size(size)
-                .children(children.clone())
+                .children({
+                    let children = children.clone();
+                    Children::new(move || children.build_with(OnPanel))
+                })
                 .build(),
         )?;
         let dialog_box = move || {

@@ -325,9 +325,10 @@ pub fn color_picker(props: ColorPickerProps) -> Result<Box<dyn LayoutItem>, Layo
 
     let width = move || ColorPickerTokens::current().width(size);
     let has_caption = !label_hidden && shared::is_captioned(&label);
+    let filling = shared::sheet::filling();
     let column = move || {
         let column = LayoutStyle::column().gap(gap(size));
-        match has_caption {
+        match has_caption || filling() {
             true => column,
             false => shared::preferred_width(column, width()),
         }
