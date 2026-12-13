@@ -6,6 +6,8 @@ use telar::focus::{self, FocusId};
 use telar::{RwSignal, decimal_digit, signal};
 use telar_i18n::{Calendar, Date, DateField, DatePiece, Iso};
 
+use crate::controls::date_picker::days::DateRange;
+
 /// The years a date typed in parts can name.
 const YEARS: RangeInclusive<i32> = 1..=9999;
 
@@ -208,6 +210,77 @@ impl Parts {
             .copied()
             .find(|id| Some(*id) == focused)
             .or(held.first().copied())
+    }
+}
+
+/// What a [`date_input`](crate::date_input) keeps: one date, or a range typed as its first and its last.
+#[derive(Clone, Copy)]
+pub(crate) enum Held {
+    /// One date.
+    Date(RwSignal<Option<Date<Iso>>>),
+    /// A range of days.
+    Range(RwSignal<Option<DateRange>>),
+}
+
+impl Held {
+    /// How many dates are typed for it.
+    pub(crate) fn count(self) -> usize {
+        match self {
+            Self::Date(_) => 1,
+            Self::Range(_) => 2,
+        }
+    }
+
+    /// The dates it holds, in order, `None` while it holds none. Reactive.
+    pub(crate) fn dates(self) -> Option<Vec<Date<Iso>>> {
+        match self {
+            Self::Date(date) => date.get().map(|date| vec![date]),
+            Self::Range(range) => range.get().map(|range| vec![range.start(), range.end()]),
+        }
+    }
+
+    /// [`dates`](Self::dates), read without following it.
+    pub(crate) fn peek(self) -> Option<Vec<Date<Iso>>> {
+        telar::untrack(|| self.dates())
+    }
+
+    /// Keeps `dates`, as many as it holds and in order, or nothing.
+    pub(crate) fn set(self, dates: Option<Vec<Date<Iso>>>) {
+        match self {
+            Self::Date(date) => date.set(dates.and_then(|dates| dates.first().copied())),
+            Self::Range(range) => range
+                .set(dates.and_then(|dates| Some(DateRange::new(*dates.first()?, *dates.last()?)))),
+        }
+    }
+
+    /// The dates `typed` make where each is a day the calendar has, none is out of reach and none comes before the one typed ahead of it: what it then holds.
+    pub(crate) fn made(
+        typed: &[Typed],
+        out_of_reach: &dyn Fn(Date<Iso>) -> bool,
+    ) -> Option<Vec<Date<Iso>>> {
+        let dates: Vec<Date<Iso>> = typed
+            .iter()
+            .map(|typed| match typed {
+                Typed::Date(date) if !out_of_reach(*date) => Some(*date),
+                _ => None,
+            })
+            .collect::<Option<_>>()?;
+        dates.is_sorted().then_some(dates)
+    }
+
+    /// Whether the date typed at `at` among `typed` fails its checks: one the calendar does not have, one out of reach, or one before the date typed ahead of it.
+    pub(crate) fn fails(
+        typed: &[Typed],
+        at: usize,
+        out_of_reach: &dyn Fn(Date<Iso>) -> bool,
+    ) -> bool {
+        let before = at.checked_sub(1).and_then(|before| typed.get(before));
+        match (typed.get(at), before) {
+            (Some(Typed::NoSuchDate), _) => true,
+            (Some(Typed::Date(date)), Some(Typed::Date(first))) if date < first => true,
+            (Some(Typed::Date(date)), _) => out_of_reach(*date),
+            _ => false,
+        }
     }
 }
 

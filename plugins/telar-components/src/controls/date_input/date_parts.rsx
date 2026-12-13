@@ -7,7 +7,7 @@ use crate::shared;
 use telar::ControlSize;
 use telar_i18n::{Calendar, CalendarAlgorithm, Date, DateField, DatePiece, Iso};
 
-/// One date typed a part at a time in a [`date_input`](crate::date_input) or a [`date_range_input`](crate::date_range_input): a group a reader hears by its name, holding the date's parts in the order, the direction and with the marks the locale writes a date in numbers, rebuilt as the locale changes.
+/// One date typed a part at a time in a [`date_input`](crate::date_input), or one of the two of its range: a group a reader hears by its name, holding the date's parts in the order, the direction and with the marks the locale writes a date in numbers, rebuilt as the locale changes.
 pub(crate) struct Props {
     /// What a reader calls the date.
     #[props(into)]

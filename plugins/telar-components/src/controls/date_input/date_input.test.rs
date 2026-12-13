@@ -4,32 +4,40 @@ use telar::{
 };
 use telar_i18n::{Date, Iso};
 
-use crate::{DateInputProps, date_input};
+use crate::{DateInputProps, DateRange, date_input};
 
 struct Mounted {
     tree: Scoped<ComponentList>,
     value: RwSignal<Option<Date<Iso>>>,
+    range: RwSignal<Option<DateRange>>,
 }
 
 impl Mounted {
     fn holding(locale: &str, date: Option<Date<Iso>>) -> Self {
+        Self::build(locale, date, false)
+    }
+
+    fn ranged() -> Self {
+        Self::build("en", None, true)
+    }
+
+    fn build(locale: &str, date: Option<Date<Iso>>, ranged: bool) -> Self {
         crate::test_support::fresh_layout_runtime();
         focus::clear();
         telar::set_system_preferences(telar::SystemPreferences::headless());
         telar::set_locale(locale.parse().unwrap());
-        let value = signal(date);
+        let (value, range) = (signal(date), signal(None));
         let tree = scoped(|| {
-            let item = date_input(
-                DateInputProps::props()
-                    .label("Delivery date")
-                    .value(value)
-                    .build(),
-            )
+            let props = DateInputProps::props().label("Delivery date");
+            let item = match ranged {
+                true => date_input(props.range(range).build()),
+                false => date_input(props.value(value).build()),
+            }
             .unwrap();
             lay_out(item.layout_node(), 800.0, 600.0);
             ComponentList::new(item)
         });
-        let mut mounted = Self { tree, value };
+        let mut mounted = Self { tree, value, range };
         mounted.frame();
         mounted
     }
@@ -148,4 +156,31 @@ fn the_picker_opens_on_the_date_held() {
     route(&mut field.tree, &telar::testing::press(x, y));
     route(&mut field.tree, &telar::testing::release(x, y));
     assert_eq!(field.focused(), "Friday, March 15, 2024");
+}
+
+#[test]
+fn a_range_s_first_date_typed_full_moves_on_into_its_last() {
+    let mut field = Mounted::ranged();
+    field.focus_first_part();
+    field.type_text("0311202403152024");
+    assert_eq!(
+        field.range.get(),
+        Some(DateRange::new(iso(2024, 3, 11), iso(2024, 3, 15)))
+    );
+    assert!(!field.part("Year").invalid);
+}
+
+#[test]
+fn a_range_whose_last_date_comes_before_its_first_is_invalid_and_holds_none() {
+    let mut field = Mounted::ranged();
+    field.focus_first_part();
+    field.type_text("0315202403102024");
+    assert_eq!(field.range.get(), None);
+    let invalid: Vec<bool> = field
+        .frame()
+        .iter()
+        .filter(|node| node.role == Role::SpinButton)
+        .map(|node| node.invalid)
+        .collect();
+    assert_eq!(invalid, [false, false, false, true, true, true]);
 }
