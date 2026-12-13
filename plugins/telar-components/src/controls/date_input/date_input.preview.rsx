@@ -130,3 +130,15 @@ col gap:16
 
 [preview "Disabled" args(picked:Some(day(3, 15))) tags:[stateful] matrix:themes]
 date_input label:"Delivery date" value:picked disabled:true
+
+[preview "Leading and trailing" args(picked:Some(day(3, 15))) tags:[stateful] matrix:themes]
+date_input label:"Delivery date" value:picked
+    glyph slot:"leading" shape:Mark::Calendar
+    button slot:"trailing" label:"Clear" variant:ghost size:small on_press:(move || picked.set(None))
+
+[play]
+let days = by_role(Role::SpinButton).named("Day");
+canvas.expect_value(days.clone(), 15.0)?;
+canvas.click(by_role(Role::Button).named("Clear"))?;
+canvas.expect_absent(by_role(Role::Dialog))?;
+canvas.expect(by_role(Role::Button).named("Choose date"))?;

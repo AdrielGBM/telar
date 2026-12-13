@@ -55,6 +55,9 @@ pub struct Props {
     pub style: Option<SurfaceAmendment>,
     /// What the popover opens beside: a [`button`](crate::button), which the popover makes the control that opens it.
     pub trigger: Children,
+    /// The box the panel opens beside in place of the trigger, by the node id the signal holds, as a field opens its picker under its whole frame while only the button in it opens the picker. `None` (the default) opens it beside the trigger.
+    #[props(some, default)]
+    pub anchor: Option<RwSignal<Option<NodeId>>>,
     /// What the panel holds, in a column.
     #[props(default)]
     pub children: Children,
@@ -66,7 +69,8 @@ let open = props
 let size = props.size;
 let (side, align) = (props.side, props.align);
 let opener = TriggerContext::dialog(open);
-let anchor: RwSignal<Option<NodeId>> = signal(None);
+let opened_from: RwSignal<Option<NodeId>> = signal(None);
+let anchor = props.anchor.unwrap_or(opened_from);
 let tokens = memo(PopoverTokens::current);
 let described = {
     let description = props.description.clone();
@@ -144,8 +148,8 @@ let panel = {
 
 [view]
 col
-    col node_id:anchor
+    col node_id:opened_from
         children props.trigger member_of:opener
     if $open
-        overlay on_dismiss:(move || open.set(false)) owned_by:anchor
+        overlay on_dismiss:(move || open.set(false)) owned_by:opened_from
             children panel

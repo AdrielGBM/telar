@@ -12,52 +12,54 @@ element group
           end
           element group
             element group
+              rect 231,293 339x40 fill=#f5f7fcff border=1 border-color=#7e8398ff radius=10
               element group
-                rect 231,293 339x40 fill=#f5f7fcff border=1 border-color=#7e8398ff radius=10
-                element group
-                  element namedgroup
+                element namedgroup
+                  element group
+                    element spinbutton
+                      matrix 1,0,0,1,246,293
+                        clip 0,0 26x40
+                          text 0,9 26.5x21.26 "07" size=17.72 family=sans-serif weight=400 color=#171a2eff align=center line-height=1.2 wrap=none
+                        end
+                      end
+                    end
                     element group
-                      element spinbutton
-                        matrix 1,0,0,1,246,293
-                          clip 0,0 26x40
-                            text 0,9 26.5x21.26 "07" size=17.72 family=sans-serif weight=400 color=#171a2eff align=center line-height=1.2 wrap=none
-                          end
+                      matrix 1,0,0,1,272,293
+                        text 0,11 6x18.9 "/" size=15.75 family=sans-serif weight=400 color=#616680ff lang=en
+                      end
+                    end
+                    element spinbutton
+                      matrix 1,0,0,1,278,293
+                        clip 0,0 26x40
+                          text 0,9 26.5x21.26 "21" size=17.72 family=sans-serif weight=400 color=#171a2eff align=center line-height=1.2 wrap=none
                         end
                       end
-                      element group
-                        matrix 1,0,0,1,272,293
-                          text 0,11 6x18.9 "/" size=15.75 family=sans-serif weight=400 color=#616680ff lang=en
-                        end
+                    end
+                    element group
+                      matrix 1,0,0,1,304,293
+                        text 0,11 6x18.9 "/" size=15.75 family=sans-serif weight=400 color=#616680ff lang=en
                       end
-                      element spinbutton
-                        matrix 1,0,0,1,278,293
-                          clip 0,0 26x40
-                            text 0,9 26.5x21.26 "21" size=17.72 family=sans-serif weight=400 color=#171a2eff align=center line-height=1.2 wrap=none
-                          end
-                        end
-                      end
-                      element group
-                        matrix 1,0,0,1,304,293
-                          text 0,11 6x18.9 "/" size=15.75 family=sans-serif weight=400 color=#616680ff lang=en
-                        end
-                      end
-                      element spinbutton
-                        matrix 1,0,0,1,310,293
-                          clip 0,0 50x40
-                            text 0,9 50.5x21.26 "2025" size=17.72 family=sans-serif weight=400 color=#171a2eff align=center line-height=1.2 wrap=none
-                          end
+                    end
+                    element spinbutton
+                      matrix 1,0,0,1,310,293
+                        clip 0,0 50x40
+                          text 0,9 50.5x21.26 "2025" size=17.72 family=sans-serif weight=400 color=#171a2eff align=center line-height=1.2 wrap=none
                         end
                       end
                     end
                   end
                 end
+              end
+              element group
                 element group
                   element group
                     element group
-                      element button
-                        element drawing
-                          matrix 1,0,0,1,544,307
-                            path M0,1.8 L12,1.8 L12,12 L0,12 Z M0,4.8 L12,4.8 M3.6,0 L3.6,3.3 M8.4,0 L8.4,3.3 stroke=1.5 stroke-color=#171a2eff
+                      element group
+                        element button
+                          element drawing
+                            matrix 1,0,0,1,544,307
+                              path M0,1.8 L12,1.8 L12,12 L0,12 Z M0,4.8 L12,4.8 M3.6,0 L3.6,3.3 M8.4,0 L8.4,3.3 stroke=1.5 stroke-color=#171a2eff
+                            end
                           end
                         end
                       end

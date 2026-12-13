@@ -26,10 +26,10 @@ canvas.expect_expanded(choose.clone(), false)?;
 canvas.click(choose.clone())?;
 canvas.expect_expanded(choose.clone(), true)?;
 canvas.click(by_role(Role::Button).named("Green"))?;
-canvas.expect_value(accent.clone(), "21994d")?;
 canvas.expect_action("on_change", 1)?;
 canvas.click_outside(by_role(Role::Dialog).named("Accent"))?;
 canvas.expect_expanded(choose.clone(), false)?;
+canvas.expect_value(accent.clone(), "21994d")?;
 canvas.expect_focused(choose.clone())?;
 canvas.type_text(accent.clone(), "D93340")?;
 canvas.expect_action("on_change", 2)?;
@@ -81,3 +81,16 @@ field description:FILL_DESCRIPTION error:(if fill.get() == Color::WHITE { Some(S
 let fill = by_role(Role::TextInput).named("Fill");
 canvas.expect_invalid(fill.clone(), true)?;
 canvas.expect_described(fill, format!("{FILL_DESCRIPTION} {FILL_ERROR}").as_str())?;
+
+[preview "Leading and trailing" args(tint:Color::rgba(0.85, 0.2, 0.25, 1.0)) tags:[stateful] matrix:themes]
+color_input label:"Accent" value:tint
+    glyph slot:"leading" shape:Mark::Search
+    button slot:"trailing" label:"Reset" variant:ghost size:small on_press:(move || tint.set(Color::rgba(0.15, 0.39, 0.92, 1.0)))
+
+[play]
+let hex = by_role(Role::TextInput).named("Accent");
+canvas.expect_value(hex.clone(), "d93340")?;
+canvas.click(by_role(Role::Button).named("Reset"))?;
+canvas.expect_absent(by_role(Role::Dialog))?;
+canvas.expect_value(hex.clone(), "2663eb")?;
+canvas.expect(by_role(Role::Button).named("Choose color"))?;

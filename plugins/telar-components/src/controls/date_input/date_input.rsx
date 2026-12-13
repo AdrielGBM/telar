@@ -58,6 +58,12 @@ pub struct Props {
     /// How many months the picker shows side by side, wrapping below each other where the width runs out, as a range across them is picked. One by default.
     #[props(default = 1)]
     pub months: usize,
+    /// What sits in the frame before the parts, in the input's ink: a glyph, an `icon`, a `spinner`. It stands as far from the frame's side as from its top and bottom, centered in a square at least an icon wide.
+    #[props(default)]
+    pub leading: Children,
+    /// What sits in the frame after the parts, before the button that opens the picker, in the input's ink: a glyph, an `icon`, or a control such as a `button`, built as a member of the frame ([`FramedContext`](crate::FramedContext)), so a `button` there rounds its corners concentric with the frame's.
+    #[props(default)]
+    pub trailing: Children,
     /// How large the field and its picker are drawn.
     #[props(default)]
     pub size: ControlSize,
@@ -240,12 +246,13 @@ let (value, range) = match held {
     Held::Date(date) => (Some(date), None),
     Held::Range(range) => (None, Some(range)),
 };
+let frame: RwSignal<Option<NodeId>> = signal(None);
 
 [view]
 captioned size:size label:caption placement:(props.label_placement) note:(props.label_note.clone()) note_id:note required:caption_mark preferred_width:caption_width
-    popover control:open label:(props.label.clone()) size:size align:(AnchorAlign::Center)
-        input_frame slot:"trigger" size:size focus:ringed disabled:(unavailable()) invalid:(invalid())
-                preferred_width:frame_width style:props.style
+    col node_id:frame
+        input_frame size:size focus:ringed disabled:(unavailable()) invalid:(invalid())
+                preferred_width:frame_width style:props.style leading:(props.leading.clone())
             if range.is_some()
                 row role:namedgroup a11y_label:(props.label.get()) align:center grow:1 min_width:0
                         gap:(shared::gap_xs(size)) font_size:(size.text_scale())em
@@ -259,13 +266,15 @@ captioned size:size label:caption placement:(props.label_placement) note:(props.
                     for (at, date) in typed_dates.clone()
                         date_parts label:(date_label(at)) parts:date algorithm:algorithm around:(Rc::clone(&around))
                                 walk:(Rc::clone(&walk)) invalid:(field_invalid() || fails_at(at)) described:(described()) size:size
-            button slot:"trailing" icon:Mark::Calendar label:(strings::text(strings::CHOOSE_DATE)) variant:ghost tone:ink size:size
-                    disabled:(unavailable())
-        if let Some(range) = range
-            date_picker label:(props.label.clone()) range:range min:min max:max calendar:algorithm months:months size:size autofocus
-                    unavailable:(props.unavailable.clone()) presets:(presets.get())
-                    on_select:(move |date: Date<Iso>| picked_day(date)) on_range:(move |range: DateRange| picked_range(range))
-        else if let Some(value) = value
-            date_picker label:(props.label.clone()) value:value min:min max:max calendar:algorithm months:months size:size autofocus
-                    unavailable:(props.unavailable.clone()) presets:(presets.get())
-                    on_select:(move |date: Date<Iso>| picked_day(date))
+            children props.trailing slot:"trailing"
+            popover slot:"trailing" control:open label:(props.label.clone()) size:size align:(AnchorAlign::Center) anchor:frame
+                button slot:"trigger" icon:Mark::Calendar label:(strings::text(strings::CHOOSE_DATE)) variant:ghost tone:ink size:size
+                        disabled:(unavailable())
+                if let Some(range) = range
+                    date_picker label:(props.label.clone()) range:range min:min max:max calendar:algorithm months:months size:size autofocus
+                            unavailable:(props.unavailable.clone()) presets:(presets.get())
+                            on_select:(move |date: Date<Iso>| picked_day(date)) on_range:(move |range: DateRange| picked_range(range))
+                else if let Some(value) = value
+                    date_picker label:(props.label.clone()) value:value min:min max:max calendar:algorithm months:months size:size autofocus
+                            unavailable:(props.unavailable.clone()) presets:(presets.get())
+                            on_select:(move |date: Date<Iso>| picked_day(date))

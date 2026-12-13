@@ -2,7 +2,8 @@
 use crate::strings;
 use crate::{LabelPlacement, Mark};
 use telar::preview::by_role;
-use telar::{Key, NamedKey, Role};
+use telar::{AnchorAlign, Key, NamedKey, NodeId, Role};
+use telar_i18n::{Clock, Date, Iso, Length, Time, format_date};
 
 const WRAPPED: &str = "Ring twice and leave the parcel with the neighbor at number twelve if nobody answers; the side gate is open until six.";
 const RECEIPT: &str = "Only used to send your receipt.";
@@ -12,6 +13,25 @@ const LONG_NOTE: &str = "Moved the logo into the header and tightened its spacin
 const NOTE_LIMIT: usize = 40;
 const NOTE_ERROR: &str = "Keep the note to 40 characters";
 const SHARE_LINK: &str = "files.example.com/logo";
+
+fn departure_day() -> Date<Iso> {
+    Date::try_new_iso(2024, 3, 15).unwrap()
+}
+
+fn departure_time() -> Time {
+    Time::try_new(16, 5, 0, 0).unwrap()
+}
+
+/// The day and the time picked, written as the locale writes each.
+fn when(day: Option<Date<Iso>>, time: Option<Time>) -> String {
+    let day = day.map(|day| format_date(day, Length::Medium));
+    let time = time.map(|time| Clock::current(None).time_name(time, false));
+    [day, time]
+        .into_iter()
+        .flatten()
+        .collect::<Vec<_>>()
+        .join(", ")
+}
 
 fn address_error(typed: &str) -> Option<String> {
     match typed.is_empty() || typed.contains('@') {
@@ -157,3 +177,30 @@ for _ in 0..6 {
 }
 canvas.press(Key::Char('!'))?;
 canvas.expect_text(&format!("{WRAPPED}!"))?;
+
+[preview "Date and time" values(frame:signal(None::<NodeId>), day:signal(Some(departure_day())), time:signal(Some(departure_time())), text:signal(when(Some(departure_day()), Some(departure_time())))) tags:[stateful] matrix:themes]
+col node_id:frame
+    text_input label:"Departure" value:text width:300
+        popover slot:"trailing" label:"Departure" anchor:frame align:(AnchorAlign::Center)
+            button slot:"trigger" icon:Mark::Calendar label:"Choose date and time" variant:ghost tone:ink
+            date_picker label:"Date" value:day on_select:(move |picked: Date<Iso>| text.set(when(Some(picked), time.get())))
+            time_input label:"Time" value:time on_change:(move |now: Option<Time>| text.set(when(day.get(), now)))
+
+[play]
+let field = by_role(Role::TextInput).named("Departure");
+let choose = by_role(Role::Button).named("Choose date and time");
+canvas.expect_value(field.clone(), "Mar 15, 2024, 4:05\u{202f}PM")?;
+canvas.click(choose.clone())?;
+canvas.expect(by_role(Role::Dialog).named("Departure"))?;
+canvas.click(by_role(Role::GridCell).named("Monday, March 18, 2024"))?;
+let hour = by_role(Role::SpinButton).named("Hour");
+canvas.tab()?;
+canvas.expect_focused(hour.clone())?;
+canvas.press(Key::Char('9'))?;
+canvas.press(Key::Char('3'))?;
+canvas.press(Key::Char('0'))?;
+canvas.expect_value(hour, 9.0)?;
+canvas.click_outside(by_role(Role::Dialog).named("Departure"))?;
+canvas.expect_absent(by_role(Role::Dialog))?;
+canvas.expect_focused(choose)?;
+canvas.expect_value(field, "Mar 18, 2024, 9:30\u{202f}PM")?;

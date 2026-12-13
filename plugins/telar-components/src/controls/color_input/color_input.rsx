@@ -8,7 +8,7 @@ use crate::forms::field_group::context::FieldGroupContext;
 use crate::shared::Mark;
 use crate::{LabelPlacement, TextInputTokens, shared, strings};
 use telar::focus::{self, FocusId};
-use telar::{AnchorAlign, Characters, Key, ModifiersState, NamedKey, use_membership};
+use telar::{AnchorAlign, Characters, Key, ModifiersState, NamedKey, NodeId, use_membership};
 
 /// A field a color is typed into as hex, that opens a [`color_picker`](crate::color_picker) to pick one instead: a framed box, as a [`text_input`](crate::text_input)'s, holding a chip of the color, its hex after a `#`, and a button that opens the picker in a [`popover`](crate::popover) under it. For a form, where a whole picker standing open would take the room of every field around it.
 ///
@@ -34,6 +34,12 @@ pub struct Props {
     /// Leaves the caption undrawn while it stays the name a reader hears. A component that takes a `label` and this flag means the same by it.
     #[props(default)]
     pub label_hidden: bool,
+    /// What sits in the frame before the chip of the color, in the input's ink: a glyph, an `icon`, a `spinner`. It stands as far from the frame's side as from its top and bottom, centered in a square at least an icon wide.
+    #[props(default)]
+    pub leading: Children,
+    /// What sits in the frame after the hex, before the button that opens the picker, in the input's ink: a glyph, an `icon`, or a control such as a `button`, built as a member of the frame ([`FramedContext`](crate::FramedContext)), so a `button` there rounds its corners concentric with the frame's.
+    #[props(default)]
+    pub trailing: Children,
     /// How large the field and its picker are drawn: the frame's height, padding, text and chip, the caption, and the picker, as [`ControlSize`] works them out.
     #[props(default)]
     pub size: ControlSize,
@@ -55,7 +61,7 @@ let size = props.size;
 let alpha = props.alpha;
 let value = props.value.unwrap_or_else(|| signal(shared::accent()));
 let open = signal(false);
-let note: RwSignal<Option<telar::NodeId>> = signal(None);
+let note: RwSignal<Option<NodeId>> = signal(None);
 let field = use_membership::<FieldContext>();
 let group_of = use_membership::<FieldGroupContext>();
 let unavailable = {
@@ -155,12 +161,16 @@ let caption = match props.label_hidden {
     true => Reactive::default(),
     false => props.label.clone(),
 };
+let frame: RwSignal<Option<NodeId>> = signal(None);
 
 [view]
 captioned size:size label:caption placement:(props.label_placement) note:(props.label_note.clone()) note_id:note required:caption_mark preferred_width:caption_width
-    popover control:open label:(props.label.clone()) size:size align:(AnchorAlign::Center)
-        input_frame slot:"trigger" size:size focus:held disabled:(unavailable()) invalid:(invalid())
-                preferred_width:frame_width style:props.style leading:(swatch.clone())
+    col node_id:frame
+        input_frame size:size focus:held disabled:(unavailable()) invalid:(invalid())
+                preferred_width:frame_width style:props.style
+            row slot:"leading" align:center gap:(shared::gap_sm(size))
+                children props.leading
+                children swatch
             row align:center grow:1 min_width:0 font_size:(size.text_scale())em
                 text "#" color:(shared::muted()) a11y:hidden
                 input value:draft a11y_label:(props.label.get()) focus_id:held
@@ -168,7 +178,9 @@ captioned size:size label:caption placement:(props.label_placement) note:(props.
                         grow:1 min_width:0 height:(shared::control_height(size))
                         on_submit:(Some(submit.clone())) on_cancel:(Some(cancel.clone())) on_key:(Some(keys))
                         described:(described()) invalid:(invalid()) required:(required())
-            button slot:"trailing" icon:Mark::ChevronDown label:(strings::text(strings::CHOOSE_COLOR)) variant:ghost tone:ink size:size
-                    disabled:(unavailable())
-        color_picker label:(props.label.clone()) label_hidden value:value alpha:alpha size:size
-                on_change:(props.on_change.clone()) children:(props.children.clone())
+            children props.trailing slot:"trailing"
+            popover slot:"trailing" control:open label:(props.label.clone()) size:size align:(AnchorAlign::Center) anchor:frame
+                button slot:"trigger" icon:Mark::ChevronDown label:(strings::text(strings::CHOOSE_COLOR)) variant:ghost tone:ink size:size
+                        disabled:(unavailable())
+                color_picker label:(props.label.clone()) label_hidden value:value alpha:alpha size:size
+                        on_change:(props.on_change.clone()) children:(props.children.clone())

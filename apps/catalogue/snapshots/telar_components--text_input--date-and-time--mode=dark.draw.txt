@@ -1,0 +1,46 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#1c1f29ff
+  element group
+    element group
+      element group
+        element group
+          element group
+            element group
+              matrix 1,0,0,1,250,273
+                text 0,1 300x14.28 "Departure" size=11.9 family=sans-serif weight=400 color=#99a1b8ff lang=en
+              end
+            end
+            element group
+              rect 250,295 300x32 fill=#12141cff border=1 border-color=#63697aff radius=10
+              element textbox
+                matrix 1,0,0,1,262,295
+                  clip 0,0 252x32
+                    text 0,8 252x16.8 "Mar 18, 2024, 9:30\u{202f}PM" size=14 family=sans-serif weight=400 color=#ebedf5ff line-height=1.2 wrap=none
+                  end
+                end
+              end
+              element group
+                element group
+                  element group
+                    element group
+                      element group
+                        element button
+                          element drawing
+                            matrix 1,0,0,1,529,306
+                              path M0,1.5 L10,1.5 L10,10 L0,10 Z M0,4 L10,4 M3,0 L3,2.75 M7,0 L7,2.75 stroke=1.5 stroke-color=#ebedf5ff
+                            end
+                          end
+                        end
+                      end
+                    end
+                  end
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end
