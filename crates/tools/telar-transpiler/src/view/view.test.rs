@@ -3089,6 +3089,16 @@ fn an_input_takes_the_characters_the_cap_the_autofill_and_the_letter_case_it_nam
 }
 
 #[test]
+fn an_input_selects_what_it_holds_on_focus_where_it_says_so() {
+    let src =
+        "[logic]\nlet day = signal(String::new());\n[view]\ninput value:day select_on_focus\n";
+    let code = crate::transpile_source(src, "demo", None, None)
+        .unwrap()
+        .rust_code;
+    assert!(code.contains(".select_on_focus()"), "{code}");
+}
+
+#[test]
 fn an_input_characters_written_bare_is_refused() {
     let src = "[logic]\nlet code = signal(String::new());\n[view]\ninput value:code characters\n";
     let code = crate::transpile_source(src, "demo", None, None)

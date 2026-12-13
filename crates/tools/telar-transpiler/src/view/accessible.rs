@@ -37,10 +37,22 @@ impl ViewGen<'_> {
             ));
         }
         calls.push_str(&self.a11y_keyword_call(find("a11y")));
-        if let Some(direction) = find("dir").and_then(|a| {
-            crate::registry::keyword(crate::registry::DIR_VALUES, a.value.text().trim())
+        match find("dir").map(|a| {
+            crate::style::keyword_or_expression(
+                "dir",
+                a.value.text(),
+                crate::registry::DIR_VALUES,
+                self.theme_access,
+            )
         }) {
-            calls.push_str(&format!(".dir(::telar::Direction::{direction})"));
+            Some(Ok(crate::style::Spelled::Keyword(direction))) => {
+                calls.push_str(&format!(".dir(::telar::Direction::{direction})"));
+            }
+            Some(Ok(crate::style::Spelled::Expression(direction))) => {
+                calls.push_str(&format!(".dir({direction})"));
+            }
+            Some(Err(message)) => calls.push_str(&format!(".dir(compile_error!({message:?}))")),
+            None => {}
         }
         if el.tag == "text" {
             calls.push_str(&self.role_annotation(find("role"), crate::registry::TEXT_ROLE_VALUES));

@@ -167,8 +167,8 @@ const ACCESSIBILITY_ATTRS: &[AttrSpec] = &[
 pub const DIR_VALUES: &[(&str, &str)] = &[("ltr", "Ltr"), ("rtl", "Rtl")];
 
 /// `dir:` on a `box`, `row`, `col` or `grid`.
-const DIR: AttrSpec = AttrSpec::keywords("dir", DIR_VALUES).doc(
-    "The direction the box and everything under it is laid out and read in, in place of the surface's: `ltr` or `rtl`. Code, a number or a phone field keeps `dir:ltr` inside a right-to-left page: its rows run left to right, `start` and `end` name its left and right, the arrow keys walk it that way and a reader is told it reads left to right, while everything around it keeps the surface's direction. The nearest one wins.",
+const DIR: AttrSpec = AttrSpec::keywords_or_expression("dir", DIR_VALUES).doc(
+    "The direction the box and everything under it is laid out and read in, in place of the surface's: `ltr` or `rtl`, or an expression yielding a `Direction`, read once as the box is built, as a date laid out the way its locale writes one in numbers is. Code, a number or a phone field keeps `dir:ltr` inside a right-to-left page: its rows run left to right, `start` and `end` name its left and right, the arrow keys walk it that way and a reader is told it reads left to right, while everything around it keeps the surface's direction. The nearest one wins.",
 );
 
 /// `presence:` on a `box`, `row`, `col` or `grid`.
@@ -1181,6 +1181,9 @@ pub fn tag_attr_specs(tag: &str) -> Vec<AttrSpec> {
                 ),
                 AttrSpec::flag("undrawn").doc(
                     "Draws none of what the field holds, its caret or its selection, leaving them to what is drawn around it, as a code typed into a row of cells draws each character in its own cell. It still takes keys, presses and the platform's text entry, and a reader still hears what it holds.",
+                ),
+                AttrSpec::flag("select_on_focus").doc(
+                    "Selects all the field holds each time it takes focus, so what is typed replaces it, as a part of a date typed one after another does.",
                 ),
                 AttrSpec::free("characters").doc(
                     "The characters the field takes, decided when it is built: an expression yielding a `Characters` (`Characters::Digits`). Any other typed, pasted, composed by an input method or set by a reader is left out, and a platform raises the keyboard that types them.",
