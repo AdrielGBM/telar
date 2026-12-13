@@ -30,6 +30,19 @@ fn a_binding_of_the_file_named_like_a_word_wins() {
 }
 
 #[test]
+fn what_an_arm_of_a_match_binds_named_like_a_word_wins() {
+    let rsx = "[logic]\nlet choice = signal(Some(ControlSize::Large));\n\n[view]\ncol\n    match $choice as now key now\n        Some(large)\n            button size:large\n        None\n            text \"none\"\n    match choice.peek()\n        Some(small)\n            button size:small\n        None\n            text \"none\"\n";
+    let out = transpiled(rsx);
+    for word in ["large", "small"] {
+        assert!(
+            !out.rust_code.contains(&format!("::telar::kw::{word}")),
+            "`{word}`:\n{}",
+            out.rust_code
+        );
+    }
+}
+
+#[test]
 fn a_word_on_a_built_in_tag_or_in_a_path_is_not_one() {
     let out = transpiled(
         "[view]\nrow align:center\n    button size:(ControlSize::Small) variant:Variant::Ghost\n",

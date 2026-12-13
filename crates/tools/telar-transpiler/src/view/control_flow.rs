@@ -363,15 +363,18 @@ impl ViewGen<'_> {
             let _ = writeln!(body, "{apad}{amarker}{} => {{", arm.pattern);
             self.indent += 1;
             let arm_body = arm.body.clone();
-            self.in_reactive(|g| match boxed {
-                true => {
-                    let cell = g.emit_content_cell(&arm_body, &mut body);
-                    let ipad = g.indent_str();
-                    let _ = writeln!(body, "{ipad}Ok(box_item({cell}))");
-                }
-                false => g.with_child_sink(ChildMode::Slots, |g| {
-                    g.emit_branch_into_children(&arm_body, &mut body)
-                }),
+            let bound = crate::rust::arm_bindings(&arm.pattern).unwrap_or_default();
+            self.with_bindings(bound, |g| {
+                g.in_reactive(|g| match boxed {
+                    true => {
+                        let cell = g.emit_content_cell(&arm_body, &mut body);
+                        let ipad = g.indent_str();
+                        let _ = writeln!(body, "{ipad}Ok(box_item({cell}))");
+                    }
+                    false => g.with_child_sink(ChildMode::Slots, |g| {
+                        g.emit_branch_into_children(&arm_body, &mut body)
+                    }),
+                })
             });
             self.indent -= 1;
             let _ = writeln!(body, "{apad}}}");
@@ -429,7 +432,10 @@ impl ViewGen<'_> {
             let amarker = expr_marker(arm.pattern_start, arm.pattern.len());
             let _ = writeln!(body, "{apad}{amarker}{} => {{", arm.pattern);
             self.indent += 1;
-            self.in_reactive(|g| g.emit_branch_into_children(&arm.body, &mut body));
+            let bound = crate::rust::arm_bindings(&arm.pattern).unwrap_or_default();
+            self.with_bindings(bound, |g| {
+                g.in_reactive(|g| g.emit_branch_into_children(&arm.body, &mut body))
+            });
             self.indent -= 1;
             let _ = writeln!(body, "{apad}}}");
             self.indent -= 1;

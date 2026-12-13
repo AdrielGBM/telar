@@ -51,7 +51,7 @@ pub fn matching_state(props: MatchingStateProps) -> Result<Box<dyn LayoutItem>, 
                         let __sbox_1 = {
                             let __text_1 = {
                                 Text::declaring(
-                                    move || format!("tile {}", n),
+                                    { let n = n.clone(); move || format!("tile {}", n) },
                                     LayoutStyle::new(),
                                     { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(12.0).with_color(theme.get().on_primary) },
                                 )?
