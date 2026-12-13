@@ -57,6 +57,11 @@ pub(crate) const KEYBOARD_SHORTCUTS: &str = "keyboard_shortcuts";
 pub(crate) const LAYOUT: &str = "layout";
 pub(crate) const LOCALE: &str = "locale";
 pub(crate) const LOCALE_DEFAULT: &str = "locale_default";
+pub(crate) const LOCALE_OTHER: &str = "locale_other";
+pub(crate) const LOCALE_OTHER_ABOUT: &str = "locale_other_about";
+pub(crate) const LOCALE_OTHER_TITLE: &str = "locale_other_title";
+pub(crate) const LOCALE_SHOW: &str = "locale_show";
+pub(crate) const LOCALE_TAG: &str = "locale_tag";
 pub(crate) const MATRIX_AXES: &str = "matrix_axes";
 pub(crate) const MATRIX_AXES_MENU: &str = "matrix_axes_menu";
 pub(crate) const MATRIX_CAPPED: &str = "matrix_capped";
@@ -255,6 +260,11 @@ static CATALOG: Catalog = Catalog {
         english!(LAYOUT, "Layout"),
         english!(LOCALE, "Locale"),
         english!(LOCALE_DEFAULT, "Default locale"),
+        english!(LOCALE_OTHER, "Other locale…"),
+        english!(LOCALE_OTHER_ABOUT, "A BCP 47 language tag, such as es-MX."),
+        english!(LOCALE_OTHER_TITLE, "Show in another locale"),
+        english!(LOCALE_SHOW, "Show"),
+        english!(LOCALE_TAG, "Locale tag"),
         english!(MATRIX_AXES, "Axes"),
         english!(MATRIX_AXES_MENU, "Pick the matrix's axes"),
         english!(

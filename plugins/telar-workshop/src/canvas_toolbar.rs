@@ -4,8 +4,9 @@ use std::rc::Rc;
 
 use telar::preview::{Matrices, PreviewEntry, ViewportPreset};
 use telar::{
-    Binding, Children, Direction, Handler, LayoutError, LayoutItem, LocaleTag, MarkupCall,
-    Reactive, RwSignal, Size, Tone, Variant, effect, markup, signal,
+    AlignItems, Binding, Children, Container, Direction, Handler, LayoutError, LayoutItem,
+    LayoutStyle, LocaleTag, MarkupCall, Reactive, RwSignal, Size, Tone, Variant, box_item, effect,
+    markup, signal,
 };
 use telar_components::{
     ButtonProps, GroupProps, ItemProps, MenuProps, OptionProps, RowKey, Rows, RowsSink,
@@ -15,6 +16,7 @@ use telar_components::{
 use telar_devtools::WORKBENCH_GRID;
 use telar_icons::icon;
 
+use crate::locale_dialog::{LocaleDialogProps, locale_dialog};
 use crate::settings::{
     Background, CUSTOM_DEFAULT, CanvasSettings, CanvasSize, DEVICES, ModeChoice, PRESETS,
     ZOOM_STEPS, Zoom, mode_choices,
@@ -23,7 +25,7 @@ use crate::state::WorkshopState;
 use crate::strings::{
     self, BACKGROUND, BACKGROUND_DARK, BACKGROUND_LIGHT, BACKGROUND_PREVIEW,
     BACKGROUND_TRANSPARENT, CANVAS_TOOLS, COPY_LINK, DEVICE_FRAMES, DIRECTION, DIRECTION_AUTO,
-    DIRECTION_LTR, DIRECTION_RTL, GRID, HIGH_CONTRAST, LOCALE, LOCALE_DEFAULT, MODE,
+    DIRECTION_LTR, DIRECTION_RTL, GRID, HIGH_CONTRAST, LOCALE, LOCALE_DEFAULT, LOCALE_OTHER, MODE,
     PROJECT_VIEWPORTS, REDUCED_MOTION, REMOUNT, ROTATE, RULERS, SETTINGS, VIEWPORT,
     VIEWPORT_CUSTOM, VIEWPORT_FILL, VIEWPORT_PRESETS, VIEWPORT_PREVIEW, ZOOM, ZOOM_FIT,
     ZOOM_PERCENT,
@@ -36,8 +38,16 @@ const WIDE: f32 = WORKBENCH_GRID * 22.0;
 
 /// The top bar's preview settings as one menu: the mode, locale, direction and background every canvas is shown in, each a row naming the one in use that opens a submenu of its choices, then reduced motion and high contrast, ticked while on.
 pub(crate) fn environment_menu(state: &WorkshopState) -> Result<Box<dyn LayoutItem>, LayoutError> {
-    let settings: Rc<[Box<dyn Setting>]> = environment_settings(state).into();
-    menu(
+    let other = signal(false);
+    let settings: Rc<[Box<dyn Setting>]> = environment_settings(state, other).into();
+    let canvas = state.canvas_settings();
+    let asked = locale_dialog(
+        LocaleDialogProps::props()
+            .open(other)
+            .show(move |locale: LocaleTag| canvas.update(|settings| settings.locale = Some(locale)))
+            .build(),
+    )?;
+    let menu = menu(
         MenuProps::props()
             .trigger(Children::one(|| {
                 button(
@@ -60,7 +70,12 @@ pub(crate) fn environment_menu(state: &WorkshopState) -> Result<Box<dyn LayoutIt
                 Ok(())
             }))
             .build(),
-    )
+    )?;
+    let held = Container::new(
+        LayoutStyle::row().align_items(AlignItems::CENTER),
+        vec![menu, asked],
+    )?;
+    Ok(box_item(held))
 }
 
 /// The theme mode every canvas is shown in: the system's, each of the application's schemes and its other modes, and one restored from elsewhere that is none of them.
@@ -82,15 +97,23 @@ fn mode(settings: RwSignal<CanvasSettings>) -> Choice<ModeChoice> {
     )
 }
 
-fn environment_settings(state: &WorkshopState) -> Vec<Box<dyn Setting>> {
+fn environment_settings(state: &WorkshopState, other: RwSignal<bool>) -> Vec<Box<dyn Setting>> {
     let settings = state.canvas_settings();
-    let locales = listed(locales(state), settings.peek().locale);
+    let state = state.clone();
     vec![
         Box::new(mode(settings)),
-        Box::new(Choice::new(
+        Box::new(Choice::listing(
             LOCALE,
             REGULAR,
-            optional(LOCALE_DEFAULT, locales),
+            move || {
+                let locales = listed(locales(&state), settings.peek().locale);
+                let mut rows = optional(LOCALE_DEFAULT, locales);
+                rows.push(Row::Action {
+                    label: Label::Key(LOCALE_OTHER),
+                    act: Handler::from(move || other.set(true)),
+                });
+                rows
+            },
             settings.bind(
                 |settings| settings.locale.clone(),
                 |settings, locale| settings.locale = locale,
@@ -384,20 +407,30 @@ impl Setting for Action {
     }
 }
 
-/// A setting that takes one of `rows`' values: a select named `name` and `width` wide, or a menu row named `name` and showing the value `value` binds, which opens a submenu of a row per value with that one ticked. Either writes the value of the row picked through `value`.
+/// A setting that takes one of `rows`' values: a select named `name` and `width` wide, or a menu row named `name` and showing the value `value` binds, which opens a submenu of a row per value with that one ticked. Either writes the value of the row picked through `value`. The rows are listed again each time they are shown, so a value set from elsewhere is among them.
 struct Choice<T: 'static> {
     name: &'static str,
     width: f32,
-    rows: Rc<[Row<T>]>,
+    rows: Rc<dyn Fn() -> Vec<Row<T>>>,
     value: Binding<T>,
 }
 
 impl<T: RowKey> Choice<T> {
     fn new(name: &'static str, width: f32, rows: Vec<Row<T>>, value: Binding<T>) -> Self {
+        Self::listing(name, width, move || rows.clone(), value)
+    }
+
+    /// A choice whose rows `rows` lists each time they are shown.
+    fn listing(
+        name: &'static str,
+        width: f32,
+        rows: impl Fn() -> Vec<Row<T>> + 'static,
+        value: Binding<T>,
+    ) -> Self {
         Self {
             name,
             width,
-            rows: rows.into(),
+            rows: Rc::new(rows),
             value,
         }
     }
@@ -407,7 +440,8 @@ impl<T: RowKey> Choice<T> {
         let (rows, value) = (Rc::clone(&self.rows), self.value.clone());
         Reactive::of(move || {
             let current = value.get();
-            rows.iter()
+            rows()
+                .iter()
                 .find_map(|row| match row {
                     Row::Choice { value, label, .. } if *value == current => Some(label.text()),
                     _ => None,
@@ -419,29 +453,44 @@ impl<T: RowKey> Choice<T> {
     /// The rows of its submenu: one per value, the one it holds ticked, and the headings between them.
     fn choices(&self) -> Rows<String> {
         let value = self.value.clone();
-        self.grouped(move |rows, of, label, hint| choice_row(rows, of, label, hint, &value))
+        self.grouped(
+            move |rows, of, label, hint| choice_row(rows, of, label, hint, &value),
+            |rows, label, act| {
+                let row = ItemProps::props()
+                    .label(label.reactive())
+                    .maybe_on_press(Some(act.clone()))
+                    .build();
+                MarkupCall::call(rows, row, item)
+            },
+        )
     }
 
+    /// The options of its select, one per value: a select only picks a value, so a row that acts is left out of it.
     fn options(&self) -> Rows<T> {
-        self.grouped(|rows, value, label, hint| {
-            let props = OptionProps::props()
-                .value(value.clone())
-                .label(label.reactive());
-            let props = match hint.clone() {
-                Some(hint) => props.hint(hint).build(),
-                None => props.build(),
-            };
-            MarkupCall::call(rows, props, option)
-        })
+        self.grouped(
+            |rows, value, label, hint| {
+                let props = OptionProps::props()
+                    .value(value.clone())
+                    .label(label.reactive());
+                let props = match hint.clone() {
+                    Some(hint) => props.hint(hint).build(),
+                    None => props.build(),
+                };
+                MarkupCall::call(rows, props, option)
+            },
+            |_, _, _| Ok(()),
+        )
     }
 
-    /// The rows `row` declares for each value, under a group for each heading, as rows keyed by a `K`.
+    /// The rows `row` declares for each value and `action` for each row that acts, under a group for each heading, as rows keyed by a `K`.
     fn grouped<K: RowKey>(
         &self,
         row: impl Fn(&mut RowsSink<K>, &T, &Label, &Option<String>) -> Result<(), LayoutError> + 'static,
+        action: impl Fn(&mut RowsSink<K>, &Label, &Handler) -> Result<(), LayoutError> + 'static,
     ) -> Rows<K> {
-        let (rows, row) = (Rc::clone(&self.rows), Rc::new(row));
+        let (listed, row, action) = (Rc::clone(&self.rows), Rc::new(row), Rc::new(action));
         markup(move |sink| {
+            let rows: Rc<[Row<T>]> = listed().into();
             let mut at = 0;
             while at < rows.len() {
                 let heading = match &rows[at] {
@@ -449,18 +498,27 @@ impl<T: RowKey> Choice<T> {
                         at += 1;
                         Some(label.reactive())
                     }
-                    Row::Choice { .. } => None,
+                    Row::Choice { .. } | Row::Action { .. } => None,
                 };
                 let end = rows[at..]
                     .iter()
                     .position(|row| matches!(row, Row::Heading(_)))
                     .map_or(rows.len(), |found| at + found);
                 let run = {
-                    let (rows, row, run) = (Rc::clone(&rows), Rc::clone(&row), at..end);
+                    let (rows, row, action, run) = (
+                        Rc::clone(&rows),
+                        Rc::clone(&row),
+                        Rc::clone(&action),
+                        at..end,
+                    );
                     move |sink: &mut RowsSink<K>| {
-                        for choice in &rows[run.clone()] {
-                            if let Row::Choice { value, label, hint } = choice {
-                                row(sink, value, label, hint)?;
+                        for listed in &rows[run.clone()] {
+                            match listed {
+                                Row::Choice { value, label, hint } => {
+                                    row(sink, value, label, hint)?
+                                }
+                                Row::Action { label, act } => action(sink, label, act)?,
+                                Row::Heading(_) => {}
                             }
                         }
                         Ok(())
@@ -631,11 +689,12 @@ fn dimensions(size: Size) -> String {
     format!("{} × {}", size.width.round(), size.height.round())
 }
 
-/// The locales a canvas can be shown in: the application catalog's, then any a preview asks for.
+/// The locales a canvas can be shown in: the application catalog's, then those the device prefers, then any a preview asks for.
 pub(crate) fn locales(state: &WorkshopState) -> Vec<LocaleTag> {
     let catalog = telar::i18n::catalog().map_or(&[][..], |catalog| catalog.locales);
+    let device = telar::untrack(telar::use_preferred_locales);
     let asked = state.entries().iter().filter_map(|entry| entry.env.locale);
-    listed_all(catalog.iter().chain(asked).cloned())
+    listed_all(catalog.iter().cloned().chain(device).chain(asked.cloned()))
 }
 
 /// `options`, with `current` after them when it is not among them, so a setting restored from elsewhere still shows.
@@ -688,7 +747,8 @@ impl Label {
     }
 }
 
-/// One row of a settings select: a value it sets, or a heading over the values after it.
+/// One row of a settings select: a value it sets, a heading over the values after it, or something done from its submenu, as asking for a value none of its rows holds.
+#[derive(Clone)]
 enum Row<T> {
     Choice {
         value: T,
@@ -697,6 +757,10 @@ enum Row<T> {
         hint: Option<String>,
     },
     Heading(Label),
+    Action {
+        label: Label,
+        act: Handler,
+    },
 }
 
 impl<T: PartialEq> Row<T> {

@@ -847,3 +847,40 @@ fn the_canvas_menu_switches_the_theme_mode() {
     workshop.choose("Mode", "Dark");
     assert!(night(&workshop), "picked from the canvas's menu");
 }
+
+/// The locale setting offers the locales the device prefers beside those the catalog and the previews name, and any other typed as a language tag, which it then lists as the one in use.
+#[test]
+fn a_canvas_is_shown_in_a_locale_the_device_prefers_or_one_typed() {
+    telar::set_system_preferences(telar::SystemPreferences {
+        locales: vec![telar::locale_tag!("de")],
+        ..telar::SystemPreferences::headless()
+    });
+    let mut workshop = Workshop::open(entries(environment));
+    workshop.pick("Locale", "de");
+    assert!(workshop.draws("env Ltr de"), "{:?}", texts(&workshop.tree));
+
+    workshop.click(Role::Button, "Settings");
+    let nodes = workshop.runtime.access_snapshot(&workshop.tree.commands());
+    let (x, y) = center(crate::test_support::setting_row(&nodes, "Locale").rect);
+    for event in [press(x, y), release(x, y)] {
+        route(&mut workshop.tree, &event);
+        settle(&workshop.tree);
+    }
+    workshop.click(Role::MenuItem, "Other locale…");
+    workshop.click(Role::TextInput, "Locale tag");
+    for c in "fa-IR".chars() {
+        route(
+            &mut workshop.tree,
+            &telar::testing::key_with(telar::Key::Char(c), Default::default()),
+        );
+        settle(&workshop.tree);
+    }
+    workshop.click(Role::Button, "Show");
+    assert!(
+        workshop.draws("env Rtl fa-IR"),
+        "{:?}",
+        texts(&workshop.tree)
+    );
+    workshop.pick("Locale", "fa-IR");
+    assert!(workshop.draws("env Rtl fa-IR"));
+}
