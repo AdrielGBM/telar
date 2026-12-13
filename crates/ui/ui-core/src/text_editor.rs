@@ -187,7 +187,7 @@ pub(crate) struct Shape {
     autofill: Cell<Autofill>,
     letter_case: Cell<LetterCase>,
     undrawn: Cell<bool>,
-    overwrites: Cell<bool>,
+    overwrites_when_full: Cell<bool>,
     rows: RowCache,
     cap_band: CapBandCache,
     // What the box was last measured from: its row count, the width that count was taken at, and the style.
@@ -335,7 +335,7 @@ impl Editor {
             autofill: Cell::new(Autofill::Off),
             letter_case: Cell::new(LetterCase::AsTyped),
             undrawn: Cell::new(false),
-            overwrites: Cell::new(false),
+            overwrites_when_full: Cell::new(false),
             rows: RowCache::default(),
             cap_band: CapBandCache::default(),
             measured: RefCell::new(None),
@@ -566,25 +566,28 @@ impl Editor {
         self.affinity.set(affinity);
     }
 
-    /// Puts what of `with` the field takes into `text` at `caret`, in place of the selection, or over as many of the characters after the caret as it puts in a field that overwrites, and says where the caret lands; `None`, the text untouched, when it puts nothing: the field takes nothing of a `with` that is not empty, or `with` is empty with no selection to take away.
+    /// Puts what of `with` the field takes into `text` at `caret`, in place of the selection, and says where the caret lands; a field that overwrites when full takes as much of `with` as its cap leaves room for after the caret, typing over the characters that follow once nothing else makes room. `None`, the text untouched, when it puts nothing: the field takes nothing of a `with` that is not empty, or `with` is empty with no selection to take away.
     fn put(&self, text: &mut String, caret: usize, with: &str) -> Option<usize> {
         let (from, to) = self.selection(text).unwrap_or((caret, caret));
-        let overwriting = self.shape.overwrites.get() && from == to;
-        let kept = match overwriting {
+        let kept = text.chars().count() - text[from..to].chars().count();
+        let room_from = match self.shape.overwrites_when_full.get() {
             true => text[..from].chars().count(),
-            false => text.chars().count() - text[from..to].chars().count(),
+            false => kept,
         };
-        let fitted = self.shape.fitted(kept, with);
+        let fitted = self.shape.fitted(room_from, with);
         if fitted.is_empty() && (from == to || !with.is_empty()) {
             return None;
         }
-        let to = match overwriting {
-            true => text[to..]
-                .char_indices()
-                .nth(fitted.chars().count())
-                .map_or(text.len(), |(at, _)| to + at),
-            false => to,
-        };
+        let put = fitted.chars().count();
+        let overrun = self
+            .shape
+            .max_chars
+            .get()
+            .map_or(0, |max| (kept + put).saturating_sub(max).min(put));
+        let to = text[to..]
+            .char_indices()
+            .nth(overrun)
+            .map_or(text.len(), |(at, _)| to + at);
         text.replace_range(from..to, &fitted);
         Some(from + fitted.len())
     }
@@ -597,8 +600,8 @@ impl Editor {
         self.shape.max_chars.set(Some(max));
     }
 
-    pub(crate) fn set_overwrites(&self) {
-        self.shape.overwrites.set(true);
+    pub(crate) fn set_overwrites_when_full(&self) {
+        self.shape.overwrites_when_full.set(true);
     }
 
     pub(crate) fn set_undrawn(&self) {

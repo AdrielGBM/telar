@@ -60,11 +60,11 @@ impl Mounted {
 }
 
 #[test]
-fn a_press_on_a_filled_cell_types_over_its_character() {
+fn a_press_on_a_filled_cell_of_an_unfinished_code_types_before_its_character() {
     let mut code = Mounted::holding("123");
     code.press_cell(1);
     code.type_char('9');
-    assert_eq!(code.value.get(), "193");
+    assert_eq!(code.value.get(), "1923");
 }
 
 #[test]

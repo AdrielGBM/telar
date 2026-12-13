@@ -89,9 +89,9 @@ impl Input {
         self
     }
 
-    /// Types over the character after the caret rather than pushing it along, as a code typed into a row of cells does: a key, a paste or an input method's text replaces as many characters as it puts in, so a full field still takes a character typed inside it. A selection is replaced as in any field.
-    pub fn overwrites(self) -> Self {
-        self.editor.set_overwrites();
+    /// Types over the characters after the caret once the field holds its [`max_chars`](Self::max_chars), as a code typed into a row of cells does: while the cap leaves room a key, a paste or an input method's text pushes what follows along as in any field, and what does not fit replaces as many characters after the caret, so a full field still takes a character typed inside it. Without a cap it is any field.
+    pub fn overwrites_when_full(self) -> Self {
+        self.editor.set_overwrites_when_full();
         self
     }
 

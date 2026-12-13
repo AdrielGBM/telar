@@ -1521,11 +1521,16 @@ fn an_undrawn_field_draws_nothing_and_still_takes_keys() {
     );
 }
 
-/// A field that overwrites types over the character after the caret, so a full code still takes a character typed inside it, and appends past its end up to its cap.
+/// A field overwriting when full pushes what follows the caret along while its cap leaves room, then types over it, so a full code still takes a character typed inside it.
 #[test]
-fn an_overwriting_field_types_over_what_follows_the_caret() {
-    let (input, value, _built) = focused_input("1234");
-    let mut input = input.max_chars(4).overwrites();
+fn a_field_overwriting_when_full_types_over_what_follows_the_caret_only_once_full() {
+    let (input, value, _built) = focused_input("124");
+    let mut input = input.max_chars(4).overwrites_when_full();
+    input.on_event(&key(Key::Named(NamedKey::Home)));
+    input.on_event(&key(Key::Named(NamedKey::ArrowRight)));
+    input.on_event(&key(Key::Named(NamedKey::ArrowRight)));
+    input.on_event(&key(Key::Char('3')));
+    assert_eq!(value.get(), "1234", "with room left it pushes along");
     input.on_event(&key(Key::Named(NamedKey::Home)));
     input.on_event(&key(Key::Named(NamedKey::ArrowRight)));
     input.on_event(&key(Key::Char('8')));

@@ -92,7 +92,7 @@ impl ViewGen<'_> {
                     | "placeholder"
                     | "secret"
                     | "undrawn"
-                    | "overwrites"
+                    | "overwrites_when_full"
                     | "lines"
                     | "characters"
                     | "max_chars"
@@ -235,8 +235,12 @@ impl ViewGen<'_> {
         if let Some(p) = placeholder {
             tail.push_str(&format!(".placeholder({p})"));
         }
-        if el.attributes.iter().any(|a| a.key == "overwrites") {
-            tail.push_str(".overwrites()");
+        if el
+            .attributes
+            .iter()
+            .any(|a| a.key == "overwrites_when_full")
+        {
+            tail.push_str(".overwrites_when_full()");
         }
         if el.attributes.iter().any(|a| a.key == "undrawn") {
             tail.push_str(".undrawn()");

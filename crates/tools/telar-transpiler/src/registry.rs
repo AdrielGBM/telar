@@ -1176,8 +1176,8 @@ pub fn tag_attr_specs(tag: &str) -> Vec<AttrSpec> {
                 AttrSpec::free("on_submit"),
                 AttrSpec::free("on_cancel"),
                 AttrSpec::flag("secret"),
-                AttrSpec::flag("overwrites").doc(
-                    "Types over the character after the caret rather than pushing it along, as a code typed into a row of cells does, so a full field still takes a character typed inside it. A selection is replaced as in any field.",
+                AttrSpec::flag("overwrites_when_full").doc(
+                    "Types over the characters after the caret once the field holds its `max_chars`, as a code typed into a row of cells does: while the cap leaves room what is typed pushes what follows along as in any field, so a full field still takes a character typed inside it.",
                 ),
                 AttrSpec::flag("undrawn").doc(
                     "Draws none of what the field holds, its caret or its selection, leaving them to what is drawn around it, as a code typed into a row of cells draws each character in its own cell. It still takes keys, presses and the platform's text entry, and a reader still hears what it holds.",

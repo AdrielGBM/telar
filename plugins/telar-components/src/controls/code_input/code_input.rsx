@@ -176,7 +176,7 @@ let caption = match props.label_hidden {
 captioned size:size label:caption placement:LabelPlacement::Above required:caption_mark
     row self:start align:center disabled:(disabled())
         input value:value lines:Lines::One a11y_label:$props.label focus_id:line undrawn absolute:fill
-                characters:(props.characters) max_chars:length overwrites letter_case:(props.letter_case) autofill:(Autofill::OneTimeCode)
+                characters:(props.characters) max_chars:length overwrites_when_full letter_case:(props.letter_case) autofill:(Autofill::OneTimeCode)
                 on_submit:submit
                 described:(described()) invalid:(invalid()) required:(required())
         row gap:(shared::gap_sm(size)) align:center a11y:hidden
