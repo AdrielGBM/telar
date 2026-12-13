@@ -4,7 +4,7 @@ use std::rc::Rc;
 
 use layout_core::{LayoutError, LayoutStyle, NodeId};
 use platform_core::{ConsumedKeys, Event, Key, ModifiersState};
-use reactive_core::{RwSignal, effect};
+use reactive_core::{RwSignal, effect, untrack};
 use renderer_core::{Autofill, Characters, LetterCase, TextStyle};
 use ui_tree::{Component, EventResult, RenderNode};
 
@@ -210,7 +210,7 @@ impl Input {
             self.editor.caret,
             self.editor.anchor,
         );
-        let had = std::cell::Cell::new(focus::is_focused(id));
+        let had = std::cell::Cell::new(untrack(|| focus::is_focused(id)));
         effect(move || {
             let now = focus::is_focused(id);
             if now && !had.get() {

@@ -351,7 +351,7 @@ impl Editor {
                     .with_text_wrap(shape.wrap)
             })
         };
-        let caret = signal(value.with(|s| s.len()));
+        let caret = signal(reactive_core::untrack(|| value.with(String::len)));
         let affinity = signal(Affinity::Downstream);
         let composition = Composition::new();
         let leaf = match lines {

@@ -600,6 +600,33 @@ fn a_field_that_selects_on_focus_is_typed_over() {
     assert_eq!(value.get(), "7");
 }
 
+/// Building a field reads nothing on the builder's behalf, so a region that builds one is not built again each time the keyboard moves to it or a key is typed into it.
+#[test]
+fn a_field_is_not_built_again_as_it_takes_focus_or_is_typed_into() {
+    reset_layout_runtime();
+    focus::clear();
+    let value = signal(String::new());
+    let built = Rc::new(std::cell::Cell::new(0));
+    let field = Rc::new(std::cell::Cell::new(None));
+    let (counted, kept) = (Rc::clone(&built), Rc::clone(&field));
+    effect(move || {
+        counted.set(counted.get() + 1);
+        let input = Input::new(
+            value,
+            Lines::One,
+            LayoutStyle::new().width(200.0).height(20.0),
+            || TextStyle::new(14.0, Color::BLACK),
+        )
+        .unwrap()
+        .select_on_focus();
+        kept.set(Some(input.editor.id));
+        std::mem::forget(input);
+    });
+    focus::request(field.get().unwrap());
+    value.set("7".to_string());
+    assert_eq!(built.get(), 1);
+}
+
 /// A field with suggestions under it walks them with the arrows and chooses with Enter, keys the field would otherwise keep: the handler hears them first, and what it does not take still reaches the field.
 #[test]
 fn a_key_handler_hears_the_keys_first_and_takes_only_what_it_answers_for() {
