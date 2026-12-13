@@ -36,7 +36,7 @@ pub use icu_locale_core as __icu;
 
 pub use destination::{CurrentKind, Destination};
 pub use direction::Direction;
-pub use entry::{Autofill, Characters, LetterCase};
+pub use entry::{Autofill, Characters, LetterCase, decimal_digit};
 pub use geometry_core::Axis;
 pub use ids::{ElementId, SurfaceKey};
 pub use keys::{ChordModifiers, ConsumedKeys};

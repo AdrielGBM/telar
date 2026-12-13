@@ -260,8 +260,8 @@ pub use renderer_core::{
     HeadingLevel, ImageData, ImageDataError, ImageFill, ImageSlice, LayerMask, LetterCase, LineCap,
     LineHeight, LineJoin, Link, Paint, PathData, PathStyle, PathVerb, Raster, RectStyle,
     RendererError, Role, RubyStyle, Scale, Semantics, Shadow, ShapeStyle, Span, Stroke, TextAlign,
-    TextCase, TextDecoration, TextLength, TextShadow, TextStyle, TextWrap, for_each_with_matrix,
-    hash_draw_commands, transform_clip_rect,
+    TextCase, TextDecoration, TextLength, TextShadow, TextStyle, TextWrap, decimal_digit,
+    for_each_with_matrix, hash_draw_commands, transform_clip_rect,
 };
 // The drawing half of the backend-author API: a frontend implements `RendererFactory`, whose `TextMetrics` says what "how wide is this string" means on the surface it draws.
 #[cfg(feature = "runtime")]

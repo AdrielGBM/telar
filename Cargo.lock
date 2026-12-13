@@ -6622,6 +6622,7 @@ dependencies = [
  "serde",
  "telar-geometry-core",
  "telar-wire-core",
+ "unicode-properties",
 ]
 
 [[package]]

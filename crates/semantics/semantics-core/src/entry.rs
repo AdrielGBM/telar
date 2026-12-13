@@ -1,5 +1,7 @@
 //! What a text field takes, which an editor keeps to and a platform answers with the keyboard and the suggestions that fit it.
 
+use unicode_properties::{GeneralCategory, UnicodeGeneralCategory};
+
 /// The characters a text field takes: any other typed, pasted, composed or assigned into it is left out.
 ///
 /// A platform raises the keyboard that types them: a document asks for a numeric one for [`Digits`](Self::Digits).
@@ -8,7 +10,7 @@ pub enum Characters {
     /// Every character a line of text takes.
     #[default]
     Any,
-    /// The digits `0` to `9`, as a code or a PIN is made of.
+    /// The decimal digits, `0` to `9` in whichever script the keyboard writes them (`٣`, `۳`, `३`), as a code, a PIN or a date is made of.
     Digits,
     /// Letters and digits of any script, and nothing between them.
     LettersAndDigits,
@@ -19,10 +21,28 @@ impl Characters {
     pub fn takes(self, c: char) -> bool {
         match self {
             Self::Any => true,
-            Self::Digits => c.is_ascii_digit(),
+            Self::Digits => decimal_digit(c).is_some(),
             Self::LettersAndDigits => c.is_alphanumeric(),
         }
     }
+}
+
+/// The value of `c` as a decimal digit of any script, `None` for anything else: `7` and `٧` are both 7.
+pub fn decimal_digit(c: char) -> Option<u8> {
+    let is_digit = |c: char| c.general_category() == GeneralCategory::DecimalNumber;
+    if !is_digit(c) {
+        return None;
+    }
+    // Unicode lays every script's decimal digits out as unbroken runs of ten from its zero, some runs back to back, so the first digit of the whole stretch is a zero.
+    let start = (0..)
+        .map_while(|back: u32| {
+            char::from_u32(u32::from(c) - back)
+                .filter(|&d| is_digit(d))
+                .map(|_| back)
+        })
+        .last()
+        .unwrap_or(0);
+    u8::try_from(start % 10).ok()
 }
 
 /// What a platform may offer to fill a text field with, from what it knows.
@@ -58,3 +78,7 @@ impl LetterCase {
         upper.into_iter().flatten().chain(kept)
     }
 }
+
+#[cfg(test)]
+#[path = "entry.test.rs"]
+mod tests;

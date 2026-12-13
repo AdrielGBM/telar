@@ -19,6 +19,7 @@ wire-core = { workspace = true }
 
 icu_locale_core = { workspace = true, features = ["alloc"] }
 serde = { workspace = true, optional = true }
+unicode-properties = { version = "0.1.4", default-features = false, features = ["general-category"] }
 
 [dev-dependencies]
 wire-core = { workspace = true, features = ["golden"] }
