@@ -286,6 +286,8 @@ platform-headless = { workspace = true, optional = true }
 platform-tui = { workspace = true, optional = true }
 # Always on: `motion-core` reads it on every frame whatever else is off, so gating it would gate nothing.
 preferences-core = { workspace = true }
+# Always on: every crate an app links declares its thread-locals with its macro, a plugin built without `runtime` included.
+reactive-local = { workspace = true }
 reactive-core = { workspace = true, optional = true }
 renderer-assets = { workspace = true, optional = true }
 renderer-cache = { workspace = true, optional = true }

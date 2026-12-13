@@ -5970,6 +5970,7 @@ dependencies = [
  "telar-preferences-core",
  "telar-project",
  "telar-reactive-core",
+ "telar-reactive-local",
  "telar-renderer-assets",
  "telar-renderer-cache",
  "telar-renderer-core",

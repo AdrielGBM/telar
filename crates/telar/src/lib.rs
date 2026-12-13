@@ -196,6 +196,7 @@ pub use direction::follow_locale_direction;
 pub use i18n_core as i18n;
 // App lifecycle, like `set_locale`, so it belongs at the root. Its lookup `i18n::t` is deliberately not re-exported: `t` here is already the `t!` macro, and a second `t` resolving at runtime would be unreadable.
 pub use i18n_core::set_catalog;
+pub use reactive_local::dropless_thread_local;
 // Named by the load-time constructor `app!` and `rsx_modules!` emit to install an application's baked catalog, so an application needs no `ctor` dependency of its own.
 #[doc(hidden)]
 pub use ctor as __ctor;
@@ -243,10 +244,10 @@ pub use platform_desktop::DesktopPathsProvider;
 pub use reactive_core::{
     Binding, Emitter, IntoReading, Memo, OwnerGuard, OwnerId, Reactive, ReadSignal, RwSignal,
     Source, Task, Timer, Transaction, TransactionError, advance_clock, after_settle, batch,
-    clock_now, current_owner, derive, derive_pair, detached, dispose_owner, drain_tasks,
-    dropless_thread_local, effect, event_time, fire_timers, memo, next_timer_due, on_cleanup,
-    owner_scope, reads_state, released_static, reset_runtime, reset_tasks, reset_timers, run_after,
-    set_task_waker, signal, spawn_stream, spawn_task, threads, untrack, with_owner,
+    clock_now, current_owner, derive, derive_pair, detached, dispose_owner, drain_tasks, effect,
+    event_time, fire_timers, memo, next_timer_due, on_cleanup, owner_scope, reads_state,
+    released_static, reset_runtime, reset_tasks, reset_timers, run_after, set_task_waker, signal,
+    spawn_stream, spawn_task, threads, untrack, with_owner,
 };
 #[cfg(feature = "svg")]
 pub use renderer_assets::{SvgData, SvgError, VectorCommand};
