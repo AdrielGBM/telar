@@ -25,12 +25,15 @@
 #![warn(missing_docs)]
 #![warn(rustdoc::broken_intra_doc_links)]
 
+mod calendar;
 mod format;
 mod locale;
 mod plural;
 
+pub use calendar::{Calendar, DateStep, WeekdayName};
 pub use fixed_decimal::{Decimal, FloatPrecision};
 pub use format::{format_date, format_number};
 pub use icu_calendar::{Date, Iso};
 pub use icu_datetime::options::Length;
+pub use icu_locale_core::preferences::extensions::unicode::keywords::CalendarAlgorithm;
 pub use plural::{CldrPluralRules, install};

@@ -55,11 +55,30 @@ Both read the active locale with `use_locale()`, so text built from them inside 
 re-renders on a language switch. With no locale set, they use the installed catalog's default locale, or English
 where none is installed, as a translated string does.
 
-Dates are formatted in the Gregorian calendar whatever calendar the locale prefers, which keeps every other
-calendar's names and conversion code out of the binary.
+Dates are formatted in the Gregorian calendar whatever calendar the locale prefers; [`Calendar`](#calendars) lays
+them out in the locale's own.
 
 Relative time ("3 days ago") is not offered: ICU4X ships it only in `icu_experimental`, whose API is unstable
 across minor releases.
+
+## Calendars
+
+```rust
+use telar_i18n::{Calendar, Date, DateStep};
+
+let calendar = Calendar::current(None);
+let march = Date::try_new_iso(2024, 3, 15).unwrap();
+calendar.month_title(march); // "March 2024", "marzo de 2024", "۱۴۰۲ اسفند"
+calendar.step(march, DateStep::Months(1)); // the same day a month on, or the last of a shorter month
+calendar.weekdays(); // from the first day of the week where the user is
+```
+
+`Calendar` lays dates out and names them the way the active locale does: in the calendar it prefers (Persian for
+`fa`, Buddhist for `th`, one named with `-u-ca-` such as `ar-SA-u-ca-islamic-umalqura`), from its first day of the
+week, in its digits. `Calendar::current(Some(algorithm))` names the calendar in place of the locale's. Every date
+in and out is a `Date<Iso>`, so what an application keeps never depends on the calendar it is shown in. Week
+numbers are the ISO week holding most of a row's days, since CLDR's week rules beyond the first day are not in the
+data this crate links.
 
 ## Binary size
 

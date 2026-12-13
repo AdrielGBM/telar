@@ -1,0 +1,327 @@
+[logic]
+use std::rc::Rc;
+
+use crate::controls::date_picker::date_picker_day::{DatePickerDayProps, date_picker_day};
+use crate::controls::date_picker::date_picker_period::{
+    DatePickerPeriodProps, date_picker_period,
+};
+use crate::controls::date_picker::days::{DateRange, Month, Periods, Shown, View, iso_key};
+use crate::forms::field_group::context::FieldGroupContext;
+
+use crate::{Mark, shared, strings};
+use telar::{ControlSize, GridStep, NodeId, RovingGroup, use_membership};
+use telar_i18n::{Calendar, CalendarAlgorithm, Date, DateStep, Iso};
+
+/// A date picker: the days of a month laid out in weeks, walked with the arrows and picked with a press, Enter or Space, a day at a time or a range of them. High-level sugar; lives in `telar-components`, not the kernel, so an app can drop it or ship its own.
+///
+/// Its days are counted, named and laid out the way the active locale does: in the calendar it prefers, from its first day of the week, in its digits, unless [`calendar`](Self::calendar) names another. What it keeps is always a [`Date<Iso>`], whatever calendar it is shown in.
+///
+/// Its title is a button that lays out the months of the year in place of the days, to turn them to one, and pressed again a span of twelve years; the arrows beside it turn the months, the years or the spans. Several months shown side by side wrap below each other where the width runs out.
+///
+/// A reader hears each month as a grid named by the month and year, each day by its full date, the day picked as selected, today as the current date, and a day out of reach as unavailable. Tab reaches the day picked, or today, or the first day shown; the arrows step a day along a week and a week down a column, Home and End go to either end of the week, Page Up and Page Down a month back and on, and with Shift a year, turning the months shown as they go. Laid out as months or years, the arrows walk them in rows of three and Page Up and Page Down turn a year or a span.
+pub struct Props {
+    /// What a reader calls the date picker, as a whole.
+    #[props(into)]
+    pub label: Reactive<String>,
+    /// The day picked, `None` inside the signal while there is none. Leaving it and [`range`](Self::range) out makes the date picker pick days of its own, which the caller cannot read.
+    #[props(some, into, default, excludes(range))]
+    pub value: Option<RwSignal<Option<Date<Iso>>>>,
+    /// The days picked as a range, from a first press to a second: until the second, the range is the one day pressed first.
+    #[props(some, into, default)]
+    pub range: Option<RwSignal<Option<DateRange>>>,
+    /// The first day that can be picked; the days before it are drawn out of reach. `None` (the default) is no limit.
+    #[props(some, default)]
+    pub min: Option<Date<Iso>>,
+    /// The last day that can be picked; the days after it are drawn out of reach. `None` (the default) is no limit.
+    #[props(some, default)]
+    pub max: Option<Date<Iso>>,
+    /// Which days cannot be picked, besides those outside [`min`](Self::min) and [`max`](Self::max): days already booked. They are still walked to, announced as unavailable.
+    #[props(some, default)]
+    pub unavailable: Option<Rc<dyn Fn(Date<Iso>) -> bool>>,
+    /// How many months are shown side by side, the first holding the day picked or today. At least one.
+    #[props(default = 1)]
+    pub months: usize,
+    /// Shows each week's number of the year at its start.
+    #[props(default)]
+    pub week_numbers: bool,
+    /// The calendar the days are counted in, in place of the one the active locale prefers: [`CalendarAlgorithm::Gregory`] for days kept as Gregorian ones whatever the locale. `None` (the default) follows the locale.
+    #[props(some, default)]
+    pub calendar: Option<CalendarAlgorithm>,
+    /// Runs with the day picked, whenever one is.
+    #[props(some, default)]
+    pub on_select: Option<Handler<fn(Date<Iso>)>>,
+    /// How large the days, the headings and the buttons are drawn.
+    #[props(default)]
+    pub size: ControlSize,
+    /// Whether the date picker is unavailable. While true, or while a [`field_group`](crate::field_group) it is in is disabled, no day can be picked or reached by Tab, and it draws muted.
+    #[props(into, default)]
+    pub disabled: Reactive<bool>,
+}
+
+let size = props.size;
+let algorithm = props.calendar;
+let calendar = move || Calendar::current(algorithm);
+let group = use_membership::<FieldGroupContext>();
+let disabled: Rc<dyn Fn() -> bool> = {
+    let own = props.disabled.clone();
+    Rc::new(move || own.get() || group.as_ref().is_some_and(FieldGroupContext::disabled))
+};
+let value = props.value.unwrap_or_else(|| signal(None));
+let range = props.range;
+let picked = move || match range {
+    Some(range) => range.get().map(|range| range.start()),
+    None => value.get(),
+};
+let today = crate::controls::date_picker::days::today;
+let months = props.months.max(1);
+let start = untrack(|| picked().or_else(today).unwrap_or_else(Shown::fallback_day));
+let shown = signal(untrack(|| Shown::from(&calendar(), start)));
+let active = signal(start);
+let anchor = signal(None::<Date<Iso>>);
+let (min, max) = (props.min, props.max);
+let blocked = props.unavailable.clone();
+let out_of_reach: Rc<dyn Fn(Date<Iso>) -> bool> = {
+    let blocked = blocked.clone();
+    Rc::new(move |date: Date<Iso>| {
+        min.is_some_and(|min| date < min)
+            || max.is_some_and(|max| date > max)
+            || blocked.as_ref().is_some_and(|blocked| blocked(date))
+    })
+};
+let within = move |date: Date<Iso>| match (min, max) {
+    (Some(min), _) if date < min => min,
+    (_, Some(max)) if date > max => max,
+    _ => date,
+};
+let view = signal(View::Days);
+let cursor = signal(start);
+let grids = signal(None::<NodeId>);
+let roving = RovingGroup::grid(
+    move |at: &Date<Iso>, step| {
+        let calendar = calendar();
+        let column = calendar.column(*at) as i32;
+        let step = match step {
+            GridStep::Forward => DateStep::Days(1),
+            GridStep::Backward => DateStep::Days(-1),
+            GridStep::Down => DateStep::Days(7),
+            GridStep::Up => DateStep::Days(-7),
+            GridStep::RowStart => DateStep::Days(-column),
+            GridStep::RowEnd => DateStep::Days(6 - column),
+            GridStep::PageForward => DateStep::Months(1),
+            GridStep::PageBackward => DateStep::Months(-1),
+            GridStep::FarForward => DateStep::Years(1),
+            GridStep::FarBackward => DateStep::Years(-1),
+        };
+        let to = within(calendar.step(*at, step)?);
+        if to == *at {
+            return None;
+        }
+        let mut revealed = shown.peek();
+        revealed.reveal(&calendar, to, months);
+        if revealed != shown.peek() {
+            shown.set(revealed);
+        }
+        Some(to)
+    },
+    move || grids.get(),
+);
+let period_out_of_reach = move |periods: Periods, period: Date<Iso>| {
+    let calendar = calendar();
+    min.is_some_and(|min| period < periods.start(&calendar, min))
+        || max.is_some_and(|max| period > periods.start(&calendar, max))
+};
+let period_grid = signal(None::<NodeId>);
+let period_roving = RovingGroup::grid(
+    move |at: &Date<Iso>, step| {
+        let View::Periods(periods) = view.peek() else {
+            return None;
+        };
+        let calendar = calendar();
+        let to = periods.start(
+            &calendar,
+            calendar.step(*at, periods.step(&calendar, *at, step))?,
+        );
+        if to == *at || period_out_of_reach(periods, to) {
+            return None;
+        }
+        cursor.set(to);
+        Some(to)
+    },
+    move || period_grid.get(),
+);
+let pick: Rc<dyn Fn(Date<Iso>)> = {
+    let (out_of_reach, disabled, on_select) = (
+        Rc::clone(&out_of_reach),
+        Rc::clone(&disabled),
+        props.on_select.clone(),
+    );
+    Rc::new(move |date: Date<Iso>| {
+        if disabled() || out_of_reach(date) {
+            return;
+        }
+        active.set(date);
+        match range {
+            Some(range) => match anchor.peek() {
+                Some(first) => {
+                    range.set(Some(DateRange::new(first, date)));
+                    anchor.set(None);
+                }
+                None => {
+                    range.set(Some(DateRange::new(date, date)));
+                    anchor.set(Some(date));
+                }
+            },
+            None => value.set(Some(date)),
+        }
+        if let Some(on_select) = &on_select {
+            on_select.run(date);
+        }
+    })
+};
+let pick_period: Rc<dyn Fn(Date<Iso>)> = {
+    let (disabled, roving, period_roving) =
+        (Rc::clone(&disabled), roving.clone(), period_roving.clone());
+    Rc::new(move |period: Date<Iso>| {
+        let View::Periods(periods) = view.peek() else {
+            return;
+        };
+        if disabled() || period_out_of_reach(periods, period) {
+            return;
+        }
+        let calendar = calendar();
+        match periods {
+            Periods::Years => {
+                if let Some(month) =
+                    calendar.in_year(shown.peek().first(), calendar.year(period))
+                {
+                    let month = Periods::Months.start(&calendar, month);
+                    cursor.set(month);
+                    view.set(View::Periods(Periods::Months));
+                    period_roving.reach(month);
+                }
+            }
+            Periods::Months => {
+                let day = calendar
+                    .in_year(active.peek(), calendar.year(period))
+                    .and_then(|day| calendar.in_month(day, calendar.month_of_year(period)));
+                if let Some(day) = day.map(within) {
+                    active.set(day);
+                    shown.set(Shown::from(&calendar, day));
+                    view.set(View::Days);
+                    roving.reach(day);
+                }
+            }
+        }
+    })
+};
+let turn = move |by: i32| {
+    let calendar = calendar();
+    match view.peek() {
+        View::Days => {
+            shown.update(|shown| shown.turn(&calendar, DateStep::Months(by)));
+            if let Some(moved) = calendar.step(active.peek(), DateStep::Months(by)) {
+                active.set(moved);
+            }
+        }
+        View::Periods(periods) => {
+            if let Some(moved) = calendar.step(cursor.peek(), periods.turn(by)) {
+                cursor.set(periods.start(&calendar, moved));
+            }
+        }
+    }
+};
+let open = move || {
+    let calendar = calendar();
+    match view.peek() {
+        View::Days => cursor.set(Periods::Months.start(&calendar, shown.peek().first())),
+        View::Periods(Periods::Months) => {
+            cursor.set(Periods::Years.start(&calendar, cursor.peek()))
+        }
+        View::Periods(Periods::Years) => {}
+    }
+    view.set(view.peek().next());
+};
+let title = move || {
+    let calendar = calendar();
+    match view.get() {
+        View::Days => {
+            let shown = shown.get().months(&calendar, months);
+            match (shown.first(), shown.last()) {
+                (Some(first), Some(last)) if first != last => format!(
+                    "{} \u{2013} {}",
+                    calendar.month_title(first.first()),
+                    calendar.month_title(last.first())
+                ),
+                _ => calendar.month_title(shown.first().map_or(start, Month::first)),
+            }
+        }
+        View::Periods(periods) => periods.title(&calendar, cursor.get()),
+    }
+};
+let previous = move || {
+    strings::text(match view.get() {
+        View::Days => strings::PREVIOUS_MONTH,
+        View::Periods(Periods::Months) => strings::PREVIOUS_YEAR,
+        View::Periods(Periods::Years) => strings::PREVIOUS_YEARS,
+    })
+};
+let next = move || {
+    strings::text(match view.get() {
+        View::Days => strings::NEXT_MONTH,
+        View::Periods(Periods::Months) => strings::NEXT_YEAR,
+        View::Periods(Periods::Years) => strings::NEXT_YEARS,
+    })
+};
+let shown_months = memo(move || shown.get().months(&calendar(), months));
+let rows = memo(move || match view.get() {
+    View::Periods(periods) => periods.rows(&calendar(), cursor.get()),
+    View::Days => Vec::new(),
+});
+let shown_day = move || shown.get().first();
+let week_numbers = props.week_numbers;
+let columns = if week_numbers { 8.0 } else { 7.0 };
+let grid_width =
+    shared::control_height(size) * columns + shared::gap_xs(size) * (columns - 1.0);
+let day_disabled = Rc::clone(&disabled);
+let unavailable = move || day_disabled();
+
+[view]
+col role:group a11y_label:$props.label gap:(shared::gap_sm(size))
+        font_size:(size.text_scale())em color:(if unavailable() { shared::muted() } else { $text.ink })
+    row align:center gap:(shared::gap_xs(size))
+        button icon:Mark::ChevronBack label:(previous()) variant:ghost tone:ink size:size
+                disabled:(unavailable()) on_press:(move || turn(-1))
+        button label:(title()) variant:ghost tone:ink size:size grow:1
+                disabled:(unavailable()) on_press:(move || open())
+        button icon:Mark::ChevronForward label:(next()) variant:ghost tone:ink size:size
+                disabled:(unavailable()) on_press:(move || turn(1))
+    match $view as now key *now
+        View::Days
+            row gap:(shared::gap_lg(size)) align:start wrap node_id:grids
+                for month in $shown_months key month.key()
+                    col gap:(shared::gap_xs(size))
+                        if months > 1
+                            text "{calendar().month_title(month.first())}" text_align:center font_weight:600 a11y:hidden
+                        col role:grid a11y_label:(calendar().month_title(month.first())) gap:(shared::gap_xs(size))
+                            row role:row gap:(shared::gap_xs(size))
+                                if week_numbers
+                                    text "{strings::text(strings::WEEK)}" width:(shared::control_height(size)) text_align:center color:(shared::muted()) font_size:0.75em a11y:hidden
+                                for weekday in calendar().weekdays().to_vec()
+                                    box role:columnheader a11y_label:(weekday.long().to_string()) width:(shared::control_height(size)) justify:center
+                                        text "{weekday.narrow()}" text_align:center color:(shared::muted()) a11y:hidden
+                            for week in month.weeks(&calendar())
+                                row role:row gap:(shared::gap_xs(size))
+                                    if week_numbers
+                                        text "{calendar().number(i64::from(calendar().week_of_year(week[0].0)))}" width:(shared::control_height(size)) height:(shared::control_height(size))
+                                                text_align:center color:(shared::muted()) font_size:0.75em a11y:hidden
+                                    for (date, in_month) in week
+                                        date_picker_day date:date in_month:in_month roving:(roving.clone()) active:active picked:value range:range
+                                                algorithm:algorithm pick:(Rc::clone(&pick)) out_of_reach:(Rc::clone(&out_of_reach)) disabled:(unavailable()) size:size
+        View::Periods(periods)
+            col role:grid a11y_label:(title()) gap:(shared::gap_xs(size)) width:grid_width node_id:period_grid
+                for line in $rows key iso_key(line[0])
+                    row role:row gap:(shared::gap_xs(size))
+                        for period in line
+                            date_picker_period period:period periods:(periods) roving:(period_roving.clone()) cursor:cursor showing:(shown_day())
+                                    algorithm:algorithm pick:(Rc::clone(&pick_period)) out_of_reach:(Rc::new(move |period| period_out_of_reach(periods, period)) as Rc<dyn Fn(Date<Iso>) -> bool>)
+                                    disabled:(unavailable()) size:size

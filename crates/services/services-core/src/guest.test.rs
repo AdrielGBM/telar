@@ -1328,6 +1328,11 @@ const GUEST_OWN: &[(&str, &str, &str)] = &[
         "EMPTY",
         "the app's own placeholder for an icon with nothing to draw yet",
     ),
+    (
+        "plugins/telar-i18n/src/calendar.rs",
+        "SHOWN",
+        "the calendars this copy has loaded for a locale, rebuilt from compiled data on a miss",
+    ),
 ];
 
 /// The crates a guest is built from, each its own workspace root.

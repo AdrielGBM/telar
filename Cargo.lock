@@ -6044,6 +6044,7 @@ version = "0.2.4"
 dependencies = [
  "js-sys",
  "telar",
+ "telar-i18n",
  "telar-icons",
  "telar-parser",
  "wasm-bindgen",
@@ -6145,6 +6146,7 @@ dependencies = [
  "icu_locale_core",
  "icu_plurals",
  "telar",
+ "writeable",
 ]
 
 [[package]]

@@ -37,12 +37,18 @@ pub(crate) const LIGHTNESS: &str = "lightness";
 pub(crate) const LOADING: &str = "loading";
 pub(crate) const MAXIMIZE: &str = "maximize";
 pub(crate) const MINIMIZE: &str = "minimize";
+pub(crate) const NEXT_MONTH: &str = "next_month";
+pub(crate) const NEXT_YEAR: &str = "next_year";
+pub(crate) const NEXT_YEARS: &str = "next_years";
 pub(crate) const NO_RESULTS: &str = "no_results";
 pub(crate) const NOTHING_TO_SHOW: &str = "nothing_to_show";
 pub(crate) const NOTICE: &str = "notice";
 pub(crate) const NOTIFICATIONS: &str = "notifications";
 pub(crate) const OPACITY: &str = "opacity";
 pub(crate) const POSITION_OF: &str = "position_of";
+pub(crate) const PREVIOUS_MONTH: &str = "previous_month";
+pub(crate) const PREVIOUS_YEAR: &str = "previous_year";
+pub(crate) const PREVIOUS_YEARS: &str = "previous_years";
 pub(crate) const RED: &str = "red";
 pub(crate) const REMOVE: &str = "remove";
 pub(crate) const REQUIRED: &str = "required";
@@ -65,6 +71,7 @@ pub(crate) const TITLED_MESSAGE: &str = "titled_message";
 pub(crate) const TITLED_NOTICE: &str = "titled_notice";
 pub(crate) const TOO_LONG: &str = "too_long";
 pub(crate) const WARNING: &str = "warning";
+pub(crate) const WEEK: &str = "week";
 pub(crate) const WINDOW: &str = "window";
 
 static CATALOG: Catalog = Catalog {
@@ -431,6 +438,30 @@ static CATALOG: Catalog = Catalog {
             ],
         },
         Entry {
+            key: NEXT_MONTH,
+            messages: &[
+                (locale_tag!("ar"), Message::Plain("الشهر التالي")),
+                (locale_tag!("en"), Message::Plain("Next month")),
+                (locale_tag!("es"), Message::Plain("Mes siguiente")),
+            ],
+        },
+        Entry {
+            key: NEXT_YEAR,
+            messages: &[
+                (locale_tag!("ar"), Message::Plain("السنة التالية")),
+                (locale_tag!("en"), Message::Plain("Next year")),
+                (locale_tag!("es"), Message::Plain("Año siguiente")),
+            ],
+        },
+        Entry {
+            key: NEXT_YEARS,
+            messages: &[
+                (locale_tag!("ar"), Message::Plain("السنوات التالية")),
+                (locale_tag!("en"), Message::Plain("Later years")),
+                (locale_tag!("es"), Message::Plain("Años siguientes")),
+            ],
+        },
+        Entry {
             key: NO_RESULTS,
             messages: &[
                 (locale_tag!("ar"), Message::Plain("لا توجد نتائج")),
@@ -509,6 +540,30 @@ static CATALOG: Catalog = Catalog {
                         Part::Arg("count"),
                     ]),
                 ),
+            ],
+        },
+        Entry {
+            key: PREVIOUS_MONTH,
+            messages: &[
+                (locale_tag!("ar"), Message::Plain("الشهر السابق")),
+                (locale_tag!("en"), Message::Plain("Previous month")),
+                (locale_tag!("es"), Message::Plain("Mes anterior")),
+            ],
+        },
+        Entry {
+            key: PREVIOUS_YEAR,
+            messages: &[
+                (locale_tag!("ar"), Message::Plain("السنة السابقة")),
+                (locale_tag!("en"), Message::Plain("Previous year")),
+                (locale_tag!("es"), Message::Plain("Año anterior")),
+            ],
+        },
+        Entry {
+            key: PREVIOUS_YEARS,
+            messages: &[
+                (locale_tag!("ar"), Message::Plain("السنوات السابقة")),
+                (locale_tag!("en"), Message::Plain("Earlier years")),
+                (locale_tag!("es"), Message::Plain("Años anteriores")),
             ],
         },
         Entry {
@@ -824,6 +879,14 @@ static CATALOG: Catalog = Catalog {
                 (locale_tag!("ar"), Message::Plain("تحذير")),
                 (locale_tag!("en"), Message::Plain("Warning")),
                 (locale_tag!("es"), Message::Plain("Advertencia")),
+            ],
+        },
+        Entry {
+            key: WEEK,
+            messages: &[
+                (locale_tag!("ar"), Message::Plain("الأسبوع")),
+                (locale_tag!("en"), Message::Plain("Week")),
+                (locale_tag!("es"), Message::Plain("Semana")),
             ],
         },
         Entry {
