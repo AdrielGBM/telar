@@ -106,3 +106,57 @@ fn the_weekend_is_the_locale_s() {
     assert!(!in_locale("en").is_weekend(friday));
     assert!(in_locale("fa").is_weekend(friday));
 }
+
+fn written(calendar: &Calendar) -> String {
+    calendar
+        .numeric_layout()
+        .iter()
+        .map(|piece| match piece {
+            DatePiece::Field(DateField::Day) => "D".to_string(),
+            DatePiece::Field(DateField::Month) => "M".to_string(),
+            DatePiece::Field(DateField::Year) => "Y".to_string(),
+            DatePiece::Between(between) => between.clone(),
+        })
+        .collect()
+}
+
+#[test]
+fn a_date_in_numbers_is_laid_out_in_the_order_and_with_the_marks_the_locale_writes() {
+    let cases = [
+        ("en", "M/D/Y"),
+        ("es", "D/M/Y"),
+        ("de", "D.M.Y"),
+        ("ja", "Y/M/D"),
+        ("fa", "Y/M/D"),
+    ];
+    for (locale, layout) in cases {
+        assert_eq!(written(&in_locale(locale)), layout, "{locale}");
+    }
+}
+
+#[test]
+fn a_part_is_written_in_the_locale_s_digits_padded_to_its_width() {
+    assert_eq!(in_locale("en").padded_number(3, 2), "03");
+    assert_eq!(in_locale("fa").padded_number(3, 2), "۰۳");
+    assert_eq!(in_locale("en").padded_number(2024, 4), "2024");
+}
+
+#[test]
+fn a_date_is_made_of_parts_counted_in_the_calendar_shown_and_only_one_it_has() {
+    let english = in_locale("en");
+    assert_eq!(english.date(2024, 2, 29), Some(iso(2024, 2, 29)));
+    assert_eq!(english.date(2023, 2, 29), None);
+    let persian = in_locale("fa");
+    let nowruz = iso(2024, 3, 20);
+    assert_eq!(persian.date(1403, 1, 1), Some(nowruz));
+    assert_eq!(persian.field(nowruz, DateField::Year), 1403);
+}
+
+#[test]
+fn a_date_in_numbers_reads_from_the_right_only_where_the_locale_marks_it_so() {
+    assert_eq!(in_locale("en").numeric_reads(), Direction::Ltr);
+    assert_eq!(in_locale("fa").numeric_reads(), Direction::Ltr);
+    let arabic = in_locale("ar-EG");
+    assert_eq!(arabic.numeric_reads(), Direction::Rtl);
+    assert_eq!(written(&arabic), "D/M/Y");
+}

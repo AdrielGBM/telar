@@ -30,7 +30,7 @@ mod format;
 mod locale;
 mod plural;
 
-pub use calendar::{Calendar, DateStep, WeekdayName};
+pub use calendar::{Calendar, DateField, DatePiece, DateStep, WeekdayName};
 pub use fixed_decimal::{Decimal, FloatPrecision};
 pub use format::{format_date, format_number};
 pub use icu_calendar::{Date, Iso};

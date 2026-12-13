@@ -1,3 +1,4 @@
+use std::fmt;
 use std::rc::Rc;
 
 use icu_calendar::options::{DateAddOptions, DateFromFieldsOptions, Overflow};
@@ -5,14 +6,18 @@ use icu_calendar::preferences::CalendarPreferences;
 use icu_calendar::types::{DateDuration, DateFields, Weekday};
 use icu_calendar::week::WeekInformation;
 use icu_calendar::{AnyCalendar, AnyCalendarKind, Date, Gregorian, Iso, Ref};
-use icu_datetime::fieldsets::{E, M, Y, YM, YMDE};
+use icu_datetime::fieldsets::{E, M, Y, YM, YMD, YMDE};
+use icu_datetime::options::{Alignment, YearStyle};
 use icu_datetime::pattern::{DateTimePattern, FixedCalendarDateTimeNames, WeekdayNameLength};
 use icu_datetime::{DateTimeFormatter, DateTimeFormatterPreferences};
 use icu_decimal::DecimalFormatter;
 use icu_decimal::input::Decimal;
+use icu_decimal::options::GroupingStrategy;
 use icu_locale_core::Locale;
 use icu_locale_core::preferences::extensions::unicode::keywords::CalendarAlgorithm;
-use writeable::TryWriteable;
+use writeable::{Part, PartsWrite, TryWriteable, Writeable};
+
+use telar::i18n::Direction;
 
 use crate::locale::active_locale;
 
@@ -46,6 +51,36 @@ impl WeekdayName {
     }
 }
 
+/// A part of a date written in numbers.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum DateField {
+    /// The day of the month.
+    Day,
+    /// The month of the year, counted from 1.
+    Month,
+    /// The year, counted on without eras.
+    Year,
+}
+
+impl DateField {
+    /// How many digits the part is written with at most: two for a day or a month, four for a year.
+    pub fn digits(self) -> usize {
+        match self {
+            Self::Day | Self::Month => 2,
+            Self::Year => 4,
+        }
+    }
+}
+
+/// A piece of a date as the locale writes it in numbers: a part of it, or what stands between two parts.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum DatePiece {
+    /// A part of the date.
+    Field(DateField),
+    /// What is written between parts: "/", ". ", "-".
+    Between(String),
+}
+
 /// Dates as they are laid out and named where the user is: in the calendar the active locale prefers (Persian for `fa`, Buddhist for `th`, a Hijri one where the locale names it with `-u-ca-`) or one asked for, with its months, its first day of the week, its names and its digits.
 ///
 /// Every date in and out is a [`Date<Iso>`], so what an application keeps never depends on the calendar it is shown in; only the steps through it and the names it is given do. Read with [`Calendar::current`], which follows the active locale reactively.
@@ -62,6 +97,8 @@ struct Shown {
     month: DateTimeFormatter<M>,
     year: DateTimeFormatter<Y>,
     full: DateTimeFormatter<YMDE>,
+    numeric: Vec<DatePiece>,
+    numeric_reads: Direction,
     numbers: DecimalFormatter,
 }
 
@@ -178,9 +215,50 @@ impl Calendar {
             .week_number
     }
 
-    /// `number` in the digits used where the user is.
+    /// `number` in the digits used where the user is, never grouped, as the parts of a date are written.
     pub fn number(&self, number: i64) -> String {
         self.0.numbers.format(&Decimal::from(number)).to_string()
+    }
+
+    /// `number` in the digits used where the user is, with zeros before it to `width` digits: "03".
+    pub fn padded_number(&self, number: i64, width: usize) -> String {
+        let mut decimal = Decimal::from(number);
+        decimal
+            .absolute
+            .pad_start(i16::try_from(width).unwrap_or(i16::MAX));
+        self.0.numbers.format(&decimal).to_string()
+    }
+
+    /// How the locale writes a date in numbers, in order: its parts and what stands between them, as "15/03/2024" is the day, "/", the month, "/" and the year.
+    pub fn numeric_layout(&self) -> &[DatePiece] {
+        &self.0.numeric
+    }
+
+    /// Which way the parts of [`numeric_layout`](Self::numeric_layout) run: from the right where the locale reads a date in numbers so, as Arabic does, and from the left elsewhere, even in a right-to-left language that writes the date as one number, as Persian does.
+    pub fn numeric_reads(&self) -> Direction {
+        self.0.numeric_reads
+    }
+
+    /// The part `field` of `date`, counted in this calendar.
+    pub fn field(&self, date: Date<Iso>, field: DateField) -> i32 {
+        match field {
+            DateField::Day => i32::from(self.day_of_month(date)),
+            DateField::Month => i32::from(self.month_of_year(date)),
+            DateField::Year => self.year(date),
+        }
+    }
+
+    /// The date with these parts, counted in this calendar; `None` for one it does not have, as February 30.
+    pub fn date(&self, year: i32, month: u8, day: u8) -> Option<Date<Iso>> {
+        let mut fields = DateFields::default();
+        fields.extended_year = Some(year);
+        fields.ordinal_month = Some(month);
+        fields.day = Some(day);
+        let mut options = DateFromFieldsOptions::default();
+        options.overflow = Some(Overflow::Reject);
+        Date::try_from_fields(fields, options, Ref(&self.0.calendar))
+            .ok()
+            .map(|date| date.to_calendar(Iso))
     }
 
     /// The month and year `date` falls in, as a calendar is headed: "March 2024".
@@ -234,6 +312,7 @@ impl Shown {
             AnyCalendarKind::try_new(calendar_preferences).unwrap_or(AnyCalendarKind::Gregorian);
         let week = WeekInformation::try_new((&locale).into()).expect(RESOLVES);
         let weekdays = weekday_names(preferences(), week.first_weekday);
+        let numeric = numeric_layout(preferences());
         Self {
             calendar: AnyCalendar::new(kind),
             week,
@@ -242,10 +321,88 @@ impl Shown {
             month: DateTimeFormatter::try_new(preferences(), M::long()).expect(RESOLVES),
             year: DateTimeFormatter::try_new(preferences(), Y::long()).expect(RESOLVES),
             full: DateTimeFormatter::try_new(preferences(), YMDE::long()).expect(RESOLVES),
-            numbers: DecimalFormatter::try_new((&locale).into(), Default::default())
+            numeric: numeric.pieces,
+            numeric_reads: numeric.reads,
+            numbers: DecimalFormatter::try_new((&locale).into(), GroupingStrategy::Never.into())
                 .expect(RESOLVES),
             locale,
             algorithm,
+        }
+    }
+}
+
+/// How a date is written in numbers for `preferences`, read off one written that way.
+fn numeric_layout(preferences: DateTimeFormatterPreferences) -> Pieces {
+    let numeric = YMD::short()
+        .with_year_style(YearStyle::Full)
+        .with_alignment(Alignment::Column);
+    let formatter = DateTimeFormatter::try_new(preferences, numeric).expect(RESOLVES);
+    let sample = Date::try_new_iso(2024, 11, 22).expect("a real date");
+    let mut pieces = Pieces::default();
+    let _ = formatter.format(&sample).write_to_parts(&mut pieces);
+    pieces.close_between();
+    pieces
+}
+
+/// Collects the pieces of a date written in numbers, as its formatter hands them over.
+#[derive(Default)]
+struct Pieces {
+    pieces: Vec<DatePiece>,
+    reads: Direction,
+    between: String,
+    in_part: bool,
+}
+
+impl Pieces {
+    /// Ends what stands after the last part, and reads the marks between the parts: a formatter sets a right-to-left mark between them where the locale reads a date in numbers from the right, the parts themselves being numbers that run left to right.
+    fn close_between(&mut self) {
+        let raw = std::mem::take(&mut self.between);
+        if raw.chars().any(|c| matches!(c, '\u{200f}' | '\u{061c}')) {
+            self.reads = Direction::Rtl;
+        }
+        let between: String = raw
+            .chars()
+            .filter(|c| !matches!(c, '\u{200e}' | '\u{200f}' | '\u{061c}'))
+            .collect();
+        if !between.is_empty() && !self.pieces.is_empty() {
+            self.pieces.push(DatePiece::Between(between));
+        }
+    }
+}
+
+impl fmt::Write for Pieces {
+    fn write_str(&mut self, text: &str) -> fmt::Result {
+        if !self.in_part {
+            self.between.push_str(text);
+        }
+        Ok(())
+    }
+}
+
+impl PartsWrite for Pieces {
+    type SubPartsWrite = Self;
+
+    fn with_part(
+        &mut self,
+        part: Part,
+        mut write: impl FnMut(&mut Self) -> fmt::Result,
+    ) -> fmt::Result {
+        let field = match part {
+            icu_datetime::parts::DAY => Some(DateField::Day),
+            icu_datetime::parts::MONTH => Some(DateField::Month),
+            icu_datetime::parts::YEAR | icu_datetime::parts::EXTENDED_YEAR => Some(DateField::Year),
+            _ => None,
+        };
+        match field {
+            Some(field) if !self.in_part => {
+                self.close_between();
+                self.pieces.push(DatePiece::Field(field));
+                self.in_part = true;
+                let written = write(self);
+                self.in_part = false;
+                written
+            }
+            _ => write(self),
         }
     }
 }
