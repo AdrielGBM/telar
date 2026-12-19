@@ -35,3 +35,4 @@ winit = { workspace = true, features = ["android-native-activity"] }
 
 [dev-dependencies]
 platform-core = { workspace = true }
+services-core = { workspace = true }

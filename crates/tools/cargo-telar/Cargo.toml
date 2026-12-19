@@ -32,6 +32,7 @@ serde = { workspace = true }
 serde_json = { workspace = true }
 tempfile = { workspace = true }
 toml = { workspace = true }
+zip = { version = "9.10.0", default-features = false, features = ["deflate-flate2"] }
 
 [dev-dependencies]
 geometry-core = { workspace = true }

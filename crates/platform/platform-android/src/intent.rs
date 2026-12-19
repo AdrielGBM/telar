@@ -139,7 +139,7 @@ fn view_uri(app: &AndroidApp) -> jni::errors::Result<Option<String>> {
     })
 }
 
-fn string_of(env: &mut Env, object: JObject) -> jni::errors::Result<Option<String>> {
+pub(crate) fn string_of(env: &mut Env, object: JObject) -> jni::errors::Result<Option<String>> {
     if object.is_null() {
         return Ok(None);
     }

@@ -284,6 +284,7 @@ fn manifest(name: &str, target: Target, renderer: WebRenderer) -> String {
     // `Target::feature` is what tells `web-dom` and `web` apart; every other target names the same word either way.
     let default_feature = target.feature(renderer);
     let tooling = super::config::tooling_feature_entry();
+    let android_activity = super::android::telar_activity_metadata();
     // A module crosses a network before it runs an instruction, which `[profile.release]` was never tuned for — `cargo telar build --target web` passes `--profile web` and needs the entry to exist (see docs/build-tuning.md).
     let web_profile = match target {
         Target::Web => format!("\n{WEB_PROFILE_TOML}"),
@@ -295,6 +296,8 @@ name = "{name}"
 version = "0.1.0"
 edition = "2024"
 
+# On Android the app runs in telar's own activity, whose code `cargo telar` adds to the APK.
+{android_activity}
 # `cdylib` is the library `cargo telar dev` swaps on a hot reload; `lib` is what the binary and the tests link.
 [lib]
 crate-type = ["cdylib", "lib"]

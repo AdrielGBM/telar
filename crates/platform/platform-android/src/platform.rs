@@ -207,7 +207,7 @@ fn earliest(
 }
 
 impl AndroidPlatform {
-    /// Builds the event loop on `app`, routes tracing to logcat and installs the URI opener; fails when the event loop cannot be built.
+    /// Builds the event loop on `app`, routes tracing to logcat and installs the URI opener and, when the activity can answer them, the file dialogs; fails when the event loop cannot be built.
     pub fn try_new(app: AndroidApp) -> Result<Self, PlatformError> {
         use tracing_subscriber::filter::LevelFilter;
         use tracing_subscriber::prelude::*;
@@ -223,6 +223,7 @@ impl AndroidPlatform {
         services_core::set_uri_opener(std::sync::Arc::new(crate::intent::AndroidUriOpener::new(
             app.clone(),
         )));
+        crate::dialogs::AndroidFileDialogs::install(&app);
         Ok(Self { event_loop, app })
     }
 }

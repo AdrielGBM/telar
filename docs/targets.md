@@ -146,6 +146,12 @@ copied verbatim. The dev server serves it with a full media-type table and `Rang
 ## Android
 
 ```toml
+[package.metadata.android.application]
+has_code = true
+
+[package.metadata.android.application.activity]
+name = "dev.telar.TelarActivity"
+
 [features]
 default = ["android"]
 android = ["telar/android"]
@@ -156,10 +162,18 @@ cargo telar dev --target android
 cargo telar build --target android --format apk
 ```
 
+The app runs in `dev.telar.TelarActivity`, a `NativeActivity` that also hands the app what the activities it
+starts answer, such as the document picker behind the file dialogs. Its compiled code ships inside
+`cargo telar`: after `cargo apk build` packages the APK, it adds that code as `classes.dex`, aligns the APK
+again and signs it again with the same keystore cargo-apk chose (`CARGO_APK_<PROFILE>_KEYSTORE`, then
+`[package.metadata.android.signing.<profile>]`, then the debug keystore for a dev build). The two keys above
+are what make the manifest declare that activity; `cargo telar new` writes them, and a build stops before
+compiling anything when a package lacks them.
+
 An APK carries only the `assets` directory its manifest names, so the license notice of the baked icons lands
 beside it, as `target/telar-dist/<name>/<name>-ICONS-LICENSES.txt`. The same text is compiled into the app for an "Open source licenses" screen: `telar_icons::licenses()`.
 
-A `NativeActivity`, with both renderers behind it. `opt-level = "z"` in `[profile.release]` is worth more
+Both renderers run behind the activity. `opt-level = "z"` in `[profile.release]` is worth more
 here than anywhere else.
 
 The Android frontend is opt-in rather than implied by the target triple, because a command-line build under

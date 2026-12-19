@@ -7,6 +7,10 @@
 mod accessibility;
 #[cfg(target_os = "android")]
 mod adpf;
+#[cfg(any(test, target_os = "android"))]
+mod dialog_requests;
+#[cfg(target_os = "android")]
+mod dialogs;
 #[cfg(target_os = "android")]
 pub mod fonts;
 #[cfg(target_os = "android")]

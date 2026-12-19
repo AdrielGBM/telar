@@ -109,9 +109,32 @@ impl<T: Clone> Inheritable<T> {
 pub(crate) struct CargoPackageMetadata {
     pub(crate) android: Option<AndroidMetadata>,
 }
+/// The part of `[package.metadata.android]`, cargo-apk's configuration, that cargo-telar reads too.
 #[derive(Deserialize, Default)]
 pub(crate) struct AndroidMetadata {
     pub(crate) package: Option<String>,
+    #[serde(default)]
+    pub(crate) application: AndroidApplication,
+    /// The keystore each profile is signed with, by profile name, when no `CARGO_APK_<PROFILE>_KEYSTORE` names one.
+    #[serde(default)]
+    pub(crate) signing: BTreeMap<String, AndroidSigning>,
+}
+#[derive(Deserialize, Default)]
+pub(crate) struct AndroidApplication {
+    #[serde(default)]
+    pub(crate) has_code: bool,
+    #[serde(default)]
+    pub(crate) activity: AndroidActivity,
+}
+#[derive(Deserialize, Default)]
+pub(crate) struct AndroidActivity {
+    pub(crate) name: Option<String>,
+}
+#[derive(Deserialize)]
+pub(crate) struct AndroidSigning {
+    /// Relative to the package's directory.
+    pub(crate) path: PathBuf,
+    pub(crate) keystore_password: String,
 }
 
 fn find_package_dir_in_workspace(workspace_root: &Path, package_name: &str) -> Option<PathBuf> {

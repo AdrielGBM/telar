@@ -142,7 +142,7 @@ adb shell setprop debug.telar.perf 1
 adb shell setprop debug.telar.hw_damage 1        # 0 to A/B the pre-F1 full-repaint path
 adb shell am force-stop com.example.telar.sandbox
 adb logcat -c
-adb shell am start -n com.example.telar.sandbox/android.app.NativeActivity
+adb shell am start -n com.example.telar.sandbox/dev.telar.TelarActivity
 adb logcat | grep 'perf\['                     # tag is "rsx"; Ctrl-C or wrap in `timeout N`
 ```
 
@@ -151,7 +151,7 @@ firing every frame.
 
 **Device gotchas:**
 
-- A secure lock screen pauses the NativeActivity (you'll see `App Paused` right after `App Resumed` in
+- A secure lock screen pauses the activity (you'll see `App Paused` right after `App Resumed` in
   logcat, and `isKeyguardShowing=true` in `adb shell dumpsys window`). Unlock the device manually; a
   secure credential can't be dismissed over adb.
 - `adb shell svc power stayon true` keeps the screen on while on USB so it doesn't re-lock mid-run.
