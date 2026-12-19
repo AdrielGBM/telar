@@ -2,9 +2,9 @@
 use std::io;
 use std::sync::Arc;
 
+use telar::Role;
 use telar::files::{FileFilter, PickedFile, PickedSource, Reply};
 use telar::preview::by_role;
-use telar::Role;
 
 const REQUIRED_DESCRIPTION: &str = "A PDF of the signed contract";
 

@@ -1,4 +1,5 @@
 [logic]
+use crate::controls::input_frame::input_frame::text_indent_beside;
 use crate::forms::field::context::{FieldContext, MissingValue};
 use crate::forms::field_group::context::FieldGroupContext;
 use crate::shared::Mark;
@@ -100,7 +101,8 @@ let changed = {
     }
 };
 let choose = {
-    let (label, filters, changed) = (props.label.clone(), props.filters.clone(), changed.clone());
+    let (label, filters, changed) =
+        (props.label.clone(), props.filters.clone(), changed.clone());
     move || {
         let request = FileDialog {
             title: Some(label.get()),
@@ -137,7 +139,10 @@ let named = move || {
     value.with(|files| match files.as_slice() {
         [] => strings::text(strings::NO_FILE_CHOSEN),
         [file] => file.name().to_string(),
-        many => strings::text_with(strings::FILES_CHOSEN, &[("count", &format_number(many.len() as u64))]),
+        many => strings::text_with(
+            strings::FILES_CHOSEN,
+            &[("count", &format_number(many.len() as u64))],
+        ),
     })
 };
 let holding = move || value.with(|files| !files.is_empty());
@@ -158,7 +163,7 @@ let choose_label = match multiple {
 
 [view]
 captioned size:size label:caption placement:(props.label_placement) note:(props.label_note.clone()) note_id:note required:caption_mark preferred_width:caption_width
-    col role:namedgroup a11y_label:(props.label.get()) described:(described()) gap:(shared::gap_xs(size))
+    col role:namedgroup a11y_label:(props.label.get()) described:(described())
         input_frame size:size disabled:(unavailable()) invalid:(invalid()) preferred_width:frame_width style:props.style
             row align:center grow:1 min_width:0 height:(shared::control_height(size)) font_size:(size.text_scale())em
                     color:(if holding() { $text.ink } else { shared::muted() })
@@ -169,11 +174,13 @@ captioned size:size label:caption placement:(props.label_placement) note:(props.
                             disabled:(unavailable()) on_press:(clear.clone())
                 button label:(strings::text(choose_label)) variant:soft tone:ink size:small
                         disabled:(unavailable()) on_press:(choose.clone())
-        if multiple
-            for (at, file) in listed() key (*at, file.name().to_string(), file.size())
-                row align:center gap:(shared::gap_sm(size)) font_size:(size.text_scale())em
-                    text "{file.name()}" lines:1 ellipsis grow:1 min_width:0
-                    if let Some(bytes) = file.size()
-                        text "{written_size(bytes)}" color:(shared::muted()) shrink:0
-                    button icon:Mark::Close label:(strings::text_with(strings::REMOVE_FILE, &[("name", file.name())])) variant:ghost tone:ink size:small
-                            disabled:(unavailable()) on_press:({ let remove = remove.clone(); move || remove(at) })
+            col slot:"footer" align:stretch
+                if multiple
+                    for (at, file) in listed() key (*at, file.name().to_string(), file.size())
+                        row align:center gap:(shared::gap_sm(size)) font_size:(size.text_scale())em
+                            text "{file.name()}" lines:1 ellipsis grow:1 min_width:0
+                                    margin_start:(text_indent_beside(size, shared::control_height(ControlSize::Small)))
+                            if let Some(bytes) = file.size()
+                                text "{written_size(bytes)}" color:(shared::muted()) shrink:0
+                            button icon:Mark::Close label:(strings::text_with(strings::REMOVE_FILE, &[("name", file.name())])) variant:ghost tone:ink size:small
+                                    disabled:(unavailable()) on_press:({ let remove = remove.clone(); move || remove(at) })

@@ -12,7 +12,7 @@ element group
           end
           element namedgroup
             element group
-              rect 16,39 340x32 fill=#12141cff border=1 border-color=#63697aff radius=10
+              rect 16,39 340x84 fill=#12141cff border=1 border-color=#63697aff radius=10
               element group
                 element group
                   element group
@@ -45,47 +45,53 @@ element group
                   end
                 end
               end
-            end
-            element group
-              element group
-                matrix 1,0,0,1,16,73
-                  text 0,4 262x16.8 "harbor-at-dawn.jpg" size=14 family=sans-serif weight=400 color=#ebedf5ff clamp=1 ellipsis=true lang=en
-                end
-              end
-              element group
-                matrix 1,0,0,1,282,73
-                  text 0,4 46.44x16.8 "2.5 MB" size=14 family=sans-serif weight=400 color=#99a1b8ff lang=en
-                end
-              end
               element group
                 element group
-                  element button
-                    element drawing
-                      matrix 1,0,0,1,340,81
-                        path M0,0 L8,8 M8,0 L0,8 stroke=1.5 stroke-color=#ebedf5ff
+                  element group
+                    element group
+                      element group
+                        matrix 1,0,0,1,28,71
+                          text 0,4 246x16.8 "harbor-at-dawn.jpg" size=14 family=sans-serif weight=400 color=#ebedf5ff clamp=1 ellipsis=true lang=en
+                        end
+                      end
+                      element group
+                        matrix 1,0,0,1,278,71
+                          text 0,4 46.44x16.8 "2.5 MB" size=14 family=sans-serif weight=400 color=#99a1b8ff lang=en
+                        end
+                      end
+                      element group
+                        element group
+                          element button
+                            element drawing
+                              matrix 1,0,0,1,336,79
+                                path M0,0 L8,8 M8,0 L0,8 stroke=1.5 stroke-color=#ebedf5ff
+                              end
+                            end
+                          end
+                        end
                       end
                     end
-                  end
-                end
-              end
-            end
-            element group
-              element group
-                matrix 1,0,0,1,16,99
-                  text 0,4 271.48x16.8 "map-sketch.svg" size=14 family=sans-serif weight=400 color=#ebedf5ff clamp=1 ellipsis=true lang=en
-                end
-              end
-              element group
-                matrix 1,0,0,1,291,99
-                  text 0,4 37x16.8 "15 KB" size=14 family=sans-serif weight=400 color=#99a1b8ff lang=en
-                end
-              end
-              element group
-                element group
-                  element button
-                    element drawing
-                      matrix 1,0,0,1,340,107
-                        path M0,0 L8,8 M8,0 L0,8 stroke=1.5 stroke-color=#ebedf5ff
+                    element group
+                      element group
+                        matrix 1,0,0,1,28,95
+                          text 0,4 255.48x16.8 "map-sketch.svg" size=14 family=sans-serif weight=400 color=#ebedf5ff clamp=1 ellipsis=true lang=en
+                        end
+                      end
+                      element group
+                        matrix 1,0,0,1,287,95
+                          text 0,4 37x16.8 "15 KB" size=14 family=sans-serif weight=400 color=#99a1b8ff lang=en
+                        end
+                      end
+                      element group
+                        element group
+                          element button
+                            element drawing
+                              matrix 1,0,0,1,336,103
+                                path M0,0 L8,8 M8,0 L0,8 stroke=1.5 stroke-color=#ebedf5ff
+                              end
+                            end
+                          end
+                        end
                       end
                     end
                   end

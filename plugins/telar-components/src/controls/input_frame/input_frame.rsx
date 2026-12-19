@@ -56,6 +56,11 @@ fn pad_y(size: ControlSize, line: f32) -> f32 {
     ((shared::control_height(size) - line) / 2.0).max(0.0)
 }
 
+/// How far further in than the side of a one-line frame's `header` or `footer`, beside controls `standing` tall there, its text starts, so it lines up with the text of the line typed into.
+pub(crate) fn text_indent_beside(size: ControlSize, standing: f32) -> f32 {
+    (TextInputTokens::current().pad_x(size) - pad_y(size, standing)).max(0.0)
+}
+
 let size = props.size;
 let lines = props.lines;
 let multiline = lines.is_some();
