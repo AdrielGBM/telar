@@ -31,11 +31,13 @@ element group
         element group
           rect 128,104 544x32 fill=#12141cff border=2 border-color=#ebedf5ff radius=10
           rect 130,106 540x28 border=1 border-color=#1c1f29ff radius=8
-          element textbox
-            matrix 1,0,0,1,140,104
-              clip 0,0 520x32
-                text 0,8 520x16.8 "Type a command or search…" size=14 family=sans-serif weight=400 color=#ebedf5b3 line-height=1.2 wrap=none
-                rect 0,8 1.5x16.8 fill=#7394ffff
+          element group
+            element textbox
+              matrix 1,0,0,1,140,104
+                clip 0,0 520x32
+                  text 0,8 520x16.8 "Type a command or search…" size=14 family=sans-serif weight=400 color=#ebedf5b3 line-height=1.2 wrap=none
+                  rect 0,8 1.5x16.8 fill=#7394ffff
+                end
               end
             end
           end

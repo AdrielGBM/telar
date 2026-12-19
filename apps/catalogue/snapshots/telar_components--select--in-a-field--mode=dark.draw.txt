@@ -21,24 +21,26 @@ element group
             element group
               rect 309,287 182x32 fill=#12141cff border=1 border-color=#f06b70ff radius=10
               element group
-                element combobox
-                  element group
-                    clip 321,-1000000 41x2000000
-                      matrix 1,0,0,1,321,287
-                        text 0,8 41.28x16.8 "Select" size=14 family=sans-serif weight=400 color=#ebedf5b3 wrap=none lang=en
+                element group
+                  element combobox
+                    element group
+                      clip 321,-1000000 41x2000000
+                        matrix 1,0,0,1,321,287
+                          text 0,8 41.28x16.8 "Select" size=14 family=sans-serif weight=400 color=#ebedf5b3 wrap=none lang=en
+                        end
                       end
+                    end
+                  end
+                  element group
+                    element group
                     end
                   end
                 end
                 element group
-                  element group
-                  end
-                end
-              end
-              element group
-                element drawing
-                  matrix 1,0,0,1,469,300
-                    path M0,0 L6,6 L12,0 stroke=1.5 stroke-color=#ebedf5b3
+                  element drawing
+                    matrix 1,0,0,1,469,300
+                      path M0,0 L6,6 L12,0 stroke=1.5 stroke-color=#ebedf5b3
+                    end
                   end
                 end
               end

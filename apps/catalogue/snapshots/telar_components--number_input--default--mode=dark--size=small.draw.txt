@@ -17,33 +17,35 @@ element group
               element group
                 element group
                   element group
-                    element button
-                      element drawing
-                        matrix 1,0,0,1,335,306
-                          path M0,4 L8,4 stroke=1.5 stroke-color=#ebedf5ff
+                    element group
+                      element button
+                        element drawing
+                          matrix 1,0,0,1,335,306
+                            path M0,4 L8,4 stroke=1.5 stroke-color=#ebedf5ff
+                          end
                         end
                       end
                     end
                   end
                 end
               end
-            end
-            element spinbutton
-              matrix 1,0,0,1,354,298
-                clip 0,0 93x24
-                  text 0,5 93x14.7 "99" size=12.25 family=sans-serif weight=400 color=#ebedf5ff align=center line-height=1.2 wrap=none
-                  rect 54.1,5 1.5x14.7 fill=#7394ffff
+              element spinbutton
+                matrix 1,0,0,1,354,298
+                  clip 0,0 93x24
+                    text 0,5 93x14.7 "99" size=12.25 family=sans-serif weight=400 color=#ebedf5ff align=center line-height=1.2 wrap=none
+                    rect 54.1,5 1.5x14.7 fill=#7394ffff
+                  end
                 end
               end
-            end
-            element group
               element group
                 element group
                   element group
-                    element button
-                      element drawing
-                        matrix 1,0,0,1,458,306
-                          path M0,4 L8,4 M4,0 L4,8 stroke=1.5 stroke-color=#ebedf5ff
+                    element group
+                      element button
+                        element drawing
+                          matrix 1,0,0,1,458,306
+                            path M0,4 L8,4 M4,0 L4,8 stroke=1.5 stroke-color=#ebedf5ff
+                          end
                         end
                       end
                     end

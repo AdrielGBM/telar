@@ -96,6 +96,12 @@ pub struct Props {
     /// What sits in the frame after the line typed into, in the input's ink: a glyph, an `icon`, or a control such as a `button`, which stands far enough from the line to be found across [`MIN_TARGET`](telar::MIN_TARGET). Placed as [`leading`](Self::leading) is, at the other end. A control in either slot is built as a member of the frame ([`FramedContext`](crate::FramedContext)), so a `button` there rounds its corners concentric with the frame's.
     #[props(default)]
     pub trailing: Children,
+    /// What stands inside the frame above the lines typed into, across its whole width: the message being replied to, the files about to be sent. A control there is a member of the frame as one in [`leading`](Self::leading) is.
+    #[props(default)]
+    pub header: Children,
+    /// What stands inside the frame below the lines typed into, across its whole width: the buttons a message composer attaches and sends with. A control there is a member of the frame as one in [`leading`](Self::leading) is.
+    #[props(default)]
+    pub footer: Children,
     /// What the field's color says: a named tone, or a color of the caller's (`tone:$theme.brand`), which its caret and selection are drawn in. The typed text keeps the ink of the region around it.
     #[props(into, default)]
     pub tone: Reactive<Tone>,
@@ -415,7 +421,8 @@ captioned size:size label:caption placement:(props.label_placement) note:(props.
     view frame
 
 [view "frame"]
-input_frame size:size leading:(props.leading.clone()) trailing:(trailing.clone()) focus:line lines:frame_lines
+input_frame size:size leading:(props.leading.clone()) trailing:(trailing.clone()) header:(props.header.clone()) footer:(props.footer.clone())
+        focus:line lines:frame_lines
         disabled:(disabled()) invalid:(invalid()) preferred_width:frame_width style:props.style
     if multiline
         scroll min_height:(rows as f32 * $lines_text.line) max_height:(max_rows as f32 * $lines_text.line)

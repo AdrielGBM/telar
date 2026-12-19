@@ -12,32 +12,34 @@ element group
           end
           element group
             rect 56,31 168x32 fill=#12141cff border=1 border-color=#63697aff radius=10
-            element spinbutton
-              matrix 1,0,0,1,68,31
-                clip 0,0 98x32
-                  text 0,8 98x16.8 "4" size=14 family=sans-serif weight=400 color=#ebedf5ff line-height=1.2 wrap=none
+            element group
+              element spinbutton
+                matrix 1,0,0,1,68,31
+                  clip 0,0 98x32
+                    text 0,8 98x16.8 "4" size=14 family=sans-serif weight=400 color=#ebedf5ff line-height=1.2 wrap=none
+                  end
                 end
               end
-            end
-            element group
               element group
                 element group
                   element group
-                    element button
-                      element drawing
-                        matrix 1,0,0,1,178,43
-                          path M0,4 L8,4 stroke=1.5 stroke-color=#ebedf5ff
+                    element group
+                      element button
+                        element drawing
+                          matrix 1,0,0,1,178,43
+                            path M0,4 L8,4 stroke=1.5 stroke-color=#ebedf5ff
+                          end
                         end
                       end
                     end
                   end
-                end
-                element group
                   element group
-                    element button
-                      element drawing
-                        matrix 1,0,0,1,204,43
-                          path M0,4 L8,4 M4,0 L4,8 stroke=1.5 stroke-color=#ebedf5ff
+                    element group
+                      element button
+                        element drawing
+                          matrix 1,0,0,1,204,43
+                            path M0,4 L8,4 M4,0 L4,8 stroke=1.5 stroke-color=#ebedf5ff
+                          end
                         end
                       end
                     end

@@ -1,0 +1,59 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#1c1f29ff
+  element group
+    element group
+      element group
+        element group
+          rect 220,268 360x64 fill=#12141cff border=1 border-color=#63697aff radius=10
+          element group
+            element group
+              element group
+              end
+            end
+          end
+          element group
+            element scrollarea
+              clip 232,276 336x17
+                matrix 1,0,0,1,232,276
+                  element textbox
+                    matrix 1,0,0,1,0,0
+                      clip 0,0 336x17
+                        text 0,0 336x17 "Message" size=14 family=sans-serif weight=400 color=#ebedf5b3 line-height=1.2
+                      end
+                    end
+                  end
+                end
+              end
+            end
+          end
+          element group
+            element group
+              element group
+                element group
+                  element group
+                    element button
+                      element drawing
+                        matrix 1,0,0,1,236,308
+                          path M0,4 L8,4 M4,0 L4,8 stroke=1.5 stroke-color=#ebedf5ff
+                        end
+                      end
+                    end
+                  end
+                end
+                element button
+                  rect 525,300 47x24 fill=#99a1b81a radius=2.4
+                  element group
+                    matrix 1,0,0,1,534,300
+                      text 0,5 29.75x14.7 "Send" size=12.25 family=sans-serif weight=400 color=#99a1b8ff wrap=none lang=en
+                    end
+                  end
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end

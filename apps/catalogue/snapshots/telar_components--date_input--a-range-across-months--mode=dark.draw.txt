@@ -13,92 +13,94 @@ element group
           element group
             element group
               rect 250,295 301x32 fill=#12141cff border=1 border-color=#63697aff radius=10
-              element namedgroup
-                element namedgroup
-                  element group
-                    element spinbutton
-                      matrix 1,0,0,1,262,295
-                        clip 0,0 24x32
-                          text 0,8 24x16.8 "03" size=14 family=sans-serif weight=400 color=#ebedf5ff align=center line-height=1.2 wrap=none
-                        end
-                      end
-                    end
-                    element group
-                      matrix 1,0,0,1,286,295
-                        text 0,8 5.05x16.8 "/" size=14 family=sans-serif weight=400 color=#99a1b8ff lang=en
-                      end
-                    end
-                    element spinbutton
-                      matrix 1,0,0,1,291,295
-                        clip 0,0 24x32
-                          text 0,8 24x16.8 "25" size=14 family=sans-serif weight=400 color=#ebedf5ff align=center line-height=1.2 wrap=none
-                        end
-                      end
-                    end
-                    element group
-                      matrix 1,0,0,1,315,295
-                        text 0,8 5.05x16.8 "/" size=14 family=sans-serif weight=400 color=#99a1b8ff lang=en
-                      end
-                    end
-                    element spinbutton
-                      matrix 1,0,0,1,320,295
-                        clip 0,0 40x32
-                          text 0,8 40.4x16.8 "2024" size=14 family=sans-serif weight=400 color=#ebedf5ff align=center line-height=1.2 wrap=none
-                        end
-                      end
-                    end
-                  end
-                end
-                element group
-                  matrix 1,0,0,1,362,295
-                    text 0,8 7x16.8 "–" size=14 family=sans-serif weight=400 color=#99a1b8ff lang=en
-                  end
-                end
-                element namedgroup
-                  element group
-                    element spinbutton
-                      matrix 1,0,0,1,371,295
-                        clip 0,0 24x32
-                          text 0,8 24x16.8 "04" size=14 family=sans-serif weight=400 color=#ebedf5ff align=center line-height=1.2 wrap=none
-                        end
-                      end
-                    end
-                    element group
-                      matrix 1,0,0,1,395,295
-                        text 0,8 5.05x16.8 "/" size=14 family=sans-serif weight=400 color=#99a1b8ff lang=en
-                      end
-                    end
-                    element spinbutton
-                      matrix 1,0,0,1,400,295
-                        clip 0,0 24x32
-                          text 0,8 24x16.8 "03" size=14 family=sans-serif weight=400 color=#ebedf5ff align=center line-height=1.2 wrap=none
-                        end
-                      end
-                    end
-                    element group
-                      matrix 1,0,0,1,424,295
-                        text 0,8 5.05x16.8 "/" size=14 family=sans-serif weight=400 color=#99a1b8ff lang=en
-                      end
-                    end
-                    element spinbutton
-                      matrix 1,0,0,1,429,295
-                        clip 0,0 40x32
-                          text 0,8 40.4x16.8 "2024" size=14 family=sans-serif weight=400 color=#ebedf5ff align=center line-height=1.2 wrap=none
-                        end
-                      end
-                    end
-                  end
-                end
-              end
               element group
+                element namedgroup
+                  element namedgroup
+                    element group
+                      element spinbutton
+                        matrix 1,0,0,1,262,295
+                          clip 0,0 24x32
+                            text 0,8 24x16.8 "03" size=14 family=sans-serif weight=400 color=#ebedf5ff align=center line-height=1.2 wrap=none
+                          end
+                        end
+                      end
+                      element group
+                        matrix 1,0,0,1,286,295
+                          text 0,8 5.05x16.8 "/" size=14 family=sans-serif weight=400 color=#99a1b8ff lang=en
+                        end
+                      end
+                      element spinbutton
+                        matrix 1,0,0,1,291,295
+                          clip 0,0 24x32
+                            text 0,8 24x16.8 "25" size=14 family=sans-serif weight=400 color=#ebedf5ff align=center line-height=1.2 wrap=none
+                          end
+                        end
+                      end
+                      element group
+                        matrix 1,0,0,1,315,295
+                          text 0,8 5.05x16.8 "/" size=14 family=sans-serif weight=400 color=#99a1b8ff lang=en
+                        end
+                      end
+                      element spinbutton
+                        matrix 1,0,0,1,320,295
+                          clip 0,0 40x32
+                            text 0,8 40.4x16.8 "2024" size=14 family=sans-serif weight=400 color=#ebedf5ff align=center line-height=1.2 wrap=none
+                          end
+                        end
+                      end
+                    end
+                  end
+                  element group
+                    matrix 1,0,0,1,362,295
+                      text 0,8 7x16.8 "–" size=14 family=sans-serif weight=400 color=#99a1b8ff lang=en
+                    end
+                  end
+                  element namedgroup
+                    element group
+                      element spinbutton
+                        matrix 1,0,0,1,371,295
+                          clip 0,0 24x32
+                            text 0,8 24x16.8 "04" size=14 family=sans-serif weight=400 color=#ebedf5ff align=center line-height=1.2 wrap=none
+                          end
+                        end
+                      end
+                      element group
+                        matrix 1,0,0,1,395,295
+                          text 0,8 5.05x16.8 "/" size=14 family=sans-serif weight=400 color=#99a1b8ff lang=en
+                        end
+                      end
+                      element spinbutton
+                        matrix 1,0,0,1,400,295
+                          clip 0,0 24x32
+                            text 0,8 24x16.8 "03" size=14 family=sans-serif weight=400 color=#ebedf5ff align=center line-height=1.2 wrap=none
+                          end
+                        end
+                      end
+                      element group
+                        matrix 1,0,0,1,424,295
+                          text 0,8 5.05x16.8 "/" size=14 family=sans-serif weight=400 color=#99a1b8ff lang=en
+                        end
+                      end
+                      element spinbutton
+                        matrix 1,0,0,1,429,295
+                          clip 0,0 40x32
+                            text 0,8 40.4x16.8 "2024" size=14 family=sans-serif weight=400 color=#ebedf5ff align=center line-height=1.2 wrap=none
+                          end
+                        end
+                      end
+                    end
+                  end
+                end
                 element group
                   element group
                     element group
                       element group
-                        element button
-                          element drawing
-                            matrix 1,0,0,1,530,306
-                              path M0,1.5 L10,1.5 L10,10 L0,10 Z M0,4 L10,4 M3,0 L3,2.75 M7,0 L7,2.75 stroke=1.5 stroke-color=#ebedf5ff
+                        element group
+                          element button
+                            element drawing
+                              matrix 1,0,0,1,530,306
+                                path M0,1.5 L10,1.5 L10,10 L0,10 Z M0,4 L10,4 M3,0 L3,2.75 M7,0 L7,2.75 stroke=1.5 stroke-color=#ebedf5ff
+                              end
                             end
                           end
                         end

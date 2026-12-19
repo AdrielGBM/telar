@@ -13,22 +13,24 @@ element group
           element group
             rect 29,155 182x32 fill=#f5f7fcff border=1 border-color=#7e8398ff radius=10
             element group
-              element combobox
-                element group
-                  clip 41,-1000000 29x2000000
-                    matrix 1,0,0,1,41,155
-                      text 0,8 29x16.8 "SVG" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+              element group
+                element combobox
+                  element group
+                    clip 41,-1000000 29x2000000
+                      matrix 1,0,0,1,41,155
+                        text 0,8 29x16.8 "SVG" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                      end
                     end
                   end
                 end
+                element group
+                end
               end
               element group
-              end
-            end
-            element group
-              element drawing
-                matrix 1,0,0,1,189,168
-                  path M0,0 L6,6 L12,0 stroke=1.5 stroke-color=#171a2eb3
+                element drawing
+                  matrix 1,0,0,1,189,168
+                    path M0,0 L6,6 L12,0 stroke=1.5 stroke-color=#171a2eb3
+                  end
                 end
               end
             end

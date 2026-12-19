@@ -21,10 +21,12 @@ element group
               end
               element group
                 rect 240,160 320x32 fill=#12141cff border=1 border-color=#63697aff radius=10
-                element textbox
-                  matrix 1,0,0,1,252,160
-                    clip 0,0 296x32
-                      text 0,8 296x16.8 "ada@example.com" size=14 family=sans-serif weight=400 color=#ebedf5ff line-height=1.2 wrap=none
+                element group
+                  element textbox
+                    matrix 1,0,0,1,252,160
+                      clip 0,0 296x32
+                        text 0,8 296x16.8 "ada@example.com" size=14 family=sans-serif weight=400 color=#ebedf5ff line-height=1.2 wrap=none
+                      end
                     end
                   end
                 end
@@ -52,24 +54,26 @@ element group
               element group
                 rect 240,226 182x32 fill=#12141cff border=1 border-color=#63697aff radius=10
                 element group
-                  element combobox
-                    element group
-                      clip 252,-1000000 55x2000000
-                        matrix 1,0,0,1,252,226
-                          text 0,8 55.02x16.8 "Can edit" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
+                  element group
+                    element combobox
+                      element group
+                        clip 252,-1000000 55x2000000
+                          matrix 1,0,0,1,252,226
+                            text 0,8 55.02x16.8 "Can edit" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
+                          end
                         end
+                      end
+                    end
+                    element group
+                      element group
                       end
                     end
                   end
                   element group
-                    element group
-                    end
-                  end
-                end
-                element group
-                  element drawing
-                    matrix 1,0,0,1,400,239
-                      path M0,0 L6,6 L12,0 stroke=1.5 stroke-color=#ebedf5b3
+                    element drawing
+                      matrix 1,0,0,1,400,239
+                        path M0,0 L6,6 L12,0 stroke=1.5 stroke-color=#ebedf5b3
+                      end
                     end
                   end
                 end
@@ -93,13 +97,15 @@ element group
               end
               element group
                 rect 240,293 320x66 fill=#12141cff border=1 border-color=#63697aff radius=10
-                element scrollarea
-                  clip 252,301 296x50
-                    matrix 1,0,0,1,252,300.6
-                      element textbox
-                        matrix 1,0,0,1,0,0
-                          clip 0,0 296x50
-                            text 0,0 296x50 "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" size=14 family=sans-serif weight=400 color=#ebedf5ff line-height=1.2
+                element group
+                  element scrollarea
+                    clip 252,301 296x50
+                      matrix 1,0,0,1,252,300.6
+                        element textbox
+                          matrix 1,0,0,1,0,0
+                            clip 0,0 296x50
+                              text 0,0 296x50 "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" size=14 family=sans-serif weight=400 color=#ebedf5ff line-height=1.2
+                            end
                           end
                         end
                       end

@@ -13,37 +13,39 @@ element group
           element group
             rect 231,293 339x40 fill=#12141cff border=2 border-color=#ebedf5ff radius=10
             rect 233,295 335x36 border=1 border-color=#1c1f29ff radius=8
-            element namedgroup
-              element group
-                element spinbutton
-                  matrix 1,0,0,1,246,293
-                    clip 0,0 26x40
-                      text 0,9 26.5x21.26 "9" size=17.72 family=sans-serif weight=400 color=#ebedf5ff align=center line-height=1.2 wrap=none
+            element group
+              element namedgroup
+                element group
+                  element spinbutton
+                    matrix 1,0,0,1,246,293
+                      clip 0,0 26x40
+                        text 0,9 26.5x21.26 "9" size=17.72 family=sans-serif weight=400 color=#ebedf5ff align=center line-height=1.2 wrap=none
+                      end
                     end
                   end
-                end
-                element group
-                  matrix 1,0,0,1,272,293
-                    text 0,11 5x18.9 ":" size=15.75 family=sans-serif weight=400 color=#99a1b8ff lang=en
-                  end
-                end
-                element spinbutton
-                  matrix 1,0,0,1,277,293
-                    clip 0,0 26x40
-                      text 0,9 26.5x21.26 "30" size=17.72 family=sans-serif weight=400 color=#ebedf5ff align=center line-height=1.2 wrap=none
+                  element group
+                    matrix 1,0,0,1,272,293
+                      text 0,11 5x18.9 ":" size=15.75 family=sans-serif weight=400 color=#99a1b8ff lang=en
                     end
                   end
-                end
-                element group
-                  matrix 1,0,0,1,303,293
-                    text 0,11 3x18.9 "\u{202f}" size=15.75 family=sans-serif weight=400 color=#99a1b8ff lang=en
+                  element spinbutton
+                    matrix 1,0,0,1,277,293
+                      clip 0,0 26x40
+                        text 0,9 26.5x21.26 "30" size=17.72 family=sans-serif weight=400 color=#ebedf5ff align=center line-height=1.2 wrap=none
+                      end
+                    end
                   end
-                end
-                element spinbutton
-                  matrix 1,0,0,1,306,293
-                    clip 0,0 30x40
-                      text 0,9 30.5x21.26 "PM" size=17.72 family=sans-serif weight=400 color=#ebedf5ff align=center line-height=1.2 wrap=none
-                      rect 28.91,9 1.5x21.26 fill=#ebedf5ff
+                  element group
+                    matrix 1,0,0,1,303,293
+                      text 0,11 3x18.9 "\u{202f}" size=15.75 family=sans-serif weight=400 color=#99a1b8ff lang=en
+                    end
+                  end
+                  element spinbutton
+                    matrix 1,0,0,1,306,293
+                      clip 0,0 30x40
+                        text 0,9 30.5x21.26 "PM" size=17.72 family=sans-serif weight=400 color=#ebedf5ff align=center line-height=1.2 wrap=none
+                        rect 28.91,9 1.5x21.26 fill=#ebedf5ff
+                      end
                     end
                   end
                 end

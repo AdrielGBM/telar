@@ -81,33 +81,35 @@ element group
                   element group
                     element group
                       element group
-                        element button
-                          element drawing
-                            matrix 1,0,0,1,12,35
-                              path M0,4 L8,4 stroke=1.5 stroke-color=#ebedf5ff
+                        element group
+                          element button
+                            element drawing
+                              matrix 1,0,0,1,12,35
+                                path M0,4 L8,4 stroke=1.5 stroke-color=#ebedf5ff
+                              end
                             end
                           end
                         end
                       end
                     end
                   end
-                end
-                element spinbutton
-                  matrix 1,0,0,1,32,23
-                    clip 0,0 104x32
-                      text 0,8 104x16.8 "1280 px" size=14 family=sans-serif weight=400 color=#ebedf5ff align=center line-height=1.2 wrap=none
-                      rect 77.78,8 1.5x16.8 fill=#7394ffff
+                  element spinbutton
+                    matrix 1,0,0,1,32,23
+                      clip 0,0 104x32
+                        text 0,8 104x16.8 "1280 px" size=14 family=sans-serif weight=400 color=#ebedf5ff align=center line-height=1.2 wrap=none
+                        rect 77.78,8 1.5x16.8 fill=#7394ffff
+                      end
                     end
                   end
-                end
-                element group
                   element group
                     element group
                       element group
-                        element button
-                          element drawing
-                            matrix 1,0,0,1,148,35
-                              path M0,4 L8,4 M4,0 L4,8 stroke=1.5 stroke-color=#ebedf5ff
+                        element group
+                          element button
+                            element drawing
+                              matrix 1,0,0,1,148,35
+                                path M0,4 L8,4 M4,0 L4,8 stroke=1.5 stroke-color=#ebedf5ff
+                              end
                             end
                           end
                         end

@@ -2,11 +2,11 @@
 use crate::TextInputTokens;
 use crate::layout::framed::framed::FramedContext;
 use crate::shared;
-use telar::{BoxText, ControlSize, FocusId, SizeDimension};
+use telar::{BoxText, ControlSize, FocusId, Rect, SizeDimension};
 
 /// The framed box an input is typed into, with what sits at its edges: the frame of a [`text_input`](crate::text_input), and of any field an application builds from an `input` the same way, a currency or a color typed in.
 ///
-/// What it holds, an `input` the whole height of the box, stands between `leading` and `trailing`, each a member of the frame ([`FramedContext`]), so a `button` there rounds its corners concentric with the frame's and stands as far from its side as from its top and bottom. It draws the focus ring of the control [`focus`](Self::focus) names, as the frame round the line typed into, and its frame in the danger tone while [`invalid`](Self::invalid). Its paint and spacing are a text input's ([`TextInputTokens`]).
+/// What it holds, an `input` the whole height of the box, stands between `leading` and `trailing`, with `header` above it and `footer` below, each a member of the frame ([`FramedContext`]), so a `button` there rounds its corners concentric with the frame's and stands as far from its side as from its top and bottom. It draws the focus ring of the control [`focus`](Self::focus) names, as the frame round the line typed into, and its frame in the danger tone while [`invalid`](Self::invalid). Its paint and spacing are a text input's ([`TextInputTokens`]).
 pub struct Props {
     /// How large the frame is drawn: its height, padding and gaps, as [`ControlSize`] works them out.
     #[props(default)]
@@ -20,6 +20,12 @@ pub struct Props {
     /// What sits in the frame after what is typed into: a glyph, an `icon`, or a control such as a `button`, which stands far enough from the line to be found across [`MIN_TARGET`](telar::MIN_TARGET). Placed as [`leading`](Self::leading) is, at the other end.
     #[props(default)]
     pub trailing: Children,
+    /// What stands inside the frame above the line typed into, across its whole width: the message being replied to, the files about to be sent. A control there is a member of the frame as what [`leading`](Self::leading) holds is, standing as far from the frame's top as from its side. While what it holds shows nothing, it takes no room.
+    #[props(default)]
+    pub header: Children,
+    /// What stands inside the frame below the line typed into, across its whole width: the buttons a message composer attaches and sends with. Placed as [`header`](Self::header) is, against the frame's bottom.
+    #[props(default)]
+    pub footer: Children,
     /// The text of the lines it holds, when it holds several (`track_text:` on the `input`): the frame then pads them so one line stands as tall as an input of one line, and sets what its edges hold level with the first. `None` (the default) holds one line.
     #[props(some, default)]
     pub lines: Option<RwSignal<BoxText>>,
@@ -64,6 +70,10 @@ let edge = || {
     )
 };
 let (leading_edge, trailing_edge) = (edge(), edge());
+let (header_edge, footer_edge) = (edge(), edge());
+let heads = props.header.is_handed();
+let foots = props.footer.is_handed();
+let (header_held, footer_held) = (signal(Rect::default()), signal(Rect::default()));
 let leads = props.leading.is_handed();
 let trails = props.trailing.is_handed();
 let slotted = leads || trails;
@@ -72,6 +82,11 @@ let standing = move |edge: &FramedContext| {
         .unwrap_or_else(|| shared::icon_size(size))
 };
 let side = move |edge: &FramedContext| edge.inset(standing(edge));
+let across_inset =
+    move |edge: &FramedContext, held: RwSignal<Rect>| match held.get().height > 0.0 {
+        true => side(edge),
+        false => 0.0,
+    };
 let disabled = props.disabled.clone();
 let edge_ink = {
     let (disabled, invalid) = (props.disabled.clone(), props.invalid.clone());
@@ -96,23 +111,32 @@ let width = move || match (&preferred, filling()) {
 let tokens = memo(TextInputTokens::current);
 
 [view]
-row axis:(if slotted { Axis::Horizontal } else { Axis::Vertical })
-        align:(match (slotted, multiline) { (false, _) => AlignItems::STRETCH, (true, true) => AlignItems::START, (true, false) => AlignItems::CENTER })
-        gap:(shared::gap_sm(size)) pad_x:($tokens.pad_x(size))
-        pad_start:(if leads { side(&leading_edge) } else { $tokens.pad_x(size) })
-        pad_end:(if trails { side(&trailing_edge) } else { $tokens.pad_x(size) })
-        pad_y:(line_height().map_or(0.0, |line| pad_y(size, line)))
+col align:stretch
         width:(width()) max_width:(if bounded() { SizeDimension::Percent(1.0) } else { SizeDimension::Auto })
         min_width:(if bounded() { SizeDimension::Px(0.0) } else { SizeDimension::Auto })
         fill:(shared::surface_alt()) stroke:(edge_ink()) stroke_width:($tokens.border_width()) radius:($tokens.radius())
         surface:props.style frames_focus_of:(framed())
         presses:(framed())
         disabled:(disabled.get()) color:(if disabled.get() { shared::muted() } else { $text.ink })
-    if leads
-        row min_width:(shared::icon_size(size)) min_height:(shared::icon_size(size)) shrink:0 align:center justify:center
-            children props.leading member_of:leading_edge
-    children props.children
-    if trails
-        row min_width:(shared::icon_size(size)) min_height:(shared::icon_size(size)) shrink:0 align:center justify:center
-                margin_start:(room_before_trailing(size, standing(&trailing_edge)))
-            children props.trailing member_of:trailing_edge
+    if heads
+        col align:stretch pad_x:(side(&header_edge)) pad_top:(across_inset(&header_edge, header_held))
+            col align:stretch track_rect:header_held
+                children props.header member_of:header_edge
+    row axis:(if slotted { Axis::Horizontal } else { Axis::Vertical })
+            align:(match (slotted, multiline) { (false, _) => AlignItems::STRETCH, (true, true) => AlignItems::START, (true, false) => AlignItems::CENTER })
+            gap:(shared::gap_sm(size)) pad_x:($tokens.pad_x(size))
+            pad_start:(if leads { side(&leading_edge) } else { $tokens.pad_x(size) })
+            pad_end:(if trails { side(&trailing_edge) } else { $tokens.pad_x(size) })
+            pad_y:(line_height().map_or(0.0, |line| pad_y(size, line)))
+        if leads
+            row min_width:(shared::icon_size(size)) min_height:(shared::icon_size(size)) shrink:0 align:center justify:center
+                children props.leading member_of:leading_edge
+        children props.children
+        if trails
+            row min_width:(shared::icon_size(size)) min_height:(shared::icon_size(size)) shrink:0 align:center justify:center
+                    margin_start:(room_before_trailing(size, standing(&trailing_edge)))
+                children props.trailing member_of:trailing_edge
+    if foots
+        col align:stretch pad_x:(side(&footer_edge)) pad_bottom:(across_inset(&footer_edge, footer_held))
+            col align:stretch track_rect:footer_held
+                children props.footer member_of:footer_edge

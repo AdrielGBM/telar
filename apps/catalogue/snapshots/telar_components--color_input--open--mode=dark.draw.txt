@@ -16,50 +16,52 @@ element group
               element group
                 element group
                   element group
-                    element drawing
-                      clip 25,48 14x14 radius=7
-                        matrix 1,0,0,1,25,48
-                          rect 0,0 14x14 fill=#1c1f29ff
-                          rect 0,0 4x4 fill=#3d4252ff
-                          rect 8,0 4x4 fill=#3d4252ff
-                          rect 4,4 4x4 fill=#3d4252ff
-                          rect 12,4 2x4 fill=#3d4252ff
-                          rect 0,8 4x4 fill=#3d4252ff
-                          rect 8,8 4x4 fill=#3d4252ff
-                          rect 4,12 4x2 fill=#3d4252ff
-                          rect 12,12 2x2 fill=#3d4252ff
+                    element group
+                      element drawing
+                        clip 25,48 14x14 radius=7
+                          matrix 1,0,0,1,25,48
+                            rect 0,0 14x14 fill=#1c1f29ff
+                            rect 0,0 4x4 fill=#3d4252ff
+                            rect 8,0 4x4 fill=#3d4252ff
+                            rect 4,4 4x4 fill=#3d4252ff
+                            rect 12,4 2x4 fill=#3d4252ff
+                            rect 0,8 4x4 fill=#3d4252ff
+                            rect 8,8 4x4 fill=#3d4252ff
+                            rect 4,12 4x2 fill=#3d4252ff
+                            rect 12,12 2x2 fill=#3d4252ff
+                          end
                         end
                       end
-                    end
-                    element group
-                      rect 24,47 16x16 fill=#2663ebcc border=1 border-color=#63697aff radius=8
+                      element group
+                        rect 24,47 16x16 fill=#2663ebcc border=1 border-color=#63697aff radius=8
+                      end
                     end
                   end
                 end
-              end
-              element group
                 element group
-                  matrix 1,0,0,1,44,39
-                    text 0,8 9x16.8 "#" size=14 family=sans-serif weight=400 color=#99a1b8ff lang=en
+                  element group
+                    matrix 1,0,0,1,44,39
+                      text 0,8 9x16.8 "#" size=14 family=sans-serif weight=400 color=#99a1b8ff lang=en
+                    end
                   end
-                end
-                element textbox
-                  matrix 1,0,0,1,53,39
-                    clip 0,0 228x32
-                      text 0,8 228.13x16.8 "2663ebcc" size=14 family=sans-serif weight=400 color=#ebedf5ff line-height=1.2 wrap=none
+                  element textbox
+                    matrix 1,0,0,1,53,39
+                      clip 0,0 228x32
+                        text 0,8 228.13x16.8 "2663ebcc" size=14 family=sans-serif weight=400 color=#ebedf5ff line-height=1.2 wrap=none
+                      end
                     end
                   end
                 end
-              end
-              element group
                 element group
                   element group
                     element group
                       element group
-                        element button
-                          element drawing
-                            matrix 1,0,0,1,295,52
-                              path M0,0 L6,6 L12,0 stroke=1.5 stroke-color=#ebedf5ff
+                        element group
+                          element button
+                            element drawing
+                              matrix 1,0,0,1,295,52
+                                path M0,0 L6,6 L12,0 stroke=1.5 stroke-color=#ebedf5ff
+                              end
                             end
                           end
                         end
@@ -306,24 +308,26 @@ element group
                             element group
                               rect 0,238 77x32 fill=#12141cff border=1 border-color=#63697aff radius=10
                               element group
-                                element combobox
-                                  element group
-                                    clip 12,-1000000 29x2000000
-                                      matrix 1,0,0,1,12,238
-                                        text 0,8 29x16.8 "RGB" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
+                                element group
+                                  element combobox
+                                    element group
+                                      clip 12,-1000000 29x2000000
+                                        matrix 1,0,0,1,12,238
+                                          text 0,8 29x16.8 "RGB" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
+                                        end
                                       end
+                                    end
+                                  end
+                                  element group
+                                    element group
                                     end
                                   end
                                 end
                                 element group
-                                  element group
-                                  end
-                                end
-                              end
-                              element group
-                                element drawing
-                                  matrix 1,0,0,1,55,251
-                                    path M0,0 L6,6 L12,0 stroke=1.5 stroke-color=#ebedf5b3
+                                  element drawing
+                                    matrix 1,0,0,1,55,251
+                                      path M0,0 L6,6 L12,0 stroke=1.5 stroke-color=#ebedf5b3
+                                    end
                                   end
                                 end
                               end
@@ -333,10 +337,12 @@ element group
                                 element group
                                   element group
                                     rect 81,238 52x32 fill=#12141cff border=1 border-color=#63697aff radius=10
-                                    element spinbutton
-                                      matrix 1,0,0,1,93,238
-                                        clip 0,0 28x32
-                                          text 0,8 28x16.8 "38" size=14 family=sans-serif weight=400 color=#ebedf5ff line-height=1.2 wrap=none
+                                    element group
+                                      element spinbutton
+                                        matrix 1,0,0,1,93,238
+                                          clip 0,0 28x32
+                                            text 0,8 28x16.8 "38" size=14 family=sans-serif weight=400 color=#ebedf5ff line-height=1.2 wrap=none
+                                          end
                                         end
                                       end
                                     end
@@ -350,10 +356,12 @@ element group
                                 element group
                                   element group
                                     rect 135,238 52x32 fill=#12141cff border=1 border-color=#63697aff radius=10
-                                    element spinbutton
-                                      matrix 1,0,0,1,147,238
-                                        clip 0,0 28x32
-                                          text 0,8 28x16.8 "99" size=14 family=sans-serif weight=400 color=#ebedf5ff line-height=1.2 wrap=none
+                                    element group
+                                      element spinbutton
+                                        matrix 1,0,0,1,147,238
+                                          clip 0,0 28x32
+                                            text 0,8 28x16.8 "99" size=14 family=sans-serif weight=400 color=#ebedf5ff line-height=1.2 wrap=none
+                                          end
                                         end
                                       end
                                     end
@@ -367,10 +375,12 @@ element group
                                 element group
                                   element group
                                     rect 189,238 51x32 fill=#12141cff border=1 border-color=#63697aff radius=10
-                                    element spinbutton
-                                      matrix 1,0,0,1,201,238
-                                        clip 0,0 27x32
-                                          text 0,8 27.75x16.8 "235" size=14 family=sans-serif weight=400 color=#ebedf5ff line-height=1.2 wrap=none
+                                    element group
+                                      element spinbutton
+                                        matrix 1,0,0,1,201,238
+                                          clip 0,0 27x32
+                                            text 0,8 27.75x16.8 "235" size=14 family=sans-serif weight=400 color=#ebedf5ff line-height=1.2 wrap=none
+                                          end
                                         end
                                       end
                                     end
@@ -384,10 +394,12 @@ element group
                                 element group
                                   element group
                                     rect 242,238 52x32 fill=#12141cff border=1 border-color=#63697aff radius=10
-                                    element spinbutton
-                                      matrix 1,0,0,1,254,238
-                                        clip 0,0 28x32
-                                          text 0,8 28x16.8 "80" size=14 family=sans-serif weight=400 color=#ebedf5ff line-height=1.2 wrap=none
+                                    element group
+                                      element spinbutton
+                                        matrix 1,0,0,1,254,238
+                                          clip 0,0 28x32
+                                            text 0,8 28x16.8 "80" size=14 family=sans-serif weight=400 color=#ebedf5ff line-height=1.2 wrap=none
+                                          end
                                         end
                                       end
                                     end

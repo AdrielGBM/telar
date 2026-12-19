@@ -204,3 +204,26 @@ canvas.click_outside(by_role(Role::Dialog).named("Departure"))?;
 canvas.expect_absent(by_role(Role::Dialog))?;
 canvas.expect_focused(choose)?;
 canvas.expect_value(field, "Mar 18, 2024, 9:30\u{202f}PM")?;
+
+[preview "Message composer" values(message:signal(String::new()), replying:signal(true)) tags:[stateful] matrix:themes]
+text_input label:"Message" label_hidden placeholder:"Message" value:message multiline rows:1 max_rows:6 width:360
+    col slot:"header"
+        if replying.get()
+            row align:center gap:8
+                text "Replying to Dana: are we still on for Friday?" grow:1 shrink:1 min_width:0
+                button icon:Mark::Close label:"Cancel reply" size:small variant:ghost tone:ink on_press:(move || replying.set(false))
+    row slot:"footer" align:center justify:between
+        button icon:Mark::Plus label:"Attach" size:small variant:ghost tone:ink
+        button label:"Send" size:small disabled:(message.with(String::is_empty)) on_press:(move || message.set(String::new()))
+
+[play]
+let field = by_role(Role::MultilineTextInput).named("Message");
+let send = by_role(Role::Button).named("Send");
+canvas.expect_text("Replying to Dana: are we still on for Friday?")?;
+canvas.expect_disabled(send.clone(), true)?;
+canvas.type_text(field.clone(), "Yes, at noon")?;
+canvas.expect_disabled(send.clone(), false)?;
+canvas.click(send.clone())?;
+canvas.expect_value(field, "")?;
+canvas.click(by_role(Role::Button).named("Cancel reply"))?;
+canvas.expect_no_text("Replying to Dana: are we still on for Friday?")?;

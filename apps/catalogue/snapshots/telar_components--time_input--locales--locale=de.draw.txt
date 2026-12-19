@@ -12,36 +12,38 @@ element group
           end
           element group
             rect 250,295 301x32 fill=#f5f7fcff border=1 border-color=#7e8398ff radius=10
-            element namedgroup
-              element group
-                element spinbutton
-                  matrix 1,0,0,1,262,295
-                    clip 0,0 24x32
-                      text 0,8 24x16.8 "16" size=14 family=sans-serif weight=400 color=#171a2eff align=center line-height=1.2 wrap=none
+            element group
+              element namedgroup
+                element group
+                  element spinbutton
+                    matrix 1,0,0,1,262,295
+                      clip 0,0 24x32
+                        text 0,8 24x16.8 "16" size=14 family=sans-serif weight=400 color=#171a2eff align=center line-height=1.2 wrap=none
+                      end
                     end
                   end
-                end
-                element group
-                  matrix 1,0,0,1,286,295
-                    text 0,8 4.05x16.8 ":" size=14 family=sans-serif weight=400 color=#616680ff lang=de
-                  end
-                end
-                element spinbutton
-                  matrix 1,0,0,1,290,295
-                    clip 0,0 24x32
-                      text 0,8 24x16.8 "05" size=14 family=sans-serif weight=400 color=#171a2eff align=center line-height=1.2 wrap=none
+                  element group
+                    matrix 1,0,0,1,286,295
+                      text 0,8 4.05x16.8 ":" size=14 family=sans-serif weight=400 color=#616680ff lang=de
                     end
                   end
-                end
-                element group
-                  matrix 1,0,0,1,314,295
-                    text 0,8 4.05x16.8 ":" size=14 family=sans-serif weight=400 color=#616680ff lang=de
+                  element spinbutton
+                    matrix 1,0,0,1,290,295
+                      clip 0,0 24x32
+                        text 0,8 24x16.8 "05" size=14 family=sans-serif weight=400 color=#171a2eff align=center line-height=1.2 wrap=none
+                      end
+                    end
                   end
-                end
-                element spinbutton
-                  matrix 1,0,0,1,318,295
-                    clip 0,0 24x32
-                      text 0,8 24x16.8 "00" size=14 family=sans-serif weight=400 color=#171a2eff align=center line-height=1.2 wrap=none
+                  element group
+                    matrix 1,0,0,1,314,295
+                      text 0,8 4.05x16.8 ":" size=14 family=sans-serif weight=400 color=#616680ff lang=de
+                    end
+                  end
+                  element spinbutton
+                    matrix 1,0,0,1,318,295
+                      clip 0,0 24x32
+                        text 0,8 24x16.8 "00" size=14 family=sans-serif weight=400 color=#171a2eff align=center line-height=1.2 wrap=none
+                      end
                     end
                   end
                 end

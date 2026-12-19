@@ -19,44 +19,46 @@ element group
                   element group
                     element group
                       element group
-                        rect 321,273 68x24 fill=#4261edff border=1 border-color=#00000000 radius=6
                         element group
-                          element group
-                            matrix 1,0,0,1,329,273
-                              text 0,5 28x14.28 "Draft" size=11.9 family=sans-serif weight=400 color=#ffffffff wrap=none lang=en
-                            end
-                          end
-                        end
-                        element group
+                          rect 321,273 68x24 fill=#4261edff border=1 border-color=#00000000 radius=6
                           element group
                             element group
-                              element button
-                                element drawing
-                                  matrix 1,0,0,1,373,281
-                                    path M0,0 L8,8 M8,0 L0,8 stroke=1.5 stroke-color=#ffffffff
+                              matrix 1,0,0,1,329,273
+                                text 0,5 28x14.28 "Draft" size=11.9 family=sans-serif weight=400 color=#ffffffff wrap=none lang=en
+                              end
+                            end
+                          end
+                          element group
+                            element group
+                              element group
+                                element button
+                                  element drawing
+                                    matrix 1,0,0,1,373,281
+                                      path M0,0 L8,8 M8,0 L0,8 stroke=1.5 stroke-color=#ffffffff
+                                    end
                                   end
                                 end
                               end
                             end
                           end
                         end
-                      end
-                      element group
-                        rect 321,299 81x24 fill=#4261edff border=1 border-color=#00000000 radius=6
                         element group
-                          element group
-                            matrix 1,0,0,1,329,299
-                              text 0,5 41.16x14.28 "Locked" size=11.9 family=sans-serif weight=400 color=#ffffffff wrap=none lang=en
-                            end
-                          end
-                        end
-                        element group
+                          rect 321,299 81x24 fill=#4261edff border=1 border-color=#00000000 radius=6
                           element group
                             element group
-                              element button
-                                element drawing
-                                  matrix 1,0,0,1,386,307
-                                    path M0,0 L8,8 M8,0 L0,8 stroke=1.5 stroke-color=#ffffffff
+                              matrix 1,0,0,1,329,299
+                                text 0,5 41.16x14.28 "Locked" size=11.9 family=sans-serif weight=400 color=#ffffffff wrap=none lang=en
+                              end
+                            end
+                          end
+                          element group
+                            element group
+                              element group
+                                element button
+                                  element drawing
+                                    matrix 1,0,0,1,386,307
+                                      path M0,0 L8,8 M8,0 L0,8 stroke=1.5 stroke-color=#ffffffff
+                                    end
                                   end
                                 end
                               end
@@ -65,24 +67,24 @@ element group
                         end
                       end
                     end
-                  end
-                  element combobox
-                    matrix 1,0,0,1,321,325
-                      clip 0,0 142x24
-                        text 0,4 142x16.8 "Add a tag" size=14 family=sans-serif weight=400 color=#171a2eb3 line-height=1.2 wrap=none
-                        rect 0,4 1.5x16.8 fill=#171a2eff
+                    element combobox
+                      matrix 1,0,0,1,321,325
+                        clip 0,0 142x24
+                          text 0,4 142x16.8 "Add a tag" size=14 family=sans-serif weight=400 color=#171a2eb3 line-height=1.2 wrap=none
+                          rect 0,4 1.5x16.8 fill=#171a2eff
+                        end
                       end
                     end
                   end
                 end
+                element group
+                end
               end
               element group
-              end
-            end
-            element group
-              element drawing
-                matrix 1,0,0,1,469,308
-                  path M0,0 L6,6 L12,0 stroke=1.5 stroke-color=#171a2eb3
+                element drawing
+                  matrix 1,0,0,1,469,308
+                    path M0,0 L6,6 L12,0 stroke=1.5 stroke-color=#171a2eb3
+                  end
                 end
               end
             end
