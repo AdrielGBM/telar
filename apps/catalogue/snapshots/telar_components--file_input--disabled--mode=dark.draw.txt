@@ -1,0 +1,123 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#1c1f29ff
+  element group
+    element group
+      element group
+        element group
+          element group
+            matrix 1,0,0,1,16,16
+              text 0,2 340x14.28 "Photos" size=11.9 family=sans-serif weight=400 color=#99a1b8ff lang=en
+            end
+          end
+          element namedgroup
+            element group
+              rect 16,39 340x32 fill=#12141cff border=1 border-color=#99a1b8ff radius=10
+              element group
+                element group
+                  element group
+                    matrix 1,0,0,1,28,39
+                      text 0,8 40.11x16.8 "3 files" size=14 family=sans-serif weight=400 color=#99a1b8ff clamp=1 ellipsis=true lang=en
+                    end
+                  end
+                end
+                element group
+                  element group
+                    element group
+                      element group
+                        element button
+                          element drawing
+                            matrix 1,0,0,1,244,51
+                              path M0,0 L8,8 M8,0 L0,8 stroke=1.5 stroke-color=#99a1b8ff
+                            end
+                          end
+                        end
+                      end
+                    end
+                    element button
+                      rect 262,43 90x24 fill=#99a1b81a radius=6
+                      element group
+                        matrix 1,0,0,1,271,43
+                          text 0,5 72.02x14.7 "Choose files" size=12.25 family=sans-serif weight=400 color=#99a1b8ff wrap=none lang=en
+                        end
+                      end
+                    end
+                  end
+                end
+              end
+            end
+            element group
+              element group
+                matrix 1,0,0,1,16,73
+                  text 0,4 262x16.8 "harbor-at-dawn.jpg" size=14 family=sans-serif weight=400 color=#ebedf5ff clamp=1 ellipsis=true lang=en
+                end
+              end
+              element group
+                matrix 1,0,0,1,282,73
+                  text 0,4 46.44x16.8 "2.5 MB" size=14 family=sans-serif weight=400 color=#99a1b8ff lang=en
+                end
+              end
+              element group
+                element group
+                  element button
+                    element drawing
+                      matrix 1,0,0,1,340,81
+                        path M0,0 L8,8 M8,0 L0,8 stroke=1.5 stroke-color=#99a1b8ff
+                      end
+                    end
+                  end
+                end
+              end
+            end
+            element group
+              element group
+                matrix 1,0,0,1,16,99
+                  text 0,4 263x16.8 "lighthouse.png" size=14 family=sans-serif weight=400 color=#ebedf5ff clamp=1 ellipsis=true lang=en
+                end
+              end
+              element group
+                matrix 1,0,0,1,283,99
+                  text 0,4 45.41x16.8 "812 KB" size=14 family=sans-serif weight=400 color=#99a1b8ff lang=en
+                end
+              end
+              element group
+                element group
+                  element button
+                    element drawing
+                      matrix 1,0,0,1,340,107
+                        path M0,0 L8,8 M8,0 L0,8 stroke=1.5 stroke-color=#99a1b8ff
+                      end
+                    end
+                  end
+                end
+              end
+            end
+            element group
+              element group
+                matrix 1,0,0,1,16,125
+                  text 0,4 271.48x16.8 "map-sketch.svg" size=14 family=sans-serif weight=400 color=#ebedf5ff clamp=1 ellipsis=true lang=en
+                end
+              end
+              element group
+                matrix 1,0,0,1,291,125
+                  text 0,4 37x16.8 "15 KB" size=14 family=sans-serif weight=400 color=#99a1b8ff lang=en
+                end
+              end
+              element group
+                element group
+                  element button
+                    element drawing
+                      matrix 1,0,0,1,340,133
+                        path M0,0 L8,8 M8,0 L0,8 stroke=1.5 stroke-color=#99a1b8ff
+                      end
+                    end
+                  end
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end

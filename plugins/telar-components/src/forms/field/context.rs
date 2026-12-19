@@ -206,6 +206,8 @@ pub enum MissingValue {
     Check,
     /// An option to choose, as a select's, a combobox's, a radio group's or a toggle group's.
     Choice,
+    /// A file to pick, as a file input's.
+    File,
 }
 
 impl MissingValue {
@@ -214,6 +216,7 @@ impl MissingValue {
             Self::Text => strings::FILL_IN,
             Self::Check => strings::CHECK_TO_CONTINUE,
             Self::Choice => strings::CHOOSE_ONE,
+            Self::File => strings::CHOOSE_A_FILE,
         }
     }
 }

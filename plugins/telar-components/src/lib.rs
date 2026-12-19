@@ -102,6 +102,9 @@ mod field_group_test;
 #[path = "forms/field/field.test.rs"]
 mod field_test;
 #[cfg(test)]
+#[path = "controls/file_input/file_input.test.rs"]
+mod file_input_test;
+#[cfg(test)]
 #[path = "focus_ring.test.rs"]
 mod focus_ring_test;
 #[cfg(test)]
@@ -218,6 +221,7 @@ pub use controls::combobox::combobox::{ComboboxProps, ComboboxTokens, combobox};
 pub use controls::date_input::date_input::{DateInputProps, date_input};
 pub use controls::date_picker::date_picker::{DatePickerProps, date_picker};
 pub use controls::date_picker::days::{DatePreset, DateRange, today};
+pub use controls::file_input::file_input::{FileInputProps, file_input};
 pub use controls::input_frame::input_frame::{InputFrameProps, input_frame};
 pub use controls::number_input::number_input::{
     Format, NumberButtons, NumberInputProps, NumberInputTokens, Parse, number_input,

@@ -11,6 +11,14 @@ pub(crate) const CHARACTERS_OF: &str = "characters_of";
 pub(crate) const CHECK_TO_CONTINUE: &str = "check_to_continue";
 pub(crate) const CHOOSE_COLOR: &str = "choose_color";
 pub(crate) const CHOOSE_DATE: &str = "choose_date";
+pub(crate) const CHOOSE_FILE: &str = "choose_file";
+pub(crate) const CHOOSE_FILES: &str = "choose_files";
+pub(crate) const CHOOSE_A_FILE: &str = "choose_a_file";
+pub(crate) const FILES_CHOSEN: &str = "files_chosen";
+pub(crate) const KILOBYTES: &str = "kilobytes";
+pub(crate) const MEGABYTES: &str = "megabytes";
+pub(crate) const NO_FILE_CHOSEN: &str = "no_file_chosen";
+pub(crate) const REMOVE_FILE: &str = "remove_file";
 pub(crate) const CHOOSE_ONE: &str = "choose_one";
 pub(crate) const CLEAR: &str = "clear";
 pub(crate) const CLOSE: &str = "close";
@@ -182,6 +190,14 @@ static CATALOG: Catalog = Catalog {
             ],
         },
         Entry {
+            key: CHOOSE_A_FILE,
+            messages: &[
+                (locale_tag!("ar"), Message::Plain("اختر ملفًا.")),
+                (locale_tag!("en"), Message::Plain("Choose a file.")),
+                (locale_tag!("es"), Message::Plain("Elige un archivo.")),
+            ],
+        },
+        Entry {
             key: CHOOSE_COLOR,
             messages: &[
                 (locale_tag!("ar"), Message::Plain("اختيار اللون")),
@@ -195,6 +211,22 @@ static CATALOG: Catalog = Catalog {
                 (locale_tag!("ar"), Message::Plain("اختيار التاريخ")),
                 (locale_tag!("en"), Message::Plain("Choose date")),
                 (locale_tag!("es"), Message::Plain("Elegir fecha")),
+            ],
+        },
+        Entry {
+            key: CHOOSE_FILE,
+            messages: &[
+                (locale_tag!("ar"), Message::Plain("اختيار ملف")),
+                (locale_tag!("en"), Message::Plain("Choose file")),
+                (locale_tag!("es"), Message::Plain("Elegir archivo")),
+            ],
+        },
+        Entry {
+            key: CHOOSE_FILES,
+            messages: &[
+                (locale_tag!("ar"), Message::Plain("اختيار ملفات")),
+                (locale_tag!("en"), Message::Plain("Choose files")),
+                (locale_tag!("es"), Message::Plain("Elegir archivos")),
             ],
         },
         Entry {
@@ -402,6 +434,23 @@ static CATALOG: Catalog = Catalog {
             ],
         },
         Entry {
+            key: FILES_CHOSEN,
+            messages: &[
+                (
+                    locale_tag!("ar"),
+                    Message::Format(&[Part::Lit("عدد الملفات: "), Part::Arg("count")]),
+                ),
+                (
+                    locale_tag!("en"),
+                    Message::Format(&[Part::Arg("count"), Part::Lit(" files")]),
+                ),
+                (
+                    locale_tag!("es"),
+                    Message::Format(&[Part::Arg("count"), Part::Lit(" archivos")]),
+                ),
+            ],
+        },
+        Entry {
             key: FILL_IN,
             messages: &[
                 (locale_tag!("ar"), Message::Plain("املأ هذا الحقل.")),
@@ -458,6 +507,23 @@ static CATALOG: Catalog = Catalog {
             ],
         },
         Entry {
+            key: KILOBYTES,
+            messages: &[
+                (
+                    locale_tag!("ar"),
+                    Message::Format(&[Part::Arg("count"), Part::Lit(" ك.ب")]),
+                ),
+                (
+                    locale_tag!("en"),
+                    Message::Format(&[Part::Arg("count"), Part::Lit(" KB")]),
+                ),
+                (
+                    locale_tag!("es"),
+                    Message::Format(&[Part::Arg("count"), Part::Lit(" kB")]),
+                ),
+            ],
+        },
+        Entry {
             key: LIGHTNESS,
             messages: &[
                 (locale_tag!("ar"), Message::Plain("الإضاءة")),
@@ -479,6 +545,23 @@ static CATALOG: Catalog = Catalog {
                 (locale_tag!("ar"), Message::Plain("تكبير")),
                 (locale_tag!("en"), Message::Plain("Maximize")),
                 (locale_tag!("es"), Message::Plain("Maximizar")),
+            ],
+        },
+        Entry {
+            key: MEGABYTES,
+            messages: &[
+                (
+                    locale_tag!("ar"),
+                    Message::Format(&[Part::Arg("count"), Part::Lit(" م.ب")]),
+                ),
+                (
+                    locale_tag!("en"),
+                    Message::Format(&[Part::Arg("count"), Part::Lit(" MB")]),
+                ),
+                (
+                    locale_tag!("es"),
+                    Message::Format(&[Part::Arg("count"), Part::Lit(" MB")]),
+                ),
             ],
         },
         Entry {
@@ -527,6 +610,14 @@ static CATALOG: Catalog = Catalog {
                 (locale_tag!("ar"), Message::Plain("السنوات التالية")),
                 (locale_tag!("en"), Message::Plain("Later years")),
                 (locale_tag!("es"), Message::Plain("Años siguientes")),
+            ],
+        },
+        Entry {
+            key: NO_FILE_CHOSEN,
+            messages: &[
+                (locale_tag!("ar"), Message::Plain("لم يتم اختيار ملف")),
+                (locale_tag!("en"), Message::Plain("No file chosen")),
+                (locale_tag!("es"), Message::Plain("Ningún archivo elegido")),
             ],
         },
         Entry {
@@ -672,6 +763,23 @@ static CATALOG: Catalog = Catalog {
                 (
                     locale_tag!("es"),
                     Message::Format(&[Part::Lit("Quitar "), Part::Arg("label")]),
+                ),
+            ],
+        },
+        Entry {
+            key: REMOVE_FILE,
+            messages: &[
+                (
+                    locale_tag!("ar"),
+                    Message::Format(&[Part::Lit("إزالة "), Part::Arg("name")]),
+                ),
+                (
+                    locale_tag!("en"),
+                    Message::Format(&[Part::Lit("Remove "), Part::Arg("name")]),
+                ),
+                (
+                    locale_tag!("es"),
+                    Message::Format(&[Part::Lit("Quitar "), Part::Arg("name")]),
                 ),
             ],
         },

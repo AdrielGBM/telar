@@ -1,0 +1,179 @@
+[logic]
+use crate::forms::field::context::{FieldContext, MissingValue};
+use crate::forms::field_group::context::FieldGroupContext;
+use crate::shared::Mark;
+use crate::{LabelPlacement, TextInputTokens, shared, strings};
+use telar::files::{self, FileDialog, FileFilter, PickedFile};
+use telar::{NodeId, use_membership};
+use telar_i18n::{Decimal, format_number};
+
+/// A field files are picked into through the platform's file picker: a framed box, as a [`text_input`](crate::text_input)'s, that names what was picked, with a button at its end that opens the picker and, while it holds files, one that clears them. With [`multiple`](Self::multiple), each file picked is listed under the frame with its size and a button that removes it alone.
+///
+/// A pick replaces what the field held; canceling the picker leaves it as it was. The picker offers the files [`filters`](Self::filters) accept, and every file where there are none. A reader calls the group by its `label` and hears what the frame names.
+///
+/// Inside a [`field`](crate::field), its group is described by the field's description and errors, the field misses a value while it holds no file, with the required mark after its caption while the field is required, and its frame is drawn in the danger tone while invalid. Inside a [`field_group`](crate::field_group), it is disabled while the group is.
+pub struct Props {
+    /// The bound files. `None` (the default) is uncontrolled, starting with none.
+    #[props(some, into, default)]
+    pub value: Option<RwSignal<Vec<PickedFile>>>,
+    /// Picks any number of files rather than one, and lists them under the frame. Off by default.
+    #[props(default)]
+    pub multiple: bool,
+    /// The kinds of file the picker offers, each a name the user reads and the extensions it accepts. Empty (the default) offers every file.
+    #[props(default)]
+    pub filters: Vec<FileFilter>,
+    /// A small caption stacked above the frame, and what a reader calls the field and the picker's title.
+    #[props(into)]
+    pub label: Reactive<String>,
+    /// Where the caption stands: above the frame (the default) or beside it, at its start.
+    #[props(default)]
+    pub label_placement: LabelPlacement,
+    /// What qualifies the caption, drawn after it on its line. Not part of the name a reader calls the field by.
+    #[props(default)]
+    pub label_note: Children,
+    /// Leaves the caption undrawn while it stays the name a reader hears. A component that takes a `label` and this flag means the same by it.
+    #[props(default)]
+    pub label_hidden: bool,
+    /// How large the field is drawn: the frame's height, padding and text, its buttons, the caption and the list, as [`ControlSize`] works them out.
+    #[props(default)]
+    pub size: ControlSize,
+    /// Whether the field is unavailable. While true, or while a [`field_group`](crate::field_group) it is in is disabled, its buttons take no press, are skipped by Tab and announced as disabled, and it draws muted.
+    #[props(into, default)]
+    pub disabled: Reactive<bool>,
+    /// Fires with the files every change leaves the field holding: a pick, a clear, a removal.
+    #[props(some, default)]
+    pub on_change: Option<Handler<fn(Vec<PickedFile>)>>,
+    /// Amends the paint of the frame, the field's **principal surface**. See [`telar::SurfaceStyle`] for when a theme token or [`TextInputTokens`] is the right instrument instead.
+    #[props(some, default)]
+    pub style: Option<SurfaceAmendment>,
+}
+
+/// `bytes` as a reader reads a file's size: whole kilobytes up to a megabyte, never below one, then megabytes to a tenth, in the locale's digits.
+fn written_size(bytes: u64) -> String {
+    match bytes < 1_000_000 {
+        true => {
+            let kilobytes = bytes.div_ceil(1_000).max(1);
+            strings::text_with(strings::KILOBYTES, &[("count", &format_number(kilobytes))])
+        }
+        false => {
+            let tenths = (bytes + 50_000) / 100_000;
+            let mut megabytes = Decimal::from(tenths);
+            megabytes.multiply_pow10(-1);
+            strings::text_with(strings::MEGABYTES, &[("count", &format_number(megabytes))])
+        }
+    }
+}
+
+let size = props.size;
+let multiple = props.multiple;
+let value = props.value.unwrap_or_else(|| signal(Vec::new()));
+let note: RwSignal<Option<NodeId>> = signal(None);
+let field = use_membership::<FieldContext>();
+let group_of = use_membership::<FieldGroupContext>();
+let unavailable = {
+    let (own, group_of) = (props.disabled.clone(), group_of.clone());
+    move || own.get() || group_of.as_ref().is_some_and(FieldGroupContext::disabled)
+};
+let invalid = {
+    let field = field.clone();
+    move || field.as_ref().is_some_and(FieldContext::invalid)
+};
+let required = {
+    let field = field.clone();
+    move || field.as_ref().is_some_and(FieldContext::required)
+};
+let described = {
+    let field = field.clone();
+    move || field.as_ref().and_then(FieldContext::description)
+};
+if let Some(field) = &field {
+    field.prefers_width(move || TextInputTokens::current().width(size));
+    field.missing_when(MissingValue::File, move || value.with(Vec::is_empty));
+}
+let changed = {
+    let on_change = props.on_change.clone();
+    move |files: Vec<PickedFile>| {
+        value.set(files.clone());
+        if let Some(on_change) = &on_change {
+            on_change.run(files);
+        }
+    }
+};
+let choose = {
+    let (label, filters, changed) = (props.label.clone(), props.filters.clone(), changed.clone());
+    move || {
+        let request = FileDialog {
+            title: Some(label.get()),
+            filters: filters.clone(),
+            ..FileDialog::default()
+        };
+        let changed = changed.clone();
+        let picked = move |files: Vec<PickedFile>| {
+            if !files.is_empty() {
+                changed(files);
+            }
+        };
+        let _task = match multiple {
+            true => files::open_files(request, picked),
+            false => files::open_file(request, move |file| picked(file.into_iter().collect())),
+        };
+    }
+};
+let clear = {
+    let changed = changed.clone();
+    move || changed(Vec::new())
+};
+let remove = {
+    let changed = changed.clone();
+    move |at: usize| {
+        let mut files = value.get();
+        if at < files.len() {
+            files.remove(at);
+            changed(files);
+        }
+    }
+};
+let named = move || {
+    value.with(|files| match files.as_slice() {
+        [] => strings::text(strings::NO_FILE_CHOSEN),
+        [file] => file.name().to_string(),
+        many => strings::text_with(strings::FILES_CHOSEN, &[("count", &format_number(many.len() as u64))]),
+    })
+};
+let holding = move || value.with(|files| !files.is_empty());
+let listed = move || value.get().into_iter().enumerate().collect::<Vec<_>>();
+let has_caption = !props.label_hidden && shared::is_captioned(&props.label);
+let preferred = || Reactive::of(move || TextInputTokens::current().width(size));
+let caption_width = (field.is_none() && has_caption).then(preferred);
+let frame_width = (field.is_none() && !has_caption).then(preferred);
+let caption_mark = field.is_some().then(|| Reactive::of(required.clone()));
+let caption = match props.label_hidden {
+    true => Reactive::default(),
+    false => props.label.clone(),
+};
+let choose_label = match multiple {
+    true => strings::CHOOSE_FILES,
+    false => strings::CHOOSE_FILE,
+};
+
+[view]
+captioned size:size label:caption placement:(props.label_placement) note:(props.label_note.clone()) note_id:note required:caption_mark preferred_width:caption_width
+    col role:namedgroup a11y_label:(props.label.get()) described:(described()) gap:(shared::gap_xs(size))
+        input_frame size:size disabled:(unavailable()) invalid:(invalid()) preferred_width:frame_width style:props.style
+            row align:center grow:1 min_width:0 height:(shared::control_height(size)) font_size:(size.text_scale())em
+                    color:(if holding() { $text.ink } else { shared::muted() })
+                text "{named()}" lines:1 ellipsis
+            row slot:"trailing" align:center gap:(shared::gap_xs(size))
+                if holding()
+                    button icon:Mark::Close label:(strings::text(strings::CLEAR)) variant:ghost tone:ink size:small
+                            disabled:(unavailable()) on_press:(clear.clone())
+                button label:(strings::text(choose_label)) variant:soft tone:ink size:small
+                        disabled:(unavailable()) on_press:(choose.clone())
+        if multiple
+            for (at, file) in listed() key (*at, file.name().to_string(), file.size())
+                row align:center gap:(shared::gap_sm(size)) font_size:(size.text_scale())em
+                    text "{file.name()}" lines:1 ellipsis grow:1 min_width:0
+                    if let Some(bytes) = file.size()
+                        text "{written_size(bytes)}" color:(shared::muted()) shrink:0
+                    button icon:Mark::Close label:(strings::text_with(strings::REMOVE_FILE, &[("name", file.name())])) variant:ghost tone:ink size:small
+                            disabled:(unavailable()) on_press:({ let remove = remove.clone(); move || remove(at) })

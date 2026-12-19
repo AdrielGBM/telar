@@ -33,3 +33,13 @@ pub const BACKGROUND_WORK: Page = Page {
             "spawn_stream hands the worker an Emitter, and each value it emits reaches the callback in order; the Task it returns cancels the stream, which a long worker notices by polling is_canceled.";
     ],
 };
+
+pub const FILES: Page = Page {
+    intro: "Files come from the platform's own picker and go back through its own save, on every target: a native dialog on a desktop, the browser's file input and download, the system document picker on Android.",
+    concepts: concepts![
+        platform/files/pick(PickProps) "Pick and read" =>
+            "file_input opens the picker through open_file or open_files and holds what was picked as PickedFiles: a name, a size where the platform knows it, and bytes read_file brings back to a callback on the UI thread, with no path assumed, since neither a browser nor Android gives one.";
+        platform/files/save(SaveProps) "Save" =>
+            "save_file asks where to put the bytes it is handed and writes them, answering whether it did: a save dialog on a desktop, a new document on Android, a download in a browser, which cannot tell whether the person kept it.";
+    ],
+};
