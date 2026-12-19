@@ -1,0 +1,112 @@
+use std::cell::RefCell;
+use std::rc::Rc;
+use std::sync::Arc;
+use std::time::{Duration, Instant};
+
+use services_core::{FileDialogs, PickedSource, Reply};
+use test_process::OwnProcess;
+
+use super::*;
+
+fn delivered<T: 'static>(ask: impl FnOnce(Box<dyn FnOnce(T)>) -> Task) -> T {
+    let got: Rc<RefCell<Option<T>>> = Rc::default();
+    let sink = Rc::clone(&got);
+    let _task = ask(Box::new(move |value| *sink.borrow_mut() = Some(value)));
+    let deadline = Instant::now() + Duration::from_secs(5);
+    loop {
+        reactive_core::drain_tasks();
+        if let Some(value) = got.borrow_mut().take() {
+            return value;
+        }
+        assert!(Instant::now() < deadline, "nothing was delivered");
+        std::thread::sleep(Duration::from_millis(1));
+    }
+}
+
+struct Handed(&'static [u8]);
+
+impl PickedSource for Handed {
+    fn read(&self, reply: Reply<std::io::Result<Vec<u8>>>) {
+        let bytes = self.0.to_vec();
+        std::thread::spawn(move || reply(Ok(bytes)));
+    }
+}
+
+/// A chooser that answers from a thread of its own after it returns, as a browser's or Android's does from the platform's callback.
+struct Later;
+
+impl FileDialogs for Later {
+    fn open(&self, request: FileDialog, multiple: bool, reply: Reply<Vec<PickedFile>>) {
+        let count = if multiple { 2 } else { 1 };
+        let name = request.file_name.unwrap_or_default();
+        std::thread::spawn(move || {
+            std::thread::sleep(Duration::from_millis(10));
+            let picked = (0..count)
+                .map(|_| PickedFile::new(name.clone(), Some(5), Arc::new(Handed(b"hello"))))
+                .collect();
+            reply(picked);
+        });
+    }
+
+    fn save(&self, _: FileDialog, contents: Vec<u8>, reply: Reply<bool>) {
+        std::thread::spawn(move || reply(!contents.is_empty()));
+    }
+}
+
+#[test]
+fn with_no_chooser_every_dialog_answers_as_canceled() {
+    OwnProcess::new(
+        module_path!(),
+        "with_no_chooser_every_dialog_answers_as_canceled",
+    )
+    .run(|| {
+        assert!(delivered(|done| open_file(FileDialog::new(), done)).is_none());
+        assert!(delivered(|done| open_files(FileDialog::new(), done)).is_empty());
+        assert!(!delivered(|done| save_file(
+            FileDialog::new(),
+            b"x".to_vec(),
+            done
+        )));
+    });
+}
+
+#[test]
+fn a_chooser_that_answers_later_delivers_on_this_thread() {
+    OwnProcess::new(
+        module_path!(),
+        "a_chooser_that_answers_later_delivers_on_this_thread",
+    )
+    .run(|| {
+        services_core::set_file_dialogs(Arc::new(Later));
+        let request = FileDialog::new().file_name("photo.png");
+
+        let one = delivered(|done| open_file(request.clone(), done)).expect("a file was picked");
+        assert_eq!(
+            (one.name(), one.size(), one.path()),
+            ("photo.png", Some(5), None)
+        );
+        assert_eq!(delivered(|done| open_files(request.clone(), done)).len(), 2);
+        assert_eq!(delivered(|done| read_file(&one, done)).unwrap(), b"hello");
+
+        assert!(delivered(|done| save_file(
+            request.clone(),
+            b"x".to_vec(),
+            done
+        )));
+        assert!(!delivered(|done| save_file(request, Vec::new(), done)));
+    });
+}
+
+#[test]
+fn a_file_picked_from_disk_reads_its_bytes() {
+    let path = std::env::temp_dir().join(format!("telar-read-file-{}.txt", std::process::id()));
+    std::fs::write(&path, b"on disk").unwrap();
+    let file = PickedFile::from_path(path.clone());
+    assert_eq!(
+        delivered(|done| read_file(&file, done)).unwrap(),
+        b"on disk"
+    );
+    std::fs::remove_file(&path).unwrap();
+    let gone = delivered(|done| read_file(&file, done)).unwrap_err();
+    assert_eq!(gone.kind(), std::io::ErrorKind::NotFound);
+}

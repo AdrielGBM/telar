@@ -3,7 +3,7 @@
 use std::sync::Arc;
 
 use platform_core::Delivery;
-use platform_web::{PageNames, WebClipboard, WebPlatform, WebPlatformConfig};
+use platform_web::{PageNames, WebClipboard, WebFileDialogs, WebPlatform, WebPlatformConfig};
 #[cfg(feature = "web")]
 use renderer_web::{WebGpuRendererFactory, canvas_in};
 use services_core::{AppPathsProvider, NoPaths};
@@ -54,6 +54,7 @@ pub fn run_web_app_with_name<A: App>(
     };
 
     services_core::set_clipboard(Arc::new(WebClipboard::new()));
+    services_core::set_file_dialogs(Arc::new(WebFileDialogs::new()));
     services_core::set_uri_opener(Arc::new(platform_web::WebUriOpener));
 
     let document = draws_as_document(page_renderer(&host));

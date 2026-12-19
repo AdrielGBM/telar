@@ -9,6 +9,7 @@
 #![warn(rustdoc::broken_intra_doc_links)]
 
 mod clipboard;
+mod dialogs;
 mod dom;
 mod hover;
 mod keyboard;
@@ -25,6 +26,7 @@ mod uri;
 mod window;
 
 pub use clipboard::WebClipboard;
+pub use dialogs::WebFileDialogs;
 pub use dom::{host as host_element, page_setting, safe_area_insets, set_document_language};
 pub use hover::{hover_of, read as read_pointer_hover};
 pub use keyboard::keyboard_convention;

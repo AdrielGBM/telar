@@ -1,47 +1,75 @@
-//! Native file dialogs.
+//! Native file dialogs, and reading the files they pick.
 //!
-//! Every dialog here BLOCKS the thread it runs on until the user answers — a portal round-trip on Linux, a modal panel elsewhere — so none of them runs on the UI thread. Each spawns the chooser on a worker and hands the answer back through [`reactive_core::spawn_task`], which delivers on the UI thread with the reactive runtime already entered: the callback can write a signal directly, and the frame that follows shows it.
+//! A dialog answers when the user does. Where the platform has threads a backend may block until then — a portal round-trip on Linux, a modal panel elsewhere — so each request is made on a worker; in a browser or on Android the picker replies later, from the platform's own callback. Either way the answer comes back through [`reactive_core::spawn_answer`], which delivers on the UI thread with the reactive runtime already entered: the callback can write a signal directly, and the frame that follows shows it.
+//!
+//! A picked file is a [`PickedFile`], not a path: a browser hands a file handle and Android a content URI, so its bytes are reached with [`read_file`] on every target, and [`PickedFile::path`] answers only where the platform has one.
 //!
 //! The returned [`Task`] cancels the callback (not the dialog — the OS owns that window once it is up), which is what a surface tearing down while a dialog is open wants.
 
-use std::path::PathBuf;
-
-use reactive_core::{Task, spawn_task};
+use reactive_core::{Task, spawn_answer};
 use services_core::file_dialogs;
-pub use services_core::{FileDialog, FileFilter};
+pub use services_core::{
+    FileDialog, FileDialogs, FileFilter, PickedFile, PickedSource, Reply, set_file_dialogs,
+};
 
-/// Runs `pick` on a worker and delivers its answer to `on_done` on the UI thread. With no chooser installed (headless, Android) the answer is the empty one, delivered the same way — a caller never has to branch on whether the platform has dialogs.
-fn ask<T, P, F>(pick: P, on_done: F) -> Task
-where
-    T: Default + Send + 'static,
-    P: FnOnce(&dyn services_core::FileDialogs) -> T + Send + 'static,
-    F: FnOnce(T) + 'static,
-{
-    spawn_task(
-        move || match file_dialogs() {
-            Some(dialogs) => pick(dialogs.as_ref()),
-            None => T::default(),
+/// Asks the installed chooser for one file or, when `multiple`, any number, and delivers what was picked to `on_done` on the UI thread. With no chooser installed (headless) the answer is the empty one, delivered the same way — a caller never has to branch on whether the platform has dialogs.
+fn open(
+    request: FileDialog,
+    multiple: bool,
+    on_done: impl FnOnce(Vec<PickedFile>) + 'static,
+) -> Task {
+    spawn_answer(
+        move |answer| match file_dialogs() {
+            Some(dialogs) => {
+                dialogs.open(request, multiple, Box::new(move |files| answer.send(files)));
+            }
+            None => answer.send(Vec::new()),
         },
         on_done,
     )
 }
 
 /// Asks for one existing file. `None` means the user canceled.
-pub fn open_file(request: FileDialog, on_done: impl FnOnce(Option<PathBuf>) + 'static) -> Task {
-    ask(move |d| d.open_file(request), on_done)
+pub fn open_file(request: FileDialog, on_done: impl FnOnce(Option<PickedFile>) + 'static) -> Task {
+    open(request, false, move |files| {
+        on_done(files.into_iter().next());
+    })
 }
 
 /// Asks for any number of existing files. An empty vec means the user canceled.
-pub fn open_files(request: FileDialog, on_done: impl FnOnce(Vec<PathBuf>) + 'static) -> Task {
-    ask(move |d| d.open_files(request), on_done)
+pub fn open_files(request: FileDialog, on_done: impl FnOnce(Vec<PickedFile>) + 'static) -> Task {
+    open(request, true, on_done)
 }
 
-/// Asks where to write a file, confirming an overwrite if the platform does. `None` means canceled.
-pub fn save_file(request: FileDialog, on_done: impl FnOnce(Option<PathBuf>) + 'static) -> Task {
-    ask(move |d| d.save_file(request), on_done)
+/// Asks where to save `contents`, confirming an overwrite if the platform does, and writes them there. `false` means the user canceled or the write failed.
+pub fn save_file(
+    request: FileDialog,
+    contents: Vec<u8>,
+    on_done: impl FnOnce(bool) + 'static,
+) -> Task {
+    spawn_answer(
+        move |answer| match file_dialogs() {
+            Some(dialogs) => {
+                dialogs.save(request, contents, Box::new(move |saved| answer.send(saved)));
+            }
+            None => answer.send(false),
+        },
+        on_done,
+    )
 }
 
-/// Asks for a directory. `None` means the user canceled.
-pub fn pick_folder(request: FileDialog, on_done: impl FnOnce(Option<PathBuf>) + 'static) -> Task {
-    ask(move |d| d.pick_folder(request), on_done)
+/// Reads the whole of a picked `file` and delivers its bytes, or why they could not be read, to `on_done` on the UI thread.
+pub fn read_file(
+    file: &PickedFile,
+    on_done: impl FnOnce(std::io::Result<Vec<u8>>) + 'static,
+) -> Task {
+    let file = file.clone();
+    spawn_answer(
+        move |answer| file.read(Box::new(move |bytes| answer.send(bytes))),
+        on_done,
+    )
 }
+
+#[cfg(test)]
+#[path = "files.test.rs"]
+mod tests;

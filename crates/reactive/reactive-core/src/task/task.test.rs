@@ -317,3 +317,63 @@ fn releasing_a_held_surface_hands_its_work_to_the_workers() {
     crate::enter_surface(Some(handle(17)), || drain_until(|| got.get() == 5));
     assert!(!run_held_tasks(handle(17)));
 }
+
+#[test]
+fn an_answer_sent_after_its_work_returns_is_delivered_here() {
+    let _serial = serial();
+    let got = Rc::new(std::cell::Cell::new(0i32));
+    let sink = Rc::clone(&got);
+    let (handed_tx, handed_rx) = std::sync::mpsc::channel();
+    let task = spawn_answer(
+        move |answer| handed_tx.send(answer).expect("the test waits for it"),
+        move |v| sink.set(v),
+    );
+
+    let answer = handed_rx
+        .recv_timeout(Duration::from_secs(5))
+        .expect("the work never ran");
+    std::thread::sleep(Duration::from_millis(20));
+    drain_tasks();
+    assert!(
+        task.is_pending(),
+        "the work returned, but the task waits for its answer"
+    );
+
+    std::thread::spawn(move || answer.send(42))
+        .join()
+        .expect("another thread answers");
+    drain_until(|| got.get() != 0);
+    assert_eq!(got.get(), 42);
+    assert!(!task.is_pending());
+}
+
+#[test]
+fn an_answer_dropped_unsent_abandons_its_task() {
+    let _serial = serial();
+    let ran = Rc::new(std::cell::Cell::new(false));
+    let sink = Rc::clone(&ran);
+    let task = spawn_answer(|answer: Answer<u8>| drop(answer), move |_| sink.set(true));
+    drain_until(|| !task.is_pending());
+    assert!(!ran.get(), "nothing was answered, so nothing is delivered");
+}
+
+#[test]
+fn canceling_discards_an_answer_sent_afterwards() {
+    let _serial = serial();
+    let ran = Rc::new(std::cell::Cell::new(false));
+    let sink = Rc::clone(&ran);
+    let (handed_tx, handed_rx) = std::sync::mpsc::channel();
+    let task = spawn_answer(
+        move |answer: Answer<u8>| handed_tx.send(answer).expect("the test waits for it"),
+        move |_| sink.set(true),
+    );
+    let answer = handed_rx
+        .recv_timeout(Duration::from_secs(5))
+        .expect("the work never ran");
+
+    task.cancel();
+    answer.send(1);
+    std::thread::sleep(Duration::from_millis(20));
+    drain_tasks();
+    assert!(!ran.get(), "a canceled task must not run its callback");
+}

@@ -10,8 +10,8 @@ pub use library::GuestLibrary;
 
 use std::ffi::c_void;
 use std::io;
-use std::path::PathBuf;
-use std::sync::{Arc, PoisonError, RwLock};
+use std::path::{Path, PathBuf};
+use std::sync::{Arc, PoisonError, RwLock, mpsc};
 
 use platform_core::LocationFormat;
 use platform_core::build_report::SourceSpot;
@@ -24,9 +24,10 @@ use semantics_core::{RouteAddress, Uri};
 use wire_core::{Wire, wire_struct};
 
 use crate::app_paths::Installed;
+use crate::dialogs::Reply as DialogReply;
 use crate::{
-    AppPathsProvider, Clipboard, FileDialog, FileDialogs, PreferenceStore, SourceOpener, UriOpener,
-    app_paths,
+    AppPathsProvider, Clipboard, FileDialog, FileDialogs, PickedFile, PreferenceStore,
+    SourceOpener, UriOpener, app_paths,
 };
 
 type LoopWaker = Arc<dyn Fn() + Send + Sync>;
@@ -88,10 +89,8 @@ impl ServedServices {
             join_thread: Some(platform_core::guest::join_thread),
             detach_thread: Some(platform_core::guest::detach_thread),
             upper: UpperTable {
-                open_file: some(backends.file_dialogs.is_some(), open_file),
                 open_files: some(backends.file_dialogs.is_some(), open_files),
                 save_file: some(backends.file_dialogs.is_some(), save_file),
-                pick_folder: some(backends.file_dialogs.is_some(), pick_folder),
                 app_paths: Some(app_dirs),
                 install_fonts: some(backends.fonts.is_some(), install_fonts),
                 add_font_faces: some(backends.fonts.is_some(), add_font_faces),
@@ -113,10 +112,8 @@ type OnlyFonts = Option<Result<FontSources, ExclusiveFontsError>>;
 #[repr(C)]
 #[derive(Clone, Copy, Debug)]
 pub struct UpperTable {
-    pub(crate) open_file: Service<FileDialog, Option<PathBuf>>,
-    pub(crate) open_files: Service<FileDialog, Vec<PathBuf>>,
-    pub(crate) save_file: Service<FileDialog, Option<PathBuf>>,
-    pub(crate) pick_folder: Service<FileDialog, Option<PathBuf>>,
+    pub(crate) open_files: Service<(FileDialog, bool), Vec<PathBuf>>,
+    pub(crate) save_file: Service<(FileDialog, Vec<u8>), bool>,
     pub(crate) app_paths: Service<(), Option<AppDirs>>,
     pub(crate) install_fonts: Service<FontConfig, Option<FontSources>>,
     pub(crate) add_font_faces: Service<Vec<FontAsset>, Option<FontSources>>,
@@ -126,10 +123,8 @@ pub struct UpperTable {
 
 impl UpperServices for UpperTable {
     const NONE: Self = Self {
-        open_file: None,
         open_files: None,
         save_file: None,
-        pick_folder: None,
         app_paths: None,
         install_fonts: None,
         add_font_faces: None,
@@ -137,10 +132,8 @@ impl UpperServices for UpperTable {
         open_source: None,
     };
     const LAYOUT: TypeLayout = platform_core::type_layout!(UpperTable {
-        open_file,
         open_files,
         save_file,
-        pick_folder,
         app_paths,
         install_fonts,
         add_font_faces,
@@ -224,28 +217,9 @@ unsafe extern "C" fn open_beside(
     }
 }
 
-unsafe extern "C" fn open_file(
-    data: *const c_void,
-    request: LentBytes<FileDialog>,
-    reply: Reply<Option<PathBuf>>,
-) {
-    unsafe {
-        serve(
-            data,
-            request,
-            reply,
-            |host: &Backends, dialog: FileDialog| {
-                host.file_dialogs
-                    .as_ref()
-                    .and_then(|dialogs| dialogs.open_file(dialog))
-            },
-        )
-    }
-}
-
 unsafe extern "C" fn open_files(
     data: *const c_void,
-    request: LentBytes<FileDialog>,
+    request: LentBytes<(FileDialog, bool)>,
     reply: Reply<Vec<PathBuf>>,
 ) {
     unsafe {
@@ -253,10 +227,14 @@ unsafe extern "C" fn open_files(
             data,
             request,
             reply,
-            |host: &Backends, dialog: FileDialog| {
-                host.file_dialogs
-                    .as_ref()
-                    .map_or_else(Vec::new, |dialogs| dialogs.open_files(dialog))
+            |host: &Backends, (dialog, multiple): (FileDialog, bool)| {
+                host.file_dialogs.as_ref().map_or_else(Vec::new, |dialogs| {
+                    wait_for(|reply| dialogs.open(dialog, multiple, reply))
+                        .unwrap_or_default()
+                        .iter()
+                        .filter_map(|file| file.path().map(Path::to_path_buf))
+                        .collect()
+                })
             },
         )
     }
@@ -264,40 +242,30 @@ unsafe extern "C" fn open_files(
 
 unsafe extern "C" fn save_file(
     data: *const c_void,
-    request: LentBytes<FileDialog>,
-    reply: Reply<Option<PathBuf>>,
+    request: LentBytes<(FileDialog, Vec<u8>)>,
+    reply: Reply<bool>,
 ) {
     unsafe {
         serve(
             data,
             request,
             reply,
-            |host: &Backends, dialog: FileDialog| {
-                host.file_dialogs
-                    .as_ref()
-                    .and_then(|dialogs| dialogs.save_file(dialog))
+            |host: &Backends, (dialog, contents): (FileDialog, Vec<u8>)| {
+                host.file_dialogs.as_ref().is_some_and(|dialogs| {
+                    wait_for(|reply| dialogs.save(dialog, contents, reply)).unwrap_or(false)
+                })
             },
         )
     }
 }
 
-unsafe extern "C" fn pick_folder(
-    data: *const c_void,
-    request: LentBytes<FileDialog>,
-    reply: Reply<Option<PathBuf>>,
-) {
-    unsafe {
-        serve(
-            data,
-            request,
-            reply,
-            |host: &Backends, dialog: FileDialog| {
-                host.file_dialogs
-                    .as_ref()
-                    .and_then(|dialogs| dialogs.pick_folder(dialog))
-            },
-        )
-    }
+/// Asks a backend that answers through a reply and waits here for it: the guest asks on a worker of its own, which may block, and its request is answered when the call returns. `None` when the backend dropped the reply unanswered.
+fn wait_for<T: Send + 'static>(ask: impl FnOnce(DialogReply<T>)) -> Option<T> {
+    let (answered, answer) = mpsc::channel();
+    ask(Box::new(move |value| {
+        let _ = answered.send(value);
+    }));
+    answer.recv().ok()
 }
 
 unsafe extern "C" fn stored_preference(
@@ -597,28 +565,20 @@ impl SourceOpener for HostSourceOpener {
 struct HostFileDialogs(Arc<Host>);
 
 impl FileDialogs for HostFileDialogs {
-    fn open_file(&self, request: FileDialog) -> Option<PathBuf> {
-        self.0
-            .ask(|table| table.upper.open_file, &request)
-            .flatten()
+    fn open(&self, request: FileDialog, multiple: bool, reply: DialogReply<Vec<PickedFile>>) {
+        let paths = self
+            .0
+            .ask(|table| table.upper.open_files, &(request, multiple))
+            .unwrap_or_default();
+        reply(paths.into_iter().map(PickedFile::from_path).collect());
     }
 
-    fn open_files(&self, request: FileDialog) -> Vec<PathBuf> {
-        self.0
-            .ask(|table| table.upper.open_files, &request)
-            .unwrap_or_default()
-    }
-
-    fn save_file(&self, request: FileDialog) -> Option<PathBuf> {
-        self.0
-            .ask(|table| table.upper.save_file, &request)
-            .flatten()
-    }
-
-    fn pick_folder(&self, request: FileDialog) -> Option<PathBuf> {
-        self.0
-            .ask(|table| table.upper.pick_folder, &request)
-            .flatten()
+    fn save(&self, request: FileDialog, contents: Vec<u8>, reply: DialogReply<bool>) {
+        reply(
+            self.0
+                .ask(|table| table.upper.save_file, &(request, contents))
+                .unwrap_or(false),
+        );
     }
 }
 
@@ -685,7 +645,7 @@ pub unsafe fn install_host_services(table: HostServices<UpperTable>) -> Option<A
     if table.upper.open_source.is_some() {
         crate::set_source_opener(Arc::new(HostSourceOpener(host.clone())));
     }
-    if table.upper.open_file.is_some() {
+    if table.upper.open_files.is_some() {
         crate::set_file_dialogs(Arc::new(HostFileDialogs(host.clone())));
     }
     if table.stored_preference.is_some() {

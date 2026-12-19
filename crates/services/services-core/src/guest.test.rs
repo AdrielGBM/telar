@@ -8,7 +8,7 @@ use renderer_core::{FontSource, GenericFamilies};
 use semantics_core::UriSchemes;
 
 use super::*;
-use crate::{FileFilter, MemoryStore};
+use crate::{FileFilter, MemoryStore, PickedSource};
 
 fn nothing_served() -> Backends {
     Backends {
@@ -77,17 +77,23 @@ impl Asked {
 }
 
 impl FileDialogs for Asked {
-    fn open_file(&self, request: FileDialog) -> Option<PathBuf> {
-        Some(self.ask("open_file", request))
+    fn open(&self, request: FileDialog, multiple: bool, reply: DialogReply<Vec<PickedFile>>) {
+        let kind = if multiple { "open many" } else { "open one" };
+        let picked = PickedFile::from_path(self.ask(kind, request));
+        let unsaved = PickedFile::new("unsaved.txt", None, Arc::new(NoPath));
+        reply(vec![picked, unsaved]);
     }
-    fn open_files(&self, request: FileDialog) -> Vec<PathBuf> {
-        vec![self.ask("open_files", request)]
+    fn save(&self, request: FileDialog, contents: Vec<u8>, reply: DialogReply<bool>) {
+        self.ask("save", request);
+        reply(contents == b"frame");
     }
-    fn save_file(&self, request: FileDialog) -> Option<PathBuf> {
-        Some(self.ask("save_file", request))
-    }
-    fn pick_folder(&self, request: FileDialog) -> Option<PathBuf> {
-        Some(self.ask("pick_folder", request))
+}
+
+struct NoPath;
+
+impl PickedSource for NoPath {
+    fn read(&self, reply: DialogReply<std::io::Result<Vec<u8>>>) {
+        reply(Ok(Vec::new()));
     }
 }
 
@@ -109,18 +115,20 @@ impl UriOpener for Broken {
 }
 
 impl FileDialogs for Broken {
-    fn open_file(&self, _: FileDialog) -> Option<PathBuf> {
+    fn open(&self, _: FileDialog, _: bool, _: DialogReply<Vec<PickedFile>>) {
         panic!("the portal went away")
     }
-    fn open_files(&self, _: FileDialog) -> Vec<PathBuf> {
+    fn save(&self, _: FileDialog, _: Vec<u8>, _: DialogReply<bool>) {
         panic!("the portal went away")
     }
-    fn save_file(&self, _: FileDialog) -> Option<PathBuf> {
-        panic!("the portal went away")
-    }
-    fn pick_folder(&self, _: FileDialog) -> Option<PathBuf> {
-        panic!("the portal went away")
-    }
+}
+
+/// A backend that lets its reply go unanswered, as one whose dialog failed without saying so.
+struct Silent;
+
+impl FileDialogs for Silent {
+    fn open(&self, _: FileDialog, _: bool, _: DialogReply<Vec<PickedFile>>) {}
+    fn save(&self, _: FileDialog, _: Vec<u8>, _: DialogReply<bool>) {}
 }
 
 #[test]
@@ -228,16 +236,30 @@ fn the_guest_asks_the_host_dialogs_with_the_whole_request() {
         .file_name("frame.png")
         .filter("Images", &["png", "jpg"]);
     let expected = PathBuf::from("/tmp/exports/frame.png");
-    assert_eq!(dialogs.open_file(request.clone()), Some(expected.clone()));
-    assert_eq!(dialogs.open_files(request.clone()), vec![expected.clone()]);
-    assert_eq!(dialogs.save_file(request.clone()), Some(expected.clone()));
-    assert_eq!(dialogs.pick_folder(FileDialog::new()), Some(PathBuf::new()));
+
+    let one = wait_for(|reply| dialogs.open(request.clone(), false, reply)).unwrap();
+    let paths: Vec<_> = one.iter().map(PickedFile::path).collect();
+    assert_eq!(
+        paths,
+        [Some(expected.as_path())],
+        "a file with no path on the host cannot be named to the guest"
+    );
+    assert_eq!(one[0].name(), "frame.png");
+    let many = wait_for(|reply| dialogs.open(request.clone(), true, reply)).unwrap();
+    assert_eq!(many.len(), 1);
+    assert_eq!(
+        wait_for(|reply| dialogs.save(request.clone(), b"frame".to_vec(), reply)),
+        Some(true)
+    );
+    assert_eq!(
+        wait_for(|reply| dialogs.save(request.clone(), b"other".to_vec(), reply)),
+        Some(false),
+        "the contents cross with the request"
+    );
+
     let asked = asked.0.lock().unwrap();
     let kinds: Vec<_> = asked.iter().map(|(kind, _)| *kind).collect();
-    assert_eq!(
-        kinds,
-        ["open_file", "open_files", "save_file", "pick_folder"]
-    );
+    assert_eq!(kinds, ["open one", "open many", "save", "save"]);
     let (_, received) = &asked[0];
     assert_eq!(received.title.as_deref(), Some("Export"));
     assert_eq!(
@@ -249,6 +271,21 @@ fn the_guest_asks_the_host_dialogs_with_the_whole_request() {
     assert_eq!(
         (name.as_str(), extensions.as_slice()),
         ("Images", &["png".to_owned(), "jpg".to_owned()][..])
+    );
+}
+
+#[test]
+fn a_host_dialog_that_never_replies_answers_as_canceled() {
+    let served = served(Backends {
+        file_dialogs: Some(Arc::new(Silent)),
+        ..nothing_served()
+    });
+    let dialogs = HostFileDialogs(host(&served));
+    let picked = wait_for(|reply| dialogs.open(FileDialog::new(), true, reply)).unwrap();
+    assert!(picked.is_empty());
+    assert_eq!(
+        wait_for(|reply| dialogs.save(FileDialog::new(), Vec::new(), reply)),
+        Some(false)
     );
 }
 
@@ -282,8 +319,12 @@ fn a_host_backend_that_panics_answers_as_an_absent_one() {
     clipboard.set_text("kept on this side");
     assert!(!HostUriOpener(host.clone()).open(&Uri::parse("https://example.com").unwrap()));
     let dialogs = HostFileDialogs(host);
-    assert_eq!(dialogs.open_file(FileDialog::new()), None);
-    assert_eq!(dialogs.open_files(FileDialog::new()), Vec::<PathBuf>::new());
+    let picked = wait_for(|reply| dialogs.open(FileDialog::new(), false, reply)).unwrap();
+    assert!(picked.is_empty());
+    assert_eq!(
+        wait_for(|reply| dialogs.save(FileDialog::new(), Vec::new(), reply)),
+        Some(false)
+    );
 }
 
 #[test]
@@ -291,7 +332,7 @@ fn only_the_backends_the_host_has_are_in_its_table() {
     let table = served(nothing_served()).table();
     assert!(table.clipboard_text.is_none() && table.set_clipboard_text.is_none());
     assert!(table.open_uri.is_none() && table.open_beside.is_none());
-    assert!(table.upper.open_file.is_none() && table.upper.pick_folder.is_none());
+    assert!(table.upper.open_files.is_none() && table.upper.save_file.is_none());
     assert!(table.wake_loop.is_none() && table.upper.install_fonts.is_none());
     assert!(
         table.stored_preference.is_some(),
@@ -507,7 +548,7 @@ const BRIDGED: &[(&str, &str, &[&str])] = &[
     (
         "crates/services/services-core/src/dialogs.rs",
         "DIALOGS",
-        &["open_file", "open_files", "save_file", "pick_folder"],
+        &["open_files", "save_file"],
     ),
     (
         "crates/services/services-core/src/preferences.rs",

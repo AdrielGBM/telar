@@ -1,9 +1,9 @@
 //! Native file pickers, behind the shared service trait.
 
-use std::path::PathBuf;
+use std::path::Path;
 use std::sync::Arc;
 
-use services_core::{FileDialog, FileDialogs};
+use services_core::{FileDialog, FileDialogs, PickedFile, Reply};
 
 /// The OS file chooser, via `rfd`: the XDG portal on Linux, the native panel on macOS and Windows.
 pub struct DesktopFileDialogs;
@@ -34,19 +34,26 @@ fn build(request: FileDialog) -> rfd::FileDialog {
 }
 
 impl FileDialogs for DesktopFileDialogs {
-    fn open_file(&self, request: FileDialog) -> Option<PathBuf> {
-        build(request).pick_file()
+    fn open(&self, request: FileDialog, multiple: bool, reply: Reply<Vec<PickedFile>>) {
+        let dialog = build(request);
+        let paths = if multiple {
+            dialog.pick_files().unwrap_or_default()
+        } else {
+            dialog.pick_file().into_iter().collect()
+        };
+        reply(paths.into_iter().map(PickedFile::from_path).collect());
     }
 
-    fn open_files(&self, request: FileDialog) -> Vec<PathBuf> {
-        build(request).pick_files().unwrap_or_default()
+    fn save(&self, request: FileDialog, contents: Vec<u8>, reply: Reply<bool>) {
+        let saved = build(request)
+            .save_file()
+            .is_some_and(|path| write(&path, &contents));
+        reply(saved);
     }
+}
 
-    fn save_file(&self, request: FileDialog) -> Option<PathBuf> {
-        build(request).save_file()
-    }
-
-    fn pick_folder(&self, request: FileDialog) -> Option<PathBuf> {
-        build(request).pick_folder()
-    }
+fn write(path: &Path, contents: &[u8]) -> bool {
+    std::fs::write(path, contents)
+        .inspect_err(|error| tracing::warn!("could not save {}: {error}", path.display()))
+        .is_ok()
 }

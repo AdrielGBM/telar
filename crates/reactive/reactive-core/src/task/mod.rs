@@ -1,8 +1,8 @@
-//! `spawn_task` / `spawn_stream` — the supported bridge from a worker thread back into the single-threaded reactive world.
+//! `spawn_task` / `spawn_answer` / `spawn_stream` — the supported bridge from a worker thread back into the single-threaded reactive world.
 //!
 //! Signals are `!Send` by design, so a background result cannot be written where it is produced. The shape that does work is always the same: run the work on a thread, send the **data** back, and let the UI thread write the signal. This module is that shape, once, in the framework: the spawn functions take `Send` work and a `!Send` callback, keep the callback on the calling (UI) thread, and [`drain_tasks`] runs it there once a value arrives — the runner calls that per frame.
 //!
-//! Two shapes, because background work comes in two: [`spawn_task`] for work that produces one result, and [`spawn_stream`] for a worker that emits many (a watcher, a scan reporting progress).
+//! Two shapes, because background work comes in two: [`spawn_task`] for work that produces one result, and [`spawn_stream`] for a worker that emits many (a watcher, a scan reporting progress). The one-result shape has a second spelling, [`spawn_answer`], for work that replies after it returns, through a callback; [`spawn_task`] is built on it.
 //!
 //! A callback re-enters the [`SurfaceHandle`] that was active at spawn time, exactly as the effect flush does, so one that touches its surface's layout/overlay/focus world resolves against the right one even when another surface's frame is what drained it.
 //!
@@ -193,6 +193,44 @@ where
     W: FnOnce() -> T + Send + 'static,
     F: FnOnce(T) + 'static,
 {
+    spawn_answer(move |answer| answer.send(work()), on_done)
+}
+
+/// The worker's end of a [`spawn_answer`], for sending its one value back to the UI thread. `Send`, so the work can hand it to a callback that fires later, on any thread.
+///
+/// Dropping it unsent abandons the task, as a panic in [`spawn_task`]'s work does: the callback is dropped without running.
+pub struct Answer<T> {
+    end: WorkerEnd,
+    _value: PhantomData<fn(T)>,
+}
+
+impl<T: Send + 'static> Answer<T> {
+    /// Sends the task's value and wakes the UI loop; the callback runs with it during a later [`drain_tasks`]. Discarded once the task is canceled.
+    pub fn send(self, value: T) {
+        if !self.end.canceled.load(Ordering::Relaxed) {
+            self.end.post(Message::Item(Box::new(value)));
+        }
+    }
+}
+
+/// Runs `work` on a background thread, handing it an [`Answer`], and `on_done` **on this thread** with the value sent through it, during a later frame's [`drain_tasks`].
+///
+/// The [`spawn_task`] shape for work whose result arrives after it returns: the task completes when the answer is sent, not when `work` returns, so `work` may pass the answer to a callback-driven API that replies later, from another thread or, on the web, a later turn of the event loop.
+///
+/// ```ignore
+/// spawn_answer(
+///     |answer| backend.fetch(move |bytes| answer.send(bytes)), // replies whenever it can
+///     move |bytes| contents.set(bytes),                        // UI thread, a later frame
+/// );
+/// ```
+///
+/// An answer dropped unsent, by `work` or by a panic in it, abandons the task: `on_done` is dropped without running.
+pub fn spawn_answer<T, W, F>(work: W, on_done: F) -> Task
+where
+    T: Send + 'static,
+    W: FnOnce(Answer<T>) + Send + 'static,
+    F: FnOnce(T) + 'static,
+{
     let callback = Callback::Once(Box::new(move |value| {
         if let Ok(value) = value.downcast::<T>() {
             on_done(*value);
@@ -201,18 +239,15 @@ where
     let surface = current_surface();
     let (id, mailbox, canceled) = register(surface, callback);
 
-    let end = WorkerEnd {
-        mailbox,
-        id,
-        canceled: Arc::clone(&canceled),
+    let answer = Answer::<T> {
+        end: WorkerEnd {
+            mailbox,
+            id,
+            canceled: Arc::clone(&canceled),
+        },
+        _value: PhantomData,
     };
-    dispatch(
-        surface,
-        Box::new(move || {
-            let value = work();
-            end.post(Message::Item(Box::new(value)));
-        }),
-    );
+    dispatch(surface, Box::new(move || work(answer)));
 
     Task {
         id,
@@ -364,7 +399,7 @@ pub fn drain_tasks() {
     });
 }
 
-/// Keeps the work of every [`spawn_task`] and [`spawn_stream`] started while `surface` is the active one on this thread, rather than handing it to a worker, until [`run_held_tasks`] runs it, in the order it was started. For a scripted drive of one surface, as a preview's play drives its canvas: the work runs and comes back where the script says, the same on every target, while every other surface's goes on as before. [`release_tasks`] ends it.
+/// Keeps the work of every [`spawn_task`], [`spawn_answer`] and [`spawn_stream`] started while `surface` is the active one on this thread, rather than handing it to a worker, until [`run_held_tasks`] runs it, in the order it was started. For a scripted drive of one surface, as a preview's play drives its canvas: the work runs and comes back where the script says, the same on every target, while every other surface's goes on as before. [`release_tasks`] ends it.
 pub fn hold_tasks(surface: SurfaceHandle) {
     TASKS.with(|t| {
         t.borrow_mut().held.entry(surface).or_default();
