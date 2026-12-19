@@ -28,7 +28,7 @@
             config.android_sdk.accept_license = true;
             config.allowUnfree = true;
           };
-          androidComposition = pkgs.androidenv.composeAndroidPackages {
+          androidSdkArgs = {
             buildToolsVersions = [ "35.0.0" ];
             platformVersions = [
               "35"
@@ -37,7 +37,19 @@
             includeNDK = true;
             ndkVersions = [ "27.2.12479018" ];
           };
-          androidSdk = androidComposition.androidsdk;
+          androidSdk = (pkgs.androidenv.composeAndroidPackages androidSdkArgs).androidsdk;
+          # Only API 35 gets an image: each google_apis image is a multi-gigabyte download.
+          emulatorSdk =
+            (pkgs.androidenv.composeAndroidPackages (
+              androidSdkArgs
+              // {
+                platformVersions = [ "35" ];
+                includeEmulator = true;
+                includeSystemImages = true;
+                systemImageTypes = [ "google_apis" ];
+                abiVersions = [ "x86_64" ];
+              }
+            )).androidsdk;
           # Miri only ships on nightly, so it gets a shell of its own rather than moving every build off stable.
           miriToolchain = pkgs.rust-bin.selectLatestNightlyWith (
             toolchain:
@@ -88,45 +100,49 @@
             pkgs.libxi
             pkgs.libxrandr
           ];
+          mkDevShell =
+            sdk:
+            pkgs.mkShell {
+              packages = [
+                rustToolchain
+                cargo-telar
+                pkgs.mold
+                pkgs.cargo-apk
+                sdk
+                pkgs.jdk17
+                pkgs.nodejs
+                pkgs.pnpm
+                pkgs.pkg-config
+                # Must match the pinned `wasm-bindgen` crate version, or the generated glue is rejected.
+                pkgs.wasm-bindgen-cli_0_2_127
+                pkgs.binaryen
+                # What `wasm-bindgen-test-runner` drives: the browser tests are the only place Taffy is held to what CSS actually lays out, and without a driver `cargo test --target wasm32-unknown-unknown` has nowhere to run the module.
+                pkgs.chromedriver
+                pkgs.ungoogled-chromium
+                # Page Down is only drivable from wasm through Firefox's `scrollByPages`, so the arrival margin's page-down test runs there.
+                pkgs.geckodriver
+                pkgs.firefox
+                pkgs.jq
+                pkgs.cargo-audit
+                pkgs.cargo-deny
+              ];
+              buildInputs = desktopDeps;
+              ANDROID_HOME = "${sdk}/libexec/android-sdk";
+              ANDROID_NDK_ROOT = "${sdk}/libexec/android-sdk/ndk/27.2.12479018";
+              RUST_SRC_PATH = "${rustToolchain}/lib/rustlib/src/rust/library";
+              # Host-target-scoped rather than RUSTFLAGS so the aarch64-linux-android build keeps the NDK's own linker.
+              "CARGO_TARGET_${pkgs.stdenv.hostPlatform.rust.cargoEnvVarTarget}_RUSTFLAGS" =
+                "-C link-arg=-fuse-ld=mold";
+              CHROMEDRIVER = "${pkgs.chromedriver}/bin/chromedriver";
+              GECKODRIVER = "${pkgs.geckodriver}/bin/geckodriver";
+              # Read at compile time by the browser tests that audit with axe (`include_str!`), so the script reaches the page without a server.
+              TELAR_AXE_CORE = "${axeCore}/axe.min.js";
+              LD_LIBRARY_PATH = pkgs.lib.makeLibraryPath desktopDeps;
+            };
         in
         {
-          default = pkgs.mkShell {
-            packages = [
-              rustToolchain
-              cargo-telar
-              pkgs.mold
-              pkgs.cargo-apk
-              androidSdk
-              pkgs.jdk17
-              pkgs.nodejs
-              pkgs.pnpm
-              pkgs.pkg-config
-              # Must match the pinned `wasm-bindgen` crate version, or the generated glue is rejected.
-              pkgs.wasm-bindgen-cli_0_2_127
-              pkgs.binaryen
-              # What `wasm-bindgen-test-runner` drives: the browser tests are the only place Taffy is held to what CSS actually lays out, and without a driver `cargo test --target wasm32-unknown-unknown` has nowhere to run the module.
-              pkgs.chromedriver
-              pkgs.ungoogled-chromium
-              # Page Down is only drivable from wasm through Firefox's `scrollByPages`, so the arrival margin's page-down test runs there.
-              pkgs.geckodriver
-              pkgs.firefox
-              pkgs.jq
-              pkgs.cargo-audit
-              pkgs.cargo-deny
-            ];
-            buildInputs = desktopDeps;
-            ANDROID_HOME = "${androidSdk}/libexec/android-sdk";
-            ANDROID_NDK_ROOT = "${androidSdk}/libexec/android-sdk/ndk/27.2.12479018";
-            RUST_SRC_PATH = "${rustToolchain}/lib/rustlib/src/rust/library";
-            # Host-target-scoped rather than RUSTFLAGS so the aarch64-linux-android build keeps the NDK's own linker.
-            "CARGO_TARGET_${pkgs.stdenv.hostPlatform.rust.cargoEnvVarTarget}_RUSTFLAGS" =
-              "-C link-arg=-fuse-ld=mold";
-            CHROMEDRIVER = "${pkgs.chromedriver}/bin/chromedriver";
-            GECKODRIVER = "${pkgs.geckodriver}/bin/geckodriver";
-            # Read at compile time by the browser tests that audit with axe (`include_str!`), so the script reaches the page without a server.
-            TELAR_AXE_CORE = "${axeCore}/axe.min.js";
-            LD_LIBRARY_PATH = pkgs.lib.makeLibraryPath desktopDeps;
-          };
+          default = mkDevShell androidSdk;
+          emulator = mkDevShell emulatorSdk;
           miri = pkgs.mkShell {
             packages = [ miriToolchain ];
             MIRIFLAGS = "-Zmiri-ignore-leaks -Zmiri-disable-isolation";
