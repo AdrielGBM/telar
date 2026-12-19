@@ -89,8 +89,9 @@
           cargo-telar = pkgs.writeShellScriptBin "cargo-telar" ''
             exec cargo run --quiet --package cargo-telar -- "$@"
           '';
-          # In buildInputs so pkg-config finds their .pc files at build time, and on LD_LIBRARY_PATH for the loaders winit and wgpu dlopen() at runtime.
+          # In buildInputs so pkg-config finds their .pc files at build time, and on LD_LIBRARY_PATH for what winit, wgpu and the file picker's portal client dlopen() at runtime.
           desktopDeps = [
+            pkgs.dbus
             pkgs.wayland
             pkgs.libxkbcommon
             pkgs.vulkan-loader
