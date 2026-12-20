@@ -298,7 +298,7 @@ pub use shared::fuzzy::{FuzzyMatch, fuzzy_match};
 pub use shared::rows::RowKey;
 pub use shared::selection::Selection;
 pub use shared::trigger::TriggerContext;
-pub use shared::{GlyphProps, Mark, MarkTokens, Picture, glyph};
+pub use shared::{COPY_FEEDBACK, GlyphProps, Mark, MarkTokens, Picture, glyph};
 pub use workbench::code_view::code_view::{CodeViewProps, CodeViewTokens, code_view};
 pub use workbench::code_view::listing::{
     CodeLanguage, CodeMark, CodeSpan, LineMark, TokenKind, TokenStyler,

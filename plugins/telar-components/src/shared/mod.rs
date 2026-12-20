@@ -343,6 +343,9 @@ pub(crate) fn heading_scale(level: telar::HeadingLevel) -> f32 {
         telar::HeadingLevel::Six => 0.75,
     }
 }
+/// How long a control that copies shows it has, by its label and its tick, before it goes back: `code_view`, a chat's Copy and anything else of the project's own that copies words to the clipboard.
+pub const COPY_FEEDBACK: std::time::Duration = std::time::Duration::from_millis(1500);
+
 pub(crate) const CAPTION_RATIO: f32 = 0.85;
 /// What is left of a line's ink once it is only supporting the line above it: the least that still reads at 4.5:1 on the tinted rows and key caps the catalog paints behind such a line.
 pub(crate) const QUIET_ALPHA: f32 = 0.7;

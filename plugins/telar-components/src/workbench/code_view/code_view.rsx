@@ -1,7 +1,6 @@
 [logic]
 use std::cell::RefCell;
 use std::rc::Rc;
-use std::time::Duration;
 
 use crate::shared;
 use crate::strings;
@@ -9,13 +8,12 @@ use crate::workbench::code_view::listing::{
     self, CodeLanguage, CodeMark, CodeSpan, LineMark, TokenKind, TokenStyler,
 };
 use telar::{
-    Color, ControlSize, Handler, SizeDimension, TextStyle, Timer, Tone,
+    Announcement, Color, ControlSize, Handler, SizeDimension, TextStyle, Timer, Tone,
     inherited_text_style, measure_text, run_after, use_theme_tokens,
 };
 
 /// Monospace's share of the text around it: a face whose every glyph is as wide as its widest reads larger than proportional type of the same size.
 const MONO_RATIO: f32 = 0.92;
-pub(crate) const COPIED_FOR: Duration = Duration::from_millis(1500);
 /// Wide enough that nothing measured here wraps.
 const UNWRAPPED: f32 = 1.0e6;
 
@@ -208,6 +206,7 @@ let widest = memo(move || {
 let headed = props.title.is_some() || props.action.is_handed();
 
 let copied = signal(false);
+let said = signal(Announcement::default());
 let reset: Rc<RefCell<Option<Timer>>> = Rc::default();
 let copy = {
     let (code, on_copy) = (props.code.clone(), props.on_copy.clone());
@@ -218,7 +217,8 @@ let copy = {
             on_copy.run(text);
         }
         copied.set(true);
-        *reset.borrow_mut() = Some(run_after(COPIED_FOR, move || copied.set(false)));
+        said.update(|said| said.say(strings::text(strings::COPIED)));
+        *reset.borrow_mut() = Some(run_after(shared::COPY_FEEDBACK, move || copied.set(false)));
     }
 };
 let copy_label = move || strings::text(if copied.get() { strings::COPIED } else { strings::COPY });
@@ -283,6 +283,4 @@ col role:section a11y_label:$props.label node_id:block revealed:revealed
         row align:center gap:(shared::gap_md(size)) pad_x:($tokens.pad(size)) pad_y:(shared::gap_sm(size))
             children props.footer
     // Always present and never seen, so a reader already follows it when the copy lands, which the copy button shows by its own label.
-    col role:status absolute opacity:0.0
-        if $copied
-            text "{strings::text(strings::COPIED)}"
+    box role:status absolute:fill input_transparent announces:(said.get())

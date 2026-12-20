@@ -10,7 +10,8 @@ use telar::{
     track_layout,
 };
 
-use crate::workbench::code_view::code_view::{COPIED_FOR, CodeViewPropsBuilder};
+use crate::shared::COPY_FEEDBACK;
+use crate::workbench::code_view::code_view::CodeViewPropsBuilder;
 use crate::workbench::code_view::listing::{self, Row};
 use crate::{
     ButtonProps, CodeLanguage, CodeMark, CodeSpan, CodeViewProps, CodeViewTokens, LineMark,
@@ -559,18 +560,26 @@ fn copying_hands_over_the_code_as_written_and_says_so_for_a_while() {
     assert_eq!(*mounted.copied.borrow(), [SOURCE]);
     assert!(mounted.button("Copied").is_some());
     let heard = mounted.heard();
-    let status = heard
-        .iter()
-        .position(|node| node.role == Role::Status)
-        .expect("a status the reader follows");
     assert!(
         heard
             .iter()
-            .any(|node| node.name == "Copied" && node.parent == Some(status)),
+            .any(|node| node.role == Role::Status && node.name == "Copied"),
         "a reader is told it was copied: {heard:?}"
     );
+    let first = heard
+        .iter()
+        .find(|node| node.role == Role::Status && node.name == "Copied")
+        .and_then(|node| node.utterance);
 
-    advance_time(COPIED_FOR * 2);
+    mounted.press("Copied");
+    let again = mounted
+        .heard()
+        .iter()
+        .find(|node| node.role == Role::Status && node.name == "Copied")
+        .and_then(|node| node.utterance);
+    assert_ne!(first, again, "copying again is told again");
+
+    advance_time(COPY_FEEDBACK * 2);
     mounted.settle();
     assert!(mounted.button("Copy").is_some());
 }

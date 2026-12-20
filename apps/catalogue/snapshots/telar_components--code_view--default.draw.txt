@@ -106,13 +106,6 @@ element group
               end
             end
             element status
-              layer opacity=0
-                element group
-                  matrix 1,0,0,1,16,16
-                    text 0,0 47.33x16.8 "Copied" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
-                  end
-                end
-              end
             end
           end
         end

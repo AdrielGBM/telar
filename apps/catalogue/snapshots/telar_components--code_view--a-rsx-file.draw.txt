@@ -326,8 +326,6 @@ element group
               end
             end
             element status
-              layer opacity=0
-              end
             end
           end
         end

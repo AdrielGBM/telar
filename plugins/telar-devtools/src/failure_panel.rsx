@@ -1,13 +1,14 @@
 [logic]
 use std::cell::RefCell;
 use std::rc::Rc;
-use std::time::Duration;
 
 use telar::{
-    BuildError, ConsumedKeys, Key, NamedKey, NoteKind, SourceSpot, Timer, Tone, run_after,
-    set_clipboard_text,
+    Announcement, BuildError, ConsumedKeys, Key, NamedKey, NoteKind, SourceSpot, Timer, Tone,
+    run_after, set_clipboard_text,
 };
-use telar_components::{ButtonProps, CodeMark, CodeViewProps, LineMark, button, code_view};
+use telar_components::{
+    ButtonProps, COPY_FEEDBACK, CodeMark, CodeViewProps, LineMark, button, code_view,
+};
 
 use crate::strings::{
     self, COPIED, COPY_REPORT, ERROR_POSITION, ERROR_SOURCE, FOLD, HELP, NEXT_ERROR, NOTE,
@@ -41,9 +42,6 @@ pub struct Props {
     #[props(default)]
     pub actions: Children,
 }
-
-/// How long the copy button says it copied.
-const COPIED_FOR: Duration = Duration::from_millis(1500);
 
 /// `spot` as a person reads a place: `file:line:column`.
 fn place(spot: &SourceSpot) -> String {
@@ -89,13 +87,15 @@ let shown = {
 };
 let raw = signal(false);
 let copied = signal(false);
+let said = signal(Announcement::default());
 let reset: Rc<RefCell<Option<Timer>>> = Rc::default();
 let copy = {
     let text = props.text.clone();
     move || {
         set_clipboard_text(&text.get());
         copied.set(true);
-        *reset.borrow_mut() = Some(run_after(COPIED_FOR, move || copied.set(false)));
+        said.update(|said| said.say(strings::text(COPIED)));
+        *reset.borrow_mut() = Some(run_after(COPY_FEEDBACK, move || copied.set(false)));
     }
 };
 let fold = props.on_fold.clone();
@@ -110,48 +110,48 @@ let on_key = move |key: &Key| match &fold {
 let open = props.on_open.clone();
 
 [view]
-col theme:(workbench_theme()) role:dialog a11y_label:$props.title on_any_key:(move |key: &Key| on_key(key)) shortcut_keys:(folding_keys(foldable)) shrink:1 min_height:0 input_opaque
-        gap:WORKBENCH_GRID pad:(WORKBENCH_GRID * 2.0) fill:(use_workbench_tokens().panel_background)
-        stroke:(use_workbench_tokens().border_subtle) stroke_width:$theme.border_width radius:$theme.radius_surface
-    row align:center gap:WORKBENCH_GRID
-        col grow:1 min_width:0 gap:(WORKBENCH_GRID / 4.0)
-            text "{$props.title}" font_weight:semibold color:$theme.error
-            if let Some(hint) = props.hint.clone()
-                text "{$hint}" color:$theme.muted
-        if count() > 1 && !$raw
-            row align:center gap:(WORKBENCH_GRID / 2.0)
-                button label:(strings::text(PREVIOUS_ERROR)) icon:"lucide:chevron-left" variant:ghost tone:ink size:small
-                        disabled:($at == 0) on_press:(move || at.set(at.peek().saturating_sub(1)))
-                text "{strings::text_args(ERROR_POSITION, &[(\"at\", &($at + 1).to_string()), (\"count\", &count().to_string())])}" color:$theme.muted
-                button label:(strings::text(NEXT_ERROR)) icon:"lucide:chevron-right" variant:ghost tone:ink size:small
-                        disabled:($at + 1 >= count()) on_press:(move || at.set((at.peek() + 1).min(count().saturating_sub(1))))
-        if count() > 0
-            button label:(strings::text(RAW_OUTPUT)) variant:ghost tone:ink size:small selected:raw
-        button label:(strings::text(if $copied { COPIED } else { COPY_REPORT })) icon:"lucide:copy" variant:ghost tone:ink size:small on_press:(copy.clone())
-        if foldable
-            button label:(strings::text(FOLD)) icon:"lucide:minus" variant:ghost tone:ink size:small
-                    on_press:(move || if let Some(fold) = &props.on_fold { fold.run() })
-    scroll shrink:1 min_height:0
-        col gap:WORKBENCH_GRID
-            if $raw || count() == 0
-                code_view label:(strings::text(RAW_OUTPUT)) code:$props.text wrap line_numbers:false copyable:false
-            else if let Some(error) = shown()
-                text "{error.message}" font_weight:semibold
-                if let Some(spot) = error.at.clone()
-                    if let Some(open) = open.clone()
-                        row
-                            button label:(place(&spot)) variant:ghost tone:accent size:small on_press:(move || open.run(spot.clone()))
-                    else
-                        text "{place(&spot)}" color:$theme.muted
-                if let Some(excerpt) = error.excerpt.clone()
-                    code_view label:(strings::text(ERROR_SOURCE)) code:(excerpt.lines.join("\n")) first_line:excerpt.first_line copyable:false wrap
-                            marks:(error.at.iter().filter_map(|spot| spot.columns.clone().map(|columns| CodeMark::new(spot.line, columns))).collect::<Vec<_>>())
-                            line_marks:(error.at.iter().map(|spot| (spot.line, LineMark::Highlight(Tone::Danger))).collect::<Vec<_>>())
-                for note in error.notes.clone()
-                    text "{note_kind(note.kind)}: {note.message}" color:$theme.muted
-    if props.actions.is_handed()
-        row gap:WORKBENCH_GRID
-            children props.actions
-    col role:status absolute opacity:0.0
-        if $copied
-            text "{strings::text(COPIED)}"
+col shrink:1 min_height:0
+    col theme:(workbench_theme()) role:dialog a11y_label:$props.title on_any_key:(move |key: &Key| on_key(key)) shortcut_keys:(folding_keys(foldable)) shrink:1 min_height:0 input_opaque
+            gap:WORKBENCH_GRID pad:(WORKBENCH_GRID * 2.0) fill:(use_workbench_tokens().panel_background)
+            stroke:(use_workbench_tokens().border_subtle) stroke_width:$theme.border_width radius:$theme.radius_surface
+        row align:center gap:WORKBENCH_GRID
+            col grow:1 min_width:0 gap:(WORKBENCH_GRID / 4.0)
+                text "{$props.title}" font_weight:semibold color:$theme.error
+                if let Some(hint) = props.hint.clone()
+                    text "{$hint}" color:$theme.muted
+            if count() > 1 && !$raw
+                row align:center gap:(WORKBENCH_GRID / 2.0)
+                    button label:(strings::text(PREVIOUS_ERROR)) icon:"lucide:chevron-left" variant:ghost tone:ink size:small
+                            disabled:($at == 0) on_press:(move || at.set(at.peek().saturating_sub(1)))
+                    text "{strings::text_args(ERROR_POSITION, &[(\"at\", &($at + 1).to_string()), (\"count\", &count().to_string())])}" color:$theme.muted
+                    button label:(strings::text(NEXT_ERROR)) icon:"lucide:chevron-right" variant:ghost tone:ink size:small
+                            disabled:($at + 1 >= count()) on_press:(move || at.set((at.peek() + 1).min(count().saturating_sub(1))))
+            if count() > 0
+                button label:(strings::text(RAW_OUTPUT)) variant:ghost tone:ink size:small selected:raw
+            button label:(strings::text(if $copied { COPIED } else { COPY_REPORT })) icon:"lucide:copy" variant:ghost tone:ink size:small on_press:(copy.clone())
+            if foldable
+                button label:(strings::text(FOLD)) icon:"lucide:minus" variant:ghost tone:ink size:small
+                        on_press:(move || if let Some(fold) = &props.on_fold { fold.run() })
+        scroll shrink:1 min_height:0
+            col gap:WORKBENCH_GRID
+                if $raw || count() == 0
+                    code_view label:(strings::text(RAW_OUTPUT)) code:$props.text wrap line_numbers:false copyable:false
+                else if let Some(error) = shown()
+                    text "{error.message}" font_weight:semibold
+                    if let Some(spot) = error.at.clone()
+                        if let Some(open) = open.clone()
+                            row
+                                button label:(place(&spot)) variant:ghost tone:accent size:small on_press:(move || open.run(spot.clone()))
+                        else
+                            text "{place(&spot)}" color:$theme.muted
+                    if let Some(excerpt) = error.excerpt.clone()
+                        code_view label:(strings::text(ERROR_SOURCE)) code:(excerpt.lines.join("\n")) first_line:excerpt.first_line copyable:false wrap
+                                marks:(error.at.iter().filter_map(|spot| spot.columns.clone().map(|columns| CodeMark::new(spot.line, columns))).collect::<Vec<_>>())
+                                line_marks:(error.at.iter().map(|spot| (spot.line, LineMark::Highlight(Tone::Danger))).collect::<Vec<_>>())
+                    for note in error.notes.clone()
+                        text "{note_kind(note.kind)}: {note.message}" color:$theme.muted
+        if props.actions.is_handed()
+            row gap:WORKBENCH_GRID
+                children props.actions
+    // Beside the panel and not in it, since the panel claims the pointer and a box inside it that does not would leave a hole in what it claims.
+    box role:status absolute:fill input_transparent announces:(said.get())
