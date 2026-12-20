@@ -12,8 +12,8 @@ use geometry_core::{Bands, Rect, Transform};
 use i18n_core::{Direction, LocaleTag};
 use layout_core::NodeId;
 use platform_core::{
-    AccessAction, AccessId, AccessNode, ActionSupport, Event, Link, Role, SetPosition, SurfaceKey,
-    Value,
+    AccessAction, AccessId, AccessNode, ActionSupport, CurrentKind, Event, Link, Role, SetPosition,
+    SurfaceKey, Value,
 };
 use renderer_core::DrawCommand;
 use rustc_hash::{FxHashMap, FxHashSet};
@@ -155,6 +155,7 @@ pub fn surface_tree(commands: &[DrawCommand]) -> SurfaceTree {
                 keyboard_shortcut: e.keyboard_shortcut.as_deref().map(str::to_string),
                 sort: e.sort,
                 multiselectable: e.multiselectable,
+                current: reading.currents.get(&e.node).copied(),
                 supports: e.supports,
                 position: e.position,
                 lang: reading.scope(e.node).lang.clone(),
@@ -443,6 +444,7 @@ fn unaddressed(role: Role, name: String, rect: Rect) -> AccessNode {
         direction: None,
         active_descendant: None,
         controls: None,
+        current: None,
         has_popup: None,
         keyboard_shortcut: None,
         sort: None,
@@ -1189,6 +1191,8 @@ struct Reading {
     words_of: FxHashMap<NodeId, String>,
     /// The link each link box is.
     links: FxHashMap<NodeId, Link>,
+    /// What each box marked current is the current one of.
+    currents: FxHashMap<NodeId, CurrentKind>,
     /// The element each element is drawn inside, where it is drawn inside one.
     parents: FxHashMap<NodeId, NodeId>,
     /// How far sticking moves each element that it moves, on screen, with the boxes around it: see [`Reading::in_flow`].
@@ -1257,6 +1261,9 @@ impl Reading {
                     }
                     if let Some(link) = element.semantics.role.link() {
                         reading.links.insert(node, link.clone());
+                    }
+                    if let Some(current) = element.semantics.current_kind() {
+                        reading.currents.insert(node, current);
                     }
                     let annotation = crate::annotation::peek(node).unwrap_or_default();
                     let label = annotation.label.clone();

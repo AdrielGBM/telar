@@ -578,13 +578,11 @@ impl StyledContainer {
         semantics.value = semantics
             .value
             .or_else(|| self.value.as_ref().and_then(|read| read()));
+        semantics.current = self.is_current();
         if let Some(link) = &self.link {
             let destination = link();
             semantics.disabled |= destination.is_none();
-            semantics.role = renderer_core::Role::Link(renderer_core::Link {
-                destination,
-                current: self.is_current(),
-            });
+            semantics.role = renderer_core::Role::Link(renderer_core::Link { destination });
         }
         crate::element::painted_box(
             self.node,
@@ -1124,9 +1122,7 @@ impl StyledContainer {
         }
     }
 
-    /// Marks the link as the current one of its set while `current` reads true: the page being shown, or the place on the page the reader is at, as its destination says. Re-read whenever what it read changes, so a link can follow [`use_anchor_at`](crate::use_anchor_at) or the location.
-    ///
-    /// Only a link is ever current; on a box without [`to`](Self::to), or one whose destination reads `None` right now, it says nothing.
+    /// Marks the box as the current one of its set while `current` reads true: for a link, the page being shown or the place on the page the reader is at, as its destination says, and nothing while its destination reads `None`; for any other box, plainly the current one of its set, as the chosen one of buttons that each open the same menu. Re-read whenever what it read changes, so a link can follow [`use_anchor_at`](crate::use_anchor_at) or the location.
     pub fn current(mut self, current: impl Fn() -> bool + 'static) -> Self {
         self.current = Some(Rc::new(current));
         self
@@ -2118,6 +2114,7 @@ impl StyledContainer {
                         sort: self.sort.as_ref().and_then(|read| read()),
                         value: self.value.as_ref().and_then(|read| read()),
                         orientation: self.orientation,
+                        current: self.is_current(),
                         ..semantics
                     })
                 },

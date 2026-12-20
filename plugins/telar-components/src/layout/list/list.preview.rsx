@@ -363,12 +363,14 @@ menu
     item label:"Pricing page"
 
 [play]
-let project = by_role(Role::Option).named("Brand refresh");
-let switcher = by_role(Role::ListBox).named("Project");
+let project = by_role(Role::Button).named("Brand refresh");
+let switcher = by_role(Role::Group).named("Project");
+canvas.expect_inside(project.clone(), switcher.clone())?;
 canvas.expect_expanded(project.clone(), false)?;
+canvas.expect_current(project.clone(), false)?;
 canvas.click(project.clone())?;
 canvas.expect_expanded(project.clone(), true)?;
-canvas.expect_toggled(project.clone(), true)?;
+canvas.expect_current(project.clone(), true)?;
 canvas.click(by_role(Role::MenuItem).named("Onboarding"))?;
 canvas.expect_absent(by_role(Role::MenuItem))?;
 canvas.expect_expanded(project.clone(), false)?;

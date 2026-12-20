@@ -286,9 +286,11 @@ box role:toolbar walks:bar a11y_label:"Formatting"
     children props.children member_of:bar
 ```
 
-A link has one state of its own: `current:` marks it as the current one of its set, the page being shown or
-the place on the page the reader is at. It is `aria-current` in a document, AccessKit's `aria_current` on the
-desktop and `, current` in the terminal's reading; see [docs/links.md](links.md#the-current-link).
+A box can say it is the current one of its set: `current:` marks a link as the page being shown or the place on
+the page the reader is at, as its destination says, and any other box as plainly the current one, as the chosen
+row of a list in a menu's trigger is. It is `aria-current` in a document, AccessKit's `aria_current` on the
+desktop and `, current` in the terminal's reading, and a play reads it with `expect_current`; see
+[docs/links.md](links.md#the-current-link).
 
 A control can also say what it shows and how it stands. Its value is a `Value`: `Number` for a slider, a spin
 button or a splitter, with the words a reader says for it where the bare number would not ("Medium" for 2 of 3),
@@ -745,6 +747,28 @@ headings are drawn and not heard.
 | Browser, document (`web-dom`) | `role="grid"` or `role="treegrid"`, rows `role="row"` (a tree grid's with `aria-level`, `aria-posinset`, `aria-setsize` and `aria-expanded`), cells `role="gridcell"`, and `aria-activedescendant` on the action's own control while the cursor is on it. |
 | Desktop | AccessKit `Grid` or `TreeGrid`, its `Row`s and `GridCell`s. |
 | Terminal | `Libraries, grid`, then `Brand kit, row`, holding `Brand kit, gridcell` and `Remove Brand kit, gridcell` around `Remove Brand kit, button`. |
+
+## Rows that open what a trigger shows
+
+A `list` set in the `trigger` slot of a `menu`, a `popover`, a `dialog` or another component that opens something
+makes each of its rows a control that opens it, and neither an `option` nor a `listbox` can say what it opens or
+whether that is open. So there the list is a `group` named by its label, of a `button` per row, each named by its
+label and described by its detail, saying what it opens (`aria-haspopup`), whether that is open and which box it
+is while it is. Choosing stays what it is in a list box: the group is the one Tab stop, its cursor walks the
+buttons with the arrows, Home, End, Page Up, Page Down and type-ahead, and a press, Enter or Space chooses the row
+and opens or shuts what the trigger opens. The chosen row is the current one of its set (`aria-current="true"`),
+not a pressed toggle, since pressing it again does not take it back; the list chooses one row at a time, so one
+bound to several rows is refused as it builds, and an item with a `to` is refused where it is written, since its
+row opens rather than goes. A list in a trigger whose rows hold an action is a grid as any other: the cell named
+by a row's label is the control that opens, saying what it opens and whether that is open, which a grid cell may,
+and the row says whether it is chosen.
+
+| Target | A list in a trigger |
+| --- | --- |
+| Browser, document (`web-dom`) | `role="group"` with `aria-label` and `aria-activedescendant`, rows `role="button"` with `aria-haspopup`, `aria-expanded`, `aria-controls` while open, and `aria-current="true"` on the chosen one. |
+| Desktop | An AccessKit group of `Button`s, each with its `HasPopup`, `Expanded` and, chosen, `aria_current`. |
+| Terminal | `Project, group`, then `Brand refresh, button, has menu, collapsed, current, Draft`. |
+
 ## Regions that scroll
 
 A scroll area whose content overflows and holds nothing the keyboard can stop on (a dialog's long text, a log,

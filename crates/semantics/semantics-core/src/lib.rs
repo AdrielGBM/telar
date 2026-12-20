@@ -97,7 +97,7 @@ pub enum Role {
     // The things a person operates.
     /// Something pressable, whatever it is drawn as. The right answer for anything whose whole meaning is "activating this does something".
     Button,
-    /// A link, with where it goes and whether it is the current one of its set: carried in the role rather than beside it, so nothing but a link can go somewhere or be current.
+    /// A link, with where it goes: carried in the role rather than beside it, so nothing but a link can go somewhere.
     Link(Link),
     /// Carries a checked state that is part of what it is, not of what it looks like.
     CheckBox,
@@ -512,30 +512,19 @@ impl Role {
     }
 }
 
-/// What a [`Role::Link`] says beyond being one: where it goes, and whether it is the current one of its set.
+/// What a [`Role::Link`] says beyond being one: where it goes.
 #[derive(Clone, PartialEq, Eq, Hash, Debug, Default)]
 pub struct Link {
     /// Where the link goes. `None` while it has nowhere to go: its destination reads none right now, or this side's policy refused it.
     pub destination: Option<Destination>,
-    /// Whether the link is the current one of its set: the page being shown, the place on the page the reader is at. Read through [`current_kind`](Self::current_kind), since what it is the current one of is its destination's to say.
-    pub current: bool,
 }
 
 impl Link {
-    /// A link to `destination` that is not the current one of its set.
+    /// A link to `destination`.
     pub fn to(destination: Destination) -> Self {
         Self {
             destination: Some(destination),
-            current: false,
         }
-    }
-
-    /// What this link is the current one of: `None` unless it has somewhere to go and is marked current.
-    pub fn current_kind(&self) -> Option<CurrentKind> {
-        self.destination
-            .as_ref()
-            .filter(|_| self.current)
-            .map(Destination::current_kind)
     }
 }
 
@@ -701,6 +690,8 @@ pub struct Semantics {
     pub sort: Option<SortDirection>,
     /// Whether a list box, a grid or a tree lets more than one of its items be chosen at once, so a reader says so and expects every item to say whether it is chosen. `false` for every other box.
     pub multiselectable: bool,
+    /// Whether the box is the current one of its set: the page being shown among links to pages, the place on the page the reader is at, the chosen one of buttons that each open the same menu. Read through [`current_kind`](Self::current_kind), since what a link is the current one of is its destination's to say.
+    pub current: bool,
     /// Set on the box a modal layer is made of. `None` on every other box, those inside it included.
     pub modal: Option<Modal>,
     /// Which saying of its name a live region is at, where the region [counts its sayings](Annotation::utterance): a new one is announced even when the name is the same. `None` on a region announced only as its words change, and on every other box.
@@ -788,6 +779,15 @@ impl Semantics {
     /// A box whose content is drawn rather than laid out, with the [`Role::Drawing`] role.
     pub fn drawing() -> Self {
         Self::of(Role::Drawing)
+    }
+
+    /// What the box is the current one of, once it is marked [`current`](Self::current): for a link, what its destination says, and nothing while it has nowhere to go; for any other box, plainly the current one of its set.
+    pub fn current_kind(&self) -> Option<CurrentKind> {
+        match &self.role {
+            _ if !self.current => None,
+            Role::Link(link) => link.destination.as_ref().map(Destination::current_kind),
+            _ => Some(CurrentKind::Item),
+        }
     }
 
     /// Replaces the box's role.

@@ -61,7 +61,7 @@ fn every_role_tag_reads_back_as_a_role_of_its_own() {
     for tag in 0..=58u8 {
         let bytes = match tag {
             10 => vec![tag, 2],
-            17 => vec![tag, 0, 0],
+            17 => vec![tag, 0],
             _ => vec![tag],
         };
         let role = decode::<Role>(&bytes).unwrap();
@@ -241,6 +241,7 @@ fn every_field_set() -> Semantics {
         keyboard_shortcut: Some(Arc::from("Control+S")),
         sort: Some(SortDirection::Descending),
         multiselectable: true,
+        current: true,
         modal: Some(Modal {
             layer: ElementId(1),
             opened_from: None,
@@ -259,10 +260,8 @@ fn semantics_round_trip_with_every_field_set_and_with_none() {
 fn a_link_round_trips_with_where_it_goes_and_whether_it_is_current() {
     for current in [false, true] {
         round_trip(Semantics {
-            role: Role::Link(Link {
-                destination: Some(Destination::anchor("top")),
-                current,
-            }),
+            role: Role::Link(Link::to(Destination::anchor("top"))),
+            current,
             ..every_field_set()
         });
     }
@@ -288,10 +287,7 @@ fn the_bytes_of_every_semantic_value_are_pinned_to_the_wire_version() {
         Role::Drawing,
         Role::Dialog,
         Role::Button,
-        Role::Link(Link {
-            destination: Some(Destination::anchor("settings")),
-            current: true,
-        }),
+        Role::Link(Link::to(Destination::anchor("settings"))),
         Role::CheckBox,
         Role::Radio,
         Role::Switch,

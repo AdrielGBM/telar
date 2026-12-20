@@ -449,7 +449,10 @@ draws the mark that says it drops something while `caret()` holds. `opens()` say
 all, for a control that is words alone elsewhere and becomes a control there, as a `tag` becomes a button.
 Outside a `trigger` slot the member reads as a control standing alone: a claim and a press do nothing, it is never
 open, disabled only by itself, with no keys or caret of a trigger, so a control writes one path for both. Several
-controls may claim one trigger, as each row of a `list` set there does, and each opens the same thing. Content shown
+controls may claim one trigger, as each row of a `list` set there does, and each opens the same thing; a claimed control
+has to be one a reader may hear opening something, so the list is a group of buttons there rather than a list box
+of options, the chosen row heard as the current one of its set (see
+[Rows that open what a trigger shows](accessibility.md#rows-that-open-what-a-trigger-shows)). Content shown
 in an overlay is built outside the membership, so a button among a menu's rows opens nothing of the menu's.
 
 ### Controls in a field or a field group

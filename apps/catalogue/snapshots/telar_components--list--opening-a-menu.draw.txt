@@ -9,11 +9,11 @@ element group
             element group
               element group
                 element group
-                  element listbox
+                  element group
                     clip 280,282 240x36
                       matrix 1,0,0,1,280,282
                         element group
-                          element option
+                          element button
                             rect 0,0 240x36 fill=#00000014 radius=6
                             element group
                               element group

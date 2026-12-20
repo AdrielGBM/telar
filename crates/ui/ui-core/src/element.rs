@@ -65,10 +65,12 @@ pub(crate) fn identity_linking(
 ) -> Arc<Element> {
     Arc::new(Element::new(
         ElementId(node.into()),
-        Semantics::of(renderer_core::Role::Link(renderer_core::Link {
-            destination: Some(destination),
+        Semantics {
             current,
-        })),
+            ..Semantics::of(renderer_core::Role::Link(renderer_core::Link::to(
+                destination,
+            )))
+        },
         "",
         Rect::default(),
     ))

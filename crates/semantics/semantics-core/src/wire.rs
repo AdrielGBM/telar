@@ -5,8 +5,7 @@
 use std::num::NonZeroU64;
 
 use wire_core::{
-    Reader, Shaped, Wire, WireError, Writer, fold, fold_fields, fold_shape, shape_named, wire_enum,
-    wire_struct,
+    Reader, Shaped, Wire, WireError, Writer, fold, fold_shape, shape_named, wire_enum, wire_struct,
 };
 
 use crate::keys::{CHORDS, Members};
@@ -414,21 +413,16 @@ impl Wire for SurfaceKey {
 }
 
 impl Shaped for Link {
-    const SHAPE: u64 = fold_fields!(
-        fold_shape(fold(shape_named("Link"), b"destination"), LINK_SHAPE),
-        Link { current }
-    );
+    const SHAPE: u64 = fold_shape(fold(shape_named("Link"), b"destination"), LINK_SHAPE);
 }
 
 impl Wire for Link {
     fn put(&self, w: &mut Writer) {
         put_link(w, self.destination.as_ref());
-        self.current.put(w);
     }
     fn take(r: &mut Reader<'_>) -> Result<Self, WireError> {
         Ok(Self {
             destination: take_link(r)?,
-            current: Wire::take(r)?,
         })
     }
 }
@@ -462,6 +456,7 @@ wire_struct!(Semantics {
     keyboard_shortcut,
     sort,
     multiselectable,
+    current,
     modal,
     utterance,
 });

@@ -1166,6 +1166,7 @@ fn an_id_a_nested_surface_was_placed_under_names_its_control_there() {
         keyboard_shortcut: None,
         sort: None,
         multiselectable: false,
+        current: None,
         modal: false,
         selection: None,
         line_starts: Vec::new(),

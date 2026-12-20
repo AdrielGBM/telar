@@ -20,8 +20,8 @@ use platform_core::{
 };
 use renderer_core::{
     BlendMode, Color, CurrentKind, DrawCommand, Editing, Element, ElementId, Focusable,
-    ForcedColors, ImageData, Link, Modal, Picture, Role, SurfaceKey, SurfaceLinks, TextStyle,
-    Toggle, ToggleKind, Utterance, Value,
+    ForcedColors, ImageData, Modal, Picture, Role, SurfaceKey, SurfaceLinks, TextStyle, Toggle,
+    ToggleKind, Utterance, Value,
 };
 
 use crate::box_key::BoxKey;
@@ -250,7 +250,7 @@ pub(crate) struct Described {
     pub live: Option<&'static str>,
     /// A control's on/off state and what its role makes it, which decides the attribute that carries it.
     pub toggled: Option<(ToggleKind, Toggle)>,
-    /// What a link marked current is the current one of.
+    /// What a box marked current is the current one of.
     pub current: Option<CurrentKind>,
     pub value: Option<NumericValue>,
     /// The words a reader says for the value, on a role that carries a range.
@@ -1763,7 +1763,9 @@ fn describe(element: &Element, tag: &'static str, links: SurfaceLinks) -> Descri
         toggled: semantics
             .toggled
             .and_then(|state| Some((semantics.role.toggle_kind()?, state))),
-        current: link.and_then(Link::current_kind),
+        current: semantics
+            .current_kind()
+            .filter(|_| link.is_some() || semantics.role.link().is_none()),
         value: semantics.value.as_ref().and_then(Value::reading),
         value_text: semantics
             .value
@@ -1836,7 +1838,9 @@ pub(crate) fn describe_access_node(node: &AccessNode, holds: bool) -> Described 
         toggled: node
             .toggled
             .and_then(|state| Some((node.role.toggle_kind()?, state))),
-        current: link.and_then(Link::current_kind),
+        current: node
+            .current
+            .filter(|_| link.is_some() || node.role.link().is_none()),
         value: node.value.as_ref().and_then(Value::reading),
         value_text: node
             .value

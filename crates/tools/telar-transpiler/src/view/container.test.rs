@@ -328,10 +328,10 @@ fn a_bare_current_marks_the_link_for_good() {
 }
 
 #[test]
-fn current_without_a_destination_is_a_build_error() {
+fn a_box_with_no_destination_is_marked_current_too() {
     let code = transpiled("box current:$here on_press:(|| ())\n    text \"x\"\n");
-    assert!(code.contains("compile_error!"), "{code}");
-    assert!(code.contains("`current:` marks a link"), "{code}");
+    assert!(code.contains(".current("), "{code}");
+    assert!(!code.contains("compile_error!"), "{code}");
 }
 
 #[test]

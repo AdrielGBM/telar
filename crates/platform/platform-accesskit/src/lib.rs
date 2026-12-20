@@ -146,13 +146,11 @@ pub fn tree_update(
                 Direction::Rtl => TextDirection::RightToLeft,
             });
         }
-        if let Some(link) = node.role.link() {
-            if let Some(destination) = &link.destination {
-                ak.set_url(platform_core::address_of(destination));
-            }
-            if let Some(current) = link.current_kind() {
-                ak.set_aria_current(aria_current(current));
-            }
+        if let Some(destination) = node.role.link().and_then(|link| link.destination.as_ref()) {
+            ak.set_url(platform_core::address_of(destination));
+        }
+        if let Some(current) = node.current {
+            ak.set_aria_current(aria_current(current));
         }
         if node.focused {
             focus = id;

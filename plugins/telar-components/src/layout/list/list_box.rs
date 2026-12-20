@@ -30,7 +30,7 @@ use crate::strings;
 
 const OVERSCAN: usize = 4;
 
-/// Rows to choose one or several from, of any number, read by a screen reader as a list box, or as a grid once a row holds an action.
+/// Rows to choose one or several from, of any number, read by a screen reader as a list box, as a group of buttons in a `trigger` slot, or as a grid once a row holds an action.
 ///
 /// Its rows are what its markup declares: [`item`](crate::item)s, each named by its `key:` or by the `key` of the loop it is written in, [`group`](crate::group)s of them under a heading, and [`separator`](crate::separator)s between them. Declaring a row builds nothing: the list lists every row from what its props say, and builds only the rows on screen and the row the keyboard's cursor is on, so two thousand rows cost what a screenful does.
 ///
@@ -40,7 +40,7 @@ const OVERSCAN: usize = 4;
 ///
 /// An item with a `to` is a link: a reader hears it as one, named an external link with an arrow drawn after it where it leaves the application, and the chosen one as the current link, and a press or Enter chooses it and follows it. What an item's `action` holds stands at the end of its row, in a cell of its own: a list with one is a grid, each row a row of a cell named by its item's label, holding the link of an item with a `to`, and the cell of its action, heard by the action's own name. The cursor walks onto the action, the list still the one Tab stop, and a press, Enter or Space works it without choosing the row; a grid shows no group around its rows, its headings drawn but not heard.
 ///
-/// Set in the `trigger` slot of a [`menu`](crate::menu), a [`popover`](crate::popover) or another component that opens something, each of its rows joins it as every control there does ([`TriggerMember`]): choosing one with a press, Enter or Space also opens and shuts what the component shows, and a reader hears the row expanded while that is open and pointing at it. Under a menu each row draws the mark that says it drops something at its end: a row naming the workspace a menu switches between.
+/// Set in the `trigger` slot of a [`menu`](crate::menu), a [`popover`](crate::popover) or another component that opens something, it is a group of buttons named by its `label` rather than a list box, since an option can say neither what it opens nor whether that is open. Each row joins the slot as every control there does ([`TriggerMember`]): a reader hears it as a button that opens what the component shows, expanded while that is open and pointing at it, and the chosen row as the current one of the set; choosing one with a press, Enter or Space also opens and shuts what the component shows, and the keyboard walks the rows as it walks a list box's. Under a menu each row draws the mark that says it drops something at its end: a row naming the workspace a menu switches between. There the list chooses one row at a time, so one bound to a [`Selection::Many`] is refused as it builds, and an item with a `to` is refused where it is written, since its row opens rather than goes; a row holding an action makes it a grid as anywhere, the cell its item names saying what it opens and whether that is open.
 ///
 /// The keyboard walks a cursor over the rows, passing over headings, rules and disabled rows: the arrows, going round at either end, Home and End, Page Up and Page Down, and type-ahead on the rows' labels. Enter, Space or a press chooses the row it is on, telling [`on_change`](Self::on_change) when that changes which rows are chosen. Bound to a [`Selection::Many`], the list says it takes several rows, each row says whether it is one of them, and Shift, Ctrl (Command on a Mac) and Space choose them as [`Selection::Many`] says. Enter, or a second press on a row soon after the first, activates it as well, telling [`on_activate`](Self::on_activate). In a grid the arrows also walk across a row, Left and Right (swapped where lines read right to left) going on to the next row or back to the one before at either end, Home and End go to the first and the last cell of the row, and Ctrl or Command with them to the first and the last row.
 #[derive(Props)]
@@ -89,24 +89,35 @@ pub fn list<K: RowKey>(props: ListProps<K>) -> Result<Box<dyn LayoutItem>, Layou
         empty_label,
         empty,
     } = props;
-    let declared = children.declared(Mode::Choosing);
+    let opener = TriggerMember::find();
+    let opens = opener.opens();
+    let declared = children.declared(match opens {
+        true => Mode::Opening,
+        false => Mode::Choosing,
+    });
     untrack(|| declared.get())?;
     let rows = move || {
         declared
             .get()
             .unwrap_or_else(|refused| panic!("{}", LayoutError::from(refused)))
     };
+    let selection = Selection::heard(selection, on_change);
+    if opens && matches!(selection, Selection::Many { .. }) {
+        return Err(LayoutError::Engine(
+            "a `list` set in a `trigger` slot chooses one row at a time, which a reader hears as the current one of its set: bind it to a `Selection::One`, or leave its `selection` unset".to_string(),
+        ));
+    }
     let setup = Rc::new(Setup {
-        selection: Selection::heard(selection, on_change),
+        selection,
         on_activate,
-        opener: TriggerMember::find(),
+        opener,
         size,
         wrap,
         label,
         empty_label,
         empty,
     });
-    let shape = walked_by_cells(rows);
+    let shape = shaped(rows, opens);
     let list = ReactiveList::with_style(
         LayoutStyle::column().flex_grow(1.0).min_height(0.0),
         move || vec![shape.get()],
@@ -133,19 +144,25 @@ struct Setup<K: RowKey> {
 pub(crate) enum Shape {
     /// A list box of options, each row one thing chosen.
     Options,
-    /// A grid of rows, each its content's cell and, where it has one, its action's: what a list becomes once any row holds an action, which ARIA keeps out of an option.
+    /// A group of buttons, each row one thing chosen that also opens what the `trigger` slot the list stands in shows: what a list there becomes, since an option can say neither what it opens nor whether that is open.
+    Buttons,
+    /// A grid of rows, each its content's cell and, where it has one, its action's: what a list becomes once any row holds an action, which ARIA keeps out of an option and a button. In a `trigger` slot the content's cell says what it opens and whether that is open, as a grid cell may.
     Cells,
 }
 
-/// Whether `rows` are walked cell by cell, worked out again as they change: once any row holds an action. A list left with no rows keeps what it was, so taking its last row away leaves the keyboard where it was.
-fn walked_by_cells<K: RowKey>(rows: impl Fn() -> RowCollection<K> + 'static) -> Memo<Shape> {
-    let was = Cell::new(Shape::Options);
+/// What `rows` make the list, worked out again as they change: a grid once any row holds an action, else a group of buttons where the list `opens` what a `trigger` slot shows, else a list box. A list left with no rows keeps what it was, so taking its last row away leaves the keyboard where it was.
+fn shaped<K: RowKey>(rows: impl Fn() -> RowCollection<K> + 'static, opens: bool) -> Memo<Shape> {
+    let unacted = match opens {
+        true => Shape::Buttons,
+        false => Shape::Options,
+    };
+    let was = Cell::new(unacted);
     memo(move || {
         let rows = rows();
         if rows.iter().any(|row| row.item().is_some()) {
             was.set(match rows.iter().any(|row| acts(row)) {
                 true => Shape::Cells,
-                false => Shape::Options,
+                false => unacted,
             });
         }
         was.get()
@@ -192,6 +209,7 @@ fn built<K: RowKey>(
     let scroll = scroll
         .stop(match shape {
             Shape::Options => Role::ListBox,
+            Shape::Buttons => Role::Group,
             Shape::Cells => Role::Grid,
         })
         .reserve_bar()
@@ -224,7 +242,7 @@ fn built<K: RowKey>(
 
 /// The host a list box's options are shown in, which says what a press on one does and how the row the cursor rests on is drawn.
 pub(crate) enum Host<K: 'static> {
-    /// A list, which holds the keyboard itself: a press chooses the option as the modifiers held ask and a second press activates it, and the cursor's row wears the keyboard's ring. Set in a `trigger` slot, each of its options is a control that opens what the component holding the slot shows, which choosing one with a press, Enter or Space opens and shuts.
+    /// A list, which holds the keyboard itself: a press chooses the row as the modifiers held ask and a second press activates it, and the cursor's row wears the keyboard's ring. Set in a `trigger` slot, each of its rows is a control that opens what the component holding the slot shows, which choosing one with a press, Enter or Space opens and shuts.
     List(TriggerMember),
     /// A list dropped from a control that keeps the keyboard, a select's or a combobox's: a press picks the option as [`Picking`] says, and the cursor's row wears the pointer's wash as well as the ring.
     Dropped(Picking<K>),
@@ -331,7 +349,7 @@ impl<K: RowKey> Options<K> {
             source,
             ShownRow::key,
             move |shown: &ShownRow<K>| match shape {
-                Shape::Options => shown.group(),
+                Shape::Options | Shape::Buttons => shown.group(),
                 Shape::Cells => None,
             },
             move |index, shown| options.build_row(&shown.row, index),
@@ -341,12 +359,12 @@ impl<K: RowKey> Options<K> {
 
     fn on_key(&self, key: &Key, direction: Direction) -> bool {
         match self.shape {
-            Shape::Options => self.option_key(key),
+            Shape::Options | Shape::Buttons => self.option_key(key),
             Shape::Cells => self.cell_key(key, direction),
         }
     }
 
-    /// What a key does to a list box: walks its options, chooses and activates them.
+    /// What a key does to a list box or a group of buttons: walks its rows, chooses and activates them.
     fn option_key(&self, key: &Key) -> bool {
         let rows = self.shown();
         if rows.is_empty() {
@@ -534,7 +552,7 @@ impl<K: RowKey> Options<K> {
         }
     }
 
-    /// The row at `index` of the rows shown: an option for an item; a group's heading, lined up with the labels, which a reader hears as the name of the group around the rows instead; and for a rule the rule its markup builds, shown only where it divides rows and never heard, since a list box holds nothing but its options.
+    /// The row at `index` of the rows shown: an option, or a button in a `trigger` slot, for an item; a group's heading, lined up with the labels, which a reader hears as the name of the group around the rows instead; and for a rule the rule its markup builds, shown only where it divides rows and never heard.
     fn build_row(
         self: &Rc<Self>,
         row: &Rc<Row<K>>,
@@ -543,7 +561,7 @@ impl<K: RowKey> Options<K> {
         let rows = untrack(|| self.shown());
         match row.kind {
             RowKind::Item | RowKind::Branch => match self.shape {
-                Shape::Options => self.option(row, &rows, index),
+                Shape::Options | Shape::Buttons => self.option(row, &rows, index),
                 Shape::Cells => self.cell_row(row, &rows, index),
             },
             RowKind::Heading => {
@@ -676,7 +694,7 @@ impl<K: RowKey> Options<K> {
         }
     }
 
-    /// The option of a list box: named by its item's label and described by its detail, a link where the item has a `to`, chosen by a press and placed among the rows of its group.
+    /// The option of a list box, or the button of a list in a `trigger` slot: named by its item's label and described by its detail, a link where the item has a `to`, chosen by a press, an option placed among the rows of its group and said chosen, a button said the current one of its set.
     fn option(
         self: &Rc<Self>,
         row: &Row<K>,
@@ -707,23 +725,33 @@ impl<K: RowKey> Options<K> {
         };
         let linked = to.is_some();
         let selected = self.selected(&id);
+        let role = match self.shape {
+            Shape::Buttons => Role::Button,
+            Shape::Options | Shape::Cells => Role::Option,
+        };
         let built =
             StyledContainer::new(row_box(), self.wash(&id, &tint, &disabled, false), drawn)?
                 .styled_by(row_box)
                 .hover_style(self.wash(&id, &tint, &disabled, true))
                 .keyboard_cursor(self.ring(&stop))
                 .disabled(move || disabled.get())
-                .presented(Role::Option, self.reach(&stop))
+                .presented(role, self.reach(&stop))
                 .maybe_to(to)
                 .a11y_label(move || shared::link_name(label.get(), leaves))
                 .described(move || detail.as_ref().map(Reactive::get))
-                .positioned(place(rows, index))
-                .toggled(selected.clone())
                 .on_press(self.press(&id))
                 .on_double_press(self.double_press(&stop));
-        let built = match linked {
-            true => built.current(selected),
-            false => built,
+        let built = match self.shape {
+            Shape::Buttons => built.current(selected),
+            Shape::Options | Shape::Cells => {
+                let built = built
+                    .positioned(place(rows, index))
+                    .toggled(selected.clone());
+                match linked {
+                    true => built.current(selected),
+                    false => built,
+                }
+            }
         };
         self.claimed(stop, &built);
         Ok(box_item(built))
@@ -949,13 +977,14 @@ impl<K: RowKey> Options<K> {
     }
 }
 
-/// What a list keeps on top of its role's keys: Page Up and Page Down, the characters it seeks a row by, in a list choosing several A with the primary modifier alone held, which chooses every row, and in a grid Home and End with Ctrl or Command, which go to its first and its last row.
+/// What a list keeps on top of its role's keys: Page Up and Page Down, the characters it seeks a row by, in a list choosing several A with the primary modifier alone held, which chooses every row, in a group of buttons the keys a list box's role keeps, the arrows up and down, Home, End, Enter and Space, which a group's role keeps none of, and in a grid Home and End with Ctrl or Command, which go to its first and its last row.
 fn list_keys(multiple: bool, shape: Shape) -> ConsumedKeys {
-    let corners = match shape {
+    let walked = match shape {
         Shape::Options => ConsumedKeys::EMPTY,
+        Shape::Buttons => Role::ListBox.consumed_keys(),
         Shape::Cells => corner_keys(),
     };
-    ConsumedKeys::PAGING | ConsumedKeys::CHARACTERS | every_key(multiple) | corners
+    ConsumedKeys::PAGING | ConsumedKeys::CHARACTERS | every_key(multiple) | walked
 }
 
 /// The row offered to create an option of `typed`, called by the localized `telar_components.create` message.

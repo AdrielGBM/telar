@@ -82,7 +82,26 @@ pub struct RowEntry<K> {
     /// Whether the cursor passes over it and a commit does nothing to it.
     pub disabled: bool,
     /// The prop it was handed that only a [`list`](crate::list) draws, its `to` or its `action`, which a menu, a select and a combobox refuse: `None` for a row that has neither.
-    pub list_only: Option<&'static str>,
+    pub list_only: Option<ListOnly>,
+}
+
+/// A prop of an [`item`](crate::item) that only a [`list`](crate::list) draws, which a menu, a select and a combobox refuse.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ListOnly {
+    /// Its `to`, which makes the row a link.
+    To,
+    /// Its `action`, a control the caller acts on the row with.
+    Action,
+}
+
+impl ListOnly {
+    /// The prop as its markup writes it.
+    fn prop(self) -> &'static str {
+        match self {
+            Self::To => "to",
+            Self::Action => "action",
+        }
+    }
 }
 
 /// The props of a component that stands as a row of a list, a select or a menu keyed by `K`: what the row is, said from its props without building it, and the rows it holds, for a group or a submenu.
@@ -276,7 +295,7 @@ impl<K: RowKey> Rows<K> {
         }
     }
 
-    /// The rows as their markup declares them now, flattened in order for a host that does with a committed row what `mode` says, refused where a row breaks a rule of that host: an `item` given no key in a host that chooses rows, a `submenu` there at all, an `item` with a `to` or an `action` anywhere but in a list, a row the cursor stops on given no key where its place can change, and two rows sharing a key.
+    /// The rows as their markup declares them now, flattened in order for a host that does with a committed row what `mode` says, refused where a row breaks a rule of that host: an `item` given no key in a host that chooses rows, a `submenu` there at all, an `item` with a `to` or an `action` anywhere but in a list, one with a `to` in a list set in a `trigger` slot, a row the cursor stops on given no key where its place can change, and two rows sharing a key.
     pub(crate) fn flatten(&self, mode: Mode) -> Result<RowCollection<K>, LayoutError> {
         let mut sink = RowsSink::new(mode);
         self.run(&mut sink)?;
@@ -580,22 +599,34 @@ impl<K: RowKey> RowsSink<K> {
         id: &RowId<K>,
         kind: RowKind,
         text: &str,
-        list_only: Option<&str>,
+        list_only: Option<ListOnly>,
     ) -> Result<(), LayoutError> {
         let refused = |why: String| Err(LayoutError::Engine(why));
         let unkeyed = matches!(id, RowId::At(_));
-        if let Some(prop) = list_only.filter(|_| self.mode != Mode::Choosing) {
-            return refused(format!(
-                "the row \"{text}\" takes `{prop}:`, which only a `list` draws: a menu runs its rows, and a select or a combobox picks them, through the control that keeps the keyboard"
-            ));
+        match (self.mode, list_only) {
+            (Mode::Choosing, _) | (_, None) | (Mode::Opening, Some(ListOnly::Action)) => {}
+            (Mode::Opening, Some(prop)) => {
+                return refused(format!(
+                    "the row \"{text}\" takes `{}:`, which a `list` set in a `trigger` slot refuses: each of its rows opens what the trigger opens, so none goes anywhere",
+                    prop.prop()
+                ));
+            }
+            (Mode::Picking | Mode::Activating, Some(prop)) => {
+                return refused(format!(
+                    "the row \"{text}\" takes `{}:`, which only a `list` draws: a menu runs its rows, and a select or a combobox picks them, through the control that keeps the keyboard",
+                    prop.prop()
+                ));
+            }
         }
         match (self.mode, kind) {
-            (Mode::Choosing | Mode::Picking, RowKind::Branch) => refused(format!(
+            (Mode::Choosing | Mode::Opening | Mode::Picking, RowKind::Branch) => refused(format!(
                 "the `submenu` \"{text}\" stands in a list or a select, whose rows are chosen rather than opened: a `submenu` belongs in a `menu` or a `context_menu`"
             )),
-            (Mode::Choosing | Mode::Picking, RowKind::Item) if unkeyed => refused(format!(
-                "the row \"{text}\" of a list or a select has no key, which is what choosing it holds: write `key:` on it, or `key` after the source of the loop it is in"
-            )),
+            (Mode::Choosing | Mode::Opening | Mode::Picking, RowKind::Item) if unkeyed => {
+                refused(format!(
+                    "the row \"{text}\" of a list or a select has no key, which is what choosing it holds: write `key:` on it, or `key` after the source of the loop it is in"
+                ))
+            }
             (_, RowKind::Heading) if self.at.group.is_some() => refused(format!(
                 "the `group` \"{text}\" stands inside another group, which holds rows rather than groups: write it beside that group"
             )),
@@ -896,8 +927,8 @@ fn item_entry<K, J: Clone + 'static>(props: &ItemProps<J>, key: Option<K>) -> Ro
         keywords: props.keywords.get(),
         disabled: props.disabled.get(),
         list_only: match (props.to.is_some(), props.action.is_handed()) {
-            (true, _) => Some("to"),
-            (false, true) => Some("action"),
+            (true, _) => Some(ListOnly::To),
+            (false, true) => Some(ListOnly::Action),
             (false, false) => None,
         },
     }

@@ -124,7 +124,7 @@ fn element_of(link: &StyledContainer, capture: bool) -> Arc<Element> {
 }
 
 fn current_kind(element: &Element) -> Option<platform_core::CurrentKind> {
-    element.semantics.role.link().and_then(Link::current_kind)
+    element.semantics.current_kind()
 }
 
 #[test]
@@ -407,14 +407,8 @@ fn a_link_is_current_while_what_it_reads_says_so() {
 fn a_link_with_nowhere_to_go_is_the_current_one_of_nothing() {
     let (link, _built) = link_reading(|| external("not-a-uri"), |link| link.current(|| true));
     let element = element_of(&link, true);
-    assert_eq!(
-        element.semantics.role,
-        Role::Link(Link {
-            destination: None,
-            current: true,
-        }),
-        "it was told"
-    );
+    assert_eq!(element.semantics.role, Role::Link(Link::default()));
+    assert!(element.semantics.current, "it was told");
     assert_eq!(current_kind(&element), None);
 }
 

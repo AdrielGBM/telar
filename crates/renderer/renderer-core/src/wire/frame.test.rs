@@ -123,10 +123,7 @@ fn spans() -> Arc<[Span]> {
 
 fn semantics() -> Semantics {
     Semantics {
-        role: Role::Link(Link {
-            destination: Some(Destination::anchor("settings")),
-            current: true,
-        }),
+        role: Role::Link(Link::to(Destination::anchor("settings"))),
         label: Some("Settings".into()),
         description: Some("Where the app is set up".into()),
         focused: true,
@@ -164,6 +161,7 @@ fn semantics() -> Semantics {
         keyboard_shortcut: Some("Ctrl+K".into()),
         sort: Some(SortDirection::Descending),
         multiselectable: true,
+        current: true,
         modal: Some(Modal {
             layer: ElementId(3),
             opened_from: Some(ElementId(8)),
@@ -641,10 +639,7 @@ fn a_link_to_a_scheme_only_an_app_allows_crosses_the_frame_for_its_surface_to_ju
     let element = Element::new(
         ElementId(1),
         Semantics {
-            role: Role::Link(Link {
-                destination: Some(link()),
-                current: false,
-            }),
+            role: Role::Link(Link::to(link())),
             ..Semantics::default()
         },
         "",
@@ -678,10 +673,7 @@ fn a_link_to_a_scheme_only_an_app_allows_crosses_the_frame_for_its_surface_to_ju
     assert_eq!(out.len(), 3);
     assert_eq!(
         element_of(&out[0]).semantics.role,
-        Role::Link(Link {
-            destination: Some(app_link.clone()),
-            current: false,
-        }),
+        Role::Link(Link::to(app_link.clone())),
         "the surface the frame is drawn on decides whether it goes there"
     );
     let DrawCommand::Text { spans, text, .. } = &out[1] else {

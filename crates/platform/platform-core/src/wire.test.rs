@@ -8,14 +8,14 @@ use wire_core::{Wire, WireError, decode, encode};
 
 use crate::{
     AccessAction, AccessAudit, AccessId, AccessNode, AccessRule, AccessSeverity, AccessViolation,
-    ActionSupport, Axis, ColorScheme, Cursor, Delivery, Destination, DragActions, DragData,
-    DragIcon, DragOutcome, DropAction, DropAnswer, DroppedData, ElementId, Event, FocusId,
-    FollowedBy, FullscreenMode, HasPopup, HistoryStep, HistoryUpdate, Ime, Key, KeyboardConvention,
-    Link, LocalDate, Location, MimeType, ModifiersState, NamedKey, NumericValue, Opening,
-    OutgoingDrag, PointerButton, PointerHover, PointerSource, PressCount, ResizeEdge, Role,
-    ScrollDelta, SetPosition, SortDirection, SurfaceKey, SystemPreferences, TextDeletion,
-    TextInput, TextScale, TextSelection, TextWay, Toggle, Value, WindowCommand, WindowConfig,
-    WindowPosition,
+    ActionSupport, Axis, ColorScheme, CurrentKind, Cursor, Delivery, Destination, DragActions,
+    DragData, DragIcon, DragOutcome, DropAction, DropAnswer, DroppedData, ElementId, Event,
+    FocusId, FollowedBy, FullscreenMode, HasPopup, HistoryStep, HistoryUpdate, Ime, Key,
+    KeyboardConvention, Link, LocalDate, Location, MimeType, ModifiersState, NamedKey,
+    NumericValue, Opening, OutgoingDrag, PointerButton, PointerHover, PointerSource, PressCount,
+    ResizeEdge, Role, ScrollDelta, SetPosition, SortDirection, SurfaceKey, SystemPreferences,
+    TextDeletion, TextInput, TextScale, TextSelection, TextWay, Toggle, Value, WindowCommand,
+    WindowConfig, WindowPosition,
 };
 
 fn round_trip<T: Wire + PartialEq + Debug>(value: T) {
@@ -475,6 +475,7 @@ fn node() -> AccessNode {
         keyboard_shortcut: Some("Control+Shift+Z".into()),
         sort: Some(SortDirection::Ascending),
         multiselectable: true,
+        current: Some(CurrentKind::Page),
         modal: true,
         selection: Some(TextSelection {
             anchor: 3,
@@ -520,6 +521,7 @@ fn audit() -> AccessAudit {
                 keyboard_shortcut: None,
                 sort: None,
                 multiselectable: false,
+                current: None,
                 modal: false,
                 selection: None,
                 line_starts: Vec::new(),
@@ -528,10 +530,8 @@ fn audit() -> AccessAudit {
             },
             node(),
             AccessNode {
-                role: Role::Link(Link {
-                    destination: Some(Destination::anchor("intro")),
-                    current: true,
-                }),
+                role: Role::Link(Link::to(Destination::anchor("intro"))),
+                current: Some(CurrentKind::Location),
                 ..node()
             },
         ],

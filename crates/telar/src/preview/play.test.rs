@@ -981,3 +981,25 @@ fn a_play_reads_a_control_at_work_as_busy() {
         .unwrap_err();
     assert!(error.message.contains("but it is busy"), "{error}");
 }
+
+fn chosen(_: &PreviewCtx) -> Built {
+    let chosen = StyledContainer::new(
+        LayoutStyle::new().padding_all(8.0),
+        |_| RectStyle::default(),
+        vec![label(|| String::from("Brand refresh"))],
+    )?
+    .stop(Role::Button)
+    .current(|| true);
+    Ok(box_item(chosen))
+}
+
+#[test]
+fn a_play_reads_a_button_marked_current() {
+    let mut play = Play::mount(&entry(chosen)).unwrap();
+    play.expect_current(by_role(Role::Button).named("Brand refresh"), true)
+        .unwrap();
+    let error = play
+        .expect_current(by_role(Role::Button).named("Brand refresh"), false)
+        .unwrap_err();
+    assert!(error.message.contains("but it is current"), "{error}");
+}

@@ -829,6 +829,11 @@ impl Play {
         self.expect_flag(query, "busy", busy, |node| node.busy)
     }
 
+    /// That the node `query` matches is announced as the current one of its set, or not: the page a link goes to being shown, the chosen one of buttons that each open the same menu.
+    pub fn expect_current(&mut self, query: Query, current: bool) -> PlayResult {
+        self.expect_flag(query, "current", current, |node| node.current.is_some())
+    }
+
     fn expect_flag(
         &mut self,
         query: Query,

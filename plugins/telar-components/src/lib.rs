@@ -290,8 +290,8 @@ pub use overlays::toast::toast::{Toast, ToastEnd, ToastId, Toasts, show_toast, t
 pub use overlays::toast::toaster::{ToastPlacement, ToastTokens, ToasterProps, toaster};
 pub use overlays::tooltip::tooltip::{TooltipProps, TooltipTokens, tooltip};
 pub use shared::declared_rows::{
-    BranchRows, DeclaredRow, NamedRow, NoKey, RowDecl, RowEntry, RowId, RowKind, RowMade, Rows,
-    RowsSink, Unkeyed,
+    BranchRows, DeclaredRow, ListOnly, NamedRow, NoKey, RowDecl, RowEntry, RowId, RowKind, RowMade,
+    Rows, RowsSink, Unkeyed,
 };
 pub use shared::field_member::FieldMember;
 pub use shared::fuzzy::{FuzzyMatch, fuzzy_match};

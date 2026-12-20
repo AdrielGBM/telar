@@ -80,6 +80,8 @@ impl<E: Entry> Entry for Rc<E> {
 pub(crate) enum Mode {
     /// The rows are what the host binds its selection to, and the host holds the keyboard itself, so a row may hold a control of its own and be a link.
     Choosing,
+    /// The rows are what the host binds its selection to, the host holding the keyboard itself, and each opens what the `trigger` slot the host stands in shows: a row may hold a control of its own, but none is a link.
+    Opening,
     /// The rows are what the host binds its selection to, picked from a list dropped from a control that keeps the keyboard: a select's or a combobox's.
     Picking,
     /// The rows are commands, each run by what its own declaration says.

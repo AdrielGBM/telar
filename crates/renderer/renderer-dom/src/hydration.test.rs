@@ -225,10 +225,7 @@ const WRITTEN: Variant = Variant {
     heading: "Hola & <bienvenidos>",
     gap: "gap:8px;",
     button_label: "Cambiar tema",
-    link: Role::Link(Link {
-        destination: None,
-        current: false,
-    }),
+    link: Role::Link(Link { destination: None }),
     link_holds_stamp: false,
     counter: "3 comentarios sin leer",
 };

@@ -290,7 +290,7 @@ fn current_links(tree: &ComponentList) -> Vec<telar::Destination> {
                 .semantics
                 .role
                 .link()
-                .filter(|link| link.current)
+                .filter(|_| element.semantics.current)
                 .and_then(|link| link.destination.clone()),
             _ => None,
         })

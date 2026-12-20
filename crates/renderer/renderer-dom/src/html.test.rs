@@ -433,7 +433,6 @@ fn a_document_writes_an_href_only_for_a_uri() {
     {
         let semantics = Semantics::of(Role::Link(Link {
             destination: Destination::external(uri).ok(),
-            current: false,
         }));
         commands.push(open(
             id as u64 + 1,

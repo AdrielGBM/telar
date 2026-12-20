@@ -47,6 +47,7 @@ fn node(role: Role, name: &str) -> AccessNode {
         keyboard_shortcut: None,
         sort: None,
         multiselectable: false,
+        current: None,
         modal: false,
         selection: None,
         line_starts: Vec::new(),
@@ -194,14 +195,9 @@ fn a_control_that_opens_something_says_what() {
 /// The link to where the reader is says so after its role, before whether it is focused, whatever it is the current one of.
 #[test]
 fn a_current_link_says_so() {
-    let link = |name: &str, destination: crate::Destination, current: bool| {
-        node(
-            Role::Link(Link {
-                destination: Some(destination),
-                current,
-            }),
-            name,
-        )
+    let link = |name: &str, destination: crate::Destination, current: bool| AccessNode {
+        current: current.then(|| destination.current_kind()),
+        ..node(Role::Link(Link::to(destination)), name)
     };
     let mut page = link("Home", crate::Location::root().into(), true);
     page.focused = true;

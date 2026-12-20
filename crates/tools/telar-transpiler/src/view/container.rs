@@ -451,11 +451,6 @@ impl ViewGen<'_> {
         let walks = walks_call(el);
         let to = self.destination_call(el, &mut errors);
         let current = self.predicate_call(el, "current");
-        if !current.is_empty() && to.is_empty() {
-            errors.push(
-                "`current:` marks a link as the current one of its set: it needs `to:` on the same box".to_string(),
-            );
-        }
         let role = role_of(el);
         let computed = computed_role(el, self.theme_access);
         errors.extend(role_contradictions(

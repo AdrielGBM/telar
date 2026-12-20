@@ -115,6 +115,8 @@ pub struct AccessNode {
     pub sort: Option<SortDirection>,
     /// Whether a list box, a grid or a tree lets more than one of its items be chosen at once.
     pub multiselectable: bool,
+    /// What the node is the current one of, marked so among its set: the page being shown for a link to a page, the chosen one of buttons that each open the same menu. `None` for a node that is not marked current.
+    pub current: Option<CurrentKind>,
     /// Whether a dialog is inside a modal layer that is up, so a reader keeps to it as the keyboard does.
     pub modal: bool,
     /// Where the caret is, and what is selected, in the text a field holds as its [`value`](Self::value): what a reader follows as a person types and moves through it. `None` for every node but the field that holds the keyboard.
@@ -293,7 +295,7 @@ pub fn transcript(nodes: &[AccessNode]) -> String {
         if node.multiselectable {
             out.push_str(", multiselectable");
         }
-        if node.role.link().and_then(Link::current_kind).is_some() {
+        if node.current.is_some() {
             out.push_str(", current");
         }
         if !node.enabled {

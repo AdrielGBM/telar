@@ -51,6 +51,7 @@ impl EventHandler<TestWindow> for TestHandler {
             keyboard_shortcut: None,
             sort: None,
             multiselectable: false,
+            current: None,
             modal: false,
             selection: None,
             line_starts: Vec::new(),

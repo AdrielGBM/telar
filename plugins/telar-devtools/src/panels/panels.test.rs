@@ -86,6 +86,7 @@ fn access_node(name: &str, role: Role, rect: Rect) -> AccessNode {
         keyboard_shortcut: None,
         sort: None,
         multiselectable: false,
+        current: None,
         modal: false,
         selection: None,
         line_starts: Vec::new(),

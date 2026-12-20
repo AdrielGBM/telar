@@ -79,6 +79,7 @@ fn node(id: Option<u64>, role: Role, name: &str) -> AccessNode {
         keyboard_shortcut: None,
         sort: None,
         multiselectable: false,
+        current: None,
         modal: false,
         selection: None,
         line_starts: Vec::new(),
@@ -314,16 +315,12 @@ fn a_link_is_announced_with_where_it_goes() {
 #[test]
 fn a_current_link_says_what_it_is_the_current_one_of() {
     let published = |destination: platform_core::Destination, current: bool| {
-        let link = Link {
-            destination: Some(destination),
-            current,
+        let marked = current.then(|| destination.current_kind());
+        let link = AccessNode {
+            current: marked,
+            ..node(Some(3), Role::Link(Link::to(destination)), "Web")
         };
-        tree_update(
-            &[node(Some(3), Role::Link(link), "Web")],
-            window("Links"),
-            None,
-        )
-        .nodes[0]
+        tree_update(&[link], window("Links"), None).nodes[0]
             .1
             .aria_current()
     };

@@ -89,7 +89,7 @@ on a surface whose app allows it.
 | Item | What it is |
 | --- | --- |
 | `Destination` | `Route(Location)`, `Anchor(name)`, `Locale(tag)` (the place being shown, in another language) or `External(Uri)`. Lives in `semantics-core`, beside `Location`, because a renderer and a platform both read it. |
-| `Role::Link(Link)` | A box that is a link carries where it goes in its role: `Link::destination` (`None` while it has nowhere to go) and `Link::current`. Nothing but a link can carry a destination or be current. |
+| `Role::Link(Link)` | A box that is a link carries where it goes in its role: `Link::destination` (`None` while it has nowhere to go). Nothing but a link can carry a destination; whether a box is the current one of its set is `Semantics::current`, which any box carries. |
 | `Uri`, `UriError` | An external address that names no scheme any app is refused, and why text is not one. |
 | `UriSchemes` | The [schemes an app goes to](#which-uris-open), as a value: `AppConfig::uri_schemes`, `SurfaceEnv::uri_schemes`, `set_surface_uri_schemes` and `surface_uri_schemes` for a surface, and the second argument of `open_uri`. |
 | `RouteAddress` | A route's address, as `UriOpener::open_beside` takes it: parsed from the text `address_of` writes, and refused when it names a scheme or another host, so a custom `LocationFormat` cannot turn the second view into a way around the URI schemes. |
@@ -212,11 +212,12 @@ box to:anchor("web") current:($here.as_deref() == Some("web"))
 ```
 
 `current:` marks a link as the current one of its set while it reads true, and is re-read whenever what it
-reads changes. What it is the current one of is its destination's to say (`Link::current_kind`, through `Destination::current_kind`): a
+reads changes. What it is the current one of is its destination's to say (`Semantics::current_kind`, through `Destination::current_kind`): a
 route is the current **page**, an anchor the current **location** on the page, and a language or an outside
 address plainly the current one. A link with nowhere to go right now (a disabled one) is the current one of
-nothing. In Rust it is `StyledContainer::current(|| …)` after `to`. `current:` without `to:` on the same box
-is a build error, and a `span` takes no `current:`: a link the reader is shown as current belongs on a box.
+nothing. In Rust it is `StyledContainer::current(|| …)`. A box that is no link is marked current the same way,
+plainly the current one of its set (`aria-current="true"`), as the chosen row of a `list` in a menu's trigger
+is. A `span` takes no `current:`: a link the reader is shown as current belongs on a box.
 
 The place under a bar comes from `use_anchor_at(line)`, which reads the anchor spanning a line of the primary
 scroll's view (see [docs/primary-scroll.md](primary-scroll.md#the-place-under-a-line)); a link to a route

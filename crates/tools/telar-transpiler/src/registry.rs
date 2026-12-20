@@ -542,7 +542,7 @@ const CONTAINER_PAINT: &[AttrSpec] = &[
         "Makes the box a link: a typed route, `anchor(\"name\")` on this page, `in_locale(\"en\")` for this place in another language, or `external(\"https://…\")` outside the app, re-read when what it reads changes. Focusable, followed on a tap or Enter, and a real `<a href>` in a document. A handle written bare, `to:target` or `to:props.to`, is a `LinkTarget` or an `Option` of one a component may not have been handed, decided when the box is built, in redundant parentheses or not; any other expression is read as it changes. `None` leaves the box what its `role:` makes it, so `role:button to:props.to` is a button unless handed a target, and a link over its role when it is; a plain `LinkTarget` handle always makes a link. With `reached_by:`, the link is an item its owner presents.",
     ),
     AttrSpec::free("current").doc(
-        "Marks the link as the current one of its set while it reads true, re-read when what it reads changes: `current:($here.as_deref() == Some(\"web\"))`, with `$here` a memo over `use_anchor_at(48.0)`. The current page for a route, the current location for an `anchor(…)`: `aria-current` in a document, AccessKit's `aria_current` on the desktop, \", current\" in a terminal's reading. Needs `to:` on the same box.",
+        "Marks the box as the current one of its set while it reads true, re-read when what it reads changes: `current:($here.as_deref() == Some(\"web\"))`, with `$here` a memo over `use_anchor_at(48.0)`. On a link, the current page for a route, the current location for an `anchor(…)`; on any other box, plainly the current one of its set: `aria-current` in a document, AccessKit's `aria_current` on the desktop, \", current\" in a terminal's reading.",
     ),
     AttrSpec::flag("input_opaque")
         .doc("Claims the pointer over the box without a handler, so nothing beneath takes the press."),
@@ -1388,10 +1388,7 @@ pub const ROLE_VALUES: &[(&str, &str)] = &[
     ("dialog", "Dialog"),
     ("alertdialog", "AlertDialog"),
     ("button", "Button"),
-    (
-        "link",
-        "Link(::telar::Link { destination: None, current: false })",
-    ),
+    ("link", "Link(::telar::Link { destination: None })"),
     ("checkbox", "CheckBox"),
     ("radiogroup", "RadioGroup"),
     ("radio", "Radio"),

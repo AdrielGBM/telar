@@ -115,10 +115,7 @@ fn the_current_link_is_announced_as_current_and_drawn_strong() {
             .current(true)
             .build(),
     );
-    assert_eq!(
-        the_link(&tree).role.link().and_then(Link::current_kind),
-        Some(telar::CurrentKind::Page)
-    );
+    assert_eq!(the_link(&tree).current, Some(telar::CurrentKind::Page));
     assert_eq!(
         drawn_style(&tree, "Home").font_weight,
         shared::strong_weight()

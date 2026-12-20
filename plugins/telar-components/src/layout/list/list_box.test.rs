@@ -1035,61 +1035,185 @@ fn a_with_more_than_the_primary_modifier_reaches_the_app_s_shortcuts_from_a_list
     telar::set_surface_conventions(telar::SurfaceConventions::default());
 }
 
-/// What a reader is told of the row of a one-row list laid out in the trigger that `wrap` builds around it.
-fn trigger_row(
-    wrap: impl FnOnce(telar::Children) -> Box<dyn LayoutItem>,
-) -> (Scoped<ComponentList>, telar::focus::Exposed) {
-    let tree = telar::testing::scoped(|| {
-        let rows: Rows<String> = telar::markup(|rows| {
+/// Two projects, Brand refresh and Onboarding, each holding a button that archives it where `acted`.
+fn projects(acted: bool) -> Rows<String> {
+    telar::markup(move |rows| {
+        for (key, label) in [("brand", "Brand refresh"), ("onboarding", "Onboarding")] {
+            let archive = telar::Children::one(move || {
+                crate::button(
+                    crate::ButtonProps::props()
+                        .label(format!("Archive {label}"))
+                        .build(),
+                )
+            });
             let row = ItemProps::props()
-                .key("brand".to_string())
-                .label("Brand refresh")
+                .key(key.to_string())
+                .label(label)
+                .action(match acted {
+                    true => archive,
+                    false => telar::Children::default(),
+                })
                 .build();
-            MarkupCall::call(rows, row, item)
+            MarkupCall::call(rows, row, item)?;
+        }
+        Ok(())
+    })
+}
+
+/// A list of `rows`, called "Project" and choosing into `chosen`, laid out in the trigger that `wrap` builds around it.
+struct Switcher {
+    tree: Scoped<ComponentList>,
+    chosen: RwSignal<Option<String>>,
+}
+
+impl Switcher {
+    fn mount(
+        rows: Rows<String>,
+        wrap: impl FnOnce(telar::Children) -> Box<dyn LayoutItem>,
+    ) -> Self {
+        crate::test_support::fresh_layout_runtime();
+        telar::focus::clear();
+        let chosen = signal(None);
+        let tree = telar::testing::scoped(|| {
+            let switcher = telar::Children::one(move || {
+                list(
+                    ListProps::props()
+                        .children(rows.clone())
+                        .selection(chosen)
+                        .label("Project")
+                        .build(),
+                )
+            });
+            let built = wrap(switcher);
+            lay_out(built.layout_node(), 300.0, 200.0);
+            ComponentList::new(built)
         });
-        let switcher = telar::Children::one(move || {
-            list(
-                ListProps::props()
-                    .children(rows.clone())
-                    .label("Project")
+        let switcher = Self { tree, chosen };
+        switcher.settle();
+        switcher
+    }
+
+    /// The list in a menu's trigger, opening a menu of one row.
+    fn in_menu(rows: Rows<String>) -> Self {
+        Self::mount(rows, |switcher| {
+            crate::menu(
+                crate::MenuProps::props()
+                    .trigger(switcher)
+                    .children(crate::test_support::menu_items(&["Pricing page"]))
                     .build(),
             )
-        });
-        let built = wrap(switcher);
-        lay_out(built.layout_node(), 300.0, 200.0);
-        ComponentList::new(built)
-    });
-    relayout_if_dirty();
-    let _ = tree.commands();
-    let said = telar::focus::exposed()
-        .into_iter()
-        .find(|exposed| exposed.role == Role::Option)
-        .expect("the row is shown");
-    (tree, said)
+            .unwrap()
+        })
+    }
+
+    fn settle(&self) {
+        for _ in 0..8 {
+            relayout_if_dirty();
+            let _ = self.tree.commands();
+        }
+    }
+
+    fn read(&self) -> Vec<AccessNode> {
+        telar::inspect::snapshot(&self.tree.commands())
+    }
+
+    fn node(&self, role: Role, name: &str) -> AccessNode {
+        self.read()
+            .into_iter()
+            .find(|node| node.role == role && node.name == name)
+            .unwrap_or_else(|| panic!("no {role:?} {name}"))
+    }
+
+    fn focus(&mut self) {
+        let stop = telar::focus::tab_order()
+            .into_iter()
+            .find(|stop| matches!(stop.role, Role::Group | Role::Grid))
+            .expect("the list's stop");
+        telar::focus::request(stop.id);
+        self.settle();
+    }
+
+    fn key(&mut self, key: NamedKey) {
+        route(&mut self.tree, &named(key));
+        self.settle();
+    }
+
+    /// The name of the node the list's cursor points a reader at.
+    fn pointed(&self) -> Option<String> {
+        let nodes = self.read();
+        let at = nodes
+            .iter()
+            .find(|node| node.name == "Project")?
+            .active_descendant?;
+        nodes
+            .iter()
+            .find(|node| node.id == Some(at))
+            .map(|node| node.name.clone())
+    }
 }
 
-/// In a menu's trigger each row of a list says it opens a menu, and whether it is open.
+/// In a trigger a list is a group named by its label, of a button per row, each saying what it opens and that it is shut; no list box or option is left.
 #[test]
-fn a_row_of_a_list_in_a_menu_s_trigger_says_it_opens_a_menu() {
-    crate::test_support::fresh_layout_runtime();
-    let (_tree, said) = trigger_row(|switcher| {
-        crate::menu(
-            crate::MenuProps::props()
-                .trigger(switcher)
-                .children(crate::test_support::menu_items(&["Onboarding"]))
-                .build(),
-        )
-        .unwrap()
-    });
-    assert_eq!(said.has_popup, Some(telar::HasPopup::Menu));
-    assert_eq!(said.expanded, Some(false));
+fn a_list_in_a_menu_s_trigger_is_a_group_of_buttons_that_open_the_menu() {
+    let switcher = Switcher::in_menu(projects(false));
+    let nodes = switcher.read();
+    assert!(
+        nodes
+            .iter()
+            .all(|node| !matches!(node.role, Role::ListBox | Role::Option))
+    );
+    let group = nodes
+        .iter()
+        .position(|node| node.role == Role::Group && node.name == "Project")
+        .expect("the group");
+    let buttons: Vec<_> = nodes
+        .iter()
+        .filter(|node| node.parent == Some(group))
+        .map(|node| (node.role.clone(), node.name.clone()))
+        .collect();
+    assert_eq!(
+        buttons,
+        [
+            (Role::Button, "Brand refresh".to_string()),
+            (Role::Button, "Onboarding".to_string())
+        ]
+    );
+    for name in ["Brand refresh", "Onboarding"] {
+        let button = switcher.node(Role::Button, name);
+        assert_eq!(button.has_popup, Some(telar::HasPopup::Menu), "{name}");
+        assert_eq!(button.expanded, Some(false), "{name}");
+        assert_eq!(button.toggled, None, "{name}: a row is no toggle button");
+        assert_eq!(button.current, None, "{name}: nothing is chosen yet");
+    }
 }
 
-/// In the trigger of a disabled collapsible a list's rows are disabled with it.
+/// The group is the one Tab stop: the arrows walk its buttons, and Enter chooses the row the cursor is on, which a reader then hears as the current one, and opens the menu, which every row says is open.
+#[test]
+fn choosing_a_row_of_a_list_in_a_trigger_opens_the_menu_and_makes_it_current() {
+    let mut switcher = Switcher::in_menu(projects(false));
+    switcher.focus();
+    let stops: Vec<Role> = telar::focus::tab_order()
+        .into_iter()
+        .map(|stop| stop.role)
+        .collect();
+    assert_eq!(stops, [Role::Group], "a row is no Tab stop of its own");
+    assert_eq!(switcher.pointed().as_deref(), Some("Brand refresh"));
+    switcher.key(NamedKey::ArrowDown);
+    assert_eq!(switcher.pointed().as_deref(), Some("Onboarding"));
+    switcher.key(NamedKey::Enter);
+    assert_eq!(switcher.chosen.get().as_deref(), Some("onboarding"));
+    let onboarding = switcher.node(Role::Button, "Onboarding");
+    assert_eq!(onboarding.current, Some(telar::CurrentKind::Item));
+    assert_eq!(onboarding.expanded, Some(true));
+    let brand = switcher.node(Role::Button, "Brand refresh");
+    assert_eq!(brand.current, None);
+    assert_eq!(brand.expanded, Some(true), "every row opens the same menu");
+}
+
+/// In the trigger of a disabled collapsible a list's buttons are disabled with it, and say only whether what it holds is shown.
 #[test]
 fn a_row_of_a_list_in_a_disabled_collapsible_s_trigger_is_disabled() {
-    crate::test_support::fresh_layout_runtime();
-    let (_tree, said) = trigger_row(|switcher| {
+    let switcher = Switcher::mount(projects(false), |switcher| {
         crate::collapsible(
             crate::CollapsibleProps::props()
                 .trigger(switcher)
@@ -1099,9 +1223,89 @@ fn a_row_of_a_list_in_a_disabled_collapsible_s_trigger_is_disabled() {
         )
         .unwrap()
     });
+    let said = switcher.node(Role::Button, "Brand refresh");
     assert!(!said.enabled);
     assert_eq!(said.has_popup, None);
     assert_eq!(said.expanded, Some(false));
+}
+
+/// A row holding an action makes a list in a trigger a grid as anywhere: the cell its item names says what it opens and whether that is open, Enter there choosing the row and opening it, and the row says it is chosen.
+#[test]
+fn a_list_in_a_trigger_whose_rows_hold_an_action_is_a_grid_whose_cells_open_the_menu() {
+    let mut switcher = Switcher::in_menu(projects(true));
+    let nodes = switcher.read();
+    assert!(
+        nodes
+            .iter()
+            .all(|node| node.role != Role::Button || node.name.starts_with("Archive"))
+    );
+    let named = switcher.node(Role::GridCell, "Brand refresh");
+    assert_eq!(named.has_popup, Some(telar::HasPopup::Menu));
+    assert_eq!(named.expanded, Some(false));
+    switcher.focus();
+    assert_eq!(switcher.pointed().as_deref(), Some("Brand refresh"));
+    switcher.key(NamedKey::Enter);
+    assert_eq!(switcher.chosen.get().as_deref(), Some("brand"));
+    assert_eq!(
+        switcher.node(Role::GridCell, "Brand refresh").expanded,
+        Some(true)
+    );
+    assert_eq!(
+        switcher.node(Role::Row, "Brand refresh").toggled,
+        Some(telar::Toggle::On)
+    );
+}
+
+/// What building a list of `rows` bound to `selection` in a menu's trigger is refused with.
+fn refused_in_a_trigger(rows: Rows<String>, selection: Selection<String>) -> String {
+    crate::test_support::fresh_layout_runtime();
+    let refused = Rc::new(RefCell::new(None));
+    let kept = Rc::clone(&refused);
+    let _tree = telar::testing::scoped(|| {
+        let switcher = telar::Children::one(move || {
+            let built = list(
+                ListProps::props()
+                    .children(rows.clone())
+                    .selection(selection.clone())
+                    .label("Project")
+                    .build(),
+            );
+            if let Err(LayoutError::Engine(why)) = &built {
+                *kept.borrow_mut() = Some(why.clone());
+            }
+            built
+        });
+        crate::menu(
+            crate::MenuProps::props()
+                .trigger(switcher)
+                .children(crate::test_support::menu_items(&["Pricing page"]))
+                .build(),
+        )
+        .is_err()
+    });
+    refused.take().expect("the list was refused")
+}
+
+/// In a trigger a list chooses one row at a time, the one a reader hears as current, so one bound to several is refused as it builds.
+#[test]
+fn a_list_choosing_several_is_refused_in_a_trigger() {
+    let why = refused_in_a_trigger(projects(false), Selection::from(signal(Vec::new())));
+    assert!(why.contains("chooses one row at a time"), "{why}");
+}
+
+/// A row of a list in a trigger opens what the trigger opens, so one that goes somewhere is refused where it is written.
+#[test]
+fn a_row_going_somewhere_is_refused_in_a_trigger() {
+    let linked: Rows<String> = telar::markup(|rows| {
+        let row = ItemProps::props()
+            .key("docs".to_string())
+            .label("Docs")
+            .to(crate::test_support::docs())
+            .build();
+        MarkupCall::call(rows, row, item)
+    });
+    let why = refused_in_a_trigger(linked, Selection::from(signal(None)));
+    assert!(why.contains("the row \"Docs\" takes `to:`"), "{why}");
 }
 
 /// The rows `source` reads, each holding a button that removes it from `source`, but Cherry, which holds none.

@@ -476,6 +476,7 @@ wire_struct!(AccessNode {
     keyboard_shortcut,
     sort,
     multiselectable,
+    current,
     modal,
     selection,
     line_starts,

@@ -260,11 +260,11 @@ fn a_direction_is_an_annotation_a_reader_is_told() {
 }
 
 #[test]
-fn only_a_link_with_somewhere_to_go_is_current() {
-    let link = Link::to(Destination::anchor("web"));
+fn a_link_is_current_as_its_destination_says_and_only_with_somewhere_to_go() {
+    let link = Semantics::of(Role::Link(Link::to(Destination::anchor("web"))));
     assert_eq!(link.current_kind(), None, "not marked");
     assert_eq!(
-        Link {
+        Semantics {
             current: true,
             ..link
         }
@@ -272,13 +272,27 @@ fn only_a_link_with_somewhere_to_go_is_current() {
         Some(CurrentKind::Location)
     );
     assert_eq!(
-        Link {
-            destination: None,
+        Semantics {
             current: true,
+            ..Semantics::of(Role::Link(Link::default()))
         }
         .current_kind(),
         None,
         "a disabled link goes nowhere, so it is the current one of nothing"
+    );
+}
+
+#[test]
+fn any_other_box_marked_current_is_plainly_the_current_one_of_its_set() {
+    let button = Semantics::of(Role::Button);
+    assert_eq!(button.current_kind(), None, "not marked");
+    assert_eq!(
+        Semantics {
+            current: true,
+            ..button
+        }
+        .current_kind(),
+        Some(CurrentKind::Item)
     );
 }
 

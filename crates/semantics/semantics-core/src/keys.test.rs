@@ -164,10 +164,7 @@ const ALL_ROLES: [Role; 49] = [
     Role::Dialog,
     Role::AlertDialog,
     Role::Button,
-    Role::Link(Link {
-        destination: None,
-        current: false,
-    }),
+    Role::Link(Link { destination: None }),
     Role::CheckBox,
     Role::RadioGroup,
     Role::Radio,

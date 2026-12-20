@@ -72,6 +72,7 @@ fn node(role: Role, name: &str, parent: Option<usize>) -> AccessNode {
         keyboard_shortcut: None,
         sort: None,
         multiselectable: false,
+        current: None,
         modal: false,
         selection: None,
         line_starts: Vec::new(),

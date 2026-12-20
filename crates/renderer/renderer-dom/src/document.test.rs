@@ -431,11 +431,9 @@ fn current_attribute(semantics: Semantics) -> Option<String> {
 /// A route is the current page, an anchor the current location on it, and a language or an outside address just the current one; a link not marked, or one that goes nowhere, says nothing.
 #[test]
 fn a_current_link_says_what_it_is_the_current_one_of() {
-    let link = |destination: Destination, current: bool| {
-        Semantics::of(Role::Link(Link {
-            destination: Some(destination),
-            current,
-        }))
+    let link = |destination: Destination, current: bool| Semantics {
+        current,
+        ..Semantics::of(Role::Link(renderer_core::Link::to(destination)))
     };
     let route = Destination::Route(platform_core::Location::root().segment("about"));
     assert_eq!(
@@ -463,6 +461,17 @@ fn a_current_link_says_what_it_is_the_current_one_of() {
         None,
         "a disabled link is no `<a href>`, so it is the current one of nothing"
     );
+}
+
+/// A box that is no link, marked current, is plainly the current one of its set: the chosen one of buttons that each open the same menu.
+#[test]
+fn a_button_marked_current_is_the_current_one_of_its_set() {
+    let button = |current: bool| Semantics {
+        current,
+        ..Semantics::of(Role::Button)
+    };
+    assert_eq!(current_attribute(button(true)).as_deref(), Some("true"));
+    assert_eq!(current_attribute(button(false)), None);
 }
 
 fn layer(id: u64, place: u64) -> DrawCommand {
@@ -760,7 +769,7 @@ fn a_splitter_writes_its_value_and_its_orientation() {
     );
 }
 
-/// A menu button and a select's combobox write the kind of popup they open, beside whether it is open; a control that opens nothing writes no `aria-haspopup` at all.
+/// A menu button, a select's combobox and a grid cell write the kind of popup they open, beside whether it is open; a control that opens nothing writes no `aria-haspopup` at all.
 #[test]
 fn a_control_writes_what_it_opens() {
     let popup_of = |semantics: Semantics| {
@@ -788,6 +797,11 @@ fn a_control_writes_what_it_opens() {
     assert_eq!(
         popup_of(opening(Role::ComboBox, HasPopup::ListBox, true)),
         (Some("listbox".to_string()), Some("true".to_string()))
+    );
+    assert_eq!(
+        popup_of(opening(Role::GridCell, HasPopup::Menu, true)),
+        (Some("menu".to_string()), Some("true".to_string())),
+        "the cell a grid's row is chosen from opens what the trigger it stands in opens"
     );
     assert_eq!(popup_of(Semantics::of(Role::Button)), (None, None));
 }
