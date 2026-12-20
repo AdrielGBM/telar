@@ -27,7 +27,7 @@ fn presets() -> Vec<DatePreset> {
 [previews "Controls/Date picker" layout:centered]
 The days of a month laid out in weeks, counted, named and laid out the way the active locale does, picked a day at a time or as a range. The arrows walk the days, Page Up and Page Down turn the months, with Shift the years, and a press, Enter or Space picks a day.
 
-[preview "Default" args(picked:Some(day(3, 15))) values(size:ControlSize::Regular) tags:[stateful] matrix:(mode size)]
+[preview "Default" args(picked:Some(day(3, 15))) values(size:ControlSize::Regular) tags:[stateful] matrix:[(mode size) (mode dir)]]
 date_picker label:"Delivery date" value:picked size:size on_change:(|_| {})
 
 [play]
@@ -59,9 +59,6 @@ canvas.click(by_role(Role::GridCell).named("2019"))?;
 canvas.click(by_role(Role::GridCell).named("July"))?;
 canvas.expect(by_role(Role::Grid).named("July 2019"))?;
 canvas.expect_focused(by_role(Role::GridCell).named("Monday, July 22, 2019"))?;
-
-[preview "Right to left" args(picked:Some(day(3, 15))) tags:[stateful] matrix:(mode dir)]
-date_picker label:"Delivery date" value:picked
 
 [preview "A range" args(stay:Some(DateRange::new(day(3, 11), day(3, 15)))) tags:[stateful] matrix:themes]
 date_picker label:"Stay" range:stay

@@ -10,7 +10,7 @@ fn at(hour: u8, minute: u8) -> Time {
 [previews "Controls/Time input" layout:centered]
 A time of day typed a part at a time, in the order and with the marks the active locale writes one, on the clock it counts: twelve hours beside the half of the day, or the whole day. Each part moves on to the next once typed full, steps round its range with Up and Down, and Left and Right walk between them; the half of the day is set by the first letter of its name.
 
-[preview "Default" args(departure:Some(at(16, 5))) values(size:ControlSize::Regular) tags:[stateful] matrix:(mode size)]
+[preview "Default" args(departure:Some(at(16, 5))) values(size:ControlSize::Regular) tags:[stateful] matrix:[(mode size) (mode dir)]]
 time_input label:"Departure" value:departure size:size tone:accent on_change:(|_| {})
 
 [play]
@@ -44,9 +44,6 @@ canvas.click(by_role(Role::Button).named("Clear"))?;
 canvas.click(hour.clone())?;
 canvas.press(Key::Named(NamedKey::ArrowUp))?;
 canvas.expect_value(hour.clone(), 0.0)?;
-
-[preview "Right to left" args(departure:Some(at(16, 5))) tags:[stateful] matrix:(mode dir)]
-time_input label:"Departure" value:departure
 
 [preview "Empty" values(departure:signal(None::<Time>)) tags:[stateful] matrix:themes]
 time_input label:"Alarm" value:departure

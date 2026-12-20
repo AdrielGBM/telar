@@ -1,0 +1,29 @@
+frame 800x600 dir=rtl lang=en
+element group
+  rect 0,0 800x600 fill=#1c1f29ff
+  element group
+    element group
+      element group
+        element progressbar
+          element group
+            element group
+              element group
+                matrix 1,0,0,1,462,285
+                  text 0,1 50.11x14.28 "Progress" size=11.9 family=sans-serif weight=400 color=#99a1b8ff lang=en
+                end
+              end
+            end
+            element group
+              clip 288,307 224x8 radius=4
+                rect 288,307 224x8 fill=#7394ff1a radius=4
+                element group
+                  rect 378,307 134x8 fill=#7394ffff radius=4
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end

@@ -32,7 +32,7 @@ fn presets() -> Vec<DatePreset> {
 [previews "Controls/Date input" layout:centered]
 A date typed a part at a time, in the order and with the marks the active locale writes one in numbers, or picked from a calendar its button opens; with a range, its first and its last date, the first moving on into the last once typed full, and a picker that closes once the last day is picked. Each part moves on to the next once typed full, steps with Up and Down, and Left and Right walk between them.
 
-[preview "Default" args(picked:Some(day(3, 15))) values(size:ControlSize::Regular) tags:[stateful] matrix:(mode size)]
+[preview "Default" args(picked:Some(day(3, 15))) values(size:ControlSize::Regular) tags:[stateful] matrix:[(mode size) (mode dir)]]
 date_input label:"Delivery date" value:picked size:size tone:accent on_change:(|_| {})
 
 [play]
@@ -58,9 +58,6 @@ canvas.expect(by_role(Role::Grid).named("July 2025"))?;
 canvas.click(by_role(Role::GridCell).named("Monday, July 21, 2025"))?;
 canvas.expect_absent(by_role(Role::Dialog))?;
 canvas.expect_value(days.clone(), 21.0)?;
-
-[preview "Right to left" args(picked:Some(day(3, 15))) tags:[stateful] matrix:(mode dir)]
-date_input label:"Delivery date" value:picked
 
 [preview "Empty" values(picked:signal(None::<Date<Iso>>)) tags:[stateful] matrix:themes]
 date_input label:"Birth date" value:picked

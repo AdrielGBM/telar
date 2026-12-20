@@ -2,7 +2,7 @@
 use crate::{Format, LabelPlacement, SliderMark};
 use std::rc::Rc;
 use telar::preview::by_role;
-use telar::{Axis, Key, NamedKey, Role};
+use telar::{Axis, Key, NamedKey, Role, current_direction};
 
 const OPACITY_NOTE: &str = "How much of the layer shows through";
 
@@ -38,19 +38,24 @@ fn zoom_marks() -> Vec<SliderMark> {
 [previews "Controls/Slider" layout:centered props:(SliderProps<f32>)]
 One thumb or several dragged along a track over a range, or stepped with the arrow keys. Each thumb is a slider to a reader, called by the label and heard at its value, in the words `format` writes it in when there is one.
 
-[preview "Default" args(value:0.4f32) controls(value:range(0, 1).step(0.01).slider) matrix:[(mode size) (mode tone)]]
+[preview "Default" args(value:0.4f32) controls(value:range(0, 1).step(0.01).slider) matrix:[(mode size) (mode tone) (mode dir)]]
 slider label:"Opacity" value:value readout:true format:(percent()) size:regular tone:accent orientation:horizontal label_placement:LabelPlacement::Above label_hidden:false disabled:false on_change:(|_| {})
 
 [play]
 let opacity = by_role(Role::Slider).named("Opacity");
+let (forward, toward_end) = if canvas.canvas().with_entered(current_direction).is_rtl() {
+    (NamedKey::ArrowLeft, -400.0)
+} else {
+    (NamedKey::ArrowRight, 400.0)
+};
 canvas.expect_value(opacity.clone(), "40%")?;
 canvas.tab()?;
 canvas.expect_focused(opacity.clone())?;
-canvas.press(Key::Named(NamedKey::ArrowRight))?;
+canvas.press(Key::Named(forward))?;
 canvas.expect_value(opacity.clone(), 0.45)?;
 canvas.expect_text("45%")?;
 canvas.expect_action("on_change", 1)?;
-canvas.drag(opacity.clone(), 400.0, 0.0)?;
+canvas.drag(opacity.clone(), toward_end, 0.0)?;
 canvas.expect_value(opacity.clone(), "100%")?;
 canvas.expect_text("100%")?;
 canvas.press(Key::Named(NamedKey::Home))?;
@@ -122,24 +127,6 @@ slider label:"Zoom" value:(signal(100.0f32)) range:(25.0..=400.0) marks:(zoom_ma
 [play]
 canvas.expect_text("200%")?;
 canvas.expect_value(by_role(Role::Slider).named("Zoom"), 100.0)?;
-
-[preview "Right to left" dir:rtl tags:[stateful]]
-slider label:"Opacity" value:(signal(0.4f32)) readout format:(percent())
-
-[play]
-let opacity = by_role(Role::Slider).named("Opacity");
-canvas.tab()?;
-canvas.press(Key::Named(NamedKey::ArrowLeft))?;
-canvas.expect_value(opacity.clone(), "45%")?;
-canvas.drag(opacity.clone(), -400.0, 0.0)?;
-canvas.expect_value(opacity.clone(), "100%")?;
-canvas.press(Key::Named(NamedKey::Home))?;
-canvas.press(Key::Named(NamedKey::PageUp))?;
-canvas.press(Key::Named(NamedKey::PageUp))?;
-canvas.press(Key::Named(NamedKey::PageUp))?;
-canvas.press(Key::Named(NamedKey::PageUp))?;
-canvas.expect_value(opacity.clone(), "40%")?;
-canvas.click_outside(opacity)?;
 
 [preview "Vertical" matrix:(mode dir) tags:[stateful]]
 slider label:"Exposure" orientation:(Axis::Vertical) value:(signal(0.5f32)) range:(-2.0..=2.0) step:0.5 readout format:(exposure()) marks:(exposure_marks())

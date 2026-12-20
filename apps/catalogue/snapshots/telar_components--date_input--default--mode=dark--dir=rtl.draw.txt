@@ -1,0 +1,80 @@
+frame 800x600 dir=rtl lang=en
+element group
+  rect 0,0 800x600 fill=#1c1f29ff
+  element group
+    element group
+      element group
+        element group
+          element group
+            element group
+              matrix 1,0,0,1,476,273
+                text 0,1 75x14.28 "Delivery date" size=11.9 family=sans-serif weight=400 color=#99a1b8ff lang=en
+              end
+            end
+          end
+          element group
+            element group
+              rect 250,295 301x32 fill=#12141cff border=1 border-color=#63697aff radius=10
+              element group
+                element group
+                  element namedgroup
+                    element group
+                      element spinbutton
+                        matrix 1,0,0,1,440,295
+                          clip 0,0 24x32
+                            text 0,8 24x16.8 "07" size=14 family=sans-serif weight=400 color=#ebedf5ff align=center line-height=1.2 wrap=none
+                          end
+                        end
+                      end
+                      element group
+                        matrix 1,0,0,1,464,295
+                          text 0,8 5.05x16.8 "/" size=14 family=sans-serif weight=400 color=#99a1b8ff lang=en
+                        end
+                      end
+                      element spinbutton
+                        matrix 1,0,0,1,469,295
+                          clip 0,0 24x32
+                            text 0,8 24x16.8 "21" size=14 family=sans-serif weight=400 color=#ebedf5ff align=center line-height=1.2 wrap=none
+                          end
+                        end
+                      end
+                      element group
+                        matrix 1,0,0,1,493,295
+                          text 0,8 5.05x16.8 "/" size=14 family=sans-serif weight=400 color=#99a1b8ff lang=en
+                        end
+                      end
+                      element spinbutton
+                        matrix 1,0,0,1,498,295
+                          clip 0,0 41x32
+                            text 0,8 41x16.8 "2025" size=14 family=sans-serif weight=400 color=#ebedf5ff align=center line-height=1.2 wrap=none
+                          end
+                        end
+                      end
+                    end
+                  end
+                end
+                element group
+                  element group
+                    element group
+                      element group
+                        element group
+                          element button
+                            element drawing
+                              matrix 1,0,0,1,261,306
+                                path M0,1.5 L10,1.5 L10,10 L0,10 Z M0,4 L10,4 M3,0 L3,2.75 M7,0 L7,2.75 stroke=1.5 stroke-color=#ebedf5ff
+                              end
+                            end
+                          end
+                        end
+                      end
+                    end
+                  end
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end
