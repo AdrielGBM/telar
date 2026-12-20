@@ -7,14 +7,13 @@ use telar::focus::Role;
 use telar::testing::{advance_time, center, finger_tap, moved, route, texts};
 use telar::{
     BorderRadius, Color, ComponentList, Container, ControlSize, Event, LayoutError, LayoutItem,
-    LayoutStyle, PointerHover, RectStyle, RwSignal, Size, Text, box_item, children, drain_tasks,
-    relayout_if_dirty, set_surface_size, signal,
+    LayoutStyle, PointerHover, RectStyle, RwSignal, Size, Text, Tone, box_item, children,
+    drain_tasks, relayout_if_dirty, set_surface_size, signal,
 };
 use web_time::Instant;
 
 use crate::{
-    Toast, ToastPlacement, ToastTokens, ToastTone, ToasterProps, Toasts, show_toast, toaster,
-    toasts,
+    Toast, ToastPlacement, ToastTokens, ToasterProps, Toasts, show_toast, toaster, toasts,
 };
 
 /// How far short of the moment its time runs out a notice is checked as still there.
@@ -436,9 +435,7 @@ fn a_notice_arriving_behind_a_modal_layer_is_announced_and_its_buttons_are_out_o
     let (mut mounted, layer) = Mounted::beside_a_modal_layer();
     layer.set(true);
     mounted.settle();
-    mounted
-        .queue
-        .push(Toast::new("Saved").tone(ToastTone::Success));
+    mounted.queue.push(Toast::new("Saved").tone(Tone::Success));
     mounted.settle();
 
     assert_eq!(
@@ -487,7 +484,7 @@ fn an_update_to_an_error_interrupts_as_a_new_error_would() {
 
     mounted
         .queue
-        .update(id, Toast::new("The disk is full.").tone(ToastTone::Error));
+        .update(id, Toast::new("The disk is full.").tone(Tone::Danger));
     mounted.settle();
     assert_eq!(
         mounted
@@ -791,6 +788,26 @@ fn the_width_tokens_scale_with_the_text_of_the_size() {
             tokens.width(size),
             (300.0 * size.text_scale()).round(),
             "{size:?}"
+        );
+    }
+}
+
+#[test]
+fn a_notice_whose_tone_names_no_intent_is_heard_with_no_word_when_the_reader_is_next_quiet() {
+    let mut mounted = Mounted::new(ToastPlacement::BottomEnd, 3);
+    mounted
+        .queue
+        .push(Toast::new("Moved to Archive").tone(Tone::Neutral));
+    mounted
+        .queue
+        .push(Toast::new("Shared with the team").tone(Color::rgba(0.5, 0.2, 0.8, 1.0)));
+    mounted.settle();
+
+    for said in ["Moved to Archive", "Shared with the team"] {
+        assert_eq!(
+            mounted.heard(said).map(|(_, within)| within),
+            Some(Some(Role::Status)),
+            "\"{said}\" is heard in the stack's status, as it stands"
         );
     }
 }

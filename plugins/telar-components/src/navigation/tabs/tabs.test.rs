@@ -7,16 +7,16 @@ use telar::{
 };
 
 use crate::test_support::{TokensTheme, drawn, painted_at, tabs_named, text_body};
-use crate::{TabProps, TabsProps, TabsTokens, TabsVariant, tab, tabs};
+use crate::{TabProps, TabsAppearance, TabsProps, TabsTokens, tab, tabs};
 
-fn mounted(variant: TabsVariant) -> ComponentList {
+fn mounted(appearance: TabsAppearance) -> ComponentList {
     crate::test_support::fresh_layout_runtime();
     telar::focus::clear();
     let bar = tabs(
         TabsProps::props()
             .value(signal("Design"))
             .label("Mode")
-            .variant(variant)
+            .appearance(appearance)
             .children(tabs_named(&["Design", "Prototype"]))
             .build(),
     )
@@ -32,7 +32,7 @@ fn chosen_tab(tree: &ComponentList) -> telar::RectStyle {
 #[test]
 fn the_corner_is_the_theme_s_control_role_until_the_tabs_tokens_name_one() {
     crate::test_support::assert_corner_follows_the_role_until_the_tokens_name_one(
-        || mounted(TabsVariant::Segmented),
+        || mounted(TabsAppearance::Segmented),
         |tree| chosen_tab(tree).radius,
         |_, role| BorderRadius::all(role),
         |radius| TabsTokens {
@@ -52,7 +52,7 @@ fn the_line_under_the_chosen_tab_is_as_wide_as_the_tokens_say() {
             ..TabsTokens::default()
         }),
     });
-    let tree = mounted(TabsVariant::Line);
+    let tree = mounted(TabsAppearance::Line);
     let border = chosen_tab(&tree).border.expect("the chosen tab is marked");
     assert_eq!(border.widths, [0.0, 0.0, 3.0, 0.0]);
 }

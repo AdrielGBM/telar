@@ -76,9 +76,9 @@ pub struct Props<K: RowKey = NoKey> {
     /// How large the card is drawn: its search field, padding and, unless it names one, its width, as [`ControlSize`] works them out. The rows are sized where they are written.
     #[props(default)]
     pub size: ControlSize,
-    /// A color the washes of its rows and the characters a search matched are tinted with: a named tone, or a color of the caller's (`tone:$theme.brand`). `None` (the default) leaves the theme's washes and draws the matches in the theme's accent.
-    #[props(some, into, default)]
-    pub tone: Option<Reactive<Tone>>,
+    /// A color the washes of its rows and the characters a search matched are tinted with: a named tone, or a color of the caller's (`tone:$theme.brand`). `ink` (the default) leaves the theme's washes and draws the matches in the theme's accent.
+    #[props(into)]
+    pub tone: Reactive<Tone> = Reactive::Const(Tone::Ink),
     /// Amends the paint of the card — its **principal surface**. See [`telar::SurfaceStyle`] for when a theme token or [`CommandMenuTokens`] is the right instrument instead.
     #[props(some, default)]
     pub style: Option<SurfaceAmendment>,
@@ -123,10 +123,7 @@ let searching = Searching::new(
     props.empty_label.clone(),
     strings::SEARCH_COMMANDS,
 );
-let color = props
-    .tone
-    .clone()
-    .map(|tone| Reactive::of(move || tone.get().color(telar::use_theme_tokens().ink())));
+let tone = props.tone.clone();
 // The layer the submenus open in, which the body hands over as it is built, since it stands over everything rather than on the card.
 let layer: Rc<RefCell<Option<Box<dyn LayoutItem>>>> = Rc::default();
 let body = {
@@ -142,7 +139,7 @@ let body = {
             width: None,
             within: Rect::new(0.0, 0.0, f32::MAX, f32::MAX),
             style: None,
-            color: color.clone(),
+            tone: tone.clone(),
             close: dismiss.clone(),
         });
         let spec = Spec {

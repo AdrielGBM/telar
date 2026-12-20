@@ -632,7 +632,7 @@ fn a_header_holds_the_title_and_the_actions_in_sight() {
     let mounted = Mounted::new(
         source_props()
             .title("main.rs")
-            .actions(Children::one(|| {
+            .action(Children::one(|| {
                 button(ButtonProps::props().label("Run").build())
             }))
             .build(),

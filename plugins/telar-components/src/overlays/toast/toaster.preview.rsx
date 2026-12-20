@@ -2,7 +2,9 @@
 use std::time::Duration;
 
 use telar::preview::{by_role, by_text};
-use telar::{ControlSize, Role};
+use telar::{ControlSize, Handler, Role, Template, Tone, Variant};
+
+use crate::{ButtonProps, button};
 
 /// A queue with `toasts` already posted, the newest last.
 fn posted<const N: usize>(toasts: [Toast; N]) -> Toasts {
@@ -16,13 +18,32 @@ fn posted<const N: usize>(toasts: [Toast; N]) -> Toasts {
 fn saved() -> Toast {
     Toast::new("Every change to “Poster” is in the cloud.")
         .titled("File saved")
-        .tone(ToastTone::Success)
+        .tone(Tone::Success)
 }
 
 fn export_failed() -> Toast {
     Toast::new("The PNG could not be written to “Exports”.")
         .titled("Export failed")
-        .tone(ToastTone::Error)
+        .tone(Tone::Danger)
+}
+
+/// The "Retry" button a failed export offers, which runs `again` and puts the notice away.
+fn retry(again: impl Fn() + Clone + 'static) -> Template<Handler> {
+    Template::one(move |dismiss: Handler| {
+        let again = again.clone();
+        button(
+            ButtonProps::props()
+                .label("Retry")
+                .size(ControlSize::Small)
+                .variant(Variant::Soft)
+                .tone(Tone::Ink)
+                .on_press(move || {
+                    again();
+                    dismiss.run();
+                })
+                .build(),
+        )
+    })
 }
 
 /// Finishes the oldest of the `pending` uploads still posted, which says so in place of its loading notice; one dismissed meanwhile is passed over.
@@ -31,14 +52,14 @@ fn finish_oldest(queue: Toasts, pending: RwSignal<Vec<ToastId>>) {
         pending.update(|pending| {
             pending.remove(0);
         });
-        if queue.update(id, Toast::new("3 images uploaded").tone(ToastTone::Success)) {
+        if queue.update(id, Toast::new("3 images uploaded").tone(Tone::Success)) {
             return;
         }
     }
 }
 
 [previews "Overlays/Toast" layout:centered]
-Short notices posted to a queue with `show_toast` or `Toasts::push`, shown in a stack against one edge of the surface. Each one draws an icon in its tone's color, or a spinner in the ink of its text while it is loading, then what it says, its action as a small button, and a dismiss button that shows while the pointer or the keyboard is on it. A notice on a clock puts itself away when its time is up, held while the pointer rests on the stack, the keyboard is on one of its buttons or a modal layer is up; one with an action waits for it, and one that is loading waits for `Toasts::update`. The newest notice always shows at once, the oldest stepping out of view until there is room again. A reader hears warnings and errors at once, as alerts, and the others when next quiet.
+Short notices posted to a queue with `show_toast` or `Toasts::push`, shown in a stack against one edge of the surface. Each one draws an icon in its tone's color where its tone has one, info, success, warning or danger, or a spinner in the ink of its text while it is loading, then what it says, the control its action builds, and a dismiss button that shows while the pointer or the keyboard is on it. A notice on a clock puts itself away when its time is up, held while the pointer rests on the stack, the keyboard is on one of its buttons or a modal layer is up; one with an action waits for it, and one that is loading waits for `Toasts::update`. The newest notice always shows at once, the oldest stepping out of view until there is room again. A reader hears warnings and dangers at once, as alerts, and the others when next quiet; a neutral notice, as a loading one, with no tone's word.
 
 [preview "Default" values(size:ControlSize::Regular, queue:posted([saved()])) tags:[stateful] matrix:(mode size)]
 col gap:12 align:center
@@ -59,10 +80,12 @@ canvas.expect_absent(saved.clone())?;
 canvas.click(by_role(Role::Button).named("Save"))?;
 canvas.expect(saved)?;
 
-[preview "Tones" values(queue:posted([Toast::new("A new version is available.").until_dismissed(), saved().until_dismissed(), Toast::new("“Poster” uses 2 fonts that are not installed.").titled("Missing fonts").tone(ToastTone::Warning).until_dismissed(), export_failed().until_dismissed()])) matrix:themes]
-toaster toasts:queue max_visible:4
+[preview "Tones" values(queue:posted([Toast::new("“Poster” moved to Archive.").tone(Tone::Neutral).until_dismissed(), Toast::new("A new version is available.").until_dismissed(), saved().until_dismissed(), Toast::new("“Poster” uses 2 fonts that are not installed.").titled("Missing fonts").tone(Tone::Warning).until_dismissed(), export_failed().until_dismissed()])) matrix:themes]
+toaster toasts:queue max_visible:5
 
 [play]
+canvas.expect(by_text("“Poster” moved to Archive."))?;
+canvas.expect_absent(by_role(Role::Alert).containing("Archive"))?;
 canvas.expect(by_text("Information: A new version is available."))?;
 canvas.expect(by_text(
     "Success: File saved. Every change to “Poster” is in the cloud.",
@@ -84,7 +107,7 @@ canvas.hover(by_role(Role::Alert).containing("Export failed"))?;
 
 [preview "With an action" values(queue:Toasts::new()) matrix:themes]
 col gap:12 align:center
-    button label:"Export" on_press:(move || { queue.push(export_failed().with_action("Retry", move || actions.log("retry", Vec::new()))); })
+    button label:"Export" on_press:(move || { queue.push(export_failed().with_action(retry(move || actions.log("retry", Vec::new())))); })
     toaster toasts:queue
 
 [play]
@@ -132,7 +155,7 @@ canvas.expect_accessible()?;
 col gap:12 align:center
     row gap:8
         button label:"Check for updates" on_press:(move || { queue.push(Toast::new("A new version is available.")); })
-        button label:"Export" variant:outline on_press:(move || { queue.push(export_failed().with_action("Retry", || {})); })
+        button label:"Export" variant:outline on_press:(move || { queue.push(export_failed().with_action(retry(|| {}))); })
     toaster toasts:queue max_visible:3 size:size
 
 [play]

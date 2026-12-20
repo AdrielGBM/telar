@@ -7,75 +7,12 @@ use std::time::Duration;
 
 use telar::focus::{self, Role};
 use telar::{
-    Handler, Memo, RwSignal, Timer, Tone, detached, effect, on_cleanup, run_after, signal,
-    spawn_task,
+    Handler, Memo, RwSignal, Template, Timer, Tone, detached, effect, on_cleanup, run_after,
+    signal, spawn_task,
 };
 
-use crate::shared::Mark;
+use crate::shared::Intent;
 use crate::strings;
-
-/// A button on a notice that does something about it: "Undo", "Retry". Pressing it also puts the notice away.
-#[derive(Clone)]
-pub struct ToastAction {
-    /// What the button says, and the name a reader hears it by.
-    pub label: Arc<str>,
-    /// What pressing it does, before the notice goes.
-    pub run: Handler,
-}
-
-/// What a notice is about: the color and shape of the icon before what it says, the word a reader hears before it, and whether it interrupts what a reader is saying.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
-pub enum ToastTone {
-    /// Worth knowing, with nothing to do about it. Drawn with a ringed i.
-    #[default]
-    Info,
-    /// Done, or gone well. Drawn with a ringed check.
-    Success,
-    /// Worth a look before it becomes a problem. Drawn with a triangle round an exclamation mark, and interrupts a reader.
-    Warning,
-    /// Failed. Drawn with a ringed cross, and interrupts a reader.
-    Error,
-}
-
-impl ToastTone {
-    /// The theme's color of this intent, which the notice's icon is drawn in.
-    pub fn tone(self) -> Tone {
-        match self {
-            ToastTone::Info => Tone::Info,
-            ToastTone::Success => Tone::Success,
-            ToastTone::Warning => Tone::Warning,
-            ToastTone::Error => Tone::Danger,
-        }
-    }
-
-    /// The role a notice of this tone takes: [`Role::Alert`], announced at once over what a reader is saying, for a warning or an error; `None` for one heard when the reader is next quiet, as everything in the stack's status is.
-    pub fn role(self) -> Option<Role> {
-        match self {
-            ToastTone::Info | ToastTone::Success => None,
-            ToastTone::Warning | ToastTone::Error => Some(Role::Alert),
-        }
-    }
-
-    /// The mark drawn before a notice of this tone.
-    pub(crate) fn mark(self) -> Mark {
-        match self {
-            ToastTone::Info => Mark::Info,
-            ToastTone::Success => Mark::Success,
-            ToastTone::Warning => Mark::Warning,
-            ToastTone::Error => Mark::Error,
-        }
-    }
-
-    /// The word a reader hears before the notice, in the locale in force.
-    fn word(self) -> String {
-        strings::text(match self {
-            ToastTone::Info => strings::INFORMATION,
-            ToastTone::Success => strings::SUCCESS,
-            ToastTone::Warning => strings::WARNING,
-            ToastTone::Error => strings::ERROR,
-        })
-    }
-}
 
 /// What puts a notice away, besides its dismiss button.
 #[derive(Clone)]
@@ -84,8 +21,8 @@ pub enum ToastEnd {
     After(Duration),
     /// Nothing: it stays until it is dismissed, for one that asks something of the reader.
     Dismissed,
-    /// Its action being pressed. Never its time being up, since reaching the button can take a reader longer than any notice lasts.
-    Action(ToastAction),
+    /// Its action: a control of the caller's that acts on the notice, "Undo" or "Retry", set after what it says. It is built with the handler that puts the notice away, which the control runs once it has acted; the notice gives it its place and its own Tab stop, and the control brings its own name, size and behavior. Never its time being up, since reaching the control can take a reader longer than any notice lasts.
+    Action(Template<Handler>),
     /// Nothing, while the work it tells of is under way: it turns a spinner in the ink of the text in place of its tone's icon, is heard with no tone's word in the stack's status whatever its tone, and stays until [`Toasts::update`] says what came of the work, or it is dismissed.
     Loading,
 }
@@ -97,8 +34,8 @@ pub struct Toast {
     pub message: Arc<str>,
     /// A few words standing out above the message. `None` draws the message alone.
     pub title: Option<Arc<str>>,
-    /// A new notice is [`ToastTone::Info`].
-    pub tone: ToastTone,
+    /// What it is about: [`Tone::Info`], [`Tone::Success`], [`Tone::Warning`] or [`Tone::Danger`] draw their icon in their color before what it says and are heard by their word, a warning and a danger as alerts that interrupt a reader; any other tone, [`Tone::Neutral`] for a notice with no intent of its own, draws no icon and is heard with no tone's word, when the reader is next quiet. A new notice is [`Tone::Info`].
+    pub tone: Tone,
     /// A new notice puts itself away after [`DEFAULT_DURATION`](Self::DEFAULT_DURATION).
     pub end: ToastEnd,
 }
@@ -107,12 +44,12 @@ impl Toast {
     /// How long a notice shows unless it says otherwise.
     pub const DEFAULT_DURATION: Duration = Duration::from_secs(5);
 
-    /// A notice saying `message`, of the [`Info`](ToastTone::Info) tone, that puts itself away after [`DEFAULT_DURATION`](Self::DEFAULT_DURATION).
+    /// A notice saying `message`, of the [`Info`](Tone::Info) tone, that puts itself away after [`DEFAULT_DURATION`](Self::DEFAULT_DURATION).
     pub fn new(message: impl Into<Arc<str>>) -> Self {
         Self {
             message: message.into(),
             title: None,
-            tone: ToastTone::Info,
+            tone: Tone::Info,
             end: ToastEnd::After(Self::DEFAULT_DURATION),
         }
     }
@@ -123,9 +60,9 @@ impl Toast {
         self
     }
 
-    /// Says what the notice is about.
-    pub fn tone(mut self, tone: ToastTone) -> Self {
-        self.tone = tone;
+    /// Says what the notice is about, a named tone or a color of the caller's, drawn and heard as its `tone` field says.
+    pub fn tone(mut self, tone: impl Into<Tone>) -> Self {
+        self.tone = tone.into();
         self
     }
 
@@ -141,12 +78,18 @@ impl Toast {
         self
     }
 
-    /// Gives the notice a button that runs `run` and puts it away, and keeps the notice until that is pressed or it is dismissed.
-    pub fn with_action(mut self, label: impl Into<Arc<str>>, run: impl Into<Handler>) -> Self {
-        self.end = ToastEnd::Action(ToastAction {
-            label: label.into(),
-            run: run.into(),
-        });
+    /// Gives the notice the control `action` builds, with the handler that puts the notice away, as [`ToastEnd::Action`] says, and keeps the notice until that runs or it is dismissed.
+    ///
+    /// ```ignore
+    /// show_toast(Toast::new("Layer deleted").with_action(Template::one(move |dismiss: Handler| {
+    ///     button(ButtonProps::props().label("Undo").size(ControlSize::Small).on_press(move || {
+    ///         restore();
+    ///         dismiss.run();
+    ///     }).build())
+    /// })));
+    /// ```
+    pub fn with_action(mut self, action: Template<Handler>) -> Self {
+        self.end = ToastEnd::Action(action);
         self
     }
 
@@ -156,9 +99,17 @@ impl Toast {
         self
     }
 
-    /// What a reader hears for the notice: its tone's word, then its title and its message. A loading notice is neutral and says no tone.
+    /// What its tone says beyond its color, or no intent at all while it is loading.
+    pub(crate) fn intent(&self) -> Intent {
+        match self.is_loading() {
+            true => Intent::of(Tone::Neutral),
+            false => Intent::of(self.tone),
+        }
+    }
+
+    /// What a reader hears for the notice: its tone's word, then its title and its message. A loading notice, and one whose tone names no intent, say no tone.
     pub(crate) fn spoken(&self) -> String {
-        if self.is_loading() {
+        let Some(tone) = self.intent().word() else {
             return match &self.title {
                 Some(title) => strings::text_with(
                     strings::TITLED_MESSAGE,
@@ -166,8 +117,7 @@ impl Toast {
                 ),
                 None => self.message.to_string(),
             };
-        }
-        let tone = self.tone.word();
+        };
         match &self.title {
             Some(title) => strings::text_with(
                 strings::TITLED_NOTICE,
@@ -186,10 +136,7 @@ impl Toast {
 
     /// The role the notice takes: its tone's, or none for a loading one, which is heard in the stack's status.
     pub(crate) fn role(&self) -> Option<Role> {
-        match self.is_loading() {
-            true => None,
-            false => self.tone.role(),
-        }
+        self.intent().role
     }
 
     /// Whether it tells of work still under way.
@@ -304,7 +251,7 @@ impl Toasts {
         true
     }
 
-    /// Posts `loading` as a [loading](Toast::loading) notice, runs `work` on a background thread, and once it returns updates that notice where it stands: to what `done` makes of its value, in the [`Success`](ToastTone::Success) tone, or to what `failed` makes of its error, in the [`Error`](ToastTone::Error) tone. Both run on this thread. The id takes the notice down early, and dismissing it before the work is done leaves the work to finish unseen.
+    /// Posts `loading` as a [loading](Toast::loading) notice, runs `work` on a background thread, and once it returns updates that notice where it stands: to what `done` makes of its value, in the [`Success`](Tone::Success) tone, or to what `failed` makes of its error, in the [`Danger`](Tone::Danger) tone. Both run on this thread. The id takes the notice down early, and dismissing it before the work is done leaves the work to finish unseen.
     ///
     /// ```ignore
     /// toasts().push_task(
@@ -330,8 +277,8 @@ impl Toasts {
         let id = self.push(loading.into().loading());
         spawn_task(work, move |outcome| {
             let said = match outcome {
-                Ok(value) => done(value).into().tone(ToastTone::Success),
-                Err(error) => failed(error).into().tone(ToastTone::Error),
+                Ok(value) => done(value).into().tone(Tone::Success),
+                Err(error) => failed(error).into().tone(Tone::Danger),
             };
             self.update(id, said);
         });

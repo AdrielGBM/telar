@@ -10,7 +10,7 @@ use telar::{
     ConsumedKeys, Container, Direction, Handler, JustifyContent, Key, KeyNav, KeyNavMove,
     LayoutError, LayoutItem, LayoutScrollArea, LayoutStyle, Memo, NamedKey, Props, Reactive,
     ReactiveList, Rect, RectStyle, RwSignal, ScrollbarStyle, ShapeStyle, Size, SortDirection,
-    StyledContainer, Text, TextAlign, TextWrap, box_item, children, direction_at,
+    StyledContainer, Text, TextAlign, TextWrap, Tone, box_item, children, direction_at,
     focus::{self, Role, SetPosition},
     memo, signal, track_layout, untrack,
 };
@@ -19,9 +19,7 @@ use crate::display::table::content::{
     CellAlign, ColumnDecl, ColumnWidth, Declared, SortKey, TableContent, TableLine,
 };
 use crate::shared::collection::{Collection, CollectionState, GridCell, KeyboardOn};
-use crate::shared::rows::{
-    Line, RowKey, RowPlaces, RowState, counted, cursor_ring, row_wash, with_empty_state,
-};
+use crate::shared::rows::{Line, RowKey, RowPlaces, RowState, counted, row_wash, with_empty_state};
 use crate::shared::selection::{Gesture, RowSelection, Selection};
 use crate::workbench::resizable::resize_handle::{
     ResizableTokens, ResizeEdge, ResizeHandleProps, SizeEdit, resize_handle,
@@ -806,7 +804,7 @@ fn sort_button<K: RowKey>(
         move |_r| {
             row_wash(
                 TableTokens::current().radius(),
-                &None,
+                &Reactive::Const(Tone::Ink),
                 RowState {
                     selected: false,
                     hovered,
@@ -891,10 +889,16 @@ fn presented_cell<K: RowKey>(
         let (table, header) = (table.clone(), at.row == Line::Head);
         move || cell_box(&table, index, header)
     };
-    let paint = move |_r| row_wash(TableTokens::current().radius(), &None, RowState::default());
+    let paint = move |_r| {
+        row_wash(
+            TableTokens::current().radius(),
+            &Reactive::Const(Tone::Ink),
+            RowState::default(),
+        )
+    };
     let cursor = {
         let (table, at) = (table.clone(), at.clone());
-        move || table.grid().shows_cursor(&at).then(|| cursor_ring(&None))
+        move || table.grid().shows_cursor(&at).then(shared::focus_ring)
     };
     let press = {
         let (table, at) = (table.clone(), at.clone());
@@ -1004,7 +1008,7 @@ fn grid_row<K: RowKey>(
         move |_r| {
             row_wash(
                 TableTokens::current().radius(),
-                &None,
+                &Reactive::Const(Tone::Ink),
                 RowState {
                     selected: table.grid().selection().is_selected(&id),
                     hovered,

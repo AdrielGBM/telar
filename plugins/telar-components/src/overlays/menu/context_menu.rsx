@@ -172,7 +172,7 @@ let panel = {
             width,
             within: within.unwrap_or(Rect::new(0.0, 0.0, f32::MAX, f32::MAX)),
             style: style.clone(),
-            color: None,
+            tone: Reactive::Const(Tone::Ink),
             close: close.clone(),
         });
         let offset = memo(move || tokens.or(MenuTokens::current()).offset(size));

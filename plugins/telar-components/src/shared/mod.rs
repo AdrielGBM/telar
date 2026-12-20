@@ -11,6 +11,7 @@ pub(crate) mod drag_label;
 pub(crate) mod dropdown;
 pub(crate) mod edit;
 pub(crate) mod fuzzy;
+mod intent;
 mod marks;
 pub(crate) mod motion;
 pub(crate) mod popup;
@@ -29,6 +30,7 @@ use telar::{
     TextStyle, box_item, use_theme_tokens,
 };
 
+pub(crate) use intent::Intent;
 pub use marks::{Mark, MarkTokens, mark};
 pub use telar::MIN_TARGET;
 
@@ -403,11 +405,6 @@ pub(crate) fn positive_step(component: &str, step: f32) -> Result<f32, LayoutErr
             "{component}: a step of {step} moves nothing forward"
         ))),
     }
-}
-
-/// The color a caller chose, read now, or `fallback()` where it chose none.
-pub(crate) fn resolve(color: &Option<Reactive<Color>>, fallback: impl FnOnce() -> Color) -> Color {
-    color.as_ref().map_or_else(fallback, Reactive::get)
 }
 
 /// Whether a [`captioned`](crate::captioned) draws `label` above its control, decided once, when the control is built: the caption's column is then the item the control's call places.

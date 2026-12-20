@@ -74,7 +74,7 @@ canvas.expect(by_text("counter.rsx"))?;
 
 [preview "With a header" values(wrapped:signal(false)) matrix:themes]
 code_view label:"Export output" code:FAILED_EXPORT wrap:wrapped title:"Terminal"
-    button slot:"actions" label:"Wrap lines" variant:ghost tone:ink size:small selected:wrapped
+    button slot:"action" label:"Wrap lines" variant:ghost tone:ink size:small selected:wrapped
 
 [play]
 canvas.expect(by_text("Terminal"))?;

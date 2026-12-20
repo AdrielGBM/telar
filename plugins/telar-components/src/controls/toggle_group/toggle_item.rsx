@@ -7,7 +7,7 @@ use telar::{Binding, ControlSize, Handler, Variant, use_membership};
 
 /// One item of a [`toggle_group`](crate::toggle_group): a [`button`](crate::button) standing for `value`, pressed while the group holds it. Built outside a group of its value's type, it is a toggle button that keeps its own state.
 ///
-/// Drawn as a button is, in the group's size, and in the group's tone and variant unless it says its own: its label as words, or what its `icon` or its children are in their place, the label then shown in a tooltip and still its name. A row of swatches is items whose children are discs of their colors.
+/// Drawn as a button is, in the group's size, tone and variant, so the items of a group read as one set, and outside a group in a button's defaults: its label as words, or what its `icon` or its children are in their place, the label then shown in a tooltip and still its name. A row of swatches is items whose children are discs of their colors.
 pub struct Props<T: Clone + PartialEq + 'static> {
     /// The value the item stands for, which the group holds while it is pressed.
     pub value: T,
@@ -23,12 +23,6 @@ pub struct Props<T: Clone + PartialEq + 'static> {
     /// What sits after the label, in the label's ink.
     #[props(default)]
     pub trailing: Children,
-    /// Its own tone, in place of the group's.
-    #[props(some, into, default)]
-    pub tone: Option<Reactive<Tone>>,
-    /// Its own variant, in place of the group's.
-    #[props(some, default)]
-    pub variant: Option<Variant>,
     /// Whether it cannot be pressed now, besides while its group cannot: drawn muted, and passed over by the arrows.
     #[props(into, default)]
     pub disabled: Reactive<bool>,
@@ -48,15 +42,12 @@ let group = use_membership::<ToggleGroupContext<T>>();
 let size = group
     .as_ref()
     .map_or(ControlSize::default(), |group| group.0.size);
-let tone = props
-    .tone
-    .clone()
-    .or_else(|| group.as_ref().map(|group| group.0.tone.clone()))
-    .unwrap_or_default();
-let variant = props
-    .variant
-    .or_else(|| group.as_ref().map(|group| group.0.variant))
-    .unwrap_or_default();
+let tone = group
+    .as_ref()
+    .map_or_else(Reactive::default, |group| group.0.tone.clone());
+let variant = group
+    .as_ref()
+    .map_or(Variant::default(), |group| group.0.variant);
 let selected: Binding<bool> = match &group {
     Some(group) => group.binding(props.value.clone()),
     None => signal(false).into(),

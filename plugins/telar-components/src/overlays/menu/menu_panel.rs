@@ -11,14 +11,14 @@ use telar::{
     Container, ControlSize, Declared, DismissRegistration, Handler, HasPopup, Key, KeySequence,
     LayoutError, LayoutItem, LayoutStyle, Memo, NamedKey, NodeId, Props, Reactive, ReactiveList,
     Rect, RectStyle, RwSignal, ScrollViewport, ShapeStyle, Side, StyledContainer, SurfaceStyle,
-    Text, TextWrap, VirtualList, amend_surface, box_item, effect,
+    Text, TextWrap, Tone, VirtualList, amend_surface, box_item, effect,
     focus::{self, FocusId, Role},
     memo, on_cleanup, signal, track_layout, untrack,
 };
 
 use crate::controls::switch::switch::{SwitchSize, TrackInk, switch_track};
 use crate::layout::list::list::{
-    DETAIL_RATIO, ItemProps, ListTokens, heading, lead_of, tinted, toned,
+    DETAIL_RATIO, ItemProps, ListTokens, heading, lead_of, tint, tinted,
 };
 use crate::layout::list::list_box::{marked, place};
 use crate::overlays::menu::menu::MenuTokens;
@@ -59,8 +59,8 @@ pub(crate) struct Config {
     pub(crate) within: Rect,
     /// Amends every panel's paint.
     pub(crate) style: SurfaceStyle,
-    /// Tints the rows' washes. `None` leaves the theme's.
-    pub(crate) color: Option<Reactive<Color>>,
+    /// Tints the rows' washes. `ink` leaves the theme's.
+    pub(crate) tone: Reactive<Tone>,
     /// Closes the whole menu: a row committed, Escape on its first panel, a press away.
     pub(crate) close: Handler,
 }
@@ -653,28 +653,21 @@ impl<K: RowKey> Menu<K> {
             .any(|list| focus::is_focus_visible(*list))
     }
 
-    /// The wash behind a row under the cursor or the pointer: the tokens' highlight, unless the row's `tone`, or else the menu's color, tints the theme's.
-    fn highlight(&self, tone: &Option<Reactive<Color>>) -> Color {
-        match (tone, self.config.look().highlight) {
+    /// The wash behind a row under the cursor or the pointer: the tokens' highlight, unless the row's `tone`, or else the menu's, tints the theme's, where either is not `ink`.
+    fn highlight(&self, tone: &Reactive<Tone>) -> Color {
+        match (tint(tone), self.config.look().highlight) {
+            (Some(color), _) => color.with_alpha(shared::hover_wash().a),
             (None, Some(highlight)) => highlight,
-            _ => tinted(
-                if tone.is_some() {
-                    tone
-                } else {
-                    &self.config.color
-                },
-                shared::hover_wash(),
-            ),
+            (None, None) => tinted(&self.config.tone, shared::hover_wash()),
         }
     }
 
-    /// The ink a row draws its label and what sits beside it in: faint while it is disabled, its tone's color where it has one, else the tokens' label color, or the ink it inherits where they name none.
-    fn ink(&self, disabled: &Reactive<bool>, tone: &Option<Reactive<Color>>) -> Option<Color> {
+    /// The ink a row draws its label and what sits beside it in: faint while it is disabled, its tone's color where that is not `ink`, else the tokens' label color, or the ink it inherits where they name none.
+    fn ink(&self, disabled: &Reactive<bool>, tone: &Reactive<Tone>) -> Option<Color> {
         let look = self.config.look();
-        match (disabled.get(), tone) {
-            (true, _) => Some(look.faint()),
-            (false, Some(tone)) => Some(tone.get()),
-            (false, None) => look.label,
+        match disabled.get() {
+            true => Some(look.faint()),
+            false => tint(tone).or(look.label),
         }
     }
 
@@ -708,7 +701,6 @@ impl<K: RowKey> Menu<K> {
             shortcut,
             ..
         } = item;
-        let tone = toned(tone);
         let role = match (&toggle, radio) {
             (None, _) => Role::MenuItem,
             (Some(_), false) => Role::MenuItemCheckBox,
@@ -779,7 +771,7 @@ impl<K: RowKey> Menu<K> {
             let (menu, id) = (self.clone(), id.clone());
             move || {
                 (menu.state.is_cursor(&id) && menu.shows_focus())
-                    .then(|| cursor_ring(&menu.config.color))
+                    .then(|| cursor_ring(&menu.config.tone))
             }
         };
         let rested = {
@@ -899,14 +891,14 @@ impl<K: RowKey> Menu<K> {
         Ok(box_item(column))
     }
 
-    /// A row's label at its `size`, taking the room the row has, in the row's ink; in a menu searched by typing, the characters the query matched drawn strong in the menu's color, else the theme's accent.
+    /// A row's label at its `size`, taking the room the row has, in the row's ink; in a menu searched by typing, the characters the query matched drawn strong in the menu's tone, else, for `ink`, the theme's accent.
     fn label_text(
         self: &Rc<Self>,
         size: ControlSize,
         label: Reactive<String>,
         id: &RowId<K>,
         disabled: &Reactive<bool>,
-        tone: &Option<Reactive<Color>>,
+        tone: &Reactive<Tone>,
     ) -> Result<Text, LayoutError> {
         let layout = LayoutStyle::new().flex_grow(1.0).min_width(0.0);
         let style = {
@@ -925,7 +917,7 @@ impl<K: RowKey> Menu<K> {
                 Text::spanned_declaring(
                     move || label.get(),
                     move || {
-                        let color = shared::resolve(&menu.config.color, shared::accent);
+                        let color = tint(&menu.config.tone).unwrap_or_else(shared::accent);
                         marked(menu.marks(&id), color)
                     },
                     layout,

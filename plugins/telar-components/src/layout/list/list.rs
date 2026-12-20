@@ -4,8 +4,8 @@ use std::rc::Rc;
 
 use telar::{
     AlignItems, Binding, Children, Color, Container, ControlSize, Handler, KeySequence,
-    LayoutError, LayoutStyle, Props, Reactive, RectStyle, StyledContainer, Text, TextWrap, Tone,
-    box_item, focus::Role,
+    LayoutError, LayoutStyle, LinkTarget, Props, Reactive, RectStyle, StyledContainer, Text,
+    TextWrap, Tone, box_item, focus::Role,
 };
 
 use crate::shared;
@@ -45,14 +45,29 @@ pub(crate) fn scaled_row_height(token: Option<f32>, size: ControlSize) -> f32 {
         .round()
 }
 
-/// `wash` as a list drawn in `color` lays it: the theme's own wash while `color` is unset, else `color` at the wash's strength, so a tinted list is as light or as strong as the theme's hover and selection.
-pub(crate) fn tinted(color: &Option<Reactive<Color>>, wash: Color) -> Color {
-    shared::resolve(color, || wash).with_alpha(wash.a)
+/// The color `tone` tints a list's washes, the ring round its cursor and the characters a search matched with: none for [`Tone::Ink`], which leaves the theme's own washes and ring and its accent for the matches.
+pub(crate) fn tint(tone: &Reactive<Tone>) -> Option<Color> {
+    match tone.get() {
+        Tone::Ink => None,
+        tone => Some(tone.color(telar::use_theme_tokens().ink())),
+    }
 }
 
-/// The color a row's `tone` names, read against the ink of the text around it.
-pub(crate) fn toned(tone: Option<Reactive<Tone>>) -> Option<Reactive<Color>> {
-    tone.map(|tone| Reactive::of(move || tone.get().color(telar::use_theme_tokens().ink())))
+/// `wash` as a list drawn in `tone` lays it: the theme's own wash for [`Tone::Ink`], else the tone's color at the wash's strength, so a tinted list is as light or as strong as the theme's hover and selection.
+pub(crate) fn tinted(tone: &Reactive<Tone>, wash: Color) -> Color {
+    tint(tone).map_or(wash, |color| color.with_alpha(wash.a))
+}
+
+/// The tone a row is drawn in: its `own`, or the tone of the `host` it stands in where its own is [`Tone::Ink`], the ink of the place it sits in.
+pub(crate) fn row_tone(own: Reactive<Tone>, host: Reactive<Tone>) -> Reactive<Tone> {
+    match (&own, &host) {
+        (Reactive::Const(Tone::Ink), _) => host,
+        (_, Reactive::Const(Tone::Ink)) => own,
+        _ => Reactive::of(move || match own.get() {
+            Tone::Ink => host.get(),
+            tone => tone,
+        }),
+    }
 }
 
 /// One row of a list, a select's list or a menu, declared in its host's markup: what it says, what finds it, and, in a menu, what committing it does.
@@ -73,15 +88,21 @@ pub struct ItemProps<K: Clone + 'static = Unkeyed> {
     /// Grays the row, takes it out of the keyboard's path, and stops it committing anything.
     #[props(into, default)]
     pub disabled: Reactive<bool>,
-    /// What the row's color says: [`Tone::Danger`](telar::Tone::Danger) for what cannot be undone, or another tone, its label, its icons and the wash under the cursor drawn in it. `None` (the default) is the list's own ink.
-    #[props(some, into, default)]
-    pub tone: Option<Reactive<Tone>>,
+    /// What the row's color says: [`Tone::Danger`](telar::Tone::Danger) for what cannot be undone, or another tone, its label, its icons and the wash under the cursor drawn in it. `ink` (the default) is the ink and the washes of the list, the select or the menu it stands in.
+    #[props(into, default = Reactive::Const(Tone::Ink))]
+    pub tone: Reactive<Tone>,
     /// What sits before the label, in its ink: an `icon`. Every row of the list keeps the column it stands in once one row has something there, so the labels line up.
     #[props(default)]
     pub leading: Children,
     /// What sits after the label and its detail, in its ink: an `icon`, a `tag`.
     #[props(default)]
     pub trailing: Children,
+    /// A control the caller acts on the row with, at its end, in a [`list`](crate::list): a remove button, an "Open in a new tab" one. It is a Tab stop of its own beside the list's, and brings its own name, behavior and pointer target; a press on it neither chooses the row nor moves the cursor. A menu, a select and a combobox refuse an item that has one, where it is written: their rows are reached through the control that keeps the keyboard.
+    #[props(default)]
+    pub action: Children,
+    /// Makes the row of a [`list`](crate::list) a link to where it goes, followed on a press or on Enter as a [`link`](crate::link) is, after it is chosen: a reader hears a link named by its label, one that leaves the application named an external link and drawn with an arrow after what it holds, and the chosen one as the current link of its set. A menu, a select and a combobox refuse an item that has one, where it is written: their rows are chosen or run, never followed.
+    #[props(some, into, default)]
+    pub to: Option<LinkTarget>,
     /// Makes the row of a menu a toggle bound to this state, a signal or a part of a value one holds ([`RwSignal::bind`](telar::RwSignal::bind)), which a commit flips, drawn as a tick at its start while on: for a menu of toggles, where the row is a *state* rather than an action. Every row of the panel keeps the tick's column once one row has one, because a column that appeared with the first tick would shift every label beside it. `None` with an `on_toggle` is a toggle that keeps its own state while the menu is open, starting off.
     #[props(some, into, default)]
     pub selected: Option<Binding<bool>>,
@@ -117,6 +138,8 @@ impl<K: Clone + 'static> ItemProps<K> {
             tone,
             leading,
             trailing,
+            action,
+            to,
             selected,
             on_toggle,
             radio,
@@ -134,6 +157,8 @@ impl<K: Clone + 'static> ItemProps<K> {
             tone,
             leading,
             trailing,
+            action,
+            to,
             selected,
             on_toggle,
             radio,

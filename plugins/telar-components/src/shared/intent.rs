@@ -1,0 +1,43 @@
+//! [`Intent`]: what a tone says about a notice beyond its color, the same for every component that tells the person something.
+
+use telar::Tone;
+use telar::focus::Role;
+
+use crate::shared::Mark;
+use crate::strings;
+
+/// What a notice's tone says beyond its color: the mark drawn before what it says, the word a reader hears before it, and whether it interrupts what a reader is saying.
+///
+/// The four tones of a status each say all three: [`Tone::Info`] and [`Tone::Success`] are heard when the reader is next quiet, [`Tone::Warning`] and [`Tone::Danger`] at once, as alerts. Every other tone, [`Tone::Neutral`], [`Tone::Accent`], [`Tone::Ink`] or a color of the caller's, names no intent: no mark, no word, and heard when the reader is next quiet.
+#[derive(Clone, Debug, PartialEq)]
+pub(crate) struct Intent {
+    /// The mark drawn before what the notice says, in the tone's color; `None` draws none.
+    pub(crate) mark: Option<Mark>,
+    /// The key of the word a reader hears before the notice; `None` says none.
+    word: Option<&'static str>,
+    /// The role the notice takes: [`Role::Alert`], announced at once over what a reader is saying, or `None` for one heard when the reader is next quiet.
+    pub(crate) role: Option<Role>,
+}
+
+impl Intent {
+    /// What `tone` says about a notice.
+    pub(crate) fn of(tone: Tone) -> Self {
+        let (mark, word, role) = match tone {
+            Tone::Info => (Some(Mark::Info), Some(strings::INFORMATION), None),
+            Tone::Success => (Some(Mark::Success), Some(strings::SUCCESS), None),
+            Tone::Warning => (
+                Some(Mark::Warning),
+                Some(strings::WARNING),
+                Some(Role::Alert),
+            ),
+            Tone::Danger => (Some(Mark::Error), Some(strings::ERROR), Some(Role::Alert)),
+            Tone::Neutral | Tone::Accent | Tone::Ink | Tone::Color(_) => (None, None, None),
+        };
+        Self { mark, word, role }
+    }
+
+    /// The word a reader hears before the notice, in the locale in force; `None` for a tone that names no intent.
+    pub(crate) fn word(&self) -> Option<String> {
+        self.word.map(strings::text)
+    }
+}

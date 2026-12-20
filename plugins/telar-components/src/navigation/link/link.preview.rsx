@@ -41,3 +41,22 @@ col gap:(shared::gap_md(ControlSize::Regular))
     row align:center gap:(shared::gap_sm(ControlSize::Regular)) font_size:20
         text "Export failed."
         link label:"Try again" to:(Location::root().segment("export")) tone:danger
+
+[preview "As an icon" matrix:themes]
+row align:center gap:(shared::gap_md(ControlSize::Regular))
+    link label:"Open the layers panel" icon:"lucide:layers" to:(Location::root().segment("layers"))
+    link label:"Help center" icon:"lucide:info" to:(external("https://example.com/help")) tone:ink
+
+[play]
+let layers = by_role(Role::Link(Link::default())).named("Open the layers panel");
+let help = by_role(Role::Link(Link::default())).named("Help center (external link)");
+canvas.expect_no_text("Open the layers panel")?;
+canvas.hover(layers.clone())?;
+canvas.advance(std::time::Duration::from_secs(1))?;
+canvas.expect_text("Open the layers panel")?;
+canvas.click(layers)?;
+canvas.expect_followed(Location::root().segment("layers"))?;
+canvas.click(help.clone())?;
+canvas.expect_followed(external("https://example.com/help"))?;
+canvas.click_outside(help)?;
+canvas.expect_accessible()?;

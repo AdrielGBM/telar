@@ -81,9 +81,9 @@ pub struct Props<T: RowKey> {
     /// How large the combobox and its list are drawn: the frame's height, padding and text, its tags, the caption, and the list's padding, width and offset, as [`ControlSize`] works them out. Its options take the same size, while a `group`'s heading and a `separator` are sized where they are written.
     #[props(default)]
     pub size: ControlSize,
-    /// A color the washes of the rows of its list are tinted with: a named tone, or a color of the caller's (`tone:$theme.brand`). `None` (the default) leaves them the theme's own washes.
-    #[props(some, into, default)]
-    pub tone: Option<Reactive<Tone>>,
+    /// A color the washes of the rows of its list are tinted with: a named tone, or a color of the caller's (`tone:$theme.brand`). `ink` (the default) leaves them the theme's own washes.
+    #[props(into)]
+    pub tone: Reactive<Tone> = Reactive::Const(Tone::Ink),
     /// What sits in the frame before the tags and the text, in the frame's ink: a glyph, an `icon`. It stands as far from the frame's side as from its top and bottom, as a text input's `leading` does.
     #[props(default)]
     pub leading: telar::Children,
@@ -232,7 +232,7 @@ let line_height = match several {
     true => tag::body_height(size, false),
     false => shared::control_height(size),
 };
-let declared = props.children.declared(Mode::Choosing);
+let declared = props.children.declared(Mode::Picking);
 untrack(|| declared.get())?;
 let rows: Rc<dyn Fn() -> RowCollection<T>> = Rc::new(move || {
     declared
@@ -526,9 +526,7 @@ let holder = dropdown::drop_list(
     Dropping {
         size,
         rows,
-        color: tone.map(|tone| {
-            Reactive::of(move || tone.get().color(telar::use_theme_tokens().ink()))
-        }),
+        tone,
         selection,
         picking: Picking {
             picked,

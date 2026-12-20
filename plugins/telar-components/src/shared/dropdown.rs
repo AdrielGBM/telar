@@ -3,10 +3,10 @@
 use std::cell::Cell;
 use std::rc::Rc;
 use telar::{
-    Anchored, Binding, Border, BorderRadius, ChordModifiers, Color, ConsumedKeys, Container,
-    Handler, HasPopup, Key, LayoutError, LayoutItem, LayoutStyle, Modality, NamedKey, NodeId,
-    Overlay, PressAway, Reactive, ReactiveList, Rect, RectStyle, RwSignal, ShapeStyle,
-    StyledContainer, box_item, children, effect,
+    Anchored, Binding, Border, BorderRadius, ChordModifiers, ConsumedKeys, Container, Handler,
+    HasPopup, Key, LayoutError, LayoutItem, LayoutStyle, Modality, NamedKey, NodeId, Overlay,
+    PressAway, Reactive, ReactiveList, Rect, RectStyle, RwSignal, ShapeStyle, StyledContainer,
+    Tone, box_item, children, effect,
     focus::{self, FocusId, Role},
     memo, signal, track_layout, untrack,
 };
@@ -69,7 +69,8 @@ pub(crate) struct Dropping<T: RowKey> {
     pub size: ControlSize,
     /// The choices, as the control's markup declares them now.
     pub rows: Rc<dyn Fn() -> RowCollection<T>>,
-    pub color: Option<Reactive<Color>>,
+    /// What the rows are tinted with, as a [`select`](crate::select)'s `tone` says.
+    pub tone: Reactive<Tone>,
     /// The choices held, which picking a row writes.
     pub selection: Selection<T>,
     pub picking: Picking<T>,
@@ -159,7 +160,8 @@ impl<T: RowKey> Copy for Dropped<T> {}
 pub(crate) struct ListBox<T: RowKey> {
     pub size: ControlSize,
     pub rows: Rc<dyn Fn() -> RowCollection<T>>,
-    pub color: Option<Reactive<Color>>,
+    /// What the rows are tinted with, as a [`select`](crate::select)'s `tone` says.
+    pub tone: Reactive<Tone>,
     /// The choice held, which picking a row writes.
     pub value: Binding<Option<T>>,
     /// Runs with the value picked, before the list closes.
@@ -314,7 +316,7 @@ pub(crate) fn drop_list<T: RowKey>(
     let Dropping {
         size,
         rows,
-        color,
+        tone,
         selection,
         picking,
         width,
@@ -335,9 +337,9 @@ pub(crate) fn drop_list<T: RowKey>(
     let (query, beside, opened) = (Rc::new(query), Rc::new(beside), Rc::new(opened));
     let holder = while_open(open, move || {
         let (frame, frame_rect) = anchor.get();
-        let (rows, color, picked, create, selection) = (
+        let (rows, tone, picked, create, selection) = (
             Rc::clone(&rows),
-            color.clone(),
+            tone.clone(),
             picked.clone(),
             create.clone(),
             selection.clone(),
@@ -383,7 +385,7 @@ pub(crate) fn drop_list<T: RowKey>(
                             gesture,
                             create: create.clone(),
                         }),
-                        color.clone(),
+                        tone.clone(),
                     );
                     let rows = options.rows()?;
                     let Beside { search, keyboard } = beside(&options, row_height, list)?;
@@ -454,7 +456,7 @@ pub(crate) fn list_box<T: RowKey>(
     let ListBox {
         size,
         rows,
-        color,
+        tone,
         value,
         on_change,
         width,
@@ -571,7 +573,7 @@ pub(crate) fn list_box<T: RowKey>(
         Dropping {
             size,
             rows,
-            color,
+            tone,
             selection: Selection::One(value),
             picking: Picking {
                 picked,

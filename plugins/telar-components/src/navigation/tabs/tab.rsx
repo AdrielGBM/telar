@@ -3,7 +3,7 @@ use std::rc::Rc;
 
 use crate::navigation::tabs::tabs::{Panel, TabsContext};
 use crate::shared::{self, Picture, PictureProps, picture};
-use crate::{TabsTokens, TabsVariant, TooltipProps, tooltip};
+use crate::{TabsAppearance, TabsTokens, TooltipProps, tooltip};
 use telar::focus::FocusId;
 use telar::{Axis, ControlSize, KeySequence, use_membership};
 
@@ -16,9 +16,9 @@ enum State {
 }
 
 /// What a tab is filled with in `state`: a raised surface while it is the chosen tab of a segmented bar, and otherwise nothing until the pointer rests on it or presses it.
-fn tab_fill(variant: TabsVariant, chosen: bool, state: State) -> Color {
-    match (variant, chosen, state) {
-        (TabsVariant::Segmented, true, _) => shared::surface(),
+fn tab_fill(appearance: TabsAppearance, chosen: bool, state: State) -> Color {
+    match (appearance, chosen, state) {
+        (TabsAppearance::Segmented, true, _) => shared::surface(),
         (_, _, State::Rest) => Color::TRANSPARENT,
         (_, _, State::Hovered) => shared::hover_wash(),
         (_, _, State::Pressed) => shared::pressed_wash(),
@@ -26,20 +26,24 @@ fn tab_fill(variant: TabsVariant, chosen: bool, state: State) -> Color {
 }
 
 /// The frame a tab is drawn with: a hairline round the chosen tab of a segmented bar, and a line of the accent on the edge a line bar's rule runs along under the chosen tab of a line bar.
-fn tab_frame(variant: TabsVariant, chosen: bool) -> Color {
-    match (variant, chosen) {
+fn tab_frame(appearance: TabsAppearance, chosen: bool) -> Color {
+    match (appearance, chosen) {
         (_, false) => Color::TRANSPARENT,
-        (TabsVariant::Segmented, true) => shared::border(),
-        (TabsVariant::Line, true) => shared::accent(),
+        (TabsAppearance::Segmented, true) => shared::border(),
+        (TabsAppearance::Line, true) => shared::accent(),
     }
 }
 
 /// How wide the frame of `tab_frame` is on each edge, as `[top, bottom, start, end]`.
-fn frame_widths(variant: TabsVariant, orientation: Axis, tokens: &TabsTokens) -> [f32; 4] {
-    match (variant, orientation) {
-        (TabsVariant::Segmented, _) => [shared::border_width(); 4],
-        (TabsVariant::Line, Axis::Horizontal) => [0.0, tokens.line_width(), 0.0, 0.0],
-        (TabsVariant::Line, Axis::Vertical) => [0.0, 0.0, 0.0, tokens.line_width()],
+fn frame_widths(
+    appearance: TabsAppearance,
+    orientation: Axis,
+    tokens: &TabsTokens,
+) -> [f32; 4] {
+    match (appearance, orientation) {
+        (TabsAppearance::Segmented, _) => [shared::border_width(); 4],
+        (TabsAppearance::Line, Axis::Horizontal) => [0.0, tokens.line_width(), 0.0, 0.0],
+        (TabsAppearance::Line, Axis::Vertical) => [0.0, 0.0, 0.0, tokens.line_width()],
     }
 }
 
@@ -81,9 +85,9 @@ let group = use_membership::<TabsContext<T>>();
 let size = group
     .as_ref()
     .map_or(ControlSize::default(), |group| group.group.size);
-let variant = group
+let appearance = group
     .as_ref()
-    .map_or(TabsVariant::default(), |group| group.group.variant);
+    .map_or(TabsAppearance::default(), |group| group.group.appearance);
 let orientation = group
     .as_ref()
     .map_or(Axis::Horizontal, |group| group.group.orientation);
@@ -120,7 +124,10 @@ let press = {
 let controlled = {
     let (group, chosen) = (group.clone(), Rc::clone(&chosen));
     move || match chosen() {
-        true => group.as_ref().zip(member).and_then(|(group, tab)| group.panel_of(tab)),
+        true => group
+            .as_ref()
+            .zip(member)
+            .and_then(|(group, tab)| group.panel_of(tab)),
         false => None,
     }
 };
@@ -138,7 +145,7 @@ let chord = props
     .cloned();
 let tokens = memo(TabsTokens::current);
 let face = memo(move || shared::face(size, square, tokens.get().pad_x(size)));
-let edges = memo(move || frame_widths(variant, orientation, &tokens.get()));
+let edges = memo(move || frame_widths(appearance, orientation, &tokens.get()));
 
 [view]
 tooltip text:hint shortcut:props.shortcut names_trigger size:size
@@ -147,11 +154,11 @@ tooltip text:hint shortcut:props.shortcut names_trigger size:size
             align:center gap:(shared::gap_sm(size)) min_height:(shared::control_height(size))
             pad_x:($face.pad_x) pad_y:($face.pad_y) min_width:($face.min_width)
             text_wrap:nowrap font_size:($face.font_scale)em
-            radius:(if variant == TabsVariant::Line { 0.0 } else { $tokens.radius() }) fill:(tab_fill(variant, is_chosen(), State::Rest))
-            stroke:(tab_frame(variant, is_chosen()))
+            radius:(if appearance == TabsAppearance::Line { 0.0 } else { $tokens.radius() }) fill:(tab_fill(appearance, is_chosen(), State::Rest))
+            stroke:(tab_frame(appearance, is_chosen()))
             stroke_top:($edges[0]) stroke_bottom:($edges[1]) stroke_start:($edges[2]) stroke_end:($edges[3])
-            hover_style(fill:(tab_fill(variant, is_chosen(), State::Hovered)))
-            active_style(fill:(tab_fill(variant, is_chosen(), State::Pressed)))
+            hover_style(fill:(tab_fill(appearance, is_chosen(), State::Hovered)))
+            active_style(fill:(tab_fill(appearance, is_chosen(), State::Pressed)))
             color:(if unavailable() { shared::muted() } else if is_chosen() { $text.ink } else { $text.ink.with_alpha($text.ink.a * shared::QUIET_ALPHA) })
             surface:props.style
         children props.leading

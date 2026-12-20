@@ -20,9 +20,9 @@ pub struct OptionProps<T: RowKey> {
     /// Whether it cannot be chosen now: its row is drawn muted, and the keyboard and a tap pass over it.
     #[props(into, default)]
     pub disabled: Reactive<bool>,
-    /// What its row's color says: its label, its icon and the washes behind it drawn in a named tone or a color of the caller's. `None` (the default) is the list's own ink and the select's `tone`.
-    #[props(some, into, default)]
-    pub tone: Option<Reactive<Tone>>,
+    /// What its row's color says: its label, its icon and the washes behind it drawn in a named tone or a color of the caller's. `ink` (the default) is the list's own ink and the select's `tone`.
+    #[props(into, default = Reactive::Const(Tone::Ink))]
+    pub tone: Reactive<Tone>,
     /// What sits before the label in its row, in its ink: an `icon`. Every row of the list keeps the column it stands in once one row has something there, so the labels line up.
     #[props(default)]
     pub leading: Children,

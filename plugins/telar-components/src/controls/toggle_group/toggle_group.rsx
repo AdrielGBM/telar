@@ -62,10 +62,10 @@ pub struct Props<T: Clone + PartialEq + 'static> {
     /// How large the items are drawn, as [`ControlSize`] works them out for a [`button`](crate::button).
     #[props(default)]
     pub size: ControlSize,
-    /// What the items' color says unless an item says its own, which a pressed item is drawn in.
+    /// What the items' color says, which a pressed item is drawn in.
     #[props(into, default)]
     pub tone: Reactive<Tone>,
-    /// How the items carry their color unless an item says its own, as a [`button`](crate::button)'s `variant` says: pressed in its variant and tone, released in a neutral frame.
+    /// How the items carry their color, as a [`button`](crate::button)'s `variant` says: pressed in its variant and tone, released in a neutral frame.
     #[props(default = Variant::Outline)]
     pub variant: Variant,
     /// The way the items run: side by side from the inline start (`horizontal`, the default), or one under the other (`vertical`), stretched to one width.

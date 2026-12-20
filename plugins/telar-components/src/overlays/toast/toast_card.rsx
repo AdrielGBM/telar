@@ -1,6 +1,6 @@
 [logic]
 use crate::overlays::toast::toast::{
-    Hold, Notice, Toast, ToastAction, ToastEnd, ToastId, Toasts, keep_time,
+    Hold, Notice, Toast, ToastEnd, ToastId, Toasts, keep_time,
 };
 use crate::overlays::toast::toaster::ToastTokens;
 use crate::shared::{self, GlyphProps, Mark, glyph};
@@ -9,7 +9,7 @@ use std::cell::RefCell;
 use std::rc::Rc;
 use telar::{AlignItems, ControlSize, Handler, Side};
 
-/// The size of a notice's buttons: a step under the toaster's, as a control set inside another is drawn.
+/// The size of a notice's dismiss button: a step under the toaster's, as a control set inside another is drawn.
 fn button_size(size: ControlSize) -> ControlSize {
     match size {
         ControlSize::Large => ControlSize::Regular,
@@ -17,12 +17,17 @@ fn button_size(size: ControlSize) -> ControlSize {
     }
 }
 
-/// What pressing a notice's action does: runs it, then puts the notice away.
-fn acted(action: ToastAction, dismiss: impl Fn() + 'static) -> Handler {
-    Handler::from(move || {
-        action.run.run();
-        dismiss();
-    })
+/// What a notice's action builds, handed the handler that puts the notice away: `None` for a notice with no action.
+fn action_of(toast: &Toast, dismiss: impl Fn() + Clone + 'static) -> Option<Children> {
+    match &toast.end {
+        ToastEnd::Action(action) => {
+            let action = action.clone();
+            Some(Children::new(move || {
+                action.build(Handler::from(dismiss.clone()))
+            }))
+        }
+        ToastEnd::After(_) | ToastEnd::Dismissed | ToastEnd::Loading => None,
+    }
 }
 
 /// How a notice lines up what it holds: a title and a message from their top, and a message alone on one centered line with its icon and its buttons.
@@ -94,18 +99,19 @@ row revealed:revealed shown:($in_view) align:($alignment) gap:(shared::gap_md(si
         Some(notice)
             row role:(notice.toast.role()) a11y_label:(notice.toast.spoken())
                     grow:1 shrink:1 min_width:0 align:(lined_up(&notice.toast)) gap:(shared::gap_md(size))
-                row shrink:0 min_height:1lh align:center a11y:hidden
-                        color:(if notice.toast.is_loading() { $text.ink } else { notice.toast.tone.tone().color($text.ink) })
-                    if notice.toast.is_loading()
+                if notice.toast.is_loading()
+                    row shrink:0 min_height:1lh align:center a11y:hidden
                         spinner label:(strings::text(strings::LOADING)) label_hidden size:size
-                    else
-                        glyph shape:(notice.toast.tone.mark()) size:size
+                else if let Some(mark) = notice.toast.intent().mark
+                    row shrink:0 min_height:1lh align:center a11y:hidden color:(notice.toast.tone.color($text.ink))
+                        glyph shape:mark size:size
                 col grow:1 shrink:1 min_width:0 gap:(shared::gap_xs(size))
                     if let Some(title) = notice.toast.title.clone()
                         text "{title}" font_weight:$theme.font_weight_strong
                     text "{notice.toast.message}" text_wrap:wrap
-                if let ToastEnd::Action(action) = notice.toast.end.clone()
-                    button label:(action.label.to_string()) size:buttons variant:soft tone:ink on_press:(acted(action.clone(), dismiss))
+                if let Some(action) = action_of(&notice.toast, dismiss)
+                    row shrink:0 align:center
+                        children action
         None
             row
     row shrink:0 opacity:(if $revealed { 1.0 } else { 0.0 }) reachable_when_faded

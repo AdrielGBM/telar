@@ -1,8 +1,8 @@
 [logic]
 use telar::{Tone, Variant};
 use telar_components::{
-    ButtonProps, PaneLimit, PaneSize, SplitPaneProps, TabProps, TabsProps, TabsVariant, button,
-    split_pane, tab, tabs,
+    ButtonProps, PaneLimit, PaneSize, SplitPaneProps, TabProps, TabsAppearance, TabsProps,
+    button, split_pane, tab, tabs,
 };
 
 use super::failure_shown::{FailureShownProps, failure_shown};
@@ -41,7 +41,7 @@ split_pane size:(PaneSize::Px(model.drawer_width.into())) min:(PaneLimit::Px(DRA
             text "{strings::text(INSPECTOR)}" font_weight:semibold
             text @muted "{strings::text_with(NODES, &inspection.nodes().len().to_string())}" grow:1
             button label:(strings::text(CLOSE)) variant:ghost tone:ink on_press:(move || model.inspector_open.set(false))
-        tabs value:model.drawer_tab label:(strings::text(INSPECTOR)) variant:TabsVariant::Line grow:1 min_width:0 min_height:0
+        tabs value:model.drawer_tab label:(strings::text(INSPECTOR)) appearance:TabsAppearance::Line grow:1 min_width:0 min_height:0
             tab value:DrawerTab::Components label:(strings::text(COMPONENTS))
                 col grow:1 min_width:0 min_height:0
                     row shrink:0 pad_x:(WORKBENCH_GRID * 1.5) pad_y:(WORKBENCH_GRID / 2.0)

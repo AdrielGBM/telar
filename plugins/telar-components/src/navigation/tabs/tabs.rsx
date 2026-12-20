@@ -31,7 +31,7 @@ pub struct TabsTokens {
 
 /// How a bar of [`tabs`] marks the tab chosen.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, telar::PreviewArg)]
-pub enum TabsVariant {
+pub enum TabsAppearance {
     /// The tabs stand in a quiet rounded track, and the chosen one is raised out of it on the surface, in the ink around the bar: a choice among views of one thing.
     #[default]
     Segmented,
@@ -71,7 +71,7 @@ pub(crate) struct Group<T: 'static> {
     value: Binding<Option<T>>,
     on_change: Option<Handler<fn(T)>>,
     pub(crate) size: ControlSize,
-    pub(crate) variant: TabsVariant,
+    pub(crate) appearance: TabsAppearance,
     pub(crate) orientation: Axis,
     tabs: RovingGroup<Joined<T>>,
     panels: RwSignal<Vec<Panel<T>>>,
@@ -238,7 +238,7 @@ pub struct Props<T: Clone + PartialEq + 'static> {
     pub label: Reactive<String>,
     /// How the bar marks the tab chosen: raised out of a track (`Segmented`, the default) or underlined by a line of the accent (`Line`).
     #[props(default)]
-    pub variant: TabsVariant,
+    pub appearance: TabsAppearance,
     /// The way the tabs run: side by side (`horizontal`, the default), with the panels under them, or one under the other (`vertical`), as wide as the widest, with the panels beside them.
     #[props(default = Axis::Horizontal)]
     pub orientation: Axis,
@@ -257,7 +257,7 @@ pub struct Props<T: Clone + PartialEq + 'static> {
 }
 
 let size = props.size;
-let variant = props.variant;
+let appearance = props.appearance;
 let orientation = props.orientation;
 let value: Binding<Option<T>> = match props.value.clone() {
     Some(value) => value.bind(
@@ -282,7 +282,7 @@ let group = Rc::new(Group {
     value,
     on_change: props.on_change.clone(),
     size,
-    variant,
+    appearance,
     orientation,
     tabs,
     panels: signal(Vec::new()),
@@ -291,7 +291,7 @@ let group = Rc::new(Group {
 let panels = group.panels;
 let walked: Rc<dyn Walked> = group.clone();
 let in_bar = TabsContext { group };
-let line = variant == TabsVariant::Line;
+let line = appearance == TabsAppearance::Line;
 let tokens = memo(TabsTokens::current);
 let track = move || match line {
     true => Color::TRANSPARENT,

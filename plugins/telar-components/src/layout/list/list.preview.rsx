@@ -1,7 +1,7 @@
 [logic]
-use crate::shared::{PictureProps, picture};
+use crate::shared::{Mark, PictureProps, picture};
 use telar::preview::by_role;
-use telar::{ControlSize, Key, NamedKey, Role};
+use telar::{ControlSize, Key, Link, Location, NamedKey, Role, external};
 
 /// A font the file uses, by its id and the name it shows.
 #[derive(Clone)]
@@ -299,4 +299,44 @@ list selection:(signal(None::<&'static str>)) label:"Comments" empty_label:"No c
 canvas.expect(by_role(Role::ListBox).named("Comments"))?;
 canvas.expect_text("No comments on this frame yet")?;
 canvas.expect_absent(by_role(Role::Option))?;
+canvas.expect_accessible()?;
+
+[preview "Links" matrix:themes]
+list selection:(signal(Some("design"))) label:"Editor" width:260 height:200
+    item key:"design" label:"Design" to:(Location::root().segment("design"))
+    item key:"prototype" label:"Prototype" to:(Location::root().segment("prototype"))
+    item key:"assets" label:"Assets" detail:"12" to:(Location::root().segment("assets"))
+    separator
+    item key:"help" label:"Help center" to:(external("https://example.com/help"))
+
+[play]
+let page = |name| by_role(Role::Link(Link::default())).named(name);
+canvas.expect(by_role(Role::ListBox).named("Editor"))?;
+canvas.click(page("Prototype"))?;
+canvas.expect_followed(Location::root().segment("prototype"))?;
+canvas.press(Key::Named(NamedKey::End))?;
+canvas.expect_cursor(page("Help center (external link)"))?;
+canvas.press(Key::Named(NamedKey::Enter))?;
+canvas.expect_followed(external("https://example.com/help"))?;
+canvas.expect_accessible()?;
+
+[preview "With an action" values(libraries:signal(vec!["Brand kit", "Icon set", "Team library"])) tags:[stateful] matrix:themes]
+list label:"Libraries" on_change:(|_| {}) width:280 height:200
+    for library in libraries.get() key *library
+        item label:library
+            button slot:"action" label:(format!("Remove {library}")) icon:Mark::Close variant:ghost tone:ink size:small on_press:(move || libraries.update(|all| all.retain(|kept| *kept != library)))
+
+[play]
+let library = |name| by_role(Role::Option).named(name);
+let remove = |name| by_role(Role::Button).named(name);
+canvas.tab()?;
+canvas.expect_focused(by_role(Role::ListBox).named("Libraries"))?;
+canvas.tab()?;
+canvas.expect_focused(remove("Remove Brand kit"))?;
+canvas.click(remove("Remove Icon set"))?;
+canvas.expect_absent(library("Icon set"))?;
+canvas.expect(library("Team library"))?;
+canvas.expect_toggled(library("Brand kit"), false)?;
+canvas.expect_toggled(library("Team library"), false)?;
+canvas.expect_action("on_change", 0)?;
 canvas.expect_accessible()?;

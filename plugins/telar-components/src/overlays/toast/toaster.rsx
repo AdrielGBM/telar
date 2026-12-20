@@ -80,11 +80,11 @@ impl ToastPlacement {
 
 /// Where the notices of a [`Toasts`] queue show: a stack against one edge of the surface, clear of the bars and the notch the system keeps there, over the page and out of its scroll, announced to a reader as each one arrives or is updated, a dialog or a menu up or not.
 ///
-/// Each notice is a card holding an icon in its tone's color, or a spinner in the ink of its text while it is [loading](crate::Toast::loading), then its title and message, its action as a small button, and a button that dismisses it. That button shows while the pointer is over the notice, a finger pressed in it or the keyboard is inside it, and always where the pointer cannot hover, its room kept while it is hidden, and a reader and Tab reach it at all times.
+/// Each notice is a card holding an icon in its tone's color where its tone has one, or a spinner in the ink of its text while it is [loading](crate::Toast::loading), then its title and message, the control its [action](crate::ToastEnd::Action) builds, and a button that dismisses it. That button shows while the pointer is over the notice, a finger pressed in it or the keyboard is inside it, and always where the pointer cannot hover, its room kept while it is hidden, and a reader and Tab reach it at all times.
 ///
 /// Mount one per surface. A notice on a clock puts itself away when its time is up, and the pointer resting on the stack, a finger pressed in it, the keyboard on one of its buttons or a modal layer up holds every clock until it leaves. The newest notice always shows at once: past [`max_visible`](Self::max_visible), the oldest shown steps out of view without being dismissed, its clock stopped, and comes back in its place once there is room again.
 ///
-/// A reader hears the stack as a status, called by its `label`, and each notice as its tone's word, then its title and message: a warning or an error as an alert, at once, and the others when the reader is next quiet. A loading notice is heard with no tone's word, when the reader is next quiet, and the notice it is updated to as a notice just posted.
+/// A reader hears the stack as a status, called by its `label`, and each notice as its tone's word, then its title and message: a warning or a danger as an alert, at once, and the others when the reader is next quiet. A loading notice, and one whose tone names no intent, as a neutral one, are heard with no tone's word, when the reader is next quiet, and the notice a loading one is updated to as a notice just posted.
 #[props(layer)]
 pub struct Props {
     /// The queue to show. `None` (the default) shows the shared one [`show_toast`](crate::show_toast) posts to.

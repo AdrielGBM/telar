@@ -221,6 +221,38 @@ fn a_submenu_is_refused_in_a_host_that_chooses_rows() {
 }
 
 #[test]
+fn a_link_or_an_action_on_an_item_is_refused_anywhere_but_in_a_list() {
+    let linked: Rows<Key> = markup(|rows| {
+        let props = ItemProps::props()
+            .key("guide")
+            .label("Guide")
+            .to(telar::Location::root().segment("guide"))
+            .build();
+        MarkupCall::call(rows, props, item)
+    });
+    let acted: Rows<Key> = markup(|rows| {
+        let props = ItemProps::props()
+            .key("logo")
+            .label("Logo")
+            .action(telar::Children::new(|| Ok(Vec::new())))
+            .build();
+        MarkupCall::call(rows, props, item)
+    });
+    assert_eq!(listed(&linked, Mode::Choosing).len(), 1);
+    assert_eq!(listed(&acted, Mode::Choosing).len(), 1);
+    for mode in [Mode::Picking, Mode::Activating] {
+        assert!(refusal(&linked, mode).contains("\"Guide\" takes `to:`"));
+        assert!(refusal(&acted, mode).contains("\"Logo\" takes `action:`"));
+    }
+}
+
+#[test]
+fn a_submenu_or_an_item_given_no_key_is_refused_where_a_dropped_list_picks_rows() {
+    assert!(refusal(&menu_rows(), Mode::Picking).contains("the `submenu` \"Theme\""));
+    let rows: Rows<Key> = markup(|rows| plain(rows, "Pear"));
+    assert!(refusal(&rows, Mode::Picking).contains("\"Pear\" of a list or a select has no key"));
+}
+#[test]
 fn a_branch_holds_rows_keyed_by_their_own_key_and_rules_by_their_place() {
     let shown = signal(true);
     let rows: Rows<Key> = markup(move |rows| {

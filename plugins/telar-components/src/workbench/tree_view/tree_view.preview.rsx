@@ -360,6 +360,23 @@ canvas.expect_toggled(by_role(Role::TreeItem).named("Hero image"), true)?;
 canvas.expect_toggled(logo, false)?;
 canvas.expect_accessible()?;
 
+[preview "With an action" matrix:themes]
+tree_view items:(layers()) expanded:(open(&["frame-1"])) label:"Layers" on_change:(|_| {}) width:280 height:300
+    button slot:"action" with:node label:(format!("Delete {}", node.label)) icon:"lucide:trash" variant:ghost tone:ink size:small on_press:(move || actions.log("delete", Vec::new()))
+
+[play]
+let layer = |name| by_role(Role::TreeItem).named(name);
+let delete = |name| by_role(Role::Button).named(name);
+canvas.tab()?;
+canvas.expect_focused(by_role(Role::Tree).named("Layers"))?;
+canvas.tab()?;
+canvas.expect_focused(delete("Delete Frame 1"))?;
+canvas.click(delete("Delete Hero image"))?;
+canvas.expect_action("delete", 1)?;
+canvas.expect_toggled(layer("Hero image"), false)?;
+canvas.expect_action("on_change", 0)?;
+canvas.expect_accessible()?;
+
 [preview "Wrapped labels" matrix:themes]
 tree_view items:(long_layers()) expanded:(open(&["landing"])) label:"Layers" wrap:true width:260 height:320
 

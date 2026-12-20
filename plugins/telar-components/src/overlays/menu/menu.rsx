@@ -102,9 +102,9 @@ pub struct Props<K: RowKey = NoKey> {
     /// How large the panel is drawn: its padding, width and offset, as [`ControlSize`] works them out. The trigger and the rows are sized where they are written.
     #[props(default)]
     pub size: ControlSize,
-    /// A color the washes of its rows are tinted with: a named tone, or a color of the caller's (`tone:$theme.brand`). `None` (the default) leaves them the theme's own washes.
-    #[props(some, into, default)]
-    pub tone: Option<Reactive<Tone>>,
+    /// A color the washes of its rows are tinted with: a named tone, or a color of the caller's (`tone:$theme.brand`). `ink` (the default) leaves them the theme's own washes.
+    #[props(into)]
+    pub tone: Reactive<Tone> = Reactive::Const(Tone::Ink),
     /// This menu's own panel tokens, over the theme's: each field it names wins, and each it leaves `None` is the theme's.
     #[props(default)]
     pub tokens: MenuTokens,
@@ -130,10 +130,7 @@ let open = signal(false);
 let size = props.size;
 let (side, align) = (props.side, props.align);
 let tokens = props.tokens;
-let color = props
-    .tone
-    .clone()
-    .map(|tone| Reactive::of(move || tone.get().color(telar::use_theme_tokens().ink())));
+let tone = props.tone.clone();
 // Opening with the down arrow lands on the first row, as a native menu button does; opening with a press highlights nothing.
 let seed: Rc<Cell<bool>> = Rc::default();
 let opener = {
@@ -174,7 +171,7 @@ let panel = {
             width: None,
             within: Rect::new(0.0, 0.0, f32::MAX, f32::MAX),
             style: None,
-            color: color.clone(),
+            tone: tone.clone(),
             close: Handler::from(move || open.set(false)),
         });
         let look = tokens.or(MenuTokens::current());

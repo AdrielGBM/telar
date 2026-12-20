@@ -81,6 +81,8 @@ pub struct RowEntry<K> {
     pub keywords: Vec<String>,
     /// Whether the cursor passes over it and a commit does nothing to it.
     pub disabled: bool,
+    /// The prop it was handed that only a [`list`](crate::list) draws, its `to` or its `action`, which a menu, a select and a combobox refuse: `None` for a row that has neither.
+    pub list_only: Option<&'static str>,
 }
 
 /// The props of a component that stands as a row of a list, a select or a menu keyed by `K`: what the row is, said from its props without building it, and the rows it holds, for a group or a submenu.
@@ -274,7 +276,7 @@ impl<K: RowKey> Rows<K> {
         }
     }
 
-    /// The rows as their markup declares them now, flattened in order for a host that does with a committed row what `mode` says, refused where a row breaks a rule of that host: an `item` given no key in a host that chooses rows, a `submenu` there at all, a row the cursor stops on given no key where its place can change, and two rows sharing a key.
+    /// The rows as their markup declares them now, flattened in order for a host that does with a committed row what `mode` says, refused where a row breaks a rule of that host: an `item` given no key in a host that chooses rows, a `submenu` there at all, an `item` with a `to` or an `action` anywhere but in a list, a row the cursor stops on given no key where its place can change, and two rows sharing a key.
     pub(crate) fn flatten(&self, mode: Mode) -> Result<RowCollection<K>, LayoutError> {
         let mut sink = RowsSink::new(mode);
         self.run(&mut sink)?;
@@ -528,6 +530,7 @@ impl<K: RowKey> RowsSink<K> {
             text,
             keywords,
             disabled,
+            list_only,
         } = props.entry();
         let slot = self.take_slot();
         let id = match key {
@@ -538,7 +541,7 @@ impl<K: RowKey> RowsSink<K> {
                 None => RowId::At(self.place_of(slot)),
             },
         };
-        self.check(&id, kind, &text)?;
+        self.check(&id, kind, &text, list_only)?;
         let held = props.rows().cloned();
         let level = match kind {
             RowKind::Branch => Level {
@@ -572,14 +575,25 @@ impl<K: RowKey> RowsSink<K> {
     }
 
     /// Refuses a row its host cannot hold, in words for the markup's author.
-    fn check(&self, id: &RowId<K>, kind: RowKind, text: &str) -> Result<(), LayoutError> {
+    fn check(
+        &self,
+        id: &RowId<K>,
+        kind: RowKind,
+        text: &str,
+        list_only: Option<&str>,
+    ) -> Result<(), LayoutError> {
         let refused = |why: String| Err(LayoutError::Engine(why));
         let unkeyed = matches!(id, RowId::At(_));
+        if let Some(prop) = list_only.filter(|_| self.mode != Mode::Choosing) {
+            return refused(format!(
+                "the row \"{text}\" takes `{prop}:`, which only a `list` draws: a menu runs its rows, and a select or a combobox picks them, through the control that keeps the keyboard"
+            ));
+        }
         match (self.mode, kind) {
-            (Mode::Choosing, RowKind::Branch) => refused(format!(
+            (Mode::Choosing | Mode::Picking, RowKind::Branch) => refused(format!(
                 "the `submenu` \"{text}\" stands in a list or a select, whose rows are chosen rather than opened: a `submenu` belongs in a `menu` or a `context_menu`"
             )),
-            (Mode::Choosing, RowKind::Item) if unkeyed => refused(format!(
+            (Mode::Choosing | Mode::Picking, RowKind::Item) if unkeyed => refused(format!(
                 "the row \"{text}\" of a list or a select has no key, which is what choosing it holds: write `key:` on it, or `key` after the source of the loop it is in"
             )),
             (_, RowKind::Heading) if self.at.group.is_some() => refused(format!(
@@ -881,6 +895,11 @@ fn item_entry<K, J: Clone + 'static>(props: &ItemProps<J>, key: Option<K>) -> Ro
         text: props.label.get(),
         keywords: props.keywords.get(),
         disabled: props.disabled.get(),
+        list_only: match (props.to.is_some(), props.action.is_handed()) {
+            (true, _) => Some("to"),
+            (false, true) => Some("action"),
+            (false, false) => None,
+        },
     }
 }
 
@@ -914,6 +933,7 @@ impl<T: RowKey> RowDecl<T> for OptionProps<T> {
             text: self.label.get(),
             keywords: self.keywords.get(),
             disabled: self.disabled.get(),
+            list_only: None,
         }
     }
 
@@ -923,7 +943,7 @@ impl<T: RowKey> RowDecl<T> for OptionProps<T> {
             .label(option.label)
             .keywords(option.keywords)
             .disabled(option.disabled)
-            .maybe_tone(option.tone)
+            .tone(option.tone)
             .maybe_detail(option.detail)
             .leading(option.leading)
             .build();
@@ -941,6 +961,7 @@ impl<K: RowKey> RowDecl<K> for GroupProps<K> {
             text: self.label.as_ref().map(Reactive::get).unwrap_or_default(),
             keywords: Vec::new(),
             disabled: false,
+            list_only: None,
         }
     }
 
@@ -963,6 +984,7 @@ fn submenu_entry<K: RowKey, N: Clone>(props: &SubmenuProps<K, N>, key: Option<K>
         text: props.label.get(),
         keywords: Vec::new(),
         disabled: props.disabled.get(),
+        list_only: None,
     }
 }
 
@@ -1015,6 +1037,7 @@ impl<K: RowKey> RowDecl<K> for SeparatorProps {
             text: String::new(),
             keywords: Vec::new(),
             disabled: false,
+            list_only: None,
         }
     }
 }

@@ -180,6 +180,10 @@ impl AssetKind {
                         prop: "icon",
                     },
                     IdProp {
+                        tag: "link",
+                        prop: "icon",
+                    },
+                    IdProp {
                         tag: "picture",
                         prop: "icon",
                     },

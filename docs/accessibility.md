@@ -587,20 +587,24 @@ after the page's (see [keyboard.md](keyboard.md#where-tab-goes-at-the-ends)).
 ## Notices
 
 A `toaster`'s stack is a `status`, named by the localized `Notifications`, there before any notice arrives so a
-reader hears each one as it comes. A notice's `ToastTone` is a closed set: `Info` and `Success` are heard when the
-reader is next quiet, as part of the stack; `Warning` and `Error` make the notice an `alert`, heard at once over
-what the reader is saying (`Role::live` reads assertive). The tone is part of what is heard, not only the color and
-shape of the sign before the notice: the notice is read as its name, the tone's localized word then its title and
-message, as in `Error: Export failed. The PNG could not be written.` A notice changed with `Toasts::update` says
-what it says now in a node built afresh, so a reader hears it as a notice just posted, a status or an alert by its
-new tone. A loading notice (`ToastEnd::Loading`) is neutral, whatever its tone: it is heard in the stack's status
-with no tone's word, its title and message alone, and its spinner is drawn in the ink of its text.
+reader hears each one as it comes. A notice's tone is the shared `Tone`, and what it says beyond its color is one
+rule for every component that tells the person something: `Info` and `Success` are heard when the reader is next
+quiet, as part of the stack; `Warning` and `Danger` make the notice an `alert`, heard at once over what the reader is
+saying (`Role::live` reads assertive). The tone is part of what is heard, not only the color and shape of the sign
+before the notice: the notice is read as its name, the tone's localized word then its title and message, as in
+`Error: Export failed. The PNG could not be written.` Every other tone names no intent: `Neutral`, for a notice with
+nothing to say beyond its words, `Accent`, `Ink` or a color of the caller's draw no sign and are heard with no tone's
+word, when the reader is next quiet. A notice changed with `Toasts::update` says what it says now in a node built
+afresh, so a reader hears it as a notice just posted, a status or an alert by its new tone. A loading notice
+(`ToastEnd::Loading`) is neutral, whatever its tone: it is heard in the stack's status with no tone's word, its title
+and message alone, and its spinner is drawn in the ink of its text.
 
-A notice with an action (`ToastEnd::Action`) never puts itself away: reaching its button can take a reader longer
+A notice with an action (`ToastEnd::Action`) never puts itself away: reaching its control can take a reader longer
 than any timeout, and neither does one loading (`ToastEnd::Loading`), which waits for the update that says how the
-work went. One on a clock (`ToastEnd::After`) holds it while the pointer rests on the stack, while the keyboard is on
-one of its buttons, and while a modal layer is up (`focus::modal_layer_up`), so a notice that arrives behind a dialog
-is still there when the dialog closes.
+work went. The action is a control of the caller's, built with the handler that puts the notice away, so it brings
+its own name and is a Tab stop of its own. One on a clock (`ToastEnd::After`) holds it while the pointer rests on the
+stack, while the keyboard is on one of its buttons, and while a modal layer is up (`focus::modal_layer_up`), so a
+notice that arrives behind a dialog is still there when the dialog closes.
 
 The newest notice always shows at once. Past the toaster's `max_visible`, the oldest shown steps out of view without
 being dismissed: it is out of the tree, a reader hears none of it and Tab passes it by, and its clock is stopped. It

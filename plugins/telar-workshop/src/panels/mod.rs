@@ -18,7 +18,7 @@ use telar::{
     memo, signal, track_layout,
 };
 use telar_components::{
-    ButtonProps, ItemProps, Rows, TabProps, TabsProps, TabsVariant, item, metrics, tab, tabs,
+    ButtonProps, ItemProps, Rows, TabProps, TabsAppearance, TabsProps, item, metrics, tab, tabs,
 };
 use telar_devtools::{
     AccessibilityPanelProps, InspectionTogglesProps, InspectorPanelProps, WORKBENCH_GRID,
@@ -61,7 +61,7 @@ pub(crate) fn panels(state: &WorkshopState) -> Result<Box<dyn LayoutItem>, Layou
         TabsProps::props()
             .value(state.panel_tab())
             .label(strings::reactive(PANELS))
-            .variant(TabsVariant::Line)
+            .appearance(TabsAppearance::Line)
             .style(subtle_rule())
             .end(Children::one(move || end(&ends, &room, folded)))
             .children(Children::new(move || {

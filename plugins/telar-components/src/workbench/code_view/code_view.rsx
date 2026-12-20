@@ -72,7 +72,7 @@ pub struct CodeViewTokens {
 ///
 /// Its [`language`](Self::language) colors the code's tokens, read once each time the code changes, and [`spans`](Self::spans) carries whatever a lexer or a hand-written table said about the text over that, [`marks`](Self::marks) what a compiler or a checker said about stretches of it, and [`line_marks`](Self::line_marks) which lines a change added, removed or calls out. Long lines scroll sideways unless [`wrap`](Self::wrap) wraps them. The block grows to fit every line and scrolls the rest when a caller places a `max_height:` on it; scrolled, it is a stop of its own that the keyboard scrolls. Only the rows on screen are built, so thousands of lines cost what a screenful does, and a reader hears the rows as the items of a list, each saying where it stands among them all.
 ///
-/// Its actions, the copy button and whatever [`actions`](Self::actions) holds, stand at the end of a header with its [`title`](Self::title); with neither given they stand in the block's top corner, beside the lines rather than over them, and are drawn only while the pointer is over the block, a finger pressed in it or the keyboard is inside it, or always where the pointer cannot hover; Tab and a reader reach them at all times.
+/// Its actions, whatever [`action`](Self::action) holds and the copy button after it, stand at the end of a header with its [`title`](Self::title); with neither given they stand in the block's top corner, beside the lines rather than over them, and are drawn only while the pointer is over the block, a finger pressed in it or the keyboard is inside it, or always where the pointer cannot hover; Tab and a reader reach them at all times.
 pub struct Props {
     /// The code, as written.
     #[props(into, default)]
@@ -119,9 +119,9 @@ pub struct Props {
     /// What the block is, at the start of its header, on one line cut short where it does not fit: a file's name, "Terminal". `None` (the default) draws no title.
     #[props(some, into, default)]
     pub title: Option<Reactive<String>>,
-    /// Buttons that act on the block, before the copy button.
+    /// Controls the caller acts on the block with, before the copy button: a "Wrap lines" toggle, an "Open in the editor" button.
     #[props(default)]
-    pub actions: Children,
+    pub action: Children,
     /// What stands under the code: a button that shows the rest of it.
     #[props(default)]
     pub footer: Children,
@@ -205,7 +205,7 @@ let widest = memo(move || {
             .map_or(0.0, |row| drawn_width(&row.text, size, block.get()))
     })
 });
-let headed = props.title.is_some() || props.actions.is_handed();
+let headed = props.title.is_some() || props.action.is_handed();
 
 let copied = signal(false);
 let reset: Rc<RefCell<Option<Timer>>> = Rc::default();
@@ -237,7 +237,7 @@ col role:section a11y_label:$props.label node_id:block revealed:revealed
                 if let Some(title) = props.title.clone()
                     text "{$title}" lines:1 ellipsis
             row align:center gap:(shared::gap_xs(size))
-                children props.actions
+                children props.action
                 if props.copyable
                     button variant:ghost tone:ink icon:"lucide:copy" label:(copy_label()) size:size on_press:(copy.clone())
         box height:(shared::border_width()) fill:(frame($props.tone)) a11y:hidden
@@ -272,10 +272,10 @@ col role:section a11y_label:$props.label node_id:block revealed:revealed
                         text "{row.get().text}" spans:(listing::row_spans(&row.get(), &styler, listing::row_ground(row.get().line, ground($props.tone)))) grow:1 shrink:0 min_width:$widest
                                 text_wrap:nowrap
                                 color:(row.get().message.map_or(use_theme_tokens().ink(), |tone| listing::tone_ink(tone, listing::row_ground(row.get().line, ground($props.tone)))))
-    if !headed && (props.copyable || props.actions.is_handed())
+    if !headed && (props.copyable || props.action.is_handed())
         row absolute inset_top:(shared::gap_sm(size)) inset_end:(shared::gap_sm(size)) align:center gap:(shared::gap_xs(size))
                 track_rect:floating_room opacity:(if $revealed { 1.0 } else { 0.0 }) reachable_when_faded
-            children props.actions
+            children props.action
             if props.copyable
                 button variant:ghost tone:ink icon:"lucide:copy" label:(copy_label()) size:size on_press:(copy.clone())
     if props.footer.is_handed()

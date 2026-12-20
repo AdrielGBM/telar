@@ -13,6 +13,33 @@ end
 element group
   element status
     element group
+      rect 420,277 364x48 fill=#ffffffff border=1 border-color=#dbdeedff radius=12
+      element group
+        element group
+          element group
+            matrix 1,0,0,1,432,293
+              text 0,0 308x16.8 "“Poster” moved to Archive." size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+            end
+          end
+        end
+      end
+      element group
+        element group
+          element group
+            element button
+              rect 748,289 24x24 fill=#00000000 border=2 border-color=#171a2eff radius=10
+              rect 750,291 20x20 border=1 border-color=#ffffffff radius=8
+              element drawing
+                matrix 1,0,0,1,756,297
+                  path M0,0 L8,8 M8,0 L0,8 stroke=1.5 stroke-color=#171a2eff
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+    element group
       rect 420,333 364x48 fill=#ffffffff border=1 border-color=#dbdeedff radius=12
       element group
         element group
@@ -31,14 +58,14 @@ element group
         end
       end
       element group
-        element group
+        layer opacity=0
           element group
-            element button
-              rect 748,345 24x24 fill=#00000000 border=2 border-color=#171a2eff radius=10
-              rect 750,347 20x20 border=1 border-color=#ffffffff radius=8
-              element drawing
-                matrix 1,0,0,1,756,353
-                  path M0,0 L8,8 M8,0 L0,8 stroke=1.5 stroke-color=#171a2eff
+            element group
+              element button
+                element drawing
+                  matrix 1,0,0,1,756,353
+                    path M0,0 L8,8 M8,0 L0,8 stroke=1.5 stroke-color=#171a2eff
+                  end
                 end
               end
             end
@@ -164,7 +191,7 @@ element group
   end
 end
 element group
-  matrix 1,0,0,1,735,375
+  matrix 1,0,0,1,735,319
     rect 0,0 50x18 fill=#171a2eff radius=9
     element group
       element group

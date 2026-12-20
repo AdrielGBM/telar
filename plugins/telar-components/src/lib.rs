@@ -276,7 +276,7 @@ pub use layout::separator::separator::{SeparatorProps, separator};
 pub use layout::toolbar::toolbar::{ToolbarProps, toolbar};
 pub use navigation::link::link::{LinkProps, LinkTokens, link};
 pub use navigation::tabs::tab::{TabProps, tab};
-pub use navigation::tabs::tabs::{TabsProps, TabsTokens, TabsVariant, tabs};
+pub use navigation::tabs::tabs::{TabsAppearance, TabsProps, TabsTokens, tabs};
 pub use overlays::command_menu::command_menu::{CommandMenuProps, CommandMenuTokens, command_menu};
 pub use overlays::dialog::dialog::{DialogKind, DialogProps, DialogTokens, dialog};
 pub use overlays::drawer::drawer::{DrawerProps, DrawerSnap, DrawerTokens, drawer};
@@ -286,9 +286,7 @@ pub use overlays::menu::context_menu::{
 pub use overlays::menu::menu::{MenuProps, MenuTokens, menu};
 pub use overlays::menu::menu_panel::{SubmenuProps, submenu};
 pub use overlays::popover::popover::{PopoverProps, PopoverTokens, popover};
-pub use overlays::toast::toast::{
-    Toast, ToastAction, ToastEnd, ToastId, ToastTone, Toasts, show_toast, toasts,
-};
+pub use overlays::toast::toast::{Toast, ToastEnd, ToastId, Toasts, show_toast, toasts};
 pub use overlays::toast::toaster::{ToastPlacement, ToastTokens, ToasterProps, toaster};
 pub use overlays::tooltip::tooltip::{TooltipProps, TooltipTokens, tooltip};
 pub use shared::declared_rows::{

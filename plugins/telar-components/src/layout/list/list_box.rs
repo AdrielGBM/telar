@@ -7,18 +7,18 @@ use std::rc::Rc;
 use telar::{
     Accessible, AlignItems, Children, Clip, ClippedItem, Color, ConsumedKeys, Container,
     ControlSize, Declared, Handler, JustifyContent, Key, KeyNav, KeyNavMove, LayoutError,
-    LayoutItem, LayoutScrollArea, LayoutStyle, Memo, NamedKey, Props, Reactive, Span,
-    StyledContainer, Text, TextWrap, VirtualList, box_item,
+    LayoutItem, LayoutScrollArea, LayoutStyle, LinkTarget, Memo, NamedKey, Props, Reactive, Span,
+    StyledContainer, Text, TextWrap, Tone, VirtualList, box_item,
     focus::{Role, SetPosition},
     memo, untrack,
 };
 
-use crate::layout::list::list::{ItemProps, ListTokens, heading, lead_of, toned};
-use crate::shared;
+use crate::layout::list::list::{ItemProps, ListTokens, heading, lead_of, row_tone, tint};
 use crate::shared::collection::{CollectionState, Ends, KeyboardOn, Mode};
 use crate::shared::declared_rows::{Row, RowCollection, RowId, RowKind, Rows, ShownRow};
 use crate::shared::rows::{RowKey, RowPlaces, RowState, cursor_ring, row_wash, with_empty_state};
 use crate::shared::selection::{Gesture, RowSelection, Selection};
+use crate::shared::{self, Mark};
 use crate::strings;
 
 const OVERSCAN: usize = 4;
@@ -29,7 +29,9 @@ const OVERSCAN: usize = 4;
 ///
 /// It fills the height its parent gives it and scrolls within it. A row stands at [`ListTokens::row_height`] of the list's size, unless [`wrap`](Self::wrap) lets it grow, and a heading and a rule stand as tall as they draw; each is measured once built and stands at the row height until then. A rule shows only between rows, never before the first or after the last, and once where several meet.
 ///
-/// A row draws what sits in its item's `leading`, its `label`, its `detail` and what sits in its `trailing`, at the list's size, muted while it is disabled and in its `tone` where it has one; every row keeps the `leading` column once one row has something there, so the labels line up, and a group's heading lines up with them. A reader hears the row by its label, described by its detail, told whether it is chosen and disabled, and where it sits among the rows of its group, inside a group named by the group's heading; what the row draws is not heard. What makes an item a toggle or a command in a menu, its `selected`, `on_press` and `shortcut`, means nothing in a list.
+/// A row draws what sits in its item's `leading`, its `label`, its `detail` and what sits in its `trailing`, at the list's size, muted while it is disabled and in its `tone` where that is not `ink`; every row keeps the `leading` column once one row has something there, so the labels line up, and a group's heading lines up with them. A reader hears the row by its label, described by its detail, told whether it is chosen and disabled, and where it sits among the rows of its group, inside a group named by the group's heading; what the row draws is not heard. What makes an item a toggle or a command in a menu, its `selected`, `on_press` and `shortcut`, means nothing in a list.
+///
+/// An item with a `to` is a link: a reader hears it as one, named an external link with an arrow drawn after it where it leaves the application, and the chosen one as the current link, and a press or Enter chooses it and follows it. What an item's `action` holds stands at the end of its row, outside what a reader hears of the row: a control of its own, which Tab reaches after the list, and which a press works without choosing the row.
 ///
 /// The keyboard walks a cursor over the rows, passing over headings, rules and disabled rows: the arrows, going round at either end, Home and End, Page Up and Page Down, and type-ahead on the rows' labels. Enter, Space or a press chooses the row it is on, telling [`on_change`](Self::on_change) when that changes which rows are chosen. Bound to a [`Selection::Many`], the list says it takes several rows, each row says whether it is one of them, and Shift, Ctrl (Command on a Mac) and Space choose them as [`Selection::Many`] says. Enter, or a second press on a row soon after the first, activates it as well, telling [`on_activate`](Self::on_activate).
 #[derive(Props)]
@@ -97,7 +99,7 @@ pub fn list<K: RowKey>(props: ListProps<K>) -> Result<Box<dyn LayoutItem>, Layou
             RowPlaces::measured(viewport, size, row_height, wrap),
             on_activate,
         );
-        let options = Options::new(state, Host::List, None);
+        let options = Options::new(state, Host::List, Reactive::Const(Tone::Ink));
         made = Some(options.clone());
         Ok(box_item(options.rows()?))
     })?;
@@ -109,7 +111,7 @@ pub fn list<K: RowKey>(props: ListProps<K>) -> Result<Box<dyn LayoutItem>, Layou
         .stop(Role::ListBox)
         .reserve_bar()
         .consumes_keys(move || list_keys(multiple))
-        .focus_ring(move || ringed.state.own_ring(&None))
+        .focus_ring(move || ringed.state.own_ring())
         .on_focus(move |now| {
             if now {
                 seeding.state.seed_cursor();
@@ -160,16 +162,16 @@ pub(crate) struct Options<K: RowKey> {
     /// Whether any row has something in its `leading`, so every row keeps that column.
     led: Memo<bool>,
     host: Host<K>,
-    /// What the rows' washes are tinted with where a row has no tone of its own. `None` is the theme's.
-    color: Option<Reactive<Color>>,
+    /// What the rows' washes are tinted with where a row's own tone is `ink`: `ink` too for the theme's.
+    tone: Reactive<Tone>,
 }
 
 impl<K: RowKey> Options<K> {
-    /// The options `state` walks, shown in `host`, their washes tinted with `color` where a row names no tone.
+    /// The options `state` walks, shown in `host`, their washes tinted with `tone` where a row's own is `ink`.
     pub(crate) fn new(
         state: CollectionState<Rc<Row<K>>>,
         host: Host<K>,
-        color: Option<Reactive<Color>>,
+        tone: Reactive<Tone>,
     ) -> Rc<Self> {
         let creates = matches!(
             &host,
@@ -197,7 +199,7 @@ impl<K: RowKey> Options<K> {
             shown,
             led,
             host,
-            color,
+            tone,
         })
     }
 
@@ -375,14 +377,27 @@ impl<K: RowKey> Options<K> {
             ))
         })?;
         let id = row.id.clone();
-        let tone = toned(item.tone.clone());
-        let tint = tone.clone().or_else(|| self.color.clone());
-        let (label, detail, disabled) = (
+        let tint = row_tone(item.tone.clone(), self.tone.clone());
+        let (label, detail, disabled, to, action) = (
             item.label.clone(),
             item.detail.clone(),
             item.disabled.clone(),
+            item.to.clone(),
+            item.action.clone(),
         );
-        let content = self.content(&id, item, tone)?;
+        let leaves = to.as_ref().is_some_and(LinkTarget::leaves);
+        let mut drawn = vec![self.content(&id, item, leaves)?];
+        if action.is_handed() {
+            let size = self.state.places().size();
+            let place = Container::new(
+                LayoutStyle::row()
+                    .align_items(AlignItems::CENTER)
+                    .flex_shrink(0.0)
+                    .padding_start(shared::gap_md(size)),
+                action.build()?,
+            )?;
+            drawn.push(box_item(place));
+        }
         let washed = matches!(self.host, Host::Dropped(_));
         let paint = |hovered: bool| {
             let (options, id, tint, disabled) =
@@ -426,7 +441,7 @@ impl<K: RowKey> Options<K> {
                 options
                     .state
                     .shows_cursor(&id)
-                    .then(|| cursor_ring(&options.color))
+                    .then(|| cursor_ring(&options.tone))
             }
         };
         let described = move || detail.as_ref().map(Reactive::get);
@@ -440,34 +455,41 @@ impl<K: RowKey> Options<K> {
                     .padding_horizontal(ListTokens::current().pad_x(size)),
             )
         };
-        let built = StyledContainer::new(row_box(), paint(false), vec![content])?
+        let linked = to.is_some();
+        let built = StyledContainer::new(row_box(), paint(false), drawn)?
             .styled_by(row_box)
             .hover_style(paint(true))
             .keyboard_cursor(cursor)
             .disabled(move || disabled.get())
             .presented(Role::Option, reach)
-            .a11y_label(move || label.get())
+            .maybe_to(to)
+            .a11y_label(move || shared::link_name(label.get(), leaves))
             .described(described)
             .positioned(place(rows, index))
-            .toggled(selected)
+            .toggled(selected.clone())
             .on_press(press)
             .on_double_press(double_press);
+        let built = match linked {
+            true => built.current(selected),
+            false => built,
+        };
         if let Some(focus_id) = built.focus_id() {
             self.state.built().track(id, focus_id);
         }
         Ok(box_item(built))
     }
 
-    /// What an option draws of its `item`, at the list's size, in the color `tone` names where it names one: its leading column, its label taking the room the row has and broken as the list wraps, muted while it is disabled, the characters a search matched drawn strong in the list's color or the theme's accent, its detail after it, quiet, and its trailing. A reader hears the option by its label and detail, so none of it is heard.
+    /// What an option draws of its `item`, at the list's size, in the color its `tone` names where that is not `ink`: its leading column, its label taking the room the row has and broken as the list wraps, muted while it is disabled, the characters a search matched drawn strong in the list's tone or the theme's accent, its detail after it, quiet, its trailing, and the arrow of a link that `leaves` the application. A reader hears the option by its label and detail, so none of it is heard.
     fn content(
         self: &Rc<Self>,
         id: &RowId<K>,
         item: ItemProps,
-        tone: Option<Reactive<Color>>,
+        leaves: bool,
     ) -> Result<Box<dyn LayoutItem>, LayoutError> {
         let ItemProps {
             label,
             disabled,
+            tone,
             leading,
             trailing,
             detail,
@@ -491,19 +513,26 @@ impl<K: RowKey> Options<K> {
             .min_width(0.0);
         let style = move |t| {
             let text = shared::control_text(size, t, 1.0).with_text_wrap(wrap);
-            match (disabled.get(), &tone) {
-                (true, _) => text.with_color(shared::muted()),
-                (false, Some(tone)) => text.with_color(tone.get()),
-                (false, None) => text,
+            match disabled.get() {
+                true => text.with_color(shared::muted()),
+                false => match tint(&tone) {
+                    Some(color) => text.with_color(color),
+                    None => text,
+                },
             }
         };
         let text = match self.state.query() {
             Some(_) => {
                 let (options, id) = (self.clone(), id.clone());
-                let color = self.color.clone();
+                let tone = self.tone.clone();
                 Text::spanned_declaring(
                     move || label.get(),
-                    move || marked(options.marks(&id), shared::resolve(&color, shared::accent)),
+                    move || {
+                        marked(
+                            options.marks(&id),
+                            tint(&tone).unwrap_or_else(shared::accent),
+                        )
+                    },
                     layout,
                     style,
                 )?
@@ -524,6 +553,9 @@ impl<K: RowKey> Options<K> {
             )?));
         }
         drawn.extend(trailing.build()?);
+        if leaves {
+            drawn.push(shared::mark(size, || Mark::External, |text| text.color)?);
+        }
         let content = Container::new(
             LayoutStyle::row()
                 .align_items(AlignItems::CENTER)

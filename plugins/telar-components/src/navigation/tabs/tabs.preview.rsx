@@ -49,7 +49,7 @@ canvas.expect_toggled(design, true)?;
 canvas.expect_accessible()?;
 
 [preview "Line" matrix:themes]
-tabs value:(signal("design")) label:"Mode" variant:TabsVariant::Line width:320
+tabs value:(signal("design")) label:"Mode" appearance:TabsAppearance::Line width:320
     tab value:"design" label:"Design"
         switch label:"Clip content"
     tab value:"prototype" label:"Prototype"

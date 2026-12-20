@@ -335,9 +335,9 @@ impl RowPlaces {
 }
 
 mod paint {
-    use telar::{BorderRadius, Color, FocusRing, Reactive, RectStyle, ShapeStyle};
+    use telar::{BorderRadius, FocusRing, Reactive, RectStyle, ShapeStyle, Tone};
 
-    use crate::layout::list::list::tinted;
+    use crate::layout::list::list::{tint, tinted};
     use crate::shared;
 
     /// What a row of a list walked by a cursor is showing: chosen, and under the pointer.
@@ -347,26 +347,22 @@ mod paint {
         pub(crate) hovered: bool,
     }
 
-    /// A row's paint, in a corner of `radius`: the selection's wash, else the pointer's, at the theme's strengths and in the list's `color` when it was given one.
-    pub(crate) fn row_wash(
-        radius: f32,
-        color: &Option<Reactive<Color>>,
-        state: RowState,
-    ) -> RectStyle {
+    /// A row's paint, in a corner of `radius`: the selection's wash, else the pointer's, at the theme's strengths and in the list's `tone`, the theme's own washes for `ink`.
+    pub(crate) fn row_wash(radius: f32, tone: &Reactive<Tone>, state: RowState) -> RectStyle {
         let style = RectStyle::default().with_radius(BorderRadius::all(radius));
         if state.selected {
-            style.with_fill(tinted(color, shared::held_wash()))
+            style.with_fill(tinted(tone, shared::held_wash()))
         } else if state.hovered {
-            style.with_fill(tinted(color, shared::hover_wash()))
+            style.with_fill(tinted(tone, shared::hover_wash()))
         } else {
             style
         }
     }
 
-    /// The ring round the row the keyboard's cursor rests on, its band in the list's `color` when it was given one, so the cursor and the selection read apart when they are on different rows.
-    pub(crate) fn cursor_ring(color: &Option<Reactive<Color>>) -> FocusRing {
+    /// The ring round the row the keyboard's cursor rests on, its band in the list's `tone` unless that is `ink`, so the cursor and the selection read apart when they are on different rows.
+    pub(crate) fn cursor_ring(tone: &Reactive<Tone>) -> FocusRing {
         let ring = shared::focus_ring();
-        ring.with_band(shared::resolve(color, || ring.band))
+        ring.with_band(tint(tone).unwrap_or(ring.band))
     }
 }
 

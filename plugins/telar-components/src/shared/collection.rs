@@ -5,14 +5,14 @@ use std::ops::Deref;
 use std::rc::Rc;
 
 use telar::{
-    Color, ConsumedKeys, FocusRing, Handler, Memo, Reactive, RwSignal, effect,
+    ConsumedKeys, FocusRing, Handler, Memo, RwSignal, effect,
     focus::{self, FocusId},
     memo, signal,
 };
 
 use crate::shared::activation::Activation;
 use crate::shared::declared_rows::RowKind;
-use crate::shared::rows::{BuiltRows, Line, RowKey, RowPlaces, cursor_ring};
+use crate::shared::rows::{BuiltRows, Line, RowKey, RowPlaces};
 use crate::shared::search::Found;
 use crate::shared::selection::{Binds, Gesture, RowSelection};
 use crate::shared::type_ahead::TypeAhead;
@@ -78,8 +78,10 @@ impl<E: Entry> Entry for Rc<E> {
 /// What a host of rows does with the row the cursor commits: chooses it, as a list, a select, a tree or a table does, or acts on it, as a menu does, its rows choosing nothing.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Mode {
-    /// The rows are what the host binds its selection to.
+    /// The rows are what the host binds its selection to, and the host holds the keyboard itself, so a row may hold a control of its own and be a link.
     Choosing,
+    /// The rows are what the host binds its selection to, picked from a list dropped from a control that keeps the keyboard: a select's or a combobox's.
+    Picking,
     /// The rows are commands, each run by what its own declaration says.
     Activating,
 }
@@ -475,9 +477,11 @@ impl<E: Entry + 'static, C: Stop<E::Key>> CollectionState<E, C> {
             && self.cursor.with(|cursor| cursor.as_ref() == Some(stop))
     }
 
-    /// The ring the component wears itself while it holds the keyboard, in `color` where it was given one: the cursor's, while the cursor rests on no entry listed, so an empty component still shows where the keyboard is.
-    pub(crate) fn own_ring(&self, color: &Option<Reactive<Color>>) -> Option<FocusRing> {
-        self.cursor_index().is_none().then(|| cursor_ring(color))
+    /// The ring the component wears itself while it holds the keyboard: the theme's, while the cursor rests on no entry listed, so an empty component still shows where the keyboard is.
+    pub(crate) fn own_ring(&self) -> Option<FocusRing> {
+        self.cursor_index()
+            .is_none()
+            .then(crate::shared::focus_ring)
     }
 
     /// Puts the cursor where Tab arriving at the component should find it, unless it rests on the head or on an entry still listed: on the first entry chosen, else on the first it can stop on, else on the head, at the start across. An entry it rests on is scrolled into view, the least distance that shows it whole, when the keyboard or the application brought focus, so the keyboard arriving always shows where it is; focus a press brought leaves the view where it stands, since the row pressed is already under the pointer.

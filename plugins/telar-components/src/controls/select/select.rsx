@@ -71,9 +71,9 @@ pub struct Props<T: RowKey> {
     /// How large the select and its list are drawn: the frame's height, padding and text, the caption, and the list's padding, width and offset, as [`ControlSize`] works them out. Its options take the same size, while a `group`'s heading and a `separator` are sized where they are written, as in a menu.
     #[props(default)]
     pub size: ControlSize,
-    /// A color the washes of the rows of its list are tinted with: a named tone, or a color of the caller's (`tone:$theme.brand`). `None` (the default) leaves them the theme's own washes, as every list and menu draws them.
-    #[props(some, into, default)]
-    pub tone: Option<Reactive<Tone>>,
+    /// A color the washes of the rows of its list are tinted with: a named tone, or a color of the caller's (`tone:$theme.brand`). `ink` (the default) leaves them the theme's own washes, as every list and menu draws them.
+    #[props(into)]
+    pub tone: Reactive<Tone> = Reactive::Const(Tone::Ink),
     /// Whether the select is unavailable. While true, or while a [`field_group`](crate::field_group) it is in is disabled, it does not open, is skipped by Tab, is announced as disabled, and draws muted.
     #[props(into, default)]
     pub disabled: Reactive<bool>,
@@ -116,7 +116,7 @@ let search = props.search.then(|| {
 });
 let value = props.value.unwrap_or_else(|| signal(None).into());
 let note: RwSignal<Option<telar::NodeId>> = signal(None);
-let declared = props.children.declared(Mode::Choosing);
+let declared = props.children.declared(Mode::Picking);
 untrack(|| declared.get())?;
 let rows: Rc<dyn Fn() -> RowCollection<T>> = Rc::new(move || {
     declared
@@ -207,9 +207,7 @@ let Opening {
     ListBox {
         size,
         rows,
-        color: tone.map(|tone| {
-            Reactive::of(move || tone.get().color(telar::use_theme_tokens().ink()))
-        }),
+        tone,
         value,
         on_change,
         width: SelectTokens::current_width,
