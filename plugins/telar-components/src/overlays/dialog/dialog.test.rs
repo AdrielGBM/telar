@@ -713,3 +713,62 @@ fn a_dialog_stands_inside_what_the_bars_leave_of_the_window() {
         .collect();
     assert_eq!(scrims, vec![telar::Rect::new(0.0, 0.0, 800.0, 600.0)]);
 }
+
+/// Every opening runs `on_open` once, before what the dialog holds is built, and `on_close` once as it ends, whether the person closed it or the app wrote false to its `control`.
+#[test]
+fn each_opening_of_a_dialog_is_told_once_whoever_opens_and_closes_it() {
+    let told = crate::test_support::Told::default();
+    let open = signal(false);
+    let tree = telar::testing::scoped(|| {
+        crate::test_support::fresh_layout_runtime();
+        telar::set_surface_size(telar::Size::new(400.0, 400.0));
+        let dialog = dialog(
+            DialogProps::props()
+                .control(open)
+                .title("Confirm")
+                .on_open(told.on_open())
+                .on_close(told.on_close())
+                .children(told.body())
+                .build(),
+        )
+        .unwrap();
+        let root = new_container(
+            LayoutStyle::new().flex_column().width(400.0).height(400.0),
+            &[dialog.layout_node()],
+        )
+        .unwrap();
+        compute_layout(
+            root,
+            AvailableSpace::Definite(400.0),
+            AvailableSpace::Definite(400.0),
+        )
+        .unwrap();
+        ComponentList::new(dialog)
+    });
+    relayout_if_dirty();
+    assert!(told.so_far().is_empty(), "nothing is told while it is shut");
+
+    open.set(true);
+    relayout_if_dirty();
+    let _ = tree.commands();
+    assert_eq!(told.so_far(), ["open", "body"]);
+
+    open.set(false);
+    relayout_if_dirty();
+    assert_eq!(
+        told.so_far(),
+        ["open", "body", "close"],
+        "the app closed it"
+    );
+
+    open.set(true);
+    relayout_if_dirty();
+    let _ = tree.commands();
+    assert!(telar::dismiss_top());
+    relayout_if_dirty();
+    assert!(!open.peek(), "the person closed it");
+    assert_eq!(
+        told.so_far(),
+        ["open", "body", "close", "open", "body", "close"]
+    );
+}

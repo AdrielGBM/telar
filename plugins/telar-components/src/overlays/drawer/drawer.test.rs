@@ -489,3 +489,62 @@ fn the_title_takes_the_heading_level_it_is_given() {
         )]
     );
 }
+
+/// Every opening runs `on_open` once, before what the drawer holds is built, and `on_close` once as it ends, whether the person closed it or the app wrote false to its `control`.
+#[test]
+fn each_opening_of_a_drawer_is_told_once_whoever_opens_and_closes_it() {
+    crate::test_support::fresh_layout_runtime();
+    telar::set_surface_size(telar::Size::new(400.0, 400.0));
+    let told = crate::test_support::Told::default();
+    let open = signal(false);
+    let tree = telar::testing::scoped(|| {
+        let drawer = drawer(
+            DrawerProps::props()
+                .control(open)
+                .title("Filters")
+                .on_open(told.on_open())
+                .on_close(told.on_close())
+                .children(told.body())
+                .build(),
+        )
+        .unwrap();
+        let root = new_container(
+            LayoutStyle::new().flex_column().width(400.0).height(400.0),
+            &[drawer.layout_node()],
+        )
+        .unwrap();
+        compute_layout(
+            root,
+            AvailableSpace::Definite(400.0),
+            AvailableSpace::Definite(400.0),
+        )
+        .unwrap();
+        ComponentList::new(drawer)
+    });
+    relayout_if_dirty();
+    assert!(told.so_far().is_empty(), "nothing is told while it is shut");
+
+    open.set(true);
+    relayout_if_dirty();
+    let _ = tree.commands();
+    assert_eq!(told.so_far(), ["open", "body"]);
+
+    open.set(false);
+    relayout_if_dirty();
+    assert_eq!(
+        told.so_far(),
+        ["open", "body", "close"],
+        "the app closed it"
+    );
+
+    open.set(true);
+    relayout_if_dirty();
+    let _ = tree.commands();
+    assert!(telar::dismiss_top());
+    relayout_if_dirty();
+    assert!(!open.peek(), "the person closed it");
+    assert_eq!(
+        told.so_far(),
+        ["open", "body", "close", "open", "body", "close"]
+    );
+}

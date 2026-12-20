@@ -1,6 +1,7 @@
 [logic]
 use crate::overlays::dialog::dialog_card::{DialogCardProps, dialog_card};
 use crate::shared::trigger::TriggerContext;
+use crate::shared::openings::Openings;
 use crate::shared::{self, Picture};
 use crate::shared::scrim::{Clear, Room};
 use telar::{BorderRadius, ControlSize, NodeId, OverlayControl, PressAway, Role, Tone};
@@ -89,7 +90,10 @@ pub struct Props {
     /// How large the dialog is drawn: its padding, widths, gaps and Close, as [`ControlSize`] works them out. Its title is a heading, whose size is the text's, and its body is sized where it is written.
     #[props(default)]
     pub size: ControlSize,
-    /// Runs after the dialog closes on its own: from its Close, Escape, Back or a press on the scrim.
+    /// Run as the dialog opens, however it was opened, before what it holds is built.
+    #[props(some, default)]
+    pub on_open: Option<Handler>,
+    /// Run when the dialog closes, however it closes: its Close, Escape, Back, a press on the scrim, or its `control` set false.
     #[props(some, default)]
     pub on_close: Option<Handler>,
     /// The name of the Close, drawn as a mark and named by these words to a reader and in its tooltip. `None` (the default) uses the localized `telar_components.close` message, which an application can override in its catalog.
@@ -125,13 +129,16 @@ let size = props.size;
 let heading_level = props.heading_level;
 let kind = props.kind;
 let tokens = memo(DialogTokens::current);
+let openings = Openings::new(
+    move || open.get(),
+    props.on_open.clone(),
+    props.on_close.clone(),
+);
 let dismiss = {
-    let on_close = props.on_close.clone();
+    let openings = openings.clone();
     Handler::from(move || {
         open.set(false);
-        if let Some(on_close) = &on_close {
-            on_close.run();
-        }
+        openings.end();
     })
 };
 let room = Room::new();
@@ -144,7 +151,7 @@ col
     if props.trigger.is_handed()
         col node_id:anchor
             children props.trigger member_of:opener
-    if $open
+    if openings.opened()
         overlay on_dismiss:(dismiss.clone()) press_away:(kind.press_away()) owned_by:anchor
             col grow:1 min_height:0 align:center justify:center node_id:backdrop
                     pad_top:($pad.top) pad_bottom:($pad.bottom) pad_start:($pad.start) pad_end:($pad.end)

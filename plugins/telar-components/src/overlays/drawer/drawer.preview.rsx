@@ -9,7 +9,7 @@ use telar::{ControlSize, HeadingLevel, Key, Modality, NamedKey, Role, Side};
 A panel pinned to an edge of the window over a scrim that dims the page, for what is worked on beside the page rather than answered before going on: filters, layers, settings. It opens from the button in its trigger slot or from its control, takes the keyboard onto the first control of its body or else of its footer, or else onto the panel itself, keeps Tab inside it, and closes with its Close, Escape or a press on the scrim, giving the keyboard back to where it was. A swipe toward its edge moves the panel with the hand and, let go of far or fast enough, puts it away, or else springs it back; a swipe on content that can still scroll that way scrolls it instead. Given snap points it rests at the first, settles at the nearest a swipe leaves it by, and with a handle on its open edge steps between them from the keyboard. What it holds starts over each time it opens. A modeless one draws no scrim and leaves the page usable beside it: a press on the page reaches it, Tab walks out of the drawer into the page and back, and Escape closes it only while the keyboard is inside it or on the button that opened it.
 
 [preview "Default" values(open:signal(false), size:ControlSize::Regular) tags:[stateful] matrix:themes]
-drawer control:open title:"Export settings" heading_level:HeadingLevel::Two description:"Used for every frame you export." side:Side::Start size:size on_close:(|| {})
+drawer control:open title:"Export settings" heading_level:HeadingLevel::Two description:"Used for every frame you export." side:Side::Start size:size on_open:(|| {}) on_close:(|| {})
     button slot:"trigger" label:"Export settings…" size:size
     text_input label:"File name" size:size width:100%
     switch label:"Include background" size:size
@@ -23,6 +23,7 @@ let drawer = by_role(Role::Dialog).named("Export settings");
 canvas.expect_expanded(opener.clone(), false)?;
 canvas.click(opener.clone())?;
 canvas.expect_expanded(opener.clone(), true)?;
+canvas.expect_action("on_open", 1)?;
 canvas.expect(drawer.clone())?;
 canvas.expect(by_role(Role::Heading(HeadingLevel::Two)).named("Export settings"))?;
 canvas.expect_described(drawer.clone(), "Used for every frame you export.")?;
@@ -49,16 +50,23 @@ canvas.expect_action("on_close", 1)?;
 canvas.expect_expanded(opener.clone(), false)?;
 canvas.click(opener.clone())?;
 canvas.expect_value(name.clone(), "")?;
+canvas.expect_action("on_open", 2)?;
 canvas.click(by_role(Role::Button).named("Close"))?;
 canvas.expect_absent(drawer.clone())?;
 canvas.expect_focused(opener.clone())?;
 canvas.expect_action("on_close", 2)?;
 canvas.click(opener.clone())?;
+canvas.expect_action("on_open", 3)?;
 canvas.expect(drawer.clone())?;
 canvas.click_outside(drawer.clone())?;
+canvas.expect_absent(drawer.clone())?;
+canvas.expect_action("on_close", 3)?;
+canvas.click(opener.clone())?;
+canvas.expect_action("on_open", 4)?;
+canvas.click(by_role(Role::Button).named("Export"))?;
 canvas.expect_absent(drawer)?;
 canvas.expect_focused(opener)?;
-canvas.expect_action("on_close", 3)?;
+canvas.expect_action("on_close", 4)?;
 
 [preview "Open" values(open:signal(true)) tags:[stateful] matrix:themes]
 drawer control:open title:"Filter layers" description:"Show only the layers of these kinds."
@@ -154,7 +162,7 @@ canvas.click(opener.clone())?;
 canvas.expect(drawer.clone())?;
 canvas.click(opener.clone())?;
 canvas.expect_absent(drawer.clone())?;
-canvas.expect_action("on_close", 3)?;
+canvas.expect_action("on_close", 4)?;
 canvas.click(opener)?;
 canvas.expect(drawer)?;
 

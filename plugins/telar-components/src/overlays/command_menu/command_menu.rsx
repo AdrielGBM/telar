@@ -5,6 +5,7 @@ use std::rc::Rc;
 use crate::overlays::menu::menu::MenuTokens;
 use crate::overlays::menu::menu_panel::{self, Config, Spec};
 use crate::shared;
+use crate::shared::openings::Openings;
 use crate::shared::collection::Mode;
 use crate::shared::declared_rows::{NoKey, Rows};
 use crate::shared::popup;
@@ -67,7 +68,10 @@ pub struct Props<K: RowKey = NoKey> {
     /// Fired with the key of a row run, at any depth, that its `key:`, or the `key` of the loop it is written in, names: after the command menu has closed and before the row's own `on_press`. A row given no key runs its `on_press` alone. The key is a `K`, which the closure handed here says, so in Rust it is set before the rows, as a `.rsx` call hands its rows last; with none, the rows are keyed by [`NoKey`](crate::NoKey), which has no value, so none takes a `key:`.
     #[props(some, default, retypes)]
     pub on_activate: Option<Handler<fn(K)>>,
-    /// Runs as the command menu closes, whether a row ran or not: from Enter or a press on a row, Escape, Back or a press on the scrim.
+    /// Run as the command menu opens, however it was opened, before what it holds is built.
+    #[props(some, default)]
+    pub on_open: Option<Handler>,
+    /// Run when the command menu closes, however it closes: a row run, Escape, Back, a press on the scrim, or its `control` set false.
     #[props(some, default)]
     pub on_close: Option<Handler>,
     /// The card's width in logical px, never wider than the window leaves it. `None` (the default) is [`CommandMenuTokens::width`].
@@ -100,13 +104,16 @@ let anchor: RwSignal<Option<NodeId>> = signal(None);
 let size = props.size;
 let panel_width = props.panel_width;
 let tokens = memo(CommandMenuTokens::current);
+let openings = Openings::new(
+    move || open.get(),
+    props.on_open.clone(),
+    props.on_close.clone(),
+);
 let dismiss = {
-    let on_close = props.on_close.clone();
+    let openings = openings.clone();
     Handler::from(move || {
         open.set(false);
-        if let Some(on_close) = &on_close {
-            on_close.run();
-        }
+        openings.end();
     })
 };
 let pad = shared::gap_md(size);
@@ -168,7 +175,7 @@ col
     if props.trigger.is_handed()
         col node_id:anchor
             children props.trigger member_of:opener
-    if $open
+    if openings.opened()
         overlay on_dismiss:(dismiss.clone()) press_away:(PressAway::Dismisses) owned_by:anchor
             col grow:1 min_height:0 align:center justify:start node_id:backdrop
                     pad_top:($kept.top + $tokens.inset_top(size)) pad_bottom:($kept.bottom + pad)

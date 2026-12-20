@@ -383,6 +383,43 @@ pub(crate) fn text_body(label: &'static str) -> telar::Children {
     })
 }
 
+/// What an overlay told its caller, in order: `open` and `close` from its callbacks, and `body` each time what it holds was built.
+#[derive(Clone, Default)]
+pub(crate) struct Told(std::rc::Rc<std::cell::RefCell<Vec<&'static str>>>);
+
+impl Told {
+    pub(crate) fn on_open(&self) -> impl Fn() + 'static {
+        self.noting("open")
+    }
+
+    pub(crate) fn on_close(&self) -> impl Fn() + 'static {
+        self.noting("close")
+    }
+
+    fn noting(&self, what: &'static str) -> impl Fn() + 'static {
+        let told = self.clone();
+        move || told.0.borrow_mut().push(what)
+    }
+
+    /// A body of one 20 px line that notes it was built.
+    pub(crate) fn body(&self) -> telar::Children {
+        let told = self.clone();
+        telar::Children::one(move || {
+            told.0.borrow_mut().push("body");
+            let body = telar::Text::declaring(
+                || "Body".to_string(),
+                telar::LayoutStyle::new().height(20.0),
+                |t| t,
+            )?;
+            Ok(telar::box_item(body))
+        })
+    }
+
+    pub(crate) fn so_far(&self) -> Vec<&'static str> {
+        self.0.borrow().clone()
+    }
+}
+
 /// A body of `lines` 20 px lines, `Line 0` onwards: enough of them to be taller than the window a dialog or a drawer is opened in.
 pub(crate) fn tall_body(lines: usize) -> telar::Children {
     telar::Children::new(move || {

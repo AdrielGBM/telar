@@ -162,6 +162,13 @@ Every control that holds a value takes it, and reports a change of it, in one sh
 - **Every callback** is an `Option<Handler<…>>`, unset until a caller sets it, never a handler that does nothing by
   default. A bare `Handler` with a `default = …` is kept for a component that does something of its own when the
   call sets none, as a window's Close closes the window.
+- **`on_open` and `on_close`** on an overlay that opens and closes (`menu`, `context_menu`, `popover`, `dialog`, `drawer`,
+  `command_menu`) follow one rule: `on_open` runs once per opening, before what the overlay shows is built, and
+  `on_close` once when that opening ends, however it ends: the person closing it, the overlay closing itself, or the app
+  writing false to its `control`. A close the overlay makes itself runs `on_close` at once, before whatever the close
+  goes on to do (a row's `on_activate`); one written from outside runs it as the change is heard. Nothing runs while it
+  stays shut. A component built in Rust or `.rsx` of the project's own takes the pairing from the crate-private
+  `Openings` helper of `telar-components`, or writes the same two guarantees.
 - **A handle** is no bound value: a place one side publishes into and the other only reads, such as the focus id a
   control holds (`focus_id`), the node of a box (`note_id`, `anchor`) or what a box measures (`lines`), is an
   `RwSignal<T>`, or an `Option` of one, the signal the kernel's `focus_id:`, `node_id:`, `track_rect:` and

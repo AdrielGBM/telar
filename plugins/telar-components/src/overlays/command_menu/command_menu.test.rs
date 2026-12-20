@@ -262,3 +262,61 @@ fn the_card_stands_the_token_inset_below_the_top_of_the_window() {
     let (rect, _) = card(None);
     assert_eq!(rect.y, 40.0);
 }
+
+/// Every opening runs `on_open` once, before the rows are built, and `on_close` once as it ends, whether the person closed it or the app wrote false to its `control`.
+#[test]
+fn each_opening_of_a_command_menu_is_told_once_whoever_opens_and_closes_it() {
+    crate::test_support::fresh_layout_runtime();
+    telar::set_locale(telar::locale_tag!("en"));
+    telar::testing::reset_keyboard();
+    focus::clear();
+    let told = crate::test_support::Told::default();
+    let open: RwSignal<bool> = signal(false);
+    let tree = telar::testing::scoped(|| {
+        let menu = command_menu(
+            CommandMenuProps::props()
+                .label("Commands")
+                .control(open)
+                .on_open(told.on_open())
+                .on_close(told.on_close())
+                .children(rows())
+                .build(),
+        )
+        .unwrap();
+        let root = new_container(
+            LayoutStyle::new().flex_column().width(800.0).height(600.0),
+            &[menu.layout_node()],
+        )
+        .unwrap();
+        compute_layout(
+            root,
+            AvailableSpace::Definite(800.0),
+            AvailableSpace::Definite(600.0),
+        )
+        .unwrap();
+        ComponentList::new(menu)
+    });
+    let settle = || {
+        telar::testing::settle_motion();
+        relayout_if_dirty();
+        let _ = tree.commands();
+        relayout_if_dirty();
+    };
+    settle();
+    assert!(told.so_far().is_empty(), "nothing is told while it is shut");
+
+    open.set(true);
+    settle();
+    assert_eq!(told.so_far(), ["open"]);
+
+    open.set(false);
+    settle();
+    assert_eq!(told.so_far(), ["open", "close"], "the app closed it");
+
+    open.set(true);
+    settle();
+    assert!(telar::dismiss_top());
+    settle();
+    assert!(!open.peek(), "the person closed it");
+    assert_eq!(told.so_far(), ["open", "close", "open", "close"]);
+}

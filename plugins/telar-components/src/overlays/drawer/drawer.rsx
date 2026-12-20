@@ -6,6 +6,7 @@ use crate::overlays::dialog::dialog_card::{DialogCardProps, dialog_card};
 use crate::overlays::drawer::drawer_handle::{DrawerHandleProps, HandleReach, drawer_handle};
 use crate::shared::trigger::TriggerContext;
 use crate::shared;
+use crate::shared::openings::Openings;
 use crate::shared::scrim::{Clear, Room};
 use telar::motion::{Animated, plays_instantly};
 use telar::{
@@ -686,7 +687,10 @@ pub struct Props {
     /// How large the panel is drawn: its padding, gaps, Close, handle and, unless it names one, its extent, as [`ControlSize`] works them out. Its title is a heading, whose size is the text's, and its body is sized where it is written.
     #[props(default)]
     pub size: ControlSize,
-    /// Runs after the drawer closes on its own: from its Close, Escape, Back, a press on the scrim or a swipe that puts it away.
+    /// Run as the drawer opens, however it was opened, before what it holds is built.
+    #[props(some, default)]
+    pub on_open: Option<Handler>,
+    /// Run when the drawer closes, however it closes: its Close, Escape, Back, a press on the scrim, a swipe that puts it away, or its `control` set false.
     #[props(some, default)]
     pub on_close: Option<Handler>,
     /// The name of the Close, drawn as a mark and named by these words to a reader and in its tooltip. `None` (the default) uses the localized `telar_components.close` message, which an application can override in its catalog.
@@ -715,13 +719,16 @@ let heading_level = props.heading_level;
 let side = props.side;
 let snaps = checked(&props.snaps)?;
 let tokens = memo(DrawerTokens::current);
+let openings = Openings::new(
+    move || open.get(),
+    props.on_open.clone(),
+    props.on_close.clone(),
+);
 let dismiss = {
-    let on_close = props.on_close.clone();
+    let openings = openings.clone();
     Handler::from(move || {
         open.set(false);
-        if let Some(on_close) = &on_close {
-            on_close.run();
-        }
+        openings.end();
     })
 };
 let modality = props.modality;
@@ -764,7 +771,7 @@ col
     if props.trigger.is_handed()
         col node_id:anchor
             children props.trigger member_of:opener
-    if $open
+    if openings.opened()
         overlay on_dismiss:(dismiss.clone()) modality:(modality) owned_by:anchor
                 axis:(flow) align:stretch justify:(pinned)
             col absolute:fill fill:(scrim()) input_transparent node_id:backdrop presence:fade

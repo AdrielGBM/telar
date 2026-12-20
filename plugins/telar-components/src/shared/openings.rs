@@ -10,6 +10,7 @@ use telar::{Handler, effect, untrack};
 pub(crate) struct Openings(Rc<Told>);
 
 struct Told {
+    open: Rc<dyn Fn() -> bool>,
     began: Cell<bool>,
     on_open: Option<Handler>,
     on_close: Option<Handler>,
@@ -22,7 +23,9 @@ impl Openings {
         on_open: Option<Handler>,
         on_close: Option<Handler>,
     ) -> Self {
+        let open: Rc<dyn Fn() -> bool> = Rc::new(open);
         let openings = Self(Rc::new(Told {
+            open: Rc::clone(&open),
             began: Cell::new(false),
             on_open,
             on_close,
@@ -34,6 +37,15 @@ impl Openings {
             }
         });
         openings
+    }
+
+    /// Reads whether the overlay is open and [begins](Self::begin) the opening as it reads true: the condition an overlay builds what it shows under, so `on_open` runs before that is built.
+    pub(crate) fn opened(&self) -> bool {
+        let open = (self.0.open)();
+        if open {
+            self.begin();
+        }
+        open
     }
 
     /// Says the overlay is building what it shows, running `on_open` unless this opening ran it already.
