@@ -25,12 +25,12 @@ pub fn format_radius(value: &str, theme: ThemeAccess) -> Result<String, String> 
 
 const CONTENT_SIZE: &str = "SizeDimension::Content";
 
-/// A box's size: `content`, the size of what it holds with nothing wrapped, or a number as [`format_number`] reads one.
 /// Whether `key` is a size that may be the content's own (`content`), rather than a bound or an edge that cannot.
 pub(crate) fn takes_content_size(key: &str) -> bool {
-    matches!(key, "width" | "height" | "basis" | "flex_basis")
+    matches!(key, "width" | "height" | "basis")
 }
 
+/// A box's size: `content`, the size of what it holds with nothing wrapped, or a number as [`format_number`] reads one.
 fn format_size(value: &str, theme: ThemeAccess) -> Result<String, String> {
     match value.trim() {
         "content" => Ok(CONTENT_SIZE.to_string()),
@@ -66,7 +66,10 @@ pub fn class_errors(class: &StyleClass, scope: &[String], theme: ThemeAccess) ->
             |prop| match layout_prop_call(&prop.key, &prop.value, theme) {
                 PropCall::Invalid(message) => Some(message),
                 PropCall::Other if !is_style_key(&prop.key) => {
-                    Some(format!("`{}` is not a style property", prop.key))
+                    Some(match crate::registry::former_layout_key(&prop.key) {
+                        Some(now) => crate::registry::former_layout_key_error(&prop.key, now),
+                        None => format!("`{}` is not a style property", prop.key),
+                    })
                 }
                 PropCall::Other
                     if crate::registry::STATE_STYLE_KEYS.contains(&prop.key.as_str()) =>
@@ -122,9 +125,9 @@ pub fn component_reads<'s>(class: &StyleClass, scope: &'s [String]) -> Vec<&'s s
 /// The order one element's layout keys are applied in: a padding naming fewer edges after one naming more, so the narrower key wins however the author ordered them, as an edge does for `radius` and `stroke_width`. Every other key keeps its written place.
 pub fn in_application_order<T>(props: &[T], key: impl Fn(&T) -> &str) -> Vec<&T> {
     let rank = |prop: &T| match key(prop) {
-        "padding" | "pad" => Some(0),
-        "padding_x" | "pad_x" | "padding_y" | "pad_y" => Some(1),
-        "padding_top" | "pad_top" | "padding_bottom" | "pad_bottom" => Some(2),
+        "pad" => Some(0),
+        "pad_x" | "pad_y" => Some(1),
+        "pad_top" | "pad_bottom" => Some(2),
         _ => None,
     };
     let mut paddings: Vec<&T> = props.iter().filter(|prop| rank(prop).is_some()).collect();
@@ -161,25 +164,21 @@ fn layout_call(key: &str, value: &str, theme: ThemeAccess) -> Result<Option<Stri
         "min_height" => format!(".min_height({})", format_number(value, theme)?),
         "max_width" => format!(".max_width({})", format_number(value, theme)?),
         "max_height" => format!(".max_height({})", format_number(value, theme)?),
-        "basis" | "flex_basis" => format!(".flex_basis({})", format_size(value, theme)?),
-        "aspect" | "aspect_ratio" => format!(".aspect_ratio({})", format_number(value, theme)?),
+        "basis" => format!(".flex_basis({})", format_size(value, theme)?),
+        "aspect" => format!(".aspect_ratio({})", format_number(value, theme)?),
         "wrap" => format!(".{}()", keyword(key, value, registry::WRAP_VALUES)?),
         "contents" => format!(".{}()", keyword(key, value, registry::CONTENTS_VALUES)?),
         "self" => format!(".{}()", keyword(key, value, registry::SELF_VALUES)?),
-        "padding" | "pad" => format!(".padding_all({})", format_number(value, theme)?),
-        "padding_x" | "pad_x" => format!(".padding_horizontal({})", format_number(value, theme)?),
-        "padding_y" | "pad_y" => format!(".padding_vertical({})", format_number(value, theme)?),
-        "padding_top" | "pad_top" => format!(".padding_top({})", format_number(value, theme)?),
-        "padding_bottom" | "pad_bottom" => {
-            format!(".padding_bottom({})", format_number(value, theme)?)
-        }
+        "pad" => format!(".padding_all({})", format_number(value, theme)?),
+        "pad_x" => format!(".padding_horizontal({})", format_number(value, theme)?),
+        "pad_y" => format!(".padding_vertical({})", format_number(value, theme)?),
+        "pad_top" => format!(".padding_top({})", format_number(value, theme)?),
+        "pad_bottom" => format!(".padding_bottom({})", format_number(value, theme)?),
         "margin_top" => format!(".margin_block_start({})", format_number(value, theme)?),
         "margin_bottom" => format!(".margin_block_end({})", format_number(value, theme)?),
         // Resolved against the writing direction at layout time, so one build serves LTR and RTL.
-        "padding_start" | "pad_start" => {
-            format!(".padding_start({})", format_number(value, theme)?)
-        }
-        "padding_end" | "pad_end" => format!(".padding_end({})", format_number(value, theme)?),
+        "pad_start" => format!(".padding_start({})", format_number(value, theme)?),
+        "pad_end" => format!(".padding_end({})", format_number(value, theme)?),
         "margin_start" => format!(".margin_inline_start({})", format_number(value, theme)?),
         "margin_end" => format!(".margin_inline_end({})", format_number(value, theme)?),
         "inset_start" => format!(".inset_start({})", format_number(value, theme)?),

@@ -358,14 +358,14 @@ expect_names(
 [preview "Sections of a long text" values(sections:signal(sections()), folded:signal(BTreeSet::<usize>::new()), lines:telar::memo(move || sections.with(|sections| folded.with(|folded| lines_of(sections, folded)))), group:long_text(sections, lines), rows:anchored_rows(lines)) layout:fullscreen props:(ReorderZoneProps<usize, Line>)]
 col grow:1 min_height:0
     scroll grow:1 min_height:0 a11y_label:"A long text"
-        col gap:12 padding:16
+        col gap:12 pad:16
             text "100 sections of 30 sentences: only what the scroll shows is built"
             link label:"Go to section 80" to:(anchor(&section_anchor(80)))
             reorder_zone group:(group.clone())
                 for line in lines.get() key *line virtual estimated_height:44 overscan:200 rows:rows
                     match line
                         Line::Heading(section)
-                            row align:center gap:12 padding_top:12 padding_bottom:4
+                            row align:center gap:12 pad_top:12 pad_bottom:4
                                 col role:(Role::Heading(HeadingLevel::Two))
                                     text "Section {section}"
                                 button label:(fold_label(folded, section)) on_press:(move || fold(folded, section))

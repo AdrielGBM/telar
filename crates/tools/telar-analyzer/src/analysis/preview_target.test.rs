@@ -38,7 +38,7 @@ box
 
 [style]
 @pad
-  padding:4
+  pad:4
 ";
 
 #[test]

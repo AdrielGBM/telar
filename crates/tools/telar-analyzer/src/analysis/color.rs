@@ -33,7 +33,7 @@ fn collect_style_colors(source: &str, out: &mut Vec<ColorInformation>) {
         let Some(colon) = line_text.find(':') else {
             continue;
         };
-        // An inline class header (`@badge: padding_x:6 …`) has a `:` but its value is props, not color.
+        // An inline class header (`@badge: pad_x:6 …`) has a `:` but its value is props, not color.
         if line_text[..colon].trim_start().starts_with('@') {
             continue;
         }

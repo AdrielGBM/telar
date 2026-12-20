@@ -228,7 +228,7 @@ fn long_text(session: &DragSession<Carried>, lines: Memo<Vec<Line>>) -> ReorderG
 
 ```rsx
 scroll grow:1 min_height:0 a11y_label:"The text"
-    col gap:12 padding:16
+    col gap:12 pad:16
         text_title
         reorder_zone group:(long_text(&session, lines))
             for line in lines.get() key *line virtual estimated_height:48 rows:rows

@@ -224,7 +224,7 @@ fn check_style_prop_value(key: &str, value: &str, line: usize) -> Result<(), Par
     check_hex_value(value, line)
 }
 
-/// Parses inline class props: `padding_x:6  padding_y:2  radius:6`.
+/// Parses inline class props: `pad_x:6  pad_y:2  radius:6`.
 fn parse_inline_props(s: &str, line: usize) -> Result<Vec<StyleProp>, ParseError> {
     let mut props = Vec::new();
     for token in s.split_whitespace() {

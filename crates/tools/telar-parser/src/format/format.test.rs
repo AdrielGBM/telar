@@ -53,9 +53,9 @@ fn preserves_reactive_for_gap_clause() {
 
 #[test]
 fn inline_style_class_becomes_multiline() {
-    let src = "[style]\n@badge: padding_x:6  padding_y:2  radius:6\n";
+    let src = "[style]\n@badge: pad_x:6  pad_y:2  radius:6\n";
     let out = format_document(src).unwrap();
-    let expected = "[style]\n@badge\n    padding_x: 6\n    padding_y: 2\n    radius: 6\n";
+    let expected = "[style]\n@badge\n    pad_x: 6\n    pad_y: 2\n    radius: 6\n";
     assert_eq!(out, expected);
 }
 

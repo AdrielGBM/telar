@@ -5,8 +5,19 @@ fn every_key_a_call_keeps_says_what_it_does() {
     for key in [A11Y_LABEL, LANG, A11Y, ROLE, SLOT, WITH, FORMER_LANG]
         .into_iter()
         .chain(STATE_STYLE_KEYS.iter().copied())
+        .chain(FORMER_PLACEMENT_KEYS.iter().map(|(former, _)| *former))
     {
         assert!(kept_by_the_call(key).is_some(), "`{key}`");
+    }
+}
+
+/// A placement key's former name is kept by the call only to be refused: it places nothing, and it points to a key that does.
+#[test]
+fn a_former_placement_key_points_to_one_that_places() {
+    for (former, now) in FORMER_PLACEMENT_KEYS {
+        assert!(!PLACEMENT_KEYS.contains(former), "`{former}` still places");
+        assert!(PLACEMENT_KEYS.contains(now), "`{former}` points to `{now}`");
+        assert_eq!(former_placement_key(former), Some(*now));
     }
 }
 

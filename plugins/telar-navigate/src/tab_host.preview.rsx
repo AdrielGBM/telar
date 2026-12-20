@@ -48,18 +48,18 @@ fn words(tab: Tab, screen: Screen) -> (&'static str, &'static str) {
 
 [preview "Tabs" args(tab:Tab::Home) values(stacks:tabs(tab)) tags:[stateful] matrix:themes]
 tab_host stacks:stacks tab_transition:NavTransition::Fade
-    col slot:"page" with:(tab, screen) gap:8 padding:16
+    col slot:"page" with:(tab, screen) gap:8 pad:16
         text "{words(tab, screen).0}" font_size:1.4em
         text "{words(tab, screen).1}"
 
 [preview "Framed tab" args(tab:Tab::Home screen:Screen::Root) values(stacks:drafting(tab, screen)) tags:[stateful] matrix:themes]
 tab_host stacks:stacks
-    col slot:"page" with:(tab, screen) gap:8 padding:16
+    col slot:"page" with:(tab, screen) gap:8 pad:16
         text "{words(tab, screen).0}" font_size:1.4em
         text "{words(tab, screen).1}"
     row slot:"frame" with:(tab, pages) grow:1
         if tab == Tab::Home
-            col gap:8 padding:16 width:160 shrink:0
+            col gap:8 pad:16 width:160 shrink:0
                 text "Recent"
                 text "Friday"
         children pages

@@ -84,7 +84,7 @@ fn unknown_tag_becomes_component_call() {
 
 #[test]
 fn class_paint_promotes_container_and_is_consumed() {
-    let src = "[style]\n@card\n    fill: #ffffff\n    radius: 12\n    padding: 8\n[view]\ncol @card\n    text \"hi\"\n";
+    let src = "[style]\n@card\n    fill: #ffffff\n    radius: 12\n    pad: 8\n[view]\ncol @card\n    text \"hi\"\n";
     let out = crate::transpile_source(src, "demo", None, None).unwrap();
     let code = &out.rust_code;
     assert!(

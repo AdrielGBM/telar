@@ -13,12 +13,12 @@ fn reset() { count.set(0); }
 
 @card
     width:    240
-    padding:  20
+    pad:      20
     gap:      12
     direction: col
     align:    center
 
-@badge: padding_x:6  padding_y:2  radius:6
+@badge: pad_x:6  pad_y:2  radius:6
 
 [view]
 
@@ -105,7 +105,7 @@ fn parses_inline_style_class() {
         .find(|c| c.name == "badge")
         .expect("badge class");
     assert_eq!(badge.props.len(), 3);
-    assert_eq!(badge.props[0].key, "padding_x");
+    assert_eq!(badge.props[0].key, "pad_x");
     assert_eq!(badge.props[0].value, "6");
     assert_eq!(badge.props[2].key, "radius");
     assert_eq!(badge.props[2].value, "6");

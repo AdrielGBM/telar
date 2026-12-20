@@ -34,7 +34,6 @@ fn a_size_key_takes_the_content_s_own_size() {
         ("width", ".width(SizeDimension::Content)"),
         ("height", ".height(SizeDimension::Content)"),
         ("basis", ".flex_basis(SizeDimension::Content)"),
-        ("flex_basis", ".flex_basis(SizeDimension::Content)"),
     ] {
         assert_eq!(
             call(key, "content").as_deref(),
@@ -47,9 +46,7 @@ fn a_size_key_takes_the_content_s_own_size() {
 #[test]
 fn block_edge_props_map_to_their_builder_calls() {
     for (key, expected) in [
-        ("padding_top", ".padding_top(12.0)"),
         ("pad_top", ".padding_top(12.0)"),
-        ("padding_bottom", ".padding_bottom(12.0)"),
         ("pad_bottom", ".padding_bottom(12.0)"),
         ("margin_top", ".margin_block_start(12.0)"),
         ("margin_bottom", ".margin_block_end(12.0)"),
@@ -61,11 +58,11 @@ fn block_edge_props_map_to_their_builder_calls() {
 /// The narrower padding wins whichever was written first, so moving an attribute along its line never changes the box.
 #[test]
 fn a_padding_naming_fewer_edges_is_applied_after_one_naming_more() {
-    let keys = ["padding_top", "width", "pad", "padding_y", "gap"];
+    let keys = ["pad_top", "width", "pad", "pad_y", "gap"];
     let ordered: Vec<&&str> = in_application_order(&keys, |key| key);
     assert_eq!(
         ordered,
-        [&"pad", &"width", &"padding_y", &"padding_top", &"gap"],
+        [&"pad", &"width", &"pad_y", &"pad_top", &"gap"],
         "only the paddings move, among their own places"
     );
 }
@@ -74,7 +71,6 @@ fn a_padding_naming_fewer_edges_is_applied_after_one_naming_more() {
 fn logical_edge_props_map_to_their_builder_calls() {
     for (key, expected) in [
         ("pad_start", ".padding_start(12.0)"),
-        ("padding_start", ".padding_start(12.0)"),
         ("pad_end", ".padding_end(12.0)"),
         ("margin_start", ".margin_inline_start(12.0)"),
         ("inset_end", ".inset_end(12.0)"),
@@ -134,10 +130,50 @@ fn radius_is_ignored() {
 #[test]
 fn aspect_maps_to_aspect_ratio() {
     assert_eq!(call("aspect", "1").as_deref(), Some(".aspect_ratio(1.0)"));
-    assert_eq!(
-        call("aspect_ratio", "1.5").as_deref(),
-        Some(".aspect_ratio(1.5)")
-    );
+}
+
+/// A layout key has one name, and the longer one it once had is refused wherever it is written, naming the one to write instead of the generic unknown key.
+#[test]
+fn a_layout_key_s_former_name_is_refused_with_the_one_to_write() {
+    let refused = |source: &str, former: &str, now: &str| {
+        let code = crate::transpile_source(source, "demo", None, None)
+            .unwrap()
+            .rust_code;
+        let expected = format!("`{former}:` is spelled `{now}:`: a layout key has one name");
+        assert!(code.contains(&expected), "`{former}` in:\n{source}\n{code}");
+        assert!(!code.contains("is not an attribute"), "{code}");
+        assert!(!code.contains("is not a style property"), "{code}");
+    };
+    for (former, now) in [
+        ("padding", "pad"),
+        ("padding_x", "pad_x"),
+        ("padding_y", "pad_y"),
+        ("padding_start", "pad_start"),
+        ("padding_end", "pad_end"),
+        ("padding_top", "pad_top"),
+        ("padding_bottom", "pad_bottom"),
+        ("flex_basis", "basis"),
+        ("aspect_ratio", "aspect"),
+    ] {
+        refused(
+            &format!("[view]\nbox {former}:8\n    text \"x\"\n"),
+            former,
+            now,
+        );
+        refused(
+            &format!("[style]\n@card\n    {former}: 8\n[view]\nbox @card\n    text \"x\"\n"),
+            former,
+            now,
+        );
+    }
+    for (former, now) in [("flex_basis", "basis"), ("aspect_ratio", "aspect")] {
+        let source = format!("[view]\nbutton label:\"Open\" {former}:1\n");
+        refused(&source, former, now);
+        let code = crate::transpile_source(&source, "demo", None, None)
+            .unwrap()
+            .rust_code;
+        assert!(!code.contains(&format!(".{former}(1")), "{code}");
+    }
 }
 
 /// A value the transpiler cannot resolve is the author's own Rust and reaches rustc, which names it against this `.rsx` line through the source map. There used to be a rejection here for anything that was not name-shaped, which is a judgment about Rust made by something that does not parse Rust.
@@ -154,14 +190,7 @@ fn a_name_the_author_has_in_scope_is_carried_through() {
 /// A percentage resolves against the containing block wherever CSS says it does — every length, not the six size keys that happened to call the parser that knew about `%`.
 #[test]
 fn a_percentage_is_a_length_wherever_a_length_is() {
-    for key in [
-        "width",
-        "pad",
-        "padding_x",
-        "gap",
-        "margin_start",
-        "inset_top",
-    ] {
+    for key in ["width", "pad", "pad_x", "gap", "margin_start", "inset_top"] {
         assert!(
             call(key, "50%")
                 .as_deref()

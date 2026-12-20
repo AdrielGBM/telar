@@ -946,14 +946,19 @@ fn is_prop_attr(key: &str) -> bool {
     telar_project::call_keys::kept_by_the_call(key).is_none()
 }
 
-/// Why `a11y_lang:` on a component call names nothing; a built-in tag's is one of its unknown attributes.
-pub(super) fn former_lang_key_error(el: &Element) -> Option<String> {
-    let component = !crate::registry::is_builtin_tag(&el.tag);
-    let written = el
-        .attributes
+/// Why each key a component call once took under another name, `a11y_lang:` or a placement key's longer name, names nothing; a built-in tag's are among its unknown attributes.
+pub(super) fn former_key_errors(el: &Element) -> Vec<String> {
+    if crate::registry::is_builtin_tag(&el.tag) {
+        return Vec::new();
+    }
+    el.attributes
         .iter()
-        .any(|attr| attr.key == crate::registry::FORMER_LANG_ATTR);
-    (component && written).then(|| crate::registry::former_lang_error(&el.tag))
+        .filter_map(|attr| match attr.key.as_str() {
+            crate::registry::FORMER_LANG_ATTR => Some(crate::registry::former_lang_error(&el.tag)),
+            key => telar_project::call_keys::former_placement_key(key)
+                .map(|now| crate::registry::former_layout_key_error(key, now)),
+        })
+        .collect()
 }
 
 /// Why `with:` on `el` names nothing: it reaches an element only where no component call routed the element and consumed it, so the element is no child handed through a prop. A `children` placeholder's `with:` is the value it builds with, its own.

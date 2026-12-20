@@ -217,7 +217,7 @@ pub(crate) fn panel(spec: Spec, config: Rc<Config>) -> Result<Built, LayoutError
     let floats = !matches!(place, popup::Place::Inline { .. });
     let follows_width = place.follows_width();
     let padding = match floats {
-        true => config.look().padding(size),
+        true => config.look().pad(size),
         false => 0.0,
     };
     let controlled = signal(None);
@@ -1036,7 +1036,7 @@ impl Menu {
                     },
                     false => popup::Place::Anchored { anchored, width },
                 },
-                padding: config.look().padding(size),
+                padding: config.look().pad(size),
                 size,
                 fill: fill(&config),
             },
@@ -1107,7 +1107,7 @@ impl Menu {
         let config = self.config.clone();
         let padding = {
             let config = config.clone();
-            memo(move || config.look().padding(size))
+            memo(move || config.look().pad(size))
         };
         Rc::new(move || {
             let padding = padding.get();

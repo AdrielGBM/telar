@@ -39,7 +39,7 @@ fn following(screen: RwSignal<Screen>) -> Navigator<Screen> {
 
 [preview "Stack" args(screen:Screen::Inbox) values(nav:following(screen)) tags:[stateful] matrix:themes]
 nav_host nav:nav transition:NavTransition::SlideHorizontal
-    col slot:"page" with:screen gap:8 padding:16
+    col slot:"page" with:screen gap:8 pad:16
         text "{words(screen).0}" font_size:1.4em
         text "{words(screen).1}"
 

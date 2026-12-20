@@ -123,7 +123,7 @@ impl ViewGen<'_> {
             (None, None) => return String::new(),
         };
         if view_box.is_some() && width != height {
-            return match declared(&["aspect", "aspect_ratio"]) {
+            return match declared(&["aspect"]) {
                 true => String::new(),
                 false => format!(
                     ".aspect_ratio({})",

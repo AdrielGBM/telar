@@ -1,7 +1,7 @@
 use super::*;
 use crate::theme_access::ThemeAccess;
 
-/// The emitter and the tables were two lists of the same vocabulary, and they drifted: `aspect`, `aspect_ratio` and `flex_basis` were emitted by `layout_prop_call` for years while completion never offered them and the unknown-attribute check refused them. One table now, and this is what holds it to one.
+/// The emitter and the tables were two lists of the same vocabulary, and they drifted: `aspect` and `basis` were emitted by `layout_prop_call` for years while completion never offered them and the unknown-attribute check refused them. One table now, and this is what holds it to one.
 #[test]
 fn every_layout_key_offered_is_one_the_emitter_accepts() {
     let probe = |key: &str| match value_kind("box", key) {
@@ -23,13 +23,40 @@ fn every_layout_key_offered_is_one_the_emitter_accepts() {
             "`{key}` is offered and the emitter refuses it"
         );
     }
-    for key in ["aspect", "aspect_ratio", "flex_basis"] {
+    for key in ["aspect", "basis"] {
         assert!(
             matches!(
                 crate::style::layout_prop_call(key, "1", ThemeAccess::Handle),
                 crate::style::PropCall::Call(_)
             ) && layout_attr_keys().contains(&key),
             "`{key}` drifted out of the table again"
+        );
+    }
+}
+
+/// A name a layout key once had is neither offered nor laid out, and the name it points to is one the table offers, so the refusal never sends an author to a key that is not there.
+#[test]
+fn a_former_layout_key_points_to_an_offered_one_and_is_no_longer_one() {
+    let formers = FORMER_PADDING_KEYS
+        .iter()
+        .map(|(former, _)| *former)
+        .chain(["flex_basis", "aspect_ratio"]);
+    for former in formers {
+        let now = former_layout_key(former).expect("a former name points somewhere");
+        assert!(
+            layout_attr_keys().contains(&now),
+            "`{former}` points to `{now}`"
+        );
+        assert!(
+            !layout_attr_keys().contains(&former),
+            "`{former}` is offered"
+        );
+        assert!(
+            matches!(
+                crate::style::layout_prop_call(former, "1", ThemeAccess::Handle),
+                crate::style::PropCall::Other
+            ),
+            "`{former}` is still laid out"
         );
     }
 }

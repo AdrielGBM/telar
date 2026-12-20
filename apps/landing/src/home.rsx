@@ -18,20 +18,20 @@ const PRIMARY: Color = Color::rgba(0.263, 0.380, 0.933, 1.0);
 @navband
     axis: col
     align: center
-    padding_x: 24
-    padding_y: 14
+    pad_x: 24
+    pad_y: 14
 
 @footband
     axis: col
     align: center
-    padding_x: 24
-    padding_y: 40
+    pad_x: 24
+    pad_y: 40
 
 @band
     axis: col
     align: center
-    padding_x: 24
-    padding_y: 64
+    pad_x: 24
+    pad_y: 64
 
 @wrap
     axis: col

@@ -50,7 +50,7 @@ pub fn builtin_tag_doc(tag: &str) -> Option<&'static str> {
 
 /// Layout attribute keys common to every container-like tag, paired with what each one takes.
 ///
-/// Mirrors the recognized `match` arms in `style::layout_prop_call` that map to `LayoutStyle` builder calls, excluding the grid keys (`cols` on a `grid`, `span` and `row_span` on a box a grid can hold), which only those tags carry. Aliases (`pad`/`padding`) are listed individually so completion offers both.
+/// Mirrors the recognized `match` arms in `style::layout_prop_call` that map to `LayoutStyle` builder calls, excluding the grid keys (`cols` on a `grid`, `span` and `row_span` on a box a grid can hold), which only those tags carry. Each key has one name; a name it once had is refused with the one to write ([`former_layout_key`]).
 const LAYOUT_ATTRS: &[AttrSpec] = &[
     AttrSpec::free("track_rect"),
     AttrSpec::free("track_text").doc(
@@ -80,27 +80,20 @@ const LAYOUT_ATTRS: &[AttrSpec] = &[
     AttrSpec::num("basis").doc(
         "The size a flex item starts from along its parent's axis before it grows or shrinks: a length as `width` takes one, or `content`, the size of what it holds with nothing wrapped.",
     ),
-    AttrSpec::num("flex_basis"),
-    AttrSpec::num("aspect"),
-    AttrSpec::num("aspect_ratio"),
-    AttrSpec::num("padding"),
-    AttrSpec::num("pad"),
-    AttrSpec::num("padding_x"),
-    AttrSpec::num("pad_x"),
-    AttrSpec::num("padding_y"),
-    AttrSpec::num("pad_y"),
-    AttrSpec::num("padding_start"),
-    AttrSpec::num("pad_start"),
-    AttrSpec::num("padding_end"),
-    AttrSpec::num("pad_end"),
-    AttrSpec::num("padding_top").doc(
-        "Padding on the top edge alone. A key naming fewer edges wins over one naming more, whatever their order: `pad:8 padding_top:0` and `padding_top:0 pad:8` are the same box.",
+    AttrSpec::num("aspect").doc(
+        "The ratio of the width to the height the box keeps, a number: where only one side is set, the other is worked out through it, so `width:100% aspect:2` is a box half as tall as it is wide, and a `content` side is what the ratio makes of the other.",
     ),
-    AttrSpec::num("pad_top"),
-    AttrSpec::num("padding_bottom").doc(
+    AttrSpec::num("pad"),
+    AttrSpec::num("pad_x"),
+    AttrSpec::num("pad_y"),
+    AttrSpec::num("pad_start"),
+    AttrSpec::num("pad_end"),
+    AttrSpec::num("pad_top").doc(
+        "Padding on the top edge alone. A key naming fewer edges wins over one naming more, whatever their order: `pad:8 pad_top:0` and `pad_top:0 pad:8` are the same box.",
+    ),
+    AttrSpec::num("pad_bottom").doc(
         "Padding on the bottom edge alone. A key naming fewer edges wins over one naming more, whatever their order.",
     ),
-    AttrSpec::num("pad_bottom"),
     AttrSpec::num("margin_top"),
     AttrSpec::num("margin_bottom"),
     AttrSpec::num("margin_start"),
@@ -207,6 +200,31 @@ pub(crate) fn former_lang_error(tag: &str) -> String {
     format!(
         "`{FORMER_LANG_ATTR}:` on `{tag}` is spelled `{LANG_ATTR}:`, as on every tag: the language decides how the text is shaped and broken, not only what a reader is told"
     )
+}
+
+/// Padding keys once written under a longer second name, each paired with the one name it has now; the placement keys' are [`telar_project::call_keys::former_placement_key`]'s.
+const FORMER_PADDING_KEYS: &[(&str, &str)] = &[
+    ("padding", "pad"),
+    ("padding_x", "pad_x"),
+    ("padding_y", "pad_y"),
+    ("padding_start", "pad_start"),
+    ("padding_end", "pad_end"),
+    ("padding_top", "pad_top"),
+    ("padding_bottom", "pad_bottom"),
+];
+
+/// The layout key to write where `key` is a name one once had, or `None` when it never was.
+pub(crate) fn former_layout_key(key: &str) -> Option<&'static str> {
+    FORMER_PADDING_KEYS
+        .iter()
+        .find(|(former, _)| *former == key)
+        .map(|(_, now)| *now)
+        .or_else(|| telar_project::call_keys::former_placement_key(key))
+}
+
+/// Why `former:` names nothing, where `now:` is the layout key it once named.
+pub(crate) fn former_layout_key_error(former: &str, now: &str) -> String {
+    format!("`{former}:` is spelled `{now}:`: a layout key has one name")
 }
 
 /// The key a child of a component call names the `Children` or `Template` prop it is handed through with.

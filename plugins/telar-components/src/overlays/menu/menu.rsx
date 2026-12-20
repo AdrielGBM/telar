@@ -42,7 +42,7 @@ pub struct MenuTokens {
     pub row_height: Option<f32>,
     /// Space between a panel's edge and its rows, at the regular size and scaled with the menu's own. `None` is [`metrics::panel_pad`](crate::metrics::panel_pad).
     #[token(or = shared::panel_pad, scaled)]
-    pub padding: Option<f32>,
+    pub pad: Option<f32>,
     /// The least width of a panel, at the regular size and scaled with the menu's own: a panel widens to its widest row, as far as the room it has. `None` is 13 ems of the document's text. A `context_menu`'s `panel_width` prop wins over it.
     pub width: Option<f32>,
     /// Space between a `menu`'s panel and its trigger, or a `context_menu`'s and the control it was asked for from the keyboard, at the regular size and scaled with the menu's own. `None` is [`metrics::popup_offset`](crate::metrics::popup_offset).
@@ -60,7 +60,7 @@ impl MenuTokens {
             highlight: self.highlight.or(fallback.highlight),
             radius: self.radius.or(fallback.radius),
             row_height: self.row_height.or(fallback.row_height),
-            padding: self.padding.or(fallback.padding),
+            pad: self.pad.or(fallback.pad),
             width: self.width.or(fallback.width),
             offset: self.offset.or(fallback.offset),
         }

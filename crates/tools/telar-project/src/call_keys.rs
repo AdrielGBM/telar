@@ -38,9 +38,7 @@ pub const PLACEMENT_KEYS: &[&str] = &[
     "max_width",
     "max_height",
     "basis",
-    "flex_basis",
     "aspect",
-    "aspect_ratio",
     "grow",
     "shrink",
     "self",
@@ -56,6 +54,18 @@ pub const PLACEMENT_KEYS: &[&str] = &[
     "sticky",
     "shown",
 ];
+
+/// Placement keys once written under a longer second name, each paired with the one name it has now: refused on a call, so a caller still writing one is told the name rather than handed to a prop.
+const FORMER_PLACEMENT_KEYS: &[(&str, &str)] =
+    &[("flex_basis", "basis"), ("aspect_ratio", "aspect")];
+
+/// The placement key to write where `key` is a name one once had, or `None` when it never was.
+pub fn former_placement_key(key: &str) -> Option<&'static str> {
+    FORMER_PLACEMENT_KEYS
+        .iter()
+        .find(|(former, _)| *former == key)
+        .map(|(_, now)| *now)
+}
 
 /// What `key:` on a component call does in place of setting a prop, where the call keeps `key` for itself.
 pub fn kept_by_the_call(key: &str) -> Option<&'static str> {
@@ -73,6 +83,9 @@ pub fn kept_by_the_call(key: &str) -> Option<&'static str> {
         FORMER_LANG => Some("is refused, as the former spelling of `lang:`"),
         key if PLACEMENT_KEYS.contains(&key) => {
             Some("places the item the component returns, laid over the style it declares")
+        }
+        key if former_placement_key(key).is_some() => {
+            Some("is refused, as the former spelling of a key that places the item")
         }
         key if STATE_STYLE_KEYS.contains(&key) => Some(
             "is refused, since it paints a state of a `box` and a component's states are its own",

@@ -714,7 +714,7 @@ impl<'a> ViewGen<'a> {
                         el.tag
                     ),
                     crate::registry::FORMER_LANG_ATTR => crate::registry::former_lang_error(&el.tag),
-                    key => format!("`{key}` is not an attribute of `{}`", el.tag),
+                    key => not_an_attribute(&el.tag, key, &allowed),
                 };
                 self.on_attr_line(attr, format!("{pad}compile_error!({message:?});\n"))
             })
@@ -820,6 +820,14 @@ fn text_read_error(tag: &str, key: &str, value: &str, theme: ThemeAccess) -> Opt
     None
 }
 
+/// Why `tag`, which takes the keys `allowed`, refuses `key`: the name to write where `key` is one a key it takes once had.
+fn not_an_attribute(tag: &str, key: &str, allowed: &[&str]) -> String {
+    match crate::registry::former_layout_key(key) {
+        Some(now) if allowed.contains(&now) => crate::registry::former_layout_key_error(key, now),
+        _ => format!("`{key}` is not an attribute of `{tag}`"),
+    }
+}
+
 impl ViewGen<'_> {
     /// What is wrong with the classes `el` names: one no `[style]` declares or imports, and, on a tag the view builds, a property the tag does not take or a value it cannot mean there, which the class, written for no tag, could not be judged on.
     pub(super) fn class_messages(&self, el: &Element) -> Vec<String> {
@@ -843,10 +851,7 @@ impl ViewGen<'_> {
             for prop in &class.props {
                 let message = match allowed.is_empty() || allowed.contains(&prop.key.as_str()) {
                     true => text_read_error(&el.tag, &prop.key, &prop.value, self.theme_access),
-                    false => Some(format!(
-                        "`{}` is not an attribute of `{}`",
-                        prop.key, el.tag
-                    )),
+                    false => Some(not_an_attribute(&el.tag, &prop.key, &allowed)),
                 };
                 if let Some(message) = message {
                     messages.push(format!("in `@{}`: {message}", class.name));
@@ -861,7 +866,7 @@ impl ViewGen<'_> {
         component::class_value_errors(el)
             .into_iter()
             .chain(component::state_key_errors(el))
-            .chain(component::former_lang_key_error(el))
+            .chain(component::former_key_errors(el))
             .chain(component::stray_binding_error(el))
             .chain(self.paintless_part_errors(el))
             .map(|message| format!("{pad}compile_error!({message:?});\n"))

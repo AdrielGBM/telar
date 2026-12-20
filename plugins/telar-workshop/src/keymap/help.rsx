@@ -34,7 +34,7 @@ dialog control:props.open title:(strings::reactive(KEYBOARD_SHORTCUTS))
     scroll axis:col max_height:MAX_HEIGHT a11y_label:(strings::text(KEYBOARD_SHORTCUTS))
         col width:WIDTH gap:(WORKBENCH_GRID / 2.0)
             for (group, actions) in sections()
-                text "{strings::text(&group)}" padding_top:WORKBENCH_GRID font_weight:semibold color:(use_workbench_tokens().text_muted)
+                text "{strings::text(&group)}" pad_top:WORKBENCH_GRID font_weight:semibold color:(use_workbench_tokens().text_muted)
                 for action in actions
                     row align:center gap:WORKBENCH_GRID
                         text "{strings::text(action.label())}" grow:1 min_width:0

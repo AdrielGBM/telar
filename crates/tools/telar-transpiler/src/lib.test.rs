@@ -450,7 +450,7 @@ let count = signal(0i32);
 [style]
 @card
     width: 240
-    padding: 20
+    pad: 20
     gap: 12
     axis: col
     align: center
