@@ -12,7 +12,7 @@ use telar_i18n::{Decimal, format_number};
 ///
 /// A pick replaces what the field held; canceling the picker leaves it as it was. The picker offers the files [`filters`](Self::filters) accept, and every file where there are none. A reader calls the group by its `label` and hears what the frame names.
 ///
-/// Inside a [`field`](crate::field), its group is described by the field's description and errors, the field misses a value while it holds no file, with the required mark after its caption while the field is required, and its frame is drawn in the danger tone while invalid. Inside a [`field_group`](crate::field_group), it is disabled while the group is.
+/// Inside a [`field`](crate::field), its group is described by the field's description and errors and announced invalid while there is an error; while the field is required, the mark stands after its caption and a reader hears "Required" first in what describes the group, since a group is not filled in itself, and inside a [`form`](crate::form) the field misses a value while it holds no file. Its frame is drawn in the danger tone while invalid. Inside a [`field_group`](crate::field_group), it is disabled while the group is.
 pub struct Props {
     /// The bound files. `None` (the default) is uncontrolled, starting with none.
     #[props(some, into, default)]
@@ -35,6 +35,15 @@ pub struct Props {
     /// Leaves the caption undrawn while it stays the name a reader hears. A component that takes a `label` and this flag means the same by it.
     #[props(default)]
     pub label_hidden: bool,
+    /// What sits in the frame before the name of what was picked, in the input's ink: a glyph, an `icon`, a `spinner`. It stands as far from the frame's side as from its top and bottom, centered in a square at least an icon wide.
+    #[props(default)]
+    pub leading: Children,
+    /// What sits in the frame after the name of what was picked, before the buttons that clear it and open the picker, in the input's ink: a glyph, an `icon`, or a control such as a `button`, built as a member of the frame ([`FramedContext`](crate::FramedContext)), so a `button` there rounds its corners concentric with the frame's.
+    #[props(default)]
+    pub trailing: Children,
+    /// What the field's color says: a named tone, or a color of the caller's (`tone:$theme.brand`), which the soft button that opens the picker is drawn in. `ink` (the default) draws it in the ink of the place, as the frame's other buttons are.
+    #[props(into)]
+    pub tone: Reactive<Tone> = Reactive::Const(Tone::Ink),
     /// How large the field is drawn: the frame's height, padding and text, its buttons, the caption and the list, as [`ControlSize`] works them out.
     #[props(default)]
     pub size: ControlSize,
@@ -72,8 +81,7 @@ let note: RwSignal<Option<NodeId>> = signal(None);
 let member = FieldMember::find();
 let unavailable = member.disabled(props.disabled.clone());
 let invalid = member.invalid();
-let required = member.required();
-let described = member.description();
+let described = member.group_description();
 member.prefers_width(move || TextInputTokens::current().width(size));
 {
     let empty = value.clone();
@@ -157,16 +165,18 @@ let choose_label = match multiple {
 
 [view]
 captioned size:size label:caption placement:(props.label_placement) note:(props.label_note.clone()) note_id:note required:caption_mark preferred_width:caption_width
-    col role:namedgroup a11y_label:(props.label.get()) described:(described())
+    col role:namedgroup a11y_label:(props.label.get()) described:(described()) described_by:(note.get()) invalid:(invalid())
         input_frame size:size disabled:(unavailable()) invalid:(invalid()) preferred_width:frame_width style:props.style
+                leading:(props.leading.clone())
             row align:center grow:1 min_width:0 height:(shared::control_height(size)) font_size:(size.text_scale())em
                     color:(if holding() { $text.ink } else { shared::muted() })
                 text "{named()}" lines:1 ellipsis
             row slot:"trailing" align:center gap:(shared::gap_xs(size))
+                children props.trailing
                 if holding()
                     button icon:Mark::Close label:(strings::text(strings::CLEAR)) variant:ghost tone:ink size:small
                             disabled:(unavailable()) on_press:(clear.clone())
-                button label:(strings::text(choose_label)) variant:soft tone:ink size:small
+                button label:(strings::text(choose_label)) variant:soft tone:(props.tone.clone()) size:small
                         disabled:(unavailable()) on_press:(choose.clone())
             col slot:"footer" align:stretch
                 if multiple

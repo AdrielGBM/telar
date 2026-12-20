@@ -6,7 +6,7 @@ use telar::{Color, ControlSize, Key, NamedKey, Role};
 [previews "Display/Tag" layout:centered]
 
 [preview "Default" matrix:[(mode size) (mode variant tone)]]
-tag label:"Tag" tone:accent variant:solid size:regular
+tag label:"Tag" tone:accent variant:solid size:regular disabled:false
 
 [preview "Statuses" values(variant:Variant::Solid) matrix:themes]
 row gap:(metrics::gap_md(ControlSize::Regular))
@@ -93,3 +93,16 @@ tag label:"Logo.svg" tone:neutral variant:soft
 [play]
 canvas.click(by_role(Role::Button).named("Open Logo.svg in a new tab"))?;
 canvas.expect_action("open", 1)?;
+
+[preview "Disabled" matrix:themes]
+row gap:(metrics::gap_md(ControlSize::Regular))
+    tag label:"Images" selected:(signal(true)) disabled:true
+    tag label:"Draft" tone:warning variant:solid disabled:true
+    tag label:"Logo" variant:outline disabled:true
+        button slot:"action" icon:(telar::icon!("lucide:x")) label:"Remove Logo" variant:ghost tone:ink on_press:(move || actions.log("remove", vec![String::from("Logo")]))
+
+[play]
+canvas.expect_disabled(by_role(Role::Button).named("Images"), true)?;
+canvas.expect_toggled(by_role(Role::Button).named("Images"), true)?;
+canvas.expect_disabled(by_role(Role::Button).named("Remove Logo"), true)?;
+canvas.expect_accessible()?;

@@ -157,3 +157,23 @@ canvas.expect_disabled(
     by_role(Role::GridCell).named("Friday, March 15, 2024"),
     true,
 )?;
+
+[preview "In a field" values(picked:signal(None::<Date<Iso>>)) tags:[stateful] matrix:themes]
+field required description:"The day the parcel leaves the warehouse" error:(if picked.get().is_some() { None } else { Some(String::from("Pick a day it can leave")) })
+    date_picker label:"Ships on" value:picked
+
+[play]
+let group = by_role(Role::NamedGroup).named("Ships on");
+canvas.expect_no_text(crate::shared::REQUIRED_MARK)?;
+canvas.expect_invalid(group.clone(), true)?;
+canvas.expect_described(
+    group.clone(),
+    "Required. The day the parcel leaves the warehouse Pick a day it can leave",
+)?;
+canvas.tab()?;
+canvas.tab()?;
+canvas.tab()?;
+canvas.tab()?;
+canvas.press(Key::Named(NamedKey::Enter))?;
+canvas.expect_invalid(group.clone(), false)?;
+canvas.expect_described(group, "Required. The day the parcel leaves the warehouse")?;

@@ -29,7 +29,7 @@ element group
                     matrix 1,0,0,1,278,295
                       clip 0,0 24x32
                         text 0,8 24x16.8 "00" size=14 family=sans-serif weight=400 color=#ebedf5ff align=center line-height=1.2 wrap=none
-                        rect 20.83,8 1.5x16.8 fill=#ebedf5ff
+                        rect 20.83,8 1.5x16.8 fill=#7394ffff
                       end
                     end
                   end

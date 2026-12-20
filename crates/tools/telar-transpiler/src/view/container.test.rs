@@ -1010,9 +1010,9 @@ fn a_control_is_described_invalid_and_required_once_it_is_a_control() {
 }
 
 #[test]
-fn a_box_no_one_operates_is_described_on_itself() {
+fn a_box_no_one_operates_is_described_on_itself_and_by_the_box_it_names() {
     let code = transpiled(
-        "col role:namedgroup a11y_label:\"Export\" described:(Some(String::from(\"Choose one\"))) invalid:$open\n    text \"x\"\n",
+        "col role:namedgroup a11y_label:\"Export\" described:(Some(String::from(\"Choose one\"))) described_by:(note.get()) invalid:$open\n    text \"x\"\n",
     );
     assert!(code.contains("StyledContainer::"), "{code}");
     assert!(code.contains(".role(::telar::Role::NamedGroup)"), "{code}");
@@ -1020,6 +1020,7 @@ fn a_box_no_one_operates_is_described_on_itself() {
         code.contains(".described(move || Some(String::from(\"Choose one\")))"),
         "{code}"
     );
+    assert!(code.contains(".described_by(move || note.get())"), "{code}");
     assert!(code.contains(".invalid("), "{code}");
     assert!(!code.contains("compile_error!"), "{code}");
 }

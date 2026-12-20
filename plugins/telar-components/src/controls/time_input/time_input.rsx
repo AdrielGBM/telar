@@ -5,6 +5,7 @@ use std::rc::Rc;
 use crate::controls::time_input::time_input_part::{TimeInputPartProps, time_input_part};
 use crate::controls::time_input::time_input_period::{TimeInputPeriodProps, time_input_period};
 use crate::controls::time_input::time_parts::{TimeParts, TypedTime};
+use crate::forms::field::context::MissingValue;
 use crate::shared::field_member::FieldMember;
 use crate::{InputFrameProps, LabelPlacement, TextInputTokens, input_frame, shared};
 use telar::NodeId;
@@ -16,7 +17,7 @@ use telar_i18n::{Clock, HourCycle, Time, TimeField, TimePiece};
 ///
 /// A reader hears it as a group called by its `label`, each numeric part as a spin button named Hour, Minute or Second with its number, and the half of the day as one named AM/PM with its name. A time the clock does not write, and one outside [`min`](Self::min) and [`max`](Self::max), draw the frame in the danger tone, are announced invalid and leave the value `None`.
 ///
-/// Inside a [`field`](crate::field), it is described by the field's description and errors, announced invalid while there is an error and required while the field is, with the required mark after its caption, and its frame is drawn in the danger tone while invalid. Inside a [`field_group`](crate::field_group), it is disabled while the group is.
+/// Inside a [`field`](crate::field), each of its parts is described by the field's description and errors, announced invalid while there is an error and required while the field is, with the required mark after its caption, and its frame is drawn in the danger tone while invalid. Inside a [`form`](crate::form), a required field whose parts make no time is wrong, as an empty text input is. Inside a [`field_group`](crate::field_group), it is disabled while the group is.
 pub struct Props {
     /// A small caption stacked above the frame, and what a reader calls the field.
     #[props(into)]
@@ -51,6 +52,9 @@ pub struct Props {
     /// What sits in the frame after the parts, in the input's ink: a glyph, an `icon`, or a control such as a `button`, which stands far enough from the parts to be found across [`MIN_TARGET`](telar::MIN_TARGET). Placed as [`leading`](Self::leading) is, at the other end. A control in either slot is built as a member of the frame ([`FramedContext`](crate::FramedContext)), so a `button` there rounds its corners concentric with the frame's.
     #[props(default)]
     pub trailing: Children,
+    /// What the field's color says: a named tone, or a color of the caller's (`tone:$theme.brand`), which the caret and the selection of the part typed into are drawn in. The digits keep the ink of the region around them.
+    #[props(into, default)]
+    pub tone: Reactive<Tone>,
     /// How large the field is drawn.
     #[props(default)]
     pub size: ControlSize,
@@ -74,6 +78,10 @@ let (min, max) = (props.min, props.max);
 let note: RwSignal<Option<NodeId>> = signal(None);
 let member = FieldMember::find();
 let unavailable = member.disabled(props.disabled.clone());
+{
+    let empty = value.clone();
+    member.missing_when(MissingValue::Text, move || empty.with(Option::is_none));
+}
 let out_of_reach =
     move |time: Time| min.is_some_and(|min| time < min) || max.is_some_and(|max| time > max);
 let parts = TimeParts::new(seconds);
@@ -164,8 +172,10 @@ captioned size:size label:caption placement:(props.label_placement) note:(props.
                                 TimePiece::Field(TimeField::Period)
                                     time_input_period parts:(parts.clone()) cycle:cycle from:min reads:reads walk:(Rc::clone(&walk))
                                             invalid:(invalid()) described:(described()) size:size
+                                            described_by:(note.get()) required:(required()) tone:(props.tone.get())
                                 TimePiece::Field(part)
                                     time_input_part field:part parts:(parts.clone()) cycle:cycle from:min reads:reads walk:(Rc::clone(&walk))
                                             invalid:(invalid()) described:(described()) size:size
+                                            described_by:(note.get()) required:(required()) tone:(props.tone.get())
                                 TimePiece::Between(between)
                                     text "{between}" color:(shared::muted()) a11y:hidden

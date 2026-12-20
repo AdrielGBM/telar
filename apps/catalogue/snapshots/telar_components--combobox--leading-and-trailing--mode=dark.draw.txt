@@ -1,0 +1,63 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#1c1f29ff
+  element group
+    element group
+      element group
+        element group
+          element group
+            element group
+              matrix 1,0,0,1,309,273
+                text 0,1 73x14.28 "Heading font" size=11.9 family=sans-serif weight=400 color=#99a1b8ff lang=en
+              end
+            end
+          end
+          element group
+            rect 309,295 182x32 fill=#12141cff border=1 border-color=#63697aff radius=10
+            element group
+              element group
+                element drawing
+                  matrix 1,0,0,1,320,306
+                    path M7,3.5 C7,5.43 5.43,7 3.5,7 C1.57,7 0,5.43 0,3.5 C0,1.57 1.57,0 3.5,0 C5.43,0 7,1.57 7,3.5 Z M5.97,5.97 L10,10 stroke=1.5 stroke-color=#ebedf5ff
+                  end
+                end
+              end
+              element group
+                element group
+                  element group
+                    element combobox
+                      matrix 1,0,0,1,337,295
+                        clip 0,0 84x32
+                          text 0,8 84x16.8 "Atlas Sans" size=14 family=sans-serif weight=400 color=#ebedf5ff line-height=1.2 wrap=none
+                        end
+                      end
+                    end
+                  end
+                end
+                element group
+                  element group
+                  end
+                end
+              end
+              element group
+                element button
+                  rect 425,299 50x24 fill=#ffffff0d border=1.5 border-color=#00000000 radius=6
+                  element group
+                    matrix 1,0,0,1,434,299
+                      text 0,5 32.47x14.7 "Reset" size=12.25 family=sans-serif weight=400 color=#96b0feff wrap=none lang=en
+                    end
+                  end
+                end
+                element drawing
+                  matrix 1,0,0,1,475,308
+                    path M0,0 L6,6 L12,0 stroke=1.5 stroke-color=#ebedf5b3
+                  end
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end

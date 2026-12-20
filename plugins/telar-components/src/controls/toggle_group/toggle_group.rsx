@@ -42,7 +42,7 @@ impl<T: Clone + PartialEq + 'static> ToggleGroupContext<T> {
 ///
 /// One stop in the tab order: the arrows of its orientation, Home and End move a cursor along the items without pressing them, Enter and Space press the one it rests on, and a press on an item presses it. Pressing a pressed item releases it, in a group of one too, which is then left with none. Each item is a button a reader hears as pressed or not, and the group is named by its [`label`](Self::label).
 ///
-/// Inside a [`field`](crate::field), it is described by the field's description and errors, and announced invalid while there is an error. Inside a [`field_group`](crate::field_group), it is disabled while the group is.
+/// Inside a [`field`](crate::field), it is described by the field's description and errors, then announced invalid while there is an error; while the field is required, the mark stands after its caption and a reader hears "Required" first in what describes it, since a group is not filled in itself. Inside a [`field_group`](crate::field_group), it is disabled while the group is.
 pub struct Props<T: Clone + PartialEq + 'static> {
     /// What is pressed, bound as a [`Selection`]: one item or none (an `RwSignal<Option<T>>`), or any number of them (an `RwSignal<Vec<T>>`, held in the order they were pressed); the active row a [`Selection::Many`] may bind is not used by a group. `None` (the default) is a group of one that keeps its own state, starting with none pressed.
     #[props(some, into, default)]
@@ -114,6 +114,7 @@ let context = ToggleGroupContext(Rc::new(Group {
     });
 }
 let node: RwSignal<Option<NodeId>> = signal(None);
+let note: RwSignal<Option<NodeId>> = signal(None);
 let set = {
     let (children, member, unavailable, label) = (
         props.children.clone(),
@@ -160,7 +161,7 @@ let set = {
         };
         let (named, described, invalid, unavailable) = (
             label.clone(),
-            member.description(),
+            member.group_description(),
             member.invalid(),
             Rc::clone(&unavailable),
         );
@@ -170,6 +171,7 @@ let set = {
             .walks(bar)
             .disabled(move || unavailable())
             .described(described)
+            .described_by(move || note.get())
             .invalid(invalid)
             .a11y_label(move || named.get());
         node.set(Some(stop.layout_node()));
@@ -180,7 +182,8 @@ let caption = match props.label_hidden {
     true => Reactive::default(),
     false => props.label.clone(),
 };
+let caption_mark = member.caption_mark();
 
 [view]
-captioned size:size label:caption placement:(props.label_placement) note:(props.label_note.clone())
+captioned size:size label:caption placement:(props.label_placement) note:(props.label_note.clone()) note_id:note required:caption_mark
     children set

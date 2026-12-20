@@ -61,6 +61,24 @@ impl ToneLook {
         }
     }
 
+    /// What a disabled component fills itself with in place of its tone: the theme's `muted` as a wash where its variant is filled, so it reads as present but out of reach, and `None` where the variant fills nothing and keeps the fill it has at rest.
+    pub fn disabled_fill(&self) -> Option<Color> {
+        match self.variant {
+            Variant::Solid | Variant::Soft => {
+                Some(shared::muted().with_alpha(shared::held_wash().a))
+            }
+            Variant::Outline | Variant::Ghost => None,
+        }
+    }
+
+    /// What a disabled component frames itself with in place of its tone: the theme's `muted` where its variant is outlined, and `None` where it keeps the frame it has at rest.
+    pub fn disabled_frame(&self) -> Option<Color> {
+        match self.variant {
+            Variant::Outline => Some(shared::muted()),
+            Variant::Solid | Variant::Soft | Variant::Ghost => None,
+        }
+    }
+
     fn under_pointer(&self, around: Color, pressed: bool) -> Color {
         match self.interactive {
             true => self.state(around, pressed),

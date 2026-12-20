@@ -2797,6 +2797,45 @@ fn a_control_described_by_a_box_hears_its_words_after_its_own() {
     );
 }
 
+/// A note drawn beside a group's caption is heard with the group, after what the group says of itself, as a control's is: a box that is no control names the box describing it on itself.
+#[test]
+fn a_group_described_by_a_box_hears_its_words_after_its_own() {
+    use crate::annotation::Accessible;
+
+    reset_layout_runtime();
+    focus::clear();
+    let note = Container::new(LayoutStyle::new(), vec![box_item(words("Beta"))]).unwrap();
+    let note_node = note.layout_node();
+    let group = |name: &'static str| {
+        StyledContainer::new(
+            LayoutStyle::new().flex_column(),
+            |_r| RectStyle::default(),
+            vec![box_item(drawn_checkbox(name))],
+        )
+        .unwrap()
+        .role(Role::NamedGroup)
+        .described_by(move || Some(note_node))
+    };
+    let described = group("Snap")
+        .described(|| Some(String::from("Applies while you drag")))
+        .a11y_label(|| "Snapping");
+    let plain = group("Rulers").a11y_label(|| "Guides");
+    let root = Container::new(
+        LayoutStyle::new().flex_column(),
+        vec![box_item(note), box_item(described), box_item(plain)],
+    )
+    .unwrap();
+
+    let nodes = snapshot_of(root);
+    let described = at(&nodes, Role::NamedGroup, "Snapping");
+    assert_eq!(
+        nodes[described].description.as_deref(),
+        Some("Applies while you drag Beta")
+    );
+    let plain = at(&nodes, Role::NamedGroup, "Guides");
+    assert_eq!(nodes[plain].description.as_deref(), Some("Beta"));
+}
+
 /// A dialog drawn over the control that opened it, as one centered over its button is, is read as the dialog: what it draws covers the control rather than labels it.
 #[test]
 fn a_dialog_drawn_over_its_opener_is_read_as_the_dialog() {

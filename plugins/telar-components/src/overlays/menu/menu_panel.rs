@@ -581,6 +581,7 @@ impl<K: RowKey> Menu<K> {
             pointed: self.pointed(root),
             lead,
             row_height: MenuTokens::current().row_height(root.size),
+            loading: Reactive::Const(false),
         }
     }
 

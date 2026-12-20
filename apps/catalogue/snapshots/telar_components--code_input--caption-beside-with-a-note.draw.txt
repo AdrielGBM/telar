@@ -1,0 +1,78 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#ffffffff
+  element group
+    element group
+      element group
+        element group
+          element group
+            element group
+              element group
+                element group
+                  element group
+                    element group
+                      matrix 1,0,0,1,264,292
+                        text 0,1 73.64x14.28 "Backup code" size=11.9 family=sans-serif weight=400 color=#616680ff lang=en
+                      end
+                    end
+                  end
+                end
+                element group
+                  element group
+                    rect 341,290 53x20 fill=#4261ed14 border=1 border-color=#00000000 radius=6
+                    element group
+                      element group
+                        matrix 1,0,0,1,347,290
+                          text 0,4 41.03x12.5 "Optional" size=10.41 family=sans-serif weight=400 color=#4261edff wrap=none lang=en
+                        end
+                      end
+                    end
+                    element group
+                    end
+                  end
+                end
+              end
+            end
+          end
+          element group
+            element group
+              element textbox
+                matrix 1,0,0,1,402,284
+                  clip 0,0 134x32
+                  end
+                end
+              end
+              element button
+                element group
+                  element button
+                    rect 402,284 32x32 fill=#f5f7fcff border=1 border-color=#7e8398ff radius=2
+                    element group
+                      matrix 1,0,0,1,402,284
+                        text 0,6 32x21 "9" size=17.5 family=sans-serif weight=400 color=#171a2eff align=center lang=en
+                      end
+                    end
+                  end
+                  element button
+                    rect 436,284 32x32 fill=#f5f7fcff border=1 border-color=#7e8398ff radius=2
+                    element group
+                      matrix 1,0,0,1,436,284
+                        text 0,6 32x21 "0" size=17.5 family=sans-serif weight=400 color=#171a2eff align=center lang=en
+                      end
+                    end
+                  end
+                  element button
+                    rect 470,284 32x32 fill=#f5f7fcff border=2 border-color=#171a2eff radius=2
+                    rect 472,286 28x28 border=1 border-color=#ffffffff
+                  end
+                  element button
+                    rect 504,284 32x32 fill=#f5f7fcff border=1 border-color=#7e8398ff radius=2
+                  end
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end

@@ -4,7 +4,7 @@ use std::rc::Rc;
 use crate::controls::date_input::date_input_part::{DateInputPartProps, date_input_part};
 use crate::controls::date_input::parts::Parts;
 use crate::shared;
-use telar::ControlSize;
+use telar::{ControlSize, NodeId};
 use telar_i18n::{Calendar, CalendarAlgorithm, Date, DateField, DatePiece, Iso};
 
 /// One date typed a part at a time in a [`date_input`](crate::date_input), or one of the two of its range: a group a reader hears by its name, holding the date's parts in the order, the direction and with the marks the locale writes a date in numbers, rebuilt as the locale changes.
@@ -26,6 +26,15 @@ pub(crate) struct Props {
     /// What describes the date, as its field's description.
     #[props(into, default)]
     pub described: Reactive<Option<String>>,
+    /// The box holding what qualifies the field's caption, heard after what else describes each part.
+    #[props(into, default)]
+    pub described_by: Reactive<Option<NodeId>>,
+    /// Whether the field must be filled in, which each part is announced as.
+    #[props(into, default)]
+    pub required: Reactive<bool>,
+    /// What the field's color says, which the caret and the selection of each part are drawn in.
+    #[props(into, default)]
+    pub tone: Reactive<Tone>,
     /// How large the parts are drawn.
     #[props(default)]
     pub size: ControlSize,
@@ -47,6 +56,11 @@ let walk: Rc<dyn Fn(DateField, isize) -> bool> = {
 };
 let around = Rc::clone(&props.around);
 let (invalid, described) = (props.invalid.clone(), props.described.clone());
+let (described_by, required, tone) = (
+    props.described_by.clone(),
+    props.required.clone(),
+    props.tone.clone(),
+);
 
 [view]
 row role:namedgroup a11y_label:(props.label.get()) align:center
@@ -58,5 +72,6 @@ row role:namedgroup a11y_label:(props.label.get()) align:center
                         DatePiece::Field(part)
                             date_input_part field:part parts:(parts.clone()) algorithm:algorithm around:(Rc::clone(&around))
                                     reads:reads walk:(Rc::clone(&walk)) invalid:(invalid.get()) described:(described.get()) size:size
+                                    described_by:(described_by.get()) required:(required.get()) tone:(tone.get())
                         DatePiece::Between(between)
                             text "{between}" color:(shared::muted()) a11y:hidden

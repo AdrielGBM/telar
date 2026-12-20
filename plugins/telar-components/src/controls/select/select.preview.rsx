@@ -1,5 +1,5 @@
 [logic]
-use crate::LabelPlacement;
+use crate::{LabelPlacement, Mark};
 use telar::preview::by_role;
 use telar::{Key, NamedKey, Role};
 
@@ -9,7 +9,7 @@ const FORMAT_ERROR: &str = "Choose a format to export";
 A field that opens a list of choices and keeps the one picked. Its choices are `option`s, each named by the `value:` it stands for, in `group`s under a heading where they belong together and with `separator`s between them; an `if` around one leaves it out. A reader hears its label as its name and the choice it holds as its value; the keyboard opens the list and walks it while focus stays on the field.
 
 [preview "Default" args(value:Some("png")) matrix:(mode size)]
-select label:"Format" value:value size:regular label_placement:LabelPlacement::Above disabled:false on_change:(|_| {})
+select label:"Format" value:value size:regular label_placement:LabelPlacement::Above disabled:false loading:false on_change:(|_| {})
     option value:"png" label:"PNG"
     option value:"jpg" label:"JPG"
     option value:"svg" label:"SVG"
@@ -71,6 +71,34 @@ canvas.press(Key::Named(NamedKey::Escape))?;
 canvas.expect_expanded(export.clone(), false)?;
 canvas.expect_text("Select")?;
 canvas.click_outside(export)?;
+
+[preview "Leading and trailing" values(format:signal(Some("svg"))) tags:[stateful] matrix:themes]
+select label:"Export format" value:format
+    glyph slot:"leading" shape:Mark::External
+    button slot:"trailing" label:"Reset" variant:ghost size:small on_press:(move || format.set(Some("png")))
+    option value:"png" label:"PNG"
+    option value:"svg" label:"SVG"
+    option value:"pdf" label:"PDF"
+
+[play]
+let format = by_role(Role::ComboBox).named("Export format");
+canvas.expect_value(format.clone(), "SVG")?;
+canvas.click(by_role(Role::Button).named("Reset"))?;
+canvas.expect_value(format.clone(), "PNG")?;
+canvas.expect_expanded(format, false)?;
+
+[preview "Loading" tags:[stateful] matrix:themes]
+select label:"Printer" value:(signal(None::<&'static str>)) loading:true
+    option value:"office" label:"Office laser"
+    option value:"studio" label:"Studio inkjet"
+
+[play]
+let printer = by_role(Role::ComboBox).named("Printer");
+canvas.click(printer.clone())?;
+canvas.expect_expanded(printer.clone(), true)?;
+canvas.expect_text("Loading…")?;
+canvas.expect(by_role(Role::Option).named("Studio inkjet"))?;
+canvas.expect_accessible()?;
 
 [preview "Groups and details" matrix:themes]
 select label:"Blend mode" value:(signal(Some("normal")))

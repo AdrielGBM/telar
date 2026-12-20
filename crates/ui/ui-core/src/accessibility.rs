@@ -274,17 +274,20 @@ pub fn surface_tree(commands: &[DrawCommand]) -> SurfaceTree {
                     .as_ref()
                     .map(|named| named.help.clone())
                     .unwrap_or_default();
-                let node = help.said_on(AccessNode {
-                    lang: piece.lang.clone(),
-                    direction: piece.direction,
-                    position: piece.position,
-                    value: piece
-                        .named_box
-                        .as_ref()
-                        .and_then(|named| named.value.clone()),
-                    modal: piece.drawn_in.is_some_and(|node| modal(&piece.role, node)),
-                    ..unaddressed(piece.role, piece.text, piece.rect)
-                });
+                let node = help.said_on(
+                    AccessNode {
+                        lang: piece.lang.clone(),
+                        direction: piece.direction,
+                        position: piece.position,
+                        value: piece
+                            .named_box
+                            .as_ref()
+                            .and_then(|named| named.value.clone()),
+                        modal: piece.drawn_in.is_some_and(|node| modal(&piece.role, node)),
+                        ..unaddressed(piece.role, piece.text, piece.rect)
+                    },
+                    &reading,
+                );
                 found.push(match piece.named_box {
                     Some(named) if holds_what_is_inside(&node.role) => {
                         Found::holding(node, named.node, &reading)
@@ -340,11 +343,14 @@ pub fn surface_tree(commands: &[DrawCommand]) -> SurfaceTree {
             .filter(|stated| !shut_out(stated.node))
             .filter_map(|stated| {
                 let rect = visible_rect(stated.node).filter(|rect| area(*rect) > 0.0)?;
-                let node = stated.help.clone().said_on(AccessNode {
-                    position: stated.position,
-                    value: stated.value.clone(),
-                    ..unaddressed(stated.role.clone(), String::new(), rect)
-                });
+                let node = stated.help.clone().said_on(
+                    AccessNode {
+                        position: stated.position,
+                        value: stated.value.clone(),
+                        ..unaddressed(stated.role.clone(), String::new(), rect)
+                    },
+                    &reading,
+                );
                 Some(Found::holding(node, stated.node, &reading))
             }),
     );
@@ -356,10 +362,13 @@ pub fn surface_tree(commands: &[DrawCommand]) -> SurfaceTree {
             .filter(|structure| !shut_out(structure.node))
             .filter_map(|structure| {
                 let rect = visible_rect(structure.node).filter(|rect| area(*rect) > 0.0)?;
-                let node = structure.help.clone().said_on(AccessNode {
-                    modal: modal(&structure.role, structure.node),
-                    ..unaddressed(structure.role.clone(), String::new(), rect)
-                });
+                let node = structure.help.clone().said_on(
+                    AccessNode {
+                        modal: modal(&structure.role, structure.node),
+                        ..unaddressed(structure.role.clone(), String::new(), rect)
+                    },
+                    &reading,
+                );
                 Some(Found::holding(node, structure.node, &reading))
             }),
     );
@@ -372,11 +381,14 @@ pub fn surface_tree(commands: &[DrawCommand]) -> SurfaceTree {
             .filter(|(titled, _)| !shut_out(titled.node))
             .filter_map(|(titled, name)| {
                 let rect = visible_rect(titled.node).filter(|rect| area(*rect) > 0.0)?;
-                let node = titled.help.clone().said_on(AccessNode {
-                    lang: titled.lang.clone(),
-                    direction: titled.direction,
-                    ..unaddressed(titled.role.clone(), name, rect)
-                });
+                let node = titled.help.clone().said_on(
+                    AccessNode {
+                        lang: titled.lang.clone(),
+                        direction: titled.direction,
+                        ..unaddressed(titled.role.clone(), name, rect)
+                    },
+                    &reading,
+                );
                 Some(Found::holding(node, titled.node, &reading))
             }),
     );
@@ -963,6 +975,7 @@ struct Structure {
 #[derive(Clone, Debug, Default)]
 struct Help {
     description: Option<String>,
+    described_by: Option<NodeId>,
     invalid: bool,
     orientation: Option<platform_core::Axis>,
     sort: Option<platform_core::SortDirection>,
@@ -977,6 +990,7 @@ impl Help {
     ) -> Self {
         Self {
             description: semantics.description.as_deref().map(str::to_string),
+            described_by: semantics.described_by.map(|box_id| NodeId::from(box_id.0)),
             invalid: semantics.invalid,
             orientation: semantics.orientation,
             sort: semantics.sort,
@@ -984,9 +998,13 @@ impl Help {
         }
     }
 
-    fn said_on(self, node: AccessNode) -> AccessNode {
+    fn said_on(self, node: AccessNode, reading: &Reading) -> AccessNode {
         AccessNode {
-            description: self.description,
+            description: described(
+                self.description,
+                self.described_by
+                    .and_then(|box_id| reading.words_within(box_id)),
+            ),
             invalid: self.invalid,
             orientation: self.orientation,
             sort: self.sort,

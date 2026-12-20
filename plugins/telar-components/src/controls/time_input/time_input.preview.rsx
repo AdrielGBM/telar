@@ -11,7 +11,7 @@ fn at(hour: u8, minute: u8) -> Time {
 A time of day typed a part at a time, in the order and with the marks the active locale writes one, on the clock it counts: twelve hours beside the half of the day, or the whole day. Each part moves on to the next once typed full, steps round its range with Up and Down, and Left and Right walk between them; the half of the day is set by the first letter of its name.
 
 [preview "Default" args(departure:Some(at(16, 5))) values(size:ControlSize::Regular) tags:[stateful] matrix:(mode size)]
-time_input label:"Departure" value:departure size:size on_change:(|_| {})
+time_input label:"Departure" value:departure size:size tone:accent on_change:(|_| {})
 
 [play]
 let hour = by_role(Role::SpinButton).named("Hour");
@@ -74,3 +74,25 @@ time_input label:"Departure" value:departure seconds
 
 [preview "Disabled" args(departure:Some(at(16, 5))) tags:[stateful] matrix:themes]
 time_input label:"Departure" value:departure disabled:true
+
+[preview "In a form" values(set:signal(false)) tags:[stateful] matrix:themes]
+form label:"Alarm" on_submit:(move || set.set(true))
+    field required description:"When the alarm rings"
+        time_input label:"Wake up at"
+    button label:"Set alarm" submit
+    if set.get()
+        text "Alarm set"
+
+[play]
+let hour = by_role(Role::SpinButton).named("Hour");
+canvas.expect_required(hour.clone(), true)?;
+canvas.click(by_role(Role::Button).named("Set alarm"))?;
+canvas.expect_no_text("Alarm set")?;
+canvas.expect_invalid(hour.clone(), true)?;
+canvas.expect_described(hour.clone(), "When the alarm rings Fill in this field.")?;
+canvas.type_text(hour.clone(), "7")?;
+canvas.type_text(by_role(Role::SpinButton).named("Minute"), "30")?;
+canvas.type_text(by_role(Role::SpinButton).named("AM/PM"), "a")?;
+canvas.expect_invalid(hour, false)?;
+canvas.click(by_role(Role::Button).named("Set alarm"))?;
+canvas.expect_text("Alarm set")?;

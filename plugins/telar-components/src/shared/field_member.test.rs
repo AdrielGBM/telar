@@ -84,6 +84,28 @@ fn a_control_in_a_field_is_described_invalid_and_required_as_the_field_says() {
 }
 
 #[test]
+fn a_group_of_controls_says_it_is_required_first_in_what_describes_it() {
+    crate::test_support::fresh_layout_runtime();
+    let required = found_within(
+        Some(field_saying("Shown on the export.", "Too dark.", true)),
+        None,
+    );
+    assert_eq!(
+        required.group_description()().as_deref(),
+        Some("Required. Shown on the export. Too dark.")
+    );
+    let optional = found_within(
+        Some(field_saying("Shown on the export.", "Too dark.", false)),
+        None,
+    );
+    assert_eq!(
+        optional.group_description()().as_deref(),
+        Some("Shown on the export. Too dark.")
+    );
+    assert_eq!(found_within(None, None).group_description()(), None);
+}
+
+#[test]
 fn the_parts_of_a_control_take_nothing_from_the_field_around_it() {
     crate::test_support::fresh_layout_runtime();
     let found = Rc::new(RefCell::new(None));

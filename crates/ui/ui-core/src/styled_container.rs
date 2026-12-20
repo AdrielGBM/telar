@@ -444,6 +444,7 @@ pub struct StyledContainer {
 #[derive(Default)]
 struct BoxHelp {
     description: Option<Rc<dyn Fn() -> Option<String>>>,
+    described_by: Option<Rc<dyn Fn() -> Option<NodeId>>>,
     invalid: Option<Rc<dyn Fn() -> bool>>,
 }
 
@@ -455,6 +456,11 @@ impl BoxHelp {
                 .as_ref()
                 .and_then(|read| read())
                 .map(Into::into),
+            described_by: self
+                .described_by
+                .as_ref()
+                .and_then(|read| read())
+                .map(|node| renderer_core::ElementId(node.into())),
             invalid: self.invalid.as_ref().is_some_and(|read| read()),
             ..semantics
         }
@@ -1184,6 +1190,9 @@ impl StyledContainer {
         if let Some(read) = self.sort.clone() {
             focus::set_sort(id, move || read());
         }
+        if let Some(read) = self.help.described_by.clone() {
+            focus::set_described_by(id, move || read());
+        }
         for declare in std::mem::take(&mut self.focusable.pending) {
             declare(id);
         }
@@ -1359,9 +1368,15 @@ impl StyledContainer {
         self.once_registered(move |id| focus::set_controls(id, read))
     }
 
-    /// Declares the box whose words a reader hears after this control's own description, and how to read which box that is now: a note drawn beside a field's label. See [`focus::set_described_by`].
-    pub fn described_by(self, read: impl Fn() -> Option<NodeId> + 'static) -> Self {
-        self.once_registered(move |id| focus::set_described_by(id, read))
+    /// Declares the box whose words a reader hears after this box's own description, and how to read which box that is now: a note drawn beside a field's label. Any box may name one, as [`described`](Self::described) says: a control through the focus order (see [`focus::set_described_by`]), a box that is none, such as a group of controls, on the box itself.
+    pub fn described_by(mut self, read: impl Fn() -> Option<NodeId> + 'static) -> Self {
+        let read: Rc<dyn Fn() -> Option<NodeId>> = Rc::new(read);
+        if let Some(id) = self.focusable.id {
+            let read = Rc::clone(&read);
+            focus::set_described_by(id, move || read());
+        }
+        self.help.described_by = Some(read);
+        self
     }
 
     /// Draws the focus ring while the focusable inside this box that `inner` reads shows focus, for a box that frames a control without being one: a field's border around the line it types into. Read as the box is drawn, so the control may be built after the box names it; `None` frames none.

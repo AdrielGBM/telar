@@ -50,10 +50,14 @@ canvas.expect_accessible()?;
 color_picker label:"Text color" value:(signal(Color::rgb(0.1, 0.12, 0.2))) alpha:false
 
 [preview "In a field" values(fill:signal(Color::WHITE)) tags:[stateful] matrix:themes]
-field description:FILL_DESCRIPTION error:(if fill.get() == Color::WHITE { Some(String::from(FILL_ERROR)) } else { None })
+field required description:FILL_DESCRIPTION error:(if fill.get() == Color::WHITE { Some(String::from(FILL_ERROR)) } else { None })
     color_picker label:"Fill" value:fill
 
 [play]
 let fill = by_role(Role::NamedGroup).named("Fill");
+canvas.expect_text(shared::REQUIRED_MARK)?;
 canvas.expect_invalid(fill.clone(), true)?;
-canvas.expect_described(fill, format!("{FILL_DESCRIPTION} {FILL_ERROR}").as_str())?;
+canvas.expect_described(
+    fill,
+    format!("Required. {FILL_DESCRIPTION} {FILL_ERROR}").as_str(),
+)?;

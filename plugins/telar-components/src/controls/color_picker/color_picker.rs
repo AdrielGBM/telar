@@ -96,7 +96,7 @@ fn rounded() -> BorderRadius {
 
 /// A color picked on a saturation and brightness area, a hue slider and, unless turned off, an opacity slider; typed as hex, RGB or HSL; or chosen from a row of swatches, the [`toggle_item`](crate::toggle_item)s it holds.
 ///
-/// The picker is a group of controls named by its `label`. Inside a [`field`](crate::field), the group is described by the field's description and errors and announced invalid while there is an error; inside a [`field_group`](crate::field_group), it is disabled while the group is.
+/// The picker is a group of controls named by its `label`. Inside a [`field`](crate::field), the group is described by the field's description and errors and announced invalid while there is an error; while the field is required, the mark stands after its caption and a reader hears "Required" first in what describes the group, since a group is not filled in itself. Inside a [`field_group`](crate::field_group), it is disabled while the group is.
 #[derive(Props)]
 pub struct ColorPickerProps {
     /// The bound color. `None` (the default) is uncontrolled, starting at the theme accent.
@@ -332,11 +332,13 @@ pub fn color_picker(props: ColorPickerProps) -> Result<Box<dyn LayoutItem>, Layo
     };
     let named = label.clone();
     let faded = Rc::clone(&unavailable);
+    let note = signal(None::<telar::NodeId>);
     let picker_box = StyledContainer::new(column(), |_| RectStyle::default(), rows)?
         .styled_by(column)
         .role(Role::NamedGroup)
         .a11y_label(move || named.get())
-        .described(member.description())
+        .described(member.group_description())
+        .described_by(move || note.get())
         .invalid(member.invalid())
         .with_opacity(move || match faded() {
             true => DISABLED_OPACITY,
@@ -352,6 +354,8 @@ pub fn color_picker(props: ColorPickerProps) -> Result<Box<dyn LayoutItem>, Layo
             })
             .placement(label_placement)
             .note(label_note)
+            .note_id(note)
+            .maybe_required(member.caption_mark())
             .maybe_preferred_width(has_caption.then(|| Reactive::of(width)))
             .children(Children::one(move || {
                 Ok(picker_box.take().expect("a color picker is placed once"))

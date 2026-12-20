@@ -2,13 +2,14 @@
 
 use telar::{Children, LayoutError, LayoutItem, Reactive, use_membership};
 
-use crate::forms::field::context::{FieldContext, MissingValue};
+use crate::forms::field::context::{FieldContext, MissingValue, said_together};
 use crate::forms::field_group::context::FieldGroupContext;
+use crate::strings;
 
 /// What a control reads of the [`field`](crate::field) and the [`field_group`](crate::field_group) it stands in, found once with [`find`](Self::find) as it builds, and what it tells them: every control, first-party or a plugin's own, joins a field and a group through it alone.
 ///
 /// - **Disabled.** A member of a group is [`disabled`](Self::disabled) while the group is, in addition to while it is itself, and a group inside a member of a disabled group is disabled with it.
-/// - **Invalid, required, described.** While the field shows any error the control is [`invalid`](Self::invalid): announced so, and drawn in the danger tone in whatever way fits it, never taking an `invalid` of its own. While the field is [`required`](Self::required) it is announced required, and its caption carries the [`caption_mark`](Self::caption_mark). Its [`description`](Self::description) is the field's description and then each error the field shows, said after its name, role and state.
+/// - **Invalid, required, described.** While the field shows any error the control is [`invalid`](Self::invalid): announced so, and drawn in the danger tone in whatever way fits it, never taking an `invalid` of its own. While the field is [`required`](Self::required) it is announced required, and its caption carries the [`caption_mark`](Self::caption_mark). Its [`description`](Self::description) is the field's description and then each error the field shows, said after its name, role and state; a control made of several says it is required first in that description instead, its [`group_description`](Self::group_description).
 /// - **Checked.** A control says when it holds nothing with [`missing_when`](Self::missing_when), something begun and not finished with [`unfinished_when`](Self::unfinished_when), and what else its own limits refuse with [`rejects`](Self::rejects); the field turns each into the error it shows.
 /// - **Laid out.** A control whose label sits beside it says where the label's words begin with [`label_starts_at`](Self::label_starts_at), one that takes a width of its own hands it over with [`prefers_width`](Self::prefers_width), and what it keeps under it goes to the end of the field's line with [`ends_line_with`](Self::ends_line_with). A caption beside the control says how far along the control stands with [`stands_after`](Self::stands_after), and lines up with every other caption of the group through [`lines_up_label`](Self::lines_up_label) and [`label_column`](Self::label_column).
 ///
@@ -55,6 +56,17 @@ impl FieldMember {
     pub fn description(&self) -> impl Fn() -> Option<String> + Clone + 'static {
         let field = self.field.clone();
         move || field.as_ref().and_then(FieldContext::description)
+    }
+
+    /// Reads what a reader hears after the name of a control made of several, a group of radios or of toggles: "Required" first while the field around it is required, since a group has no required state of its own to announce, then what [`description`](Self::description) reads.
+    pub fn group_description(&self) -> impl Fn() -> Option<String> + Clone + 'static {
+        let (required, described) = (self.required(), self.description());
+        move || {
+            said_together([
+                required().then(|| strings::text(strings::REQUIRED)),
+                described(),
+            ])
+        }
     }
 
     /// What the control hands [`captioned`](crate::captioned) as its `required`: inside a field, whether it is required now, which draws the mark after the caption; outside one, `None`, which keeps no room for it.

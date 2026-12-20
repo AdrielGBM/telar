@@ -98,22 +98,6 @@ pub struct Props {
     pub style: Option<SurfaceAmendment>,
 }
 
-/// What a disabled button shows in place of its tone: the theme's `muted`, as a wash where the variant is filled and as the frame where it is outlined, so it reads as present but out of reach.
-fn disabled_fill(variant: Variant) -> Option<Color> {
-    match variant {
-        Variant::Solid | Variant::Soft => {
-            Some(shared::muted().with_alpha(shared::held_wash().a))
-        }
-        Variant::Outline | Variant::Ghost => None,
-    }
-}
-fn disabled_frame(variant: Variant) -> Option<Color> {
-    match variant {
-        Variant::Outline => Some(shared::muted()),
-        Variant::Solid | Variant::Soft | Variant::Ghost => None,
-    }
-}
-
 let size = props.size;
 let variant = props.variant;
 let icon = props.icon.clone();
@@ -242,7 +226,7 @@ tooltip text:hint shortcut:props.shortcut names_trigger size:size
             text_wrap:nowrap font_size:($face.font_scale)em
             look:look radius:(corner()) stroke_width:($tokens.border_width())
             color:(if unavailable() { shared::muted() } else { look.ink($text.ink) })
-            disabled_style(fill:(disabled_fill(variant)) stroke:(disabled_frame(variant)))
+            disabled_style(fill:(look.disabled_fill()) stroke:(look.disabled_frame()))
             role:button disabled:(unavailable()) busy:$props.loading toggled:toggle surface:surface
             reached_by:reach keyboard_cursor:((at_cursor() && !unavailable()).then(shared::focus_ring))
             keyboard_shortcut:(chord.clone()) focus_id:held a11y_label:(shared::link_name($props.label, leaves()))

@@ -152,6 +152,20 @@ canvas.expect_cursor(by_role(Role::Option).named("SVG"))?;
 canvas.expect_text("Vector")?;
 canvas.expect_accessible()?;
 
+[preview "Leading and trailing" values(font:signal(Some("calder"))) tags:[stateful] matrix:themes]
+combobox label:"Heading font" selection:font
+    glyph slot:"leading" shape:Mark::Search
+    button slot:"trailing" label:"Reset" variant:ghost size:small on_press:(move || font.set(Some("atlas")))
+    option value:"atlas" label:"Atlas Sans"
+    option value:"calder" label:"Calder Display"
+
+[play]
+let font = by_role(Role::EditableComboBox).named("Heading font");
+canvas.expect_value(font.clone(), "Calder Display")?;
+canvas.click(by_role(Role::Button).named("Reset"))?;
+canvas.expect_value(font.clone(), "Atlas Sans")?;
+canvas.expect_expanded(font, false)?;
+
 [preview "Disabled" matrix:themes]
 combobox label:"Typeface" selection:(signal(Some("marlow"))) disabled:true
     option value:"atlas" label:"Atlas Sans"

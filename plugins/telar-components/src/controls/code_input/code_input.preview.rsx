@@ -1,14 +1,20 @@
 [logic]
+use crate::LabelPlacement;
+use std::rc::Rc;
 use telar::preview::by_role;
-use telar::{Characters, Key, LetterCase, NamedKey, Role};
+use telar::{BorderRadius, Characters, Key, LetterCase, NamedKey, RectStyle, Role};
 
 const ENTER_ALL: &str = "Enter all 6 digits.";
+
+fn square_cells() -> telar::SurfaceAmendment {
+    Rc::new(|style: RectStyle| style.with_radius(BorderRadius::all(2.0)))
+}
 
 [previews "Controls/Code input" layout:centered]
 A one-time code or a PIN typed into a row of cells, a character to each, read as one field: typing moves on, Backspace moves back, and a paste or the platform's offer of a code it received fills them all. Filling the last cell runs `on_complete`; nothing submits by itself.
 
 [preview "Default" args(code:String::new()) values(size:ControlSize::Regular) tags:[stateful] matrix:(mode size)]
-code_input label:"Code input" value:code size:size on_complete:(|_| {})
+code_input label:"Code input" value:code size:size tone:accent label_placement:LabelPlacement::Above label_hidden:false disabled:false on_complete:(|_| {})
 
 [play]
 let code = by_role(Role::TextInput).named("Code input");
@@ -82,3 +88,16 @@ canvas.type_text(code.clone(), "456")?;
 canvas.expect_invalid(code.clone(), false)?;
 canvas.press(Key::Named(NamedKey::Enter))?;
 canvas.expect_text("Verified")?;
+
+[preview "Caption beside, with a note" args(code:String::new()) tags:[stateful] matrix:(mode dir)]
+code_input label:"Backup code" label_placement:LabelPlacement::Beside length:4 tone:success value:code
+        style:(square_cells())
+    tag slot:"label_note" label:"Optional" variant:soft size:small
+
+[play]
+let code = by_role(Role::TextInput).named("Backup code");
+canvas.expect_text("Backup code")?;
+canvas.expect_described(code.clone(), "Optional")?;
+canvas.type_text(code.clone(), "90")?;
+canvas.click(code.clone())?;
+canvas.expect_value(code, "90")?;

@@ -4,6 +4,9 @@ use std::rc::Rc;
 use telar::preview::by_role;
 use telar::{BorderRadius, ControlSize, Key, NamedKey, RectStyle, Role, SurfaceAmendment};
 
+const ALIGN_DESCRIPTION: &str = "Applies to every selected text layer";
+const ALIGN_ERROR: &str = "Choose how the text lines up";
+
 fn round(size: ControlSize) -> SurfaceAmendment {
     Rc::new(move |style: RectStyle| {
         style.with_radius(BorderRadius::all(shared::pill_radius(
@@ -114,3 +117,26 @@ toggle_group label:"Align" value:(signal(Some("left"))) spacing:4.0
     toggle_item value:"left" label:"Left"
     toggle_item value:"center" label:"Center"
     toggle_item value:"right" label:"Right"
+
+[preview "In a field" values(align:signal(None::<&'static str>)) tags:[stateful] matrix:themes]
+field required description:ALIGN_DESCRIPTION error:(if align.get().is_some() { None } else { Some(String::from(ALIGN_ERROR)) })
+    toggle_group label:"Align" value:align
+        tag slot:"label_note" label:"Beta" tone:info variant:soft size:small
+        toggle_item value:"left" label:"Left"
+        toggle_item value:"center" label:"Center"
+        toggle_item value:"right" label:"Right"
+
+[play]
+let group = by_role(Role::Group).named("Align");
+canvas.expect_text(shared::REQUIRED_MARK)?;
+canvas.expect_invalid(group.clone(), true)?;
+canvas.expect_described(
+    group.clone(),
+    format!("Required. {ALIGN_DESCRIPTION} {ALIGN_ERROR} Beta").as_str(),
+)?;
+canvas.click(by_role(Role::Button).named("Center"))?;
+canvas.expect_invalid(group.clone(), false)?;
+canvas.expect_described(
+    group,
+    format!("Required. {ALIGN_DESCRIPTION} Beta").as_str(),
+)?;

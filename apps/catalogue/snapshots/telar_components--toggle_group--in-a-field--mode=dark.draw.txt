@@ -1,0 +1,79 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#1c1f29ff
+  element group
+    element group
+      element group
+        element group
+          element group
+            element group
+              element group
+                element group
+                  element group
+                    matrix 1,0,0,1,301,265
+                      text 0,1 29x14.28 "Align" size=11.9 family=sans-serif weight=400 color=#99a1b8ff lang=en
+                    end
+                  end
+                  element group
+                    matrix 1,0,0,1,332,265
+                      text 0,1 6x14.28 "*" size=11.9 family=sans-serif weight=400 color=#f06b70ff lang=en
+                    end
+                  end
+                end
+              end
+              element group
+                element group
+                  rect 342,263 34x20 fill=#6badfa1a border=1 border-color=#00000000 radius=6
+                  element group
+                    element group
+                      matrix 1,0,0,1,348,263
+                        text 0,4 22.2x12.5 "Beta" size=10.41 family=sans-serif weight=400 color=#6badfaff wrap=none lang=en
+                      end
+                    end
+                  end
+                  element group
+                  end
+                end
+              end
+            end
+            element group
+              element button
+                rect 301,289 50x32 fill=#00000000 border=1.5,0,1.5,1.5 border-color=#63697aff radius=10,0,0,10
+                element group
+                  matrix 1,0,0,1,313,289
+                    text 0,8 26x16.8 "Left" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
+                  end
+                end
+              end
+              element button
+                rect 351,289 68x32 fill=#7394ff0d border=1.5 border-color=#7394ffff
+                element group
+                  matrix 1,0,0,1,363,289
+                    text 0,8 44.55x16.8 "Center" size=14 family=sans-serif weight=400 color=#7e9dffff wrap=none lang=en
+                  end
+                end
+              end
+              element button
+                rect 419,289 58x32 fill=#00000000 border=1.5,1.5,1.5,0 border-color=#63697aff radius=0,10,10,0
+                element group
+                  matrix 1,0,0,1,431,289
+                    text 0,8 34x16.8 "Right" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
+                  end
+                end
+              end
+            end
+          end
+          element group
+            element group
+              matrix 1,0,0,1,301,323
+                text 0,0 198x14.28 "Applies to every selected text layer" size=11.9 family=sans-serif weight=400 color=#ebedf5b3 lang=en
+              end
+            end
+            element status
+            end
+          end
+        end
+      end
+    end
+  end
+end

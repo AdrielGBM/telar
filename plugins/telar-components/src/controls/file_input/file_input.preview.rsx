@@ -2,6 +2,7 @@
 use std::io;
 use std::sync::Arc;
 
+use crate::Mark;
 use telar::Role;
 use telar::files::{FileFilter, PickedFile, PickedSource, Reply};
 use telar::preview::by_role;
@@ -32,7 +33,7 @@ fn gallery() -> Vec<PickedFile> {
 A field files are picked into through the platform's file picker, naming what was picked in its frame and, for several, listing each with its size and a button that removes it.
 
 [preview "Default" tags:[stateful] matrix:[(mode size)]]
-file_input label:"Contract" filters:(vec![FileFilter::new("PDF", &["pdf"])]) size:regular width:300
+file_input label:"Contract" filters:(vec![FileFilter::new("PDF", &["pdf"])]) size:regular tone:ink disabled:false width:300
 
 [play]
 canvas.expect_text("No file chosen")?;
@@ -63,8 +64,22 @@ field description:REQUIRED_DESCRIPTION required
     file_input label:"Contract"
 
 [play]
-canvas.expect(by_role(Role::NamedGroup).named("Contract"))?;
+canvas.expect_described(
+    by_role(Role::NamedGroup).named("Contract"),
+    format!("Required. {REQUIRED_DESCRIPTION}").as_str(),
+)?;
 canvas.expect_text("No file chosen")?;
+
+[preview "Leading and trailing" values(cover:signal(vec![picked("cover.png", 96_000)]), opened:signal(false)) tags:[stateful] matrix:themes]
+file_input label:"Cover" value:cover tone:accent width:340
+    glyph slot:"leading" shape:Mark::Search
+    button slot:"trailing" label:(String::from(if opened.get() { "Opened" } else { "Preview" })) variant:ghost size:small on_press:(move || opened.set(true))
+
+[play]
+canvas.expect_text("cover.png")?;
+canvas.click(by_role(Role::Button).named("Preview"))?;
+canvas.expect(by_role(Role::Button).named("Opened"))?;
+canvas.expect(by_role(Role::Button).named("Choose file"))?;
 
 [preview "Disabled" matrix:themes]
 file_input label:"Photos" value:(signal(gallery())) multiple disabled:true width:340

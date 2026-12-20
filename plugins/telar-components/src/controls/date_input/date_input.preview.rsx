@@ -33,7 +33,7 @@ fn presets() -> Vec<DatePreset> {
 A date typed a part at a time, in the order and with the marks the active locale writes one in numbers, or picked from a calendar its button opens; with a range, its first and its last date, the first moving on into the last once typed full, and a picker that closes once the last day is picked. Each part moves on to the next once typed full, steps with Up and Down, and Left and Right walk between them.
 
 [preview "Default" args(picked:Some(day(3, 15))) values(size:ControlSize::Regular) tags:[stateful] matrix:(mode size)]
-date_input label:"Delivery date" value:picked size:size on_change:(|_| {})
+date_input label:"Delivery date" value:picked size:size tone:accent on_change:(|_| {})
 
 [play]
 let month = by_role(Role::SpinButton).named("Month");
@@ -142,3 +142,26 @@ canvas.expect_value(days.clone(), 15.0)?;
 canvas.click(by_role(Role::Button).named("Clear"))?;
 canvas.expect_absent(by_role(Role::Dialog))?;
 canvas.expect(by_role(Role::Button).named("Choose date"))?;
+
+[preview "In a form" values(booked:signal(false)) tags:[stateful] matrix:themes]
+form label:"Book a flight" on_submit:(move || booked.set(true))
+    field required description:"The day you fly out"
+        date_input label:"Departure date"
+    button label:"Book" submit
+    if booked.get()
+        text "Booked"
+
+[play]
+let month = by_role(Role::SpinButton).named("Month");
+canvas.expect_required(month.clone(), true)?;
+canvas.expect_required(by_role(Role::SpinButton).named("Year"), true)?;
+canvas.click(by_role(Role::Button).named("Book"))?;
+canvas.expect_no_text("Booked")?;
+canvas.expect_invalid(month.clone(), true)?;
+canvas.expect_described(month.clone(), "The day you fly out Choose a date.")?;
+canvas.type_text(month.clone(), "12")?;
+canvas.type_text(by_role(Role::SpinButton).named("Day"), "15")?;
+canvas.type_text(by_role(Role::SpinButton).named("Year"), "2024")?;
+canvas.expect_invalid(month, false)?;
+canvas.click(by_role(Role::Button).named("Book"))?;
+canvas.expect_text("Booked")?;

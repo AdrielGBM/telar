@@ -208,6 +208,8 @@ pub enum MissingValue {
     Choice,
     /// A file to pick, as a file input's.
     File,
+    /// A date to pick or type, as a date picker's or a date input's.
+    Date,
 }
 
 impl MissingValue {
@@ -217,6 +219,7 @@ impl MissingValue {
             Self::Check => strings::CHECK_TO_CONTINUE,
             Self::Choice => strings::CHOOSE_ONE,
             Self::File => strings::CHOOSE_A_FILE,
+            Self::Date => strings::CHOOSE_A_DATE,
         }
     }
 }

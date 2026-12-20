@@ -3,10 +3,10 @@
 use std::cell::Cell;
 use std::rc::Rc;
 use telar::{
-    Anchored, Binding, Border, BorderRadius, ChordModifiers, ConsumedKeys, Container, Handler,
-    HasPopup, Key, LayoutError, LayoutItem, LayoutStyle, Modality, NamedKey, NodeId, Overlay,
-    PressAway, Reactive, ReactiveList, Rect, RectStyle, RwSignal, ShapeStyle, StyledContainer,
-    Tone, box_item, children, effect,
+    Anchored, Binding, Border, BorderRadius, Children, ChordModifiers, ConsumedKeys, Container,
+    Handler, HasPopup, Key, LayoutError, LayoutItem, LayoutStyle, Modality, NamedKey, NodeId,
+    Overlay, PressAway, Reactive, ReactiveList, Rect, RectStyle, RwSignal, ShapeStyle,
+    StyledContainer, Tone, box_item, children, effect,
     focus::{self, FocusId, Role},
     memo, signal, track_layout, untrack,
 };
@@ -37,6 +37,19 @@ pub(crate) fn offset(size: ControlSize, token: Option<f32>) -> f32 {
         || shared::popup_offset(size),
         |offset| offset * size.scale(),
     )
+}
+
+/// What the trailing edge of the frame of a control of `size` that drops a list holds: what its caller hands it in `trailing`, then the quiet chevron that says it drops one, which always stands last.
+pub(crate) fn before_chevron(size: ControlSize, trailing: Children) -> Children {
+    Children::new(move || {
+        let mut built = trailing.build()?;
+        built.push(shared::mark(
+            size,
+            || shared::Mark::ChevronDown,
+            |text| text.color.faded(shared::QUIET_ALPHA),
+        )?);
+        Ok(built)
+    })
 }
 
 /// Builds `build`'s overlay while `open` holds, and nothing while it does not: modeled exactly like a reactive `if $open`. Building it lazily is what lets it attach to the layout root, since the page has been laid out by then.
@@ -170,6 +183,8 @@ pub(crate) struct ListBox<T: RowKey> {
     pub offset: fn(ControlSize) -> f32,
     /// The field the rows are searched with, for a list searched by typing, which takes the keyboard while the list is open. `None` for a list walked from the trigger alone.
     pub search: Option<Searching>,
+    /// Whether more choices are on their way: said under the rows, beside a spinner, while it reads true.
+    pub loading: Reactive<bool>,
 }
 
 /// Where the cursor lands as a shut list opens.
@@ -462,6 +477,7 @@ pub(crate) fn list_box<T: RowKey>(
         width,
         offset,
         search,
+        loading,
     } = props;
     let dropped = Dropped::shut();
     let Dropped {
@@ -594,34 +610,37 @@ pub(crate) fn list_box<T: RowKey>(
         },
         move |options, row_height, list| {
             let field = signal(None);
-            let head = match (&search, options.state.query()) {
-                (Some(searching), Some(query)) => Some(search::head(
+            let matches: Rc<dyn Fn() -> bool> = {
+                let options = options.clone();
+                Rc::new(move || options.shows_any())
+            };
+            let lead: Rc<dyn Fn() -> f32> = {
+                let options = options.clone();
+                Rc::new(move || options.lead(size))
+            };
+            let status = match (&search, options.state.query()) {
+                (Some(searching), Some(query)) => search::head(
                     Searched {
                         query,
-                        matches: {
-                            let options = options.clone();
-                            Rc::new(move || options.shows_any())
-                        },
+                        matches,
                         pointed: {
                             let options = options.clone();
                             Rc::new(move || options.state.cursor_control())
                         },
-                        lead: {
-                            let options = options.clone();
-                            Rc::new(move || options.lead(size))
-                        },
+                        lead,
                         row_height,
+                        loading: loading.clone(),
                     },
                     searching,
                     size,
                     Rc::clone(&on_key),
                     list,
                     field,
-                )?),
-                _ => None,
+                )?,
+                _ => search::loading(loading.clone(), matches, lead, row_height, size)?,
             };
             Ok(Beside {
-                search: head,
+                search: Some(status),
                 keyboard: field.peek().unwrap_or(trigger_id),
             })
         },

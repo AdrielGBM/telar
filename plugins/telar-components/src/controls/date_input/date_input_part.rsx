@@ -5,7 +5,7 @@ use crate::controls::date_input::parts::{Parts, localized, number_of, says_all};
 use crate::{shared, strings};
 use telar::focus::{self, Step};
 use telar::{
-    Characters, ControlSize, Direction, Key, ModifiersState, NamedKey, NumericValue,
+    Characters, ControlSize, Direction, Key, ModifiersState, NamedKey, NodeId, NumericValue,
     decimal_digit,
 };
 use telar_i18n::{Calendar, CalendarAlgorithm, Date, DateField, Iso};
@@ -30,6 +30,15 @@ pub(crate) struct Props {
     /// What describes the date, as its field's description.
     #[props(into, default)]
     pub described: Reactive<Option<String>>,
+    /// The box holding what qualifies the field's caption, heard after what else describes the part.
+    #[props(into, default)]
+    pub described_by: Reactive<Option<NodeId>>,
+    /// Whether the field must be filled in, which the part is announced as.
+    #[props(into, default)]
+    pub required: Reactive<bool>,
+    /// What the field's color says, which the caret and the selection are drawn in.
+    #[props(into, default)]
+    pub tone: Reactive<Tone>,
     /// How large the part is drawn.
     #[props(default)]
     pub size: ControlSize,
@@ -148,6 +157,9 @@ let width = (shared::control_height(size) * 0.3 * field.digits() as f32 + shared
     .max(telar::MIN_TARGET);
 let described = props.described.clone();
 let invalid = props.invalid.clone();
+let described_by = props.described_by.clone();
+let required = props.required.clone();
+let tone = props.tone.clone();
 
 [view]
 input value:draft placeholder:placeholder a11y_label:(name()) focus_id:held
@@ -155,4 +167,5 @@ input value:draft placeholder:placeholder a11y_label:(name()) focus_id:held
         font_size:(size.text_scale())em text_align:center height:(shared::control_height(size)) width:width
         on_key:(|key, modifiers| keys(key, modifiers))
         role:spinbutton valued:(reading()) stepped:(|direction| stepped(direction)) assigned:(|value| assigned(value))
-        described:(described.get()) invalid:(invalid.get())
+        described:(described.get()) described_by:(described_by.get()) invalid:(invalid.get()) required:(required.get())
+        accent:(tone.get().color(telar::use_theme_tokens().ink()))

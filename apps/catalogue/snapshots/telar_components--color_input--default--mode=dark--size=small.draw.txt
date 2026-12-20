@@ -50,9 +50,9 @@ element group
                   element textbox
                     matrix 1,0,0,1,45,35
                       clip 0,0 207x24
-                        rect 0,5 45.87x14.7 fill=#ebedf540
+                        rect 0,5 45.87x14.7 fill=#7394ff40
                         text 0,5 207.23x14.7 "d93340" size=12.25 family=sans-serif weight=400 color=#ebedf5ff line-height=1.2 wrap=none
-                        rect 45.87,5 1.5x14.7 fill=#ebedf5ff
+                        rect 45.87,5 1.5x14.7 fill=#7394ffff
                       end
                     end
                   end

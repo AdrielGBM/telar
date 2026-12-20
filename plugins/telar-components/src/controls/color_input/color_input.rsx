@@ -39,6 +39,9 @@ pub struct Props {
     /// What sits in the frame after the hex, before the button that opens the picker, in the input's ink: a glyph, an `icon`, or a control such as a `button`, built as a member of the frame ([`FramedContext`](crate::FramedContext)), so a `button` there rounds its corners concentric with the frame's.
     #[props(default)]
     pub trailing: Children,
+    /// What the field's color says: a named tone, or a color of the caller's (`tone:$theme.brand`), which its caret and the selection in its hex are drawn in. The hex keeps the ink of the region around it.
+    #[props(into, default)]
+    pub tone: Reactive<Tone>,
     /// How large the field and its picker are drawn: the frame's height, padding, text and chip, the caption, and the picker, as [`ControlSize`] works them out.
     #[props(default)]
     pub size: ControlSize,
@@ -172,7 +175,8 @@ captioned size:size label:caption placement:(props.label_placement) note:(props.
                         characters:(Characters::Hex) max_chars:(if alpha { 8 } else { 6 }) select_on_focus
                         grow:1 min_width:0 height:(shared::control_height(size))
                         on_submit:(Some(submit.clone())) on_cancel:(Some(cancel.clone())) on_key:(Some(keys))
-                        described:(described()) invalid:(invalid()) required:(required())
+                        accent:(props.tone.get().color(telar::use_theme_tokens().ink()))
+                        described:(described()) described_by:(note.get()) invalid:(invalid()) required:(required())
             children props.trailing slot:"trailing"
             popover slot:"trailing" control:open label:(props.label.clone()) size:size align:(AnchorAlign::Center) anchor:frame
                 button slot:"trigger" icon:Mark::ChevronDown label:(strings::text(strings::CHOOSE_COLOR)) variant:ghost tone:ink size:size

@@ -25,6 +25,12 @@ pub struct Props {
     /// What the code is called: the caption over the cells, and its name to assistive technology.
     #[props(into)]
     pub label: Reactive<String>,
+    /// Where the caption stands: above the cells (the default) or beside them, at their start. Beside them inside a [`field_group`](crate::field_group), every such caption takes the widest one's width, so the controls line up.
+    #[props(default)]
+    pub label_placement: LabelPlacement,
+    /// What qualifies the caption, drawn after it on its line: a `tag` saying the field is recommended, or in beta. Not part of the name a reader calls the code by: heard after what describes it.
+    #[props(default)]
+    pub label_note: Children,
     /// Leaves the caption undrawn while it stays the name a reader hears.
     #[props(default)]
     pub label_hidden: bool,
@@ -52,12 +58,18 @@ pub struct Props {
     /// Fires with the whole code each time the person changes it, by typing, deleting or pasting.
     #[props(some, default)]
     pub on_change: Option<Handler<fn(String)>>,
+    /// What the code's color says: a named tone, or a color of the caller's (`tone:$theme.brand`), which the cell the next character goes into is framed in while the code holds the keyboard. The characters keep the ink of the region around them.
+    #[props(into, default)]
+    pub tone: Reactive<Tone>,
     /// How large the cells and their characters are drawn.
     #[props(default)]
     pub size: ControlSize,
     /// Whether the code is unavailable: it takes no keys or presses, is skipped by Tab, is announced as disabled, and draws muted.
     #[props(into, default)]
     pub disabled: Reactive<bool>,
+    /// Amends the paint of every cell, the code's **principal surface**: at rest, framing the next character, invalid and disabled. See [`telar::SurfaceStyle`] for when a theme token or [`TextInputTokens`] is the right instrument instead.
+    #[props(some, default)]
+    pub style: Option<SurfaceAmendment>,
 }
 
 let size = props.size;
@@ -81,6 +93,7 @@ let value = match props.on_change.clone() {
     None => value,
 };
 let line: RwSignal<Option<FocusId>> = signal(None);
+let note: RwSignal<Option<telar::NodeId>> = signal(None);
 let member = FieldMember::find();
 let disabled: Rc<dyn Fn() -> bool> = Rc::new(member.disabled(props.disabled.clone()));
 let filled = {
@@ -165,11 +178,15 @@ let pick: Rc<dyn Fn(usize)> = {
     })
 };
 let edge_ink = {
-    let (disabled, invalid) = (Rc::clone(&disabled), Rc::clone(&invalid));
+    let (disabled, invalid, tone) = (
+        Rc::clone(&disabled),
+        Rc::clone(&invalid),
+        props.tone.clone(),
+    );
     move |cell: usize| match (disabled(), invalid(), focused() && active(cell)) {
         (true, _, _) => shared::muted(),
         (false, true, _) => shared::error_ink(),
-        (false, false, true) => Tone::default().color(telar::use_theme_tokens().ink()),
+        (false, false, true) => tone.get().color(telar::use_theme_tokens().ink()),
         (false, false, false) => shared::control_border(),
     }
 };
@@ -181,12 +198,12 @@ let caption = match props.label_hidden {
 };
 
 [view]
-captioned size:size label:caption placement:LabelPlacement::Above required:caption_mark
+captioned size:size label:caption placement:(props.label_placement) note:(props.label_note.clone()) note_id:note required:caption_mark
     row self:start align:center disabled:(disabled())
         input value:value lines:Lines::One a11y_label:$props.label focus_id:line undrawn absolute:fill
                 characters:(props.characters) max_chars:length overwrites_when_full letter_case:(props.letter_case) autofill:(Autofill::OneTimeCode)
                 on_submit:submit
-                described:(described()) invalid:(invalid()) required:(required())
+                described:(described()) described_by:(note.get()) invalid:(invalid()) required:(required())
         row gap:(shared::gap_sm(size)) align:center a11y:hidden
                 on_press:({ let (disabled, pick) = (Rc::clone(&disabled), Rc::clone(&pick)); move || if !disabled() { pick(length) } })
             for (at, group) in cells.clone().into_iter().enumerate()
@@ -197,6 +214,7 @@ captioned size:size label:caption placement:LabelPlacement::Above required:capti
                         col width:(shared::control_height(size)) height:(shared::control_height(size))
                                 font_size:(size.text_scale() * 1.25)em
                                 fill:(shared::surface_alt()) stroke:(edge_ink(cell))
+                                surface:props.style
                                 stroke_width:($tokens.border_width()) radius:($tokens.radius())
                                 frames_focus_of:(if active(cell) { line.get() } else { None })
                                 color:(if disabled() { shared::muted() } else { $text.ink })

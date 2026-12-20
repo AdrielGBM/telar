@@ -536,6 +536,12 @@ impl ViewGen<'_> {
             "the description to read: an expression yielding an `Option<String>`",
             &mut errors,
         );
+        let described_by = self.reading_call(
+            el,
+            "described_by",
+            "the box to read: an expression yielding an `Option<NodeId>`",
+            &mut errors,
+        );
         let positioned = self.reading_call_as(
             el,
             ("positioned", "positioned_by"),
@@ -557,7 +563,9 @@ impl ViewGen<'_> {
             &mut errors,
         );
         let required = self.predicate_call(el, "required");
-        let help = format!("{described}{announces}{invalid}{required}{oriented}{positioned}");
+        let help = format!(
+            "{described}{described_by}{announces}{invalid}{required}{oriented}{positioned}"
+        );
         let focus_target = written_target(el, "focus_id", &mut errors);
         let node_target = written_target(el, "node_id", &mut errors);
         let engagement = ENGAGEMENT_KEYS

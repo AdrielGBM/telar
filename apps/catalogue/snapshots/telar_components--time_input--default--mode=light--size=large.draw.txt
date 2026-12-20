@@ -46,7 +46,7 @@ element group
                     matrix 1,0,0,1,306,293
                       clip 0,0 30x40
                         text 0,9 30.5x21.26 "PM" size=17.72 family=sans-serif weight=400 color=#171a2eff align=center line-height=1.2 wrap=none
-                        rect 28.91,9 1.5x21.26 fill=#171a2eff
+                        rect 28.91,9 1.5x21.26 fill=#4261edff
                       end
                     end
                   end

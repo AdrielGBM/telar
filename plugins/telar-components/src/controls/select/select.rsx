@@ -74,9 +74,18 @@ pub struct Props<T: RowKey> {
     /// A color the washes of the rows of its list are tinted with: a named tone, or a color of the caller's (`tone:$theme.brand`). `ink` (the default) leaves them the theme's own washes, as every list and menu draws them.
     #[props(into)]
     pub tone: Reactive<Tone> = Reactive::Const(Tone::Ink),
+    /// What sits in the frame before the choice held, in the frame's ink: a glyph, an `icon`. It stands as far from the frame's side as from its top and bottom, as a text input's `leading` does.
+    #[props(default)]
+    pub leading: telar::Children,
+    /// What sits in the frame after the choice held, before the mark that says it drops a list, in the frame's ink: a glyph, an `icon`, or a control such as a `button`, built as a member of the frame ([`FramedContext`](crate::FramedContext)), so a `button` there rounds its corners concentric with the frame's.
+    #[props(default)]
+    pub trailing: telar::Children,
     /// Whether the select is unavailable. While true, or while a [`field_group`](crate::field_group) it is in is disabled, it does not open, is skipped by Tab, is announced as disabled, and draws muted.
     #[props(into, default)]
     pub disabled: Reactive<bool>,
+    /// Whether the choices are being fetched: while true, the open list says so under its rows with a spinner, a status a reader hears, as a [`combobox`](crate::combobox)'s does.
+    #[props(into, default)]
+    pub loading: Reactive<bool>,
     /// Runs with the value of the choice picked, whenever one is.
     #[props(some, default)]
     pub on_change: Option<Handler<fn(T)>>,
@@ -105,6 +114,9 @@ let label_hidden = props.label_hidden;
 let placeholder = props.placeholder;
 let tone = props.tone;
 let disabled = props.disabled;
+let leading = props.leading;
+let trailing = props.trailing;
+let loading = props.loading;
 let on_change = props.on_change;
 let style = props.style;
 let search = props.search.then(|| {
@@ -200,6 +212,7 @@ let Opening {
         width: SelectTokens::current_width,
         offset: SelectTokens::current_offset,
         search,
+        loading,
     },
     trigger,
 )?;
@@ -242,13 +255,8 @@ let frame = telar::Children::one(move || {
                 let held = std::cell::Cell::new(Some(held));
                 move || Ok(held.take().expect("a select's control is placed once"))
             }))
-            .trailing(telar::Children::one(move || {
-                shared::mark(
-                    size,
-                    || shared::Mark::ChevronDown,
-                    |text| text.color.faded(shared::QUIET_ALPHA),
-                )
-            }))
+            .leading(leading.clone())
+            .trailing(dropdown::before_chevron(size, trailing.clone()))
             .build(),
     )?;
     anchor.set(frame.layout_node());

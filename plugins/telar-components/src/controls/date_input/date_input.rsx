@@ -5,6 +5,7 @@ use std::rc::Rc;
 use crate::controls::date_input::date_parts::{DatePartsProps, date_parts};
 use crate::controls::date_input::parts::{Held, Parts, Typed};
 use crate::controls::date_picker::days::{DatePreset, DateRange, Shown, today};
+use crate::forms::field::context::MissingValue;
 use crate::shared::field_member::FieldMember;
 use crate::{
     DatePickerProps, InputFrameProps, LabelPlacement, Mark, PopoverProps, TextInputTokens,
@@ -19,7 +20,7 @@ use telar_i18n::{Calendar, CalendarAlgorithm, Date, DateField, Iso};
 ///
 /// A reader hears it as a group called by its `label`, a range's dates as a group each, named Start date and End date, and each part as a spin button named Day, Month or Year with its number, the month also by its name. A date the calendar does not have, one outside [`min`](Self::min) and [`max`](Self::max) or among the [`unavailable`](Self::unavailable) days, and a range's last date before its first, draw the frame in the danger tone, are announced invalid and leave the value `None`.
 ///
-/// Inside a [`field`](crate::field), it is described by the field's description and errors, announced invalid while there is an error and required while the field is, with the required mark after its caption, and its frame is drawn in the danger tone while invalid. Inside a [`field_group`](crate::field_group), it is disabled while the group is.
+/// Inside a [`field`](crate::field), each of its parts is described by the field's description and errors, announced invalid while there is an error and required while the field is, with the required mark after its caption, and its frame is drawn in the danger tone while invalid. Inside a [`form`](crate::form), a required field whose parts make no date is wrong ("Choose a date."). Inside a [`field_group`](crate::field_group), it is disabled while the group is.
 pub struct Props {
     /// A small caption stacked above the frame, and what a reader calls the field and the picker it opens.
     #[props(into)]
@@ -63,6 +64,9 @@ pub struct Props {
     /// What sits in the frame after the parts, before the button that opens the picker, in the input's ink: a glyph, an `icon`, or a control such as a `button`, built as a member of the frame ([`FramedContext`](crate::FramedContext)), so a `button` there rounds its corners concentric with the frame's.
     #[props(default)]
     pub trailing: Children,
+    /// What the field's color says: a named tone, or a color of the caller's (`tone:$theme.brand`), which the caret and the selection of the part typed into are drawn in. The digits keep the ink of the region around them.
+    #[props(into, default)]
+    pub tone: Reactive<Tone>,
     /// How large the field and its picker are drawn.
     #[props(default)]
     pub size: ControlSize,
@@ -92,6 +96,10 @@ let open = signal(false);
 let note: RwSignal<Option<NodeId>> = signal(None);
 let member = FieldMember::find();
 let unavailable = member.disabled(props.disabled.clone());
+{
+    let held = held.clone();
+    member.missing_when(MissingValue::Date, move || held.dates().is_none());
+}
 let out_of_reach: Rc<dyn Fn(Date<Iso>) -> bool> = {
     let blocked = props.unavailable.clone();
     Rc::new(move |date: Date<Iso>| {
@@ -261,11 +269,13 @@ captioned size:size label:caption placement:(props.label_placement) note:(props.
                             text "–" color:(shared::muted()) a11y:hidden
                         date_parts label:(date_label(at)) parts:date algorithm:algorithm around:(Rc::clone(&around))
                                 walk:(Rc::clone(&walk)) invalid:(field_invalid() || fails_at(at)) described:(described()) size:size
+                                described_by:(note.get()) required:(required()) tone:(props.tone.get())
             else
                 row align:center grow:1 min_width:0 font_size:(size.text_scale())em
                     for (at, date) in typed_dates.clone()
                         date_parts label:(date_label(at)) parts:date algorithm:algorithm around:(Rc::clone(&around))
                                 walk:(Rc::clone(&walk)) invalid:(field_invalid() || fails_at(at)) described:(described()) size:size
+                                described_by:(note.get()) required:(required()) tone:(props.tone.get())
             children props.trailing slot:"trailing"
             popover slot:"trailing" control:open label:(props.label.clone()) size:size align:(AnchorAlign::Center) anchor:frame
                 button slot:"trigger" icon:Mark::Calendar label:(strings::text(strings::CHOOSE_DATE)) variant:ghost tone:ink size:size

@@ -13,6 +13,7 @@ pub(crate) const CHOOSE_COLOR: &str = "choose_color";
 pub(crate) const CHOOSE_DATE: &str = "choose_date";
 pub(crate) const CHOOSE_FILE: &str = "choose_file";
 pub(crate) const CHOOSE_FILES: &str = "choose_files";
+pub(crate) const CHOOSE_A_DATE: &str = "choose_a_date";
 pub(crate) const CHOOSE_A_FILE: &str = "choose_a_file";
 pub(crate) const FILES_CHOSEN: &str = "files_chosen";
 pub(crate) const KILOBYTES: &str = "kilobytes";
@@ -185,6 +186,14 @@ static CATALOG: Catalog = Catalog {
                     locale_tag!("es"),
                     Message::Plain("Marca esta casilla para continuar."),
                 ),
+            ],
+        },
+        Entry {
+            key: CHOOSE_A_DATE,
+            messages: &[
+                (locale_tag!("ar"), Message::Plain("اختر تاريخًا.")),
+                (locale_tag!("en"), Message::Plain("Choose a date.")),
+                (locale_tag!("es"), Message::Plain("Elige una fecha.")),
             ],
         },
         Entry {

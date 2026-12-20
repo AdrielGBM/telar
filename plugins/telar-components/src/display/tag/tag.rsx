@@ -57,6 +57,9 @@ pub struct Props {
     /// Makes the tag a filter too, and fires with the new state on every press.
     #[props(some, default)]
     pub on_toggle: Option<Handler<fn(bool)>>,
+    /// Whether the tag is unavailable. While true it draws muted, in a muted wash where its variant is filled and a muted frame where it is outlined, and is announced as disabled; a filter takes no pointer, key or assistive press and is skipped by Tab, and the control in `action` is disabled with it.
+    #[props(into, default)]
+    pub disabled: Reactive<bool>,
     /// Amends the paint of the tag — its **principal surface** — whatever it does. See [`telar::SurfaceStyle`] for when a theme token or [`TagTokens`] is the right instrument instead.
     #[props(some, default)]
     pub style: Option<SurfaceAmendment>,
@@ -129,17 +132,42 @@ let min_width = if filter.is_some() {
 } else {
     0.0
 };
+let unavailable = {
+    let disabled = props.disabled.clone();
+    move || disabled.get()
+};
+let ink = {
+    let (look, unavailable) = (look.clone(), unavailable.clone());
+    move |around: Color| match unavailable() {
+        true => shared::muted(),
+        false => look.ink(around),
+    }
+};
+let fill = {
+    let (look, unavailable) = (look.clone(), unavailable.clone());
+    move |around: Color| match (unavailable(), look.disabled_fill()) {
+        (true, Some(muted)) => muted,
+        _ => look.fill(around),
+    }
+};
+let frame = {
+    let (look, unavailable) = (look.clone(), unavailable.clone());
+    move |around: Color| match (unavailable(), look.disabled_frame()) {
+        (true, Some(muted)) => muted,
+        _ => look.frame(around),
+    }
+};
 
 [style]
 @body
     align: center
     gap: (shared::gap_sm(size))
     pad_x: ($tokens.pad_x(size))
-    color: (look.ink($text.ink))
+    color: (ink($text.ink))
 
 [view]
 row align:stretch font_size:(size.text_scale() * shared::CAPTION_RATIO)em text_wrap:nowrap surface:props.style
-        fill:(look.fill($text.ink)) stroke:(look.frame($text.ink))
+        fill:(fill($text.ink)) stroke:(frame($text.ink)) disabled:(unavailable())
         radius:(corner()) stroke_width:($tokens.border_width())
     row @body role:(filter.is_some().then_some(Role::Button)) toggled:filter cursor:pointer on_press:(press.clone())
             min_height:(body_height(size, filter.is_some())) min_width:(min_width)
@@ -152,5 +180,5 @@ row align:stretch font_size:(size.text_scale() * shared::CAPTION_RATIO)em text_w
         text "{$props.label}"
         children props.trailing
     // The ink is declared on each part rather than on the tag, so every part reads the ink of the place the tag sits in rather than the one it works out from it.
-    row align:center pad_end:(action_end()) color:(look.ink($text.ink))
+    row align:center pad_end:(action_end()) color:(ink($text.ink))
         children props.action member_of:own_frame

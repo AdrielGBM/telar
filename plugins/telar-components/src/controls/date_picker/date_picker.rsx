@@ -8,6 +8,7 @@ use crate::controls::date_picker::date_picker_period::{
 use crate::controls::date_picker::days::{
     DatePreset, DateRange, Month, Periods, Picks, Shown, View, iso_key,
 };
+use crate::forms::field::context::MissingValue;
 use crate::shared::field_member::FieldMember;
 
 use crate::{Mark, shared, strings};
@@ -24,6 +25,8 @@ const GROWTH: f32 = 1.5;
 /// Its title is a button that lays out the months of the year in place of the days, to turn them to one, and pressed again a span of twelve years; the arrows beside it turn the months, the years or the spans. Several months shown side by side wrap below each other where the width runs out.
 ///
 /// A reader hears each month as a grid named by the month and year, each day by its full date, the day picked as selected, today as the current date, and a day out of reach as unavailable. Tab reaches the day picked, or today, or the first day shown; the arrows step a day along a week and a week down a column, Home and End go to either end of the week, Page Up and Page Down a month back and on, and with Shift a year, turning the months shown as they go. Laid out as months or years, the arrows walk them in rows of three and Page Up and Page Down turn a year or a span.
+///
+/// Inside a [`field`](crate::field), the group holding its days is described by the field's description and errors, announced invalid while there is an error, and while the field is required a reader hears "Required" first in what describes it, since a group is not filled in itself; its label is a name and not a caption, so no mark is drawn. Inside a [`form`](crate::form), a required picker with no day picked is wrong ("Choose a date."). Inside a [`field_group`](crate::field_group), it is disabled while the group is.
 pub struct Props {
     /// What a reader calls the date picker, as a whole.
     #[props(into)]
@@ -75,10 +78,19 @@ pub struct Props {
 let size = props.size;
 let algorithm = props.calendar;
 let calendar = move || Calendar::current(algorithm);
-let disabled: Rc<dyn Fn() -> bool> =
-    Rc::new(FieldMember::find().disabled(props.disabled.clone()));
+let member = FieldMember::find();
+let disabled: Rc<dyn Fn() -> bool> = Rc::new(member.disabled(props.disabled.clone()));
+let invalid = member.invalid();
+let described = member.group_description();
 let value = props.value.unwrap_or_else(|| signal(None).into());
 let range = props.range;
+{
+    let (range, value) = (range.clone(), value.clone());
+    member.missing_when(MissingValue::Date, move || match &range {
+        Some(range) => range.with(Option::is_none),
+        None => value.with(Option::is_none),
+    });
+}
 let picked = {
     let (range, value) = (range.clone(), value.clone());
     move || match &range {
@@ -370,7 +382,7 @@ row gap:(shared::gap_lg(size)) align:start justify:center wrap
                         selected:chosen
                         disabled:(unavailable() || !within_reach(preset.picks()))
                         on_press:(move || apply(preset.picks()))
-    col role:namedgroup a11y_label:$props.label gap:(shared::gap_sm(size)) grow:1 min_width:grid_width
+    col role:namedgroup a11y_label:$props.label described:(described()) invalid:(invalid()) gap:(shared::gap_sm(size)) grow:1 min_width:grid_width
             font_size:(size.text_scale())em color:(if unavailable() { shared::muted() } else { $text.ink })
         row align:center gap:(shared::gap_xs(size))
             button icon:Mark::ChevronBack label:(previous()) variant:ghost tone:ink size:size

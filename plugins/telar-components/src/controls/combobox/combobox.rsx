@@ -87,6 +87,9 @@ pub struct Props<T: RowKey> {
     /// What sits in the frame before the tags and the text, in the frame's ink: a glyph, an `icon`. It stands as far from the frame's side as from its top and bottom, as a text input's `leading` does.
     #[props(default)]
     pub leading: telar::Children,
+    /// What sits in the frame after the text, and after the clear button where there is one, before the mark that says it drops a list, in the frame's ink: a glyph, an `icon`, or a control such as a `button`, built as a member of the frame ([`FramedContext`](crate::FramedContext)), so a `button` there rounds its corners concentric with the frame's.
+    #[props(default)]
+    pub trailing: telar::Children,
     /// Whether the combobox is unavailable. While true, or while a [`field_group`](crate::field_group) it is in is disabled, it takes no typing, does not open, is skipped by Tab, is announced as disabled, and draws muted.
     #[props(into, default)]
     pub disabled: Reactive<bool>,
@@ -220,6 +223,7 @@ let label_hidden = props.label_hidden;
 let placeholder = props.placeholder;
 let tone = props.tone;
 let leading = props.leading;
+let caller_trailing = props.trailing;
 let disabled = props.disabled;
 let loading = props.loading;
 let style = props.style;
@@ -546,9 +550,9 @@ let holder = dropdown::drop_list(
                     Rc::new(move || options.lead(size))
                 },
                 row_height,
+                loading: loading.clone(),
             },
             empty.clone(),
-            loading.clone(),
             size,
         )?;
         Ok(Beside {
@@ -593,13 +597,7 @@ let chips = match several {
 };
 let holding =
     move || text.with(|text| !text.is_empty()) || chosen.with(|chosen| !chosen.is_empty());
-let trailing = telar::Children::one(move || {
-    shared::mark(
-        size,
-        || shared::Mark::ChevronDown,
-        |text| text.color.faded(shared::QUIET_ALPHA),
-    )
-});
+let trailing = dropdown::before_chevron(size, caller_trailing);
 
 member.prefers_width(move || ComboboxTokens::current_width(size));
 let has_caption = !label_hidden;

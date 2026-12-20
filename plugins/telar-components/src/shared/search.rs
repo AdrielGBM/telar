@@ -47,9 +47,11 @@ pub(crate) struct Searched {
     pub(crate) lead: Rc<dyn Fn() -> f32>,
     /// How tall a row stands, which what is said in their place stands as.
     pub(crate) row_height: f32,
+    /// Whether more rows are on their way, fetched for the query: said under the rows while it reads true, in place of saying none matches.
+    pub(crate) loading: Reactive<bool>,
 }
 
-/// The field over the rows `searched` describes, and the status said in their place while its query finds none, set apart from the rows by the gap a control keeps from what it heads.
+/// The field over the rows `searched` describes, and the status said under them while more are on their way or in their place while its query finds none, set apart from the rows by the gap a control keeps from what it heads.
 ///
 /// The field holds what is typed as the host's query and answers `keys` before it acts on them itself, so the arrows, Enter and Escape do in it what they do to the list. It points a reader at the row the cursor is on, and names the list `controlled` as the one it controls, only while there is a list to name: while nothing matches there is none. `field` receives its id in the order Tab walks.
 pub(crate) fn head(
@@ -66,6 +68,7 @@ pub(crate) fn head(
         pointed,
         lead,
         row_height,
+        loading,
     } = searched;
     let pointing = {
         let matches = Rc::clone(&matches);
@@ -92,11 +95,14 @@ pub(crate) fn head(
     place_item(input.layout_node(), |style| {
         style.width(SizeDimension::Percent(1.0))
     });
-    let shown = Rc::clone(&matches);
+    let says = {
+        let (matches, loading) = (Rc::clone(&matches), loading.clone());
+        Rc::new(move || loading.get() || !matches())
+    };
     let status = status(
         size,
-        searching.empty.clone(),
-        None,
+        Some(searching.empty.clone()),
+        loading,
         Rc::clone(&matches),
         lead,
         row_height,
@@ -104,37 +110,53 @@ pub(crate) fn head(
     Ok(popup::Search {
         field: Some(input),
         status,
-        says: Rc::new(move || !shown()),
+        says,
         matches,
         gap: crate::shared::gap_md(size),
     })
 }
 
-/// What a list searched by what is typed into the control it drops from stands beside: no field of its own, and under its rows the status of the search, `empty` while it finds none of them and the localized `telar_components.loading` beside a spinner while `loading` reads true, its rows still shown. `searched` describes the rows and their query as [`head`] takes them.
+/// What a list searched by what is typed into the control it drops from stands beside: no field of its own, and under its rows the status of the search, `empty` while it finds none of them and the localized `telar_components.loading` beside a spinner while `searched` says more are on their way, its rows still shown. `searched` describes the rows and their query as [`head`] takes them.
 pub(crate) fn typed(
     searched: Searched,
     empty: Reactive<String>,
-    loading: Reactive<bool>,
     size: ControlSize,
 ) -> Result<popup::Search, LayoutError> {
     let Searched {
         matches,
         lead,
         row_height,
+        loading,
         ..
     } = searched;
+    beside_rows(size, Some(empty), loading, matches, lead, row_height)
+}
+
+/// What a list walked from its trigger alone, searched by nothing, stands beside: under its rows the localized `telar_components.loading` beside a spinner while `loading` reads true, its rows still shown, and nothing else. `matches` says whether it has any row, `lead` and `row_height` how its rows stand, as [`Searched`] says them.
+pub(crate) fn loading(
+    loading: Reactive<bool>,
+    matches: Rc<dyn Fn() -> bool>,
+    lead: Rc<dyn Fn() -> f32>,
+    row_height: f32,
+    size: ControlSize,
+) -> Result<popup::Search, LayoutError> {
+    beside_rows(size, None, loading, matches, lead, row_height)
+}
+
+/// The status said under a list's rows with no field over them, set apart by the gap between a control's parts: that more are on their way while `loading` reads true, else `empty`, if there is one, while `matches` finds none.
+fn beside_rows(
+    size: ControlSize,
+    empty: Option<Reactive<String>>,
+    loading: Reactive<bool>,
+    matches: Rc<dyn Fn() -> bool>,
+    lead: Rc<dyn Fn() -> f32>,
+    row_height: f32,
+) -> Result<popup::Search, LayoutError> {
     let says = {
-        let (matches, loading) = (Rc::clone(&matches), loading.clone());
-        Rc::new(move || loading.get() || !matches())
+        let (matches, loading, empty) = (Rc::clone(&matches), loading.clone(), empty.is_some());
+        Rc::new(move || loading.get() || (empty && !matches()))
     };
-    let status = status(
-        size,
-        empty,
-        Some(loading),
-        Rc::clone(&matches),
-        lead,
-        row_height,
-    )?;
+    let status = status(size, empty, loading, Rc::clone(&matches), lead, row_height)?;
     Ok(popup::Search {
         field: None,
         status,
@@ -151,22 +173,20 @@ enum Said {
     NothingFound,
 }
 
-/// The status said beside rows searched by typing, a row as tall as theirs lined up with their labels: that more are on their way while `loading` reads true, else `empty` while `matches` finds none, else nothing.
+/// The status said beside rows searched by typing, a row as tall as theirs lined up with their labels: that more are on their way while `loading` reads true, else `empty`, if there is one, while `matches` finds none, else nothing.
 fn status(
     size: ControlSize,
-    empty: Reactive<String>,
-    loading: Option<Reactive<bool>>,
+    empty: Option<Reactive<String>>,
+    loading: Reactive<bool>,
     matches: Rc<dyn Fn() -> bool>,
     lead: Rc<dyn Fn() -> f32>,
     row_height: f32,
 ) -> Result<Box<dyn LayoutItem>, LayoutError> {
-    let said = move || {
-        let loading = loading.as_ref().is_some_and(Reactive::get);
-        match (loading, matches()) {
-            (true, _) => vec![Said::Loading],
-            (false, false) => vec![Said::NothingFound],
-            (false, true) => Vec::new(),
-        }
+    let says_empty = empty.is_some();
+    let said = move || match (loading.get(), says_empty && !matches()) {
+        (true, _) => vec![Said::Loading],
+        (false, true) => vec![Said::NothingFound],
+        (false, false) => Vec::new(),
     };
     let list = ReactiveList::with_style(
         LayoutStyle::column(),
@@ -188,7 +208,12 @@ fn status(
                         Ok(box_item(telar::Accessible::a11y_hidden(shown)))
                     }),
                 ),
-                Said::NothingFound => (empty.clone(), Children::default()),
+                Said::NothingFound => (
+                    empty
+                        .clone()
+                        .expect("only a list with words for no match says it"),
+                    Children::default(),
+                ),
             };
             let status = list::status_row(size, label, marker, Rc::clone(&lead), row_height)?;
             Ok(box_item(status))
