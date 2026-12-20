@@ -128,8 +128,6 @@ fn semantics() -> Semantics {
             current: true,
         }),
         label: Some("Settings".into()),
-        fallback_label: Some("Preferences".into()),
-        part_of_control: true,
         description: Some("Where the app is set up".into()),
         focused: true,
         toggled: Some(Toggle::Mixed),

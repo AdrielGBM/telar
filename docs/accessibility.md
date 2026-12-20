@@ -4,12 +4,11 @@ Most of what a screen reader needs Telar derives on its own: the role of a contr
 does or from `role:`, its state from the widget, and its name from the text it draws. Three things only
 the application knows, and it says them with attributes that any built-in tag takes (`text`, `col`,
 `row`, `grid`, `box`, `svg`, `path`, `canvas`, `scroll`, `input`; an `image` takes `alt:` in place of
-`a11y_label:` and `a11y_fallback_label:`, and a `scroll` takes no `a11y_fallback_label:`):
+`a11y_label:`):
 
 | Attribute | Value | Means |
 | --- | --- | --- |
 | `a11y_label:` | `"text"`, `t!("key")`, or an expression reading `$state` | The name assistive technology reads for the box. Re-read when what it reads changes, so a translated name follows the locale. |
-| `a11y_fallback_label:` | as `a11y_label:` | The name the box goes by while nothing else names it: no `a11y_label:`, and no named box around it that holds it as its one control. A field calls itself by its placeholder this way. An empty one is no name. |
 | `lang:` | a BCP 47 tag, `"ja"`, `"es-CL"`, checked when the `.rsx` is transpiled; or an expression that is a `LocaleTag` | The language of the box and everything under it. The nearest one wins. |
 | `a11y:hidden` | — | Assistive technology skips the box and its whole subtree. It is still drawn and still answers the pointer. |
 
@@ -82,7 +81,7 @@ A call keeps these keys for itself — `a11y_label`, `lang`, `a11y`, `role`, `sl
 `#[derive(Props)]` refuses a field named after one, saying what the key does on a call.
 
 From Rust the same are methods of `telar::Accessible`, which every widget with a layout node has:
-`.a11y_label(|| …)`, `.a11y_fallback_label(|| …)`, `.lang(|| …)`, `.a11y_hidden()` and `.a11y_role(Role::…)`, which in a debug build panics
+`.a11y_label(|| …)`, `.lang(|| …)`, `.a11y_hidden()` and `.a11y_role(Role::…)`, which in a debug build panics
 on a role a call could not say (`Role::is_annotatable`).
 
 ## Pictures
@@ -132,16 +131,10 @@ On a box with no role of its own, the name does replace the words it draws: a co
 again beside it. A control inside such a box keeps its own name and stays reachable; only the text no control
 owns is left out, and a paragraph holding a link is kept to be read around the link.
 
-A named box with no role of its own that holds exactly one control and draws nothing beside it names that
-control, as a `<label>` around a field does, on every target (`Role::lends_name_to_control`): the box is not
-read under its own name, and the control is. The parts of a control, such as a field's clear button or a spin
-button's step buttons, are no controls of their own here, so a box around a spin button and its steps names the
-spin button; a control that is only no Tab stop right now, as an item of a roving group, still counts, and a box
-around two controls names itself. The control takes the name in place of a fallback it goes by — an `input`'s
-placeholder, said with `a11y_fallback_label:` in a view or `.a11y_fallback_label(|| …)` from Rust, or the words a
-control whose words show its value draws (a slider, a spin button, a select) — and keeps a name of its own, so a
-control of the catalog, named by its required `label`, keeps that name whatever box is around it. A
-control named by what it shows, such as a tab, is read with the box's name before its words.
+A named box never names a control inside it, whatever it holds: a box with no role of its own around one
+control is read under its own name, as any named box is, and the control is named as it would be without
+the box. A control of the catalog is named by its required `label`; a built-in control tag, such as an `input`, by
+an `a11y_label:` of its own. The accessibility check reports a control left with no name as `unnamed-control`.
 
 ## Ruby
 
@@ -339,8 +332,7 @@ entering it hears its name and whether it is invalid, then what describes it: th
 (the catalog's "Required.", in the reader's locale), its description and its error. A group is not filled in
 itself and no one of its members is required on its own, so required is no state of the group: a document has
 no `aria-required` for a `group`, and every target says it the same way, in the description. Its members are
-read inside it. Unlike a named plain box, it never lends its name to a lone control inside it and
-its name never replaces the words it holds. A member wrapped in a `field` of its own is described by that field.
+read inside it. Unlike a named plain box, its name never replaces the words it holds. A member wrapped in a `field` of its own is described by that field.
 
 | Target | A field group |
 | --- | --- |
@@ -937,8 +929,7 @@ document's `<h2>` is: a heading of its level named by what it holds, in draw ord
 a document makes of it, and so is a table's `cell` or `columnheader` that is no control, as a `<td>` is. Its words count as they are; a control counts by its own name, its words or the name it was
 given, except a field, a select or a range, which counts by its value, as a document reads a control inside a name;
 and a heading inside it counts by that heading's name. A box named inside it counts by its name in place of
-everything inside that box, a progress bar by its reading instead, and a box that only wraps one control counts by
-that control's name. A box with no role of its own that draws words of its own is read as its name in place of those
+everything inside that box, a progress bar by its reading instead. A box with no role of its own that draws words of its own is read as its name in place of those
 words, though, and the controls and named boxes inside it still count after its name, as a document says that name
 as text there and keeps the controls. A box given no name that a browser does not look into while naming a heading
 adds nothing of what it holds: a `banner`, `navigation`, `main`, `complementary`, `search`, `form`, `article`,

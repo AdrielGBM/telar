@@ -99,12 +99,18 @@ fn stateful_control(
 /// One of everything an application builds most of its screens from.
 ///
 /// `platform-desktop/src/accessibility.test.rs` builds the same screen from `ui-core` primitives standing in for the catalog's button, field and checkbox, so a change here is mirrored there.
-/// A number input and a select, each in a box the application named: the box is the only name either control has.
+/// A number input and a select, each named by a label it keeps for readers alone.
 fn labeled_fields() -> Result<Vec<Box<dyn LayoutItem>>, LayoutError> {
-    let speed = number_input(NumberInputProps::props().build())?;
-    let speed = Container::new(LayoutStyle::new(), vec![speed])?.a11y_label(|| "Speed");
+    let speed = number_input(
+        NumberInputProps::props()
+            .label("Speed")
+            .label_hidden(true)
+            .build(),
+    )?;
     let size = select(
         SelectProps::props()
+            .label("Size")
+            .label_hidden(true)
             .value(telar::signal(Some("small")))
             .children(markup(|rows| {
                 let small = OptionProps::props().value("small").label("Small").build();
@@ -114,8 +120,7 @@ fn labeled_fields() -> Result<Vec<Box<dyn LayoutItem>>, LayoutError> {
             }))
             .build(),
     )?;
-    let size = Container::new(LayoutStyle::new(), vec![size])?.a11y_label(|| "Size");
-    Ok(vec![box_item(speed), box_item(size)])
+    Ok(vec![speed, size])
 }
 
 fn controls() -> Result<Box<dyn LayoutItem>, LayoutError> {
@@ -694,9 +699,9 @@ fn the_tabs_sit_in_a_named_tab_list() {
     );
 }
 
-/// A box the application named around a scrub field or a select names the control inside, which is where a reader looks for it.
+/// A scrub field and a select whose labels are kept for readers alone are still named by them, on the control, which is where a reader looks for its name.
 #[wasm_bindgen_test]
-fn a_named_box_around_a_field_names_the_field() {
+fn a_field_with_a_hidden_label_is_named_by_it() {
     focus::clear();
     let host = render();
     for (role, name) in [("spinbutton", "Speed"), ("combobox", "Size")] {
@@ -706,12 +711,6 @@ fn a_named_box_around_a_field_names_the_field() {
             .unwrap_or_else(|| panic!("the {role} is in the document"));
         assert_eq!(control.get_attribute("aria-label").as_deref(), Some(name));
     }
-    let groups = host
-        .query_selector_all(
-            r#"[role="group"][aria-label="Speed"], [role="group"][aria-label="Size"]"#,
-        )
-        .expect("a valid selector");
-    assert_eq!(groups.length(), 0, "the wrapper does not name itself too");
 }
 
 fn key(key: telar::NamedKey) {
@@ -1318,6 +1317,8 @@ fn everyday() -> Result<Vec<Box<dyn LayoutItem>>, LayoutError> {
     )?;
     let search = text_input(
         TextInputProps::props()
+            .label("Search")
+            .label_hidden(true)
             .placeholder("Search")
             .leading(telar::Children::one(|| {
                 glyph(GlyphProps::props().shape(Mark::Search).build())
@@ -1355,7 +1356,7 @@ fn data() -> Result<Vec<Box<dyn LayoutItem>>, LayoutError> {
         ListProps::props()
             .children(rows)
             .selection(Selection::Many {
-                rows: telar::signal(vec!["c1".to_string()]),
+                rows: telar::signal(vec!["c1".to_string()]).into(),
                 active: None,
             })
             .label("Contacts")

@@ -94,9 +94,19 @@ fn a_control_that_draws_no_words_is_unnamed() {
     fn named_by_the_app(_: &PreviewCtx) -> Built {
         column(vec![button(None, 40.0, 40.0).a11y_label(|| "Save")])
     }
+    fn inside_a_named_box(_: &PreviewCtx) -> Built {
+        let named = Container::new(LayoutStyle::new(), vec![button(None, 40.0, 40.0)])?
+            .a11y_label(|| "Save");
+        column(vec![box_item(named)])
+    }
     assert_eq!(found(&report(icon_only), Rule::UnnamedControl), 1);
     assert_eq!(found(&report(labeled), Rule::UnnamedControl), 0);
     assert_eq!(found(&report(named_by_the_app), Rule::UnnamedControl), 0);
+    assert_eq!(
+        found(&report(inside_a_named_box), Rule::UnnamedControl),
+        1,
+        "a box around a control names the box, never the control"
+    );
 }
 
 fn chart() -> crate::Canvas {

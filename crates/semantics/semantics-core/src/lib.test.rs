@@ -186,7 +186,6 @@ fn an_annotation_names_a_box_over_what_the_widget_derived() {
     assert!(derived.label.is_none(), "a picture has no name of its own");
     let annotation = Annotation {
         label: Some("Company logo".into()),
-        fallback_label: Some("Logo".into()),
         role: None,
         lang: Some(crate::locale_tag!("es")),
         direction: None,
@@ -200,7 +199,6 @@ fn an_annotation_names_a_box_over_what_the_widget_derived() {
     let said = derived.annotated(&annotation);
     assert_eq!(said.role, Role::Drawing, "the role is still the widget's");
     assert_eq!(said.label.as_deref(), Some("Company logo"));
-    assert_eq!(said.fallback_label.as_deref(), Some("Logo"));
     assert_eq!(said.lang, Some(crate::locale_tag!("es")));
     assert_eq!(said.anchor.as_deref(), Some("logo"));
     assert!(!said.hidden);
@@ -395,15 +393,6 @@ fn what_a_control_opens_is_part_of_what_it_says_and_reads_as_the_aria_word() {
     assert_eq!(HasPopup::Menu.as_str(), "menu");
     assert_eq!(HasPopup::ListBox.as_str(), "listbox");
     assert_eq!(HasPopup::Dialog.as_str(), "dialog");
-}
-
-#[test]
-fn only_a_role_less_box_around_exactly_one_control_lends_its_name() {
-    assert!(Role::Group.lends_name_to_control(false, 1));
-    assert!(!Role::Group.lends_name_to_control(true, 1));
-    assert!(!Role::Group.lends_name_to_control(false, 0));
-    assert!(!Role::Group.lends_name_to_control(false, 2));
-    assert!(!Role::TabList.lends_name_to_control(false, 1));
 }
 
 #[test]

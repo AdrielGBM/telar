@@ -434,8 +434,6 @@ impl Wire for Link {
 wire_struct!(Semantics {
     role,
     label,
-    fallback_label,
-    part_of_control,
     description,
     focused,
     toggled,

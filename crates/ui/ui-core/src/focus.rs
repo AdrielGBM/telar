@@ -177,7 +177,7 @@ impl Stop {
 pub enum ReachedBy {
     /// The cursor of the owner that presents it, as a toolbar's item or a tree's row: the handler moves that cursor onto the control, and is what a reader moving to it runs.
     Owner(Handler),
-    /// The control it is a part of, as a text input's clear button or a number input's step buttons: that control does from the keyboard what the part does, so nothing moves to the part, a reader presses it where it is, and a box naming what it holds counts that control alone ([`Role::lends_name_to_control`]).
+    /// The control it is a part of, as a text input's clear button or a number input's step buttons: that control does from the keyboard what the part does, so nothing moves to the part, and a reader presses it where it is.
     Control,
 }
 
@@ -941,11 +941,6 @@ pub fn register_presented(id: FocusId, node: NodeId, role: Role, reach: impl Int
         }
         ReachedBy::Control => register_node(id, FocusKind::Widget, Some(node), role, Stop::Part),
     }
-}
-
-/// Whether the control `id` is a part of the control it is built inside ([`ReachedBy::Control`]).
-fn is_part_of_control(id: FocusId) -> bool {
-    with_focus_ref(|s| s.entry(id).is_some_and(|e| matches!(e.stop, Stop::Part)))
 }
 
 /// Registers a box that holds focus when it is given it and is never a Tab stop, announced as `role`: a dialog holding nothing to start on, which [`pass_to_first_in`] hands the keyboard to itself, so its first Escape closes it rather than a tooltip of the first control inside.
@@ -2122,8 +2117,6 @@ pub struct Exposed {
     pub supports: ActionSupport,
     /// The box whose words say more of it, after its own description. See [`set_described_by`].
     pub described_by: Option<NodeId>,
-    /// Whether it is a part of the control it is built inside ([`ReachedBy::Control`]), which a box naming what it holds does not count as a control of its own.
-    pub part_of_control: bool,
 }
 
 /// The focusables a screen reader should be told about, in the order they registered; a scroll area only while it is a stop of its own.
@@ -2201,7 +2194,6 @@ pub fn exposed() -> Vec<Exposed> {
                     multiselectable: outline.multiselectable,
                     supports,
                     described_by: described_by_state(id),
-                    part_of_control: is_part_of_control(id),
                 })
             },
         )
@@ -2464,7 +2456,6 @@ pub(crate) fn describe(id: FocusId, semantics: &mut renderer_core::Semantics) {
         .map(|node| renderer_core::ElementId(node.into()));
     semantics.described_by =
         described_by_state(id).map(|node| renderer_core::ElementId(node.into()));
-    semantics.part_of_control = is_part_of_control(id);
     semantics.focusable = Some(focusable(id));
 }
 

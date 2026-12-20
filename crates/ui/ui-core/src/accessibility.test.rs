@@ -720,11 +720,6 @@ fn drawing(caption: &'static str) -> StyledContainer {
     .unwrap()
 }
 
-/// A button `caption` built as a part of the control it sits in, as a number input's step buttons are.
-fn part(caption: &'static str) -> StyledContainer {
-    drawing(caption).presented(Role::Button, focus::ReachedBy::Control)
-}
-
 /// A box with no role named `name` around `items`.
 fn named_box(name: &'static str, items: Vec<Box<dyn LayoutItem>>) -> Container {
     use crate::annotation::Accessible;
@@ -785,28 +780,9 @@ fn a_named_group_does_not_rename_the_control_inside_it() {
     );
 }
 
-/// A named box with no role that only wraps a control is that control's name, the way a `<label>` around a field is: a widget built as a box around its control is named by naming the widget.
+/// A named box with no role is a group of its own, whether it holds one control, several, or words beside its control: its name is read on its own and renames none of them, so a control is named only by what it draws or by a name of its own.
 #[test]
-fn a_named_wrapper_names_the_one_control_it_wraps() {
-    use crate::annotation::Accessible;
-    reset_layout_runtime();
-    focus::clear();
-    let wrapper = Container::new(
-        LayoutStyle::new().flex_row(),
-        vec![box_item(drawn_tab("2"))],
-    )
-    .unwrap()
-    .a11y_label(|| "size");
-    let root = Container::new(LayoutStyle::new().flex_column(), vec![box_item(wrapper)]).unwrap();
-
-    let nodes = snapshot_of(root);
-    assert_eq!(names_of(&nodes, Role::Tab), ["size 2"]);
-    assert!(!read_on_its_own(&nodes, "size"), "{nodes:?}");
-}
-
-/// A named box with no role that holds more than one control, or words beside its control, is a group of its own: its name is read on its own and renames none of them.
-#[test]
-fn a_named_box_holding_more_than_a_control_names_itself() {
+fn a_named_box_names_itself_and_never_the_controls_inside_it() {
     use crate::annotation::Accessible;
     reset_layout_runtime();
     focus::clear();
@@ -831,147 +807,30 @@ fn a_named_box_holding_more_than_a_control_names_itself() {
     )
     .unwrap()
     .a11y_label(|| "Fixed bar");
+    let page = named_box("Page", vec![box_item(drawn_tab("2"))]);
+    let speed = named_box("Speed", vec![box_item(drawing("40").stop(Role::Slider))]);
     let root = Container::new(
         LayoutStyle::new().flex_column(),
-        vec![box_item(pair), box_item(bar)],
+        vec![
+            box_item(pair),
+            box_item(bar),
+            box_item(page),
+            box_item(speed),
+        ],
     )
     .unwrap();
 
     let nodes = snapshot_of(root);
     let mut tabs = names_of(&nodes, Role::Tab);
     tabs.sort();
-    assert_eq!(tabs, ["Advanced", "General", "Tap"]);
-    assert!(read_on_its_own(&nodes, "Sections"), "{nodes:?}");
-    assert!(read_on_its_own(&nodes, "Fixed bar"), "{nodes:?}");
-}
-
-/// The parts of a control, such as a number input's step buttons, are no controls of their own to a named box around it: the box still names the control alone, and each part keeps its own name.
-#[test]
-fn a_named_box_names_the_control_whatever_parts_it_has() {
-    reset_layout_runtime();
-    focus::clear();
-    let speed = named_box(
-        "Speed",
-        vec![
-            box_item(drawing("0").stop(Role::SpinButton)),
-            box_item(part("Decrease")),
-            box_item(part("Increase")),
-        ],
-    );
-    let root = Container::new(LayoutStyle::new().flex_column(), vec![box_item(speed)]).unwrap();
-
-    let nodes = snapshot_of(root);
-    assert_eq!(names_of(&nodes, Role::SpinButton), ["Speed"]);
-    let mut buttons = names_of(&nodes, Role::Button);
-    buttons.sort();
-    assert_eq!(buttons, ["Decrease", "Increase"]);
-    assert!(!read_on_its_own(&nodes, "Speed"), "{nodes:?}");
-}
-
-/// A control a person reaches on its own counts beside the one a box holds, whether or not it is a Tab stop right now: a box around a field and a button, or around the items of a roving group, names itself.
-#[test]
-fn a_named_box_around_two_controls_keeps_its_name_whatever_their_tab_stops() {
-    reset_layout_runtime();
-    focus::clear();
-    let row = reactive_core::signal(None::<NodeId>);
-    let group = crate::RovingGroup::new(crate::RovingAxis::Horizontal, move || row.get());
-    let chosen = reactive_core::signal(0usize);
-    let tabs: Vec<Box<dyn LayoutItem>> = [(0, "General"), (1, "Advanced")]
-        .into_iter()
-        .map(|(at, caption)| {
-            let held = reactive_core::signal(None);
-            let member = group.claim(held, move || chosen.get() == at, move || chosen.set(at), ());
-            let tab = drawn_tab(caption).roving(&group, member);
-            held.set(tab.focus_id());
-            box_item(tab)
-        })
-        .collect();
-    let sections = named_box("Sections", tabs);
-    row.set(Some(sections.layout_node()));
-    let field = named_box(
-        "Speed",
-        vec![
-            box_item(drawing("0").stop(Role::SpinButton)),
-            box_item(drawn_tab("Reset")),
-        ],
-    );
-    let root = Container::new(
-        LayoutStyle::new().flex_column(),
-        vec![box_item(sections), box_item(field)],
-    )
-    .unwrap();
-
-    let nodes = snapshot_of(root);
-    let mut tabs = names_of(&nodes, Role::Tab);
-    tabs.sort();
-    assert_eq!(tabs, ["Advanced", "General", "Reset"]);
-    assert_eq!(names_of(&nodes, Role::SpinButton), ["0"]);
-    assert!(read_on_its_own(&nodes, "Sections"), "{nodes:?}");
-    assert!(read_on_its_own(&nodes, "Speed"), "{nodes:?}");
-}
-
-/// A control goes by its fallback name only while nothing else names it: a box that names it alone replaces the fallback, and a name the control was given stays whatever box is around it.
-#[test]
-fn a_named_box_replaces_a_fallback_name_and_never_a_given_one() {
-    use crate::annotation::Accessible;
-    reset_layout_runtime();
-    focus::clear();
-    let select = |label: Option<&'static str>| {
-        let select = drawing("Small")
-            .stop(Role::ComboBox)
-            .a11y_fallback_label(|| "Select");
-        match label {
-            Some(label) => box_item(select.a11y_label(move || label)),
-            None => box_item(select),
-        }
-    };
-    let root = Container::new(
-        LayoutStyle::new().flex_column(),
-        vec![
-            select(None),
-            box_item(named_box("Size", vec![select(None)])),
-            box_item(named_box("Size", vec![select(Some("Kind"))])),
-        ],
-    )
-    .unwrap();
-
-    let nodes = snapshot_of(root);
-    assert_eq!(names_of(&nodes, Role::ComboBox), ["Select", "Size", "Kind"]);
-    assert!(!read_on_its_own(&nodes, "Size"), "{nodes:?}");
-    assert_eq!(
-        node_of(&nodes, Role::ComboBox).value,
-        Some(Value::Text("Small".into())),
-        "what a select shows is its value, never its name"
-    );
-}
-
-/// The words a control draws name it as a document would: a tab, named by what it shows, is called the name of a box around it and then its words, while a slider or a select, whose words show what it holds, is called by them only while no box names it.
-#[test]
-fn a_named_box_comes_before_the_words_of_a_tab_and_in_place_of_those_of_a_slider() {
-    reset_layout_runtime();
-    focus::clear();
-    let root = Container::new(
-        LayoutStyle::new().flex_column(),
-        vec![
-            box_item(drawing("40").stop(Role::Slider)),
-            box_item(named_box(
-                "Speed",
-                vec![box_item(drawing("40").stop(Role::Slider))],
-            )),
-            box_item(drawing("Small").stop(Role::ComboBox)),
-            box_item(named_box(
-                "Size",
-                vec![box_item(drawing("Small").stop(Role::ComboBox))],
-            )),
-            box_item(named_box("Page", vec![box_item(drawn_tab("2"))])),
-        ],
-    )
-    .unwrap();
-
-    let nodes = snapshot_of(root);
-    assert_eq!(names_of(&nodes, Role::Slider), ["40", "Speed"]);
-    assert_eq!(names_of(&nodes, Role::ComboBox), ["Small", "Size"]);
-    assert_eq!(names_of(&nodes, Role::Tab), ["Page 2"]);
+    assert_eq!(tabs, ["2", "Advanced", "General", "Tap"]);
+    assert_eq!(names_of(&nodes, Role::Slider), ["40"]);
+    for group in ["Sections", "Fixed bar", "Page", "Speed"] {
+        assert!(
+            read_on_its_own(&nodes, group),
+            "{group} is read on its own: {nodes:?}"
+        );
+    }
 }
 
 fn caption(words: &'static str) -> Text {
@@ -2312,7 +2171,7 @@ fn a_heading_is_named_by_its_words_and_its_controls_in_order() {
     assert_eq!(held(&nodes, Some(0)), [(Role::Button, "Edit")]);
 }
 
-/// A box given a name inside a heading lends the heading that name in place of everything inside it, whatever its role, and a box that only wraps a control lends the control's name, which its own name has become.
+/// A box given a name inside a heading lends the heading that name in place of everything inside it, whatever its role.
 #[test]
 fn a_heading_takes_the_name_of_a_named_box_in_place_of_what_it_holds() {
     use crate::annotation::Accessible;
@@ -2322,33 +2181,18 @@ fn a_heading_takes_the_name_of_a_named_box_in_place_of_what_it_holds() {
         .unwrap()
         .role(Role::KeyboardInput)
         .a11y_label(|| "Control K");
-    let wrapper = Container::new(
-        LayoutStyle::new().flex_row(),
-        vec![box_item(pressable("now"))],
-    )
-    .unwrap()
-    .a11y_label(|| "Search");
     let heading = heading_of(
         HeadingLevel::Two,
-        vec![box_item(words("Press")), box_item(keys), box_item(wrapper)],
+        vec![box_item(words("Press")), box_item(keys)],
     );
     let root = Container::new(LayoutStyle::new().flex_column(), vec![box_item(heading)]).unwrap();
 
     let nodes = snapshot_of(root);
     assert_eq!(
         held(&nodes, None),
-        [(
-            Role::Heading(HeadingLevel::Two),
-            "Press Control K Search now"
-        )]
+        [(Role::Heading(HeadingLevel::Two), "Press Control K")]
     );
-    assert_eq!(
-        held(&nodes, Some(0)),
-        [
-            (Role::KeyboardInput, "Control K"),
-            (Role::Button, "Search now")
-        ]
-    );
+    assert_eq!(held(&nodes, Some(0)), [(Role::KeyboardInput, "Control K")]);
 }
 
 /// A box with no role of its own, given a name and drawing words, is read as its name in place of those words, as a document says the name as text there: the controls inside it still add their names to the heading's, in draw order, and are read inside the heading under their own.
@@ -2843,7 +2687,7 @@ fn drawn_checkbox(caption: &'static str) -> StyledContainer {
     .stop(Role::CheckBox)
 }
 
-/// A set of controls under one name is a node of its own that holds them, named even where it draws a legend of its own, said with what describes it and whether it is invalid, and never lending its name to a control inside it.
+/// A set of controls under one name is a node of its own that holds them, named even where it draws a legend of its own, said with what describes it and whether it is invalid, and renaming no control inside it.
 #[test]
 fn a_field_group_holds_its_controls_under_its_name_and_says_what_describes_it() {
     use crate::annotation::Accessible;

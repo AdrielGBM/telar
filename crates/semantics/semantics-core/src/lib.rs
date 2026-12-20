@@ -75,7 +75,7 @@ pub enum Role {
     Form,
     /// A form whose purpose is searching.
     Search,
-    /// A set of controls under one name, such as a form's field group or the rows of a list or a menu under their heading: a reader entering it hears its name and what describes it, and what it holds is read inside it. Never a region a reader jumps to, and never a wrapper that lends its name to the one control inside it.
+    /// A set of controls under one name, such as a form's field group or the rows of a list or a menu under their heading: a reader entering it hears its name and what describes it, and what it holds is read inside it. Never a region a reader jumps to.
     NamedGroup,
     /// A heading, and how deep.
     Heading(HeadingLevel),
@@ -252,15 +252,6 @@ impl Role {
         }
     }
 
-    /// Whether a named box with this role lends its name to the control inside it, as `<label>` does for its field, rather than naming itself: it has no role of its own, holds exactly one control, and draws no words or artwork outside that control. A [part of a control](Semantics::part_of_control), such as a text input's clear button, is no control of its own here, so `controls_inside` leaves it out. The control takes the name in place of a [fallback](Semantics::fallback_label) it goes by, and keeps a [label](Semantics::label) of its own. Every target applies this one rule, so a wrapped control is named the same wherever it is read.
-    pub fn lends_name_to_control(
-        &self,
-        drew_beside_controls: bool,
-        controls_inside: usize,
-    ) -> bool {
-        *self == Self::Group && !drew_beside_controls && controls_inside == 1
-    }
-
     /// Whether a named box with this role is read as its name in place of the words drawn inside it: a box with no role of its own, such as a counter showing "3" and named "3 unread comments", or keys shown as a hint, named "Ctrl+K, then S" over caps drawing each key, is one thing said once, so a run of text inside it that no control owns is not read on its own, and so is a cell of a table, or a column's header that is no control, named for what a reader should hear of it: a header named by its column alone though it holds the splitter that resizes it. The controls inside it keep their own names and stay reachable. A box with a role, such as a dialog or a list, holds what it draws under its name instead. Every target applies this one rule, so the same item is announced the same wherever it is read.
     pub fn name_replaces_content(&self) -> bool {
         matches!(
@@ -274,7 +265,7 @@ impl Role {
         self.draws_what_was_typed() || *self == Self::ComboBox
     }
 
-    /// Whether a control of this role is named by the words drawn inside it, as ARIA's "name from content" says: a button or a tab is called what it shows, and a box that [lends it a name](Self::lends_name_to_control) is said before them. The words inside a field, a select, a slider, a spin button or a splitter show what it holds instead, so they name such a control only while nothing else does, as its [fallback label](Semantics::fallback_label) would, and a box that lends it a name replaces them. Every target applies this one rule.
+    /// Whether a control of this role is named by the words drawn inside it, as ARIA's "name from content" says: a button or a tab is called what it shows. The words inside a field, a select, a slider, a spin button or a splitter show what it holds instead, so they name such a control only while it has no [label](Semantics::label) of its own. Every target applies this one rule.
     pub fn is_named_by_its_content(&self) -> bool {
         !matches!(
             self,
@@ -646,10 +637,6 @@ pub struct Semantics {
     ///
     /// Left `None` wherever the drawn text already says it, which is the common case and the one that cannot fall out of step with what is on screen.
     pub label: Option<Arc<str>>,
-    /// The name a reader says for the box while nothing else names it: no [`label`](Self::label) of its own, and no box around it that [lends it one](Role::lends_name_to_control). A field goes by the hint it shows this way, and is called by the box it sits in once one names it.
-    pub fallback_label: Option<Arc<str>>,
-    /// Whether the box is a part of the control it is built inside, as a text input's clear button or a number input's step buttons: that control does from the keyboard what the part does, so the part is no Tab stop, and a box naming what it holds counts that control alone ([`Role::lends_name_to_control`]).
-    pub part_of_control: bool,
     /// What a reader says after the name, role and state, as help rather than identity: the hint under a field, the message that says why it is invalid, a tooltip's text. `None` where nothing more is said.
     pub description: Option<Arc<str>>,
     /// Whether the box is where the keyboard currently is.
@@ -717,8 +704,6 @@ pub struct Semantics {
 pub struct Annotation {
     /// The name a reader says for the box, in place of what the widget derived. `None` leaves the widget's own.
     pub label: Option<Arc<str>>,
-    /// The name a reader says for the box while nothing else names it, as [`Semantics::fallback_label`] says it.
-    pub fallback_label: Option<Arc<str>>,
     /// What the box is, laid over what the widget made it as [`Role::annotated`] allows.
     pub role: Option<Role>,
     /// The language the box and everything under it is written in. `None` leaves the one around it.
@@ -743,7 +728,6 @@ impl Annotation {
     /// Whether the annotation says nothing, so laying it over a box changes nothing.
     pub fn is_empty(&self) -> bool {
         self.label.is_none()
-            && self.fallback_label.is_none()
             && self.role.is_none()
             && self.lang.is_none()
             && self.direction.is_none()
@@ -757,7 +741,7 @@ impl Annotation {
 
     /// Whether a reader skips the box and everything under it: hidden outright, or decorative and named by nothing.
     pub fn hides(&self) -> bool {
-        self.hidden || (self.decorative && self.label.is_none() && self.fallback_label.is_none())
+        self.hidden || (self.decorative && self.label.is_none())
     }
 
     /// The saying a box of `role` is at by this annotation: its [`utterance`](Self::utterance) on a live region ([`Role::live`]), where a reader is told of it, and none on any other box, where it would mean nothing.
@@ -826,13 +810,10 @@ impl Semantics {
         self
     }
 
-    /// What the widget derived, with what the application said on top: its label, fallback label, language and direction win, hiding can only be added, its role is taken only where [`Role::annotated`] allows and the keyboard does not reach the box, which keeps the role the widget made it as, and its utterance only by a live region, as [`Annotation::utterance_of`] says.
+    /// What the widget derived, with what the application said on top: its label, language and direction win, hiding can only be added, its role is taken only where [`Role::annotated`] allows and the keyboard does not reach the box, which keeps the role the widget made it as, and its utterance only by a live region, as [`Annotation::utterance_of`] says.
     pub fn annotated(mut self, annotation: &Annotation) -> Self {
         if let Some(label) = &annotation.label {
             self.label = Some(label.clone());
-        }
-        if let Some(fallback) = &annotation.fallback_label {
-            self.fallback_label = Some(fallback.clone());
         }
         if self.focusable.is_none() {
             self.role = self.role.annotated(annotation.role.clone());
