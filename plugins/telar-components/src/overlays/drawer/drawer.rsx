@@ -651,9 +651,9 @@ impl Pinned {
 ///
 /// A drag or a swipe toward its edge, with a finger or the mouse, moves the panel with the pointer, and letting go puts the drawer away, running `on_close`, once the panel was pulled far enough or thrown fast enough, as the theme's `motion_swipe_share` and `motion_swipe_speed` say, and settles it back otherwise; the exit plays on from where the pointer left the panel. A stroke on a scroll inside the panel scrolls it instead, until the scroll has reached its end the way the stroke goes; a stroke more across the panel's way than along it leaves the panel where it is, and a control that takes a drag of its own, a slider or a field, keeps it. Its `snaps` are the places the panel rests at, and its `handle` a grip on its open edge.
 ///
-/// It opens from the [`button`](crate::button) in its `trigger` slot, when it has one, which it makes the control that opens it and gives the keyboard back to as it closes, or from its `control` alone.
+/// It opens from the control in its `trigger` slot, when it has one, any control that joins it ([`TriggerMember`](crate::TriggerMember)), which it makes the control that opens it and gives the keyboard back to as it closes, or from its `control` alone.
 ///
-/// A reader hears it as a dialog named by its `title` and described by its `description`, a modal one or one that leaves the page to be heard as its `modality` says, the Close as a button named by `close_label`, the handle as a splitter named by `handle_label` holding how much of the window the panel covers, and the button in its trigger as one that opens a dialog, expanded while it is open.
+/// A reader hears it as a dialog named by its `title` and described by its `description`, a modal one or one that leaves the page to be heard as its `modality` says, the Close as a button named by `close_label`, the handle as a splitter named by `handle_label` holding how much of the window the panel covers, and the control in its trigger as one that opens a dialog, expanded while it is open.
 pub struct Props {
     /// Whether it is open: an [`OverlayName`](telar::OverlayName) anything on the same surface opens with [`open_overlay`](telar::open_overlay), each surface keeping its own, or a signal the caller holds, which a press on the trigger writes as well. `None` (the default) keeps its own, which only the trigger and the drawer itself change.
     #[props(some, into, default)]
@@ -699,7 +699,7 @@ pub struct Props {
     /// Amends the paint of the panel — its **principal surface**. See [`telar::SurfaceStyle`] for when a theme token or [`DrawerTokens`] is the right instrument instead.
     #[props(some, default)]
     pub style: Option<SurfaceAmendment>,
-    /// What opens the drawer: a [`button`](crate::button), which the drawer makes the control that opens it. Nothing by default, for a drawer its `control` opens.
+    /// What opens the drawer: a control that joins it ([`TriggerMember`](crate::TriggerMember)), a [`button`](crate::button) or a [`tag`](crate::tag) among them, which the drawer makes the control that opens it. Nothing by default, for a drawer its `control` opens.
     #[props(default)]
     pub trigger: Children,
     /// The drawer's body, under its title.

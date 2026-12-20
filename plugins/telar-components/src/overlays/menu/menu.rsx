@@ -18,7 +18,7 @@ use telar::{
     OverlayControl, Rect, Side, effect, memo, track_layout, untrack,
 };
 
-/// A menu's own tokens — the geometry of its panels, whether a `menu` dropped them or a `context_menu` opened them, and of the rows a `command_menu` holds — which an application's theme supplies through a `#[theme(extension)]` field. The button a `menu` drops from is a [`button`](crate::button), drawn with its own.
+/// A menu's own tokens — the geometry of its panels, whether a `menu` dropped them or a `context_menu` opened them, and of the rows a `command_menu` holds — which an application's theme supplies through a `#[theme(extension)]` field. The control a `menu` drops from, a [`button`](crate::button) or a [`tag`](crate::tag), is drawn with its own.
 ///
 /// Its colors are the theme's roles, read as the menu is painted, so a menu is drawn like the list a `select` opens, in the light theme and the dark alike: a panel is filled with `surface` and edged with `border`, a row's label takes the ink the menu inherits, a detail, a submenu's mark and a disabled row are `muted`, and the row under the pointer or the keyboard wears `highlight_low`, tinted by the menu's `tone`. One menu's panels are repainted through its `style`. Every field left `None` follows the measure named beside it, read when the menu is laid out.
 #[derive(Clone, Copy, Debug, Default, PartialEq, telar::ComponentTokens)]
@@ -57,7 +57,7 @@ impl MenuTokens {
     }
 }
 
-/// A menu of rows dropped under the control in its `trigger` slot: a [`button`](crate::button), which a press opens and shuts it with, as Enter, Space and the downward arrow do, the arrow landing on the first row. The button draws the mark that says it drops something, unless it is drawn as an icon, and a reader hears it as a button that opens a menu.
+/// A menu of rows dropped under the control in its `trigger` slot, any control that joins it ([`TriggerMember`](crate::TriggerMember)): a [`button`](crate::button), a [`tag`](crate::tag) or the rows of a [`list`](crate::list), which a press opens and shuts it with, as Enter and Space do, and the downward arrow on a control that holds focus of its own, landing on the first row. The control draws the mark that says it drops something, unless it is drawn as an icon, and a reader hears it as one that opens a menu.
 ///
 /// Committing a row, with a press, Enter or Space, closes the menu, tells `on_activate` the row's key where it has one, and runs the row's own `on_press`; Escape or a press away closes it too, and the keyboard goes back to the button. Its `control` opens and closes it from elsewhere as well, as a bar of menus moves from one to the next. Unlike `select`, a menu holds no bound selection: its rows are one-shot actions, or toggles that carry their own state. Its rows are declared rather than built: each panel builds its rows as it opens, and only those on screen.
 pub struct Props<K: RowKey = NoKey> {
@@ -97,7 +97,7 @@ pub struct Props<K: RowKey = NoKey> {
     /// What shows in place of the rows while the search finds none of them. `None` (the default) uses the localized `telar_components.no_results` message.
     #[props(some, into, default)]
     pub empty_label: Option<Reactive<String>>,
-    /// What the menu drops from: a [`button`](crate::button), which the menu makes the one that opens it.
+    /// What the menu drops from: a control that joins it ([`TriggerMember`](crate::TriggerMember)), a [`button`](crate::button) or a [`tag`](crate::tag) among them, which the menu makes the one that opens it.
     pub trigger: Children,
     /// The rows: [`item`](crate::item), [`separator`](crate::separator), [`group`](crate::group) and [`submenu`](crate::submenu), keyed by the `K` its `on_activate` takes where a row's `key:` names it.
     #[props(default)]

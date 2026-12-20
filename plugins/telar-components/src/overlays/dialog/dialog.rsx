@@ -72,9 +72,9 @@ impl DialogKind {
 ///
 /// It is built each time it opens, growing a little as it fades in over its scrim, and shrinks back as it fades out as it closes, already out of reach of the pointer, Tab and a reader, and is taken out once it has faded, so what it holds starts over on every open unless it is opened again while still fading; what has to last from one opening to the next is held by the caller. Close, Escape, Back or a press on the scrim closes it and runs `on_close`, while a press on the dialog stays there. Its `kind` can make it an [alert](DialogKind::Alert), which asks for an answer: it has no Close, and a press on the scrim leaves it up. It takes the keyboard as it opens: onto the first control of its body, else of its footer, else onto the dialog itself, which shows no ring and which Tab leaves for the first control inside it. It keeps Tab inside it, and as it closes gives the keyboard back to where it was.
 ///
-/// It opens from the [`button`](crate::button) in its `trigger` slot, when it has one, which it makes the control that opens it and gives the keyboard back to as it closes, or from its `control` alone.
+/// It opens from the control in its `trigger` slot, when it has one, any control that joins it ([`TriggerMember`](crate::TriggerMember)), which it makes the control that opens it and gives the keyboard back to as it closes, or from its `control` alone.
 ///
-/// A reader hears it as a dialog, or an alert dialog, named by its `title` and described by its `description`, the Close as a button named by `close_label`, and the button in its trigger as one that opens a dialog, expanded while it is open.
+/// A reader hears it as a dialog, or an alert dialog, named by its `title` and described by its `description`, the Close as a button named by `close_label`, and the control in its trigger as one that opens a dialog, expanded while it is open.
 pub struct Props {
     /// Whether it is open: an [`OverlayName`](telar::OverlayName) anything on the same surface opens with [`open_overlay`](telar::open_overlay), each surface keeping its own, or a signal the caller holds, which a press on the trigger writes as well. `None` (the default) keeps its own, which only the trigger and the dialog itself change.
     #[props(some, into, default)]
@@ -111,7 +111,7 @@ pub struct Props {
     /// What the icon's color says: `ink`, the default, draws it in the ink of the dialog's text on a wash of that ink; a named tone or a color of the caller's marks what the dialog is about, as `danger` does a deletion.
     #[props(into)]
     pub tone: Reactive<Tone> = Reactive::Const(Tone::Ink),
-    /// What opens the dialog: a [`button`](crate::button), which the dialog makes the control that opens it. Nothing by default, for a dialog its `control` opens.
+    /// What opens the dialog: a control that joins it ([`TriggerMember`](crate::TriggerMember)), a [`button`](crate::button) or a [`tag`](crate::tag) among them, which the dialog makes the control that opens it. Nothing by default, for a dialog its `control` opens.
     #[props(default)]
     pub trigger: Children,
     /// The dialog's body, under its title.

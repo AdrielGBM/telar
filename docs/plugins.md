@@ -415,6 +415,43 @@ there is no Tab stop: it is a shortcut for the pointer, which a reader still fin
 the keyboard stays with the control. What a caller hands the control's slots is no part of it and keeps its own Tab
 stop, since nothing in the control does what it does.
 
+### Controls that open what a component shows
+
+`telar-components`' `menu`, `popover`, `dialog`, `drawer`, `command_menu` and `collapsible` each take the control
+that opens them in a `trigger` slot, whose content they build as the members of that trigger. Every control that
+can stand there, the catalog's `button`, `tag` and `list` rows as much as a plugin's own, joins it through one
+`TriggerMember`, found once as it builds, as `tag` does:
+
+```rsx
+[logic]
+let opener = TriggerMember::find();
+let held: RwSignal<Option<FocusId>> = signal(None);
+opener.claim(held);
+let unavailable = opener.disabled(props.disabled.clone());
+let answer = opener.on_key();
+let kept = opener.consumes();
+let press = { let opener = opener.clone(); move || opener.press() };
+
+[view]
+row role:button focus_id:held disabled:(unavailable()) on_key:answer consumes_keys:(kept()) on_press:press
+    text "{$props.label}"
+    if opener.caret()
+        glyph shape:Mark::ChevronDown
+```
+
+`claim` makes the control whose focus id is written into `held` one that opens what the component shows: a reader
+hears it expanded while that is open and pointing at it, and, under an overlay, as a control that opens a menu or a
+dialog. `press` opens or shuts it, and `is_open` says which way a mark the control draws points. `disabled(own)`
+reads the control unavailable while the component makes its trigger so, as a disabled collapsible does, as well as
+while it says so itself. A control that holds focus of its own hands
+`on_key()` to its `on_key:` and `consumes()` to its `consumes_keys:`, so a menu opens on the downward arrow, and
+draws the mark that says it drops something while `caret()` holds. `opens()` says whether it stands in a trigger at
+all, for a control that is words alone elsewhere and becomes a control there, as a `tag` becomes a button.
+Outside a `trigger` slot the member reads as a control standing alone: a claim and a press do nothing, it is never
+open, disabled only by itself, with no keys or caret of a trigger, so a control writes one path for both. Several
+controls may claim one trigger, as each row of a `list` set there does, and each opens the same thing. Content shown
+in an overlay is built outside the membership, so a button among a menu's rows opens nothing of the menu's.
+
 ### Controls in a field or a field group
 
 `telar-components`' `field` wraps one control and `field_group` holds a set of them under a legend; neither names a

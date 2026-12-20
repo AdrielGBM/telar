@@ -10,7 +10,7 @@ use telar::{
     LayoutItem, LayoutScrollArea, LayoutStyle, LinkTarget, Memo, NamedKey, Props, Reactive, Span,
     StyledContainer, Text, TextWrap, Tone, VirtualList, box_item,
     focus::{Role, SetPosition},
-    memo, untrack,
+    memo, signal, untrack,
 };
 
 use crate::layout::list::list::{ItemProps, ListTokens, heading, lead_of, row_tone, tint};
@@ -18,6 +18,7 @@ use crate::shared::collection::{CollectionState, Ends, KeyboardOn, Mode};
 use crate::shared::declared_rows::{Row, RowCollection, RowId, RowKind, Rows, ShownRow};
 use crate::shared::rows::{RowKey, RowPlaces, RowState, cursor_ring, row_wash, with_empty_state};
 use crate::shared::selection::{Gesture, RowSelection, Selection};
+use crate::shared::trigger::TriggerMember;
 use crate::shared::{self, Mark};
 use crate::strings;
 
@@ -32,6 +33,8 @@ const OVERSCAN: usize = 4;
 /// A row draws what sits in its item's `leading`, its `label`, its `detail` and what sits in its `trailing`, at the list's size, muted while it is disabled and in its `tone` where that is not `ink`; every row keeps the `leading` column once one row has something there, so the labels line up, and a group's heading lines up with them. A reader hears the row by its label, described by its detail, told whether it is chosen and disabled, and where it sits among the rows of its group, inside a group named by the group's heading; what the row draws is not heard. What makes an item a toggle or a command in a menu, its `selected`, `on_press` and `shortcut`, means nothing in a list.
 ///
 /// An item with a `to` is a link: a reader hears it as one, named an external link with an arrow drawn after it where it leaves the application, and the chosen one as the current link, and a press or Enter chooses it and follows it. What an item's `action` holds stands at the end of its row, outside what a reader hears of the row: a control of its own, which Tab reaches after the list, and which a press works without choosing the row.
+///
+/// Set in the `trigger` slot of a [`menu`](crate::menu), a [`popover`](crate::popover) or another component that opens something, each of its rows joins it as every control there does ([`TriggerMember`]): choosing one with a press, Enter or Space also opens and shuts what the component shows, and a reader hears the row expanded while that is open and pointing at it. Under a menu each row draws the mark that says it drops something at its end: a row naming the workspace a menu switches between.
 ///
 /// The keyboard walks a cursor over the rows, passing over headings, rules and disabled rows: the arrows, going round at either end, Home and End, Page Up and Page Down, and type-ahead on the rows' labels. Enter, Space or a press chooses the row it is on, telling [`on_change`](Self::on_change) when that changes which rows are chosen. Bound to a [`Selection::Many`], the list says it takes several rows, each row says whether it is one of them, and Shift, Ctrl (Command on a Mac) and Space choose them as [`Selection::Many`] says. Enter, or a second press on a row soon after the first, activates it as well, telling [`on_activate`](Self::on_activate).
 #[derive(Props)]
@@ -88,6 +91,7 @@ pub fn list<K: RowKey>(props: ListProps<K>) -> Result<Box<dyn LayoutItem>, Layou
             .unwrap_or_else(|refused| panic!("{}", LayoutError::from(refused)))
     };
     let selection = RowSelection::new(Selection::heard(selection, on_change));
+    let opener = TriggerMember::find();
     let row_height = ListTokens::current().row_height(size);
 
     let mut made: Option<Rc<Options<K>>> = None;
@@ -99,7 +103,7 @@ pub fn list<K: RowKey>(props: ListProps<K>) -> Result<Box<dyn LayoutItem>, Layou
             RowPlaces::measured(viewport, size, row_height, wrap),
             on_activate,
         );
-        let options = Options::new(state, Host::List, Reactive::Const(Tone::Ink));
+        let options = Options::new(state, Host::List(opener), Reactive::Const(Tone::Ink));
         made = Some(options.clone());
         Ok(box_item(options.rows()?))
     })?;
@@ -138,8 +142,8 @@ pub fn list<K: RowKey>(props: ListProps<K>) -> Result<Box<dyn LayoutItem>, Layou
 
 /// The host a list box's options are shown in, which says what a press on one does and how the row the cursor rests on is drawn.
 pub(crate) enum Host<K: 'static> {
-    /// A list, which holds the keyboard itself: a press chooses the option as the modifiers held ask and a second press activates it, and the cursor's row wears the keyboard's ring.
-    List,
+    /// A list, which holds the keyboard itself: a press chooses the option as the modifiers held ask and a second press activates it, and the cursor's row wears the keyboard's ring. Set in a `trigger` slot, each of its options is a control that opens what the component holding the slot shows, which choosing one with a press, Enter or Space opens and shuts.
+    List(TriggerMember),
     /// A list dropped from a control that keeps the keyboard, a select's or a combobox's: a press picks the option as [`Picking`] says, and the cursor's row wears the pointer's wash as well as the ring.
     Dropped(Picking<K>),
 }
@@ -264,8 +268,12 @@ impl<K: RowKey> Options<K> {
                     true => Gesture::of_space(modifiers.is_shift),
                     false => Gesture::Only,
                 };
-                if let Some(i) = at {
-                    self.state.choose(&rows, i, gesture);
+                if let Some(i) = at
+                    && self.state.choose(&rows, i, gesture)
+                    && let Host::List(opener) = &self.host
+                    && !opener.disabled(Reactive::default())()
+                {
+                    opener.press();
                 }
                 return true;
             }
@@ -352,6 +360,14 @@ impl<K: RowKey> Options<K> {
         }
     }
 
+    /// Reads whether a row that is `own` disabled is unavailable: while it says so, or while the component whose `trigger` slot the list stands in makes its trigger so.
+    fn disabled(&self, own: Reactive<bool>) -> Reactive<bool> {
+        match &self.host {
+            Host::List(opener) => Reactive::of(opener.disabled(own)),
+            Host::Dropped(_) => own,
+        }
+    }
+
     /// The ranges of the label of the row `id` the query matched, while the host is searched by typing.
     fn marks(&self, id: &RowId<K>) -> Vec<Range<usize>> {
         let entries = self.state.entries();
@@ -377,6 +393,10 @@ impl<K: RowKey> Options<K> {
             ))
         })?;
         let id = row.id.clone();
+        let item = ItemProps {
+            disabled: self.disabled(item.disabled.clone()),
+            ..item
+        };
         let tint = row_tone(item.tone.clone(), self.tone.clone());
         let (label, detail, disabled, to, action) = (
             item.label.clone(),
@@ -420,10 +440,13 @@ impl<K: RowKey> Options<K> {
         };
         let press = {
             let (options, id) = (self.clone(), id.clone());
-            move || match options.host {
-                Host::List => options.state.press(&id, |rows, index, gesture| {
-                    options.state.choose(rows, index, gesture)
-                }),
+            move || match &options.host {
+                Host::List(opener) => {
+                    options.state.press(&id, |rows, index, gesture| {
+                        options.state.choose(rows, index, gesture)
+                    });
+                    opener.press();
+                }
                 Host::Dropped(_) => options.pick(&id),
             }
         };
@@ -476,10 +499,13 @@ impl<K: RowKey> Options<K> {
         if let Some(focus_id) = built.focus_id() {
             self.state.built().track(id, focus_id);
         }
+        if let Host::List(opener) = &self.host {
+            opener.claim(signal(built.focus_id()));
+        }
         Ok(box_item(built))
     }
 
-    /// What an option draws of its `item`, at the list's size, in the color its `tone` names where that is not `ink`: its leading column, its label taking the room the row has and broken as the list wraps, muted while it is disabled, the characters a search matched drawn strong in the list's tone or the theme's accent, its detail after it, quiet, its trailing, and the arrow of a link that `leaves` the application. A reader hears the option by its label and detail, so none of it is heard.
+    /// What an option draws of its `item`, at the list's size, in the color its `tone` names where that is not `ink`: its leading column, its label taking the room the row has and broken as the list wraps, muted while it is disabled, the characters a search matched drawn strong in the list's tone or the theme's accent, its detail after it, quiet, its trailing, the mark that says it drops something in a list set in a menu's trigger, and the arrow of a link that `leaves` the application. A reader hears the option by its label and detail, so none of it is heard.
     fn content(
         self: &Rc<Self>,
         id: &RowId<K>,
@@ -553,6 +579,11 @@ impl<K: RowKey> Options<K> {
             )?));
         }
         drawn.extend(trailing.build()?);
+        if let Host::List(opener) = &self.host
+            && opener.caret()
+        {
+            drawn.push(shared::mark(size, || Mark::ChevronDown, |text| text.color)?);
+        }
         if leaves {
             drawn.push(shared::mark(size, || Mark::External, |text| text.color)?);
         }

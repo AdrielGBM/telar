@@ -1,19 +1,16 @@
-//! [`TriggerContext`]: the membership a component gives the control in its `trigger` slot, which opens and shuts what the component shows when pressed and tells a reader what it opens.
+//! [`TriggerMember`]: how a control joins the component whose `trigger` slot it stands in, and the [`TriggerContext`] that component builds the slot with.
 
 use std::rc::Rc;
 
 use telar::focus::{self, FocusId};
-use telar::{Binding, ConsumedKeys, HasPopup, Key, Membership, Reactive, RwSignal, effect, signal};
+use telar::{
+    Binding, ConsumedKeys, HasPopup, Key, Membership, Reactive, RwSignal, effect, signal,
+    use_membership,
+};
 
-/// The membership a [`menu`](crate::menu), a [`popover`](crate::popover) or a [`collapsible`](crate::collapsible) gives the control in its `trigger` slot, a [`button`](crate::button), which finds it with [`use_membership`](telar::use_membership) as it builds and claims it with [`claim`](Self::claim).
-///
-/// - **Opens.** A press on the control opens what the component shows, a menu, a panel or what a collapsible holds, and another shuts it ([`press`](Self::press)).
-/// - **Heard.** A reader hears the control as expanded while it is open and pointing at what it shows; one that opens an overlay also says what the overlay is.
-/// - **Disabled.** The control is unavailable while the component says so ([`disabled`](Self::disabled)), whatever it says itself.
-/// - **Keys.** The control hands the overlay the keys it is sent ([`key`](Self::key)) and keeps the ones the overlay asks for ([`consumes`](Self::consumes)), so a menu opens on the downward arrow.
-/// - **Marked.** [`caret`](Self::caret) says whether the control draws the mark that says it drops something under it.
+/// The membership a [`menu`](crate::menu), a [`popover`](crate::popover), a [`dialog`](crate::dialog), a [`drawer`](crate::drawer), a [`command_menu`](crate::command_menu) or a [`collapsible`](crate::collapsible) builds its `trigger` slot with, which a control there joins through [`TriggerMember`] alone.
 #[derive(Clone, Membership)]
-pub struct TriggerContext(Rc<Opener>);
+pub(crate) struct TriggerContext(Rc<Opener>);
 
 type Keys = Rc<dyn Fn(&Key) -> bool>;
 
@@ -43,7 +40,7 @@ impl Opener {
 }
 
 impl TriggerContext {
-    /// The membership for a dialog that shows while `open` holds: a press opens and shuts it, and the keys are what a button keeps.
+    /// The membership for a dialog that shows while `open` holds: a press opens and shuts it, and the keys are what the control keeps.
     pub(crate) fn dialog(open: impl Into<Binding<bool>>) -> Self {
         Self(Rc::new(Opener::plain(
             open.into(),
@@ -75,10 +72,38 @@ impl TriggerContext {
     pub(crate) fn controls(&self) -> RwSignal<Option<FocusId>> {
         self.0.controls
     }
+}
 
-    /// Makes the control whose focus id is written into `held` the one that opens what the component shows, followed to a new id when it is built again. Said by a control being built.
+/// What a control reads of the component whose `trigger` slot it stands in, found once with [`find`](Self::find) as it builds: every control that can open what a component shows, first-party or a plugin's own, joins it through this alone.
+///
+/// - **Claimed.** The control whose focus id is written into the signal handed to [`claim`](Self::claim) becomes one that opens what the component shows, followed to a new id when it is built again; every control that claims it opens the same thing, as each row of a list in the slot does.
+/// - **Opens.** A press on the control opens what the component shows, a menu, a panel, a dialog or what a collapsible holds, and another shuts it ([`press`](Self::press)); [`is_open`](Self::is_open) says which way a mark it draws points.
+/// - **Heard.** A reader hears the control as expanded while it is open and pointing at what it shows; one that opens an overlay also says what the overlay is.
+/// - **Disabled.** The control is unavailable while the component says so, in addition to while it says so itself ([`disabled`](Self::disabled)).
+/// - **Keys.** A control that holds focus of its own hands what the component shows the keys it is sent ([`on_key`](Self::on_key)) and keeps the ones it asks for ([`consumes`](Self::consumes)), so a menu opens on the downward arrow.
+/// - **Marked.** [`caret`](Self::caret) says whether the control draws the mark that says it drops something under it.
+///
+/// Outside a `trigger` slot it reads as a control standing alone: it [`opens`](Self::opens) nothing, a claim and a press do nothing, it is disabled only by itself, never open, and has no keys or caret of a trigger. Content shown in an overlay is built where no trigger is in force, so a button among a menu's rows opens nothing of the menu's.
+#[derive(Clone)]
+pub struct TriggerMember(Option<TriggerContext>);
+
+impl TriggerMember {
+    /// The `trigger` slot the control being built stands in, if any.
+    pub fn find() -> Self {
+        Self(use_membership::<TriggerContext>())
+    }
+
+    /// Whether the control stands in a `trigger` slot, which makes it a control that opens what the component shows, even one that is otherwise words alone, as a tag is.
+    pub fn opens(&self) -> bool {
+        self.0.is_some()
+    }
+
+    /// Makes the control whose focus id is written into `held` one that opens what the component shows, said to a reader from it, followed to a new id when it is built again. Nothing outside a `trigger` slot.
     pub fn claim(&self, held: RwSignal<Option<FocusId>>) {
-        let (popup, open, controls) = (self.0.popup, self.0.open.clone(), self.0.controls);
+        let Some(TriggerContext(opener)) = &self.0 else {
+            return;
+        };
+        let (popup, open, controls) = (opener.popup, opener.open.clone(), opener.controls);
         effect(move || {
             let Some(id) = held.get() else {
                 return;
@@ -93,33 +118,55 @@ impl TriggerContext {
         });
     }
 
-    /// Opens what the component shows, or shuts it while it is open: what a press on the control does.
+    /// Opens what the component shows, or shuts it while it is open: what a press on the control does, beside what it does of its own. Nothing outside a `trigger` slot.
     pub fn press(&self) {
-        self.0.open.update(|open| *open = !*open);
+        if let Some(TriggerContext(opener)) = &self.0 {
+            opener.open.update(|open| *open = !*open);
+        }
     }
 
-    /// Whether what the component shows is open now, for a control that draws which way it points.
+    /// Whether what the component shows is open now, for a control that draws which way it points; never outside a `trigger` slot.
     pub fn is_open(&self) -> bool {
-        self.0.open.get()
+        self.0
+            .as_ref()
+            .is_some_and(|TriggerContext(opener)| opener.open.get())
     }
 
-    /// Whether the component makes the control unavailable now: it takes no press, is passed over by Tab, is announced as disabled, and draws muted, in addition to while it says so itself.
-    pub fn disabled(&self) -> bool {
-        self.0.disabled.get()
+    /// Reads whether the control is unavailable now: while `own` reads true, or while the component makes its trigger so, as a disabled collapsible does. Unavailable, it takes no press, is passed over by Tab, is announced as disabled, and draws muted.
+    pub fn disabled(&self, own: Reactive<bool>) -> impl Fn() -> bool + Clone + 'static {
+        let opener = self.0.clone();
+        move || {
+            own.get()
+                || opener
+                    .as_ref()
+                    .is_some_and(|TriggerContext(opener)| opener.disabled.get())
+        }
     }
 
-    /// Hands `key`, pressed while the control holds focus, to what the component shows: whether it took it.
-    pub fn key(&self, key: &Key) -> bool {
-        self.0.keys.as_ref().is_some_and(|keys| keys(key))
+    /// What hears the keys pressed while the control holds focus, for its `on_key:`: hands each to what the component shows and answers whether it took it. `None` where the component takes no keys from its trigger, as everywhere but a menu's.
+    pub fn on_key(&self) -> Option<impl Fn(&Key) -> bool + Clone + 'static> {
+        let TriggerContext(opener) = self.0.as_ref()?;
+        let keys = Rc::clone(opener.keys.as_ref()?);
+        Some(move |key: &Key| keys(key))
     }
 
-    /// The keys the control keeps while it holds focus, `None` while the overlay leaves them to what the control is.
-    pub fn consumes(&self) -> Option<ConsumedKeys> {
-        self.0.consumes.as_ref().map(|keys| keys())
+    /// Reads the keys the control keeps while it holds focus, for its `consumes_keys:`: `None` while the component leaves them to what the control is, as everywhere but a menu's trigger.
+    pub fn consumes(&self) -> impl Fn() -> Option<ConsumedKeys> + Clone + 'static {
+        let consumes = self
+            .0
+            .as_ref()
+            .and_then(|TriggerContext(opener)| opener.consumes.clone());
+        move || consumes.as_ref().map(|keys| keys())
     }
 
-    /// Whether the control draws the mark that says it drops something under it.
+    /// Whether the control draws the mark that says it drops something under it, as it does in a menu's trigger.
     pub fn caret(&self) -> bool {
-        self.0.caret
+        self.0
+            .as_ref()
+            .is_some_and(|TriggerContext(opener)| opener.caret)
     }
 }
+
+#[cfg(test)]
+#[path = "trigger.test.rs"]
+mod tests;

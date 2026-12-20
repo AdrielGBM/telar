@@ -25,13 +25,13 @@ pub struct PopoverTokens {
     pub offset: Option<f32>,
 }
 
-/// A panel of controls that opens beside its `trigger`, for what is set on the spot and does not need the whole window: a color, a filter, a short form. The trigger is the caller's, a [`button`](crate::button), which the popover makes the control that opens and shuts it.
+/// A panel of controls that opens beside its `trigger`, for what is set on the spot and does not need the whole window: a color, a filter, a short form. The trigger is the caller's, a control that joins it ([`TriggerMember`](crate::TriggerMember)), a [`button`](crate::button) or a [`tag`](crate::tag) among them, which the popover makes the control that opens and shuts it.
 ///
 /// It takes the keyboard as it opens, on the first control it holds, and keeps Tab inside it. Escape, a press away from it or `control` going false closes it: the keyboard goes back to where it was at once, and the panel fades out back into the trigger, out of reach meanwhile, as it faded in out of it. It opens on its `side` of the trigger, or on the other one where that side has no room, and scrolls what it holds when even that is too little.
 ///
 /// On a surface narrower than the theme's `breakpoint_narrow` it opens instead on a sheet pinned to the bottom of the window over a scrim, as a drawer below does: it crosses in from the edge, and a press on the scrim or a swipe down puts it away. A surface resized across the breakpoint while it is open moves the panel from one to the other in place, keeping what it holds, the keyboard inside it and what a reader knows of it; the keyboard and a reader meet it the same either way.
 ///
-/// A reader hears the panel as a dialog called by its `label`, and the button in the trigger as one that opens a dialog, expanded while it is open.
+/// A reader hears the panel as a dialog called by its `label`, and the control in the trigger as one that opens a dialog, expanded while it is open.
 pub struct Props {
     /// Whether it is open: an [`OverlayName`](telar::OverlayName) anything on the same surface opens with [`open_overlay`](telar::open_overlay), or a signal the caller holds, which a press on the trigger writes as well. `None` (the default) keeps its own, which only the trigger and the panel itself change.
     #[props(some, into, default)]
@@ -60,7 +60,7 @@ pub struct Props {
     /// Amends the paint of the panel — the popover's **principal surface**. See [`telar::SurfaceStyle`] for when a theme token or [`PopoverTokens`] is the right instrument instead.
     #[props(some, default)]
     pub style: Option<SurfaceAmendment>,
-    /// What the popover opens beside: a [`button`](crate::button), which the popover makes the control that opens it.
+    /// What the popover opens beside: a control that joins it ([`TriggerMember`](crate::TriggerMember)), a [`button`](crate::button) or a [`tag`](crate::tag) among them, which the popover makes the control that opens it.
     pub trigger: Children,
     /// The box the panel opens beside in place of the trigger, by the node id the signal holds, as a field opens its picker under its whole frame while only the button in it opens the picker. `None` (the default) opens it beside the trigger.
     #[props(some, default)]

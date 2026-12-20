@@ -340,3 +340,31 @@ canvas.expect_toggled(library("Brand kit"), false)?;
 canvas.expect_toggled(library("Team library"), false)?;
 canvas.expect_action("on_change", 0)?;
 canvas.expect_accessible()?;
+
+[preview "Opening a menu" matrix:themes]
+menu
+    list slot:"trigger" label:"Project" width:240 height:content
+        item key:"brand" label:"Brand refresh" detail:"Draft"
+            picture slot:"leading" icon:"lucide:folder"
+    item label:"Onboarding"
+    item label:"Pricing page"
+
+[play]
+let project = by_role(Role::Option).named("Brand refresh");
+let switcher = by_role(Role::ListBox).named("Project");
+canvas.expect_expanded(project.clone(), false)?;
+canvas.click(project.clone())?;
+canvas.expect_expanded(project.clone(), true)?;
+canvas.expect_toggled(project.clone(), true)?;
+canvas.click(by_role(Role::MenuItem).named("Onboarding"))?;
+canvas.expect_absent(by_role(Role::MenuItem))?;
+canvas.expect_expanded(project.clone(), false)?;
+canvas.expect_focused(switcher.clone())?;
+canvas.press(Key::Named(NamedKey::Enter))?;
+canvas.expect(by_role(Role::MenuItem).named("Pricing page"))?;
+canvas.press(Key::Named(NamedKey::Escape))?;
+canvas.expect_absent(by_role(Role::MenuItem))?;
+canvas.expect_focused(switcher)?;
+canvas.press(Key::Named(NamedKey::Space))?;
+canvas.expect_expanded(project, true)?;
+canvas.expect_accessible()?;

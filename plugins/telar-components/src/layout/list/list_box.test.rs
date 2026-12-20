@@ -1024,3 +1024,72 @@ fn a_with_more_than_the_primary_modifier_reaches_the_app_s_shortcuts_from_a_list
     }
     telar::set_surface_conventions(telar::SurfaceConventions::default());
 }
+
+/// What a reader is told of the row of a one-row list laid out in the trigger that `wrap` builds around it.
+fn trigger_row(
+    wrap: impl FnOnce(telar::Children) -> Box<dyn LayoutItem>,
+) -> (Scoped<ComponentList>, telar::focus::Exposed) {
+    let tree = telar::testing::scoped(|| {
+        let rows: Rows<String> = telar::markup(|rows| {
+            let row = ItemProps::props()
+                .key("brand".to_string())
+                .label("Brand refresh")
+                .build();
+            MarkupCall::call(rows, row, item)
+        });
+        let switcher = telar::Children::one(move || {
+            list(
+                ListProps::props()
+                    .children(rows.clone())
+                    .label("Project")
+                    .build(),
+            )
+        });
+        let built = wrap(switcher);
+        lay_out(built.layout_node(), 300.0, 200.0);
+        ComponentList::new(built)
+    });
+    relayout_if_dirty();
+    let _ = tree.commands();
+    let said = telar::focus::exposed()
+        .into_iter()
+        .find(|exposed| exposed.role == Role::Option)
+        .expect("the row is shown");
+    (tree, said)
+}
+
+/// In a menu's trigger each row of a list says it opens a menu, and whether it is open.
+#[test]
+fn a_row_of_a_list_in_a_menu_s_trigger_says_it_opens_a_menu() {
+    crate::test_support::fresh_layout_runtime();
+    let (_tree, said) = trigger_row(|switcher| {
+        crate::menu(
+            crate::MenuProps::props()
+                .trigger(switcher)
+                .children(crate::test_support::menu_items(&["Onboarding"]))
+                .build(),
+        )
+        .unwrap()
+    });
+    assert_eq!(said.has_popup, Some(telar::HasPopup::Menu));
+    assert_eq!(said.expanded, Some(false));
+}
+
+/// In the trigger of a disabled collapsible a list's rows are disabled with it.
+#[test]
+fn a_row_of_a_list_in_a_disabled_collapsible_s_trigger_is_disabled() {
+    crate::test_support::fresh_layout_runtime();
+    let (_tree, said) = trigger_row(|switcher| {
+        crate::collapsible(
+            crate::CollapsibleProps::props()
+                .trigger(switcher)
+                .disabled(true)
+                .children(crate::test_support::text_body("Pages"))
+                .build(),
+        )
+        .unwrap()
+    });
+    assert!(!said.enabled);
+    assert_eq!(said.has_popup, None);
+    assert_eq!(said.expanded, Some(false));
+}

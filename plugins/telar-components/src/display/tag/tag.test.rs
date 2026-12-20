@@ -1047,3 +1047,60 @@ fn what_the_action_holds_stands_as_far_from_the_end_as_from_the_top() {
         );
     }
 }
+
+/// The tag `props` builds in a menu's trigger, laid out, and what a reader is told of the control it is there.
+fn in_a_menu_s_trigger(
+    props: impl Fn() -> TagProps + 'static,
+) -> (Scoped<ComponentList>, telar::focus::Exposed) {
+    let tree = scoped(|| {
+        let menu = crate::menu(
+            crate::MenuProps::props()
+                .trigger(telar::Children::one(move || tag(props())))
+                .children(crate::test_support::menu_items(&["Images", "Vectors"]))
+                .build(),
+        )
+        .unwrap();
+        compute_layout(
+            menu.layout_node(),
+            AvailableSpace::MaxContent,
+            AvailableSpace::MaxContent,
+        )
+        .unwrap();
+        ComponentList::new(menu)
+    });
+    let _ = tree.commands();
+    let said = telar::focus::exposed()
+        .into_iter()
+        .find(|exposed| exposed.role == Role::Button)
+        .expect("a tag in a trigger is a control");
+    (tree, said)
+}
+
+/// In a menu's trigger a tag is a button a reader hears opening a menu, standing at the smallest pointer target at least, as a filter does.
+#[test]
+fn in_a_menu_s_trigger_a_tag_is_a_button_that_opens_a_menu() {
+    fresh_layout_runtime();
+    let (_tree, said) = in_a_menu_s_trigger(|| {
+        TagProps::props()
+            .label("Type")
+            .size(ControlSize::Small)
+            .build()
+    });
+    assert_eq!(said.has_popup, Some(telar::HasPopup::Menu));
+    assert_eq!(said.expanded, Some(false));
+    assert!(said.enabled);
+    let body = track_layout(said.node).unwrap().get();
+    assert_eq!(body.height, shared::MIN_TARGET, "a pressable small tag");
+}
+
+/// A filter in a menu's trigger flips its state and opens the menu with one press.
+#[test]
+fn a_filter_in_a_menu_s_trigger_flips_and_opens_with_one_press() {
+    fresh_layout_runtime();
+    let on = telar::signal(false);
+    let (_tree, said) =
+        in_a_menu_s_trigger(move || TagProps::props().label("Type").selected(on).build());
+    telar::focus::perform(said.id, telar::focus::AccessAction::Activate);
+    assert!(on.get());
+    assert_eq!(telar::focus::expanded_state(said.id), Some(true));
+}

@@ -1,11 +1,10 @@
 [logic]
 use crate::layout::accordion::accordion_item::AccordionTokens;
-use crate::shared::trigger::TriggerContext;
-use crate::shared::{self, GlyphProps, Mark, glyph};
+use crate::shared;
+use crate::shared::disclosure_chevron::{DisclosureChevronProps, disclosure_chevron};
+use crate::shared::trigger::TriggerMember;
 use telar::focus::FocusId;
-use telar::{
-    Binding, ControlSize, Handler, HeadingLevel, MemberId, Role, RovingGroup, use_membership,
-};
+use telar::{Binding, ControlSize, Handler, HeadingLevel, MemberId, Role, RovingGroup};
 
 /// The header of an [`accordion_item`](crate::accordion_item), the trigger of the collapsible the item is built on: a heading holding the disclosure that opens and shuts the item.
 ///
@@ -39,8 +38,11 @@ pub(crate) struct Props {
     pub style: Option<SurfaceAmendment>,
 }
 
-let opener = use_membership::<TriggerContext>()
-    .expect("an accordion item's header is built as its collapsible's trigger");
+let opener = TriggerMember::find();
+assert!(
+    opener.opens(),
+    "an accordion item's header is built as its collapsible's trigger"
+);
 let held = props.held;
 opener.claim(held);
 let size = props.size;
@@ -48,8 +50,9 @@ let open = {
     let opener = opener.clone();
     memo(move || opener.is_open())
 };
+let unavailable = opener.disabled(Reactive::default());
 let press = {
-    let (opener, on_open) = (opener.clone(), props.on_open.clone());
+    let on_open = props.on_open.clone();
     move || {
         if !open.get()
             && let Some(on_open) = &on_open
@@ -59,7 +62,6 @@ let press = {
         opener.press();
     }
 };
-let unavailable = move || opener.disabled();
 let hovered = signal(false);
 let tokens = memo(AccordionTokens::current);
 
@@ -77,8 +79,4 @@ col role:(Role::Heading(props.heading_level)) stroke:(shared::border()) stroke_t
             if let Some(description) = $props.description
                 col font_size:(shared::CAPTION_RATIO)em color:($text.ink.with_alpha($text.ink.a * shared::QUIET_ALPHA)) a11y:hidden
                     text "{description}"
-        row shrink:0 min_height:1lh align:center color:($text.ink.with_alpha($text.ink.a * shared::QUIET_ALPHA))
-            if $open
-                glyph shape:Mark::ChevronUp size:size
-            else
-                glyph shape:Mark::ChevronDown size:size
+        disclosure_chevron open:open size:size

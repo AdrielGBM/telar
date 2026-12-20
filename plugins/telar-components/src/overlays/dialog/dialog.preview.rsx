@@ -5,7 +5,7 @@ use telar::{ControlSize, HeadingLevel, Key, NamedKey, OverlayName, Role, open_ov
 const SHORTCUTS: OverlayName = OverlayName::new("shortcuts");
 
 [previews "Overlays/Dialog" layout:centered]
-A dialog centered over a scrim that dims the page, for what has to be answered before going on, opened from the button in its trigger slot or from its control. It takes the keyboard onto the first control of its body or else of its footer, or else onto the dialog itself, keeps Tab inside it, and closes with that Close, Escape or a press on the scrim, giving the keyboard back to where it was. What it holds starts over each time it opens. An alert asks for an answer instead: it has no Close, a press on the scrim leaves it up, and it is answered from its footer or turned down with Escape.
+A dialog centered over a scrim that dims the page, for what has to be answered before going on, opened from the control in its trigger slot or from its control. It takes the keyboard onto the first control of its body or else of its footer, or else onto the dialog itself, keeps Tab inside it, and closes with that Close, Escape or a press on the scrim, giving the keyboard back to where it was. What it holds starts over each time it opens. An alert asks for an answer instead: it has no Close, a press on the scrim leaves it up, and it is answered from its footer or turned down with Escape.
 
 [preview "Default" values(open:signal(false), size:ControlSize::Regular) tags:[stateful] matrix:themes]
 dialog control:open title:"Rename" heading_level:HeadingLevel::Two description:"Give the file a new name." kind:DialogKind::Standard size:size on_open:(|| {}) on_close:(|| {})

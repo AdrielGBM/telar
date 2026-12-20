@@ -4,13 +4,13 @@ use crate::layout::control_part::control_part::ControlPartContext;
 use crate::layout::framed::framed::{FramedContext, corner_in};
 use crate::layout::joined::joined::{JoinedContext, JoinedPlace};
 use crate::look::ToneLook;
-use crate::shared::trigger::TriggerContext;
+use crate::shared::trigger::TriggerMember;
 use crate::shared::{self, GlyphProps, Mark, Picture, PictureProps, glyph, picture};
 use crate::strings;
 use crate::{TooltipProps, tooltip};
 use telar::focus::{FocusId, ReachedBy};
 use telar::{
-    Binding, ControlSize, Handler, ItemCursor, Key, KeySequence, LinkTarget, Tone, Variant,
+    Binding, ControlSize, Handler, ItemCursor, KeySequence, LinkTarget, Tone, Variant,
     use_membership,
 };
 
@@ -44,7 +44,7 @@ pub struct ButtonTokens {
 ///
 /// Inside a group that joins controls into one shape, one that makes it a member through a [`JoinedContext`], it is one of the group's members: square on the sides that meet a neighbor, with no frame of its own on the side that meets the one before it.
 ///
-/// In the `trigger` slot of a [`menu`](crate::menu), a [`popover`](crate::popover) or a [`collapsible`](crate::collapsible), one that makes it a member through a [`TriggerContext`], a press opens and shuts what it drops or what the collapsible holds, after its own `on_press`, and a reader hears it expanded while that is open and pointing at it; under a menu or a popover, as a button that opens a menu or a dialog. Under a menu it also opens on the downward arrow and draws the mark that says it drops something, unless it is drawn as an icon. Under a collapsible it is disabled while the collapsible is, in addition to while it is itself.
+/// In the `trigger` slot of a component, a [`menu`](crate::menu), a [`popover`](crate::popover), a [`dialog`](crate::dialog) or a [`collapsible`](crate::collapsible) among them, it joins it as every control there does ([`TriggerMember`]): a press opens and shuts what the component shows, before its own `on_press` runs, and a reader hears it expanded while that is open and pointing at it; under an overlay, as a button that opens a menu or a dialog. Under a menu it also opens on the downward arrow and draws the mark that says it drops something, unless it is drawn as an icon. Under a collapsible it is disabled while the collapsible is, in addition to while it is itself.
 ///
 /// Set at the edge of a framed box, one that makes it a member through a [`FramedContext`] as a text input's `leading` and `trailing` do, its corners are concentric with the frame's: rounded to the frame's radius less the space between them, in place of its own.
 pub struct Props {
@@ -105,14 +105,9 @@ let square = icon.is_some();
 let drawn = matches!(icon, Some(Picture::Drawn(_)));
 let toggle = shared::toggle_state(&props.selected, &props.on_toggle);
 let held: RwSignal<Option<FocusId>> = signal(None);
-let opener = use_membership::<TriggerContext>();
-if let Some(opener) = &opener {
-    opener.claim(held);
-}
-let unavailable = {
-    let (own, opener) = (props.disabled.clone(), opener.clone());
-    move || own.get() || opener.as_ref().is_some_and(TriggerContext::disabled)
-};
+let opener = TriggerMember::find();
+opener.claim(held);
+let unavailable = opener.disabled(props.disabled.clone());
 let item = use_membership::<ItemCursor>().map(|toolbar| {
     let unavailable = unavailable.clone();
     let member = toolbar.claim(move || !unavailable(), held);
@@ -125,14 +120,9 @@ let joined = use_membership::<JoinedContext>().map(|group| {
         move || variant != Variant::Ghost && toggle.as_ref().is_some_and(|on| on.get());
     group.claim(held, marked)
 });
-let caret = !square && opener.as_ref().is_some_and(TriggerContext::caret);
-let answer = opener
-    .clone()
-    .map(|opener| move |key: &Key| opener.key(key));
-let kept = {
-    let opener = opener.clone();
-    move || opener.as_ref().and_then(TriggerContext::consumes)
-};
+let caret = !square && opener.caret();
+let answer = opener.on_key();
+let kept = opener.consumes();
 let framed = use_membership::<FramedContext>();
 if let Some(frame) = &framed {
     frame.stands(move || shared::control_height(size));
@@ -169,9 +159,7 @@ let press = {
         if let Some(selected) = &toggle {
             shared::flip(selected, on_toggle.as_ref());
         }
-        if let Some(opener) = &opener {
-            opener.press();
-        }
+        opener.press();
         if let Some(on_press) = &on_press {
             on_press.run();
         }

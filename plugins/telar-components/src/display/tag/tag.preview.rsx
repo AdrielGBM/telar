@@ -106,3 +106,28 @@ canvas.expect_disabled(by_role(Role::Button).named("Images"), true)?;
 canvas.expect_toggled(by_role(Role::Button).named("Images"), true)?;
 canvas.expect_disabled(by_role(Role::Button).named("Remove Logo"), true)?;
 canvas.expect_accessible()?;
+
+[preview "Opening a menu" args(images:true vectors:false) tags:[stateful] matrix:themes]
+menu
+    tag slot:"trigger" label:"Type" variant:outline
+    item label:"Images" selected:images
+    item label:"Vectors" selected:vectors
+
+[play]
+let kind = by_role(Role::Button).named("Type");
+let vectors = by_role(Role::MenuItemCheckBox).named("Vectors");
+canvas.expect_expanded(kind.clone(), false)?;
+canvas.click(kind.clone())?;
+canvas.expect_expanded(kind.clone(), true)?;
+canvas.click(vectors.clone())?;
+canvas.expect_absent(vectors.clone())?;
+canvas.expect_expanded(kind.clone(), false)?;
+canvas.expect_focused(kind.clone())?;
+canvas.press(Key::Named(NamedKey::ArrowDown))?;
+canvas.expect_cursor(by_role(Role::MenuItemCheckBox).named("Images"))?;
+canvas.expect_toggled(vectors, true)?;
+canvas.press(Key::Named(NamedKey::Escape))?;
+canvas.expect_focused(kind.clone())?;
+canvas.press(Key::Named(NamedKey::Enter))?;
+canvas.expect_expanded(kind, true)?;
+canvas.expect_accessible()?;
