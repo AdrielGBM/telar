@@ -830,11 +830,7 @@ fn a_row_picked_with_the_keys_gives_the_keyboard_back_with_its_ring() {
 }
 
 /// A menu of three rows whose trigger stands `top` px down a 400 × 300 window, opened from the keyboard, with the trigger's box and the panel's list.
-fn opened_under(
-    top: f32,
-    size: ControlSize,
-    tokens: MenuTokens,
-) -> (telar::Rect, telar::Rect, f32, f32) {
+fn opened_under(top: f32, size: ControlSize) -> (telar::Rect, telar::Rect, f32, f32) {
     crate::test_support::fresh_layout_runtime();
     telar::focus::clear();
     let (offset, pad) = (crate::shared::popup_offset(size), panel_pad(size));
@@ -843,7 +839,6 @@ fn opened_under(
             MenuProps::props()
                 .trigger(crate::test_support::menu_trigger("File"))
                 .size(size)
-                .tokens(tokens)
                 .children(labelled(&["New", "Open", "Close"]))
                 .build(),
         )
@@ -876,14 +871,14 @@ fn opened_under(
 fn the_panel_keeps_the_popup_offset_from_its_trigger_on_either_side() {
     let offset = crate::shared::popup_offset(telar::ControlSize::Regular);
     assert!(offset > 0.0);
-    let (trigger, list, _, _) = opened_under(0.0, ControlSize::Regular, MenuTokens::default());
+    let (trigger, list, _, _) = opened_under(0.0, ControlSize::Regular);
     assert_eq!(
         list.y - panel_pad(telar::ControlSize::Regular),
         trigger.y + trigger.height + offset,
         "under it"
     );
 
-    let (trigger, list, _, _) = opened_under(240.0, ControlSize::Regular, MenuTokens::default());
+    let (trigger, list, _, _) = opened_under(240.0, ControlSize::Regular);
     assert_eq!(
         list.y + list.height + panel_pad(telar::ControlSize::Regular),
         trigger.y - offset,
@@ -955,25 +950,72 @@ fn a_menu_above_a_trigger_near_the_top_never_runs_under_the_bar() {
     assert!(flipped, "the nearest triggers flip their menu below them");
 }
 
-/// The offset is a length of the menu's own size, and the menu's tokens name one of their own at the regular size, scaled with it.
+/// The offset is a length of the menu's own size, and the theme's menu tokens name one of their own at the regular size, scaled with it.
 #[test]
 fn the_popup_offset_scales_with_the_menu_s_size_and_follows_the_tokens() {
-    let gap = |size: ControlSize, tokens: MenuTokens| {
-        let (trigger, list, offset, pad) = opened_under(0.0, size, tokens);
+    let gap = |size: ControlSize| {
+        let (trigger, list, offset, pad) = opened_under(0.0, size);
         (list.y - pad - (trigger.y + trigger.height), offset)
     };
-    let (large, offset) = gap(ControlSize::Large, MenuTokens::default());
+    let (large, offset) = gap(ControlSize::Large);
     assert_eq!(large, offset, "the offset at the menu's size");
-    assert!(large > gap(ControlSize::Regular, MenuTokens::default()).0);
-    let own = MenuTokens {
-        offset: Some(20.0),
-        ..MenuTokens::default()
-    };
-    assert_eq!(gap(ControlSize::Regular, own).0, 20.0);
-    assert_eq!(
-        gap(ControlSize::Small, own).0,
-        20.0 * ControlSize::Small.scale()
-    );
+    assert!(large > gap(ControlSize::Regular).0);
+    telar::set_theme(crate::test_support::TokensTheme {
+        role: 4.0,
+        tokens: Some(MenuTokens {
+            offset: Some(20.0),
+            ..MenuTokens::default()
+        }),
+    });
+    assert_eq!(gap(ControlSize::Regular).0, 20.0);
+    assert_eq!(gap(ControlSize::Small).0, 20.0 * ControlSize::Small.scale());
+}
+
+/// A menu's `style` amends the paint of its panel, over the theme's surface and edge.
+#[test]
+fn a_menu_s_style_amends_its_panel() {
+    use telar::{Color, DrawCommand, Paint, RectStyle, ShapeStyle};
+
+    let blue = Color::rgba(0.1, 0.1, 0.9, 1.0);
+    crate::test_support::fresh_layout_runtime();
+    telar::focus::clear();
+    let mut tree = telar::testing::scoped(|| {
+        let item = menu(
+            MenuProps::props()
+                .trigger(crate::test_support::menu_trigger("File"))
+                .style(Rc::new(move |paint: RectStyle| paint.with_fill(blue)))
+                .children(labelled(&["New", "Open"]))
+                .build(),
+        )
+        .unwrap();
+        let root = telar::Container::new(
+            LayoutStyle::new().flex_column(),
+            vec![telar::box_item(item)],
+        )
+        .unwrap();
+        compute_layout(
+            root.layout_node(),
+            AvailableSpace::Definite(400.0),
+            AvailableSpace::Definite(300.0),
+        )
+        .unwrap();
+        ComponentList::new(root)
+    });
+    settle(&tree);
+    telar::focus::focus_next();
+    route(&mut tree, &named(telar::NamedKey::Enter));
+    settle(&tree);
+    let panel = tree
+        .commands()
+        .iter()
+        .find_map(|command| match command {
+            DrawCommand::Rect { style, .. } if style.fill == Some(Paint::Solid(blue)) => {
+                Some(**style)
+            }
+            _ => None,
+        })
+        .expect("the panel takes the caller's fill");
+    assert!(panel.border.is_some(), "and keeps the theme's edge");
 }
 
 /// A row's shortcut is written once, portably, and shown the way the platform writes it: on a PC, `Mod` is Ctrl and the keys are words joined with `+`. A sequence is shown step after step, and a reader is told no keys for it, since the form a reader takes has none for a sequence.
@@ -1787,4 +1829,65 @@ fn the_cursor_moves_back_when_the_last_row_is_taken_away() {
 #[test]
 fn the_cursor_stays_when_another_row_is_taken_away() {
     assert_eq!(committed_after_removing(1, "Rename"), Some("Duplicate"));
+}
+
+/// A menu's `control` opens and closes it from elsewhere, and every opening, whoever made it, runs `on_open` once as it opens and `on_close` once as it ends.
+#[test]
+fn a_menu_s_control_opens_and_closes_it_and_each_opening_is_told_once() {
+    use std::cell::RefCell;
+
+    crate::test_support::fresh_layout_runtime();
+    telar::focus::clear();
+    let told: Rc<RefCell<Vec<&'static str>>> = Rc::default();
+    let open = signal(false);
+    let mut tree = telar::testing::scoped(|| {
+        let (opened, closed) = (Rc::clone(&told), Rc::clone(&told));
+        let item = menu(
+            MenuProps::props()
+                .control(open)
+                .on_open(move || opened.borrow_mut().push("open"))
+                .on_close(move || closed.borrow_mut().push("close"))
+                .trigger(crate::test_support::menu_trigger("File"))
+                .children(labelled(&["New", "Open"]))
+                .build(),
+        )
+        .unwrap();
+        let root = telar::Container::new(
+            LayoutStyle::new().flex_column(),
+            vec![telar::box_item(item)],
+        )
+        .unwrap();
+        compute_layout(
+            root.layout_node(),
+            AvailableSpace::Definite(400.0),
+            AvailableSpace::Definite(300.0),
+        )
+        .unwrap();
+        ComponentList::new(root)
+    });
+    settle(&tree);
+    assert!(
+        told.borrow().is_empty(),
+        "nothing is told while it stays shut"
+    );
+
+    open.set(true);
+    settle(&tree);
+    assert!(
+        exposed(telar::focus::Role::Menu).is_some(),
+        "its control opened it"
+    );
+    open.set(false);
+    settle(&tree);
+    assert_eq!(exposed(telar::focus::Role::Menu), None, "and closed it");
+    assert_eq!(*told.borrow(), ["open", "close"]);
+
+    telar::focus::focus_next();
+    route(&mut tree, &named(NamedKey::Enter));
+    settle(&tree);
+    assert!(open.get(), "the trigger writes the control");
+    route(&mut tree, &named(NamedKey::Escape));
+    settle(&tree);
+    assert!(!open.get(), "and so does Escape");
+    assert_eq!(*told.borrow(), ["open", "close", "open", "close"]);
 }

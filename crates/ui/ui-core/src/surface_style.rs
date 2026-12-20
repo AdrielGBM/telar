@@ -4,7 +4,7 @@ use std::rc::Rc;
 
 use renderer_core::RectStyle;
 
-/// An amendment to the paint a component worked out for its **principal surface** — the one a caller means when they point at the control: a button's box, a menu's trigger, a tooltip's bubble.
+/// An amendment to the paint a component worked out for its **principal surface** — the one a caller means when they point at the control: a button's box, a menu's panel, a tooltip's bubble.
 ///
 /// It takes the finished [`RectStyle`] and hands back another, rather than being a `radius` or a `fill` prop, and that is the whole point. A component resolves its surface *per state* — hovered, pressed, bordered, themed — so a prop naming one property would have to be threaded through every one of those branches and would still only cover the property it named. Amending the result composes with the states instead of competing with them: `|s| s.with_radius(BorderRadius::all(2.0))` re-rounds the hovered style too, and nothing about the component's own logic has to know it happened.
 ///

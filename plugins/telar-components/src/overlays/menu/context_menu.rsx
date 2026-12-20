@@ -5,6 +5,7 @@ use crate::overlays::menu::menu::MenuTokens;
 use crate::overlays::menu::menu_panel::{self, Config, Spec};
 use crate::shared::collection::Mode;
 use crate::shared::declared_rows::{NoKey, Rows};
+use crate::shared::openings::Openings;
 use crate::shared::popup;
 use crate::shared::rows::RowKey;
 use telar::{
@@ -96,9 +97,6 @@ pub struct Props<K: RowKey = NoKey> {
     /// The box the panel is kept inside, as well as inside the window: a pane, for a menu that belongs to one. `None` (the default) is the window alone.
     #[props(some, default)]
     pub within: Option<Rect>,
-    /// This menu's own tokens, over the theme's: each field it names wins, and each it leaves `None` is the theme's.
-    #[props(default)]
-    pub tokens: MenuTokens,
     /// Amends the paint of every panel — this component's **principal surface**. See [`telar::SurfaceStyle`] for when a theme token or [`MenuTokens`] is the right instrument instead.
     #[props(some, default)]
     pub style: Option<SurfaceAmendment>,
@@ -119,14 +117,16 @@ let context = ContextMenuContext {
 let area: RwSignal<Option<NodeId>> = signal(None);
 let size = props.size;
 let (side, align) = (props.side, props.align);
-let tokens = props.tokens;
+let openings = Openings::new(
+    move || asked.with(Option::is_some),
+    props.on_open.clone(),
+    props.on_close.clone(),
+);
 let close = {
-    let on_close = props.on_close.clone();
+    let openings = openings.clone();
     Handler::from(move || {
         asked.set(None);
-        if let Some(on_close) = &on_close {
-            on_close.run();
-        }
+        openings.end();
     })
 };
 let asks_at = move |x: f32, y: f32| asked.set(Some(MenuPlace::At((x, y))));
@@ -152,10 +152,9 @@ let asks_from_keyboard = {
     }
 };
 let panel = {
-    let (rows, on_activate, on_open, style, close) = (
+    let (rows, on_activate, style, close) = (
         props.children.clone(),
         props.on_activate.clone(),
-        props.on_open.clone(),
         props.style.clone(),
         close.clone(),
     );
@@ -164,18 +163,15 @@ let panel = {
         let Some(place) = asked.peek() else {
             return Ok(telar::box_item(telar::Container::column(Vec::new())?));
         };
-        if let Some(on_open) = &on_open {
-            on_open.run();
-        }
+        openings.begin();
         let config = Rc::new(Config {
-            tokens,
             width,
             within: within.unwrap_or(Rect::new(0.0, 0.0, f32::MAX, f32::MAX)),
             style: style.clone(),
             tone: Reactive::Const(Tone::Ink),
             close: close.clone(),
         });
-        let offset = memo(move || tokens.or(MenuTokens::current()).offset(size));
+        let offset = memo(move || MenuTokens::current().offset(size));
         let anchored: menu_panel::Placed = Rc::new(move || {
             let placed = match place {
                 MenuPlace::At(point) => {

@@ -1,6 +1,7 @@
 [logic]
 use crate::overlays::popover::popover_body::{PopoverBodyProps, popover_body};
 use crate::shared;
+use crate::shared::openings::Openings;
 use crate::shared::sheet::{OnPanel, Sheet, standing};
 use crate::shared::trigger::TriggerContext;
 use telar::{
@@ -41,6 +42,12 @@ pub struct Props {
     /// What the panel is for, in a sentence: drawn quiet at its top, over what it holds, and what a reader hears the dialog described by. `None` (the default) draws and says nothing.
     #[props(into, default)]
     pub description: Reactive<Option<String>>,
+    /// Run as the panel opens, however it was opened, before what it holds is built.
+    #[props(some, default)]
+    pub on_open: Option<Handler>,
+    /// Run when the panel closes, however it closes: Escape, a press away or on its trigger, a swipe down its sheet, or its `control` set false.
+    #[props(some, default)]
+    pub on_close: Option<Handler>,
     /// Which side of the trigger it opens on, [`Side::Below`] by default; [`Side::Start`] and [`Side::End`] follow the way the surface reads.
     #[props(default = Side::Below)]
     pub side: Side,
@@ -76,14 +83,28 @@ let described = {
     let description = props.description.clone();
     move || description.get()
 };
+let openings = Openings::new(
+    move || open.get(),
+    props.on_open.clone(),
+    props.on_close.clone(),
+);
+let dismiss = {
+    let openings = openings.clone();
+    Handler::from(move || {
+        open.set(false);
+        openings.end();
+    })
+};
 let panel = {
-    let (label, description, children, style) = (
+    let (label, description, children, style, dismiss) = (
         props.label.clone(),
         props.description.clone(),
         props.children.clone(),
         props.style.clone(),
+        dismiss.clone(),
     );
     Children::one(move || {
+        openings.begin();
         let body = popover_body(
             PopoverBodyProps::props()
                 .label(label.clone())
@@ -147,7 +168,7 @@ let panel = {
             beside,
             Sheet {
                 size,
-                dismiss: Handler::from(move || open.set(false)),
+                dismiss: dismiss.clone(),
             },
             move |_| paint(BorderRadius::default()),
         )
@@ -159,5 +180,5 @@ col
     col node_id:opened_from
         children props.trigger member_of:opener
     if $open
-        overlay on_dismiss:(move || open.set(false)) owned_by:opened_from
+        overlay on_dismiss:(dismiss.clone()) owned_by:opened_from
             children panel

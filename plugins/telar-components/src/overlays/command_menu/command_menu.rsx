@@ -135,7 +135,6 @@ let body = {
     );
     Children::one(move || {
         let config = Rc::new(Config {
-            tokens: MenuTokens::default(),
             width: None,
             within: Rect::new(0.0, 0.0, f32::MAX, f32::MAX),
             style: None,

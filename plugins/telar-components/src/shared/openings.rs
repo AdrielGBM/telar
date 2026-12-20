@@ -1,0 +1,56 @@
+//! [`Openings`]: what an overlay tells its caller as it opens and closes.
+
+use std::cell::Cell;
+use std::rc::Rc;
+
+use telar::{Handler, effect, untrack};
+
+/// What an overlay tells its caller of each time it is open: `on_open` as an opening builds what it shows, and `on_close` once that opening ends, however it ends, so the two always come in pairs.
+#[derive(Clone)]
+pub(crate) struct Openings(Rc<Told>);
+
+struct Told {
+    began: Cell<bool>,
+    on_open: Option<Handler>,
+    on_close: Option<Handler>,
+}
+
+impl Openings {
+    /// Watches `open`, which reads whether the overlay is open, and [ends](Self::end) the opening as it turns false, for a close the overlay did not make itself: its trigger, or whoever holds its `control`.
+    pub(crate) fn new(
+        open: impl Fn() -> bool + 'static,
+        on_open: Option<Handler>,
+        on_close: Option<Handler>,
+    ) -> Self {
+        let openings = Self(Rc::new(Told {
+            began: Cell::new(false),
+            on_open,
+            on_close,
+        }));
+        let watched = openings.clone();
+        effect(move || {
+            if !open() {
+                watched.end();
+            }
+        });
+        openings
+    }
+
+    /// Says the overlay is building what it shows, running `on_open` unless this opening ran it already.
+    pub(crate) fn begin(&self) {
+        if !self.0.began.replace(true)
+            && let Some(on_open) = &self.0.on_open
+        {
+            untrack(|| on_open.run());
+        }
+    }
+
+    /// Says the opening is over, running `on_close` unless it ran already: called at once by the overlay as it closes itself, so `on_close` runs before whatever the close goes on to do.
+    pub(crate) fn end(&self) {
+        if self.0.began.replace(false)
+            && let Some(on_close) = &self.0.on_close
+        {
+            untrack(|| on_close.run());
+        }
+    }
+}

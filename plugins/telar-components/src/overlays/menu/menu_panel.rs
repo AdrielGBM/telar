@@ -51,8 +51,6 @@ type MenuRow<K> = Rc<Row<K>>;
 
 /// What every panel of one menu, its submenus' included, is drawn and closed with.
 pub(crate) struct Config {
-    /// The menu's own tokens, over the theme's.
-    pub(crate) tokens: MenuTokens,
     /// Every panel's width where the caller names one; else the tokens'.
     pub(crate) width: Option<f32>,
     /// The box every panel is kept inside.
@@ -66,14 +64,10 @@ pub(crate) struct Config {
 }
 
 impl Config {
-    /// The tokens a menu draws with: its own over the theme's, read where they are used so a theme switched while the menu is open repaints it.
-    fn look(&self) -> MenuTokens {
-        self.tokens.or(MenuTokens::current())
-    }
-
     /// The least width of a panel of `size`: the caller's, else the tokens'.
     pub(crate) fn panel_width(&self, size: ControlSize) -> f32 {
-        self.width.unwrap_or_else(|| self.look().width(size))
+        self.width
+            .unwrap_or_else(|| MenuTokens::current().width(size))
     }
 }
 
@@ -217,7 +211,7 @@ pub(crate) fn panel<K: RowKey>(spec: Spec<K>, config: Rc<Config>) -> Result<Buil
     let floats = !matches!(place, popup::Place::Inline { .. });
     let follows_width = place.follows_width();
     let padding = match floats {
-        true => config.look().pad(size),
+        true => MenuTokens::current().pad(size),
         false => 0.0,
     };
     let controlled = signal(None);
@@ -231,7 +225,12 @@ pub(crate) fn panel<K: RowKey>(spec: Spec<K>, config: Rc<Config>) -> Result<Buil
             fill: fill(&config),
         },
         |viewport| {
-            let places = RowPlaces::measured(viewport, size, config.look().row_height(size), false);
+            let places = RowPlaces::measured(
+                viewport,
+                size,
+                MenuTokens::current().row_height(size),
+                false,
+            );
             let state = CollectionState::new(
                 entries,
                 RowSelection::new(Selection::own()),
@@ -318,22 +317,28 @@ pub(crate) fn panel<K: RowKey>(spec: Spec<K>, config: Rc<Config>) -> Result<Buil
     })
 }
 
-/// The fill every panel of a menu drawn with `config` is painted in.
+/// The fill every panel of a menu drawn with `config` is painted in, the caller's `style` amending it, which the strips at the ends of a long list are drawn in too.
 fn fill(config: &Rc<Config>) -> Rc<dyn Fn() -> Color> {
     let config = config.clone();
-    Rc::new(move || config.look().background())
+    Rc::new(move || {
+        floating(&config)
+            .fill
+            .map_or_else(shared::surface, |fill| fill.solid_color())
+    })
+}
+
+/// A floating panel's paint: the theme's surface and edge, then the caller's `style`.
+fn floating(config: &Config) -> RectStyle {
+    let panel = RectStyle::filled(shared::surface(), MenuTokens::current().radius())
+        .with_border(Border::uniform(shared::border(), shared::border_width()));
+    amend_surface(panel, &config.style)
 }
 
 /// A panel's paint: the menu's surface and edge where it `floats`, beside what opened it or on a sheet, and nothing where it stands on a card of its caller's.
 fn paint(config: &Rc<Config>, floats: bool) -> impl Fn(Rect) -> RectStyle + 'static {
     let config = config.clone();
     move |_| match floats {
-        true => {
-            let look = config.look();
-            let panel = RectStyle::filled(look.background(), look.radius())
-                .with_border(Border::uniform(look.border(), shared::border_width()));
-            amend_surface(panel, &config.style)
-        }
+        true => floating(&config),
         false => RectStyle::default(),
     }
 }
@@ -575,7 +580,7 @@ impl<K: RowKey> Menu<K> {
             matches,
             pointed: self.pointed(root),
             lead,
-            row_height: self.config.look().row_height(root.size),
+            row_height: MenuTokens::current().row_height(root.size),
         }
     }
 
@@ -653,21 +658,19 @@ impl<K: RowKey> Menu<K> {
             .any(|list| focus::is_focus_visible(*list))
     }
 
-    /// The wash behind a row under the cursor or the pointer: the tokens' highlight, unless the row's `tone`, or else the menu's, tints the theme's, where either is not `ink`.
+    /// The wash behind a row under the cursor or the pointer: the theme's hover wash, tinted by the row's `tone`, or else the menu's, where either is not `ink`.
     fn highlight(&self, tone: &Reactive<Tone>) -> Color {
-        match (tint(tone), self.config.look().highlight) {
-            (Some(color), _) => color.with_alpha(shared::hover_wash().a),
-            (None, Some(highlight)) => highlight,
-            (None, None) => tinted(&self.config.tone, shared::hover_wash()),
+        match tint(tone) {
+            Some(color) => color.with_alpha(shared::hover_wash().a),
+            None => tinted(&self.config.tone, shared::hover_wash()),
         }
     }
 
-    /// The ink a row draws its label and what sits beside it in: faint while it is disabled, its tone's color where that is not `ink`, else the tokens' label color, or the ink it inherits where they name none.
+    /// The ink a row draws its label and what sits beside it in: the theme's `muted` while it is disabled, its tone's color where that is not `ink`, else the ink it inherits.
     fn ink(&self, disabled: &Reactive<bool>, tone: &Reactive<Tone>) -> Option<Color> {
-        let look = self.config.look();
         match disabled.get() {
-            true => Some(look.faint()),
-            false => tint(tone).or(look.label),
+            true => Some(shared::muted()),
+            false => tint(tone),
         }
     }
 
@@ -713,17 +716,17 @@ impl<K: RowKey> Menu<K> {
         ];
         let path = self.path_of(panel, row);
         if !path.is_empty() {
-            content.push(box_item(self.quiet_text(size, Reactive::Const(path))?));
+            content.push(box_item(Self::quiet_text(size, Reactive::Const(path))?));
         }
         content.push(box_item(
             self.label_text(size, label, &id, &disabled, &tone)?,
         ));
         if let Some(detail) = detail {
-            content.push(box_item(self.quiet_text(size, detail)?));
+            content.push(box_item(Self::quiet_text(size, detail)?));
         }
         if let Some(shortcut) = shortcut.clone() {
             let shown = Reactive::of(move || shown_chord(&shortcut));
-            content.push(box_item(self.quiet_text(size, shown)?));
+            content.push(box_item(Self::quiet_text(size, shown)?));
         }
         content.extend(trailing.build()?);
         if let Some(on) = toggle.clone().filter(|_| switch) {
@@ -737,20 +740,18 @@ impl<K: RowKey> Menu<K> {
             content.push(box_item(track));
         }
         if branch {
-            let config = self.config.clone();
             content.push(shared::mark(
                 size,
                 || shared::Mark::ChevronForward,
-                move |_| config.look().faint().into(),
+                |_| shared::muted().into(),
             )?);
         }
 
         let row_box = {
-            let config = self.config.clone();
             move || {
                 LayoutStyle::row()
                     .align_items(AlignItems::CENTER)
-                    .height(config.look().row_height(size))
+                    .height(MenuTokens::current().row_height(size))
                     .padding_horizontal(ListTokens::current().pad_x(size))
                     .gap(shared::gap_md(size))
             }
@@ -928,16 +929,15 @@ impl<K: RowKey> Menu<K> {
         }
     }
 
-    /// Text at a row's `size`, quiet in the tokens' faint ink: a detail, a shortcut, the path to a row found in a submenu.
-    fn quiet_text(&self, size: ControlSize, text: Reactive<String>) -> Result<Text, LayoutError> {
-        let config = self.config.clone();
+    /// Text at a row's `size`, quiet in the theme's `muted` ink: a detail, a shortcut, the path to a row found in a submenu.
+    fn quiet_text(size: ControlSize, text: Reactive<String>) -> Result<Text, LayoutError> {
         Text::declaring(
             move || text.get(),
             LayoutStyle::new().flex_shrink(0.0),
             move |t| {
                 shared::control_text(size, t, DETAIL_RATIO)
                     .with_text_wrap(TextWrap::NoWrap)
-                    .with_color(config.look().faint())
+                    .with_color(shared::muted())
             },
         )
     }
@@ -1028,13 +1028,17 @@ impl<K: RowKey> Menu<K> {
                     },
                     false => popup::Place::Anchored { anchored, width },
                 },
-                padding: config.look().pad(size),
+                padding: MenuTokens::current().pad(size),
                 size,
                 fill: fill(&config),
             },
             |viewport| {
-                let places =
-                    RowPlaces::measured(viewport, size, config.look().row_height(size), false);
+                let places = RowPlaces::measured(
+                    viewport,
+                    size,
+                    MenuTokens::current().row_height(size),
+                    false,
+                );
                 let panel = Panel::new(level, size, rows, places);
                 let list = self.rows(&panel)?;
                 let content = popup::Content {
@@ -1097,10 +1101,7 @@ impl<K: RowKey> Menu<K> {
             .and_then(|node| Some((node, track_layout(node)?)));
         let host = parent.host.borrow().clone();
         let config = self.config.clone();
-        let padding = {
-            let config = config.clone();
-            memo(move || config.look().pad(size))
-        };
+        let padding = memo(move || MenuTokens::current().pad(size));
         Rc::new(move || {
             let padding = padding.get();
             if let Some(host) = &host {

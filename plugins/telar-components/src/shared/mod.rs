@@ -14,6 +14,7 @@ pub(crate) mod fuzzy;
 mod intent;
 mod marks;
 pub(crate) mod motion;
+pub(crate) mod openings;
 pub(crate) mod popup;
 pub(crate) mod resize;
 pub(crate) mod rows;

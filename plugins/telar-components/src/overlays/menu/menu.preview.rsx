@@ -35,6 +35,10 @@ enum Layer {
     DraftPricing,
 }
 
+[style]
+@sunken
+    fill: $theme.surface_alt
+
 [previews "Overlays/Menu" layout:centered]
 A menu of rows dropped under the button in its `trigger` slot: a press, Enter, Space or the downward arrow opens it, committing a row runs it, tells `on_activate` its key and closes the menu, and the keyboard goes back to the button. Its rows are `item`s, `separator`s, `group`s and `submenu`s, declared rather than built: a row needs no key except under an `if` or a `match`, where its place can change and its `key:` names it, and a loop over any value can take a `key` naming the rows it writes. A key is what `on_activate` is told, a value of the type its closure takes, such as an enum of the menu's commands, so a misspelled command does not compile, and a menu without one keys no row. A row is left out by an `if` around it rather than hidden with `shown:`, and the menu builds only the rows it shows, so a loop in it is never `virtual`.
 
@@ -218,6 +222,43 @@ row justify:end width:480
 [play]
 canvas.click(by_role(Role::Button).named("More actions"))?;
 canvas.expect(by_role(Role::MenuItem).containing("Duplicate"))?;
+
+[preview "Opened by its control" values(open:signal(false)) layout:padded tags:[stateful]]
+row gap:12 align:center
+    menu control:open on_open:(|| {}) on_close:(|| {})
+        button slot:"trigger" label:"File" variant:outline
+        item label:"New file" shortcut:"Mod+N"
+        item label:"Open…" shortcut:"Mod+O"
+    button label:"Show the File menu" variant:ghost on_press:(move || open.set(true))
+
+[play]
+let file = by_role(Role::Button).named("File");
+canvas.click(by_role(Role::Button).named("Show the File menu"))?;
+canvas.expect_expanded(file.clone(), true)?;
+canvas.expect(by_role(Role::MenuItem).containing("New file"))?;
+canvas.expect_action("on_open", 1)?;
+canvas.press(Key::Named(NamedKey::Escape))?;
+canvas.expect_absent(by_role(Role::MenuItem))?;
+canvas.expect_expanded(file.clone(), false)?;
+canvas.expect_action("on_close", 1)?;
+canvas.click(file.clone())?;
+canvas.expect_action("on_open", 2)?;
+canvas.click(by_role(Role::MenuItem).containing("Open"))?;
+canvas.expect_absent(by_role(Role::MenuItem))?;
+canvas.expect_action("on_close", 2)?;
+canvas.click(file)?;
+canvas.expect_accessible()?;
+
+[preview "Its panel restyled" layout:padded matrix:themes]
+menu @sunken
+    button slot:"trigger" label:"Layer" variant:outline
+    item label:"Duplicate" shortcut:"Mod+D"
+    item label:"Group selection" shortcut:"Mod+G"
+
+[play]
+canvas.click(by_role(Role::Button).named("Layer"))?;
+canvas.expect(by_role(Role::MenuItem).containing("Duplicate"))?;
+canvas.expect_accessible()?;
 
 [preview "With search" layout:padded tags:[stateful] matrix:themes]
 menu search on_activate:(|_| {})

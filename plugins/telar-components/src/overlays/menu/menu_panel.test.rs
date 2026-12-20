@@ -1053,17 +1053,15 @@ fn the_highlighted_row_wears_the_theme_s_hover_wash() {
     );
 }
 
-/// The theme's menu tokens move every menu; one menu's own `tokens` win over them field by field; `style` amends the panel's paint last.
+/// The theme's menu tokens set every menu's geometry, its colors are the theme's roles, and one menu's `style` amends its panel's paint last.
 #[test]
-fn a_menu_s_tokens_win_over_the_theme_s_and_its_style_amends_the_panel() {
-    use telar::{BorderRadius, Paint};
+fn the_theme_s_tokens_set_a_menu_s_geometry_and_its_style_amends_the_panel() {
+    use telar::{BorderRadius, Paint, ShapeStyle};
 
-    let red = Color::rgba(0.9, 0.1, 0.1, 1.0);
     let blue = Color::rgba(0.1, 0.1, 0.9, 1.0);
     telar::set_theme(Scheme {
         dark: false,
         menus: Some(MenuTokens {
-            background: Some(red),
             radius: Some(3.0),
             row_height: Some(36.0),
             ..MenuTokens::default()
@@ -1075,13 +1073,9 @@ fn a_menu_s_tokens_win_over_the_theme_s_and_its_style_amends_the_panel() {
         ContextMenuProps::props()
             .target(crate::test_support::asked(crate::MenuPlace::At((0.0, 0.0))))
             .within(WINDOW)
-            .tokens(MenuTokens {
-                background: Some(blue),
-                ..MenuTokens::default()
-            })
-            .style(Rc::new(|style: RectStyle| RectStyle {
+            .style(Rc::new(move |style: RectStyle| RectStyle {
                 border: None,
-                ..style
+                ..style.with_fill(blue)
             }))
             .children(written(vec![Line::Row("copiar")], &said))
             .build(),
@@ -1098,7 +1092,7 @@ fn a_menu_s_tokens_win_over_the_theme_s_and_its_style_amends_the_panel() {
             _ => None,
         })
         .expect("the panel is painted");
-    assert_eq!(panel.fill, Some(Paint::Solid(blue)), "the menu's own color");
+    assert_eq!(panel.fill, Some(Paint::Solid(blue)), "the caller's fill");
     assert_eq!(panel.radius, BorderRadius::all(3.0), "the theme's radius");
     assert_eq!(panel.border, None, "and the caller's amendment last");
     assert_eq!(drawn(Role::MenuItem)[0].height, 36.0);

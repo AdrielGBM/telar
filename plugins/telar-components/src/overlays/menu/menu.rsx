@@ -7,35 +7,22 @@ use crate::shared;
 use crate::shared::collection::Mode;
 use crate::shared::declared_rows::{NoKey, Rows};
 use crate::shared::dropdown;
+use crate::shared::openings::Openings;
 use crate::shared::popup;
 use crate::shared::rows::RowKey;
 use crate::shared::search::Searching;
 use crate::shared::trigger::TriggerContext;
 use crate::strings;
 use telar::{
-    AnchorAlign, Anchored, ConsumedKeys, ControlSize, Handler, Key, NamedKey, NodeId, Rect,
-    Side, effect, memo, track_layout, untrack,
+    AnchorAlign, Anchored, ConsumedKeys, ControlSize, Handler, Key, NamedKey, NodeId,
+    OverlayControl, Rect, Side, effect, memo, track_layout, untrack,
 };
 
-/// A menu's own tokens — its panels, whether a `menu` dropped them or a `context_menu` opened them — which an application's theme supplies through a `#[theme(extension)]` field, and one menu through its `tokens` prop. The button a `menu` drops from is a [`button`](crate::button), drawn with its own.
+/// A menu's own tokens — the geometry of its panels, whether a `menu` dropped them or a `context_menu` opened them, and of the rows a `command_menu` holds — which an application's theme supplies through a `#[theme(extension)]` field. The button a `menu` drops from is a [`button`](crate::button), drawn with its own.
 ///
-/// Every field left `None` follows the theme role named beside it, read when the menu is laid out or painted, so a menu that names none is drawn like the list a `select` opens, in the light theme and the dark alike. A menu is chrome, which is where an application's own look shows, so every color is a token as well as every length.
+/// Its colors are the theme's roles, read as the menu is painted, so a menu is drawn like the list a `select` opens, in the light theme and the dark alike: a panel is filled with `surface` and edged with `border`, a row's label takes the ink the menu inherits, a detail, a submenu's mark and a disabled row are `muted`, and the row under the pointer or the keyboard wears `highlight_low`, tinted by the menu's `tone`. One menu's panels are repainted through its `style`. Every field left `None` follows the measure named beside it, read when the menu is laid out.
 #[derive(Clone, Copy, Debug, Default, PartialEq, telar::ComponentTokens)]
 pub struct MenuTokens {
-    /// The panel's fill. `None` is the theme's `surface`.
-    #[token(or = shared::surface)]
-    pub background: Option<Color>,
-    /// The panel's edge and the rule between groups. `None` is the theme's `border`.
-    #[token(or = shared::border)]
-    pub border: Option<Color>,
-    /// A row's label. `None` is the ink the menu inherits.
-    pub label: Option<Color>,
-    /// A detail, a submenu's mark, and a disabled row's label. `None` is the theme's `muted`.
-    #[token(or = shared::muted)]
-    pub faint: Option<Color>,
-    /// Behind the row under the pointer or the keyboard. `None` is the theme's `highlight_low`, tinted by a `menu`'s `tone`.
-    #[token(or = shared::hover_wash)]
-    pub highlight: Option<Color>,
     /// Corner of a panel. `None` is the theme's `radius_surface`.
     #[token(or = shared::radius_surface)]
     pub radius: Option<f32>,
@@ -51,22 +38,6 @@ pub struct MenuTokens {
 }
 
 impl MenuTokens {
-    /// These tokens, with every field they leave `None` taken from `fallback`.
-    pub fn or(self, fallback: Self) -> Self {
-        Self {
-            background: self.background.or(fallback.background),
-            border: self.border.or(fallback.border),
-            label: self.label.or(fallback.label),
-            faint: self.faint.or(fallback.faint),
-            highlight: self.highlight.or(fallback.highlight),
-            radius: self.radius.or(fallback.radius),
-            row_height: self.row_height.or(fallback.row_height),
-            pad: self.pad.or(fallback.pad),
-            width: self.width.or(fallback.width),
-            offset: self.offset.or(fallback.offset),
-        }
-    }
-
     /// The height of a row of `size` in a panel drawn with these tokens.
     pub fn row_height(&self, size: ControlSize) -> f32 {
         crate::layout::list::list::scaled_row_height(
@@ -88,11 +59,20 @@ impl MenuTokens {
 
 /// A menu of rows dropped under the control in its `trigger` slot: a [`button`](crate::button), which a press opens and shuts it with, as Enter, Space and the downward arrow do, the arrow landing on the first row. The button draws the mark that says it drops something, unless it is drawn as an icon, and a reader hears it as a button that opens a menu.
 ///
-/// Committing a row, with a press, Enter or Space, closes the menu, tells `on_activate` the row's key where it has one, and runs the row's own `on_press`; Escape or a press away closes it too, and the keyboard goes back to the button. Unlike `select`, a menu holds no bound selection: its rows are one-shot actions, or toggles that carry their own state. Its rows are declared rather than built: each panel builds its rows as it opens, and only those on screen.
+/// Committing a row, with a press, Enter or Space, closes the menu, tells `on_activate` the row's key where it has one, and runs the row's own `on_press`; Escape or a press away closes it too, and the keyboard goes back to the button. Its `control` opens and closes it from elsewhere as well, as a bar of menus moves from one to the next. Unlike `select`, a menu holds no bound selection: its rows are one-shot actions, or toggles that carry their own state. Its rows are declared rather than built: each panel builds its rows as it opens, and only those on screen.
 pub struct Props<K: RowKey = NoKey> {
+    /// Whether it is open: an [`OverlayName`](telar::OverlayName) anything on the same surface opens with [`open_overlay`](telar::open_overlay), each surface keeping its own, or a signal the caller holds, which a press on the trigger writes as well. `None` (the default) keeps its own, which only the trigger and the menu itself change.
+    #[props(some, into, default)]
+    pub control: Option<OverlayControl>,
     /// Fired with the key of a row committed, at any depth, that its `key:`, or the `key` of the loop it is written in, names: after the menu has closed and before the row's own `on_press`. A row given no key runs its `on_press` alone. The key is a `K`, which the closure handed here says, so in Rust it is set before the rows, as a `.rsx` call hands its rows last; with none, the rows are keyed by [`NoKey`](crate::NoKey), which has no value, so none takes a `key:`.
     #[props(some, default, retypes)]
     pub on_activate: Option<Handler<fn(K)>>,
+    /// Run as the menu opens, however it was opened, before its rows are built.
+    #[props(some, default)]
+    pub on_open: Option<Handler>,
+    /// Run when the menu closes, however it closes: a row committed, Escape, a press away or on its trigger, or its `control` set false.
+    #[props(some, default)]
+    pub on_close: Option<Handler>,
     /// Which side of what it opens from it opens on, [`Side::Below`] by default; [`Side::Start`] and [`Side::End`] follow the way the surface reads. It opens on the other side where that one has no room.
     #[props(default = Side::Below)]
     pub side: Side,
@@ -105,9 +85,9 @@ pub struct Props<K: RowKey = NoKey> {
     /// A color the washes of its rows are tinted with: a named tone, or a color of the caller's (`tone:$theme.brand`). `ink` (the default) leaves them the theme's own washes.
     #[props(into)]
     pub tone: Reactive<Tone> = Reactive::Const(Tone::Ink),
-    /// This menu's own panel tokens, over the theme's: each field it names wins, and each it leaves `None` is the theme's.
-    #[props(default)]
-    pub tokens: MenuTokens,
+    /// Amends the paint of every panel, its submenus' included — this component's **principal surface**. See [`telar::SurfaceStyle`] for when a theme token or [`MenuTokens`] is the right instrument instead.
+    #[props(some, default)]
+    pub style: Option<SurfaceAmendment>,
     /// Puts a search field over the rows of its first panel, which takes the keyboard as the menu opens and finds rows by typing: while it holds something, the panel shows every row at any depth that fuzzily matches by its label, the matched characters drawn in its `tone` or the theme's accent, by one of its `keywords`, or by the label of a `group` it is in, each row found inside a `submenu` led by the labels of the submenus it is in, and the heading of each group holding one; a `submenu` is found by its own label and opens as it does unsearched. Rows keep the order they are written in, and a `separator` stands only between rows that show. The cursor goes to the first row shown as the query changes, the arrows, Home and End walk only the rows shown, Enter runs the row under the cursor or opens its submenu, and Escape closes the menu. While nothing matches, there is no list, only `empty_label` under the field. What was typed is gone the next time it opens. Off by default: the rows are walked with their keys and found by type-ahead.
     #[props(default)]
     pub search: bool,
@@ -126,10 +106,11 @@ pub struct Props<K: RowKey = NoKey> {
 
 // Refused where the menu is written, as a list refuses its rows, rather than as it first opens.
 untrack(|| props.children.flatten(Mode::Activating))?;
-let open = signal(false);
+let open = props
+    .control
+    .map_or_else(|| signal(false), OverlayControl::state);
 let size = props.size;
 let (side, align) = (props.side, props.align);
-let tokens = props.tokens;
 let tone = props.tone.clone();
 // Opening with the down arrow lands on the first row, as a native menu button does; opening with a press highlights nothing.
 let seed: Rc<Cell<bool>> = Rc::default();
@@ -159,23 +140,40 @@ let search = props.search.then(|| {
         strings::SEARCH_LIST,
     )
 });
+let openings = Openings::new(
+    move || open.get(),
+    props.on_open.clone(),
+    props.on_close.clone(),
+);
+let close = {
+    let openings = openings.clone();
+    Handler::from(move || {
+        open.set(false);
+        openings.end();
+    })
+};
 let panel = {
-    let (rows, on_activate) = (props.children.clone(), props.on_activate.clone());
+    let (rows, on_activate, style, close) = (
+        props.children.clone(),
+        props.on_activate.clone(),
+        props.style.clone(),
+        close.clone(),
+    );
     Children::one(move || {
+        openings.begin();
         let trigger = anchor
             .peek()
             .expect("a menu opens once its trigger is built");
         let laid = track_layout(trigger).expect("a trigger is a laid-out node");
         let config = Rc::new(Config {
-            tokens,
             width: None,
             within: Rect::new(0.0, 0.0, f32::MAX, f32::MAX),
-            style: None,
+            style: style.clone(),
             tone: tone.clone(),
-            close: Handler::from(move || open.set(false)),
+            close: close.clone(),
         });
-        let look = tokens.or(MenuTokens::current());
-        let offset = memo(move || tokens.or(MenuTokens::current()).offset(size));
+        let least = MenuTokens::current().width(size);
+        let offset = memo(move || MenuTokens::current().offset(size));
         let (rows, on_activate, seed, search) = (
             rows.clone(),
             on_activate.clone(),
@@ -193,7 +191,7 @@ let panel = {
                             Anchored::new(trigger, side).align(align).gap(offset.get())
                         }),
                         width: popup::Width::AtLeast(dropdown::panel_width(
-                            look.width(size),
+                            least,
                             trigger,
                             &laid,
                         )),
@@ -223,5 +221,5 @@ col
     col node_id:anchor
         children props.trigger member_of:opener
     if $open
-        overlay on_dismiss:(move || open.set(false)) owned_by:anchor
+        overlay on_dismiss:(close.clone()) owned_by:anchor
             children panel
