@@ -34,24 +34,26 @@ element group
           element group
             rect 154,13 104x30 fill=#12141dff border=1 border-color=#666c7dff radius=4
             element group
-              element combobox
-                element group
-                  clip 168,-1000000 50x2000000
-                    matrix 1,0,0,1,168,13
-                      text 0,8 50.52x14.7 "Midnight" size=12.25 family=sans-serif weight=400 color=#e7eaf3ff wrap=none lang=en
+              element group
+                element combobox
+                  element group
+                    clip 168,-1000000 50x2000000
+                      matrix 1,0,0,1,168,13
+                        text 0,8 50.52x14.7 "Midnight" size=12.25 family=sans-serif weight=400 color=#e7eaf3ff wrap=none lang=en
+                      end
                     end
+                  end
+                end
+                element group
+                  element group
                   end
                 end
               end
               element group
-                element group
-                end
-              end
-            end
-            element group
-              element drawing
-                matrix 1,0,0,1,239,26
-                  path M0,0 L4,4 L8,0 stroke=1.5 stroke-color=#e7eaf3b3
+                element drawing
+                  matrix 1,0,0,1,239,26
+                    path M0,0 L4,4 L8,0 stroke=1.5 stroke-color=#e7eaf3b3
+                  end
                 end
               end
             end
@@ -59,24 +61,26 @@ element group
           element group
             rect 270,13 104x30 fill=#12141dff border=1 border-color=#666c7dff radius=4
             element group
-              element combobox
-                element group
-                  clip 284,-1000000 41x2000000
-                    matrix 1,0,0,1,284,13
-                      text 0,8 41.77x14.7 "English" size=12.25 family=sans-serif weight=400 color=#e7eaf3ff wrap=none lang=en
+              element group
+                element combobox
+                  element group
+                    clip 284,-1000000 41x2000000
+                      matrix 1,0,0,1,284,13
+                        text 0,8 41.77x14.7 "English" size=12.25 family=sans-serif weight=400 color=#e7eaf3ff wrap=none lang=en
+                      end
                     end
+                  end
+                end
+                element group
+                  element group
                   end
                 end
               end
               element group
-                element group
-                end
-              end
-            end
-            element group
-              element drawing
-                matrix 1,0,0,1,355,26
-                  path M0,0 L4,4 L8,0 stroke=1.5 stroke-color=#e7eaf3b3
+                element drawing
+                  matrix 1,0,0,1,355,26
+                    path M0,0 L4,4 L8,0 stroke=1.5 stroke-color=#e7eaf3b3
+                  end
                 end
               end
             end
@@ -266,8 +270,6 @@ element group
                                           end
                                         end
                                         element status
-                                          layer opacity=0
-                                          end
                                         end
                                       end
                                     end
@@ -388,8 +390,6 @@ element group
                                           end
                                         end
                                         element status
-                                          layer opacity=0
-                                          end
                                         end
                                       end
                                     end
@@ -470,8 +470,6 @@ element group
                                           end
                                         end
                                         element status
-                                          layer opacity=0
-                                          end
                                         end
                                       end
                                     end

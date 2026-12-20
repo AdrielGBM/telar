@@ -35,24 +35,26 @@ element group
           element group
             rect 154,12 104x33 fill=#eef1f8ff border=1 border-color=#84889aff radius=4
             element group
-              element combobox
-                element group
-                  clip 170,-1000000 45x2000000
-                    matrix 1,0,0,1,170,12
-                      text 0,10 45.11x14.7 "Modern" size=12.25 family=sans-serif weight=400 color=#14161fff wrap=none lang=en
+              element group
+                element combobox
+                  element group
+                    clip 170,-1000000 45x2000000
+                      matrix 1,0,0,1,170,12
+                        text 0,10 45.11x14.7 "Modern" size=12.25 family=sans-serif weight=400 color=#14161fff wrap=none lang=en
+                      end
                     end
+                  end
+                end
+                element group
+                  element group
                   end
                 end
               end
               element group
-                element group
-                end
-              end
-            end
-            element group
-              element drawing
-                matrix 1,0,0,1,238,26
-                  path M0,0 L4,4 L8,0 stroke=1.5 stroke-color=#14161fb3
+                element drawing
+                  matrix 1,0,0,1,238,26
+                    path M0,0 L4,4 L8,0 stroke=1.5 stroke-color=#14161fb3
+                  end
                 end
               end
             end
@@ -60,24 +62,26 @@ element group
           element group
             rect 270,12 104x33 fill=#eef1f8ff border=1 border-color=#84889aff radius=4
             element group
-              element combobox
-                element group
-                  clip 286,-1000000 42x2000000
-                    matrix 1,0,0,1,286,12
-                      text 0,10 42x14.7 "English" size=12.25 family=sans-serif weight=400 color=#14161fff wrap=none lang=en
+              element group
+                element combobox
+                  element group
+                    clip 286,-1000000 42x2000000
+                      matrix 1,0,0,1,286,12
+                        text 0,10 42x14.7 "English" size=12.25 family=sans-serif weight=400 color=#14161fff wrap=none lang=en
+                      end
                     end
+                  end
+                end
+                element group
+                  element group
                   end
                 end
               end
               element group
-                element group
-                end
-              end
-            end
-            element group
-              element drawing
-                matrix 1,0,0,1,354,26
-                  path M0,0 L4,4 L8,0 stroke=1.5 stroke-color=#14161fb3
+                element drawing
+                  matrix 1,0,0,1,354,26
+                    path M0,0 L4,4 L8,0 stroke=1.5 stroke-color=#14161fb3
+                  end
                 end
               end
             end
@@ -224,8 +228,6 @@ element group
                                           end
                                         end
                                         element status
-                                          layer opacity=0
-                                          end
                                         end
                                       end
                                     end
@@ -346,8 +348,6 @@ element group
                                           end
                                         end
                                         element status
-                                          layer opacity=0
-                                          end
                                         end
                                       end
                                     end
@@ -428,8 +428,6 @@ element group
                                           end
                                         end
                                         element status
-                                          layer opacity=0
-                                          end
                                         end
                                       end
                                     end
@@ -494,24 +492,26 @@ element group
                     rect 14,14 196x40 border=1 border-color=#ffffffff radius=2
                     element group
                       element group
-                        element drawing
-                          matrix 1,0,0,1,26,26
-                            path M14,14 L11.11,11.11 stroke=1.33 stroke-color=#686d82ff cap=round join=round
-                            path M12.67,7.33 C12.67,10.28 10.28,12.67 7.33,12.67 C4.39,12.67 2,10.28 2,7.33 C2,4.39 4.39,2 7.33,2 C10.28,2 12.67,4.39 12.67,7.33 Z stroke=1.33 stroke-color=#686d82ff cap=round join=round
+                        element group
+                          element drawing
+                            matrix 1,0,0,1,26,26
+                              path M14,14 L11.11,11.11 stroke=1.33 stroke-color=#686d82ff cap=round join=round
+                              path M12.67,7.33 C12.67,10.28 10.28,12.67 7.33,12.67 C4.39,12.67 2,10.28 2,7.33 C2,4.39 4.39,2 7.33,2 C10.28,2 12.67,4.39 12.67,7.33 Z stroke=1.33 stroke-color=#686d82ff cap=round join=round
+                            end
                           end
                         end
                       end
-                    end
-                    element textbox
-                      matrix 1,0,0,1,49,12
-                        clip 0,0 126x44
-                          text 0,14 126x16.8 "Search" size=14 family=sans-serif weight=400 color=#14161fb3 line-height=1.2 wrap=none
-                          rect 0,14 1.5x16.8 fill=#3b5bdbff
+                      element textbox
+                        matrix 1,0,0,1,49,12
+                          clip 0,0 126x44
+                            text 0,14 126x16.8 "Search" size=14 family=sans-serif weight=400 color=#14161fb3 line-height=1.2 wrap=none
+                            rect 0,14 1.5x16.8 fill=#3b5bdbff
+                          end
                         end
                       end
-                    end
-                    element group
                       element group
+                        element group
+                        end
                       end
                     end
                   end
@@ -774,7 +774,7 @@ element group
                             end
                           end
                         end
-                        rect 204,68 6x163.73 fill=#686d828c radius=3
+                        rect 204,68 6x160.75 fill=#686d828c radius=3
                       end
                     end
                     element status
