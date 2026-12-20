@@ -1,7 +1,7 @@
 //! The text pipeline: glyph quads sampled from the shared atlas.
 
-use geometry_core::Rect;
-use renderer_core::TextStyle;
+use geometry_core::{Point, Rect};
+use renderer_core::{Color, Gradient, TextStyle};
 use wgpu::Device;
 
 use super::{InstancePipeline, PaintedArea};
@@ -12,7 +12,8 @@ pub(crate) struct TextInstance {
     pub dest_rect: [f32; 4],
     pub uv_min: [f32; 2],
     pub uv_max: [f32; 2],
-    pub color: [f32; 4],
+    /// The color at each corner of the quad as 8-bit RGBA, the same four times for text in one ink.
+    pub corners: [u32; 4],
 }
 
 impl PaintedArea for TextInstance {
@@ -66,6 +67,7 @@ impl TextPipeline {
     }
 }
 
+/// Lays `text` out as glyph quads into `out`. A `fill` (already in physical pixels) colors each glyph drawn in the text's own ink by where its corners stand in the gradient; a glyph of a color of its own, a span's or an emoji's, keeps it.
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn prepare_text(
     shaper: &mut renderer_text::TextShaper,
@@ -73,16 +75,39 @@ pub(crate) fn prepare_text(
     spans: Option<&[renderer_core::Span]>,
     rect: Rect,
     style: &TextStyle,
+    fill: Option<&Gradient>,
     scale_factor: f32,
     out: &mut Vec<TextInstance>,
     glyph_scratch: &mut Vec<renderer_text::GlyphInfo>,
 ) {
     glyph_scratch.clear();
     shaper.layout_glyphs(text, spans, rect, style, scale_factor, glyph_scratch);
+    let ink = style.color.solid_color().to_array();
     out.extend(glyph_scratch.iter().map(|g| TextInstance {
         dest_rect: g.dest_rect,
         uv_min: g.uv_min,
         uv_max: g.uv_max,
-        color: g.color,
+        corners: match fill {
+            Some(gradient) if g.color == ink => corners_in(gradient, g.dest_rect),
+            _ => {
+                let [r, g, b, a] = g.color;
+                [packed(Color::rgba(r, g, b, a)); 4]
+            }
+        },
     }));
+}
+
+/// The gradient's color at each corner of `dest_rect`, in the order `vs_main` picks them: top left, top right, bottom left, bottom right. Interpolated across the quad, which is exact wherever no stop falls inside the glyph.
+fn corners_in(gradient: &Gradient, [x, y, width, height]: [f32; 4]) -> [u32; 4] {
+    [
+        (x, y),
+        (x + width, y),
+        (x, y + height),
+        (x + width, y + height),
+    ]
+    .map(|(x, y)| packed(gradient.color_at(Point::new(x, y))))
+}
+
+fn packed(color: Color) -> u32 {
+    u32::from_le_bytes(color.to_rgba8())
 }

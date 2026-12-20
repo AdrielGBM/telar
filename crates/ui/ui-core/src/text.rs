@@ -52,6 +52,7 @@ pub struct Text {
     leaf: LayoutLeaf,
     pressed_run: Option<(usize, platform_core::PointerButton, (f32, f32))>,
     link_cursor: Option<crate::cursor::CursorClaim>,
+    shimmer: Option<crate::loading::Loading>,
 }
 
 /// One run of a paragraph built with [`Text::runs`]: its string, what it declares over the paragraph's style, where it links, and the reading set above it.
@@ -422,6 +423,7 @@ impl Text {
             leaf: LayoutLeaf { node, rect },
             pressed_run: None,
             link_cursor: None,
+            shimmer: None,
         })
     }
 
@@ -433,6 +435,12 @@ impl Text {
         // Asked of the surface's measurer rather than multiplied out here: a terminal draws one glyph per cell whatever size the text claims, so its answer is a cell, and a title at 32px reserving 44.8px of box for a single row of glyphs would push everything below it out of the grid.
         let height = crate::text_metrics::single_line_box(style_fn().font_size);
         Text::new(content_fn, LayoutStyle::new().height(height), style_fn)
+    }
+
+    /// Fills the glyphs with a band crossing them, from the side the text starts at, while `shimmering` reads true: what says a label names work still under way ("Thinking…", a file still uploading). The band lightens the text's own ink as it passes, once each [`loading_period`](theme_core::ThemeTokens::loading_period) of the theme, and is held still, the text in its ink, while the person asked for less motion or the theme's [`loading_motion`](theme_core::ThemeTokens::loading_motion) is still. The text is read as ever: it is a label, not a placeholder.
+    pub fn shimmer(mut self, shimmering: impl Fn() -> bool + 'static) -> Self {
+        self.shimmer = Some(crate::loading::Loading::new(shimmering));
+        self
     }
 
     /// Keeps the text's layout style in step with the reactive state it was built from, as [`StyledContainer::styled_by`](crate::StyledContainer::styled_by) keeps a box's: `style` runs now and again whenever a signal it read changes. Give the constructor the same builder, so the text starts at the style it will settle on.
@@ -590,15 +598,20 @@ impl Component for Text {
         let spans: Option<std::sync::Arc<[Span]>> =
             self.spans.as_ref().map(|f| std::sync::Arc::from(f()));
         let (y, line_height) = self.placed(r, &text, spans.as_deref(), &style);
+        let drawn_in = Rect {
+            x: 0.0,
+            y,
+            width: r.width,
+            height: line_height,
+        };
+        let style = match &self.shimmer {
+            Some(shimmer) => shimmer.text_style(style, drawn_in, self.leaf.node),
+            None => style,
+        };
         self.leaf.at_layout_position(RenderNode::spanned_text(
             text,
             spans.unwrap_or_else(|| std::sync::Arc::from([].as_slice())),
-            Rect {
-                x: 0.0,
-                y,
-                width: r.width,
-                height: line_height,
-            },
+            drawn_in,
             style,
         ))
     }

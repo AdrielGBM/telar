@@ -103,6 +103,8 @@ defaults to a primitive or a convention, so a theme that names none of them stil
 | `highlight_low/med/high` | the wash of hover, of selected or held open, of pressed | neutral washes |
 | `inverse_surface`, `inverse_ink` | a tooltip's bubble and its text | `ink`, `surface` |
 | `overlay` | the scrim behind a dialog, a drawer or a sheet | black at 50% |
+| `loading_motion` | how a placeholder standing where content is still coming moves: `LoadingMotion::Pulse`, `Shimmer` or `Still` | `Pulse` |
+| `loading_period`, `loading_fill`, `loading_highlight` | how long one pulse or one crossing of the shimmer takes; the placeholder's fill; the color it swells toward or the band that crosses it carries | `motion_long × 6`, `surface_alt`, `highlight_high` |
 | `breakpoint_narrow` | the surface width, in logical px, below which a popover, a color input's picker, a menu, a context menu, a submenu and a select's list open on a sheet from the bottom edge instead of beside their control | `640` |
 | `thumb` | a toggle's knob, a slider's thumb | `surface` in light, `ink` in dark |
 | `font_weight_strong` | titles, headings, matched runs | `600` |
@@ -114,6 +116,12 @@ panel on it keeps its own fill, border and padding. A panel follows the surface'
 resized across the breakpoint moves an open menu from beside its button onto a sheet, or back, with each submenu
 open, keeping what it holds and the keyboard inside it. A combobox's list, typed into beside its field, and a
 tooltip stay beside what they belong to at any width.
+
+A placeholder is a box drawn with `loading:` (`StyledContainer::loading` in Rust), and the stand-in of an `image` whose
+source is still loading is one. It takes `loading_fill` whatever its own fill and moves as `loading_motion` says; a
+text drawn with `shimmer:` is crossed by the same band, in its own ink lightened, whatever the theme's motion. Both are
+held still while the person asked for less motion, and a `Still` theme holds the placeholder still everywhere. A
+caller paints a placeholder through its `style`, which shapes its corners and frame; it takes no color of its own.
 
 A pill (a radio, a toggle's track, a progress bar) is fully rounded at whatever size it is laid out, which no
 number can say, so it is not a role: a component rounds it with `metrics::pill(rect)`. The focus ring's offset

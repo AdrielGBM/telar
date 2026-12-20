@@ -1,7 +1,7 @@
 //! Logical rects to cell rects, and what color a paint is at a point.
 
 use geometry_core::{CellSize, Point, Rect, Transform};
-use renderer_core::{Color, Gradient, GradientStop, Paint, ResolvedGradient};
+use renderer_core::{Color, Paint};
 
 /// A half-open rectangle of cells.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -68,54 +68,8 @@ impl CellRect {
 pub fn sample(paint: &Paint, x: f32, y: f32) -> Color {
     match paint {
         Paint::Solid(c) => *c,
-        Paint::Gradient(g) => sample_gradient(g, x, y),
+        Paint::Gradient(g) => g.color_at(Point::new(x, y)),
     }
-}
-
-fn sample_gradient(g: &Gradient, x: f32, y: f32) -> Color {
-    match g.resolve() {
-        ResolvedGradient::Solid(color) => color,
-        ResolvedGradient::Linear {
-            start, ramp, stops, ..
-        } => {
-            let t = (x - start.x) * ramp[0] + (y - start.y) * ramp[1];
-            stop_at(stops.active(), t.clamp(0.0, 1.0))
-        }
-        ResolvedGradient::Radial { inverse, stops, .. } => {
-            let unit = inverse.apply(Point::new(x, y));
-            stop_at(stops.active(), unit.x.hypot(unit.y).clamp(0.0, 1.0))
-        }
-    }
-}
-
-fn stop_at(stops: &[GradientStop], t: f32) -> Color {
-    match stops {
-        [] => Color::TRANSPARENT,
-        [only] => only.color,
-        _ => {
-            if t <= stops[0].position {
-                return stops[0].color;
-            }
-            for pair in stops.windows(2) {
-                let (a, b) = (pair[0], pair[1]);
-                if t <= b.position {
-                    let span = b.position - a.position;
-                    let k = if span <= f32::EPSILON {
-                        0.0
-                    } else {
-                        (t - a.position) / span
-                    };
-                    return lerp(a.color, b.color, k);
-                }
-            }
-            stops[stops.len() - 1].color
-        }
-    }
-}
-
-fn lerp(a: Color, b: Color, t: f32) -> Color {
-    let m = |x: f32, y: f32| x + (y - x) * t;
-    Color::rgba(m(a.r, b.r), m(a.g, b.g), m(a.b, b.b), m(a.a, b.a))
 }
 
 /// The same paint with its geometry mapped through `matrix`, so it can be sampled in window space.

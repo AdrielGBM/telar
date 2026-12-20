@@ -1,4 +1,4 @@
-//! What a person and a reader meet of an `image`: the picture named by its words, a quiet stand-in while it loads, the words where it could not be had, and a size taken from the picture.
+//! What a person and a reader meet of an `image`: the picture named by its words, the theme's loading placeholder while it loads, the words where it could not be had, and a size taken from the picture.
 
 use std::sync::Arc;
 
@@ -71,6 +71,18 @@ fn stand_in_fill(tree: &ComponentList) -> Option<crate::Color> {
         DrawCommand::Rect { style, .. } => style.fill.as_ref().map(|fill| fill.solid_color()),
         _ => None,
     })
+}
+
+/// A theme whose placeholders are filled with a color of its own.
+#[derive(Clone)]
+struct Loads;
+
+const LOADING: crate::Color = crate::Color::rgba(0.2, 0.6, 0.3, 1.0);
+
+impl crate::ThemeTokens for Loads {
+    fn loading_fill(&self) -> crate::Color {
+        LOADING
+    }
 }
 
 fn read(tree: &ComponentList) -> Vec<AccessNode> {
@@ -184,8 +196,9 @@ fn a_picture_placed_at_another_shape_is_fitted_into_it() {
 }
 
 #[test]
-fn a_loading_picture_stands_in_as_a_quiet_box_of_its_size_until_it_arrives() {
+fn a_loading_picture_stands_in_as_the_theme_s_loading_placeholder_of_its_size_until_it_arrives() {
     fresh();
+    crate::set_theme(Loads);
     let source = signal(ImageSource::Loading);
     let tree = mounted(image(
         LayoutStyle::new().width(48.0).height(48.0),
@@ -196,7 +209,8 @@ fn a_loading_picture_stands_in_as_a_quiet_box_of_its_size_until_it_arrives() {
     assert!(drawn_image(&tree).is_none());
     assert_eq!(
         stand_in_fill(&tree),
-        Some(crate::use_theme_tokens().surface_alt())
+        Some(LOADING),
+        "the theme's loading placeholder stands in"
     );
     assert!(texts(&tree).is_empty(), "nothing is said while it loads");
 

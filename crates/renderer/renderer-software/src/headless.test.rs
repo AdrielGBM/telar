@@ -700,3 +700,57 @@ fn a_linear_gradient_with_no_length_paints_its_last_stop() {
         assert_eq!(px, [0, 0, 255, 255], "pixel ({x}, {y})");
     }
 }
+
+/// A text filled with a gradient takes the gradient's color where each glyph stands, inside the glyphs only, as a box filled with it would show through the text.
+#[test]
+fn text_filled_with_a_gradient_takes_its_color_where_each_glyph_stands() {
+    const WIDTH: u32 = 240;
+    const HEIGHT: u32 = 48;
+    let mut renderer = SoftwareRenderer::<HeadlessWindow, HeadlessWindow>::new_headless(
+        WIDTH,
+        HEIGHT,
+        SoftwareRendererConfig::default(),
+    );
+    let across = Gradient::linear(
+        Point::new(10.0, 24.0),
+        Point::new(230.0, 24.0),
+        &[(0.0, Color::RED), (1.0, Color::BLUE)],
+    );
+    let cmds = vec![DrawCommand::Text {
+        spans: None,
+        text: Arc::from("MMMMMMMMMMMM"),
+        rect: Rect::new(10.0, 8.0, 220.0, 32.0),
+        style: Arc::new(TextStyle::new(24.0, Paint::Gradient(across))),
+    }];
+    renderer.begin_frame(WIDTH, HEIGHT, 1.0, 0).unwrap();
+    renderer.render_frame(&cmds, Some(Color::BLACK)).unwrap();
+    let rgba = renderer.read_rgba().unwrap();
+    let ink_between = |from: u32, to: u32| {
+        let (mut red, mut blue) = (0u64, 0u64);
+        for y in 0..HEIGHT {
+            for x in from..to {
+                let at = ((y * WIDTH + x) * 4) as usize;
+                red += u64::from(rgba[at]);
+                blue += u64::from(rgba[at + 2]);
+            }
+        }
+        (red, blue)
+    };
+    let (left_red, left_blue) = ink_between(10, 60);
+    let (right_red, right_blue) = ink_between(150, 200);
+    assert!(left_red > 0 && right_blue > 0, "the glyphs are drawn");
+    assert!(
+        left_red > left_blue * 2,
+        "glyphs near the start are red: {left_red} {left_blue}"
+    );
+    assert!(
+        right_blue > right_red * 2,
+        "glyphs near the end are blue: {right_red} {right_blue}"
+    );
+    let (gap_red, gap_blue) = ink_between(0, 8);
+    assert_eq!(
+        (gap_red, gap_blue),
+        (0, 0),
+        "nothing is painted beside the text"
+    );
+}

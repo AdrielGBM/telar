@@ -2,7 +2,7 @@ struct TextInstance {
     dest_rect: vec4<f32>,
     uv_min:    vec2<f32>,
     uv_max:    vec2<f32>,
-    color:     vec4<f32>,
+    corners:   vec4<u32>,
 }
 
 @group(1) @binding(0) var<storage, read>    instances:     array<TextInstance>;
@@ -31,7 +31,7 @@ fn vs_main(
     var out: VertexOutput;
     out.position  = vec4(ndc.x, ndc.y, 0.0, 1.0);
     out.uv        = inst.uv_min + off * (inst.uv_max - inst.uv_min);
-    out.color     = inst.color;
+    out.color     = unpack4x8unorm(inst.corners[u32(off.x) + 2u * u32(off.y)]);
     out.world_pos = vec2<f32>(px, py);
     return out;
 }

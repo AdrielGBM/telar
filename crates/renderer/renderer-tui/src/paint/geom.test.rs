@@ -1,4 +1,5 @@
 use super::*;
+use renderer_core::Gradient;
 
 #[test]
 fn neighboring_boxes_share_a_column() {

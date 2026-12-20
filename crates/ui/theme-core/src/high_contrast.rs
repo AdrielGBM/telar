@@ -6,7 +6,7 @@ use std::time::Duration;
 use geometry_core::{BODY_TEXT_CONTRAST, Color, ENHANCED_TEXT_CONTRAST, NON_TEXT_CONTRAST};
 use renderer_core::{Declared, FontFamily};
 
-use crate::{ThemeExtensions, ThemeTokens};
+use crate::{LoadingMotion, ThemeExtensions, ThemeTokens};
 
 /// How much wider the keyboard's ring is drawn under high contrast.
 const RING_WIDENING: f32 = 1.5;
@@ -149,6 +149,12 @@ impl ThemeTokens for HighContrast {
     fn motion_long_press(&self) -> Duration {
         self.0.motion_long_press()
     }
+    fn loading_motion(&self) -> LoadingMotion {
+        self.0.loading_motion()
+    }
+    fn loading_period(&self) -> Duration {
+        self.0.loading_period()
+    }
     fn breakpoint_narrow(&self) -> f32 {
         self.0.breakpoint_narrow()
     }
@@ -230,6 +236,12 @@ impl ThemeTokens for HighContrast {
     }
     fn highlight_high(&self) -> Color {
         self.0.highlight_high()
+    }
+    fn loading_fill(&self) -> Color {
+        self.0.loading_fill().over(self.surface())
+    }
+    fn loading_highlight(&self) -> Color {
+        self.0.loading_highlight().over(self.loading_fill())
     }
     fn inverse_surface(&self) -> Color {
         self.0.inverse_surface().over(self.surface())

@@ -54,6 +54,7 @@ mod layout_leaf;
 mod layout_transition;
 mod lazy;
 mod link;
+mod loading;
 mod look;
 mod markup;
 mod mask;

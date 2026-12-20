@@ -68,6 +68,7 @@ impl ViewGen<'_> {
 
         let layout_style = self.make_layout_style("text", attrs);
         let styled_by = self.text_styled_by(attrs, &layout_style);
+        let styled_by = format!("{styled_by}{}", self.predicate_call(el, "shimmer"));
 
         // The content closure takes copies of its own: block locals it moved would be gone before the style closure, built after it, clones them.
         let content_fn = match content_clones.is_empty() {
@@ -113,6 +114,7 @@ impl ViewGen<'_> {
         let style = self.text_style(attrs, &transitions, &mut hoists, &mut errors);
         let layout_style = self.make_layout_style("text", attrs);
         let styled_by = self.text_styled_by(attrs, &layout_style);
+        let styled_by = format!("{styled_by}{}", self.predicate_call(el, "shimmer"));
         let fit = fit_closure(self, attrs, &mut errors);
         let (constructor, fit_arg) = fit_constructor("Text::runs", "Text::runs_fitting", fit, &pad);
         if attrs.iter().any(|a| a.key == "spans") {

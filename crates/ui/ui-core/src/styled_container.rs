@@ -438,6 +438,7 @@ pub struct StyledContainer {
     help: BoxHelp,
     // The axis a box that is no control runs along, such as a rule; a control keeps it in the focus order.
     orientation: Option<Axis>,
+    loading: Option<crate::loading::Loading>,
 }
 
 /// What a box that is no control says after its name, such as a group of controls described by its help and its error, and whether what it holds fails its checks; a control keeps it in the focus order.
@@ -528,6 +529,7 @@ impl StyledContainer {
             value: None,
             help: BoxHelp::default(),
             orientation: None,
+            loading: None,
         }
     }
 
@@ -634,6 +636,10 @@ impl StyledContainer {
 
     fn receives_input(&self) -> bool {
         !self.inert.as_ref().is_some_and(|inert| inert())
+            && !self
+                .loading
+                .as_ref()
+                .is_some_and(crate::loading::Loading::is_active)
             && (self.when_faded == WhenFaded::Reachable
                 || self.opacity.as_ref().is_none_or(|opacity| opacity() > 0.0))
     }
@@ -893,6 +899,23 @@ impl StyledContainer {
     /// Draws the box over a copy of what is beneath its own rect in the same surface, blurred `radius` px across, whatever the box itself paints: a frosted panel over a picture the same window draws. A radius, as a shadow's blur is, so CSS `backdrop-filter: blur(10px)`, which names the deviation, is a radius of 20. What lies beneath the surface itself is the compositor's to blur, not this.
     pub fn with_backdrop_blur(mut self, radius: impl Fn() -> f32 + 'static) -> Self {
         self.backdrop_blur = Some(Box::new(radius));
+        self
+    }
+
+    /// Draws the box as a placeholder standing where content is still coming while `loading` reads true: filled with the theme's [`loading_fill`](theme_core::ThemeTokens::loading_fill), moving as its [`loading_motion`](theme_core::ThemeTokens::loading_motion) says at its [`loading_period`](theme_core::ThemeTokens::loading_period), and held still while the person asked for less motion. The fill replaces the box's own in every state and a caller's amendment's, which still shape its corners and frame; a placeholder takes no color of its own.
+    ///
+    /// What the box holds stays laid out, so the placeholder takes the size its content gives it, but is not drawn, takes no pointer and is passed by Tab, and the box and everything in it are told to no reader: what is loading says so once, as the region it is in, rather than each empty box saying it. Read again as `loading` changes, so the box shows its own paint and what it holds, and is heard, once its content is here.
+    pub fn loading(self, loading: impl Fn() -> bool + 'static) -> Self {
+        let loading = crate::loading::Loading::new(loading);
+        let active = loading.active();
+        crate::annotation::withdrawn_while(self.node, move || active());
+        self.painted_loading(loading)
+    }
+
+    /// The paint of [`loading`](Self::loading) alone, for a placeholder that stays heard because it carries the name of what it stands for, as an image's stand-in carries its words.
+    pub(crate) fn painted_loading(mut self, loading: crate::loading::Loading) -> Self {
+        self.loading = Some(loading);
+        self.publish_gate();
         self
     }
 
@@ -1557,7 +1580,16 @@ impl StyledContainer {
 
     fn publish_gate(&mut self) {
         let shown = self.shown_gate();
-        self.registration.gate(self.node, self.inert.clone(), shown);
+        self.registration.gate(self.node, self.held_back(), shown);
+    }
+
+    /// What says whether the box takes no input at all: inert, or standing in for content still loading.
+    fn held_back(&self) -> Option<Rc<dyn Fn() -> bool>> {
+        let loading = self.loading.as_ref().map(crate::loading::Loading::active);
+        match (self.inert.clone(), loading) {
+            (Some(inert), Some(loading)) => Some(Rc::new(move || inert() || loading())),
+            (inert, loading) => inert.or(loading),
+        }
     }
 
     fn answers_pointer(&self) -> bool {
@@ -2006,7 +2038,10 @@ impl StyledContainer {
             .into_iter()
             .flatten()
             .any(focus::is_focus_visible);
-        let base = style(r);
+        let base = match &self.loading {
+            Some(loading) => loading.box_style(style(r), r, self.node),
+            None => style(r),
+        };
         let (painted, inside) = match &self.state.focus {
             Some(FocusPaint::Theme) if shows_focus && !self.is_ringed_by_frame() => {
                 wear_ring(r, base, focus_ring())
@@ -2019,16 +2054,19 @@ impl StyledContainer {
         };
         let element = self.target_element(&painted);
         let background = std::iter::once(RenderNode::rect(r, painted)).chain(inside);
-        let content = match &self.dyn_host {
-            Some(host) => RenderNode::group(background.chain(host.child_boundaries())),
-            None => RenderNode::group(
-                background.chain(
-                    crate::layout_item::paint_order(self.children.iter().collect())
-                        .into_iter()
-                        .map(|c| c.segment.boundary()),
-                ),
-            ),
+        let standing_in = self
+            .loading
+            .as_ref()
+            .is_some_and(crate::loading::Loading::is_active);
+        let held: Vec<RenderNode> = match &self.dyn_host {
+            _ if standing_in => Vec::new(),
+            Some(host) => host.child_boundaries(),
+            None => crate::layout_item::paint_order(self.children.iter().collect())
+                .into_iter()
+                .map(|c| c.segment.boundary())
+                .collect(),
         };
+        let content = RenderNode::group(background.chain(held));
         let content = match self.presence.and_then(|mount| mount.height_share()) {
             Some(_) => RenderNode::clip(r, BorderRadius::default(), [content]),
             None => content,

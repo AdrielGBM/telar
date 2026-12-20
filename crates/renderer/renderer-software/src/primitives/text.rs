@@ -295,6 +295,12 @@ fn blit_body(
     transform: tiny_skia::Transform,
     clip: Option<&tiny_skia::Mask>,
 ) {
+    if let renderer_core::Paint::Gradient(gradient) = style.color {
+        blit_gradient_body(
+            pixmap, shaper, text, spans, rect, style, gradient, transform, clip,
+        );
+        return;
+    }
     // `rasterize`, not `rasterize_alpha` plus tint, so color emoji keep their own colors.
     let (pixels, width, height) = shaper.rasterize(text, spans, rect, style);
     let Some(src) = tiny_skia::PixmapRef::from_bytes(&pixels, width, height) else {
@@ -304,6 +310,64 @@ fn blit_body(
         rect.x as i32,
         rect.y as i32,
         src,
+        &tiny_skia::PixmapPaint {
+            blend_mode: tiny_skia::BlendMode::SourceOver,
+            ..Default::default()
+        },
+        transform,
+        clip,
+    );
+}
+
+/// Blits the text body filled with `gradient`: the gradient laid over the text's block, kept only where the glyphs cover it, the way a document clips a background to its text.
+#[allow(clippy::too_many_arguments)]
+fn blit_gradient_body(
+    pixmap: &mut tiny_skia::PixmapMut<'_>,
+    shaper: &mut renderer_text::TextShaper,
+    text: &str,
+    spans: Option<&[renderer_core::Span]>,
+    rect: Rect,
+    style: &TextStyle,
+    gradient: renderer_core::Gradient,
+    transform: tiny_skia::Transform,
+    clip: Option<&tiny_skia::Mask>,
+) {
+    let coverage_style = TextStyle {
+        color: renderer_core::Paint::Solid(Color::WHITE),
+        ..style.clone()
+    };
+    let (pixels, width, height) = shaper.rasterize(text, spans, rect, &coverage_style);
+    let (Some(coverage), Some(mut filled)) = (
+        tiny_skia::PixmapRef::from_bytes(&pixels, width, height),
+        tiny_skia::Pixmap::new(width, height),
+    ) else {
+        return;
+    };
+    let (x, y) = (rect.x as i32, rect.y as i32);
+    let local = gradient.transformed(geometry_core::Transform::translate(-x as f32, -y as f32));
+    if let Some(area) = tiny_skia::Rect::from_xywh(0.0, 0.0, width as f32, height as f32) {
+        filled.fill_rect(
+            area,
+            &crate::primitives::fill_to_paint(renderer_core::Paint::Gradient(local)),
+            tiny_skia::Transform::identity(),
+            None,
+        );
+    }
+    filled.draw_pixmap(
+        0,
+        0,
+        coverage,
+        &tiny_skia::PixmapPaint {
+            blend_mode: tiny_skia::BlendMode::DestinationIn,
+            ..Default::default()
+        },
+        tiny_skia::Transform::identity(),
+        None,
+    );
+    pixmap.draw_pixmap(
+        x,
+        y,
+        filled.as_ref(),
         &tiny_skia::PixmapPaint {
             blend_mode: tiny_skia::BlendMode::SourceOver,
             ..Default::default()

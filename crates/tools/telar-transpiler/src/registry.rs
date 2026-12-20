@@ -586,6 +586,9 @@ const CONTAINER_PAINT: &[AttrSpec] = &[
         "Read by the framework to close the pointer, the hover tracking and the cursor together.",
     ),
     AttrSpec::free("disabled_style"),
+    AttrSpec::boolean("loading").doc(
+        "Draws the box as a placeholder standing where content is still coming: bare, `true`/`false`, or a `$`-reading expression, so `loading:$busy` gives the box its own paint back once its content is here. Filled with the theme's `loading_fill` in place of its own fill in every state and of a caller's amendment's, which still shape its corners and frame, and moving as the theme's `loading_motion` says (a pulse by default, a shimmer, or still) once each `loading_period`; held still while the person asked for less motion. What the box holds stays laid out, so the placeholder takes its size, but is not drawn, takes no pointer or focus, and is told to no reader with the box: the region that is loading says so once, as a `status`.",
+    ),
     AttrSpec::free("focus_style").doc(
         "Composed over whichever state won rather than replacing it, so it survives a hover.",
     ),
@@ -1067,6 +1070,9 @@ const TEXT_ONLY_ATTRS: &[AttrSpec] = &[
     ),
     AttrSpec::free("lines"),
     AttrSpec::flag("ellipsis"),
+    AttrSpec::boolean("shimmer").doc(
+        "Fills the glyphs with a band that crosses them from the side the text starts at, lightening the text's own ink as it passes, once each theme `loading_period`: bare, `true`/`false`, or a `$`-reading expression, so `shimmer:$running` stops once the work is done. What says a label names work still under way, such as \"Thinking…\" or a file still uploading. Held still, in the text's ink, while the person asked for less motion or the theme's `loading_motion` is still; the text is read as ever.",
+    ),
     AttrSpec::free("spans").doc(
         "Restyles runs of the text by byte range: an expression yielding a `Vec<Span>`, each a range and the text properties it declares over the text's own. Re-read when what it reads changes, so the runs follow the text: matches, mentions, highlighted tokens. For a fixed paragraph written in pieces, `span` children read better.",
     ),
@@ -1148,7 +1154,7 @@ pub fn tag_attr_specs(tag: &str) -> Vec<AttrSpec> {
         "image" => {
             let mut specs = with(&[
                 AttrSpec::free("src").doc(
-                    "The picture: a quoted path to a file the build bakes, a decoded `ImageData`, or where a load of one stands (an `ImageSource`, or an asset loader's state), in which case a quiet box of the picture's size stands in while it loads and shows `alt` where it cannot be had.",
+                    "The picture: a quoted path to a file the build bakes, a decoded `ImageData`, or where a load of one stands (an `ImageSource`, or an asset loader's state), in which case the theme's loading placeholder of the picture's size stands in while it loads, and a quiet box showing `alt` where it cannot be had.",
                 ),
                 AttrSpec::free("alt").doc(
                     "What the picture shows, in words: the name a reader hears it by, and what stands in for it where it cannot be had. Required, because only the author knows it: `alt:\"\"` says the picture only decorates, and a reader steps over it.",

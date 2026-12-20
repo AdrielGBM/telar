@@ -126,6 +126,7 @@ fn the_shared_token_table_is_exactly_the_trait() {
                 Some(TokenType::FontFamily) => "FontFamily",
                 Some(TokenType::Duration) => "Duration",
                 Some(TokenType::Factor) | Some(TokenType::Speed) => "f32",
+                Some(TokenType::LoadingMotion) => "LoadingMotion",
                 None => "not a token",
             };
             (token.to_string(), ty.to_string())

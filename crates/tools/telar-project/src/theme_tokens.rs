@@ -25,7 +25,7 @@ pub const REQUIRED: &[&str] = &[
     "highlight_high",
 ];
 
-/// Tokens whose built-in follows from the required ones or is a convention every palette shares, so silence is the right answer rather than a contradiction: the radius and spacing steps and roles move with their base, the focus ring is the primary over a hairline of the surface, a control's boundary is the step toward `muted` that stands 3:1 from the surfaces, a hairline is one pixel and a scrim is half black.
+/// Tokens whose built-in follows from the required ones or is a convention every palette shares, so silence is the right answer rather than a contradiction: the radius and spacing steps and roles move with their base, the focus ring is the primary over a hairline of the surface, a control's boundary is the step toward `muted` that stands 3:1 from the surfaces, a hairline is one pixel and a scrim is half black, and a placeholder that is loading pulses in the surface_alt wash toward the strongest highlight, at a pace taken from the motion tokens.
 pub const DERIVED: &[&str] = &[
     "control_border",
     "radius_sm",
@@ -61,6 +61,10 @@ pub const DERIVED: &[&str] = &[
     "motion_swipe_share",
     "motion_swipe_speed",
     "motion_long_press",
+    "loading_motion",
+    "loading_period",
+    "loading_fill",
+    "loading_highlight",
     "breakpoint_narrow",
 ];
 
@@ -113,6 +117,8 @@ pub enum TokenType {
     Factor,
     /// An `f32` that is a speed, in logical px a second.
     Speed,
+    /// A `LoadingMotion`: how what is still loading moves.
+    LoadingMotion,
 }
 
 /// Every token, in declaration order of the three groups.
@@ -134,11 +140,11 @@ pub fn token_type(name: &str) -> Option<TokenType> {
         "root" => TokenType::Declared,
         "font_family_mono" => TokenType::FontFamily,
         "font_weight_strong" => TokenType::Weight,
-        "motion_short" | "motion_medium" | "motion_long" | "motion_long_press" => {
-            TokenType::Duration
-        }
+        "motion_short" | "motion_medium" | "motion_long" | "motion_long_press"
+        | "loading_period" => TokenType::Duration,
         "motion_zoom" | "motion_swipe_share" => TokenType::Factor,
         "motion_swipe_speed" => TokenType::Speed,
+        "loading_motion" => TokenType::LoadingMotion,
         _ if LENGTHS.contains(&name) => TokenType::Length,
         _ => TokenType::Color,
     })

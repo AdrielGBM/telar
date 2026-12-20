@@ -10,6 +10,7 @@ use geometry_core::{Color, NON_TEXT_CONTRAST};
 use reactive_core::{RwSignal, detached, signal};
 use renderer_core::{Declared, FontFamily};
 
+use crate::LoadingMotion;
 use crate::high_contrast::HighContrast;
 
 /// Opt-in semantic-token contract the built-in component catalog reads through, so a component can resolve a token without knowing the concrete theme type.
@@ -141,6 +142,14 @@ pub trait ThemeTokens: 'static {
     /// How long a finger or a pen has to rest where it pressed, never moving past the tap slop, for the press to be a long press: what asks for a context menu by touch. Timed on the clock, not by motion's time scale, so reduced motion leaves it as it is.
     fn motion_long_press(&self) -> Duration {
         Duration::from_millis(500)
+    }
+    /// How a placeholder standing where content is still coming moves: a picture while it loads, a box or a text drawn loading. One answer for all of them, so a page that is loading moves as one.
+    fn loading_motion(&self) -> LoadingMotion {
+        LoadingMotion::Pulse
+    }
+    /// How long one round of [`loading_motion`](Self::loading_motion) takes: one swell and fall of a pulse, one crossing of a shimmer. Six times [`motion_long`](Self::motion_long), so a theme that moves slower or faster loads at its own pace.
+    fn loading_period(&self) -> Duration {
+        self.motion_long() * 6
     }
     /// The width in px a surface narrower than is narrow: there a popover, a menu, a select's list and a color input's picker open as a sheet from the bottom edge rather than beside what opened them.
     fn breakpoint_narrow(&self) -> f32 {
@@ -302,6 +311,15 @@ pub trait ThemeTokens: 'static {
     /// The wash for a control or row while it is pressed.
     fn highlight_high(&self) -> Color {
         Color::rgba(0.5, 0.5, 0.55, 0.20)
+    }
+
+    /// The color a placeholder standing where content is still coming is filled with, and where its motion rests: [`surface_alt`](Self::surface_alt) by default.
+    fn loading_fill(&self) -> Color {
+        self.surface_alt()
+    }
+    /// The color a placeholder's motion reaches: the top of a pulse, the middle of a shimmer's band. [`highlight_high`](Self::highlight_high) by default, a wash that reads over [`loading_fill`](Self::loading_fill) in either mode.
+    fn loading_highlight(&self) -> Color {
+        self.highlight_high()
     }
 
     /// A surface that stands out against [`surface`](Self::surface) the opposite way, for a transient label laid over anything: a tooltip's bubble.

@@ -22,6 +22,7 @@ mod appearance;
 mod context;
 mod contrast;
 mod high_contrast;
+mod loading;
 mod mode;
 
 pub use appearance::{ControlSize, Tone, Variant};
@@ -33,6 +34,7 @@ pub use contrast::{
     CONTRAST_PAIRS, ColorToken, ContrastLevel, ContrastPair, ContrastShortfall, ContrastUse,
     contrast_shortfalls,
 };
+pub use loading::LoadingMotion;
 pub use mode::{
     ModeContext, ModeId, ResolvedScheme, SchemePreference, UnknownMode, active_mode, follow_system,
     is_dark, register_mode, register_mode_theme, registered_modes, scheme_mode, scheme_preference,

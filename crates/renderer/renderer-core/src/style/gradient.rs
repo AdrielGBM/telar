@@ -201,6 +201,53 @@ impl Gradient {
             stops: self.stops,
         }
     }
+
+    /// The color the gradient paints at `point`, in the space its geometry is in: what a target that cannot run the gradient per pixel draws a cell, a glyph or a corner in. Colors between stops blend straight, as every target's ramp does.
+    pub fn color_at(&self, point: Point) -> Color {
+        match self.resolve() {
+            ResolvedGradient::Solid(color) => color,
+            ResolvedGradient::Linear {
+                start, ramp, stops, ..
+            } => {
+                let t = (point.x - start.x) * ramp[0] + (point.y - start.y) * ramp[1];
+                stop_at(stops.active(), t.clamp(0.0, 1.0))
+            }
+            ResolvedGradient::Radial { inverse, stops, .. } => {
+                let unit = inverse.apply(point);
+                stop_at(stops.active(), unit.x.hypot(unit.y).clamp(0.0, 1.0))
+            }
+        }
+    }
+}
+
+fn stop_at(stops: &[GradientStop], t: f32) -> Color {
+    match stops {
+        [] => Color::TRANSPARENT,
+        [only] => only.color,
+        _ => {
+            if t <= stops[0].position {
+                return stops[0].color;
+            }
+            for pair in stops.windows(2) {
+                let (a, b) = (pair[0], pair[1]);
+                if t <= b.position {
+                    let span = b.position - a.position;
+                    let k = if span <= f32::EPSILON {
+                        0.0
+                    } else {
+                        (t - a.position) / span
+                    };
+                    return blend(a.color, b.color, k);
+                }
+            }
+            stops[stops.len() - 1].color
+        }
+    }
+}
+
+fn blend(a: Color, b: Color, t: f32) -> Color {
+    let m = |x: f32, y: f32| x + (y - x) * t;
+    Color::rgba(m(a.r, b.r), m(a.g, b.g), m(a.b, b.b), m(a.a, b.a))
 }
 
 #[cfg(test)]

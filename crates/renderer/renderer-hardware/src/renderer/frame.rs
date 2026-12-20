@@ -1140,6 +1140,19 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRend
                     // Laid out at the size the matrix makes it. The rect already goes through the matrix below; without this the box grows and the letters do not, so a zoomed subtree comes out with text of the wrong size.
                     let style =
                         at_scale((**style).clone(), self.draw_state.cumulative_matrix.scale());
+                    let fill = match style.color {
+                        renderer_core::Paint::Gradient(gradient) => Some(
+                            gradient
+                                .transformed(self.draw_state.cumulative_matrix)
+                                .transformed(geometry_core::Transform::scale_around(
+                                    self.scale_factor,
+                                    self.scale_factor,
+                                    0.0,
+                                    0.0,
+                                )),
+                        ),
+                        renderer_core::Paint::Solid(_) => None,
+                    };
                     self.flush_rect();
                     self.flush_line();
                     self.flush_image();
@@ -1193,6 +1206,7 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRend
                                 shadow_spans.as_deref(),
                                 shadow_rect,
                                 &shadow_style,
+                                None,
                                 self.scale_factor,
                                 &mut self.pending_shadow_instances,
                                 &mut self.glyph_scratch,
@@ -1262,6 +1276,7 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRend
                             spans.as_deref(),
                             translated,
                             &style,
+                            fill.as_ref(),
                             self.scale_factor,
                             &mut self.pending_text_instances,
                             &mut self.glyph_scratch,

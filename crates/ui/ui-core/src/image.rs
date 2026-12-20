@@ -1,4 +1,4 @@
-//! [`Image`]: a picture and the words that stand for it, with a quiet stand-in while it loads and the words themselves where it could not; [`Bitmap`] is the leaf that draws a picture at hand.
+//! [`Image`]: a picture and the words that stand for it, with the theme's loading placeholder while it loads and the words themselves where it could not; [`Bitmap`] is the leaf that draws a picture at hand.
 
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -19,6 +19,7 @@ use crate::impl_leaf_widget;
 use crate::input_region::control_height;
 use crate::layout_item::{Clip, ClippedItem, LayoutItem, box_item};
 use crate::layout_leaf::LayoutLeaf;
+use crate::loading::Loading;
 use crate::reactive_list::ReactiveList;
 use crate::styled_container::{StyledContainer, style_follows};
 use crate::text::Text;
@@ -99,7 +100,7 @@ struct Look {
 
 /// A picture, named for a reader by `alt`: what it shows, in words, or nothing at all for a picture that only decorates, which a reader then steps over.
 ///
-/// While the picture loads it is a quiet box of the size it will take; where it cannot be had, that box shows `alt` instead. Its size is the picture's, or a control's height square while there is no picture yet; a single side placed in pixels has the other worked out from the picture's proportions. Place its size before the picture arrives and the page does not move when it does.
+/// While the picture loads it is the theme's loading placeholder at the size it will take, moving as the theme's loading motion says; where it cannot be had, a quiet box that shows `alt` instead. Its size is the picture's, or a control's height square while there is no picture yet; a single side placed in pixels has the other worked out from the picture's proportions. Place its size before the picture arrives and the page does not move when it does.
 pub struct Image {
     list: ReactiveList,
     look: Rc<RefCell<Look>>,
@@ -215,7 +216,7 @@ fn named(item: Box<dyn LayoutItem>, alt: &Rc<dyn Fn() -> String>) -> Box<dyn Lay
     box_item(item.a11y_decorative().a11y_label(move || alt()))
 }
 
-/// The box a picture stands in while it loads, quiet and filling the image; where it `failed`, with its words in it, as a page shows an image it could not fetch.
+/// The box a picture stands in, filling the image: while it loads, the theme's loading placeholder; where it `failed`, a quiet box with its words in it, as a page shows an image it could not fetch.
 fn stand_in(
     alt: &Rc<dyn Fn() -> String>,
     look: &Rc<RefCell<Look>>,
@@ -252,6 +253,11 @@ fn stand_in(
         },
         content,
     )?;
+    let stand_in = if failed {
+        stand_in
+    } else {
+        stand_in.painted_loading(Loading::new(|| true))
+    };
     Ok(box_item(stand_in))
 }
 

@@ -1,12 +1,12 @@
-//! Underlines and text cases on the GPU, checked against the software backend drawing the same frame. Skips when no GPU adapter is available, unless `TELAR_REQUIRE_GPU` says one was expected.
+//! Underlines, text cases and gradient-filled glyphs on the GPU, checked against the software backend drawing the same frame. Skips when no GPU adapter is available, unless `TELAR_REQUIRE_GPU` says one was expected.
 
 use telar_renderer_hardware::testing::skip_without_gpu;
 
 use std::sync::Arc;
 
-use geometry_core::Rect;
+use geometry_core::{Point, Rect};
 use platform_headless::HeadlessWindow;
-use renderer_core::{Color, DrawCommand, RenderBackend, TextCase, TextStyle};
+use renderer_core::{Color, DrawCommand, Gradient, Paint, RenderBackend, TextCase, TextStyle};
 use renderer_software::{SoftwareRenderer, SoftwareRendererConfig};
 use renderer_text::TextShaperConfig;
 use telar_renderer_hardware::HardwareRenderer;
@@ -106,4 +106,32 @@ fn the_gpu_draws_a_cased_text_as_the_string_it_shows() {
     let written = gpu(&frame("menu", style), "text case").expect("an adapter was found");
     assert_eq!(cased, shown);
     assert_ne!(inked(&cased), inked(&written));
+}
+
+/// How much red and blue the glyphs between columns `from` and `to` carry.
+fn red_and_blue(rgba: &[u8], from: usize, to: usize) -> (u64, u64) {
+    rgba.chunks(WIDTH as usize * 4)
+        .flat_map(|row| row[from * 4..to * 4].chunks(4))
+        .fold((0, 0), |(red, blue), px| {
+            (red + u64::from(px[0]), blue + u64::from(px[2]))
+        })
+}
+
+#[test]
+fn the_gpu_fills_glyphs_with_a_gradient_where_each_one_stands_as_the_software_backend_does() {
+    let across = Gradient::linear(
+        Point::new(10.0, 20.0),
+        Point::new(190.0, 20.0),
+        &[(0.0, Color::RED), (1.0, Color::BLUE)],
+    );
+    let commands = frame("MMMMMMMMMM", TextStyle::new(20.0, Paint::Gradient(across)));
+    let Some(gpu) = gpu(&commands, "gradient text") else {
+        return;
+    };
+    for rgba in [gpu, cpu(&commands)] {
+        let (left_red, left_blue) = red_and_blue(&rgba, 10, 50);
+        let (right_red, right_blue) = red_and_blue(&rgba, 140, 180);
+        assert!(left_red > left_blue * 2, "{left_red} {left_blue}");
+        assert!(right_blue > right_red * 2, "{right_red} {right_blue}");
+    }
 }

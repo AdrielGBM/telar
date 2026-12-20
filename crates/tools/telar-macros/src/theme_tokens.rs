@@ -118,6 +118,7 @@ fn return_type(token: &str) -> TokenStream2 {
         Some(TokenType::Weight) => quote!(u16),
         Some(TokenType::Duration) => quote!(::std::time::Duration),
         Some(TokenType::Factor) | Some(TokenType::Speed) => quote!(f32),
+        Some(TokenType::LoadingMotion) => quote!(::telar::LoadingMotion),
         Some(TokenType::Color) | None => quote!(::telar::Color),
     }
 }
