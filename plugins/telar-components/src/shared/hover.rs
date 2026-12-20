@@ -1,0 +1,406 @@
+//! [`HoverIntent`]: when the pointer means what it rests on, shared by everything that opens or lights as the pointer reaches it (a tooltip's hint, a menu's submenu, a handle's rule), and the [`HoverTokens`] it is timed by.
+//!
+//! **What it owns:** the open delay, the grace that keeps what a trigger opened while the pointer crosses into it, switching at once between neighbouring triggers, and one open at a time among them. **What it does not own:** what opens, the keyboard, or anything else that shows or hides it; its user reads what the pointer says and tells it what is shown.
+
+use std::cell::{Cell, RefCell};
+use std::rc::{Rc, Weak};
+use std::time::Duration;
+
+use telar::{
+    Memo, NodeId, Rect, RwSignal, Timer, effect, kept, memo, on_cleanup, pointer_position,
+    run_after, signal, untrack, visible_rect,
+};
+
+/// The timing every hover in the catalog shares, which an application's theme supplies through a `#[theme(extension)]` field: a tooltip, a submenu and a resize handle wait, linger and pass on alike.
+///
+/// Every field left `None` takes the time named beside it.
+#[derive(Clone, Copy, Debug, Default, PartialEq, telar::ComponentTokens)]
+pub struct HoverTokens {
+    /// How long the pointer rests on a trigger before what it shows opens: a tooltip's hint, a handle's rule. Long enough that a pointer passing over a row of controls on its way elsewhere raises none of them. A tooltip's own `open_delay` wins over it. `None` is half a second.
+    #[token(or = || Duration::from_millis(500))]
+    pub open_delay: Option<Duration>,
+    /// How long what a trigger opened stays while the pointer, off the trigger, heads into it: long enough to cross the gap, or the rows between a menu row and its submenu, without it closing under the pointer, short enough that a pointer that stops on the way does not hold it open. `None` is 150 ms.
+    #[token(or = || Duration::from_millis(150))]
+    pub close_delay: Option<Duration>,
+    /// How long after the last of a group of neighbours closes the next one opens the moment the pointer reaches it: the pointer moving along a toolbar reads each hint in turn without waiting at each. `None` is 300 ms.
+    #[token(or = || Duration::from_millis(300))]
+    pub pass_on: Option<Duration>,
+}
+
+/// The triggers of one kind on a surface, which are each other's neighbours wherever they stand: kept on the surface, so two windows never share one.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Neighbours {
+    /// Every tooltip's trigger.
+    Hints,
+}
+
+/// When a member opens without waiting out the open delay.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Warmth {
+    /// While another member shows, or one closed less than [`HoverTokens::pass_on`] ago.
+    AfterShown,
+    /// Always: the members are the rows of something already open, every one a neighbour of what opened it.
+    Always,
+    /// Never: a trigger with no neighbours waits every time.
+    Never,
+}
+
+/// Triggers that are each other's neighbours: at most one of them shows by the pointer, the next opens at once while one shows or has just closed, and none takes over while the pointer heads into what the one shown opened.
+pub(crate) struct HoverGroup {
+    warmth: Warmth,
+    shown: Cell<usize>,
+    latest: RefCell<Weak<HoverIntent>>,
+    passing_on: Cell<bool>,
+    cooling: Cell<Option<Timer>>,
+    crossing: RefCell<Weak<HoverIntent>>,
+    waiting: RefCell<Vec<Weak<HoverIntent>>>,
+}
+
+impl HoverGroup {
+    fn new(warmth: Warmth) -> Rc<Self> {
+        Rc::new(Self {
+            warmth,
+            shown: Cell::new(0),
+            latest: RefCell::default(),
+            passing_on: Cell::new(false),
+            cooling: Cell::new(None),
+            crossing: RefCell::default(),
+            waiting: RefCell::default(),
+        })
+    }
+
+    /// The group every trigger of `kind` on the surface shares.
+    pub(crate) fn on_surface(kind: Neighbours) -> Rc<Self> {
+        let key = match kind {
+            Neighbours::Hints => "telar_components.hover.hints",
+        };
+        kept(key, || Self::new(Warmth::AfterShown))
+    }
+
+    /// A group for the rows of a panel already open, such as a menu's: each opens the moment the pointer reaches it, unless the pointer is on its way into what another opened.
+    pub(crate) fn inside_open() -> Rc<Self> {
+        Self::new(Warmth::Always)
+    }
+
+    /// A group of one trigger, which waits out the open delay every time the pointer reaches it: a resize handle, whose rule lighting as the pointer passes on its way elsewhere would only flash.
+    pub(crate) fn alone() -> Rc<Self> {
+        Self::new(Warmth::Never)
+    }
+
+    fn warm(&self) -> bool {
+        match self.warmth {
+            Warmth::Always => true,
+            Warmth::Never => false,
+            Warmth::AfterShown => self.shown.get() > 0 || self.passing_on.get(),
+        }
+    }
+
+    /// Whether a member other than `member` holds the pointer on its way into what it opened. The member shown last is asked first whether the pointer has left it, since one move tells each trigger in turn and `member` may hear its arrival before that member hears its leaving.
+    fn held_from(&self, member: &Rc<HoverIntent>) -> bool {
+        let latest = self.latest.borrow().upgrade();
+        if let Some(latest) = latest.filter(|latest| !Rc::ptr_eq(latest, member)) {
+            latest.recheck();
+        }
+        let crossing = self.crossing.borrow().upgrade();
+        let held = crossing.is_some_and(|crossing| !Rc::ptr_eq(&crossing, member));
+        let mut waiting = self.waiting.borrow_mut();
+        let member = Rc::downgrade(member);
+        if held && !waiting.iter().any(|waiting| waiting.ptr_eq(&member)) {
+            waiting.push(member);
+        }
+        held
+    }
+
+    fn cross(&self, member: &Rc<HoverIntent>) {
+        self.crossing.replace(Rc::downgrade(member));
+    }
+
+    /// `member` no longer holds the pointer on its way: each member that waited on it considers opening again.
+    fn uncross(&self, member: &HoverIntent) {
+        let crossing = self.crossing.borrow().upgrade();
+        if !crossing.is_some_and(|crossing| std::ptr::eq(Rc::as_ptr(&crossing), member)) {
+            return;
+        }
+        self.crossing.replace(Weak::new());
+        let waiting = std::mem::take(&mut *self.waiting.borrow_mut());
+        for waiting in waiting.iter().filter_map(Weak::upgrade) {
+            waiting.consider();
+        }
+    }
+
+    /// One more member shows, `member`, and the one shown before it goes: the pointer moving along a row of triggers crosses what it leaves behind, which would otherwise linger over the next.
+    fn opened(&self, member: &Rc<HoverIntent>) {
+        let before = self.latest.replace(Rc::downgrade(member)).upgrade();
+        if let Some(before) = before.filter(|before| !Rc::ptr_eq(before, member)) {
+            before.put_away();
+        }
+        self.shown.set(self.shown.get() + 1);
+        self.cooling.take();
+        self.passing_on.set(true);
+    }
+
+    fn closed(self: &Rc<Self>, pass_on: Duration) {
+        self.shown.set(self.shown.get().saturating_sub(1));
+        if self.shown.get() > 0 {
+            return;
+        }
+        let group = Rc::downgrade(self);
+        self.cooling.set(Some(run_after(pass_on, move || {
+            if let Some(group) = group.upgrade() {
+                group.passing_on.set(false);
+            }
+        })));
+    }
+}
+
+/// Whether the pointer at a trigger means it: near it (over the trigger or what it opened, or on its way from one to the other within [`HoverTokens::close_delay`]) and rested there for [`HoverTokens::open_delay`], or at once beside a neighbour that shows.
+///
+/// Its user hands the trigger's hover to [`over_trigger`](Self::over_trigger) and its moves to [`moved`](Self::moved), the panel's hover to [`over_panel`](Self::over_panel) where the panel is drawn apart from the trigger, and says what is shown through [`shown_when`](Self::shown_when), once.
+pub(crate) struct HoverIntent {
+    group: Rc<HoverGroup>,
+    tokens: Memo<HoverTokens>,
+    open_delay: Option<Duration>,
+    trigger: Box<dyn Fn() -> Option<NodeId>>,
+    panel: Box<dyn Fn() -> Option<NodeId>>,
+    over_trigger: Cell<bool>,
+    over_panel: Cell<bool>,
+    left_from: Cell<Option<(f32, f32)>>,
+    aside: Cell<bool>,
+    near: RwSignal<bool>,
+    rested: RwSignal<bool>,
+    resting: Cell<Option<Timer>>,
+    grace: Cell<Option<Timer>>,
+    shown: Cell<bool>,
+    gone: Cell<bool>,
+}
+
+impl HoverIntent {
+    /// A member of `group`, whose trigger is the node `trigger` reads and what it opens the node `panel` reads, once drawn; it opens after `open_delay`, or the [`HoverTokens`] one where that is `None`.
+    pub(crate) fn new(
+        group: Rc<HoverGroup>,
+        open_delay: Option<Duration>,
+        trigger: impl Fn() -> Option<NodeId> + 'static,
+        panel: impl Fn() -> Option<NodeId> + 'static,
+    ) -> Rc<Self> {
+        let intent = Rc::new(Self {
+            group,
+            tokens: memo(HoverTokens::current),
+            open_delay,
+            trigger: Box::new(trigger),
+            panel: Box::new(panel),
+            over_trigger: Cell::new(false),
+            over_panel: Cell::new(false),
+            left_from: Cell::new(None),
+            aside: Cell::new(false),
+            near: signal(false),
+            rested: signal(false),
+            resting: Cell::new(None),
+            grace: Cell::new(None),
+            shown: Cell::new(false),
+            gone: Cell::new(false),
+        });
+        let held = intent.clone();
+        on_cleanup(move || held.forget());
+        intent
+    }
+
+    /// Whether the pointer is near the trigger, read reactively: over it or what it opened, or on its way between them.
+    pub(crate) fn near(&self) -> bool {
+        self.near.get()
+    }
+
+    /// What is shown, worked out by `show` from whether the pointer means the trigger, read reactively, and told to the group: whatever else shows it (the keyboard) makes it the one shown among its neighbours too.
+    pub(crate) fn shown_when(self: &Rc<Self>, show: impl Fn(bool) -> bool + 'static) -> Memo<bool> {
+        let intent = self.clone();
+        let showing = memo(move || show(intent.near.get() && intent.rested.get()));
+        let intent = self.clone();
+        effect(move || {
+            let now = showing.get();
+            untrack(|| intent.report(now));
+        });
+        showing
+    }
+
+    /// The pointer came onto the trigger or left it.
+    pub(crate) fn over_trigger(self: &Rc<Self>, over: bool) {
+        self.over_trigger.set(over);
+        self.settle();
+    }
+
+    /// The pointer came onto what the trigger opened or left it.
+    pub(crate) fn over_panel(self: &Rc<Self>, over: bool) {
+        self.over_panel.set(over);
+        self.settle();
+    }
+
+    /// The pointer moved over the trigger: where it last stood there is where it left from, which says where it is heading once it has.
+    pub(crate) fn moved(&self) {
+        if let Some(at) = pointer_position() {
+            self.left_from.set(Some(at));
+        }
+    }
+
+    fn tokens(&self) -> HoverTokens {
+        untrack(|| self.tokens.get())
+    }
+
+    fn settle(self: &Rc<Self>) {
+        let over = self.over_trigger.get() || self.over_panel.get();
+        self.settle_over(over);
+    }
+
+    /// [`settle`](Self::settle) for a pointer that may have left the trigger without the trigger having heard it yet: over the trigger only while it is also inside the trigger's rect.
+    fn recheck(self: &Rc<Self>) {
+        let on_trigger = self.over_trigger.get()
+            && match (pointer_position(), (self.trigger)().and_then(visible_rect)) {
+                (Some((x, y)), Some(rect)) => rect.contains(x, y),
+                _ => true,
+            };
+        self.settle_over(on_trigger || self.over_panel.get());
+    }
+
+    fn settle_over(self: &Rc<Self>, over: bool) {
+        if self.gone.get() {
+            return;
+        }
+        if !over {
+            self.aside.set(false);
+        }
+        if over {
+            self.grace.take();
+            self.group.uncross(self);
+            self.set_near(!self.aside.get());
+        } else if !self.near.peek() || !self.heading() {
+            self.grace.take();
+            self.group.uncross(self);
+            self.set_near(false);
+        } else if !self.in_grace() {
+            let intent = Rc::downgrade(self);
+            let grace = run_after(self.tokens().close_delay(), move || {
+                if let Some(intent) = intent.upgrade() {
+                    intent.grace.take();
+                    intent.set_near(false);
+                    intent.group.uncross(&intent);
+                }
+            });
+            self.grace.set(Some(grace));
+            self.group.cross(self);
+        }
+    }
+
+    fn in_grace(&self) -> bool {
+        let grace = self.grace.take();
+        let running = grace.is_some();
+        self.grace.set(grace);
+        running
+    }
+
+    /// Whether the pointer, off the trigger, is heading into what it opened: inside the shape spanned by the point it left the trigger from and the panel, the panel included, since the panel hears the pointer arrive after the trigger may have heard it leave. One that left the surface is still where it last moved, inside what it left, so it is heading nowhere.
+    fn heading(&self) -> bool {
+        let (Some(at), Some(from), Some(panel)) = (
+            pointer_position(),
+            self.left_from.get(),
+            (self.panel)().and_then(visible_rect),
+        ) else {
+            return false;
+        };
+        let on_trigger = (self.trigger)()
+            .and_then(visible_rect)
+            .is_some_and(|trigger| trigger.contains(at.0, at.1));
+        !on_trigger && within_reach(from, panel, at)
+    }
+
+    fn set_near(self: &Rc<Self>, near: bool) {
+        if self.near.peek() != near {
+            self.near.set(near);
+        }
+        self.consider();
+    }
+
+    /// Opens, waits out the open delay, or waits on a neighbour the pointer is heading into, as the pointer now is.
+    fn consider(self: &Rc<Self>) {
+        if self.gone.get() {
+            return;
+        }
+        if !self.near.peek() {
+            self.resting.take();
+            if self.rested.peek() {
+                self.rested.set(false);
+            }
+            return;
+        }
+        let resting = self.resting.take();
+        let waits = resting.is_some();
+        self.resting.set(resting);
+        if self.rested.peek() || waits || self.group.held_from(self) {
+            return;
+        }
+        if self.group.warm() {
+            self.rested.set(true);
+            return;
+        }
+        let delay = self
+            .open_delay
+            .unwrap_or_else(|| self.tokens().open_delay());
+        let rested = self.rested;
+        self.resting
+            .set(Some(run_after(delay, move || rested.set(true))));
+    }
+
+    /// Puts this member away for another shown among its neighbours, and while the pointer is still over it, as over two triggers one inside the other, keeps it away until the pointer has left.
+    fn put_away(self: &Rc<Self>) {
+        self.aside
+            .set(self.over_trigger.get() || self.over_panel.get());
+        self.grace.take();
+        self.group.uncross(self);
+        if !self.gone.get() {
+            self.set_near(false);
+        }
+    }
+
+    fn report(self: &Rc<Self>, now: bool) {
+        if self.gone.get() || self.shown.replace(now) == now {
+            return;
+        }
+        if now {
+            self.group.opened(self);
+        } else {
+            self.over_panel.set(false);
+            self.group.closed(self.tokens().pass_on());
+        }
+    }
+
+    fn forget(&self) {
+        self.gone.set(true);
+        self.resting.take();
+        self.grace.take();
+        self.group.uncross(self);
+        if self.shown.replace(false) {
+            self.group.closed(self.tokens().pass_on());
+        }
+    }
+}
+
+/// Whether `at` lies in the smallest convex shape holding the point `from` and the rect `to`: the panel itself, or the fan of triangles from `from` to each of its edges, through which a pointer leaving `from` passes on a straight path into it.
+fn within_reach(from: (f32, f32), to: Rect, at: (f32, f32)) -> bool {
+    if to.contains(at.0, at.1) {
+        return true;
+    }
+    let corners = [
+        (to.x, to.y),
+        (to.x + to.width, to.y),
+        (to.x + to.width, to.y + to.height),
+        (to.x, to.y + to.height),
+    ];
+    (0..corners.len()).any(|i| in_triangle(at, from, corners[i], corners[(i + 1) % corners.len()]))
+}
+
+fn in_triangle(p: (f32, f32), a: (f32, f32), b: (f32, f32), c: (f32, f32)) -> bool {
+    let side = |(x1, y1): (f32, f32), (x2, y2): (f32, f32)| {
+        (x2 - x1) * (p.1 - y1) - (y2 - y1) * (p.0 - x1)
+    };
+    let (ab, bc, ca) = (side(a, b), side(b, c), side(c, a));
+    let below = ab < 0.0 || bc < 0.0 || ca < 0.0;
+    let above = ab > 0.0 || bc > 0.0 || ca > 0.0;
+    !(below && above)
+}

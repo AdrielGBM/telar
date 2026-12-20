@@ -3,7 +3,6 @@ use telar::testing::{hold, key_with, moved, named, press, release};
 use telar::{ComponentList, Direction, DrawCommand, Event, Rect, focus, relayout_if_dirty};
 
 use std::rc::Rc;
-use std::time::Duration;
 
 use telar::{
     Accessible, Axis, Color, Container, Key, LayoutItem, LayoutStyle, NamedKey, RectStyle, Role,
@@ -522,7 +521,7 @@ fn a_handle_lights_once_the_pointer_rests_on_it_and_the_corner_lights_both() {
             ..ResizableTokens::default()
         }),
     });
-    let rest = || telar::testing::advance_time(Duration::from_millis(300));
+    let rest = || telar::testing::advance_time(crate::HoverTokens::current().open_delay());
     let mut tree = mount(ResizableProps::props().build());
     let (end, bottom) = (width_handle(), height_handle());
     let lit = |tree: &ComponentList| -> Vec<Rect> {
@@ -640,7 +639,7 @@ fn rounded_content_s_rules_stop_at_its_curves() {
     );
     let (x, y) = corner();
     send(&mut tree, moved(x, y));
-    telar::testing::advance_time(Duration::from_millis(300));
+    telar::testing::advance_time(crate::HoverTokens::current().open_delay());
     send(&mut tree, moved(x, y - 1.0));
     let rules: Vec<Rect> = fills(&tree)
         .into_iter()

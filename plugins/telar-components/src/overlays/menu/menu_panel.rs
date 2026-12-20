@@ -2,7 +2,7 @@
 //!
 //! **What it owns:** the rows' look and the one cursor walking them, the path of submenus open and the panel each one's rows stand in, the keys that move, open and commit, the search field over the rows where its opener asks for one, and the keyboard kept on the deepest panel open. **What it does not own:** the overlay the panels stand in and where the first panel is placed — its opener says both — and what the rows are, which its markup declares: `item`, `separator`, `group` and `submenu`.
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::rc::Rc;
 
@@ -27,6 +27,7 @@ use crate::shared::collection::{CollectionState, Ends, Mode};
 use crate::shared::declared_rows::{
     DeclaredRow, Row, RowCollection, RowId, RowKind, Rows, ShownRow, Unkeyed,
 };
+use crate::shared::hover::{HoverGroup, HoverIntent};
 use crate::shared::popup;
 use crate::shared::rows::{RowKey, RowPlaces, cursor_ring};
 use crate::shared::search::{self, Searched, Searching};
@@ -133,6 +134,8 @@ struct Panel<K: RowKey> {
     led: Memo<bool>,
     /// The panel itself, once it is built: what a submenu it opens is placed against.
     host: RefCell<Option<Host>>,
+    /// Its rows, each a neighbour of the others: a branch opens the moment the pointer reaches it, and no row takes over from a submenu while the pointer heads into it.
+    hover: Rc<HoverGroup>,
 }
 
 /// Where a panel stands, which a submenu opening from it lines up with.
@@ -173,6 +176,7 @@ impl<K: RowKey> Panel<K> {
             ticked,
             led,
             host: RefCell::new(None),
+            hover: HoverGroup::inside_open(),
         })
     }
 
@@ -776,20 +780,36 @@ impl<K: RowKey> Menu<K> {
                     .then(|| cursor_ring(&menu.config.tone))
             }
         };
-        let rested = {
-            let (menu, id, disabled, level) =
-                (self.clone(), id.clone(), disabled.clone(), panel.level);
-            move |now: bool| {
-                if now && !disabled.get() {
+        let node: Rc<Cell<Option<NodeId>>> = Rc::default();
+        let pointer = {
+            let (menu, id, node, level) = (self.clone(), id.clone(), node.clone(), panel.level);
+            HoverIntent::new(
+                panel.hover.clone(),
+                None,
+                move || node.get(),
+                move || menu.submenu_of(level, &id),
+            )
+        };
+        let rested = pointer.shown_when({
+            let disabled = disabled.clone();
+            move |rested| rested && !disabled.get()
+        });
+        effect({
+            let (menu, id, level) = (self.clone(), id.clone(), panel.level);
+            move || {
+                if !rested.get() {
+                    return;
+                }
+                untrack(|| {
                     focus::pointer_took_over();
                     menu.state.put_cursor(&id);
                     // A submenu on a sheet would cover the row the pointer rests on, so there a branch opens only as it is pressed.
                     if menu.presentation() == Presentation::Beside {
                         menu.state.open_branch(level, &id);
                     }
-                }
+                });
             }
-        };
+        });
         let press = {
             let (menu, id, level) = (self.clone(), id.clone(), panel.level);
             move || menu.commit(level, &id)
@@ -809,7 +829,11 @@ impl<K: RowKey> Menu<K> {
             .styled_by(row_box)
             .hover_style(hover)
             .keyboard_cursor(ring)
-            .on_hover(rested)
+            .on_hover({
+                let pointer = pointer.clone();
+                move |now| pointer.over_trigger(now)
+            })
+            .on_pointer_move(move |_x, _y| pointer.moved())
             .disabled(move || disabled.get())
             .declaring(ink)
             .on_press(press)
@@ -834,6 +858,7 @@ impl<K: RowKey> Menu<K> {
             }
             false => built,
         };
+        node.set(Some(built.layout_node()));
         if let Some(focus_id) = built.focus_id() {
             self.state.built().track(id, focus_id);
         }
@@ -1063,6 +1088,16 @@ impl<K: RowKey> Menu<K> {
         Ok(built)
     }
 
+    /// The panel of the submenu the branch `branch` of the panel at `level` has open, once it is built; `None` while it opens none.
+    fn submenu_of(&self, level: usize, branch: &RowId<K>) -> Option<NodeId> {
+        if self.state.open_path_now().get(level) != Some(branch) {
+            return None;
+        }
+        let panels = self.panels.borrow();
+        let host = panels.get(level + 1)?.host.borrow();
+        host.as_ref().map(|host| host.panel)
+    }
+
     /// Records `panel`, built at `level` with its keyboard on `list`, until it is dropped.
     fn hold(self: &Rc<Self>, level: usize, panel: Rc<Panel<K>>, list: FocusId) {
         {
@@ -1288,7 +1323,7 @@ pub struct SubmenuProps<K: RowKey, N: Clone + 'static = Unkeyed> {
     pub children: Rows<K>,
 }
 
-/// A row that opens another panel beside it: pointed at, pressed, or reached with the rightward arrow, Enter or Space; and shut again with the leftward arrow or Escape. Belongs inside a `menu`, a `context_menu` or a `command_menu`, which lists it from its props and draws it, so it is never built where it is written, and it does not compile anywhere else.
+/// A row that opens another panel beside it: pointed at, pressed, or reached with the rightward arrow, Enter or Space; and shut again with the leftward arrow or Escape. The pointer crossing the rows between it and its panel on the way in leaves the panel open, as [`HoverTokens::close_delay`](crate::HoverTokens::close_delay) times it; a row it stops on takes over once that is over. Belongs inside a `menu`, a `context_menu` or a `command_menu`, which lists it from its props and draws it, so it is never built where it is written, and it does not compile anywhere else.
 pub fn submenu<K: RowKey, N: Clone + 'static>(
     _: SubmenuProps<K, N>,
 ) -> Result<DeclaredRow, LayoutError> {

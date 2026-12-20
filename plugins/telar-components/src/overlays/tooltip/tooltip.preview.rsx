@@ -1,5 +1,7 @@
 [logic]
-use crate::overlays::tooltip::tooltip::OPEN_DELAY;
+use std::time::Duration;
+
+use crate::HoverTokens;
 use telar::preview::{by_role, by_text};
 use telar::{AnchorAlign, Role, Side};
 
@@ -12,9 +14,13 @@ tooltip text:"Duplicate" shortcut:"Mod+D" description:"Makes a copy of the selec
 
 [play]
 let sentence = by_text("Makes a copy of the selected layers.");
+let open_delay = canvas
+    .canvas()
+    .with_entered(HoverTokens::current)
+    .open_delay();
 canvas.hover(by_role(Role::Button).named("Duplicate"))?;
 canvas.expect_absent(sentence.clone())?;
-canvas.advance(OPEN_DELAY)?;
+canvas.advance(open_delay)?;
 canvas.expect(sentence)?;
 
 [preview "Along a toolbar" matrix:themes]
@@ -27,8 +33,12 @@ row gap:8
         button label:"Rotate" tone:ink variant:ghost
 
 [play]
+let open_delay = canvas
+    .canvas()
+    .with_entered(HoverTokens::current)
+    .open_delay();
 canvas.hover(by_role(Role::Button).named("Move"))?;
-canvas.advance(OPEN_DELAY)?;
+canvas.advance(open_delay)?;
 canvas.expect(by_text("Moves the selected layers."))?;
 canvas.hover(by_role(Role::Button).named("Scale"))?;
 canvas.expect(by_text("Scales the selected layers."))?;
@@ -41,8 +51,28 @@ tooltip text:"Layer opacity" description:"How much of what lies under the layer 
     button label:"Opacity" tone:ink variant:outline
 
 [play]
+let open_delay = canvas
+    .canvas()
+    .with_entered(HoverTokens::current)
+    .open_delay();
 canvas.hover(by_role(Role::Button).named("Opacity"))?;
-canvas.advance(OPEN_DELAY)?;
+canvas.advance(open_delay)?;
 canvas.expect(by_text(
     "How much of what lies under the layer shows through it.",
 ))?;
+
+[preview "Its own wait"]
+tooltip shortcut:"Mod+E" description:"Saves the selection as a file." open_delay:(Duration::from_millis(1200))
+    button label:"Export" tone:ink variant:outline
+
+[play]
+let sentence = by_text("Saves the selection as a file.");
+let theme_wait = canvas
+    .canvas()
+    .with_entered(HoverTokens::current)
+    .open_delay();
+canvas.hover(by_role(Role::Button).named("Export"))?;
+canvas.advance(theme_wait)?;
+canvas.expect_absent(sentence.clone())?;
+canvas.advance(Duration::from_millis(1200).saturating_sub(theme_wait))?;
+canvas.expect(sentence)?;

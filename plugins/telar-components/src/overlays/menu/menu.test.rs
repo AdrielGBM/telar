@@ -1494,6 +1494,115 @@ fn a_menu_opened_and_walked_with_the_pointer_shows_no_ring() {
     );
 }
 
+/// A menu of "Rename", a "Theme" submenu of three modes and "Duplicate", opened by a press, with the pointer resting on "Theme": its submenu open beside it.
+fn menu_with_theme_open() -> ComponentList {
+    use crate::overlays::menu::menu_panel::{SubmenuProps, submenu};
+    crate::test_support::fresh_layout_runtime();
+    telar::focus::clear();
+    let item = menu(
+        MenuProps::props()
+            .trigger(crate::test_support::menu_trigger("Actions"))
+            .children(markup(|rows| {
+                MarkupCall::call(rows, ItemProps::props().label("Rename").build(), item)?;
+                let modes = markup(|rows| {
+                    for mode in ["Light", "Dark", "System"] {
+                        MarkupCall::call(rows, ItemProps::props().label(mode).build(), item)?;
+                    }
+                    Ok(())
+                });
+                let theme = SubmenuProps::props().label("Theme").children(modes).build();
+                MarkupCall::call(rows, theme, submenu)?;
+                MarkupCall::call(rows, ItemProps::props().label("Duplicate").build(), item)
+            }))
+            .build(),
+    )
+    .unwrap();
+    lay_out_in_window(item.layout_node());
+    let mut tree = ComponentList::new(item);
+    settle(&tree);
+    route(&mut tree, &press(20.0, 16.0));
+    route(&mut tree, &release(20.0, 16.0));
+    settle(&tree);
+    let theme = menu_item(&tree, "Theme").rect;
+    route(
+        &mut tree,
+        &telar::testing::moved(theme.x + 10.0, theme.y + theme.height / 2.0),
+    );
+    settle(&tree);
+    assert!(theme_open(&tree), "resting on Theme opens its submenu");
+    tree
+}
+
+/// The menu row named `name`, as a reader is told of it.
+fn menu_item(tree: &ComponentList, name: &str) -> telar::AccessNode {
+    relayout_if_dirty();
+    telar::inspect::snapshot(&tree.commands())
+        .into_iter()
+        .find(|node| node.name == name)
+        .unwrap_or_else(|| panic!("a row named {name:?} is told"))
+}
+
+fn theme_open(tree: &ComponentList) -> bool {
+    menu_item(tree, "Theme").expanded == Some(true)
+}
+
+/// On its way from a branch to its submenu the pointer crosses the rows between, and the submenu may not close under it there: it stays while the pointer heads into it, and takes the pointer once it arrives.
+#[test]
+fn a_submenu_survives_the_pointer_crossing_to_it() {
+    let mut tree = menu_with_theme_open();
+    let duplicate = menu_item(&tree, "Duplicate").rect;
+    route(
+        &mut tree,
+        &telar::testing::moved(
+            duplicate.x + duplicate.width - 4.0,
+            duplicate.y + duplicate.height / 2.0,
+        ),
+    );
+    settle(&tree);
+    assert!(theme_open(&tree), "on its way over Duplicate");
+
+    let dark = menu_item(&tree, "Dark").rect;
+    route(
+        &mut tree,
+        &telar::testing::moved(dark.x + 10.0, dark.y + dark.height / 2.0),
+    );
+    telar::testing::advance_time(crate::HoverTokens::current().close_delay() * 2);
+    settle(&tree);
+    assert!(theme_open(&tree), "it reached the submenu");
+}
+
+/// A pointer that stops on a row on its way lets the submenu go once the crossing grace is over, and that row takes over.
+#[test]
+fn a_pointer_stopping_short_of_a_submenu_lets_it_go() {
+    let mut tree = menu_with_theme_open();
+    let duplicate = menu_item(&tree, "Duplicate").rect;
+    route(
+        &mut tree,
+        &telar::testing::moved(
+            duplicate.x + duplicate.width - 4.0,
+            duplicate.y + duplicate.height / 2.0,
+        ),
+    );
+    settle(&tree);
+    assert!(theme_open(&tree), "on its way");
+    telar::testing::advance_time(crate::HoverTokens::current().close_delay());
+    settle(&tree);
+    assert!(!theme_open(&tree), "it stopped on Duplicate");
+}
+
+/// A pointer moving away from the submenu is not on its way to it, so the row it reaches takes over at once.
+#[test]
+fn a_pointer_heading_elsewhere_closes_the_submenu_at_once() {
+    let mut tree = menu_with_theme_open();
+    let duplicate = menu_item(&tree, "Duplicate").rect;
+    route(
+        &mut tree,
+        &telar::testing::moved(duplicate.x + 10.0, duplicate.y + duplicate.height / 2.0),
+    );
+    settle(&tree);
+    assert!(!theme_open(&tree));
+}
+
 /// The context-menu key asks for a target's menu only while the keyboard is inside the target: elsewhere in the window it is another control's to answer.
 #[test]
 fn the_context_menu_key_outside_the_target_opens_nothing() {
@@ -1594,7 +1703,7 @@ fn a_trigger_s_tooltip_goes_while_its_menu_is_open() {
     settle(&tree);
     let names = |tree: &ComponentList| telar::testing::texts(tree);
     route(&mut tree, &telar::testing::moved(10.0, 10.0));
-    telar::testing::advance_time(crate::overlays::tooltip::tooltip::OPEN_DELAY);
+    telar::testing::advance_time(crate::HoverTokens::current().open_delay());
     settle(&tree);
     assert!(
         names(&tree).iter().any(|text| text == "More actions"),

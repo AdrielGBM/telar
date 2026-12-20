@@ -1,0 +1,56 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#ffffffff
+  element group
+    element group
+      element group
+        element group
+          element group
+            element button
+              rect 366,284 68x32 fill=#171a2e0a border=1.5 border-color=#171a2eff radius=10
+              element group
+                matrix 1,0,0,1,378,284
+                  text 0,8 44x16.8 "Export" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end
+element group
+  matrix 1,0,0,1,319,324
+    rect 0,0 163x41 fill=#171a2eff radius=12
+    element group
+      element keyboardinput
+        element group
+          element group
+            element group
+              rect 8,4 28x18 fill=#ffffff14 border=1 border-color=#00000000 radius=6
+              element group
+                matrix 1,0,0,1,12,6
+                  text 0,0 20.14x14.28 "Ctrl" size=11.9 family=sans-serif weight=400 color=#ffffffff wrap=none lang=en
+                end
+              end
+            end
+            element group
+              rect 38,4 21x18 fill=#ffffff14 border=1 border-color=#00000000 radius=6
+              element group
+                matrix 1,0,0,1,45,6
+                  text 0,0 7.16x14.28 "E" size=11.9 family=sans-serif weight=400 color=#ffffffff wrap=none lang=en
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+    element group
+      matrix 1,0,0,1,8,22
+        text 0,0 147x15.05 "Saves the selection as a file." size=10.95 family=sans-serif weight=400 color=#bebfc4ff line-height=1.38 lang=en
+      end
+    end
+  end
+end

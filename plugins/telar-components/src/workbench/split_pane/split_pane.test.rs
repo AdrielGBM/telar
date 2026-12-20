@@ -894,6 +894,26 @@ fn a_drag_lights_a_rule_in_the_middle_of_the_gap_as_every_resize_handle_does() {
     }
 }
 
+/// A pointer only crossing the gap on its way elsewhere lights nothing: the rule lights once it rests there as long as every hover waits, and goes as it leaves.
+#[test]
+fn the_rule_lights_once_the_pointer_rests_on_the_gap() {
+    let mut laid = Split::held_as(
+        SplitPaneProps::props()
+            .size(PaneSize::Px(signal(200.0).into()))
+            .divider(false)
+            .build(),
+        panes(),
+        |split| (split.bar_center(), split.mounted()),
+    );
+    let ((x, y), tree) = &mut *laid;
+    telar::testing::route(tree, &moved(*x, *y));
+    assert_eq!(rule_fill(tree), None, "the pointer only arrived");
+    telar::testing::advance_time(crate::HoverTokens::current().open_delay());
+    assert_eq!(rule_fill(tree), Some(shared::ink().into()), "it rested");
+    telar::testing::route(tree, &moved(*x + 100.0, *y));
+    assert_eq!(rule_fill(tree), None, "it left");
+}
+
 fn rule_fill(tree: &telar::ComponentList) -> Option<telar::Paint> {
     tree.commands().iter().find_map(|command| match command {
         telar::DrawCommand::Rect { rect, style }

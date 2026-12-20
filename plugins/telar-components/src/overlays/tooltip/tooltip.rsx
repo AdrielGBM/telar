@@ -1,20 +1,14 @@
 [logic]
-use std::cell::{Cell, RefCell};
-use std::rc::{Rc, Weak};
+use std::cell::Cell;
+use std::rc::Rc;
 use std::time::Duration;
 
 use crate::shared;
+use crate::shared::hover::{HoverGroup, HoverIntent, Neighbours};
 use telar::{
     AnchorAlign, Anchored, Color, ControlSize, DismissRegistration, KeySequence, NodeId, Side,
-    Timer, focus, kept, on_cleanup, pointer_position, run_after, use_theme_tokens, visible_rect,
+    focus, on_cleanup, use_theme_tokens,
 };
-
-/// How long the pointer rests on a trigger before its hint shows: long enough that a pointer passing over a row of controls on its way elsewhere raises none of them.
-pub(crate) const OPEN_DELAY: Duration = Duration::from_millis(500);
-/// How long after a hint goes another on the same surface shows the moment the pointer reaches it: the pointer moving along a toolbar reads each control in turn without waiting at each.
-pub(crate) const PASS_ON: Duration = Duration::from_millis(300);
-/// How long the bubble stays while the pointer stands in the gap between it and the trigger: long enough to cross it without the bubble closing under the pointer, short enough that a pointer that stops there does not hold it open.
-pub(crate) const LINGER: Duration = Duration::from_millis(150);
 
 /// Leading for the description line, the only one that wraps.
 pub(crate) const DESCRIPTION_LEADING: f32 = 1.375;
@@ -53,7 +47,7 @@ impl TooltipTokens {
     }
 }
 
-/// A hint: wraps its `children` (the trigger) and shows a small bubble beside it once the pointer has rested on the trigger for half a second, at once while the keyboard is on a control inside the trigger, and at once as well when the pointer comes from another hint on the same surface that went less than 0.3 seconds ago. It stays while the pointer is over the trigger or the bubble, and goes while a control inside the trigger has the menu, dialog or list it opens open. Escape hides it without moving focus, Enter goes past it to the dialog it is raised over, and the keyboard moving to another control hides one the pointer raised, so the hint of the control just reached is not drawn over by it; either way it comes back once the pointer and the keyboard have left and return. What it says is the description a reader hears on the controls inside the trigger.
+/// A hint: wraps its `children` (the trigger) and shows a small bubble beside it once the pointer has rested on the trigger for its [`open_delay`](Self::open_delay), at once while the keyboard is on a control inside the trigger, and at once as well when the pointer comes from another hint on the same surface that shows or has just gone, as [`HoverTokens`](crate::HoverTokens) times it. It stays while the pointer is over the trigger or the bubble, or crosses from the trigger toward the bubble, and goes while a control inside the trigger has the menu, dialog or list it opens open. Escape hides it without moving focus, Enter goes past it to the dialog it is raised over, and the keyboard moving to another control hides one the pointer raised, so the hint of the control just reached is not drawn over by it; either way it comes back once the pointer and the keyboard have left and return. What it says is the description a reader hears on the controls inside the trigger.
 ///
 /// The bubble is drawn in the theme's inverse surface under its inverse ink, over every layer, and leaves the page behind it usable and its focus where it was.
 ///
@@ -79,6 +73,9 @@ pub struct Props {
     pub side: Side = Side::Below,
     /// Which part of that side's edge the bubble lines up with: the trigger's middle, by default, its start or its end, following the way the surface reads.
     pub align: AnchorAlign = AnchorAlign::Center,
+    /// How long the pointer rests on the trigger before the bubble shows, for a hint that should come sooner or later than every other. `None` (the default) is the theme's [`HoverTokens::open_delay`](crate::HoverTokens::open_delay); the keyboard, and the pointer coming from a neighbouring hint, show it at once either way.
+    #[props(some, default)]
+    pub open_delay: Option<Duration>,
     /// How large the bubble is drawn: its padding, its text, its keycaps, the width it wraps at and its distance from the trigger, as [`ControlSize`] works them out. The trigger is the caller's, sized where it is written.
     #[props(default)]
     pub size: ControlSize,
@@ -108,135 +105,6 @@ fn described_as(
     }
 }
 
-/// Whether the pointer is near the hint: over the trigger or the bubble, or crossing the space between the two for less than [`LINGER`], unless another hint on the surface has shown since it arrived.
-struct Pointer {
-    trigger: RwSignal<Option<NodeId>>,
-    bubble: RwSignal<Option<NodeId>>,
-    over_trigger: Cell<bool>,
-    over_bubble: Cell<bool>,
-    aside: Cell<bool>,
-    near: RwSignal<bool>,
-    linger: Cell<Option<Timer>>,
-    gone: Cell<bool>,
-}
-
-impl Pointer {
-    fn new() -> Rc<Self> {
-        Rc::new(Self {
-            trigger: signal(None),
-            bubble: signal(None),
-            over_trigger: Cell::new(false),
-            over_bubble: Cell::new(false),
-            aside: Cell::new(false),
-            near: signal(false),
-            linger: Cell::new(None),
-            gone: Cell::new(false),
-        })
-    }
-
-    fn over_trigger(&self, over: bool) {
-        self.over_trigger.set(over);
-        self.settle();
-    }
-
-    fn over_bubble(&self, over: bool) {
-        self.over_bubble.set(over);
-        self.settle();
-    }
-
-    fn settle(&self) {
-        if self.gone.get() {
-            return;
-        }
-        let over = self.over_trigger.get() || self.over_bubble.get();
-        if !over {
-            self.aside.set(false);
-        }
-        if over || !self.crossing() {
-            self.linger.take();
-            let near = over && !self.aside.get();
-            if self.near.peek() != near {
-                self.near.set(near);
-            }
-        } else if self.near.peek() {
-            let near = self.near;
-            self.linger
-                .set(Some(run_after(LINGER, move || near.set(false))));
-        }
-    }
-
-    /// Whether the pointer stands between the trigger and the bubble, off both: where it passes on its way from one to the other. One that left the surface is still where it last moved, inside what it left, so it is not crossing.
-    fn crossing(&self) -> bool {
-        let rects = (
-            self.trigger.peek().and_then(visible_rect),
-            self.bubble.peek().and_then(visible_rect),
-        );
-        let (Some((x, y)), (Some(trigger), Some(bubble))) = (pointer_position(), rects) else {
-            return false;
-        };
-        trigger.union(bubble).contains(x, y) && !trigger.contains(x, y) && !bubble.contains(x, y)
-    }
-
-    /// Puts the hint away for another one shown on the same surface, and while the pointer is still over it, as over two triggers one inside the other, keeps it away until the pointer has left.
-    fn put_away(&self) {
-        self.aside
-            .set(self.over_trigger.get() || self.over_bubble.get());
-        self.linger.take();
-        if !self.gone.get() && self.near.peek() {
-            self.near.set(false);
-        }
-    }
-
-    fn forget(&self) {
-        self.gone.set(true);
-        self.linger.take();
-    }
-}
-
-/// The hints a surface is showing, the latest of them, and whether one went too recently for the next to wait: kept on the surface, so every tooltip on it shares one and two windows never do.
-#[derive(Default)]
-struct Shown {
-    count: Cell<usize>,
-    latest: RefCell<Weak<Pointer>>,
-    passing_on: Cell<bool>,
-    cooling: Cell<Option<Timer>>,
-}
-
-impl Shown {
-    fn on_surface() -> Rc<Self> {
-        kept("telar_components.tooltip.shown", || Rc::new(Self::default()))
-    }
-
-    /// Whether a hint the pointer reaches now shows without waiting.
-    fn warm(&self) -> bool {
-        self.count.get() > 0 || self.passing_on.get()
-    }
-
-    /// One more hint shows, `pointer`'s, and the one shown before it goes: the pointer moving along a row of controls crosses the bubble it leaves behind, which would otherwise linger over the next.
-    fn opened(&self, pointer: &Rc<Pointer>) {
-        let before = self.latest.replace(Rc::downgrade(pointer)).upgrade();
-        if let Some(before) = before.filter(|before| !Rc::ptr_eq(before, pointer)) {
-            before.put_away();
-        }
-        self.count.set(self.count.get() + 1);
-        self.cooling.take();
-        self.passing_on.set(true);
-    }
-
-    fn closed(self: &Rc<Self>) {
-        self.count.set(self.count.get().saturating_sub(1));
-        if self.count.get() > 0 {
-            return;
-        }
-        let shown: Weak<Self> = Rc::downgrade(self);
-        self.cooling.set(Some(run_after(PASS_ON, move || {
-            if let Some(shown) = shown.upgrade() {
-                shown.passing_on.set(false);
-            }
-        })));
-    }
-}
-
 /// The ink of the description: the theme's inverse ink at `strength` over the bubble, taken back toward full strength only as far as it has to go to read on the bubble at 4.5:1.
 fn quiet_ink(strength: f32) -> Color {
     let theme = use_theme_tokens();
@@ -253,8 +121,14 @@ let says_now = {
     move || named || description.get().is_some()
 };
 let tokens = memo(TooltipTokens::current);
-let pointer = Pointer::new();
-let (trigger, bubble, near) = (pointer.trigger, pointer.bubble, pointer.near);
+let trigger: RwSignal<Option<NodeId>> = signal(None);
+let bubble: RwSignal<Option<NodeId>> = signal(None);
+let pointer = HoverIntent::new(
+    HoverGroup::on_surface(Neighbours::Hints),
+    props.open_delay,
+    move || trigger.peek(),
+    move || bubble.peek(),
+);
 
 let said = Rc::new(described_as(
     props.text.clone(),
@@ -281,35 +155,23 @@ let popup_open = move || {
     })
 };
 
-let shown = Shown::on_surface();
-let rested = signal(false);
-let waiting: Rc<Cell<Option<Timer>>> = Rc::default();
-effect({
-    let (shown, waiting) = (shown.clone(), waiting.clone());
-    move || {
-        if !near.get() {
-            waiting.take();
-            if rested.peek() {
-                rested.set(false);
-            }
-        } else if shown.warm() {
-            rested.set(true);
-        } else {
-            waiting.set(Some(run_after(OPEN_DELAY, move || rested.set(true))));
-        }
-    }
-});
-
 let dismissed = signal(false);
-effect(move || {
-    if !near.get() && !keyboard_on() && dismissed.peek() {
-        dismissed.set(false);
+let near = {
+    let pointer = pointer.clone();
+    move || pointer.near()
+};
+effect({
+    let near = near.clone();
+    move || {
+        if !near() && !keyboard_on() && dismissed.peek() {
+            dismissed.set(false);
+        }
     }
 });
 // Follows focus only while the pointer is near: every hint on a page following it woke them all at each Tab.
 let last_focus = Cell::new(None);
 effect(move || {
-    if !near.get() {
+    if !near() {
         last_focus.set(None);
         return;
     }
@@ -322,37 +184,25 @@ effect(move || {
     }
 });
 
-let showing = memo(move || {
-    speaks && says_now() && !dismissed.get() && !popup_open() && ((near.get() && rested.get()) || keyboard_on())
+let showing = pointer.shown_when(move |rested| {
+    speaks && says_now() && !dismissed.get() && !popup_open() && (rested || keyboard_on())
 });
 let dismissal: Rc<Cell<Option<DismissRegistration>>> = Rc::default();
 effect({
-    let (shown, dismissal, pointer) = (shown.clone(), dismissal.clone(), pointer.clone());
+    let dismissal = dismissal.clone();
     move || match (showing.get(), trigger.peek()) {
         (true, Some(node)) => {
             dismissal.set(Some(DismissRegistration::hint_within(node, move || dismissed.set(true))));
-            shown.opened(&pointer);
         }
         _ => {
             if dismissal.take().is_some() {
-                shown.closed();
                 bubble.set(None);
-                pointer.over_bubble(false);
             }
         }
     }
 });
-on_cleanup({
-    let pointer = pointer.clone();
-    move || {
-        pointer.forget();
-        waiting.take();
-        if dismissal.take().is_some() {
-            shown.closed();
-        }
-    }
-});
-let (to_trigger, to_bubble) = (pointer.clone(), pointer);
+on_cleanup(move || drop(dismissal.take()));
+let (to_trigger, moved, to_bubble) = (pointer.clone(), pointer.clone(), pointer);
 
 [view]
 if !speaks
@@ -360,12 +210,12 @@ if !speaks
 else
     col align:stretch
         // A grid of one cell the trigger stretches across, so the size a call places the tooltip at reaches the trigger on both axes, where a flex box would hand it on along one only.
-        grid cols:1 grow:1 node_id:trigger on_hover:(move |over| to_trigger.over_trigger(over))
+        grid cols:1 grow:1 node_id:trigger on_hover:(move |over| to_trigger.over_trigger(over)) on_pointer_move:(move |_x, _y| moved.moved())
             children props.children
         if $showing
             overlay click_through
                 col anchored:(Anchored::new(trigger, side).align(align).gap($tokens.offset(size)))
-                        node_id:bubble on_hover:(move |over| to_bubble.over_bubble(over))
+                        node_id:bubble on_hover:(move |over| to_bubble.over_panel(over))
                         max_width:($tokens.max_width(size)) pad_x:($tokens.pad_x(size)) pad_y:($tokens.pad_y(size))
                         fill:$theme.inverse_surface radius:($tokens.radius()) surface:(props.style.clone())
                         color:$theme.inverse_ink presence:(shared::motion::emerging())

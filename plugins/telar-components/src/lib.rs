@@ -295,6 +295,7 @@ pub use shared::declared_rows::{
 };
 pub use shared::field_member::FieldMember;
 pub use shared::fuzzy::{FuzzyMatch, fuzzy_match};
+pub use shared::hover::HoverTokens;
 pub use shared::rows::RowKey;
 pub use shared::selection::Selection;
 pub use shared::trigger::TriggerMember;

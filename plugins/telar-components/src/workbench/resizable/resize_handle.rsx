@@ -1,19 +1,18 @@
 [logic]
-use std::cell::Cell;
 use std::rc::Rc;
-use std::time::Duration;
 
 use telar::{
     Axis, Binding, BorderRadius, Color, ControlSize, Cursor, Direction, Key, ModifiersState,
-    NamedKey, NodeId, NumericValue, Point, Rect, RwSignal, Size, SurfaceAmendment, Timer,
-    Transaction, direction_at, use_direction,
+    NamedKey, NodeId, NumericValue, Point, Rect, RwSignal, Size, SurfaceAmendment, Transaction,
+    direction_at,
     focus::{Role, Step},
-    run_after, step_factor,
+    step_factor, untrack, use_direction,
 };
 
 use crate::shared;
 
 use crate::shared::edit::edit_through;
+use crate::shared::hover::{HoverGroup, HoverIntent};
 use crate::shared::resize::{CORNER_REACH, Grab, Latch};
 use crate::strings;
 
@@ -36,9 +35,6 @@ pub struct ResizableTokens {
     /// A handle under the pointer or being dragged, a split's splitter included. `None` is the theme's `ink`, the color of its text, which stands out against any surface the handle sits on.
     #[token(or = shared::ink)]
     pub active: Option<Color>,
-    /// How long the pointer rests on a handle before its rule lights, in milliseconds, so a pointer only crossing an edge on its way elsewhere does not flash it; a drag lights it at once. `None` is 300.
-    #[token(or = || 300.0)]
-    pub hover_delay: Option<f32>,
 }
 
 /// Where a [`resize_handle`] sits on the content it resizes, and so what it resizes. Either is a splitter, focusable and stepped with the keys.
@@ -300,7 +296,13 @@ impl Target {
 }
 
 /// Whether `at`, a point in the coordinates of the handle on `edge` laid out at `rect`, is within [`CORNER_REACH`] of the corner it shares, along that edge: the end handle owns the corner, running `extent` past the content's bottom, and the bottom handle stops `extent` short of it.
-fn at_corner(edge: ResizeEdge, rect: Rect, at: Point, extent: f32, direction: Direction) -> bool {
+fn at_corner(
+    edge: ResizeEdge,
+    rect: Rect,
+    at: Point,
+    extent: f32,
+    direction: Direction,
+) -> bool {
     match (edge, direction) {
         (ResizeEdge::End, _) => at.y >= rect.y + rect.height - CORNER_REACH,
         (ResizeEdge::Bottom, Direction::Ltr) => {
@@ -403,16 +405,21 @@ let own = signal(Rect::default());
 let handle: RwSignal<Option<NodeId>> = signal(None);
 let direction = move || handle.get().map_or_else(use_direction, direction_at);
 let latch = Rc::new(Latch::default());
-let (hovered, rested, dragging, cornered) =
-    (signal(false), signal(false), signal(false), signal(false));
-let resting: Rc<Cell<Option<Timer>>> = Rc::default();
+let (dragging, cornered) = (signal(false), signal(false));
+let pointer = HoverIntent::new(HoverGroup::alone(), None, move || handle.peek(), || None);
+let rested = pointer.shown_when(|rested| rested);
 let both = move |now: bool| {
     if let Some(corner) = corner {
         corner.both.set(now);
     }
 };
 let both_lit = move || corner.is_some_and(|corner| corner.both.get());
-let lit = move || (hovered.get() && rested.get()) || dragging.get() || both_lit();
+let lit = move || rested.get() || dragging.get() || both_lit();
+effect(move || {
+    if rested.get() && cornered.peek() {
+        both(true);
+    }
+});
 let radius = props.radius.clone();
 let round = {
     let radius = radius.clone();
@@ -457,31 +464,18 @@ let pointed = move |x: f32, y: f32| {
         direction(),
     );
     cornered.set(now);
-    if rested.peek() {
+    if untrack(|| rested.get()) {
         both(now);
     }
 };
 let left = {
-    let resting = Rc::clone(&resting);
+    let pointer = Rc::clone(&pointer);
     move |now: bool| {
-        hovered.set(now);
-        match now {
-            true => {
-                let delay = Duration::from_secs_f64(f64::from(tokens.get().hover_delay()) / 1_000.0);
-                resting.set(Some(run_after(delay, move || {
-                    rested.set(true);
-                    if cornered.peek() {
-                        both(true);
-                    }
-                })));
-            }
-            false => {
-                resting.take();
-                rested.set(false);
-                cornered.set(false);
-                if !dragging.peek() {
-                    both(false);
-                }
+        pointer.over_trigger(now);
+        if !now {
+            cornered.set(false);
+            if !dragging.peek() {
+                both(false);
             }
         }
     }

@@ -1,18 +1,18 @@
 [logic]
 use std::cell::Cell;
 use std::rc::Rc;
-use std::time::Duration;
 
 use telar::{
     Axis, Binding, BorderRadius, Color, ControlSize, Cursor, Direction, DragAxis, Key,
-    NamedKey, NodeId, NumericValue, Rect, RwSignal, SizeDimension, SurfaceAmendment, Timer,
-    Transaction, direction_at, drag_start, use_direction,
+    NamedKey, NodeId, NumericValue, Rect, RwSignal, SizeDimension, SurfaceAmendment,
+    Transaction, direction_at, drag_start,
     focus::{Role, Step},
-    run_after, step_factor,
+    step_factor, use_direction,
 };
 
 use crate::shared;
 use crate::shared::edit::write_through;
+use crate::shared::hover::{HoverGroup, HoverIntent};
 use crate::strings;
 use crate::workbench::resizable::resize_handle::{ResizableTokens, rule_fill};
 
@@ -362,16 +362,6 @@ let sized_rect = signal(Rect::default());
 let rest_rect = signal(Rect::default());
 let dragging = signal(false);
 let handles = memo(ResizableTokens::current);
-let (hovered, rested) = (signal(false), signal(false));
-let resting: Rc<Cell<Option<Timer>>> = Rc::default();
-let rest = move |now: bool| {
-    hovered.set(now);
-    rested.set(false);
-    resting.set(now.then(|| {
-        let delay = Duration::from_secs_f64(f64::from(handles.get().hover_delay()) / 1_000.0);
-        run_after(delay, move || rested.set(true))
-    }));
-};
 
 let applied: Rc<dyn Fn() -> f32> = {
     let collapsed = collapsed.clone();
@@ -394,6 +384,8 @@ let bound_px = {
 };
 let toward_end = sized.toward_end();
 let splitter: RwSignal<Option<NodeId>> = signal(None);
+let pointer = HoverIntent::new(HoverGroup::alone(), None, move || splitter.peek(), || None);
+let rested = pointer.shown_when(|rested| rested);
 let sign = move || {
     let rtl = splitter.get().map_or_else(use_direction, direction_at) == Direction::Rtl;
     let reading = match orientation == Axis::Horizontal && rtl {
@@ -580,10 +572,10 @@ box axis:(orientation) grow:1 min_width:0 min_height:0
                 cursor:(resize_cursor) drag_threshold:(telar::DRAG_THRESHOLD) drag_axis:(held_to) drag_transaction:transaction
                 on_drag:(move |x, y| drag(x, y)) on_drag_end:(move |_x, _y| let_go()) on_drag_cancel:(move || cancel())
                 on_double_press:(move || toggle()) stepped:(move |direction| stepped(direction)) on_key:(move |key: &Key| keys(key))
-                on_hover:(move |now| rest(now))
+                on_hover:(move |now| pointer.over_trigger(now))
             box a11y:hidden shrink:0 axis:(splitter_axis) justify:center align:center
                     width:(along_split(orientation, Axis::Horizontal, $handles.rule_width().min($tokens.thickness()))) height:(along_split(orientation, Axis::Vertical, $handles.rule_width().min($tokens.thickness())))
-                    fill:(rule_fill(($hovered && $rested) || $dragging, divider, &$handles)) radius:(BorderRadius::FULL) surface:(props.style.clone())
+                    fill:(rule_fill($rested || $dragging, divider, &$handles)) radius:(BorderRadius::FULL) surface:(props.style.clone())
         if sized == SizedPane::First
             col clip grow:1 shrink:1 min_width:0 min_height:0 track_rect:rest_rect
                 children props.second

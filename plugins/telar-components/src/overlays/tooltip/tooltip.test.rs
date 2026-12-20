@@ -1,6 +1,4 @@
-use crate::overlays::tooltip::tooltip::{
-    BUBBLE_RATIO, DESCRIPTION_LEADING, LINGER, OPEN_DELAY, PASS_ON,
-};
+use crate::overlays::tooltip::tooltip::{BUBBLE_RATIO, DESCRIPTION_LEADING};
 use crate::test_support::find_text;
 use crate::{TooltipProps, TooltipTokens, tooltip};
 use telar::testing::moved;
@@ -10,10 +8,22 @@ use telar::{
     new_container, relayout_if_dirty,
 };
 
+fn open_delay() -> std::time::Duration {
+    crate::HoverTokens::current().open_delay()
+}
+
+fn pass_on() -> std::time::Duration {
+    crate::HoverTokens::current().pass_on()
+}
+
+fn close_delay() -> std::time::Duration {
+    crate::HoverTokens::current().close_delay()
+}
+
 /// The pointer moved to `(x, y)` and resting there as long as a hint waits before it shows.
 fn rest(tree: &mut ComponentList, x: f32, y: f32) {
     tree.on_event(&moved(x, y));
-    telar::testing::advance_time(OPEN_DELAY);
+    telar::testing::advance_time(open_delay());
     relayout_if_dirty();
 }
 
@@ -95,7 +105,7 @@ fn a_hint_shows_once_the_pointer_rests_on_its_trigger_and_goes_as_it_leaves() {
     tree.on_event(&moved(40.0, 15.0));
     assert!(!shows(&tree, "Helpful hint"), "the pointer only arrived");
 
-    telar::testing::advance_time(OPEN_DELAY);
+    telar::testing::advance_time(open_delay());
     assert!(shows(&tree, "Helpful hint"), "the pointer rested on it");
 
     tree.on_event(&moved(9999.0, 9999.0));
@@ -148,7 +158,7 @@ fn two_hints() -> telar::testing::Scoped<ComponentList> {
 fn a_hint_put_away_for_the_next_one_shows_again_when_the_pointer_comes_back() {
     let mut tree = two_hints();
     pointed_at(&mut tree, "Moves the layers");
-    telar::testing::advance_time(OPEN_DELAY);
+    telar::testing::advance_time(open_delay());
     pointed_at(&mut tree, "Scales the layers");
     assert!(shows(&tree, "Scales the layers"));
 
@@ -157,9 +167,9 @@ fn a_hint_put_away_for_the_next_one_shows_again_when_the_pointer_comes_back() {
     assert!(!shows(&tree, "Scales the layers"));
 
     telar::testing::route(&mut tree, &moved(9999.0, 9999.0));
-    telar::testing::advance_time(PASS_ON * 2);
+    telar::testing::advance_time(pass_on() * 2);
     pointed_at(&mut tree, "Scales the layers");
-    telar::testing::advance_time(OPEN_DELAY);
+    telar::testing::advance_time(open_delay());
     assert!(shows(&tree, "Scales the layers"), "and later after a rest");
 }
 
@@ -205,7 +215,7 @@ fn of_two_hints_under_the_pointer_at_once_one_shows_and_stays() {
             button.y + button.height / 2.0,
         ),
     );
-    telar::testing::advance_time(OPEN_DELAY);
+    telar::testing::advance_time(open_delay());
     let showing = |tree: &ComponentList| {
         ["Tools for the selected layers", "Moves the layers"]
             .into_iter()
@@ -213,7 +223,7 @@ fn of_two_hints_under_the_pointer_at_once_one_shows_and_stays() {
             .count()
     };
     assert_eq!(showing(&tree), 1);
-    telar::testing::advance_time(OPEN_DELAY);
+    telar::testing::advance_time(open_delay());
     assert_eq!(showing(&tree), 1, "and it stays");
 }
 
@@ -235,7 +245,7 @@ fn pointed_at(tree: &mut ComponentList, says: &str) {
 fn the_next_hint_along_shows_at_once_until_the_hints_have_been_away_a_while() {
     let mut tree = two_hints();
     pointed_at(&mut tree, "Moves the layers");
-    telar::testing::advance_time(OPEN_DELAY);
+    telar::testing::advance_time(open_delay());
     assert!(shows(&tree, "Moves the layers"));
 
     pointed_at(&mut tree, "Scales the layers");
@@ -246,10 +256,10 @@ fn the_next_hint_along_shows_at_once_until_the_hints_have_been_away_a_while() {
     );
 
     telar::testing::route(&mut tree, &moved(9999.0, 9999.0));
-    telar::testing::advance_time(PASS_ON);
+    telar::testing::advance_time(pass_on());
     pointed_at(&mut tree, "Moves the layers");
     assert!(!shows(&tree, "Moves the layers"), "it waits again");
-    telar::testing::advance_time(OPEN_DELAY);
+    telar::testing::advance_time(open_delay());
     assert!(shows(&tree, "Moves the layers"));
 }
 
@@ -585,7 +595,7 @@ fn the_hint_stays_while_the_pointer_is_over_it() {
             button.y + button.height / 2.0,
         ),
     );
-    telar::testing::advance_time(OPEN_DELAY);
+    telar::testing::advance_time(open_delay());
     assert!(shows(&tree, "Writes the file"));
 
     let words = drawn_at(&tree, "Writes the file");
@@ -593,7 +603,7 @@ fn the_hint_stays_while_the_pointer_is_over_it() {
         &mut tree,
         &moved(words.x + words.width / 2.0, words.y + words.height / 2.0),
     );
-    telar::testing::advance_time(LINGER * 2);
+    telar::testing::advance_time(close_delay() * 2);
     assert!(
         shows(&tree, "Writes the file"),
         "the pointer is on the hint"
@@ -615,13 +625,13 @@ fn the_hint_waits_for_a_pointer_crossing_to_it() {
     let button = telar::visible_rect(the_save_button().node).expect("the button is laid out");
     let middle = button.x + button.width / 2.0;
     telar::testing::route(&mut tree, &moved(middle, button.y + button.height / 2.0));
-    telar::testing::advance_time(OPEN_DELAY);
+    telar::testing::advance_time(open_delay());
     assert!(shows(&tree, "Writes the file"));
 
     telar::testing::route(&mut tree, &moved(middle, button.y + button.height + 1.0));
     assert!(shows(&tree, "Writes the file"), "on its way to the hint");
 
-    telar::testing::advance_time(LINGER);
+    telar::testing::advance_time(close_delay());
     assert!(
         !shows(&tree, "Writes the file"),
         "it stopped short of the hint"
@@ -645,7 +655,7 @@ fn the_pointer_leaving_the_surface_takes_the_hint_with_it() {
             button.y + button.height - 1.0,
         ),
     );
-    telar::testing::advance_time(OPEN_DELAY);
+    telar::testing::advance_time(open_delay());
     assert!(shows(&tree, "Writes the file"));
 
     telar::testing::route(&mut tree, &telar::Event::CursorLeft);
@@ -669,7 +679,7 @@ fn the_keyboard_reaching_another_control_puts_away_the_hint_the_pointer_raised()
             button.y + button.height / 2.0,
         ),
     );
-    telar::testing::advance_time(OPEN_DELAY);
+    telar::testing::advance_time(open_delay());
     assert!(shows(&tree, "Writes the file"));
 
     let elsewhere = telar::focus::next_id();
@@ -694,7 +704,7 @@ fn escape_hides_a_hint_the_pointer_raised() {
         button.y + button.height / 2.0,
     );
     telar::testing::route(&mut tree, &moved(x, y));
-    telar::testing::advance_time(OPEN_DELAY);
+    telar::testing::advance_time(open_delay());
     assert!(shows(&tree, "Writes the file"));
 
     telar::testing::route(&mut tree, &escape());

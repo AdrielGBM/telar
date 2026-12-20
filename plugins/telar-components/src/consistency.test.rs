@@ -727,7 +727,7 @@ fn panel_probes() -> Vec<Panel> {
                 });
                 let mut tree = tree;
                 tree.on_event(&telar::testing::moved(40.0, 15.0));
-                telar::testing::advance_time(crate::overlays::tooltip::tooltip::OPEN_DELAY);
+                telar::testing::advance_time(crate::HoverTokens::current().open_delay());
                 settle(&tree);
                 tree
             },

@@ -125,7 +125,7 @@ fn turning_the_month_under_the_pointer_draws_only_the_month_turned_to() {
         .rect;
     let (x, y) = telar::testing::center(rect);
     picker.tree.on_event(&telar::testing::moved(x, y));
-    telar::testing::advance_time(crate::overlays::tooltip::tooltip::OPEN_DELAY);
+    telar::testing::advance_time(crate::HoverTokens::current().open_delay());
     relayout_if_dirty();
     assert!(
         crate::test_support::find_text(&picker.tree.commands(), "Next month"),
