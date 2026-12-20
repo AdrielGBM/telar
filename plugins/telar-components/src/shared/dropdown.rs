@@ -367,7 +367,7 @@ pub(crate) fn drop_list<T: RowKey>(
                             let rows = Rc::clone(&rows);
                             move || rows()
                         },
-                        RowSelection::new(Some(selection.clone())),
+                        RowSelection::new(selection.clone()),
                         |_| true,
                         RowPlaces::measured(viewport, size, row_height, false),
                         None,

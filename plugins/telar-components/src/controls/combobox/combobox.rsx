@@ -226,7 +226,7 @@ let style = props.style;
 let empty = props
     .empty_label
     .unwrap_or_else(|| Reactive::of(|| strings::text(strings::NO_RESULTS)));
-let selection = props.selection.unwrap_or_else(|| signal(None).into());
+let selection = props.selection.unwrap_or_else(Selection::own);
 let several = matches!(selection, Selection::Many { .. });
 let line_height = match several {
     true => tag::body_height(size, false),
@@ -244,7 +244,7 @@ let group_of = use_membership::<FieldGroupContext>();
 let note: RwSignal<Option<telar::NodeId>> = signal(None);
 
 let chosen = {
-    let (rows, held) = (Rc::clone(&rows), RowSelection::new(Some(selection.clone())));
+    let (rows, held) = (Rc::clone(&rows), RowSelection::new(selection.clone()));
     memo(move || chosen_of(&rows(), &held))
 };
 if let Some(field) = &field {

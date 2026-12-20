@@ -104,7 +104,7 @@ let unavailable: Rc<dyn Fn() -> bool> = {
     })
 };
 let context = ToggleGroupContext(Rc::new(Group {
-    pressed: props.value.clone().unwrap_or_else(|| signal(None).into()),
+    pressed: props.value.clone().unwrap_or_else(Selection::own),
     size,
     tone: props.tone.clone(),
     variant: props.variant,

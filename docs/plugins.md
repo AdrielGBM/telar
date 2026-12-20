@@ -150,16 +150,26 @@ Every control that holds a value takes it, and reports a change of it, in one sh
   key once, in the order it was chosen. A signal of either converts into one, so `selection:chosen` and `value:pressed`
   need no wrapping.
 - **`on_change`** runs for a change the person made to `value`, or to `open` on a control that holds no other
-  value, with what they chose; a change written through the binding by the app does not run it. A range's change
-  is `on_range_change`, and a control bound to several values
-  names each callback after the value it reports, as a table's `on_sort` does. A toggle, which holds
-  a `selected: Option<Binding<bool>>`, reports `on_toggle` with the state it was left in, and a group of toggles
-  reports it with the item pressed and its state.
+  value, with what they chose; a change written through the binding by the app does not run it. A list, a table and a
+  tree view report the rows chosen after the change, a `Vec<K>` in the order chosen, holding one at most under
+  `Selection::One`, since a Shift range or Ctrl+A changes many rows at once; a select, a radio group and a combobox
+  report the value picked. A range's change is `on_range_change`, and a control bound to several values names each
+  callback after the value it reports, as a table's `on_sort` does. A toggle, which holds a
+  `selected: Option<Binding<bool>>`, reports `on_toggle` with the state it was left in, and a group of toggles reports
+  it with the item pressed and its state.
 - **`on_press`** is an `Option<Handler>` on everything pressed: unset, a press does nothing beyond what the control
   does itself.
 - **Every callback** is an `Option<Handler<…>>`, unset until a caller sets it, never a handler that does nothing by
   default. A bare `Handler` with a `default = …` is kept for a component that does something of its own when the
   call sets none, as a window's Close closes the window.
+- **A handle** is no bound value: a place one side publishes into and the other only reads, such as the focus id a
+  control holds (`focus_id`), the node of a box (`note_id`, `anchor`) or what a box measures (`lines`), is an
+  `RwSignal<T>`, or an `Option` of one, the signal the kernel's `focus_id:`, `node_id:`, `track_rect:` and
+  `track_text:` write into, so a component hands it on to a tag as it is. The person never changes a handle and the app
+  never writes one for the control to show, so it has no `on_change`; a prop either of them changes is bound, an
+  `Option<Binding<T>>`, even when the component only reads it. A part a component is split into, crate-private, and a
+  component an application or a tool keeps to itself share their owner's state however the owner keeps it: the rule
+  is for the components a library offers.
 - An event that is no change of value keeps a name of its own: `on_complete` once every cell of a code is filled,
   `on_submit`, `on_clear`, `on_activate`.
 

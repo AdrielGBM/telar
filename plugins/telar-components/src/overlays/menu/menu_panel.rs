@@ -30,7 +30,7 @@ use crate::shared::declared_rows::{
 use crate::shared::popup;
 use crate::shared::rows::{RowKey, RowPlaces, cursor_ring};
 use crate::shared::search::{self, Searched, Searching};
-use crate::shared::selection::RowSelection;
+use crate::shared::selection::{RowSelection, Selection};
 use crate::shared::sheet::Presentation;
 use crate::shared::shown_chord;
 use crate::shared::type_ahead::is_typed;
@@ -234,7 +234,7 @@ pub(crate) fn panel<K: RowKey>(spec: Spec<K>, config: Rc<Config>) -> Result<Buil
             let places = RowPlaces::measured(viewport, size, config.look().row_height(size), false);
             let state = CollectionState::new(
                 entries,
-                RowSelection::new(None),
+                RowSelection::new(Selection::own()),
                 |_| true,
                 places.clone(),
                 None,

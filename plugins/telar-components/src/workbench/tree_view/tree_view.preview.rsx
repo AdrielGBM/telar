@@ -212,7 +212,7 @@ fn drag_row(canvas: &mut Play, from: Query, to: Query, down: f32) -> PlayResult 
 A hierarchy of rows given as data, walked from the keyboard and opened and shut a branch at a time, with only the rows on screen built. A row draws its indent, a faint guide under each open branch above it, a chevron on a branch, a checkbox while the tree is handed a checked set, then its label and its detail, or what a `row` template builds of its node. It chooses one row or, bound to a selection of many, several, with Ctrl or Command, Shift and Shift with the arrows, and Enter or a double press activates the row. A branch can fetch its children the first time it opens, a spinner standing in its chevron meanwhile. A reader hears each row by its label, told its detail as a description, selected, open and checked or not. With no nodes, the tree says so.
 
 [preview "Default" values(size:ControlSize::Regular) tags:[stateful] matrix:(mode size)]
-tree_view items:(layers()) selection:(signal(Some("logo"))) expanded:(open(&["frame-1", "header"])) label:"Layers" size:size select_branches:true wrap:false on_activate:(|_| {}) width:260 height:300
+tree_view items:(layers()) selection:(signal(Some("logo"))) expanded:(open(&["frame-1", "header"])) label:"Layers" size:size select_branches:true wrap:false on_activate:(|_| {}) on_change:(|_| {}) width:260 height:300
 
 [play]
 let logo = by_role(Role::TreeItem).named("Logo");
@@ -226,9 +226,11 @@ canvas.expect_expanded(by_role(Role::TreeItem).named("Header"), true)?;
 canvas.click(title.clone())?;
 canvas.expect_toggled(title.clone(), true)?;
 canvas.expect_toggled(logo, false)?;
+canvas.expect_action("on_change", 1)?;
 canvas.expect_action("on_activate", 0)?;
 canvas.double_click(title.clone())?;
 canvas.expect_action("on_activate", 1)?;
+canvas.expect_action("on_change", 1)?;
 canvas.press(Key::Named(NamedKey::ArrowDown))?;
 canvas.expect_cursor(frame_2.clone())?;
 canvas.press(Key::Named(NamedKey::ArrowRight))?;
@@ -245,6 +247,7 @@ canvas.press(Key::Named(NamedKey::Enter))?;
 canvas.expect_toggled(background, true)?;
 canvas.expect_toggled(title, false)?;
 canvas.expect_action("on_activate", 2)?;
+canvas.expect_action("on_change", 2)?;
 canvas.expect_accessible()?;
 
 [preview "Multiple selection" matrix:themes]

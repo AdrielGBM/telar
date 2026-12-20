@@ -707,12 +707,12 @@ end.
 
 ## Tables read and tables walked
 
-A `table` is one of two things to a reader, decided by what its caller hands it. Handed a `selection` or an
-`on_activate`, its rows are things a person chooses or acts on, so it is a `grid`: one Tab stop whose cursor walks
-from cell to cell, each a `gridcell`, building only the rows on screen and the cursor's. Handed neither, it is a
-`table` a reader walks with its own table commands: no Tab stop of its own, each cell a `cell` read as the words it
-shows, and every row built, since those commands reach only rows that exist and a reader moving through a table
-tells the application nothing. A sortable column's header there holds a button named by the column, a Tab stop of
+A `table` is one of two things to a reader, decided by what its caller hands it. Handed a `selection`, an
+`on_change` or an `on_activate`, its rows are things a person chooses or acts on, so it is a `grid`: one Tab stop
+whose cursor walks from cell to cell, each a `gridcell`, building only the rows on screen and the cursor's. Handed
+none of them, it is a `table` a reader walks with its own table commands: no Tab stop of its own, each cell a `cell`
+read as the words it shows, and every row built, since those commands reach only rows that exist and a reader moving
+through a table tells the application nothing. A sortable column's header there holds a button named by the column, a Tab stop of
 its own, and the header says which way the rows are sorted (`aria-sort`) though it is no control.
 
 | Target | A table read rather than walked |

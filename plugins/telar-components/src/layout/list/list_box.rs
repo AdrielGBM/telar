@@ -31,7 +31,7 @@ const OVERSCAN: usize = 4;
 ///
 /// A row draws what sits in its item's `leading`, its `label`, its `detail` and what sits in its `trailing`, at the list's size, muted while it is disabled and in its `tone` where it has one; every row keeps the `leading` column once one row has something there, so the labels line up, and a group's heading lines up with them. A reader hears the row by its label, described by its detail, told whether it is chosen and disabled, and where it sits among the rows of its group, inside a group named by the group's heading; what the row draws is not heard. What makes an item a toggle or a command in a menu, its `selected`, `on_press` and `shortcut`, means nothing in a list.
 ///
-/// The keyboard walks a cursor over the rows, passing over headings, rules and disabled rows: the arrows, going round at either end, Home and End, Page Up and Page Down, and type-ahead on the rows' labels. Enter, Space or a press chooses the row it is on. Bound to a [`Selection::Many`], the list says it takes several rows, each row says whether it is one of them, and Shift, Ctrl (Command on a Mac) and Space choose them as [`Selection::Many`] says. Enter, or a second press on a row soon after the first, activates it as well, telling [`on_activate`](Self::on_activate).
+/// The keyboard walks a cursor over the rows, passing over headings, rules and disabled rows: the arrows, going round at either end, Home and End, Page Up and Page Down, and type-ahead on the rows' labels. Enter, Space or a press chooses the row it is on, telling [`on_change`](Self::on_change) when that changes which rows are chosen. Bound to a [`Selection::Many`], the list says it takes several rows, each row says whether it is one of them, and Shift, Ctrl (Command on a Mac) and Space choose them as [`Selection::Many`] says. Enter, or a second press on a row soon after the first, activates it as well, telling [`on_activate`](Self::on_activate).
 #[derive(Props)]
 pub struct ListProps<K: RowKey> {
     /// The rows, in the order shown: [`item`](crate::item)s keyed by a `K`, [`group`](crate::group)s of them, and [`separator`](crate::separator)s.
@@ -40,6 +40,9 @@ pub struct ListProps<K: RowKey> {
     /// The rows chosen, by key, and how many can be: one ([`Selection::One`]) or any number ([`Selection::Many`]). `None` (the default) chooses one row at a time, kept by the list itself.
     #[props(some, into, default)]
     pub selection: Option<Selection<K>>,
+    /// Runs with the rows chosen, by key, each time the person changes which are: one at most in a [`Selection::One`], in the order they were chosen in a [`Selection::Many`]. A change written through `selection` by the app does not run it.
+    #[props(some, default)]
+    pub on_change: Option<Handler<fn(Vec<K>)>>,
     /// Fired with the key of a row acted on: Enter on it, or a second press on it soon after a first, each choosing it alone. A disabled row is never activated.
     #[props(some, default)]
     pub on_activate: Option<Handler<fn(K)>>,
@@ -67,6 +70,7 @@ pub fn list<K: RowKey>(props: ListProps<K>) -> Result<Box<dyn LayoutItem>, Layou
     let ListProps {
         children,
         selection,
+        on_change,
         on_activate,
         size,
         wrap,
@@ -81,7 +85,7 @@ pub fn list<K: RowKey>(props: ListProps<K>) -> Result<Box<dyn LayoutItem>, Layou
             .get()
             .unwrap_or_else(|refused| panic!("{}", LayoutError::from(refused)))
     };
-    let selection = RowSelection::new(selection);
+    let selection = RowSelection::new(Selection::heard(selection, on_change));
     let row_height = ListTokens::current().row_height(size);
 
     let mut made: Option<Rc<Options<K>>> = None;

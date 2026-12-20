@@ -3,7 +3,7 @@
 use std::collections::HashSet;
 use std::marker::PhantomData;
 
-use telar::{Binding, Memo, ModifiersState, RwSignal, memo, signal};
+use telar::{Binding, Handler, Memo, ModifiersState, RwSignal, memo, signal};
 
 use crate::shared::rows::RowKey;
 
@@ -57,6 +57,30 @@ impl<K: 'static> From<RwSignal<Vec<K>>> for Selection<K> {
         Self::Many {
             rows: rows.into(),
             active: None,
+        }
+    }
+}
+
+impl<K: Clone + 'static> Selection<K> {
+    /// One row, or none, kept in a signal of its own: what a component chooses with where its caller bound no selection.
+    pub(crate) fn own() -> Self {
+        signal(None).into()
+    }
+
+    /// `bound`, or [`own`](Self::own) where the caller bound none, running `on_change`, where there is one, with the rows chosen after each change written through it, in the order chosen and one at most in a [`Selection::One`]: the person's changes, since the application writes to what it bound and never through this.
+    pub(crate) fn heard(bound: Option<Self>, on_change: Option<Handler<fn(Vec<K>)>>) -> Self {
+        let bound = bound.unwrap_or_else(Self::own);
+        let Some(on_change) = on_change else {
+            return bound;
+        };
+        match bound {
+            Self::One(one) => Self::One(
+                one.on_set(move |one: &Option<K>| on_change.run(one.iter().cloned().collect())),
+            ),
+            Self::Many { rows, active } => Self::Many {
+                rows: rows.on_set(move |rows: &Vec<K>| on_change.run(rows.clone())),
+                active,
+            },
         }
     }
 }
@@ -118,9 +142,8 @@ pub(crate) struct RowSelection<K: Binds<B>, B: RowKey = K> {
 }
 
 impl<K: Binds<B>, B: RowKey> RowSelection<K, B> {
-    /// The selection `bound` names, or one row kept in a signal of its own where the caller bound none. The anchor is kept in the `active` signal bound beside many rows, where there is one.
-    pub(crate) fn new(bound: Option<Selection<B>>) -> Self {
-        let bound = bound.unwrap_or_else(|| signal(None).into());
+    /// The selection `bound` names. The anchor is kept in the `active` signal bound beside many rows, where there is one.
+    pub(crate) fn new(bound: Selection<B>) -> Self {
         let anchor = match &bound {
             Selection::Many {
                 active: Some(active),

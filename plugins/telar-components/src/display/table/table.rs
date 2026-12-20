@@ -71,8 +71,8 @@ pub struct TableSort {
 ///
 /// What it is to a reader follows what the caller hands it:
 ///
-/// - **A table**, read with a reader's own table commands, while it takes neither [`selection`](Self::selection) nor [`on_activate`](Self::on_activate). Every row is built, since those commands walk only rows that exist and a reader moving through a table tells the application nothing, so it suits rows of a modest number. A sortable header holds a button that sorts by it, a Tab stop of its own.
-/// - **A grid**, one Tab stop walked cell by cell, once it takes either. It builds only the rows on screen and the row of the keyboard's cursor, so thousands of rows cost what a screenful does. The arrows, Home and End move along a row, Ctrl with them to the table's corners, Page Up and Page Down by a screenful; Enter, Space or a press on a row's cell chooses the row, and on a sortable column's header sorts by it. Bound to a [`Selection::Many`], the grid says it takes several rows, each row says whether it is one of them, and Shift, Ctrl (Command on a Mac) and Space choose them as [`Selection::Many`] says. Enter on a row, or a second press on it soon after the first, activates it as well, telling [`on_activate`](Self::on_activate).
+/// - **A table**, read with a reader's own table commands, while it takes none of [`selection`](Self::selection), [`on_change`](Self::on_change) and [`on_activate`](Self::on_activate). Every row is built, since those commands walk only rows that exist and a reader moving through a table tells the application nothing, so it suits rows of a modest number. A sortable header holds a button that sorts by it, a Tab stop of its own.
+/// - **A grid**, one Tab stop walked cell by cell, once it takes any of them. It builds only the rows on screen and the row of the keyboard's cursor, so thousands of rows cost what a screenful does. The arrows, Home and End move along a row, Ctrl with them to the table's corners, Page Up and Page Down by a screenful; Enter, Space or a press on a row's cell chooses the row, and on a sortable column's header sorts by it. Bound to a [`Selection::Many`], the grid says it takes several rows, each row says whether it is one of them, and Shift, Ctrl (Command on a Mac) and Space choose them as [`Selection::Many`] says. Enter on a row, or a second press on it soon after the first, activates it as well, telling [`on_activate`](Self::on_activate).
 ///
 /// Every row stands at [`TableTokens::row_height`], unless a column [wraps](crate::TableColumnProps::wrap): then each row is as tall as its tallest cell.
 #[derive(Props)]
@@ -95,9 +95,12 @@ pub struct TableProps<K: RowKey> {
     /// The widths of the columns resized, a signal or a part of a value one holds, which a drag or a key on a splitter sets. `None` (the default) is a table that keeps its own, starting with every column at its own width.
     #[props(some, into, default)]
     pub widths: Option<Binding<ColumnWidths>>,
-    /// The rows chosen, by key, and how many can be: one ([`Selection::One`]) or any number ([`Selection::Many`]). Makes the table a grid. `None` (the default) chooses none, unless [`on_activate`](Self::on_activate) is handed, which chooses one row at a time, kept by the table itself.
+    /// The rows chosen, by key, and how many can be: one ([`Selection::One`]) or any number ([`Selection::Many`]). Makes the table a grid. `None` (the default) chooses none, unless [`on_change`](Self::on_change) or [`on_activate`](Self::on_activate) is handed, which chooses one row at a time, kept by the table itself.
     #[props(some, into, default)]
     pub selection: Option<Selection<K>>,
+    /// Runs with the rows chosen, by key, each time the person changes which are: one at most in a [`Selection::One`], in the order they were chosen in a [`Selection::Many`]. A change written through `selection` by the app does not run it. Makes the table a grid.
+    #[props(some, default)]
+    pub on_change: Option<Handler<fn(Vec<K>)>>,
     /// Fired with the key of a row acted on: Enter on one of its cells, or a second press on it soon after a first, each choosing it alone. Makes the table a grid. The header is never activated: Enter or a press there sorts.
     #[props(some, default)]
     pub on_activate: Option<Handler<fn(K)>>,
@@ -143,7 +146,7 @@ impl ColumnShape {
 
 /// What makes a table a grid: the rows its caller chooses, and what it does with one acted on.
 struct Walked<K: RowKey> {
-    selection: Option<Selection<K>>,
+    selection: Selection<K>,
     on_activate: Option<Handler<fn(K)>>,
 }
 
@@ -172,6 +175,7 @@ pub fn table<K: RowKey>(props: TableProps<K>) -> Result<Box<dyn LayoutItem>, Lay
         sort_rows,
         widths,
         selection,
+        on_change,
         on_activate,
         label,
         empty_label,
@@ -186,9 +190,11 @@ pub fn table<K: RowKey>(props: TableProps<K>) -> Result<Box<dyn LayoutItem>, Lay
         on_sort,
         sort_rows,
         widths: widths.unwrap_or_else(|| signal(ColumnWidths::new()).into()),
-        grid: (selection.is_some() || on_activate.is_some()).then_some(Walked {
-            selection,
-            on_activate,
+        grid: (selection.is_some() || on_change.is_some() || on_activate.is_some()).then(|| {
+            Walked {
+                selection: Selection::heard(selection, on_change),
+                on_activate,
+            }
         }),
         label,
         empty_label,

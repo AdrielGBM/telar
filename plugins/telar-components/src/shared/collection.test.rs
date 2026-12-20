@@ -64,7 +64,7 @@ fn places() -> RowPlaces {
 fn one_over(shown: RwSignal<Collection<Fruit>>) -> CollectionState<Fruit> {
     CollectionState::new(
         move || shown.get(),
-        RowSelection::new(None),
+        RowSelection::new(Selection::own()),
         |_| true,
         places(),
         None,
@@ -76,7 +76,7 @@ fn many_over(
     shown: RwSignal<Collection<Fruit>>,
 ) -> (CollectionState<Fruit>, RwSignal<Vec<&'static str>>) {
     let rows = signal(Vec::new());
-    let selection = RowSelection::new(Some(Selection::from(rows)));
+    let selection = RowSelection::new(Selection::from(rows));
     let state = CollectionState::new(move || shown.get(), selection, |_| true, places(), None);
     (state, rows)
 }
@@ -216,7 +216,7 @@ fn walking_with_shift_chooses_from_the_anchor_and_the_rule_says_what_can_be_chos
     crate::test_support::fresh_layout_runtime();
     let shown = fruit(&["apple", "banana", "cherry", "date"]);
     let many = signal(Vec::new());
-    let selection = RowSelection::new(Some(Selection::from(many)));
+    let selection = RowSelection::new(Selection::from(many));
     let state = CollectionState::new(
         {
             let shown = shown.clone();
@@ -241,7 +241,7 @@ fn grid_over(
     heard: Rc<RefCell<Vec<&'static str>>>,
 ) -> (Grid, RwSignal<Vec<&'static str>>) {
     let rows = signal(Vec::new());
-    let selection = RowSelection::new(Some(Selection::from(rows)));
+    let selection = RowSelection::new(Selection::from(rows));
     let on_activate = Handler::from(move |key| heard.borrow_mut().push(key));
     let state = CollectionState::new(
         move || shown.get(),

@@ -24,10 +24,10 @@ fn several() -> (
 ) {
     crate::test_support::fresh_layout_runtime();
     let (rows, active) = (signal(Vec::new()), signal(None));
-    let selection = RowSelection::new(Some(Selection::Many {
+    let selection = RowSelection::new(Selection::Many {
         rows: rows.into(),
         active: Some(active.into()),
-    }));
+    });
     (selection, rows, active)
 }
 
@@ -63,7 +63,7 @@ fn a_press_asks_for_what_its_modifiers_say_and_one_row_only_in_a_selection_of_on
     crate::test_support::keyboard(KeyboardConvention::Mac);
     assert_eq!(multiple(held(false, false, true)), Gesture::Toggle);
     crate::test_support::keyboard(KeyboardConvention::Pc);
-    let one = RowSelection::<Arc<str>>::new(None);
+    let one = RowSelection::<Arc<str>>::new(Selection::own());
     assert!(!one.is_multiple(), "a selection left unbound takes one row");
     assert_eq!(one.gesture(held(true, true, false)), Gesture::Only);
 }
@@ -72,7 +72,7 @@ fn a_press_asks_for_what_its_modifiers_say_and_one_row_only_in_a_selection_of_on
 fn a_selection_of_one_keeps_one_row_whatever_the_gesture() {
     crate::test_support::fresh_layout_runtime();
     let one = signal(None);
-    let selection = RowSelection::new(Some(Selection::from(one)));
+    let selection = RowSelection::new(Selection::from(one));
     let order = ids(&["a", "b", "c"]);
     selection.apply(Gesture::Only, &order[0], || order.clone(), None);
     selection.apply(Gesture::Toggle, &order[2], || order.clone(), None);

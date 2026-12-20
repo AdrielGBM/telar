@@ -1,3 +1,6 @@
+use std::cell::RefCell;
+use std::rc::Rc;
+
 use telar::testing::{Scoped, key_with, lay_out, named, route};
 use telar::{
     AccessNode, ComponentList, Delivery, Event, MarkupCall, MarkupEach, RwSignal, ScrollDelta,
@@ -49,6 +52,8 @@ struct Mounted {
     tree: Scoped<ComponentList>,
     rows: RwSignal<Vec<Declared>>,
     selection: Selection<String>,
+    /// What `on_change` was run with, call by call.
+    heard: Rc<RefCell<Vec<Vec<String>>>>,
 }
 
 impl Mounted {
@@ -65,11 +70,14 @@ impl Mounted {
         crate::test_support::fresh_layout_runtime();
         telar::focus::clear();
         let rows = signal(rows);
+        let heard: Rc<RefCell<Vec<Vec<String>>>> = Rc::default();
+        let sink = Rc::clone(&heard);
         let tree = telar::testing::scoped(|| {
             let built = list(
                 ListProps::props()
                     .children(looped(rows))
                     .selection(selection.clone())
+                    .on_change(move |rows| sink.borrow_mut().push(rows))
                     .label("Fruit")
                     .build(),
             )
@@ -81,6 +89,7 @@ impl Mounted {
             tree,
             rows,
             selection,
+            heard,
         };
         mounted.settle();
         mounted
@@ -200,6 +209,50 @@ fn only_a_list_of_several_says_it_takes_several() {
     assert!(listbox(&Mounted::many(fruit())).multiselectable);
 }
 
+/// Each row the person chooses is reported with the rows chosen after it, in a list of one and in a list of several; the app writing the selection reports nothing.
+#[test]
+fn on_change_hears_the_rows_the_person_chooses_and_not_the_app() {
+    let mut one = Mounted::one(fruit(), 300.0).focus();
+    one.key(NamedKey::End);
+    one.key(NamedKey::Enter);
+    one.key(NamedKey::Home);
+    one.key(NamedKey::Space);
+    assert_eq!(*one.heard.borrow(), [vec!["cherry"], vec!["apple"]]);
+    let Selection::One(chosen) = &one.selection else {
+        unreachable!("a list of one")
+    };
+    chosen.set(Some("blueberry".to_string()));
+    one.settle();
+    assert_eq!(one.chosen(), ["blueberry"]);
+    assert_eq!(
+        one.heard.borrow().len(),
+        2,
+        "the app's write is no change of the person's"
+    );
+    drop(one);
+
+    let mut many = Mounted::many(fruit()).focus();
+    many.key(NamedKey::Home);
+    many.key(NamedKey::Enter);
+    many.key(NamedKey::End);
+    many.key(NamedKey::Space);
+    assert_eq!(
+        *many.heard.borrow(),
+        [vec!["apple"], vec!["apple", "cherry"]],
+        "in the order chosen"
+    );
+    let Selection::Many { rows, .. } = &many.selection else {
+        unreachable!("a list of several")
+    };
+    rows.set(Vec::new());
+    many.settle();
+    assert_eq!(
+        many.heard.borrow().len(),
+        2,
+        "the app's write is no change of the person's"
+    );
+}
+
 #[test]
 fn only_a_screenful_of_ten_thousand_rows_is_built() {
     let mounted = Mounted::one(numbered(10_000), 200.0);
@@ -298,6 +351,7 @@ fn windowed(rows: Vec<Declared>, height: u32) -> Mounted {
         tree,
         rows,
         selection,
+        heard: Rc::default(),
     };
     mounted.settle();
     mounted
@@ -494,6 +548,7 @@ fn enter_reaches_the_cursor_s_row_after_the_wheel_scrolls_it_out_of_view() {
         }),
         rows,
         selection,
+        heard: Rc::default(),
     };
     telar::focus::request(mounted.list().id);
     mounted.settle();
@@ -608,6 +663,7 @@ fn two_groups() -> Mounted {
         }),
         rows: signal(Vec::new()),
         selection,
+        heard: Rc::default(),
     };
     mounted.settle();
     mounted.focus()
@@ -881,8 +937,6 @@ fn a_hint_fades_the_ink_of_the_region_its_list_stands_in() {
 /// A list choosing several chooses every row on A with the primary modifier alone held and keeps no other chord of A, so Mod+Shift+A and Mod+Alt+A reach the app's shortcut tables while the list holds focus, under either convention.
 #[test]
 fn a_with_more_than_the_primary_modifier_reaches_the_app_s_shortcuts_from_a_list() {
-    use std::cell::RefCell;
-    use std::rc::Rc;
     use telar::{Key, KeyboardConvention, LayoutStyle, ModifiersState, RectStyle, StyledContainer};
     for convention in [KeyboardConvention::Mac, KeyboardConvention::Pc] {
         crate::test_support::fresh_layout_runtime();

@@ -1442,3 +1442,58 @@ fn a_row_carried_past_the_rows_built_is_still_dropped() {
 
 #[path = "tree_view.motion.test.rs"]
 mod motion;
+
+/// What `on_change` was run with, call by call, by each node's key.
+type Changes = Rc<RefCell<Vec<Vec<String>>>>;
+
+fn hearing(heard: &Changes) -> impl Fn(Vec<Arc<str>>) + 'static {
+    let heard = Rc::clone(heard);
+    move |rows| {
+        let rows = rows.iter().map(|id| id.to_string()).collect();
+        heard.borrow_mut().push(rows);
+    }
+}
+
+/// Each row the person chooses is reported with the rows chosen after it, a run chosen with Shift in the order chosen; the app writing the selection reports nothing.
+#[test]
+fn on_change_hears_the_rows_the_person_chooses_and_not_the_app() {
+    let heard = Changes::default();
+    let on_change = hearing(&heard);
+    let mut tree = Mounted::shaped(catalog(), 400.0, move |props| props.on_change(on_change));
+    tree.click("About");
+    tree.click("About");
+    tree.click("Layout");
+    assert_eq!(*heard.borrow(), [vec!["about"], vec!["layout"]]);
+    tree.selected.set(Some(Arc::from("inputs")));
+    assert_eq!(tree.selected().as_deref(), Some("inputs"));
+    assert_eq!(
+        heard.borrow().len(),
+        2,
+        "the app's write is no change of the person's"
+    );
+    drop(tree);
+
+    let heard = Changes::default();
+    let on_change = hearing(&heard);
+    let chosen = signal(Vec::<Arc<str>>::new());
+    let mut tree = Mounted::focused(catalog(), move |props| {
+        props.selection(chosen).on_change(on_change)
+    });
+    tree.click("Inputs");
+    tree.click_holding("About", shift());
+    assert_eq!(
+        *heard.borrow(),
+        [vec!["inputs"], vec!["inputs", "layout", "about"]]
+    );
+    chosen.set(Vec::new());
+    assert!(
+        tree.rows()
+            .iter()
+            .all(|row| row.toggled != Some(telar::Toggle::On))
+    );
+    assert_eq!(
+        heard.borrow().len(),
+        2,
+        "the app's write is no change of the person's"
+    );
+}

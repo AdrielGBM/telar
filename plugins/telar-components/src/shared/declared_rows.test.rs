@@ -5,7 +5,7 @@ use telar::{Container, ControlSize, LayoutScrollArea, LayoutStyle, RwSignal, mar
 use super::*;
 use crate::shared::collection::CollectionState;
 use crate::shared::rows::RowPlaces;
-use crate::shared::selection::RowSelection;
+use crate::shared::selection::{RowSelection, Selection};
 use crate::{SeparatorProps, item, separator};
 
 type Key = &'static str;
@@ -645,7 +645,7 @@ fn places() -> RowPlaces {
 fn menu_state(rows: RowCollection<Key>) -> CollectionState<Rc<Row<Key>>> {
     CollectionState::new(
         move || rows.clone(),
-        RowSelection::new(None),
+        RowSelection::new(Selection::own()),
         |_| true,
         places(),
         None,

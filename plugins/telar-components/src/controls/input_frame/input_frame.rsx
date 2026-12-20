@@ -30,7 +30,7 @@ pub struct Props {
     #[props(some, default)]
     pub lines: Option<RwSignal<BoxText>>,
     /// The control whose focus the frame shows and that a tap on the frame outside it reaches, as the `focus_id:` its `input` publishes. The keyboard stays in that control while it walks a list of suggestions, so the frame keeps its ring then too, and the suggestion its cursor rests on wears only the cursor's highlight. `None` (the default) shows none and passes no tap.
-    #[props(some, into, default)]
+    #[props(some, default)]
     pub focus: Option<RwSignal<Option<FocusId>>>,
     /// Whether what it holds is unavailable: the frame, its ink and what its edges hold draw muted, and none of it takes a press.
     #[props(into, default)]

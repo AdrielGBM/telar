@@ -228,7 +228,7 @@ impl<K: RowKey + Send + Sync> TreeLoader<K> {
 ///
 /// A row draws its node's level as an indent, a faint guide under each open branch above it running down what it holds, a chevron on a branch, a checkbox while the tree has [`checked`](Self::checked), then what [`row`](Self::row) builds of the node, or its label and detail, muted on a disabled node. A reader hears the row by its node's label, told its detail as a description, whether it is selected, open, checked, mixed included, and disabled, and where it sits; what the row draws after its checkbox is not heard.
 ///
-/// The keyboard walks a cursor over the rows, passing over disabled ones: Up and Down, Home and End, Page Up and Page Down, type-ahead on the labels, Right to open a branch or enter it and Left to shut it or climb out, the two swapped in right-to-left text. Enter, or a press, chooses the row the cursor is on, or opens or shuts it where branches are not chosen. Space toggles the row's check while the tree has checkboxes, and otherwise chooses as a press does. Bound to a [`Selection::Many`], the tree says it takes several rows, Space adds or takes away the row, and Shift, Ctrl (Command on a Mac) and Ctrl+A choose rows as [`Selection::Many`] says, Shift with Up, Down, Home, End, Page Up or Page Down choosing every row from the active one. Enter, or a second press on a row soon after the first, activates a row it chooses as well, telling [`on_activate`](Self::on_activate).
+/// The keyboard walks a cursor over the rows, passing over disabled ones: Up and Down, Home and End, Page Up and Page Down, type-ahead on the labels, Right to open a branch or enter it and Left to shut it or climb out, the two swapped in right-to-left text. Enter, or a press, chooses the row the cursor is on, telling [`on_change`](Self::on_change) when that changes which rows are chosen, or opens or shuts it where branches are not chosen. Space toggles the row's check while the tree has checkboxes, and otherwise chooses as a press does. Bound to a [`Selection::Many`], the tree says it takes several rows, Space adds or takes away the row, and Shift, Ctrl (Command on a Mac) and Ctrl+A choose rows as [`Selection::Many`] says, Shift with Up, Down, Home, End, Page Up or Page Down choosing every row from the active one. Enter, or a second press on a row soon after the first, activates a row it chooses as well, telling [`on_activate`](Self::on_activate).
 ///
 /// While it has no nodes, the tree says so in a status beside it, as [`empty_label`](Self::empty_label) and [`empty`](Self::empty) say.
 #[derive(Props)]
@@ -242,6 +242,9 @@ pub struct TreeViewProps<K: RowKey> {
     /// The nodes chosen, by key, and how many can be: one ([`Selection::One`]) or any number ([`Selection::Many`]). `None` (the default) chooses one node at a time, kept by the tree itself.
     #[props(some, into, default)]
     pub selection: Option<Selection<K>>,
+    /// Runs with the rows chosen, by key, each time the person changes which are: one at most in a [`Selection::One`], in the order they were chosen in a [`Selection::Many`]. A change written through `selection` by the app does not run it.
+    #[props(some, default)]
+    pub on_change: Option<Handler<fn(Vec<K>)>>,
     /// The bound set of open branches, by node key. `None` (the default) is uncontrolled and starts with every branch shut. Shutting a branch shuts every branch beneath it too.
     #[props(some, into, default)]
     pub expanded: Option<Binding<HashSet<K>>>,
@@ -295,6 +298,7 @@ pub fn tree_view<K: RowKey>(props: TreeViewProps<K>) -> Result<Box<dyn LayoutIte
         items,
         size,
         selection,
+        on_change,
         expanded,
         checked,
         load,
@@ -310,7 +314,7 @@ pub fn tree_view<K: RowKey>(props: TreeViewProps<K>) -> Result<Box<dyn LayoutIte
         empty_label,
         empty,
     } = props;
-    let selection = RowSelection::new(selection);
+    let selection = RowSelection::new(Selection::heard(selection, on_change));
     let expanded = expanded.unwrap_or_else(|| signal(HashSet::new()).into());
     let nodes = memo(move || Nodes(Rc::new(items.get())));
     let flat = memo({

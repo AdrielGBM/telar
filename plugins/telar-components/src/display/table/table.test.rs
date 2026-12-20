@@ -1845,3 +1845,55 @@ fn the_words_on_either_side_of_a_rule_stand_as_far_from_it() {
         "{before} before the rule, {after} after it"
     );
 }
+
+/// What `on_change` was run with, call by call, by each row's key.
+type Changes = Rc<RefCell<Vec<Vec<String>>>>;
+
+fn hearing(heard: &Changes) -> impl Fn(Vec<Arc<str>>) + 'static {
+    let heard = Rc::clone(heard);
+    move |rows| {
+        let rows = rows.iter().map(|id| id.to_string()).collect();
+        heard.borrow_mut().push(rows);
+    }
+}
+
+/// A table handed `on_change` alone is a grid choosing one row of its own, and each row the person chooses is reported with the rows chosen after it; bound to several, they are reported in the order chosen, and the app writing them reports nothing.
+#[test]
+fn on_change_hears_the_rows_the_person_chooses_and_not_the_app() {
+    let heard = Changes::default();
+    let mut grid = Grid::mount(
+        TableProps::props()
+            .children(content(columns(), files))
+            .on_change(hearing(&heard))
+            .label("Files")
+            .build(),
+    );
+    grid.find(Role::Grid, "Files");
+    grid.click(Role::GridCell, "beta.txt");
+    grid.click(Role::GridCell, "beta.txt");
+    grid.click(Role::GridCell, "Image");
+    assert_eq!(*heard.borrow(), [vec!["b"], vec!["c"]]);
+    drop(grid);
+
+    let heard = Changes::default();
+    let rows = signal(Vec::<Arc<str>>::new());
+    let mut grid = Grid::mount(
+        TableProps::props()
+            .children(content(columns(), files))
+            .selection(rows)
+            .on_change(hearing(&heard))
+            .label("Files")
+            .build(),
+    );
+    grid.click(Role::GridCell, "Image");
+    grid.holding(ctrl(), |grid| grid.click(Role::GridCell, "beta.txt"));
+    assert_eq!(*heard.borrow(), [vec!["c"], vec!["c", "b"]]);
+    rows.set(vec![Arc::from("a")]);
+    grid.settle();
+    assert_eq!(grid.chosen_rows(), [false, false, true, false]);
+    assert_eq!(
+        heard.borrow().len(),
+        2,
+        "the app's write is no change of the person's"
+    );
+}
