@@ -11,14 +11,13 @@ use telar::{
     SurfaceAmendment, Text, Tone, Variant, amend_surface, box_item, box_transform, children,
     effect,
     focus::{self, FocusId, Role, Step},
-    markup, signal, step_factor, use_membership,
+    markup, signal, step_factor,
 };
 
 use crate::controls::text_input::text_input::{TextInputProps, text_input};
-use crate::forms::field::context::FieldContext;
-use crate::forms::field_group::context::FieldGroupContext;
 use crate::layout::framed::framed::concentric;
 use crate::shared;
+use crate::shared::field_member::FieldMember;
 use crate::strings;
 use crate::{
     CaptionedProps, LabelPlacement, NumberButtons, NumberInputProps, OptionProps, SelectProps,
@@ -263,11 +262,8 @@ pub fn color_picker(props: ColorPickerProps) -> Result<Box<dyn LayoutItem>, Layo
         style,
         children,
     } = props;
-    let field = use_membership::<FieldContext>();
-    let group_of = use_membership::<FieldGroupContext>();
-    let unavailable: Rc<dyn Fn() -> bool> = Rc::new(move || {
-        disabled.get() || group_of.as_ref().is_some_and(FieldGroupContext::disabled)
-    });
+    let member = FieldMember::find();
+    let unavailable: Rc<dyn Fn() -> bool> = Rc::new(member.disabled(disabled));
     let value = value.unwrap_or_else(|| signal(shared::accent()).into());
     let start = value.peek();
     let picker = Picker {
@@ -322,7 +318,7 @@ pub fn color_picker(props: ColorPickerProps) -> Result<Box<dyn LayoutItem>, Layo
             Ok(rows)
         })
     };
-    let rows = parts.build_with_membership(FieldContext::silent())?;
+    let rows = FieldMember::build_parts(&parts)?;
 
     let width = move || ColorPickerTokens::current().width(size);
     let has_caption = !label_hidden;
@@ -340,11 +336,8 @@ pub fn color_picker(props: ColorPickerProps) -> Result<Box<dyn LayoutItem>, Layo
         .styled_by(column)
         .role(Role::NamedGroup)
         .a11y_label(move || named.get())
-        .described({
-            let field = field.clone();
-            move || field.as_ref().and_then(FieldContext::description)
-        })
-        .invalid(move || field.as_ref().is_some_and(FieldContext::invalid))
+        .described(member.description())
+        .invalid(member.invalid())
         .with_opacity(move || match faded() {
             true => DISABLED_OPACITY,
             false => 1.0,

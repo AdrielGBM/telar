@@ -3,12 +3,11 @@ use std::cell::Cell;
 use std::rc::Rc;
 
 use crate::controls::color_picker::color_picker::{chip, hex_of};
-use crate::forms::field::context::FieldContext;
-use crate::forms::field_group::context::FieldGroupContext;
 use crate::shared::Mark;
+use crate::shared::field_member::FieldMember;
 use crate::{LabelPlacement, TextInputTokens, shared, strings};
 use telar::focus::{self, FocusId};
-use telar::{AnchorAlign, Characters, Key, ModifiersState, NamedKey, NodeId, use_membership};
+use telar::{AnchorAlign, Characters, Key, ModifiersState, NamedKey, NodeId};
 
 /// A field a color is typed into as hex, that opens a [`color_picker`](crate::color_picker) to pick one instead: a framed box, as a [`text_input`](crate::text_input)'s, holding a chip of the color, its hex after a `#`, and a button that opens the picker in a [`popover`](crate::popover) under it. For a form, where a whole picker standing open would take the room of every field around it.
 ///
@@ -64,24 +63,11 @@ let value = props
     .unwrap_or_else(|| signal(shared::accent()).into());
 let open = signal(false);
 let note: RwSignal<Option<NodeId>> = signal(None);
-let field = use_membership::<FieldContext>();
-let group_of = use_membership::<FieldGroupContext>();
-let unavailable = {
-    let (own, group_of) = (props.disabled.clone(), group_of.clone());
-    move || own.get() || group_of.as_ref().is_some_and(FieldGroupContext::disabled)
-};
-let invalid = {
-    let field = field.clone();
-    move || field.as_ref().is_some_and(FieldContext::invalid)
-};
-let described = {
-    let field = field.clone();
-    move || field.as_ref().and_then(FieldContext::description)
-};
-let required = {
-    let field = field.clone();
-    move || field.as_ref().is_some_and(FieldContext::required)
-};
+let member = FieldMember::find();
+let unavailable = member.disabled(props.disabled.clone());
+let invalid = member.invalid();
+let described = member.description();
+let required = member.required();
 let digits = move |color: Color| hex_of(color, alpha).trim_start_matches('#').to_string();
 let draft = signal(digits(value.peek()));
 let held = signal(None::<FocusId>);
@@ -160,14 +146,12 @@ let swatch = {
     let value = value.clone();
     Children::one(move || chip(size, value.clone(), shared::icon_size(size)))
 };
-if let Some(field) = &field {
-    field.prefers_width(move || TextInputTokens::current().width(size));
-}
+member.prefers_width(move || TextInputTokens::current().width(size));
 let has_caption = !props.label_hidden;
 let preferred = || Reactive::of(move || TextInputTokens::current().width(size));
-let caption_width = (field.is_none() && has_caption).then(preferred);
-let frame_width = (field.is_none() && !has_caption).then(preferred);
-let caption_mark = field.is_some().then(|| Reactive::of(required.clone()));
+let caption_width = (!member.in_field() && has_caption).then(preferred);
+let frame_width = (!member.in_field() && !has_caption).then(preferred);
+let caption_mark = member.caption_mark();
 let caption = match props.label_hidden {
     true => Reactive::default(),
     false => props.label.clone(),

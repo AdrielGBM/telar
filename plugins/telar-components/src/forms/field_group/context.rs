@@ -1,11 +1,11 @@
-//! [`FieldGroupContext`]: the membership a [`field_group`](crate::field_group) gives the controls it holds, through which each reads whether the group disables it, and a group inside it how deep it stands.
+//! [`FieldGroupContext`]: the membership a [`field_group`](crate::field_group) gives the controls it holds, which each reads through a [`FieldMember`](crate::FieldMember), and a group inside it reads to know how deep it stands.
 
 use std::cell::Cell;
 use std::rc::Rc;
 
 use telar::{Membership, Reactive, RwSignal, on_cleanup, signal};
 
-/// The membership a [`field_group`](crate::field_group) gives the controls it holds, which each finds with [`use_membership`](telar::use_membership) as it builds.
+/// The membership a [`field_group`](crate::field_group) gives the controls it holds, which each reads through a [`FieldMember`](crate::FieldMember) as it builds.
 ///
 /// A member is disabled while the group is, in addition to while it is itself: it takes no press, is skipped by Tab, is announced as disabled and draws muted, as its own `disabled` makes it. A group inside a member of another group is disabled while either is, and stands one [`depth`](Self::depth) further in. What describes the group, its description and its errors, is said of the group itself; a member inside a [`field`](crate::field) of its own is described by that field. A member whose label stands beside it takes the width of the widest such label in the group, so the controls line up.
 ///
@@ -33,7 +33,7 @@ impl FieldGroupContext {
     }
 
     /// Whether the group disables its members now.
-    pub fn disabled(&self) -> bool {
+    pub(crate) fn disabled(&self) -> bool {
         self.disabled.get()
     }
 
@@ -43,7 +43,7 @@ impl FieldGroupContext {
     }
 
     /// Says the width a member's label beside its control takes on its own, read as it changes, so the controls of the group stand in one column: each such label takes [`label_column`](Self::label_column). Said by a member being built, and withdrawn when it is cleaned up.
-    pub fn lines_up_label(&self, width: impl Fn() -> f32 + 'static) {
+    pub(crate) fn lines_up_label(&self, width: impl Fn() -> f32 + 'static) {
         let id = self.next_label.get();
         self.next_label.set(id + 1);
         self.labels
@@ -53,7 +53,7 @@ impl FieldGroupContext {
     }
 
     /// The width every label beside its control in the group takes: the widest of them on its own.
-    pub fn label_column(&self) -> f32 {
+    pub(crate) fn label_column(&self) -> f32 {
         self.labels.with(|labels| {
             labels
                 .iter()

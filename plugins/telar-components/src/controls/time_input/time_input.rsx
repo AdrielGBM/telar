@@ -5,10 +5,9 @@ use std::rc::Rc;
 use crate::controls::time_input::time_input_part::{TimeInputPartProps, time_input_part};
 use crate::controls::time_input::time_input_period::{TimeInputPeriodProps, time_input_period};
 use crate::controls::time_input::time_parts::{TimeParts, TypedTime};
-use crate::forms::field::context::FieldContext;
-use crate::forms::field_group::context::FieldGroupContext;
+use crate::shared::field_member::FieldMember;
 use crate::{InputFrameProps, LabelPlacement, TextInputTokens, input_frame, shared};
-use telar::{NodeId, use_membership};
+use telar::NodeId;
 use telar_i18n::{Clock, HourCycle, Time, TimeField, TimePiece};
 
 /// A field a time of day is typed into, a part at a time: a framed box, as a [`text_input`](crate::text_input)'s, holding its hour, its minute, its second with [`seconds`](Self::seconds), and on a clock counting twelve hours the half of the day, in the order and with the marks the active locale writes a time in. The clock counts the hours the locale does, or those [`hour_cycle`](Self::hour_cycle) names.
@@ -73,12 +72,8 @@ let clock = move || Clock::current(cycle);
 let value = props.value.unwrap_or_else(|| signal(None).into());
 let (min, max) = (props.min, props.max);
 let note: RwSignal<Option<NodeId>> = signal(None);
-let field = use_membership::<FieldContext>();
-let group_of = use_membership::<FieldGroupContext>();
-let unavailable = {
-    let (own, group_of) = (props.disabled.clone(), group_of.clone());
-    move || own.get() || group_of.as_ref().is_some_and(FieldGroupContext::disabled)
-};
+let member = FieldMember::find();
+let unavailable = member.disabled(props.disabled.clone());
 let out_of_reach =
     move |time: Time| min.is_some_and(|min| time < min) || max.is_some_and(|max| time > max);
 let parts = TimeParts::new(seconds);
@@ -118,10 +113,7 @@ effect({
         }
     }
 });
-let field_invalid = {
-    let field = field.clone();
-    move || field.as_ref().is_some_and(FieldContext::invalid)
-};
+let field_invalid = member.invalid();
 let invalid = {
     let (field_invalid, parts) = (field_invalid.clone(), parts.clone());
     move || {
@@ -133,14 +125,8 @@ let invalid = {
             }
     }
 };
-let described = {
-    let field = field.clone();
-    move || field.as_ref().and_then(FieldContext::description)
-};
-let required = {
-    let field = field.clone();
-    move || field.as_ref().is_some_and(FieldContext::required)
-};
+let described = member.description();
+let required = member.required();
 let ringed = signal(None::<telar::focus::FocusId>);
 effect({
     let parts = parts.clone();
@@ -154,14 +140,12 @@ let shape = move || {
     let clock = clock();
     (clock.reads(), clock.layout(seconds).to_vec())
 };
-if let Some(field) = &field {
-    field.prefers_width(move || TextInputTokens::current().width(size));
-}
+member.prefers_width(move || TextInputTokens::current().width(size));
 let has_caption = !props.label_hidden;
 let preferred = || Reactive::of(move || TextInputTokens::current().width(size));
-let caption_width = (field.is_none() && has_caption).then(preferred);
-let frame_width = (field.is_none() && !has_caption).then(preferred);
-let caption_mark = field.is_some().then(|| Reactive::of(required.clone()));
+let caption_width = (!member.in_field() && has_caption).then(preferred);
+let frame_width = (!member.in_field() && !has_caption).then(preferred);
+let caption_mark = member.caption_mark();
 let caption = match props.label_hidden {
     true => Reactive::default(),
     false => props.label.clone(),

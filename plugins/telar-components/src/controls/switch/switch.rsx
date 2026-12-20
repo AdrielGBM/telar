@@ -3,10 +3,10 @@ use std::rc::Rc;
 
 use crate::controls::control_label::control_label::{ControlLabelProps, control_label};
 use crate::forms::control_card::context::ControlCardContext;
-use crate::forms::field::context::{FieldContext, said_together};
-use crate::forms::field_group::context::FieldGroupContext;
+use crate::forms::field::context::said_together;
 use crate::layout::framed::framed::concentric;
 use crate::shared;
+use crate::shared::field_member::FieldMember;
 use telar::{
     AlignItems, Binding, Border, BorderRadius, ControlSize, Handler, LayoutError, RectStyle,
     StyledContainer, amend_surface, box_transform, children, use_membership,
@@ -210,31 +210,25 @@ let selected: Binding<bool> = props
     .selected
     .clone()
     .unwrap_or_else(|| signal(false).into());
-let field = use_membership::<FieldContext>();
-let group = use_membership::<FieldGroupContext>();
-let disabled: Rc<dyn Fn() -> bool> = {
-    let (own, group) = (props.disabled.clone(), group.clone());
-    Rc::new(move || own.get() || group.as_ref().is_some_and(FieldGroupContext::disabled))
-};
-let invalid: Rc<dyn Fn() -> bool> = {
-    let field = field.clone();
-    Rc::new(move || field.as_ref().is_some_and(FieldContext::invalid))
-};
+let member = FieldMember::find();
+let disabled: Rc<dyn Fn() -> bool> = Rc::new(member.disabled(props.disabled.clone()));
+let invalid: Rc<dyn Fn() -> bool> = Rc::new(member.invalid());
 let card = use_membership::<ControlCardContext>();
 let described = {
-    let (own, field, card) = (props.description.clone(), field.clone(), card.clone());
+    let (own, field, card) = (
+        props.description.clone(),
+        member.description(),
+        card.clone(),
+    );
     move || {
         said_together([
             own.get(),
             card.as_ref().and_then(ControlCardContext::description),
-            field.as_ref().and_then(FieldContext::description),
+            field(),
         ])
     }
 };
-let required = {
-    let field = field.clone();
-    move || field.as_ref().is_some_and(FieldContext::required)
-};
+let required = member.required();
 let unavailable = Rc::clone(&disabled);
 let unavailable = move || unavailable();
 let wrong = Rc::clone(&invalid);
@@ -253,8 +247,8 @@ let held = card
     .as_ref()
     .map_or_else(|| signal(None), ControlCardContext::focus);
 let carded = card.is_some();
-if let Some(field) = field.as_ref().filter(|_| !props.label_hidden) {
-    field.label_starts_at(move || {
+if !props.label_hidden {
+    member.label_starts_at(move || {
         let SwitchSize { knob, inset } = SwitchSize::control(size);
         knob * 2.0 + inset * 2.0 + shared::gap_md(size)
     });

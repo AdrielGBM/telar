@@ -412,45 +412,47 @@ stop, since nothing in the control does what it does.
 
 `telar-components`' `field` wraps one control and `field_group` holds a set of them under a legend; neither names a
 control, which names itself through its own `label`. Both make what they hold members, `field` through a
-`FieldContext` and `field_group` through a `FieldGroupContext`, and a control of a plugin's own reads them as
-`checkbox` does:
+`FieldContext` and `field_group` through a `FieldGroupContext`, and every control, the catalog's and a plugin's own,
+reads them and tells them what it finds through one `FieldMember`, found once as it builds, as `checkbox` does:
 
 ```rsx
 [logic]
-let field = use_membership::<FieldContext>();
-let group = use_membership::<FieldGroupContext>();
-let disabled = {
-    let (own, group) = (props.disabled.clone(), group.clone());
-    move || own.get() || group.as_ref().is_some_and(FieldGroupContext::disabled)
-};
-let invalid = {
-    let field = field.clone();
-    move || field.as_ref().is_some_and(FieldContext::invalid)
-};
-if let Some(field) = &field {
-    field.label_starts_at(move || box_side(size) + gap(size));
-}
+let member = FieldMember::find();
+let disabled = member.disabled(props.disabled.clone());
+let invalid = member.invalid();
+let described = member.description();
+let required = member.required();
+member.missing_when(MissingValue::Check, move || !selected.get());
+member.label_starts_at(move || box_side(size) + gap(size));
 
 [view]
-row role:checkbox disabled:(disabled()) described:(field.as_ref().and_then(FieldContext::description))
-        invalid:(invalid()) required:(field.as_ref().is_some_and(FieldContext::required))
+row role:checkbox disabled:(disabled()) described:(described()) invalid:(invalid()) required:(required())
     box stroke:(if invalid() { danger() } else { frame() })
     text "{$props.label}"
 ```
 
+Outside a field and a group, the member reads as a control standing alone: enabled unless it disables itself, never
+invalid or required, described by nothing, and what it tells goes nowhere, so a control writes one path for both.
 What the field says is the control's to show: `description()` is the field's description and then each of its errors,
 which `described:` says after the control's name, role and state as the control's own part of its description, before what a tooltip around it says; `invalid()` holds while the field has any error,
 so a control announces it and draws itself in the danger tone in whatever way fits it, a frame or a box, and never
-takes an `invalid` of its own; `required()` is announced the same way. A control whose label sits beside it on one
+takes an `invalid` of its own; `required()` is announced the same way, and `caption_mark()` is what the control hands
+`captioned` as its `required`, the mark after the caption inside a field and no room for one outside it. What is wrong
+with what the control holds starts with what it finds itself: `missing_when` says when it holds nothing, which a
+required field in a `form` reports, `unfinished_when` when it holds something begun and not finished, and `rejects`
+what else its own limits refuse. A control whose label sits beside it on one
 line says where the label's words begin with `label_starts_at`, read as it changes and withdrawn when the control is
 cleaned up, so the field's description and error line up with those words rather than with the box; a control that
 says nothing has them under its start edge. A control that takes a width of its own where what holds it leaves the
 room, as `text_input` does, hands it to the field with `prefers_width`: the field is then the box its call places, at
-that width, and the control takes the field's width, so the line under it ends where the control does. What a control
+that width, and the control takes the field's width, so the line under it ends where the control does; `in_field()`
+says whether there is a field to take it, or the control sizes itself. What a control
 keeps under it of its own, as `text_input`'s count of what was typed, goes to the field with `ends_line_with` as a
 `Children` recipe the field builds at the end of the line under the control; the description and errors grow in that
 line and wrap in the room it leaves them, so neither side is measured to place the other. Both are withdrawn when the
-control is cleaned up, as `label_starts_at` is. A member of a group is disabled while the group is, as well as while it
+control is cleaned up, as `label_starts_at` is. A control made of other controls builds its parts with
+`FieldMember::build_parts`, so it takes what the field says once, for the whole of it, and no part is announced
+invalid beside it. A member of a group is disabled while the group is, as well as while it
 is itself, and a group inside a member of a disabled group is disabled with it. The group's own description and
 error describe the group, which a reader enters hearing its name, and a required group says so first in that
 description rather than as a state, which only a control has; a member wrapped in a `field` is described by that

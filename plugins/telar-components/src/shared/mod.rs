@@ -10,6 +10,7 @@ pub(crate) mod declared_rows;
 pub(crate) mod drag_label;
 pub(crate) mod dropdown;
 pub(crate) mod edit;
+pub(crate) mod field_member;
 pub(crate) mod fuzzy;
 mod intent;
 mod marks;

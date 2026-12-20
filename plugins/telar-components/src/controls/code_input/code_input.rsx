@@ -1,8 +1,8 @@
 [logic]
-use crate::forms::field::context::{FieldContext, MissingValue};
-use crate::forms::field_group::context::FieldGroupContext;
+use crate::forms::field::context::MissingValue;
 use crate::forms::form::context::FormContext;
 use crate::shared;
+use crate::shared::field_member::FieldMember;
 use crate::strings;
 use crate::{LabelPlacement, TextInputTokens, captioned};
 use std::rc::Rc;
@@ -81,22 +81,18 @@ let value = match props.on_change.clone() {
     None => value,
 };
 let line: RwSignal<Option<FocusId>> = signal(None);
-let field = use_membership::<FieldContext>();
-let group = use_membership::<FieldGroupContext>();
-let disabled: Rc<dyn Fn() -> bool> = {
-    let (own, group) = (props.disabled.clone(), group.clone());
-    Rc::new(move || own.get() || group.as_ref().is_some_and(FieldGroupContext::disabled))
-};
+let member = FieldMember::find();
+let disabled: Rc<dyn Fn() -> bool> = Rc::new(member.disabled(props.disabled.clone()));
 let filled = {
     let value = value.clone();
     move || value.with(|code| code.chars().count())
 };
-if let Some(field) = &field {
+{
     let empty = filled.clone();
-    field.missing_when(MissingValue::Text, move || empty() == 0);
+    member.missing_when(MissingValue::Text, move || empty() == 0);
     let characters = props.characters;
     let filled = filled.clone();
-    field.unfinished_when(move || {
+    member.unfinished_when(move || {
         let count = filled();
         (count > 0 && count < length).then(|| {
             let key = match characters {
@@ -109,18 +105,9 @@ if let Some(field) = &field {
         })
     });
 }
-let required = {
-    let field = field.clone();
-    move || field.as_ref().is_some_and(FieldContext::required)
-};
-let invalid: Rc<dyn Fn() -> bool> = {
-    let field = field.clone();
-    Rc::new(move || field.as_ref().is_some_and(FieldContext::invalid))
-};
-let described = {
-    let field = field.clone();
-    move || field.as_ref().and_then(FieldContext::description)
-};
+let required = member.required();
+let invalid: Rc<dyn Fn() -> bool> = Rc::new(member.invalid());
+let described = member.description();
 let submit = use_membership::<FormContext>().map(|form| Handler::from(move || form.submit()));
 effect({
     let (on_complete, value, filled) =
@@ -186,7 +173,7 @@ let edge_ink = {
         (false, false, false) => shared::control_border(),
     }
 };
-let caption_mark = field.is_some().then(|| Reactive::of(required.clone()));
+let caption_mark = member.caption_mark();
 let tokens = memo(TextInputTokens::current);
 let caption = match props.label_hidden {
     true => Reactive::default(),

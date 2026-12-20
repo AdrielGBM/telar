@@ -1,11 +1,11 @@
 [logic]
 use crate::controls::input_frame::input_frame::text_indent_beside;
-use crate::forms::field::context::{FieldContext, MissingValue};
-use crate::forms::field_group::context::FieldGroupContext;
+use crate::forms::field::context::MissingValue;
 use crate::shared::Mark;
+use crate::shared::field_member::FieldMember;
 use crate::{LabelPlacement, TextInputTokens, shared, strings};
+use telar::NodeId;
 use telar::files::{self, FileDialog, FileFilter, PickedFile};
-use telar::{NodeId, use_membership};
 use telar_i18n::{Decimal, format_number};
 
 /// A field files are picked into through the platform's file picker: a framed box, as a [`text_input`](crate::text_input)'s, that names what was picked, with a button at its end that opens the picker and, while it holds files, one that clears them. With [`multiple`](Self::multiple), each file picked is listed under the frame with its size and a button that removes it alone.
@@ -69,28 +69,15 @@ let size = props.size;
 let multiple = props.multiple;
 let value = props.value.unwrap_or_else(|| signal(Vec::new()).into());
 let note: RwSignal<Option<NodeId>> = signal(None);
-let field = use_membership::<FieldContext>();
-let group_of = use_membership::<FieldGroupContext>();
-let unavailable = {
-    let (own, group_of) = (props.disabled.clone(), group_of.clone());
-    move || own.get() || group_of.as_ref().is_some_and(FieldGroupContext::disabled)
-};
-let invalid = {
-    let field = field.clone();
-    move || field.as_ref().is_some_and(FieldContext::invalid)
-};
-let required = {
-    let field = field.clone();
-    move || field.as_ref().is_some_and(FieldContext::required)
-};
-let described = {
-    let field = field.clone();
-    move || field.as_ref().and_then(FieldContext::description)
-};
-if let Some(field) = &field {
-    field.prefers_width(move || TextInputTokens::current().width(size));
+let member = FieldMember::find();
+let unavailable = member.disabled(props.disabled.clone());
+let invalid = member.invalid();
+let required = member.required();
+let described = member.description();
+member.prefers_width(move || TextInputTokens::current().width(size));
+{
     let empty = value.clone();
-    field.missing_when(MissingValue::File, move || empty.with(Vec::is_empty));
+    member.missing_when(MissingValue::File, move || empty.with(Vec::is_empty));
 }
 let changed = {
     let (on_change, value) = (props.on_change.clone(), value.clone());
@@ -156,9 +143,9 @@ let holding = {
 let listed = move || value.get().into_iter().enumerate().collect::<Vec<_>>();
 let has_caption = !props.label_hidden;
 let preferred = || Reactive::of(move || TextInputTokens::current().width(size));
-let caption_width = (field.is_none() && has_caption).then(preferred);
-let frame_width = (field.is_none() && !has_caption).then(preferred);
-let caption_mark = field.is_some().then(|| Reactive::of(required.clone()));
+let caption_width = (!member.in_field() && has_caption).then(preferred);
+let frame_width = (!member.in_field() && !has_caption).then(preferred);
+let caption_mark = member.caption_mark();
 let caption = match props.label_hidden {
     true => Reactive::default(),
     false => props.label.clone(),

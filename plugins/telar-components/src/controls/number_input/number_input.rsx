@@ -4,11 +4,10 @@ use std::cell::Cell;
 use std::ops::RangeInclusive;
 use std::rc::Rc;
 
-use crate::forms::field::context::FieldContext;
-use crate::forms::field_group::context::FieldGroupContext;
 use crate::forms::form::context::FormContext;
 use crate::layout::control_part::control_part::ControlPartContext;
 use crate::shared::edit::write_through;
+use crate::shared::field_member::FieldMember;
 use crate::shared::{self, Mark, Picture};
 use crate::{ButtonProps, TextInputTokens, strings};
 use telar::focus::Step;
@@ -263,39 +262,21 @@ let parse: Parse = props.parse.clone().unwrap_or_else(|| {
 });
 let unit = props.unit.clone();
 let step = props.step.unwrap_or_else(|| worked_out_step(min, max));
-let field = use_membership::<FieldContext>();
-let group = use_membership::<FieldGroupContext>();
-let disabled = {
-    let (own, group) = (props.disabled.clone(), group.clone());
-    move || own.get() || group.as_ref().is_some_and(FieldGroupContext::disabled)
-};
-let invalid = {
-    let field = field.clone();
-    move || field.as_ref().is_some_and(FieldContext::invalid)
-};
-let described = {
-    let field = field.clone();
-    move || field.as_ref().and_then(FieldContext::description)
-};
-let required = {
-    let field = field.clone();
-    move || field.as_ref().is_some_and(FieldContext::required)
-};
-if let Some(field) = &field {
-    field.prefers_width(move || NumberInputTokens::current().width(size));
-}
+let member = FieldMember::find();
+let disabled = member.disabled(props.disabled.clone());
+let invalid = member.invalid();
+let described = member.description();
+let required = member.required();
+member.prefers_width(move || NumberInputTokens::current().width(size));
 let has_caption = !props.label_hidden;
 let caption = match props.label_hidden {
     true => Reactive::default(),
     false => props.label.clone(),
 };
 let preferred = || Reactive::of(move || NumberInputTokens::current().width(size));
-let caption_width = (field.is_none() && has_caption).then(preferred);
-let frame_width = (field.is_none() && !has_caption).then(preferred);
-let caption_mark = field.is_some().then(|| {
-    let required = required.clone();
-    Reactive::of(move || required())
-});
+let caption_width = (!member.in_field() && has_caption).then(preferred);
+let frame_width = (!member.in_field() && !has_caption).then(preferred);
+let caption_mark = member.caption_mark();
 let line: RwSignal<Option<FocusId>> = props.focus_id.unwrap_or_else(|| signal(None));
 let shown = {
     let (format, unit) = (format.clone(), unit.clone());

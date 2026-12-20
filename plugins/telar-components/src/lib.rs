@@ -293,6 +293,7 @@ pub use shared::declared_rows::{
     BranchRows, DeclaredRow, NamedRow, NoKey, RowDecl, RowEntry, RowId, RowKind, RowMade, Rows,
     RowsSink, Unkeyed,
 };
+pub use shared::field_member::FieldMember;
 pub use shared::fuzzy::{FuzzyMatch, fuzzy_match};
 pub use shared::rows::RowKey;
 pub use shared::selection::Selection;

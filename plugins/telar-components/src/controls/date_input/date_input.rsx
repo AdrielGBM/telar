@@ -5,13 +5,12 @@ use std::rc::Rc;
 use crate::controls::date_input::date_parts::{DatePartsProps, date_parts};
 use crate::controls::date_input::parts::{Held, Parts, Typed};
 use crate::controls::date_picker::days::{DatePreset, DateRange, Shown, today};
-use crate::forms::field::context::FieldContext;
-use crate::forms::field_group::context::FieldGroupContext;
+use crate::shared::field_member::FieldMember;
 use crate::{
     DatePickerProps, InputFrameProps, LabelPlacement, Mark, PopoverProps, TextInputTokens,
     date_picker, input_frame, popover, shared, strings,
 };
-use telar::{AnchorAlign, NodeId, use_membership};
+use telar::{AnchorAlign, NodeId};
 use telar_i18n::{Calendar, CalendarAlgorithm, Date, DateField, Iso};
 
 /// A field a date is typed into, a part at a time, that opens a [`date_picker`](crate::date_picker) to pick one instead: a framed box, as a [`text_input`](crate::text_input)'s, holding its day, month and year in the order and with the marks the active locale writes a date in numbers, and a button that opens the picker in a [`popover`](crate::popover) under it. For a form, where a whole picker standing open would take the room of every field around it. With [`range`](Self::range) it holds a range of days instead, typed as its first and its last date, the first moving on into the last once typed full, and its picker closes once the range's last day is picked.
@@ -91,12 +90,8 @@ let held = match props.range {
 let (min, max) = (props.min, props.max);
 let open = signal(false);
 let note: RwSignal<Option<NodeId>> = signal(None);
-let field = use_membership::<FieldContext>();
-let group_of = use_membership::<FieldGroupContext>();
-let unavailable = {
-    let (own, group_of) = (props.disabled.clone(), group_of.clone());
-    move || own.get() || group_of.as_ref().is_some_and(FieldGroupContext::disabled)
-};
+let member = FieldMember::find();
+let unavailable = member.disabled(props.disabled.clone());
 let out_of_reach: Rc<dyn Fn(Date<Iso>) -> bool> = {
     let blocked = props.unavailable.clone();
     Rc::new(move |date: Date<Iso>| {
@@ -178,10 +173,7 @@ effect({
         }
     }
 });
-let field_invalid = {
-    let field = field.clone();
-    move || field.as_ref().is_some_and(FieldContext::invalid)
-};
+let field_invalid = member.invalid();
 let fails_at = {
     let (typed, out_of_reach) = (typed.clone(), Rc::clone(&out_of_reach));
     move |at: usize| Held::fails(&typed(&calendar()), at, &*out_of_reach)
@@ -191,14 +183,8 @@ let invalid = {
     let count = held.count();
     move || field_invalid() || (0..count).any(|at| fails_at(at))
 };
-let described = {
-    let field = field.clone();
-    move || field.as_ref().and_then(FieldContext::description)
-};
-let required = {
-    let field = field.clone();
-    move || field.as_ref().is_some_and(FieldContext::required)
-};
+let described = member.description();
+let required = member.required();
 let around: Rc<dyn Fn() -> Date<Iso>> = {
     let held = held.clone();
     Rc::new(move || {
@@ -218,14 +204,12 @@ let walk: Rc<dyn Fn(&Parts, DateField, isize) -> bool> = {
     let dates = Rc::clone(&dates);
     Rc::new(move |from: &Parts, field, by| Parts::walk(&calendar(), &dates, from, field, by))
 };
-if let Some(field) = &field {
-    field.prefers_width(move || TextInputTokens::current().width(size));
-}
+member.prefers_width(move || TextInputTokens::current().width(size));
 let has_caption = !props.label_hidden;
 let preferred = || Reactive::of(move || TextInputTokens::current().width(size));
-let caption_width = (field.is_none() && has_caption).then(preferred);
-let frame_width = (field.is_none() && !has_caption).then(preferred);
-let caption_mark = field.is_some().then(|| Reactive::of(required.clone()));
+let caption_width = (!member.in_field() && has_caption).then(preferred);
+let frame_width = (!member.in_field() && !has_caption).then(preferred);
+let caption_mark = member.caption_mark();
 let caption = match props.label_hidden {
     true => Reactive::default(),
     false => props.label.clone(),

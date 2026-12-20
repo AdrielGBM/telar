@@ -1,0 +1,135 @@
+//! [`FieldMember`]: how a control reads the [`field`](crate::field) and the [`field_group`](crate::field_group) it stands in.
+
+use telar::{Children, LayoutError, LayoutItem, Reactive, use_membership};
+
+use crate::forms::field::context::{FieldContext, MissingValue};
+use crate::forms::field_group::context::FieldGroupContext;
+
+/// What a control reads of the [`field`](crate::field) and the [`field_group`](crate::field_group) it stands in, found once with [`find`](Self::find) as it builds, and what it tells them: every control, first-party or a plugin's own, joins a field and a group through it alone.
+///
+/// - **Disabled.** A member of a group is [`disabled`](Self::disabled) while the group is, in addition to while it is itself, and a group inside a member of a disabled group is disabled with it.
+/// - **Invalid, required, described.** While the field shows any error the control is [`invalid`](Self::invalid): announced so, and drawn in the danger tone in whatever way fits it, never taking an `invalid` of its own. While the field is [`required`](Self::required) it is announced required, and its caption carries the [`caption_mark`](Self::caption_mark). Its [`description`](Self::description) is the field's description and then each error the field shows, said after its name, role and state.
+/// - **Checked.** A control says when it holds nothing with [`missing_when`](Self::missing_when), something begun and not finished with [`unfinished_when`](Self::unfinished_when), and what else its own limits refuse with [`rejects`](Self::rejects); the field turns each into the error it shows.
+/// - **Laid out.** A control whose label sits beside it says where the label's words begin with [`label_starts_at`](Self::label_starts_at), one that takes a width of its own hands it over with [`prefers_width`](Self::prefers_width), and what it keeps under it goes to the end of the field's line with [`ends_line_with`](Self::ends_line_with). A caption beside the control says how far along the control stands with [`stands_after`](Self::stands_after), and lines up with every other caption of the group through [`lines_up_label`](Self::lines_up_label) and [`label_column`](Self::label_column).
+///
+/// Outside a field and a group it reads as a control standing alone: enabled unless it disables itself, never invalid or required, described by nothing, and what it tells goes nowhere. Content shown in an overlay is built where neither is in force, so a menu opened from the control holds no member of either.
+#[derive(Clone)]
+pub struct FieldMember {
+    field: Option<FieldContext>,
+    group: Option<FieldGroupContext>,
+}
+
+impl FieldMember {
+    /// The field and the group the control being built stands in, either or both absent.
+    pub fn find() -> Self {
+        Self {
+            field: use_membership::<FieldContext>(),
+            group: use_membership::<FieldGroupContext>(),
+        }
+    }
+
+    /// Whether the control stands in a [`field`](crate::field), which then lays out what stands under it and takes the width it prefers.
+    pub fn in_field(&self) -> bool {
+        self.field.is_some()
+    }
+
+    /// Reads whether the control is disabled now: while `own` reads true, or while the group around it disables its members.
+    pub fn disabled(&self, own: Reactive<bool>) -> impl Fn() -> bool + Clone + 'static {
+        let group = self.group.clone();
+        move || own.get() || group.as_ref().is_some_and(FieldGroupContext::disabled)
+    }
+
+    /// Reads whether what the control holds is wrong now: while the field around it shows any error.
+    pub fn invalid(&self) -> impl Fn() -> bool + Clone + 'static {
+        let field = self.field.clone();
+        move || field.as_ref().is_some_and(FieldContext::invalid)
+    }
+
+    /// Reads whether the control must be filled in before what it belongs to is submitted: while the field around it is required.
+    pub fn required(&self) -> impl Fn() -> bool + Clone + 'static {
+        let field = self.field.clone();
+        move || field.as_ref().is_some_and(FieldContext::required)
+    }
+
+    /// Reads what a reader hears after the control's name, role and state: the field's description and each error it shows, or `None` while the field says none of them or there is no field.
+    pub fn description(&self) -> impl Fn() -> Option<String> + Clone + 'static {
+        let field = self.field.clone();
+        move || field.as_ref().and_then(FieldContext::description)
+    }
+
+    /// What the control hands [`captioned`](crate::captioned) as its `required`: inside a field, whether it is required now, which draws the mark after the caption; outside one, `None`, which keeps no room for it.
+    pub fn caption_mark(&self) -> Option<Reactive<bool>> {
+        self.field.is_some().then(|| Reactive::of(self.required()))
+    }
+
+    /// Says when the control holds nothing, read as it changes, and what holding nothing is for it: wrong while the field is required and stands in a [`form`](crate::form). Withdrawn when the control is cleaned up; nothing outside a field.
+    pub fn missing_when(&self, kind: MissingValue, empty: impl Fn() -> bool + 'static) {
+        if let Some(field) = &self.field {
+            field.missing_when(kind, empty);
+        }
+    }
+
+    /// Says what the control's own limits refuse in what it holds, read as it changes, or `None` while they refuse nothing: wrong whether the field is required or not. Withdrawn when the control is cleaned up; nothing outside a field.
+    pub fn rejects(&self, refused: impl Fn() -> Option<String> + 'static) {
+        if let Some(field) = &self.field {
+            field.rejects(refused);
+        }
+    }
+
+    /// Says what the control holds that is begun and not finished, read as it changes, or `None` while it is not: wrong while the field stands in a [`form`](crate::form). Withdrawn when the control is cleaned up; nothing outside a field.
+    pub fn unfinished_when(&self, unfinished: impl Fn() -> Option<String> + 'static) {
+        if let Some(field) = &self.field {
+            field.unfinished_when(unfinished);
+        }
+    }
+
+    /// Says where the words of the control's label begin along the line from its start edge, read as it changes, so the field's texts line up with them rather than with the control's box. Withdrawn when the control is cleaned up; nothing outside a field.
+    pub fn label_starts_at(&self, start: impl Fn() -> f32 + 'static) {
+        if let Some(field) = &self.field {
+            field.label_starts_at(start);
+        }
+    }
+
+    /// Says the width the control takes where what holds it leaves the room, read as it changes, which the field takes in its stead, the control then as wide as the field. Withdrawn when the control is cleaned up; nothing outside a field.
+    pub fn prefers_width(&self, width: impl Fn() -> f32 + 'static) {
+        if let Some(field) = &self.field {
+            field.prefers_width(width);
+        }
+    }
+
+    /// Hands the field what the control keeps at the end of the line under it, which the field builds beside its description and errors. Withdrawn when the control is cleaned up; nothing outside a field.
+    pub fn ends_line_with(&self, end: Children) {
+        if let Some(field) = &self.field {
+            field.ends_line_with(end);
+        }
+    }
+
+    /// Says the control stands `room` along from the field's start edge, past a caption beside it, read as it changes: the field's texts begin there, and the field is that much wider than the width the control prefers. Withdrawn when the caption is cleaned up; nothing outside a field.
+    pub fn stands_after(&self, room: impl Fn() -> f32 + 'static) {
+        if let Some(field) = &self.field {
+            field.stands_after(room);
+        }
+    }
+
+    /// Says the width a caption beside its control takes on its own, read as it changes, so the controls of the group stand in one column. Withdrawn when the caption is cleaned up; nothing outside a group.
+    pub fn lines_up_label(&self, width: impl Fn() -> f32 + 'static) {
+        if let Some(group) = &self.group {
+            group.lines_up_label(width);
+        }
+    }
+
+    /// Reads the width every caption beside its control in the group takes, the widest of them on its own, or `0` outside a group.
+    pub fn label_column(&self) -> impl Fn() -> f32 + Clone + 'static {
+        let group = self.group.clone();
+        move || group.as_ref().map_or(0.0, FieldGroupContext::label_column)
+    }
+
+    /// Builds the parts of a control made of other controls, none of them a member of the field around it: the control takes what the field says once, for the whole of it, so a color picker's hex field is not announced invalid beside the picker. The group around it still disables every part.
+    pub fn build_parts(parts: &Children) -> Result<Vec<Box<dyn LayoutItem>>, LayoutError> {
+        parts.build_with_membership(FieldContext::silent())
+    }
+}
+
+#[cfg(test)]
+#[path = "field_member.test.rs"]
+mod tests;

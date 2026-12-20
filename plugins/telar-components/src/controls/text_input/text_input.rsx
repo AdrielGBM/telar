@@ -3,11 +3,11 @@ use crate::LabelPlacement;
 use std::rc::Rc;
 
 use crate::ButtonProps;
-use crate::forms::field::context::{FieldContext, MissingValue};
-use crate::forms::field_group::context::FieldGroupContext;
+use crate::forms::field::context::MissingValue;
 use crate::forms::form::context::FormContext;
 use crate::layout::control_part::control_part::ControlPartContext;
 use crate::shared;
+use crate::shared::field_member::FieldMember;
 use crate::strings;
 use telar::{
     Binding, BoxText, ConsumedKeys, ControlSize, FocusId, Key, Lines, ModifiersState,
@@ -315,12 +315,8 @@ let value = match props.on_change.clone() {
     Some(on_change) => value.on_set(move |text: &String| on_change.run(text.clone())),
     None => value,
 };
-let field = use_membership::<FieldContext>();
-let group = use_membership::<FieldGroupContext>();
-let disabled = {
-    let (own, group) = (props.disabled.clone(), group.clone());
-    move || own.get() || group.as_ref().is_some_and(FieldGroupContext::disabled)
-};
+let member = FieldMember::find();
+let disabled = member.disabled(props.disabled.clone());
 let name = {
     let label = props.label.clone();
     move || label.get()
@@ -358,20 +354,18 @@ let caption = match props.label_hidden {
     true => Reactive::default(),
     false => props.label.clone(),
 };
-let placed = Placed::of(field.is_some(), has_caption, props.counter);
-if let Some(field) = &field {
-    field.prefers_width(move || TextInputTokens::current().width(size));
-}
+let placed = Placed::of(member.in_field(), has_caption, props.counter);
+member.prefers_width(move || TextInputTokens::current().width(size));
 let count = {
     let value = value.clone();
     Children::one(move || counted(size, value.clone(), props.max_length))
 };
-if let Some(field) = &field {
+{
     let empty = value.clone();
-    field.missing_when(MissingValue::Text, move || empty.with(String::is_empty));
+    member.missing_when(MissingValue::Text, move || empty.with(String::is_empty));
     if let Some(max) = props.max_length {
         let value = value.clone();
-        field.rejects(move || {
+        member.rejects(move || {
             (value.with(|text| text.chars().count()) > max)
                 .then(|| strings::text_with(strings::TOO_LONG, &[("max", &max.to_string())]))
         });
@@ -383,28 +377,16 @@ let submit = match multiline {
         use_membership::<FormContext>().map(|form| Handler::from(move || form.submit()))
     }),
 };
-let counted_under = props.counter && field.is_none();
-if let (true, Some(field)) = (props.counter, &field) {
-    field.ends_line_with(count.clone());
+let counted_under = props.counter && !member.in_field();
+if props.counter {
+    member.ends_line_with(count.clone());
 }
-let required = {
-    let field = field.clone();
-    move || field.as_ref().is_some_and(FieldContext::required)
-};
-let caption_mark = field.is_some().then(|| {
-    let required = required.clone();
-    Reactive::of(move || required())
-});
+let required = member.required();
+let caption_mark = member.caption_mark();
 let caption_width = (placed == Placed::Captioned)
     .then(|| Reactive::of(move || TextInputTokens::current().width(size)));
-let invalid = {
-    let field = field.clone();
-    move || field.as_ref().is_some_and(FieldContext::invalid)
-};
-let described = {
-    let field = field.clone();
-    move || field.as_ref().and_then(FieldContext::description)
-};
+let invalid = member.invalid();
+let described = member.description();
 let marked = {
     let tone = props.tone.clone();
     move || tone.get().color(telar::use_theme_tokens().ink())

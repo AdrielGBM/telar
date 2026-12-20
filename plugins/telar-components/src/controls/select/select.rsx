@@ -1,15 +1,15 @@
 [logic]
 use std::rc::Rc;
 use telar::{
-    AlignItems, Clip, ClippedItem, StyledContainer, TextWrap, untrack, use_membership,
+    AlignItems, Clip, ClippedItem, StyledContainer, TextWrap, untrack,
 };
 
-use crate::forms::field::context::{FieldContext, MissingValue};
-use crate::forms::field_group::context::FieldGroupContext;
+use crate::forms::field::context::MissingValue;
 use crate::shared;
 use crate::shared::collection::Mode;
 use crate::shared::declared_rows::{RowCollection, RowId, Rows};
 use crate::shared::dropdown::{self, ListBox, Opening};
+use crate::shared::field_member::FieldMember;
 use crate::shared::rows::RowKey;
 use crate::shared::search::Searching;
 use crate::strings;
@@ -123,12 +123,11 @@ let rows: Rc<dyn Fn() -> RowCollection<T>> = Rc::new(move || {
         .get()
         .unwrap_or_else(|refused| panic!("{}", telar::LayoutError::from(refused)))
 });
-let field = use_membership::<FieldContext>();
-if let Some(field) = &field {
+let member = FieldMember::find();
+{
     let chosen = value.clone();
-    field.missing_when(MissingValue::Choice, move || chosen.with(Option::is_none));
+    member.missing_when(MissingValue::Choice, move || chosen.with(Option::is_none));
 }
-let group_of = use_membership::<FieldGroupContext>();
 
 let held = {
     let (rows, value) = (Rc::clone(&rows), value.clone());
@@ -171,22 +170,10 @@ let trigger_box = move || {
         .min_width(0.0)
 };
 
-let unavailable = {
-    let (own, group_of) = (disabled.clone(), group_of.clone());
-    move || own.get() || group_of.as_ref().is_some_and(FieldGroupContext::disabled)
-};
-let invalid = {
-    let field = field.clone();
-    move || field.as_ref().is_some_and(FieldContext::invalid)
-};
-let described = {
-    let field = field.clone();
-    move || field.as_ref().and_then(FieldContext::description)
-};
-let required = {
-    let field = field.clone();
-    move || field.as_ref().is_some_and(FieldContext::required)
-};
+let unavailable = member.disabled(disabled.clone());
+let invalid = member.invalid();
+let described = member.description();
+let required = member.required();
 let name = {
     let label = label.clone();
     move || label.get()
@@ -226,18 +213,16 @@ let trigger = telar::Accessible::a11y_label(trigger.ringed_by_frame(|| true), na
 let focus = signal(trigger.focus_id());
 let control = Rc::new(std::cell::Cell::new(Some((trigger, holder))));
 
-if let Some(field) = &field {
-    field.prefers_width(move || SelectTokens::current_width(size));
-}
+member.prefers_width(move || SelectTokens::current_width(size));
 let has_caption = !label_hidden;
 let caption = match label_hidden {
     true => Reactive::default(),
     false => label.clone(),
 };
 let preferred = || Reactive::of(move || SelectTokens::current_width(size));
-let caption_width = (field.is_none() && has_caption).then(preferred);
-let frame_width = (field.is_none() && !has_caption).then(preferred);
-let caption_mark = field.is_some().then(|| Reactive::of(required));
+let caption_width = (!member.in_field() && has_caption).then(preferred);
+let frame_width = (!member.in_field() && !has_caption).then(preferred);
+let caption_mark = member.caption_mark();
 
 let frame = telar::Children::one(move || {
     let (trigger, holder) = control.take().expect("a select's frame is built once");

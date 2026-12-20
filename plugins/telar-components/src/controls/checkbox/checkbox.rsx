@@ -2,10 +2,10 @@
 use crate::controls::checkbox::checkbox_box::{CheckboxBoxProps, checkbox_box};
 use crate::controls::control_label::control_label::{ControlLabelProps, control_label};
 use crate::forms::control_card::context::ControlCardContext;
-use crate::forms::field::context::{FieldContext, MissingValue, said_together};
-use crate::forms::field_group::context::FieldGroupContext;
+use crate::forms::field::context::{MissingValue, said_together};
 use crate::layout::framed::framed::FramedContext;
 use crate::shared;
+use crate::shared::field_member::FieldMember;
 use telar::{Binding, ControlSize, Handler, Toggle, Tone, use_membership};
 
 /// A checkbox's own tokens, which an application's theme supplies through a `#[theme(extension)]` field.
@@ -96,42 +96,36 @@ let press = {
         }
     }
 };
-let field = use_membership::<FieldContext>();
-if let Some(field) = &field {
+let member = FieldMember::find();
+{
     let selected = selected.clone();
-    field.missing_when(MissingValue::Check, move || !selected.get());
+    member.missing_when(MissingValue::Check, move || !selected.get());
 }
-let group = use_membership::<FieldGroupContext>();
-let disabled = {
-    let (own, group) = (props.disabled.clone(), group.clone());
-    move || own.get() || group.as_ref().is_some_and(FieldGroupContext::disabled)
-};
-let invalid = {
-    let field = field.clone();
-    move || field.as_ref().is_some_and(FieldContext::invalid)
-};
+let disabled = member.disabled(props.disabled.clone());
+let invalid = member.invalid();
 let card = use_membership::<ControlCardContext>();
 let described = {
-    let (own, field, card) = (props.description.clone(), field.clone(), card.clone());
+    let (own, field, card) = (
+        props.description.clone(),
+        member.description(),
+        card.clone(),
+    );
     move || {
         said_together([
             own.get(),
             card.as_ref().and_then(ControlCardContext::description),
-            field.as_ref().and_then(FieldContext::description),
+            field(),
         ])
     }
 };
-let required = {
-    let field = field.clone();
-    move || field.as_ref().is_some_and(FieldContext::required)
-};
+let required = member.required();
 let tokens = memo(CheckboxTokens::current);
 let framed = use_membership::<FramedContext>();
 if let Some(frame) = &framed {
     frame.stands(move || tokens.get().size(size));
 }
-if let Some(field) = field.as_ref().filter(|_| !props.label_hidden) {
-    field.label_starts_at(move || tokens.get().size(size) + shared::gap_md(size));
+if !props.label_hidden {
+    member.label_starts_at(move || tokens.get().size(size) + shared::gap_md(size));
 }
 if let Some(card) = &card {
     let (lit, disabled) = (lit.clone(), disabled.clone());

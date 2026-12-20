@@ -14,7 +14,7 @@ use telar::{Axis, ControlSize, HeadingLevel, NodeId, use_membership};
 ///
 /// Inside a [`form`](crate::form), its errors show once the person has left the group or tried to submit the form, so a group nobody has reached yet is not drawn wrong; outside one, they show at once.
 ///
-/// Its members find it through a [`FieldGroupContext`] as they build, and are disabled while it is, in addition to while they are themselves. A member inside a [`field`](crate::field) of its own is described by that field, and the group by its own description and errors.
+/// Its members find it through a [`FieldMember`](crate::FieldMember) as they build, and are disabled while it is, in addition to while they are themselves. A member inside a [`field`](crate::field) of its own is described by that field, and the group by its own description and errors.
 pub struct Props {
     /// What the group is called: the legend drawn over its members, and its name to assistive technology.
     #[props(into)]

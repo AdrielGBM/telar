@@ -1,4 +1,4 @@
-//! [`FieldContext`]: the membership a [`field`](crate::field) gives the control it wraps, through which the control reads what the field says of it and tells the field how to lay out what stands under it.
+//! [`FieldContext`]: the membership a [`field`](crate::field) gives the control it wraps, which the control reads and tells through a [`FieldMember`](crate::FieldMember), and the field reads to draw what stands under it.
 
 use telar::{Children, Membership, NodeId, Reactive, RwSignal, on_cleanup, signal, use_membership};
 
@@ -7,16 +7,16 @@ use crate::strings;
 
 /// The membership a [`field`](crate::field) gives the control it wraps: what describes the control, whether it is invalid or required, and how the line under it is laid out.
 ///
-/// A control finds it with [`use_membership`](telar::use_membership) as it builds and decides for itself how each part shows:
+/// A control reads it through a [`FieldMember`](crate::FieldMember) as it builds, and decides for itself how each part shows:
 ///
-/// - **Described.** [`description`](Self::description) is what a reader hears after the control's name, role and state: the field's description, then each of its errors.
-/// - **Checked.** What is wrong with the control is what the control finds itself, then what the field's `error` says. A control says when it holds nothing with [`missing_when`](Self::missing_when), which is wrong while the field is required and stands in a [`form`](crate::form), when it holds something unfinished with [`unfinished_when`](Self::unfinished_when), wrong in a form too, and what else its own limits refuse with [`rejects`](Self::rejects), as a text input past its `max_length` does.
+/// - **Described.** [`description`](crate::FieldMember::description) is what a reader hears after the control's name, role and state: the field's description, then each of its errors.
+/// - **Checked.** What is wrong with the control is what the control finds itself, then what the field's `error` says. A control says when it holds nothing with [`missing_when`](crate::FieldMember::missing_when), which is wrong while the field is required and stands in a [`form`](crate::form), when it holds something unfinished with [`unfinished_when`](crate::FieldMember::unfinished_when), wrong in a form too, and what else its own limits refuse with [`rejects`](crate::FieldMember::rejects), as a text input past its `max_length` does.
 /// - **Shown.** What is wrong shows at once, unless the field stands in a [`form`](crate::form): there it shows once the person has left the field or tried to submit the form, and until then the field shows nothing wrong.
-/// - **Invalid.** While the field shows any error, the control is [`invalid`](Self::invalid): announced so, and drawn in the danger tone where it draws a frame, as a checkbox's box is while off. Invalid always comes with the reasons the errors give.
-/// - **Required.** While the field is [`required`](Self::required), the control is announced required.
-/// - **Aligned.** A control whose label sits beside it on one line, as a checkbox's does, says where those words begin with [`label_starts_at`](Self::label_starts_at), so the texts under it line up with the label rather than with the box. A control that says nothing has them under its own start edge.
-/// - **Sized.** A control that takes a width of its own where what holds it leaves the room, as a text input does, hands that width to the field with [`prefers_width`](Self::prefers_width): the field is then the box its call places, at that width, and the control takes the field's width, so the line under it ends where the control does. A control that says nothing is as wide as it is, in a field as wide as what holds the field makes it. A label beside the control, as a text input may draw, says how far along the control stands with [`stands_after`](Self::stands_after): the field is that much wider, and its texts begin there.
-/// - **Ending the line.** A control that keeps something of its own under it, as a text input keeps the count of what was typed, hands it to the field with [`ends_line_with`](Self::ends_line_with): the field builds it at the end of the line under the control, beside its description and errors, which wrap in the room it leaves them. Neither is measured to place the other: the line is a row in which the texts grow and what ends it keeps its own width.
+/// - **Invalid.** While the field shows any error, the control is [`invalid`](crate::FieldMember::invalid): announced so, and drawn in the danger tone where it draws a frame, as a checkbox's box is while off. Invalid always comes with the reasons the errors give.
+/// - **Required.** While the field is [`required`](crate::FieldMember::required), the control is announced required.
+/// - **Aligned.** A control whose label sits beside it on one line, as a checkbox's does, says where those words begin with [`label_starts_at`](crate::FieldMember::label_starts_at), so the texts under it line up with the label rather than with the box. A control that says nothing has them under its own start edge.
+/// - **Sized.** A control that takes a width of its own where what holds it leaves the room, as a text input does, hands that width to the field with [`prefers_width`](crate::FieldMember::prefers_width): the field is then the box its call places, at that width, and the control takes the field's width, so the line under it ends where the control does. A control that says nothing is as wide as it is, in a field as wide as what holds the field makes it. A label beside the control, as a text input may draw, says how far along the control stands with [`stands_after`](crate::FieldMember::stands_after): the field is that much wider, and its texts begin there.
+/// - **Ending the line.** A control that keeps something of its own under it, as a text input keeps the count of what was typed, hands it to the field with [`ends_line_with`](crate::FieldMember::ends_line_with): the field builds it at the end of the line under the control, beside its description and errors, which wrap in the room it leaves them. Neither is measured to place the other: the line is a row in which the texts grow and what ends it keeps its own width.
 ///
 /// Content shown in an overlay is built where no membership is in force, so a menu opened from the control holds nothing the field describes.
 #[derive(Clone, Membership)]
@@ -83,21 +83,21 @@ impl FieldContext {
     }
 
     /// Says when the control holds nothing, read as it changes, and what holding nothing is for it: wrong while the field is required and stands in a [`form`](crate::form), which is what a required control is filled in for. Said by a control being built, and withdrawn when that control is cleaned up.
-    pub fn missing_when(&self, kind: MissingValue, empty: impl Fn() -> bool + 'static) {
+    pub(crate) fn missing_when(&self, kind: MissingValue, empty: impl Fn() -> bool + 'static) {
         self.missing.set(Some((kind, Reactive::of(empty))));
         let held = self.missing;
         on_cleanup(move || held.set(None));
     }
 
     /// Says what the control's own limits refuse in what it holds, read as it changes, or `None` while they refuse nothing: wrong whether the field is required or not. Said by a control being built, and withdrawn when that control is cleaned up.
-    pub fn rejects(&self, refused: impl Fn() -> Option<String> + 'static) {
+    pub(crate) fn rejects(&self, refused: impl Fn() -> Option<String> + 'static) {
         self.rejected.set(Some(Reactive::of(refused)));
         let held = self.rejected;
         on_cleanup(move || held.set(None));
     }
 
     /// Says what the control holds that is begun and not finished, read as it changes, or `None` while it is not, as a code with cells left to fill: wrong whether the field is required or not, while the field stands in a [`form`](crate::form), which would submit it half done. Said by a control being built, and withdrawn when that control is cleaned up.
-    pub fn unfinished_when(&self, unfinished: impl Fn() -> Option<String> + 'static) {
+    pub(crate) fn unfinished_when(&self, unfinished: impl Fn() -> Option<String> + 'static) {
         self.unfinished.set(Some(Reactive::of(unfinished)));
         let held = self.unfinished;
         on_cleanup(move || held.set(None));
@@ -132,7 +132,7 @@ impl FieldContext {
     }
 
     /// What a reader hears after the control's name, role and state: the field's description and each error it shows, in the order they are drawn, or `None` while the field says none of them.
-    pub fn description(&self) -> Option<String> {
+    pub(crate) fn description(&self) -> Option<String> {
         said_together(
             std::iter::once(self.description.get())
                 .chain(self.shown_errors().into_iter().map(Some)),
@@ -140,24 +140,24 @@ impl FieldContext {
     }
 
     /// Whether what the control holds is wrong now: while the field shows any error.
-    pub fn invalid(&self) -> bool {
+    pub(crate) fn invalid(&self) -> bool {
         !self.shown_errors().is_empty()
     }
 
     /// Whether the control must be filled in before what it belongs to is submitted.
-    pub fn required(&self) -> bool {
+    pub(crate) fn required(&self) -> bool {
         self.required.get()
     }
 
     /// Says where the words of the control's label begin, along the line from the control's start edge, read as it changes: past a checkbox's box and the gap after it. Said by a control being built, and withdrawn when that control is cleaned up.
-    pub fn label_starts_at(&self, start: impl Fn() -> f32 + 'static) {
+    pub(crate) fn label_starts_at(&self, start: impl Fn() -> f32 + 'static) {
         self.label_start.set(Some(Reactive::of(start)));
         let label_start = self.label_start;
         on_cleanup(move || label_start.set(None));
     }
 
     /// Says the control stands `room` along from the field's start edge, read as it changes, past a label beside it: the texts under it begin there, and the field is that much wider than the width the control prefers. Said by what draws the label, and withdrawn when it is cleaned up.
-    pub fn stands_after(&self, room: impl Fn() -> f32 + 'static) {
+    pub(crate) fn stands_after(&self, room: impl Fn() -> f32 + 'static) {
         self.after.set(Some(Reactive::of(room)));
         let after = self.after;
         on_cleanup(move || after.set(None));
@@ -173,7 +173,7 @@ impl FieldContext {
     }
 
     /// Says the width the control takes where what holds it leaves the room, read as it changes, which the field then takes in its stead. Said by a control being built, and withdrawn when that control is cleaned up.
-    pub fn prefers_width(&self, width: impl Fn() -> f32 + 'static) {
+    pub(crate) fn prefers_width(&self, width: impl Fn() -> f32 + 'static) {
         self.width.set(Some(Reactive::of(width)));
         let held = self.width;
         on_cleanup(move || held.set(None));
@@ -185,7 +185,7 @@ impl FieldContext {
     }
 
     /// Hands the field what the control keeps at the end of the line under it, which the field builds there. Said by a control being built, and withdrawn when that control is cleaned up.
-    pub fn ends_line_with(&self, end: Children) {
+    pub(crate) fn ends_line_with(&self, end: Children) {
         self.line_end.set(Some(end));
         let held = self.line_end;
         on_cleanup(move || held.set(None));

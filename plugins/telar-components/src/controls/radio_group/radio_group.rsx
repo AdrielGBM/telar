@@ -1,12 +1,12 @@
 [logic]
 use std::rc::Rc;
 
-use crate::forms::field::context::{FieldContext, MissingValue, said_together};
-use crate::forms::field_group::context::FieldGroupContext;
+use crate::forms::field::context::{MissingValue, said_together};
+use crate::shared::field_member::FieldMember;
 use crate::{LabelPlacement, shared, strings};
 use telar::{
     Axis, Binding, ControlSize, Handler, MemberId, Membership, NodeId, RovingAxis, RovingGroup,
-    focus::FocusId, use_membership,
+    focus::FocusId,
 };
 
 /// What a [`radio`](crate::radio) learns from the [`radio_group`] it is built in: whether its value is the one chosen, how to choose it, its place among the group's keys, and how the group draws its radios.
@@ -123,34 +123,24 @@ pub struct Props<T: Clone + PartialEq + 'static> {
 }
 
 let size = props.size;
-let field = use_membership::<FieldContext>();
-let group_of = use_membership::<FieldGroupContext>();
-let disabled: Rc<dyn Fn() -> bool> = {
-    let (own, group_of) = (props.disabled.clone(), group_of.clone());
-    Rc::new(move || own.get() || group_of.as_ref().is_some_and(FieldGroupContext::disabled))
-};
-let invalid: Rc<dyn Fn() -> bool> = {
-    let field = field.clone();
-    Rc::new(move || field.as_ref().is_some_and(FieldContext::invalid))
-};
-let required = {
-    let field = field.clone();
-    move || field.as_ref().is_some_and(FieldContext::required)
-};
+let member = FieldMember::find();
+let disabled: Rc<dyn Fn() -> bool> = Rc::new(member.disabled(props.disabled.clone()));
+let invalid: Rc<dyn Fn() -> bool> = Rc::new(member.invalid());
+let required = member.required();
 let described = {
-    let (field, required) = (field.clone(), required.clone());
+    let (field, required) = (member.description(), required.clone());
     move || {
         said_together([
             required().then(|| strings::text(strings::REQUIRED)),
-            field.as_ref().and_then(FieldContext::description),
+            field(),
         ])
     }
 };
 let wrong = Rc::clone(&invalid);
 let value = props.value.unwrap_or_else(|| signal(None).into());
-if let Some(field) = &field {
+{
     let chosen = value.clone();
-    field.missing_when(MissingValue::Choice, move || chosen.with(Option::is_none));
+    member.missing_when(MissingValue::Choice, move || chosen.with(Option::is_none));
 }
 let on_change = props.on_change.clone();
 let node = signal(None::<NodeId>);
@@ -168,7 +158,7 @@ let caption = match props.label_hidden {
     true => Reactive::default(),
     false => props.label.clone(),
 };
-let caption_mark = field.is_some().then(|| Reactive::of(required.clone()));
+let caption_mark = member.caption_mark();
 let orientation = props.orientation;
 
 [view]

@@ -10,14 +10,13 @@ use telar::{
     SizeDimension, StyledContainer, SurfaceAmendment, Text, Tone, Transaction, Value, Variant,
     amend_surface, box_item, direction_at,
     focus::{self, FocusId, Role, Step},
-    signal, use_membership,
+    signal,
 };
 
-use crate::forms::field::context::FieldContext;
-use crate::forms::field_group::context::FieldGroupContext;
 use crate::look::ToneLook;
 use crate::shared;
 use crate::shared::edit::write_through;
+use crate::shared::field_member::FieldMember;
 use crate::strings;
 use crate::{CaptionedProps, Format, LabelPlacement, captioned};
 
@@ -425,18 +424,9 @@ let step = step
     .map(|step| shared::positive_step("slider", step))
     .transpose()?;
 
-let field = use_membership::<FieldContext>();
-let group_of = use_membership::<FieldGroupContext>();
-let unavailable: Rc<dyn Fn() -> bool> = {
-    let group_of = group_of.clone();
-    Rc::new(move || {
-        disabled.get() || group_of.as_ref().is_some_and(FieldGroupContext::disabled)
-    })
-};
-let invalid: Rc<dyn Fn() -> bool> = {
-    let field = field.clone();
-    Rc::new(move || field.as_ref().is_some_and(FieldContext::invalid))
-};
+let member = FieldMember::find();
+let unavailable: Rc<dyn Fn() -> bool> = Rc::new(member.disabled(disabled));
+let invalid: Rc<dyn Fn() -> bool> = Rc::new(member.invalid());
 let shown_tone = {
     let invalid = Rc::clone(&invalid);
     Reactive::of(move || match invalid() {
@@ -526,14 +516,8 @@ let said = {
 
 let has_caption = !label_hidden;
 let note: RwSignal<Option<NodeId>> = signal(None);
-let described = {
-    let field = field.clone();
-    move || field.as_ref().and_then(FieldContext::description)
-};
-let required = {
-    let field = field.clone();
-    move || field.as_ref().is_some_and(FieldContext::required)
-};
+let described = member.description();
+let required = member.required();
 
 let mut thumbs: Vec<StyledContainer> = Vec::with_capacity(T::THUMBS);
 for index in 0..T::THUMBS {
@@ -810,11 +794,11 @@ let labeled: Vec<(f32, Reactive<String>)> = marks
     .collect();
 let horizontal = orientation == Axis::Horizontal;
 let preferred = || Reactive::of(move || length(size));
-if let (true, Some(field)) = (horizontal, &field) {
-    field.prefers_width(move || length(size));
+if horizontal {
+    member.prefers_width(move || length(size));
 }
-let caption_width = (horizontal && field.is_none() && has_caption).then(preferred);
-let own_width = horizontal && field.is_none() && !has_caption;
+let caption_width = (horizontal && !member.in_field() && has_caption).then(preferred);
+let own_width = horizontal && !member.in_field() && !has_caption;
 let filling = shared::sheet::filling();
 let control_box = move || {
     let control = match orientation {
@@ -851,7 +835,7 @@ let written = readout.then(|| {
         Ok(telar::Accessible::a11y_hidden(box_item(text)))
     })
 });
-let caption_mark = field.as_ref().map(|_| Reactive::of(required));
+let caption_mark = member.caption_mark();
 let held = Cell::new(Some(control));
 let control = Children::one(move || Ok(held.take().expect("a slider's track is placed once")));
 let caption = match has_caption {

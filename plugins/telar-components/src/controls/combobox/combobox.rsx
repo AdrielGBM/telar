@@ -3,18 +3,18 @@ use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use telar::{
     ConsumedKeys, FocusId, Input, Key, Lines, ModifiersState, NamedKey, TextLength, TextStyle,
-    Variant, untrack, use_membership,
+    Variant, untrack,
 };
 
 use crate::display::tag::tag;
-use crate::forms::field::context::{FieldContext, MissingValue};
-use crate::forms::field_group::context::FieldGroupContext;
+use crate::forms::field::context::MissingValue;
 use crate::layout::control_part::control_part::ControlPartContext;
 use crate::layout::list::list_box::Picking;
 use crate::shared;
 use crate::shared::collection::Mode;
 use crate::shared::declared_rows::{RowCollection, RowId, Rows};
 use crate::shared::dropdown::{self, Anchor, Beside, Dropped, Dropping, Landing, Layer};
+use crate::shared::field_member::FieldMember;
 use crate::shared::rows::RowKey;
 use crate::shared::search::{self, Searched};
 use crate::shared::selection::{Gesture, RowSelection, Selection};
@@ -239,17 +239,14 @@ let rows: Rc<dyn Fn() -> RowCollection<T>> = Rc::new(move || {
         .get()
         .unwrap_or_else(|refused| panic!("{}", telar::LayoutError::from(refused)))
 });
-let field = use_membership::<FieldContext>();
-let group_of = use_membership::<FieldGroupContext>();
+let member = FieldMember::find();
 let note: RwSignal<Option<telar::NodeId>> = signal(None);
 
 let chosen = {
     let (rows, held) = (Rc::clone(&rows), RowSelection::new(selection.clone()));
     memo(move || chosen_of(&rows(), &held))
 };
-if let Some(field) = &field {
-    field.missing_when(MissingValue::Choice, move || chosen.with(Vec::is_empty));
-}
+member.missing_when(MissingValue::Choice, move || chosen.with(Vec::is_empty));
 let text = signal(String::new());
 let query = signal(String::new());
 // What the combobox itself last put in the field, so a change to anything else is typing.
@@ -283,10 +280,7 @@ if !several {
     });
 }
 
-let unavailable = {
-    let (own, group_of) = (disabled.clone(), group_of.clone());
-    move || own.get() || group_of.as_ref().is_some_and(FieldGroupContext::disabled)
-};
+let unavailable = member.disabled(disabled.clone());
 let dropped = Dropped::<T>::shut();
 let landing = Rc::new(Cell::new(Landing::Chosen));
 let line: RwSignal<Option<FocusId>> = signal(None);
@@ -455,18 +449,9 @@ let on_key = {
     }
 };
 
-let invalid = {
-    let field = field.clone();
-    move || field.as_ref().is_some_and(FieldContext::invalid)
-};
-let described = {
-    let field = field.clone();
-    move || field.as_ref().and_then(FieldContext::description)
-};
-let required = {
-    let field = field.clone();
-    move || field.as_ref().is_some_and(FieldContext::required)
-};
+let invalid = member.invalid();
+let described = member.description();
+let required = member.required();
 let name = {
     let label = label.clone();
     move || label.get()
@@ -616,18 +601,16 @@ let trailing = telar::Children::one(move || {
     )
 });
 
-if let Some(field) = &field {
-    field.prefers_width(move || ComboboxTokens::current_width(size));
-}
+member.prefers_width(move || ComboboxTokens::current_width(size));
 let has_caption = !label_hidden;
 let caption = match label_hidden {
     true => Reactive::default(),
     false => label.clone(),
 };
 let preferred = || Reactive::of(move || ComboboxTokens::current_width(size));
-let caption_width = (field.is_none() && has_caption).then(preferred);
-let frame_width = (field.is_none() && !has_caption).then(preferred);
-let caption_mark = field.is_some().then(|| Reactive::of(required));
+let caption_width = (!member.in_field() && has_caption).then(preferred);
+let frame_width = (!member.in_field() && !has_caption).then(preferred);
+let caption_mark = member.caption_mark();
 let control = Rc::new(Cell::new(Some((chips, input, holder))));
 
 let frame = telar::Children::one(move || {

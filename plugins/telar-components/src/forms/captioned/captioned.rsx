@@ -1,8 +1,7 @@
 [logic]
-use crate::forms::field::context::FieldContext;
-use crate::forms::field_group::context::FieldGroupContext;
 use crate::shared;
-use telar::{BoxText, ControlSize, NodeId, Rect, SizeDimension, use_membership};
+use crate::shared::field_member::FieldMember;
+use telar::{BoxText, ControlSize, NodeId, Rect, SizeDimension};
 
 /// Where a control's caption stands.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, telar::PreviewArg)]
@@ -85,14 +84,12 @@ let room = move || match beside {
     true => label_box.get().width + gap(),
     false => 0.0,
 };
-let group = use_membership::<FieldGroupContext>();
-if let (true, Some(group)) = (beside, &group) {
-    group.lines_up_label(move || own_label.get().width);
+let member = FieldMember::find();
+if beside {
+    member.lines_up_label(move || own_label.get().width);
+    member.stands_after(room);
 }
-let column = move || group.as_ref().map_or(0.0, FieldGroupContext::label_column);
-if let (true, Some(field)) = (beside, use_membership::<FieldContext>()) {
-    field.stands_after(room);
-}
+let column = member.label_column();
 let filling = shared::sheet::filling();
 let preferred = props.preferred_width.clone();
 let bounded = {

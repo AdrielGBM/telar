@@ -1,13 +1,13 @@
 [logic]
 use std::rc::Rc;
 
-use crate::forms::field::context::{FieldContext, MissingValue};
-use crate::forms::field_group::context::FieldGroupContext;
+use crate::forms::field::context::MissingValue;
 use crate::layout::joined::joined::JoinedContext;
+use crate::shared::field_member::FieldMember;
 use crate::{LabelPlacement, Selection, shared};
 use telar::{
     Axis, Binding, ControlSize, Handler, ItemCursor, Membership, NodeId, RectStyle,
-    StyledContainer, Variant, focus::Role, use_membership,
+    StyledContainer, Variant, focus::Role,
 };
 
 /// What an item learns from the [`toggle_group`] it is built in: whether its value is pressed, and how the group draws its items unless the item says otherwise.
@@ -95,14 +95,8 @@ let size = props.size;
 let orientation = props.orientation;
 let spacing = props.spacing;
 let distribute = props.distribute && spacing > 0.0 && orientation == Axis::Horizontal;
-let field = use_membership::<FieldContext>();
-let group_of = use_membership::<FieldGroupContext>();
-let unavailable: Rc<dyn Fn() -> bool> = {
-    let disabled = props.disabled.clone();
-    Rc::new(move || {
-        disabled.get() || group_of.as_ref().is_some_and(FieldGroupContext::disabled)
-    })
-};
+let member = FieldMember::find();
+let unavailable: Rc<dyn Fn() -> bool> = Rc::new(member.disabled(props.disabled.clone()));
 let context = ToggleGroupContext(Rc::new(Group {
     pressed: props.value.clone().unwrap_or_else(Selection::own),
     size,
@@ -112,18 +106,18 @@ let context = ToggleGroupContext(Rc::new(Group {
     disabled: Rc::clone(&unavailable),
     on_toggle: props.on_toggle.clone(),
 }));
-if let Some(field) = &field {
+{
     let pressed = context.0.pressed.clone();
-    field.missing_when(MissingValue::Choice, move || match &pressed {
+    member.missing_when(MissingValue::Choice, move || match &pressed {
         Selection::One(one) => one.with(Option::is_none),
         Selection::Many { rows, .. } => rows.with(Vec::is_empty),
     });
 }
 let node: RwSignal<Option<NodeId>> = signal(None);
 let set = {
-    let (children, field, unavailable, label) = (
+    let (children, member, unavailable, label) = (
         props.children.clone(),
-        field.clone(),
+        member.clone(),
         Rc::clone(&unavailable),
         props.label.clone(),
     );
@@ -166,8 +160,8 @@ let set = {
         };
         let (named, described, invalid, unavailable) = (
             label.clone(),
-            field.clone(),
-            field.clone(),
+            member.description(),
+            member.invalid(),
             Rc::clone(&unavailable),
         );
         let stop = StyledContainer::new(layout(), |_| RectStyle::default(), items)?
@@ -175,8 +169,8 @@ let set = {
             .stop(Role::Group)
             .walks(bar)
             .disabled(move || unavailable())
-            .described(move || described.as_ref().and_then(FieldContext::description))
-            .invalid(move || invalid.as_ref().is_some_and(FieldContext::invalid))
+            .described(described)
+            .invalid(invalid)
             .a11y_label(move || named.get());
         node.set(Some(stop.layout_node()));
         Ok(box_item(stop))

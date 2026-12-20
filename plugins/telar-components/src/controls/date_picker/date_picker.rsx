@@ -8,10 +8,10 @@ use crate::controls::date_picker::date_picker_period::{
 use crate::controls::date_picker::days::{
     DatePreset, DateRange, Month, Periods, Picks, Shown, View, iso_key,
 };
-use crate::forms::field_group::context::FieldGroupContext;
+use crate::shared::field_member::FieldMember;
 
 use crate::{Mark, shared, strings};
-use telar::{Binding, ControlSize, GridStep, NodeId, RovingGroup, use_membership};
+use telar::{Binding, ControlSize, GridStep, NodeId, RovingGroup};
 use telar_i18n::{Calendar, CalendarAlgorithm, Date, DateStep, Iso};
 
 /// How far past the width a month takes the days of a picker given more room grow, before what is left goes either side of it.
@@ -75,11 +75,8 @@ pub struct Props {
 let size = props.size;
 let algorithm = props.calendar;
 let calendar = move || Calendar::current(algorithm);
-let group = use_membership::<FieldGroupContext>();
-let disabled: Rc<dyn Fn() -> bool> = {
-    let own = props.disabled.clone();
-    Rc::new(move || own.get() || group.as_ref().is_some_and(FieldGroupContext::disabled))
-};
+let disabled: Rc<dyn Fn() -> bool> =
+    Rc::new(FieldMember::find().disabled(props.disabled.clone()));
 let value = props.value.unwrap_or_else(|| signal(None).into());
 let range = props.range;
 let picked = {
