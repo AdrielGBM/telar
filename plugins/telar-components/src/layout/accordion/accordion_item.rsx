@@ -72,11 +72,9 @@ let ruled = {
             .is_some_and(|(group, member)| !group.leads(member))
     })
 };
-let opening = Handler::from(move || {
-    if let Some((group, member)) = group.as_ref().zip(member) {
-        group.opening(member);
-    }
-});
+let opening = group
+    .zip(member)
+    .map(|(group, member)| Handler::from(move || group.opening(member)));
 let tokens = memo(AccordionTokens::current);
 
 [view]

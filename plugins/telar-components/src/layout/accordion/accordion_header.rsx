@@ -29,8 +29,8 @@ pub(crate) struct Props {
     /// Its place among the headers the arrows walk, `None` outside an accordion.
     pub roving: Option<(RovingGroup<Binding<bool>>, MemberId)>,
     /// Runs as a press opens the item, before it opens. Nothing by default.
-    #[props(default = Handler::from(|| {}))]
-    pub on_open: Handler,
+    #[props(some, default)]
+    pub on_open: Option<Handler>,
     /// What stands before the title.
     #[props(default)]
     pub leading: Children,
@@ -51,7 +51,9 @@ let open = {
 let press = {
     let (opener, on_open) = (opener.clone(), props.on_open.clone());
     move || {
-        if !open.get() {
+        if !open.get()
+            && let Some(on_open) = &on_open
+        {
             on_open.run();
         }
         opener.press();

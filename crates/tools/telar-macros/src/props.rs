@@ -470,7 +470,7 @@ fn callback_of(
         return Err(syn::Error::new(
             name.span(),
             format!(
-                "`{key}` is a callback, which needs a default — `#[props(some, default)]` on an `Option<Handler<…>>`, or `#[props(default = Handler::from(…))]` — since a `None` handed on through `maybe_{key}` leaves the prop as it was"
+                "`{key}` is a callback, which needs a default, since a `None` handed on through `maybe_{key}` leaves the prop as it was: declare it `#[props(some, default)]` on an `Option<Handler<…>>`, unset until a caller sets it"
             ),
         ));
     }

@@ -18,7 +18,7 @@ pub struct FormContext {
     entries: RwSignal<Vec<(usize, Entry)>>,
     next_entry: Rc<Cell<usize>>,
     attempted: RwSignal<bool>,
-    on_submit: Handler,
+    on_submit: Option<Handler>,
 }
 
 #[derive(Clone)]
@@ -29,8 +29,8 @@ struct Entry {
 }
 
 impl FormContext {
-    /// The membership for a form that runs `on_submit` when it is submitted with nothing wrong.
-    pub fn new(on_submit: Handler) -> Self {
+    /// The membership for a form that runs `on_submit`, where it has one, when it is submitted with nothing wrong.
+    pub fn new(on_submit: Option<Handler>) -> Self {
         Self {
             entries: signal(Vec::new()),
             next_entry: Rc::default(),
@@ -52,7 +52,9 @@ impl FormContext {
             for (_, entry) in &entries {
                 entry.left.set(false);
             }
-            self.on_submit.run();
+            if let Some(on_submit) = &self.on_submit {
+                on_submit.run();
+            }
             return;
         }
         self.attempted.set(true);

@@ -24,8 +24,8 @@ struct SliderProps {
     track: Track,
     #[props(default, control = read_only)]
     locked: bool,
-    #[props(default = Handler::from(|_: f32| {}))]
-    on_change: Handler<fn(f32)>,
+    #[props(some, default)]
+    on_change: Option<Handler<fn(f32)>>,
     /// Drawn along the track.
     #[props(default)]
     marks: Children,
@@ -85,11 +85,9 @@ fn a_field_carries_its_type_doc_default_and_setter() {
     assert_eq!(hint.default, PropDefault::TypeDefault);
     assert!(hint.some && !hint.into);
 
-    assert_eq!(schema().field("track").unwrap().doc, "");
-    assert_eq!(
-        schema().field("on_change").unwrap().default,
-        PropDefault::Expr("Handler::from(|_: f32| {})")
-    );
+    let track = schema().field("track").unwrap();
+    assert_eq!(track.doc, "");
+    assert_eq!(track.default, PropDefault::Expr("Track"));
 }
 
 #[test]

@@ -34,8 +34,8 @@ pub(crate) struct Props {
     #[props(into)]
     pub corners: Reactive<BorderRadius>,
     /// Runs when the Close is pressed.
-    #[props(default = Handler::from(|| {}))]
-    pub on_close: Handler,
+    #[props(some, default)]
+    pub on_close: Option<Handler>,
     /// The name of the Close. `None` (the default) uses the localized `telar_components.close` message.
     #[props(some, into, default)]
     pub close_label: Option<Reactive<String>>,
@@ -138,7 +138,7 @@ col gap:(shared::gap_lg(size)) pad_top:($props.pad + $props.clear.top) pad_botto
                     heading text:$props.title level:heading_level
                     if kind.shows_close()
                         button icon:Mark::Close label:(close_label()) variant:ghost tone:ink size:size
-                                on_press:(props.on_close.clone())
+                                on_press:props.on_close
                 if let Some(description) = $props.description
                     text "{description}" color:(shared::muted()) a11y:hidden
     if props.children.is_handed()

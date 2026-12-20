@@ -44,8 +44,8 @@ pub struct TabHostProps<T: Clone + Debug + Eq + 'static, R: Clone + Debug + Eq +
     #[props(default)]
     pub policy: PagePolicy,
     /// Runs when the tab or the page on screen changes, however it was moved: what closes a drawer once a destination in it is chosen.
-    #[props(default = Handler::from(|| {}))]
-    pub on_navigate: Handler,
+    #[props(some, default)]
+    pub on_navigate: Option<Handler>,
 }
 
 /// Shows the top of the active tab's stack, and keeps the other tabs alongside it.
@@ -392,8 +392,8 @@ impl<T: Clone + Debug + Eq + 'static, R: Clone + Debug + Eq + 'static> TabHost<T
     }
 
     /// Sets what runs when the tab or the page on screen changes.
-    pub(crate) fn on_navigate(mut self, on_navigate: Handler) -> Self {
-        self.on_navigate = Some(on_navigate);
+    pub(crate) fn on_navigate(mut self, on_navigate: Option<Handler>) -> Self {
+        self.on_navigate = on_navigate;
         self
     }
 

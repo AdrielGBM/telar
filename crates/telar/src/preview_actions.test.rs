@@ -15,8 +15,8 @@ struct Opaque;
 
 #[derive(Props)]
 struct PadProps {
-    #[props(default = Handler::from(|| {}))]
-    on_press: Handler,
+    #[props(some, default)]
+    on_press: Option<Handler>,
     #[props(some, default)]
     on_toggle: Option<Handler<fn(bool)>>,
     #[props(some, into, default)]
@@ -40,7 +40,9 @@ fn calls(log: &ActionLog) -> Vec<(&'static str, Vec<String>)> {
 }
 
 fn run(props: &PadProps) {
-    props.on_press.run();
+    if let Some(on_press) = &props.on_press {
+        on_press.run();
+    }
     if let Some(on_toggle) = &props.on_toggle {
         on_toggle.run(true);
     }
@@ -56,6 +58,7 @@ fn run(props: &PadProps) {
 fn the_builder_logs_every_callback_it_holds_in_any_state() {
     let log = ActionLog::new();
     let props = props()
+        .on_press(|| {})
         .on_toggle(|_| {})
         .on_pick(|_| {})
         .on_drop(|_| {})
@@ -121,9 +124,17 @@ fn the_built_props_log_the_callbacks_they_hold() {
     );
 }
 
+thread_local! {
+    static PRESSED_BY_DEFAULT: Cell<u32> = const { Cell::new(0) };
+}
+
+fn press_by_default() {
+    PRESSED_BY_DEFAULT.with(|presses| presses.set(presses.get() + 1));
+}
+
 #[derive(Props)]
 struct ClickerProps {
-    #[props(default = Handler::from(|| {}))]
+    #[props(default = Handler::from(press_by_default))]
     on_press: Handler,
     #[props(default)]
     children: Children,
@@ -145,8 +156,14 @@ fn a_preview_logs_the_calls_of_a_defaulted_callback_it_does_not_set() {
     });
     reset_layout_runtime();
     let ctx = PreviewCtx::default();
+    let pressed_before = PRESSED_BY_DEFAULT.with(Cell::get);
     entry.build_root(&ctx).expect("the preview builds");
     assert_eq!(calls(&ctx.actions()), [("on_press", Vec::new())]);
+    assert_eq!(
+        PRESSED_BY_DEFAULT.with(Cell::get),
+        pressed_before + 1,
+        "the default still runs once logged"
+    );
 }
 
 #[test]

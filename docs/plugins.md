@@ -157,6 +157,9 @@ Every control that holds a value takes it, and reports a change of it, in one sh
   reports it with the item pressed and its state.
 - **`on_press`** is an `Option<Handler>` on everything pressed: unset, a press does nothing beyond what the control
   does itself.
+- **Every callback** is an `Option<Handler<…>>`, unset until a caller sets it, never a handler that does nothing by
+  default. A bare `Handler` with a `default = …` is kept for a component that does something of its own when the
+  call sets none, as a window's Close closes the window.
 - An event that is no change of value keeps a name of its own: `on_complete` once every cell of a code is filled,
   `on_submit`, `on_clear`, `on_activate`.
 

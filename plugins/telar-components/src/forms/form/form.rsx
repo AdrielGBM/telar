@@ -18,8 +18,8 @@ pub struct Props {
     #[props(default)]
     pub children: Children,
     /// Runs when the form is submitted with nothing wrong in it.
-    #[props(default = Handler::from(|| {}))]
-    pub on_submit: Handler,
+    #[props(some, default)]
+    pub on_submit: Option<Handler>,
 }
 
 let form = FormContext::new(props.on_submit.clone());

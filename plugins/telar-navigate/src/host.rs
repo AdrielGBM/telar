@@ -97,8 +97,8 @@ pub struct NavHostProps<R: Clone + Debug + Eq + 'static> {
     #[props(default)]
     pub policy: PagePolicy,
     /// Runs when the page on screen changes, however the stack was moved: what closes a drawer once a destination in it is chosen.
-    #[props(default = Handler::from(|| {}))]
-    pub on_navigate: Handler,
+    #[props(some, default)]
+    pub on_navigate: Option<Handler>,
 }
 
 /// Shows the top of a [`Navigator`]'s stack as a page.
@@ -209,8 +209,8 @@ impl<R: Clone + Debug + Eq + 'static> NavHost<R> {
     }
 
     /// Sets what runs when the page on screen changes. A tab's host has none: its [`TabHost`](crate::tabs::TabHost) says so for every tab.
-    pub(crate) fn on_navigate(mut self, on_navigate: Handler) -> Self {
-        self.on_navigate = Some(on_navigate);
+    pub(crate) fn on_navigate(mut self, on_navigate: Option<Handler>) -> Self {
+        self.on_navigate = on_navigate;
         self
     }
 

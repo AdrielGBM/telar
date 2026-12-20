@@ -21,8 +21,8 @@ pub struct ReorderableProps<K: RowKey> {
     #[props(default)]
     pub children: ReorderItems<K>,
     /// The drop landed: move the item stored at `from` into slot `to`, counting slots in the list *before* the move. [`telar::apply_move`] is that rule over a `Vec`, if the caller's storage is one.
-    #[props(default = Handler::from(|_: usize, _: usize| {}))]
-    pub on_move: Handler<fn(usize, usize)>,
+    #[props(some, default)]
+    pub on_move: Option<Handler<fn(usize, usize)>>,
     /// The way the items run: one under the other (`vertical`, the default), or side by side from the inline start (`horizontal`).
     #[props(default = Axis::Vertical)]
     pub orientation: Axis,
@@ -66,7 +66,7 @@ pub fn reorderable<K: RowKey>(
         .size(size)
         .drag_threshold(drag_threshold)
         .on_drop(move |from: Slot, to| {
-            if let DropPlace::Between(to) = to {
+            if let (DropPlace::Between(to), Some(on_move)) = (to, &on_move) {
                 on_move.run(from.index, to.index);
             }
         });

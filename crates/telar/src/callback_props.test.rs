@@ -8,22 +8,26 @@ use telar::{Handler, Props};
 #[derive(Props)]
 struct PickerProps {
     label: &'static str,
-    #[props(default = Handler::from(|| {}))]
-    on_open: Handler,
+    #[props(some, default)]
+    on_open: Option<Handler>,
     #[props(some, default)]
     on_toggle: Option<Handler<fn(bool)>>,
-    #[props(default = Handler::from(|_: usize, _: usize| {}))]
-    on_move: Handler<fn(usize, usize)>,
+    #[props(some, default)]
+    on_move: Option<Handler<fn(usize, usize)>>,
     #[props(some, default)]
     on_resize: Option<Handler<fn(f32, f32)>>,
 }
 
 fn run(props: &PickerProps) {
-    props.on_open.run();
+    if let Some(on_open) = &props.on_open {
+        on_open.run();
+    }
     if let Some(on_toggle) = &props.on_toggle {
         on_toggle.run(true);
     }
-    props.on_move.run(2, 7);
+    if let Some(on_move) = &props.on_move {
+        on_move.run(2, 7);
+    }
     if let Some(on_resize) = &props.on_resize {
         on_resize.run(3.0, 4.0);
     }
@@ -63,7 +67,7 @@ fn a_closure_handed_to_a_callback_setter_takes_its_argument_types_from_the_handl
     assert_eq!(resized.get(), 4.0);
 }
 
-/// What a component does with its own callback props when it calls another: hands each on as it holds it, an `Option` or a `Handler`.
+/// What a component does with its own callback props when it calls another: hands each on as it holds it, an `Option` of a `Handler`.
 #[test]
 fn a_handler_held_already_is_handed_on_with_maybe() {
     let (opened, toggled) = (cell(), cell());
@@ -80,13 +84,13 @@ fn a_handler_held_already_is_handed_on_with_maybe() {
         .build();
     let inner = PickerProps::props()
         .label("Inner")
-        .maybe_on_open(Some(outer.on_open.clone()))
+        .maybe_on_open(outer.on_open.clone())
         .maybe_on_toggle(outer.on_toggle.clone())
         .maybe_on_resize(outer.on_resize.clone())
         .build();
     run(&inner);
-    assert!(opened.get(), "the plain prop runs the outer handler");
-    assert!(toggled.get(), "and so does the optional one");
+    assert!(opened.get(), "the inner props run the outer `on_open`");
+    assert!(toggled.get(), "and the outer `on_toggle`");
     assert!(
         inner.on_resize.is_none(),
         "an optional callback the outer props left unset stays unset"
