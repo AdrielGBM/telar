@@ -179,6 +179,7 @@ fn an_opening_command_menu_grows_as_it_fades_in() {
     let open = signal(false);
     let item = command_menu(
         CommandMenuProps::props()
+            .label("Commands")
             .control(open)
             .children(crate::test_support::menu_items(&["Rename"]))
             .build(),

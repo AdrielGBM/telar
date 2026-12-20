@@ -27,7 +27,7 @@ use crate::workbench::resizable::resize_handle::{
     ResizableTokens, ResizeEdge, ResizeHandleProps, SizeEdit, resize_handle,
 };
 use crate::{shared, strings};
-use telar::ControlSize;
+use telar::{Binding, ControlSize};
 
 const OVERSCAN: usize = 4;
 
@@ -83,27 +83,27 @@ pub struct TableProps<K: RowKey> {
     /// How large the rows and the header are drawn: their height, padding, text and sort marks, and the message shown while there are no rows, as [`ControlSize`] works them out. What a [`cell`](crate::cell) draws of its own is sized where it is written.
     #[props(default)]
     pub size: ControlSize,
-    /// The bound sort. `None` (the default) is uncontrolled and starts unsorted.
+    /// The sort, a signal or a part of a value one holds ([`RwSignal::bind`](telar::RwSignal::bind)), which a header sets. `None` (the default) is a table that keeps its own, starting unsorted.
     #[props(some, into, default)]
-    pub sort: Option<RwSignal<Option<TableSort>>>,
+    pub sort: Option<Binding<Option<TableSort>>>,
     /// Fired with the sort a header asked for.
     #[props(some, default)]
     pub on_sort: Option<Handler<fn(TableSort)>>,
     /// Whether the table orders its rows by the sort itself. On by default; off for rows the application orders as it hears [`on_sort`](Self::on_sort), rows fetched sorted, which the table then shows as given.
     #[props(default = true)]
     pub sort_rows: bool,
-    /// The bound widths of the columns resized. `None` (the default) is uncontrolled and starts with every column at its own width.
+    /// The widths of the columns resized, a signal or a part of a value one holds, which a drag or a key on a splitter sets. `None` (the default) is a table that keeps its own, starting with every column at its own width.
     #[props(some, into, default)]
-    pub widths: Option<RwSignal<ColumnWidths>>,
+    pub widths: Option<Binding<ColumnWidths>>,
     /// The rows chosen, by key, and how many can be: one ([`Selection::One`]) or any number ([`Selection::Many`]). Makes the table a grid. `None` (the default) chooses none, unless [`on_activate`](Self::on_activate) is handed, which chooses one row at a time, kept by the table itself.
-    #[props(some, default)]
+    #[props(some, into, default)]
     pub selection: Option<Selection<K>>,
     /// Fired with the key of a row acted on: Enter on one of its cells, or a second press on it soon after a first, each choosing it alone. Makes the table a grid. The header is never activated: Enter or a press there sorts.
     #[props(some, default)]
     pub on_activate: Option<Handler<fn(K)>>,
-    /// What a reader calls the table.
-    #[props(some, into, default)]
-    pub label: Option<Reactive<String>>,
+    /// What a reader calls the table: "Assets", "Version history".
+    #[props(into)]
+    pub label: Reactive<String>,
     /// What the table says under its header while it has no rows and [`empty`](Self::empty) builds nothing, and a reader hears as a status. `None` (the default) uses the localized `telar_components.nothing_to_show` message.
     #[props(some, into, default)]
     pub empty_label: Option<Reactive<String>>,
@@ -150,12 +150,12 @@ struct Walked<K: RowKey> {
 /// What a table keeps between its builds: everything its props say, apart from what it holds.
 struct Setup<K: RowKey> {
     size: ControlSize,
-    sort: RwSignal<Option<TableSort>>,
+    sort: Binding<Option<TableSort>>,
     on_sort: Option<Handler<fn(TableSort)>>,
     sort_rows: bool,
-    widths: RwSignal<ColumnWidths>,
+    widths: Binding<ColumnWidths>,
     grid: Option<Walked<K>>,
-    label: Option<Reactive<String>>,
+    label: Reactive<String>,
     empty_label: Option<Reactive<String>>,
     empty: Children,
 }
@@ -182,10 +182,10 @@ pub fn table<K: RowKey>(props: TableProps<K>) -> Result<Box<dyn LayoutItem>, Lay
     let listed = move || declared.get().unwrap_or_else(|refused| panic!("{refused}"));
     let setup = Rc::new(Setup {
         size,
-        sort: sort.unwrap_or_else(|| signal(None)),
+        sort: sort.unwrap_or_else(|| signal(None).into()),
         on_sort,
         sort_rows,
-        widths: widths.unwrap_or_else(|| signal(ColumnWidths::new())),
+        widths: widths.unwrap_or_else(|| signal(ColumnWidths::new()).into()),
         grid: (selection.is_some() || on_activate.is_some()).then_some(Walked {
             selection,
             on_activate,
@@ -239,7 +239,7 @@ fn built<K: RowKey>(
         let grid = setup.grid.as_ref().map(|walked| {
             CollectionState::new(
                 move || ordered.get(),
-                RowSelection::new(walked.selection),
+                RowSelection::new(walked.selection.clone()),
                 |_| true,
                 places.clone(),
                 walked.on_activate.clone(),
@@ -250,9 +250,9 @@ fn built<K: RowKey>(
             rows: ordered,
             places,
             grid,
-            sort: setup.sort,
+            sort: setup.sort.clone(),
             on_sort: setup.on_sort.clone(),
-            widths: setup.widths,
+            widths: setup.widths.clone(),
             row_height,
         });
         made = Some(table.clone());
@@ -262,15 +262,14 @@ fn built<K: RowKey>(
             false => table_body(&table)?,
         };
         let content = Container::new(LayoutStyle::column(), children![header, body])?;
-        match (&table.grid, &setup.label) {
-            (Some(_), _) => Ok(box_item(content)),
-            (None, Some(label)) => {
-                let label = label.clone();
+        match &table.grid {
+            Some(_) => Ok(box_item(content)),
+            None => {
+                let label = setup.label.clone();
                 Ok(box_item(
                     content.role(Role::Table).a11y_label(move || label.get()),
                 ))
             }
-            (None, None) => Ok(box_item(content.role(Role::Table))),
         }
     })?;
     let table = made.expect("a scroll area builds its content before it returns");
@@ -301,16 +300,10 @@ fn built<K: RowKey>(
         }
         None => scroll.reserve_bar(),
     };
-    let scroll = match &setup.label {
-        Some(label) if table.grid.is_some() => {
-            let label = label.clone();
-            box_item(scroll.a11y_label(move || label.get()))
-        }
-        Some(label) => {
-            let label = label.clone();
-            box_item(scroll.stop_label(move || label.get()))
-        }
-        None => box_item(scroll),
+    let label = setup.label.clone();
+    let scroll = match table.grid.is_some() {
+        true => box_item(scroll.a11y_label(move || label.get())),
+        false => box_item(scroll.stop_label(move || label.get())),
     };
     with_empty_state(
         size,
@@ -379,9 +372,9 @@ struct Table<K: RowKey> {
     places: RowPlaces,
     /// The cursor, the selection and activation of a table its caller made a grid.
     grid: Option<Grid<K>>,
-    sort: RwSignal<Option<TableSort>>,
+    sort: Binding<Option<TableSort>>,
     on_sort: Option<Handler<fn(TableSort)>>,
-    widths: RwSignal<ColumnWidths>,
+    widths: Binding<ColumnWidths>,
     /// The header's height, and the least a row stands at.
     row_height: f32,
 }
@@ -838,9 +831,12 @@ fn column_resizer<K: RowKey>(
 ) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let column = &table.columns[index];
     let id = column.id.clone();
-    let edits = SizeEdit::new(table.widths, move |widths: &mut ColumnWidths, size| {
-        widths.insert(id.clone(), size.width);
-    });
+    let edits = SizeEdit::new(
+        table.widths.clone(),
+        move |widths: &mut ColumnWidths, size| {
+            widths.insert(id.clone(), size.width);
+        },
+    );
     let name = column.label.clone();
     let handle = resize_handle(
         ResizeHandleProps::props()

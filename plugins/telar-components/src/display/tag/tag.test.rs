@@ -814,7 +814,12 @@ fn a_spinner_leading_a_tag_turns() {
     let item = tag(TagProps::props()
         .label("Exporting")
         .leading(telar::Children::one(|| {
-            crate::spinner(crate::SpinnerProps::props().build())
+            crate::spinner(
+                crate::SpinnerProps::props()
+                    .label("Exporting")
+                    .label_hidden(true)
+                    .build(),
+            )
         }))
         .build())
     .unwrap();

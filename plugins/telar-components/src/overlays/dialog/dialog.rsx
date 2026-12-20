@@ -79,14 +79,13 @@ pub struct Props {
     #[props(some, into, default)]
     pub control: Option<OverlayControl>,
     /// The dialog's heading, shown beside its Close, and its name to a reader.
-    #[props(into, default)]
+    #[props(into)]
     pub title: Reactive<String>,
-    /// Where the title sits in the page's outline: 1 for the page's own title, down to 6; a number outside is the nearest of the two.
-    #[props(control = range(1, 6))]
-    pub heading_level: u8 = 2,
+    /// Where the title sits in the page's outline, [`HeadingLevel::One`] the page's own title.
+    pub heading_level: HeadingLevel = HeadingLevel::Two,
     /// What the dialog is for, in a sentence: drawn quiet under its title, and what a reader hears the dialog described by. `None` (the default) draws and says nothing.
-    #[props(some, into, default)]
-    pub description: Option<Reactive<String>>,
+    #[props(into, default)]
+    pub description: Reactive<Option<String>>,
     /// How large the dialog is drawn: its padding, widths, gaps and Close, as [`ControlSize`] works them out. Its title is a heading, whose size is the text's, and its body is sized where it is written.
     #[props(default)]
     pub size: ControlSize,
@@ -96,9 +95,6 @@ pub struct Props {
     /// The name of the Close, drawn as a mark and named by these words to a reader and in its tooltip. `None` (the default) uses the localized `telar_components.close` message, which an application can override in its catalog.
     #[props(some, into, default)]
     pub close_label: Option<Reactive<String>>,
-    /// The dialog's surface color. `None` (the default) is the theme's `surface`.
-    #[props(some, into, default)]
-    pub color: Option<Reactive<Color>>,
     /// Amends the paint of the dialog's card — its **principal surface**. See [`telar::SurfaceStyle`] for when a theme token or [`DialogTokens`] is the right instrument instead.
     #[props(some, default)]
     pub style: Option<SurfaceAmendment>,
@@ -155,7 +151,7 @@ col
                 col absolute:fill fill:(shared::overlay()) input_transparent presence:fade
                 dialog_card title:props.title heading_level:heading_level description:props.description kind:kind size:size
                         pad:($tokens.pad(size)) corners:(BorderRadius::all($tokens.radius()))
-                        on_close:dismiss close_label:props.close_label color:props.color style:props.style
+                        on_close:dismiss close_label:props.close_label style:props.style
                         icon:props.icon tone:props.tone children:props.children footer:props.footer
                         min_width:($tokens.min_width(size).min(fits().width))
                         max_width:($tokens.max_width(size).min(fits().width)) max_height:(fits().height)

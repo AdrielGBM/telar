@@ -345,8 +345,8 @@ of one step however it is spaced, so `"Ctrl + +"` is one step. A single chord is
 `KeySequence::chord()` gives it back. `KeySequence::text(convention)` writes each step the platform's way,
 parted by a space.
 
-The components that show a shortcut take a `KeySequence` and show it the platform's way: `item`'s
-`shortcut`, `kbd`'s `chord`, `tooltip`'s and `button`'s `shortcut` and a tab's `.shortcut(…)`. A
+The components that show a shortcut take a `KeySequence` as `shortcut` and show it the platform's way: `item`,
+`kbd`, `tooltip`, `button` and a tab's `.shortcut(…)`. A
 reader hears the same text the row shows, a sequence step after step (`Ctrl+K, then S`). A string literal
 converts to one where the prop is declared, and text that names no sequence panics there, naming the step
 that names no chord; text read at run time goes through `KeySequence::parse`. A `command_menu`'s rows are `item`s,

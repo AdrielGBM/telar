@@ -7,7 +7,7 @@ use telar::{ControlSize, HeadingLevel, Role, Variant};
 A card sets apart what belongs together, as far as its `variant` says: inside the theme's border by default, on its quiet surface, both, or as a ghost with no frame and no padding, a titled block of the page: a cover across its top, a title with a description and an action at its end, a body, and a footer of actions on a quiet band at its bottom, each only when it is handed. It is no control: a card with a title is a section named by it, and what it holds is read as it would be without the card. For a card that is the frame of a radio, a checkbox or a switch, use a `control_card`.
 
 [preview "Default" values(size:ControlSize::Regular) matrix:(mode size)]
-card title:"Version history" heading_level:3 description:"Every save of this file is kept for 30 days." size:size width:320
+card title:"Version history" heading_level:HeadingLevel::Three description:"Every save of this file is kept for 30 days." size:size width:320
     text "Restore an earlier save, or copy it into a new file."
     button label:"Open history" size:size
 

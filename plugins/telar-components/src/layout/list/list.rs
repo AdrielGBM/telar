@@ -12,8 +12,8 @@ use crate::shared;
 use crate::shared::declared_rows::{DeclaredRow, Rows, Unkeyed};
 use crate::shared::rows::RowKey;
 
-/// A row's hint and a group's heading, as shares of the label they sit with, at the alpha that makes them read as secondary without becoming a second color a theme has to answer for.
-pub(crate) const HINT_RATIO: f32 = 0.9;
+/// A row's detail and a group's heading, as shares of the label they sit with, at the alpha that makes them read as secondary without becoming a second color a theme has to answer for.
+pub(crate) const DETAIL_RATIO: f32 = 0.9;
 const HEADING_RATIO: f32 = 0.85;
 
 /// The tokens of the rows a list draws — the rows of a `list`, a menu, a select and a command menu — which an application's theme supplies through a `#[theme(extension)]` field.
@@ -59,7 +59,7 @@ pub(crate) fn toned(tone: Option<Reactive<Tone>>) -> Option<Reactive<Color>> {
 #[derive(Props)]
 pub struct ItemProps<K: Clone + 'static = Unkeyed> {
     /// What the row is named by among the rows of the list, the select or the menu holding it: what its selection, its cursor and what it reports name it by. [`Unkeyed`] (the default) leaves it to the loop it is written in, whose `key` names it, or to where it stands, for a row of a menu whose place cannot change.
-    #[props(default)]
+    #[props(default, retypes)]
     pub key: K,
     /// What the row says, and what a reader, type-ahead and a search field know it by.
     #[props(into)]
@@ -79,7 +79,7 @@ pub struct ItemProps<K: Clone + 'static = Unkeyed> {
     /// What sits before the label, in its ink: an `icon`. Every row of the list keeps the column it stands in once one row has something there, so the labels line up.
     #[props(default)]
     pub leading: Children,
-    /// What sits after the label and its hint, in its ink: an `icon`, a `tag`.
+    /// What sits after the label and its detail, in its ink: an `icon`, a `tag`.
     #[props(default)]
     pub trailing: Children,
     /// Makes the row of a menu a toggle bound to this state, a signal or a part of a value one holds ([`RwSignal::bind`](telar::RwSignal::bind)), which a commit flips, drawn as a tick at its start while on: for a menu of toggles, where the row is a *state* rather than an action. Every row of the panel keeps the tick's column once one row has one, because a column that appeared with the first tick would shift every label beside it. `None` with an `on_toggle` is a toggle that keeps its own state while the menu is open, starting off.
@@ -96,7 +96,7 @@ pub struct ItemProps<K: Clone + 'static = Unkeyed> {
     pub switch: bool,
     /// Trailing text, quiet: a count, a units suffix, the value a setting holds.
     #[props(some, into, default)]
-    pub hint: Option<Reactive<String>>,
+    pub detail: Option<Reactive<String>>,
     /// The keys that run the row's command without the menu, written portably as [`KeySequence`] reads them (`"Mod+Z"`, `"Mod+K S"`) and shown trailing, quiet, as the platform writes it: `⌘Z` on a Mac, `Ctrl+Z` elsewhere. Only shown: the application binds the keys itself.
     #[props(some, into, default)]
     pub shortcut: Option<KeySequence>,
@@ -121,7 +121,7 @@ impl<K: Clone + 'static> ItemProps<K> {
             on_toggle,
             radio,
             switch,
-            hint,
+            detail,
             shortcut,
             on_press,
         } = self;
@@ -138,7 +138,7 @@ impl<K: Clone + 'static> ItemProps<K> {
             on_toggle,
             radio,
             switch,
-            hint,
+            detail,
             shortcut,
             on_press,
         }

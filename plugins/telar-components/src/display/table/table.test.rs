@@ -1,5 +1,4 @@
 use std::cell::RefCell;
-use std::collections::HashSet;
 use std::num::NonZeroU32;
 
 use telar::testing::{Scoped, center, counted_press, lay_out, named, press, release, route};
@@ -214,7 +213,7 @@ impl Mounted {
                             sort.direction.as_str()
                         ))
                     })
-                    .selection(Selection::One(selected))
+                    .selection(selected)
                     .on_activate(move |id| chosen.borrow_mut().push(format!("activate {id}")))
                     .label("Files")
                     .build(),
@@ -769,7 +768,7 @@ fn resizable(widths: RwSignal<ColumnWidths>) -> Grid {
     Grid::mount(
         TableProps::props()
             .children(content(resizable_columns(), files))
-            .selection(Selection::One(signal(None)))
+            .selection(signal(None))
             .widths(widths)
             .label("Files")
             .build(),
@@ -898,21 +897,21 @@ fn bound_widths_lay_the_columns_out_and_hear_every_resize() {
 /// A table choosing many rows, bound to `rows` and `active`, writing down each row activated in `activated`.
 struct Chosen {
     grid: Grid,
-    rows: RwSignal<HashSet<Arc<str>>>,
+    rows: RwSignal<Vec<Arc<str>>>,
     active: RwSignal<Option<Arc<str>>>,
     activated: Rc<RefCell<Vec<String>>>,
 }
 
 fn several() -> Chosen {
-    let (rows, active) = (signal(HashSet::new()), signal(None));
+    let (rows, active) = (signal(Vec::new()), signal(None));
     let activated = Rc::new(RefCell::new(Vec::new()));
     let sink = activated.clone();
     let grid = Grid::mount(
         TableProps::props()
             .children(content(columns(), files))
             .selection(Selection::Many {
-                rows,
-                active: Some(active),
+                rows: rows.into(),
+                active: Some(active.into()),
             })
             .on_activate(move |id| sink.borrow_mut().push(id.to_string()))
             .label("Files")
@@ -1046,7 +1045,7 @@ fn an_empty_table_keeps_its_header_and_says_so_under_it_until_rows_arrive() {
     let mut grid = Grid::mount(
         TableProps::props()
             .children(content(columns(), move || rows.get()))
-            .selection(Selection::One(signal(None)))
+            .selection(signal(None))
             .label("Files")
             .build(),
     );
@@ -1074,6 +1073,7 @@ fn an_empty_table_keeps_its_header_and_says_so_under_it_until_rows_arrive() {
 fn an_empty_table_shows_its_own_words_or_its_empty_state() {
     let grid = Grid::mount(
         TableProps::props()
+            .label("Files")
             .children(content(columns(), Vec::new))
             .empty_label("No files yet")
             .build(),
@@ -1082,6 +1082,7 @@ fn an_empty_table_shows_its_own_words_or_its_empty_state() {
     drop(grid);
     let grid = Grid::mount(
         TableProps::props()
+            .label("Files")
             .children(content(columns(), Vec::new))
             .empty(Children::one(|| {
                 let text =
@@ -1327,10 +1328,7 @@ fn narrowing_a_wrapping_column_runs_its_cells_onto_more_lines() {
         TableProps::props()
             .children(content(columns, || long(20)))
             .widths(widths)
-            .selection(Selection::Many {
-                rows: signal(HashSet::new()),
-                active: None,
-            })
+            .selection(signal(Vec::<Arc<str>>::new()))
             .label("Files")
             .build(),
     );

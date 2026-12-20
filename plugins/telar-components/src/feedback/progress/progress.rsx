@@ -1,6 +1,7 @@
 [logic]
 use crate::look::ToneLook;
 use crate::shared;
+use crate::{CaptionedProps, captioned};
 use telar::{ControlSize, NumericValue, SizeDimension, Tone, Variant};
 
 /// A progress bar's own tokens, which an application's theme supplies through a `#[theme(extension)]` field.
@@ -25,16 +26,22 @@ impl ProgressTokens {
     }
 }
 
-/// A determinate bar filled to a bound value, from the inline start: the left edge on a left-to-right surface, the right edge on a right-to-left one.
+/// A determinate bar filled to a bound value, from the inline start: the left edge on a left-to-right surface, the right edge on a right-to-left one, under a small caption of its `label`: "Exporting Logo.png", "Question 2 of 5".
 ///
-/// A reader hears it as a progress bar standing at its reading out of 100, called what the call's `a11y_label` names it.
+/// A reader hears it as a progress bar standing at its reading out of 100, named by its label.
 pub struct Props {
+    /// What is filling: the caption drawn above the bar, as a [`slider`](crate::slider) draws its own, and the bar's name to assistive technology.
+    #[props(into)]
+    pub label: Reactive<String>,
+    /// Leaves the caption undrawn while it stays the name a reader hears, for a bar whose work the words beside it already say. A component that takes a `label` and this flag means the same by it.
+    #[props(default)]
+    pub label_hidden: bool,
     /// Progress, normalized to 0.0..=1.0 (out-of-range inputs are clamped on read, not here).
     ///
     /// A closure rather than a signal: a bar *reports* a reading, it never writes one, and a caller whose reading is derived from two services has no signal to hand over. Insisting on one is what makes a shell reimplement this widget next to the catalog.
     #[props(into, default, control = range(0, 1).slider)]
     pub value: Reactive<f32>,
-    /// How large the bar is drawn: its thickness and the width it takes where nothing narrower holds it, as [`ControlSize`] works them out.
+    /// How large the bar is drawn: its thickness, its caption and the width it takes where nothing narrower holds it, as [`ControlSize`] works them out.
     #[props(default)]
     pub size: ControlSize,
     /// What the bar's color says: a named tone, or a color of the caller's (`tone:$theme.brand`). The fill carries it whole and the track a wash of it, as a soft surface does.
@@ -53,11 +60,17 @@ let reached = ToneLook::shown(props.tone.clone(), Variant::Solid);
 let rail = ToneLook::shown(props.tone.clone(), Variant::Soft);
 
 let tokens = memo(ProgressTokens::current);
+let caption = match props.label_hidden {
+    true => Reactive::default(),
+    false => props.label.clone(),
+};
 
 [view]
-row role:progressbar clip surface:props.style
+// Named by the label itself, the caption it draws hidden from a reader, so the name is heard once and a hidden caption still names it.
+col role:progressbar a11y_label:$props.label
         valued:(NumericValue::new(0.0..=100.0, f64::from($props.value.clamp(0.0, 1.0)) * 100.0).ok())
-        width:($tokens.width(size)) max_width:100% min_width:0 height:($tokens.height(size))
-        radius:($tokens.radius()) fill:(rail.fill($text.ink))
-    box width:(SizeDimension::Percent($props.value.clamp(0.0, 1.0))) shrink:0
-            radius:($tokens.radius()) fill:(reached.fill($text.ink)) surface:props.fill_style
+        width:($tokens.width(size)) max_width:100% min_width:0
+    captioned size:size label:caption a11y:hidden
+        row clip surface:props.style height:($tokens.height(size)) radius:($tokens.radius()) fill:(rail.fill($text.ink))
+            box width:(SizeDimension::Percent($props.value.clamp(0.0, 1.0))) shrink:0
+                    radius:($tokens.radius()) fill:(reached.fill($text.ink)) surface:props.fill_style

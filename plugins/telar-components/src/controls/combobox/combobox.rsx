@@ -1,10 +1,9 @@
 [logic]
 use std::cell::{Cell, RefCell};
-use std::collections::HashSet;
 use std::rc::Rc;
 use telar::{
-    ConsumedKeys, FocusId, Input, Key, Lines, ModifiersState, NamedKey, TextLength, TextStyle, Variant,
-    untrack, use_membership,
+    ConsumedKeys, FocusId, Input, Key, Lines, ModifiersState, NamedKey, TextLength, TextStyle,
+    Variant, untrack, use_membership,
 };
 
 use crate::display::tag::tag;
@@ -57,15 +56,15 @@ impl ComboboxTokens {
 ///
 /// Bound to a [`Selection::Many`], it keeps several choices, each drawn as a tag before the text with a button that takes it away; picking a row puts it in or takes it out and leaves the list open, and Backspace in an empty field takes the last away.
 ///
-/// A reader hears it as a combobox typed into, called by its [`label`](Self::label), or with none by a box that holds it alone, and failing that by its [`placeholder`](Self::placeholder), that opens a list box, and hears the row the cursor rests on while the keyboard stays in the field. A press on it opens the list; from the keyboard, Down and Alt+Down open it, Up opens it on the last row, and typing opens it narrowed to what was typed, the cursor on the first row found so Enter takes it. Open, Up and Down move the cursor, Enter picks the row under it, Escape and Alt+Up shut the list, Tab leaves the field, and Home and End stay in the text. Escape on the shut list puts back what the field showed before anything was typed.
+/// A reader hears it as a combobox typed into, called by its [`label`](Self::label), that opens a list box, and hears the row the cursor rests on while the keyboard stays in the field. A press on it opens the list; from the keyboard, Down and Alt+Down open it, Up opens it on the last row, and typing opens it narrowed to what was typed, the cursor on the first row found so Enter takes it. Open, Up and Down move the cursor, Enter picks the row under it, Escape and Alt+Up shut the list, Tab leaves the field, and Home and End stay in the text. Escape on the shut list puts back what the field showed before anything was typed.
 ///
 /// Inside a [`field`](crate::field), it is described by the field's description and errors, announced invalid while there is an error and required while the field is, with the required mark after its caption, and its frame is drawn in the danger tone while invalid. Inside a [`field_group`](crate::field_group), it is disabled while the group is.
 pub struct Props<T: RowKey> {
     /// The choices held, by value, and how many can be: one ([`Selection::One`]) or any number ([`Selection::Many`]). `None` (the default) holds one, kept by the combobox itself.
-    #[props(some, default)]
+    #[props(some, into, default)]
     pub selection: Option<Selection<T>>,
-    /// A small caption stacked above the frame, and what a reader calls the combobox; omitted entirely, with no extra row, when empty.
-    #[props(into, default)]
+    /// A small caption stacked above the frame, and what a reader calls the combobox. With `label_hidden` it is not drawn and still names the combobox.
+    #[props(into)]
     pub label: Reactive<String>,
     /// Where the caption stands: above the frame (the default) or beside it, at its start. Beside it inside a [`field_group`](crate::field_group), every such caption takes the widest one's width, so the frames line up.
     #[props(default)]
@@ -76,7 +75,7 @@ pub struct Props<T: RowKey> {
     /// Leaves the caption undrawn while it stays the name a reader hears, for a combobox whose meaning the place around it already shows. A component that takes a `label` and this flag means the same by it.
     #[props(default)]
     pub label_hidden: bool,
-    /// Muted text shown in the field while nothing is typed into it, and what a reader calls the combobox when it has no `label` and no box around it names it.
+    /// Muted text shown in the field while nothing is typed into it.
     #[props(into, default)]
     pub placeholder: Reactive<String>,
     /// How large the combobox and its list are drawn: the frame's height, padding and text, its tags, the caption, and the list's padding, width and offset, as [`ControlSize`] works them out. Its options take the same size, while a `group`'s heading and a `separator` are sized where they are written.
@@ -96,7 +95,7 @@ pub struct Props<T: RowKey> {
     pub loading: Reactive<bool>,
     /// Runs with the value of the option picked from the list, whenever one is; in a combobox of several, whether picking it put it in or took it out, as the selection then says.
     #[props(some, default)]
-    pub on_select: Option<Handler<fn(T)>>,
+    pub on_change: Option<Handler<fn(T)>>,
     /// Runs with what the list is narrowed by whenever it changes: the text typed, or nothing once a choice fills the field or the field is emptied. What an application fetching its options as they are typed for listens to.
     #[props(some, default)]
     pub on_query: Option<Handler<fn(String)>>,
@@ -132,14 +131,14 @@ fn chosen_of<T: RowKey>(
 }
 
 /// Lets every choice of `selection` go.
-fn emptied<T: RowKey>(selection: Selection<T>) {
+fn emptied<T: RowKey>(selection: &Selection<T>) {
     match selection {
         Selection::One(value) => {
             value.set_if_changed(None);
         }
         Selection::Many { rows, .. } => {
             if rows.with(|rows| !rows.is_empty()) {
-                rows.set(HashSet::new());
+                rows.set(Vec::new());
             }
         }
     }
@@ -227,16 +226,11 @@ let style = props.style;
 let empty = props
     .empty_label
     .unwrap_or_else(|| Reactive::of(|| strings::text(strings::NO_RESULTS)));
-let selection = props
-    .selection
-    .unwrap_or_else(|| Selection::One(signal(None)));
-let many = match selection {
-    Selection::Many { rows, .. } => Some(rows),
-    Selection::One(_) => None,
-};
-let line_height = match many {
-    Some(_) => tag::body_height(size, false),
-    None => shared::control_height(size),
+let selection = props.selection.unwrap_or_else(|| signal(None).into());
+let several = matches!(selection, Selection::Many { .. });
+let line_height = match several {
+    true => tag::body_height(size, false),
+    false => shared::control_height(size),
 };
 let declared = props.children.declared(Mode::Choosing);
 untrack(|| declared.get())?;
@@ -250,7 +244,7 @@ let group_of = use_membership::<FieldGroupContext>();
 let note: RwSignal<Option<telar::NodeId>> = signal(None);
 
 let chosen = {
-    let (rows, held) = (Rc::clone(&rows), RowSelection::new(Some(selection)));
+    let (rows, held) = (Rc::clone(&rows), RowSelection::new(Some(selection.clone())));
     memo(move || chosen_of(&rows(), &held))
 };
 if let Some(field) = &field {
@@ -271,9 +265,9 @@ let fill = {
 let restore = {
     let fill = Rc::clone(&fill);
     Rc::new(move || {
-        let resting = match many {
-            Some(_) => String::new(),
-            None => {
+        let resting = match several {
+            true => String::new(),
+            false => {
                 untrack(|| chosen.with(|chosen| chosen.first().map(|(_, label)| label.clone())))
                     .unwrap_or_default()
             }
@@ -281,7 +275,7 @@ let restore = {
         fill(resting);
     })
 };
-if many.is_none() {
+if !several {
     let restore = Rc::clone(&restore);
     effect(move || {
         chosen.with(|_| ());
@@ -329,14 +323,14 @@ if let Some(on_query) = props.on_query {
     });
 }
 {
-    let (restore, was) = (Rc::clone(&restore), Cell::new(false));
+    let (restore, was, selection) = (Rc::clone(&restore), Cell::new(false), selection.clone());
     effect(move || {
         let now = focused();
         if was.replace(now) && !now {
             untrack(|| {
                 dropped.open.set(false);
-                if many.is_none() && text.with(String::is_empty) {
-                    emptied(selection);
+                if !several && text.with(String::is_empty) {
+                    emptied(&selection);
                 }
                 restore();
             });
@@ -346,19 +340,19 @@ if let Some(on_query) = props.on_query {
 
 let after_pick: Rc<dyn Fn()> = {
     let (fill, restore) = (Rc::clone(&fill), Rc::clone(&restore));
-    Rc::new(move || match many {
-        Some(_) => fill(String::new()),
-        None => {
+    Rc::new(move || match several {
+        true => fill(String::new()),
+        false => {
             dropped.open.set(false);
             restore();
         }
     })
 };
 let picked = {
-    let (after_pick, on_select) = (Rc::clone(&after_pick), props.on_select);
+    let (after_pick, on_change) = (Rc::clone(&after_pick), props.on_change);
     Handler::from(move |value: T| {
-        if let Some(on_select) = &on_select {
-            on_select.run(value);
+        if let Some(on_change) = &on_change {
+            on_change.run(value);
         }
         after_pick();
     })
@@ -371,9 +365,9 @@ let create = props.on_create.map(|on_create| {
     })
 });
 let clear = props.on_clear.map(|on_clear| {
-    let fill = Rc::clone(&fill);
+    let (fill, selection) = (Rc::clone(&fill), selection.clone());
     Handler::from(move || {
-        emptied(selection);
+        emptied(&selection);
         fill(String::new());
         on_clear.run();
         if let Some(id) = line.peek() {
@@ -381,27 +375,27 @@ let clear = props.on_clear.map(|on_clear| {
         }
     })
 });
-let remove = move |value: &T| {
-    if let Some(rows) = many {
-        rows.update(|rows| {
-            rows.remove(value);
-        });
-    }
+let remove: Rc<dyn Fn(&T)> = {
+    let selection = selection.clone();
+    Rc::new(move |value: &T| {
+        if let Selection::Many { rows, .. } = &selection {
+            rows.update(|rows| rows.retain(|row| row != value));
+        }
+    })
 };
 
 let on_key = {
-    let (written, open_at, restore) = (
+    let (written, open_at, restore, remove) = (
         Rc::clone(&written),
         Rc::clone(&open_at),
         Rc::clone(&restore),
+        Rc::clone(&remove),
     );
     move |key: &Key, modifiers: ModifiersState| -> bool {
         let options = dropped.shown.peek().filter(|_| dropped.open.peek());
         let typed = || *written.borrow() != text.peek();
         match (key, options) {
-            (Key::Named(NamedKey::Backspace), _)
-                if many.is_some() && text.with(String::is_empty) =>
-            {
+            (Key::Named(NamedKey::Backspace), _) if several && text.with(String::is_empty) => {
                 match untrack(|| chosen.get()).last() {
                     Some((value, _)) => {
                         remove(value);
@@ -525,10 +519,6 @@ let input = Input::declaring(
 .described_by(move || note.get())
 .placeholder(placeholder.get());
 let input = telar::Accessible::a11y_label(input, name);
-let input = telar::Accessible::a11y_fallback_label(input, {
-    let placeholder = placeholder.clone();
-    move || placeholder.get()
-});
 line.set(Some(input.focus_id()));
 
 let anchor = Anchor::default();
@@ -542,9 +532,9 @@ let holder = dropdown::drop_list(
         selection,
         picking: Picking {
             picked,
-            gesture: match many {
-                Some(_) => Gesture::Toggle,
-                None => Gesture::Only,
+            gesture: match several {
+                true => Gesture::Toggle,
+                false => Gesture::Only,
             },
             create,
         },
@@ -594,8 +584,8 @@ let holder = dropdown::drop_list(
     },
 )?;
 
-let chips = match many {
-    Some(_) => {
+let chips = match several {
+    true => {
         let list = telar::ReactiveList::with_style(
             LayoutStyle::row()
                 .flex_wrap()
@@ -604,6 +594,7 @@ let chips = match many {
             move || chosen.get(),
             |(value, _)| value.clone(),
             move |(value, label)| {
+                let remove = Rc::clone(&remove);
                 chip(size, label, Handler::from(move || remove(&value)), line)
             },
         )?;
@@ -615,7 +606,7 @@ let chips = match many {
         let chips = telar::Container::new(shown(), vec![box_item(list)])?.styled_by(shown);
         Some(box_item(chips))
     }
-    None => None,
+    false => None,
 };
 let holding =
     move || text.with(|text| !text.is_empty()) || chosen.with(|chosen| !chosen.is_empty());
@@ -630,7 +621,7 @@ let trailing = telar::Children::one(move || {
 if let Some(field) = &field {
     field.prefers_width(move || ComboboxTokens::current_width(size));
 }
-let has_caption = !label_hidden && shared::is_captioned(&label);
+let has_caption = !label_hidden;
 let caption = match label_hidden {
     true => Reactive::default(),
     false => label.clone(),

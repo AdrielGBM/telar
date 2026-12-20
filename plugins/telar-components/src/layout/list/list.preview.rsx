@@ -1,6 +1,4 @@
 [logic]
-use std::collections::HashSet;
-
 use crate::shared::{PictureProps, picture};
 use telar::preview::by_role;
 use telar::{ControlSize, Key, NamedKey, Role};
@@ -78,10 +76,10 @@ fn notes() -> Vec<Version> {
 }
 
 [previews "Layout/List" layout:centered props:(ListProps<&'static str>)]
-Rows to choose one or several from, written as its children: `item`s, each named by its `key:` or by the `key` of the loop it is in, over a reading or any other value, `group`s of them under a heading, and `separator`s between them. Only the rows on screen are built, so a list of thousands costs what a screenful does. A row under an `if` or a `match` names itself with `key:`, a row is left out by an `if` around it rather than hidden with `shown:`, and a loop in a list is never `virtual`, since the list windows its rows itself. The keyboard walks a cursor over the rows, passing over rules and disabled rows, with the arrows, Home and End, Page Up and Page Down and type-ahead on the labels; Enter, Space or a press chooses a row, and Enter or a double press activates it. Bound to a selection of many, it takes several rows with Ctrl or Command, Shift and Shift with the arrows. A reader hears a list box of options, each by its label, described by its group's heading and its hint, chosen, disabled and where it sits among the rows of its group. With no rows, the list says so.
+Rows to choose one or several from, written as its children: `item`s, each named by its `key:` or by the `key` of the loop it is in, over a reading or any other value, `group`s of them under a heading, and `separator`s between them. Only the rows on screen are built, so a list of thousands costs what a screenful does. A row under an `if` or a `match` names itself with `key:`, a row is left out by an `if` around it rather than hidden with `shown:`, and a loop in a list is never `virtual`, since the list windows its rows itself. The keyboard walks a cursor over the rows, passing over rules and disabled rows, with the arrows, Home and End, Page Up and Page Down and type-ahead on the labels; Enter, Space or a press chooses a row, and Enter or a double press activates it. Bound to a selection of many, it takes several rows with Ctrl or Command, Shift and Shift with the arrows. A reader hears a list box of options, each by its label, described by its group's heading and its detail, chosen, disabled and where it sits among the rows of its group. With no rows, the list says so.
 
 [preview "Default" values(size:ControlSize::Regular) tags:[stateful] matrix:(mode size)]
-list selection:(Selection::One(signal(Some("logo")))) label:"Layers" size:size on_activate:(|_| {}) width:260 height:280
+list selection:(signal(Some("logo"))) label:"Layers" size:size on_activate:(|_| {}) width:260 height:280
     item key:"frame-1" label:"Frame 1"
         picture slot:"leading" icon:"lucide:layout-grid"
     item key:"header" label:"Header"
@@ -126,9 +124,12 @@ canvas.expect_toggled(layer("Title"), false)?;
 canvas.expect_action("on_activate", 2)?;
 canvas.expect_accessible()?;
 
-[preview "Several at once" values(chosen:signal(HashSet::from(["halden", "vessel"])), active:signal(Some("vessel"))) tags:[stateful] matrix:themes]
+[preview "Several at once" values(chosen:signal(vec!["halden", "vessel"]), active:signal(Some("vessel"))) tags:[stateful] matrix:themes]
 col gap:8 width:260
-    list selection:(Selection::Many { rows: chosen, active: Some(active) }) label:"Fonts" height:240
+    list selection:(Selection::Many {
+                rows: chosen.into(),
+                active: Some(active.into()),
+            }) label:"Fonts" height:240
         for font in fonts() key font.id
             item label:(font.name)
     text "Shift extends from {font_name(active.get())}" font_size:13 color:$theme.muted
@@ -168,9 +169,9 @@ canvas.expect_toggled(font("Tessel Display"), true)?;
 canvas.expect_accessible()?;
 
 [preview "Two thousand rows" tags:[stateful] matrix:themes props:(ListProps<u32>)]
-list selection:(Selection::One(signal(Some(1_998)))) label:"Version history" on_activate:(|_| {}) width:280 height:320
+list selection:(signal(Some(1_998))) label:"Version history" on_activate:(|_| {}) width:280 height:320
     for version in versions() key version.number
-        item label:(version.title.clone()) hint:(version.saved.clone())
+        item label:(version.title.clone()) detail:(version.saved.clone())
 
 [play]
 let version = |name| by_role(Role::Option).named(name);
@@ -190,7 +191,7 @@ canvas.expect_cursor(version("Version 2000"))?;
 canvas.expect_accessible()?;
 
 [preview "Groups" values(chosen:signal(Some("vessel"))) tags:[stateful] matrix:themes]
-list selection:(Selection::One(chosen)) label:"Fonts" width:260 height:300
+list selection:chosen label:"Fonts" width:260 height:300
     group label:"In this file"
         item key:"halden" label:"Halden Sans"
         item key:"mirro" label:"Mirro Mono"
@@ -220,7 +221,7 @@ canvas.expect_accessible()?;
 [preview "Disabled rows" matrix:themes]
 list label:"Libraries" width:260 height:220
     item key:"local" label:"Local components"
-    item key:"team" label:"Team library" hint:"Offline" disabled
+    item key:"team" label:"Team library" detail:"Offline" disabled
     item key:"brand" label:"Brand kit"
     item key:"icons" label:"Icon set"
     item key:"archive" label:"Archived library" disabled
@@ -245,13 +246,13 @@ canvas.expect_accessible()?;
 
 [preview "With details" matrix:themes]
 list label:"Assets" width:260 height:200
-    item key:"colors" label:"Colors" hint:"12"
+    item key:"colors" label:"Colors" detail:"12"
         picture slot:"leading" icon:"lucide:star"
-    item key:"text-styles" label:"Text styles" hint:"6"
+    item key:"text-styles" label:"Text styles" detail:"6"
         picture slot:"leading" icon:"lucide:file-text"
-    item key:"components" label:"Components" hint:"18"
+    item key:"components" label:"Components" detail:"18"
         picture slot:"leading" icon:"lucide:layout-grid"
-    item key:"icons" label:"Icons" hint:"48"
+    item key:"icons" label:"Icons" detail:"48"
         picture slot:"leading" icon:"lucide:folder"
 
 [play]
@@ -264,9 +265,9 @@ canvas.expect_described(asset("Components"), "18")?;
 canvas.expect_accessible()?;
 
 [preview "Wrapped rows" tags:[stateful] matrix:themes props:(ListProps<u32>)]
-list selection:(Selection::One(signal(Some(39)))) label:"Version notes" wrap:true on_activate:(|_| {}) width:280 height:320
+list selection:(signal(Some(39))) label:"Version notes" wrap:true on_activate:(|_| {}) width:280 height:320
     for note in notes() key note.number
-        item label:(note.title.clone()) hint:(note.saved.clone())
+        item label:(note.title.clone()) detail:(note.saved.clone())
 
 [play]
 let note = |name| by_role(Role::Option).named(name);
@@ -289,7 +290,7 @@ canvas.expect_toggled(
 canvas.expect_accessible()?;
 
 [preview "Empty" matrix:themes]
-list selection:(Selection::One(signal(None::<&'static str>))) label:"Comments" empty_label:"No comments on this frame yet" width:260 height:200
+list selection:(signal(None::<&'static str>)) label:"Comments" empty_label:"No comments on this frame yet" width:260 height:200
 
 [play]
 canvas.expect(by_role(Role::ListBox).named("Comments"))?;

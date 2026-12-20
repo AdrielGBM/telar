@@ -25,6 +25,8 @@ fn probes() -> Vec<Probe> {
             build: || {
                 crate::text_input(
                     crate::TextInputProps::props()
+                        .label("Name")
+                        .label_hidden(true)
                         .placeholder("Search")
                         .leading(telar::Children::one(|| {
                             crate::glyph(
@@ -65,6 +67,8 @@ fn probes() -> Vec<Probe> {
             build: || {
                 crate::select(
                     crate::SelectProps::<i32>::props()
+                        .label("Choice")
+                        .label_hidden(true)
                         .children(crate::test_support::options([(0, "Zero")]))
                         .build(),
                 )
@@ -102,6 +106,7 @@ fn probes() -> Vec<Probe> {
             build: || {
                 crate::toggle_group(
                     crate::ToggleGroupProps::props()
+                        .label("Align")
                         .value(telar::signal(None::<i32>))
                         .children(telar::Children::new(|| {
                             Ok(vec![

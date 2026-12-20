@@ -72,6 +72,8 @@ pub trait SliderValue: sealed::Sealed + Copy + PartialEq + 'static {
     fn thumb(&self, index: usize) -> f32;
     /// This value with thumb `index` at `at`.
     fn with_thumb(self, index: usize, at: f32) -> Self;
+    /// The value a slider that keeps its own starts at over `min..=max`: its thumbs spread evenly from the start to the end, one thumb at the start.
+    fn spread(min: f32, max: f32) -> Self;
 }
 
 impl SliderValue for f32 {
@@ -83,6 +85,10 @@ impl SliderValue for f32 {
 
     fn with_thumb(self, _index: usize, at: f32) -> Self {
         at
+    }
+
+    fn spread(min: f32, _max: f32) -> Self {
+        min
     }
 }
 
@@ -96,6 +102,11 @@ impl<const N: usize> SliderValue for [f32; N] {
     fn with_thumb(mut self, index: usize, at: f32) -> Self {
         self[index] = at;
         self
+    }
+
+    fn spread(min: f32, max: f32) -> Self {
+        let gaps = N.saturating_sub(1).max(1) as f32;
+        std::array::from_fn(|index| min + (max - min) * index as f32 / gaps)
     }
 }
 
@@ -137,9 +148,9 @@ impl SliderMark {
 ///
 /// Inside a [`field`](crate::field), every thumb is described by the field's description and errors, announced invalid while there is an error and required while the field is, and the slider is drawn in the danger tone while invalid. Inside a [`field_group`](crate::field_group), it is disabled while the group is.
 pub struct Props<T: SliderValue> {
-    /// What the slider holds, which says how many thumbs it draws: an `f32` is one thumb, `[f32; 2]` a range. Values outside the range are drawn at its ends.
-    #[props(into)]
-    pub value: Binding<T>,
+    /// What the slider holds, a signal or a part of a value one holds ([`RwSignal::bind`](telar::RwSignal::bind)), which says how many thumbs it draws: an `f32` is one thumb, `[f32; 2]` a range. Values outside the range are drawn at its ends. `None` (the default) is a slider that keeps its own value, its thumbs starting spread from the start of the range to its end ([`SliderValue::spread`]).
+    #[props(some, into, default)]
+    pub value: Option<Binding<T>>,
     /// The values the thumbs report, from the start of the track to its end; `0.0..=1.0` by default. A range whose start is not below its end is an error when the slider is built.
     #[props(default = 0.0..=1.0)]
     pub range: RangeInclusive<f32>,
@@ -158,8 +169,8 @@ pub struct Props<T: SliderValue> {
     /// How a value is written where [`readout`](Self::readout) writes it, and the words a reader hears for each thumb's value. `None` (the default) writes the number with up to three decimals after the language's separator, as a [`number_input`](crate::number_input) does, and leaves a reader the bare number.
     #[props(some, default)]
     pub format: Option<Format>,
-    /// A small caption by the track, and what a reader calls each thumb; omitted entirely, with no extra row, when empty.
-    #[props(into, default)]
+    /// A small caption by the track, and what a reader calls each thumb. With `label_hidden` it is not drawn and still names the thumbs.
+    #[props(into)]
     pub label: Reactive<String>,
     /// Where the caption stands: above the track (the default) or beside it, at its start. Beside it inside a [`field_group`](crate::field_group), every such caption takes the widest one's width, so the tracks line up.
     #[props(default)]
@@ -373,7 +384,6 @@ pub(crate) fn nearest<T: SliderValue>(value: &T, at: f32) -> usize {
     best
 }
 
-let value = props.value;
 let range = props.range;
 let step = props.step;
 let orientation = props.orientation;
@@ -397,6 +407,9 @@ if min == max {
         "slider: its range holds the one value {min}, which leaves nothing to slide over"
     )));
 }
+let value: Binding<T> = props
+    .value
+    .unwrap_or_else(|| signal(T::spread(min, max)).into());
 if T::THUMBS == 0 {
     return Err(LayoutError::Engine(
         "slider: a value of no thumbs leaves nothing to slide".into(),
@@ -511,7 +524,7 @@ let said = {
     }
 };
 
-let has_caption = !label_hidden && shared::is_captioned(&label);
+let has_caption = !label_hidden;
 let note: RwSignal<Option<NodeId>> = signal(None);
 let described = {
     let field = field.clone();

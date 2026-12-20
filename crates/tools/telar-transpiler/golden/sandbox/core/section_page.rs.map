@@ -117,6 +117,7 @@
 # verbatim expression spans: rsx[start..end] -> gen[start] `source text`
 570..592	1787	`section.area().title()`
 713..750	2298	`Reactive::of(move || section.title())`
-783..793	2528	`page.intro`
-928..935	3566	`concept`
-1187..1205	5455	`Section::Gradients`
+758..775	2355	`HeadingLevel::One`
+799..809	2540	`page.intro`
+944..951	3578	`concept`
+1203..1221	5467	`Section::Gradients`

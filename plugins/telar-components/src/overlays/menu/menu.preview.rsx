@@ -5,16 +5,46 @@ use telar::{AnchorAlign, Key, NamedKey, Role, Side};
 
 const THEMES: [&str; 3] = ["System", "Light", "Dark"];
 
+/// What the File menus' rows run.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+enum FileCommand {
+    New,
+    Open,
+    Share,
+    Mail,
+    CopyLink,
+    Close,
+}
+
+/// The layers the searched menu moves a selection to.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+enum Layer {
+    Header,
+    Hero,
+    Features,
+    Pricing,
+    Footer,
+    SignIn,
+    Reset,
+    Onboarding,
+    Button,
+    Card,
+    Avatar,
+    Locked,
+    DraftLanding,
+    DraftPricing,
+}
+
 [previews "Overlays/Menu" layout:centered]
-A menu of rows dropped under the button in its `trigger` slot: a press, Enter, Space or the downward arrow opens it, committing a row runs it, tells `on_activate` its key and closes the menu, and the keyboard goes back to the button. Its rows are `item`s, `separator`s, `group`s and `submenu`s, declared rather than built: a row needs no key except under an `if` or a `match`, where its place can change and its `key:` names it, and a loop over any value can take a `key` naming the rows it writes. A row is left out by an `if` around it rather than hidden with `shown:`, and the menu builds only the rows it shows, so a loop in it is never `virtual`.
+A menu of rows dropped under the button in its `trigger` slot: a press, Enter, Space or the downward arrow opens it, committing a row runs it, tells `on_activate` its key and closes the menu, and the keyboard goes back to the button. Its rows are `item`s, `separator`s, `group`s and `submenu`s, declared rather than built: a row needs no key except under an `if` or a `match`, where its place can change and its `key:` names it, and a loop over any value can take a `key` naming the rows it writes. A key is what `on_activate` is told, a value of the type its closure takes, such as an enum of the menu's commands, so a misspelled command does not compile, and a menu without one keys no row. A row is left out by an `if` around it rather than hidden with `shown:`, and the menu builds only the rows it shows, so a loop in it is never `virtual`.
 
 [preview "Default" matrix:themes]
 menu on_activate:(|_| {}) size:regular
     button slot:"trigger" label:"File" variant:ghost
-    item key:(String::from("new")) label:"New file" shortcut:"Mod+N"
-    item key:(String::from("open")) label:"Open…" shortcut:"Mod+O"
+    item key:FileCommand::New label:"New file" shortcut:"Mod+N"
+    item key:FileCommand::Open label:"Open…" shortcut:"Mod+O"
     separator
-    item key:(String::from("close")) label:"Close" disabled
+    item key:FileCommand::Close label:"Close" disabled
 
 [play]
 let file = by_role(Role::Button).named("File");
@@ -47,7 +77,7 @@ canvas.expect_accessible()?;
 [preview "Submenus" args(chosen:0usize rulers:true) layout:padded tags:[stateful] matrix:themes]
 menu
     button slot:"trigger" label:"View" variant:outline
-    submenu label:"Theme" hint:(THEMES[$chosen].to_string())
+    submenu label:"Theme" detail:(THEMES[$chosen].to_string())
         for at in 0..THEMES.len()
             item label:(THEMES[at]) selected:(chosen.is(at)) radio
     submenu label:"Zoom"
@@ -85,12 +115,12 @@ col gap:12 align:start
     switch selected:sharing label:"Sharing"
     menu on_activate:(|_| {})
         button slot:"trigger" label:"File" variant:outline
-        item key:(String::from("open")) label:"Open…"
+        item key:FileCommand::Open label:"Open…"
         if $sharing
-            submenu key:(String::from("share")) label:"Share"
-                item key:(String::from("mail")) label:"Mail"
-                item key:(String::from("link")) label:"Copy link"
-        item key:(String::from("close")) label:"Close"
+            submenu key:FileCommand::Share label:"Share"
+                item key:FileCommand::Mail label:"Mail"
+                item key:FileCommand::CopyLink label:"Copy link"
+        item key:FileCommand::Close label:"Close"
 
 [play]
 let file = by_role(Role::Button).named("File");
@@ -128,7 +158,7 @@ canvas.expect(open)?;
 [preview "Switches" args(chosen:0usize motion:false contrast:true) layout:padded tags:[stateful] matrix:themes]
 menu
     button slot:"trigger" label:"Settings"
-    submenu label:"Theme" hint:(THEMES[$chosen].to_string())
+    submenu label:"Theme" detail:(THEMES[$chosen].to_string())
         for at in 0..THEMES.len()
             item label:(THEMES[at]) selected:(chosen.is(at)) radio
     separator
@@ -193,26 +223,26 @@ canvas.expect(by_role(Role::MenuItem).containing("Duplicate"))?;
 menu search on_activate:(|_| {})
     button slot:"trigger" label:"Move to layer…" variant:outline
     group label:"Home page"
-        item key:(String::from("header")) label:"Header" keywords:(["top", "navigation"])
-        item key:(String::from("hero")) label:"Hero image"
-        item key:(String::from("features")) label:"Feature grid"
-        item key:(String::from("pricing")) label:"Pricing table"
-        item key:(String::from("footer")) label:"Footer" keywords:(["bottom"])
+        item key:Layer::Header label:"Header" keywords:(["top", "navigation"])
+        item key:Layer::Hero label:"Hero image"
+        item key:Layer::Features label:"Feature grid"
+        item key:Layer::Pricing label:"Pricing table"
+        item key:Layer::Footer label:"Footer" keywords:(["bottom"])
     separator
     group label:"Sign-in page"
-        item key:(String::from("sign-in")) label:"Sign-in form" keywords:(["login"])
-        item key:(String::from("reset")) label:"Password reset"
-        item key:(String::from("onboarding")) label:"Onboarding steps"
+        item key:Layer::SignIn label:"Sign-in form" keywords:(["login"])
+        item key:Layer::Reset label:"Password reset"
+        item key:Layer::Onboarding label:"Onboarding steps"
     separator
     group label:"Components"
-        item key:(String::from("button")) label:"Button"
-        item key:(String::from("card")) label:"Card"
-        item key:(String::from("avatar")) label:"Avatar" keywords:(["profile", "picture"])
-        item key:(String::from("locked")) label:"Locked layer" disabled
+        item key:Layer::Button label:"Button"
+        item key:Layer::Card label:"Card"
+        item key:Layer::Avatar label:"Avatar" keywords:(["profile", "picture"])
+        item key:Layer::Locked label:"Locked layer" disabled
     separator
     submenu label:"Drafts"
-        item key:(String::from("draft-landing")) label:"Draft landing page"
-        item key:(String::from("draft-pricing")) label:"Draft pricing table"
+        item key:Layer::DraftLanding label:"Draft landing page"
+        item key:Layer::DraftPricing label:"Draft pricing table"
 
 [play]
 let trigger = by_role(Role::Button).named("Move to layer…");

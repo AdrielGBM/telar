@@ -4,13 +4,14 @@ use std::rc::Rc;
 use std::time::Duration;
 
 use telar::{
-    BuildError, ConsumedKeys, Key, NamedKey, NoteKind, SourceSpot, Timer, Tone, run_after, set_clipboard_text,
+    BuildError, ConsumedKeys, Key, NamedKey, NoteKind, SourceSpot, Timer, Tone, run_after,
+    set_clipboard_text,
 };
 use telar_components::{ButtonProps, CodeMark, CodeViewProps, LineMark, button, code_view};
 
 use crate::strings::{
-    self, COPIED, COPY_REPORT, ERROR_POSITION, FOLD, HELP, NEXT_ERROR, NOTE, PREVIOUS_ERROR,
-    RAW_OUTPUT,
+    self, COPIED, COPY_REPORT, ERROR_POSITION, ERROR_SOURCE, FOLD, HELP, NEXT_ERROR, NOTE,
+    PREVIOUS_ERROR, RAW_OUTPUT,
 };
 use crate::workbench::{WORKBENCH_GRID, use_workbench_tokens, workbench_theme};
 
@@ -133,7 +134,7 @@ col theme:(workbench_theme()) role:dialog a11y_label:$props.title on_any_key:(mo
     scroll shrink:1 min_height:0
         col gap:WORKBENCH_GRID
             if $raw || count() == 0
-                code_view code:$props.text wrap line_numbers:false copyable:false
+                code_view label:(strings::text(RAW_OUTPUT)) code:$props.text wrap line_numbers:false copyable:false
             else if let Some(error) = shown()
                 text "{error.message}" font_weight:semibold
                 if let Some(spot) = error.at.clone()
@@ -143,7 +144,7 @@ col theme:(workbench_theme()) role:dialog a11y_label:$props.title on_any_key:(mo
                     else
                         text "{place(&spot)}" color:$theme.muted
                 if let Some(excerpt) = error.excerpt.clone()
-                    code_view code:(excerpt.lines.join("\n")) first_line:excerpt.first_line copyable:false wrap
+                    code_view label:(strings::text(ERROR_SOURCE)) code:(excerpt.lines.join("\n")) first_line:excerpt.first_line copyable:false wrap
                             marks:(error.at.iter().filter_map(|spot| spot.columns.clone().map(|columns| CodeMark::new(spot.line, columns))).collect::<Vec<_>>())
                             line_marks:(error.at.iter().map(|spot| (spot.line, LineMark::Highlight(Tone::Danger))).collect::<Vec<_>>())
                 for note in error.notes.clone()

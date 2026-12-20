@@ -23,7 +23,8 @@ use crate::shared;
 use crate::shared::collection::{Collection, CollectionState, Ends, Entry, KeyboardOn};
 use crate::shared::rows::{RowKey, RowPlaces, RowState, cursor_ring, row_wash, with_empty_state};
 use crate::shared::selection::{Gesture, RowSelection, Selection};
-use telar::ControlSize;
+use crate::strings;
+use telar::{Binding, ControlSize};
 
 const OVERSCAN: usize = 4;
 
@@ -239,14 +240,14 @@ pub struct TreeViewProps<K: RowKey> {
     #[props(default)]
     pub size: ControlSize,
     /// The nodes chosen, by key, and how many can be: one ([`Selection::One`]) or any number ([`Selection::Many`]). `None` (the default) chooses one node at a time, kept by the tree itself.
-    #[props(some, default)]
+    #[props(some, into, default)]
     pub selection: Option<Selection<K>>,
     /// The bound set of open branches, by node key. `None` (the default) is uncontrolled and starts with every branch shut. Shutting a branch shuts every branch beneath it too.
     #[props(some, into, default)]
-    pub expanded: Option<RwSignal<HashSet<K>>>,
+    pub expanded: Option<Binding<HashSet<K>>>,
     /// The bound set of checked nodes, by key, which turns the rows' checkboxes on: `None` (the default) draws none. A leaf is checked while its key is in the set; a branch reads checked while everything under it is, unchecked while nothing is, and mixed otherwise, and its key is in the set while it reads checked. Checking a branch, by a press on its box or by Space, checks or unchecks it and everything under it; a mixed one is checked. Children loaded under a checked branch come checked.
     #[props(some, into, default)]
-    pub checked: Option<RwSignal<HashSet<K>>>,
+    pub checked: Option<Binding<HashSet<K>>>,
     /// How the children of a node that says they are not loaded ([`TreeChildren::Unloaded`]) are fetched, the first time it opens. `None` (the default) loads nothing, and such a node opens on nothing.
     #[props(some, default)]
     pub load: Option<TreeLoader<K>>,
@@ -274,9 +275,9 @@ pub struct TreeViewProps<K: RowKey> {
     /// Whether a long label runs onto more lines instead of being cut off where its row ends, the row growing to hold it. Off (the default), every row is one row height tall, and nothing is measured.
     #[props(default)]
     pub wrap: bool,
-    /// What a reader calls the tree.
-    #[props(some, into, default)]
-    pub label: Option<Reactive<String>>,
+    /// What a reader calls the tree: "Layers", "Files".
+    #[props(into)]
+    pub label: Reactive<String>,
     /// What the tree says while it has no nodes and [`empty`](Self::empty) builds nothing, and a reader hears as a status. `None` (the default) uses the localized `telar_components.nothing_to_show` message.
     #[props(some, into, default)]
     pub empty_label: Option<Reactive<String>>,
@@ -310,16 +311,20 @@ pub fn tree_view<K: RowKey>(props: TreeViewProps<K>) -> Result<Box<dyn LayoutIte
         empty,
     } = props;
     let selection = RowSelection::new(selection);
-    let expanded = expanded.unwrap_or_else(|| signal(HashSet::new()));
+    let expanded = expanded.unwrap_or_else(|| signal(HashSet::new()).into());
     let nodes = memo(move || Nodes(Rc::new(items.get())));
-    let flat = memo(move || {
-        let nodes = nodes.get();
-        expanded.with(|open| Flat::of(&nodes.0, open))
+    let flat = memo({
+        let expanded = expanded.clone();
+        move || {
+            let nodes = nodes.get();
+            expanded.with(|open| Flat::of(&nodes.0, open))
+        }
     });
     let checks = checked.map(|checked| {
+        let read = checked.clone();
         let states = memo(move || {
             let nodes = nodes.get();
-            checked.with(|set| CheckStates::of(&nodes.0, set))
+            read.with(|set| CheckStates::of(&nodes.0, set))
         });
         Checks {
             set: checked,
@@ -335,7 +340,7 @@ pub fn tree_view<K: RowKey>(props: TreeViewProps<K>) -> Result<Box<dyn LayoutIte
         let drag = drag.map(|drag| {
             drag.bind(TreeRows {
                 flat,
-                expanded,
+                expanded: expanded.clone(),
                 places: places.clone(),
             })
         });
@@ -438,10 +443,7 @@ pub fn tree_view<K: RowKey>(props: TreeViewProps<K>) -> Result<Box<dyn LayoutIte
     };
     tree.state
         .set_keyboard(scroll.focus_id().map(KeyboardOn::Rows));
-    let scroll = match label {
-        Some(label) => box_item(scroll.a11y_label(move || label.get())),
-        None => box_item(scroll),
-    };
+    let scroll = box_item(scroll.a11y_label(move || label.get()));
     with_empty_state(
         size,
         scroll,
@@ -589,7 +591,7 @@ fn check_state<K: RowKey>(
 
 /// A tree's checks: the caller's set, and what every node reads from it.
 struct Checks<K: 'static> {
-    set: RwSignal<HashSet<K>>,
+    set: Binding<HashSet<K>>,
     states: Memo<CheckStates<K>>,
 }
 
@@ -613,7 +615,7 @@ impl<K: RowKey> Entry for Row<K> {
 struct Tree<K: RowKey> {
     flat: Memo<Flat<K>>,
     state: CollectionState<Rc<Row<K>>>,
-    expanded: RwSignal<HashSet<K>>,
+    expanded: Binding<HashSet<K>>,
     checks: Option<Checks<K>>,
     /// The branches whose children are being fetched.
     loading: RwSignal<HashSet<K>>,
@@ -729,8 +731,8 @@ impl<K: RowKey> Tree<K> {
             self.loading.update(|loading| {
                 loading.insert(node.id.clone());
             });
-            let (loading, expanded) = (self.loading, self.expanded);
-            let checked = self.checks.as_ref().map(|checks| checks.set);
+            let (loading, expanded) = (self.loading, self.expanded.clone());
+            let checked = self.checks.as_ref().map(|checks| checks.set.clone());
             let id = node.id.clone();
             (load.0)(
                 &node,
@@ -743,7 +745,7 @@ impl<K: RowKey> Tree<K> {
                     });
                     match children {
                         Some(children) => {
-                            if let Some(checked) = checked
+                            if let Some(checked) = &checked
                                 && checked.peek_with(|set| set.contains(&id))
                             {
                                 let mut ids = Vec::new();
@@ -1190,7 +1192,13 @@ fn caret<K: RowKey>(tree: &Rc<Tree<K>>, row: &Row<K>) -> Result<Box<dyn LayoutIt
         let text = signal(BoxText::initial());
         let faded = Container::new(
             LayoutStyle::row(),
-            vec![spinner(SpinnerProps::props().size(size).build())?],
+            vec![spinner(
+                SpinnerProps::props()
+                    .label(Reactive::of(|| strings::text(strings::LOADING)))
+                    .label_hidden(true)
+                    .size(size)
+                    .build(),
+            )?],
         )?
         .following_text(text)
         .declaring(move || {

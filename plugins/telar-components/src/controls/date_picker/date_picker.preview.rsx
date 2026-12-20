@@ -28,7 +28,7 @@ fn presets() -> Vec<DatePreset> {
 The days of a month laid out in weeks, counted, named and laid out the way the active locale does, picked a day at a time or as a range. The arrows walk the days, Page Up and Page Down turn the months, with Shift the years, and a press, Enter or Space picks a day.
 
 [preview "Default" args(picked:Some(day(3, 15))) values(size:ControlSize::Regular) tags:[stateful] matrix:(mode size)]
-date_picker label:"Delivery date" value:picked size:size on_select:(|_| {})
+date_picker label:"Delivery date" value:picked size:size on_change:(|_| {})
 
 [play]
 let friday = by_role(Role::GridCell).named("Friday, March 15, 2024");
@@ -46,7 +46,7 @@ canvas.expect_toggled(
     by_role(Role::GridCell).named("Friday, March 22, 2024"),
     true,
 )?;
-canvas.expect_action("on_select", 1)?;
+canvas.expect_action("on_change", 1)?;
 canvas.press(Key::Named(NamedKey::PageDown))?;
 canvas.expect(by_role(Role::Grid).named("April 2024"))?;
 canvas.expect_focused(by_role(Role::GridCell).named("Monday, April 22, 2024"))?;
@@ -116,7 +116,7 @@ popover control:open label:"Delivery date" align:(AnchorAlign::Center)
     button slot:"trigger" variant:outline
             label:(picked.get().map_or_else(|| "Pick a date".to_string(), |date| format_date(date, Length::Long)))
         glyph slot:"leading" shape:Mark::Calendar
-    date_picker label:"Delivery date" value:picked autofocus on_select:(move |_| open.set(false))
+    date_picker label:"Delivery date" value:picked autofocus on_change:(move |_| open.set(false))
 
 [play]
 let opener = by_role(Role::Button).named("March 15, 2024");

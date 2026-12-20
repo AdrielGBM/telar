@@ -15,7 +15,7 @@ use telar::{
     RwSignal, ShapeStyle, StyledContainer, Text, TextWrap, batch, box_item, children, markup,
     signal, use_resolved_scheme, use_theme_tokens,
 };
-use telar_components::{ButtonProps, ItemProps, Rows, SeparatorProps, item, separator};
+use telar_components::{ButtonProps, ItemProps, NoKey, Rows, SeparatorProps, item, separator};
 use telar_devtools::{WORKBENCH_GRID, workbench_fill, workbench_muted};
 use telar_icons::icon;
 
@@ -102,7 +102,7 @@ fn header(
 }
 
 /// A switch for each axis the matrix can vary, with the values it takes beside it: those of the preview's own matrix are on while it is shown, and turning any changes it into a matrix of the axes picked, which a last row, there while it is, resets.
-fn axis_rows(state: &WorkshopState, entry: PreviewEntry) -> Rows<String> {
+fn axis_rows(state: &WorkshopState, entry: PreviewEntry) -> Rows<NoKey> {
     let state = state.clone();
     markup(move |rows| {
         let args = state.args(&entry).states();
@@ -201,7 +201,7 @@ fn axis_row(
         .label(label)
         .selected(on)
         .switch(true)
-        .hint(values)
+        .detail(values)
         .build()
 }
 

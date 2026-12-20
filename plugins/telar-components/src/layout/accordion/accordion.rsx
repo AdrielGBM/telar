@@ -2,14 +2,14 @@
 use std::rc::Rc;
 
 use telar::focus::FocusId;
-use telar::{ControlSize, MemberId, Membership, NodeId, RovingAxis, RovingGroup};
+use telar::{Binding, ControlSize, MemberId, Membership, NodeId, RovingAxis, RovingGroup};
 
 /// What an [`accordion_item`](crate::accordion_item) learns from the [`accordion`] it is built in: how its header is drawn and heard, where it stands among the others, and which others close as it opens.
 pub(crate) struct Group {
     pub(crate) size: ControlSize,
-    pub(crate) heading_level: u8,
+    pub(crate) heading_level: HeadingLevel,
     multiple: bool,
-    items: RovingGroup<RwSignal<bool>>,
+    items: RovingGroup<Binding<bool>>,
 }
 
 /// The membership an [`accordion`] gives its items.
@@ -21,8 +21,8 @@ impl AccordionContext {
     pub(crate) fn join(
         &self,
         header: RwSignal<Option<FocusId>>,
-        open: RwSignal<bool>,
-    ) -> (RovingGroup<RwSignal<bool>>, MemberId) {
+        open: Binding<bool>,
+    ) -> (RovingGroup<Binding<bool>>, MemberId) {
         let member = self.0.items.claim(header, || false, || {}, open);
         (self.0.items.clone(), member)
     }
@@ -32,13 +32,13 @@ impl AccordionContext {
         self.0.items.drawn().first() == Some(&item)
     }
 
-    /// Shuts every item but `item`, unless several may be open: what a press opening `item` does first.
+    /// Shuts every open item but `item`, unless several may be open: what a press opening `item` does first.
     pub(crate) fn opening(&self, item: MemberId) {
         if self.0.multiple {
             return;
         }
         for other in self.0.items.drawn().into_iter().filter(|other| *other != item) {
-            if let Some(shut) = self.0.items.get(other) {
+            if let Some(shut) = self.0.items.get(other).filter(Binding::peek) {
                 shut.set(false);
             }
         }
@@ -52,9 +52,8 @@ pub struct Props {
     /// Whether several items may be open at once. Off by default: opening one closes the others.
     #[props(default)]
     pub multiple: bool,
-    /// Where the items' titles sit in the page's outline: 1 for the page's own title, down to 6; a number outside is the nearest of the two.
-    #[props(control = range(1, 6))]
-    pub heading_level: u8 = 3,
+    /// Where the items' titles sit in the page's outline, [`HeadingLevel::One`] the page's own title.
+    pub heading_level: HeadingLevel = HeadingLevel::Three,
     /// How large the items' headers are drawn: their text, padding and chevrons, as [`ControlSize`] works them out. What each holds is sized where it is written.
     #[props(default)]
     pub size: ControlSize,

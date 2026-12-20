@@ -41,7 +41,7 @@ element group
             clip 32,64 510x160
               matrix 1,0,0,1,32,64
                 element group
-                  element group
+                  element section
                     clip 0,0 510x160 radius=8
                       rect 0,0 510x160 fill=#eef0f3ff border=1 border-color=#d8dce1ff radius=8
                       element scrollarea

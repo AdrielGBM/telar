@@ -36,10 +36,10 @@ pub struct Props {
     pub label_hidden: bool,
     /// The date typed or picked, `None` inside the signal while the parts make none. Leaving it and [`range`](Self::range) out keeps a date of its own, which the caller cannot read.
     #[props(some, into, default, excludes(range))]
-    pub value: Option<RwSignal<Option<Date<Iso>>>>,
+    pub value: Option<Binding<Option<Date<Iso>>>>,
     /// The range typed or picked, from its first day to its last, `None` inside the signal while the parts make none.
     #[props(some, into, default)]
-    pub range: Option<RwSignal<Option<DateRange>>>,
+    pub range: Option<Binding<Option<DateRange>>>,
     /// The first day that can be picked or typed. `None` (the default) is no limit.
     #[props(some, default)]
     pub min: Option<Date<Iso>>,
@@ -86,7 +86,7 @@ let algorithm = props.calendar;
 let calendar = move || Calendar::current(algorithm);
 let held = match props.range {
     Some(range) => Held::Range(range),
-    None => Held::Date(props.value.unwrap_or_else(|| signal(None))),
+    None => Held::Date(props.value.unwrap_or_else(|| signal(None).into())),
 };
 let (min, max) = (props.min, props.max);
 let open = signal(false);
@@ -116,14 +116,18 @@ let typed = {
     }
 };
 let changed: Rc<dyn Fn()> = {
-    let (on_change, on_range_change) = (props.on_change.clone(), props.on_range_change.clone());
+    let (on_change, on_range_change, held) = (
+        props.on_change.clone(),
+        props.on_range_change.clone(),
+        held.clone(),
+    );
     let reported = Cell::new(held.peek());
     Rc::new(move || {
         let now = held.peek();
         if reported.replace(now.clone()) == now {
             return;
         }
-        match held {
+        match &held {
             Held::Date(date) => {
                 if let Some(on_change) = &on_change {
                     on_change.run(date.peek());
@@ -138,8 +142,12 @@ let changed: Rc<dyn Fn()> = {
     })
 };
 effect({
-    let (dates, typed, out_of_reach) =
-        (Rc::clone(&dates), typed.clone(), Rc::clone(&out_of_reach));
+    let (dates, typed, out_of_reach, held) = (
+        Rc::clone(&dates),
+        typed.clone(),
+        Rc::clone(&out_of_reach),
+        held.clone(),
+    );
     move || {
         let kept = held.dates();
         let calendar = calendar();
@@ -156,8 +164,12 @@ effect({
     }
 });
 effect({
-    let (typed, out_of_reach, changed) =
-        (typed.clone(), Rc::clone(&out_of_reach), Rc::clone(&changed));
+    let (typed, out_of_reach, changed, held) = (
+        typed.clone(),
+        Rc::clone(&out_of_reach),
+        Rc::clone(&changed),
+        held.clone(),
+    );
     move || {
         let made = Held::made(&typed(&untrack(calendar)), &*out_of_reach);
         if made != held.peek() {
@@ -187,13 +199,16 @@ let required = {
     let field = field.clone();
     move || field.as_ref().is_some_and(FieldContext::required)
 };
-let around: Rc<dyn Fn() -> Date<Iso>> = Rc::new(move || {
-    held.peek()
-        .and_then(|dates| dates.first().copied())
-        .or_else(today)
-        .or(min)
-        .unwrap_or_else(Shown::fallback_day)
-});
+let around: Rc<dyn Fn() -> Date<Iso>> = {
+    let held = held.clone();
+    Rc::new(move || {
+        held.peek()
+            .and_then(|dates| dates.first().copied())
+            .or_else(today)
+            .or(min)
+            .unwrap_or_else(Shown::fallback_day)
+    })
+};
 let ringed = signal(None::<telar::focus::FocusId>);
 effect({
     let dates = Rc::clone(&dates);
@@ -206,7 +221,7 @@ let walk: Rc<dyn Fn(&Parts, DateField, isize) -> bool> = {
 if let Some(field) = &field {
     field.prefers_width(move || TextInputTokens::current().width(size));
 }
-let has_caption = !props.label_hidden && shared::is_captioned(&props.label);
+let has_caption = !props.label_hidden;
 let preferred = || Reactive::of(move || TextInputTokens::current().width(size));
 let caption_width = (field.is_none() && has_caption).then(preferred);
 let frame_width = (field.is_none() && !has_caption).then(preferred);
@@ -215,11 +230,12 @@ let caption = match props.label_hidden {
     true => Reactive::default(),
     false => props.label.clone(),
 };
+let one_date = matches!(held, Held::Date(_));
 let picked_day = {
     let changed = Rc::clone(&changed);
     move |_: Date<Iso>| {
         changed();
-        if let Held::Date(_) = held {
+        if one_date {
             open.set(false);
         }
     }
@@ -233,10 +249,10 @@ let picked_range = {
 };
 let date_label = {
     let label = props.label.clone();
-    move |at: usize| match (held, at) {
-        (Held::Date(_), _) => label.get(),
-        (Held::Range(_), 0) => strings::text(strings::START_DATE),
-        (Held::Range(_), _) => strings::text(strings::END_DATE),
+    move |at: usize| match (one_date, at) {
+        (true, _) => label.get(),
+        (false, 0) => strings::text(strings::START_DATE),
+        (false, _) => strings::text(strings::END_DATE),
     }
 };
 let typed_dates: Vec<(usize, Parts)> = dates.iter().cloned().enumerate().collect();
@@ -273,8 +289,8 @@ captioned size:size label:caption placement:(props.label_placement) note:(props.
                 if let Some(range) = range
                     date_picker label:(props.label.clone()) range:range min:min max:max calendar:algorithm months:months size:size autofocus
                             unavailable:(props.unavailable.clone()) presets:(presets.get())
-                            on_select:(move |date: Date<Iso>| picked_day(date)) on_range:(move |range: DateRange| picked_range(range))
+                            on_change:(move |date: Date<Iso>| picked_day(date)) on_range_change:(move |range: DateRange| picked_range(range))
                 else if let Some(value) = value
                     date_picker label:(props.label.clone()) value:value min:min max:max calendar:algorithm months:months size:size autofocus
                             unavailable:(props.unavailable.clone()) presets:(presets.get())
-                            on_select:(move |date: Date<Iso>| picked_day(date))
+                            on_change:(move |date: Date<Iso>| picked_day(date))

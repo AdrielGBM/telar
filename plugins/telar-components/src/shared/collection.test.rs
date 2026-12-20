@@ -1,5 +1,4 @@
 use std::cell::RefCell;
-use std::collections::HashSet;
 
 use telar::{Container, ControlSize, Handler, LayoutScrollArea, LayoutStyle, box_item};
 
@@ -75,14 +74,14 @@ fn one_over(shown: RwSignal<Collection<Fruit>>) -> CollectionState<Fruit> {
 /// A state over what `shown` holds choosing many entries, every entry not disabled choosable, and the signal its entries chosen are kept in.
 fn many_over(
     shown: RwSignal<Collection<Fruit>>,
-) -> (CollectionState<Fruit>, RwSignal<HashSet<&'static str>>) {
-    let rows = signal(HashSet::new());
-    let selection = RowSelection::new(Some(Selection::Many { rows, active: None }));
+) -> (CollectionState<Fruit>, RwSignal<Vec<&'static str>>) {
+    let rows = signal(Vec::new());
+    let selection = RowSelection::new(Some(Selection::from(rows)));
     let state = CollectionState::new(move || shown.get(), selection, |_| true, places(), None);
     (state, rows)
 }
 
-fn chosen(many: RwSignal<HashSet<&'static str>>) -> Vec<&'static str> {
+fn chosen(many: RwSignal<Vec<&'static str>>) -> Vec<&'static str> {
     let mut chosen: Vec<&'static str> = many.get().into_iter().collect();
     chosen.sort();
     chosen
@@ -216,11 +215,8 @@ fn gestures_choose_by_key_and_pass_over_disabled_entries() {
 fn walking_with_shift_chooses_from_the_anchor_and_the_rule_says_what_can_be_chosen() {
     crate::test_support::fresh_layout_runtime();
     let shown = fruit(&["apple", "banana", "cherry", "date"]);
-    let many = signal(HashSet::new());
-    let selection = RowSelection::new(Some(Selection::Many {
-        rows: many,
-        active: None,
-    }));
+    let many = signal(Vec::new());
+    let selection = RowSelection::new(Some(Selection::from(many)));
     let state = CollectionState::new(
         {
             let shown = shown.clone();
@@ -243,9 +239,9 @@ type Grid = CollectionState<Fruit, GridCell<&'static str>>;
 fn grid_over(
     shown: RwSignal<Collection<Fruit>>,
     heard: Rc<RefCell<Vec<&'static str>>>,
-) -> (Grid, RwSignal<HashSet<&'static str>>) {
-    let rows = signal(HashSet::new());
-    let selection = RowSelection::new(Some(Selection::Many { rows, active: None }));
+) -> (Grid, RwSignal<Vec<&'static str>>) {
+    let rows = signal(Vec::new());
+    let selection = RowSelection::new(Some(Selection::from(rows)));
     let on_activate = Handler::from(move |key| heard.borrow_mut().push(key));
     let state = CollectionState::new(
         move || shown.get(),

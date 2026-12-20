@@ -4,7 +4,7 @@ element group
   element group
     element group
       element group
-        element group
+        element section
           clip 16,16 625x366 radius=12
             rect 16,16 625x366 fill=#f5f7fcff border=1 border-color=#dbdeedff radius=12
             element group

@@ -63,7 +63,7 @@ col theme:(icon_marks()) align:start gap:(gap_md(ControlSize::Regular)) pad:(gap
     row align:center gap:(gap_lg(ControlSize::Regular))
         tag label:"Frames" selected:(signal(true))
         tag label:"Components" selected:(signal(false))
-    select value:(signal(Some("PNG")))
+    select label:"Export format" label_hidden value:(signal(Some("PNG")))
         option value:"PNG" label:"PNG"
         option value:"SVG" label:"SVG"
         option value:"PDF" label:"PDF"
@@ -79,5 +79,6 @@ col theme:(icon_marks()) align:start gap:(gap_md(ControlSize::Regular)) pad:(gap
 [play]
 canvas.expect_toggled(by_role(Role::CheckBox).named("Snap to grid"), true)?;
 canvas.expect_toggled(by_role(Role::Button).named("Frames"), true)?;
+canvas.expect(by_role(Role::ComboBox).named("Export format"))?;
 canvas.expect_toggled(by_role(Role::Disclosure).containing("Stroke"), false)?;
 canvas.expect_accessible()?;

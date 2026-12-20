@@ -18,8 +18,8 @@ struct Mounted {
 }
 
 impl Mounted {
-    /// A text input for a query: the glass as its `leading`, called "Search" by its placeholder, and cleared through `on_clear`.
-    fn new(props: TextInputPropsBuilder) -> Self {
+    /// A text input for a query: the glass as its `leading`, its label hidden, "Search" as its placeholder, and cleared through `on_clear`.
+    fn new(props: TextInputPropsBuilder<telar::Reactive<String>>) -> Self {
         crate::test_support::fresh_layout_runtime();
         focus::clear();
         let value = signal(String::new());
@@ -27,6 +27,7 @@ impl Mounted {
         let (submitted, cleared) = (log.clone(), log.clone());
         let item = text_input(
             props
+                .label_hidden(true)
                 .value(value)
                 .placeholder(SEARCH)
                 .leading(Children::one(|| {
@@ -98,8 +99,8 @@ impl Mounted {
 }
 
 #[test]
-fn an_empty_query_input_is_called_by_its_placeholder_and_shows_only_its_glass() {
-    let mounted = Mounted::new(TextInputProps::props());
+fn an_empty_query_input_is_called_by_its_hidden_label_and_shows_only_its_glass() {
+    let mounted = Mounted::new(TextInputProps::props().label(SEARCH));
     assert_eq!(mounted.field().name, "Search");
     assert!(telar::testing::find_text(&mounted.tree, "Search"));
     assert_eq!(mounted.marks(), 1, "the magnifying glass");
@@ -130,7 +131,7 @@ fn a_query_brings_a_clear_button_that_empties_the_input_and_keeps_the_keyboard_t
 
 #[test]
 fn the_clear_button_is_no_tab_stop_and_a_reader_presses_it_by_its_name() {
-    let mut mounted = Mounted::new(TextInputProps::props());
+    let mut mounted = Mounted::new(TextInputProps::props().label(SEARCH));
     mounted.focus_field();
     mounted.type_text("main");
     let stops: Vec<Role> = focus::tab_order()
@@ -156,7 +157,7 @@ fn the_clear_button_is_no_tab_stop_and_a_reader_presses_it_by_its_name() {
 
 #[test]
 fn escape_clears_a_query_and_only_then_lets_the_input_go() {
-    let mut mounted = Mounted::new(TextInputProps::props());
+    let mut mounted = Mounted::new(TextInputProps::props().label(SEARCH));
     mounted.focus_field();
     mounted.type_text("kite");
     mounted.send(named(NamedKey::Escape));
@@ -177,7 +178,7 @@ fn escape_clears_a_query_and_only_then_lets_the_input_go() {
 
 #[test]
 fn enter_submits_the_query_as_it_stands() {
-    let mut mounted = Mounted::new(TextInputProps::props());
+    let mut mounted = Mounted::new(TextInputProps::props().label(SEARCH));
     mounted.focus_field();
     mounted.type_text("telar");
     mounted.send(named(NamedKey::Enter));
@@ -188,7 +189,7 @@ fn enter_submits_the_query_as_it_stands() {
 fn a_list_under_the_input_hears_its_keys_first() {
     let heard = Rc::new(RefCell::new(Vec::new()));
     let sink = heard.clone();
-    let mut mounted = Mounted::new(TextInputProps::props().on_key(Rc::new(
+    let mut mounted = Mounted::new(TextInputProps::props().label(SEARCH).on_key(Rc::new(
         move |key: &Key, _modifiers: ModifiersState| {
             sink.borrow_mut().push(format!("{key:?}"));
             matches!(key, Key::Named(NamedKey::ArrowDown | NamedKey::Escape))
@@ -209,7 +210,7 @@ fn a_list_under_the_input_hears_its_keys_first() {
 #[test]
 fn the_focus_id_is_published_and_requesting_it_focuses_the_line() {
     let published = signal(None);
-    let _mounted = Mounted::new(TextInputProps::props().focus_id(published));
+    let _mounted = Mounted::new(TextInputProps::props().label(SEARCH).focus_id(published));
     let id = published.get().expect("the input publishes its id");
     focus::request(id);
     assert!(focus::text_entry_focused());
@@ -220,7 +221,7 @@ fn an_input_without_on_clear_keeps_its_text_and_draws_no_clear_button() {
     crate::test_support::fresh_layout_runtime();
     focus::clear();
     let value = signal(String::from("kite"));
-    let item = text_input(TextInputProps::props().label("Name").value(value).build()).unwrap();
+    let item = text_input(TextInputProps::props().label(SEARCH).value(value).build()).unwrap();
     lay_out(item.layout_node(), 400.0, 200.0);
     let mut tree = ComponentList::new(item);
     let read = |tree: &ComponentList| telar::inspect::snapshot(&tree.commands());

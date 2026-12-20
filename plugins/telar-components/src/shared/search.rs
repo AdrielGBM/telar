@@ -78,6 +78,8 @@ pub(crate) fn head(
     let input = text_input(
         TextInputProps::props()
             .value(query)
+            .label(searching.placeholder.clone())
+            .label_hidden(true)
             .placeholder(searching.placeholder.clone())
             .size(size)
             .on_key(Rc::new(move |key: &Key, _| keys(key)))
@@ -175,8 +177,13 @@ fn status(
                 Said::Loading => (
                     Reactive::of(|| strings::text(strings::LOADING)),
                     Children::one(move || {
-                        let spinner =
-                            crate::spinner(crate::SpinnerProps::props().size(size).build())?;
+                        let spinner = crate::spinner(
+                            crate::SpinnerProps::props()
+                                .label(Reactive::of(|| strings::text(strings::LOADING)))
+                                .label_hidden(true)
+                                .size(size)
+                                .build(),
+                        )?;
                         let shown = telar::Container::new(LayoutStyle::row(), vec![spinner])?;
                         Ok(box_item(telar::Accessible::a11y_hidden(shown)))
                     }),

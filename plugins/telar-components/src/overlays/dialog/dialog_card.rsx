@@ -13,11 +13,11 @@ pub(crate) struct Props {
     /// The card's heading, shown beside its Close, and its name to a reader.
     #[props(into)]
     pub title: Reactive<String>,
-    /// Where the title sits in the page's outline: 1 for the page's own title, down to 6; a number outside is the nearest of the two.
-    pub heading_level: u8,
+    /// Where the title sits in the page's outline, [`HeadingLevel::One`] the page's own title.
+    pub heading_level: HeadingLevel,
     /// Drawn quiet under the title, and what a reader hears the card described by. `None` (the default) draws and says nothing.
-    #[props(some, into, default)]
-    pub description: Option<Reactive<String>>,
+    #[props(into, default)]
+    pub description: Reactive<Option<String>>,
     /// What a reader hears the card as, and whether it draws a Close.
     #[props(default)]
     pub kind: DialogKind,
@@ -39,9 +39,6 @@ pub(crate) struct Props {
     /// The name of the Close. `None` (the default) uses the localized `telar_components.close` message.
     #[props(some, into, default)]
     pub close_label: Option<Reactive<String>>,
-    /// The card's surface color. `None` (the default) is the theme's `surface`.
-    #[props(some, into, default)]
-    pub color: Option<Reactive<Color>>,
     /// Amends the paint of the card.
     #[props(some, default)]
     pub style: Option<SurfaceAmendment>,
@@ -90,10 +87,6 @@ let close_label = {
     let label = props.close_label.clone();
     move || label.as_ref().map_or_else(|| strings::text(strings::CLOSE), |label| label.get())
 };
-let described = {
-    let description = props.description.clone();
-    move || description.as_ref().map(|description| description.get())
-};
 let card = signal(Rect::default());
 let top = signal(Rect::default());
 let held = signal(Rect::default());
@@ -123,11 +116,11 @@ if let Some(whole) = props.whole {
 [view]
 col gap:(shared::gap_lg(size)) pad_top:($props.pad + $props.clear.top) pad_bottom:($props.pad + $props.clear.bottom)
         pad_start:($props.pad + $props.clear.start) pad_end:($props.pad + $props.clear.end)
-        fill:(shared::resolve(&props.color, shared::surface)) stroke:(shared::border())
+        fill:(shared::surface()) stroke:(shared::border())
         stroke_width:(shared::border_width()) radius_top_left:(corners.get().top_left)
         radius_top_right:(corners.get().top_right) radius_bottom_right:(corners.get().bottom_right)
         radius_bottom_left:(corners.get().bottom_left)
-        surface:(props.style.clone()) role:(kind.role()) takes_focus a11y_label:$props.title described:(described()) input_opaque
+        surface:(props.style.clone()) role:(kind.role()) takes_focus a11y_label:$props.title described:($props.description) input_opaque
         translate_x:($props.shift.x) translate_y:($props.shift.y)
         drag_threshold:(telar::DRAG_THRESHOLD) on_drag:props.on_drag on_drag_end:props.on_drag_end
         presence:(presence) track_rect:card
@@ -146,8 +139,8 @@ col gap:(shared::gap_lg(size)) pad_top:($props.pad + $props.clear.top) pad_botto
                     if kind.shows_close()
                         button icon:Mark::Close label:(close_label()) variant:ghost tone:ink size:size
                                 on_press:(props.on_close.clone())
-                if let Some(description) = props.description.clone()
-                    text "{$description}" color:(shared::muted()) a11y:hidden
+                if let Some(description) = $props.description
+                    text "{description}" color:(shared::muted()) a11y:hidden
     if props.children.is_handed()
         scroll shrink:1 a11y_label:$props.title
             col gap:(shared::gap_lg(size)) focus_start track_rect:held

@@ -12,7 +12,7 @@ use super::*;
 use crate::layout::list::list::{GroupProps, ItemProps, ListTokens, group, item};
 use crate::overlays::menu::context_menu::{ContextMenuProps, context_menu, is_context_menu_key};
 use crate::overlays::menu::menu::{MenuProps, menu};
-use crate::shared::declared_rows::{Rows, RowsSink};
+use crate::shared::declared_rows::{NoKey, Rows, RowsSink};
 use crate::test_support::{drawn, fresh_layout_runtime};
 use crate::{SeparatorProps, separator};
 use telar::focus::Role;
@@ -28,7 +28,7 @@ const WINDOW: Rect = Rect {
 #[derive(Clone)]
 enum Line {
     Row(&'static str),
-    Hinted(&'static str, &'static str),
+    Detailed(&'static str, &'static str),
     Disabled(&'static str),
     Rule,
     Heading(&'static str),
@@ -37,7 +37,7 @@ enum Line {
 
 type Said = Rc<RefCell<Vec<String>>>;
 
-fn written(lines: Vec<Line>, said: &Said) -> Rows<String> {
+fn written(lines: Vec<Line>, said: &Said) -> Rows<NoKey> {
     let said = said.clone();
     markup(move |rows| {
         for line in &lines {
@@ -47,7 +47,7 @@ fn written(lines: Vec<Line>, said: &Said) -> Rows<String> {
     })
 }
 
-fn declared(rows: &mut RowsSink<String>, line: &Line, said: &Said) -> Result<(), LayoutError> {
+fn declared(rows: &mut RowsSink<NoKey>, line: &Line, said: &Said) -> Result<(), LayoutError> {
     let picked = |name: &'static str| {
         let said = said.clone();
         move || said.borrow_mut().push(name.to_string())
@@ -57,10 +57,10 @@ fn declared(rows: &mut RowsSink<String>, line: &Line, said: &Said) -> Result<(),
             let row = ItemProps::props().label(name).on_press(picked(name));
             MarkupCall::call(rows, row.build(), item)
         }
-        Line::Hinted(name, hint) => {
+        Line::Detailed(name, detail) => {
             let row = ItemProps::props()
                 .label(name)
-                .hint(hint)
+                .detail(detail)
                 .on_press(picked(name));
             MarkupCall::call(rows, row.build(), item)
         }
@@ -88,7 +88,7 @@ fn declared(rows: &mut RowsSink<String>, line: &Line, said: &Said) -> Result<(),
 /// copiar · rule · [disabled] pegar · más ▸ hondo: the menu most of these tests open.
 fn sample() -> Vec<Line> {
     vec![
-        Line::Hinted("copiar", "ctrl+c"),
+        Line::Detailed("copiar", "ctrl+c"),
         Line::Rule,
         Line::Disabled("pegar"),
         Line::Sub("más", vec![Line::Row("hondo")]),
@@ -539,16 +539,28 @@ fn the_labels_line_up_when_one_row_carries_a_tick() {
     assert_eq!(left_of("Modo"), left_of("Reglas"));
 }
 
+/// The modes the submenu of the test that reports a key chooses between.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+enum Mode {
+    System,
+    Light,
+    Dark,
+}
+
 /// A row committed in a submenu tells the menu's `on_activate` its key, wherever it stands, and closes the whole menu.
 #[test]
 fn a_row_committed_in_a_submenu_reports_its_key_to_the_menu() {
     fresh_layout_runtime();
     focus::clear();
-    let picked = telar::signal(Vec::<String>::new());
+    let picked = telar::signal(Vec::<Mode>::new());
     let rows = markup(|rows| {
         let modes = markup(|rows| {
-            for name in ["Sistema", "Claro", "Oscuro"] {
-                let mode = ItemProps::props().key(name.to_lowercase()).label(name);
+            for (mode, name) in [
+                (Mode::System, "Sistema"),
+                (Mode::Light, "Claro"),
+                (Mode::Dark, "Oscuro"),
+            ] {
+                let mode = ItemProps::props().key(mode).label(name);
                 MarkupCall::call(rows, mode.build(), item)?;
             }
             Ok(())
@@ -574,7 +586,7 @@ fn a_row_committed_in_a_submenu_reports_its_key_to_the_menu() {
     route(&mut tree, &named(NamedKey::End));
     route(&mut tree, &named(NamedKey::Enter));
     settle(&tree);
-    assert_eq!(picked.get(), ["oscuro"]);
+    assert_eq!(picked.get(), [Mode::Dark]);
     assert!(lists().is_empty(), "the whole menu closed");
 }
 
@@ -806,7 +818,7 @@ fn both_openers_open_the_same_panel() {
     let window = Rect::new(0.0, 0.0, 800.0, 600.0);
     let lines = || {
         vec![
-            Line::Hinted("copiar", "ctrl+c"),
+            Line::Detailed("copiar", "ctrl+c"),
             Line::Rule,
             Line::Heading("más"),
             Line::Disabled("pegar"),
@@ -1092,7 +1104,7 @@ fn a_menu_s_tokens_win_over_the_theme_s_and_its_style_amends_the_panel() {
     assert_eq!(drawn(Role::MenuItem)[0].height, 36.0);
 }
 
-/// A panel is as wide as its widest row, so a long label and the hint beside it are both said in full, and never narrower than its tokens' width.
+/// A panel is as wide as its widest row, so a long label and the detail beside it are both said in full, and never narrower than its tokens' width.
 #[test]
 fn a_panel_widens_to_its_widest_row() {
     fresh_layout_runtime();
@@ -1104,9 +1116,9 @@ fn a_panel_widens_to_its_widest_row() {
                 .target(crate::test_support::asked(crate::MenuPlace::At((0.0, 0.0))))
                 .within(WINDOW)
                 .children(written(
-                    vec![Line::Hinted(
+                    vec![Line::Detailed(
                         "a rather long label here",
-                        "and a long hint too",
+                        "and a long detail too",
                     )],
                     &said,
                 ))
@@ -1456,7 +1468,7 @@ fn right_to_left_the_arrows_open_and_close_a_submenu_the_other_way() {
 }
 
 /// A context menu of `rows`, asked for at a point in [`WINDOW`], laid out and drawn.
-fn opened_with(rows: Rows<String>) -> Scoped<ComponentList> {
+fn opened_with(rows: Rows<NoKey>) -> Scoped<ComponentList> {
     fresh_layout_runtime();
     focus::clear();
     let tree = scoped(|| {

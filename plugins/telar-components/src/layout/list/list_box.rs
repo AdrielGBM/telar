@@ -29,7 +29,7 @@ const OVERSCAN: usize = 4;
 ///
 /// It fills the height its parent gives it and scrolls within it. A row stands at [`ListTokens::row_height`] of the list's size, unless [`wrap`](Self::wrap) lets it grow, and a heading and a rule stand as tall as they draw; each is measured once built and stands at the row height until then. A rule shows only between rows, never before the first or after the last, and once where several meet.
 ///
-/// A row draws what sits in its item's `leading`, its `label`, its `hint` and what sits in its `trailing`, at the list's size, muted while it is disabled and in its `tone` where it has one; every row keeps the `leading` column once one row has something there, so the labels line up, and a group's heading lines up with them. A reader hears the row by its label, described by its hint, told whether it is chosen and disabled, and where it sits among the rows of its group, inside a group named by the group's heading; what the row draws is not heard. What makes an item a toggle or a command in a menu, its `selected`, `on_press` and `shortcut`, means nothing in a list.
+/// A row draws what sits in its item's `leading`, its `label`, its `detail` and what sits in its `trailing`, at the list's size, muted while it is disabled and in its `tone` where it has one; every row keeps the `leading` column once one row has something there, so the labels line up, and a group's heading lines up with them. A reader hears the row by its label, described by its detail, told whether it is chosen and disabled, and where it sits among the rows of its group, inside a group named by the group's heading; what the row draws is not heard. What makes an item a toggle or a command in a menu, its `selected`, `on_press` and `shortcut`, means nothing in a list.
 ///
 /// The keyboard walks a cursor over the rows, passing over headings, rules and disabled rows: the arrows, going round at either end, Home and End, Page Up and Page Down, and type-ahead on the rows' labels. Enter, Space or a press chooses the row it is on. Bound to a [`Selection::Many`], the list says it takes several rows, each row says whether it is one of them, and Shift, Ctrl (Command on a Mac) and Space choose them as [`Selection::Many`] says. Enter, or a second press on a row soon after the first, activates it as well, telling [`on_activate`](Self::on_activate).
 #[derive(Props)]
@@ -38,7 +38,7 @@ pub struct ListProps<K: RowKey> {
     #[props(default)]
     pub children: Rows<K>,
     /// The rows chosen, by key, and how many can be: one ([`Selection::One`]) or any number ([`Selection::Many`]). `None` (the default) chooses one row at a time, kept by the list itself.
-    #[props(some, default)]
+    #[props(some, into, default)]
     pub selection: Option<Selection<K>>,
     /// Fired with the key of a row acted on: Enter on it, or a second press on it soon after a first, each choosing it alone. A disabled row is never activated.
     #[props(some, default)]
@@ -49,9 +49,9 @@ pub struct ListProps<K: RowKey> {
     /// Whether a row may run onto more lines than one: its label wraps at the row's width instead of being cut off where the row ends, the row growing to hold it. Off (the default), every row is one row height tall.
     #[props(default)]
     pub wrap: bool,
-    /// What a reader calls the list.
-    #[props(some, into, default)]
-    pub label: Option<Reactive<String>>,
+    /// What a reader calls the list: "Layers", "Recent files".
+    #[props(into)]
+    pub label: Reactive<String>,
     /// What the list says while it has no rows and [`empty`](Self::empty) builds nothing, and a reader hears as a status. `None` (the default) uses the localized `telar_components.nothing_to_show` message.
     #[props(some, into, default)]
     pub empty_label: Option<Reactive<String>>,
@@ -119,10 +119,7 @@ pub fn list<K: RowKey>(props: ListProps<K>) -> Result<Box<dyn LayoutItem>, Layou
     };
     list.state
         .set_keyboard(scroll.focus_id().map(KeyboardOn::Rows));
-    let scroll = match label {
-        Some(label) => box_item(scroll.a11y_label(move || label.get())),
-        None => box_item(scroll),
-    };
+    let scroll = box_item(scroll.a11y_label(move || label.get()));
     with_empty_state(
         size,
         scroll,
@@ -376,8 +373,11 @@ impl<K: RowKey> Options<K> {
         let id = row.id.clone();
         let tone = toned(item.tone.clone());
         let tint = tone.clone().or_else(|| self.color.clone());
-        let (label, hint, disabled) =
-            (item.label.clone(), item.hint.clone(), item.disabled.clone());
+        let (label, detail, disabled) = (
+            item.label.clone(),
+            item.detail.clone(),
+            item.disabled.clone(),
+        );
         let content = self.content(&id, item, tone)?;
         let washed = matches!(self.host, Host::Dropped(_));
         let paint = |hovered: bool| {
@@ -425,7 +425,7 @@ impl<K: RowKey> Options<K> {
                     .then(|| cursor_ring(&options.color))
             }
         };
-        let described = move || hint.as_ref().map(Reactive::get);
+        let described = move || detail.as_ref().map(Reactive::get);
         let places = self.state.places().clone();
         let row_box = move || {
             let size = places.size();
@@ -454,7 +454,7 @@ impl<K: RowKey> Options<K> {
         Ok(box_item(built))
     }
 
-    /// What an option draws of its `item`, at the list's size, in the color `tone` names where it names one: its leading column, its label taking the room the row has and broken as the list wraps, muted while it is disabled, the characters a search matched drawn strong in the list's color or the theme's accent, its hint after it, quiet, and its trailing. A reader hears the option by its label and hint, so none of it is heard.
+    /// What an option draws of its `item`, at the list's size, in the color `tone` names where it names one: its leading column, its label taking the room the row has and broken as the list wraps, muted while it is disabled, the characters a search matched drawn strong in the list's color or the theme's accent, its detail after it, quiet, and its trailing. A reader hears the option by its label and detail, so none of it is heard.
     fn content(
         self: &Rc<Self>,
         id: &RowId<K>,
@@ -466,7 +466,7 @@ impl<K: RowKey> Options<K> {
             disabled,
             leading,
             trailing,
-            hint,
+            detail,
             ..
         } = item;
         let size = self.state.places().size();
@@ -510,9 +510,9 @@ impl<K: RowKey> Options<K> {
             box_item(leading),
             box_item(ClippedItem::new(box_item(text), Clip::both())),
         ];
-        if let Some(hint) = hint {
+        if let Some(detail) = detail {
             drawn.push(box_item(Text::declaring(
-                move || hint.get(),
+                move || detail.get(),
                 LayoutStyle::new().flex_shrink(0.0),
                 move |t| {
                     shared::quiet(size, t, shared::CAPTION_RATIO).with_text_wrap(TextWrap::NoWrap)

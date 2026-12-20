@@ -58,22 +58,6 @@ move || long
                     move |__m| { let expanded = ::core::clone::Clone::clone(&expanded); let concept = ::core::clone::Clone::clone(&concept); let long = ::core::clone::Clone::clone(&long); 
                         if long {
                             {
-                                let __recipe_title = markup(
-                                    {
-                                        let concept = concept.clone();
-                                    move |__m| {
-                                        let __text_0 = {
-                                            Text::declaring(
-                                                { let concept = concept.clone(); move || format!("{}", concept.file) },
-                                                LayoutStyle::new(),
-                                                move |__inherited: TextStyle| __inherited.with_clamp(const { ::core::num::NonZeroU16::new(1).unwrap() }, true),
-                                            )?
-                                        };
-                                        MarkupNode::node(__m, __text_0);
-                                        Ok(())
-                                    }
-                                    }
-                                );
                                 let __recipe_footer = markup(
                                     {
                                         let expanded = expanded.clone();
@@ -83,31 +67,13 @@ move || long
                                     }
                                     }
                                 );
-                                MarkupCallKeys::call_with_keys(__m, ::telar::in_flow(CodeViewProps::props().__follow_code({ let concept = concept.clone(); move || concept.source }).__forward_language(CodeLanguage::Rsx).__follow_label({ let concept = concept.clone(); move || concept.file }).title(__recipe_title).footer(__recipe_footer).build()), code_view, { let expanded = expanded.clone(); move |__node_1: Box<dyn LayoutItem>| {
+                                MarkupCallKeys::call_with_keys(__m, ::telar::in_flow(CodeViewProps::props().__follow_code({ let concept = concept.clone(); move || concept.source }).__forward_language(CodeLanguage::Rsx).__follow_label({ let concept = concept.clone(); move || concept.file }).__follow_title({ let concept = concept.clone(); move || concept.file }).footer(__recipe_footer).build()), code_view, { let expanded = expanded.clone(); move |__node_1: Box<dyn LayoutItem>| {
                             place_item(__node_1.layout_node(), { let expanded = expanded.clone(); move |__style: LayoutStyle| __style.declaring_if((&::telar::Handed(if expanded.get() { SizeDimension::Auto } else { SizeDimension::Px(CAPPED_HEIGHT) })).declared(), |__s, __v| __s.max_height(__v)) });
                                 Ok(__node_1)
                             } })?;
                             }
                         } else {
-                            {
-                                let __recipe_title = markup(
-                                    {
-                                        let concept = concept.clone();
-                                    move |__m| {
-                                        let __text_1 = {
-                                            Text::declaring(
-                                                { let concept = concept.clone(); move || format!("{}", concept.file) },
-                                                LayoutStyle::new(),
-                                                move |__inherited: TextStyle| __inherited.with_clamp(const { ::core::num::NonZeroU16::new(1).unwrap() }, true),
-                                            )?
-                                        };
-                                        MarkupNode::node(__m, __text_1);
-                                        Ok(())
-                                    }
-                                    }
-                                );
-                                MarkupCall::call(__m, CodeViewProps::props().__follow_code({ let concept = concept.clone(); move || concept.source }).__forward_language(CodeLanguage::Rsx).__follow_label({ let concept = concept.clone(); move || concept.file }).title(__recipe_title).build(), code_view)?;
-                            }
+                            MarkupCall::call(__m, CodeViewProps::props().__follow_code({ let concept = concept.clone(); move || concept.source }).__forward_language(CodeLanguage::Rsx).__follow_label({ let concept = concept.clone(); move || concept.file }).__follow_title({ let concept = concept.clone(); move || concept.file }).build(), code_view)?;
                         }
                         Ok(())
                     }
@@ -117,7 +83,7 @@ move || long
             }
             }
         );
-        card(CardProps::props().__follow_title({ let concept = concept.clone(); move || concept.title }).heading_level(::telar::Int(2)).__follow_description({ let concept = concept.clone(); move || concept.about }).children(__recipe_children).build())?
+        card(CardProps::props().__follow_title({ let concept = concept.clone(); move || concept.title }).__forward_heading_level(HeadingLevel::Two).__follow_description({ let concept = concept.clone(); move || concept.about }).children(__recipe_children).build())?
     };
     Ok(Box::new(__node_0))
 }
@@ -136,10 +102,10 @@ pub fn concept_frame_preview_0(__preview: &::telar::preview::PreviewCtx) -> Resu
 pub const CONCEPT_FRAME_PREVIEW_ENTRIES: &[::telar::preview::PreviewEntry] = &[
     ::telar::preview::PreviewEntry::new(concat!(env!("CARGO_CRATE_NAME"), "--concept_frame--concept-frame"), "concept_frame", "Concept frame", concept_frame_preview_0)
         .package(env!("CARGO_PKG_NAME"))
-        .location(concat!(env!("CARGO_MANIFEST_DIR"), "/src/core/concept_frame.rsx"), 33)
+        .location(concat!(env!("CARGO_MANIFEST_DIR"), "/src/core/concept_frame.rsx"), 31)
         .title("Sandbox/Concept frame")
         .docs("A concept of the guide: its explanation over its live example, then the `.rsx` file that makes it.")
-        .source("[preview \"Concept frame\" matrix:(mode:[modern midnight])]\nconcept_frame concept:(&crate::features::layout::pages::FLEX.concepts[0])", &[::telar::preview::SourceSpan::new(0, 131, 33)])
+        .source("[preview \"Concept frame\" matrix:(mode:[modern midnight])]\nconcept_frame concept:(&crate::features::layout::pages::FLEX.concepts[0])", &[::telar::preview::SourceSpan::new(0, 131, 31)])
         .props(<ConceptFrameProps as ::telar::preview::HasPropsSchema>::schema)
         .layout(::telar::preview::Layout::Padded)
         .matrix(::telar::preview::Matrix::Axes(&[::telar::preview::Axis::Mode(&["modern", "midnight"])])),

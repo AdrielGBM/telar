@@ -57,8 +57,12 @@ impl ThemeTokens for Distinct {
 }
 
 /// A text input for a query, as the catalog's places for one draw it: the glass as its `leading` and a clear button.
-fn searching(size: ControlSize) -> crate::controls::text_input::text_input::TextInputPropsBuilder {
+fn searching(
+    size: ControlSize,
+) -> crate::controls::text_input::text_input::TextInputPropsBuilder<telar::Reactive<String>> {
     crate::TextInputProps::props()
+        .label("Search")
+        .label_hidden(true)
         .placeholder("Search")
         .leading(Children::one(move || {
             crate::glyph(
@@ -87,6 +91,8 @@ fn probes() -> Vec<Probe> {
             build: |size| {
                 crate::text_input(
                     crate::TextInputProps::props()
+                        .label("Name")
+                        .label_hidden(true)
                         .placeholder("Name")
                         .size(size)
                         .build(),
@@ -104,6 +110,8 @@ fn probes() -> Vec<Probe> {
             build: |size| {
                 crate::text_input(
                     crate::TextInputProps::props()
+                        .label("Name")
+                        .label_hidden(true)
                         .multiline(true)
                         .rows(1)
                         .size(size)
@@ -117,6 +125,8 @@ fn probes() -> Vec<Probe> {
             build: |size| {
                 crate::combobox(
                     crate::ComboboxProps::<&'static str>::props()
+                        .label("Choice")
+                        .label_hidden(true)
                         .size(size)
                         .children(two_choices())
                         .build(),
@@ -129,6 +139,8 @@ fn probes() -> Vec<Probe> {
             build: |size| {
                 crate::select(
                     crate::SelectProps::<&'static str>::props()
+                        .label("Choice")
+                        .label_hidden(true)
                         .size(size)
                         .children(two_choices())
                         .build(),
@@ -152,7 +164,15 @@ fn probes() -> Vec<Probe> {
         },
         Probe {
             name: "number_input",
-            build: |size| crate::number_input(crate::NumberInputProps::props().size(size).build()),
+            build: |size| {
+                crate::number_input(
+                    crate::NumberInputProps::props()
+                        .label("Amount")
+                        .label_hidden(true)
+                        .size(size)
+                        .build(),
+                )
+            },
             surface: Surface::Root,
         },
     ];
@@ -435,7 +455,7 @@ fn two_choices() -> crate::Rows<&'static str> {
     crate::test_support::options([("cut", "Cut"), ("copy", "Copy")])
 }
 
-fn two_items(size: ControlSize) -> crate::Rows<String> {
+fn two_items(size: ControlSize) -> crate::Rows<crate::NoKey> {
     telar::markup(move |rows| {
         for label in ["Cut", "Copy"] {
             let row = crate::ItemProps::props().label(label).size(size).build();
@@ -460,6 +480,8 @@ fn row_probes() -> Vec<Rows> {
         build: |size| {
             crate::select(
                 crate::SelectProps::<&'static str>::props()
+                    .label("Choice")
+                    .label_hidden(true)
                     .size(size)
                     .children(two_choices())
                     .build(),
@@ -474,6 +496,8 @@ fn row_probes() -> Vec<Rows> {
             build: |size| {
                 crate::combobox(
                     crate::ComboboxProps::<&'static str>::props()
+                        .label("Choice")
+                        .label_hidden(true)
                         .size(size)
                         .children(two_choices())
                         .build(),
@@ -670,6 +694,8 @@ fn panel_probes() -> Vec<Panel> {
             let mut tree = shown(|| {
                 crate::select(
                     crate::SelectProps::<&'static str>::props()
+                        .label("Choice")
+                        .label_hidden(true)
                         .children(two_choices())
                         .build(),
                 )
@@ -777,6 +803,7 @@ fn panel_probes() -> Vec<Panel> {
                 shown(|| {
                     crate::command_menu(
                         crate::CommandMenuProps::props()
+                            .label("Commands")
                             .control(telar::signal(true))
                             .children(crate::test_support::menu_items(&["Save"]))
                             .build(),
@@ -792,6 +819,7 @@ fn panel_probes() -> Vec<Panel> {
             shown(|| {
                 crate::code_view(
                     crate::CodeViewProps::props()
+                        .label("Code")
                         .code("fn main() {}")
                         .copyable(false)
                         .build(),
@@ -927,6 +955,7 @@ fn pointed() -> Vec<Pointed> {
             build: |size| {
                 crate::toggle_group(
                     crate::ToggleGroupProps::props()
+                        .label("Align")
                         .value(telar::signal(None::<i32>))
                         .children(telar::Children::new(|| {
                             Ok(vec![

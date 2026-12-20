@@ -83,7 +83,7 @@ canvas.expect(by_role(Role::Button).named("Copied"))?;
 canvas.expect_text(SHARE_LINK)?;
 
 [preview "Search" args(query:String::new()) tags:[stateful] matrix:themes]
-text_input value:query placeholder:(strings::text(strings::SEARCH)) width:280 on_submit:(|| {}) on_clear:(|| {})
+text_input label:(strings::text(strings::SEARCH)) label_hidden value:query placeholder:(strings::text(strings::SEARCH)) width:280 on_submit:(|| {}) on_clear:(|| {})
     glyph slot:"leading" shape:Mark::Search
 
 [play]
@@ -183,7 +183,7 @@ col node_id:frame
     text_input label:"Departure" value:text width:300
         popover slot:"trailing" label:"Departure" anchor:frame align:(AnchorAlign::Center)
             button slot:"trigger" icon:Mark::Calendar label:"Choose date and time" variant:ghost tone:ink
-            date_picker label:"Date" value:day on_select:(move |picked: Date<Iso>| text.set(when(Some(picked), time.get())))
+            date_picker label:"Date" value:day on_change:(move |picked: Date<Iso>| text.set(when(Some(picked), time.get())))
             time_input label:"Time" value:time on_change:(move |now: Option<Time>| text.set(when(day.get(), now)))
 
 [play]

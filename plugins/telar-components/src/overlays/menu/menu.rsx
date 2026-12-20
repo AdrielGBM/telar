@@ -5,9 +5,10 @@ use std::rc::Rc;
 use crate::overlays::menu::menu_panel::{self, Config, Spec};
 use crate::shared;
 use crate::shared::collection::Mode;
-use crate::shared::declared_rows::Rows;
+use crate::shared::declared_rows::{NoKey, Rows};
 use crate::shared::dropdown;
 use crate::shared::popup;
+use crate::shared::rows::RowKey;
 use crate::shared::search::Searching;
 use crate::shared::trigger::TriggerContext;
 use crate::strings;
@@ -29,7 +30,7 @@ pub struct MenuTokens {
     pub border: Option<Color>,
     /// A row's label. `None` is the ink the menu inherits.
     pub label: Option<Color>,
-    /// A hint, a submenu's mark, and a disabled row's label. `None` is the theme's `muted`.
+    /// A detail, a submenu's mark, and a disabled row's label. `None` is the theme's `muted`.
     #[token(or = shared::muted)]
     pub faint: Option<Color>,
     /// Behind the row under the pointer or the keyboard. `None` is the theme's `highlight_low`, tinted by a `menu`'s `tone`.
@@ -88,10 +89,10 @@ impl MenuTokens {
 /// A menu of rows dropped under the control in its `trigger` slot: a [`button`](crate::button), which a press opens and shuts it with, as Enter, Space and the downward arrow do, the arrow landing on the first row. The button draws the mark that says it drops something, unless it is drawn as an icon, and a reader hears it as a button that opens a menu.
 ///
 /// Committing a row, with a press, Enter or Space, closes the menu, tells `on_activate` the row's key where it has one, and runs the row's own `on_press`; Escape or a press away closes it too, and the keyboard goes back to the button. Unlike `select`, a menu holds no bound selection: its rows are one-shot actions, or toggles that carry their own state. Its rows are declared rather than built: each panel builds its rows as it opens, and only those on screen.
-pub struct Props {
-    /// Fired with the key of a row committed, at any depth, that its `key:`, or the `key` of the loop it is written in, names: after the menu has closed and before the row's own `on_press`. A row given no key runs its `on_press` alone.
-    #[props(some, default)]
-    pub on_activate: Option<Handler<fn(String)>>,
+pub struct Props<K: RowKey = NoKey> {
+    /// Fired with the key of a row committed, at any depth, that its `key:`, or the `key` of the loop it is written in, names: after the menu has closed and before the row's own `on_press`. A row given no key runs its `on_press` alone. The key is a `K`, which the closure handed here says, so in Rust it is set before the rows, as a `.rsx` call hands its rows last; with none, the rows are keyed by [`NoKey`](crate::NoKey), which has no value, so none takes a `key:`.
+    #[props(some, default, retypes)]
+    pub on_activate: Option<Handler<fn(K)>>,
     /// Which side of what it opens from it opens on, [`Side::Below`] by default; [`Side::Start`] and [`Side::End`] follow the way the surface reads. It opens on the other side where that one has no room.
     #[props(default = Side::Below)]
     pub side: Side,
@@ -118,9 +119,9 @@ pub struct Props {
     pub empty_label: Option<Reactive<String>>,
     /// What the menu drops from: a [`button`](crate::button), which the menu makes the one that opens it.
     pub trigger: Children,
-    /// The rows: [`item`](crate::item), [`separator`](crate::separator), [`group`](crate::group) and [`submenu`](crate::submenu), keyed by a `String` where a row's `key:` names it.
+    /// The rows: [`item`](crate::item), [`separator`](crate::separator), [`group`](crate::group) and [`submenu`](crate::submenu), keyed by the `K` its `on_activate` takes where a row's `key:` names it.
     #[props(default)]
-    pub children: Rows<String>,
+    pub children: Rows<K>,
 }
 
 // Refused where the menu is written, as a list refuses its rows, rather than as it first opens.
@@ -140,7 +141,9 @@ let opener = {
     TriggerContext::menu(
         open,
         move |key: &Key| match key {
-            Key::Named(NamedKey::ArrowDown) if !open.peek() && telar::modifiers().is_plain() => {
+            Key::Named(NamedKey::ArrowDown)
+                if !open.peek() && telar::modifiers().is_plain() =>
+            {
                 seed.set(true);
                 open.set(true);
                 true

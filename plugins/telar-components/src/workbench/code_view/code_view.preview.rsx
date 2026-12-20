@@ -1,5 +1,7 @@
 [logic]
-use crate::workbench::code_view::listing::{CodeLanguage, CodeMark, CodeSpan, LineMark, TokenKind};
+use crate::workbench::code_view::listing::{
+    CodeLanguage, CodeMark, CodeSpan, LineMark, TokenKind,
+};
 use telar::preview::{by_role, by_text};
 use telar::{Role, Tone};
 
@@ -56,23 +58,22 @@ fn tall_log() -> String {
 Source shown as it is written: token colors its language or its caller worked out, line numbers, lines a change added or removed, and what a checker said about a stretch of a line, under it.
 
 [preview "Default" matrix:themes]
-code_view code:EXPORT spans:(export_spans()) size:regular on_copy:(|_| {}) line_marks:(vec![(3, LineMark::Highlight(Tone::Accent))])
+code_view label:"Code view" code:EXPORT spans:(export_spans()) size:regular on_copy:(|_| {}) line_marks:(vec![(3, LineMark::Highlight(Tone::Accent))])
 
 [play]
+canvas.expect(by_role(Role::Section).named("Code view"))?;
 canvas.expect(by_role(Role::Button).named("Copy"))?;
 canvas.click(by_role(Role::Button).named("Copy"))?;
 canvas.expect_action("on_copy", 1)?;
 
 [preview "A .rsx file" matrix:themes]
-code_view code:COUNTER language:(CodeLanguage::Rsx)
-    text "counter.rsx" slot:"title" lines:1 ellipsis
+code_view label:"Counter component" code:COUNTER language:(CodeLanguage::Rsx) title:"counter.rsx"
 
 [play]
 canvas.expect(by_text("counter.rsx"))?;
 
 [preview "With a header" values(wrapped:signal(false)) matrix:themes]
-code_view code:FAILED_EXPORT wrap:wrapped
-    text "Terminal" slot:"title" lines:1 ellipsis
+code_view label:"Export output" code:FAILED_EXPORT wrap:wrapped title:"Terminal"
     button slot:"actions" label:"Wrap lines" variant:ghost tone:ink size:small selected:wrapped
 
 [play]
@@ -81,24 +82,22 @@ canvas.click(by_role(Role::Button).named("Wrap lines"))?;
 canvas.expect_toggled(by_role(Role::Button).named("Wrap lines"), true)?;
 
 [preview "A change" matrix:themes]
-code_view code:RESIZE_DIFF line_marks:(vec![(2, LineMark::Removed), (3, LineMark::Added), (4, LineMark::Added)])
-    text "frame.rs" slot:"title" lines:1 ellipsis
+code_view label:"Change to frame.rs" code:RESIZE_DIFF line_marks:(vec![(2, LineMark::Removed), (3, LineMark::Added), (4, LineMark::Added)]) title:"frame.rs"
 
 [play]
 canvas.expect(by_text("Added"))?;
 
 [preview "What a checker said" matrix:themes]
-code_view code:BROKEN first_line:12 marks:(vec![CodeMark::new(13, 32..32).message("expected `;`"), CodeMark::new(13, 19..31).tone(Tone::Warning).message("an integer turned into an angle in degrees")])
+code_view label:"Rotate function" code:BROKEN first_line:12 marks:(vec![CodeMark::new(13, 32..32).message("expected `;`"), CodeMark::new(13, 19..31).tone(Tone::Warning).message("an integer turned into an angle in degrees")])
 
 [play]
 canvas.expect(by_text("expected `;`"))?;
 
 [preview "Failed output" matrix:themes]
-code_view code:FAILED_EXPORT tone:danger wrap line_numbers:false
+code_view label:"Export output" code:FAILED_EXPORT tone:danger wrap line_numbers:false
 
 [preview "Capped, with the rest a press away" values(expanded:signal(false))]
-code_view code:(tall_log()) max_height:(if expanded.get() { 360.0 } else { 160.0 })
-    text "render.log" slot:"title" lines:1 ellipsis
+code_view label:"Render log" code:(tall_log()) max_height:(if expanded.get() { 360.0 } else { 160.0 }) title:"render.log"
     button slot:"footer" label:(if expanded.get() { "Show less" } else { "Show more" }) variant:ghost tone:ink size:small on_press:(move || expanded.set(!expanded.get()))
 
 [play]

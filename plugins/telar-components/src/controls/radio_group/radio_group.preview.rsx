@@ -9,7 +9,7 @@ const FORMAT_ERROR: &str = "Choose a format to export in";
 A set of radios choosing one value among them: each radio stands for a value, and the group holds the chosen one. The group is one Tab stop: the arrows move from radio to radio and choose the one they reach, passing over a disabled one.
 
 [preview "Default" args(value:Some("png")) matrix:[(mode size) (mode tone)]]
-radio_group label:"Format" value:value size:regular tone:accent orientation:vertical label_placement:LabelPlacement::Above label_hidden:false disabled:false on_select:(|_| {})
+radio_group label:"Format" value:value size:regular tone:accent orientation:vertical label_placement:LabelPlacement::Above label_hidden:false disabled:false on_change:(|_| {})
     radio value:"png" label:"PNG"
     radio value:"svg" label:"SVG"
     radio value:"pdf" label:"PDF"
@@ -19,7 +19,7 @@ let svg = by_role(Role::Radio).named("SVG");
 canvas.click(svg.clone())?;
 canvas.expect_toggled(svg, true)?;
 canvas.expect_toggled(by_role(Role::Radio).named("PNG"), false)?;
-canvas.expect_action("on_select", 1)?;
+canvas.expect_action("on_change", 1)?;
 canvas.press(Key::Named(NamedKey::ArrowDown))?;
 let pdf = by_role(Role::Radio).named("PDF");
 canvas.expect_toggled(pdf.clone(), true)?;

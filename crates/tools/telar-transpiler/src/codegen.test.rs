@@ -307,6 +307,22 @@ fn a_props_struct_with_type_parameters_makes_a_generic_component() {
     );
 }
 
+/// A type parameter's default stays on the props struct, where the builder starts at it, and the component takes the parameter bare, since a function's parameters take none.
+#[test]
+fn a_defaulted_type_parameter_keeps_its_default_on_the_struct_alone() {
+    let code = transpiled(
+        "[logic]\npub struct Props<K: Clone + 'static = Vec<u8>, V = u8> {\n    #[props(some, default, retypes)]\n    pub on_pick: Option<Handler<fn(K, V)>>,\n}\n\n[view]\ntext \"x\"\n",
+    );
+    assert!(
+        code.contains("pub struct DemoProps<K: Clone + 'static = Vec<u8>, V = u8>"),
+        "{code}"
+    );
+    assert!(
+        code.contains("pub fn demo<K: Clone + 'static, V>(props: DemoProps<K, V>)"),
+        "{code}"
+    );
+}
+
 /// The struct's own `#[props(layer)]` is read by the derive, so the derive goes above it and below the doc comment.
 #[test]
 fn a_props_struct_attribute_follows_the_derive_it_belongs_to() {

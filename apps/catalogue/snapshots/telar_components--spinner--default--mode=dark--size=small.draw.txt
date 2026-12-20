@@ -8,10 +8,15 @@ element group
           element group
             matrix 1,0,0,1,0,0
               element drawing
-                matrix 1,0,0,1,395,295
+                matrix 1,0,0,1,371,295
                   path M5,0 C7.76,0 10,2.24 10,5 C10,7.76 7.76,10 5,10 C2.24,10 0,7.76 0,5 stroke=1.5 stroke-color=#ebedf5ff
                 end
               end
+            end
+          end
+          element group
+            matrix 1,0,0,1,385,293
+              text 0,0 45x14.7 "Spinner" size=12.25 family=sans-serif weight=400 color=#ebedf5ff lang=en
             end
           end
         end

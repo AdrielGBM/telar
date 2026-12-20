@@ -8,9 +8,12 @@ use telar::focus;
 ///
 /// What it holds is built once, with the collapsible, and kept while it is shut, so it keeps its state. It opens its height as it is shown, moving what follows along, and shuts it again before it is hidden, out of reach meanwhile. A reader hears the trigger expanded while it is open and pointing at what it holds; a reader moving into what it holds takes the keyboard to its first control.
 pub struct Props {
-    /// Whether what it holds is shown. Leaving it out keeps its own state, starting shut.
+    /// Whether what it holds is shown, a signal or a part of a value one holds ([`RwSignal::bind`](telar::RwSignal::bind)), which a press on its trigger flips. `None` (the default) keeps its own state, starting shut.
     #[props(some, into, default)]
-    pub open: Option<RwSignal<bool>>,
+    pub open: Option<Binding<bool>>,
+    /// Runs with whether it is open each time the person opens or shuts it by its trigger; a change written through `open` by the app does not run it.
+    #[props(some, default)]
+    pub on_change: Option<Handler<fn(bool)>>,
     /// Whether it cannot be opened or shut now: the control in its `trigger` takes no press, is passed over by Tab, is announced as disabled, and draws muted. What it holds stays shown or hidden, as it was.
     #[props(into, default)]
     pub disabled: Reactive<bool>,
@@ -24,8 +27,12 @@ pub struct Props {
     pub children: Children,
 }
 
-let open = props.open.unwrap_or_else(|| signal(false));
-let opener = TriggerContext::disclosure(open, props.disabled.clone());
+let open = props.open.unwrap_or_else(|| signal(false).into());
+let open = match props.on_change.clone() {
+    Some(on_change) => open.on_set(move |open: &bool| on_change.run(*open)),
+    None => open,
+};
+let opener = TriggerContext::disclosure(open.clone(), props.disabled.clone());
 let content = opener.controls();
 let content_node = signal(None::<NodeId>);
 let reach = move || {

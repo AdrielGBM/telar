@@ -39,8 +39,8 @@ pub struct Props {
     #[props(into)]
     pub label: Reactive<String>,
     /// What the panel is for, in a sentence: drawn quiet at its top, over what it holds, and what a reader hears the dialog described by. `None` (the default) draws and says nothing.
-    #[props(some, into, default)]
-    pub description: Option<Reactive<String>>,
+    #[props(into, default)]
+    pub description: Reactive<Option<String>>,
     /// Which side of the trigger it opens on, [`Side::Below`] by default; [`Side::Start`] and [`Side::End`] follow the way the surface reads.
     #[props(default = Side::Below)]
     pub side: Side,
@@ -74,7 +74,7 @@ let anchor = props.anchor.unwrap_or(opened_from);
 let tokens = memo(PopoverTokens::current);
 let described = {
     let description = props.description.clone();
-    move || description.as_ref().map(|description| description.get())
+    move || description.get()
 };
 let panel = {
     let (label, description, children, style) = (
@@ -87,7 +87,7 @@ let panel = {
         let body = popover_body(
             PopoverBodyProps::props()
                 .label(label.clone())
-                .maybe_description(description.clone())
+                .description(description.clone())
                 .size(size)
                 .children({
                     let children = children.clone();
@@ -103,11 +103,12 @@ let panel = {
         };
         let (named, described) = (label.clone(), described.clone());
         let dialog = Movable::new(move || {
-            let dialog = StyledContainer::new(dialog_box(), |_| RectStyle::default(), vec![body])?
-                .styled_by(dialog_box)
-                .role(Role::Dialog)
-                .described(described)
-                .a11y_label(move || named.get());
+            let dialog =
+                StyledContainer::new(dialog_box(), |_| RectStyle::default(), vec![body])?
+                    .styled_by(dialog_box)
+                    .role(Role::Dialog)
+                    .described(described)
+                    .a11y_label(move || named.get());
             Ok(box_item(dialog))
         })?;
         let paint = {
@@ -132,7 +133,11 @@ let panel = {
                     move |_| paint(BorderRadius::all(tokens.get().radius())),
                     vec![outlet],
                 )?
-                .anchored(move || Anchored::new(anchor, side).align(align).gap(tokens.get().offset(size)))
+                .anchored(move || {
+                    Anchored::new(anchor, side)
+                        .align(align)
+                        .gap(tokens.get().offset(size))
+                })
                 .presence(shared::motion::emerging());
                 Ok(box_item(panel))
             }

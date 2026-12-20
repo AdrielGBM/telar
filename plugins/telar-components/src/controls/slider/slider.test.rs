@@ -36,7 +36,14 @@ fn middle(rect: Rect) -> f64 {
 fn a_press_on_the_track_takes_the_thumb_there() {
     crate::test_support::fresh_layout_runtime();
     let value = signal(0.0f32);
-    let mut widget = placed(SliderProps::props().value(value).build(), 200.0);
+    let mut widget = placed(
+        SliderProps::props()
+            .label("Opacity")
+            .label_hidden(true)
+            .value(value)
+            .build(),
+        200.0,
+    );
     let rect = lay_out(widget.layout_node());
 
     widget.on_event(&press(across(rect, 0.5), middle(rect)));
@@ -50,6 +57,8 @@ fn on_change_hears_where_a_press_puts_the_thumb() {
     crate::test_support::fresh_layout_runtime();
     let mut widget = placed(
         SliderProps::props()
+            .label("Opacity")
+            .label_hidden(true)
             .value(signal(0.0f32))
             .on_change(move |v| sink.set(v))
             .build(),
@@ -67,6 +76,8 @@ fn a_press_reads_in_the_slider_s_range_and_snaps_to_its_step() {
     let value = signal(0.0f32);
     let mut widget = placed(
         SliderProps::props()
+            .label("Opacity")
+            .label_hidden(true)
             .value(value)
             .range(0.0..=100.0)
             .step(10.0)
@@ -115,7 +126,17 @@ fn only_the_focused_slider_answers_the_arrows() {
     let (volume, brightness) = (signal(0.5f32), signal(0.5f32));
     let mut sliders: Vec<_> = [volume, brightness]
         .into_iter()
-        .map(|value| slider(SliderProps::props().value(value).step(0.1).build()).unwrap())
+        .map(|value| {
+            slider(
+                SliderProps::props()
+                    .label("Opacity")
+                    .label_hidden(true)
+                    .value(value)
+                    .step(0.1)
+                    .build(),
+            )
+            .unwrap()
+        })
         .collect();
     let right = telar::testing::named(telar::NamedKey::ArrowRight);
 
@@ -147,6 +168,8 @@ fn a_reader_steps_the_slider_and_sets_it_to_a_step() {
     let sink = seen.clone();
     let _widget = slider(
         SliderProps::props()
+            .label("Opacity")
+            .label_hidden(true)
             .value(value)
             .step(0.1)
             .on_change(move |v| sink.set(v))
@@ -184,7 +207,15 @@ fn alt_with_an_arrow_steps_finer_and_alt_with_the_paging_and_edge_keys_is_left_t
     telar::testing::reset_keyboard();
     telar::focus::clear();
     let value = signal(50.0f32);
-    let mut widget = slider(SliderProps::props().value(value).range(0.0..=100.0).build()).unwrap();
+    let mut widget = slider(
+        SliderProps::props()
+            .label("Opacity")
+            .label_hidden(true)
+            .value(value)
+            .range(0.0..=100.0)
+            .build(),
+    )
+    .unwrap();
     telar::focus::focus_next();
     let mut press_holding = |key: NamedKey, alt: bool| {
         let held = telar::testing::hold(false, alt);
@@ -230,6 +261,8 @@ fn a_page_of_a_stepped_slider_is_whole_steps() {
     let value = signal(0.0f32);
     let mut widget = slider(
         SliderProps::props()
+            .label("Opacity")
+            .label_hidden(true)
             .value(value)
             .range(0.0..=100.0)
             .step(3.0)
@@ -313,6 +346,8 @@ fn a_vertical_slider_rises() {
     let value = signal(0.5f32);
     let mut widget = slider(
         SliderProps::props()
+            .label("Opacity")
+            .label_hidden(true)
             .value(value)
             .step(0.1)
             .orientation(Axis::Vertical)
@@ -352,7 +387,12 @@ fn a_disabled_slider_takes_no_press_and_no_tab() {
     telar::focus::clear();
     let value = signal(0.5f32);
     let mut widget = placed(
-        SliderProps::props().value(value).disabled(true).build(),
+        SliderProps::props()
+            .label("Opacity")
+            .label_hidden(true)
+            .value(value)
+            .disabled(true)
+            .build(),
         200.0,
     );
     let rect = lay_out(widget.layout_node());
@@ -403,7 +443,11 @@ fn painted(build: impl FnOnce() -> Box<dyn LayoutItem>) -> [(Rect, RectStyle); 3
 }
 
 fn plain_slider(style: Option<telar::SurfaceAmendment>) -> Box<dyn LayoutItem> {
-    let mut props = SliderProps::props().value(signal(0.5f32)).build();
+    let mut props = SliderProps::props()
+        .label("Opacity")
+        .label_hidden(true)
+        .value(signal(0.5f32))
+        .build();
     props.style = style;
     slider(props).unwrap()
 }
@@ -451,6 +495,8 @@ fn the_slider_scales_with_its_size() {
         let [(track, _), _, (thumb, _)] = painted(|| {
             slider(
                 SliderProps::props()
+                    .label("Opacity")
+                    .label_hidden(true)
                     .value(signal(0.5f32))
                     .size(size)
                     .build(),
@@ -485,6 +531,8 @@ fn a_press_beside_the_thin_track_still_takes_hold_of_it() {
     let value = signal(0.0f32);
     let mut widget = placed(
         SliderProps::props()
+            .label("Opacity")
+            .label_hidden(true)
             .value(value)
             .size(ControlSize::Small)
             .build(),
@@ -503,19 +551,60 @@ fn a_press_beside_the_thin_track_still_takes_hold_of_it() {
 fn a_range_with_nothing_to_slide_over_a_step_that_moves_nothing_or_a_mark_outside_is_refused() {
     crate::test_support::fresh_layout_runtime();
     let value = || signal(0.0f32);
-    assert!(slider(SliderProps::props().value(value()).range(1.0..=0.0).build()).is_err());
-    assert!(slider(SliderProps::props().value(value()).range(2.0..=2.0).build()).is_err());
-    assert!(slider(SliderProps::props().value(value()).step(-1.0).build()).is_err());
     assert!(
         slider(
             SliderProps::props()
+                .label("Opacity")
+                .label_hidden(true)
+                .value(value())
+                .range(1.0..=0.0)
+                .build()
+        )
+        .is_err()
+    );
+    assert!(
+        slider(
+            SliderProps::props()
+                .label("Opacity")
+                .label_hidden(true)
+                .value(value())
+                .range(2.0..=2.0)
+                .build()
+        )
+        .is_err()
+    );
+    assert!(
+        slider(
+            SliderProps::props()
+                .label("Opacity")
+                .label_hidden(true)
+                .value(value())
+                .step(-1.0)
+                .build()
+        )
+        .is_err()
+    );
+    assert!(
+        slider(
+            SliderProps::props()
+                .label("Opacity")
+                .label_hidden(true)
                 .value(value())
                 .marks(vec![SliderMark::at(2.0)])
                 .build()
         )
         .is_err()
     );
-    assert!(slider(SliderProps::props().value(signal([0.0f32; 0])).build()).is_err());
+    assert!(
+        slider(
+            SliderProps::props()
+                .label("Opacity")
+                .label_hidden(true)
+                .value(signal([0.0f32; 0]))
+                .build()
+        )
+        .is_err()
+    );
 }
 
 #[test]
@@ -543,6 +632,8 @@ fn the_fill_and_thumb_carry_the_tone_and_the_track_a_wash_of_it() {
     let tree = telar::testing::scoped(|| {
         let item = slider(
             SliderProps::props()
+                .label("Opacity")
+                .label_hidden(true)
                 .value(signal(0.5f32))
                 .tone(Tone::Color(Color::TRANSPARENT))
                 .build(),
@@ -623,7 +714,15 @@ fn a_stepped_value_lands_on_the_step_s_decimals() {
     telar::testing::reset_keyboard();
     telar::focus::clear();
     let value = signal(0.4f32);
-    let mut widget = slider(SliderProps::props().value(value).step(0.01).build()).unwrap();
+    let mut widget = slider(
+        SliderProps::props()
+            .label("Opacity")
+            .label_hidden(true)
+            .value(value)
+            .step(0.01)
+            .build(),
+    )
+    .unwrap();
     telar::focus::focus_next();
     for _ in 0..3 {
         widget.on_event(&telar::testing::named(telar::NamedKey::ArrowRight));
@@ -645,7 +744,12 @@ fn a_drawn_track_takes_the_place_of_the_themes_and_still_carries_the_thumb() {
         )?))
     });
     let mut widget = placed(
-        SliderProps::props().value(value).track(track).build(),
+        SliderProps::props()
+            .label("Opacity")
+            .label_hidden(true)
+            .value(value)
+            .track(track)
+            .build(),
         200.0,
     );
     let rect = lay_out(widget.layout_node());
@@ -670,6 +774,8 @@ fn told(seen: &Rc<std::cell::RefCell<Vec<f32>>>) -> Box<dyn LayoutItem> {
     let sink = Rc::clone(seen);
     placed(
         SliderProps::props()
+            .label("Opacity")
+            .label_hidden(true)
             .value(signal(0.2f32))
             .on_change(move |v| sink.borrow_mut().push(v))
             .build(),

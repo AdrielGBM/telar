@@ -80,8 +80,7 @@ pub fn many_values(props: ManyValuesProps) -> Result<Box<dyn LayoutItem>, Layout
                 move || -> Result<Vec<ChildSlot>, LayoutError> { let scanning = ::core::clone::Clone::clone(&scanning); 
                     let mut __slots: Vec<ChildSlot> = Vec::new();
                     if scanning.get() {
-                        let __node_3 = spinner(SpinnerProps::props().build())?;
-                        let __node_3 = __node_3.a11y_label(|| "Scanning");
+                        let __node_3 = spinner(SpinnerProps::props().label("Scanning").build())?;
                         __slots.push(ChildSlot::stat(box_item(__node_3)));
                     }
                     Ok(__slots)

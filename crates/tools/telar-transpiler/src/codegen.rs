@@ -898,7 +898,7 @@ fn without_line_spans(logic: &str, spans: &[(usize, usize)]) -> String {
         .join("\n")
 }
 
-/// The type parameters `Props` declares, as the component fn takes them: `("<T: Clone + 'static>", "<T>")` for `struct Props<T: Clone + 'static>`, and two empty strings for a props struct with none. The bounds stay inline on the struct, which the fn repeats, so a call infers `T` from the props it sets.
+/// The type parameters `Props` declares, as the component fn takes them: `("<T: Clone + 'static>", "<T>")` for `struct Props<T: Clone + 'static>`, and two empty strings for a props struct with none. The bounds stay inline on the struct, which the fn repeats, so a call infers `T` from the props it sets; a default stays on the struct alone, where the builder starts at it, since a function takes none.
 fn props_generics(props_struct: &str, props_type: &str) -> (String, String) {
     let declaration = format!("struct {props_type}<");
     let Some(at) = props_struct.find(&declaration) else {
@@ -925,16 +925,25 @@ fn props_generics(props_struct: &str, props_type: &str) -> (String, String) {
     let Some(close) = close else {
         return (String::new(), String::new());
     };
-    let declared = &props_struct[open..=close];
-    let names: Vec<String> = split_top_level_commas(&declared[1..declared.len() - 1])
+    let params: Vec<String> = split_top_level_commas(&props_struct[open + 1..close])
         .iter()
         .map(|param| {
             let param = param.trim();
-            param.split(':').next().unwrap_or(param).trim().to_string()
+            match find_default_sep(param) {
+                Some(at) => param[..at].trim_end().to_string(),
+                None => param.to_string(),
+            }
         })
-        .filter(|name| !name.is_empty())
+        .filter(|param| !param.is_empty())
         .collect();
-    (declared.to_string(), format!("<{}>", names.join(", ")))
+    let names: Vec<&str> = params
+        .iter()
+        .map(|param| param.split(':').next().unwrap_or(param).trim())
+        .collect();
+    (
+        format!("<{}>", params.join(", ")),
+        format!("<{}>", names.join(", ")),
+    )
 }
 
 /// The `///` lines written above a props struct, which document the component itself. A `Self::` link there names a prop of the struct, and the function the lines are copied onto has no `Self`, so it is spelled through `props_type`.

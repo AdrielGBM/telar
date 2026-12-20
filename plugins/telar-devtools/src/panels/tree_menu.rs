@@ -8,20 +8,21 @@ use telar_components::TreeNode;
 
 use crate::strings::{COLLAPSE, COLLAPSE_ALL, EXPAND, EXPAND_ALL};
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+/// What a row of the menu does, and to which branch: what the menu tells its `on_activate`.
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub(crate) enum Command {
-    Expand,
-    Collapse,
+    Expand(Arc<str>),
+    Collapse(Arc<str>),
     ExpandAll,
     CollapseAll,
 }
 
 impl Command {
     /// The key of what its row says.
-    pub(crate) fn label(self) -> &'static str {
+    pub(crate) fn label(&self) -> &'static str {
         match self {
-            Self::Expand => EXPAND,
-            Self::Collapse => COLLAPSE,
+            Self::Expand(_) => EXPAND,
+            Self::Collapse(_) => COLLAPSE,
             Self::ExpandAll => EXPAND_ALL,
             Self::CollapseAll => COLLAPSE_ALL,
         }
@@ -31,9 +32,11 @@ impl Command {
 /// The rows the menu shows for `node`, in order, `None` standing for a separator: a branch's own first, then the whole tree's.
 pub(crate) fn commands(node: Option<&TreeNode<Arc<str>>>) -> Vec<Option<Command>> {
     let mut rows = match node {
-        Some(branch) if branch.is_branch() => {
-            vec![Some(Command::Expand), Some(Command::Collapse), None]
-        }
+        Some(branch) if branch.is_branch() => vec![
+            Some(Command::Expand(branch.id.clone())),
+            Some(Command::Collapse(branch.id.clone())),
+            None,
+        ],
         _ => Vec::new(),
     };
     rows.extend([Some(Command::ExpandAll), Some(Command::CollapseAll)]);
@@ -66,13 +69,9 @@ impl TreeMenu {
         move |node| self.asked.set(Some(node))
     }
 
-    /// The menu's rows for the row it was asked about, read as they are built rather than followed: each command with that row, `None` standing for a separator.
-    pub(crate) fn rows(self) -> Vec<Option<(Command, Option<TreeNode<Arc<str>>>)>> {
-        let node = self.asked.peek();
-        commands(node.as_ref())
-            .into_iter()
-            .map(|command| command.map(|command| (command, node.clone())))
-            .collect()
+    /// The menu's rows for the row it was asked about, read as they are built rather than followed, `None` standing for a separator.
+    pub(crate) fn rows(self) -> Vec<Option<Command>> {
+        commands(self.asked.peek().as_ref())
     }
 
     /// Lets go of the row the menu was asked about, as it closes.
@@ -80,14 +79,14 @@ impl TreeMenu {
         self.asked.set(None);
     }
 
-    pub(crate) fn run(self, command: Command, node: Option<&TreeNode<Arc<str>>>) {
+    pub(crate) fn run(self, command: Command) {
         match command {
-            Command::Expand => {
-                let under = node.map(within).unwrap_or_default();
+            Command::Expand(branch) => {
+                let under = self.within(&branch);
                 self.expanded.update(|open| open.extend(under));
             }
-            Command::Collapse => {
-                let under = node.map(within).unwrap_or_default();
+            Command::Collapse(branch) => {
+                let under = self.within(&branch);
                 self.expanded
                     .update(|open| open.retain(|id| !under.contains(id)));
             }
@@ -98,6 +97,23 @@ impl TreeMenu {
             Command::CollapseAll => self.expanded.set(HashSet::new()),
         }
     }
+
+    /// The branch `id` and every branch under it, or nothing where the tree no longer holds it.
+    fn within(self, id: &Arc<str>) -> Vec<Arc<str>> {
+        self.items.with(|items| {
+            found(items, id)
+                .map(|branch| TreeNode::branch_ids(std::slice::from_ref(branch)))
+                .unwrap_or_default()
+        })
+    }
+}
+
+/// The node `id` among `nodes` and under them, at any depth.
+fn found<'a>(nodes: &'a [TreeNode<Arc<str>>], id: &Arc<str>) -> Option<&'a TreeNode<Arc<str>>> {
+    nodes.iter().find_map(|node| match node.id == *id {
+        true => Some(node),
+        false => found(node.child_nodes(), id),
+    })
 }
 
 /// `node` holding `children`: a branch where there are any, and the leaf it was where there are none, since an element, a reader's node, holds nothing more to open once it has nothing under it.
@@ -109,11 +125,6 @@ pub(super) fn with_any(
         true => node,
         false => node.with_children(children),
     }
-}
-
-/// `branch` and every branch under it.
-fn within(branch: &TreeNode<Arc<str>>) -> Vec<Arc<str>> {
-    TreeNode::branch_ids(std::slice::from_ref(branch))
 }
 
 #[cfg(test)]

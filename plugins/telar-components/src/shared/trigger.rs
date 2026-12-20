@@ -3,7 +3,7 @@
 use std::rc::Rc;
 
 use telar::focus::{self, FocusId};
-use telar::{ConsumedKeys, HasPopup, Key, Membership, Reactive, RwSignal, effect, signal};
+use telar::{Binding, ConsumedKeys, HasPopup, Key, Membership, Reactive, RwSignal, effect, signal};
 
 /// The membership a [`menu`](crate::menu), a [`popover`](crate::popover) or a [`collapsible`](crate::collapsible) gives the control in its `trigger` slot, a [`button`](crate::button), which finds it with [`use_membership`](telar::use_membership) as it builds and claims it with [`claim`](Self::claim).
 ///
@@ -18,7 +18,7 @@ pub struct TriggerContext(Rc<Opener>);
 type Keys = Rc<dyn Fn(&Key) -> bool>;
 
 struct Opener {
-    open: RwSignal<bool>,
+    open: Binding<bool>,
     popup: Option<HasPopup>,
     disabled: Reactive<bool>,
     controls: RwSignal<Option<FocusId>>,
@@ -29,7 +29,7 @@ struct Opener {
 
 impl Opener {
     /// What opens while `open` holds, said to a reader as `popup`, or as nothing but expanded or not where it is `None`: no keys of its own, no caret.
-    fn plain(open: RwSignal<bool>, popup: Option<HasPopup>, disabled: Reactive<bool>) -> Self {
+    fn plain(open: Binding<bool>, popup: Option<HasPopup>, disabled: Reactive<bool>) -> Self {
         Self {
             open,
             popup,
@@ -44,9 +44,9 @@ impl Opener {
 
 impl TriggerContext {
     /// The membership for a dialog that shows while `open` holds: a press opens and shuts it, and the keys are what a button keeps.
-    pub(crate) fn dialog(open: RwSignal<bool>) -> Self {
+    pub(crate) fn dialog(open: impl Into<Binding<bool>>) -> Self {
         Self(Rc::new(Opener::plain(
-            open,
+            open.into(),
             Some(HasPopup::Dialog),
             Reactive::default(),
         )))
@@ -54,7 +54,7 @@ impl TriggerContext {
 
     /// The membership for a menu that shows while `open` holds, dropped under the control, which draws the mark that says so: it answers `keys` through the control while the control holds focus, and the control keeps what `consumes` reads, which `keys` is offered.
     pub(crate) fn menu(
-        open: RwSignal<bool>,
+        open: impl Into<Binding<bool>>,
         keys: impl Fn(&Key) -> bool + 'static,
         consumes: impl Fn() -> ConsumedKeys + 'static,
     ) -> Self {
@@ -62,12 +62,12 @@ impl TriggerContext {
             keys: Some(Rc::new(keys)),
             consumes: Some(Rc::new(consumes)),
             caret: true,
-            ..Opener::plain(open, Some(HasPopup::Menu), Reactive::default())
+            ..Opener::plain(open.into(), Some(HasPopup::Menu), Reactive::default())
         }))
     }
 
     /// The membership for content shown in place while `open` holds, which pushes what follows it: a press shows and hides it, and the control is unavailable while `disabled` reads true.
-    pub(crate) fn disclosure(open: RwSignal<bool>, disabled: Reactive<bool>) -> Self {
+    pub(crate) fn disclosure(open: Binding<bool>, disabled: Reactive<bool>) -> Self {
         Self(Rc::new(Opener::plain(open, None, disabled)))
     }
 
@@ -78,7 +78,7 @@ impl TriggerContext {
 
     /// Makes the control whose focus id is written into `held` the one that opens what the component shows, followed to a new id when it is built again. Said by a control being built.
     pub fn claim(&self, held: RwSignal<Option<FocusId>>) {
-        let (popup, open, controls) = (self.0.popup, self.0.open, self.0.controls);
+        let (popup, open, controls) = (self.0.popup, self.0.open.clone(), self.0.controls);
         effect(move || {
             let Some(id) = held.get() else {
                 return;
@@ -86,8 +86,10 @@ impl TriggerContext {
             if let Some(popup) = popup {
                 focus::set_has_popup(id, popup);
             }
-            focus::set_expanded(id, move || open.get());
-            focus::set_controls(id, move || open.get().then(|| controls.get()).flatten());
+            let expanded = open.clone();
+            focus::set_expanded(id, move || expanded.get());
+            let shown = open.clone();
+            focus::set_controls(id, move || shown.get().then(|| controls.get()).flatten());
         });
     }
 

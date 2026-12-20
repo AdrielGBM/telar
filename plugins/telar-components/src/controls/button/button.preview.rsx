@@ -7,7 +7,7 @@ use telar::{Color, ControlSize, Key, Link, Location, NamedKey, Role, external};
 A button acts here: it saves, duplicates, opens a dialog. One handed `to` goes somewhere instead, a call to action drawn as a button; words that go somewhere are a `link`.
 
 [preview "Default" matrix:[(mode size) (mode variant tone)]]
-button label:"Button" tone:accent variant:solid size:regular loading:false disabled:false
+button label:"Button" tone:accent variant:solid size:regular loading:false disabled:false on_press:(|| {})
 
 [play]
 canvas.click(by_role(Role::Button).named("Button"))?;
@@ -28,7 +28,7 @@ canvas.tab()?;
 canvas.expect_focused(by_role(Role::Button).named("Button"))?;
 
 [preview "Disabled" viewport:140x56 matrix:(mode variant)]
-button label:"Button" variant:solid disabled:true
+button label:"Button" variant:solid disabled:true on_press:(|| {})
 
 [play]
 canvas.expect_disabled(by_role(Role::Button).named("Button"), true)?;
@@ -47,12 +47,12 @@ row align:center gap:(shared::gap_md(ControlSize::Regular))
     button label:"Find layers" variant:soft
         glyph slot:"leading" shape:Mark::Search
     button label:"Group selection" tone:neutral variant:outline
-        kbd slot:"trailing" chord:"Mod+G"
+        kbd slot:"trailing" shortcut:"Mod+G"
     button label:"Copy as CSS" tone:ink variant:ghost
         glyph slot:"trailing" shape:Mark::External
 
 [preview "Loading" args(exporting:true) tags:[stateful] matrix:themes]
-button label:"Export" loading:exporting
+button label:"Export" loading:exporting on_press:(|| {})
 
 [play]
 canvas.click(by_role(Role::Button).named("Export"))?;
@@ -80,7 +80,7 @@ canvas.click_outside(by_role(Role::Button))?;
 
 [preview "Icon" matrix:themes]
 row align:center gap:(shared::gap_md(ControlSize::Regular))
-    button label:"Search layers" icon:"lucide:search" shortcut:"Mod+K" variant:ghost tone:ink
+    button label:"Search layers" icon:"lucide:search" shortcut:"Mod+K" variant:ghost tone:ink on_press:(|| {})
     button label:"Duplicate" icon:"lucide:copy" variant:soft
     button label:"Group selection" icon:"lucide:plus" size:small variant:outline tone:neutral
 
@@ -91,7 +91,7 @@ canvas.click_outside(by_role(Role::Button).named("Search layers"))?;
 
 [preview "Toggle" args(snapping:false rulers:true) tags:[stateful]]
 row align:center gap:(shared::gap_md(ControlSize::Regular))
-    button label:"Snap to grid" icon:"lucide:grid-3x3" variant:ghost tone:ink selected:snapping
+    button label:"Snap to grid" icon:"lucide:grid-3x3" variant:ghost tone:ink selected:snapping on_toggle:(|_| {})
     button label:"Show rulers" variant:outline tone:neutral selected:rulers
 
 [play]
@@ -100,7 +100,7 @@ canvas.click(snap.clone())?;
 canvas.expect_toggled(snap.clone(), true)?;
 canvas.click(snap.clone())?;
 canvas.expect_toggled(snap, false)?;
-canvas.expect_action("on_press", 2)?;
+canvas.expect_action("on_toggle", 2)?;
 
 [preview "Shortcut"]
 button label:"Rename layer" shortcut:"F2" variant:soft

@@ -212,6 +212,8 @@ fn number_editor(binding: &Binding, number: NumberControl) -> Result<Editor, Lay
         None => {
             let props = NumberInputProps::props()
                 .value(bound.shown)
+                .label(name)
+                .label_hidden(true)
                 .buttons(NumberButtons::None);
             let props = match number.range {
                 Some((min, max)) => props.range(min as f32..=max as f32),
@@ -235,7 +237,7 @@ fn number_editor(binding: &Binding, number: NumberControl) -> Result<Editor, Lay
                 })),
                 false => props,
             };
-            number_input(props.build())?.a11y_label(move || name)
+            number_input(props.build())?
         }
     };
     Ok(Editor {
@@ -274,6 +276,8 @@ fn text_editor(binding: &Binding, multiline: bool) -> Result<Editor, LayoutError
     let item = text_input(
         TextInputProps::props()
             .value(bound.shown)
+            .label(binding.name)
+            .label_hidden(true)
             .placeholder(binding.name)
             .multiline(multiline)
             .max_rows(MULTILINE_MAX_ROWS)
@@ -311,6 +315,8 @@ fn color_editor(binding: &Binding) -> Result<Editor, LayoutError> {
     let field = text_input(
         TextInputProps::props()
             .value(bound.shown)
+            .label(name)
+            .label_hidden(true)
             .placeholder(name)
             .build(),
     )?;
@@ -385,6 +391,8 @@ fn choice_editor(
             let item = select(
                 SelectProps::props()
                     .value(bound.shown)
+                    .label(name)
+                    .label_hidden(true)
                     .placeholder(name)
                     .children(markup(move |rows| {
                         for variant in variants.iter() {

@@ -4,7 +4,7 @@ use std::ops::Range;
 
 use geometry_core::Rect;
 use platform_core::Ime;
-use reactive_core::{RwSignal, signal};
+use reactive_core::{Binding, RwSignal, signal};
 use renderer_core::{Paint, RectStyle, ShapeStyle};
 use ui_tree::RenderNode;
 
@@ -56,7 +56,7 @@ impl Composition {
     }
 
     /// Types what is being composed into `value` at `caret`, as a commit would: what a field does when the keyboard leaves it mid-composition, since the input method is turned off with it and the word on screen would otherwise be lost.
-    pub(crate) fn settle(&self, value: RwSignal<String>, caret: RwSignal<usize>) {
+    pub(crate) fn settle(&self, value: &Binding<String>, caret: RwSignal<usize>) {
         let Some(preedit) = self.0.peek() else {
             return;
         };

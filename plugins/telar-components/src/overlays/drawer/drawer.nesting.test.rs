@@ -31,7 +31,10 @@ fn nested(outer: RwSignal<bool>, inner: RwSignal<bool>) -> telar::testing::Scope
         Ok(vec![more, details])
     });
     opened(
-        DrawerProps::props().side(Side::Start).build(),
+        DrawerProps::props()
+            .title("Layers")
+            .side(Side::Start)
+            .build(),
         body,
         outer,
         Rc::new(Cell::new(0)),

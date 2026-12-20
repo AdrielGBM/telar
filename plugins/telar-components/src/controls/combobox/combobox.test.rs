@@ -1,5 +1,4 @@
 use std::cell::RefCell;
-use std::collections::HashSet;
 use std::rc::Rc;
 
 use telar::focus::Role;
@@ -132,12 +131,12 @@ fn tap_button(tree: &mut ComponentList, name: &str) {
 
 fn one(value: Option<&'static str>) -> (RwSignal<Option<&'static str>>, Selection<&'static str>) {
     let held = signal(value);
-    (held, Selection::One(held))
+    (held, Selection::from(held))
 }
 
-fn several() -> (RwSignal<HashSet<&'static str>>, Selection<&'static str>) {
-    let rows = signal(HashSet::new());
-    (rows, Selection::Many { rows, active: None })
+fn several() -> (RwSignal<Vec<&'static str>>, Selection<&'static str>) {
+    let rows = signal(Vec::new());
+    (rows, Selection::from(rows))
 }
 
 #[test]
@@ -163,7 +162,7 @@ fn typing_narrows_the_list_and_enter_takes_the_first_match() {
         ComboboxProps::props()
             .label("Typeface")
             .selection(selection)
-            .on_select(move |value| sink.borrow_mut().push(value))
+            .on_change(move |value| sink.borrow_mut().push(value))
             .children(typefaces())
             .build(),
     );
@@ -437,14 +436,14 @@ fn a_combobox_of_several_keeps_its_choices_as_tags_each_removed_by_its_button() 
     assert!(listbox.multiselectable);
     type_in(&mut tree, "atl");
     key(&mut tree, NamedKey::Enter);
-    assert_eq!(rows.get(), HashSet::from(["ledger", "atlas"]));
+    assert_eq!(rows.get(), vec!["ledger", "atlas"]);
     assert!(button(&tree, "Remove Atlas Sans").is_some());
     assert!(button(&tree, "Remove Ledger Mono").is_some());
 
     key(&mut tree, NamedKey::Backspace);
     assert_eq!(
         rows.get(),
-        HashSet::from(["atlas"]),
+        vec!["atlas"],
         "Backspace in an empty field takes the last tag, in the order the options are declared"
     );
     tap_button(&mut tree, "Remove Atlas Sans");
@@ -465,7 +464,7 @@ fn picking_a_chosen_row_again_takes_it_away() {
     focus_field();
     key(&mut tree, NamedKey::ArrowDown);
     key(&mut tree, NamedKey::Enter);
-    assert_eq!(rows.get(), HashSet::from(["atlas"]));
+    assert_eq!(rows.get(), vec!["atlas"]);
     key(&mut tree, NamedKey::Enter);
     assert!(rows.get().is_empty());
 }

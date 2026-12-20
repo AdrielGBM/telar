@@ -5,11 +5,11 @@ use std::collections::HashSet;
 use reactive_core::{Reactive, RwSignal, signal};
 
 use super::{ArgValue, ControlKind};
-use crate::Color;
+use crate::{Color, HeadingLevel};
 
 /// A type an arg can hold and a control can edit.
 ///
-/// Implemented for `bool`, the integer and float primitives, `&'static str`, `String`, [`Color`], `Option<T>`, [`Reactive<T>`] and [`RwSignal<T>`]. An enum gets it from `#[derive(PreviewArg)]`, which lists its variants for a choice control.
+/// Implemented for `bool`, the integer and float primitives, `&'static str`, `String`, [`Color`], [`HeadingLevel`], `Option<T>`, [`Reactive<T>`] and [`RwSignal<T>`]. An enum gets it from `#[derive(PreviewArg)]`, which lists its variants for a choice control.
 pub trait PreviewArg: Sized + 'static {
     /// The control an arg of this type gets before its prop refines it.
     const CONTROL: ControlKind;
@@ -182,6 +182,31 @@ impl PreviewArg for Color {
             ArgValue::Color(color) => Some(*color),
             _ => None,
         }
+    }
+}
+
+/// The names a choice control lists the heading levels by, outermost first, as [`HeadingLevel::ALL`] orders them.
+const HEADING_LEVEL_NAMES: [&str; 6] = ["One", "Two", "Three", "Four", "Five", "Six"];
+
+impl PreviewArg for HeadingLevel {
+    const CONTROL: ControlKind = ControlKind::Choice {
+        variants: &HEADING_LEVEL_NAMES,
+    };
+
+    fn to_arg_value(&self) -> ArgValue {
+        ArgValue::Choice(String::from(
+            HEADING_LEVEL_NAMES[usize::from(self.get() - 1)],
+        ))
+    }
+
+    fn from_arg_value(value: &ArgValue) -> Option<Self> {
+        let ArgValue::Choice(name) = value else {
+            return None;
+        };
+        HEADING_LEVEL_NAMES
+            .into_iter()
+            .zip(HeadingLevel::ALL)
+            .find_map(|(named, level)| (named == name).then_some(level))
     }
 }
 

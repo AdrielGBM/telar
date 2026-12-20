@@ -10,8 +10,8 @@ use crate::layout::control_part::control_part::ControlPartContext;
 use crate::shared;
 use crate::strings;
 use telar::{
-    BoxText, ConsumedKeys, ControlSize, FocusId, Key, Lines, ModifiersState, PasteAnswer, PasteRequest,
-    SizeDimension, TabKey, TextWrap, Tone, Variant, use_membership,
+    Binding, BoxText, ConsumedKeys, ControlSize, FocusId, Key, Lines, ModifiersState,
+    PasteAnswer, PasteRequest, SizeDimension, TabKey, TextWrap, Tone, Variant, use_membership,
 };
 
 /// An input's width in ems when the theme names none: room for a sentence-long value.
@@ -51,14 +51,14 @@ impl TextInputTokens {
 ///
 /// One line by default: the `Input` primitive in a framed box one control tall, where Enter runs [`on_submit`](Self::on_submit) and a value longer than the box scrolls sideways under it, keeping the caret in view. [`multiline`](Self::multiline) makes it several lines in the same frame, around an `Input` primitive of several lines: `rows` lines tall, growing with the rows what is typed takes up to `max_rows` and scrolling past that with the caret kept in view; Enter breaks the line, and a line longer than the box wraps onto the next row as an HTML `<textarea>` does, unless `text_wrap` says otherwise.
 pub struct Props {
-    /// `None` (the default) makes the field uncontrolled: it owns an internal `signal(String::new())`. `Some` binds it to a caller-owned signal (a controlled field), like `button`'s reactive props.
+    /// What the field holds, a signal or a part of a value one holds ([`RwSignal::bind`](telar::RwSignal::bind)), bound both ways. `None` (the default) is a field that keeps its own text, starting empty.
     #[props(some, into, default)]
-    pub value: Option<RwSignal<String>>,
-    /// Muted text shown in the box while `value` is empty, and what a reader calls the input when it has no `label` and no box around it names it.
+    pub value: Option<Binding<String>>,
+    /// Muted text shown in the box while `value` is empty.
     #[props(into, default)]
     pub placeholder: Reactive<String>,
-    /// A small caption stacked above the box, and what a reader calls the input; omitted entirely (no extra row) when empty.
-    #[props(into, default)]
+    /// A small caption stacked above the box, and what a reader calls the input. With `label_hidden` it is not drawn and still names the input.
+    #[props(into)]
     pub label: Reactive<String>,
     /// Where the caption stands: above the frame (the default) or beside it, at its start. Beside it inside a [`field_group`](crate::field_group), every such caption takes the widest one's width, so the frames line up.
     #[props(default)]
@@ -105,6 +105,9 @@ pub struct Props {
     /// What the field's color says: a named tone, or a color of the caller's (`tone:$theme.brand`), which its caret and selection are drawn in. The typed text keeps the ink of the region around it.
     #[props(into, default)]
     pub tone: Reactive<Tone>,
+    /// Fires with the whole text each time the person changes it: typing, deleting, pasting, an input method committing, a reader setting it, or the clear button.
+    #[props(some, default)]
+    pub on_change: Option<Handler<fn(String)>>,
     /// Runs when Enter is pressed while an input of one line is focused. A [`multiline`](Self::multiline) input breaks the line instead. `None` (the default) inside a [`form`](crate::form) submits the form.
     #[props(some, default)]
     pub on_submit: Option<Handler>,
@@ -167,12 +170,12 @@ impl Placed {
 fn trailing_with_clear(
     trailing: Children,
     clear: Option<Handler>,
-    value: RwSignal<String>,
+    value: Binding<String>,
     line: RwSignal<Option<FocusId>>,
 ) -> Children {
     Children::new(move || {
         let mut built = match &clear {
-            Some(clear) => vec![cleared_by(value, clear.clone(), line)?],
+            Some(clear) => vec![cleared_by(value.clone(), clear.clone(), line)?],
             None => Vec::new(),
         };
         built.extend(trailing.build()?);
@@ -182,7 +185,7 @@ fn trailing_with_clear(
 
 /// The clear button, shown while `value` holds text: a small ghost `button` with the Close mark, named "Clear", which runs `clear` and hands the keyboard back to the line typed into, as Escape in the input does. A part of the input ([`ControlPartContext`]) rather than a Tab stop, since Escape does from the keyboard what it does.
 fn cleared_by(
-    value: RwSignal<String>,
+    value: Binding<String>,
     clear: Handler,
     line: RwSignal<Option<FocusId>>,
 ) -> Result<Box<dyn LayoutItem>, LayoutError> {
@@ -218,7 +221,7 @@ fn cleared_by(
 /// `on_key` with Escape emptying `value` through `clear` while it holds text, once `on_key` has heard it and left it.
 fn escape_clears(
     on_key: Option<InputKeyHandler>,
-    value: RwSignal<String>,
+    value: Binding<String>,
     clear: Handler,
 ) -> InputKeyHandler {
     Rc::new(move |key: &Key, modifiers: ModifiersState| {
@@ -237,14 +240,20 @@ fn escape_clears(
 /// How many characters `value` holds, against `max` where there is one, drawn in [`shared::error_ink`] once it is past `max`.
 fn counted(
     size: ControlSize,
-    value: RwSignal<String>,
+    value: Binding<String>,
     max: Option<usize>,
 ) -> Result<Box<dyn LayoutItem>, LayoutError> {
-    let count = move || value.with(|text| text.chars().count());
-    let over = move || max.is_some_and(|max| count() > max);
-    let shown = move || match max {
-        None => count().to_string(),
-        Some(max) => format!("{} / {max}", count()),
+    let count: Rc<dyn Fn() -> usize> = Rc::new(move || value.with(|text| text.chars().count()));
+    let over = {
+        let count = Rc::clone(&count);
+        move || max.is_some_and(|max| count() > max)
+    };
+    let shown = {
+        let count = Rc::clone(&count);
+        move || match max {
+            None => count().to_string(),
+            Some(max) => format!("{} / {max}", count()),
+        }
     };
     let said = move || {
         let n = count().to_string();
@@ -298,7 +307,14 @@ let lines = match multiline {
         tab_key: TabKey::MovesFocus,
     },
 };
-let value = props.value.unwrap_or_else(|| signal(String::new()));
+let value: Binding<String> = props
+    .value
+    .clone()
+    .unwrap_or_else(|| signal(String::new()).into());
+let value = match props.on_change.clone() {
+    Some(on_change) => value.on_set(move |text: &String| on_change.run(text.clone())),
+    None => value,
+};
 let field = use_membership::<FieldContext>();
 let group = use_membership::<FieldGroupContext>();
 let disabled = {
@@ -316,6 +332,7 @@ let hint = {
 let line: RwSignal<Option<FocusId>> = props.focus_id.unwrap_or_else(|| signal(None));
 let lines_text = signal(BoxText::initial());
 let clear = props.on_clear.clone().map(|on_clear| {
+    let value = value.clone();
     Handler::from(move || {
         value.set(String::new());
         on_clear.run();
@@ -325,14 +342,18 @@ let leads = props.leading.is_handed();
 let trails = props.trailing.is_handed() || clear.is_some();
 let slotted = leads || trails;
 let trailing = match trails {
-    true => trailing_with_clear(props.trailing.clone(), clear.clone(), value, line),
+    true => trailing_with_clear(props.trailing.clone(), clear.clone(), value.clone(), line),
     false => Children::default(),
 };
 let keys = match &clear {
-    Some(clear) => Some(escape_clears(props.on_key.clone(), value, clear.clone())),
+    Some(clear) => Some(escape_clears(
+        props.on_key.clone(),
+        value.clone(),
+        clear.clone(),
+    )),
     None => props.on_key.clone(),
 };
-let has_caption = !props.label_hidden && shared::is_captioned(&props.label);
+let has_caption = !props.label_hidden;
 let caption = match props.label_hidden {
     true => Reactive::default(),
     false => props.label.clone(),
@@ -341,10 +362,15 @@ let placed = Placed::of(field.is_some(), has_caption, props.counter);
 if let Some(field) = &field {
     field.prefers_width(move || TextInputTokens::current().width(size));
 }
-let count = Children::one(move || counted(size, value, props.max_length));
+let count = {
+    let value = value.clone();
+    Children::one(move || counted(size, value.clone(), props.max_length))
+};
 if let Some(field) = &field {
-    field.missing_when(MissingValue::Text, move || value.with(String::is_empty));
+    let empty = value.clone();
+    field.missing_when(MissingValue::Text, move || empty.with(String::is_empty));
     if let Some(max) = props.max_length {
+        let value = value.clone();
         field.rejects(move || {
             (value.with(|text| text.chars().count()) > max)
                 .then(|| strings::text_with(strings::TOO_LONG, &[("max", &max.to_string())]))
@@ -426,7 +452,7 @@ input_frame size:size leading:(props.leading.clone()) trailing:(trailing.clone()
         disabled:(disabled()) invalid:(invalid()) preferred_width:frame_width style:props.style
     if multiline
         scroll min_height:(rows as f32 * $lines_text.line) max_height:(max_rows as f32 * $lines_text.line)
-            input value:value lines:lines placeholder:(hint()) a11y_label:(name()) a11y_fallback_label:(hint())
+            input value:value lines:lines placeholder:(hint()) a11y_label:(name())
                     font_size:(size.text_scale())em accent:(marked()) min_height:(rows as f32 * $lines_text.line)
                     focus_id:line track_text:lines_text
                     on_key:(keys.clone().map(|hook| move |key: &Key, modifiers: ModifiersState| hook(key, modifiers)))
@@ -436,7 +462,7 @@ input_frame size:size leading:(props.leading.clone()) trailing:(trailing.clone()
                     active_descendant:(props.active_descendant.as_ref().and_then(|read| read()))
                     controls:(props.controls.as_ref().and_then(|read| read()))
     else
-        input value:value lines:lines placeholder:(hint()) a11y_label:(name()) a11y_fallback_label:(hint())
+        input value:value lines:lines placeholder:(hint()) a11y_label:(name())
                 font_size:(size.text_scale())em accent:(marked()) focus_id:line
                 height:(shared::control_height(size)) grow:(if slotted { 1.0 } else { 0.0 }) min_width:(floor(slotted))
                 on_submit:submit

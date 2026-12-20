@@ -110,6 +110,8 @@ impl Mounted {
         let changes = Rc::new(RefCell::new(Vec::new()));
         let sink = changes.clone();
         let props = ColorPickerProps::props()
+            .label("Color")
+            .label_hidden(true)
             .value(value)
             .alpha(alpha)
             .children(swatches(vec![
@@ -352,7 +354,11 @@ fn painted(start: Color, style: Option<SurfaceAmendment>) -> Vec<(Rect, RectStyl
     crate::test_support::fresh_layout_runtime();
     telar::set_locale(telar::locale_tag!("en"));
     telar::testing::scoped(|| {
-        let mut props = ColorPickerProps::props().value(signal(start)).build();
+        let mut props = ColorPickerProps::props()
+            .label("Color")
+            .label_hidden(true)
+            .value(signal(start))
+            .build();
         props.style = style;
         let picker = color_picker(props).unwrap();
         telar::testing::lay_out(picker.layout_node(), 400.0, 500.0);
@@ -513,6 +519,8 @@ fn a_disabled_picker_takes_no_change() {
     let value = signal(Color::rgb(0.2, 0.4, 0.6));
     let picker = color_picker(
         ColorPickerProps::props()
+            .label("Color")
+            .label_hidden(true)
             .value(value)
             .disabled(true)
             .build(),
@@ -583,7 +591,14 @@ fn fields_at(width: f32) -> (Rect, Vec<Rect>) {
     crate::test_support::fresh_layout_runtime();
     telar::set_locale(telar::locale_tag!("en"));
     let mut mounted = Mounted {
-        tree: laid_out(ColorPickerProps::props().build(), width, 600.0),
+        tree: laid_out(
+            ColorPickerProps::props()
+                .label("Color")
+                .label_hidden(true)
+                .build(),
+            width,
+            600.0,
+        ),
         value: signal(Color::WHITE),
         changes: Rc::new(RefCell::new(Vec::new())),
     };

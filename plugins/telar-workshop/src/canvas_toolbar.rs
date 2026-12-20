@@ -9,7 +9,7 @@ use telar::{
     markup, signal,
 };
 use telar_components::{
-    ButtonProps, GroupProps, ItemProps, MenuProps, OptionProps, RowKey, Rows, RowsSink,
+    ButtonProps, GroupProps, ItemProps, MenuProps, NoKey, OptionProps, RowKey, Rows, RowsSink,
     SelectProps, SeparatorProps, SubmenuProps, ToolbarProps, button, group, item, menu, option,
     select, separator, submenu, toolbar,
 };
@@ -251,7 +251,7 @@ impl HeaderTools {
     }
 
     /// The rows of the menu, a group to a stretch between separators: the size and zoom of a framed preview and the theme mode, and with `all` every other tool too, for a header with no room for the toolbar.
-    pub(crate) fn menu_rows(self: &Rc<Self>, all: bool) -> Rows<String> {
+    pub(crate) fn menu_rows(self: &Rc<Self>, all: bool) -> Rows<NoKey> {
         let tools = Rc::clone(self);
         markup(move |rows| {
             let none = Vec::new();
@@ -299,7 +299,7 @@ fn high_contrast(settings: RwSignal<CanvasSettings>) -> Switch {
 trait Setting {
     fn inline(&self) -> Result<Box<dyn LayoutItem>, LayoutError>;
 
-    fn menu_rows(&self, rows: &mut RowsSink<String>) -> Result<(), LayoutError>;
+    fn menu_rows(&self, rows: &mut RowsSink<NoKey>) -> Result<(), LayoutError>;
 
     fn is_switch(&self) -> bool {
         false
@@ -353,7 +353,7 @@ impl Setting for Switch {
         )
     }
 
-    fn menu_rows(&self, rows: &mut RowsSink<String>) -> Result<(), LayoutError> {
+    fn menu_rows(&self, rows: &mut RowsSink<NoKey>) -> Result<(), LayoutError> {
         let row = ItemProps::props()
             .label(self.label())
             .selected(self.state.clone())
@@ -397,7 +397,7 @@ impl Setting for Action {
         )
     }
 
-    fn menu_rows(&self, rows: &mut RowsSink<String>) -> Result<(), LayoutError> {
+    fn menu_rows(&self, rows: &mut RowsSink<NoKey>) -> Result<(), LayoutError> {
         let name = self.name;
         let row = ItemProps::props()
             .label(Reactive::of(move || strings::text(name)))
@@ -435,7 +435,7 @@ impl<T: RowKey> Choice<T> {
         }
     }
 
-    /// What the setting holds now, in the words of its row: the hint its submenu's row shows.
+    /// What the setting holds now, in the words of its row: the detail its submenu's row shows.
     fn shown(&self) -> Reactive<String> {
         let (rows, value) = (Rc::clone(&self.rows), self.value.clone());
         Reactive::of(move || {
@@ -451,10 +451,10 @@ impl<T: RowKey> Choice<T> {
     }
 
     /// The rows of its submenu: one per value, the one it holds ticked, and the headings between them.
-    fn choices(&self) -> Rows<String> {
+    fn choices(&self) -> Rows<NoKey> {
         let value = self.value.clone();
         self.grouped(
-            move |rows, of, label, hint| choice_row(rows, of, label, hint, &value),
+            move |rows, of, label, detail| choice_row(rows, of, label, detail, &value),
             |rows, label, act| {
                 let row = ItemProps::props()
                     .label(label.reactive())
@@ -468,12 +468,12 @@ impl<T: RowKey> Choice<T> {
     /// The options of its select, one per value: a select only picks a value, so a row that acts is left out of it.
     fn options(&self) -> Rows<T> {
         self.grouped(
-            |rows, value, label, hint| {
+            |rows, value, label, detail| {
                 let props = OptionProps::props()
                     .value(value.clone())
                     .label(label.reactive());
-                let props = match hint.clone() {
-                    Some(hint) => props.hint(hint).build(),
+                let props = match detail.clone() {
+                    Some(detail) => props.detail(detail).build(),
                     None => props.build(),
                 };
                 MarkupCall::call(rows, props, option)
@@ -514,9 +514,11 @@ impl<T: RowKey> Choice<T> {
                     move |sink: &mut RowsSink<K>| {
                         for listed in &rows[run.clone()] {
                             match listed {
-                                Row::Choice { value, label, hint } => {
-                                    row(sink, value, label, hint)?
-                                }
+                                Row::Choice {
+                                    value,
+                                    label,
+                                    detail,
+                                } => row(sink, value, label, detail)?,
                                 Row::Action { label, act } => action(sink, label, act)?,
                                 Row::Heading(_) => {}
                             }
@@ -543,18 +545,18 @@ impl<T: RowKey> Choice<T> {
 
 /// One value of a setting as a row of its submenu, one of a set with the value held ticked.
 fn choice_row<T: RowKey>(
-    rows: &mut RowsSink<String>,
+    rows: &mut RowsSink<NoKey>,
     value: &T,
     label: &Label,
-    hint: &Option<String>,
+    detail: &Option<String>,
     bound: &Binding<T>,
 ) -> Result<(), LayoutError> {
     let props = ItemProps::props()
         .label(label.reactive())
         .selected(bound.clone().is(value.clone()))
         .radio(true);
-    let props = match hint.clone() {
-        Some(hint) => props.hint(Reactive::of(move || hint.clone())),
+    let props = match detail.clone() {
+        Some(detail) => props.detail(Reactive::of(move || detail.clone())),
         None => props,
     };
     MarkupCall::call(rows, props.build(), item)
@@ -571,8 +573,10 @@ impl<T: RowKey> Setting for Choice<T> {
         let field = select(
             SelectProps::props()
                 .value(value)
+                .label(Reactive::of(move || strings::text(name)))
+                .label_hidden(true)
                 .placeholder(Reactive::of(move || strings::text(name)))
-                .on_select(move |picked: T| bound.set(picked))
+                .on_change(move |picked: T| bound.set(picked))
                 .children(self.options())
                 .build(),
         )?;
@@ -583,11 +587,11 @@ impl<T: RowKey> Setting for Choice<T> {
         Ok(field)
     }
 
-    fn menu_rows(&self, rows: &mut RowsSink<String>) -> Result<(), LayoutError> {
+    fn menu_rows(&self, rows: &mut RowsSink<NoKey>) -> Result<(), LayoutError> {
         let name = self.name;
         let row = SubmenuProps::props()
             .label(Reactive::of(move || strings::text(name)))
-            .hint(self.shown())
+            .detail(self.shown())
             .children(self.choices())
             .build();
         MarkupCall::call(rows, row, submenu)
@@ -646,10 +650,10 @@ impl SizeChoice {
 }
 
 fn size_rows(asked: Option<Size>, project: &'static [ViewportPreset]) -> Vec<Row<SizeChoice>> {
-    let named = |value: SizeChoice, label: Label, hint: Option<Size>| Row::Choice {
+    let named = |value: SizeChoice, label: Label, detail: Option<Size>| Row::Choice {
         value,
         label,
-        hint: hint.map(dimensions),
+        detail: detail.map(dimensions),
     };
     let mut rows = vec![
         named(SizeChoice::Preview, Label::Key(VIEWPORT_PREVIEW), asked),
@@ -754,7 +758,7 @@ enum Row<T> {
         value: T,
         label: Label,
         /// Quiet text after the label, such as a size.
-        hint: Option<String>,
+        detail: Option<String>,
     },
     Heading(Label),
     Action {
@@ -768,7 +772,7 @@ impl<T: PartialEq> Row<T> {
         Self::Choice {
             value,
             label,
-            hint: None,
+            detail: None,
         }
     }
 }

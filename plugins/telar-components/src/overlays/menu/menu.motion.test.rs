@@ -15,14 +15,7 @@ fn opened() -> telar::testing::Scoped<ComponentList> {
     let mut tree = telar::testing::scoped(|| {
         let rows = markup(|rows| {
             for label in ["New", "Open"] {
-                MarkupCall::call(
-                    rows,
-                    ItemProps::props()
-                        .key(label.to_string())
-                        .label(label)
-                        .build(),
-                    item,
-                )?;
+                MarkupCall::call(rows, ItemProps::props().label(label).build(), item)?;
             }
             Ok(())
         });

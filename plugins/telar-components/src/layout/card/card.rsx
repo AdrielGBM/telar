@@ -27,12 +27,11 @@ pub struct Props {
     /// The card's heading, over its body, and the name a reader hears the card by. `None` (the default) draws no heading and leaves the card unnamed.
     #[props(some, into, default)]
     pub title: Option<Reactive<String>>,
-    /// Where the title sits in the page's outline: 1 for the page's own title, down to 6; a number outside is the nearest of the two.
-    #[props(control = range(1, 6))]
-    pub heading_level: u8 = 3,
+    /// Where the title sits in the page's outline, [`HeadingLevel::One`] the page's own title.
+    pub heading_level: HeadingLevel = HeadingLevel::Three,
     /// What the card is about, in a sentence, drawn quiet under its title. `None` (the default) draws nothing.
-    #[props(some, into, default)]
-    pub description: Option<Reactive<String>>,
+    #[props(into, default)]
+    pub description: Reactive<Option<String>>,
     /// What acts on the card as a whole, a [`button`](crate::button) or a [`tag`](crate::tag), set at the end of its title and description, level with their top. Nothing by default.
     #[props(default)]
     pub action: Children,
@@ -74,7 +73,7 @@ let name = {
     let title = props.title.clone();
     move || title.as_ref().map(|title| title.get()).unwrap_or_default()
 };
-let headed = props.title.is_some() || props.description.is_some() || props.action.is_handed();
+let headed = props.title.is_some() || shared::may_say(&props.description) || props.action.is_handed();
 let bodied = headed || props.children.is_handed();
 let inner = move || {
     let tokens = tokens.get();
@@ -96,8 +95,8 @@ col radius:($tokens.radius()) fill:(fill()) stroke:(shared::border()) stroke_wid
                         col grow:1 shrink:1 min_width:0 gap:(shared::gap_sm(size))
                             if let Some(title) = props.title.clone()
                                 heading text:title level:heading_level
-                            if let Some(description) = props.description.clone()
-                                text "{$description}" color:(shared::muted())
+                            if let Some(description) = $props.description
+                                text "{description}" color:(shared::muted())
                         if props.action.is_handed()
                             row shrink:0 gap:(shared::gap_sm(size))
                                 children props.action

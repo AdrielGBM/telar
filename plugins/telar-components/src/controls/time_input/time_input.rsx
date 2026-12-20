@@ -33,7 +33,7 @@ pub struct Props {
     pub label_hidden: bool,
     /// The time typed, `None` inside the signal while the parts make none. Leaving it out keeps a time of its own, which the caller cannot read.
     #[props(some, into, default)]
-    pub value: Option<RwSignal<Option<Time>>>,
+    pub value: Option<Binding<Option<Time>>>,
     /// Whether the time is typed to the second, with a part for its seconds. Without it, the time holds none.
     #[props(default)]
     pub seconds: bool,
@@ -70,7 +70,7 @@ let size = props.size;
 let cycle = props.hour_cycle;
 let seconds = props.seconds;
 let clock = move || Clock::current(cycle);
-let value = props.value.unwrap_or_else(|| signal(None));
+let value = props.value.unwrap_or_else(|| signal(None).into());
 let (min, max) = (props.min, props.max);
 let note: RwSignal<Option<NodeId>> = signal(None);
 let field = use_membership::<FieldContext>();
@@ -87,7 +87,7 @@ let made = move |typed: TypedTime| match typed {
     _ => None,
 };
 let changed = {
-    let on_change = props.on_change.clone();
+    let (on_change, value) = (props.on_change.clone(), value.clone());
     let reported = Cell::new(value.peek());
     move || {
         let now = value.peek();
@@ -99,7 +99,7 @@ let changed = {
     }
 };
 effect({
-    let parts = parts.clone();
+    let (parts, value) = (parts.clone(), value.clone());
     move || {
         let kept = value.get();
         let clock = clock();
@@ -157,7 +157,7 @@ let shape = move || {
 if let Some(field) = &field {
     field.prefers_width(move || TextInputTokens::current().width(size));
 }
-let has_caption = !props.label_hidden && shared::is_captioned(&props.label);
+let has_caption = !props.label_hidden;
 let preferred = || Reactive::of(move || TextInputTokens::current().width(size));
 let caption_width = (field.is_none() && has_caption).then(preferred);
 let frame_width = (field.is_none() && !has_caption).then(preferred);

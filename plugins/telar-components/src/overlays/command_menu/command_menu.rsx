@@ -6,8 +6,9 @@ use crate::overlays::menu::menu::MenuTokens;
 use crate::overlays::menu::menu_panel::{self, Config, Spec};
 use crate::shared;
 use crate::shared::collection::Mode;
-use crate::shared::declared_rows::Rows;
+use crate::shared::declared_rows::{NoKey, Rows};
 use crate::shared::popup;
+use crate::shared::rows::RowKey;
 use crate::shared::scrim::{Clear, Room};
 use crate::shared::search::Searching;
 use crate::shared::trigger::TriggerContext;
@@ -50,22 +51,22 @@ impl CommandMenuTokens {
 /// It opens from the [`button`](crate::button) in its `trigger` slot, when it has one, which it makes the control that opens it and gives the keyboard back to as it closes, or from its `control` alone, as an application's shortcut opens it.
 ///
 /// A reader hears it as a dialog named by its `label`, with no title shown, the field as pointing at the row the cursor is on in the menu it controls, each row as a menu's, and the button in its trigger as one that opens a dialog, expanded while it is open.
-pub struct Props {
+pub struct Props<K: RowKey = NoKey> {
     /// Whether it is open: an [`OverlayName`](telar::OverlayName) anything on the same surface opens with [`open_overlay`](telar::open_overlay), each surface keeping its own, or a signal the caller holds, which a press on the trigger writes as well. `None` (the default) keeps its own, which only the trigger and the command menu itself change.
     #[props(some, into, default)]
     pub control: Option<OverlayControl>,
-    /// Its name to a reader, which nothing on it shows. `None` (the default) uses the localized `telar_components.command_menu` message.
-    #[props(some, into, default)]
-    pub label: Option<Reactive<String>>,
+    /// Its name to a reader, which nothing on it shows: "Commands", "Go to file".
+    #[props(into)]
+    pub label: Reactive<String>,
     /// The search field's hint. `None` (the default) uses the localized `telar_components.search_commands` message.
     #[props(some, into, default)]
     pub placeholder: Option<Reactive<String>>,
     /// What shows in place of the rows while nothing matches. `None` (the default) uses the localized `telar_components.no_results` message.
     #[props(some, into, default)]
     pub empty_label: Option<Reactive<String>>,
-    /// Fired with the key of a row run, at any depth, that its `key:`, or the `key` of the loop it is written in, names: after the command menu has closed and before the row's own `on_press`. A row given no key runs its `on_press` alone.
-    #[props(some, default)]
-    pub on_activate: Option<Handler<fn(String)>>,
+    /// Fired with the key of a row run, at any depth, that its `key:`, or the `key` of the loop it is written in, names: after the command menu has closed and before the row's own `on_press`. A row given no key runs its `on_press` alone. The key is a `K`, which the closure handed here says, so in Rust it is set before the rows, as a `.rsx` call hands its rows last; with none, the rows are keyed by [`NoKey`](crate::NoKey), which has no value, so none takes a `key:`.
+    #[props(some, default, retypes)]
+    pub on_activate: Option<Handler<fn(K)>>,
     /// Runs as the command menu closes, whether a row ran or not: from Enter or a press on a row, Escape, Back or a press on the scrim.
     #[props(some, default)]
     pub on_close: Option<Handler>,
@@ -84,9 +85,9 @@ pub struct Props {
     /// What opens it: a [`button`](crate::button), which the command menu makes the control that opens it. Nothing by default, for a command menu its `control` opens.
     #[props(default)]
     pub trigger: Children,
-    /// The rows: [`item`](crate::item), [`separator`](crate::separator), [`group`](crate::group) and [`submenu`](crate::submenu), keyed by a `String` where a row's `key:` names it.
+    /// The rows: [`item`](crate::item), [`separator`](crate::separator), [`group`](crate::group) and [`submenu`](crate::submenu), keyed by the `K` its `on_activate` takes where a row's `key:` names it.
     #[props(default)]
-    pub children: Rows<String>,
+    pub children: Rows<K>,
 }
 
 // Refused where the menu is written, as a list refuses its rows, rather than as it first opens.
@@ -107,14 +108,6 @@ let dismiss = {
             on_close.run();
         }
     })
-};
-let name = {
-    let label = props.label.clone();
-    move || {
-        label
-            .as_ref()
-            .map_or_else(|| strings::text(strings::COMMAND_MENU), |label| label.get())
-    }
 };
 let pad = shared::gap_md(size);
 let room = Room::new();
@@ -187,6 +180,6 @@ col
                 col absolute:fill fill:(shared::overlay()) input_transparent presence:fade
                 col width:(width()) min_height:0 pad:(pad) fill:(shared::surface()) stroke:(shared::border())
                         stroke_width:(shared::border_width()) radius:($tokens.radius()) surface:(props.style.clone())
-                        role:dialog a11y_label:(name()) input_opaque presence:(shared::motion::zooming())
+                        role:dialog a11y_label:$props.label input_opaque presence:(shared::motion::zooming())
                     children body
             children layer

@@ -596,7 +596,7 @@ fn the_title_takes_the_heading_level_it_is_given() {
         DialogProps::props()
             .control(signal(true))
             .title("Confirm")
-            .heading_level(1)
+            .heading_level(telar::HeadingLevel::One)
             .build(),
     );
     assert_eq!(

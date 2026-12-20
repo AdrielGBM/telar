@@ -24,6 +24,10 @@ use crate::shared::selection::Binds;
 #[derive(Clone, Copy, Debug, Default)]
 pub struct Unkeyed;
 
+/// What the rows of a menu that names no `on_activate` are keyed by: a type with no value, since a key is what `on_activate` is told, so none of its rows takes a `key:` and each is named by where it stands.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum NoKey {}
+
 /// What a host names one of its rows by: the key the row's declaration gives it, for a row given none whose place cannot change that place, or, for the row a host offers of its own, what it offers it for.
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub enum RowId<K> {
@@ -85,7 +89,7 @@ pub struct RowEntry<K> {
 #[diagnostic::on_unimplemented(
     message = "`{Self}` is no row of a list, a select or a menu whose rows are keyed by `{K}`",
     label = "not a row here",
-    note = "the rows of a list, a select or a menu are `item`, `option`, `group`, `separator` and `submenu`, and a row's `key:`, or an option's `value:`, is a `{K}`, as every other row's of its host"
+    note = "the rows of a list, a select or a menu are `item`, `option`, `group`, `separator` and `submenu`, and a row's `key:`, or an option's `value:`, is a `{K}`, as every other row's of its host: in a menu, the type its `on_activate` takes, which a menu without one keys no row by"
 )]
 pub trait RowDecl<K>: Clone + 'static {
     /// What the row is to its host, read as its props say now.
@@ -106,7 +110,7 @@ pub trait RowDecl<K>: Clone + 'static {
 #[diagnostic::on_unimplemented(
     message = "`{Self}` stands under an `if` or a `match` with no key of its own, where its place among its host's rows can change",
     label = "needs a key here",
-    note = "a host names a row given no key by its place, which a branch shifts: write `key:` on an `item` or a `submenu`, of the type its host's other rows are keyed by"
+    note = "a host names a row given no key by its place, which a branch shifts: write `key:` on an `item` or a `submenu`, of the type its host's other rows are keyed by, in a menu the type its `on_activate` takes"
 )]
 pub trait NamedRow<K>: RowDecl<K> {}
 
@@ -920,7 +924,7 @@ impl<T: RowKey> RowDecl<T> for OptionProps<T> {
             .keywords(option.keywords)
             .disabled(option.disabled)
             .maybe_tone(option.tone)
-            .maybe_hint(option.hint)
+            .maybe_detail(option.detail)
             .leading(option.leading)
             .build();
         Some(item)
@@ -968,7 +972,7 @@ fn submenu_item<K: RowKey, N: Clone>(props: &SubmenuProps<K, N>) -> ItemProps {
         .label(submenu.label)
         .size(submenu.size)
         .disabled(submenu.disabled)
-        .maybe_hint(submenu.hint)
+        .maybe_detail(submenu.detail)
         .leading(submenu.leading)
         .build()
 }

@@ -1,6 +1,6 @@
 use telar::{
-    Accessible, AlignItems, Children, Color, ComponentList, Container, ControlSize, DrawCommand,
-    LayoutItem, LayoutStyle, Rect, Role, Text, Tone, box_item,
+    AlignItems, Children, Color, ComponentList, Container, ControlSize, DrawCommand, LayoutItem,
+    LayoutStyle, Rect, Role, Text, Tone, box_item,
 };
 
 use crate::{SpinnerProps, spinner};
@@ -34,7 +34,14 @@ fn stroke(tree: &ComponentList) -> Option<Color> {
 #[test]
 fn a_spinner_stands_in_an_icons_box_at_every_size() {
     for size in [ControlSize::Small, ControlSize::Regular, ControlSize::Large] {
-        let rect = shown(SpinnerProps::props().size(size).build()).0;
+        let rect = shown(
+            SpinnerProps::props()
+                .label("Saving")
+                .label_hidden(true)
+                .size(size)
+                .build(),
+        )
+        .0;
         let side = crate::metrics::icon_size(size);
         assert_eq!((rect.width, rect.height), (side, side), "{size:?}");
     }
@@ -42,10 +49,18 @@ fn a_spinner_stands_in_an_icons_box_at_every_size() {
 
 #[test]
 fn a_named_tone_colors_the_arc_with_the_themes_token() {
-    let named = stroke(&shown(SpinnerProps::props().tone(Tone::Danger).build()).1);
+    let named = stroke(
+        &shown(
+            SpinnerProps::props()
+                .label("Saving")
+                .tone(Tone::Danger)
+                .build(),
+        )
+        .1,
+    );
     assert_eq!(named, Some(telar::use_theme_tokens().error()));
 
-    let plain = stroke(&shown(SpinnerProps::props().build()).1);
+    let plain = stroke(&shown(SpinnerProps::props().label("Saving").build()).1);
     assert!(plain.is_some(), "the arc is drawn without a tone");
     assert_ne!(plain, named, "and takes the ink of its place");
 }
@@ -59,7 +74,13 @@ fn what_the_call_nests_turns_in_place_of_the_arc_and_sizes_the_spinner() {
             |inherited| inherited,
         )?))
     });
-    let shown = shown(SpinnerProps::props().children(nested).build());
+    let shown = shown(
+        SpinnerProps::props()
+            .label("Saving")
+            .label_hidden(true)
+            .children(nested)
+            .build(),
+    );
     let (rect, tree) = (shown.0, &shown.1);
     assert_eq!((rect.width, rect.height), (48.0, 48.0));
     assert!(crate::test_support::find_text(&tree.commands(), "*"));
@@ -68,7 +89,7 @@ fn what_the_call_nests_turns_in_place_of_the_arc_and_sizes_the_spinner() {
 
 #[test]
 fn a_spinner_turns_as_time_passes() {
-    let tree = &shown(SpinnerProps::props().build()).1;
+    let tree = &shown(SpinnerProps::props().label("Saving").build()).1;
     telar::motion::tick();
     let before = format!("{:?}", tree.commands());
     telar::advance_clock(std::time::Duration::from_millis(225));
@@ -76,22 +97,29 @@ fn a_spinner_turns_as_time_passes() {
     assert_ne!(format!("{:?}", tree.commands()), before);
 }
 
-/// A reader hears a spinner as a progress bar with no reading, which says the work is under way and not how far it has got, under the name its call gave it.
+/// A reader hears a spinner as a progress bar with no reading, which says the work is under way and not how far it has got, named by its label once, whether the label is drawn or not.
 #[test]
-fn a_reader_hears_a_named_progress_bar_with_no_reading() {
-    crate::test_support::fresh_layout_runtime();
-    let tree = telar::testing::scoped(|| {
-        let widget = spinner(SpinnerProps::props().build())
-            .unwrap()
-            .a11y_label(|| "Saving");
-        telar::testing::lay_out(widget.layout_node(), 100.0, 100.0);
-        ComponentList::new(widget)
-    });
-    let node = telar::inspect::snapshot(&tree.commands())
-        .into_iter()
-        .find(|node| node.role == Role::ProgressBar)
-        .expect("the spinner is read");
-    assert_eq!(node.name, "Saving");
-    assert_eq!(node.value, None, "indeterminate");
-    assert_eq!(node.id, None, "no keyboard stop");
+fn a_reader_hears_a_progress_bar_named_by_its_label_with_no_reading() {
+    for hidden in [false, true] {
+        crate::test_support::fresh_layout_runtime();
+        let tree = telar::testing::scoped(|| {
+            let widget = spinner(
+                SpinnerProps::props()
+                    .label("Saving")
+                    .label_hidden(hidden)
+                    .build(),
+            )
+            .unwrap();
+            telar::testing::lay_out(widget.layout_node(), 100.0, 100.0);
+            ComponentList::new(widget)
+        });
+        let nodes = telar::inspect::snapshot(&tree.commands());
+        let [node] = &nodes[..] else {
+            panic!("the spinner is read as one node, its drawn label inside its name: {nodes:?}");
+        };
+        assert_eq!(node.role, Role::ProgressBar);
+        assert_eq!(node.name, "Saving", "hidden: {hidden}");
+        assert_eq!(node.value, None, "indeterminate");
+        assert_eq!(node.id, None, "no keyboard stop");
+    }
 }

@@ -130,6 +130,7 @@ fn pressing_the_pressed_item_of_a_group_of_one_leaves_none() {
     let value = signal(Some(Align::Start));
     let mut tree = mounted(
         ToggleGroupProps::props()
+            .label("Align")
             .value(value)
             .children(three())
             .build(),
@@ -141,10 +142,11 @@ fn pressing_the_pressed_item_of_a_group_of_one_leaves_none() {
 }
 
 #[test]
-fn a_group_of_several_keeps_what_is_pressed_in_the_order_its_items_are_built() {
+fn a_group_of_several_keeps_what_is_pressed_in_the_order_it_was_pressed() {
     let value = signal(Vec::<Align>::new());
     let mut tree = mounted(
         ToggleGroupProps::props()
+            .label("Align")
             .value(value)
             .children(three())
             .build(),
@@ -152,7 +154,7 @@ fn a_group_of_several_keeps_what_is_pressed_in_the_order_its_items_are_built() {
 
     tap(&mut tree, "End");
     tap(&mut tree, "Start");
-    assert_eq!(value.peek(), vec![Align::Start, Align::End]);
+    assert_eq!(value.peek(), vec![Align::End, Align::Start]);
     tap(&mut tree, "End");
     assert_eq!(value.peek(), vec![Align::Start]);
 }
@@ -163,6 +165,7 @@ fn every_press_reports_its_item_and_whether_it_was_left_pressed() {
     let sink = Rc::clone(&seen);
     let mut tree = mounted(
         ToggleGroupProps::props()
+            .label("Align")
             .value(signal(None::<Align>))
             .on_toggle(move |value, on| sink.borrow_mut().push((value, on)))
             .children(three())
@@ -270,6 +273,7 @@ fn a_disabled_group_is_announced_disabled_and_keeps_what_it_holds() {
     let value = signal(Some(Align::Start));
     let mut tree = mounted(
         ToggleGroupProps::props()
+            .label("Align")
             .value(value)
             .disabled(true)
             .children(three())
@@ -314,6 +318,7 @@ fn an_item_whose_value_is_not_the_group_s_type_is_no_member_of_it() {
     let value = signal(None::<Align>);
     let mut tree = mounted(
         ToggleGroupProps::props()
+            .label("Align")
             .value(value)
             .children(Children::new(|| {
                 Ok(vec![toggle_item(
@@ -345,6 +350,7 @@ fn an_item_draws_what_it_holds_in_place_of_its_words() {
     };
     let tree = mounted(
         ToggleGroupProps::props()
+            .label("Align")
             .value(signal(None::<Align>))
             .children(aligns([
                 ToggleItemProps::props()
@@ -376,6 +382,8 @@ fn an_item_draws_what_it_holds_in_place_of_its_words() {
 fn distributed_items_spread_over_the_width() {
     let tree = mounted(
         ToggleGroupProps::props()
+            .label("Align")
+            .label_hidden(true)
             .value(signal(None::<Align>))
             .spacing(4.0)
             .distribute(true)

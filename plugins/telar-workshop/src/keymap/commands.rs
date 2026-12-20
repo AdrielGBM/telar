@@ -1,7 +1,6 @@
 //! The command menu: every preview by its title and name, then every action with its shortcut, found by typing part of either.
 
 use std::rc::Rc;
-use std::sync::Arc;
 
 use telar::{KeySequence, LayoutError, LayoutItem, MarkupCall, Reactive, markup};
 use telar_components::{
@@ -9,19 +8,20 @@ use telar_components::{
     separator,
 };
 
-use super::{ACTIONS, Action, GROUPS, Keymap, preview_command};
+use super::{ACTIONS, Action, Command, GROUPS, Keymap};
 use crate::sidebar::listed;
 use crate::state::WorkshopState;
-use crate::strings::{self, FIND, PREVIEWS};
+use crate::strings::{self, COMMAND_MENU, FIND, PREVIEWS};
 
 pub(super) fn menu(keymap: &Keymap) -> Result<Box<dyn LayoutItem>, LayoutError> {
     command_menu(
         CommandMenuProps::props()
+            .label(Reactive::of(|| strings::text(COMMAND_MENU)))
             .control(keymap.commands)
             .placeholder(Reactive::of(|| strings::text(FIND)))
             .on_activate({
                 let keymap = keymap.clone();
-                move |id: String| keymap.run_command(&id)
+                move |command| keymap.run_command(command)
             })
             .children(rows(keymap))
             .build(),
@@ -31,7 +31,7 @@ pub(super) fn menu(keymap: &Keymap) -> Result<Box<dyn LayoutItem>, LayoutError> 
 /// One row the command menu lists: the command it runs, what it is called, the other words it is found by, and the keys shown beside it.
 #[derive(Clone)]
 pub(super) struct Listed {
-    pub(super) id: Arc<str>,
+    pub(super) command: Command,
     label: String,
     keywords: Vec<String>,
     shortcut: Option<KeySequence>,
@@ -48,7 +48,7 @@ pub(super) fn sections(state: &WorkshopState) -> Vec<Section> {
     let previews = listed(state.entries(), "")
         .into_iter()
         .map(|entry| Listed {
-            id: preview_command(&entry),
+            command: Command::Preview(entry.id),
             label: format!("{} / {}", entry.title, entry.name),
             keywords: entry
                 .tags
@@ -66,7 +66,7 @@ pub(super) fn sections(state: &WorkshopState) -> Vec<Section> {
             .into_iter()
             .filter(|action| *action != Action::Find && action.group() == heading)
             .map(|action| Listed {
-                id: action.id().into(),
+                command: Command::Run(action),
                 label: strings::text(action.label()),
                 keywords: Vec::new(),
                 shortcut: action
@@ -85,7 +85,7 @@ pub(super) fn sections(state: &WorkshopState) -> Vec<Section> {
 }
 
 /// The command menu's rows, read from the workshop each time it opens, each named by the command it runs, a heading over each section and a rule between them.
-fn rows(keymap: &Keymap) -> Rows<String> {
+fn rows(keymap: &Keymap) -> Rows<Command> {
     let keymap = keymap.clone();
     markup(move |rows| {
         for (at, section) in sections(&keymap.state).into_iter().enumerate() {
@@ -109,15 +109,15 @@ fn rows(keymap: &Keymap) -> Rows<String> {
     })
 }
 
-fn row(listed: Listed) -> ItemProps<String> {
+fn row(listed: Listed) -> ItemProps<Command> {
     let Listed {
-        id,
+        command,
         label,
         keywords,
         shortcut,
     } = listed;
     ItemProps::props()
-        .key(id.to_string())
+        .key(command)
         .label(label)
         .keywords(keywords)
         .maybe_shortcut(shortcut)

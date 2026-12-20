@@ -18,7 +18,7 @@ fn row_height() -> f32 {
 }
 
 type Node = TreeNode<Arc<str>>;
-type Builder = TreeViewPropsBuilder<Arc<str>>;
+type Builder = TreeViewPropsBuilder<Arc<str>, telar::Reactive<String>>;
 
 fn node(id: impl Into<Arc<str>>, label: impl Into<Arc<str>>) -> Node {
     TreeNode::new(id.into(), label)
@@ -46,8 +46,8 @@ fn set(ids: &[&str]) -> HashSet<Arc<str>> {
     ids.iter().map(|id| Arc::from(*id)).collect()
 }
 
-fn sorted(set: &HashSet<Arc<str>>) -> Vec<String> {
-    let mut ids: Vec<String> = set.iter().map(|id| id.to_string()).collect();
+fn sorted<'a>(set: impl IntoIterator<Item = &'a Arc<str>>) -> Vec<String> {
+    let mut ids: Vec<String> = set.into_iter().map(|id| id.to_string()).collect();
     ids.sort();
     ids
 }
@@ -100,7 +100,7 @@ impl Mounted {
         let props = shape(
             TreeViewProps::props()
                 .items(items)
-                .selection(Selection::One(selected))
+                .selection(selected)
                 .expanded(expanded)
                 .on_activate(move |id| sink.borrow_mut().push(id.to_string()))
                 .on_context(move |node| asking.borrow_mut().push(node))
@@ -699,16 +699,12 @@ fn the_tree_is_a_tab_stop_and_its_rows_are_not() {
 }
 
 /// A tree choosing several rows, bound to `chosen` and `active`.
-fn several() -> (
-    Mounted,
-    RwSignal<HashSet<Arc<str>>>,
-    RwSignal<Option<Arc<str>>>,
-) {
-    let (chosen, active) = (signal(HashSet::new()), signal(None));
+fn several() -> (Mounted, RwSignal<Vec<Arc<str>>>, RwSignal<Option<Arc<str>>>) {
+    let (chosen, active) = (signal(Vec::new()), signal(None));
     let tree = Mounted::focused(catalog(), move |props| {
         props.selection(Selection::Many {
-            rows: chosen,
-            active: Some(active),
+            rows: chosen.into(),
+            active: Some(active.into()),
         })
     });
     tree.expanded.set(set(&["inputs", "button"]));
@@ -769,14 +765,9 @@ fn a_multiple_tree_says_so_and_chooses_runs_with_shift_and_rows_with_the_primary
 
 #[test]
 fn a_multiple_tree_that_selects_only_leaves_runs_over_its_branches() {
-    let chosen = signal(HashSet::new());
+    let chosen = signal(Vec::<Arc<str>>::new());
     let mut tree = Mounted::focused(catalog(), move |props| {
-        props
-            .selection(Selection::Many {
-                rows: chosen,
-                active: None,
-            })
-            .select_branches(false)
+        props.selection(chosen).select_branches(false)
     });
     tree.expanded.set(set(&["inputs", "button"]));
     telar::testing::settle_motion();
@@ -836,12 +827,7 @@ fn an_arrow_with_a_modifier_held_is_the_tree_s_only_as_shift_in_a_multiple_tree(
     assert!(tree.open().is_empty(), "and nothing opened");
 
     drop(tree);
-    let (mut tree, _) = commanded(|props| {
-        props.selection(Selection::Many {
-            rows: signal(HashSet::new()),
-            active: None,
-        })
-    });
+    let (mut tree, _) = commanded(|props| props.selection(signal(Vec::<Arc<str>>::new())));
     tree.held(NamedKey::ArrowRight, shift());
     assert!(tree.open().is_empty(), "Shift never opens");
     tree.held(NamedKey::ArrowDown, alt());

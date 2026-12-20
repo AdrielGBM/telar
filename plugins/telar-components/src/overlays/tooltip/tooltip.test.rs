@@ -435,6 +435,42 @@ fn a_hint_with_nothing_to_say_is_its_trigger_alone() {
     assert_eq!(save.description, None);
 }
 
+/// A hint whose only words are a sentence read from state raises no bubble and describes nothing while it reads `None`, and shows and describes its trigger once it says something.
+#[test]
+fn a_hint_follows_a_sentence_read_from_state() {
+    let sentence = telar::signal(None::<String>);
+    let mut tree = mounted_with(
+        TooltipProps::props()
+            .description(sentence)
+            .children(save_button())
+            .build(),
+    );
+    tree.on_event(&moved(20.0, 10.0));
+    telar::focus::request(the_save_button().id);
+    relayout_if_dirty();
+    let painted = |tree: &ComponentList| {
+        relayout_if_dirty();
+        tree.commands()
+            .iter()
+            .filter(|c| matches!(c, DrawCommand::Rect { style, .. } if style.fill.is_some()))
+            .count()
+    };
+    let trigger_alone = painted(&tree);
+    assert_eq!(the_save_button().description, None);
+
+    sentence.set(Some("Saves to the folder it came from".to_string()));
+    assert!(shows(&tree, "Saves to the folder it came from"));
+    assert!(painted(&tree) > trigger_alone, "the bubble is painted");
+    assert_eq!(
+        the_save_button().description.as_deref(),
+        Some("Saves to the folder it came from")
+    );
+
+    sentence.set(None);
+    assert_eq!(painted(&tree), trigger_alone, "no empty bubble is left");
+    assert_eq!(the_save_button().description, None);
+}
+
 /// A hint that is only a shortcut shows the shortcut and describes the control with nothing, since the keys are announced by the control itself.
 #[test]
 fn a_hint_with_only_a_shortcut_shows_the_shortcut_alone() {

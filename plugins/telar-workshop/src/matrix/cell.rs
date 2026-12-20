@@ -17,7 +17,8 @@ use telar::{
     scroll_progress, signal, use_theme_tokens,
 };
 use telar_components::{
-    ContextMenuProps, ItemProps, Rows, TagProps, TooltipProps, context_menu, item, tag, tooltip,
+    ContextMenuProps, ItemProps, NoKey, Rows, TagProps, TooltipProps, context_menu, item, tag,
+    tooltip,
 };
 use telar_devtools::{
     InspectionMarksProps, WORKBENCH_GRID, WORKBENCH_RADIUS, inspection_marks, use_workbench_tokens,
@@ -258,7 +259,7 @@ pub(super) fn cell(
 }
 
 /// The rows of the menu a secondary press or a long press on the cell opens: the preview on the Canvas view as the cell shows it.
-fn cell_rows(state: &WorkshopState, entry: PreviewEntry, cell: MatrixCell) -> Rows<String> {
+fn cell_rows(state: &WorkshopState, entry: PreviewEntry, cell: MatrixCell) -> Rows<NoKey> {
     let state = state.clone();
     markup(move |rows| {
         let (state, cell) = (state.clone(), cell.clone());

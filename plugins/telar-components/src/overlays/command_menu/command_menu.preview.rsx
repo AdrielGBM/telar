@@ -3,34 +3,48 @@ use crate::shared::{PictureProps, picture};
 use telar::preview::by_role;
 use telar::{ControlSize, Key, NamedKey, Role};
 
+/// What the command menus' rows run.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+enum Command {
+    Duplicate,
+    Group,
+    Ungroup,
+    DarkMode,
+    ZoomIn,
+    ZoomOut,
+    Grid,
+    Export,
+    Print,
+}
+
 [previews "Overlays/Command menu" layout:centered]
 A menu searched by typing, in a dialog near the top of the window, opened from the button in its trigger slot or from its control. Its rows are a menu's rows. The keyboard goes into its search field and stays there: typing narrows the rows to the ones that match, the arrows walk them, Enter closes the command menu and runs the row the cursor is on, and Escape or a press on the scrim closes it without running anything, giving the keyboard back to where it was. What was typed is cleared each time it opens.
 
 [preview "Default" values(open:signal(false), size:ControlSize::Regular, grid:signal(false)) tags:[stateful] matrix:themes]
-command_menu control:open size:size on_activate:(|_| {}) on_close:(|| {})
+command_menu label:"Command menu" control:open size:size on_activate:(|_| {}) on_close:(|| {})
     button slot:"trigger" label:"Search commands…" size:size
     group label:"Edit"
-        item key:(String::from("duplicate")) label:"Duplicate" shortcut:"Mod+D"
+        item key:Command::Duplicate label:"Duplicate" shortcut:"Mod+D"
             picture slot:"leading" icon:"lucide:copy"
-        item key:(String::from("group")) label:"Group selection" shortcut:"Mod+G"
+        item key:Command::Group label:"Group selection" shortcut:"Mod+G"
             picture slot:"leading" icon:"lucide:group"
-        item key:(String::from("ungroup")) label:"Ungroup" shortcut:"Mod+Shift+G"
+        item key:Command::Ungroup label:"Ungroup" shortcut:"Mod+Shift+G"
             picture slot:"leading" icon:"lucide:ungroup"
     separator
     group label:"View"
-        item key:(String::from("dark-mode")) label:"Toggle dark mode" keywords:(["theme", "appearance"])
+        item key:Command::DarkMode label:"Toggle dark mode" keywords:(["theme", "appearance"])
             picture slot:"leading" icon:"lucide:moon"
-        item key:(String::from("zoom-in")) label:"Zoom in" shortcut:"Mod+="
+        item key:Command::ZoomIn label:"Zoom in" shortcut:"Mod+="
             picture slot:"leading" icon:"lucide:zoom-in"
-        item key:(String::from("zoom-out")) label:"Zoom out" shortcut:"Mod+-"
+        item key:Command::ZoomOut label:"Zoom out" shortcut:"Mod+-"
             picture slot:"leading" icon:"lucide:zoom-out"
-        item key:(String::from("grid")) label:"Show grid" selected:grid switch
+        item key:Command::Grid label:"Show grid" selected:grid switch
     separator
     group label:"File"
-        item key:(String::from("export")) label:"Export…" shortcut:"Mod+Shift+E"
+        item key:Command::Export label:"Export…" shortcut:"Mod+Shift+E"
             picture slot:"leading" icon:"lucide:download"
         separator
-        item key:(String::from("print")) label:"Print…" disabled
+        item key:Command::Print label:"Print…" disabled
             picture slot:"leading" icon:"lucide:printer"
 
 [play]
@@ -80,7 +94,7 @@ canvas.expect_action("on_close", 3)?;
 canvas.expect_action("on_activate", 1)?;
 
 [preview "Open" values(open:signal(true), grid:signal(true)) tags:[stateful] matrix:themes]
-command_menu control:open
+command_menu label:"Commands" control:open
     button slot:"trigger" label:"Search commands…"
     group label:"Edit"
         item label:"Duplicate" shortcut:"Mod+D"
@@ -97,7 +111,7 @@ command_menu control:open
         picture slot:"leading" icon:"lucide:trash"
 
 [play]
-let menu = by_role(Role::Dialog).named("Command menu");
+let menu = by_role(Role::Dialog).named("Commands");
 let grid = by_role(Role::MenuItemCheckBox).containing("Show grid");
 canvas.expect(menu.clone())?;
 canvas.expect_focused(by_role(Role::TextInput))?;
@@ -118,10 +132,10 @@ canvas.expect_value(by_role(Role::TextInput), "")?;
 canvas.expect_toggled(grid, false)?;
 
 [preview "No results" values(open:signal(true)) tags:[stateful]]
-command_menu control:open on_activate:(|_| {})
+command_menu label:"Commands" control:open on_activate:(|_| {})
     button slot:"trigger" label:"Search commands…"
-    item label:"Duplicate" shortcut:"Mod+D"
-    item label:"Zoom in" shortcut:"Mod+="
+    item key:Command::Duplicate label:"Duplicate" shortcut:"Mod+D"
+    item key:Command::ZoomIn label:"Zoom in" shortcut:"Mod+="
 
 [play]
 let field = by_role(Role::TextInput);
@@ -132,7 +146,7 @@ canvas.expect_absent(by_role(Role::MenuItem))?;
 canvas.expect_absent(by_role(Role::Menu))?;
 canvas.expect_focused(field.clone())?;
 canvas.press(Key::Named(NamedKey::Enter))?;
-canvas.expect(by_role(Role::Dialog).named("Command menu"))?;
+canvas.expect(by_role(Role::Dialog).named("Commands"))?;
 canvas.expect_action("on_activate", 0)?;
 canvas.expect_accessible()?;
 for _ in 0.."Rotate".len() {
@@ -151,7 +165,7 @@ canvas.type_text(field.clone(), "Rotate")?;
 canvas.expect_text("No results")?;
 
 [preview "Long list" values(open:signal(true)) tags:[stateful] viewport:640x480]
-command_menu control:open
+command_menu label:"Commands" control:open
     button slot:"trigger" label:"Go to frame…"
     for n in 1..=40
         item label:(format!("Go to Frame {n}"))
@@ -165,7 +179,7 @@ canvas.expect_cursor(by_role(Role::MenuItem).named("Go to Frame 1"))?;
 canvas.expect_accessible()?;
 
 [preview "Narrow window" values(open:signal(true)) viewport:240x320 tags:[stateful]]
-command_menu control:open
+command_menu label:"Commands" control:open
     button slot:"trigger" label:"Search commands…"
     item label:"Duplicate" shortcut:"Mod+D"
         picture slot:"leading" icon:"lucide:copy"
@@ -175,6 +189,6 @@ command_menu control:open
         picture slot:"leading" icon:"lucide:download"
 
 [play]
-canvas.expect(by_role(Role::Dialog).named("Command menu"))?;
+canvas.expect(by_role(Role::Dialog).named("Commands"))?;
 canvas.expect_focused(by_role(Role::TextInput))?;
 canvas.expect_accessible()?;

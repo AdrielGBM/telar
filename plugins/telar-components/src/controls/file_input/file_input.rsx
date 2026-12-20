@@ -16,7 +16,7 @@ use telar_i18n::{Decimal, format_number};
 pub struct Props {
     /// The bound files. `None` (the default) is uncontrolled, starting with none.
     #[props(some, into, default)]
-    pub value: Option<RwSignal<Vec<PickedFile>>>,
+    pub value: Option<Binding<Vec<PickedFile>>>,
     /// Picks any number of files rather than one, and lists them under the frame. Off by default.
     #[props(default)]
     pub multiple: bool,
@@ -67,7 +67,7 @@ fn written_size(bytes: u64) -> String {
 
 let size = props.size;
 let multiple = props.multiple;
-let value = props.value.unwrap_or_else(|| signal(Vec::new()));
+let value = props.value.unwrap_or_else(|| signal(Vec::new()).into());
 let note: RwSignal<Option<NodeId>> = signal(None);
 let field = use_membership::<FieldContext>();
 let group_of = use_membership::<FieldGroupContext>();
@@ -89,10 +89,11 @@ let described = {
 };
 if let Some(field) = &field {
     field.prefers_width(move || TextInputTokens::current().width(size));
-    field.missing_when(MissingValue::File, move || value.with(Vec::is_empty));
+    let empty = value.clone();
+    field.missing_when(MissingValue::File, move || empty.with(Vec::is_empty));
 }
 let changed = {
-    let on_change = props.on_change.clone();
+    let (on_change, value) = (props.on_change.clone(), value.clone());
     move |files: Vec<PickedFile>| {
         value.set(files.clone());
         if let Some(on_change) = &on_change {
@@ -126,7 +127,7 @@ let clear = {
     move || changed(Vec::new())
 };
 let remove = {
-    let changed = changed.clone();
+    let (changed, value) = (changed.clone(), value.clone());
     move |at: usize| {
         let mut files = value.get();
         if at < files.len() {
@@ -135,19 +136,25 @@ let remove = {
         }
     }
 };
-let named = move || {
-    value.with(|files| match files.as_slice() {
-        [] => strings::text(strings::NO_FILE_CHOSEN),
-        [file] => file.name().to_string(),
-        many => strings::text_with(
-            strings::FILES_CHOSEN,
-            &[("count", &format_number(many.len() as u64))],
-        ),
-    })
+let named = {
+    let value = value.clone();
+    move || {
+        value.with(|files| match files.as_slice() {
+            [] => strings::text(strings::NO_FILE_CHOSEN),
+            [file] => file.name().to_string(),
+            many => strings::text_with(
+                strings::FILES_CHOSEN,
+                &[("count", &format_number(many.len() as u64))],
+            ),
+        })
+    }
 };
-let holding = move || value.with(|files| !files.is_empty());
+let holding = {
+    let value = value.clone();
+    move || value.with(|files| !files.is_empty())
+};
 let listed = move || value.get().into_iter().enumerate().collect::<Vec<_>>();
-let has_caption = !props.label_hidden && shared::is_captioned(&props.label);
+let has_caption = !props.label_hidden;
 let preferred = || Reactive::of(move || TextInputTokens::current().width(size));
 let caption_width = (field.is_none() && has_caption).then(preferred);
 let frame_width = (field.is_none() && !has_caption).then(preferred);

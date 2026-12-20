@@ -102,13 +102,13 @@ pub fn pill(props: PillProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
 ```
 
 The tag is the function name, and its props type is that name in PascalCase plus `Props`: `pill …` in a `[view]` calls
-`pill(PillProps::props()….build())`, so the two have to be spelled that way. A props struct may take type parameters, the value a select or a toggle group holds, which a call infers from the props it sets: in Rust the function repeats them, and in a `.rsx` file `pub struct Props<T: Clone + PartialEq + 'static>` makes the generated function take the same, bounds included. Each must admit `()`, the instance a call's placement check reads, so a bound that `()` does not meet stays on a function written in Rust. Properties are `#[props(…)]` attributes on the fields: `default`, `into` (accepts anything
+`pill(PillProps::props()….build())`, so the two have to be spelled that way. A props struct may take type parameters, the value a select or a toggle group holds, which a call infers from the props it sets: in Rust the function repeats them, and in a `.rsx` file `pub struct Props<T: Clone + PartialEq + 'static>` makes the generated function take the same, bounds included. A parameter may take a default, `pub struct Props<K: RowKey = NoKey>`, which stays on the struct, for a call that sets nothing naming it: a prop marked `#[props(retypes)]` then says what it is, the closure handed to a menu's `on_activate` the type its rows are keyed by, and every other prop naming it follows. Such a prop is set before the props that follow it, as a `[view]` call does, handing its children last. Properties are `#[props(…)]` attributes on the fields: `default`, `into` (accepts anything
 convertible, which is how a plain string reaches a `Reactive<String>`) and `some` (stores an `Option`).
 
-An optional `some` prop, `#[props(some, into, default)] hint: Option<Reactive<String>>`, takes what it holds through its
-setter, `.hint("Saves the file")`, and an `Option` held already through `maybe_hint`, which leaves the prop as it was for
-`None`: `.maybe_hint(props.hint)`. A call in a `[view]` that names a value hands it either one, so `hint:hint` sets the
-prop when `hint` holds a `Reactive<String>` and leaves it unset when it holds a `None`.
+An optional `some` prop, `#[props(some, into, default)] title: Option<Reactive<String>>`, takes what it holds through its
+setter, `.title("Export")`, and an `Option` held already through `maybe_title`, which leaves the prop as it was for
+`None`: `.maybe_title(props.title)`. A call in a `[view]` that names a value hands it either one, so `title:title` sets the
+prop when `title` holds a `Reactive<String>` and leaves it unset when it holds a `None`.
 
 Two optional props that make no sense together say so with `excludes`, written on one of them and holding both ways:
 `#[props(some, into, default, excludes(selected, on_toggle, loading))] to: Option<LinkTarget>`, on `telar-components`'
@@ -119,12 +119,12 @@ but its trait bounds were not satisfied``. Props on the same side still combine 
 including `maybe_to(None)`: whether the `Option` holds a value is not known when the call is compiled, so a component that hands
 on `props.to` and `props.selected` together is refused as well, and picks one before it does. Both sides need a default.
 
-A callback prop holds a `Handler` named by what it is called with, `Handler<fn(bool)>`, and has a default: `#[props(some, default)]`
-on an `Option` of one, unset until a caller sets it, or `#[props(default = Handler::from(…))]`. Its setter takes a closure,
+A callback prop holds a `Handler` named by what it is called with, `Handler<fn(bool)>`, as an `Option` that stays unset
+until a caller sets it: `#[props(some, default)] on_toggle: Option<Handler<fn(bool)>>`. Its setter takes a closure,
 whose argument types Rust reads from the handler, so `TagProps::props().on_toggle(|on| …)` needs no `on: bool`. A
 handler held already, such as a component's own callback prop handed on to one it calls, goes to the prop's `maybe_`
-setter, which takes the `Option` and leaves the prop as it was for `None`: `.maybe_on_toggle(props.on_toggle)`, or
-`.maybe_on_press(Some(handler))` for a `Handler`. In a `[view]`, `on_toggle:props.on_toggle` does the same.
+setter, which takes the `Option` and leaves the prop as it was for `None`: `.maybe_on_toggle(props.on_toggle)`. In a
+`[view]`, `on_toggle:props.on_toggle` does the same.
 
 A widget that a `[view]` cannot build, because it owns a canvas or a document, can skip the struct: `#[telar::component]` on a
 function of named arguments derives the props from the arguments, and an argument named `children` becomes the
@@ -137,6 +137,28 @@ mod pill;
 
 pub use pill::{PillProps, pill};
 ```
+
+### A bound value and its change
+
+Every control that holds a value takes it, and reports a change of it, in one shape:
+
+- **`value`** is an `Option<Binding<T>>`, `#[props(some, into, default)]`. A signal converts into a `Binding`, so
+  `value:name` hands an `RwSignal<String>` bare, and a field of a struct binds through `RwSignal::bind`,
+  `value:(settings.bind(|s| s.zoom, |s, zoom| s.zoom = zoom))`. Left unset, the control holds a value of its own. A range
+  is bound the same way, through `range`, and a control that opens through `open`.
+- **Choices** are a `Selection<K>`: `Selection::One` binds an `Option<K>`, and `Selection::Many` a `Vec<K>` holding each
+  key once, in the order it was chosen. A signal of either converts into one, so `selection:chosen` and `value:pressed`
+  need no wrapping.
+- **`on_change`** runs for a change the person made to `value`, or to `open` on a control that holds no other
+  value, with what they chose; a change written through the binding by the app does not run it. A range's change
+  is `on_range_change`, and a control bound to several values
+  names each callback after the value it reports, as a table's `on_sort` does. A toggle, which holds
+  a `selected: Option<Binding<bool>>`, reports `on_toggle` with the state it was left in, and a group of toggles
+  reports it with the item pressed and its state.
+- **`on_press`** is an `Option<Handler>` on everything pressed: unset, a press does nothing beyond what the control
+  does itself.
+- An event that is no change of value keeps a name of its own: `on_complete` once every cell of a code is filled,
+  `on_submit`, `on_clear`, `on_activate`.
 
 ### The view's tags in Rust
 
@@ -229,7 +251,7 @@ that row's value. A call site fills it with children that name the value with `w
 closure inside them takes a copy of it, as a loop's body reads its item:
 
 ```rsx
-tree_view items:layers
+tree_view label:"Layers" items:layers
     row slot:"row" with:node gap:6
         picture icon:(icon_of(&node))
         text "{node.label}"

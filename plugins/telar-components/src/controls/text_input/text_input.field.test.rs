@@ -12,7 +12,10 @@ use telar::{Children, Color, ControlSize, Reactive, signal};
 const RECEIPT: &str = "Only used to send your receipt";
 const NO_AT: &str = "Enter an address with an @";
 
-fn wrapped(field_props: FieldProps, props: TextInputPropsBuilder) -> Children {
+fn wrapped(
+    field_props: FieldProps,
+    props: TextInputPropsBuilder<telar::Reactive<String>>,
+) -> Children {
     let props = std::cell::RefCell::new(Some(props));
     let control = Children::one(move || {
         text_input(
@@ -50,7 +53,10 @@ fn mounted(build: Children, width: f32) -> Scoped<ComponentList> {
     tree
 }
 
-fn in_field(field_props: FieldProps, props: TextInputPropsBuilder) -> Scoped<ComponentList> {
+fn in_field(
+    field_props: FieldProps,
+    props: TextInputPropsBuilder<telar::Reactive<String>>,
+) -> Scoped<ComponentList> {
     mounted(wrapped(field_props, props), 400.0)
 }
 
@@ -228,11 +234,14 @@ fn the_error_and_the_mark_read_at_body_contrast_in_either_mode() {
 fn the_frame_takes_the_error_color_while_the_field_has_an_error() {
     let wrong = in_field(
         FieldProps::props().error("Required").build(),
-        TextInputProps::props(),
+        TextInputProps::props().label("Name").label_hidden(true),
     );
     assert_eq!(frame_of(&wrong).1, shared::error_ink());
     drop(wrong);
-    let fine = in_field(FieldProps::props().build(), TextInputProps::props());
+    let fine = in_field(
+        FieldProps::props().build(),
+        TextInputProps::props().label("Name").label_hidden(true),
+    );
     assert_ne!(frame_of(&fine).1, shared::error_ink());
 }
 
@@ -262,7 +271,11 @@ fn a_long_description_wraps_beside_the_count() {
         "Shown beside this version in the history, where everyone who opens the file can read it";
     let tree = in_field(
         FieldProps::props().description(long).build(),
-        TextInputProps::props().counter(true).max_length(40),
+        TextInputProps::props()
+            .label("Name")
+            .label_hidden(true)
+            .counter(true)
+            .max_length(40),
     );
     let (frame, _) = frame_of(&tree);
     let description = read_at(&tree, long);

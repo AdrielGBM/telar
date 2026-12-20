@@ -27,6 +27,7 @@ fn on_side(
 ) -> telar::testing::Scoped<ComponentList> {
     opened(
         DrawerProps::props()
+            .title("Layers")
             .side(side)
             .snaps(snaps)
             .handle(true)
@@ -256,6 +257,7 @@ fn a_snap_point_showing_none_of_the_window_or_more_than_all_of_it_is_an_error() 
     for share in [0.0, -0.5, 1.5, f32::NAN] {
         let built = drawer(
             DrawerProps::props()
+                .title("Layers")
                 .control(signal(true))
                 .snaps(vec![QUARTER, DrawerSnap::Fraction(share)])
                 .build(),
@@ -285,6 +287,7 @@ fn a_reader_hears_the_handle_as_a_named_splitter_inside_the_drawer() {
 
     let tree = opened(
         DrawerProps::props()
+            .title("Layers")
             .side(Side::Start)
             .handle(true)
             .handle_label("Resize filters")
@@ -337,6 +340,7 @@ fn with_footer(
     });
     opened(
         DrawerProps::props()
+            .title("Layers")
             .side(Side::Below)
             .snaps(vec![DrawerSnap::Fraction(0.5), DrawerSnap::Fraction(0.8)])
             .handle(true)

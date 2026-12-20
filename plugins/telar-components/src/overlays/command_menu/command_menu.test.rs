@@ -1,6 +1,6 @@
 use std::rc::Rc;
 
-use crate::{CommandMenuProps, CommandMenuTokens, Rows, command_menu};
+use crate::{CommandMenuProps, CommandMenuTokens, NoKey, Rows, command_menu};
 use telar::testing::{key_with, route};
 use telar::{
     AccessNode, AvailableSpace, BorderRadius, Color, ComponentList, ControlSize, DrawCommand, Key,
@@ -9,7 +9,7 @@ use telar::{
     signal,
 };
 
-fn rows() -> Rows<String> {
+fn rows() -> Rows<NoKey> {
     crate::test_support::menu_items(&["Open file", "Save", "About"])
 }
 
@@ -27,6 +27,7 @@ impl Mounted {
         let open: RwSignal<bool> = signal(false);
         let menu = command_menu(
             CommandMenuProps::props()
+                .label("Commands")
                 .control(open)
                 .children(rows())
                 .build(),
@@ -164,7 +165,10 @@ impl ThemeTokens for Themed {
 fn card(style: Option<SurfaceAmendment>) -> (Rect, RectStyle) {
     crate::test_support::fresh_layout_runtime();
     let open = signal(false);
-    let props = CommandMenuProps::props().control(open).children(rows());
+    let props = CommandMenuProps::props()
+        .label("Commands")
+        .control(open)
+        .children(rows());
     let props = match style {
         Some(style) => props.style(style),
         None => props,

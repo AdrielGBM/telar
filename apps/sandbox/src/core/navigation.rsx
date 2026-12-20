@@ -17,9 +17,9 @@ let none_found = memo(move || t!("shell.no_results", query = query.get().trim())
 
 [view]
 col role:navigation a11y_label:t!("shell.contents") width:100% height:100% gap:12 pad:12
-    text_input value:query placeholder:t!("shell.search") width:100% on_clear:(move || query.set(String::new()))
+    text_input label:t!("shell.search") label_hidden value:query placeholder:t!("shell.search") width:100% on_clear:(move || query.set(String::new()))
         icon slot:"leading" name:"lucide:search" size:16 color:$theme.muted
-    list selection:(Selection::One(props.chosen)) label:t!("shell.contents") empty_label:$none_found grow:1 min_height:0 width:100%
+    list selection:props.chosen label:t!("shell.contents") empty_label:$none_found grow:1 min_height:0 width:100%
         for area in Area::ALL
             group label:(Reactive::of(move || area.title()))
                 for section in $found.iter().copied().filter(|section| section.area() == area).collect::<Vec<_>>() key *section
@@ -38,4 +38,7 @@ canvas.type_text(search, "furigana")?;
 canvas.expect(telar::preview::by_role(telar::Role::Option).named("Ruby"))?;
 canvas.expect_absent(telar::preview::by_role(telar::Role::Option).named("Rows and columns"))?;
 canvas.click(telar::preview::by_role(telar::Role::Option).named("Ruby"))?;
-canvas.expect_toggled(telar::preview::by_role(telar::Role::Option).named("Ruby"), true)?;
+canvas.expect_toggled(
+    telar::preview::by_role(telar::Role::Option).named("Ruby"),
+    true,
+)?;

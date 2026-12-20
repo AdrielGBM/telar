@@ -3,7 +3,7 @@ use std::ops::RangeInclusive;
 use std::rc::Rc;
 
 use telar::focus::{self, FocusId};
-use telar::{RwSignal, decimal_digit, signal};
+use telar::{Binding, RwSignal, decimal_digit, signal};
 use telar_i18n::{Calendar, Date, DateField, DatePiece, Iso};
 
 use crate::controls::date_picker::days::DateRange;
@@ -214,17 +214,17 @@ impl Parts {
 }
 
 /// What a [`date_input`](crate::date_input) keeps: one date, or a range typed as its first and its last.
-#[derive(Clone, Copy)]
+#[derive(Clone)]
 pub(crate) enum Held {
     /// One date.
-    Date(RwSignal<Option<Date<Iso>>>),
+    Date(Binding<Option<Date<Iso>>>),
     /// A range of days.
-    Range(RwSignal<Option<DateRange>>),
+    Range(Binding<Option<DateRange>>),
 }
 
 impl Held {
     /// How many dates are typed for it.
-    pub(crate) fn count(self) -> usize {
+    pub(crate) fn count(&self) -> usize {
         match self {
             Self::Date(_) => 1,
             Self::Range(_) => 2,
@@ -232,7 +232,7 @@ impl Held {
     }
 
     /// The dates it holds, in order, `None` while it holds none. Reactive.
-    pub(crate) fn dates(self) -> Option<Vec<Date<Iso>>> {
+    pub(crate) fn dates(&self) -> Option<Vec<Date<Iso>>> {
         match self {
             Self::Date(date) => date.get().map(|date| vec![date]),
             Self::Range(range) => range.get().map(|range| vec![range.start(), range.end()]),
@@ -240,12 +240,12 @@ impl Held {
     }
 
     /// [`dates`](Self::dates), read without following it.
-    pub(crate) fn peek(self) -> Option<Vec<Date<Iso>>> {
+    pub(crate) fn peek(&self) -> Option<Vec<Date<Iso>>> {
         telar::untrack(|| self.dates())
     }
 
     /// Keeps `dates`, as many as it holds and in order, or nothing.
-    pub(crate) fn set(self, dates: Option<Vec<Date<Iso>>>) {
+    pub(crate) fn set(&self, dates: Option<Vec<Date<Iso>>>) {
         match self {
             Self::Date(date) => date.set(dates.and_then(|dates| dates.first().copied())),
             Self::Range(range) => range

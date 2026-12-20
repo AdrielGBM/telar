@@ -148,11 +148,8 @@ fn scrim_drawn(tree: &ComponentList) -> bool {
 }
 
 /// A menu's row keyed by its label.
-fn row(label: &'static str) -> ItemProps<String> {
-    ItemProps::props()
-        .key(label.to_string())
-        .label(label)
-        .build()
+fn row(label: &'static str) -> ItemProps<&'static str> {
+    ItemProps::props().key(label).label(label).build()
 }
 
 fn labelled(label: &'static str) -> Children {
@@ -161,7 +158,7 @@ fn labelled(label: &'static str) -> Children {
 
 /// What a test reads back of the control it mounted: the rows a menu said were committed, and the choice a select holds.
 struct Fixture {
-    activated: Rc<RefCell<Vec<String>>>,
+    activated: Rc<RefCell<Vec<&'static str>>>,
     chosen: RwSignal<Option<usize>>,
 }
 

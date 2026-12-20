@@ -21,7 +21,7 @@ fn texts_in(convention: KeyboardConvention, chord: &'static str) -> Vec<String> 
     crate::test_support::fresh_layout_runtime();
     crate::test_support::keyboard(convention);
     let tree = telar::testing::scoped(|| {
-        let cap = kbd(KbdProps::props().chord(chord).build()).unwrap();
+        let cap = kbd(KbdProps::props().shortcut(chord).build()).unwrap();
         let root = Container::new(
             LayoutStyle::new().flex_column().width(300.0).height(100.0),
             vec![cap],
@@ -109,7 +109,7 @@ fn caps(tree: &ComponentList) -> Vec<RectStyle> {
 #[test]
 fn the_corner_is_the_theme_s_item_role_until_the_kbd_tokens_name_one() {
     crate::test_support::assert_corner_follows_the_role_until_the_tokens_name_one(
-        || mounted(KbdProps::props().chord("Ctrl+K").build()),
+        || mounted(KbdProps::props().shortcut("Ctrl+K").build()),
         |tree| caps(tree)[0].radius,
         |tree, role| {
             let cap = first_cap(tree);
@@ -126,7 +126,7 @@ fn the_corner_is_the_theme_s_item_role_until_the_kbd_tokens_name_one() {
 fn a_style_amendment_reshapes_every_cap() {
     let flat: SurfaceAmendment =
         std::rc::Rc::new(|s: RectStyle| s.with_radius(BorderRadius::all(0.0)));
-    let tree = mounted(KbdProps::props().chord("Ctrl+K").style(flat).build());
+    let tree = mounted(KbdProps::props().shortcut("Ctrl+K").style(flat).build());
     let painted = caps(&tree);
     assert_eq!(painted.len(), 2);
     assert!(
@@ -139,7 +139,7 @@ fn a_style_amendment_reshapes_every_cap() {
 #[test]
 fn a_one_letter_cap_is_never_narrower_than_it_is_tall() {
     crate::test_support::fresh_layout_runtime();
-    let caps = kbd(KbdProps::props().chord("K").build()).unwrap();
+    let caps = kbd(KbdProps::props().shortcut("K").build()).unwrap();
     compute_layout(
         caps.layout_node(),
         AvailableSpace::MaxContent,
@@ -162,7 +162,7 @@ fn a_one_letter_cap_is_never_narrower_than_it_is_tall() {
 #[test]
 fn the_caps_scale_with_the_kbd_s_size() {
     let laid = |size: ControlSize| {
-        let tree = mounted(KbdProps::props().chord("Ctrl+K").size(size).build());
+        let tree = mounted(KbdProps::props().shortcut("Ctrl+K").size(size).build());
         let rects: Vec<telar::Rect> = tree
             .commands()
             .iter()
@@ -190,7 +190,7 @@ fn the_caps_scale_with_the_kbd_s_size() {
 fn a_cap_takes_the_ink_of_the_place_it_sits_in() {
     crate::test_support::fresh_layout_runtime();
     let light = telar::Color::rgb(0.95, 0.95, 0.97);
-    let chord = kbd(KbdProps::props().chord("K").build()).unwrap();
+    let chord = kbd(KbdProps::props().shortcut("K").build()).unwrap();
     let place = Container::new(LayoutStyle::new(), vec![chord])
         .unwrap()
         .declaring(move || telar::Declared::default().with_color(light));
@@ -223,7 +223,7 @@ fn each_way_of_putting_keys_on_caps_follows_the_platform() {
         crate::test_support::fresh_layout_runtime();
         crate::test_support::keyboard(convention);
         let tree = telar::testing::scoped(|| {
-            let chord = kbd(KbdProps::props().chord(chord).caps(caps).build()).unwrap();
+            let chord = kbd(KbdProps::props().shortcut(chord).caps(caps).build()).unwrap();
             compute_layout(
                 chord.layout_node(),
                 AvailableSpace::MaxContent,
@@ -273,7 +273,7 @@ fn a_sequence_is_drawn_step_after_step_and_heard_once() {
     expected = "`Mod+Shift+P a+a` is not a key sequence: step `a+a`: `a` is not a modifier"
 )]
 fn a_chord_with_a_step_that_names_no_keys_is_refused_where_it_is_declared() {
-    KbdProps::props().chord("Mod+Shift+P a+a");
+    KbdProps::props().shortcut("Mod+Shift+P a+a");
 }
 
 /// A cap is painted as its tone in its variant works out in the ink of the place the chord sits in: its fill, its frame and the ink of its key, in every variant, whether the tone is the place's own ink or the theme's. A cap whose fill and frame are both clear, as a ghost one is, is not drawn at all.
@@ -290,7 +290,7 @@ fn a_cap_is_painted_as_its_tone_in_its_variant_looks() {
             crate::test_support::fresh_layout_runtime();
             let tree = telar::testing::scoped(|| {
                 let chord = kbd(KbdProps::props()
-                    .chord("K")
+                    .shortcut("K")
                     .tone(tone)
                     .variant(variant)
                     .build())

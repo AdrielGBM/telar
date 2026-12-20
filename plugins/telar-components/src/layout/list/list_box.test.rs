@@ -53,14 +53,11 @@ struct Mounted {
 
 impl Mounted {
     fn one(rows: Vec<Declared>, height: f32) -> Self {
-        Self::mount(rows, height, Selection::One(signal(None)))
+        Self::mount(rows, height, Selection::from(signal(None)))
     }
 
     fn many(rows: Vec<Declared>) -> Self {
-        let selection = Selection::Many {
-            rows: signal(Default::default()),
-            active: None,
-        };
+        let selection = Selection::from(signal(Vec::new()));
         Self::mount(rows, 300.0, selection)
     }
 
@@ -72,7 +69,7 @@ impl Mounted {
             let built = list(
                 ListProps::props()
                     .children(looped(rows))
-                    .selection(selection)
+                    .selection(selection.clone())
                     .label("Fruit")
                     .build(),
             )
@@ -150,7 +147,7 @@ impl Mounted {
     }
 
     fn chosen(&self) -> Vec<String> {
-        let mut chosen = match self.selection {
+        let mut chosen = match &self.selection {
             Selection::One(one) => one.get().into_iter().collect(),
             Selection::Many { rows, .. } => rows.get().into_iter().collect::<Vec<_>>(),
         };
@@ -221,7 +218,8 @@ fn a_rule_is_no_option_and_takes_no_place() {
         MarkupCall::call(rows, SeparatorProps::props().build(), separator)?;
         MarkupCall::call(rows, keyed("paste", "Paste"), item)
     });
-    let built = list(ListProps::props().children(rows).build()).expect("the rows are declared");
+    let built = list(ListProps::props().label("Fruit").children(rows).build())
+        .expect("the rows are declared");
     lay_out(built.layout_node(), 240.0, 300.0);
     let tree = ComponentList::new(built);
     let read: Vec<(Role, String, Option<(u32, u32)>)> = telar::inspect::snapshot(&tree.commands())
@@ -283,12 +281,12 @@ fn windowed(rows: Vec<Declared>, height: u32) -> Mounted {
     crate::test_support::fresh_layout_runtime();
     telar::focus::clear();
     let rows = signal(rows);
-    let selection = Selection::One(signal(None));
+    let selection = Selection::from(signal(None));
     let mut tree = telar::testing::scoped(|| {
         let built = list(
             ListProps::props()
                 .children(looped(rows))
-                .selection(selection)
+                .selection(selection.clone())
                 .label("Fruit")
                 .build(),
         )
@@ -309,7 +307,7 @@ fn windowed(rows: Vec<Declared>, height: u32) -> Mounted {
 #[test]
 fn tab_arriving_brings_the_chosen_row_into_view() {
     let mut mounted = windowed(numbered(200), 300);
-    if let Selection::One(chosen) = mounted.selection {
+    if let Selection::One(chosen) = &mounted.selection {
         chosen.set(Some("row-150".to_string()));
     }
     mounted.settle();
@@ -347,7 +345,7 @@ impl Mounted {
     }
 
     fn choose(&self, key: &str) {
-        if let Selection::One(chosen) = self.selection {
+        if let Selection::One(chosen) = &self.selection {
             chosen.set(Some(key.to_string()));
         }
         self.settle();
@@ -479,13 +477,13 @@ fn enter_reaches_the_cursor_s_row_after_the_wheel_scrolls_it_out_of_view() {
     telar::focus::clear();
     let rows = signal(numbered(200));
     let chosen = signal(Some("row-150".to_string()));
-    let selection = Selection::One(chosen);
+    let selection = Selection::from(chosen);
     let mut mounted = Mounted {
         tree: telar::testing::scoped(|| {
             let built = list(
                 ListProps::props()
                     .children(looped(rows))
-                    .selection(selection)
+                    .selection(selection.clone())
                     .on_activate(move |key: String| sink.borrow_mut().push(key))
                     .label("Rows")
                     .build(),
@@ -594,13 +592,13 @@ fn two_groups() -> Mounted {
         }
         Ok(())
     });
-    let selection = Selection::One(signal(None));
+    let selection = Selection::from(signal(None));
     let mounted = Mounted {
         tree: telar::testing::scoped(|| {
             let built = list(
                 ListProps::props()
                     .children(rows)
-                    .selection(selection)
+                    .selection(selection.clone())
                     .label("Kit")
                     .build(),
             )
@@ -755,6 +753,7 @@ fn an_empty_list_shows_what_its_empty_state_builds() {
     crate::test_support::fresh_layout_runtime();
     let built = list(
         ListProps::<&str>::props()
+            .label("Fonts")
             .empty_label("Unused")
             .empty(Children::one(|| {
                 let text = Text::declaring(|| "Add a font".to_string(), LayoutStyle::new(), |t| t)?;
@@ -776,7 +775,7 @@ fn typing_walks_to_the_row_its_label_starts_with() {
 
 fn refusal(rows: Rows<&'static str>) -> String {
     crate::test_support::fresh_layout_runtime();
-    match list(ListProps::props().children(rows).build()) {
+    match list(ListProps::props().label("Fruit").children(rows).build()) {
         Ok(_) => panic!("the rows were listed, though they break a rule of a list"),
         Err(error) => error.to_string(),
     }
@@ -815,7 +814,7 @@ fn statuses(tree: &ComponentList) -> Vec<String> {
         .collect()
 }
 
-/// An `option` stands in a list as an item does, named by its value and heard by its label and hint.
+/// An `option` stands in a list as an item does, named by its value and heard by its label and detail.
 #[test]
 fn an_option_is_a_row_of_a_list_too() {
     crate::test_support::fresh_layout_runtime();
@@ -823,12 +822,13 @@ fn an_option_is_a_row_of_a_list_too() {
         let format = |value, label| crate::OptionProps::props().value(value).label(label);
         MarkupCall::call(
             rows,
-            format("png", "PNG").hint("Raster").build(),
+            format("png", "PNG").detail("Raster").build(),
             crate::option,
         )?;
         MarkupCall::call(rows, format("svg", "SVG").build(), crate::option)
     });
-    let built = list(ListProps::props().children(rows).build()).expect("the rows are declared");
+    let built = list(ListProps::props().label("Fruit").children(rows).build())
+        .expect("the rows are declared");
     lay_out(built.layout_node(), 240.0, 300.0);
     let tree = ComponentList::new(built);
     let options: Vec<(String, Option<String>)> = telar::inspect::snapshot(&tree.commands())
@@ -845,15 +845,16 @@ fn an_option_is_a_row_of_a_list_too() {
     );
 }
 
-/// A row's hint is quieter than the label beside it — which means quieter than whatever that label is written in, not a fixed fraction of the theme's own ink: a list in a region that declares its color gets a hint faded from that color.
+/// A row's detail is quieter than the label beside it — which means quieter than whatever that label is written in, not a fixed fraction of the theme's own ink: a list in a region that declares its color gets a detail faded from that color.
 #[test]
 fn a_hint_fades_the_ink_of_the_region_its_list_stands_in() {
     crate::test_support::fresh_layout_runtime();
     let rows: Rows<&str> = telar::markup(|rows| {
-        let moved = ItemProps::props().key("move").label("Move").hint("⌘G");
+        let moved = ItemProps::props().key("move").label("Move").detail("⌘G");
         MarkupCall::call(rows, moved.build(), item)
     });
-    let built = list(ListProps::props().children(rows).build()).expect("the rows are declared");
+    let built = list(ListProps::props().label("Fruit").children(rows).build())
+        .expect("the rows are declared");
     let region = telar::Container::new(telar::LayoutStyle::column().flex_grow(1.0), vec![built])
         .expect("a region builds");
     let declared = telar::Color::rgba(0.9, 0.2, 0.1, 1.0);
@@ -873,7 +874,7 @@ fn a_hint_fades_the_ink_of_the_region_its_list_stands_in() {
             }
             _ => None,
         })
-        .expect("the row drew its hint");
+        .expect("the row drew its detail");
     assert_eq!(ink, declared.with_alpha(shared::QUIET_ALPHA));
 }
 
@@ -890,17 +891,14 @@ fn a_with_more_than_the_primary_modifier_reaches_the_app_s_shortcuts_from_a_list
             keyboard: convention,
             ..telar::SurfaceConventions::default()
         });
-        let chosen = signal(Default::default());
+        let chosen = signal(Vec::<String>::new());
         let heard: Rc<RefCell<Vec<Key>>> = Rc::default();
         let log = Rc::clone(&heard);
         let mut tree = telar::testing::scoped(|| {
             let built = list(
                 ListProps::props()
                     .children(looped(signal(fruit())))
-                    .selection(Selection::Many {
-                        rows: chosen,
-                        active: None,
-                    })
+                    .selection(chosen)
                     .label("Fruit")
                     .build(),
             )

@@ -8,7 +8,6 @@ mod commands;
 
 use std::cell::Cell;
 use std::rc::Rc;
-use std::sync::Arc;
 
 use telar::preview::PreviewEntry;
 use telar::{
@@ -29,7 +28,7 @@ use crate::strings::{
 };
 
 /// Something the workshop does on a shortcut, from the command menu or both.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub(crate) enum Action {
     Find,
     Shortcuts,
@@ -91,37 +90,6 @@ pub(crate) const ACTIONS: [Action; 25] = [
 pub(crate) const GROUPS: [&str; 3] = [GROUP_NAVIGATE, GROUP_VIEW, GROUP_CANVAS];
 
 impl Action {
-    /// Unique among the command menu's commands, and never a preview's.
-    pub(crate) fn id(self) -> &'static str {
-        match self {
-            Self::Find => "workshop:find",
-            Self::Shortcuts => "workshop:shortcuts",
-            Self::PreviousPreview => "workshop:previous-preview",
-            Self::NextPreview => "workshop:next-preview",
-            Self::PreviousComponent => "workshop:previous-component",
-            Self::NextComponent => "workshop:next-component",
-            Self::Search => "workshop:search",
-            Self::ShowCanvas => "workshop:show-canvas",
-            Self::ShowMatrix => "workshop:show-matrix",
-            Self::ShowDocs => "workshop:show-docs",
-            Self::ToggleSidebar => "workshop:toggle-sidebar",
-            Self::TogglePanels => "workshop:toggle-panels",
-            Self::MovePanels => "workshop:move-panels",
-            Self::Fullscreen => "workshop:fullscreen",
-            Self::CycleMode => "workshop:cycle-mode",
-            Self::CycleLocale => "workshop:cycle-locale",
-            Self::CycleDirection => "workshop:cycle-direction",
-            Self::ZoomIn => "workshop:zoom-in",
-            Self::ZoomOut => "workshop:zoom-out",
-            Self::ZoomReset => "workshop:zoom-reset",
-            Self::ToggleGrid => "workshop:toggle-grid",
-            Self::ToggleRulers => "workshop:toggle-rulers",
-            Self::ToggleMeasure => "workshop:toggle-measure",
-            Self::ToggleOutline => "workshop:toggle-outline",
-            Self::Remount => "workshop:remount",
-        }
-    }
-
     /// What it is called, as a [`crate::strings`] key.
     pub(crate) fn label(self) -> &'static str {
         match self {
@@ -241,9 +209,12 @@ fn pressed_action(key: &Key) -> Option<Action> {
     })
 }
 
-/// The id a preview is listed under in the command menu.
-fn preview_command(entry: &PreviewEntry) -> Arc<str> {
-    format!("preview:{}", entry.id).into()
+/// What a row of the command menu runs, which the menu tells its `on_activate`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub(crate) enum Command {
+    /// Selects the preview of this id.
+    Preview(&'static str),
+    Run(Action),
 }
 
 /// What runs the workshop's actions, and the command menu and shortcuts overlay it opens. A cheap handle: clones share one.
@@ -352,17 +323,12 @@ impl Keymap {
         }
     }
 
-    /// Runs the command menu command `id` names: selects a preview, or runs an action.
-    fn run_command(&self, id: &str) {
-        if let Some(entry) = self
-            .state
-            .entries()
-            .iter()
-            .find(|entry| *preview_command(entry) == *id)
-        {
-            self.state.select(entry.id);
-        } else if let Some(action) = ACTIONS.into_iter().find(|action| action.id() == id) {
-            self.run(action);
+    fn run_command(&self, command: Command) {
+        match command {
+            Command::Preview(id) => {
+                self.state.select(id);
+            }
+            Command::Run(action) => self.run(action),
         }
     }
 

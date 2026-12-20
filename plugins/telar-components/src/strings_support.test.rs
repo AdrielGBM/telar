@@ -43,7 +43,14 @@ fn lay_out(build: impl FnOnce() -> Box<dyn LayoutItem>) -> Scoped<ComponentList>
 pub fn select_placeholder() -> Vec<String> {
     reset();
     drawn_text(&lay_out(|| {
-        select(SelectProps::props().value(signal(None::<u8>)).build()).unwrap()
+        select(
+            SelectProps::props()
+                .label("Size")
+                .label_hidden(true)
+                .value(signal(None::<u8>))
+                .build(),
+        )
+        .unwrap()
     }))
 }
 

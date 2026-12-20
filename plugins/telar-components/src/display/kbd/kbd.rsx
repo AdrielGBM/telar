@@ -19,25 +19,25 @@ pub struct KbdTokens {
 
 /// The keys of a shortcut, each on its own cap, for hints beside a command.
 ///
-/// A reader hears the chord once, as the platform writes it (`Ctrl+K, then S`), as keyboard input: text, never a stop, the caps silent. A document writes it as `<kbd>`. It is the hint a person sees; the control that runs the command says the shortcut to a reader itself, through `keyboard_shortcut`, where it can be used.
+/// A reader hears the shortcut once, as the platform writes it (`Ctrl+K, then S`), as keyboard input: text, never a stop, the caps silent. A document writes it as `<kbd>`. It is the hint a person sees; the control that runs the command says it to a reader itself, through `keyboard_shortcut`, where it can be used.
 ///
 /// Set at the edge of a framed box ([`FramedContext`]), as in a text input's `trailing`, its caps are rounded concentric with the frame.
 pub struct Props {
-    /// The chord, written portably as [`KeySequence`] reads it: `"Mod+K"`, `"Alt+Shift+P"`, `"Ctrl++"`, or a sequence of them step after step, `"Mod+K S"`. Its caps are the keys the platform names, `⌘` `K` on a Mac and `Ctrl` `K` elsewhere; the steps of a sequence stand further apart than the keys of one, and it is heard as `Ctrl+K, then S`.
+    /// The keys, written portably as [`KeySequence`] reads it: `"Mod+K"`, `"Alt+Shift+P"`, `"Ctrl++"`, or a sequence of them step after step, `"Mod+K S"`. Its caps are the keys the platform names, `⌘` `K` on a Mac and `Ctrl` `K` elsewhere; the steps of a sequence stand further apart than the keys of one, and it is heard as `Ctrl+K, then S`.
     #[props(into)]
-    pub chord: KeySequence,
+    pub shortcut: KeySequence,
     /// How large the caps are drawn: their padding, the gap between them and their text, as [`ControlSize`] works them out.
     #[props(default)]
     pub size: ControlSize,
     /// How the keys of a step are put on caps: each on its own, linked by the platform's separator, or joined on one.
     #[props(default)]
     pub caps: KbdCaps,
-    /// What the caps' color says. `ink`, the default, is the ink of the place the chord sits in, so a cap reads in a menu row, on the page and in a dark tooltip alike; a named tone or a color of the caller's marks a chord as more than a hint.
+    /// What the caps' color says. `ink`, the default, is the ink of the place the shortcut sits in, so a cap reads in a menu row, on the page and in a dark tooltip alike; a named tone or a color of the caller's marks a shortcut as more than a hint.
     #[props(into)]
     pub tone: Reactive<Tone> = Reactive::Const(Tone::Ink),
     /// How the caps carry their color.
     pub variant: Variant = Variant::Soft,
-    /// Amends the paint of every cap — the chord's **principal surface**. See [`telar::SurfaceStyle`] for when a theme token or [`KbdTokens`] is the right instrument instead.
+    /// Amends the paint of every cap — the shortcut's **principal surface**. See [`telar::SurfaceStyle`] for when a theme token or [`KbdTokens`] is the right instrument instead.
     #[props(some, default)]
     pub style: Option<SurfaceAmendment>,
 }
@@ -47,7 +47,7 @@ fn cap_height(em: f32, size: ControlSize) -> f32 {
     telar::line_box(&telar::TextStyle::new(em, Color::TRANSPARENT)) + shared::gap_xs(size) * 2.0
 }
 
-/// How the keys of one step of a chord are put on caps.
+/// How the keys of one step of a shortcut are put on caps.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, telar::PreviewArg)]
 pub enum KbdCaps {
     /// A cap per key: `[Ctrl] [Shift] [P]`.
@@ -80,12 +80,12 @@ fn shown_steps(sequence: &KeySequence, caps: KbdCaps) -> Vec<Vec<(Option<&'stati
 }
 
 let size = props.size;
-let chord = props.chord.clone();
+let shortcut = props.shortcut.clone();
 let look = ToneLook::shown(props.tone.clone(), props.variant);
 let caps = props.caps;
 let steps = memo({
-    let chord = chord.clone();
-    move || shown_steps(&chord, caps).into_iter().enumerate().collect::<Vec<_>>()
+    let shortcut = shortcut.clone();
+    move || shown_steps(&shortcut, caps).into_iter().enumerate().collect::<Vec<_>>()
 });
 
 let tokens = memo(KbdTokens::current);
@@ -101,7 +101,7 @@ if let Some(frame) = &framed {
     text_wrap: nowrap
 
 [view]
-row role:keyboardinput a11y_label:(shown_chord(&chord)) track_rect:laid
+row role:keyboardinput a11y_label:(shown_chord(&shortcut)) track_rect:laid
     // The steps of a sequence stand as far apart as two controls do, well clear of the keys inside one.
     row align:center gap:(shared::gap_md(size))
         for (step, keys) in $steps key (*step, keys.clone())

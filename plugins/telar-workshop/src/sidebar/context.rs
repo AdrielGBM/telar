@@ -4,7 +4,7 @@ use std::collections::HashSet;
 use std::sync::Arc;
 
 use telar::{MarkupCall, RwSignal, markup};
-use telar_components::{ItemProps, Rows, SeparatorProps, TreeNode, item, separator};
+use telar_components::{ItemProps, NoKey, Rows, SeparatorProps, TreeNode, item, separator};
 
 use super::model;
 use crate::canvas::states::open_in_editor;
@@ -127,7 +127,7 @@ fn within(group: &TreeNode<Arc<str>>) -> Vec<Arc<str>> {
 pub(super) fn rows(
     state: &WorkshopState,
     asked: RwSignal<Option<TreeNode<Arc<str>>>>,
-) -> Rows<String> {
+) -> Rows<NoKey> {
     let state = state.clone();
     markup(move |rows| {
         let node = asked.peek();

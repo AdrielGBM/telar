@@ -3,30 +3,77 @@
 use std::collections::HashSet;
 use std::marker::PhantomData;
 
-use telar::{ModifiersState, RwSignal, signal};
+use telar::{Binding, Memo, ModifiersState, RwSignal, memo, signal};
 
 use crate::shared::rows::RowKey;
 
-/// The rows of a [`list`](crate::list), a [`tree_view`](crate::tree_view) or a [`table`](crate::table) that are chosen, by the caller's own key, and the signals they are kept in. Which variant is bound decides how many rows can be chosen at once.
+/// The rows of a [`list`](crate::list), a [`tree_view`](crate::tree_view), a [`table`](crate::table) or a [`combobox`](crate::combobox), or the items of a [`toggle_group`](crate::toggle_group), that are chosen, by the caller's own key, and where they are kept: a signal, or a part of a value one holds ([`RwSignal::bind`]). Which variant is bound decides how many can be chosen at once.
+///
+/// Set from the signal itself, `selection:chosen`: an `RwSignal<Option<K>>` (or a [`Binding`] of one) chooses one, an `RwSignal<Vec<K>>` (or a [`Binding`] of one) any number, with no active row bound.
 pub enum Selection<K: 'static> {
     /// One row, or none: a press, Enter or Space chooses the row in place of the one chosen before.
-    One(RwSignal<Option<K>>),
+    One(Binding<Option<K>>),
     /// Any number of rows. A press or Enter chooses the row alone; Ctrl with a press (Command on a Mac) or Space adds the row or takes it away; Shift with a press, an arrow, Home, End, Page Up, Page Down or Space chooses every row from the active one; Ctrl+A (Command+A) chooses every row, or none once all are.
     Many {
-        /// The rows chosen.
-        rows: RwSignal<HashSet<K>>,
+        /// The rows chosen, each once, in the order they were chosen.
+        rows: Binding<Vec<K>>,
         /// The row active among them, which a Shift range runs from: the one last pressed, toggled or walked to without Shift, written each time it moves, and read again before each range, so the application may move it too. `None` keeps it inside the component.
-        active: Option<RwSignal<Option<K>>>,
+        active: Option<Binding<Option<K>>>,
     },
 }
 
 impl<K: 'static> Clone for Selection<K> {
     fn clone(&self) -> Self {
-        *self
+        match self {
+            Self::One(one) => Self::One(one.clone()),
+            Self::Many { rows, active } => Self::Many {
+                rows: rows.clone(),
+                active: active.clone(),
+            },
+        }
     }
 }
 
-impl<K: 'static> Copy for Selection<K> {}
+impl<K: 'static> From<Binding<Option<K>>> for Selection<K> {
+    fn from(one: Binding<Option<K>>) -> Self {
+        Self::One(one)
+    }
+}
+
+impl<K: 'static> From<RwSignal<Option<K>>> for Selection<K> {
+    fn from(one: RwSignal<Option<K>>) -> Self {
+        Self::One(one.into())
+    }
+}
+
+impl<K: 'static> From<Binding<Vec<K>>> for Selection<K> {
+    fn from(rows: Binding<Vec<K>>) -> Self {
+        Self::Many { rows, active: None }
+    }
+}
+
+impl<K: 'static> From<RwSignal<Vec<K>>> for Selection<K> {
+    fn from(rows: RwSignal<Vec<K>>) -> Self {
+        Self::Many {
+            rows: rows.into(),
+            active: None,
+        }
+    }
+}
+
+impl<K: Clone + PartialEq + 'static> Selection<K> {
+    /// Whether `id` is chosen, as a state that can be written: writing `true` chooses it, in place of the one chosen before in a [`Selection::One`] and after the others in a [`Selection::Many`], and writing `false` takes it away.
+    pub(crate) fn holds(self, id: K) -> Binding<bool> {
+        let held = id.clone();
+        match self {
+            Self::One(one) => one.bind(
+                move |one| one.as_ref() == Some(&held),
+                move |one, on| *one = on.then(|| id.clone()),
+            ),
+            Self::Many { rows, .. } => rows.holds(id),
+        }
+    }
+}
 
 /// What a press asks of the selection.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -64,23 +111,32 @@ impl<K: RowKey> Binds<K> for K {
 /// The rows chosen, named by `K`, as the caller bound them by its own keys `B`, and the row a Shift range runs from.
 pub(crate) struct RowSelection<K: Binds<B>, B: RowKey = K> {
     bound: Selection<B>,
-    anchor: RwSignal<Option<B>>,
+    /// The rows chosen as a set, worked out once each time they change, so asking of every row whether it is chosen does not walk them all.
+    index: Memo<HashSet<B>>,
+    anchor: Binding<Option<B>>,
     named: PhantomData<K>,
 }
 
 impl<K: Binds<B>, B: RowKey> RowSelection<K, B> {
     /// The selection `bound` names, or one row kept in a signal of its own where the caller bound none. The anchor is kept in the `active` signal bound beside many rows, where there is one.
     pub(crate) fn new(bound: Option<Selection<B>>) -> Self {
-        let bound = bound.unwrap_or_else(|| Selection::One(signal(None)));
-        let anchor = match bound {
+        let bound = bound.unwrap_or_else(|| signal(None).into());
+        let anchor = match &bound {
             Selection::Many {
                 active: Some(active),
                 ..
-            } => active,
-            Selection::One(_) | Selection::Many { active: None, .. } => signal(None),
+            } => active.clone(),
+            Selection::One(_) | Selection::Many { active: None, .. } => signal(None).into(),
+        };
+        let index = match bound.clone() {
+            Selection::One(one) => memo(move || one.with(|one| one.iter().cloned().collect())),
+            Selection::Many { rows, .. } => {
+                memo(move || rows.with(|rows| rows.iter().cloned().collect()))
+            }
         };
         Self {
             bound,
+            index,
             anchor,
             named: PhantomData,
         }
@@ -111,22 +167,20 @@ impl<K: Binds<B>, B: RowKey> RowSelection<K, B> {
     }
 
     fn holds(&self, id: &B) -> bool {
-        match self.bound {
-            Selection::One(one) => one.with(|one| one.as_ref() == Some(id)),
-            Selection::Many { rows, .. } => rows.with(|rows| rows.contains(id)),
-        }
+        self.index.with(|index| index.contains(id))
     }
 
     /// The first of `ids` that is chosen, read without subscribing: where a cursor arriving at the rows starts.
     pub(crate) fn first_of<'a>(&self, mut ids: impl Iterator<Item = &'a K>) -> Option<K> {
         let chosen = |id: &&K, held: &dyn Fn(&B) -> bool| Binds::<B>::bound(*id).is_some_and(held);
-        match self.bound {
+        match &self.bound {
             Selection::One(one) => {
                 let one = one.peek()?;
                 ids.find(|id| chosen(id, &|id| *id == one)).cloned()
             }
             Selection::Many { rows, .. } => {
-                rows.peek_with(|rows| ids.find(|id| chosen(id, &|id| rows.contains(id))).cloned())
+                let rows: HashSet<B> = rows.peek_with(|rows| rows.iter().cloned().collect());
+                ids.find(|id| chosen(id, &|id| rows.contains(id))).cloned()
             }
         }
     }
@@ -165,31 +219,32 @@ impl<K: Binds<B>, B: RowKey> RowSelection<K, B> {
 
     fn only(&self, id: &B) {
         self.anchor_bound(id);
-        match self.bound {
+        match &self.bound {
             Selection::One(one) => {
                 one.set_if_changed(Some(id.clone()));
             }
             Selection::Many { rows, .. } => self.change(rows, |rows| {
                 rows.clear();
-                rows.insert(id.clone());
+                rows.push(id.clone());
             }),
         }
     }
 
     fn toggle(&self, id: &B) {
-        let Selection::Many { rows, .. } = self.bound else {
+        let Selection::Many { rows, .. } = &self.bound else {
             return self.only(id);
         };
         self.anchor_bound(id);
-        self.change(rows, |rows| {
-            if !rows.remove(id) {
-                rows.insert(id.clone());
+        self.change(rows, |rows| match rows.iter().position(|row| row == id) {
+            Some(at) => {
+                rows.remove(at);
             }
+            None => rows.push(id.clone()),
         });
     }
 
     fn range(&self, id: &B, order: &[B], keep: bool, from: Option<&B>) {
-        let Selection::Many { rows, .. } = self.bound else {
+        let Selection::Many { rows, .. } = &self.bound else {
             return self.only(id);
         };
         let at = |id: &B| order.iter().position(|row| row == id);
@@ -206,32 +261,37 @@ impl<K: Binds<B>, B: RowKey> RowSelection<K, B> {
             if !keep {
                 rows.clear();
             }
-            rows.extend(run.iter().cloned());
+            add_missing(rows, run);
         });
     }
 
     /// Chooses every row of `order`, or none of them once all are chosen. Nothing in a [`Selection::One`].
     pub(crate) fn all(&self, order: &[K]) {
-        let Selection::Many { rows, .. } = self.bound else {
+        let Selection::Many { rows, .. } = &self.bound else {
             return;
         };
         let order = bound_all(order);
         self.change(rows, |rows| {
             if order.iter().all(|id| rows.contains(id)) {
-                for id in &order {
-                    rows.remove(id);
-                }
+                let order: HashSet<&B> = order.iter().collect();
+                rows.retain(|row| !order.contains(row));
             } else {
-                rows.extend(order.iter().cloned());
+                add_missing(rows, &order);
             }
         });
     }
 
-    fn change(&self, rows: RwSignal<HashSet<B>>, edit: impl FnOnce(&mut HashSet<B>)) {
+    fn change(&self, rows: &Binding<Vec<B>>, edit: impl FnOnce(&mut Vec<B>)) {
         let mut next = rows.peek();
         edit(&mut next);
         rows.set_if_changed(next);
     }
+}
+
+/// Puts after `rows` each of `run` it does not hold yet, in `run`'s order.
+fn add_missing<B: RowKey>(rows: &mut Vec<B>, run: &[B]) {
+    let held: HashSet<B> = rows.iter().cloned().collect();
+    rows.extend(run.iter().filter(|id| !held.contains(*id)).cloned());
 }
 
 /// The caller's keys of `ids`, in order, leaving out the rows named by their place.

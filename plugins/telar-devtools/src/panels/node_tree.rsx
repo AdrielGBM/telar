@@ -3,8 +3,8 @@ use std::collections::HashSet;
 use std::sync::Arc;
 
 use telar_components::{
-    ContextMenuProps, ItemProps, Selection, SeparatorProps, TreeNode, TreeViewProps,
-    context_menu, item, separator, tree_view,
+    ContextMenuProps, ItemProps, SeparatorProps, TreeNode, TreeViewProps, context_menu, item,
+    separator, tree_view,
 };
 
 use super::tree_menu::TreeMenu;
@@ -22,11 +22,11 @@ pub(crate) struct Props {
 let menu = TreeMenu::new(props.items, props.expanded);
 
 [view]
-context_menu on_close:(move || menu.forget()) grow:1 min_width:0 min_height:0
-    tree_view slot:"target" items:props.items selection:(Selection::One(props.selected)) expanded:props.expanded
+context_menu on_activate:(move |command| menu.run(command)) on_close:(move || menu.forget()) grow:1 min_width:0 min_height:0
+    tree_view slot:"target" items:props.items selection:props.selected expanded:props.expanded
             on_context:(menu.on_context()) label:(strings::text(props.label))
     for row in menu.rows()
-        if let Some((command, node)) = row
-            item key:(command.label().to_owned()) label:(strings::text(command.label())) on_press:(move || menu.run(command, node.as_ref()))
+        if let Some(command) = row
+            item key:(command.clone()) label:(strings::text(command.label()))
         else
             separator

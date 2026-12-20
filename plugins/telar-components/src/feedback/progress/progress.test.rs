@@ -1,6 +1,6 @@
 use telar::{
-    Accessible, BorderRadius, Color, ControlSize, Direction, LayoutItem, NodeId, RectStyle, Role,
-    ShapeStyle, SurfaceAmendment, Tone, signal,
+    BorderRadius, Color, ControlSize, Direction, LayoutItem, NodeId, RectStyle, Role, ShapeStyle,
+    SurfaceAmendment, Tone, signal,
 };
 
 use crate::{ProgressProps, ProgressTokens, progress};
@@ -12,7 +12,7 @@ fn lay_out(node: NodeId) {
 #[test]
 fn uncontrolled_progress_builds_with_default_value() {
     crate::test_support::fresh_layout_runtime();
-    let result = progress(ProgressProps::props().build());
+    let result = progress(ProgressProps::props().label("Upload").build());
     assert!(
         result.is_ok(),
         "an uncontrolled progress builds from its default"
@@ -23,7 +23,7 @@ fn uncontrolled_progress_builds_with_default_value() {
 fn controlled_progress_builds_and_layouts() {
     crate::test_support::fresh_layout_runtime();
     let value = signal(0.3f32);
-    let widget = progress(ProgressProps::props().value(value).build()).unwrap();
+    let widget = progress(ProgressProps::props().label("Upload").value(value).build()).unwrap();
     lay_out(widget.layout_node());
     assert_eq!(value.get(), 0.3);
 }
@@ -32,7 +32,7 @@ fn controlled_progress_builds_and_layouts() {
 fn setting_value_after_build_does_not_panic() {
     crate::test_support::fresh_layout_runtime();
     let value = signal(0.0f32);
-    let widget = progress(ProgressProps::props().value(value).build()).unwrap();
+    let widget = progress(ProgressProps::props().label("Upload").value(value).build()).unwrap();
     lay_out(widget.layout_node());
     value.set(0.75);
     value.set(1.5);
@@ -47,7 +47,12 @@ fn a_derived_reading_can_drive_the_bar() {
     let total = signal(4.0f32);
     let fraction = telar::derive_pair(used, total, |u, t| u / t);
     let _read = fraction;
-    let bar = progress(ProgressProps::props().value(fraction).build());
+    let bar = progress(
+        ProgressProps::props()
+            .label("Upload")
+            .value(fraction)
+            .build(),
+    );
     assert!(bar.is_ok(), "a derivation drives it");
     used.set(1.0);
     assert_eq!(fraction.get(), 0.25, "and keeps following its sources");
@@ -81,7 +86,7 @@ fn the_bar_is_a_pill_until_the_tokens_name_a_radius() {
         role: 7.0,
         tokens: None,
     });
-    let tree = bar(ProgressProps::props().build());
+    let tree = bar(ProgressProps::props().label("Upload").build());
     assert_eq!(
         crate::test_support::first_painted(&tree).radius,
         BorderRadius::all(crate::metrics::gap_md(ControlSize::Regular) / 2.0),
@@ -120,8 +125,12 @@ fn the_tokens_lengths_are_the_bars_scaled_to_its_size() {
             })
             .expect("the track is drawn")
     };
-    assert_eq!(track(&bar(ProgressProps::props().build())), (150.0, 6.0));
+    assert_eq!(
+        track(&bar(ProgressProps::props().label("Upload").build())),
+        (150.0, 6.0)
+    );
     let (width, height) = track(&bar(ProgressProps::props()
+        .label("Upload")
         .size(ControlSize::Small)
         .build()));
     assert_eq!(width, (150.0 * ControlSize::Small.text_scale()).round());
@@ -139,7 +148,7 @@ fn the_bar_scales_with_its_size() {
         tokens: None,
     });
     for size in [ControlSize::Small, ControlSize::Regular, ControlSize::Large] {
-        let tree = bar(ProgressProps::props().size(size).build());
+        let tree = bar(ProgressProps::props().label("Upload").size(size).build());
         let track = tree
             .commands()
             .iter()
@@ -159,40 +168,48 @@ fn the_bar_scales_with_its_size() {
     }
 }
 
-fn named_bar(value: f32) -> telar::testing::Scoped<telar::ComponentList> {
+fn named_bar(value: f32, label_hidden: bool) -> telar::testing::Scoped<telar::ComponentList> {
     crate::test_support::fresh_layout_runtime();
     telar::testing::scoped(|| {
-        let widget = progress(ProgressProps::props().value(value).build())
-            .unwrap()
-            .a11y_label(|| "Upload");
+        let widget = progress(
+            ProgressProps::props()
+                .label("Upload")
+                .label_hidden(label_hidden)
+                .value(value)
+                .build(),
+        )
+        .unwrap();
         lay_out(widget.layout_node());
         telar::ComponentList::new(widget)
     })
 }
 
-/// A reader hears the bar as what it is, what it was called and how far it has filled, though the keyboard never stops at it.
+/// A reader hears the bar as what it is, its label once, whether the caption is drawn or not, and how far it has filled, though the keyboard never stops at it.
 #[test]
 fn a_reader_hears_the_bar_its_name_and_how_far_it_has_filled() {
-    let tree = named_bar(0.4);
-    let node = telar::inspect::snapshot(&tree.commands())
-        .into_iter()
-        .find(|node| node.role == Role::ProgressBar)
-        .expect("the bar is read");
-    assert_eq!(node.name, "Upload");
-    let reading = node
-        .value
-        .as_ref()
-        .and_then(telar::Value::reading)
-        .expect("the bar carries a number");
-    assert!((reading.now() - 40.0).abs() < 1e-3, "{reading:?}");
-    assert_eq!((reading.min(), reading.max()), (0.0, 100.0));
-    assert_eq!(node.id, None, "no keyboard stop");
+    for hidden in [false, true] {
+        let tree = named_bar(0.4, hidden);
+        let nodes = telar::inspect::snapshot(&tree.commands());
+        let [node] = &nodes[..] else {
+            panic!("the bar is read as one node, its caption inside its name: {nodes:?}");
+        };
+        assert_eq!(node.role, Role::ProgressBar);
+        assert_eq!(node.name, "Upload", "hidden: {hidden}");
+        let reading = node
+            .value
+            .as_ref()
+            .and_then(telar::Value::reading)
+            .expect("the bar carries a number");
+        assert!((reading.now() - 40.0).abs() < 1e-3, "{reading:?}");
+        assert_eq!((reading.min(), reading.max()), (0.0, 100.0));
+        assert_eq!(node.id, None, "no keyboard stop");
+    }
 }
 
 /// Which edges of the track the fill of a bar 40% full touches on a surface reading `direction`: its left, its right.
 fn fill_touches(direction: Direction) -> (bool, bool) {
     telar::set_direction(direction);
-    let tree = named_bar(0.4);
+    let tree = named_bar(0.4, false);
     let mut drawn = Vec::new();
     telar::for_each_with_matrix(&tree.commands(), |command, matrix| {
         if let telar::DrawCommand::Rect { rect, .. } = command {
@@ -228,6 +245,7 @@ fn the_fill_starts_at_the_inline_start_of_the_track() {
 fn a_style_amendment_restyles_the_track() {
     let ink = Color::rgb(0.3, 0.3, 0.9);
     let tree = bar(ProgressProps::props()
+        .label("Upload")
         .style(std::rc::Rc::new(move |paint: RectStyle| paint.with_fill(ink)) as SurfaceAmendment)
         .build());
     assert_eq!(
@@ -238,7 +256,7 @@ fn a_style_amendment_restyles_the_track() {
 
 #[test]
 fn a_bar_placed_at_the_full_width_is_as_wide_as_what_holds_it() {
-    let tree = full_width_bar(ProgressProps::props().build());
+    let tree = full_width_bar(ProgressProps::props().label("Upload").build());
     let width = tree.commands().iter().find_map(|command| match command {
         telar::DrawCommand::Rect { rect, .. } => Some(rect.width),
         _ => None,
@@ -249,7 +267,7 @@ fn a_bar_placed_at_the_full_width_is_as_wide_as_what_holds_it() {
 #[test]
 fn a_tone_colors_the_fill_whole_and_the_track_with_a_wash_of_it() {
     let fills = |tone: Tone| {
-        bar(ProgressProps::props().tone(tone).build())
+        bar(ProgressProps::props().label("Upload").tone(tone).build())
             .commands()
             .iter()
             .filter_map(|command| match command {
@@ -306,7 +324,7 @@ fn rects_and_cuts(tree: &telar::ComponentList) -> Vec<(telar::Rect, RectStyle, O
 
 #[test]
 fn the_fill_is_a_rounded_bar_of_its_own_as_wide_as_the_reading_and_cut_by_the_track_s_corner() {
-    let tree = full_width_bar(ProgressProps::props().value(0.25).build());
+    let tree = full_width_bar(ProgressProps::props().label("Upload").value(0.25).build());
     let [
         (track, track_style, _),
         (fill, fill_style, Some((cut, corner))),
@@ -340,11 +358,15 @@ fn reshaping_the_track_reshapes_the_cut_of_its_fill() {
         }),
     });
     assert_eq!(
-        fill_cut(&bar(ProgressProps::props().value(0.5).build())),
+        fill_cut(&bar(ProgressProps::props()
+            .label("Upload")
+            .value(0.5)
+            .build())),
         BorderRadius::all(2.0)
     );
 
     let tree = bar(ProgressProps::props()
+        .label("Upload")
         .value(0.5)
         .style(
             std::rc::Rc::new(|paint: RectStyle| paint.with_radius(BorderRadius::all(1.0)))
@@ -357,10 +379,14 @@ fn reshaping_the_track_reshapes_the_cut_of_its_fill() {
 #[test]
 fn a_fill_style_restyles_the_fill_alone() {
     let ink = Color::rgb(0.3, 0.3, 0.9);
-    let untouched = rects(&bar(ProgressProps::props().value(0.5).build()))[0]
+    let untouched = rects(&bar(ProgressProps::props()
+        .label("Upload")
+        .value(0.5)
+        .build()))[0]
         .1
         .fill;
     let tree = bar(ProgressProps::props()
+        .label("Upload")
         .value(0.5)
         .fill_style(
             std::rc::Rc::new(move |paint: RectStyle| paint.with_fill(ink)) as SurfaceAmendment,
@@ -378,7 +404,7 @@ fn a_fill_style_restyles_the_fill_alone() {
 fn a_bar_in_a_narrower_column_is_no_wider_than_it() {
     crate::test_support::fresh_layout_runtime();
     let tree = telar::testing::scoped(|| {
-        let widget = progress(ProgressProps::props().build()).unwrap();
+        let widget = progress(ProgressProps::props().label("Upload").build()).unwrap();
         let column =
             telar::Container::new(telar::LayoutStyle::column().width(80.0), vec![widget]).unwrap();
         lay_out(column.layout_node());

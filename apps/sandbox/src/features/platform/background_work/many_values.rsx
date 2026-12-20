@@ -54,7 +54,7 @@ col gap:12
         button label:"Scan" on_press:(|| { found.set(Vec::new()); scanning.set(true); *starting.borrow_mut() = Some(spawn_stream(walk_project, on_found(found.clone()), on_scan_end(scanning.clone()))); })
         button label:"Cancel" variant:outline tone:$theme.danger on_press:(|| { if let Some(task) = canceling.borrow_mut().take() { task.cancel(); } scanning.set(false); })
         if $scanning
-            spinner a11y_label:"Scanning"
+            spinner label:"Scanning"
     text "{$found.len()} crates" font_size:14 color:$theme.muted
     for name in $found key name.clone()
         row gap:8 align:center pad_y:2

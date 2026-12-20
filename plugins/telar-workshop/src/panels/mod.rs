@@ -294,7 +294,7 @@ fn spread_tools(state: &WorkshopState, tab: PanelTab) -> Result<Box<dyn LayoutIt
 }
 
 /// The tools of panel `tab` as the rows of a menu, built as it opens; `None` for a panel with none on the strip.
-fn tool_rows(state: &WorkshopState, tab: PanelTab) -> Option<Rows<String>> {
+fn tool_rows(state: &WorkshopState, tab: PanelTab) -> Option<Rows<&'static str>> {
     let state = state.clone();
     let rows = match tab {
         PanelTab::Controls => markup(move |rows| {
@@ -339,9 +339,13 @@ fn tool_rows(state: &WorkshopState, tab: PanelTab) -> Option<Rows<String>> {
 }
 
 /// A row running `act`, named by the string `label` names, which is its key too, so a row that comes and goes before it moves no other.
-fn action_row(label: &'static str, enabled: bool, act: impl Fn() + 'static) -> ItemProps<String> {
+fn action_row(
+    label: &'static str,
+    enabled: bool,
+    act: impl Fn() + 'static,
+) -> ItemProps<&'static str> {
     ItemProps::props()
-        .key(label.to_string())
+        .key(label)
         .label(Reactive::of(move || strings::text(label)))
         .disabled(Reactive::of(move || !enabled))
         .on_press(act)
@@ -349,9 +353,9 @@ fn action_row(label: &'static str, enabled: bool, act: impl Fn() + 'static) -> I
 }
 
 /// A row switching `on`, named and keyed as [`action_row`] names its rows.
-fn switch_row(label: &'static str, on: RwSignal<bool>) -> ItemProps<String> {
+fn switch_row(label: &'static str, on: RwSignal<bool>) -> ItemProps<&'static str> {
     ItemProps::props()
-        .key(label.to_string())
+        .key(label)
         .label(Reactive::of(move || strings::text(label)))
         .selected(on)
         .switch(true)

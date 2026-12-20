@@ -18,7 +18,7 @@ use telar::{
 
 use crate::controls::switch::switch::{SwitchSize, TrackInk, switch_track};
 use crate::layout::list::list::{
-    HINT_RATIO, ItemProps, ListTokens, heading, lead_of, tinted, toned,
+    DETAIL_RATIO, ItemProps, ListTokens, heading, lead_of, tinted, toned,
 };
 use crate::layout::list::list_box::{marked, place};
 use crate::overlays::menu::menu::MenuTokens;
@@ -47,7 +47,7 @@ pub(crate) type Keys = Rc<dyn Fn(&Key) -> bool>;
 type Deepest = Rc<dyn Fn() -> FocusId>;
 
 /// One row of a menu, as its markup declared it.
-type MenuRow = Rc<Row<String>>;
+type MenuRow<K> = Rc<Row<K>>;
 
 /// What every panel of one menu, its submenus' included, is drawn and closed with.
 pub(crate) struct Config {
@@ -78,12 +78,12 @@ impl Config {
 }
 
 /// The menu to open: its rows, what committing a keyed one reports, and where its first panel goes.
-pub(crate) struct Spec {
-    pub(crate) rows: Rows<String>,
+pub(crate) struct Spec<K: RowKey> {
+    pub(crate) rows: Rows<K>,
     /// The size of the menu, which its first panel's padding and width are drawn at.
     pub(crate) size: ControlSize,
     /// Fired with the key of a row committed that has one.
-    pub(crate) on_activate: Option<Handler<fn(String)>>,
+    pub(crate) on_activate: Option<Handler<fn(K)>>,
     /// Where the first panel stands: floating beside what opens it, or on a card of its caller's.
     pub(crate) place: popup::Place,
     /// Opens with the cursor on the first row it can take, as a menu opened from the keyboard does.
@@ -108,14 +108,14 @@ pub(crate) struct Built {
 }
 
 /// One open menu: the rows its markup declares, the one cursor walking them, and the panels open.
-struct Menu {
+struct Menu<K: RowKey> {
     config: Rc<Config>,
-    state: CollectionState<MenuRow>,
-    on_activate: Option<Handler<fn(String)>>,
+    state: CollectionState<MenuRow<K>>,
+    on_activate: Option<Handler<fn(K)>>,
     /// The toggles of rows that keep their own state, by row, for as long as the menu is open.
-    kept: RefCell<HashMap<RowId<String>, Binding<bool>>>,
+    kept: RefCell<HashMap<RowId<K>, Binding<bool>>>,
     /// The panels built, by level: the first panel's at 0, and each submenu's open below it.
-    panels: RefCell<Vec<Rc<Panel>>>,
+    panels: RefCell<Vec<Rc<Panel<K>>>>,
     /// What holds the keyboard for each panel built, by level.
     keyboards: RwSignal<Vec<FocusId>>,
     /// Every panel's list: the controls the rows stand in, whose ring the cursor's row wears while one of them shows focus. Not the search field, which wears its own ring while it keeps the keyboard and the rows are walked from it.
@@ -125,13 +125,13 @@ struct Menu {
 }
 
 /// One panel of a menu: the rows it shows, and where they stand.
-struct Panel {
+struct Panel<K: RowKey> {
     /// How many submenus deep it opened: 0 for the first panel.
     level: usize,
     /// The size of the menu or submenu that opened it.
     size: ControlSize,
     /// The rows it shows: a submenu's, or for the first panel those at the top, or every row the menu's query finds.
-    rows: Memo<RowCollection<String>>,
+    rows: Memo<RowCollection<K>>,
     places: RowPlaces,
     /// Whether any of its rows draws a tick, so every row keeps the tick's column and the labels line up.
     ticked: Memo<bool>,
@@ -149,11 +149,11 @@ struct Host {
     view: ScrollViewport,
 }
 
-impl Panel {
+impl<K: RowKey> Panel<K> {
     fn new(
         level: usize,
         size: ControlSize,
-        rows: Memo<RowCollection<String>>,
+        rows: Memo<RowCollection<K>>,
         places: RowPlaces,
     ) -> Rc<Self> {
         let ticked = memo(move || {
@@ -197,7 +197,7 @@ fn is_toggle(item: &ItemProps) -> bool {
 }
 
 /// Opens the menu `spec` describes, drawn and closed as `config` says: its first panel, the layer its submenus open in, and the keys it answers.
-pub(crate) fn panel(spec: Spec, config: Rc<Config>) -> Result<Built, LayoutError> {
+pub(crate) fn panel<K: RowKey>(spec: Spec<K>, config: Rc<Config>) -> Result<Built, LayoutError> {
     let Spec {
         rows,
         size,
@@ -222,7 +222,7 @@ pub(crate) fn panel(spec: Spec, config: Rc<Config>) -> Result<Built, LayoutError
     };
     let controlled = signal(None);
     let field = signal(None);
-    let mut made: Option<(Rc<Menu>, Rc<Panel>)> = None;
+    let mut made: Option<(Rc<Menu<K>>, Rc<Panel<K>>)> = None;
     let opened = popup::popup(
         popup::Popup {
             place,
@@ -338,7 +338,7 @@ fn paint(config: &Rc<Config>, floats: bool) -> impl Fn(Rect) -> RectStyle + 'sta
     }
 }
 
-impl Panel {
+impl<K: RowKey> Panel<K> {
     /// Records where the panel stands once it is built.
     fn stand(&self, panel: NodeId, view: ScrollViewport) {
         let rect = track_layout(panel).expect("a panel is registered");
@@ -346,7 +346,7 @@ impl Panel {
     }
 }
 
-impl Menu {
+impl<K: RowKey> Menu<K> {
     /// How the menu's panels stand now, read reactively.
     fn presentation(&self) -> Presentation {
         match self.follows_width {
@@ -362,7 +362,7 @@ impl Menu {
     }
 
     /// The rows of the panel at `level` now, read without subscribing.
-    fn rows_at(&self, level: usize) -> Option<RowCollection<String>> {
+    fn rows_at(&self, level: usize) -> Option<RowCollection<K>> {
         let panel = self.panels.borrow().get(level).cloned()?;
         Some(untrack(|| panel.rows.get()))
     }
@@ -436,7 +436,7 @@ impl Menu {
     }
 
     /// Puts the cursor on the first row of `panel` it can take.
-    fn seed(&self, panel: &Panel) {
+    fn seed(&self, panel: &Panel<K>) {
         let rows = untrack(|| panel.rows.get());
         if let Some(first) = rows.first() {
             self.state.put_cursor(&rows[first].id);
@@ -459,7 +459,7 @@ impl Menu {
     }
 
     /// Opens the branch `id` from the panel at `level` with the cursor on its first row, as Right, Enter and Space on it do.
-    fn open_from_keyboard(&self, level: usize, id: &RowId<String>) {
+    fn open_from_keyboard(&self, level: usize, id: &RowId<K>) {
         self.state.open_branch(level, id);
         let rows = self.state.entries().children_of(Some(id));
         if let Some(first) = rows.first() {
@@ -468,7 +468,7 @@ impl Menu {
     }
 
     /// What the activation key `key` does to `row` of the panel at `level`, the cursor's: a branch opens with the cursor on its first row, as Right does, and any other row is pressed through its control, as a tap and a reader press it, Space only on a row that keeps it.
-    fn press_with_key(&self, level: usize, row: &Row<String>, key: ConsumedKeys) {
+    fn press_with_key(&self, level: usize, row: &Row<K>, key: ConsumedKeys) {
         match row.kind {
             RowKind::Branch if !row.disabled => self.open_from_keyboard(level, &row.id),
             RowKind::Item => {
@@ -481,7 +481,7 @@ impl Menu {
     }
 
     /// Commits the row `id` of the panel at `level`, as a press on it does, and the keys through it: a branch opens; any other row flips the state it is bound to, then, but for a switch, closes the whole menu and reports its key, then runs its own `on_press`. A disabled row does nothing.
-    fn commit(&self, level: usize, id: &RowId<String>) {
+    fn commit(&self, level: usize, id: &RowId<K>) {
         let entries = self.state.entries();
         let Some(row) = entries.iter().find(|row| &row.id == id) else {
             return;
@@ -496,7 +496,7 @@ impl Menu {
         }
     }
 
-    fn run(&self, row: &Row<String>) {
+    fn run(&self, row: &Row<K>) {
         let Some(item) = row.item() else {
             return;
         };
@@ -522,7 +522,7 @@ impl Menu {
     }
 
     /// The state the row `id` flips: what its `selected` binds, else, for a row that tells `on_toggle` or a switch, one it keeps while the menu is open, starting off.
-    fn toggle_of(&self, id: &RowId<String>, item: &ItemProps) -> Option<Binding<bool>> {
+    fn toggle_of(&self, id: &RowId<K>, item: &ItemProps) -> Option<Binding<bool>> {
         if let Some(selected) = &item.selected {
             return Some(selected.clone());
         }
@@ -536,7 +536,7 @@ impl Menu {
     }
 
     /// The row `panel` points a reader at, by id, subscribing the caller: the cursor's, in the deepest panel open, and in a panel a submenu opened from, the row that opened it.
-    fn pointed_id(&self, panel: &Panel) -> Option<RowId<String>> {
+    fn pointed_id(&self, panel: &Panel<K>) -> Option<RowId<K>> {
         let rows = panel.rows.get();
         let index = match self.state.open_path().get(panel.level) {
             Some(branch) => rows.position(branch),
@@ -546,19 +546,19 @@ impl Menu {
     }
 
     /// The control of the row `panel` points a reader at, while it is built.
-    fn pointed(self: &Rc<Self>, panel: &Rc<Panel>) -> Rc<dyn Fn() -> Option<FocusId>> {
+    fn pointed(self: &Rc<Self>, panel: &Rc<Panel<K>>) -> Rc<dyn Fn() -> Option<FocusId>> {
         let (menu, panel) = (self.clone(), panel.clone());
         Rc::new(move || menu.state.built().get(&menu.pointed_id(&panel)?))
     }
 
     /// Where the row `panel` points a reader at is drawn, while it is built: kept scrolled into view.
-    fn cursor_node(self: &Rc<Self>, panel: &Rc<Panel>) -> Rc<dyn Fn() -> Option<NodeId>> {
+    fn cursor_node(self: &Rc<Self>, panel: &Rc<Panel<K>>) -> Rc<dyn Fn() -> Option<NodeId>> {
         let pointed = self.pointed(panel);
         Rc::new(move || focus::node_of(pointed()?))
     }
 
     /// What the search field over the first panel is handed: the menu's query, whether it finds a row, the row the cursor is on, and the line the labels start at.
-    fn searched(self: &Rc<Self>, root: &Rc<Panel>, query: RwSignal<String>) -> Searched {
+    fn searched(self: &Rc<Self>, root: &Rc<Panel<K>>, query: RwSignal<String>) -> Searched {
         let matches = {
             let root = root.clone();
             Rc::new(move || {
@@ -580,7 +580,7 @@ impl Menu {
     }
 
     /// The rows of `panel`, windowed in its view: only those on screen built, and the row it points a reader at wherever the view is.
-    fn rows(self: &Rc<Self>, panel: &Rc<Panel>) -> Result<VirtualList, LayoutError> {
+    fn rows(self: &Rc<Self>, panel: &Rc<Panel<K>>) -> Result<VirtualList, LayoutError> {
         let source = {
             let (menu, panel) = (self.clone(), panel.clone());
             move || panel.rows.get().shown_for(menu.state.query_text())
@@ -606,8 +606,8 @@ impl Menu {
     /// The row at `index` of `panel`'s rows: a command for an item or a branch; a group's heading, lined up with the labels, which a reader hears as the name of the group around the rows instead; and for a rule the rule its markup builds, shown only where it divides rows.
     fn row(
         self: &Rc<Self>,
-        panel: &Rc<Panel>,
-        row: &MenuRow,
+        panel: &Rc<Panel<K>>,
+        row: &MenuRow<K>,
         index: usize,
     ) -> Result<Box<dyn LayoutItem>, LayoutError> {
         let rows = untrack(|| panel.rows.get());
@@ -634,7 +634,7 @@ impl Menu {
     }
 
     /// The ranges of the label of the row `id` the query matched, while the menu is searched by typing.
-    fn marks(&self, id: &RowId<String>) -> Vec<std::ops::Range<usize>> {
+    fn marks(&self, id: &RowId<K>) -> Vec<std::ops::Range<usize>> {
         let entries = self.state.entries();
         self.state
             .found()
@@ -681,9 +681,9 @@ impl Menu {
     /// A row that runs a command, flips a state or opens a submenu, drawn from what its markup declares.
     fn command(
         self: &Rc<Self>,
-        panel: &Rc<Panel>,
-        row: &MenuRow,
-        rows: &RowCollection<String>,
+        panel: &Rc<Panel<K>>,
+        row: &MenuRow<K>,
+        rows: &RowCollection<K>,
         index: usize,
     ) -> Result<Box<dyn LayoutItem>, LayoutError> {
         let item = row.item().ok_or_else(|| {
@@ -704,7 +704,7 @@ impl Menu {
             trailing,
             radio,
             switch,
-            hint,
+            detail,
             shortcut,
             ..
         } = item;
@@ -726,8 +726,8 @@ impl Menu {
         content.push(box_item(
             self.label_text(size, label, &id, &disabled, &tone)?,
         ));
-        if let Some(hint) = hint {
-            content.push(box_item(self.quiet_text(size, hint)?));
+        if let Some(detail) = detail {
+            content.push(box_item(self.quiet_text(size, detail)?));
         }
         if let Some(shortcut) = shortcut.clone() {
             let shown = Reactive::of(move || shown_chord(&shortcut));
@@ -847,7 +847,7 @@ impl Menu {
     }
 
     /// The labels of the submenus `row` stands in, outermost first, each followed by the mark that leads into the next, for a row the first panel shows out of its submenu because the query found it there; empty for any other.
-    fn path_of(&self, panel: &Panel, row: &Row<String>) -> String {
+    fn path_of(&self, panel: &Panel<K>, row: &Row<K>) -> String {
         if panel.level > 0 || row.parent.is_none() {
             return String::new();
         }
@@ -869,7 +869,7 @@ impl Menu {
     /// The column a row's tick stands in, holding `ticked`'s tick where the row draws one: as wide as a tick of the row's `size` wherever a row of the panel draws one, and out of the row, gap and all, in a panel that has none.
     fn tick_column(
         &self,
-        panel: &Rc<Panel>,
+        panel: &Rc<Panel<K>>,
         size: ControlSize,
         ticked: Option<Binding<bool>>,
     ) -> Result<Box<dyn LayoutItem>, LayoutError> {
@@ -904,7 +904,7 @@ impl Menu {
         self: &Rc<Self>,
         size: ControlSize,
         label: Reactive<String>,
-        id: &RowId<String>,
+        id: &RowId<K>,
         disabled: &Reactive<bool>,
         tone: &Option<Reactive<Color>>,
     ) -> Result<Text, LayoutError> {
@@ -936,14 +936,14 @@ impl Menu {
         }
     }
 
-    /// Text at a row's `size`, quiet in the tokens' faint ink: a hint, a shortcut, the path to a row found in a submenu.
+    /// Text at a row's `size`, quiet in the tokens' faint ink: a detail, a shortcut, the path to a row found in a submenu.
     fn quiet_text(&self, size: ControlSize, text: Reactive<String>) -> Result<Text, LayoutError> {
         let config = self.config.clone();
         Text::declaring(
             move || text.get(),
             LayoutStyle::new().flex_shrink(0.0),
             move |t| {
-                shared::control_text(size, t, HINT_RATIO)
+                shared::control_text(size, t, DETAIL_RATIO)
                     .with_text_wrap(TextWrap::NoWrap)
                     .with_color(config.look().faint())
             },
@@ -985,7 +985,7 @@ impl Menu {
                     .enumerate()
                     .collect::<Vec<_>>()
             },
-            |(level, id): &(usize, RowId<String>)| (*level, id.clone()),
+            |(level, id): &(usize, RowId<K>)| (*level, id.clone()),
             move |(level, id)| build.submenu_panel(level + 1, id),
         )
     }
@@ -994,7 +994,7 @@ impl Menu {
     fn submenu_panel(
         self: &Rc<Self>,
         level: usize,
-        branch: RowId<String>,
+        branch: RowId<K>,
     ) -> Result<Box<dyn LayoutItem>, LayoutError> {
         let size = untrack(|| {
             self.state
@@ -1067,7 +1067,7 @@ impl Menu {
     }
 
     /// Records `panel`, built at `level` with its keyboard on `list`, until it is dropped.
-    fn hold(self: &Rc<Self>, level: usize, panel: Rc<Panel>, list: FocusId) {
+    fn hold(self: &Rc<Self>, level: usize, panel: Rc<Panel<K>>, list: FocusId) {
         {
             let mut panels = self.panels.borrow_mut();
             panels.truncate(level);
@@ -1099,7 +1099,7 @@ impl Menu {
     }
 
     /// Where the panel the branch `branch` opens stands: beside `parent`, the panel the branch is in, level with the branch's row, on whichever side has the room. Flush against `parent`, so the pointer crosses no gap that belongs to neither on its way in.
-    fn beside(&self, parent: &Panel, branch: &RowId<String>, size: ControlSize) -> Placed {
+    fn beside(&self, parent: &Panel<K>, branch: &RowId<K>, size: ControlSize) -> Placed {
         let row = untrack(|| self.state.built().get(branch))
             .and_then(focus::node_of)
             .and_then(|node| Some((node, track_layout(node)?)));
@@ -1162,8 +1162,8 @@ fn row_paint(fill: Option<Color>) -> RectStyle {
 }
 
 /// The column what a row writes in its `leading` stands in: as wide as an icon of the row's `size` wherever a row of `panel` has something there, and out of the row, gap and all, in a panel where none has.
-fn leading_column(
-    panel: &Panel,
+fn leading_column<K: RowKey>(
+    panel: &Panel<K>,
     size: ControlSize,
     leading: &Children,
 ) -> Result<Box<dyn LayoutItem>, LayoutError> {
@@ -1272,7 +1272,7 @@ fn take_keyboard(within: Vec<NodeId>, keyboard: FocusId, deepest: Deepest, from_
 #[derive(Props)]
 pub struct SubmenuProps<K: RowKey, N: Clone + 'static = Unkeyed> {
     /// What the row is named by among the menu's rows, a `K` as an item's `key:` is: what the cursor and the path of submenus open name it by, so one written under an `if` or a `match` keeps its name as the rows before it change. [`Unkeyed`] (the default) leaves it to the loop it is written in, whose `key` names it, or to where it stands, for a row whose place cannot change.
-    #[props(default)]
+    #[props(default, retypes)]
     pub key: N,
     /// What the row says, and what a reader, type-ahead and a search field know it by.
     #[props(into)]
@@ -1285,7 +1285,7 @@ pub struct SubmenuProps<K: RowKey, N: Clone + 'static = Unkeyed> {
     pub size: ControlSize,
     /// Quiet text before the mark that says it opens: the value its rows choose between, as it stands.
     #[props(some, into, default)]
-    pub hint: Option<Reactive<String>>,
+    pub detail: Option<Reactive<String>>,
     /// Grays the row and keeps it shut: there, and unavailable.
     #[props(into, default)]
     pub disabled: Reactive<bool>,

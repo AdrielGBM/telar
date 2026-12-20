@@ -18,8 +18,8 @@ use telar_components::{
     link as text_link, number_input, option, select, tab, tabs, text_input,
 };
 use telar_components::{
-    CommandMenuProps, DialogProps, GroupProps, MenuProps, Rows, SubmenuProps, command_menu, dialog,
-    group, menu, submenu,
+    CommandMenuProps, DialogProps, GroupProps, MenuProps, NoKey, Rows, SubmenuProps, command_menu,
+    dialog, group, menu, submenu,
 };
 use wasm_bindgen::{JsCast, JsValue};
 use wasm_bindgen_test::{wasm_bindgen_test, wasm_bindgen_test_configure};
@@ -215,7 +215,7 @@ fn controls() -> Result<Box<dyn LayoutItem>, LayoutError> {
 
 /// A tree with an open branch, a selected row, checks with a mixed branch and a detail, in a box of its own height: a tree fills the height it is given and scrolls inside it.
 fn tree() -> Result<Box<dyn LayoutItem>, LayoutError> {
-    use telar_components::{Selection, TreeNode, TreeViewProps, tree_view};
+    use telar_components::{TreeNode, TreeViewProps, tree_view};
     let items = vec![
         TreeNode::new("inputs", "Inputs").with_children([
             TreeNode::new("button", "Button").with_detail("3"),
@@ -227,7 +227,7 @@ fn tree() -> Result<Box<dyn LayoutItem>, LayoutError> {
         TreeViewProps::props()
             .items(items)
             .expanded(telar::signal(["inputs"].into_iter().collect()))
-            .selection(Selection::One(telar::signal(Some("button"))))
+            .selection(telar::signal(Some("button")))
             .checked(telar::signal(["button"].into_iter().collect()))
             .label("Components")
             .build(),
@@ -766,6 +766,7 @@ fn overlays() -> Result<Vec<Box<dyn LayoutItem>>, LayoutError> {
     });
     let commands = command_menu(
         CommandMenuProps::props()
+            .label("Commands")
             .control(COMMANDS)
             .children(commands)
             .build(),
@@ -793,7 +794,7 @@ fn overlays() -> Result<Vec<Box<dyn LayoutItem>>, LayoutError> {
 }
 
 /// A submenu of choices, one of them on, and a row beside it.
-fn view_rows() -> Rows<String> {
+fn view_rows() -> Rows<NoKey> {
     let (system, light, dark) = (
         telar::signal(true),
         telar::signal(false),
@@ -813,7 +814,7 @@ fn view_rows() -> Rows<String> {
         });
         let theme = SubmenuProps::props()
             .label("Theme")
-            .hint("System")
+            .detail("System")
             .children(choices)
             .build();
         MarkupCall::call(rows, theme, submenu)?;
@@ -1354,7 +1355,7 @@ fn data() -> Result<Vec<Box<dyn LayoutItem>>, LayoutError> {
         ListProps::props()
             .children(rows)
             .selection(Selection::Many {
-                rows: telar::signal(std::collections::HashSet::from(["c1".to_string()])),
+                rows: telar::signal(vec!["c1".to_string()]),
                 active: None,
             })
             .label("Contacts")
@@ -1400,7 +1401,7 @@ fn data() -> Result<Vec<Box<dyn LayoutItem>>, LayoutError> {
     let grid = table(
         TableProps::props()
             .children(files)
-            .selection(Selection::One(telar::signal(Some("f2".to_string()))))
+            .selection(telar::signal(Some("f2".to_string())))
             .label("Files")
             .build(),
     )?;

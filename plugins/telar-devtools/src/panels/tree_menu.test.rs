@@ -26,8 +26,8 @@ fn a_branch_offers_its_own_commands_before_the_whole_tree_s() {
     assert_eq!(
         commands(Some(&nodes[0])),
         [
-            Some(Command::Expand),
-            Some(Command::Collapse),
+            Some(Command::Expand(Arc::from("page"))),
+            Some(Command::Collapse(Arc::from("page"))),
             None,
             Some(Command::ExpandAll),
             Some(Command::CollapseAll)
@@ -50,17 +50,26 @@ fn a_branch_opens_and_shuts_with_everything_under_it_and_the_tree_all_at_once() 
     let items = memo(tree);
     let expanded = signal(HashSet::new());
     let menu = TreeMenu::new(items, expanded);
-    let nodes = tree();
 
-    menu.run(Command::Expand, Some(&nodes[0]));
+    menu.run(Command::Expand(Arc::from("page")));
     assert_eq!(open(expanded), ["form", "page"]);
 
-    menu.run(Command::ExpandAll, None);
+    menu.run(Command::ExpandAll);
     assert_eq!(open(expanded), ["footer", "form", "page"]);
 
-    menu.run(Command::Collapse, Some(&nodes[0]));
+    menu.run(Command::Collapse(Arc::from("page")));
     assert_eq!(open(expanded), ["footer"], "the other branch stays open");
 
-    menu.run(Command::CollapseAll, None);
+    menu.run(Command::CollapseAll);
     assert!(open(expanded).is_empty());
+
+    menu.run(Command::Expand(Arc::from("form")));
+    assert_eq!(open(expanded), ["form"], "a branch found under another");
+
+    menu.run(Command::Expand(Arc::from("gone")));
+    assert_eq!(
+        open(expanded),
+        ["form"],
+        "a branch the tree no longer holds opens nothing"
+    );
 }

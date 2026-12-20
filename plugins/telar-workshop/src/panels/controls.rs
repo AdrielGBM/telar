@@ -272,7 +272,7 @@ fn doc(name: &'static str, doc: &'static str) -> Result<Box<dyn LayoutItem>, Lay
     let hinted = tooltip(
         TooltipProps::props()
             .text(Reactive::of(move || name.to_string()))
-            .description(Reactive::of(move || doc.to_string()))
+            .description(doc)
             .children(Children::new(move || {
                 let text = Text::declaring(
                     move || doc.to_string(),

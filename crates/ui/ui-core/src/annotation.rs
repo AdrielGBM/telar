@@ -191,7 +191,7 @@ pub trait Accessible: LayoutItem + Sized {
         self
     }
 
-    /// The name assistive technology reads for this box while nothing else names it: no [`a11y_label`](Self::a11y_label), and no box around it that lends it one ([`Role::lends_name_to_control`]), as a select with no label goes by its placeholder. Re-read when what `label` reads changes. An empty name is no name.
+    /// The name assistive technology reads for this box while nothing else names it: no [`a11y_label`](Self::a11y_label), and no box around it that lends it one ([`Role::lends_name_to_control`]), as a field goes by the hint it shows. Re-read when what `label` reads changes. An empty name is no name.
     fn a11y_fallback_label<S: Into<Arc<str>>>(self, label: impl Fn() -> S + 'static) -> Self {
         follow(self.layout_node(), move |annotation| {
             annotation.fallback_label = Some(label().into()).filter(|label| !label.is_empty());

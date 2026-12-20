@@ -40,11 +40,10 @@ col theme:(workbench_theme()) align:end
     col role:status
         match $props.state
             BuildState::Building
-                row align:center gap:WORKBENCH_GRID pad_x:(WORKBENCH_GRID * 1.5) pad_y:(WORKBENCH_GRID / 2.0)
+                row align:center pad_x:(WORKBENCH_GRID * 1.5) pad_y:(WORKBENCH_GRID / 2.0)
                         fill:(use_workbench_tokens().panel_background) stroke:(use_workbench_tokens().border_subtle)
                         stroke_width:$theme.border_width radius:$theme.radius_control
-                    spinner size:small
-                    text "{said()}"
+                    spinner label:(said()) size:small
             BuildState::Reloaded
                 row align:center pad_x:(WORKBENCH_GRID * 1.5) pad_y:(WORKBENCH_GRID / 2.0)
                         fill:(use_workbench_tokens().panel_background) stroke:(use_workbench_tokens().border_subtle)

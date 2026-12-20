@@ -106,7 +106,7 @@ element group
                         end
                       end
                     end
-                    element group
+                    element section
                       clip 0,40 565x59 radius=8
                         rect 0,40 565x59 fill=#eef0f3ff border=1 border-color=#d8dce1ff radius=8
                         element scrollarea

@@ -42,7 +42,7 @@ pub fn navigation(props: NavigationProps) -> Result<Box<dyn LayoutItem>, LayoutE
                 }
                 }
             );
-            text_input(::telar::in_flow(TextInputProps::props().__forward_value(::core::clone::Clone::clone(&query)).__follow_placeholder(move || t!("shell.search")).on_clear({ let query = query.clone(); move || query.set(String::new()) }).leading(__recipe_leading).build()))?
+            text_input(::telar::in_flow(TextInputProps::props().__follow_label(move || t!("shell.search")).label_hidden(true).__forward_value(::core::clone::Clone::clone(&query)).__follow_placeholder(move || t!("shell.search")).on_clear({ let query = query.clone(); move || query.set(String::new()) }).leading(__recipe_leading).build()))?
         };
         place_item(__node_0.layout_node(), move |__style: LayoutStyle| __style.width(SizeDimension::Percent(1.0)));
         let __node_2 = {
@@ -89,7 +89,7 @@ pub fn navigation(props: NavigationProps) -> Result<Box<dyn LayoutItem>, LayoutE
                 }
                 }
             );
-            list(::telar::in_flow(ListProps::props().__follow_selection(move || Selection::One(props.chosen)).__follow_label(move || t!("shell.contents")).__follow_empty_label({ let none_found = none_found.clone(); move || none_found.get() }).children(__recipe_children).build()))?
+            list(::telar::in_flow(ListProps::props().__forward_selection(props.chosen).__follow_label(move || t!("shell.contents")).__follow_empty_label({ let none_found = none_found.clone(); move || none_found.get() }).children(__recipe_children).build()))?
         };
         place_item(__node_2.layout_node(), move |__style: LayoutStyle| __style.flex_grow(1.0).min_height(0.0).width(SizeDimension::Percent(1.0)));
         Container::new(LayoutStyle::new().flex_column().width(SizeDimension::Percent(1.0)).height(SizeDimension::Percent(1.0)).gap(12.0).padding_all(12.0), children![__node_0, __node_2])?.role(::telar::Role::Navigation)
@@ -120,7 +120,10 @@ pub fn navigation_play_0(canvas: &mut ::telar::preview::Play) -> ::telar::previe
     canvas.expect(telar::preview::by_role(telar::Role::Option).named("Ruby"))?;
     canvas.expect_absent(telar::preview::by_role(telar::Role::Option).named("Rows and columns"))?;
     canvas.click(telar::preview::by_role(telar::Role::Option).named("Ruby"))?;
-    canvas.expect_toggled(telar::preview::by_role(telar::Role::Option).named("Ruby"), true)?;
+    canvas.expect_toggled(
+        telar::preview::by_role(telar::Role::Option).named("Ruby"),
+        true,
+    )?;
     Ok(())
 }
 
@@ -130,7 +133,7 @@ pub const NAVIGATION_PREVIEW_ENTRIES: &[::telar::preview::PreviewEntry] = &[
         .location(concat!(env!("CARGO_MANIFEST_DIR"), "/src/core/navigation.rsx"), 31)
         .title("Sandbox/Navigation")
         .docs("The guide's contents: a search field over the sections, grouped by area, the chosen one being the one read.")
-        .source("[preview \"Navigation\" values(chosen:signal(Some(Section::Gradients))) tags:[stateful] matrix:(mode:[modern midnight])]\nnavigation chosen:chosen\n\n[play]\nlet search = telar::preview::by_role(telar::Role::TextInput).named(\"Search\");\ncanvas.expect(telar::preview::by_role(telar::Role::Option).named(\"Rows and columns\"))?;\ncanvas.type_text(search, \"furigana\")?;\ncanvas.expect(telar::preview::by_role(telar::Role::Option).named(\"Ruby\"))?;\ncanvas.expect_absent(telar::preview::by_role(telar::Role::Option).named(\"Rows and columns\"))?;\ncanvas.click(telar::preview::by_role(telar::Role::Option).named(\"Ruby\"))?;\ncanvas.expect_toggled(telar::preview::by_role(telar::Role::Option).named(\"Ruby\"), true)?;", &[::telar::preview::SourceSpan::new(0, 692, 31)])
+        .source("[preview \"Navigation\" values(chosen:signal(Some(Section::Gradients))) tags:[stateful] matrix:(mode:[modern midnight])]\nnavigation chosen:chosen\n\n[play]\nlet search = telar::preview::by_role(telar::Role::TextInput).named(\"Search\");\ncanvas.expect(telar::preview::by_role(telar::Role::Option).named(\"Rows and columns\"))?;\ncanvas.type_text(search, \"furigana\")?;\ncanvas.expect(telar::preview::by_role(telar::Role::Option).named(\"Ruby\"))?;\ncanvas.expect_absent(telar::preview::by_role(telar::Role::Option).named(\"Rows and columns\"))?;\ncanvas.click(telar::preview::by_role(telar::Role::Option).named(\"Ruby\"))?;\ncanvas.expect_toggled(\n    telar::preview::by_role(telar::Role::Option).named(\"Ruby\"),\n    true,\n)?;", &[::telar::preview::SourceSpan::new(0, 703, 31)])
         .play(navigation_play_0)
         .props(<NavigationProps as ::telar::preview::HasPropsSchema>::schema)
         .args(&[::telar::preview::ArgSpec::new("chosen")])

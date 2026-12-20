@@ -135,7 +135,7 @@ pub fn table_column(_: TableColumnProps) -> Result<DeclaredRow, LayoutError> {
 #[derive(Props)]
 pub struct TableRowProps<K: Clone + 'static = Unkeyed> {
     /// What the row is named by among the table's rows: what its selection and `on_activate` name it by. [`Unkeyed`] (the default) leaves it to the `for … key` loop it is written in, whose key names it; a row written outside one, or under an `if` or a `match` inside one, states its own.
-    #[props(default)]
+    #[props(default, retypes)]
     pub key: K,
     /// Its cells, one per column in the order of the columns: a row with fewer leaves the columns after its last empty.
     #[props(default)]

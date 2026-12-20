@@ -33,6 +33,7 @@ pub(crate) const DETAILS: &str = "details";
 pub(crate) const DEV: &str = "dev";
 pub(crate) const DEVTOOLS: &str = "devtools";
 pub(crate) const ERROR_POSITION: &str = "error_position";
+pub(crate) const ERROR_SOURCE: &str = "error_source";
 pub(crate) const ERRORS: &str = "errors";
 pub(crate) const EXPAND: &str = "expand";
 pub(crate) const EXPAND_ALL: &str = "expand_all";
@@ -128,6 +129,7 @@ static CATALOG: Catalog = Catalog {
         english!(DEV, "DEV"),
         english!(DEVTOOLS, "Telar devtools"),
         english!(ERROR_POSITION, { at }, " of ", { count }),
+        english!(ERROR_SOURCE, "Code at the error"),
         english!(ERRORS, { arg }, " errors"),
         english!(EXPAND, "Expand"),
         english!(EXPAND_ALL, "Expand all"),

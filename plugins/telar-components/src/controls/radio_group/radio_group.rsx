@@ -5,15 +5,15 @@ use crate::forms::field::context::{FieldContext, MissingValue, said_together};
 use crate::forms::field_group::context::FieldGroupContext;
 use crate::{LabelPlacement, shared, strings};
 use telar::{
-    Axis, ControlSize, Handler, MemberId, Membership, NodeId, RovingAxis, RovingGroup,
+    Axis, Binding, ControlSize, Handler, MemberId, Membership, NodeId, RovingAxis, RovingGroup,
     focus::FocusId, use_membership,
 };
 
 /// What a [`radio`](crate::radio) learns from the [`radio_group`] it is built in: whether its value is the one chosen, how to choose it, its place among the group's keys, and how the group draws its radios.
 pub(crate) struct Group<T: 'static> {
-    value: RwSignal<Option<T>>,
+    value: Binding<Option<T>>,
     roving: RovingGroup,
-    on_select: Option<Handler<fn(T)>>,
+    on_change: Option<Handler<fn(T)>>,
     pub(crate) size: ControlSize,
     pub(crate) tone: Reactive<Tone>,
     pub(crate) disabled: Rc<dyn Fn() -> bool>,
@@ -53,23 +53,23 @@ impl<T: Clone + PartialEq + 'static> RadioGroupContext<T> {
         self.0.value.with(|chosen| chosen.as_ref() == Some(value))
     }
 
-    /// Chooses `value`, reporting it to `on_select` unless it was already the one chosen.
+    /// Chooses `value`, reporting it to `on_change` unless it was already the one chosen.
     pub(crate) fn choose(&self, value: T) {
-        choose(self.0.value, self.0.on_select.as_ref(), value);
+        choose(&self.0.value, self.0.on_change.as_ref(), value);
     }
 }
 
 fn choose<T: Clone + PartialEq>(
-    chosen: RwSignal<Option<T>>,
-    on_select: Option<&Handler<fn(T)>>,
+    chosen: &Binding<Option<T>>,
+    on_change: Option<&Handler<fn(T)>>,
     value: T,
 ) {
     if chosen.with(|chosen| chosen.as_ref() == Some(&value)) {
         return;
     }
     chosen.set(Some(value.clone()));
-    if let Some(on_select) = on_select {
-        on_select.run(value);
+    if let Some(on_change) = on_change {
+        on_change.run(value);
     }
 }
 
@@ -89,7 +89,7 @@ fn radio_gap(orientation: Axis, size: ControlSize) -> f32 {
 pub struct Props<T: Clone + PartialEq + 'static> {
     /// The value chosen, `None` inside the signal while none is. Leaving it out keeps its own state, starting with none chosen.
     #[props(some, into, default)]
-    pub value: Option<RwSignal<Option<T>>>,
+    pub value: Option<Binding<Option<T>>>,
     /// A small caption stacked above the radios, and what a reader calls the group.
     #[props(into)]
     pub label: Reactive<String>,
@@ -116,7 +116,7 @@ pub struct Props<T: Clone + PartialEq + 'static> {
     pub disabled: Reactive<bool>,
     /// Fires with the value a press or a key chose, when it is not the one already chosen.
     #[props(some, default)]
-    pub on_select: Option<Handler<fn(T)>>,
+    pub on_change: Option<Handler<fn(T)>>,
     /// The radios: [`radio`](crate::radio)s whose value is a `T`, each by itself or inside a [`control_card`](crate::control_card).
     #[props(default)]
     pub children: Children,
@@ -147,17 +147,18 @@ let described = {
     }
 };
 let wrong = Rc::clone(&invalid);
-let value = props.value.unwrap_or_else(|| signal(None));
+let value = props.value.unwrap_or_else(|| signal(None).into());
 if let Some(field) = &field {
-    field.missing_when(MissingValue::Choice, move || value.with(Option::is_none));
+    let chosen = value.clone();
+    field.missing_when(MissingValue::Choice, move || chosen.with(Option::is_none));
 }
-let on_select = props.on_select.clone();
+let on_change = props.on_change.clone();
 let node = signal(None::<NodeId>);
 let roving = RovingGroup::new(RovingAxis::Both, move || node.get());
 let context = RadioGroupContext(Rc::new(Group {
     value,
     roving,
-    on_select,
+    on_change,
     size,
     tone: props.tone.clone(),
     disabled,

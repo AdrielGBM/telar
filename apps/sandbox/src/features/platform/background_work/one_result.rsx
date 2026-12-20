@@ -24,7 +24,7 @@ col gap:12
     row gap:12 align:center
         text "sum(1..2M) · {$total}" font_size:16 color:$theme.ink
         if $busy
-            spinner a11y_label:"Computing"
+            spinner label:"Computing"
     row gap:10
         button label:"Compute" on_press:(|| { busy.set(true); total.set(String::from("…")); spawn_task(|| slow_sum(2_000_000), on_computed(total.clone(), busy.clone())); })
         button label:"Bounce" variant:outline on_press:(|| { beat.retarget(if beat.get() > 1.0 { 1.0 } else { 1.4 }) })

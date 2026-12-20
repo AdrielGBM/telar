@@ -47,7 +47,7 @@ fn group_with(
         RadioGroupProps::props()
             .label("Size")
             .value(selected)
-            .on_select(move |at| sink.borrow_mut().push(at))
+            .on_change(move |at| sink.borrow_mut().push(at))
             .children(sizes(disabled))
             .build(),
     )

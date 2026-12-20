@@ -37,7 +37,7 @@ pub fn section_page(props: SectionPageProps) -> Result<Box<dyn LayoutItem>, Layo
                             { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(12.0).with_color(theme.get().primary).with_font_weight(600).with_letter_spacing_in(TextLength::Em(0.08), Size::ZERO).with_text_case(TextCase::Upper) },
                         )?
                     };
-                    let __node_1 = heading(HeadingProps::props().__follow_text({ let section = section.clone(); move || Reactive::of(move || section.title()) }).level(::telar::Int(1)).build())?;
+                    let __node_1 = heading(HeadingProps::props().__follow_text({ let section = section.clone(); move || Reactive::of(move || section.title()) }).__forward_level(HeadingLevel::One).build())?;
                     let __text_1 = {
                         Text::declaring(
                             { let page = page.clone(); move || format!("{}", page.intro) },

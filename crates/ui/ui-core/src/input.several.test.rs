@@ -423,7 +423,7 @@ fn line_h() -> f32 {
 /// An area that wraps at `width`, laid out in a column that wide and focused.
 struct Wrapping {
     area: Input,
-    value: RwSignal<String>,
+    value: Binding<String>,
     root: layout_core::NodeId,
 }
 
@@ -442,7 +442,7 @@ impl Wrapping {
 
     fn with(area: Result<Input, LayoutError>, width: f32) -> Self {
         let area = area.unwrap();
-        let value = area.editor.value;
+        let value = area.editor.value.clone();
         let root = new_container(column(width), &[area.layout_node()]).unwrap();
         let wrapping = Self { area, value, root };
         wrapping.lay_out(width);

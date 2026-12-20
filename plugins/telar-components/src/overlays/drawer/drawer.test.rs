@@ -128,7 +128,7 @@ fn plain_theme(tokens: Option<DrawerTokens>) {
 fn the_panel_rounds_the_side_facing_the_page_by_the_dialog_role() {
     crate::test_support::assert_panel_corner_follows_its_role(
         PanelRole::Dialog,
-        || open_drawer(DrawerProps::props().build()),
+        || open_drawer(DrawerProps::props().title("Layers").build()),
         |tree| panel(tree).1.radius,
         |radius| rounded(0.0, radius),
         |radius| DrawerTokens {
@@ -142,7 +142,7 @@ fn the_panel_rounds_the_side_facing_the_page_by_the_dialog_role() {
 fn pinned(side: Side, direction: Direction) -> ((bool, bool, bool, bool), BorderRadius) {
     plain_theme(None);
     telar::set_direction(direction);
-    let tree = open_drawer(DrawerProps::props().side(side).build());
+    let tree = open_drawer(DrawerProps::props().title("Layers").side(side).build());
     let (rect, paint) = panel(&tree);
     telar::set_direction(Direction::Ltr);
     (
@@ -232,14 +232,21 @@ fn a_drawer_above_or_below_spans_the_surface_s_width_and_rounds_the_corners_faci
 }
 
 #[test]
-fn a_transparent_panel_is_drawn_transparent_and_an_absent_color_is_the_surface() {
-    let tree = open_drawer(DrawerProps::props().color(Color::TRANSPARENT).build());
+fn a_style_amendment_repaints_the_panel_and_an_absent_one_leaves_the_surface() {
+    let transparent =
+        Rc::new(|paint: RectStyle| paint.with_fill(Color::TRANSPARENT)) as telar::SurfaceAmendment;
+    let tree = open_drawer(
+        DrawerProps::props()
+            .title("Layers")
+            .style(transparent)
+            .build(),
+    );
     assert_eq!(
         panel(&tree).1.fill.map(|paint| paint.solid_color()),
         Some(Color::TRANSPARENT)
     );
     drop(tree);
-    let tree = open_drawer(DrawerProps::props().build());
+    let tree = open_drawer(DrawerProps::props().title("Layers").build());
     assert_eq!(
         panel(&tree).1.fill.map(|paint| paint.solid_color()),
         Some(crate::shared::surface())
@@ -252,11 +259,11 @@ fn an_unset_extent_is_the_tokens_and_a_named_one_wins() {
         extent: Some(250.0),
         ..DrawerTokens::default()
     }));
-    let tree = open_drawer(DrawerProps::props().build());
+    let tree = open_drawer(DrawerProps::props().title("Layers").build());
     assert_eq!(panel(&tree).0.width, 250.0);
     drop(tree);
 
-    let tree = open_drawer(DrawerProps::props().extent(180.0).build());
+    let tree = open_drawer(DrawerProps::props().title("Layers").extent(180.0).build());
     assert_eq!(panel(&tree).0.width, 180.0, "the drawer's own extent wins");
 }
 
@@ -265,7 +272,7 @@ fn an_unset_extent_is_the_tokens_and_a_named_one_wins() {
 fn the_panel_s_extent_and_pad_follow_the_drawer_s_size() {
     plain_theme(None);
     for size in [ControlSize::Small, ControlSize::Regular, ControlSize::Large] {
-        let tree = open_drawer(DrawerProps::props().size(size).build());
+        let tree = open_drawer(DrawerProps::props().title("Layers").size(size).build());
         assert_eq!(
             panel(&tree).0.width,
             crate::metrics::measure(size, 20.0),
@@ -307,6 +314,7 @@ fn a_style_amendment_restyles_the_panel_over_the_theme_s_scrim() {
     let ink = Color::rgb(0.1, 0.5, 0.9);
     let tree = open_drawer(
         DrawerProps::props()
+            .title("Layers")
             .side(Side::End)
             .style(Rc::new(move |paint: RectStyle| paint.with_fill(ink)) as telar::SurfaceAmendment)
             .build(),
@@ -333,7 +341,7 @@ fn a_panel_reaching_past_the_window_leaves_the_peek_of_the_page_in_view() {
         let tree = open_drawer_in(
             (width, 400.0),
             text_body("Drawer body"),
-            DrawerProps::props().extent(500.0).build(),
+            DrawerProps::props().title("Layers").extent(500.0).build(),
         );
         let rect = panel(&tree).0;
         assert_eq!(
@@ -345,7 +353,10 @@ fn a_panel_reaching_past_the_window_leaves_the_peek_of_the_page_in_view() {
     let tree = open_drawer_in(
         (400.0, 200.0),
         tall_body(40),
-        DrawerProps::props().side(Side::Below).build(),
+        DrawerProps::props()
+            .title("Layers")
+            .side(Side::Below)
+            .build(),
     );
     let rect = panel(&tree).0;
     assert_eq!((rect.y, rect.y + rect.height), (30.0, 200.0), "{rect:?}");
@@ -357,13 +368,29 @@ fn a_panel_above_or_below_is_as_tall_as_what_it_holds() {
     let height = |body: Children, props: DrawerProps| {
         panel(&open_drawer_in((400.0, 400.0), body, props)).0.height
     };
-    let short = height(tall_body(1), DrawerProps::props().side(Side::Below).build());
-    let longer = height(tall_body(3), DrawerProps::props().side(Side::Above).build());
+    let short = height(
+        tall_body(1),
+        DrawerProps::props()
+            .title("Layers")
+            .side(Side::Below)
+            .build(),
+    );
+    let longer = height(
+        tall_body(3),
+        DrawerProps::props()
+            .title("Layers")
+            .side(Side::Above)
+            .build(),
+    );
     assert!(short < longer && longer < 400.0, "{short} {longer}");
     assert_eq!(
         height(
             tall_body(1),
-            DrawerProps::props().side(Side::Below).extent(300.0).build()
+            DrawerProps::props()
+                .title("Layers")
+                .side(Side::Below)
+                .extent(300.0)
+                .build()
         ),
         300.0
     );
@@ -376,7 +403,7 @@ fn an_inset_floats_the_panel_off_the_window_s_edges_and_rounds_every_corner() {
         inset: Some(12.0),
         ..DrawerTokens::default()
     }));
-    let tree = open_drawer(DrawerProps::props().side(Side::End).build());
+    let tree = open_drawer(DrawerProps::props().title("Layers").side(Side::End).build());
     let (rect, paint) = panel(&tree);
     assert_eq!(
         (rect.y, rect.x + rect.width, rect.y + rect.height),
@@ -387,7 +414,11 @@ fn an_inset_floats_the_panel_off_the_window_s_edges_and_rounds_every_corner() {
 
 #[test]
 fn a_tall_body_scrolls_inside_a_panel_as_tall_as_the_window_and_is_named_after_it() {
-    let tree = open_drawer_in((400.0, 300.0), tall_body(40), DrawerProps::props().build());
+    let tree = open_drawer_in(
+        (400.0, 300.0),
+        tall_body(40),
+        DrawerProps::props().title("Layers").build(),
+    );
     let rect = panel(&tree).0;
     assert!(rect.y >= 0.0 && rect.y + rect.height <= 300.0, "{rect:?}");
 
@@ -430,7 +461,7 @@ fn headings(tree: &ComponentList) -> Vec<(Role, String, Option<Role>)> {
 
 #[test]
 fn the_title_is_a_second_level_heading_inside_the_drawer() {
-    let tree = open_drawer(DrawerProps::props().build());
+    let tree = open_drawer(DrawerProps::props().title("Layers").build());
     assert_eq!(
         headings(&tree),
         vec![(
@@ -443,7 +474,12 @@ fn the_title_is_a_second_level_heading_inside_the_drawer() {
 
 #[test]
 fn the_title_takes_the_heading_level_it_is_given() {
-    let tree = open_drawer(DrawerProps::props().heading_level(3).build());
+    let tree = open_drawer(
+        DrawerProps::props()
+            .title("Layers")
+            .heading_level(telar::HeadingLevel::Three)
+            .build(),
+    );
     assert_eq!(
         headings(&tree),
         vec![(

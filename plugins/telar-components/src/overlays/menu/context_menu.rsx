@@ -4,8 +4,9 @@ use std::rc::Rc;
 use crate::overlays::menu::menu::MenuTokens;
 use crate::overlays::menu::menu_panel::{self, Config, Spec};
 use crate::shared::collection::Mode;
-use crate::shared::declared_rows::Rows;
+use crate::shared::declared_rows::{NoKey, Rows};
 use crate::shared::popup;
+use crate::shared::rows::RowKey;
 use telar::{
     AnchorAlign, Anchored, ChordModifiers, ConsumedKeys, ControlSize, Handler, Key, Membership,
     NamedKey, NodeId, Rect, Side, focus, memo, track_layout, untrack,
@@ -70,10 +71,10 @@ pub(crate) fn focused_rect() -> Option<Rect> {
 /// A menu of rows about what its `target` holds, opened where it was asked for: where it was pressed for a secondary press or a long press by a finger or a pen on the target, or under the control the keyboard is on for the context-menu key or Shift+F10 while the keyboard is inside it, the cursor then starting on its first row. A widget in the target that knows better where it was asked for opens it through a [`ContextMenuContext`].
 ///
 /// Not [`menu`](crate::menu), which drops from a button. Committing a row closes the menu, tells `on_activate` the row's key where it has one, and runs the row's own `on_press`; Escape or a press away closes it too, and the keyboard goes back to what held it before. Its rows are its children — `item`, `separator`, `group`, `submenu` — exactly as a `menu`'s are, declared again each time it opens and whenever what they read changes, so they may read what the target says was asked about.
-pub struct Props {
-    /// Fired with the key of a row committed, at any depth, that its `key:`, or the `key` of the loop it is written in, names: after the menu has closed and before the row's own `on_press`. A row given no key runs its `on_press` alone.
-    #[props(some, default)]
-    pub on_activate: Option<Handler<fn(String)>>,
+pub struct Props<K: RowKey = NoKey> {
+    /// Fired with the key of a row committed, at any depth, that its `key:`, or the `key` of the loop it is written in, names: after the menu has closed and before the row's own `on_press`. A row given no key runs its `on_press` alone. The key is a `K`, which the closure handed here says, so in Rust it is set before the rows, as a `.rsx` call hands its rows last; with none, the rows are keyed by [`NoKey`](crate::NoKey), which has no value, so none takes a `key:`.
+    #[props(some, default, retypes)]
+    pub on_activate: Option<Handler<fn(K)>>,
     /// Run as the menu opens, however it was asked for, before its rows are built: for a caller that marks what it is about.
     #[props(some, default)]
     pub on_open: Option<Handler>,
@@ -103,9 +104,9 @@ pub struct Props {
     pub style: Option<SurfaceAmendment>,
     /// What the menu is about: the area a secondary press, a long press or the context-menu key asks for it on.
     pub target: Children,
-    /// The rows, as a [`menu`](crate::menu)'s are, keyed by a `String` where a row's `key:` names it.
+    /// The rows, as a [`menu`](crate::menu)'s are, keyed by the `K` its `on_activate` takes where a row's `key:` names it.
     #[props(default)]
-    pub children: Rows<String>,
+    pub children: Rows<K>,
 }
 
 // Refused where the menu is written, as a list refuses its rows, rather than as it first opens.
@@ -129,10 +130,11 @@ let close = {
     })
 };
 let asks_at = move |x: f32, y: f32| asked.set(Some(MenuPlace::At((x, y))));
-let keyboard_keys = move || match area.peek().is_some_and(focus::holds_within) && asked.peek().is_none() {
-    true => ConsumedKeys::function_key(10).chord(ChordModifiers::SHIFT),
-    false => ConsumedKeys::EMPTY,
-};
+let keyboard_keys =
+    move || match area.peek().is_some_and(focus::holds_within) && asked.peek().is_none() {
+        true => ConsumedKeys::function_key(10).chord(ChordModifiers::SHIFT),
+        false => ConsumedKeys::EMPTY,
+    };
 let asks_from_keyboard = {
     let context = context.clone();
     move |key: &Key| {

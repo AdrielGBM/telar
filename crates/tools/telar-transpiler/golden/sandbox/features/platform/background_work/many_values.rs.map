@@ -82,7 +82,7 @@
 81	56
 82	56
 83	57
-84	57
+84	56
 85	56
 86	56
 87	56
@@ -103,51 +103,50 @@
 102	56
 103	56
 104	56
-105	56
+105	53
 106	53
-107	53
-108	52
+107	52
+108	58
 109	58
 110	58
 111	58
 112	58
 113	58
 114	58
-115	58
-116	52
+115	52
+116	59
 117	59
 118	59
 119	59
 120	59
 121	59
-122	59
-123	60
+122	60
+123	61
 124	61
 125	61
-126	61
+126	62
 127	62
 128	62
 129	62
 130	62
 131	62
 132	62
-133	62
+133	60
 134	60
-135	60
+135	59
 136	59
 137	59
 138	59
 139	59
-140	59
+140	52
 141	52
 142	52
-143	52
+143	.
 144	.
-145	.
 
 # verbatim expression spans: rsx[start..end] -> gen[start] `source text`
 1451..1615	2555	`|| { found.set(Vec::new()); scanning.set(true); *starting.borrow_mut() = Some(spawn_stream(walk_project, on_found(found.clone()), on_scan_end(scanning.clone()))); }`
 1655..1662	2889	`outline`
 1692..1788	3020	`|| { if let Some(task) = canceling.borrow_mut().take() { task.cancel(); } scanning.set(false); }`
-1865..1870	4713	`found`
-2078..2082	5746	`name`
+1860..1865	4656	`found`
+2073..2077	5689	`name`

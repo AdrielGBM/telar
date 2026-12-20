@@ -73,5 +73,5 @@ col @card width:PANEL_WIDTH max_width:100% gap:WORKBENCH_GRID pad:(WORKBENCH_GRI
     box height:1 shrink:0 fill:(use_workbench_tokens().border_subtle)
     for shortcut in SHORTCUTS
         row align:center gap:WORKBENCH_GRID
-            kbd chord:shortcut.keys
+            kbd shortcut:shortcut.keys
             text @muted "{strings::text(shortcut.action)}"

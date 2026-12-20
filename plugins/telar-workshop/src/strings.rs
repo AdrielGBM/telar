@@ -27,6 +27,7 @@ pub(crate) const COLUMN_DESCRIPTION: &str = "column_description";
 pub(crate) const COLUMN_NAME: &str = "column_name";
 pub(crate) const COLUMN_TYPE: &str = "column_type";
 pub(crate) const COLUMN_VALUE: &str = "column_value";
+pub(crate) const COMMAND_MENU: &str = "command_menu";
 pub(crate) const CONTROLS: &str = "controls";
 pub(crate) const COPY_LINK: &str = "copy_link";
 pub(crate) const CYCLE_DIRECTION: &str = "cycle_direction";
@@ -228,6 +229,7 @@ static CATALOG: Catalog = Catalog {
         english!(COLUMN_NAME, "Name"),
         english!(COLUMN_TYPE, "Type"),
         english!(COLUMN_VALUE, "Value"),
+        english!(COMMAND_MENU, "Command menu"),
         english!(CONTROLS, "Controls"),
         english!(COPY_LINK, "Copy link"),
         english!(CYCLE_DIRECTION, "Next direction"),

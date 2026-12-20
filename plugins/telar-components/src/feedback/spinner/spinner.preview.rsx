@@ -7,20 +7,26 @@ use telar::{ControlSize, Role};
 Use `progress` when the work can say how far along it is, a spinner when it cannot.
 
 [preview "Default" matrix:[(mode size) (mode tone)]]
-spinner size:regular tone:ink a11y_label:"Loading"
+spinner label:"Spinner" size:regular tone:ink label_hidden:false
 
 [play]
-canvas.expect(by_role(Role::ProgressBar).named("Loading"))?;
+canvas.expect(by_role(Role::ProgressBar).named("Spinner"))?;
+canvas.expect_text("Spinner")?;
 
 [preview "In context" matrix:themes]
 col gap:(shared::gap_md(ControlSize::Regular))
-    row align:center gap:(shared::gap_sm(ControlSize::Regular))
-        spinner a11y_label:"Exporting"
-        text "Exporting Logo.png…"
-    row align:center gap:(shared::gap_sm(ControlSize::Regular)) pad_x:(shared::gap_md(ControlSize::Regular)) pad_y:(shared::gap_sm(ControlSize::Regular)) fill:$theme.ink color:$theme.surface radius:(shared::radius_item())
-        spinner a11y_label:"Saving"
-        text "Saving version history"
+    spinner label:"Exporting Logo.png…"
+    row pad_x:(shared::gap_md(ControlSize::Regular)) pad_y:(shared::gap_sm(ControlSize::Regular)) fill:$theme.ink color:$theme.surface radius:(shared::radius_item())
+        spinner label:"Saving version history"
+
+[play]
+canvas.expect(by_role(Role::ProgressBar).named("Exporting Logo.png…"))?;
+canvas.expect(by_role(Role::ProgressBar).named("Saving version history"))?;
 
 [preview "A picture of the caller's"]
-spinner tone:accent a11y_label:"Syncing"
+spinner tone:accent label:"Syncing" label_hidden
     box width:32 height:32 radius:8 stroke:$text.ink stroke_width:3
+
+[play]
+canvas.expect(by_role(Role::ProgressBar).named("Syncing"))?;
+canvas.expect_no_text("Syncing")?;

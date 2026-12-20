@@ -46,7 +46,14 @@ fn lay_out_field(props: TextInputProps) -> (Scoped<ComponentList>, telar::Rect) 
 fn a_field_takes_the_size_the_region_around_it_declared() {
     let value = signal("hi".to_string());
     crate::test_support::fresh_layout_runtime();
-    let field = text_input(TextInputProps::props().value(value).build()).unwrap();
+    let field = text_input(
+        TextInputProps::props()
+            .label("Name")
+            .label_hidden(true)
+            .value(value)
+            .build(),
+    )
+    .unwrap();
     let box_node = field.layout_node();
     let root = new_container(
         LayoutStyle::new().flex_column().width(400.0).height(200.0),
@@ -83,7 +90,13 @@ fn a_field_takes_the_size_the_region_around_it_declared() {
 #[test]
 fn controlled_value_renders_as_input_text() {
     let value = signal("hi".to_string());
-    let (tree, _) = laid_out_field(TextInputProps::props().value(value).build());
+    let (tree, _) = laid_out_field(
+        TextInputProps::props()
+            .label("Name")
+            .label_hidden(true)
+            .value(value)
+            .build(),
+    );
     assert!(
         find_text(&tree.commands(), "hi"),
         "a controlled value is what the field draws"
@@ -92,7 +105,13 @@ fn controlled_value_renders_as_input_text() {
 
 #[test]
 fn empty_value_renders_placeholder() {
-    let (tree, _) = laid_out_field(TextInputProps::props().placeholder("Search…").build());
+    let (tree, _) = laid_out_field(
+        TextInputProps::props()
+            .label("Name")
+            .label_hidden(true)
+            .placeholder("Search…")
+            .build(),
+    );
     assert!(
         find_text(&tree.commands(), "Search…"),
         "an empty field draws its placeholder instead"
@@ -102,7 +121,13 @@ fn empty_value_renders_placeholder() {
 #[test]
 fn typing_into_a_focused_field_edits_the_bound_signal() {
     let value = signal("a".to_string());
-    let (mut tree, rect) = laid_out_field(TextInputProps::props().value(value).build());
+    let (mut tree, rect) = laid_out_field(
+        TextInputProps::props()
+            .label("Name")
+            .label_hidden(true)
+            .value(value)
+            .build(),
+    );
     let _ = tree.commands();
 
     // Past the end of what is in it, which is where a press puts the caret.
@@ -130,6 +155,8 @@ fn enter_fires_on_submit_while_focused() {
     let sink = fired.clone();
     let (mut tree, rect) = laid_out_field(
         TextInputProps::props()
+            .label("Name")
+            .label_hidden(true)
             .value(value)
             .on_submit(move || sink.set(true))
             .build(),
@@ -179,6 +206,8 @@ fn a_key_hook_hears_keys_first_and_takes_only_the_ones_it_answers() {
     let (submit, sink) = (submitted.clone(), heard.clone());
     let (mut tree, rect) = laid_out_field(
         TextInputProps::props()
+            .label("Name")
+            .label_hidden(true)
             .value(value)
             .on_submit(move || submit.set(true))
             .on_key(Rc::new(move |key: &Key, _: ModifiersState| {
@@ -219,6 +248,8 @@ fn a_field_points_a_reader_at_the_suggestion_its_cursor_is_on() {
     let suggestion = row.focus_id().expect("a presented row has an id");
     let (_field, _) = lay_out_field(
         TextInputProps::props()
+            .label("Name")
+            .label_hidden(true)
             .active_descendant(Rc::new(move || Some(suggestion)))
             .build(),
     );
@@ -239,7 +270,13 @@ fn a_field_points_a_reader_at_the_suggestion_its_cursor_is_on() {
 fn the_input_is_as_tall_as_the_box_so_the_whole_field_is_the_target() {
     crate::test_support::fresh_layout_runtime();
     telar::focus::clear();
-    let field = text_input(TextInputProps::props().build()).unwrap();
+    let field = text_input(
+        TextInputProps::props()
+            .label("Name")
+            .label_hidden(true)
+            .build(),
+    )
+    .unwrap();
     let root = new_container(
         LayoutStyle::new().flex_column().width(400.0).height(200.0),
         &[field.layout_node()],
@@ -275,7 +312,13 @@ fn a_long_value_is_drawn_on_the_field_s_one_line() {
     const LONG: &str =
         "a value far longer than the field it is typed into, which used to wrap onto a second row";
     let value = signal(LONG.to_string());
-    let (tree, rect) = laid_out_field(TextInputProps::props().value(value).build());
+    let (tree, rect) = laid_out_field(
+        TextInputProps::props()
+            .label("Name")
+            .label_hidden(true)
+            .value(value)
+            .build(),
+    );
     let commands = tree.commands();
     let wrap = commands
         .iter()
@@ -304,7 +347,14 @@ fn mounted(props: TextInputProps) -> Scoped<ComponentList> {
 #[test]
 fn the_corner_is_the_theme_s_control_role_until_the_text_input_tokens_name_one() {
     crate::test_support::assert_corner_follows_the_role_until_the_tokens_name_one(
-        || mounted(TextInputProps::props().build()),
+        || {
+            mounted(
+                TextInputProps::props()
+                    .label("Name")
+                    .label_hidden(true)
+                    .build(),
+            )
+        },
         |tree| crate::test_support::first_painted(tree).radius,
         |_, role| BorderRadius::all(role),
         |radius| TextInputTokens {
@@ -326,7 +376,12 @@ impl telar::ThemeTokens for Hairline {
 #[test]
 fn the_frame_is_the_theme_s_control_boundary_at_its_hairline_width() {
     telar::set_theme(Hairline(3.0));
-    let tree = mounted(TextInputProps::props().build());
+    let tree = mounted(
+        TextInputProps::props()
+            .label("Name")
+            .label_hidden(true)
+            .build(),
+    );
     assert_eq!(
         crate::test_support::first_painted(&tree).border,
         Some(Border::uniform(
@@ -339,7 +394,13 @@ fn the_frame_is_the_theme_s_control_boundary_at_its_hairline_width() {
 #[test]
 fn a_style_amendment_reshapes_the_box() {
     let flat: SurfaceAmendment = Rc::new(|s: RectStyle| s.with_radius(BorderRadius::all(0.0)));
-    let tree = mounted(TextInputProps::props().style(flat).build());
+    let tree = mounted(
+        TextInputProps::props()
+            .label("Name")
+            .label_hidden(true)
+            .style(flat)
+            .build(),
+    );
     let painted = crate::test_support::first_painted(&tree);
     assert_eq!(painted.radius, BorderRadius::all(0.0));
     assert!(painted.border.is_some(), "the rest of the paint is kept");
@@ -381,7 +442,10 @@ fn the_default_width_follows_the_size() {
 /// The fields a call can place, one for each box that can be the outermost: the frame alone, a caption's column around it, and a column holding the count under it.
 fn every_outermost_box() -> [TextInputProps; 3] {
     [
-        TextInputProps::props().build(),
+        TextInputProps::props()
+            .label("Name")
+            .label_hidden(true)
+            .build(),
         TextInputProps::props().label("Name").build(),
         TextInputProps::props().label("Name").counter(true).build(),
     ]
@@ -448,7 +512,7 @@ mod multiline {
     }
 
     impl Mounted {
-        fn new(props: TextInputPropsBuilder) -> Self {
+        fn new(props: TextInputPropsBuilder<telar::Reactive<String>>) -> Self {
             crate::test_support::fresh_layout_runtime();
             focus::clear();
             let value = signal(String::new());
@@ -538,14 +602,24 @@ mod multiline {
     }
 
     #[test]
-    fn an_unlabeled_area_is_called_by_its_placeholder() {
-        let mounted = Mounted::new(TextInputProps::props().placeholder("Describe the bug"));
-        assert_eq!(mounted.area().name, "Describe the bug");
+    fn an_area_whose_label_is_hidden_is_called_by_it_and_not_by_its_placeholder() {
+        let mounted = Mounted::new(
+            TextInputProps::props()
+                .label("Bug report")
+                .label_hidden(true)
+                .placeholder("Describe the bug"),
+        );
+        assert_eq!(mounted.area().name, "Bug report");
     }
 
     #[test]
     fn it_is_rows_lines_tall_and_one_row_stands_as_tall_as_a_field() {
-        let three = Mounted::new(TextInputProps::props().rows(3));
+        let three = Mounted::new(
+            TextInputProps::props()
+                .label("Name")
+                .label_hidden(true)
+                .rows(3),
+        );
         assert!(
             (three.area().rect.height - 3.0 * line()).abs() < 1.0,
             "{} for three lines of {}",
@@ -553,7 +627,12 @@ mod multiline {
             line()
         );
         drop(three);
-        let one = Mounted::new(TextInputProps::props().rows(1));
+        let one = Mounted::new(
+            TextInputProps::props()
+                .label("Name")
+                .label_hidden(true)
+                .rows(1),
+        );
         assert!(
             (one.frame_height() - shared::control_height(telar::ControlSize::Regular)).abs() < 1.0,
             "{} beside a control height of {}",
@@ -564,7 +643,13 @@ mod multiline {
 
     #[test]
     fn it_grows_with_what_is_typed_up_to_max_rows_and_scrolls_past_it() {
-        let mut mounted = Mounted::new(TextInputProps::props().rows(2).max_rows(4));
+        let mut mounted = Mounted::new(
+            TextInputProps::props()
+                .label("Name")
+                .label_hidden(true)
+                .rows(2)
+                .max_rows(4),
+        );
         let rest = mounted.frame_height();
         mounted.click_area();
         mounted.type_text("one\ntwo\nthree");
@@ -584,7 +669,12 @@ mod multiline {
 
     #[test]
     fn a_press_low_in_an_empty_area_still_lands_in_it() {
-        let mut mounted = Mounted::new(TextInputProps::props().rows(4));
+        let mut mounted = Mounted::new(
+            TextInputProps::props()
+                .label("Name")
+                .label_hidden(true)
+                .rows(4),
+        );
         mounted.click_area();
         assert_eq!(
             focus::current().map(telar::AccessId::own),
@@ -596,7 +686,13 @@ mod multiline {
 
     #[test]
     fn the_counter_counts_characters_against_the_limit_and_says_so() {
-        let mut mounted = Mounted::new(TextInputProps::props().counter(true).max_length(5));
+        let mut mounted = Mounted::new(
+            TextInputProps::props()
+                .label("Name")
+                .label_hidden(true)
+                .counter(true)
+                .max_length(5),
+        );
         assert!(telar::testing::find_text(&mounted.tree, "0 / 5"));
         mounted.value.set("héllo!".to_string());
         mounted.settle();
@@ -624,7 +720,7 @@ mod multiline {
 
     #[test]
     fn without_a_counter_nothing_is_counted() {
-        let mounted = Mounted::new(TextInputProps::props());
+        let mounted = Mounted::new(TextInputProps::props().label("Name").label_hidden(true));
         assert!(!telar::testing::find_text(&mounted.tree, "0"));
     }
 
@@ -633,7 +729,13 @@ mod multiline {
 
     #[test]
     fn a_long_line_wraps_onto_rows_and_the_box_grows_with_them() {
-        let mut mounted = Mounted::new(TextInputProps::props().rows(1).max_rows(6));
+        let mut mounted = Mounted::new(
+            TextInputProps::props()
+                .label("Name")
+                .label_hidden(true)
+                .rows(1)
+                .max_rows(6),
+        );
         let rest = mounted.frame_height();
         let width = mounted.area().rect.width;
         mounted.click_area();
@@ -653,6 +755,8 @@ mod multiline {
     fn an_area_that_does_not_wrap_keeps_a_long_line_on_one_row() {
         let mut mounted = Mounted::new(
             TextInputProps::props()
+                .label("Name")
+                .label_hidden(true)
                 .rows(1)
                 .max_rows(6)
                 .text_wrap(TextWrap::NoWrap),
@@ -671,6 +775,8 @@ fn a_paste_hook_decides_what_a_field_of_either_kind_inserts() {
         let value = signal(String::new());
         let (mut tree, rect) = laid_out_field(
             TextInputProps::props()
+                .label("Name")
+                .label_hidden(true)
                 .value(value)
                 .multiline(multiline)
                 .on_paste(Rc::new(move |request: PasteRequest| {
@@ -709,6 +815,8 @@ fn a_paste_hook_is_told_the_field_s_text_and_where_the_paste_lands() {
         let hearing = Rc::clone(&heard);
         let (mut tree, rect) = laid_out_field(
             TextInputProps::props()
+                .label("Name")
+                .label_hidden(true)
                 .value(value)
                 .multiline(multiline)
                 .on_paste(Rc::new(move |request: PasteRequest| {
@@ -845,6 +953,8 @@ fn a_button_in_a_slot_is_rounded_concentric_with_the_frame() {
             let mut tree = scoped(|| {
                 let input = text_input(
                     TextInputProps::props()
+                        .label("Name")
+                        .label_hidden(true)
                         .size(size)
                         .value(signal(String::from("logo")))
                         .on_clear(|| {})
@@ -924,6 +1034,8 @@ fn what_a_slot_holds_stands_as_far_from_the_side_as_from_the_top() {
         let tree = scoped(|| {
             let input = text_input(
                 TextInputProps::props()
+                    .label("Name")
+                    .label_hidden(true)
                     .size(size)
                     .leading(telar::Children::one(move || {
                         crate::glyph(
@@ -1037,7 +1149,8 @@ fn trailing_in_frame(
 /// A key cap at a frame's edge stands as far from its side as from its top, as an icon does, since it says how tall it is drawn.
 #[test]
 fn a_key_cap_in_a_slot_stands_as_far_from_the_side_as_from_the_top() {
-    let cap = telar::Children::one(|| crate::kbd(crate::KbdProps::props().chord("Ctrl+K").build()));
+    let cap =
+        telar::Children::one(|| crate::kbd(crate::KbdProps::props().shortcut("Ctrl+K").build()));
     let (frame, held) = trailing_in_frame(cap, |role| *role == telar::Role::KeyboardInput);
     let side = frame.x + frame.width - (held.x + held.width);
     let top = held.y - frame.y;
@@ -1047,18 +1160,19 @@ fn a_key_cap_in_a_slot_stands_as_far_from_the_side_as_from_the_top() {
     );
 }
 
-/// What a reader calls the text field and the buttons inside a box named "Search" holding an input that shows its clear button, and `beside` after it, and whether the box is read under its own name.
+/// What a reader calls the text field and the buttons inside a box named "Search" holding an input labeled "Find", its label hidden, that shows its clear button, and `beside` after it.
 fn heard_in_a_named_box(
     beside: impl FnOnce() -> Option<Box<dyn LayoutItem>>,
-) -> (String, Vec<String>, bool) {
+) -> (String, Vec<String>) {
     use telar::{Accessible, Container, Role};
     crate::test_support::fresh_layout_runtime();
     telar::focus::clear();
     let tree = scoped(|| {
         let field = text_input(
             TextInputProps::props()
+                .label("Find")
+                .label_hidden(true)
                 .value(signal("cats".to_string()))
-                .placeholder("Find")
                 .on_clear(|| {})
                 .build(),
         )
@@ -1085,24 +1199,19 @@ fn heard_in_a_named_box(
         .map(|node| node.name.clone())
         .collect();
     buttons.sort();
-    let names_itself = heard
-        .iter()
-        .any(|node| node.id.is_none() && node.name == "Search");
-    (field.name.clone(), buttons, names_itself)
+    (field.name.clone(), buttons)
 }
 
-/// The clear button is a part of the input rather than a control beside it, so a box named around the input names the input in place of its placeholder while the button keeps its own name; a button the caller sets beside the input is a control of its own, and the box names itself while the input goes by its placeholder.
+/// The input keeps the name its label gives it whatever box the application names around it, and its clear button, a part of the input, keeps its own; a button the caller sets beside the input is a control of its own.
 #[test]
-fn a_named_box_names_the_input_unless_it_holds_another_control() {
-    let (field, buttons, names_itself) = heard_in_a_named_box(|| None);
-    assert_eq!(field, "Search");
+fn an_input_keeps_its_label_s_name_inside_a_named_box() {
+    let (field, buttons) = heard_in_a_named_box(|| None);
+    assert_eq!(field, "Find");
     assert_eq!(buttons, ["Clear"]);
-    assert!(!names_itself);
 
-    let (field, buttons, names_itself) = heard_in_a_named_box(|| {
+    let (field, buttons) = heard_in_a_named_box(|| {
         Some(crate::button(crate::ButtonProps::props().label("Go").build()).unwrap())
     });
     assert_eq!(field, "Find");
     assert_eq!(buttons, ["Clear", "Go"]);
-    assert!(names_itself);
 }

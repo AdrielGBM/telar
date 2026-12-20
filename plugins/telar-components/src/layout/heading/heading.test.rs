@@ -39,7 +39,7 @@ fn exposed_roles(tree: &ComponentList) -> Vec<Role> {
         .collect()
 }
 
-fn titled(level: u8) -> Box<dyn LayoutItem> {
+fn titled(level: HeadingLevel) -> Box<dyn LayoutItem> {
     heading(HeadingProps::props().text("Account").level(level).build()).unwrap()
 }
 
@@ -50,7 +50,7 @@ fn body() -> TextStyle {
 #[test]
 fn a_heading_takes_the_ink_around_it_in_the_strong_weight() {
     crate::test_support::fresh_layout_runtime();
-    let style = title_style(|| titled(2));
+    let style = title_style(|| titled(HeadingLevel::Two));
     assert_eq!(
         style.font_weight,
         telar::use_theme_tokens().font_weight_strong()
@@ -60,7 +60,8 @@ fn a_heading_takes_the_ink_around_it_in_the_strong_weight() {
 
 #[test]
 fn a_heading_is_sized_by_its_level_against_the_text_around_it() {
-    let scales: Vec<f32> = (1..=6)
+    let scales: Vec<f32> = HeadingLevel::ALL
+        .into_iter()
         .map(|level| {
             crate::test_support::fresh_layout_runtime();
             title_style(|| titled(level)).font_size / body().font_size
@@ -69,15 +70,15 @@ fn a_heading_is_sized_by_its_level_against_the_text_around_it() {
     assert_eq!(scales, [2.0, 1.5, 1.25, 1.0, 0.875, 0.75]);
 }
 
-/// A level outside the outline is the nearest one in it.
+/// A reader hears a heading at the level it is given.
 #[test]
-fn a_level_out_of_range_is_read_as_the_nearest_heading() {
-    for (level, expected) in [(0, HeadingLevel::One), (9, HeadingLevel::Six)] {
+fn a_heading_is_read_at_its_level() {
+    for level in HeadingLevel::ALL {
         crate::test_support::fresh_layout_runtime();
         let roles = exposed_roles(&drawn(|| titled(level)));
         assert!(
-            roles.contains(&Role::Heading(expected)),
-            "level {level} is read as {expected:?}: {roles:?}"
+            roles.contains(&Role::Heading(level)),
+            "read as {level:?}: {roles:?}"
         );
     }
 }
@@ -88,7 +89,9 @@ fn what_the_call_authors_wins_over_the_heading_s_own_style() {
     use telar::{AuthoredText, Declared, TextLength};
     crate::test_support::fresh_layout_runtime();
     let style = title_style(|| {
-        Box::new(titled(1).authored_text(|| Declared::default().with_font_weight(400)))
+        Box::new(
+            titled(HeadingLevel::One).authored_text(|| Declared::default().with_font_weight(400)),
+        )
     });
     assert_eq!(
         (style.font_weight, style.font_size),
@@ -97,7 +100,8 @@ fn what_the_call_authors_wins_over_the_heading_s_own_style() {
     crate::test_support::fresh_layout_runtime();
     let smaller = title_style(|| {
         Box::new(
-            titled(1).authored_text(|| Declared::default().with_font_size(TextLength::Em(1.25))),
+            titled(HeadingLevel::One)
+                .authored_text(|| Declared::default().with_font_size(TextLength::Em(1.25))),
         )
     });
     assert_eq!(smaller.font_size, body().font_size * 1.25);
@@ -107,11 +111,11 @@ fn what_the_call_authors_wins_over_the_heading_s_own_style() {
 #[test]
 fn what_the_call_authors_lands_on_every_level() {
     use telar::{AuthoredText, Declared};
-    for level in 1..=6 {
+    for level in HeadingLevel::ALL {
         crate::test_support::fresh_layout_runtime();
         let lighter = title_style(|| {
             Box::new(titled(level).authored_text(|| Declared::default().with_font_weight(300)))
         });
-        assert_eq!(lighter.font_weight, 300, "h{level}");
+        assert_eq!(lighter.font_weight, 300, "{level:?}");
     }
 }

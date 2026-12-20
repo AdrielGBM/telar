@@ -409,7 +409,7 @@ pub struct Unnamed;
 pub struct EntryProps<K: Clone + 'static = Unnamed> {
     #[props(into)]
     pub label: String,
-    #[props(default)]
+    #[props(default, retypes)]
     pub key: K,
     #[props(default)]
     pub muted: bool,
@@ -420,7 +420,7 @@ fn unnamed(props: EntryProps) -> EntryProps {
     props
 }
 
-/// A type parameter with a default starts the builder at that default, and setting the prop it types, before or after a required prop, changes it to the type of the value set, as a `.rsx` call's named and worked-out values do.
+/// A type parameter with a default starts the builder at that default, and setting the prop that retypes it, before or after a required prop, changes it to the type of the value set, as a `.rsx` call's named and worked-out values do.
 #[test]
 fn a_defaulted_parameter_starts_at_its_default_and_takes_the_type_of_the_prop_set() {
     let plain = unnamed(EntryProps::props().label("Rename").muted(true).build());
@@ -442,4 +442,128 @@ fn a_defaulted_parameter_starts_at_its_default_and_takes_the_type_of_the_prop_se
         .build();
     assert_eq!((worked_out.key, worked_out.muted), ('f', true));
     let _ = placeable(worked_out.clone());
+}
+
+/// Stands in for the runtime's: the function types a handler is named by.
+pub trait HandlerSignature {
+    type Callback: ?Sized;
+}
+
+impl<A> HandlerSignature for fn(A) {
+    type Callback = dyn Fn(A);
+}
+
+/// Stands in for the runtime's: a shared callback.
+pub struct Handler<S: HandlerSignature>(std::rc::Rc<S::Callback>);
+
+impl<S: HandlerSignature> Clone for Handler<S> {
+    fn clone(&self) -> Self {
+        Self(self.0.clone())
+    }
+}
+
+impl<A, F: Fn(A) + 'static> From<F> for Handler<fn(A)> {
+    fn from(callback: F) -> Self {
+        Self(std::rc::Rc::new(callback))
+    }
+}
+
+impl<A> Handler<fn(A)> {
+    fn run(&self, argument: A) {
+        (self.0)(argument)
+    }
+}
+
+/// Stands in for the runtime's: what a `.rsx` call hands a callback it names.
+pub trait IntoHandler<S: HandlerSignature> {
+    fn into_handler(self) -> Option<Handler<S>>;
+}
+
+impl<S: HandlerSignature> IntoHandler<S> for Handler<S> {
+    fn into_handler(self) -> Option<Handler<S>> {
+        Some(self)
+    }
+}
+
+impl<S: HandlerSignature> IntoHandler<S> for Option<Handler<S>> {
+    fn into_handler(self) -> Option<Handler<S>> {
+        self
+    }
+}
+
+/// What a picker that reports nothing names its choices by.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Silent;
+
+#[derive(Props)]
+pub struct PickerProps<K: Clone + 'static = Silent> {
+    #[props(some, default, retypes)]
+    pub on_pick: Option<Handler<fn(K)>>,
+    #[props(default)]
+    pub choices: Vec<K>,
+    #[props(into)]
+    pub label: String,
+}
+
+fn silent(props: PickerProps) -> PickerProps {
+    props
+}
+
+/// A callback that retypes a parameter takes it from the closure handed to it, and every other prop naming the parameter follows, whether the closure names its argument's type or leaves it to them.
+#[test]
+fn a_callback_that_retypes_a_parameter_sets_the_type_the_other_props_follow() {
+    let plain = silent(PickerProps::props().label("Nothing").build());
+    assert!(plain.on_pick.is_none() && plain.choices.is_empty());
+
+    let picked = std::rc::Rc::new(std::cell::Cell::new(0));
+    let heard = picked.clone();
+    let typed = PickerProps::props()
+        .label("Numbers")
+        .on_pick(move |n: u32| heard.set(n))
+        .choices(vec![3, 4])
+        .build();
+    typed.on_pick.as_ref().expect("set").run(typed.choices[1]);
+    assert_eq!(picked.get(), 4);
+
+    let inferred = PickerProps::props()
+        .on_pick(|_| {})
+        .choices(vec!['a'])
+        .label("Letters")
+        .build();
+    assert_eq!(inferred.choices, ['a']);
+
+    let followed = silent(
+        PickerProps::props()
+            .choices(vec![Silent])
+            .label("Fixed")
+            .build(),
+    );
+    assert_eq!(followed.choices, [Silent]);
+}
+
+/// A callback that retypes a parameter takes it from a handler held already, through `maybe_` and the setters a `.rsx` call hands a named or a worked-out value to.
+#[test]
+fn a_held_handler_retypes_a_parameter_too() {
+    let handler = Handler::<fn(u8)>::from(|_| {});
+    let held = PickerProps::props()
+        .maybe_on_pick(Some(handler.clone()))
+        .label("Held")
+        .build();
+    assert!(held.on_pick.is_some());
+    let named = PickerProps::props()
+        .__forward_on_pick(handler.clone())
+        .choices(vec![1u8])
+        .label("Named")
+        .build();
+    assert!(named.on_pick.is_some());
+    let worked_out = PickerProps::props()
+        .__follow_on_pick(move || Some(handler.clone()))
+        .label("Worked out")
+        .build();
+    assert!(worked_out.on_pick.is_some());
+    let unset: PickerProps<u16> = PickerProps::props()
+        .maybe_on_pick(None)
+        .label("Unset")
+        .build();
+    assert!(unset.on_pick.is_none());
 }

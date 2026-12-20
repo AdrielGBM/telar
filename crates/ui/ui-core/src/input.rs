@@ -4,7 +4,7 @@ use std::rc::Rc;
 
 use layout_core::{LayoutError, LayoutStyle, NodeId};
 use platform_core::{ConsumedKeys, Event, Key, ModifiersState};
-use reactive_core::{RwSignal, effect, untrack};
+use reactive_core::{Binding, RwSignal, effect, untrack};
 use renderer_core::{Autofill, Characters, LetterCase, TextStyle};
 use ui_tree::{Component, EventResult, RenderNode};
 
@@ -14,7 +14,7 @@ use crate::layout_item::LeafWidget;
 use crate::layout_leaf::LayoutLeaf;
 use crate::text_editor::{Caret, Editor, Lines, PasteAnswer, PasteRequest, Scrub, Underline};
 
-/// An editable text field bound to a `RwSignal<String>`, of one line or of several as its [`Lines`] say. A base primitive: unstyled (no border or background — wrap it in a `box` for the look). It requests focus on a press, and edits the bound signal from key events while focused, drawing a caret at the insertion point.
+/// An editable text field bound to a `Binding<String>`, of one line or of several as its [`Lines`] say. A base primitive: unstyled (no border or background — wrap it in a `box` for the look). It requests focus on a press, and edits the bound signal from key events while focused, drawing a caret at the insertion point.
 ///
 /// Of [`Lines::One`], the field is as tall as its one line where its call names no height, and the line never wraps: one longer than the box is cut at its edges and scrolls sideways under it, so the caret and what an input method is composing are always in view. A press puts the caret where it lands, a drag selects from there, a double-click takes a word and a triple-click the whole line, and Shift with a press extends the selection; so do `Shift`+arrows/Home/End and `Mod+A`, with copy, cut and paste on the primary modifier, Command on a Mac and Ctrl elsewhere. Option on a Mac and Ctrl elsewhere with the side arrows move by word (with Shift, select by word), and with Backspace or Delete delete one. An input method composes in place: what it has not decided on yet is drawn at the caret, underlined, and what it commits is typed there (see `docs/keyboard.md`). Enter runs [`on_submit`](Self::on_submit) and Tab moves on.
 ///
@@ -26,29 +26,29 @@ pub struct Input {
 impl Input {
     /// A field of `lines` in exactly `style_fn`'s style: the opt-out from the tree above, the surface's family included. [`declaring`](Self::declaring) is the one that follows it.
     pub fn new(
-        value: RwSignal<String>,
+        value: impl Into<Binding<String>>,
         lines: Lines,
         layout_style: LayoutStyle,
         style_fn: impl Fn() -> TextStyle + 'static,
     ) -> Result<Self, LayoutError> {
-        Self::build(value, lines, layout_style, Rc::new(style_fn))
+        Self::build(value.into(), lines, layout_style, Rc::new(style_fn))
     }
 
     /// A field of `lines` styled by what the tree above it declared, amended by whatever it says for itself — the counterpart of [`Text::declaring`](crate::Text::declaring), and what keeps a field's text the same size as the labels beside it.
     pub fn declaring(
-        value: RwSignal<String>,
+        value: impl Into<Binding<String>>,
         lines: Lines,
         layout_style: LayoutStyle,
         style_fn: impl Fn(TextStyle) -> TextStyle + 'static,
     ) -> Result<Self, LayoutError> {
-        let editor = Editor::build(value, layout_style, lines, |node| {
+        let editor = Editor::build(value.into(), layout_style, lines, |node| {
             Rc::new(move || style_fn(crate::inherit::inherited_text_style_at(node.get())))
         })?;
         Ok(Self { editor })
     }
 
     fn build(
-        value: RwSignal<String>,
+        value: Binding<String>,
         lines: Lines,
         layout_style: LayoutStyle,
         style: Rc<dyn Fn() -> TextStyle>,
@@ -212,7 +212,7 @@ impl Input {
     pub fn select_on_focus(self) -> Self {
         let (id, value, caret, anchor) = (
             self.editor.id,
-            self.editor.value,
+            self.editor.value.clone(),
             self.editor.caret,
             self.editor.anchor,
         );

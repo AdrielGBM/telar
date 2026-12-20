@@ -56,7 +56,7 @@ pub(super) fn opened(
 }
 
 fn side(side: Side) -> DrawerProps {
-    DrawerProps::props().side(side).build()
+    DrawerProps::props().title("Layers").side(side).build()
 }
 
 /// Where the drawer's title is drawn now, through every transform around it.

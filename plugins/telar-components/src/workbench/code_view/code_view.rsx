@@ -9,7 +9,7 @@ use crate::workbench::code_view::listing::{
     self, CodeLanguage, CodeMark, CodeSpan, LineMark, TokenKind, TokenStyler,
 };
 use telar::{
-    Color, ControlSize, Handler, Role, SizeDimension, TextStyle, Timer, Tone,
+    Color, ControlSize, Handler, SizeDimension, TextStyle, Timer, Tone,
     inherited_text_style, measure_text, run_after, use_theme_tokens,
 };
 
@@ -104,9 +104,9 @@ pub struct Props {
     /// Fired with the code the copy button put on the clipboard.
     #[props(some, default)]
     pub on_copy: Option<Handler<fn(String)>>,
-    /// What a reader calls the block, beyond its text.
-    #[props(some, into, default)]
-    pub label: Option<Reactive<String>>,
+    /// What a reader calls the block, beyond its text: "Copy as CSS", "Build output".
+    #[props(into)]
+    pub label: Reactive<String>,
     /// Restyles each kind of token over the theme's own choice, for a palette of the caller's.
     #[props(some, default)]
     pub token_style: Option<TokenStyler>,
@@ -116,9 +116,9 @@ pub struct Props {
     /// Amends the paint of the block's frame, its **principal surface**. See [`telar::SurfaceStyle`] for when a theme token or [`CodeViewTokens`] is the right instrument instead.
     #[props(some, default)]
     pub style: Option<SurfaceAmendment>,
-    /// What the block is, at the start of its header: a file's name, "Terminal".
-    #[props(default)]
-    pub title: Children,
+    /// What the block is, at the start of its header, on one line cut short where it does not fit: a file's name, "Terminal". `None` (the default) draws no title.
+    #[props(some, into, default)]
+    pub title: Option<Reactive<String>>,
     /// Buttons that act on the block, before the copy button.
     #[props(default)]
     pub actions: Children,
@@ -205,7 +205,7 @@ let widest = memo(move || {
             .map_or(0.0, |row| drawn_width(&row.text, size, block.get()))
     })
 });
-let headed = props.title.is_handed() || props.actions.is_handed();
+let headed = props.title.is_some() || props.actions.is_handed();
 
 let copied = signal(false);
 let reset: Rc<RefCell<Option<Timer>>> = Rc::default();
@@ -222,33 +222,26 @@ let copy = {
     }
 };
 let copy_label = move || strings::text(if copied.get() { strings::COPIED } else { strings::COPY });
-let name = {
-    let label = props.label.clone();
-    move || label.as_ref().map_or_else(|| strings::text(strings::CODE), Reactive::get)
-};
-// A named block is a section, whose name labels the code it holds; a plain group's name would be read in place of the code.
-let (role, block_name) = match props.label.clone() {
-    Some(label) => (Role::Section, Some(label)),
-    None => (Role::Group, None),
-};
 let tokens = memo(CodeViewTokens::current);
 let floating_room = signal(telar::Rect::default());
 let revealed = signal(false);
 
 [view]
-col role:(role) a11y_label:(block_name.as_ref().map(Reactive::get).unwrap_or_default()) node_id:block revealed:revealed
+// A section, whose name labels the code it holds; a group's name would be read in place of the code.
+col role:section a11y_label:$props.label node_id:block revealed:revealed
         fill:(ground($props.tone)) stroke:(frame($props.tone)) stroke_width:(shared::border_width())
         radius:($tokens.radius()) surface:(props.style.clone()) clip:true dir:ltr
     if headed
         row align:center gap:(shared::gap_md(size)) pad_x:($tokens.pad(size)) pad_y:(shared::gap_sm(size))
             row grow:1 min_width:0 align:center gap:(shared::gap_sm(size)) color:(shared::muted())
-                children props.title
+                if let Some(title) = props.title.clone()
+                    text "{$title}" lines:1 ellipsis
             row align:center gap:(shared::gap_xs(size))
                 children props.actions
                 if props.copyable
                     button variant:ghost tone:ink icon:"lucide:copy" label:(copy_label()) size:size on_press:(copy.clone())
         box height:(shared::border_width()) fill:(frame($props.tone)) a11y:hidden
-    scroll shrink:1 min_height:0 a11y_label:(name())
+    scroll shrink:1 min_height:0 a11y_label:$props.label
         col role:list min_width:100% max_width:(if $props.wrap { SizeDimension::Percent(1.0) } else { SizeDimension::Auto })
                 pad_y:($tokens.pad(size)) font_family:$theme.font_family_mono font_size:(size.text_scale() * MONO_RATIO)em
             for row in $rows virtual estimated_height:(line_estimate(size))

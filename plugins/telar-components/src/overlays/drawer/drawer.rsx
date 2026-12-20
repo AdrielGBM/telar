@@ -658,14 +658,13 @@ pub struct Props {
     #[props(some, into, default)]
     pub control: Option<OverlayControl>,
     /// The drawer's heading, shown beside its Close, and its name to a reader.
-    #[props(into, default)]
+    #[props(into)]
     pub title: Reactive<String>,
-    /// Where the title sits in the page's outline: 1 for the page's own title, down to 6; a number outside is the nearest of the two.
-    #[props(control = range(1, 6))]
-    pub heading_level: u8 = 2,
+    /// Where the title sits in the page's outline, [`HeadingLevel::One`] the page's own title.
+    pub heading_level: HeadingLevel = HeadingLevel::Two,
     /// What the drawer is for, in a sentence: drawn quiet under its title, and what a reader hears the drawer described by. `None` (the default) draws and says nothing.
-    #[props(some, into, default)]
-    pub description: Option<Reactive<String>>,
+    #[props(into, default)]
+    pub description: Reactive<Option<String>>,
     /// Which edge the panel is pinned to, [`Side::Start`] by default: the start and the end of a line follow the way the place the drawer is declared in reads, so a drawer at the end opens on the right of a left-to-right page and on the left of a right-to-left one or of a `dir:rtl` region.
     #[props(default = Side::Start)]
     pub side: Side,
@@ -693,9 +692,6 @@ pub struct Props {
     /// The name of the Close, drawn as a mark and named by these words to a reader and in its tooltip. `None` (the default) uses the localized `telar_components.close` message, which an application can override in its catalog.
     #[props(some, into, default)]
     pub close_label: Option<Reactive<String>>,
-    /// The panel's surface color. `None` (the default) is the theme's `surface`.
-    #[props(some, into, default)]
-    pub color: Option<Reactive<Color>>,
     /// Amends the paint of the panel — its **principal surface**. See [`telar::SurfaceStyle`] for when a theme token or [`DrawerTokens`] is the right instrument instead.
     #[props(some, default)]
     pub style: Option<SurfaceAmendment>,
@@ -778,7 +774,7 @@ col
                     width:(held.width()) height:(held.height()) max_height:(held.max_height())
                 dialog_card title:props.title heading_level:heading_level description:props.description size:size
                         pad:($tokens.pad(size)) clear:(held.clear()) corners:(held.corners())
-                        on_close:dismiss close_label:props.close_label color:props.color style:props.style
+                        on_close:dismiss close_label:props.close_label style:props.style
                         children:props.children footer:props.footer
                         handle:handle handle_last:(side == Side::Above) shift:(swipe.shift()) whole:whole
                         on_drag:(move |_x, _y| swipe.drag()) on_drag_end:(move |_x, _y| swipe.let_go())

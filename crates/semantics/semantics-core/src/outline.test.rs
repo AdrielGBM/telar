@@ -16,13 +16,6 @@ fn a_heading_level_counts_one_to_six_and_nothing_else() {
 }
 
 #[test]
-fn a_level_outside_the_outline_is_read_as_the_nearest_one() {
-    assert_eq!(HeadingLevel::nearest(0), HeadingLevel::One);
-    assert_eq!(HeadingLevel::nearest(4), HeadingLevel::Four);
-    assert_eq!(HeadingLevel::nearest(u8::MAX), HeadingLevel::Six);
-}
-
-#[test]
 fn a_heading_of_level_zero_arriving_as_bytes_is_refused() {
     let mut bytes = encode(&Role::Heading(HeadingLevel::One));
     *bytes.last_mut().expect("a heading spells its level") = 0;

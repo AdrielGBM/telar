@@ -6,6 +6,7 @@ use crate::layout::joined::joined::{JoinedContext, JoinedPlace};
 use crate::look::ToneLook;
 use crate::shared::trigger::TriggerContext;
 use crate::shared::{self, GlyphProps, Mark, Picture, PictureProps, glyph, picture};
+use crate::strings;
 use crate::{TooltipProps, tooltip};
 use telar::focus::{FocusId, ReachedBy};
 use telar::{
@@ -90,8 +91,8 @@ pub struct Props {
     #[props(into, default)]
     pub disabled: Reactive<bool>,
     /// Runs when the button is pressed, unless it is loading.
-    #[props(default = Handler::from(|| {}))]
-    pub on_press: Handler,
+    #[props(some, default)]
+    pub on_press: Option<Handler>,
     /// Amends the paint of the button's box — its **principal surface** — at rest, hovered, pressed and disabled. See [`telar::SurfaceStyle`] for when a theme token or [`ButtonTokens`] is the right instrument instead.
     #[props(some, default)]
     pub style: Option<SurfaceAmendment>,
@@ -187,7 +188,9 @@ let press = {
         if let Some(opener) = &opener {
             opener.press();
         }
-        on_press.run();
+        if let Some(on_press) = &on_press {
+            on_press.run();
+        }
         if let Some(form) = &form {
             form.submit();
         }
@@ -245,7 +248,7 @@ tooltip text:hint shortcut:props.shortcut names_trigger size:size
             keyboard_shortcut:(chord.clone()) focus_id:held a11y_label:(shared::link_name($props.label, leaves()))
             to:props.to on_key:answer consumes_keys:(kept()) on_press:press
         if $props.loading
-            spinner size:size a11y:hidden
+            spinner label:(strings::text(strings::LOADING)) label_hidden size:size a11y:hidden
         else
             children props.leading
         if let Some(icon) = icon.clone()

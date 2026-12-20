@@ -73,8 +73,8 @@ pub struct Props {
     #[props(some, into, default)]
     pub shortcut: Option<KeySequence>,
     /// A sentence under the name, saying what the control does rather than what it is called. `None` (the default) is the right shape for a control whose name already says everything.
-    #[props(some, into, default)]
-    pub description: Option<Reactive<String>>,
+    #[props(into, default)]
+    pub description: Reactive<Option<String>>,
     /// Which side of the trigger the bubble takes, [`Side::Below`] by default; [`Side::Start`] and [`Side::End`] follow the way the surface reads. It still flips when that side has no room.
     pub side: Side = Side::Below,
     /// Which part of that side's edge the bubble lines up with: the trigger's middle, by default, its start or its end, following the way the surface reads.
@@ -93,16 +93,16 @@ pub struct Props {
 /// What a reader hears after the trigger's name: `text` unless it already is that name, then `description`, a line each. `None` when that leaves nothing to say.
 fn described_as(
     text: Option<Reactive<String>>,
-    description: Option<Reactive<String>>,
+    description: Reactive<Option<String>>,
     names_trigger: bool,
 ) -> impl Fn() -> Option<String> {
     move || {
         let lines: Vec<String> = text
             .as_ref()
             .filter(|_| !names_trigger)
-            .into_iter()
-            .chain(description.as_ref())
             .map(Reactive::get)
+            .into_iter()
+            .chain(description.get())
             .collect();
         (!lines.is_empty()).then(|| lines.join("\n"))
     }
@@ -246,7 +246,12 @@ fn quiet_ink(strength: f32) -> Color {
 
 let size = props.size;
 let (side, align) = (props.side, props.align);
-let speaks = props.text.is_some() || props.shortcut.is_some() || props.description.is_some();
+let named = props.text.is_some() || props.shortcut.is_some();
+let speaks = named || shared::may_say(&props.description);
+let says_now = {
+    let description = props.description.clone();
+    move || named || description.get().is_some()
+};
 let tokens = memo(TooltipTokens::current);
 let pointer = Pointer::new();
 let (trigger, bubble, near) = (pointer.trigger, pointer.bubble, pointer.near);
@@ -318,7 +323,7 @@ effect(move || {
 });
 
 let showing = memo(move || {
-    speaks && !dismissed.get() && !popup_open() && ((near.get() && rested.get()) || keyboard_on())
+    speaks && says_now() && !dismissed.get() && !popup_open() && ((near.get() && rested.get()) || keyboard_on())
 });
 let dismissal: Rc<Cell<Option<DismissRegistration>>> = Rc::default();
 effect({
@@ -368,7 +373,7 @@ else
                         if let Some(name) = props.text.clone()
                             text "{$name}" text_wrap:nowrap font_size:(size.text_scale() * BUBBLE_RATIO)em
                         if let Some(shortcut) = props.shortcut.clone()
-                            kbd chord:shortcut size:size
-                    if let Some(description) = props.description.clone()
-                        text "{$description}" font_size:(size.text_scale() * DESCRIPTION_RATIO)em
+                            kbd shortcut:shortcut size:size
+                    if let Some(description) = $props.description
+                        text "{description}" font_size:(size.text_scale() * DESCRIPTION_RATIO)em
                                 line_height:DESCRIPTION_LEADING color:(quiet_ink(0.72))

@@ -2,6 +2,14 @@
 use telar::preview::{by_role, by_text};
 use telar::{Key, NamedKey, Role};
 
+/// What the frame's menu runs.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+enum Edit {
+    Cut,
+    Copy,
+    Paste,
+}
+
 [previews "Overlays/Context menu" layout:padded]
 A menu of rows about what its `target` holds, opened where it was asked for: where it was pressed for a secondary press or a long press on the target, or under the control the keyboard is on for the context-menu key or Shift+F10, its cursor then on its first row. Committing a row, Escape or a press away closes it, and the keyboard goes back to what held it.
 
@@ -10,9 +18,9 @@ context_menu on_activate:(|_| {})
     col slot:"target" width:280 height:120 pad:16 gap:8 fill:$theme.surface_alt radius:8
         text "Frame 1"
         button label:"Logo" variant:ghost
-    item key:(String::from("cut")) label:"Cut" shortcut:"Mod+X"
-    item key:(String::from("copy")) label:"Copy" shortcut:"Mod+C"
-    item key:(String::from("paste")) label:"Paste" shortcut:"Mod+V" disabled
+    item key:Edit::Cut label:"Cut" shortcut:"Mod+X"
+    item key:Edit::Copy label:"Copy" shortcut:"Mod+C"
+    item key:Edit::Paste label:"Paste" shortcut:"Mod+V" disabled
     separator
     submenu label:"Share"
         item label:"Copy link"

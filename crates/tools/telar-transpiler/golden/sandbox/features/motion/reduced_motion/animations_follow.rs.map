@@ -22,20 +22,19 @@
 21	6
 22	7
 23	8
-24	8
+24	6
 25	6
-26	6
-27	9
+26	9
+27	10
 28	10
 29	10
 30	10
-31	10
+31	9
 32	9
-33	9
+33	5
 34	5
-35	5
+35	.
 36	.
-37	.
 
 # verbatim expression spans: rsx[start..end] -> gen[start] `source text`
 122..177	936	`|| pulse.set(if pulse.get() < 0.5 { 1.0 } else { 0.0 })`

@@ -28,9 +28,12 @@ pub struct Props {
     /// A line on what the item holds, drawn under the title in the quieter ink of a caption, and what a reader hears the header described by. `None` (the default) says nothing.
     #[props(into, default)]
     pub description: Reactive<Option<String>>,
-    /// Whether it is open. Leaving it out keeps its own state, starting shut.
+    /// Whether it is open, a signal or a part of a value one holds ([`RwSignal::bind`](telar::RwSignal::bind)), which a press on its header flips. `None` (the default) keeps its own state, starting shut.
     #[props(some, into, default)]
-    pub open: Option<RwSignal<bool>>,
+    pub open: Option<Binding<bool>>,
+    /// Runs with whether it is open each time the person opens or shuts it: by its header, or by opening another item of an accordion that keeps one open at a time, which shuts this one. A change written through `open` by the app does not run it.
+    #[props(some, default)]
+    pub on_change: Option<Handler<fn(bool)>>,
     /// Whether it cannot be opened or shut now: its header takes no press, is passed over by Tab and the arrows, is announced as disabled, and draws muted.
     #[props(into, default)]
     pub disabled: Reactive<bool>,
@@ -49,10 +52,16 @@ let group = use_membership::<AccordionContext>();
 let size = group
     .as_ref()
     .map_or(ControlSize::default(), |group| group.0.size);
-let level = HeadingLevel::nearest(group.as_ref().map_or(3, |group| group.0.heading_level));
-let open = props.open.unwrap_or_else(|| signal(false));
+let heading_level = group
+    .as_ref()
+    .map_or(HeadingLevel::Three, |group| group.0.heading_level);
+let open = props.open.unwrap_or_else(|| signal(false).into());
+let open = match props.on_change.clone() {
+    Some(on_change) => open.on_set(move |open: &bool| on_change.run(*open)),
+    None => open,
+};
 let header = signal(None::<FocusId>);
-let roving = group.as_ref().map(|group| group.join(header, open));
+let roving = group.as_ref().map(|group| group.join(header, open.clone()));
 let member = roving.as_ref().map(|(_, member)| *member);
 let ruled = {
     let group = group.clone();
@@ -72,7 +81,7 @@ let tokens = memo(AccordionTokens::current);
 
 [view]
 collapsible open:open disabled:props.disabled
-    accordion_header slot:"trigger" title:props.title description:props.description level:level size:size
+    accordion_header slot:"trigger" title:props.title description:props.description heading_level:heading_level size:size
             ruled:ruled held:header roving:roving on_open:opening leading:(props.leading.clone()) style:props.style
     col pad_bottom:($tokens.pad_y(size))
         children props.children

@@ -53,8 +53,7 @@ pub fn one_result(props: OneResultProps) -> Result<Box<dyn LayoutItem>, LayoutEr
                 move || -> Result<Vec<ChildSlot>, LayoutError> { let busy = ::core::clone::Clone::clone(&busy); 
                     let mut __slots: Vec<ChildSlot> = Vec::new();
                     if busy.get() {
-                        let __node_1 = spinner(SpinnerProps::props().build())?;
-                        let __node_1 = __node_1.a11y_label(|| "Computing");
+                        let __node_1 = spinner(SpinnerProps::props().label("Computing").build())?;
                         __slots.push(ChildSlot::stat(box_item(__node_1)));
                     }
                     Ok(__slots)

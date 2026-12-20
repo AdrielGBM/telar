@@ -4,7 +4,7 @@ use std::rc::Rc;
 
 /// A callback, named by the function type it is called as: `Handler` (`Handler<fn()>`) takes no argument, `Handler<fn(bool)>` one, `Handler<fn(f32, f32)>` two.
 ///
-/// What every callback in the framework is: a box's [`on_press`](crate::StyledContainer::on_press), a component's `on_toggle` or `on_select` prop, an overlay's dismiss. Cheap to clone, so a component can keep its prop and still hand it to the box that answers the event, and a view rebuilt from the same props hands the same callback again.
+/// What every callback in the framework is: a box's [`on_press`](crate::StyledContainer::on_press), a component's `on_toggle` or `on_change` prop, an overlay's dismiss. Cheap to clone, so a component can keep its prop and still hand it to the box that answers the event, and a view rebuilt from the same props hands the same callback again.
 ///
 /// Any closure called as `S` converts into one: `|| …` into a `Handler`, `|on| …` into a `Handler<fn(bool)>`. An argument is owned, never borrowed: `Handler<fn(&str)>` has no [`HandlerSignature`], so a callback about a borrowed value takes it owned, a `String` for a `&str`.
 ///

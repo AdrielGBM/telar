@@ -70,12 +70,12 @@ pub enum NumberButtons {
 pub struct Props {
     /// Bound value. `None` (the default) is uncontrolled: the input owns a signal starting at `0.0` kept in range. Ignored when [`transaction`](Self::transaction) is given: its signal is the value.
     #[props(some, into, default)]
-    pub value: Option<RwSignal<f32>>,
+    pub value: Option<Binding<f32>>,
     /// The transaction every change goes through, joining one a popover already opened on the same value. `None` makes one over the value.
     #[props(some, default)]
     pub transaction: Option<Transaction<f32>>,
-    /// A small caption stacked above the input, outside its frame, and what a reader calls the number; omitted entirely, with no extra row, when empty. Inside a [`field`](crate::field) the required mark follows it while the field is required.
-    #[props(into, default)]
+    /// A small caption stacked above the input, outside its frame, and what a reader calls the number. With `label_hidden` it is not drawn and still names the number. Inside a [`field`](crate::field) the required mark follows it while the field is required.
+    #[props(into)]
     pub label: Reactive<String>,
     /// Where the caption stands: above the frame (the default) or beside it, at its start. Beside it inside a [`field_group`](crate::field_group), every such caption takes the widest one's width, so the frames line up.
     #[props(default)]
@@ -251,7 +251,7 @@ let transaction = props.transaction.clone().unwrap_or_else(|| {
     Transaction::new(
         props
             .value
-            .unwrap_or_else(|| signal(0.0_f32.clamp(min, max))),
+            .unwrap_or_else(|| signal(0.0_f32.clamp(min, max)).into()),
     )
 });
 let format: Format = props
@@ -284,7 +284,7 @@ let required = {
 if let Some(field) = &field {
     field.prefers_width(move || NumberInputTokens::current().width(size));
 }
-let has_caption = !props.label_hidden && shared::is_captioned(&props.label);
+let has_caption = !props.label_hidden;
 let caption = match props.label_hidden {
     true => Reactive::default(),
     false => props.label.clone(),

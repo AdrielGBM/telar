@@ -5,10 +5,19 @@ element group
     element group
       element group
         element progressbar
-          clip 288,296 224x8 radius=4
-            rect 288,296 224x8 fill=#99a1b81a radius=4
+          element group
             element group
-              rect 288,296 134x8 fill=#99a1b8ff radius=4
+              matrix 1,0,0,1,288,285
+                text 0,1 224x14.28 "Progress" size=11.9 family=sans-serif weight=400 color=#99a1b8ff lang=en
+              end
+            end
+            element group
+              clip 288,307 224x8 radius=4
+                rect 288,307 224x8 fill=#99a1b81a radius=4
+                element group
+                  rect 288,307 134x8 fill=#99a1b8ff radius=4
+                end
+              end
             end
           end
         end

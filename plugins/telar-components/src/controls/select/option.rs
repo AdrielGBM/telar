@@ -16,7 +16,7 @@ pub struct OptionProps<T: RowKey> {
     pub keywords: Reactive<Vec<String>>,
     /// Quiet text at the end of its row: a size, a detail that tells it from the others.
     #[props(some, into, default)]
-    pub hint: Option<Reactive<String>>,
+    pub detail: Option<Reactive<String>>,
     /// Whether it cannot be chosen now: its row is drawn muted, and the keyboard and a tap pass over it.
     #[props(into, default)]
     pub disabled: Reactive<bool>,

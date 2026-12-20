@@ -31,6 +31,9 @@ fn every_primitive_round_trips_through_text() {
     round_trip(String::from("Save \"all\""));
     round_trip("Save");
     round_trip(Color::rgba(0.1, 0.2, 0.3, 0.4));
+    for level in HeadingLevel::ALL {
+        round_trip(level);
+    }
     round_trip(Some(3u8));
     round_trip(None::<u8>);
     round_trip(Some(Some(true)));
@@ -49,6 +52,12 @@ fn the_controls_follow_the_type() {
     assert_eq!(String::CONTROL, ControlKind::TEXT);
     assert_eq!(<&'static str>::CONTROL, ControlKind::TEXT);
     assert_eq!(Color::CONTROL, ControlKind::Color);
+    assert_eq!(
+        HeadingLevel::CONTROL,
+        ControlKind::Choice {
+            variants: &["One", "Two", "Three", "Four", "Five", "Six"]
+        }
+    );
     assert_eq!(
         Option::<bool>::CONTROL,
         ControlKind::Optional(&ControlKind::Toggle)

@@ -134,12 +134,13 @@ owns is left out, and a paragraph holding a link is kept to be read around the l
 
 A named box with no role of its own that holds exactly one control and draws nothing beside it names that
 control, as a `<label>` around a field does, on every target (`Role::lends_name_to_control`): the box is not
-read under its own name, and the control is. The parts of a control, such as a `text_input`'s clear button or a
-`number_input`'s step buttons, are no controls of their own here, so a box around a `number_input` names the
-input; a control that is only no Tab stop right now, as an item of a roving group, still counts, and a box
-around two controls names itself. The control takes the name in place of a fallback it goes by — a `select`'s,
-a `text_input`'s or a `combobox`'s placeholder, said with `a11y_fallback_label:` in a view or `.a11y_fallback_label(|| …)` from Rust, or the words a
-control whose words show its value draws (a slider, a spin button, a select) — and keeps a name of its own. A
+read under its own name, and the control is. The parts of a control, such as a field's clear button or a spin
+button's step buttons, are no controls of their own here, so a box around a spin button and its steps names the
+spin button; a control that is only no Tab stop right now, as an item of a roving group, still counts, and a box
+around two controls names itself. The control takes the name in place of a fallback it goes by — an `input`'s
+placeholder, said with `a11y_fallback_label:` in a view or `.a11y_fallback_label(|| …)` from Rust, or the words a
+control whose words show its value draws (a slider, a spin button, a select) — and keeps a name of its own, so a
+control of the catalog, named by its required `label`, keeps that name whatever box is around it. A
 control named by what it shows, such as a tab, is read with the box's name before its words.
 
 ## Ruby
@@ -301,7 +302,7 @@ button or a splitter, with the words a reader says for it where the bare number 
 or `Text` for what a field holds and the choice a select has made. A box the keyboard never stops at carries
 one the same way (`valued:` in a view, `StyledContainer::valued` from Rust): the catalog's `progress` is a progress bar standing at its
 reading out of 100, and its `spinner` a progress bar with no value, which says the work is under way and not
-how far along it is; each is called what its call's `a11y_label:` names it, and `cargo telar test` reports one left unnamed. A `description` is what a reader says after
+how far along it is; each is named by its required `label`, drawn unless `label_hidden` keeps it for readers alone. A `description` is what a reader says after
 the name, role and state, as help rather than identity: a field's description, why it is invalid, a tooltip's text.
 `invalid`, `required` and `readonly` say that what a field holds fails its checks, that it must be filled in,
 and that it can be read but not changed. A control declares them with `focus::set_description`,
@@ -470,7 +471,7 @@ the menu, and a mouse held still is a click like any other. What the finger pres
 opens, and in a browser neither its own context menu, its long-press callout nor a selection shows over the app's. A
 `select` is a `combobox` whose list is a `listbox` of `option`s, the select-only combobox of WAI-ARIA: the
 keyboard stays on the combobox, and each option is `selected` while it is the bound choice, not while the
-cursor is on it. It is named by its label, or with none by a box that holds it alone, and failing that by its placeholder, and says the choice it holds as its value. Shut, Down, Up, Enter and Space open the list on that choice, Home and End on the first and last, and a character on the first choice it starts; open, the arrows move the cursor without choosing, Enter, Space, Alt+Up and Tab choose (Tab then moves on, as a field keeps what was typed when it is left), and Escape shuts it with the choice unchanged. A `menu` or a `select` with `search` on, and the `command_menu`,
+cursor is on it. It is named by its label and says the choice it holds as its value. Shut, Down, Up, Enter and Space open the list on that choice, Home and End on the first and last, and a character on the first choice it starts; open, the arrows move the cursor without choosing, Enter, Space, Alt+Up and Tab choose (Tab then moves on, as a field keeps what was typed when it is left), and Escape shuts it with the choice unchanged. A `menu` or a `select` with `search` on, and the `command_menu`,
 open with the keyboard in a search field (`textbox`) over their rows, which controls the `menu` or `listbox` of rows
 and points at the row the cursor is on as the keyboard stays in it; while nothing matches there is no list, so the
 field controls nothing and points at nothing, and the `status` saying so is all there is under it.
@@ -663,7 +664,7 @@ the box's element beside its role, as the snapshot reads both along the frame's 
 
 ## Lists that take several rows
 
-A `list`, a `tree_view` or a `table` bound to `selection: Selection::Many { rows, active }` takes any
+A `list`, a `tree_view` or a `table` bound to a `Selection::Many`, or a signal of a `Vec` of keys, takes any
 number of rows and says so, from Rust `StyledContainer::multiselectable()` or `LayoutScrollArea::multiselectable()` on
 the list box, tree or grid. Every option or row still says whether it is chosen with `toggled`, the ones left out
 included.
@@ -824,15 +825,16 @@ and a node with no name reads as its role alone (`row, 1 of 501`).
 
 ## Names the catalog gives
 
-A `text_input` is named by its `label`, or with none by a box that holds it alone, and failing that by its
-`placeholder` (`a11y_fallback_label:` on its `input`): the caption drawn above
-the box is not inside the line a reader lands on, so without the name a field is announced as an edit box
-with no name. `a11y_label:` with an empty string is no name at all: the box goes by what it draws, as if
+Every control of the catalog that holds a value — a `text_input`, `number_input`, `select`, `combobox`, `slider`,
+`color_picker`, a date, time, color, file or code input — is named by its required `label`, drawn as its caption, or
+with `label_hidden` kept for readers only: the caption drawn above the box is not inside the line a reader lands
+on, so without the name a field is announced as an edit box with no name. Neither its placeholder nor a box around
+it names it. `a11y_label:` with an empty string is no name at all: the box goes by what it draws, as if
 nothing had been said.
 
 The clear button of a `text_input` given `on_clear` is a `button` named "Clear" in the reader's locale, the Tab
 stop after the line; Escape in the input does the same, and either hands the keyboard back to the line once the
-text and the button are gone. A text input for a query is announced as an edit box named by its placeholder, "Search" where the
+text and the button are gone. A text input for a query is announced as an edit box named by its hidden label, "Search" where the
 catalog's own places put one; a region that holds such a query and what it finds is the place for `role:search`.
 
 In the document, a combobox, a slider, a spin button or a splitter that nothing named is named by the text

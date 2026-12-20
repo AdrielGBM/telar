@@ -4,7 +4,7 @@ element group
   element group
     element group
       element group
-        element group
+        element section
           clip 16,16 584x93 radius=12
             rect 16,16 584x93 fill=#12141cff border=1 border-color=#3d4252ff radius=12
             element scrollarea

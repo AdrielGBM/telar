@@ -236,7 +236,7 @@ pub use controls::text_input::text_input::{
     InputKeyHandler, InputPasteHandler, TextInputProps, TextInputTokens, text_input,
 };
 pub use controls::time_input::time_input::{TimeInputProps, time_input};
-pub use controls::toggle_group::toggle_group::{Pressed, ToggleGroupProps, toggle_group};
+pub use controls::toggle_group::toggle_group::{ToggleGroupProps, toggle_group};
 pub use controls::toggle_group::toggle_item::{ToggleItemProps, toggle_item};
 pub use display::kbd::kbd::{KbdCaps, KbdProps, KbdTokens, kbd};
 pub use display::table::content::{
@@ -292,8 +292,8 @@ pub use overlays::toast::toast::{
 pub use overlays::toast::toaster::{ToastPlacement, ToastTokens, ToasterProps, toaster};
 pub use overlays::tooltip::tooltip::{TooltipProps, TooltipTokens, tooltip};
 pub use shared::declared_rows::{
-    BranchRows, DeclaredRow, NamedRow, RowDecl, RowEntry, RowId, RowKind, RowMade, Rows, RowsSink,
-    Unkeyed,
+    BranchRows, DeclaredRow, NamedRow, NoKey, RowDecl, RowEntry, RowId, RowKind, RowMade, Rows,
+    RowsSink, Unkeyed,
 };
 pub use shared::fuzzy::{FuzzyMatch, fuzzy_match};
 pub use shared::rows::RowKey;

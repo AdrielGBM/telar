@@ -64,7 +64,14 @@ fn a_slider_moves_under_the_arrow_keys() {
     telar::reset_layout_runtime();
     focus::clear();
     let value = signal(0.5f32);
-    let item = slider(SliderProps::props().value(value).step(0.25).build()).unwrap();
+    let item = slider(
+        SliderProps::props()
+            .label("Opacity")
+            .value(value)
+            .step(0.25)
+            .build(),
+    )
+    .unwrap();
     let mut tree = mount(vec![item]);
 
     focus::focus_next();
@@ -131,7 +138,13 @@ fn the_catalog_says_what_each_control_is() {
         button(ButtonProps::props().label("Save").build()).unwrap(),
         checkbox(CheckboxProps::props().label("Wireframe").build()).unwrap(),
         switch(SwitchProps::props().label("Snap").build()).unwrap(),
-        slider(SliderProps::props().value(signal(0.5f32)).build()).unwrap(),
+        slider(
+            SliderProps::props()
+                .label("Opacity")
+                .value(signal(0.5f32))
+                .build(),
+        )
+        .unwrap(),
     ];
     let _tree = mount(items);
 

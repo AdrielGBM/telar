@@ -6,17 +6,26 @@ element group
       element group
         element group
           element progressbar
-            clip 240,276 320x8 radius=4
-              rect 240,276 320x8 fill=#7394ff1a radius=4
+            element group
               element group
-                rect 240,276 192x8 fill=#7394ffff radius=4
+                matrix 1,0,0,1,240,265
+                  text 0,1 320x14.28 "Uploading" size=11.9 family=sans-serif weight=400 color=#99a1b8ff lang=en
+                end
+              end
+              element group
+                clip 240,287 320x8 radius=4
+                  rect 240,287 320x8 fill=#7394ff1a radius=4
+                  element group
+                    rect 240,287 192x8 fill=#7394ffff radius=4
+                  end
+                end
               end
             end
           end
           element button
-            rect 240,292 153x32 fill=#7394ff0d border=1.5 border-color=#7394ffff radius=10
+            rect 240,303 153x32 fill=#7394ff0d border=1.5 border-color=#7394ffff radius=10
             element group
-              matrix 1,0,0,1,252,292
+              matrix 1,0,0,1,252,303
                 text 0,8 129x16.8 "Upload the next file" size=14 family=sans-serif weight=400 color=#7e9dffff wrap=none lang=en
               end
             end

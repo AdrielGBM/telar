@@ -55,7 +55,7 @@ pub fn component(_attr: TokenStream, item: TokenStream) -> TokenStream {
 /// - `#[props(default = expr)]` — omitting it yields `expr`.
 ///
 /// - `#[props(into)]` — the setter takes `impl Into<T>` instead of `T`, which is what lets a prop declared `Reactive<T>` accept a literal, a signal or a memo. Opt-in, because a generic parameter leaves a literal's type unconstrained: `.size(20.0)` would infer `f64` and ask for `f32: From<f64>`.
-/// - `#[props(some)]` — the field is an `Option` and the setter takes what it holds; an optional one also has `maybe_<name>`, which takes an `Option` held already and leaves the prop as it was for `None`, so a component hands its own optional prop on with `.maybe_hint(props.hint)`, and a `[view]` call with `hint:props.hint`.
+/// - `#[props(some)]` — the field is an `Option` and the setter takes what it holds; an optional one also has `maybe_<name>`, which takes an `Option` held already and leaves the prop as it was for `None`, so a component hands its own optional prop on with `.maybe_title(props.title)`, and a `[view]` call with `title:props.title`.
 /// - `#[props(excludes(a, b))]` — props that cannot be set together with this one, for a pair that has no meaning at once, such as a link's `to` and a toggle's `selected`: `#[props(some, into, default, excludes(selected, on_toggle))] to: Option<LinkTarget>`. Both sides must have a default, and the exclusion holds both ways, so setting `selected` and then `to` fails as `to` and then `selected` does; props of the same side may be set together, in any order, and again. It is checked where the call is compiled, as a required prop is: setting the other side finds no setter, and the error names both sides, as in ``the method `selected` exists for struct `LinkPropsBuilder<…, LinkPropsToExcludesSelectedAndOnToggle>`, but its trait bounds were not satisfied``. Every way of setting a prop counts, `maybe_<name>` and the `.rsx` call's setters too, and `maybe_<name>(None)` as well: whether it holds a value is not known when the call is compiled, so it takes the prop's place and leaves the prop as it was. The builder carries one type parameter per `excludes`. `Props::props()` returns the alias `<Name>Start` (`LinkPropsStart`), the builder with every required prop missing and every exclusion open, which is the name to use for code that holds a builder before any prop is set.
 ///
 /// A **callback prop** holds a `Handler<fn(…)>`, or with `some` an `Option` of one, written that way since its arguments are read from the `fn(…)`. Its setter takes a closure of those arguments, `impl Fn(…) + 'static`, so `.on_toggle(|on| …)` needs no type on `on`; `maybe_<name>` takes a handler held already, as an `Option<Handler<…>>`, and leaves the prop as it was for `None`, which is how a component hands its own callback prop on: `.maybe_on_toggle(props.on_toggle)`. It needs a default (`#[props(some, default)]`, or `default = Handler::from(…)`) and takes no `into`.
@@ -65,7 +65,7 @@ pub fn component(_attr: TokenStream, item: TokenStream) -> TokenStream {
 /// - `#[props(doc = "…")]` — the prop's doc in the workshop, in place of its doc comment.
 /// - `#[props(control = …)]` — `range(min, max)` keeps a number within its ends, `step(step)` sets its increment, `slider` draws a ranged number as a slider, `multiline` grows a text field, and those four chain (`range(0, 1).step(0.01).slider`); they reach through an `Option` to the control it wraps and leave a control they do not fit as it was. `read_only` shows the value without a control.
 ///
-/// A props struct may take type parameters, such as the key a tree names its nodes by, which a call infers from the props it sets. One with a default, `struct RowProps<K: Clone = Unkeyed>`, types exactly one prop, declared as the parameter itself with `#[props(default)]` (`key: K`): `props()` starts the builder at the default, so a call that never sets that prop needs nothing to infer it from, and the prop's setter takes a value of any type the bounds admit and returns the builder holding that type, so `RowProps::props().key(Fruit::Apple)` builds a `RowProps<Fruit>`. A prop whose type names one names no control, since one schema serves every instance: the preview arg feeding it takes the one its value has. No field is named after a key a component call keeps for itself (`a11y_label`, `lang`, `a11y`, `role`, `slot`, `hover_style` and the other state keys), since a call never hands one to a prop.
+/// A props struct may take type parameters, such as the key a tree names its nodes by, which a call infers from the props it sets. One with a default, `struct RowProps<K: Clone = Unkeyed>`, is set by a prop marked `#[props(retypes)]` whose value says what it is: the key itself (`key: K`), or a callback the key is handed to (`on_pick: Option<Handler<fn(K)>>`). `props()` starts the builder at the default, so a call that sets no prop naming `K` needs nothing to infer it from. While `K` stands there, a prop that retypes it takes a value of any type the bounds admit and returns the builder holding that type, so `RowProps::props().key(Fruit::Apple)` builds a `RowProps<Fruit>`; every other prop naming `K` (`children: Rows<K>`) follows it, taking a value of the type `K` stands at. Setting any prop naming `K` fixes it, since that prop then holds a value of its type, so a call sets the prop that retypes `K` before those that follow it, as a `.rsx` call does by handing its children last. Every prop naming such a parameter has a default and takes part in no exclusion, and one that retypes it is no `into`, `Reactive`, `Template` or, but for a callback, `some`, whose setters convert what they are handed and could not tell the type from it. A prop whose type names a type parameter names no control, since one schema serves every instance: the preview arg feeding it takes the one its value has. No field is named after a key a component call keeps for itself (`a11y_label`, `lang`, `a11y`, `role`, `slot`, `hover_style` and the other state keys), since a call never hands one to a prop.
 ///
 /// A call that places the item a component returns hands its props through `telar::in_flow`, which takes only props implementing `telar::InFlow`: every props struct does but one marked `#[props(layer)]`, whose component draws on a layer of its own, so placing it is refused:
 ///
@@ -149,7 +149,7 @@ pub fn component(_attr: TokenStream, item: TokenStream) -> TokenStream {
 /// # }
 /// ```
 ///
-/// A type parameter with a default types one prop and no other, since setting that prop changes the parameter while the other would still hold a value of the type before:
+/// A prop that follows a type parameter with a default fixes it where it stands, so the prop that retypes it, set after, takes a value of that type:
 ///
 /// ```compile_fail
 /// # extern crate self as telar;
@@ -161,12 +161,14 @@ pub fn component(_attr: TokenStream, item: TokenStream) -> TokenStream {
 /// struct Unkeyed;
 /// #[derive(Props)]
 /// struct RowProps<K: Clone = Unkeyed> {
-///     #[props(default)]
+///     #[props(default, retypes)]
 ///     key: K,
 ///     #[props(default)]
-///     after: Option<K>,
+///     after: Vec<K>,
 /// }
-/// # fn main() {}
+/// fn main() {
+///     let _ = RowProps::props().after(vec![Unkeyed]).key(7u32);
+/// }
 /// ```
 #[proc_macro_derive(Props, attributes(props))]
 pub fn derive_props(input: TokenStream) -> TokenStream {

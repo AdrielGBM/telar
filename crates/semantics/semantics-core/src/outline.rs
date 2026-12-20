@@ -43,15 +43,6 @@ impl HeadingLevel {
         }
     }
 
-    /// The level of the outline nearest `level`: one below it, six above it.
-    pub const fn nearest(level: u8) -> Self {
-        match Self::new(level) {
-            Some(level) => level,
-            None if level == 0 => Self::One,
-            None => Self::Six,
-        }
-    }
-
     /// The level counted from one, as a reader announces it.
     pub const fn get(self) -> u8 {
         match self {

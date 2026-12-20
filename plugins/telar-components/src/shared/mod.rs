@@ -61,6 +61,11 @@ pub(crate) fn walk_chord(key: &telar::Key, modifiers: telar::ModifiersState) -> 
         )
 }
 
+/// Whether `text` can ever hold something to say: anything but a constant `None`, so a part drawn only for it is built while a reading of it may say something later.
+pub(crate) fn may_say(text: &Reactive<Option<String>>) -> bool {
+    !matches!(text, Reactive::Const(None))
+}
+
 /// What a reader hears a link named: its `label`, followed by a note that it leaves the application when `leaves`.
 pub fn link_name(label: String, leaves: bool) -> String {
     match leaves {

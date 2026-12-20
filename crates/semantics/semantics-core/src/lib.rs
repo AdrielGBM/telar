@@ -646,7 +646,7 @@ pub struct Semantics {
     ///
     /// Left `None` wherever the drawn text already says it, which is the common case and the one that cannot fall out of step with what is on screen.
     pub label: Option<Arc<str>>,
-    /// The name a reader says for the box while nothing else names it: no [`label`](Self::label) of its own, and no box around it that [lends it one](Role::lends_name_to_control). A select with no label goes by its placeholder this way, and is called by the box it sits in once one names it.
+    /// The name a reader says for the box while nothing else names it: no [`label`](Self::label) of its own, and no box around it that [lends it one](Role::lends_name_to_control). A field goes by the hint it shows this way, and is called by the box it sits in once one names it.
     pub fallback_label: Option<Arc<str>>,
     /// Whether the box is a part of the control it is built inside, as a text input's clear button or a number input's step buttons: that control does from the keyboard what the part does, so the part is no Tab stop, and a box naming what it holds counts that control alone ([`Role::lends_name_to_control`]).
     pub part_of_control: bool,

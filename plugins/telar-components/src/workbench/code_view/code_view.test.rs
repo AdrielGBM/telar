@@ -391,8 +391,11 @@ impl Mounted {
     }
 }
 
-fn source_props() -> CodeViewPropsBuilder {
-    CodeViewProps::props().code(SOURCE).spans(spans())
+fn source_props() -> CodeViewPropsBuilder<Reactive<String>> {
+    CodeViewProps::props()
+        .label("Snippet")
+        .code(SOURCE)
+        .spans(spans())
 }
 
 #[test]
@@ -628,7 +631,7 @@ fn without_a_header_the_actions_are_always_drawn_where_the_pointer_cannot_hover(
 fn a_header_holds_the_title_and_the_actions_in_sight() {
     let mounted = Mounted::new(
         source_props()
-            .title(crate::test_support::text_body("main.rs"))
+            .title("main.rs")
             .actions(Children::one(|| {
                 button(ButtonProps::props().label("Run").build())
             }))
@@ -681,6 +684,7 @@ fn a_wrapped_line_takes_more_lines_instead_of_scrolling_sideways() {
     let long = format!("let x = [{}];", "0, ".repeat(400));
     let unwrapped = Mounted::new(
         CodeViewProps::props()
+            .label("Snippet")
             .code(long.clone())
             .copyable(false)
             .build(),
@@ -688,6 +692,7 @@ fn a_wrapped_line_takes_more_lines_instead_of_scrolling_sideways() {
     .height();
     let wrapped = Mounted::new(
         CodeViewProps::props()
+            .label("Snippet")
             .code(long)
             .copyable(false)
             .wrap(true)
@@ -700,12 +705,18 @@ fn a_wrapped_line_takes_more_lines_instead_of_scrolling_sideways() {
 #[test]
 fn a_tall_block_stops_at_its_max_height() {
     let tall: String = (0..40).map(|i| format!("line {i}\n")).collect();
-    let free = Mounted::new(CodeViewProps::props().code(tall.clone()).build());
+    let free = Mounted::new(
+        CodeViewProps::props()
+            .label("Snippet")
+            .code(tall.clone())
+            .build(),
+    );
     assert!(free.height() > 300.0, "{}", free.height());
     drop(free);
-    let capped = Mounted::placed(CodeViewProps::props().code(tall).build(), |style| {
-        style.max_height(120.0)
-    });
+    let capped = Mounted::placed(
+        CodeViewProps::props().label("Snippet").code(tall).build(),
+        |style| style.max_height(120.0),
+    );
     assert_eq!(capped.height(), 120.0);
 }
 
@@ -758,11 +769,12 @@ fn wide_code() -> String {
 fn an_overflowing_block_is_a_named_stop_for_the_code() {
     let wide = Mounted::new(
         CodeViewProps::props()
+            .label("Snippet")
             .code(wide_code())
             .copyable(false)
             .build(),
     );
-    assert_eq!(stop_names(&wide), ["Code"]);
+    assert_eq!(stop_names(&wide), ["Snippet"]);
     assert!(
         telar::focus::exposed()
             .iter()
@@ -772,22 +784,10 @@ fn an_overflowing_block_is_a_named_stop_for_the_code() {
 }
 
 #[test]
-fn the_scroller_stop_takes_the_label_the_block_was_given() {
-    let tall = Mounted::placed(
-        CodeViewProps::props()
-            .code(tall_code())
-            .copyable(false)
-            .label(Reactive::of(|| "Snippet".to_string()))
-            .build(),
-        |style| style.max_height(100.0),
-    );
-    assert_eq!(stop_names(&tall), ["Snippet"]);
-}
-
-#[test]
 fn a_block_that_fits_is_no_stop_of_its_own() {
     let short = Mounted::new(
         CodeViewProps::props()
+            .label("Snippet")
             .code("let x = 1;")
             .copyable(false)
             .build(),
@@ -799,12 +799,13 @@ fn a_block_that_fits_is_no_stop_of_its_own() {
 fn a_block_taller_than_its_limit_is_a_named_stop_too() {
     let tall = Mounted::placed(
         CodeViewProps::props()
+            .label("Snippet")
             .code(tall_code())
             .copyable(false)
             .build(),
         |style| style.max_height(100.0),
     );
-    assert_eq!(stop_names(&tall), ["Code"]);
+    assert_eq!(stop_names(&tall), ["Snippet"]);
 }
 
 /// A block no wider than its code keeps the floating copy button beside the lines, so neither covers the other.
@@ -812,6 +813,7 @@ fn a_block_taller_than_its_limit_is_a_named_stop_too() {
 fn the_copy_button_stands_beside_the_code_rather_than_over_it() {
     let mounted = Mounted::hugging(
         CodeViewProps::props()
+            .label("Snippet")
             .code("let x = 1;")
             .line_numbers(false)
             .build(),
@@ -875,9 +877,9 @@ fn the_block_is_padded_and_its_copy_button_sized_at_the_block_s_size() {
 fn labeled(code: String) -> Mounted {
     Mounted::placed(
         CodeViewProps::props()
+            .label("Snippet")
             .code(code)
             .copyable(false)
-            .label(Reactive::of(|| "Snippet".to_string()))
             .build(),
         |style| style.max_height(100.0),
     )
@@ -927,6 +929,7 @@ fn a_long_block_builds_only_the_lines_in_view_and_scrolls_to_the_rest() {
     let log: String = (1..=5_000).map(|at| format!("line {at}\n")).collect();
     let mut mounted = Mounted::placed(
         CodeViewProps::props()
+            .label("Snippet")
             .code(log)
             .copyable(false)
             .line_numbers(false)
@@ -960,6 +963,7 @@ fn a_long_block_in_a_scrolling_page_builds_only_the_lines_the_page_shows() {
     let log: String = (1..=5_000).map(|at| format!("line {at}\n")).collect();
     let (mut mounted, page) = Mounted::in_page(
         CodeViewProps::props()
+            .label("Snippet")
             .code(log)
             .copyable(false)
             .line_numbers(false)
@@ -1002,6 +1006,7 @@ fn the_sideways_scroll_reaches_the_end_of_a_line_not_yet_built() {
         .collect();
     let mut mounted = Mounted::placed(
         CodeViewProps::props()
+            .label("Snippet")
             .code(log)
             .copyable(false)
             .line_numbers(false)
@@ -1097,9 +1102,10 @@ const KINDS: [TokenKind; 13] = [
 ];
 
 /// The `.rsx` sample in its language, its `>` marked as punctuation by the caller.
-fn rsx_props() -> CodeViewPropsBuilder {
+fn rsx_props() -> CodeViewPropsBuilder<Reactive<String>> {
     let compare = RSX.find('>').expect("the sample compares");
     CodeViewProps::props()
+        .label("Snippet")
         .code(RSX)
         .language(CodeLanguage::Rsx)
         .spans(vec![CodeSpan::new(
@@ -1182,6 +1188,7 @@ fn a_long_source_is_read_once_and_its_far_rows_keep_their_kinds() {
     };
     let mut mounted = Mounted::placed(
         CodeViewProps::props()
+            .label("Snippet")
             .code(code)
             .language(CodeLanguage::Rsx)
             .line_numbers(false)

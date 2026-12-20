@@ -97,7 +97,7 @@ row revealed:revealed shown:($in_view) align:($alignment) gap:(shared::gap_md(si
                 row shrink:0 min_height:1lh align:center a11y:hidden
                         color:(if notice.toast.is_loading() { $text.ink } else { notice.toast.tone.tone().color($text.ink) })
                     if notice.toast.is_loading()
-                        spinner size:size
+                        spinner label:(strings::text(strings::LOADING)) label_hidden size:size
                     else
                         glyph shape:(notice.toast.tone.mark()) size:size
                 col grow:1 shrink:1 min_width:0 gap:(shared::gap_xs(size))

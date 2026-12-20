@@ -23,9 +23,7 @@ pub(crate) const CHOOSE_ONE: &str = "choose_one";
 pub(crate) const CLEAR: &str = "clear";
 pub(crate) const CLOSE: &str = "close";
 pub(crate) const ADDED: &str = "added";
-pub(crate) const CODE: &str = "code";
 pub(crate) const COLOR_FORMAT: &str = "color_format";
-pub(crate) const COMMAND_MENU: &str = "command_menu";
 pub(crate) const COPIED: &str = "copied";
 pub(crate) const COPY: &str = "copy";
 pub(crate) const CREATE: &str = "create";
@@ -254,27 +252,11 @@ static CATALOG: Catalog = Catalog {
             ],
         },
         Entry {
-            key: CODE,
-            messages: &[
-                (locale_tag!("ar"), Message::Plain("الكود")),
-                (locale_tag!("en"), Message::Plain("Code")),
-                (locale_tag!("es"), Message::Plain("Código")),
-            ],
-        },
-        Entry {
             key: COLOR_FORMAT,
             messages: &[
                 (locale_tag!("ar"), Message::Plain("التنسيق")),
                 (locale_tag!("en"), Message::Plain("Format")),
                 (locale_tag!("es"), Message::Plain("Formato")),
-            ],
-        },
-        Entry {
-            key: COMMAND_MENU,
-            messages: &[
-                (locale_tag!("ar"), Message::Plain("قائمة الأوامر")),
-                (locale_tag!("en"), Message::Plain("Command menu")),
-                (locale_tag!("es"), Message::Plain("Menú de comandos")),
             ],
         },
         Entry {

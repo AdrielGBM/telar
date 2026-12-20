@@ -6,12 +6,11 @@ pub struct Props {
     /// The words of the title, which name it to a reader as well.
     #[props(into, default)]
     pub text: Reactive<String>,
-    /// Where the title sits in the page's outline: 1 for the page's own title, down to 6; a number outside is the nearest of the two.
-    #[props(control = range(1, 6))]
-    pub level: u8 = 2,
+    /// Where the title sits in the page's outline, [`HeadingLevel::One`] the page's own title.
+    pub level: HeadingLevel = HeadingLevel::Two,
 }
 
-let level = HeadingLevel::nearest(props.level);
+let level = props.level;
 
 [view]
 text "{$props.text}" role:(Role::Heading(level)) font_size:(shared::heading_scale(level))em font_weight:$theme.font_weight_strong

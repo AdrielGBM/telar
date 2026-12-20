@@ -530,9 +530,7 @@ fn a_link_pressed_in_a_preview_is_logged_where_it_went_and_leaves_the_workshop_w
     assert_eq!(
         logged,
         [
-            ("on_press", Vec::new()),
             ("followed", vec![String::from("https://example.com/telar")]),
-            ("on_press", Vec::new()),
             ("followed", vec![String::from("/guide")]),
         ]
     );

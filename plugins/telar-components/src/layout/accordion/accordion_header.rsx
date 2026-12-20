@@ -3,7 +3,9 @@ use crate::layout::accordion::accordion_item::AccordionTokens;
 use crate::shared::trigger::TriggerContext;
 use crate::shared::{self, GlyphProps, Mark, glyph};
 use telar::focus::FocusId;
-use telar::{ControlSize, Handler, HeadingLevel, MemberId, Role, RovingGroup, use_membership};
+use telar::{
+    Binding, ControlSize, Handler, HeadingLevel, MemberId, Role, RovingGroup, use_membership,
+};
 
 /// The header of an [`accordion_item`](crate::accordion_item), the trigger of the collapsible the item is built on: a heading holding the disclosure that opens and shuts the item.
 ///
@@ -16,7 +18,7 @@ pub(crate) struct Props {
     #[props(into)]
     pub description: Reactive<Option<String>>,
     /// Where its heading sits in the page's outline.
-    pub level: HeadingLevel,
+    pub heading_level: HeadingLevel,
     /// How large it is drawn.
     pub size: ControlSize,
     /// Whether a rule stands above it, as above every item but the first.
@@ -25,7 +27,7 @@ pub(crate) struct Props {
     /// The signal it writes its focus id into, which the accordion walks with the arrows.
     pub held: RwSignal<Option<FocusId>>,
     /// Its place among the headers the arrows walk, `None` outside an accordion.
-    pub roving: Option<(RovingGroup<RwSignal<bool>>, MemberId)>,
+    pub roving: Option<(RovingGroup<Binding<bool>>, MemberId)>,
     /// Runs as a press opens the item, before it opens. Nothing by default.
     #[props(default = Handler::from(|| {}))]
     pub on_open: Handler,
@@ -60,7 +62,7 @@ let hovered = signal(false);
 let tokens = memo(AccordionTokens::current);
 
 [view]
-col role:(Role::Heading(props.level)) stroke:(shared::border()) stroke_top:(if $props.ruled { $tokens.border_width() } else { 0.0 })
+col role:(Role::Heading(props.heading_level)) stroke:(shared::border()) stroke_top:(if $props.ruled { $tokens.border_width() } else { 0.0 })
     row role:disclosure disabled:(unavailable()) a11y_label:$props.title described:($props.description)
             on_press:press on_hover:(move |inside| hovered.set(inside)) roving:(props.roving.clone()) focus_id:held
             align:start gap:(shared::gap_md(size)) pad_y:($tokens.pad_y(size))

@@ -275,7 +275,15 @@ fn a_spinner_turns_the_icon_its_arc_is_mapped_to() {
     let icon = outline(&icon_alone(telar::icon!("lucide:rotate-cw")));
     let tree = shown_under(
         mapping([(Mark::Arc, telar::icon!("lucide:rotate-cw"))]),
-        || spinner(SpinnerProps::props().build()).unwrap(),
+        || {
+            spinner(
+                SpinnerProps::props()
+                    .label("Saving")
+                    .label_hidden(true)
+                    .build(),
+            )
+            .unwrap()
+        },
     );
     telar::motion::tick();
     let before = outline(&tree);

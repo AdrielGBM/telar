@@ -52,7 +52,7 @@ row gap:(metrics::gap_md(ControlSize::Regular))
     tag label:"Saved" tone:success
         box slot:"leading" width:6 height:6 radius:3 fill:$text.ink
     tag label:"Exporting" tone:info variant:soft
-        spinner slot:"leading" size:small a11y_label:"Exporting"
+        spinner slot:"leading" size:small label:"Exporting" label_hidden
     tag label:"Layers" variant:outline
         text "12" slot:"trailing" font_weight:$theme.font_weight_strong
 

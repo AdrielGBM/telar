@@ -420,7 +420,7 @@ pub(crate) fn options<T: crate::RowKey, L: Into<String>>(
 }
 
 /// One [`item`](crate::item) per label, given no key, as the rows of a menu are written.
-pub(crate) fn menu_items(labels: &'static [&'static str]) -> crate::Rows<String> {
+pub(crate) fn menu_items(labels: &'static [&'static str]) -> crate::Rows<crate::NoKey> {
     telar::markup(move |rows| {
         for label in labels {
             let row = crate::ItemProps::props().label(*label).build();

@@ -13,7 +13,7 @@ use platform_core::{
     NamedKey, PointerButton, PointerSource, PressCount, TextDeletion, TextInput, TextSelection,
     TextWay, Value, keyboard_convention,
 };
-use reactive_core::{RwSignal, effect, signal};
+use reactive_core::{Binding, RwSignal, effect, signal};
 use renderer_core::{
     Autofill, Characters, Color, LetterCase, LineHeight, RectStyle, Semantics, ShapeStyle,
     TextStyle, TextWrap,
@@ -274,7 +274,7 @@ struct ScrubPress {
 
 /// The editing core of [`Input`](crate::Input).
 pub(crate) struct Editor {
-    pub(crate) value: RwSignal<String>,
+    pub(crate) value: Binding<String>,
     home: HomeSurface,
     // Reactive so a bare caret move re-renders even when the text is unchanged; always re-snapped to a char boundary in case the signal changed elsewhere.
     pub(crate) caret: RwSignal<usize>,
@@ -316,7 +316,7 @@ pub(crate) struct Editor {
 impl Editor {
     /// An editor of `lines` bound to `value`, in the style `style` builds once it is handed the cell its node will be in: a measured leaf's style is read before its node exists.
     pub(crate) fn build(
-        value: RwSignal<String>,
+        value: Binding<String>,
         layout_style: LayoutStyle,
         lines: Lines,
         style: impl FnOnce(Rc<Cell<Option<NodeId>>>) -> Rc<dyn Fn() -> TextStyle>,
@@ -367,6 +367,7 @@ impl Editor {
             // Width is left to the parent: a line that does not wrap scrolls under the box rather than widening the layout, and one that wraps does so at whatever width the parent gives.
             Lines::Several { .. } => {
                 let (style, shape) = (Rc::clone(&style), Rc::clone(&shape));
+                let value = value.clone();
                 LayoutLeaf::measured(
                     layout_style.align_self_stretch_unless_set(),
                     move |input: layout_core::MeasureInput| {
@@ -375,7 +376,7 @@ impl Editor {
                             AvailableSpace::Definite(width) => shape.wrap_width(width),
                             _ => None,
                         };
-                        let shown = drawn_rows(&shape, value, caret, composition, &style, width);
+                        let shown = drawn_rows(&shape, &value, caret, composition, &style, width);
                         (0.0, shown as f32 * crate::text_metrics::line_box(&style))
                     },
                 )?
@@ -391,15 +392,30 @@ impl Editor {
         // As the kind that takes keys as text, so an app-level shortcut table stands aside while the caret is here.
         focus::register_with_role(id, focus::FocusKind::TextEntry, node, role.clone());
         let anchor = signal(None);
-        answer_readers(id, &shape, value, Caret { at: caret, anchor }, affinity);
-        answer_line_starts(id, &shape, &style, LayoutLeaf { node, rect }, value);
-        caret_ends_what_is_set(&shape, value, Caret { at: caret, anchor });
+        answer_readers(
+            id,
+            &shape,
+            value.clone(),
+            Caret { at: caret, anchor },
+            affinity,
+        );
+        answer_line_starts(id, &shape, &style, LayoutLeaf { node, rect }, value.clone());
+        caret_ends_what_is_set(&shape, value.clone(), Caret { at: caret, anchor });
         match lines.several() {
-            true => remeasure(&shape, &style, node, rect, value, caret, composition),
+            true => remeasure(
+                &shape,
+                &style,
+                node,
+                rect,
+                value.clone(),
+                caret,
+                composition,
+            ),
             false => remeasure_line(&style, node),
         }
         {
             let (style, shape) = (Rc::clone(&style), Rc::clone(&shape));
+            let value = value.clone();
             effect(move || {
                 follow(
                     &shape,
@@ -408,7 +424,7 @@ impl Editor {
                         id,
                         node,
                         area: rect.get(),
-                        value,
+                        value: &value,
                         at: caret.get(),
                         affinity: affinity.get(),
                         composition,
@@ -425,11 +441,12 @@ impl Editor {
         });
         let mut input = InputHandle::new();
         input.answer(node, rect.read_only(), Answering::Operated);
+        let settled = value.clone();
         effect(move || {
             let focused = focus::is_focused(id);
             watching.follow(focused);
             if !focused {
-                composition.settle(value, caret);
+                composition.settle(&settled, caret);
             }
         });
         let editor = Self {
@@ -1357,7 +1374,7 @@ fn answer_line_starts(
     shape: &Rc<Shape>,
     style: &Rc<dyn Fn() -> TextStyle>,
     leaf: LayoutLeaf,
-    value: RwSignal<String>,
+    value: Binding<String>,
 ) {
     let (shape, style) = (Rc::clone(shape), Rc::clone(style));
     focus::set_line_starts(id, move || {
@@ -1375,7 +1392,7 @@ fn answer_line_starts(
 }
 
 /// Puts the caret at the end of a text set from outside the editor, with nothing selected, as a field whose text is replaced does; what the editor wrote itself keeps the caret where the edit left it.
-fn caret_ends_what_is_set(shape: &Rc<Shape>, value: RwSignal<String>, caret: Caret) {
+fn caret_ends_what_is_set(shape: &Rc<Shape>, value: Binding<String>, caret: Caret) {
     let shape = Rc::clone(shape);
     effect(move || {
         let len = value.with(String::len);
@@ -1391,7 +1408,7 @@ fn caret_ends_what_is_set(shape: &Rc<Shape>, value: RwSignal<String>, caret: Car
 fn answer_readers(
     id: FocusId,
     shape: &Rc<Shape>,
-    value: RwSignal<String>,
+    value: Binding<String>,
     caret: Caret,
     affinity: RwSignal<Affinity>,
 ) {
@@ -1401,6 +1418,7 @@ fn answer_readers(
     };
     focus::set_value(id, {
         let mask = mask.clone();
+        let value = value.clone();
         move || {
             Some(Value::Text(
                 value.with(|text| shown_text(text, mask())).into(),
@@ -1409,6 +1427,7 @@ fn answer_readers(
     });
     focus::set_text_selection(id, {
         let mask = mask.clone();
+        let value = value.clone();
         move || {
             value.with(|text| {
                 let at = floor_boundary(text, caret.at.get());
@@ -1425,6 +1444,7 @@ fn answer_readers(
         }
     });
     let wrote = Rc::clone(shape);
+    let assigned_to = value.clone();
     focus::set_assignment(id, move |assigned| {
         let Value::Text(text) = assigned else {
             return false;
@@ -1432,7 +1452,7 @@ fn answer_readers(
         let text = wrote.fitted(0, text);
         caret.set(text.len());
         wrote.wrote(&text);
-        value.set(text);
+        assigned_to.set(text);
         true
     });
     focus::set_selecting(id, move |selection| {
@@ -1578,7 +1598,7 @@ pub(crate) fn laid_width(node: NodeId, rect: Rect) -> f32 {
 /// How many rows tall the box draws its text, with the composition in progress drawn into it: one that runs onto a new row grows the box as typing would.
 fn drawn_rows(
     shape: &Shape,
-    value: RwSignal<String>,
+    value: &Binding<String>,
     caret: RwSignal<usize>,
     composition: Composition,
     style: &TextStyle,
@@ -1600,7 +1620,7 @@ fn remeasure(
     style: &Rc<dyn Fn() -> TextStyle>,
     node: NodeId,
     rect: RwSignal<Rect>,
-    value: RwSignal<String>,
+    value: Binding<String>,
     caret: RwSignal<usize>,
     composition: Composition,
 ) {
@@ -1608,7 +1628,7 @@ fn remeasure(
     effect(move || {
         let style = style();
         let width = shape.wrap_width(laid_width(node, rect.peek()));
-        let shown = drawn_rows(&shape, value, caret, composition, &style, width);
+        let shown = drawn_rows(&shape, &value, caret, composition, &style, width);
         let unchanged = shape
             .measured
             .borrow()
@@ -1638,11 +1658,11 @@ fn remeasure_line(style: &Rc<dyn Fn() -> TextStyle>, node: NodeId) {
 }
 
 /// What the effect that keeps the caret in view reads.
-struct FollowState {
+struct FollowState<'a> {
     id: FocusId,
     node: NodeId,
     area: Rect,
-    value: RwSignal<String>,
+    value: &'a Binding<String>,
     at: usize,
     affinity: Affinity,
     composition: Composition,
@@ -1651,7 +1671,7 @@ struct FollowState {
 /// Keeps the caret in view: sideways by scrolling the text under a box it runs past, and in an editor of several lines by bringing its row into view of the scroll the box sits in, which a reveal of the whole box could not do once the box is taller than the view.
 ///
 /// Back at the start once the keyboard leaves, so a field nobody is typing into shows how its value begins.
-fn follow(shape: &Shape, style: &TextStyle, state: FollowState) {
+fn follow(shape: &Shape, style: &TextStyle, state: FollowState<'_>) {
     let FollowState {
         id,
         node,

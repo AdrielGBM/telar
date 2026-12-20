@@ -16,8 +16,8 @@ use telar::{
     use_theme_tokens,
 };
 use telar_components::{
-    ContextMenuProps, GlyphProps, Mark, Selection, TagProps, TextInputProps, TreeNode,
-    TreeViewProps, context_menu, glyph, tag, text_input, tree_view,
+    ContextMenuProps, GlyphProps, Mark, TagProps, TextInputProps, TreeNode, TreeViewProps,
+    context_menu, glyph, tag, text_input, tree_view,
 };
 use telar_devtools::{WORKBENCH_GRID, WORKBENCH_RADIUS, workbench_muted};
 
@@ -160,6 +160,8 @@ fn search_field_item(panel: &Rc<Panel>) -> Result<Box<dyn LayoutItem>, LayoutErr
     let field = text_input(
         TextInputProps::props()
             .value(search)
+            .label(Reactive::of(|| strings::text(SEARCH)))
+            .label_hidden(true)
             .placeholder(Reactive::of(|| strings::text(SEARCH)))
             .leading(Children::one(|| {
                 glyph(GlyphProps::props().shape(Mark::Search).build())
@@ -273,7 +275,7 @@ fn tree(panel: &Rc<Panel>) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let tree = tree_view(
         TreeViewProps::props()
             .items(panel.items)
-            .selection(Selection::One(state.selection()))
+            .selection(state.selection())
             .expanded(state.expanded())
             .on_activate(move |_| {
                 drawer.set_if_changed(false);

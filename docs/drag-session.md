@@ -173,7 +173,7 @@ let drag = TreeDrag::new(
     },
     move |carried, target| move_to(carried, target),
 );
-let tree = tree_view(TreeViewProps::props().items(nodes).drag(drag).build())?;
+let tree = tree_view(TreeViewProps::props().label("Library").items(nodes).drag(drag).build())?;
 ```
 
 A place is reported as a `TreeTarget` in the tree's keys, never as a row of what it happens to show:

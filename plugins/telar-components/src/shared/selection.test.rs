@@ -10,7 +10,7 @@ fn ids(names: &[&str]) -> Vec<Arc<str>> {
     names.iter().map(|name| Arc::from(*name)).collect()
 }
 
-fn chosen(rows: RwSignal<HashSet<Arc<str>>>) -> Vec<String> {
+fn chosen(rows: RwSignal<Vec<Arc<str>>>) -> Vec<String> {
     let mut chosen: Vec<String> = rows.get().iter().map(|id| id.to_string()).collect();
     chosen.sort();
     chosen
@@ -19,14 +19,14 @@ fn chosen(rows: RwSignal<HashSet<Arc<str>>>) -> Vec<String> {
 /// A selection of many rows bound to the signals it hands back: the rows chosen and the active one.
 fn several() -> (
     RowSelection<Arc<str>>,
-    RwSignal<HashSet<Arc<str>>>,
+    RwSignal<Vec<Arc<str>>>,
     RwSignal<Option<Arc<str>>>,
 ) {
     crate::test_support::fresh_layout_runtime();
-    let (rows, active) = (signal(HashSet::new()), signal(None));
+    let (rows, active) = (signal(Vec::new()), signal(None));
     let selection = RowSelection::new(Some(Selection::Many {
-        rows,
-        active: Some(active),
+        rows: rows.into(),
+        active: Some(active.into()),
     }));
     (selection, rows, active)
 }
@@ -72,7 +72,7 @@ fn a_press_asks_for_what_its_modifiers_say_and_one_row_only_in_a_selection_of_on
 fn a_selection_of_one_keeps_one_row_whatever_the_gesture() {
     crate::test_support::fresh_layout_runtime();
     let one = signal(None);
-    let selection = RowSelection::new(Some(Selection::One(one)));
+    let selection = RowSelection::new(Some(Selection::from(one)));
     let order = ids(&["a", "b", "c"]);
     selection.apply(Gesture::Only, &order[0], || order.clone(), None);
     selection.apply(Gesture::Toggle, &order[2], || order.clone(), None);

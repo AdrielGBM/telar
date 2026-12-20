@@ -1,7 +1,5 @@
 [logic]
-use std::collections::HashSet;
-
-use crate::{CellAlign, Selection, TableProps};
+use crate::{CellAlign, TableProps};
 use telar::preview::by_role;
 use telar::{ControlSize, Key, NamedKey, Role};
 
@@ -171,8 +169,8 @@ canvas.expect_value(by_role(Role::Splitter).named("Resize Name column"), 136.0)?
 canvas.expect_action("on_sort", 1)?;
 canvas.expect_accessible()?;
 
-[preview "Several rows at once" values(chosen:signal(HashSet::from(["file-1".to_string()]))) tags:[stateful] matrix:themes]
-table selection:(Selection::Many { rows: chosen, active: None }) label:"Files" width:420 height:320
+[preview "Several rows at once" values(chosen:signal(vec!["file-1".to_string()])) tags:[stateful] matrix:themes]
+table selection:chosen label:"Files" width:420 height:320
     table_column id:"name" label:"Name" flex:2.0 sortable
     table_column id:"kind" label:"Kind" sortable
     table_column id:"size" label:"Size" fixed:88.0 align:(CellAlign::End) sortable

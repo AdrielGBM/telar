@@ -45,9 +45,6 @@ let icon = match props.children.is_handed() {
     false => props.icon.clone(),
 };
 let group = use_membership::<ToggleGroupContext<T>>();
-if let Some(group) = &group {
-    group.join(&props.value);
-}
 let size = group
     .as_ref()
     .map_or(ControlSize::default(), |group| group.0.size);

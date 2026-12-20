@@ -95,3 +95,60 @@ fn a_rule_of_the_tokens_width_stands_between_one_item_and_the_next() {
         "a lone item has no rule"
     );
 }
+
+/// Opening an item by its header reports it open, and in an accordion that keeps one open, reports the item it shut as shut; the app writing `open` reports nothing.
+#[test]
+fn on_change_hears_each_item_the_person_opens_or_shuts() {
+    use std::cell::RefCell;
+    use std::rc::Rc;
+
+    use telar::focus::{self, Role};
+    use telar::signal;
+
+    crate::test_support::fresh_layout_runtime();
+    let seen = Rc::new(RefCell::new(Vec::new()));
+    let fill = signal(false);
+    let tree = telar::testing::scoped(|| {
+        let sink = Rc::clone(&seen);
+        let items = Children::new(move || {
+            ["Fill", "Stroke"]
+                .into_iter()
+                .map(|title| {
+                    let sink = Rc::clone(&sink);
+                    let item = AccordionItemProps::props()
+                        .title(title)
+                        .on_change(move |open| sink.borrow_mut().push((title, open)))
+                        .children(text_body("Body"));
+                    accordion_item(match title {
+                        "Fill" => item.open(fill).build(),
+                        _ => item.build(),
+                    })
+                })
+                .collect()
+        });
+        let stack = accordion(AccordionProps::props().children(items).build()).unwrap();
+        telar::testing::lay_out(stack.layout_node(), 300.0, 400.0);
+        ComponentList::new(stack)
+    });
+    let headers: Vec<_> = focus::exposed()
+        .into_iter()
+        .filter(|exposed| exposed.role == Role::Disclosure)
+        .map(|exposed| exposed.id)
+        .collect();
+
+    assert!(focus::perform(headers[0], focus::AccessAction::Activate));
+    assert!(focus::perform(headers[1], focus::AccessAction::Activate));
+    assert_eq!(
+        *seen.borrow(),
+        [("Fill", true), ("Fill", false), ("Stroke", true)]
+    );
+
+    fill.set(true);
+    telar::relayout_if_dirty();
+    let _ = tree.commands();
+    assert_eq!(
+        seen.borrow().len(),
+        3,
+        "the app's write is no change of the person's"
+    );
+}

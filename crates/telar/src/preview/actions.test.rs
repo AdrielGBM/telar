@@ -84,14 +84,14 @@ fn logged_calls(log: &ActionLog) -> Vec<(&'static str, Vec<String>)> {
 fn an_action_records_each_call_by_its_arguments_debug_text() {
     let log = ActionLog::new();
     <Handler>::action(log, "on_press").run();
-    <Handler<fn(u32)>>::action(log, "on_select").run(2);
+    <Handler<fn(u32)>>::action(log, "on_change").run(2);
     <Handler<fn(f32, bool)>>::action(log, "on_end").run(0.5, true);
     <Handler<fn(&'static str, char, Option<u8>)>>::action(log, "on_edit").run("hi", 'x', None);
     assert_eq!(
         logged_calls(&log),
         [
             ("on_press", Vec::new()),
-            ("on_select", texts(&["2"])),
+            ("on_change", texts(&["2"])),
             ("on_end", texts(&["0.5", "true"])),
             ("on_edit", texts(&["\"hi\"", "'x'", "None"])),
         ]

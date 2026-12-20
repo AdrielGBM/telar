@@ -30,10 +30,10 @@ pub struct Props {
     pub label: Reactive<String>,
     /// The day picked, `None` inside the signal while there is none. Leaving it and [`range`](Self::range) out makes the date picker pick days of its own, which the caller cannot read.
     #[props(some, into, default, excludes(range))]
-    pub value: Option<RwSignal<Option<Date<Iso>>>>,
+    pub value: Option<Binding<Option<Date<Iso>>>>,
     /// The days picked as a range, from a first press to a second: until the second, the range is the one day pressed first.
     #[props(some, into, default)]
-    pub range: Option<RwSignal<Option<DateRange>>>,
+    pub range: Option<Binding<Option<DateRange>>>,
     /// The first day that can be picked; the days before it are drawn out of reach. `None` (the default) is no limit.
     #[props(some, default)]
     pub min: Option<Date<Iso>>,
@@ -60,10 +60,10 @@ pub struct Props {
     pub presets: Reactive<Vec<DatePreset>>,
     /// Runs with the day picked, whenever one is, by a press on it or by a preset that picks one day.
     #[props(some, default)]
-    pub on_select: Option<Handler<fn(Date<Iso>)>>,
+    pub on_change: Option<Handler<fn(Date<Iso>)>>,
     /// Runs with the range once its last day is picked, or once a preset picks it whole: what a picker of a [`range`](Self::range) is done with.
     #[props(some, default)]
-    pub on_range: Option<Handler<fn(DateRange)>>,
+    pub on_range_change: Option<Handler<fn(DateRange)>>,
     /// How large the days, the headings and the buttons are drawn.
     #[props(default)]
     pub size: ControlSize,
@@ -80,11 +80,14 @@ let disabled: Rc<dyn Fn() -> bool> = {
     let own = props.disabled.clone();
     Rc::new(move || own.get() || group.as_ref().is_some_and(FieldGroupContext::disabled))
 };
-let value = props.value.unwrap_or_else(|| signal(None));
+let value = props.value.unwrap_or_else(|| signal(None).into());
 let range = props.range;
-let picked = move || match range {
-    Some(range) => range.get().map(|range| range.start()),
-    None => value.get(),
+let picked = {
+    let (range, value) = (range.clone(), value.clone());
+    move || match &range {
+        Some(range) => range.get().map(|range| range.start()),
+        None => value.get(),
+    }
 };
 let today = crate::controls::date_picker::days::today;
 let months = props.months.max(1);
@@ -167,25 +170,27 @@ if props.autofocus {
     roving.reach(start);
 }
 let pick: Rc<dyn Fn(Date<Iso>)> = {
-    let (out_of_reach, disabled, on_select, on_range) = (
+    let (out_of_reach, disabled, on_change, on_range_change, range, value) = (
         Rc::clone(&out_of_reach),
         Rc::clone(&disabled),
-        props.on_select.clone(),
-        props.on_range.clone(),
+        props.on_change.clone(),
+        props.on_range_change.clone(),
+        range.clone(),
+        value.clone(),
     );
     Rc::new(move |date: Date<Iso>| {
         if disabled() || out_of_reach(date) {
             return;
         }
         active.set(date);
-        match range {
+        match &range {
             Some(range) => match anchor.peek() {
                 Some(first) => {
                     let picked = DateRange::new(first, date);
                     range.set(Some(picked));
                     anchor.set(None);
-                    if let Some(on_range) = &on_range {
-                        on_range.run(picked);
+                    if let Some(on_range_change) = &on_range_change {
+                        on_range_change.run(picked);
                     }
                 }
                 None => {
@@ -195,16 +200,19 @@ let pick: Rc<dyn Fn(Date<Iso>)> = {
             },
             None => value.set(Some(date)),
         }
-        if let Some(on_select) = &on_select {
-            on_select.run(date);
+        if let Some(on_change) = &on_change {
+            on_change.run(date);
         }
     })
 };
 let presets = props.presets.clone();
-let chosen_by = move |picks: Picks| -> Binding<bool> {
-    match range {
-        Some(range) => range.is(Some(picks.as_range())),
-        None => value.is(Some(picks.as_range().start())),
+let chosen_by = {
+    let (range, value) = (range.clone(), value.clone());
+    move |picks: Picks| -> Binding<bool> {
+        match &range {
+            Some(range) => range.clone().is(Some(picks.as_range())),
+            None => value.clone().is(Some(picks.as_range().start())),
+        }
     }
 };
 let within_reach = {
@@ -215,11 +223,13 @@ let within_reach = {
     }
 };
 let apply: Rc<dyn Fn(Picks)> = {
-    let (within_reach, disabled, on_select, on_range) = (
+    let (within_reach, disabled, on_change, on_range_change, range, value) = (
         within_reach.clone(),
         Rc::clone(&disabled),
-        props.on_select.clone(),
-        props.on_range.clone(),
+        props.on_change.clone(),
+        props.on_range_change.clone(),
+        range.clone(),
+        value.clone(),
     );
     Rc::new(move |picks: Picks| {
         if disabled() || !within_reach(picks) {
@@ -229,18 +239,18 @@ let apply: Rc<dyn Fn(Picks)> = {
         active.set(picked.start());
         shown.set(Shown::from(&calendar(), picked.start()));
         view.set(View::Days);
-        match range {
+        match &range {
             Some(range) => {
                 range.set(Some(picked));
                 anchor.set(None);
             }
             None => value.set(Some(picked.start())),
         }
-        if let (Picks::Day(day), Some(on_select)) = (picks, &on_select) {
-            on_select.run(day);
+        if let (Picks::Day(day), Some(on_change)) = (picks, &on_change) {
+            on_change.run(day);
         }
-        if let (Some(_), Some(on_range)) = (range, &on_range) {
-            on_range.run(picked);
+        if let (Some(_), Some(on_range_change)) = (&range, &on_range_change) {
+            on_range_change.run(picked);
         }
     })
 };

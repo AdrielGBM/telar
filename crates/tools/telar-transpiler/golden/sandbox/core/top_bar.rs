@@ -200,7 +200,7 @@ move || vec![wide.get()]
                     Ok(())
                 }
             );
-            select(::telar::in_flow(SelectProps::props().__follow_label(move || t!("shell.theme")).label_hidden(true).__forward_value(theme_choice).size(::telar::kw::small).on_select(move |mode: ModeId| set_mode(&mode)).children(__recipe_children).build()))?
+            select(::telar::in_flow(SelectProps::props().__follow_label(move || t!("shell.theme")).label_hidden(true).__forward_value(theme_choice).size(::telar::kw::small).on_change(move |mode: ModeId| set_mode(&mode)).children(__recipe_children).build()))?
         };
         place_item(__node_7.layout_node(), move |__style: LayoutStyle| __style.width(104.0));
         __slots.push(ChildSlot::stat(box_item(__node_7)));
@@ -213,7 +213,7 @@ move || vec![wide.get()]
                     Ok(())
                 }
             );
-            select(::telar::in_flow(SelectProps::props().__follow_label(move || t!("shell.language")).label_hidden(true).__forward_value(language).size(::telar::kw::small).on_select(move |locale: LocaleTag| set_locale(locale)).children(__recipe_children).build()))?
+            select(::telar::in_flow(SelectProps::props().__follow_label(move || t!("shell.language")).label_hidden(true).__forward_value(language).size(::telar::kw::small).on_change(move |locale: LocaleTag| set_locale(locale)).children(__recipe_children).build()))?
         };
         place_item(__node_9.layout_node(), move |__style: LayoutStyle| __style.width(104.0));
         __slots.push(ChildSlot::stat(box_item(__node_9)));

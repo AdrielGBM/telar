@@ -3,10 +3,10 @@
 use std::cell::Cell;
 use std::rc::Rc;
 use telar::{
-    Anchored, Border, BorderRadius, ChordModifiers, Color, ConsumedKeys, Container, Handler,
-    HasPopup, Key, LayoutError, LayoutItem, LayoutStyle, Modality, NamedKey, NodeId, Overlay,
-    PressAway, Reactive, ReactiveList, Rect, RectStyle, RwSignal, ShapeStyle, StyledContainer,
-    box_item, children, effect,
+    Anchored, Binding, Border, BorderRadius, ChordModifiers, Color, ConsumedKeys, Container,
+    Handler, HasPopup, Key, LayoutError, LayoutItem, LayoutStyle, Modality, NamedKey, NodeId,
+    Overlay, PressAway, Reactive, ReactiveList, Rect, RectStyle, RwSignal, ShapeStyle,
+    StyledContainer, box_item, children, effect,
     focus::{self, FocusId, Role},
     memo, signal, track_layout, untrack,
 };
@@ -161,9 +161,9 @@ pub(crate) struct ListBox<T: RowKey> {
     pub rows: Rc<dyn Fn() -> RowCollection<T>>,
     pub color: Option<Reactive<Color>>,
     /// The choice held, which picking a row writes.
-    pub value: RwSignal<Option<T>>,
+    pub value: Binding<Option<T>>,
     /// Runs with the value picked, before the list closes.
-    pub on_select: Option<Handler<fn(T)>>,
+    pub on_change: Option<Handler<fn(T)>>,
     pub width: fn(ControlSize) -> f32,
     pub offset: fn(ControlSize) -> f32,
     /// The field the rows are searched with, for a list searched by typing, which takes the keyboard while the list is open. `None` for a list walked from the trigger alone.
@@ -335,11 +335,12 @@ pub(crate) fn drop_list<T: RowKey>(
     let (query, beside, opened) = (Rc::new(query), Rc::new(beside), Rc::new(opened));
     let holder = while_open(open, move || {
         let (frame, frame_rect) = anchor.get();
-        let (rows, color, picked, create) = (
+        let (rows, color, picked, create, selection) = (
             Rc::clone(&rows),
             color.clone(),
             picked.clone(),
             create.clone(),
+            selection.clone(),
         );
         let (query, beside, opened) = (Rc::clone(&query), Rc::clone(&beside), Rc::clone(&opened));
         let content = move || {
@@ -366,7 +367,7 @@ pub(crate) fn drop_list<T: RowKey>(
                             let rows = Rc::clone(&rows);
                             move || rows()
                         },
-                        RowSelection::new(Some(selection)),
+                        RowSelection::new(Some(selection.clone())),
                         |_| true,
                         RowPlaces::measured(viewport, size, row_height, false),
                         None,
@@ -455,7 +456,7 @@ pub(crate) fn list_box<T: RowKey>(
         rows,
         color,
         value,
-        on_select,
+        on_change,
         width,
         offset,
         search,
@@ -469,8 +470,8 @@ pub(crate) fn list_box<T: RowKey>(
     } = dropped;
     let landing = Rc::new(Cell::new(Landing::Chosen));
     let picked = Handler::from(move |key: T| {
-        if let Some(on_select) = &on_select {
-            on_select.run(key);
+        if let Some(on_change) = &on_change {
+            on_change.run(key);
         }
         open.set(false);
     });

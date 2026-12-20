@@ -3,7 +3,7 @@ use std::rc::Rc;
 
 use crate::controls::date_picker::days::{DateRange, today};
 use crate::shared;
-use telar::{ControlSize, RovingGroup, Tone, focus::FocusId};
+use telar::{Binding, ControlSize, RovingGroup, Tone, focus::FocusId, memo};
 use telar_i18n::{Calendar, CalendarAlgorithm, Date, Iso};
 
 /// One day of a [`date_picker`](crate::date_picker)'s month: a cell a reader hears by its full date, picked with a press, Enter or Space, walked to with the date picker's keys. A day of the weeks laid out around the month that falls in another month draws nothing.
@@ -17,9 +17,9 @@ pub(crate) struct Props {
     /// The day the keys stand on, where Tab lands.
     pub active: RwSignal<Date<Iso>>,
     /// The day picked, in a date picker picking one.
-    pub picked: RwSignal<Option<Date<Iso>>>,
+    pub picked: Binding<Option<Date<Iso>>>,
     /// The days picked, in a date picker picking a range.
-    pub range: Option<RwSignal<Option<DateRange>>>,
+    pub range: Option<Binding<Option<DateRange>>>,
     /// The calendar the day is named in, `None` for the locale's.
     pub algorithm: Option<CalendarAlgorithm>,
     /// Picks the day.
@@ -49,14 +49,17 @@ let member = props.in_month.then(|| {
     )
 });
 let roving = member.map(|member| (props.roving.clone(), member));
-let chosen = move || match range {
-    Some(range) => range
-        .get()
-        .is_some_and(|range| range.start() == date || range.end() == date),
-    None => picked.get() == Some(date),
+let chosen = {
+    let range = range.clone();
+    memo(move || match &range {
+        Some(range) => range
+            .get()
+            .is_some_and(|range| range.start() == date || range.end() == date),
+        None => picked.get() == Some(date),
+    })
 };
 let between = move || {
-    range.is_some_and(|range| {
+    range.as_ref().is_some_and(|range| {
         range.get().is_some_and(|range| {
             range.contains(date) && range.start() != date && range.end() != date
         })
@@ -72,14 +75,14 @@ let press = {
     move || pick(date)
 };
 let accent = move || Tone::default().color(telar::use_theme_tokens().ink());
-let fill = move || match (chosen(), between()) {
+let fill = move || match (chosen.get(), between()) {
     (true, _) => Some(accent()),
     (false, true) => Some(shared::hover_wash()),
     (false, false) => None,
 };
 let ink = {
     let unavailable = unavailable.clone();
-    move || match (chosen(), unavailable()) {
+    move || match (chosen.get(), unavailable()) {
         (true, _) => shared::ink_on(accent()),
         (false, true) => shared::muted(),
         (false, false) => shared::ink(),
@@ -90,7 +93,7 @@ let in_month = props.in_month;
 
 [view]
 if in_month
-    box role:gridcell a11y_label:(calendar().full_date(date)) toggled:(chosen()) disabled:(unavailable())
+    box role:gridcell a11y_label:(calendar().full_date(date)) toggled:(chosen.get()) disabled:(unavailable())
             roving:(roving.clone()) focus_id:held on_press:press
             min_width:(shared::control_height(size)) height:(shared::control_height(size)) align:center justify:center
             radius:(shared::radius_control()) fill:(fill()) stroke:(edge()) stroke_width:1

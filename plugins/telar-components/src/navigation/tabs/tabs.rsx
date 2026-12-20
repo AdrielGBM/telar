@@ -6,8 +6,8 @@ use crate::navigation::tabs::tab_panel::{TabPanelProps, tab_panel};
 use crate::shared;
 use telar::focus::{self, FocusId};
 use telar::{
-    Axis, ControlSize, MemberId, Membership, NodeId, RovingAxis, RovingGroup, effect,
-    on_cleanup,
+    Axis, Binding, ControlSize, Handler, MemberId, Membership, NodeId, RovingAxis, RovingGroup,
+    effect, on_cleanup,
 };
 
 /// The tabs' own tokens, which an application's theme supplies through a `#[theme(extension)]` field.
@@ -68,7 +68,8 @@ impl<T: Clone> Clone for Panel<T> {
 
 /// What a [`tab`](crate::tab) learns from the [`tabs`] it is built in: how the bar is drawn, which value is chosen, where it stands among the others, and which panel it shows.
 pub(crate) struct Group<T: 'static> {
-    value: RwSignal<T>,
+    value: Binding<Option<T>>,
+    on_change: Option<Handler<fn(T)>>,
     pub(crate) size: ControlSize,
     pub(crate) variant: TabsVariant,
     pub(crate) orientation: Axis,
@@ -83,17 +84,26 @@ impl<T: Clone + PartialEq + 'static> Group<T> {
     }
 
     fn chosen_tab(&self) -> Option<Joined<T>> {
-        self.drawn()
-            .into_iter()
-            .find(|tab| self.value.with(|chosen| *chosen == tab.value))
+        self.drawn().into_iter().find(|tab| self.holds(&tab.value))
+    }
+
+    fn holds(&self, value: &T) -> bool {
+        self.value.with(|chosen| chosen.as_ref() == Some(value))
+    }
+
+    /// Makes `value` the one chosen, telling `on_change` when it was not.
+    fn pick(&self, value: T) {
+        if self.value.set_if_changed(Some(value.clone()))
+            && let Some(on_change) = &self.on_change
+        {
+            on_change.run(value);
+        }
     }
 
     /// The tab past the chosen one the strip's arrows choose, toward the end of the line or its start, passing over a disabled one: `None` past the last or the first.
     fn beside(&self, toward_end: bool) -> Option<T> {
         let drawn = self.drawn();
-        let at = drawn
-            .iter()
-            .position(|tab| self.value.with(|chosen| *chosen == tab.value))?;
+        let at = drawn.iter().position(|tab| self.holds(&tab.value))?;
         let reachable = |tab: &&Joined<T>| !tab.disabled.get();
         match toward_end {
             true => drawn[at + 1..].iter().find(reachable),
@@ -117,7 +127,7 @@ impl<T: Clone + PartialEq + 'static> Walked for Group<T> {
 
     fn step(&self, toward_end: bool) {
         if let Some(next) = self.beside(toward_end) {
-            self.value.set(next);
+            self.pick(next);
         }
     }
 }
@@ -151,16 +161,15 @@ impl<T: Clone + PartialEq + 'static> TabsContext<T> {
         value: T,
         disabled: Reactive<bool>,
     ) -> (RovingGroup<Joined<T>>, MemberId) {
-        let (chosen_in, chosen) = (self.group.value, value.clone());
-        let (choosing_in, reached) = (self.group.value, value.clone());
+        if self.group.value.peek_with(Option::is_none) {
+            self.group.value.set(Some(value.clone()));
+        }
+        let (chosen_in, chosen) = (Rc::clone(&self.group), value.clone());
+        let (choosing_in, reached) = (Rc::clone(&self.group), value.clone());
         let member = self.group.tabs.claim(
             focus,
-            move || chosen_in.with(|now| *now == chosen),
-            move || {
-                if choosing_in.with(|now| *now != reached) {
-                    choosing_in.set(reached.clone());
-                }
-            },
+            move || chosen_in.holds(&chosen),
+            move || choosing_in.pick(reached.clone()),
             Joined {
                 value,
                 focus,
@@ -172,12 +181,16 @@ impl<T: Clone + PartialEq + 'static> TabsContext<T> {
 
     /// Whether `value` is the one chosen now.
     pub(crate) fn chosen(&self, value: &T) -> bool {
-        self.group.value.with(|chosen| chosen == value)
+        self.group.holds(value)
     }
 
-    /// Chooses `value`, telling what follows the bar's value even when it is the one chosen already: a press on the tab shown asks to see it.
+    /// Chooses `value`, telling what follows the bar's value even when it is the one chosen already, since a press on the tab shown asks to see it, and `on_change` only when it was not.
     pub(crate) fn choose(&self, value: T) {
-        self.group.value.set(value);
+        if self.group.holds(&value) {
+            self.group.value.set(Some(value));
+        } else {
+            self.group.pick(value);
+        }
     }
 
     /// Hands the bar `panel` to build after it, until the tab it belongs to is cleaned up.
@@ -214,11 +227,15 @@ impl<T: Clone + PartialEq + 'static> TabsContext<T> {
 ///
 /// A tab's panel is built the first time the tab is chosen and kept from then on, hidden while another is chosen, so what it holds keeps its state and a panel never visited costs nothing. Panels stand under the bar when it is horizontal, and beside it, at its inline end, when it is vertical. A horizontal bar too narrow for its tabs scrolls them sideways, the wheel too, keeping the chosen tab in view, with an arrow at either end that chooses the tab before or after it.
 pub struct Props<T: Clone + PartialEq + 'static> {
-    /// The value of the tab chosen, which choosing another sets.
-    pub value: RwSignal<T>,
-    /// What a reader calls the bar: "Inspector sections". `None` (the default) leaves it unnamed.
+    /// The value of the tab chosen, a signal or a part of a value one holds ([`RwSignal::bind`](telar::RwSignal::bind)), which choosing another sets. `None` (the default) is a bar that keeps its own, starting at the first tab built in it.
     #[props(some, into, default)]
-    pub label: Option<Reactive<String>>,
+    pub value: Option<Binding<T>>,
+    /// Fires with the value of the tab the person chose, by a press, the arrows or the strip's arrows, when it is not the one chosen already.
+    #[props(some, default)]
+    pub on_change: Option<Handler<fn(T)>>,
+    /// What a reader calls the bar: "Inspector sections".
+    #[props(into)]
+    pub label: Reactive<String>,
     /// How the bar marks the tab chosen: raised out of a track (`Segmented`, the default) or underlined by a line of the accent (`Line`).
     #[props(default)]
     pub variant: TabsVariant,
@@ -242,7 +259,17 @@ pub struct Props<T: Clone + PartialEq + 'static> {
 let size = props.size;
 let variant = props.variant;
 let orientation = props.orientation;
-let value = props.value;
+let value: Binding<Option<T>> = match props.value.clone() {
+    Some(value) => value.bind(
+        |chosen| Some(chosen.clone()),
+        |chosen, picked| {
+            if let Some(picked) = picked {
+                *chosen = picked;
+            }
+        },
+    ),
+    None => signal(None).into(),
+};
 let list = signal(None::<NodeId>);
 let tabs = RovingGroup::new(
     match orientation {
@@ -253,6 +280,7 @@ let tabs = RovingGroup::new(
 );
 let group = Rc::new(Group {
     value,
+    on_change: props.on_change.clone(),
     size,
     variant,
     orientation,
@@ -263,10 +291,6 @@ let group = Rc::new(Group {
 let panels = group.panels;
 let walked: Rc<dyn Walked> = group.clone();
 let in_bar = TabsContext { group };
-let name = {
-    let label = props.label.clone();
-    move || label.as_ref().map(Reactive::get).unwrap_or_default()
-};
 let line = variant == TabsVariant::Line;
 let tokens = memo(TabsTokens::current);
 let track = move || match line {
@@ -293,7 +317,7 @@ if orientation == Axis::Horizontal
         // A line bar stands what it holds on its bottom edge, so the line marking the chosen tab lies over the rule.
         row shrink:0 align:(if line { AlignItems::END } else { AlignItems::CENTER }) gap:(shared::gap_md(size))
                 stroke:(shared::border()) stroke_bottom:(rule()) surface:props.style
-            row role:tablist a11y_label:(name()) node_id:list shrink:1 min_width:0 fill:(track()) radius:($tokens.radius() + inset()) pad:(inset())
+            row role:tablist a11y_label:$props.label node_id:list shrink:1 min_width:0 fill:(track()) radius:($tokens.radius() + inset()) pad:(inset())
                 tab_strip size:size walked:(walked.clone())
                     row gap:tab_gap
                         children props.children member_of:in_bar
@@ -306,7 +330,7 @@ if orientation == Axis::Horizontal
 else
     row
         col shrink:0 gap:(shared::gap_md(size)) stroke:(shared::border()) stroke_end:(rule()) surface:props.style
-            col role:tablist a11y_label:(name()) node_id:list gap:tab_gap fill:(track()) radius:($tokens.radius() + inset()) pad:(inset())
+            col role:tablist a11y_label:$props.label node_id:list gap:tab_gap fill:(track()) radius:($tokens.radius() + inset()) pad:(inset())
                 children props.children member_of:in_bar
             if ends
                 col gap:(shared::gap_sm(size))

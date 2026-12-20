@@ -18,7 +18,7 @@ use telar::{AnchorAlign, Characters, Key, ModifiersState, NamedKey, NodeId, use_
 pub struct Props {
     /// The bound color. `None` (the default) is uncontrolled, starting at the theme accent.
     #[props(some, into, default)]
-    pub value: Option<RwSignal<Color>>,
+    pub value: Option<Binding<Color>>,
     /// Offers the picker's opacity slider, and shows the color's alpha in its hex while it is not opaque. On by default.
     #[props(default = true)]
     pub alpha: bool,
@@ -59,7 +59,9 @@ pub struct Props {
 
 let size = props.size;
 let alpha = props.alpha;
-let value = props.value.unwrap_or_else(|| signal(shared::accent()));
+let value = props
+    .value
+    .unwrap_or_else(|| signal(shared::accent()).into());
 let open = signal(false);
 let note: RwSignal<Option<NodeId>> = signal(None);
 let field = use_membership::<FieldContext>();
@@ -83,14 +85,17 @@ let required = {
 let digits = move |color: Color| hex_of(color, alpha).trim_start_matches('#').to_string();
 let draft = signal(digits(value.peek()));
 let held = signal(None::<FocusId>);
-effect(move || {
-    let shown = digits(value.get());
-    if !untrack(|| draft.with(|typed| typed.eq_ignore_ascii_case(&shown))) {
-        draft.set(shown);
+effect({
+    let value = value.clone();
+    move || {
+        let shown = digits(value.get());
+        if !untrack(|| draft.with(|typed| typed.eq_ignore_ascii_case(&shown))) {
+            draft.set(shown);
+        }
     }
 });
 let take: Rc<dyn Fn(&str) -> bool> = {
-    let on_change = props.on_change.clone();
+    let (on_change, value) = (props.on_change.clone(), value.clone());
     Rc::new(move |typed: &str| {
         let Some(color) = Color::from_hex(typed) else {
             return false;
@@ -119,7 +124,7 @@ effect({
     }
 });
 let settle: Rc<dyn Fn()> = {
-    let take = Rc::clone(&take);
+    let (take, value) = (Rc::clone(&take), value.clone());
     Rc::new(move || {
         take(&draft.peek());
         draft.set(digits(value.peek()));
@@ -139,7 +144,10 @@ let submit = {
     let settle = Rc::clone(&settle);
     Handler::from(move || settle())
 };
-let cancel = Handler::from(move || draft.set(digits(value.peek())));
+let cancel = {
+    let value = value.clone();
+    Handler::from(move || draft.set(digits(value.peek())))
+};
 let keys = move |key: &Key, modifiers: ModifiersState| {
     let opens = matches!(key, Key::Named(NamedKey::ArrowDown))
         && (modifiers.is_plain() || modifiers == shared::ALT);
@@ -148,11 +156,14 @@ let keys = move |key: &Key, modifiers: ModifiersState| {
     }
     opens
 };
-let swatch = Children::one(move || chip(size, value, shared::icon_size(size)));
+let swatch = {
+    let value = value.clone();
+    Children::one(move || chip(size, value.clone(), shared::icon_size(size)))
+};
 if let Some(field) = &field {
     field.prefers_width(move || TextInputTokens::current().width(size));
 }
-let has_caption = !props.label_hidden && shared::is_captioned(&props.label);
+let has_caption = !props.label_hidden;
 let preferred = || Reactive::of(move || TextInputTokens::current().width(size));
 let caption_width = (field.is_none() && has_caption).then(preferred);
 let frame_width = (field.is_none() && !has_caption).then(preferred);

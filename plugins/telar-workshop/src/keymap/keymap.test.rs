@@ -401,20 +401,20 @@ fn the_command_menu_lists_every_preview_then_every_command_with_its_keys() {
             texts(&workshop.tree)
         );
     }
-    let ids: Vec<_> = commands::sections(workshop.state())
+    let listed: Vec<_> = commands::sections(workshop.state())
         .into_iter()
         .flat_map(|section| section.rows)
-        .map(|listed| listed.id.to_string())
+        .map(|listed| listed.command)
         .collect();
     assert_eq!(
-        ids[..3],
+        listed[..3],
         [
-            "preview:button--primary",
-            "preview:button--secondary",
-            "preview:checkbox--checked"
+            Command::Preview("button--primary"),
+            Command::Preview("button--secondary"),
+            Command::Preview("checkbox--checked")
         ]
     );
-    assert_eq!(ids.len(), 3 + ACTIONS.len() - 1, "every action but Find");
+    assert_eq!(listed.len(), 3 + ACTIONS.len() - 1, "every action but Find");
 }
 
 #[test]
@@ -648,15 +648,11 @@ fn a_chord_names_one_action_whatever_the_case_of_its_letter() {
 }
 
 #[test]
-fn every_action_has_a_distinct_id_and_a_chord_that_runs_it() {
+fn every_action_has_a_chord_that_runs_it() {
     telar::set_surface_conventions(telar::SurfaceConventions {
         keyboard: KeyboardConvention::Pc,
         ..telar::SurfaceConventions::default()
     });
-    let mut ids: Vec<_> = ACTIONS.iter().map(|action| action.id()).collect();
-    ids.sort_unstable();
-    ids.dedup();
-    assert_eq!(ids.len(), ACTIONS.len());
     for action in ACTIONS {
         assert!(GROUPS.contains(&action.group()));
         for text in action.chords().iter().chain(action.unlisted_chords()) {

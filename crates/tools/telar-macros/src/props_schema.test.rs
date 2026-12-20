@@ -170,35 +170,53 @@ fn an_unknown_prop_attribute_lists_the_known_ones() {
     let error = expand_str("struct P { #[props(hidden)] value: f32 }")
         .expect_err("not a prop attribute")
         .to_string();
-    assert!(error.contains("`control` and `excludes`"), "{error}");
+    assert!(
+        error.contains("`retypes`, `doc`, `control` and `excludes`"),
+        "{error}"
+    );
 }
 
 #[test]
-fn a_props_struct_takes_type_parameters_and_only_defaults_its_builder_can_start_at() {
+fn a_props_struct_takes_type_parameters_and_only_defaults_its_builder_can_start_at_and_move_from() {
     for (source, says) in [
         ("struct P<'a> { value: &'a str }", "type parameters only"),
         (
             "struct P<const N: usize> { value: [u8; N] }",
             "type parameters only",
         ),
-        ("struct P<T = u8> { value: T }", "neither `some` nor `into`"),
         (
-            "struct P<T = u8> { #[props(default)] count: u32 }",
-            "exactly one prop is declared `T` itself",
+            "struct P<T = u8> { #[props(retypes)] value: T }",
+            "it takes a default too",
         ),
         (
-            "struct P<T: Clone = u8> { #[props(default)] value: T, #[props(default)] more: Vec<T> }",
-            "`more` names `T`, which only `value` may",
+            "struct P<T = u8> { #[props(default)] value: T }",
+            "mark the prop whose value says what `T` is `#[props(retypes)]`",
         ),
         (
-            "struct P<T = u8> where T: Clone { #[props(default)] value: T }",
+            "struct P<T: Clone = u8> { #[props(default, retypes)] value: T, more: Vec<T> }",
+            "`more` names `T`, which has a default: it takes a default too",
+        ),
+        (
+            "struct P<T: Clone = u8> { #[props(some, into, default, retypes)] value: Option<T> }",
+            "drop `some`, `into`, `Reactive` and `Template`",
+        ),
+        (
+            "struct P<T: Clone> { #[props(default, retypes)] value: T }",
+            "names exactly one type parameter with a default",
+        ),
+        (
+            "struct P<T: Clone = u8> { #[props(default, retypes)] value: T, #[props(default, excludes(value))] other: bool }",
+            "takes part in no exclusion",
+        ),
+        (
+            "struct P<T = u8> where T: Clone { #[props(default, retypes)] value: T }",
             "its bounds go where it is declared",
         ),
     ] {
         let error = expand_str(source).expect_err("refused").to_string();
         assert!(error.contains(says), "{source}: {error}");
     }
-    let started = expand_str("struct P<T: Clone = u8> { #[props(default)] value: T }")
+    let started = expand_str("struct P<T: Clone = u8> { #[props(default, retypes)] value: T }")
         .expect("a default typing one prop derives");
     assert!(
         started.contains("pub fn props () -> PStart < u8 >"),

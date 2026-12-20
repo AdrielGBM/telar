@@ -100,7 +100,7 @@ impl<T: Clone + 'static> IntoReading<T> for Memo<T> {
     }
 }
 
-impl<T: 'static> IntoReading<T> for crate::Binding<T> {
+impl<T: Clone + 'static> IntoReading<T> for crate::Binding<T> {
     fn into_reading(self) -> Reactive<T> {
         Reactive::of(move || self.get())
     }

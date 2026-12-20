@@ -58,7 +58,13 @@ fn a_titled_card_is_a_section_named_by_its_title() {
 #[test]
 fn a_card_s_title_takes_the_heading_level_it_is_given() {
     crate::test_support::fresh_layout_runtime();
-    let item = card(CardProps::props().title("Plan").heading_level(2).build()).unwrap();
+    let item = card(
+        CardProps::props()
+            .title("Plan")
+            .heading_level(telar::HeadingLevel::Two)
+            .build(),
+    )
+    .unwrap();
     telar::testing::lay_out(item.layout_node(), 300.0, 200.0);
     let tree = ComponentList::new(item);
     let nodes = telar::inspect::snapshot(&tree.commands());

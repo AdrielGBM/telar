@@ -30,6 +30,8 @@ fn opened(count: usize, top: f32) -> (Scoped<ComponentList>, RwSignal<Option<usi
     let mut tree = telar::testing::scoped(|| {
         let field = select(
             SelectProps::props()
+                .label("Choice")
+                .label_hidden(true)
                 .value(picked)
                 .children(rows(count))
                 .build(),
@@ -388,7 +390,14 @@ fn controls_of_every_kind_standing_in_a_row_are_drawn_at_one_height() {
                 .build(),
         )
         .unwrap(),
-        select(SelectProps::<usize>::props().children(rows(1)).build()).unwrap(),
+        select(
+            SelectProps::<usize>::props()
+                .label("Choice")
+                .label_hidden(true)
+                .children(rows(1))
+                .build(),
+        )
+        .unwrap(),
     ];
     let root = telar::Container::new(
         telar::LayoutStyle::new()
@@ -443,7 +452,15 @@ fn a_list_keeps_the_popup_offset_from_its_field_on_either_side() {
         }),
     });
     let picked = signal(Some(0usize));
-    let field = select(SelectProps::props().value(picked).children(rows(3)).build()).unwrap();
+    let field = select(
+        SelectProps::props()
+            .label("Choice")
+            .label_hidden(true)
+            .value(picked)
+            .children(rows(3))
+            .build(),
+    )
+    .unwrap();
     let field = Container::new(LayoutStyle::new().flex_column(), vec![field]).unwrap();
     telar::set_surface_size(telar::Size::new(WINDOW_WIDTH, WINDOW_HEIGHT));
     compute_layout(

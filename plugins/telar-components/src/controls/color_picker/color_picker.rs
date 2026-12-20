@@ -22,7 +22,8 @@ use crate::shared;
 use crate::strings;
 use crate::{
     CaptionedProps, LabelPlacement, NumberButtons, NumberInputProps, OptionProps, SelectProps,
-    SliderProps, ToggleGroupProps, captioned, number_input, option, select, slider, toggle_group,
+    Selection, SliderProps, ToggleGroupProps, captioned, number_input, option, select, slider,
+    toggle_group,
 };
 use telar::ControlSize;
 
@@ -101,15 +102,15 @@ fn rounded() -> BorderRadius {
 pub struct ColorPickerProps {
     /// The bound color. `None` (the default) is uncontrolled, starting at the theme accent.
     #[props(some, into, default)]
-    pub value: Option<RwSignal<Color>>,
+    pub value: Option<Binding<Color>>,
     /// Offers an opacity slider and reads and writes the color's alpha in its fields. On by default; off, the color's alpha is left as it was.
     #[props(default = true)]
     pub alpha: bool,
     /// How large the picker is drawn: its thumbs, tracks, chip, fields, swatches, caption and gaps, and the width it takes where what holds it leaves the room, as [`ControlSize`] works them out.
     #[props(default)]
     pub size: ControlSize,
-    /// A small caption stacked above the picker, and what a reader calls it; omitted entirely, with no extra row, when empty.
-    #[props(into, default)]
+    /// A small caption stacked above the picker, and what a reader calls it. With `label_hidden` it is not drawn and still names the picker.
+    #[props(into)]
     pub label: Reactive<String>,
     /// Where the caption stands: above the picker (the default) or beside it, at its start.
     #[props(default)]
@@ -195,7 +196,7 @@ fn same_rgb(a: Color, b: Color) -> bool {
 #[derive(Clone)]
 struct Picker {
     size: ControlSize,
-    value: RwSignal<Color>,
+    value: Binding<Color>,
     hsv: RwSignal<Hsv>,
     on_change: Option<Handler<fn(Color)>>,
     disabled: Rc<dyn Fn() -> bool>,
@@ -267,11 +268,11 @@ pub fn color_picker(props: ColorPickerProps) -> Result<Box<dyn LayoutItem>, Layo
     let unavailable: Rc<dyn Fn() -> bool> = Rc::new(move || {
         disabled.get() || group_of.as_ref().is_some_and(FieldGroupContext::disabled)
     });
-    let value = value.unwrap_or_else(|| signal(shared::accent()));
+    let value = value.unwrap_or_else(|| signal(shared::accent()).into());
     let start = value.peek();
     let picker = Picker {
         size,
-        value,
+        value: value.clone(),
         hsv: signal(Picker::hsv_keeping(
             start,
             Hsv {
@@ -310,7 +311,7 @@ pub fn color_picker(props: ColorPickerProps) -> Result<Box<dyn LayoutItem>, Layo
                     .align_items(AlignItems::CENTER)
                     .gap(gap(size)),
                 vec![
-                    chip(size, picker.value, chip_size(size, channels))?,
+                    chip(size, picker.value.clone(), chip_size(size, channels))?,
                     box_item(slider_column),
                 ],
             )?));
@@ -324,7 +325,7 @@ pub fn color_picker(props: ColorPickerProps) -> Result<Box<dyn LayoutItem>, Layo
     let rows = parts.build_with_membership(FieldContext::silent())?;
 
     let width = move || ColorPickerTokens::current().width(size);
-    let has_caption = !label_hidden && shared::is_captioned(&label);
+    let has_caption = !label_hidden;
     let filling = shared::sheet::filling();
     let column = move || {
         let column = LayoutStyle::column().gap(gap(size));
@@ -660,7 +661,7 @@ fn alpha_slider(picker: &Picker) -> Result<Box<dyn LayoutItem>, LayoutError> {
     channel(
         picker,
         Channel {
-            value: picker.value.bind(
+            value: picker.value.clone().bind(
                 |color| color.a * 100.0,
                 |color, a| *color = color.with_alpha(a / 100.0),
             ),
@@ -784,7 +785,7 @@ fn checker(
 /// The color as it stands, alpha and all, over the checker, `side` wide and tall: beside a picker's sliders, or in a color input's frame.
 pub(crate) fn chip(
     control_size: ControlSize,
-    value: RwSignal<Color>,
+    value: Binding<Color>,
     side: f32,
 ) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let face = StyledContainer::new(
@@ -815,12 +816,15 @@ pub(crate) fn chip(
 /// The color as hex: rewritten whenever the color moves, and applied on Enter or Tab when it parses. Escape, or text that does not parse, puts back the color's own.
 fn hex_field(picker: &Picker, alpha: bool) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let size = picker.size;
-    let value = picker.value;
+    let value = picker.value.clone();
     let disabled = Rc::clone(&picker.disabled);
     let text = signal(hex_of(value.peek(), alpha));
-    effect(move || {
-        let shown = hex_of(value.get(), alpha);
-        text.set_if_changed(shown);
+    effect({
+        let value = value.clone();
+        move || {
+            let shown = hex_of(value.get(), alpha);
+            text.set_if_changed(shown);
+        }
     });
     let apply = {
         let picker = picker.clone();
@@ -854,6 +858,8 @@ fn hex_field(picker: &Picker, alpha: bool) -> Result<Box<dyn LayoutItem>, Layout
     let field = text_input(
         TextInputProps::props()
             .value(text)
+            .label(Reactive::of(|| strings::text(strings::HEX)))
+            .label_hidden(true)
             .placeholder(Reactive::of(|| strings::text(strings::HEX)))
             .size(picker.size)
             .maybe_on_submit(Some(apply))
@@ -913,11 +919,14 @@ fn channel_field(
         write,
     } = channel;
     let size = picker.size;
-    let (value, hsv) = (picker.value, picker.hsv);
+    let (value, hsv) = (picker.value.clone(), picker.hsv);
     let shown = signal(read(value.peek(), hsv.peek()).round());
-    effect(move || {
-        shown.set_if_changed(read(value.get(), hsv.get()).round());
-    });
+    {
+        let read = read.clone();
+        effect(move || {
+            shown.set_if_changed(read(value.get(), hsv.get()).round());
+        });
+    }
     let set = picker.clone();
     let disabled = Rc::clone(&picker.disabled);
     let field = number_input(
@@ -1027,6 +1036,8 @@ fn fields(picker: &Picker, alpha: bool) -> Result<Box<dyn LayoutItem>, LayoutErr
     let chooser = select(
         SelectProps::props()
             .value(format)
+            .label(Reactive::of(|| strings::text(strings::COLOR_FORMAT)))
+            .label_hidden(true)
             .placeholder(Reactive::of(|| strings::text(strings::COLOR_FORMAT)))
             .size(size)
             .disabled(Reactive::of(move || disabled()))
@@ -1091,25 +1102,27 @@ fn fields(picker: &Picker, alpha: bool) -> Result<Box<dyn LayoutItem>, LayoutErr
 /// The swatches the caller hands the picker, a group of their own: the one whose color the picker holds is pressed, and pressing one takes its color, pressing it again keeping it.
 fn swatch_row(picker: &Picker, items: Children) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let size = picker.size;
-    let value = picker.value;
-    let held = signal(Some(value.peek()));
-    effect(move || {
-        held.set_if_changed(Some(value.get()));
-    });
+    // A color stays chosen while the picker holds it, so pressing its swatch again, which releases it, keeps it pressed.
+    let held = picker.value.clone().bind(
+        |color| Some(*color),
+        |color, picked| {
+            if let Some(picked) = picked {
+                *color = picked;
+            }
+        },
+    );
     let choose = {
         let picker = picker.clone();
         move |color: Color, pressed: bool| {
-            picker.set_color(color);
-            // A color stays chosen while the picker holds it, so pressing its swatch again keeps it pressed.
-            if !pressed {
-                held.set(Some(color));
+            if pressed {
+                picker.set_color(color);
             }
         }
     };
     let disabled = Rc::clone(&picker.disabled);
     toggle_group(
         ToggleGroupProps::props()
-            .value(held)
+            .value(Selection::One(held))
             .label(Reactive::of(|| strings::text(strings::SWATCHES)))
             .label_hidden(true)
             .variant(Variant::Ghost)

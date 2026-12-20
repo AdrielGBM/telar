@@ -5,8 +5,8 @@ use std::collections::HashSet;
 use std::rc::Rc;
 
 use telar::{
-    AreaLayout, Axis, DragItem, DragSession, DropArea, DropAreaId, DropPlace, LayoutError,
-    LayoutItem, Memo, NodeId, Rect, RwSignal, StyledContainer, track_layout,
+    AreaLayout, Axis, Binding, DragItem, DragSession, DropArea, DropAreaId, DropPlace, LayoutError,
+    LayoutItem, Memo, NodeId, Rect, StyledContainer, track_layout,
 };
 
 use super::tree_view::{Flat, Row, TreeNode};
@@ -32,7 +32,7 @@ pub enum TreeTarget<K> {
 /// What a tree hands its [`TreeDrag`] as it is built: the rows it shows, the branches it has open, and where the rows stand.
 pub(super) struct TreeRows<K: RowKey> {
     pub(super) flat: Memo<Flat<K>>,
-    pub(super) expanded: RwSignal<HashSet<K>>,
+    pub(super) expanded: Binding<HashSet<K>>,
     pub(super) places: RowPlaces,
 }
 

@@ -125,7 +125,13 @@ fn cursor() -> Option<usize> {
 
 #[test]
 fn a_select_is_a_control_tall_and_its_regular_width() {
-    let _tree = mounted(SelectProps::<Size>::props().children(sizes()).build());
+    let _tree = mounted(
+        SelectProps::<Size>::props()
+            .label("Size")
+            .label_hidden(true)
+            .children(sizes())
+            .build(),
+    );
     let frame = drawn(Role::ComboBox)[0];
     assert!(frame.height >= crate::shared::control_height(ControlSize::Regular) - 0.5);
     assert!(frame.width <= regular_width());
@@ -138,9 +144,11 @@ fn picking_a_choice_keeps_its_value_says_it_and_closes() {
     let sink = Rc::clone(&seen);
     let mut tree = mounted(
         SelectProps::props()
+            .label("Size")
+            .label_hidden(true)
             .value(value)
             .children(sizes())
-            .on_select(move |size| sink.borrow_mut().push(size))
+            .on_change(move |size| sink.borrow_mut().push(size))
             .build(),
     );
     assert_eq!(said().as_deref(), Some("Small"));
@@ -156,7 +164,14 @@ fn picking_a_choice_keeps_its_value_says_it_and_closes() {
 #[test]
 fn nothing_chosen_shows_the_placeholder_and_says_no_value() {
     let value = signal(None::<Size>);
-    let mut tree = mounted(SelectProps::props().value(value).children(sizes()).build());
+    let mut tree = mounted(
+        SelectProps::props()
+            .label("Size")
+            .label_hidden(true)
+            .value(value)
+            .children(sizes())
+            .build(),
+    );
     assert!(telar::testing::find_text(&tree, "Select"));
     assert_eq!(combobox().value, None);
     tap(&mut tree, drawn(Role::ComboBox)[0]);
@@ -169,6 +184,8 @@ fn nothing_chosen_shows_the_placeholder_and_says_no_value() {
 fn a_value_no_choice_holds_shows_the_placeholder() {
     let _tree = mounted(
         SelectProps::props()
+            .label("Size")
+            .label_hidden(true)
             .value(signal(Some(7)))
             .children(uneven())
             .placeholder("Pick one")
@@ -188,7 +205,14 @@ fn a_disabled_choice_is_passed_over_and_commits_nothing() {
         MarkupCall::call(rows, medium, option)?;
         MarkupCall::call(rows, choice(Size::Large, "Large").build(), option)
     });
-    let mut tree = mounted(SelectProps::props().value(value).children(choices).build());
+    let mut tree = mounted(
+        SelectProps::props()
+            .label("Size")
+            .label_hidden(true)
+            .value(value)
+            .children(choices)
+            .build(),
+    );
     tap(&mut tree, drawn(Role::ComboBox)[0]);
     tap(&mut tree, drawn(Role::Option)[1]);
     assert_eq!(value.get(), Some(Size::Small), "a tap commits nothing");
@@ -210,7 +234,14 @@ fn a_group_heading_is_no_choice_and_names_a_group_around_the_choices_under_it() 
             .build();
         MarkupCall::call(rows, bigger, group)
     });
-    let mut tree = mounted(SelectProps::props().value(value).children(choices).build());
+    let mut tree = mounted(
+        SelectProps::props()
+            .label("Size")
+            .label_hidden(true)
+            .value(value)
+            .children(choices)
+            .build(),
+    );
     tap(&mut tree, drawn(Role::ComboBox)[0]);
     assert!(telar::testing::find_text(&tree, "Bigger"));
     let nodes: Vec<AccessNode> = inspect::snapshot(&tree.commands());
@@ -278,7 +309,14 @@ fn the_select_shows_the_options_written_now() {
         )
     });
     let value = signal(Some(Size::Large));
-    let tree = mounted(SelectProps::props().value(value).children(choices).build());
+    let tree = mounted(
+        SelectProps::props()
+            .label("Size")
+            .label_hidden(true)
+            .value(value)
+            .children(choices)
+            .build(),
+    );
     assert_eq!(said(), None, "no option stands for it yet");
     written.update(|written| written.push((Size::Large, "Large")));
     settle(&tree);
@@ -305,6 +343,8 @@ fn an_option_is_searched_by_its_keywords() {
     let value = signal(None::<Size>);
     let mut tree = mounted(
         SelectProps::props()
+            .label("Size")
+            .label_hidden(true)
             .value(value)
             .search(true)
             .children(choices)
@@ -336,6 +376,8 @@ fn an_option_is_searched_by_its_keywords() {
 fn the_keys_of_a_shut_select_open_it_where_they_say() {
     let mut tree = mounted(
         SelectProps::props()
+            .label("Size")
+            .label_hidden(true)
             .value(signal(Some(Size::Medium)))
             .children(sizes())
             .build(),
@@ -368,7 +410,14 @@ fn the_keys_of_a_shut_select_open_it_where_they_say() {
 #[test]
 fn the_keys_of_an_open_select_move_the_cursor_and_choose_only_when_told() {
     let value = signal(Some(Size::Small));
-    let mut tree = mounted(SelectProps::props().value(value).children(sizes()).build());
+    let mut tree = mounted(
+        SelectProps::props()
+            .label("Size")
+            .label_hidden(true)
+            .value(value)
+            .children(sizes())
+            .build(),
+    );
     telar::focus::focus_next();
     key(&mut tree, NamedKey::ArrowDown);
     key(&mut tree, NamedKey::ArrowDown);
@@ -390,6 +439,8 @@ fn the_control_keeping_the_keyboard_keeps_the_ring_while_the_arrows_walk_the_row
     for (searched, role) in [(true, Role::TextInput), (false, Role::ComboBox)] {
         let mut tree = mounted(
             SelectProps::props()
+                .label("Size")
+                .label_hidden(true)
                 .value(signal(None::<Size>))
                 .search(searched)
                 .children(sizes())
@@ -408,6 +459,8 @@ fn the_control_keeping_the_keyboard_keeps_the_ring_while_the_arrows_walk_the_row
 fn a_searched_select_opened_by_a_press_rings_no_row() {
     let mut tree = mounted(
         SelectProps::props()
+            .label("Size")
+            .label_hidden(true)
             .value(signal(Some(Size::Small)))
             .search(true)
             .children(sizes())
@@ -446,6 +499,8 @@ fn alt_with_down_opens_a_shut_select_and_is_the_only_alt_chord_it_keeps_while_sh
     let was = telar::testing::set_element_capture(true);
     let mut tree = mounted(
         SelectProps::props()
+            .label("Size")
+            .label_hidden(true)
             .value(signal(Some(Size::Small)))
             .children(sizes())
             .build(),
@@ -503,7 +558,14 @@ fn alt_with_down_opens_a_shut_select_and_is_the_only_alt_chord_it_keeps_while_sh
 #[test]
 fn tab_chooses_the_row_under_the_cursor_and_moves_on() {
     let value = signal(Some(Size::Small));
-    let mut tree = mounted(SelectProps::props().value(value).children(sizes()).build());
+    let mut tree = mounted(
+        SelectProps::props()
+            .label("Size")
+            .label_hidden(true)
+            .value(value)
+            .children(sizes())
+            .build(),
+    );
     telar::focus::focus_next();
     let select = combobox().id;
     key(&mut tree, NamedKey::ArrowDown);
@@ -522,7 +584,13 @@ fn tab_chooses_the_row_under_the_cursor_and_moves_on() {
 /// A tap anywhere on the frame opens the list, the caret beside the choice and the padding included.
 #[test]
 fn a_tap_on_the_frame_outside_the_choice_opens_the_list() {
-    let mut tree = mounted(SelectProps::<Size>::props().children(sizes()).build());
+    let mut tree = mounted(
+        SelectProps::<Size>::props()
+            .label("Size")
+            .label_hidden(true)
+            .children(sizes())
+            .build(),
+    );
     let frame = drawn(Role::ComboBox)[0];
     let rects = drawn_rects(&tree);
     let outer = rects
@@ -541,6 +609,8 @@ fn a_tap_on_the_frame_outside_the_choice_opens_the_list() {
 fn a_disabled_select_says_so_and_does_not_open() {
     let mut tree = mounted(
         SelectProps::<Size>::props()
+            .label("Size")
+            .label_hidden(true)
             .children(sizes())
             .disabled(true)
             .build(),
@@ -576,7 +646,15 @@ fn a_select_narrowed_by_its_row_keeps_the_row_s_width_after_a_longer_pick() {
     fresh_layout_runtime();
     assert!(regular_width() > 136.0);
     let value = signal(Some(0usize));
-    let item = select(SelectProps::props().value(value).children(uneven()).build()).unwrap();
+    let item = select(
+        SelectProps::props()
+            .label("Size")
+            .label_hidden(true)
+            .value(value)
+            .children(uneven())
+            .build(),
+    )
+    .unwrap();
     let field_rect = track_layout(item.layout_node()).unwrap();
     let row = telar::new_container(
         LayoutStyle::new()
@@ -611,6 +689,8 @@ fn selects_placed_to_grow_share_a_row_evenly_whatever_they_show() {
         placed(
             select(
                 SelectProps::props()
+                    .label("Size")
+                    .label_hidden(true)
                     .value(signal(Some(held)))
                     .children(uneven())
                     .build(),
@@ -647,7 +727,14 @@ fn a_select_placed_across_a_row_widens_its_frame() {
     fresh_layout_runtime();
     assert!(regular_width() < 300.0);
     let item = placed(
-        select(SelectProps::<Size>::props().children(sizes()).build()).unwrap(),
+        select(
+            SelectProps::<Size>::props()
+                .label("Size")
+                .label_hidden(true)
+                .children(sizes())
+                .build(),
+        )
+        .unwrap(),
         |style| style.width(telar::SizeDimension::Percent(1.0)),
     );
     let field_rect = track_layout(item.layout_node()).unwrap();
@@ -675,6 +762,8 @@ fn a_select_in_a_content_sized_row_takes_its_width_whatever_it_shows() {
     fresh_layout_runtime();
     let item = select(
         SelectProps::props()
+            .label("Size")
+            .label_hidden(true)
             .value(signal(Some(2usize)))
             .children(uneven())
             .build(),
@@ -708,6 +797,8 @@ fn a_tall_list_is_capped_to_the_window_and_follows_the_keyboard() {
     let value = signal(Some(0u32));
     let mut tree = mounted(
         SelectProps::props()
+            .label("Size")
+            .label_hidden(true)
             .value(value)
             .children(numbered(25))
             .build(),
@@ -765,6 +856,8 @@ fn the_frame_is_a_text_input_s_and_amended_by_its_caller() {
     let red = Color::rgba(1.0, 0.0, 0.0, 1.0);
     let item = select(
         SelectProps::<Size>::props()
+            .label("Size")
+            .label_hidden(true)
             .children(sizes())
             .style(Rc::new(move |s: telar::RectStyle| s.with_fill(red)))
             .build(),
@@ -803,6 +896,8 @@ fn the_rows_take_the_list_tokens_height_and_the_chosen_one_the_themes_selection_
     });
     let item = select(
         SelectProps::props()
+            .label("Size")
+            .label_hidden(true)
             .value(signal(Some(Size::Medium)))
             .children(sizes())
             .build(),
@@ -841,6 +936,8 @@ fn a_tone_tints_the_chosen_rows_wash() {
     fresh_layout_runtime();
     let item = select(
         SelectProps::props()
+            .label("Size")
+            .label_hidden(true)
             .value(signal(Some(Size::Medium)))
             .children(sizes())
             .tone(telar::Tone::Accent)
@@ -871,6 +968,8 @@ fn a_tone_tints_the_chosen_rows_wash() {
 fn the_pointer_resting_on_the_end_of_a_long_list_scrolls_it() {
     let mut tree = mounted(
         SelectProps::props()
+            .label("Size")
+            .label_hidden(true)
             .value(signal(Some(0u32)))
             .children(numbered(25))
             .build(),
@@ -907,7 +1006,13 @@ fn the_pointer_resting_on_the_end_of_a_long_list_scrolls_it() {
 /// A press away closes the list as the button goes down, as a menu's does, without waiting for the release.
 #[test]
 fn a_press_away_closes_the_list_as_it_goes_down() {
-    let mut tree = mounted(SelectProps::<Size>::props().children(sizes()).build());
+    let mut tree = mounted(
+        SelectProps::<Size>::props()
+            .label("Size")
+            .label_hidden(true)
+            .children(sizes())
+            .build(),
+    );
     tap(&mut tree, drawn(Role::ComboBox)[0]);
     assert!(is_open());
     route(&mut tree, &press(390.0, 290.0));
@@ -957,31 +1062,30 @@ fn names_of_selects(build: impl FnOnce() -> Vec<Box<dyn LayoutItem>>) -> Vec<Str
         .collect()
 }
 
-/// A box the application named around a select with no label names it, as a label names its field, in place of the placeholder it otherwise goes by; a label of its own it keeps, whatever box is around it.
+/// A select is called by its label, drawn or hidden, and never by its placeholder or by a box the application named around it.
 #[test]
-fn a_named_box_names_a_select_with_no_label_in_place_of_its_placeholder() {
+fn a_select_is_called_by_its_label_whatever_box_is_around_it() {
     use telar::Accessible;
     let wrapped = |select: Box<dyn LayoutItem>| -> Box<dyn LayoutItem> {
         Box::new(
             Container::new(LayoutStyle::new(), vec![select])
                 .unwrap()
-                .a11y_label(|| "Size"),
+                .a11y_label(|| "Options"),
         )
     };
-    let plain = || select(SelectProps::props().children(sizes()).build()).unwrap();
-    let labeled = || {
+    let labeled = |hidden: bool| {
         select(
             SelectProps::props()
-                .children(sizes())
                 .label("Kind")
-                .label_hidden(true)
+                .label_hidden(hidden)
+                .children(sizes())
                 .build(),
         )
         .unwrap()
     };
     assert_eq!(
-        names_of_selects(|| vec![plain(), wrapped(plain()), wrapped(labeled())]),
-        ["Select", "Size", "Kind"]
+        names_of_selects(|| vec![labeled(false), wrapped(labeled(true))]),
+        ["Kind", "Kind"]
     );
 }
 
@@ -1000,6 +1104,8 @@ fn font_size_of(tree: &ComponentList, text: &str) -> Option<f32> {
 fn a_small_select_s_choices_are_drawn_at_its_size_once() {
     let mut tree = mounted(
         SelectProps::props()
+            .label("Size")
+            .label_hidden(true)
             .value(signal(Some(Size::Small)))
             .size(ControlSize::Small)
             .children(sizes())

@@ -55,7 +55,7 @@
 54	26
 55	26
 56	27
-57	27
+57	26
 58	26
 59	26
 60	26
@@ -76,34 +76,33 @@
 75	26
 76	26
 77	26
-78	26
+78	24
 79	24
-80	24
-81	28
-82	29
-83	30
+80	28
+81	29
+82	30
+83	28
 84	28
-85	28
-86	31
+85	31
+86	32
 87	32
 88	32
-89	32
+89	33
 90	33
 91	33
 92	33
 93	33
 94	33
 95	33
-96	33
+96	31
 97	31
-98	31
+98	23
 99	23
-100	23
+100	.
 101	.
-102	.
 
 # verbatim expression spans: rsx[start..end] -> gen[start] `source text`
 753..758	1732	`total`
-907..1039	3494	`|| { busy.set(true); total.set(String::from("…")); spawn_task(|| slow_sum(2_000_000), on_computed(total.clone(), busy.clone())); }`
-1079..1086	3733	`outline`
-1097..1159	3783	`|| { beat.retarget(if beat.get() > 1.0 { 1.0 } else { 1.4 }) }`
+902..1034	3437	`|| { busy.set(true); total.set(String::from("…")); spawn_task(|| slow_sum(2_000_000), on_computed(total.clone(), busy.clone())); }`
+1074..1081	3676	`outline`
+1092..1154	3726	`|| { beat.retarget(if beat.get() > 1.0 { 1.0 } else { 1.4 }) }`

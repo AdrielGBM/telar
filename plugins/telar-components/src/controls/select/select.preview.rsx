@@ -9,7 +9,7 @@ const FORMAT_ERROR: &str = "Choose a format to export";
 A field that opens a list of choices and keeps the one picked. Its choices are `option`s, each named by the `value:` it stands for, in `group`s under a heading where they belong together and with `separator`s between them; an `if` around one leaves it out. A reader hears its label as its name and the choice it holds as its value; the keyboard opens the list and walks it while focus stays on the field.
 
 [preview "Default" args(value:Some("png")) matrix:(mode size)]
-select label:"Format" value:value size:regular label_placement:LabelPlacement::Above disabled:false on_select:(|_| {})
+select label:"Format" value:value size:regular label_placement:LabelPlacement::Above disabled:false on_change:(|_| {})
     option value:"png" label:"PNG"
     option value:"jpg" label:"JPG"
     option value:"svg" label:"SVG"
@@ -25,7 +25,7 @@ canvas.expect_toggled(by_role(Role::Option).named("PNG"), true)?;
 canvas.click(by_role(Role::Option).named("SVG"))?;
 canvas.expect_expanded(format.clone(), false)?;
 canvas.expect_value(format.clone(), "SVG")?;
-canvas.expect_action("on_select", 1)?;
+canvas.expect_action("on_change", 1)?;
 canvas.expect_focused(format.clone())?;
 canvas.press(Key::Char('j'))?;
 canvas.expect_expanded(format.clone(), true)?;
@@ -72,9 +72,9 @@ canvas.expect_expanded(export.clone(), false)?;
 canvas.expect_text("Select")?;
 canvas.click_outside(export)?;
 
-[preview "Groups and hints" matrix:themes]
+[preview "Groups and details" matrix:themes]
 select label:"Blend mode" value:(signal(Some("normal")))
-    option value:"normal" label:"Normal" hint:"Default"
+    option value:"normal" label:"Normal" detail:"Default"
     separator
     group label:"Darken"
         option value:"darken" label:"Darken"
@@ -133,7 +133,7 @@ canvas.expect_text(FORMAT_ERROR)?;
 canvas.click_outside(chosen)?;
 
 [preview "With search" values(font:signal(Some("atlas"))) tags:[stateful] matrix:themes]
-select label:"Font" value:font search on_select:(|_| {})
+select label:"Font" value:font search on_change:(|_| {})
     group label:"Sans serif"
         option value:"atlas" label:"Atlas Sans"
         option value:"harbor" label:"Harbor Grotesk"
@@ -171,7 +171,7 @@ canvas.expect_cursor(by_role(Role::Option).named("Tally Mono"))?;
 canvas.press(Key::Named(NamedKey::Enter))?;
 canvas.expect_expanded(font.clone(), false)?;
 canvas.expect_value(font.clone(), "Tally Mono")?;
-canvas.expect_action("on_select", 1)?;
+canvas.expect_action("on_change", 1)?;
 canvas.expect_focused(font.clone())?;
 canvas.click(font.clone())?;
 canvas.expect_value(field.clone(), "")?;
@@ -184,7 +184,7 @@ canvas.type_text(field.clone(), "marlow")?;
 canvas.press(Key::Named(NamedKey::Tab))?;
 canvas.expect_expanded(font.clone(), false)?;
 canvas.expect_value(font.clone(), "Marlow")?;
-canvas.expect_action("on_select", 2)?;
+canvas.expect_action("on_change", 2)?;
 canvas.click(font.clone())?;
 canvas.press(Key::Named(NamedKey::Escape))?;
 canvas.expect_focused(font.clone())?;

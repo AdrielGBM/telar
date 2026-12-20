@@ -34,9 +34,9 @@ pub struct Props {
     /// The cells in groups, as many in each as each number says, with a dash between one group and the next (`groups:(vec![3, 3])` reads "123–456"). Cannot be set with `length`.
     #[props(some, default)]
     pub groups: Option<Vec<usize>>,
-    /// What was typed, bound both ways. Leaving it out keeps it inside the field, starting empty.
+    /// What was typed, a signal or a part of a value one holds ([`RwSignal::bind`](telar::RwSignal::bind)), bound both ways. `None` (the default) keeps it inside the field, starting empty.
     #[props(some, into, default)]
-    pub value: Option<RwSignal<String>>,
+    pub value: Option<Binding<String>>,
     /// The characters the cells take: digits (the default), or letters and digits.
     #[props(default = Characters::Digits)]
     pub characters: Characters,
@@ -49,6 +49,9 @@ pub struct Props {
     /// Runs with the whole code each time the last empty cell is filled.
     #[props(some, default)]
     pub on_complete: Option<Handler<fn(String)>>,
+    /// Fires with the whole code each time the person changes it, by typing, deleting or pasting.
+    #[props(some, default)]
+    pub on_change: Option<Handler<fn(String)>>,
     /// How large the cells and their characters are drawn.
     #[props(default)]
     pub size: ControlSize,
@@ -69,7 +72,14 @@ let cells: Vec<Vec<usize>> = groups
         group
     })
     .collect();
-let value = props.value.unwrap_or_else(|| signal(String::new()));
+let value: Binding<String> = props
+    .value
+    .clone()
+    .unwrap_or_else(|| signal(String::new()).into());
+let value = match props.on_change.clone() {
+    Some(on_change) => value.on_set(move |code: &String| on_change.run(code.clone())),
+    None => value,
+};
 let line: RwSignal<Option<FocusId>> = signal(None);
 let field = use_membership::<FieldContext>();
 let group = use_membership::<FieldGroupContext>();
@@ -77,10 +87,15 @@ let disabled: Rc<dyn Fn() -> bool> = {
     let (own, group) = (props.disabled.clone(), group.clone());
     Rc::new(move || own.get() || group.as_ref().is_some_and(FieldGroupContext::disabled))
 };
-let filled = move || value.with(|code| code.chars().count());
+let filled = {
+    let value = value.clone();
+    move || value.with(|code| code.chars().count())
+};
 if let Some(field) = &field {
-    field.missing_when(MissingValue::Text, move || filled() == 0);
+    let empty = filled.clone();
+    field.missing_when(MissingValue::Text, move || empty() == 0);
     let characters = props.characters;
+    let filled = filled.clone();
     field.unfinished_when(move || {
         let count = filled();
         (count > 0 && count < length).then(|| {
@@ -108,7 +123,8 @@ let described = {
 };
 let submit = use_membership::<FormContext>().map(|form| Handler::from(move || form.submit()));
 effect({
-    let on_complete = props.on_complete.clone();
+    let (on_complete, value, filled) =
+        (props.on_complete.clone(), value.clone(), filled.clone());
     let was = std::cell::Cell::new(filled());
     move || {
         let now = filled();
@@ -134,7 +150,7 @@ let active = move |cell: usize| {
     }
 };
 let shown = {
-    let masked = props.masked;
+    let (masked, value) = (props.masked, value.clone());
     move |cell: usize| {
         value
             .with(|code| code.chars().nth(cell))
@@ -144,19 +160,22 @@ let shown = {
             })
     }
 };
-let pick = move |cell: usize| {
-    let Some(id) = line.peek() else {
-        return;
-    };
-    focus::request_from_pointer(id);
-    let at = cell.min(value.peek().chars().count());
-    focus::perform(
-        id,
-        AccessAction::SetSelection(TextSelection {
-            anchor: at,
-            focus: at,
-        }),
-    );
+let pick: Rc<dyn Fn(usize)> = {
+    let value = value.clone();
+    Rc::new(move |cell: usize| {
+        let Some(id) = line.peek() else {
+            return;
+        };
+        focus::request_from_pointer(id);
+        let at = cell.min(value.peek_with(|code| code.chars().count()));
+        focus::perform(
+            id,
+            AccessAction::SetSelection(TextSelection {
+                anchor: at,
+                focus: at,
+            }),
+        );
+    })
 };
 let edge_ink = {
     let (disabled, invalid) = (Rc::clone(&disabled), Rc::clone(&invalid));
@@ -182,7 +201,7 @@ captioned size:size label:caption placement:LabelPlacement::Above required:capti
                 on_submit:submit
                 described:(described()) invalid:(invalid()) required:(required())
         row gap:(shared::gap_sm(size)) align:center a11y:hidden
-                on_press:({ let disabled = Rc::clone(&disabled); move || if !disabled() { pick(length) } })
+                on_press:({ let (disabled, pick) = (Rc::clone(&disabled), Rc::clone(&pick)); move || if !disabled() { pick(length) } })
             for (at, group) in cells.clone().into_iter().enumerate()
                 if at > 0
                     text "–" color:(shared::muted())
@@ -194,6 +213,6 @@ captioned size:size label:caption placement:LabelPlacement::Above required:capti
                                 stroke_width:($tokens.border_width()) radius:($tokens.radius())
                                 frames_focus_of:(if active(cell) { line.get() } else { None })
                                 color:(if disabled() { shared::muted() } else { $text.ink })
-                                on_press:({ let disabled = Rc::clone(&disabled); move || if !disabled() { pick(cell) } })
+                                on_press:({ let (disabled, pick) = (Rc::clone(&disabled), Rc::clone(&pick)); move || if !disabled() { pick(cell) } })
                             if let Some(c) = shown(cell)
                                 text "{c}" grow:1 text_align:center

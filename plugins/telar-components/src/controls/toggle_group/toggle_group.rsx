@@ -1,51 +1,18 @@
 [logic]
-use std::cell::RefCell;
 use std::rc::Rc;
 
 use crate::forms::field::context::{FieldContext, MissingValue};
 use crate::forms::field_group::context::FieldGroupContext;
 use crate::layout::joined::joined::JoinedContext;
-use crate::{LabelPlacement, shared};
+use crate::{LabelPlacement, Selection, shared};
 use telar::{
     Axis, Binding, ControlSize, Handler, ItemCursor, Membership, NodeId, RectStyle,
-    StyledContainer, Variant, focus::Role, on_cleanup, use_membership,
+    StyledContainer, Variant, focus::Role, use_membership,
 };
-
-/// What a [`toggle_group`] holds pressed: one of its items or none, or any number of them.
-///
-/// Set from the signal itself, `.value(chosen)`: an `RwSignal<Option<T>>` makes a group of one, an `RwSignal<Vec<T>>` a group of several, so what the signal can hold is what the group lets be pressed.
-pub enum Pressed<T: 'static> {
-    /// One item at a time, `None` while none is: pressing another releases it, and pressing it again releases it too.
-    One(RwSignal<Option<T>>),
-    /// Any number of items, held in the order the group draws them.
-    Several(RwSignal<Vec<T>>),
-}
-
-impl<T> Clone for Pressed<T> {
-    fn clone(&self) -> Self {
-        match *self {
-            Self::One(signal) => Self::One(signal),
-            Self::Several(signal) => Self::Several(signal),
-        }
-    }
-}
-
-impl<T> From<RwSignal<Option<T>>> for Pressed<T> {
-    fn from(signal: RwSignal<Option<T>>) -> Self {
-        Self::One(signal)
-    }
-}
-
-impl<T> From<RwSignal<Vec<T>>> for Pressed<T> {
-    fn from(signal: RwSignal<Vec<T>>) -> Self {
-        Self::Several(signal)
-    }
-}
 
 /// What an item learns from the [`toggle_group`] it is built in: whether its value is pressed, and how the group draws its items unless the item says otherwise.
 pub(crate) struct Group<T: 'static> {
-    pressed: Pressed<T>,
-    order: RefCell<Vec<T>>,
+    pressed: Selection<T>,
     pub(crate) size: ControlSize,
     pub(crate) tone: Reactive<Tone>,
     pub(crate) variant: Variant,
@@ -65,45 +32,9 @@ impl<T> Clone for ToggleGroupContext<T> {
 }
 
 impl<T: Clone + PartialEq + 'static> ToggleGroupContext<T> {
-    /// Counts `value` among the items in the order they are built, until the item is cleaned up, so several pressed values are held in that order.
-    pub(crate) fn join(&self, value: &T) {
-        self.0.order.borrow_mut().push(value.clone());
-        let (group, value) = (Rc::clone(&self.0), value.clone());
-        on_cleanup(move || {
-            let mut order = group.order.borrow_mut();
-            if let Some(at) = order.iter().position(|held| *held == value) {
-                order.remove(at);
-            }
-        });
-    }
-
     /// Whether `value` is pressed, as a state a button reads and writes: writing it presses or releases `value`.
     pub(crate) fn binding(&self, value: T) -> Binding<bool> {
-        match self.0.pressed {
-            Pressed::One(signal) => {
-                let held = value.clone();
-                signal.bind(
-                    move |pressed| pressed.as_ref() == Some(&held),
-                    move |pressed, on| *pressed = on.then(|| value.clone()),
-                )
-            }
-            Pressed::Several(signal) => {
-                let held = value.clone();
-                let group = Rc::clone(&self.0);
-                signal.bind(
-                    move |pressed| pressed.contains(&held),
-                    move |pressed, on| {
-                        pressed.retain(|other| *other != value);
-                        if on {
-                            pressed.push(value.clone());
-                            let order = group.order.borrow();
-                            pressed
-                                .sort_by_key(|other| order.iter().position(|it| it == other));
-                        }
-                    },
-                )
-            }
-        }
+        self.0.pressed.clone().holds(value)
     }
 }
 
@@ -113,11 +44,11 @@ impl<T: Clone + PartialEq + 'static> ToggleGroupContext<T> {
 ///
 /// Inside a [`field`](crate::field), it is described by the field's description and errors, and announced invalid while there is an error. Inside a [`field_group`](crate::field_group), it is disabled while the group is.
 pub struct Props<T: Clone + PartialEq + 'static> {
-    /// What is pressed: an `RwSignal<Option<T>>` for a group of one, an `RwSignal<Vec<T>>` for a group of several. Leaving it out makes a group of one that keeps its own state, starting with none pressed.
+    /// What is pressed, bound as a [`Selection`]: one item or none (an `RwSignal<Option<T>>`), or any number of them (an `RwSignal<Vec<T>>`, held in the order they were pressed); the active row a [`Selection::Many`] may bind is not used by a group. `None` (the default) is a group of one that keeps its own state, starting with none pressed.
     #[props(some, into, default)]
-    pub value: Option<Pressed<T>>,
-    /// A small caption stacked above the items, and what a reader calls the group; omitted entirely, with no extra row, when empty.
-    #[props(into, default)]
+    pub value: Option<Selection<T>>,
+    /// A small caption stacked above the items, and what a reader calls the group. With `label_hidden` it is not drawn and still names the group.
+    #[props(into)]
     pub label: Reactive<String>,
     /// Where the caption stands: above the items (the default) or beside them, at their start.
     #[props(default)]
@@ -173,11 +104,7 @@ let unavailable: Rc<dyn Fn() -> bool> = {
     })
 };
 let context = ToggleGroupContext(Rc::new(Group {
-    pressed: props
-        .value
-        .clone()
-        .unwrap_or_else(|| Pressed::One(signal(None))),
-    order: RefCell::new(Vec::new()),
+    pressed: props.value.clone().unwrap_or_else(|| signal(None).into()),
     size,
     tone: props.tone.clone(),
     variant: props.variant,
@@ -188,8 +115,8 @@ let context = ToggleGroupContext(Rc::new(Group {
 if let Some(field) = &field {
     let pressed = context.0.pressed.clone();
     field.missing_when(MissingValue::Choice, move || match &pressed {
-        Pressed::One(one) => one.with(Option::is_none),
-        Pressed::Several(several) => several.with(Vec::is_empty),
+        Selection::One(one) => one.with(Option::is_none),
+        Selection::Many { rows, .. } => rows.with(Vec::is_empty),
     });
 }
 let node: RwSignal<Option<NodeId>> = signal(None);
