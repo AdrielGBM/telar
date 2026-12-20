@@ -6,8 +6,10 @@ element group
       element group
         element group
           element group
-            matrix 1,0,0,1,250,273
-              text 0,1 301x14.28 "Departure" size=11.9 family=sans-serif weight=400 color=#616680ff lang=en
+            element group
+              matrix 1,0,0,1,250,273
+                text 0,1 56.44x14.28 "Departure" size=11.9 family=sans-serif weight=400 color=#616680ff lang=en
+              end
             end
           end
           element group

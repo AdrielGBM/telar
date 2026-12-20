@@ -6,8 +6,10 @@ element group
       element group
         element group
           element group
-            matrix 1,0,0,1,56,9
-              text 0,1 168x14.28 "Sides" size=11.9 family=sans-serif weight=400 color=#616680ff lang=en
+            element group
+              matrix 1,0,0,1,56,9
+                text 0,1 31.03x14.28 "Sides" size=11.9 family=sans-serif weight=400 color=#616680ff lang=en
+              end
             end
           end
           element group

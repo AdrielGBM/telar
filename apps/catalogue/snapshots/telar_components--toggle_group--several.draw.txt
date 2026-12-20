@@ -6,8 +6,10 @@ element group
       element group
         element group
           element group
-            matrix 1,0,0,1,302,273
-              text 0,1 196.94x14.28 "Text style" size=11.9 family=sans-serif weight=400 color=#616680ff lang=en
+            element group
+              matrix 1,0,0,1,302,273
+                text 0,1 54.38x14.28 "Text style" size=11.9 family=sans-serif weight=400 color=#616680ff lang=en
+              end
             end
           end
           element group

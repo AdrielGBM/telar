@@ -6,8 +6,10 @@ element group
       element group
         element group
           element group
-            matrix 1,0,0,1,297,267
-              text 0,2 206.73x16.07 "Align" size=13.39 family=sans-serif weight=400 color=#616680ff lang=en
+            element group
+              matrix 1,0,0,1,297,267
+                text 0,2 31.84x16.07 "Align" size=13.39 family=sans-serif weight=400 color=#616680ff lang=en
+              end
             end
           end
           element group

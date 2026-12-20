@@ -6,8 +6,10 @@ element group
       element group
         element group
           element group
-            matrix 1,0,0,1,272,153
-              text 0,1 257x12.5 "Accent" size=10.41 family=sans-serif weight=400 color=#99a1b8ff lang=en
+            element group
+              matrix 1,0,0,1,272,153
+                text 0,1 34.72x12.5 "Accent" size=10.41 family=sans-serif weight=400 color=#99a1b8ff lang=en
+              end
             end
           end
           element namedgroup

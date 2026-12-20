@@ -6,8 +6,10 @@ element group
       element group
         element group
           element group
-            matrix 1,0,0,1,309,273
-              text 0,1 182x14.28 "Blend mode" size=11.9 family=sans-serif weight=400 color=#99a1b8ff lang=en
+            element group
+              matrix 1,0,0,1,309,273
+                text 0,1 67.06x14.28 "Blend mode" size=11.9 family=sans-serif weight=400 color=#99a1b8ff lang=en
+              end
             end
           end
           element group

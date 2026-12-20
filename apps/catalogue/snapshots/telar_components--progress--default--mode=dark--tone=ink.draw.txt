@@ -7,8 +7,10 @@ element group
         element progressbar
           element group
             element group
-              matrix 1,0,0,1,288,285
-                text 0,1 224x14.28 "Progress" size=11.9 family=sans-serif weight=400 color=#99a1b8ff lang=en
+              element group
+                matrix 1,0,0,1,288,285
+                  text 0,1 50.11x14.28 "Progress" size=11.9 family=sans-serif weight=400 color=#99a1b8ff lang=en
+                end
               end
             end
             element group

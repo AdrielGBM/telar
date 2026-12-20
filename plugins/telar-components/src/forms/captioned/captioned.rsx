@@ -157,7 +157,8 @@ if marked
         text "{mark()}" font_size:(size.text_scale() * shared::CAPTION_RATIO)em color:(shared::error_ink())
                 height:(caption_line()) shown:(marking()) a11y:hidden
 else
-    view caption
+    row
+        view caption
 
 [view "caption"]
 text "{$props.label}" font_size:(size.text_scale() * shared::CAPTION_RATIO)em color:(shared::muted()) height:(caption_line())

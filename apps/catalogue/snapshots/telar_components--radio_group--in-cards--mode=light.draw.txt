@@ -6,8 +6,10 @@ element group
       element group
         element group
           element group
-            matrix 1,0,0,1,120,246
-              text 0,2 560x14.28 "Format" size=11.9 family=sans-serif weight=400 color=#616680ff lang=en
+            element group
+              matrix 1,0,0,1,120,246
+                text 0,2 39.36x14.28 "Format" size=11.9 family=sans-serif weight=400 color=#616680ff lang=en
+              end
             end
           end
           element radiogroup

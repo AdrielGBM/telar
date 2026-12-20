@@ -415,3 +415,44 @@ fn a_bar_in_a_narrower_column_is_no_wider_than_it() {
     };
     assert_eq!(track.width, 80.0);
 }
+
+/// Which edges of the track the caption "Upload" touches on a surface reading `direction`: its left, its right.
+fn caption_touches(direction: Direction) -> (bool, bool) {
+    telar::set_direction(direction);
+    let tree = named_bar(0.4, false);
+    let mut track = None;
+    let mut caption = None;
+    telar::for_each_with_matrix(&tree.commands(), |command, matrix| match command {
+        telar::DrawCommand::Rect { rect, .. } if track.is_none() => {
+            track = Some(telar::transform_clip_rect(matrix, *rect));
+        }
+        telar::DrawCommand::Text { text, rect, .. } if text.as_ref() == "Upload" => {
+            caption = Some(telar::transform_clip_rect(matrix, *rect));
+        }
+        _ => {}
+    });
+    telar::set_direction(Direction::Ltr);
+    let (track, caption) = (
+        track.expect("the track is drawn"),
+        caption.expect("the caption is drawn"),
+    );
+    let near = |a: f32, b: f32| (a - b).abs() < 0.5;
+    (
+        near(caption.x, track.x),
+        near(caption.x + caption.width, track.x + track.width),
+    )
+}
+
+#[test]
+fn the_caption_stands_at_the_inline_start_of_the_bar() {
+    assert_eq!(
+        caption_touches(Direction::Ltr),
+        (true, false),
+        "at the left on a left-to-right surface"
+    );
+    assert_eq!(
+        caption_touches(Direction::Rtl),
+        (false, true),
+        "at the right on a right-to-left one"
+    );
+}
