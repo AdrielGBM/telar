@@ -303,6 +303,16 @@ fn say_what_it_holds(ak: &mut Node, nodes: &[AccessNode], children: &[Vec<usize>
                 .unwrap_or(0);
             ak.set_column_count(columns);
         }
+        Role::TreeGrid => {
+            let columns = held
+                .iter()
+                .copied()
+                .filter(|&child| nodes[child].role == Role::TreeRow)
+                .map(|row| cells_of(nodes, children, row).count())
+                .max()
+                .unwrap_or(0);
+            ak.set_column_count(columns);
+        }
         Role::Row if node.position.is_none() => {
             if let Some(row) = row_index(nodes, children, index) {
                 ak.set_row_index(row);
@@ -467,6 +477,8 @@ fn role_of(role: &Role) -> AkRole {
         Role::ProgressBar => AkRole::ProgressIndicator,
         Role::Tree => AkRole::Tree,
         Role::TreeItem => AkRole::TreeItem,
+        Role::TreeGrid => AkRole::TreeGrid,
+        Role::TreeRow => AkRole::Row,
         Role::Grid => AkRole::Grid,
         Role::Table => AkRole::Table,
         Role::Row => AkRole::Row,

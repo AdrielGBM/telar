@@ -12,7 +12,7 @@ use telar::{
 };
 
 use crate::layout::list::list::ListTokens;
-use crate::layout::list::list_box::{Host, Options, Picking};
+use crate::layout::list::list_box::{Host, Options, Picking, Shape};
 use crate::shared;
 use crate::shared::collection::{CollectionState, Ends, KeyboardOn};
 use crate::shared::declared_rows::RowCollection;
@@ -247,7 +247,7 @@ pub(crate) fn steer<T: RowKey>(options: &Options<T>, key: &Key) -> bool {
     let at = options
         .state
         .cursor()
-        .and_then(|cursor| rows.position(&cursor));
+        .and_then(|cursor| rows.position(&cursor.row));
     let typing_ahead = options.state.query().is_none();
     let target = match key {
         Key::Named(NamedKey::ArrowDown) => rows.step(at, true, Ends::Wrap),
@@ -401,6 +401,7 @@ pub(crate) fn drop_list<T: RowKey>(
                             create: create.clone(),
                         }),
                         tone.clone(),
+                        Shape::Options,
                     );
                     let rows = options.rows()?;
                     let Beside { search, keyboard } = beside(&options, row_height, list)?;

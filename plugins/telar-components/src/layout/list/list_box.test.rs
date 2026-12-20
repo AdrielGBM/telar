@@ -67,6 +67,16 @@ impl Mounted {
     }
 
     fn mount(rows: Vec<Declared>, height: f32, selection: Selection<String>) -> Self {
+        Self::declared(rows, height, selection, looped)
+    }
+
+    /// A list choosing as `selection` says of the rows `declare` makes of what `rows` reads, the whole of a box 240 by `height`.
+    fn declared(
+        rows: Vec<Declared>,
+        height: f32,
+        selection: Selection<String>,
+        declare: fn(RwSignal<Vec<Declared>>) -> Rows<String>,
+    ) -> Self {
         crate::test_support::fresh_layout_runtime();
         telar::focus::clear();
         let rows = signal(rows);
@@ -75,7 +85,7 @@ impl Mounted {
         let tree = telar::testing::scoped(|| {
             let built = list(
                 ListProps::props()
-                    .children(looped(rows))
+                    .children(declare(rows))
                     .selection(selection.clone())
                     .on_change(move |rows| sink.borrow_mut().push(rows))
                     .label("Fruit")
@@ -104,8 +114,8 @@ impl Mounted {
     fn list(&self) -> telar::focus::Exposed {
         telar::focus::exposed()
             .into_iter()
-            .find(|exposed| exposed.role == Role::ListBox)
-            .expect("a list box")
+            .find(|exposed| matches!(exposed.role, Role::ListBox | Role::Grid))
+            .expect("a list box or a grid")
     }
 
     fn settle(&self) {
@@ -147,7 +157,7 @@ impl Mounted {
         let nodes = self.read();
         let row = nodes
             .iter()
-            .find(|node| node.role == Role::ListBox)?
+            .find(|node| matches!(node.role, Role::ListBox | Role::Grid))?
             .active_descendant?;
         nodes
             .iter()
@@ -1092,4 +1102,177 @@ fn a_row_of_a_list_in_a_disabled_collapsible_s_trigger_is_disabled() {
     assert!(!said.enabled);
     assert_eq!(said.has_popup, None);
     assert_eq!(said.expanded, Some(false));
+}
+
+/// The rows `source` reads, each holding a button that removes it from `source`, but Cherry, which holds none.
+fn removable(source: RwSignal<Vec<Declared>>) -> Rows<String> {
+    telar::markup(move |rows| {
+        MarkupEach::each(
+            rows,
+            move || source.get(),
+            |(key, _, _)| key.clone(),
+            move |rows, (key, label, disabled)| {
+                let remove = (key != "cherry").then(|| {
+                    let name = format!("Remove {label}");
+                    telar::Children::one(move || {
+                        let key = key.clone();
+                        crate::button(
+                            crate::ButtonProps::props()
+                                .label(name.clone())
+                                .on_press(move || {
+                                    source.update(|rows| rows.retain(|(kept, _, _)| *kept != key))
+                                })
+                                .build(),
+                        )
+                    })
+                });
+                let row = ItemProps::props()
+                    .label(label)
+                    .disabled(disabled)
+                    .action(remove.unwrap_or_default())
+                    .build();
+                MarkupCall::call(rows, row, item)
+            },
+            0.0,
+        )
+    })
+}
+
+fn acting() -> Mounted {
+    Mounted::declared(fruit(), 300.0, Selection::from(signal(None)), removable).focus()
+}
+
+/// A cell of a grid as a reader finds it: its role, its name, and the role and name of each node it holds.
+type ReadCell = (Role, String, Vec<(Role, String)>);
+
+/// What each row of the grid holds, as a reader steps into it: its name and its cells.
+fn cells(nodes: &[AccessNode]) -> Vec<(String, Vec<ReadCell>)> {
+    let held = |at: usize| {
+        nodes
+            .iter()
+            .enumerate()
+            .filter(move |(_, node)| node.parent == Some(at))
+    };
+    let grid = nodes
+        .iter()
+        .position(|node| node.role == Role::Grid)
+        .expect("a grid");
+    held(grid)
+        .map(|(row, node)| {
+            assert_eq!(node.role, Role::Row, "a grid holds rows");
+            let cells = held(row)
+                .map(|(cell, node)| {
+                    let inside = held(cell)
+                        .map(|(_, node)| (node.role.clone(), node.name.clone()))
+                        .collect();
+                    (node.role.clone(), node.name.clone(), inside)
+                })
+                .collect();
+            (node.name.clone(), cells)
+        })
+        .collect()
+}
+
+/// A list a row of which holds an action is a grid: each row a row of the cell its item names and the cell holding its action, no option left inside.
+#[test]
+fn a_list_holding_an_action_is_a_grid_of_a_cell_and_an_action_per_row() {
+    let mounted = acting();
+    let nodes = mounted.read();
+    assert!(nodes.iter().all(|node| node.role != Role::Option));
+    assert!(
+        nodes
+            .iter()
+            .any(|node| node.role == Role::Grid && node.name == "Fruit")
+    );
+    let named = |name: &str| (Role::GridCell, name.to_string(), Vec::new());
+    let action = |name: &str| {
+        (
+            Role::GridCell,
+            name.to_string(),
+            vec![(Role::Button, name.to_string())],
+        )
+    };
+    assert_eq!(
+        cells(&nodes),
+        [
+            ("Apple".into(), vec![named("Apple"), action("Remove Apple")]),
+            (
+                "Banana".into(),
+                vec![named("Banana"), action("Remove Banana")]
+            ),
+            (
+                "Blueberry".into(),
+                vec![named("Blueberry"), action("Remove Blueberry")]
+            ),
+            ("Cherry".into(), vec![named("Cherry")]),
+        ]
+    );
+    let row = nodes
+        .iter()
+        .find(|node| node.role == Role::Row && node.name == "Blueberry")
+        .expect("a row");
+    let place = row.position.map(|p| (p.position.get(), p.size.get()));
+    assert_eq!(place, Some((3, 4)));
+}
+
+/// The grid is the one Tab stop: the arrows walk a row's cells and its rows, the cursor resting on an action's control, which Enter presses without choosing its row; a row with no action keeps the cursor on its own cell.
+#[test]
+fn the_arrows_reach_a_row_s_action_and_enter_presses_it_without_choosing_the_row() {
+    let mut mounted = acting();
+    let grid = mounted.list().id;
+    let stops: Vec<Role> = telar::focus::tab_order()
+        .into_iter()
+        .map(|stop| stop.role)
+        .collect();
+    assert_eq!(stops, [Role::Grid], "an action is no Tab stop of its own");
+    assert_eq!(mounted.pointed().as_deref(), Some("Apple"));
+    mounted.key(NamedKey::ArrowRight);
+    assert_eq!(mounted.pointed().as_deref(), Some("Remove Apple"));
+    mounted.key(NamedKey::ArrowDown);
+    assert_eq!(
+        mounted.pointed().as_deref(),
+        Some("Remove Blueberry"),
+        "a disabled row is passed over"
+    );
+    mounted.key(NamedKey::Enter);
+    assert_eq!(mounted.rows.get().len(), 3, "Enter pressed the action");
+    assert!(mounted.chosen().is_empty());
+    assert!(mounted.heard.borrow().is_empty());
+    assert_eq!(telar::focus::current(), Some(grid));
+    assert_eq!(
+        mounted.pointed().as_deref(),
+        Some("Cherry"),
+        "the cursor goes on to the next row, which holds no action"
+    );
+    mounted.key(NamedKey::ArrowRight);
+    assert_eq!(
+        mounted.pointed().as_deref(),
+        Some("Apple"),
+        "a row ends at its own cell"
+    );
+    mounted.key(NamedKey::ArrowLeft);
+    assert_eq!(mounted.pointed().as_deref(), Some("Cherry"));
+    mounted.key(NamedKey::Space);
+    assert_eq!(mounted.chosen(), ["cherry"]);
+    assert_eq!(*mounted.heard.borrow(), [vec!["cherry".to_string()]]);
+}
+
+/// A press on an action, from a pointer or a reader, does what its control does and chooses nothing.
+#[test]
+fn pressing_an_action_chooses_nothing() {
+    let mut mounted = acting();
+    let remove = mounted
+        .read()
+        .into_iter()
+        .find(|node| node.role == Role::Button && node.name == "Remove Apple")
+        .expect("Apple's action");
+    let (x, y) = telar::testing::center(remove.rect);
+    mounted.send(telar::testing::press(x, y));
+    mounted.send(telar::testing::release(x, y));
+    assert!(
+        mounted.rows.get().iter().all(|(key, _, _)| key != "apple"),
+        "the press removed Apple"
+    );
+    assert!(mounted.chosen().is_empty());
+    assert!(mounted.heard.borrow().is_empty());
 }

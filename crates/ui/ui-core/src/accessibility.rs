@@ -477,6 +477,7 @@ impl Drawn {
             | Role::ListBox
             | Role::Tree
             | Role::Grid
+            | Role::TreeGrid
             | Role::Table
             | Role::Menu
             | Role::Toolbar
@@ -517,8 +518,10 @@ fn holds_structure(role: &Role) -> bool {
             | Role::ListBox
             | Role::Tree
             | Role::Grid
+            | Role::TreeGrid
             | Role::Table
             | Role::Row
+            | Role::TreeRow
             | Role::Toolbar
             | Role::List
             | Role::Dialog
@@ -549,9 +552,12 @@ fn described(own: Option<String>, by: Option<String>) -> Option<String> {
     }
 }
 
-/// Whether a box given no name is named by what it holds, as a document's `<h2>` or `<td>` is by its content: a heading, read as one node of its role and level rather than as the plain text it holds, and a cell of a table or a column's header that is no control, read as the words it shows. Its name is what a browser reads in the element a document makes of it, each thing in draw order: the words drawn outside every control; a control's own name, or the value of a control a reader is told as one ([`said_inside_a_name`]); a heading inside it by that heading's name; and a named box by its name, or a progress bar by its value, in place of what it holds. A box with no role of its own read as its name in place of the words it draws ([`Role::name_replaces_content`]) still lets through the controls and the named boxes inside it, as a document says its name as text there and keeps its controls; and a box given no name that a browser does not look into ([`closes_a_name`]) adds nothing of what it holds. A control stays a node of its own inside it, with its own role and name.
+/// Whether a box given no name is named by what it holds, as a document's `<h2>` or `<td>` is by its content: a heading, read as one node of its role and level rather than as the plain text it holds, and a cell of a table, walked as a grid or not, or a column's header that is no control, read as the words it shows. Its name is what a browser reads in the element a document makes of it, each thing in draw order: the words drawn outside every control; a control's own name, or the value of a control a reader is told as one ([`said_inside_a_name`]); a heading inside it by that heading's name; and a named box by its name, or a progress bar by its value, in place of what it holds. A box with no role of its own read as its name in place of the words it draws ([`Role::name_replaces_content`]) still lets through the controls and the named boxes inside it, as a document says its name as text there and keeps its controls; and a box given no name that a browser does not look into ([`closes_a_name`]) adds nothing of what it holds. A control stays a node of its own inside it, with its own role and name.
 fn is_named_by_content(role: &Role) -> bool {
-    matches!(role, Role::Heading(_) | Role::Cell | Role::ColumnHeader)
+    matches!(
+        role,
+        Role::Heading(_) | Role::Cell | Role::GridCell | Role::ColumnHeader
+    )
 }
 
 /// Whether a box of this role given no name keeps what it holds out of the name of a box [named by its content](is_named_by_content), as a browser does not look inside the element a document makes of it there: a landmark, a form, an article, a group of controls under one name, a structure a person steps into, a row, a live region, a progress bar or a rule. A browser does look inside the closing landmark, which a document writes as `<footer>`, a section with no name, a list and its items.
@@ -575,8 +581,10 @@ fn closes_a_name(role: &Role) -> bool {
             | Role::ListBox
             | Role::Tree
             | Role::Grid
+            | Role::TreeGrid
             | Role::Table
             | Role::Row
+            | Role::TreeRow
             | Role::Toolbar
             | Role::Status
             | Role::Log

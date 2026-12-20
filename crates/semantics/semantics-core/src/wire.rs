@@ -75,6 +75,8 @@ wire_enum!(Role {
     EditableComboBox = 54,
     Table = 55,
     Cell = 56,
+    TreeGrid = 57,
+    TreeRow = 58,
 });
 wire_enum!(HeadingLevel {
     One = 1,

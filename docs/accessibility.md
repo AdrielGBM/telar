@@ -626,11 +626,11 @@ changes, such as the header row of a table; in a view, `positioned:` reads it as
 
 | Role | Browser, document (`web-dom`) | Desktop | Terminal reading |
 | --- | --- | --- | --- |
-| `treeitem`, `listitem` | `aria-level`, `aria-posinset`, `aria-setsize` | AccessKit level and position in set, from zero | `level 2, 3 of 7` |
+| `treeitem`, `listitem`, a `treegrid`'s `row` | `aria-level`, `aria-posinset`, `aria-setsize` | AccessKit level and position in set, from zero | `level 2, 3 of 7` |
 | `option`, `menuitem`, `menuitemcheckbox`, `menuitemradio`, `radio`, `tab`, `article` | `aria-posinset`, `aria-setsize` | Position in set, and the set's size on the node holding it | `3 of 7` |
-| `row` | `aria-rowindex`, and the `grid` or `table` it is in `aria-rowcount`: the row's `size`, its header row included | Row index, and the grid or table it is in its row count | `1 of 501` |
+| `row` of a `grid` or a `table` | `aria-rowindex`, and the `grid` or `table` it is in `aria-rowcount`: the row's `size`, its header row included | Row index, and the grid or table it is in its row count | `1 of 501` |
 
-Any other role says none of them. `tree_view` says it for its rows, `list` for its options, `table`
+Any other role says none of them. `tree_view` says it for its rows, `list` for its options or its grid's rows, `table`
 for its rows, its header row first, and `code_view` for its lines, a list whose items are its rows.
 
 A `group` with a `label` in a `list`, a `select`, a `combobox`, a `menu`, a `context_menu` or the `command_menu` is
@@ -725,6 +725,26 @@ its own, and the header says which way the rows are sorted (`aria-sort`) though 
 | Desktop | AccessKit `Table`, its rows and `Cell`s, with the row and column counts and indexes a grid has. |
 | Terminal | `Plans, table`, then each row's cells by their words. |
 
+## Rows that hold an action
+
+A row a person chooses holds nothing else a reader can press: an `option` or a `treeitem` takes no control inside it.
+So a `list` any of whose items holds an `action`, and a `tree_view` handed one, are grids instead, decided by what
+the caller hands them as a `table`'s role is. A list's grid is a `grid` of `row`s, a tree's a `treegrid` of `row`s
+that say their level, their place and whether they are open, as its items would. Each row holds a `gridcell` named
+by the row's label, which the cursor chooses the row from (holding the link of an item with a `to`, and a tree's
+checkbox, a `checkbox` there since a grid's row carries no check), then a `gridcell` around the action, named by it
+as a `<td>` is by what it holds. The grid stays the one Tab stop: the cursor walks onto the action itself, so a
+reader hears it by its own role and name, and Enter or Space presses it without choosing the row, as a press
+anywhere on its cell does. Left and Right walk across a row, a tree's opening and shutting its branches from the
+node's cell first; Home and End go to the row's first and last cell, and with Ctrl or Command to the first and last
+row, as in a table walked as a grid. A list's grid shows no group around its rows: a grid holds only rows, so its
+headings are drawn and not heard.
+
+| Target | A list holding an action, a tree handed one |
+| --- | --- |
+| Browser, document (`web-dom`) | `role="grid"` or `role="treegrid"`, rows `role="row"` (a tree grid's with `aria-level`, `aria-posinset`, `aria-setsize` and `aria-expanded`), cells `role="gridcell"`, and `aria-activedescendant` on the action's own control while the cursor is on it. |
+| Desktop | AccessKit `Grid` or `TreeGrid`, its `Row`s and `GridCell`s. |
+| Terminal | `Libraries, grid`, then `Brand kit, row`, holding `Brand kit, gridcell` and `Remove Brand kit, gridcell` around `Remove Brand kit, button`. |
 ## Regions that scroll
 
 A scroll area whose content overflows and holds nothing the keyboard can stop on (a dialog's long text, a log,
@@ -925,19 +945,19 @@ tree listed in reading order: each `AccessNode` names the node it sits in by `pa
 before that node's next sibling, so reading the list in order is reading the tree depth first. A node sits in the
 nearest box around it, along the frame's element nesting, that is a node itself: a control, a box the application
 named, a box that says where it sits, or a box given no name whose role is a structure — a `tablist`, `tabpanel`, `radiogroup`,
-`menu`, `listbox`, `tree`, `grid`, `table`, `row`, `toolbar`, `list`, `dialog`, `alertdialog`, `status`, `log`, `alert`, `article` or a landmark
+`menu`, `listbox`, `tree`, `grid`, `treegrid`, `table`, `row`, `toolbar`, `list`, `dialog`, `alertdialog`, `status`, `log`, `alert`, `article` or a landmark
 (`banner`, `navigation`, `main`, `complementary`, `contentinfo`, `search`) — as long as it holds a node; holding
 none, it is left out. A box whose role an application said with `role:` on a call (`a11y_role`) is such a node for any role a call may say but `group` — a `listitem`, an unnamed `section` or `form` included — since a role said on purpose is never scaffolding; one a widget gave its own wrapper is a node only as above. The boxes between them, plain groups and scroll areas, are not nodes. AccessKit gets each landmark as its own role (`search` as `Search`), `status` and `log` as polite live regions and `alert` as an assertive one. A box named as a group
 reads as a label beside what it groups rather than around it. A heading given no name is a node too, as the
 document's `<h2>` is: a heading of its level named by what it holds, in draw order, as a browser names the element
-a document makes of it, and so is a table's `cell` or `columnheader` that is no control, as a `<td>` is. Its words count as they are; a control counts by its own name, its words or the name it was
+a document makes of it, and so is a table's `cell`, `gridcell` or `columnheader` that is no control, as a `<td>` is. Its words count as they are; a control counts by its own name, its words or the name it was
 given, except a field, a select or a range, which counts by its value, as a document reads a control inside a name;
 and a heading inside it counts by that heading's name. A box named inside it counts by its name in place of
 everything inside that box, a progress bar by its reading instead. A box with no role of its own that draws words of its own is read as its name in place of those
 words, though, and the controls and named boxes inside it still count after its name, as a document says that name
 as text there and keeps the controls. A box given no name that a browser does not look into while naming a heading
 adds nothing of what it holds: a `banner`, `navigation`, `main`, `complementary`, `search`, `form`, `article`,
-`namedgroup`, `dialog`, `alertdialog`, `tablist`, `tabpanel`, `radiogroup`, `menu`, `listbox`, `tree`, `grid`,
+`namedgroup`, `dialog`, `alertdialog`, `tablist`, `tabpanel`, `radiogroup`, `menu`, `listbox`, `tree`, `grid`, `treegrid`,
 `table`, `row`, `toolbar`, `status`, `log`, `alert`, `progressbar` or `separator` (a progress bar with a reading still
 says it), while a `contentinfo`, which a document writes as `<footer>`, an unnamed `section`, a `list` and its items
 are looked into. Such a box is still a node inside the heading, with what it holds. The heading holds the link runs,
@@ -950,12 +970,12 @@ where the control holds them as content: a heading inside it stays a heading at 
 node of its own, and the controls inside it keep their own names. A list item a person focuses, such as an item
 of a `ReorderGroup`, does both: it holds what it draws and is named by the words drawn outside the controls
 inside it, which is what a reader hears as it takes focus, unless `a11y_label:` names it. A structure a person
-operates (`listbox`, `tree`, `grid`, `menu`, `toolbar`, `tablist`, `radiogroup`, `list`, `dialog`, `alertdialog`), a `table` and a
+operates (`listbox`, `tree`, `grid`, `treegrid`, `menu`, `toolbar`, `tablist`, `radiogroup`, `list`, `dialog`, `alertdialog`), a `table` and a
 `tabpanel` hold what they draw and are never named by it, and so does a scroll area that is a stop and was
 given a name.
 
 AccessKit gets the same tree: every node is a child of the one it sits in, and the window holds the rest. A node is named by its label, except a line of text (`Label`), whose words are its value, where every AccessKit adapter reads them. A grid
-holds its rows and each row its cells; the grid says its row count — from the `size` its rows say, so a reader
+holds its rows and each row its cells, as an AccessKit `TreeGrid` does, saying its column count too; the grid says its row count — from the `size` its rows say, so a reader
 hears every row of a table that builds a screenful — and its column count, each row its index, and each cell its
 column and its row's index. A set whose items agree on its size, such as the options of a list box, says it on the
 list, where AccessKit reads it; a tree whose rows sit at several levels leaves each row's level and place to say it.

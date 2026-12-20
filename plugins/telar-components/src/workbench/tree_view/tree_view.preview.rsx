@@ -365,14 +365,31 @@ tree_view items:(layers()) expanded:(open(&["frame-1"])) label:"Layers" on_chang
     button slot:"action" with:node label:(format!("Delete {}", node.label)) icon:"lucide:trash" variant:ghost tone:ink size:small on_press:(move || actions.log("delete", Vec::new()))
 
 [play]
-let layer = |name| by_role(Role::TreeItem).named(name);
+let layer = |name| by_role(Role::TreeRow).named(name);
+let node = |name| by_role(Role::GridCell).named(name);
 let delete = |name| by_role(Role::Button).named(name);
+let layers = by_role(Role::TreeGrid).named("Layers");
 canvas.tab()?;
-canvas.expect_focused(by_role(Role::Tree).named("Layers"))?;
-canvas.tab()?;
-canvas.expect_focused(delete("Delete Frame 1"))?;
-canvas.click(delete("Delete Hero image"))?;
+canvas.expect_focused(layers.clone())?;
+canvas.expect_cursor(node("Frame 1"))?;
+canvas.press(Key::Named(NamedKey::ArrowDown))?;
+canvas.expect_cursor(node("Header"))?;
+canvas.press(Key::Named(NamedKey::ArrowRight))?;
+canvas.expect_expanded(layer("Header"), true)?;
+canvas.expect_cursor(node("Header"))?;
+canvas.press(Key::Named(NamedKey::ArrowRight))?;
+canvas.expect_cursor(delete("Delete Header"))?;
+canvas.expect_inside(delete("Delete Header"), node("Delete Header"))?;
+canvas.expect_inside(node("Delete Header"), layer("Header"))?;
+canvas.press(Key::Named(NamedKey::Enter))?;
 canvas.expect_action("delete", 1)?;
+canvas.press(Key::Named(NamedKey::ArrowLeft))?;
+canvas.expect_cursor(node("Header"))?;
+canvas.press(Key::Named(NamedKey::ArrowLeft))?;
+canvas.expect_expanded(layer("Header"), false)?;
+canvas.expect_focused(layers)?;
+canvas.click(delete("Delete Hero image"))?;
+canvas.expect_action("delete", 2)?;
 canvas.expect_toggled(layer("Hero image"), false)?;
 canvas.expect_action("on_change", 0)?;
 canvas.expect_accessible()?;

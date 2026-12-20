@@ -7,22 +7,26 @@ use std::sync::Arc;
 
 use telar::{
     Accessible, AlignItems, Border, BorderRadius, BoxText, Children, Clip, ClippedItem,
-    ConsumedKeys, Container, Declared, Direction, DropPlace, Handler, Identified, JustifyContent,
-    Key, LayoutError, LayoutItem, LayoutScrollArea, LayoutStyle, Memo, NamedKey, Props, Reactive,
-    Rect, RectStyle, RwSignal, ShapeStyle, StyledContainer, Template, Text, TextLength, TextWrap,
-    Toggle, Tone, Transform, box_item, direction_at, effect,
-    focus::{self, Role, SetPosition},
+    ConsumedKeys, Container, Declared, Direction, DropPlace, FocusRing, Handler, Identified,
+    JustifyContent, Key, LayoutError, LayoutItem, LayoutScrollArea, LayoutStyle, Memo, NamedKey,
+    Props, Reactive, Rect, RectStyle, RwSignal, ShapeStyle, StyledContainer, Template, Text,
+    TextLength, TextWrap, Toggle, Tone, Transform, box_item, direction_at, effect,
+    focus::{self, ReachedBy, Role, SetPosition},
     memo, signal, spawn_task, track_layout,
 };
 
 use super::tree_drag::{Dragging, TreeDrag, TreeRows};
 use crate::controls::checkbox::checkbox_box::{CheckboxBoxProps, checkbox_box};
 use crate::feedback::spinner::spinner::{SpinnerProps, spinner};
+use crate::layout::control_part::control_part::ControlPartContext;
 use crate::overlays::menu::context_menu::{ContextMenuContext, MenuPlace, focused_rect};
 use crate::shared;
-use crate::shared::collection::{Collection, CollectionState, Ends, Entry, KeyboardOn};
-use crate::shared::rows::{RowKey, RowPlaces, RowState, row_wash, with_empty_state};
-use crate::shared::selection::{Gesture, RowSelection, Selection};
+use crate::shared::collection::{
+    Collection, CollectionState, Ends, Entry, KeyboardOn, RowCell, RowPart,
+};
+use crate::shared::row_cells::{CellRows, action_cell, corner_keys};
+use crate::shared::rows::{Line, RowKey, RowPlaces, RowState, row_wash, with_empty_state};
+use crate::shared::selection::{Gesture, RowSelection, Selection, every_key};
 use crate::strings;
 use telar::{Binding, ControlSize};
 
@@ -226,9 +230,9 @@ impl<K: RowKey + Send + Sync> TreeLoader<K> {
 ///
 /// A branch opening opens the height of the rows it shows, children loaded as it opens included, and shutting it shuts that height again, at the pace a [`collapsible`](crate::collapsible) keeps, the rows below moving along. The keyboard walks the rows at once meanwhile, a row shutting is out of reach, and a change of more rows than the view shows, every branch opened at once say, comes at once, as everything does under reduced motion.
 ///
-/// A row draws its node's level as an indent, a faint guide under each open branch above it running down what it holds, a chevron on a branch, a checkbox while the tree has [`checked`](Self::checked), then what [`row`](Self::row) builds of the node, or its label and detail, muted on a disabled node, and at its end the control [`action`](Self::action) builds of it. A reader hears the row by its node's label, told its detail as a description, whether it is selected, open, checked, mixed included, and disabled, and where it sits; what the row draws after its checkbox is not heard, but for the action, a control of its own that Tab reaches after the tree.
+/// A row draws its node's level as an indent, a faint guide under each open branch above it running down what it holds, a chevron on a branch, a checkbox while the tree has [`checked`](Self::checked), then what [`row`](Self::row) builds of the node, or its label and detail, muted on a disabled node, and at its end the control [`action`](Self::action) builds of it. A reader hears the row by its node's label, told its detail as a description, whether it is selected, open, checked, mixed included, and disabled, and where it sits; what the row draws after its checkbox is not heard. Handed an [`action`](Self::action), the tree is a tree grid: the row holds a cell named by its node's label, with the chevron, the checkbox and what the row draws, and the cell of the action, heard by the action's own name.
 ///
-/// The keyboard walks a cursor over the rows, passing over disabled ones: Up and Down, Home and End, Page Up and Page Down, type-ahead on the labels, Right to open a branch or enter it and Left to shut it or climb out, the two swapped in right-to-left text. Enter, or a press, chooses the row the cursor is on, telling [`on_change`](Self::on_change) when that changes which rows are chosen, or opens or shuts it where branches are not chosen. Space toggles the row's check while the tree has checkboxes, and otherwise chooses as a press does. Bound to a [`Selection::Many`], the tree says it takes several rows, Space adds or takes away the row, and Shift, Ctrl (Command on a Mac) and Ctrl+A choose rows as [`Selection::Many`] says, Shift with Up, Down, Home, End, Page Up or Page Down choosing every row from the active one. Enter, or a second press on a row soon after the first, activates a row it chooses as well, telling [`on_activate`](Self::on_activate).
+/// The keyboard walks a cursor over the rows, passing over disabled ones: Up and Down, Home and End, Page Up and Page Down, type-ahead on the labels, Right to open a branch or enter it and Left to shut it or climb out, the two swapped in right-to-left text. Enter, or a press, chooses the row the cursor is on, telling [`on_change`](Self::on_change) when that changes which rows are chosen, or opens or shuts it where branches are not chosen. Space toggles the row's check while the tree has checkboxes, and otherwise chooses as a press does. Bound to a [`Selection::Many`], the tree says it takes several rows, Space adds or takes away the row, and Shift, Ctrl (Command on a Mac) and Ctrl+A choose rows as [`Selection::Many`] says, Shift with Up, Down, Home, End, Page Up or Page Down choosing every row from the active one. Enter, or a second press on a row soon after the first, activates a row it chooses as well, telling [`on_activate`](Self::on_activate). In a tree grid the cursor keeps its cell from row to row: Right on a node's cell opens a shut branch and otherwise goes on to the action, Left comes back from the action and on a node's cell shuts or climbs as in a tree, Home and End go to the node's cell and the action, and Ctrl or Command with them to the first and the last row.
 ///
 /// While it has no nodes, the tree says so in a status beside it, as [`empty_label`](Self::empty_label) and [`empty`](Self::empty) say.
 #[derive(Props)]
@@ -272,7 +276,7 @@ pub struct TreeViewProps<K: RowKey> {
     /// What a row draws of its node after its indent, chevron and checkbox, built for each row on screen from that row's node: an icon before the label, a tag after it. Not handed (the default), a row draws its node's label and detail.
     #[props(default)]
     pub row: Template<TreeNode<K>>,
-    /// A control the caller acts on a row's node with, built for each row on screen from that row's node and set at the row's end: a "Show" toggle, a remove button. It is a Tab stop of its own beside the tree's, outside what a reader hears of the row, and brings its own name, behavior and pointer target; a press on it neither chooses the row nor moves the cursor. Not handed (the default), a row holds none.
+    /// A control the caller acts on a row's node with, built for each row on screen from that row's node and set at the row's end: a "Show" toggle, a remove button. A tree handed one is a tree grid, each row a row of its node's cell and its action's, and stays the one Tab stop: the arrows reach the action, which a reader hears by its own name and Enter or Space presses. It brings its own name, behavior and pointer target, the whole of its cell pressing it; a press on it neither chooses the row nor moves the cursor. Not handed (the default), a row holds none.
     #[props(default)]
     pub action: Template<TreeNode<K>>,
     /// How the rows take part in a [`DragSession`](telar::DragSession): carried between siblings and into branches, and taking payloads from any other widget of the session. `None` (the default) drags nothing and takes nothing.
@@ -432,11 +436,15 @@ pub fn tree_view<K: RowKey>(props: TreeViewProps<K>) -> Result<Box<dyn LayoutIte
     let tree = made.expect("a scroll area builds its content before it returns");
 
     let multiple = tree.state.selection().is_multiple();
+    let grid = tree.is_grid();
     let (seeding, keys, cursor, ringed) = (tree.clone(), tree.clone(), tree.clone(), tree.clone());
     let host = scroll.layout_node();
     let scroll = scroll
-        .stop(Role::Tree)
-        .consumes_keys(move || tree_keys(multiple) | consumes_keys)
+        .stop(match grid {
+            true => Role::TreeGrid,
+            false => Role::Tree,
+        })
+        .consumes_keys(move || tree_keys(multiple, grid) | consumes_keys)
         .reserve_bar()
         .focus_ring(move || ringed.state.own_ring())
         .on_focus(move |now| {
@@ -623,7 +631,7 @@ impl<K: RowKey> Entry for Row<K> {
 
 struct Tree<K: RowKey> {
     flat: Memo<Flat<K>>,
-    state: CollectionState<Rc<Row<K>>>,
+    state: CollectionState<Rc<Row<K>>, RowCell<K>>,
     expanded: Binding<HashSet<K>>,
     checks: Option<Checks<K>>,
     /// The branches whose children are being fetched.
@@ -639,7 +647,23 @@ struct Tree<K: RowKey> {
     action: Template<TreeNode<K>>,
 }
 
+impl<K: RowKey> CellRows<Rc<Row<K>>> for Tree<K> {
+    fn cells(&self) -> &CollectionState<Rc<Row<K>>, RowCell<K>> {
+        &self.state
+    }
+}
+
 impl<K: RowKey> Tree<K> {
+    /// Whether the rows are a tree grid's, each its node's cell and its action's: once the tree is handed an action, which ARIA keeps out of a tree's item.
+    fn is_grid(&self) -> bool {
+        self.action.is_handed()
+    }
+
+    /// Puts the cursor on the cell of the row `id` that says what the row says.
+    fn put_cursor(&self, id: &K) {
+        self.state.put_cursor(&RowCell::content(id.clone()));
+    }
+
     fn is_open(&self, id: &K) -> bool {
         self.expanded.with(|open| open.contains(id))
     }
@@ -670,16 +694,19 @@ impl<K: RowKey> Tree<K> {
             return false;
         }
         if row.node.is_branch() && !self.select_branches {
-            self.state.put_cursor(&row.node.id);
+            self.put_cursor(&row.node.id);
             self.toggle(rows, index);
             return false;
         }
         self.state.choose(rows, index, gesture)
     }
 
+    /// What a press on the row `id` does: [`act`](Self::act) on it as the modifiers held ask, its node's cell taking the cursor.
     fn press(&self, id: &K) {
+        let stop = RowCell::content(id.clone());
+        self.state.put_cursor(&stop);
         self.state
-            .press(id, |rows, index, gesture| self.act(rows, index, gesture));
+            .press(&stop, |rows, index, gesture| self.act(rows, index, gesture));
     }
 
     fn open(&self, id: &K) {
@@ -706,9 +733,9 @@ impl<K: RowKey> Tree<K> {
         let holds_cursor = rows[index + 1..]
             .iter()
             .take_while(|inner| inner.position.level > row.position.level)
-            .any(|inner| Some(&inner.node.id) == cursor.as_ref());
+            .any(|inner| cursor.as_ref().is_some_and(|at| at.row == inner.node.id));
         if holds_cursor {
-            self.state.put_cursor(&row.node.id);
+            self.put_cursor(&row.node.id);
         }
         self.shut(&row.node);
     }
@@ -813,7 +840,7 @@ impl<K: RowKey> Tree<K> {
     fn toggle_check_id(&self, id: &K) {
         let rows = self.state.entries();
         if let Some(index) = rows.position(id) {
-            self.state.put_cursor(id);
+            self.put_cursor(id);
             self.toggle_check(&rows, index);
         }
     }
@@ -822,7 +849,7 @@ impl<K: RowKey> Tree<K> {
         let Some(menu) = &self.menu else {
             return;
         };
-        self.state.put_cursor(&row.node.id);
+        self.put_cursor(&row.node.id);
         if let Some(on_context) = &self.on_context {
             on_context.run(row.node.clone());
         }
@@ -836,7 +863,7 @@ impl<K: RowKey> Tree<K> {
         let row = rows.get(i)?;
         self.state.move_to(&rows, i);
         let under = self.row_rect(&row.node.id).or_else(focused_rect)?;
-        self.state.put_cursor(&row.node.id);
+        self.put_cursor(&row.node.id);
         if let Some(on_context) = &self.on_context {
             on_context.run(row.node.clone());
         }
@@ -844,7 +871,7 @@ impl<K: RowKey> Tree<K> {
     }
 
     fn row_rect(&self, id: &K) -> Option<Rect> {
-        let node = focus::node_of(self.state.built().get(id)?)?;
+        let node = focus::node_of(self.state.built().get(&RowCell::content(id.clone()))?)?;
         let laid = telar::track_layout(node)?;
         Some(telar::anchor_rect(node, &laid))
     }
@@ -859,6 +886,9 @@ impl<K: RowKey> Tree<K> {
         }
         if rows.is_empty() {
             return false;
+        }
+        if self.is_grid() {
+            return self.cell_key(key, direction, &rows, at);
         }
         let modifiers = telar::modifiers();
         let multiple = self.state.selection().is_multiple();
@@ -922,21 +952,7 @@ impl<K: RowKey> Tree<K> {
             Key::Named(NamedKey::Space) if self.state.is_searching() => {
                 self.state.seek(' ', &rows, at)
             }
-            Key::Named(NamedKey::Space) if self.checks.is_some() => {
-                if let Some(i) = at {
-                    self.state.put_cursor(&rows[i].node.id);
-                    self.toggle_check(&rows, i);
-                }
-            }
-            Key::Named(NamedKey::Space) => {
-                let gesture = match multiple {
-                    true => Gesture::of_space(modifiers.is_shift),
-                    false => Gesture::Only,
-                };
-                if let Some(i) = at {
-                    self.act(&rows, i, gesture);
-                }
-            }
+            Key::Named(NamedKey::Space) => self.space(&rows, at),
             Key::Named(NamedKey::Enter) => {
                 if let Some(i) = at {
                     self.state.enter(&rows, i);
@@ -950,15 +966,147 @@ impl<K: RowKey> Tree<K> {
         }
         true
     }
+
+    /// What Space does to the row at `at`: toggles its check while the tree has checkboxes, and otherwise acts on it as a press does, adding it to or taking it from a selection of several.
+    fn space(&self, rows: &Collection<Rc<Row<K>>>, at: Option<usize>) {
+        let Some(i) = at else {
+            return;
+        };
+        if self.checks.is_some() {
+            self.put_cursor(&rows[i].node.id);
+            self.toggle_check(rows, i);
+            return;
+        }
+        let gesture = match self.state.selection().is_multiple() {
+            true => Gesture::of_space(telar::modifiers().is_shift),
+            false => Gesture::Only,
+        };
+        self.act(rows, i, gesture);
+    }
+
+    /// What a key does to the rows of a tree grid, once the app's own [`on_key`](TreeViewProps::on_key) has left it: what it does to a tree's, the cursor keeping its cell, but across the rows, where it does what it does to a table walked as a grid. The arrow toward where a line reads on opens a shut branch from its node's cell and otherwise goes on to the action's cell; the arrow back goes from the action's cell to the node's, and from there shuts an open branch or climbs to the one above. Home and End go to the node's cell and the action's, with Ctrl or Command to the first row and the last, Shift with those choosing every row passed over in a selection of several. Enter and Space press the control of the action's cell, which chooses nothing, and on the node's cell do what they do in a tree.
+    fn cell_key(
+        &self,
+        key: &Key,
+        direction: Direction,
+        rows: &Collection<Rc<Row<K>>>,
+        at: Option<usize>,
+    ) -> bool {
+        let modifiers = telar::modifiers();
+        let multiple = self.state.selection().is_multiple();
+        let part = self
+            .state
+            .cursor()
+            .map_or(RowPart::Content, |stop| stop.part);
+        let pressing = match key {
+            Key::Named(NamedKey::Enter) => Some(ConsumedKeys::ENTER),
+            Key::Named(NamedKey::Space) if !self.state.is_searching() => Some(ConsumedKeys::SPACE),
+            _ => None,
+        };
+        if part == RowPart::Action
+            && let Some(pressing) = pressing
+        {
+            if let Some(control) = self
+                .state
+                .cursor()
+                .and_then(|stop| self.state.built().get(&stop))
+            {
+                focus::press_with_key(control, pressing);
+            }
+            return true;
+        }
+        let corner = !modifiers.is_alt
+            && (modifiers.is_ctrl || modifiers.is_meta)
+            && matches!(key, Key::Named(NamedKey::Home | NamedKey::End));
+        let shift_only =
+            modifiers.is_shift && !modifiers.is_ctrl && !modifiers.is_alt && !modifiers.is_meta;
+        let vertical = matches!(
+            key,
+            Key::Named(
+                NamedKey::ArrowDown | NamedKey::ArrowUp | NamedKey::PageUp | NamedKey::PageDown
+            )
+        );
+        let ranging = multiple && modifiers.is_shift && ((vertical && shift_only) || corner);
+        if walks(key) && !modifiers.is_plain() && !ranging && !corner {
+            return false;
+        }
+        let (opens, shuts) = match direction {
+            Direction::Rtl => (NamedKey::ArrowLeft, NamedKey::ArrowRight),
+            _ => (NamedKey::ArrowRight, NamedKey::ArrowLeft),
+        };
+        let walk = |to: Option<usize>, part: RowPart| {
+            if let Some(to) = to {
+                self.state
+                    .walk_line(rows, Line::Entry(to), part, at, ranging);
+            }
+        };
+        let here = at.or_else(|| rows.first());
+        match key {
+            Key::Char('a' | 'A')
+                if multiple && modifiers == telar::keyboard_convention().primary() =>
+            {
+                self.state.choose_all(rows);
+            }
+            Key::Named(NamedKey::ArrowDown) => walk(rows.step(at, true, Ends::Stop), part),
+            Key::Named(NamedKey::ArrowUp) => walk(rows.step(at, false, Ends::Stop), part),
+            Key::Named(NamedKey::PageDown) => walk(self.state.page(rows, at, true), part),
+            Key::Named(NamedKey::PageUp) => walk(self.state.page(rows, at, false), part),
+            Key::Named(NamedKey::Home) if corner => walk(rows.first(), RowPart::Content),
+            Key::Named(NamedKey::End) if corner => walk(rows.last(), RowPart::Action),
+            Key::Named(NamedKey::Home) => walk(here, RowPart::Content),
+            Key::Named(NamedKey::End) => walk(here, RowPart::Action),
+            Key::Named(named) if *named == opens => {
+                let Some(i) = here else {
+                    return true;
+                };
+                let node = &rows[i].node;
+                if part == RowPart::Content && node.is_branch() && !self.is_open(&node.id) {
+                    walk(Some(i), RowPart::Content);
+                    self.open(&node.id);
+                } else {
+                    walk(Some(i), RowPart::Action);
+                }
+            }
+            Key::Named(named) if *named == shuts => {
+                let Some(i) = here else {
+                    return true;
+                };
+                let row = &rows[i];
+                if part == RowPart::Action {
+                    walk(Some(i), RowPart::Content);
+                } else if row.node.is_branch() && self.is_open(&row.node.id) {
+                    walk(Some(i), RowPart::Content);
+                    self.shut(&row.node);
+                } else {
+                    let parent = row.parent.filter(|&parent| !rows[parent].node.disabled);
+                    walk(Some(parent.unwrap_or(i)), RowPart::Content);
+                }
+            }
+            Key::Named(NamedKey::Space) if self.state.is_searching() => {
+                self.state.seek(' ', rows, at)
+            }
+            Key::Named(NamedKey::Space) => self.space(rows, at),
+            Key::Named(NamedKey::Enter) => {
+                if let Some(i) = at {
+                    self.state.enter(rows, i);
+                }
+            }
+            Key::Char(c) if !c.is_control() && !modifiers.is_ctrl && !modifiers.is_meta => {
+                self.state.seek(*c, rows, at)
+            }
+            _ => return false,
+        }
+        true
+    }
 }
 
-/// What a tree keeps on top of its role's keys: Page Up and Page Down, the characters it seeks a row by, and in a tree choosing several A with the primary modifier alone held, which chooses every row.
-fn tree_keys(multiple: bool) -> ConsumedKeys {
-    let every = match multiple {
-        true => ConsumedKeys::character('a').chord(telar::keyboard_convention().primary_chord()),
+/// What a tree keeps on top of its role's keys: Page Up and Page Down, the characters it seeks a row by, in a tree choosing several A with the primary modifier alone held, which chooses every row, and in a tree grid Home and End with Ctrl or Command, which go to its first and its last row.
+fn tree_keys(multiple: bool, grid: bool) -> ConsumedKeys {
+    let corners = match grid {
+        true => corner_keys(),
         false => ConsumedKeys::EMPTY,
     };
-    ConsumedKeys::PAGING | ConsumedKeys::CHARACTERS | every
+    ConsumedKeys::PAGING | ConsumedKeys::CHARACTERS | every_key(multiple) | corners
 }
 
 /// Whether `key` is one the tree walks its rows with, which it takes bare only, or with Shift where [`ranges`] says.
@@ -981,66 +1129,32 @@ fn ranges(key: &Key) -> bool {
     )
 }
 
+/// A row of the tree: a tree's item, or, in a tree grid, a row of its node's cell and its action's.
 fn build_row<K: RowKey>(
     tree: &Rc<Tree<K>>,
     row: Rc<Row<K>>,
 ) -> Result<Box<dyn LayoutItem>, LayoutError> {
-    let id = row.node.id.clone();
-    let mut parts = guides(tree, &row)?;
-    parts.push(caret(tree, &row)?);
-    if tree.checks.is_some() {
-        parts.push(check_box(tree, &row)?);
-    }
-    parts.push(content(tree, &row.node)?);
-    if tree.action.is_handed() {
-        let place = Container::new(
-            LayoutStyle::row()
-                .align_items(AlignItems::CENTER)
-                .flex_shrink(0.0),
-            tree.action.build(row.node.clone())?,
-        )?;
-        parts.push(box_item(place));
-    }
-
-    let level = row.position.level;
-    let paint = |hovered: bool| {
-        let (tree, id) = (tree.clone(), id.clone());
-        move |_r| row_paint(&tree, &id, hovered)
+    let built = match tree.is_grid() {
+        true => cell_row(tree, &row)?,
+        false => tree_item(tree, &row)?,
     };
-    let cursor = {
-        let (tree, id) = (tree.clone(), id.clone());
-        move || tree.state.shows_cursor(&id).then(shared::focus_ring)
+    let built = match row.node.is_branch() {
+        true => {
+            let (open, loading) = (
+                (tree.clone(), row.node.id.clone()),
+                (tree.clone(), row.node.id.clone()),
+            );
+            built
+                .expanded(move || open.0.is_open(&open.1))
+                .busy(move || loading.0.is_loading(&loading.1))
+        }
+        false => built,
     };
-    let selected = {
-        let (tree, id) = (tree.clone(), id.clone());
-        move || tree.state.selection().is_selected(&id)
-    };
-    let press = {
-        let (tree, id) = (tree.clone(), id.clone());
-        move || tree.press(&id)
-    };
-    let double_press = {
-        let (tree, id) = (tree.clone(), id.clone());
-        move || tree.state.double_press(&id)
-    };
-    let reach = {
-        let (tree, id) = (tree.clone(), id.clone());
-        move || tree.state.reach(&id)
-    };
-    let label = row.node.label.clone();
-    let detail = row.node.detail.clone();
     let disabled = row.node.disabled;
-    let built = StyledContainer::new(row_box(level, tree.state.places()), paint(false), parts)?
-        .hover_style(paint(!disabled))
-        .keyboard_cursor(cursor)
+    let built = built
         .disabled(move || disabled)
-        .presented(Role::TreeItem, reach)
-        .a11y_label(move || label.clone())
-        .described(move || detail.as_deref().map(str::to_string))
-        .toggled(selected)
+        .toggled(selected(tree, &row.node.id))
         .positioned(row.position)
-        .on_press(press)
-        .on_double_press(double_press)
         .maybe_on_context_menu(tree.menu.is_some().then(|| {
             let (tree, row) = (tree.clone(), row.clone());
             Handler::from(move |x: f32, y: f32| {
@@ -1048,15 +1162,42 @@ fn build_row<K: RowKey>(
                 tree.ask_context(&row, MenuPlace::At((x, y)));
             })
         }));
-    let built = match row.node.is_branch() {
-        true => {
-            let (open, loading) = ((tree.clone(), id.clone()), (tree.clone(), id.clone()));
-            built
-                .expanded(move || open.0.is_open(&open.1))
-                .busy(move || loading.0.is_loading(&loading.1))
-        }
-        false => built,
+    let built = match &tree.drag {
+        Some(drag) => Rc::clone(drag).item(built, &row.node),
+        None => built,
     };
+    Ok(box_item(built))
+}
+
+/// The item of a tree: named by its node's label and described by its detail, checked while the tree has checkboxes, and chosen by a press.
+fn tree_item<K: RowKey>(
+    tree: &Rc<Tree<K>>,
+    row: &Rc<Row<K>>,
+) -> Result<StyledContainer, LayoutError> {
+    let id = row.node.id.clone();
+    let stop = RowCell::content(id.clone());
+    let mut parts = guides(tree, row)?;
+    parts.push(caret(tree, row)?);
+    if tree.checks.is_some() {
+        parts.push(check_box(tree, row)?);
+    }
+    parts.push(content(tree, &row.node)?);
+    let level = row.position.level;
+    let label = row.node.label.clone();
+    let detail = row.node.detail.clone();
+    let hovered = !row.node.disabled;
+    let built = StyledContainer::new(
+        row_box(level, tree.state.places()),
+        paint(tree, &id, false),
+        parts,
+    )?
+    .hover_style(paint(tree, &id, hovered))
+    .keyboard_cursor(ring(tree, &stop))
+    .presented(Role::TreeItem, reach(tree, &stop))
+    .a11y_label(move || label.clone())
+    .described(move || detail.as_deref().map(str::to_string))
+    .on_press(press(tree, &id))
+    .on_double_press(double_press(tree, &stop));
     let built = match &tree.checks {
         Some(_) => {
             let (tree, id) = (tree.clone(), id.clone());
@@ -1065,13 +1206,123 @@ fn build_row<K: RowKey>(
         None => built,
     };
     if let Some(focus_id) = built.focus_id() {
-        tree.state.built().track(id, focus_id);
+        tree.state.built().track(stop, focus_id);
     }
-    let built = match &tree.drag {
-        Some(drag) => Rc::clone(drag).item(built, &row.node),
-        None => built,
+    Ok(built)
+}
+
+/// The row of a tree grid, named by its node's label: the cell of its node, which the cursor chooses the row from, indented to its level and holding its chevron, checkbox and what the row draws, described by the node's detail, then the cell of the control the tree's action builds of the node.
+fn cell_row<K: RowKey>(
+    tree: &Rc<Tree<K>>,
+    row: &Rc<Row<K>>,
+) -> Result<StyledContainer, LayoutError> {
+    let id = row.node.id.clone();
+    let stop = RowCell::content(id.clone());
+    let size = tree.state.places().size();
+    let mut parts = vec![caret(tree, row)?];
+    if tree.checks.is_some() {
+        parts.push(check_box(tree, row)?);
+    }
+    parts.push(content(tree, &row.node)?);
+    let level = row.position.level;
+    let node_box = move || {
+        LayoutStyle::row()
+            .align_items(AlignItems::CENTER)
+            .flex_grow(1.0)
+            .flex_shrink(1.0)
+            .min_width(0.0)
+            .padding_start(indent_of(level, size))
+            .gap(shared::gap_sm(size))
     };
-    Ok(box_item(built))
+    let (label, detail, unavailable) = (
+        row.node.label.clone(),
+        row.node.detail.clone(),
+        row.node.disabled,
+    );
+    let node = StyledContainer::new(node_box(), |_| RectStyle::default(), parts)?
+        .styled_by(node_box)
+        .keyboard_cursor(ring(tree, &stop))
+        .disabled(move || unavailable)
+        .presented(Role::GridCell, reach(tree, &stop))
+        .a11y_label(move || label.to_string())
+        .described(move || detail.as_deref().map(str::to_string))
+        .on_press(press(tree, &id))
+        .on_double_press(double_press(tree, &stop));
+    if let Some(focus_id) = node.focus_id() {
+        tree.state.built().track(stop.clone(), focus_id);
+    }
+    let action_box = move || {
+        LayoutStyle::row()
+            .align_items(AlignItems::CENTER)
+            .flex_shrink(0.0)
+            .padding_start(shared::gap_sm(size))
+            .padding_end(TreeViewTokens::current().pad_x(size))
+    };
+    let action = action_cell(
+        tree,
+        &id,
+        action_box,
+        tree.action
+            .build_with_membership(row.node.clone(), ControlPartContext)?,
+        shared::focus_ring,
+    )?;
+    let mut cells = guides(tree, row)?;
+    cells.extend([box_item(node), box_item(action)]);
+    let places = tree.state.places().clone();
+    let row_box = move || {
+        places.sized(
+            LayoutStyle::row()
+                .align_items(AlignItems::STRETCH)
+                .flex_shrink(0.0),
+        )
+    };
+    let label = row.node.label.clone();
+    let hovered = !row.node.disabled;
+    Ok(
+        StyledContainer::new(row_box(), paint(tree, &id, false), cells)?
+            .styled_by(row_box)
+            .hover_style(paint(tree, &id, hovered))
+            .presented(Role::TreeRow, reach(tree, &stop))
+            .a11y_label(move || label.to_string()),
+    )
+}
+
+fn paint<K: RowKey>(
+    tree: &Rc<Tree<K>>,
+    id: &K,
+    hovered: bool,
+) -> impl Fn(Rect) -> RectStyle + 'static {
+    let (tree, id) = (tree.clone(), id.clone());
+    move |_| row_paint(&tree, &id, hovered)
+}
+
+fn selected<K: RowKey>(tree: &Rc<Tree<K>>, id: &K) -> impl Fn() -> bool + 'static {
+    let (tree, id) = (tree.clone(), id.clone());
+    move || tree.state.selection().is_selected(&id)
+}
+
+fn press<K: RowKey>(tree: &Rc<Tree<K>>, id: &K) -> impl Fn() + 'static {
+    let (tree, id) = (tree.clone(), id.clone());
+    move || tree.press(&id)
+}
+
+fn double_press<K: RowKey>(tree: &Rc<Tree<K>>, stop: &RowCell<K>) -> impl Fn() + 'static {
+    let (tree, stop) = (tree.clone(), stop.clone());
+    move || tree.state.double_press(&stop)
+}
+
+fn reach<K: RowKey>(tree: &Rc<Tree<K>>, stop: &RowCell<K>) -> impl Fn() + 'static {
+    let (tree, stop) = (tree.clone(), stop.clone());
+    move || tree.state.reach(&stop)
+}
+
+/// The keyboard's ring on the cell `stop` while the cursor rests there.
+fn ring<K: RowKey>(
+    tree: &Rc<Tree<K>>,
+    stop: &RowCell<K>,
+) -> impl Fn() -> Option<FocusRing> + 'static {
+    let (tree, stop) = (tree.clone(), stop.clone());
+    move || tree.state.shows_cursor(&stop).then(shared::focus_ring)
 }
 
 /// What a row draws after its chevron and checkbox, in the tree's text size and, for a disabled node, in muted ink: what the tree's template builds of `node`, or its label and its detail. A reader hears the row by its node's label and detail, so none of it is heard.
@@ -1240,7 +1491,7 @@ fn caret<K: RowKey>(tree: &Rc<Tree<K>>, row: &Row<K>) -> Result<Box<dyn LayoutIt
     Ok(box_item(caret))
 }
 
-/// The row's checkbox, drawn as a [`checkbox`](crate::checkbox)'s box in the state the row's node reads. Pressing it checks or unchecks the node without selecting the row, and a reader hears the row's check rather than the box.
+/// The row's checkbox, drawn as a [`checkbox`](crate::checkbox)'s box in the state the row's node reads. Pressing it checks or unchecks the node without selecting the row. In a tree a reader hears the row's check rather than the box; in a tree grid, whose rows ARIA gives no check, the box is a checkbox named by the node's label, a part of the grid reached from its node's cell, where Space checks it.
 fn check_box<K: RowKey>(
     tree: &Rc<Tree<K>>,
     row: &Row<K>,
@@ -1252,7 +1503,7 @@ fn check_box<K: RowKey>(
     };
     let drawn = checkbox_box(
         CheckboxBoxProps::props()
-            .state(Reactive::of(state))
+            .state(Reactive::of(state.clone()))
             .size(size)
             .build(),
     )?;
@@ -1264,6 +1515,15 @@ fn check_box<K: RowKey>(
         }
     };
     let column = caret_column(size, tree.state.places().line_height());
+    if tree.is_grid() {
+        let label = row.node.label.clone();
+        let boxed = StyledContainer::new(column, |_| RectStyle::default(), vec![drawn])?
+            .presented(Role::CheckBox, ReachedBy::Control)
+            .toggled(state)
+            .a11y_label(move || label.to_string())
+            .on_press(toggle);
+        return Ok(box_item(boxed));
+    }
     let boxed = Container::new(column, vec![drawn])?
         .role(Role::Group)
         .on_press(toggle)

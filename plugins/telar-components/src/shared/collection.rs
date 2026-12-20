@@ -1,6 +1,6 @@
 //! What a list, a long list, a tree or a table walked by a cursor keeps of its rows by key rather than in the rows it builds: the flat, ordered [`Collection`] of its entries, and over it the [`CollectionState`] of the stop the keyboard is on, the rows chosen and acted on and the letters typed, so building only the rows on screen never decides where the cursor can go.
 
-use std::cell::{Cell, RefCell};
+use std::cell::{Cell, OnceCell, RefCell};
 use std::ops::Deref;
 use std::rc::Rc;
 
@@ -163,6 +163,58 @@ impl<K: RowKey> Stop<K> for GridCell<K> {
 
     fn across(&self) -> usize {
         self.column
+    }
+}
+
+/// Which cell of a row of a list or a tree the cursor rests on: the row itself, or the control its caller set at its end, a cell of its own once any row holds one.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub(crate) enum RowPart {
+    /// What the row says, and what choosing it chooses.
+    #[default]
+    Content,
+    /// The caller's control at the row's end.
+    Action,
+}
+
+/// Where the cursor of a list or a tree rests: the row of the entry by key, and which of its cells. Unlike a [`GridCell`], it has no head to rest on.
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+pub(crate) struct RowCell<K> {
+    /// The row of the entry by key.
+    pub(crate) row: K,
+    /// The cell of it.
+    pub(crate) part: RowPart,
+}
+
+impl<K> RowCell<K> {
+    /// The cell of the row `row` that says what the row says.
+    pub(crate) fn content(row: K) -> Self {
+        Self {
+            row,
+            part: RowPart::Content,
+        }
+    }
+}
+
+impl<K: RowKey> Stop<K> for RowCell<K> {
+    type Across = RowPart;
+
+    fn on(key: &K, part: RowPart) -> Self {
+        Self {
+            row: key.clone(),
+            part,
+        }
+    }
+
+    fn head(_: RowPart) -> Option<Self> {
+        None
+    }
+
+    fn line(&self) -> Line<&K> {
+        Line::Entry(&self.row)
+    }
+
+    fn across(&self) -> RowPart {
+        self.part
     }
 }
 
@@ -332,9 +384,21 @@ impl KeyboardOn {
     }
 }
 
+/// Which cells of an entry the cursor may rest on, as [`CollectionState::holding`] says: every one until it is said.
+type Holds<E, C> = OnceCell<Box<dyn Fn(&E, <C as Stop<<E as Entry>::Key>>::Across) -> bool>>;
+
+/// The stop on `entry` at `across`, or at the start across where `holds` says the entry has no such cell, so the cursor never rests on a cell a row does not build.
+fn stop_on<E: Entry, C: Stop<E::Key>>(holds: &Holds<E, C>, entry: &E, across: C::Across) -> C {
+    let held = holds.get().is_none_or(|holds| holds(entry, across));
+    C::on(
+        entry.key(),
+        if held { across } else { C::Across::default() },
+    )
+}
+
 /// The cursor, the selection, activation and type-ahead of a component walked by a cursor, kept by key over the [`Collection`] it shows, with where its rows stand for paging and revealing, and the controls of the stops built for pointing a reader at the cursor's.
 ///
-/// The cursor rests on a [`Stop`]: an entry's key for a list or a tree, the default, or a [`GridCell`] for a table. It is deliberately not the selection: walking the rows chooses nothing.
+/// The cursor rests on a [`Stop`]: an entry's key, the default, a [`RowCell`] for a list or a tree, or a [`GridCell`] for a table. It is deliberately not the selection: walking the rows chooses nothing.
 ///
 /// A host of rows also keeps here the path of branches open, for a menu whose rows open rows of their own, and, for one searched by typing, its query and what the query finds.
 pub(crate) struct CollectionState<E: Entry, C: Stop<E::Key> = <E as Entry>::Key> {
@@ -346,6 +410,7 @@ pub(crate) struct CollectionState<E: Entry, C: Stop<E::Key> = <E as Entry>::Key>
     search: RefCell<TypeAhead>,
     places: RowPlaces,
     built: BuiltRows<C>,
+    holds: Rc<Holds<E, C>>,
     keyboard: Cell<Option<KeyboardOn>>,
     open: RwSignal<Vec<E::Key>>,
     query: Option<RwSignal<String>>,
@@ -363,7 +428,8 @@ impl<E: Entry + 'static, C: Stop<E::Key>> CollectionState<E, C> {
     ) -> Self {
         let entries: Rc<dyn Fn() -> Collection<E>> = Rc::new(entries);
         let cursor = signal(None);
-        follow_a_removed_cursor(Rc::clone(&entries), cursor);
+        let holds = Rc::new(OnceCell::new());
+        follow_a_removed_cursor(Rc::clone(&entries), cursor, Rc::clone(&holds));
         Self {
             entries,
             cursor,
@@ -373,11 +439,24 @@ impl<E: Entry + 'static, C: Stop<E::Key>> CollectionState<E, C> {
             search: RefCell::default(),
             places,
             built: BuiltRows::new(),
+            holds,
             keyboard: Cell::new(None),
             open: signal(Vec::new()),
             query: None,
             found: None,
         }
+    }
+
+    /// The same state with its cursor resting only on the cells of an entry that `holds` admits: one it is sent to that the entry does not have puts it at the start across instead.
+    pub(crate) fn holding(self, holds: impl Fn(&E, C::Across) -> bool + 'static) -> Self {
+        if self.holds.set(Box::new(holds)).is_err() {
+            unreachable!("a state is told once which cells its entries hold");
+        }
+        self
+    }
+
+    fn stop_on(&self, entry: &E, across: C::Across) -> C {
+        stop_on(&self.holds, entry, across)
     }
 
     /// The entries now, subscribing the caller to them.
@@ -524,7 +603,7 @@ impl<E: Entry + 'static, C: Stop<E::Key>> CollectionState<E, C> {
     fn go(&self, entries: &Collection<E>, to: Line, across: C::Across) {
         let stop = match to {
             Line::Head => C::head(across),
-            Line::Entry(index) => Some(C::on(entries[index].key(), across)),
+            Line::Entry(index) => Some(self.stop_on(&entries[index], across)),
         };
         if let Some(stop) = stop {
             self.cursor.set(Some(stop));
@@ -598,7 +677,7 @@ impl<E: Entry + 'static, C: Stop<E::Key>> CollectionState<E, C> {
         let across = from
             .as_ref()
             .map_or_else(C::Across::default, |stop| stop.across());
-        self.cursor.set(Some(C::on(entry.key(), across)));
+        self.cursor.set(Some(self.stop_on(entry, across)));
         self.selection.apply(
             gesture,
             entry.key(),
@@ -637,7 +716,7 @@ impl<E: Entry + 'static, C: Stop<E::Key>> CollectionState<E, C> {
 
     /// What Enter does to the entry at `index`: puts the cursor on it and activates its control, which presses it as a tap and a reader do, then activates the entry when that press chose it alone.
     pub(crate) fn enter(&self, entries: &Collection<E>, index: usize) {
-        let stop = C::on(entries[index].key(), self.across());
+        let stop = self.stop_on(&entries[index], self.across());
         self.cursor.set(Some(stop.clone()));
         if let Some(control) = self.built.get(&stop)
             && focus::press_with_key(control, ConsumedKeys::ENTER)
@@ -793,10 +872,11 @@ impl<E: Entry + 'static, C: Stop<E::Key>> CollectionState<E, C> {
     }
 }
 
-/// Keeps the cursor on a row while the entries change under it: when the entry it rests on is no longer listed, it moves to the one that took its place ([`Collection::successor`]), where it was across, so Enter still acts and a reader is still pointed at a row.
+/// Keeps the cursor on a row while the entries change under it: when the entry it rests on is no longer listed, it moves to the one that took its place ([`Collection::successor`]), where it was across if that entry holds such a cell, so Enter still acts and a reader is still pointed at a row.
 fn follow_a_removed_cursor<E: Entry + 'static, C: Stop<E::Key>>(
     entries: Rc<dyn Fn() -> Collection<E>>,
     cursor: RwSignal<Option<C>>,
+    holds: Rc<Holds<E, C>>,
 ) {
     let previous: RefCell<Option<Collection<E>>> = RefCell::new(None);
     effect(move || {
@@ -814,7 +894,7 @@ fn follow_a_removed_cursor<E: Entry + 'static, C: Stop<E::Key>>(
             return;
         }
         if let Some(at) = before.successor(&now, gone) {
-            cursor.set(Some(C::on(now[at].key(), stop.across())));
+            cursor.set(Some(stop_on(&holds, &now[at], stop.across())));
         }
     });
 }

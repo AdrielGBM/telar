@@ -8,37 +8,39 @@ element group
           element group
             element group
               element group
-                element listbox
-                  clip 280,282 240x36
-                    matrix 1,0,0,1,280,282
-                      element group
-                        element option
-                          rect 0,0 240x36 fill=#00000014 radius=6
-                          element group
+                element group
+                  element listbox
+                    clip 280,282 240x36
+                      matrix 1,0,0,1,280,282
+                        element group
+                          element option
+                            rect 0,0 240x36 fill=#00000014 radius=6
                             element group
                               element group
-                                element drawing
-                                  matrix 1,0,0,1,8,10
-                                    path M13.33,13.33 C14.07,13.33 14.67,12.74 14.67,12 L14.67,5.33 C14.67,4.6 14.07,4 13.33,4 L8.07,4 C7.61,4 7.19,3.78 6.94,3.4 L6.4,2.6 C6.15,2.23 5.74,2 5.29,2 L2.67,2 C1.93,2 1.33,2.6 1.33,3.33 L1.33,12 C1.33,12.74 1.93,13.33 2.67,13.33 Z stroke=1.33 stroke-color=#171a2eff cap=round join=round
+                                element group
+                                  element drawing
+                                    matrix 1,0,0,1,8,10
+                                      path M13.33,13.33 C14.07,13.33 14.67,12.74 14.67,12 L14.67,5.33 C14.67,4.6 14.07,4 13.33,4 L8.07,4 C7.61,4 7.19,3.78 6.94,3.4 L6.4,2.6 C6.15,2.23 5.74,2 5.29,2 L2.67,2 C1.93,2 1.33,2.6 1.33,3.33 L1.33,12 C1.33,12.74 1.93,13.33 2.67,13.33 Z stroke=1.33 stroke-color=#171a2eff cap=round join=round
+                                    end
                                   end
                                 end
                               end
-                            end
-                            element group
-                              clip 32,10 144x16
-                                matrix 1,0,0,1,32,10
-                                  text 0,0 144.34x16.8 "Brand refresh" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                              element group
+                                clip 32,10 144x16
+                                  matrix 1,0,0,1,32,10
+                                    text 0,0 144.34x16.8 "Brand refresh" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                                  end
                                 end
                               end
-                            end
-                            element group
-                              matrix 1,0,0,1,184,10
-                                text 0,1 28x14.28 "Draft" size=11.9 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
+                              element group
+                                matrix 1,0,0,1,184,10
+                                  text 0,1 28x14.28 "Draft" size=11.9 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
+                                end
                               end
-                            end
-                            element drawing
-                              matrix 1,0,0,1,220,15
-                                path M0,0 L6,6 L12,0 stroke=1.5 stroke-color=#171a2eff
+                              element drawing
+                                matrix 1,0,0,1,220,15
+                                  path M0,0 L6,6 L12,0 stroke=1.5 stroke-color=#171a2eff
+                                end
                               end
                             end
                           end
@@ -47,9 +49,9 @@ element group
                     end
                   end
                 end
-              end
-              element status
-                element group
+                element status
+                  element group
+                  end
                 end
               end
             end

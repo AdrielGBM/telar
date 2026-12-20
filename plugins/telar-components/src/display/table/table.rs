@@ -6,11 +6,11 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use telar::{
-    Accessible, AlignItems, Border, BorderRadius, Children, ChordModifiers, Clip, ClippedItem,
-    ConsumedKeys, Container, Direction, Handler, JustifyContent, Key, KeyNav, KeyNavMove,
-    LayoutError, LayoutItem, LayoutScrollArea, LayoutStyle, Memo, NamedKey, Props, Reactive,
-    ReactiveList, Rect, RectStyle, RwSignal, ScrollbarStyle, ShapeStyle, Size, SortDirection,
-    StyledContainer, Text, TextAlign, TextWrap, Tone, box_item, children, direction_at,
+    Accessible, AlignItems, Border, BorderRadius, Children, Clip, ClippedItem, ConsumedKeys,
+    Container, Direction, Handler, JustifyContent, Key, KeyNav, KeyNavMove, LayoutError,
+    LayoutItem, LayoutScrollArea, LayoutStyle, Memo, NamedKey, Props, Reactive, ReactiveList, Rect,
+    RectStyle, RwSignal, ScrollbarStyle, ShapeStyle, Size, SortDirection, StyledContainer, Text,
+    TextAlign, TextWrap, Tone, box_item, children, direction_at,
     focus::{self, Role, SetPosition},
     memo, signal, track_layout, untrack,
 };
@@ -19,8 +19,9 @@ use crate::display::table::content::{
     CellAlign, ColumnDecl, ColumnWidth, Declared, SortKey, TableContent, TableLine,
 };
 use crate::shared::collection::{Collection, CollectionState, GridCell, KeyboardOn};
+use crate::shared::row_cells::corner_keys;
 use crate::shared::rows::{Line, RowKey, RowPlaces, RowState, counted, row_wash, with_empty_state};
-use crate::shared::selection::{Gesture, RowSelection, Selection};
+use crate::shared::selection::{Gesture, RowSelection, Selection, every_key};
 use crate::workbench::resizable::resize_handle::{
     ResizableTokens, ResizeEdge, ResizeHandleProps, SizeEdit, resize_handle,
 };
@@ -321,18 +322,7 @@ fn built<K: RowKey>(
 
 /// What a table's grid keeps on top of its role's keys: Home and End with Ctrl or Command, Shift or not, for the first and the last cell, and in a table choosing several rows A with the primary modifier alone held, which chooses every one.
 fn grid_keys(multiple: bool) -> ConsumedKeys {
-    use ChordModifiers as M;
-    let corners = [M::CTRL, M::META, M::CTRL.with(M::META)]
-        .into_iter()
-        .flat_map(|held| [held, held.with(M::SHIFT)])
-        .fold(ConsumedKeys::EMPTY, |keys, held| {
-            keys | ConsumedKeys::EDGES.chord(held)
-        });
-    let every = match multiple {
-        true => ConsumedKeys::character('a').chord(telar::keyboard_convention().primary_chord()),
-        false => ConsumedKeys::EMPTY,
-    };
-    corners | every
+    corner_keys() | every_key(multiple)
 }
 
 /// The row on `line` of a table of `rows` rows under its header, as the table counts its lines: the header first.

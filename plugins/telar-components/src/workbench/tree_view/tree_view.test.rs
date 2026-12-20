@@ -243,7 +243,7 @@ fn primary() -> ModifiersState {
 fn focus_newest_tree() {
     let tree = focus::exposed()
         .into_iter()
-        .filter(|exposed| exposed.role == Role::Tree)
+        .filter(|exposed| matches!(exposed.role, Role::Tree | Role::TreeGrid))
         .map(|exposed| exposed.id)
         .max()
         .expect("a tree is on screen");
@@ -255,7 +255,7 @@ fn pointed(tree: &Mounted) -> Option<String> {
     let nodes = telar::inspect::snapshot(&tree.tree.commands());
     let focused = nodes
         .iter()
-        .find(|node| node.role == Role::Tree && node.focused)?;
+        .find(|node| matches!(node.role, Role::Tree | Role::TreeGrid) && node.focused)?;
     let row = focused.active_descendant?;
     nodes
         .iter()
@@ -1496,4 +1496,146 @@ fn on_change_hears_the_rows_the_person_chooses_and_not_the_app() {
         2,
         "the app's write is no change of the person's"
     );
+}
+
+/// A tree each row of which holds a button deleting its node, which records the nodes it deletes.
+fn deleting() -> (Mounted, Rc<RefCell<Vec<String>>>) {
+    let deleted = Rc::new(RefCell::new(Vec::new()));
+    let log = deleted.clone();
+    let action = Template::one(move |node: Node| {
+        let (log, id) = (log.clone(), node.id.clone());
+        crate::button(
+            crate::ButtonProps::props()
+                .label(format!("Delete {}", node.label))
+                .on_press(move || log.borrow_mut().push(id.to_string()))
+                .build(),
+        )
+    });
+    (
+        Mounted::focused(catalog(), |props| props.action(action)),
+        deleted,
+    )
+}
+
+/// A tree handed an action is a tree grid: each row a row at its level, open or shut, holding the cell its node names and the cell holding its action, no tree item left inside.
+#[test]
+fn a_tree_handed_an_action_is_a_tree_grid_of_a_cell_and_an_action_per_row() {
+    let (mounted, _) = deleting();
+    let nodes = telar::inspect::snapshot(&mounted.tree.commands());
+    assert!(nodes.iter().all(|node| node.role != Role::TreeItem));
+    let grid = nodes
+        .iter()
+        .position(|node| node.role == Role::TreeGrid)
+        .expect("a tree grid");
+    assert_eq!(nodes[grid].name, "Components");
+    let held = |at: usize| {
+        nodes
+            .iter()
+            .enumerate()
+            .filter(move |(_, node)| node.parent == Some(at))
+    };
+    let rows: Vec<_> = held(grid)
+        .map(|(row, node)| {
+            let cells: Vec<_> = held(row)
+                .map(|(cell, node)| {
+                    let inside: Vec<_> = held(cell)
+                        .map(|(_, node)| (node.role.clone(), node.name.clone()))
+                        .collect();
+                    (node.role.clone(), node.name.clone(), inside)
+                })
+                .collect();
+            let level = node.position.map(|p| p.level.get());
+            (
+                node.role.clone(),
+                node.name.clone(),
+                level,
+                node.expanded,
+                cells,
+            )
+        })
+        .collect();
+    let row = |name: &str, expanded: Option<bool>| {
+        let delete = format!("Delete {name}");
+        (
+            Role::TreeRow,
+            name.to_string(),
+            Some(1),
+            expanded,
+            vec![
+                (Role::GridCell, name.to_string(), Vec::new()),
+                (Role::GridCell, delete.clone(), vec![(Role::Button, delete)]),
+            ],
+        )
+    };
+    assert_eq!(
+        rows,
+        [
+            row("Inputs", Some(false)),
+            row("Layout", Some(false)),
+            row("About", None)
+        ]
+    );
+}
+
+/// The tree grid is the one Tab stop: the arrows open and shut branches from a node's cell and reach its action, the cursor resting on the action's control, which Enter presses without choosing or activating its row.
+#[test]
+fn the_arrows_reach_a_node_s_action_and_enter_presses_it_without_choosing_the_row() {
+    let (mut mounted, deleted) = deleting();
+    let stops: Vec<Role> = focus::tab_order()
+        .into_iter()
+        .map(|stop| stop.role)
+        .collect();
+    assert_eq!(
+        stops,
+        [Role::TreeGrid],
+        "an action is no Tab stop of its own"
+    );
+    assert_eq!(pointed(&mounted).as_deref(), Some("Inputs"));
+    mounted.key(NamedKey::ArrowRight);
+    assert_eq!(mounted.open(), ["inputs"]);
+    assert_eq!(pointed(&mounted).as_deref(), Some("Inputs"));
+    mounted.key(NamedKey::ArrowRight);
+    assert_eq!(pointed(&mounted).as_deref(), Some("Delete Inputs"));
+    mounted.key(NamedKey::ArrowDown);
+    assert_eq!(pointed(&mounted).as_deref(), Some("Delete Button"));
+    mounted.key(NamedKey::Enter);
+    assert_eq!(*deleted.borrow(), ["button"]);
+    assert_eq!(mounted.selected(), None);
+    assert!(mounted.picked.borrow().is_empty());
+    mounted.key(NamedKey::ArrowLeft);
+    assert_eq!(pointed(&mounted).as_deref(), Some("Button"));
+    mounted.key(NamedKey::ArrowLeft);
+    assert_eq!(
+        pointed(&mounted).as_deref(),
+        Some("Inputs"),
+        "a shut branch climbs to its parent"
+    );
+    mounted.key(NamedKey::ArrowLeft);
+    assert!(mounted.open().is_empty());
+    mounted.key(NamedKey::End);
+    assert_eq!(pointed(&mounted).as_deref(), Some("Delete Inputs"));
+    mounted.key(NamedKey::Home);
+    mounted.keys(&[NamedKey::ArrowDown, NamedKey::ArrowDown]);
+    assert_eq!(pointed(&mounted).as_deref(), Some("About"));
+    mounted.key(NamedKey::Space);
+    assert_eq!(mounted.selected().as_deref(), Some("about"));
+    mounted.key(NamedKey::Enter);
+    assert_eq!(*mounted.picked.borrow(), ["about"]);
+    assert_eq!(*deleted.borrow(), ["button"]);
+}
+
+/// A press on an action does what its control does and neither chooses nor activates its row.
+#[test]
+fn pressing_a_node_s_action_chooses_nothing() {
+    let (mut mounted, deleted) = deleting();
+    let delete = telar::inspect::snapshot(&mounted.tree.commands())
+        .into_iter()
+        .find(|node| node.role == Role::Button && node.name == "Delete Layout")
+        .expect("Layout's action");
+    let (x, y) = telar::testing::center(delete.rect);
+    mounted.send(press(x, y));
+    mounted.send(release(x, y));
+    assert_eq!(*deleted.borrow(), ["layout"]);
+    assert_eq!(mounted.selected(), None);
+    assert!(mounted.picked.borrow().is_empty());
 }

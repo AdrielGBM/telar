@@ -418,6 +418,9 @@ fn a_grid_s_rows_and_cells_are_chosen_and_its_headers_say_the_sort() {
     assert_eq!(Role::ColumnHeader.toggle_kind(), None);
     assert_eq!(Role::parse("grid"), Some(Role::Grid));
     assert_eq!(Role::parse("gridcell"), Some(Role::GridCell));
+    assert_eq!(Role::parse("treegrid"), Some(Role::TreeGrid));
+    assert_eq!(Role::TreeRow.toggle_kind(), Some(ToggleKind::Selected));
+    assert_eq!(Role::TreeRow.as_str(), "row");
     let header = |sort: Option<SortDirection>| Semantics {
         sort,
         ..Semantics::of(Role::ColumnHeader)
@@ -450,6 +453,7 @@ fn a_box_lets_several_of_its_items_be_chosen_only_when_it_says_so() {
 fn an_item_says_only_the_numbers_its_role_takes() {
     assert_eq!(Role::TreeItem.positioning(), Some(Positioning::Nested));
     assert_eq!(Role::ListItem.positioning(), Some(Positioning::Nested));
+    assert_eq!(Role::TreeRow.positioning(), Some(Positioning::Nested));
     for role in [
         Role::Option,
         Role::MenuItem,
@@ -465,6 +469,7 @@ fn an_item_says_only_the_numbers_its_role_takes() {
         Role::Heading(HeadingLevel::Two),
         Role::Button,
         Role::Grid,
+        Role::TreeGrid,
         Role::GridCell,
     ] {
         assert_eq!(role.positioning(), None, "{role:?}");
@@ -519,6 +524,8 @@ fn only_the_roles_that_describe_a_box_can_be_said_from_outside_it() {
         Role::Option,
         Role::List,
         Role::Grid,
+        Role::TreeGrid,
+        Role::TreeRow,
         Role::Row,
         Role::Menu,
         Role::TabList,

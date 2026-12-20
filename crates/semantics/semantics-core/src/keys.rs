@@ -435,6 +435,9 @@ impl Role {
             Self::Slider => K::ARROWS | K::PAGING | K::EDGES | finer,
             Self::Splitter => K::ARROWS | K::EDGES | K::ENTER | finer,
             Self::Tree | Self::TreeItem => K::ARROWS | K::EDGES | K::ENTER | K::SPACE,
+            Self::TreeGrid | Self::TreeRow => {
+                K::ARROWS | K::EDGES | K::PAGING | K::ENTER | K::SPACE
+            }
             Self::Grid | Self::Row | Self::GridCell | Self::ColumnHeader => {
                 K::ARROWS | K::EDGES | K::PAGING | K::ENTER | K::SPACE
             }

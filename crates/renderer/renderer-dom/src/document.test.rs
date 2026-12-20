@@ -844,6 +844,53 @@ fn a_grid_writes_its_roles_and_the_header_it_is_sorted_by() {
     assert_eq!(tag_of(&Role::Grid), "div");
 }
 
+/// A tree grid is a `div` that says it is one, and its rows are `row`s that say whether they are open and chosen beside their level and place, as a tree's rows do.
+#[test]
+fn a_tree_grid_writes_its_role_and_rows_that_open() {
+    let frame = describe_frame(
+        &[
+            open(1, Semantics::of(Role::TreeGrid)),
+            open(
+                2,
+                Semantics {
+                    expanded: Some(true),
+                    toggled: Some(Toggle::On),
+                    position: Some(SetPosition {
+                        level: NonZeroU32::new(2).unwrap(),
+                        position: NonZeroU32::MIN,
+                        size: NonZeroU32::new(3).unwrap(),
+                    }),
+                    ..Semantics::of(Role::TreeRow)
+                },
+            ),
+            open(3, Semantics::of(Role::GridCell)),
+            DrawCommand::PopElement,
+            DrawCommand::PopElement,
+            DrawCommand::PopElement,
+        ],
+        None,
+        &mut Fixed,
+        false,
+    );
+    let grid = only_box(&frame);
+    assert_eq!(tag_of(&Role::TreeGrid), "div");
+    assert_eq!(attribute(grid, "role").as_deref(), Some("treegrid"));
+    let row = children(grid)[0];
+    let said = |name| attribute(row, name);
+    assert_eq!(said("role").as_deref(), Some("row"));
+    assert_eq!(said("aria-expanded").as_deref(), Some("true"));
+    assert_eq!(said("aria-selected").as_deref(), Some("true"));
+    assert_eq!(said("aria-level").as_deref(), Some("2"));
+    assert_eq!(said("aria-posinset").as_deref(), Some("1"));
+    assert_eq!(said("aria-setsize").as_deref(), Some("3"));
+    assert_eq!(said("aria-rowindex"), None);
+    assert_eq!(attribute(grid, "aria-rowcount"), None);
+    assert_eq!(
+        attribute(children(row)[0], "role").as_deref(),
+        Some("gridcell")
+    );
+}
+
 /// A list box that lets several of its options be chosen writes `aria-multiselectable`, and one that lets one be chosen writes nothing in its place.
 #[test]
 fn a_list_of_several_choices_writes_that_it_is_multiselectable() {
@@ -1862,7 +1909,7 @@ fn placed_attributes(role: Role, position: SetPosition) -> Vec<(&'static str, St
         .collect()
 }
 
-/// Each role says only the numbers ARIA lets it: a tree's row its level and place, an option or a menu's row its place and no level, a grid's row its index, and a role that is no item of a set none of them.
+/// Each role says only the numbers ARIA lets it: a tree's row, a tree grid's included, its level and place, an option or a menu's row its place and no level, a grid's row its index, and a role that is no item of a set none of them.
 #[test]
 fn an_item_writes_only_the_numbers_its_role_takes() {
     let third_of_forty = SetPosition {
@@ -1882,6 +1929,10 @@ fn an_item_writes_only_the_numbers_its_role_takes() {
     };
     assert_eq!(
         placed_attributes(Role::TreeItem, third_of_forty),
+        place(Some("1"))
+    );
+    assert_eq!(
+        placed_attributes(Role::TreeRow, third_of_forty),
         place(Some("1"))
     );
     assert_eq!(

@@ -19,6 +19,7 @@ pub(crate) mod motion;
 pub(crate) mod openings;
 pub(crate) mod popup;
 pub(crate) mod resize;
+pub(crate) mod row_cells;
 pub(crate) mod rows;
 pub(crate) mod scrim;
 pub(crate) mod search;

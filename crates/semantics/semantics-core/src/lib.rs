@@ -157,6 +157,10 @@ pub enum Role {
     ColumnHeader,
     /// A row of a [`Tree`](Self::Tree): chosen, and expanded or collapsed when it has children.
     TreeItem,
+    /// A hierarchy of rows that expand and collapse, read across as well as down: a tree whose rows hold more than one cell, such as an action beside each node, walked from cell to cell as a [`Grid`](Self::Grid) is. Its rows are [`TreeRow`](Self::TreeRow)s holding [`GridCell`](Self::GridCell)s.
+    TreeGrid,
+    /// A row of a [`TreeGrid`](Self::TreeGrid): chosen, expanded or collapsed when it has children, and placed at its level among its siblings as a [`TreeItem`](Self::TreeItem) is, holding its [`GridCell`](Self::GridCell)s.
+    TreeRow,
     /// A row of controls that is one Tab stop and is walked with the arrows.
     Toolbar,
     /// The draggable divider between two panes, moved with the arrows as well as by pointer.
@@ -347,6 +351,8 @@ impl Role {
             Self::ProgressBar => "progressbar",
             Self::Tree => "tree",
             Self::TreeItem => "treeitem",
+            Self::TreeGrid => "treegrid",
+            Self::TreeRow => "row",
             Self::Grid => "grid",
             Self::Table => "table",
             Self::Row => "row",
@@ -386,9 +392,12 @@ impl Role {
             | Self::MenuItemCheckBox
             | Self::MenuItemRadio => Some(ToggleKind::Checked),
             Self::Button => Some(ToggleKind::Pressed),
-            Self::Tab | Self::TreeItem | Self::Option | Self::Row | Self::GridCell => {
-                Some(ToggleKind::Selected)
-            }
+            Self::Tab
+            | Self::TreeItem
+            | Self::Option
+            | Self::Row
+            | Self::TreeRow
+            | Self::GridCell => Some(ToggleKind::Selected),
             Self::Disclosure => Some(ToggleKind::Expanded),
             _ => None,
         }
@@ -402,7 +411,7 @@ impl Role {
     /// Which numbers of a [`SetPosition`] an item of this role says, or `None` for a role that says none: a heading's level is its role, and a box that is no item of a set has no place in one.
     pub fn positioning(&self) -> Option<Positioning> {
         match self {
-            Self::TreeItem | Self::ListItem => Some(Positioning::Nested),
+            Self::TreeItem | Self::TreeRow | Self::ListItem => Some(Positioning::Nested),
             Self::Option
             | Self::MenuItem
             | Self::MenuItemCheckBox
@@ -483,6 +492,7 @@ impl Role {
             "progressbar" | "progress" => Self::ProgressBar,
             "tree" => Self::Tree,
             "treeitem" => Self::TreeItem,
+            "treegrid" => Self::TreeGrid,
             "grid" => Self::Grid,
             "table" => Self::Table,
             "row" => Self::Row,

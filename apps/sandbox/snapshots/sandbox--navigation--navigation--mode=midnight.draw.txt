@@ -44,135 +44,137 @@ element group
           end
           element group
             element group
-              element listbox
-                clip 28,80 134x229
-                  matrix 1,0,0,1,28,80
-                    element group
-                      element namedgroup
-                        element group
+              element group
+                element listbox
+                  clip 28,80 134x229
+                    matrix 1,0,0,1,28,80
+                      element group
+                        element namedgroup
                           element group
                             element group
                               element group
-                                matrix 1,0,0,1,12,3
-                                  text 0,0 38x14.28 "Layout" size=11.9 family=sans-serif weight=400 color=#e7eaf3b3 wrap=none lang=en
-                                end
-                              end
-                            end
-                          end
-                        end
-                      end
-                      element namedgroup
-                        element group
-                          element group
-                            element group
-                              element group
-                                matrix 1,0,0,1,12,23
-                                  text 0,0 24.05x14.28 "Text" size=11.9 family=sans-serif weight=400 color=#e7eaf3b3 wrap=none lang=en
-                                end
-                              end
-                            end
-                          end
-                          element option
-                            rect 0,41 134x46 fill=#80808c1f radius=2.4
-                            element group
-                              element group
-                              end
-                              element group
-                                clip 12,55 110x17
-                                  matrix 1,0,0,1,12,55
-                                    text 0,0 110x16.8 "Ruby" size=14 family=sans-serif weight=400 color=#e7eaf3ff wrap=none lang=en
+                                element group
+                                  matrix 1,0,0,1,12,3
+                                    text 0,0 38x14.28 "Layout" size=11.9 family=sans-serif weight=400 color=#e7eaf3b3 wrap=none lang=en
                                   end
                                 end
                               end
                             end
                           end
                         end
-                      end
-                      element namedgroup
-                        element group
+                        element namedgroup
                           element group
                             element group
                               element group
-                                matrix 1,0,0,1,12,90
-                                  text 0,0 86x14.28 "Color and paint" size=11.9 family=sans-serif weight=400 color=#e7eaf3b3 wrap=none lang=en
+                                element group
+                                  matrix 1,0,0,1,12,23
+                                    text 0,0 24.05x14.28 "Text" size=11.9 family=sans-serif weight=400 color=#e7eaf3b3 wrap=none lang=en
+                                  end
+                                end
+                              end
+                            end
+                            element option
+                              rect 0,41 134x46 fill=#80808c1f radius=2.4
+                              element group
+                                element group
+                                end
+                                element group
+                                  clip 12,55 110x17
+                                    matrix 1,0,0,1,12,55
+                                      text 0,0 110x16.8 "Ruby" size=14 family=sans-serif weight=400 color=#e7eaf3ff wrap=none lang=en
+                                    end
+                                  end
                                 end
                               end
                             end
                           end
                         end
-                      end
-                      element namedgroup
-                        element group
+                        element namedgroup
                           element group
                             element group
                               element group
-                                matrix 1,0,0,1,12,110
-                                  text 0,0 39x14.28 "Motion" size=11.9 family=sans-serif weight=400 color=#e7eaf3b3 wrap=none lang=en
+                                element group
+                                  matrix 1,0,0,1,12,90
+                                    text 0,0 86x14.28 "Color and paint" size=11.9 family=sans-serif weight=400 color=#e7eaf3b3 wrap=none lang=en
+                                  end
                                 end
                               end
                             end
                           end
                         end
-                      end
-                      element namedgroup
-                        element group
+                        element namedgroup
                           element group
                             element group
                               element group
-                                matrix 1,0,0,1,12,130
-                                  text 0,0 55.19x14.28 "Reactivity" size=11.9 family=sans-serif weight=400 color=#e7eaf3b3 wrap=none lang=en
+                                element group
+                                  matrix 1,0,0,1,12,110
+                                    text 0,0 39x14.28 "Motion" size=11.9 family=sans-serif weight=400 color=#e7eaf3b3 wrap=none lang=en
+                                  end
                                 end
                               end
                             end
                           end
                         end
-                      end
-                      element namedgroup
-                        element group
+                        element namedgroup
                           element group
                             element group
                               element group
-                                matrix 1,0,0,1,12,150
-                                  text 0,0 28.45x14.28 "Input" size=11.9 family=sans-serif weight=400 color=#e7eaf3b3 wrap=none lang=en
+                                element group
+                                  matrix 1,0,0,1,12,130
+                                    text 0,0 55.19x14.28 "Reactivity" size=11.9 family=sans-serif weight=400 color=#e7eaf3b3 wrap=none lang=en
+                                  end
                                 end
                               end
                             end
                           end
                         end
-                      end
-                      element namedgroup
-                        element group
+                        element namedgroup
                           element group
                             element group
                               element group
-                                matrix 1,0,0,1,12,171
-                                  text 0,0 98x14.28 "Platform services" size=11.9 family=sans-serif weight=400 color=#e7eaf3b3 wrap=none lang=en
+                                element group
+                                  matrix 1,0,0,1,12,150
+                                    text 0,0 28.45x14.28 "Input" size=11.9 family=sans-serif weight=400 color=#e7eaf3b3 wrap=none lang=en
+                                  end
                                 end
                               end
                             end
                           end
                         end
-                      end
-                      element namedgroup
-                        element group
+                        element namedgroup
                           element group
                             element group
                               element group
-                                matrix 1,0,0,1,12,191
-                                  text 0,0 110x14.28 "Location and locale" size=11.9 family=sans-serif weight=400 color=#e7eaf3b3 wrap=none lang=en
+                                element group
+                                  matrix 1,0,0,1,12,171
+                                    text 0,0 98x14.28 "Platform services" size=11.9 family=sans-serif weight=400 color=#e7eaf3b3 wrap=none lang=en
+                                  end
                                 end
                               end
                             end
                           end
                         end
-                      end
-                      element namedgroup
-                        element group
+                        element namedgroup
                           element group
                             element group
                               element group
-                                matrix 1,0,0,1,12,211
-                                  text 0,0 71x14.28 "Accessibility" size=11.9 family=sans-serif weight=400 color=#e7eaf3b3 wrap=none lang=en
+                                element group
+                                  matrix 1,0,0,1,12,191
+                                    text 0,0 110x14.28 "Location and locale" size=11.9 family=sans-serif weight=400 color=#e7eaf3b3 wrap=none lang=en
+                                  end
+                                end
+                              end
+                            end
+                          end
+                        end
+                        element namedgroup
+                          element group
+                            element group
+                              element group
+                                element group
+                                  matrix 1,0,0,1,12,211
+                                    text 0,0 71x14.28 "Accessibility" size=11.9 family=sans-serif weight=400 color=#e7eaf3b3 wrap=none lang=en
+                                  end
                                 end
                               end
                             end
@@ -183,9 +185,9 @@ element group
                   end
                 end
               end
-            end
-            element status
-              element group
+              element status
+                element group
+                end
               end
             end
           end

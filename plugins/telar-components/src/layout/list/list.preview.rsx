@@ -327,18 +327,31 @@ list label:"Libraries" on_change:(|_| {}) width:280 height:200
             button slot:"action" label:(format!("Remove {library}")) icon:Mark::Close variant:ghost tone:ink size:small on_press:(move || libraries.update(|all| all.retain(|kept| *kept != library)))
 
 [play]
-let library = |name| by_role(Role::Option).named(name);
+let library = |name| by_role(Role::Row).named(name);
+let content = |name| by_role(Role::GridCell).named(name);
 let remove = |name| by_role(Role::Button).named(name);
+let libraries = by_role(Role::Grid).named("Libraries");
 canvas.tab()?;
-canvas.expect_focused(by_role(Role::ListBox).named("Libraries"))?;
-canvas.tab()?;
-canvas.expect_focused(remove("Remove Brand kit"))?;
-canvas.click(remove("Remove Icon set"))?;
+canvas.expect_focused(libraries.clone())?;
+canvas.expect_cursor(content("Brand kit"))?;
+canvas.press(Key::Named(NamedKey::ArrowRight))?;
+canvas.expect_cursor(remove("Remove Brand kit"))?;
+canvas.expect_inside(remove("Remove Brand kit"), content("Remove Brand kit"))?;
+canvas.expect_inside(content("Remove Brand kit"), library("Brand kit"))?;
+canvas.press(Key::Named(NamedKey::ArrowDown))?;
+canvas.expect_cursor(remove("Remove Icon set"))?;
+canvas.press(Key::Named(NamedKey::Enter))?;
 canvas.expect_absent(library("Icon set"))?;
-canvas.expect(library("Team library"))?;
-canvas.expect_toggled(library("Brand kit"), false)?;
+canvas.expect_focused(libraries.clone())?;
 canvas.expect_toggled(library("Team library"), false)?;
+canvas.click(remove("Remove Team library"))?;
+canvas.expect_absent(library("Team library"))?;
 canvas.expect_action("on_change", 0)?;
+canvas.press(Key::Named(NamedKey::Home))?;
+canvas.expect_cursor(content("Brand kit"))?;
+canvas.press(Key::Named(NamedKey::Space))?;
+canvas.expect_toggled(library("Brand kit"), true)?;
+canvas.expect_action("on_change", 1)?;
 canvas.expect_accessible()?;
 
 [preview "Opening a menu" matrix:themes]

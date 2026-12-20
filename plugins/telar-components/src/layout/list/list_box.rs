@@ -1,30 +1,36 @@
 //! [`list`]: rows to choose one or several from, declared in its markup rather than built, walked from the keyboard, with only the rows on screen built; and the [`Options`] it shows them as, which a select's list shows its choices as too.
 
+use std::cell::Cell;
 use std::num::NonZeroU32;
 use std::ops::Range;
 use std::rc::Rc;
 
 use telar::{
     Accessible, AlignItems, Children, Clip, ClippedItem, Color, ConsumedKeys, Container,
-    ControlSize, Declared, Handler, JustifyContent, Key, KeyNav, KeyNavMove, LayoutError,
-    LayoutItem, LayoutScrollArea, LayoutStyle, LinkTarget, Memo, NamedKey, Props, Reactive, Span,
-    StyledContainer, Text, TextWrap, Tone, VirtualList, box_item,
-    focus::{Role, SetPosition},
+    ControlSize, Declared, Direction, FocusRing, Handler, JustifyContent, Key, KeyNav, KeyNavMove,
+    LayoutError, LayoutItem, LayoutScrollArea, LayoutStyle, LinkTarget, Memo, NamedKey, Props,
+    Reactive, ReactiveList, Rect, RectStyle, Span, StyledContainer, Text, TextWrap, Tone,
+    VirtualList, box_item, direction_at,
+    focus::{self, AccessAction, ReachedBy, Role, SetPosition},
     memo, signal, untrack,
 };
 
+use crate::layout::control_part::control_part::ControlPartContext;
 use crate::layout::list::list::{ItemProps, ListTokens, heading, lead_of, row_tone, tint};
-use crate::shared::collection::{CollectionState, Ends, KeyboardOn, Mode};
+use crate::shared::collection::{CollectionState, Ends, KeyboardOn, Mode, RowCell, RowPart};
 use crate::shared::declared_rows::{Row, RowCollection, RowId, RowKind, Rows, ShownRow};
-use crate::shared::rows::{RowKey, RowPlaces, RowState, cursor_ring, row_wash, with_empty_state};
-use crate::shared::selection::{Gesture, RowSelection, Selection};
+use crate::shared::row_cells::{CellRows, action_cell, corner_keys};
+use crate::shared::rows::{
+    Line, RowKey, RowPlaces, RowState, cursor_ring, row_wash, with_empty_state,
+};
+use crate::shared::selection::{Gesture, RowSelection, Selection, every_key};
 use crate::shared::trigger::TriggerMember;
 use crate::shared::{self, Mark};
 use crate::strings;
 
 const OVERSCAN: usize = 4;
 
-/// Rows to choose one or several from, of any number, read by a screen reader as a list box.
+/// Rows to choose one or several from, of any number, read by a screen reader as a list box, or as a grid once a row holds an action.
 ///
 /// Its rows are what its markup declares: [`item`](crate::item)s, each named by its `key:` or by the `key` of the loop it is written in, [`group`](crate::group)s of them under a heading, and [`separator`](crate::separator)s between them. Declaring a row builds nothing: the list lists every row from what its props say, and builds only the rows on screen and the row the keyboard's cursor is on, so two thousand rows cost what a screenful does.
 ///
@@ -32,11 +38,11 @@ const OVERSCAN: usize = 4;
 ///
 /// A row draws what sits in its item's `leading`, its `label`, its `detail` and what sits in its `trailing`, at the list's size, muted while it is disabled and in its `tone` where that is not `ink`; every row keeps the `leading` column once one row has something there, so the labels line up, and a group's heading lines up with them. A reader hears the row by its label, described by its detail, told whether it is chosen and disabled, and where it sits among the rows of its group, inside a group named by the group's heading; what the row draws is not heard. What makes an item a toggle or a command in a menu, its `selected`, `on_press` and `shortcut`, means nothing in a list.
 ///
-/// An item with a `to` is a link: a reader hears it as one, named an external link with an arrow drawn after it where it leaves the application, and the chosen one as the current link, and a press or Enter chooses it and follows it. What an item's `action` holds stands at the end of its row, outside what a reader hears of the row: a control of its own, which Tab reaches after the list, and which a press works without choosing the row.
+/// An item with a `to` is a link: a reader hears it as one, named an external link with an arrow drawn after it where it leaves the application, and the chosen one as the current link, and a press or Enter chooses it and follows it. What an item's `action` holds stands at the end of its row, in a cell of its own: a list with one is a grid, each row a row of a cell named by its item's label, holding the link of an item with a `to`, and the cell of its action, heard by the action's own name. The cursor walks onto the action, the list still the one Tab stop, and a press, Enter or Space works it without choosing the row; a grid shows no group around its rows, its headings drawn but not heard.
 ///
 /// Set in the `trigger` slot of a [`menu`](crate::menu), a [`popover`](crate::popover) or another component that opens something, each of its rows joins it as every control there does ([`TriggerMember`]): choosing one with a press, Enter or Space also opens and shuts what the component shows, and a reader hears the row expanded while that is open and pointing at it. Under a menu each row draws the mark that says it drops something at its end: a row naming the workspace a menu switches between.
 ///
-/// The keyboard walks a cursor over the rows, passing over headings, rules and disabled rows: the arrows, going round at either end, Home and End, Page Up and Page Down, and type-ahead on the rows' labels. Enter, Space or a press chooses the row it is on, telling [`on_change`](Self::on_change) when that changes which rows are chosen. Bound to a [`Selection::Many`], the list says it takes several rows, each row says whether it is one of them, and Shift, Ctrl (Command on a Mac) and Space choose them as [`Selection::Many`] says. Enter, or a second press on a row soon after the first, activates it as well, telling [`on_activate`](Self::on_activate).
+/// The keyboard walks a cursor over the rows, passing over headings, rules and disabled rows: the arrows, going round at either end, Home and End, Page Up and Page Down, and type-ahead on the rows' labels. Enter, Space or a press chooses the row it is on, telling [`on_change`](Self::on_change) when that changes which rows are chosen. Bound to a [`Selection::Many`], the list says it takes several rows, each row says whether it is one of them, and Shift, Ctrl (Command on a Mac) and Space choose them as [`Selection::Many`] says. Enter, or a second press on a row soon after the first, activates it as well, telling [`on_activate`](Self::on_activate). In a grid the arrows also walk across a row, Left and Right (swapped where lines read right to left) going on to the next row or back to the one before at either end, Home and End go to the first and the last cell of the row, and Ctrl or Command with them to the first and the last row.
 #[derive(Props)]
 pub struct ListProps<K: RowKey> {
     /// The rows, in the order shown: [`item`](crate::item)s keyed by a `K`, [`group`](crate::group)s of them, and [`separator`](crate::separator)s.
@@ -90,20 +96,91 @@ pub fn list<K: RowKey>(props: ListProps<K>) -> Result<Box<dyn LayoutItem>, Layou
             .get()
             .unwrap_or_else(|refused| panic!("{}", LayoutError::from(refused)))
     };
-    let selection = RowSelection::new(Selection::heard(selection, on_change));
-    let opener = TriggerMember::find();
-    let row_height = ListTokens::current().row_height(size);
+    let setup = Rc::new(Setup {
+        selection: Selection::heard(selection, on_change),
+        on_activate,
+        opener: TriggerMember::find(),
+        size,
+        wrap,
+        label,
+        empty_label,
+        empty,
+    });
+    let shape = walked_by_cells(rows);
+    let list = ReactiveList::with_style(
+        LayoutStyle::column().flex_grow(1.0).min_height(0.0),
+        move || vec![shape.get()],
+        |shape: &Shape| *shape,
+        move |shape| built(&setup, rows, shape),
+    )?;
+    Ok(box_item(list))
+}
 
+/// What a list keeps between its builds: everything its props say, apart from its rows.
+struct Setup<K: RowKey> {
+    selection: Selection<K>,
+    on_activate: Option<Handler<fn(K)>>,
+    opener: TriggerMember,
+    size: ControlSize,
+    wrap: bool,
+    label: Reactive<String>,
+    empty_label: Option<Reactive<String>>,
+    empty: Children,
+}
+
+/// What a list is to a reader, which what its rows hold decides.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub(crate) enum Shape {
+    /// A list box of options, each row one thing chosen.
+    Options,
+    /// A grid of rows, each its content's cell and, where it has one, its action's: what a list becomes once any row holds an action, which ARIA keeps out of an option.
+    Cells,
+}
+
+/// Whether `rows` are walked cell by cell, worked out again as they change: once any row holds an action. A list left with no rows keeps what it was, so taking its last row away leaves the keyboard where it was.
+fn walked_by_cells<K: RowKey>(rows: impl Fn() -> RowCollection<K> + 'static) -> Memo<Shape> {
+    let was = Cell::new(Shape::Options);
+    memo(move || {
+        let rows = rows();
+        if rows.iter().any(|row| row.item().is_some()) {
+            was.set(match rows.iter().any(|row| acts(row)) {
+                true => Shape::Cells,
+                false => Shape::Options,
+            });
+        }
+        was.get()
+    })
+}
+
+/// Whether the row holds an action at its end.
+fn acts<K: RowKey>(row: &Row<K>) -> bool {
+    row.item().is_some_and(|item| item.action.is_handed())
+}
+
+/// The list as `shape` makes it of what `rows` reads.
+fn built<K: RowKey>(
+    setup: &Setup<K>,
+    rows: impl Fn() -> RowCollection<K> + Copy + 'static,
+    shape: Shape,
+) -> Result<Box<dyn LayoutItem>, LayoutError> {
+    let size = setup.size;
+    let row_height = ListTokens::current().row_height(size);
     let mut made: Option<Rc<Options<K>>> = None;
     let scroll = LayoutScrollArea::new_with(LayoutStyle::new().flex_grow(1.0), |viewport| {
         let state = CollectionState::new(
             rows,
-            selection,
+            RowSelection::new(setup.selection.clone()),
             |_| true,
-            RowPlaces::measured(viewport, size, row_height, wrap),
-            on_activate,
+            RowPlaces::measured(viewport, size, row_height, setup.wrap),
+            setup.on_activate.clone(),
+        )
+        .holding(|row: &Rc<Row<K>>, part| part == RowPart::Content || acts(row));
+        let options = Options::new(
+            state,
+            Host::List(setup.opener.clone()),
+            Reactive::Const(Tone::Ink),
+            shape,
         );
-        let options = Options::new(state, Host::List(opener), Reactive::Const(Tone::Ink));
         made = Some(options.clone());
         Ok(box_item(options.rows()?))
     })?;
@@ -111,10 +188,14 @@ pub fn list<K: RowKey>(props: ListProps<K>) -> Result<Box<dyn LayoutItem>, Layou
 
     let multiple = list.state.selection().is_multiple();
     let (seeding, keys, cursor, ringed) = (list.clone(), list.clone(), list.clone(), list.clone());
+    let host = scroll.layout_node();
     let scroll = scroll
-        .stop(Role::ListBox)
+        .stop(match shape {
+            Shape::Options => Role::ListBox,
+            Shape::Cells => Role::Grid,
+        })
         .reserve_bar()
-        .consumes_keys(move || list_keys(multiple))
+        .consumes_keys(move || list_keys(multiple, shape))
         .focus_ring(move || ringed.state.own_ring())
         .on_focus(move |now| {
             if now {
@@ -122,21 +203,22 @@ pub fn list<K: RowKey>(props: ListProps<K>) -> Result<Box<dyn LayoutItem>, Layou
             }
         })
         .active_descendant(move || cursor.state.cursor_control())
-        .on_key(move |key: &Key| keys.on_key(key));
+        .on_key(move |key: &Key| keys.on_key(key, direction_at(host)));
     let scroll = match list.state.selection().is_multiple() {
         true => scroll.multiselectable(),
         false => scroll,
     };
     list.state
         .set_keyboard(scroll.focus_id().map(KeyboardOn::Rows));
+    let label = setup.label.clone();
     let scroll = box_item(scroll.a11y_label(move || label.get()));
     with_empty_state(
         size,
         scroll,
         move || !rows().iter().any(|row| row.kind.is_stop()),
         row_height,
-        empty_label,
-        empty,
+        setup.empty_label.clone(),
+        setup.empty.clone(),
     )
 }
 
@@ -160,7 +242,7 @@ pub(crate) struct Picking<K: 'static> {
 
 /// The rows of a list box shown as options, over the state that walks them: a [`list`]'s, and the list a select opens.
 pub(crate) struct Options<K: RowKey> {
-    pub(crate) state: CollectionState<Rc<Row<K>>>,
+    pub(crate) state: CollectionState<Rc<Row<K>>, RowCell<RowId<K>>>,
     /// The rows shown, in order: every row, or, while the query of a host searched by typing holds something, those it finds.
     shown: Memo<RowCollection<K>>,
     /// Whether any row has something in its `leading`, so every row keeps that column.
@@ -168,14 +250,22 @@ pub(crate) struct Options<K: RowKey> {
     host: Host<K>,
     /// What the rows' washes are tinted with where a row's own tone is `ink`: `ink` too for the theme's.
     tone: Reactive<Tone>,
+    shape: Shape,
+}
+
+impl<K: RowKey> CellRows<Rc<Row<K>>> for Options<K> {
+    fn cells(&self) -> &CollectionState<Rc<Row<K>>, RowCell<RowId<K>>> {
+        &self.state
+    }
 }
 
 impl<K: RowKey> Options<K> {
-    /// The options `state` walks, shown in `host`, their washes tinted with `tone` where a row's own is `ink`.
+    /// The rows `state` walks, shown in `host` as `shape` says, their washes tinted with `tone` where a row's own is `ink`.
     pub(crate) fn new(
-        state: CollectionState<Rc<Row<K>>>,
+        state: CollectionState<Rc<Row<K>>, RowCell<RowId<K>>>,
         host: Host<K>,
         tone: Reactive<Tone>,
+        shape: Shape,
     ) -> Rc<Self> {
         let creates = matches!(
             &host,
@@ -204,6 +294,7 @@ impl<K: RowKey> Options<K> {
             led,
             host,
             tone,
+            shape,
         })
     }
 
@@ -234,17 +325,29 @@ impl<K: RowKey> Options<K> {
             move || options.state.at(&options.shown())
         };
         let options = self.clone();
+        let shape = self.shape;
         self.state.places().clone().list(
             OVERSCAN,
             source,
             ShownRow::key,
-            ShownRow::group,
+            move |shown: &ShownRow<K>| match shape {
+                Shape::Options => shown.group(),
+                Shape::Cells => None,
+            },
             move |index, shown| options.build_row(&shown.row, index),
             cursor,
         )
     }
 
-    fn on_key(&self, key: &Key) -> bool {
+    fn on_key(&self, key: &Key, direction: Direction) -> bool {
+        match self.shape {
+            Shape::Options => self.option_key(key),
+            Shape::Cells => self.cell_key(key, direction),
+        }
+    }
+
+    /// What a key does to a list box: walks its options, chooses and activates them.
+    fn option_key(&self, key: &Key) -> bool {
         let rows = self.shown();
         if rows.is_empty() {
             return false;
@@ -264,17 +367,7 @@ impl<K: RowKey> Options<K> {
                 return true;
             }
             Key::Named(NamedKey::Space) => {
-                let gesture = match multiple {
-                    true => Gesture::of_space(modifiers.is_shift),
-                    false => Gesture::Only,
-                };
-                if let Some(i) = at
-                    && self.state.choose(&rows, i, gesture)
-                    && let Host::List(opener) = &self.host
-                    && !opener.disabled(Reactive::default())()
-                {
-                    opener.press();
-                }
+                self.space(&rows, at);
                 return true;
             }
             Key::Named(NamedKey::Enter) => {
@@ -310,6 +403,116 @@ impl<K: RowKey> Options<K> {
         true
     }
 
+    /// What Space does to the row at `at`: chooses it, alone or among several as the selection and Shift say, and opens or shuts what the component whose `trigger` slot the list stands in shows.
+    fn space(&self, rows: &RowCollection<K>, at: Option<usize>) {
+        let gesture = match self.state.selection().is_multiple() {
+            true => Gesture::of_space(telar::modifiers().is_shift),
+            false => Gesture::Only,
+        };
+        if let Some(i) = at
+            && self.state.choose(rows, i, gesture)
+            && let Host::List(opener) = &self.host
+            && !opener.disabled(Reactive::default())()
+        {
+            opener.press();
+        }
+    }
+
+    /// What a key does to a grid of rows, as it does to a table's: the arrows walk its cells, across a row and on to the next at either end, and up and down its rows in the same column; Home and End go to the first and the last cell of the row, with Ctrl or Command to the first and the last row. Enter and Space choose and activate a row from its content's cell, as in a list box, and press the control of its action's cell, which chooses nothing.
+    fn cell_key(&self, key: &Key, direction: Direction) -> bool {
+        let rows = self.shown();
+        if rows.is_empty() {
+            return false;
+        }
+        let at = self.state.at(&rows);
+        let part = self
+            .state
+            .cursor()
+            .map_or(RowPart::Content, |stop| stop.part);
+        let modifiers = telar::modifiers();
+        let multiple = self.state.selection().is_multiple();
+        let corner = !modifiers.is_alt && (modifiers.is_ctrl || modifiers.is_meta);
+        let plain = modifiers.is_plain();
+        let pressing = match key {
+            Key::Named(NamedKey::Enter) => Some(ConsumedKeys::ENTER),
+            Key::Named(NamedKey::Space) if !self.state.is_searching() => Some(ConsumedKeys::SPACE),
+            _ => None,
+        };
+        if part == RowPart::Action
+            && let Some(pressing) = pressing
+        {
+            if let Some(control) = self
+                .state
+                .cursor()
+                .and_then(|stop| self.state.built().get(&stop))
+            {
+                focus::press_with_key(control, pressing);
+            }
+            return true;
+        }
+        let (target, part) = match key {
+            Key::Char('a' | 'A')
+                if multiple && modifiers == telar::keyboard_convention().primary() =>
+            {
+                self.state.choose_all(&rows);
+                return true;
+            }
+            Key::Named(NamedKey::Space) if self.state.is_searching() => {
+                self.state.seek(' ', &rows, at);
+                return true;
+            }
+            Key::Named(NamedKey::Space) => {
+                self.space(&rows, at);
+                return true;
+            }
+            Key::Named(NamedKey::Enter) => {
+                if let Some(i) = at {
+                    self.state.enter(&rows, i);
+                }
+                return true;
+            }
+            Key::Named(NamedKey::Home) if corner => (rows.first(), RowPart::Content),
+            Key::Named(NamedKey::End) if corner => (rows.last(), RowPart::Action),
+            Key::Named(NamedKey::Home) if plain => (at.or_else(|| rows.first()), RowPart::Content),
+            Key::Named(NamedKey::End) if plain => (at.or_else(|| rows.first()), RowPart::Action),
+            Key::Named(NamedKey::PageDown) if plain => (self.state.page(&rows, at, true), part),
+            Key::Named(NamedKey::PageUp) if plain => (self.state.page(&rows, at, false), part),
+            Key::Char(c) if !c.is_control() && !modifiers.is_ctrl && !modifiers.is_meta => {
+                self.state.seek(*c, &rows, at);
+                return true;
+            }
+            key => match KeyNav::default()
+                .grid()
+                .reading(direction)
+                .interpret(key, modifiers)
+            {
+                Some(KeyNavMove::Next)
+                    if part == RowPart::Content && at.is_some_and(|i| acts(&rows[i])) =>
+                {
+                    (at, RowPart::Action)
+                }
+                Some(KeyNavMove::Next) => (rows.step(at, true, Ends::Wrap), RowPart::Content),
+                Some(KeyNavMove::Previous) if part == RowPart::Action && at.is_some() => {
+                    (at, RowPart::Content)
+                }
+                Some(KeyNavMove::Previous) => (rows.step(at, false, Ends::Wrap), RowPart::Action),
+                Some(KeyNavMove::NextRow) => (rows.step(at, true, Ends::Wrap), part),
+                Some(KeyNavMove::PreviousRow) => (rows.step(at, false, Ends::Wrap), part),
+                _ => return false,
+            },
+        };
+        if let Some(i) = target {
+            self.state.walk_line(
+                &rows,
+                Line::Entry(i),
+                part,
+                at,
+                multiple && modifiers.is_shift,
+            );
+        }
+        true
+    }
+
     /// Picks the option `id` of a list dropped from a control, as its [`Picking`] says: what a press on it does there, and Enter, Space and Tab in a select, which press it through its control.
     fn pick(&self, id: &RowId<K>) {
         let Host::Dropped(picking) = &self.host else {
@@ -339,7 +542,10 @@ impl<K: RowKey> Options<K> {
     ) -> Result<Box<dyn LayoutItem>, LayoutError> {
         let rows = untrack(|| self.shown());
         match row.kind {
-            RowKind::Item | RowKind::Branch => self.option(row, &rows, index),
+            RowKind::Item | RowKind::Branch => match self.shape {
+                Shape::Options => self.option(row, &rows, index),
+                Shape::Cells => self.cell_row(row, &rows, index),
+            },
             RowKind::Heading => {
                 let size = self.state.places().size();
                 let lead = {
@@ -380,94 +586,115 @@ impl<K: RowKey> Options<K> {
             .unwrap_or_default()
     }
 
-    fn option(
-        self: &Rc<Self>,
-        row: &Row<K>,
-        rows: &RowCollection<K>,
-        index: usize,
-    ) -> Result<Box<dyn LayoutItem>, LayoutError> {
+    /// The item `row` declares, unavailable while its own `disabled` or the component whose `trigger` slot the list stands in says so.
+    fn item_of(&self, row: &Row<K>) -> Result<ItemProps, LayoutError> {
         let item = row.item().ok_or_else(|| {
             LayoutError::Engine(format!(
                 "the row \"{}\" of a list declares nothing a list draws a row from: write it as an `item`",
                 row.text
             ))
         })?;
-        let id = row.id.clone();
-        let item = ItemProps {
+        Ok(ItemProps {
             disabled: self.disabled(item.disabled.clone()),
             ..item
-        };
+        })
+    }
+
+    /// How the row `id` is washed in `tint`: while it is chosen, and, unless it is `disabled`, while the pointer is over it, or the cursor in a list dropped from a control, where the cursor's row wears the pointer's wash.
+    fn wash(
+        self: &Rc<Self>,
+        id: &RowId<K>,
+        tint: &Reactive<Tone>,
+        disabled: &Reactive<bool>,
+        hovered: bool,
+    ) -> impl Fn(Rect) -> RectStyle + 'static {
+        let washed = matches!(self.host, Host::Dropped(_));
+        let (options, id, tint, disabled) =
+            (self.clone(), id.clone(), tint.clone(), disabled.clone());
+        move |_| {
+            let cursor = washed && options.state.is_cursor(&RowCell::content(id.clone()));
+            row_wash(
+                ListTokens::current().radius(),
+                &tint,
+                RowState {
+                    selected: options.state.selection().is_selected(&id),
+                    hovered: (hovered || cursor) && !disabled.get(),
+                },
+            )
+        }
+    }
+
+    fn selected(self: &Rc<Self>, id: &RowId<K>) -> impl Fn() -> bool + Clone + 'static {
+        let (options, id) = (self.clone(), id.clone());
+        move || options.state.selection().is_selected(&id)
+    }
+
+    /// What a press on the row `id` does: in a list, chooses it as the modifiers held ask, its content's cell taking the cursor, and opens or shuts what the component whose `trigger` slot the list stands in shows; in a list dropped from a control, picks it.
+    fn press(self: &Rc<Self>, id: &RowId<K>) -> impl Fn() + 'static {
+        let (options, id) = (self.clone(), id.clone());
+        move || match &options.host {
+            Host::List(opener) => {
+                let stop = RowCell::content(id.clone());
+                options.state.put_cursor(&stop);
+                options.state.press(&stop, |rows, index, gesture| {
+                    options.state.choose(rows, index, gesture)
+                });
+                opener.press();
+            }
+            Host::Dropped(_) => options.pick(&id),
+        }
+    }
+
+    fn double_press(self: &Rc<Self>, stop: &RowCell<RowId<K>>) -> impl Fn() + 'static {
+        let (options, stop) = (self.clone(), stop.clone());
+        move || options.state.double_press(&stop)
+    }
+
+    fn reach(self: &Rc<Self>, stop: &RowCell<RowId<K>>) -> impl Fn() + 'static {
+        let (options, stop) = (self.clone(), stop.clone());
+        move || options.state.reach(&stop)
+    }
+
+    /// The keyboard's ring on the cell `stop` while the cursor rests there, tinted with the list's tone.
+    fn ring(self: &Rc<Self>, stop: &RowCell<RowId<K>>) -> impl Fn() -> Option<FocusRing> + 'static {
+        let (options, stop) = (self.clone(), stop.clone());
+        move || {
+            options
+                .state
+                .shows_cursor(&stop)
+                .then(|| cursor_ring(&options.tone))
+        }
+    }
+
+    /// Records `built` as the control of the cell `stop`, which the cursor points a reader at, and, in a list set in a `trigger` slot, as a control opening what the slot's component shows.
+    fn claimed(&self, stop: RowCell<RowId<K>>, built: &StyledContainer) {
+        if let Some(focus_id) = built.focus_id() {
+            self.state.built().track(stop, focus_id);
+        }
+        if let Host::List(opener) = &self.host {
+            opener.claim(signal(built.focus_id()));
+        }
+    }
+
+    /// The option of a list box: named by its item's label and described by its detail, a link where the item has a `to`, chosen by a press and placed among the rows of its group.
+    fn option(
+        self: &Rc<Self>,
+        row: &Row<K>,
+        rows: &RowCollection<K>,
+        index: usize,
+    ) -> Result<Box<dyn LayoutItem>, LayoutError> {
+        let item = self.item_of(row)?;
+        let id = row.id.clone();
+        let stop = RowCell::content(id.clone());
         let tint = row_tone(item.tone.clone(), self.tone.clone());
-        let (label, detail, disabled, to, action) = (
+        let (label, detail, disabled, to) = (
             item.label.clone(),
             item.detail.clone(),
             item.disabled.clone(),
             item.to.clone(),
-            item.action.clone(),
         );
         let leaves = to.as_ref().is_some_and(LinkTarget::leaves);
-        let mut drawn = vec![self.content(&id, item, leaves)?];
-        if action.is_handed() {
-            let size = self.state.places().size();
-            let place = Container::new(
-                LayoutStyle::row()
-                    .align_items(AlignItems::CENTER)
-                    .flex_shrink(0.0)
-                    .padding_start(shared::gap_md(size)),
-                action.build()?,
-            )?;
-            drawn.push(box_item(place));
-        }
-        let washed = matches!(self.host, Host::Dropped(_));
-        let paint = |hovered: bool| {
-            let (options, id, tint, disabled) =
-                (self.clone(), id.clone(), tint.clone(), disabled.clone());
-            move |_r| {
-                let cursor = washed && options.state.is_cursor(&id);
-                row_wash(
-                    ListTokens::current().radius(),
-                    &tint,
-                    RowState {
-                        selected: options.state.selection().is_selected(&id),
-                        hovered: (hovered || cursor) && !disabled.get(),
-                    },
-                )
-            }
-        };
-        let selected = {
-            let (options, id) = (self.clone(), id.clone());
-            move || options.state.selection().is_selected(&id)
-        };
-        let press = {
-            let (options, id) = (self.clone(), id.clone());
-            move || match &options.host {
-                Host::List(opener) => {
-                    options.state.press(&id, |rows, index, gesture| {
-                        options.state.choose(rows, index, gesture)
-                    });
-                    opener.press();
-                }
-                Host::Dropped(_) => options.pick(&id),
-            }
-        };
-        let double_press = {
-            let (options, id) = (self.clone(), id.clone());
-            move || options.state.double_press(&id)
-        };
-        let reach = {
-            let (options, id) = (self.clone(), id.clone());
-            move || options.state.reach(&id)
-        };
-        let cursor = {
-            let (options, id) = (self.clone(), id.clone());
-            move || {
-                options
-                    .state
-                    .shows_cursor(&id)
-                    .then(|| cursor_ring(&options.tone))
-            }
-        };
-        let described = move || detail.as_ref().map(Reactive::get);
+        let drawn = vec![self.content(&id, item, leaves)?];
         let places = self.state.places().clone();
         let row_box = move || {
             let size = places.size();
@@ -479,30 +706,151 @@ impl<K: RowKey> Options<K> {
             )
         };
         let linked = to.is_some();
-        let built = StyledContainer::new(row_box(), paint(false), drawn)?
-            .styled_by(row_box)
-            .hover_style(paint(true))
-            .keyboard_cursor(cursor)
-            .disabled(move || disabled.get())
-            .presented(Role::Option, reach)
-            .maybe_to(to)
-            .a11y_label(move || shared::link_name(label.get(), leaves))
-            .described(described)
-            .positioned(place(rows, index))
-            .toggled(selected.clone())
-            .on_press(press)
-            .on_double_press(double_press);
+        let selected = self.selected(&id);
+        let built =
+            StyledContainer::new(row_box(), self.wash(&id, &tint, &disabled, false), drawn)?
+                .styled_by(row_box)
+                .hover_style(self.wash(&id, &tint, &disabled, true))
+                .keyboard_cursor(self.ring(&stop))
+                .disabled(move || disabled.get())
+                .presented(Role::Option, self.reach(&stop))
+                .maybe_to(to)
+                .a11y_label(move || shared::link_name(label.get(), leaves))
+                .described(move || detail.as_ref().map(Reactive::get))
+                .positioned(place(rows, index))
+                .toggled(selected.clone())
+                .on_press(self.press(&id))
+                .on_double_press(self.double_press(&stop));
         let built = match linked {
             true => built.current(selected),
             false => built,
         };
-        if let Some(focus_id) = built.focus_id() {
-            self.state.built().track(id, focus_id);
-        }
-        if let Host::List(opener) = &self.host {
-            opener.claim(signal(built.focus_id()));
-        }
+        self.claimed(stop, &built);
         Ok(box_item(built))
+    }
+
+    /// The row of a grid: the cell of its content, which the cursor chooses the row from, named by its item's label, described by its detail and holding the link of an item with a `to`, then, where the item has one, the cell of its action. The row itself is named by the label too, says whether it is chosen and disabled and where it stands among the grid's rows, and is washed as an option is.
+    fn cell_row(
+        self: &Rc<Self>,
+        row: &Row<K>,
+        rows: &RowCollection<K>,
+        index: usize,
+    ) -> Result<Box<dyn LayoutItem>, LayoutError> {
+        let item = self.item_of(row)?;
+        let id = row.id.clone();
+        let stop = RowCell::content(id.clone());
+        let size = self.state.places().size();
+        let tint = row_tone(item.tone.clone(), self.tone.clone());
+        let (label, detail, disabled, to, action) = (
+            item.label.clone(),
+            item.detail.clone(),
+            item.disabled.clone(),
+            item.to.clone(),
+            item.action.clone(),
+        );
+        let leaves = to.as_ref().is_some_and(LinkTarget::leaves);
+        let acted = action.is_handed();
+        let drawn = self.content(&id, item, leaves)?;
+        let named = label.clone();
+        let (drawn, press): (_, Handler) = match to {
+            Some(to) => {
+                let link = self.link(&id, to, leaves, label.clone(), drawn)?;
+                let followed = link.focus_id();
+                let follow = move || {
+                    if let Some(link) = followed {
+                        focus::perform(link, AccessAction::Activate);
+                    }
+                };
+                (box_item(link), follow.into())
+            }
+            None => (drawn, self.press(&id).into()),
+        };
+        let content_box = move || {
+            let pad = ListTokens::current().pad_x(size);
+            LayoutStyle::row()
+                .align_items(AlignItems::CENTER)
+                .flex_grow(1.0)
+                .flex_shrink(1.0)
+                .min_width(0.0)
+                .padding_start(pad)
+                .padding_end(if acted { 0.0 } else { pad })
+        };
+        let unavailable = disabled.clone();
+        let content = StyledContainer::new(content_box(), |_| RectStyle::default(), vec![drawn])?
+            .styled_by(content_box)
+            .keyboard_cursor(self.ring(&stop))
+            .disabled(move || unavailable.get())
+            .presented(Role::GridCell, self.reach(&stop))
+            .a11y_label(move || label.get())
+            .described(move || detail.as_ref().map(Reactive::get))
+            .on_press(press)
+            .on_double_press(self.double_press(&stop));
+        self.claimed(stop.clone(), &content);
+        let mut cells = vec![box_item(content)];
+        if acted {
+            let action_box = move || {
+                LayoutStyle::row()
+                    .align_items(AlignItems::CENTER)
+                    .flex_shrink(0.0)
+                    .padding_start(shared::gap_md(size))
+                    .padding_end(ListTokens::current().pad_x(size))
+            };
+            let tone = self.tone.clone();
+            let cell = action_cell(
+                self,
+                &id,
+                action_box,
+                action.build_with_membership(ControlPartContext)?,
+                move || cursor_ring(&tone),
+            )?;
+            cells.push(box_item(cell));
+        }
+        let places = self.state.places().clone();
+        let row_box = move || {
+            places.sized(
+                LayoutStyle::row()
+                    .align_items(AlignItems::STRETCH)
+                    .flex_shrink(0.0),
+            )
+        };
+        let built =
+            StyledContainer::new(row_box(), self.wash(&id, &tint, &disabled, false), cells)?
+                .styled_by(row_box)
+                .hover_style(self.wash(&id, &tint, &disabled, true))
+                .disabled(move || disabled.get())
+                .presented(Role::Row, self.reach(&stop))
+                .a11y_label(move || named.get())
+                .positioned(grid_place(rows, index))
+                .toggled(self.selected(&id));
+        Ok(box_item(built))
+    }
+
+    /// The link the content's cell of a row with `to` holds in a grid, around what the cell draws: named by `label` and by the word for a link that `leaves` the application, the current one of its set while its row is chosen, and a part of the grid rather than a Tab stop of its own, which a press chooses the row through before following it.
+    fn link(
+        self: &Rc<Self>,
+        id: &RowId<K>,
+        to: LinkTarget,
+        leaves: bool,
+        label: Reactive<String>,
+        drawn: Box<dyn LayoutItem>,
+    ) -> Result<StyledContainer, LayoutError> {
+        let stop = RowCell::content(id.clone());
+        let link = StyledContainer::new(
+            LayoutStyle::row()
+                .align_items(AlignItems::CENTER)
+                .flex_grow(1.0)
+                .flex_shrink(1.0)
+                .min_width(0.0),
+            |_| RectStyle::default(),
+            vec![drawn],
+        )?
+        .presented(Role::Group, ReachedBy::Control)
+        .maybe_to(Some(to))
+        .a11y_label(move || shared::link_name(label.get(), leaves))
+        .current(self.selected(id))
+        .on_press(self.press(id))
+        .on_double_press(self.double_press(&stop));
+        Ok(link)
     }
 
     /// What an option draws of its `item`, at the list's size, in the color its `tone` names where that is not `ink`: its leading column, its label taking the room the row has and broken as the list wraps, muted while it is disabled, the characters a search matched drawn strong in the list's tone or the theme's accent, its detail after it, quiet, its trailing, the mark that says it drops something in a list set in a menu's trigger, and the arrow of a link that `leaves` the application. A reader hears the option by its label and detail, so none of it is heard.
@@ -601,13 +949,13 @@ impl<K: RowKey> Options<K> {
     }
 }
 
-/// What a list keeps on top of its role's keys: Page Up and Page Down, the characters it seeks a row by, and in a list choosing several A with the primary modifier alone held, which chooses every row.
-fn list_keys(multiple: bool) -> ConsumedKeys {
-    let every = match multiple {
-        true => ConsumedKeys::character('a').chord(telar::keyboard_convention().primary_chord()),
-        false => ConsumedKeys::EMPTY,
+/// What a list keeps on top of its role's keys: Page Up and Page Down, the characters it seeks a row by, in a list choosing several A with the primary modifier alone held, which chooses every row, and in a grid Home and End with Ctrl or Command, which go to its first and its last row.
+fn list_keys(multiple: bool, shape: Shape) -> ConsumedKeys {
+    let corners = match shape {
+        Shape::Options => ConsumedKeys::EMPTY,
+        Shape::Cells => corner_keys(),
     };
-    ConsumedKeys::PAGING | ConsumedKeys::CHARACTERS | every
+    ConsumedKeys::PAGING | ConsumedKeys::CHARACTERS | every_key(multiple) | corners
 }
 
 /// The row offered to create an option of `typed`, called by the localized `telar_components.create` message.
@@ -645,6 +993,17 @@ pub(crate) fn place<K: RowKey>(rows: &RowCollection<K>, index: usize) -> SetPosi
         level: count(rows[index].depth + 1),
         position: count(position),
         size: count(size),
+    }
+}
+
+/// The place of the row at `index` among the rows of a grid, all of them counted however few are built: its index among them and their number, its headings and rules being no rows of it.
+fn grid_place<K: RowKey>(rows: &RowCollection<K>, index: usize) -> SetPosition {
+    let is_row = |row: &&Rc<Row<K>>| matches!(row.kind, RowKind::Item | RowKind::Branch);
+    let count = |n: usize| NonZeroU32::new(n as u32).expect("a grid row is counted from one");
+    SetPosition {
+        level: NonZeroU32::MIN,
+        position: count(rows[..=index].iter().filter(is_row).count()),
+        size: count(rows.iter().filter(is_row).count()),
     }
 }
 

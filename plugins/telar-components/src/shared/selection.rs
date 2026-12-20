@@ -3,7 +3,7 @@
 use std::collections::HashSet;
 use std::marker::PhantomData;
 
-use telar::{Binding, Handler, Memo, ModifiersState, RwSignal, memo, signal};
+use telar::{Binding, ConsumedKeys, Handler, Memo, ModifiersState, RwSignal, memo, signal};
 
 use crate::shared::rows::RowKey;
 
@@ -96,6 +96,14 @@ impl<K: Clone + PartialEq + 'static> Selection<K> {
             ),
             Self::Many { rows, .. } => rows.holds(id),
         }
+    }
+}
+
+/// A with the primary modifier alone held, which chooses every row of a host choosing several (`multiple`); nothing for a host choosing one.
+pub(crate) fn every_key(multiple: bool) -> ConsumedKeys {
+    match multiple {
+        true => ConsumedKeys::character('a').chord(telar::keyboard_convention().primary_chord()),
+        false => ConsumedKeys::EMPTY,
     }
 }
 

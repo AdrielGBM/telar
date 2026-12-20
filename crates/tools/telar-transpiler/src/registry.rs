@@ -1415,6 +1415,7 @@ pub const ROLE_VALUES: &[(&str, &str)] = &[
     ("gridcell", "GridCell"),
     ("columnheader", "ColumnHeader"),
     ("treeitem", "TreeItem"),
+    ("treegrid", "TreeGrid"),
     ("toolbar", "Toolbar"),
     ("splitter", "Splitter"),
     ("separator", "Separator"),
