@@ -5,8 +5,8 @@ use std::ops::Range;
 use std::rc::Rc;
 
 use telar::focus::SetPosition;
+use telar::highlight::{Highlight, SyntaxKind};
 use telar::{Color, Declared, DecorationStyle, FontStyle, Paint, Span, Tone, use_theme_tokens};
-use telar_parser::{Highlight, SyntaxKind};
 
 use crate::shared;
 use crate::workbench::code_view::code_view::CodeViewTokens;
@@ -74,8 +74,8 @@ impl CodeLanguage {
     pub(crate) fn spans(self, code: &str) -> Vec<CodeSpan> {
         let highlights = match self {
             Self::Plain => return Vec::new(),
-            Self::Rust => telar_parser::highlight_rust(code),
-            Self::Rsx => telar_parser::highlight_rsx(code),
+            Self::Rust => telar::highlight::highlight_rust(code),
+            Self::Rsx => telar::highlight::highlight_rsx(code),
         };
         let starts = line_starts(code);
         highlights

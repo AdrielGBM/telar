@@ -118,8 +118,8 @@ runtime-catalog = ["i18n-core/runtime-catalog"]
 #! What a plugin in this workspace reaches the kernel through, since it may depend on no kernel crate but
 #! `telar`. Each turns on what one plugin feature needs and nothing an application would notice otherwise:
 #! no frontend, no `shaper`, no change to how text is measured or which fonts are scanned. An application
-#! names the plugin's feature instead, and what only these reach, `telar::icons` and `install_font_face`, is
-#! hidden from this documentation.
+#! names the plugin's feature instead, and what only these reach, `telar::highlight`, `telar::icons` and
+#! `install_font_face`, is hidden from this documentation.
 
 ## Parsing an SVG while the app runs, through `usvg`/`resvg`: `telar-dynamic`'s `svg`.
 dynamic-svg = ["svg", "renderer-assets/dynamic-svg"]
@@ -132,6 +132,10 @@ dynamic-svg-text = ["dynamic-svg", "renderer-assets/svg-text"]
 ## `telar-dynamic`'s `font`. Links that database without `shaper`, so a build that measures and draws its
 ## text some other way goes on doing so.
 font-faces = ["runtime", "dep:renderer-text"]
+
+## What each stretch of a `.rsx` or Rust source is, for coloring it, as `telar::highlight`: the classification
+## `telar-parser` gives the editor, for `telar-components`' code view.
+highlight = ["dep:telar-parser"]
 
 ## The icon-set vocabulary `telar-icons` is written in, as `telar::icons`: icon ids, the Iconify format, the
 ## sources an icon resolves through and the license policy over them.
@@ -300,6 +304,7 @@ renderer-text = { workspace = true, optional = true }
 renderer-tui = { workspace = true, optional = true }
 services-core = { workspace = true }
 telar-macros = { workspace = true }
+telar-parser = { workspace = true, optional = true }
 # Always on: the launch and page names the runtime reads are spelled there once, for `cargo telar` to write.
 telar-project = { workspace = true }
 theme-core = { workspace = true, optional = true }

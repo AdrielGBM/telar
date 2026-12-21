@@ -31,6 +31,9 @@ pub mod app_runtime;
 mod direction;
 #[cfg(feature = "runtime")]
 pub mod files;
+#[cfg(feature = "highlight")]
+#[doc(hidden)]
+pub mod highlight;
 #[cfg(all(
     feature = "dev",
     not(target_os = "android"),

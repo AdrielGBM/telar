@@ -37,10 +37,9 @@ default = []
 icons = ["dep:telar-icons"]
 
 [dependencies]
-telar = { workspace = true, features = ["runtime", "svg"] }
+telar = { workspace = true, features = ["highlight", "runtime", "svg"] }
 telar-i18n = { version = "0.2.4", path = "../telar-i18n" }
 telar-icons = { workspace = true, optional = true }
-telar-parser = { workspace = true }
 
 web-time = { workspace = true }
 
