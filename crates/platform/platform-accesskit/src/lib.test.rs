@@ -1506,6 +1506,30 @@ fn a_grid_of_rows_that_say_no_place_counts_them() {
     assert_eq!(update_of(&update, control_id(own(5))).row_index(), Some(1));
 }
 
+/// A grid whose rows stand in groups of rows counts and columns the rows inside them, which keep their places among all the grid's; each group is published as a row group named by its heading.
+#[test]
+fn a_grid_counts_the_rows_inside_its_groups_of_rows() {
+    let nodes = [
+        node(Some(1), Role::Grid, "Libraries"),
+        inside(0, node(Some(2), Role::RowGroup, "Brushes")),
+        inside(1, node(Some(3), Role::Row, "")),
+        inside(2, node(Some(4), Role::GridCell, "Pencils")),
+        inside(2, node(Some(5), Role::GridCell, "Remove Pencils")),
+        inside(0, node(Some(6), Role::RowGroup, "Type")),
+        inside(5, node(Some(7), Role::Row, "")),
+        inside(6, node(Some(8), Role::GridCell, "Serif")),
+    ];
+    let update = tree_update(&nodes, window("Libraries"), None);
+    let grid = update_of(&update, control_id(own(1)));
+    assert_eq!(grid.row_count(), Some(2));
+    assert_eq!(grid.column_count(), Some(2));
+    let group = update_of(&update, control_id(own(6)));
+    assert_eq!(group.role(), AkRole::RowGroup);
+    assert_eq!(group.label(), Some("Type"));
+    assert_eq!(update_of(&update, control_id(own(7))).row_index(), Some(1));
+    assert_eq!(update_of(&update, control_id(own(8))).row_index(), Some(1));
+}
+
 /// A group of a list box's options under its heading is published as a group of that name around them, which says the size of their set, counted among the group's options alone.
 #[test]
 fn a_group_of_options_says_the_size_of_its_own_set() {

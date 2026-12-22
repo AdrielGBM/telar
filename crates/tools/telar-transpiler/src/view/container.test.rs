@@ -328,10 +328,33 @@ fn a_bare_current_marks_the_link_for_good() {
 }
 
 #[test]
-fn a_box_with_no_destination_is_marked_current_too() {
-    let code = transpiled("box current:$here on_press:(|| ())\n    text \"x\"\n");
-    assert!(code.contains(".current("), "{code}");
-    assert!(!code.contains("compile_error!"), "{code}");
+fn a_control_or_a_row_with_no_destination_is_marked_current_too() {
+    for view in [
+        "box role:button current:$here on_press:(|| ())\n    text \"x\"\n",
+        "box role:row current:$here\n    text \"x\"\n",
+        "box role:listitem current:$here\n    text \"x\"\n",
+        "box role:(kind.role()) current:$here\n    text \"x\"\n",
+    ] {
+        let code = transpiled(view);
+        assert!(code.contains(".current("), "{view}: {code}");
+        assert!(!code.contains("compile_error!"), "{view}: {code}");
+    }
+}
+
+#[test]
+fn current_on_a_box_that_is_no_link_control_or_row_is_a_build_error() {
+    for view in [
+        "box current:$here on_press:(|| ())\n    text \"x\"\n",
+        "box role:group current:$here\n    text \"x\"\n",
+        "box role:section a11y_label:\"Notes\" current:$here\n    text \"x\"\n",
+    ] {
+        let code = transpiled(view);
+        assert!(code.contains("compile_error!"), "{view}: {code}");
+        assert!(
+            code.contains("`current:` marks the current one of a set"),
+            "{view}: {code}"
+        );
+    }
 }
 
 #[test]
@@ -748,12 +771,7 @@ fn a_role_is_worked_out_by_what_the_value_spells_not_by_its_characters() {
 /// What the runtime makes a control or a link whatever the role turns out to be cannot be said with a role worked out.
 #[test]
 fn a_role_worked_out_cannot_be_combined_with_what_decides_the_box_without_it() {
-    for attribute in [
-        "to:anchor(\"top\")",
-        "to:props.to",
-        "reached_by:reach",
-        "input_transparent",
-    ] {
+    for attribute in ["to:anchor(\"top\")", "to:props.to", "input_transparent"] {
         let code = transpiled(&format!(
             "box role:(props.role()) {attribute}\n    text \"x\"\n"
         ));
@@ -786,13 +804,19 @@ fn a_role_worked_out_writes_a_focus_id_from_the_control_and_a_rect_from_either()
     }
 }
 
+/// A role worked out when the box is built presents the box when it is one a person operates and a reach is handed, and makes it a stop of its own when the reach is `None`.
 #[test]
-fn a_reach_with_a_role_worked_out_is_a_build_error() {
+fn a_reach_with_a_role_worked_out_presents_the_control_it_makes() {
     let code = transpiled("box role:(cell_role(at)) reached_by:reach\n    text \"x\"\n");
+    assert!(!code.contains("compile_error!"), "{code}");
+    let controlled = code
+        .find("if __role.is_control()")
+        .unwrap_or_else(|| panic!("a control arm: {code}"));
+    let presented = position(&code, "__built.presented(__role, __reach)");
+    let stop = position(&code, "__built.stop(__role)");
+    assert!(controlled < presented && presented < stop, "{code}");
     assert!(
-        code.contains(
-            "`role:` worked out when the box is built cannot be combined with `reached_by:`"
-        ),
+        code.contains("::telar::IntoReachedBy::into_reached_by(reach)"),
         "{code}"
     );
 }

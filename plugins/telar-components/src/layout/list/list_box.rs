@@ -9,18 +9,17 @@ use telar::{
     Accessible, AlignItems, Children, Clip, ClippedItem, Color, ConsumedKeys, Container,
     ControlSize, Declared, Direction, FocusRing, Handler, JustifyContent, Key, KeyNav, KeyNavMove,
     LayoutError, LayoutItem, LayoutScrollArea, LayoutStyle, LinkTarget, Memo, NamedKey, Props,
-    Reactive, ReactiveList, Rect, RectStyle, Span, StyledContainer, Text, TextWrap, Tone,
+    Reactive, ReactiveList, Rect, RectStyle, RowGroup, Span, StyledContainer, Text, TextWrap, Tone,
     VirtualList, box_item, direction_at,
     focus::{self, AccessAction, ReachedBy, Role, SetPosition},
     memo, signal, untrack,
 };
 
-use crate::layout::control_part::control_part::ControlPartContext;
 use crate::layout::list::list::{ItemProps, ListTokens, heading, lead_of, row_tone, tint};
 use crate::shared::collection::{CollectionState, Ends, KeyboardOn, Mode, RowCell, RowPart};
 use crate::shared::declared_rows::{Row, RowCollection, RowId, RowKind, Rows, ShownRow};
 use crate::shared::disclosure_chevron::{DisclosureChevronProps, disclosure_chevron};
-use crate::shared::row_cells::{CellRows, action_cell, corner_keys};
+use crate::shared::row_cells::{ActionColumns, CellRows, action_cells, corner_keys};
 use crate::shared::rows::{
     Line, RowKey, RowPlaces, RowState, cursor_ring, row_wash, with_empty_state,
 };
@@ -191,8 +190,7 @@ fn built<K: RowKey>(
             |_| true,
             RowPlaces::measured(viewport, size, row_height, setup.wrap),
             setup.on_activate.clone(),
-        )
-        .holding(|row: &Rc<Row<K>>, part| part == RowPart::Content || acts(row));
+        );
         let options = Options::new(
             state,
             Host::List(setup.opener.clone()),
@@ -270,16 +268,21 @@ pub(crate) struct Options<K: RowKey> {
     /// What the rows' washes are tinted with where a row's own tone is `ink`: `ink` too for the theme's.
     tone: Reactive<Tone>,
     shape: Shape,
+    columns: Rc<ActionColumns<Rc<Row<K>>>>,
 }
 
 impl<K: RowKey> CellRows<Rc<Row<K>>> for Options<K> {
     fn cells(&self) -> &CollectionState<Rc<Row<K>>, RowCell<RowId<K>>> {
         &self.state
     }
+
+    fn actions(&self) -> &ActionColumns<Rc<Row<K>>> {
+        &self.columns
+    }
 }
 
 impl<K: RowKey> Options<K> {
-    /// The rows `state` walks, shown in `host` as `shape` says, their washes tinted with `tone` where a row's own is `ink`.
+    /// The rows `state` walks, shown in `host` as `shape` says, their washes tinted with `tone` where a row's own is `ink`, the cursor resting on the cells each row holds.
     pub(crate) fn new(
         state: CollectionState<Rc<Row<K>>, RowCell<RowId<K>>>,
         host: Host<K>,
@@ -307,6 +310,11 @@ impl<K: RowKey> Options<K> {
                     .any(|row| row.item().is_some_and(|item| item.leading.is_handed()))
             })
         });
+        let columns = ActionColumns::new(|row: &Rc<Row<K>>| acts(row));
+        let state = {
+            let columns = Rc::clone(&columns);
+            state.holding(move |row, part| columns.holds(row, part))
+        };
         Rc::new(Self {
             state,
             shown,
@@ -314,6 +322,7 @@ impl<K: RowKey> Options<K> {
             host,
             tone,
             shape,
+            columns,
         })
     }
 
@@ -351,7 +360,7 @@ impl<K: RowKey> Options<K> {
             ShownRow::key,
             move |shown: &ShownRow<K>| match shape {
                 Shape::Options | Shape::Buttons => shown.group(),
-                Shape::Cells => None,
+                Shape::Cells => shown.group().map(RowGroup::of_grid_rows),
             },
             move |index, shown| options.build_row(&shown.row, index),
             cursor,
@@ -437,7 +446,7 @@ impl<K: RowKey> Options<K> {
         }
     }
 
-    /// What a key does to a grid of rows, as it does to a table's: the arrows walk its cells, across a row and on to the next at either end, and up and down its rows in the same column; Home and End go to the first and the last cell of the row, with Ctrl or Command to the first and the last row. Enter and Space choose and activate a row from its content's cell, as in a list box, and press the control of its action's cell, which chooses nothing.
+    /// What a key does to a grid of rows, as it does to a table's: the arrows walk its cells, across a row and on to the next at either end, and up and down its rows in the same column, stopping on a disabled row's action but not on its content; Home and End go to the first and the last cell of the row, with Ctrl or Command to the first and the last row. Enter and Space choose and activate a row from its content's cell, as in a list box, and press the control of an action's cell, which chooses nothing.
     fn cell_key(&self, key: &Key, direction: Direction) -> bool {
         let rows = self.shown();
         if rows.is_empty() {
@@ -457,7 +466,7 @@ impl<K: RowKey> Options<K> {
             Key::Named(NamedKey::Space) if !self.state.is_searching() => Some(ConsumedKeys::SPACE),
             _ => None,
         };
-        if part == RowPart::Action
+        if matches!(part, RowPart::Action(_))
             && let Some(pressing) = pressing
         {
             if let Some(control) = self
@@ -469,7 +478,12 @@ impl<K: RowKey> Options<K> {
             }
             return true;
         }
-        let (target, part) = match key {
+        let columns = &self.columns;
+        let edge = |last: bool| {
+            at.and_then(|i| Some((i, columns.edge(&rows[i], last)?)))
+                .or_else(|| columns.corner(&rows, last))
+        };
+        let target = match key {
             Key::Char('a' | 'A')
                 if multiple && modifiers == telar::keyboard_convention().primary() =>
             {
@@ -490,12 +504,16 @@ impl<K: RowKey> Options<K> {
                 }
                 return true;
             }
-            Key::Named(NamedKey::Home) if corner => (rows.first(), RowPart::Content),
-            Key::Named(NamedKey::End) if corner => (rows.last(), RowPart::Action),
-            Key::Named(NamedKey::Home) if plain => (at.or_else(|| rows.first()), RowPart::Content),
-            Key::Named(NamedKey::End) if plain => (at.or_else(|| rows.first()), RowPart::Action),
-            Key::Named(NamedKey::PageDown) if plain => (self.state.page(&rows, at, true), part),
-            Key::Named(NamedKey::PageUp) if plain => (self.state.page(&rows, at, false), part),
+            Key::Named(NamedKey::Home) if corner => columns.corner(&rows, false),
+            Key::Named(NamedKey::End) if corner => columns.corner(&rows, true),
+            Key::Named(NamedKey::Home) if plain => edge(false),
+            Key::Named(NamedKey::End) if plain => edge(true),
+            Key::Named(NamedKey::PageDown) if plain => {
+                columns.paged(&self.state, &rows, at, part, true)
+            }
+            Key::Named(NamedKey::PageUp) if plain => {
+                columns.paged(&self.state, &rows, at, part, false)
+            }
             Key::Char(c) if !c.is_control() && !modifiers.is_ctrl && !modifiers.is_meta => {
                 self.state.seek(*c, &rows, at);
                 return true;
@@ -505,22 +523,16 @@ impl<K: RowKey> Options<K> {
                 .reading(direction)
                 .interpret(key, modifiers)
             {
-                Some(KeyNavMove::Next)
-                    if part == RowPart::Content && at.is_some_and(|i| acts(&rows[i])) =>
-                {
-                    (at, RowPart::Action)
+                Some(KeyNavMove::Next) => columns.across(&rows, at, part, true),
+                Some(KeyNavMove::Previous) => columns.across(&rows, at, part, false),
+                Some(KeyNavMove::NextRow) => columns.vertical(&rows, at, part, true, Ends::Wrap),
+                Some(KeyNavMove::PreviousRow) => {
+                    columns.vertical(&rows, at, part, false, Ends::Wrap)
                 }
-                Some(KeyNavMove::Next) => (rows.step(at, true, Ends::Wrap), RowPart::Content),
-                Some(KeyNavMove::Previous) if part == RowPart::Action && at.is_some() => {
-                    (at, RowPart::Content)
-                }
-                Some(KeyNavMove::Previous) => (rows.step(at, false, Ends::Wrap), RowPart::Action),
-                Some(KeyNavMove::NextRow) => (rows.step(at, true, Ends::Wrap), part),
-                Some(KeyNavMove::PreviousRow) => (rows.step(at, false, Ends::Wrap), part),
                 _ => return false,
             },
         };
-        if let Some(i) = target {
+        if let Some((i, part)) = target {
             self.state.walk_line(
                 &rows,
                 Line::Entry(i),
@@ -758,7 +770,7 @@ impl<K: RowKey> Options<K> {
         Ok(box_item(built))
     }
 
-    /// The row of a grid: the cell of its content, which the cursor chooses the row from, named by its item's label, described by its detail and holding the link of an item with a `to`, then, where the item has one, the cell of its action. The row itself is named by the label too, says whether it is chosen and disabled and where it stands among the grid's rows, and is washed as an option is.
+    /// The row of a grid: the cell of its content, which the cursor chooses the row from, named by its item's label, described by its detail, disabled with the item and holding the link of an item with a `to`, then, where the item has one, a cell for each control of its action, which a disabled item leaves as they are. The row itself is named by the label too, says whether it is chosen and where it stands among the grid's rows, and is washed as an option is.
     fn cell_row(
         self: &Rc<Self>,
         row: &Row<K>,
@@ -819,20 +831,20 @@ impl<K: RowKey> Options<K> {
         if acted {
             let action_box = move || {
                 LayoutStyle::row()
-                    .align_items(AlignItems::CENTER)
+                    .align_items(AlignItems::STRETCH)
                     .flex_shrink(0.0)
+                    .gap(shared::gap_sm(size))
                     .padding_start(shared::gap_md(size))
                     .padding_end(ListTokens::current().pad_x(size))
             };
             let tone = self.tone.clone();
-            let cell = action_cell(
+            cells.push(action_cells(
                 self,
                 &id,
                 action_box,
-                TriggerMember::slot(&action).build_with_membership(ControlPartContext)?,
+                |part| TriggerMember::slot(&action).build_with_membership(part),
                 move || cursor_ring(&tone),
-            )?;
-            cells.push(box_item(cell));
+            )?);
         }
         let places = self.state.places().clone();
         let row_box = move || {
@@ -846,7 +858,6 @@ impl<K: RowKey> Options<K> {
             StyledContainer::new(row_box(), self.wash(&id, &tint, &disabled, false), cells)?
                 .styled_by(row_box)
                 .hover_style(self.wash(&id, &tint, &disabled, true))
-                .disabled(move || disabled.get())
                 .presented(Role::Row, self.reach(&stop))
                 .a11y_label(move || named.get())
                 .positioned(grid_place(rows, index))

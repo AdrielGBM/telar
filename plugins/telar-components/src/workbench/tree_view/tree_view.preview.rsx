@@ -379,6 +379,7 @@ canvas.expect_expanded(layer("Header"), true)?;
 canvas.expect_cursor(node("Header"))?;
 canvas.press(Key::Named(NamedKey::ArrowRight))?;
 canvas.expect_cursor(delete("Delete Header"))?;
+canvas.expect_text("Delete Header")?;
 canvas.expect_inside(delete("Delete Header"), node("Delete Header"))?;
 canvas.expect_inside(node("Delete Header"), layer("Header"))?;
 canvas.press(Key::Named(NamedKey::Enter))?;

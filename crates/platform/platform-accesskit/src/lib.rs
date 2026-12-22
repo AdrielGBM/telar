@@ -285,11 +285,7 @@ fn say_what_it_holds(ak: &mut Node, nodes: &[AccessNode], children: &[Vec<usize>
     let held = &children[index];
     match &node.role {
         Role::Grid | Role::Table => {
-            let rows = || {
-                held.iter()
-                    .copied()
-                    .filter(|&child| nodes[child].role == Role::Row)
-            };
+            let rows = || rows_of(nodes, children, index).into_iter();
             let said = rows()
                 .filter_map(|row| nodes[row].position)
                 .map(|place| place.size.get() as usize)
@@ -368,13 +364,26 @@ fn row_index(nodes: &[AccessNode], children: &[Vec<usize>], row: usize) -> Optio
     if let Some(place) = node.position {
         return Some(from_zero(place.position));
     }
-    let grid = node.parent.filter(|&grid| nodes[grid].role == Role::Grid)?;
-    children[grid]
-        .iter()
-        .copied()
-        .filter(|&sibling| nodes[sibling].role == Role::Row)
+    let grid = std::iter::successors(node.parent, |&at| nodes[at].parent)
+        .find(|&at| !matches!(nodes[at].role, Role::RowGroup))
+        .filter(|&grid| nodes[grid].role == Role::Grid)?;
+    rows_of(nodes, children, grid)
+        .into_iter()
         .position(|sibling| sibling == row)
 }
+
+/// The rows of the grid or table at `grid`, in reading order, those inside its groups of rows among them, by their places in `nodes`.
+fn rows_of(nodes: &[AccessNode], children: &[Vec<usize>], grid: usize) -> Vec<usize> {
+    children[grid]
+        .iter()
+        .flat_map(|&child| match nodes[child].role {
+            Role::Row => vec![child],
+            Role::RowGroup => rows_of(nodes, children, child),
+            _ => Vec::new(),
+        })
+        .collect()
+}
+
 /// A count from one as AccessKit counts it, from zero.
 fn from_zero(counted: NonZeroU32) -> usize {
     (counted.get() - 1) as usize
@@ -480,6 +489,7 @@ fn role_of(role: &Role) -> AkRole {
         Role::Grid => AkRole::Grid,
         Role::Table => AkRole::Table,
         Role::Row => AkRole::Row,
+        Role::RowGroup => AkRole::RowGroup,
         Role::GridCell => AkRole::GridCell,
         Role::Cell => AkRole::Cell,
         Role::ColumnHeader => AkRole::ColumnHeader,

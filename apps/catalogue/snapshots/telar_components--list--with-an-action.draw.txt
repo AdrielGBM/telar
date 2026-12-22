@@ -14,27 +14,45 @@ element group
                       element row
                         rect 0,0 280x36 fill=#00000014 radius=6
                         element gridcell
-                          rect 0,0 240x36 border=2 border-color=#171a2eff
-                          rect 2,2 236x32 border=1 border-color=#ffffffff
+                          rect 0,0 209x36 border=2 border-color=#171a2eff
+                          rect 2,2 205x32 border=1 border-color=#ffffffff
                           element group
                             element group
                             end
                             element group
-                              clip 8,10 232x16
+                              clip 8,10 201x16
                                 matrix 1,0,0,1,8,10
-                                  text 0,0 232x16.8 "Brand kit" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                                  text 0,0 201x16.8 "Brand kit" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
                                 end
                               end
                             end
                           end
                         end
-                        element gridcell
-                          element group
+                        element group
+                          element gridcell
+                            element switch
+                              element group
+                                element group
+                                  element group
+                                    rect 217,11 27x15 fill=#4261edff radius=7.5
+                                    element group
+                                      matrix 1,0,0,1,12,0
+                                        rect 219,12 12x12 fill=#ffffffff radius=6
+                                      end
+                                    end
+                                  end
+                                end
+                              end
+                            end
+                          end
+                          element gridcell
                             element group
-                              element button
-                                element drawing
-                                  matrix 1,0,0,1,256,14
-                                    path M0,0 L8,8 M8,0 L0,8 stroke=1.5 stroke-color=#171a2eff
+                              element group
+                                element button
+                                  element drawing
+                                    matrix 1,0,0,1,256,14
+                                      path M0,0 L8,8 M8,0 L0,8 stroke=1.5 stroke-color=#171a2eff
+                                    end
                                   end
                                 end
                               end

@@ -142,6 +142,7 @@ enum Slot<Item> {
 pub struct RowGroup {
     key: u64,
     name: Arc<str>,
+    role: Role,
 }
 
 impl RowGroup {
@@ -150,6 +151,15 @@ impl RowGroup {
         Self {
             key: hash_key(&key),
             name: name.into(),
+            role: Role::NamedGroup,
+        }
+    }
+
+    /// The same group among the rows of a grid, which a reader hears as a group of the grid's rows called by its name rather than as a group of controls.
+    pub fn of_grid_rows(self) -> Self {
+        Self {
+            role: Role::RowGroup,
+            ..self
         }
     }
 }
@@ -157,7 +167,7 @@ impl RowGroup {
 /// What a virtualized list holds directly: a row or a spacer, or the box of one run of a group's rows, named by the key its slots are held under.
 enum Placed<Item> {
     Slot(Slot<Item>),
-    Group { key: u64, name: Arc<str> },
+    Group { key: u64, group: RowGroup },
 }
 
 /// The rows and spacers each group box holds now, by the key of its run.
@@ -179,7 +189,7 @@ struct Stored<Item> {
     keys: Vec<u64>,
     present: Rc<Present>,
     runs: Vec<Option<usize>>,
-    groups: Vec<(u64, Arc<str>)>,
+    groups: Vec<(u64, RowGroup)>,
 }
 
 impl<Item> Default for Stored<Item> {
@@ -208,7 +218,7 @@ impl<Item> Stored<Item> {
             .map(|(at, item)| key(at, item))
             .unzip();
         let mut runs = Vec::with_capacity(items.len());
-        let mut groups: Vec<(u64, Arc<str>)> = Vec::new();
+        let mut groups: Vec<(u64, RowGroup)> = Vec::new();
         let mut seen: HashMap<u64, usize> = HashMap::new();
         let mut previous: Option<RowGroup> = None;
         for item in &items {
@@ -217,7 +227,7 @@ impl<Item> Stored<Item> {
                 Some(now) if previous.as_ref() == Some(now) => runs.push(Some(groups.len() - 1)),
                 Some(now) => {
                     let before = seen.entry(now.key).or_default();
-                    groups.push((hash_key(&(now.key, &now.name, *before)), now.name.clone()));
+                    groups.push((hash_key(&(now.key, &now.name, *before)), now.clone()));
                     *before += 1;
                     runs.push(Some(groups.len() - 1));
                 }
@@ -247,9 +257,9 @@ impl<Item> Stored<Item> {
         let mut close = |open: &mut Option<(usize, Vec<Slot<Item>>)>,
                          placed: &mut Vec<Placed<Item>>| {
             if let Some((run, slots)) = open.take() {
-                let (key, name) = self.groups[run].clone();
+                let (key, group) = self.groups[run].clone();
                 boxes.push((key, slots));
-                placed.push(Placed::Group { key, name });
+                placed.push(Placed::Group { key, group });
             }
         };
         for slot in slots {
@@ -992,9 +1002,9 @@ fn reconciled<Item: VirtualItem>(
         },
         move |placed, k| match placed {
             Placed::Slot(slot) => made.build(slot, k),
-            Placed::Group { key, name } => {
+            Placed::Group { key, group } => {
                 made.note(k, Built::Group(key));
-                group_box(key, name, boxes, Rc::clone(&made))
+                group_box(key, group, boxes, Rc::clone(&made))
             }
         },
         |placed, _| match placed {
@@ -1018,10 +1028,10 @@ fn reconciled<Item: VirtualItem>(
     Ok(list)
 }
 
-/// The box of the run of a group's rows `key` names, called `name`, holding the rows and spacers `boxes` holds under that key: a column with nothing between its rows, so each stands where it would in the list.
+/// The box of the run of `group`'s rows `key` names, heard as that group, holding the rows and spacers `boxes` holds under that key: a column with nothing between its rows, so each stands where it would in the list.
 fn group_box<Item: VirtualItem>(
     key: u64,
-    name: Arc<str>,
+    group: RowGroup,
     boxes: RwSignal<GroupSlots<Item>>,
     builder: Rc<SlotBuilder<Item>>,
 ) -> Result<Box<dyn LayoutItem>, LayoutError> {
@@ -1049,10 +1059,11 @@ fn group_box<Item: VirtualItem>(
             removed: move |k| departing.removed(k),
         },
     )?;
-    let group = Container::new(stacked(), vec![Box::new(rows)])?
-        .role(Role::NamedGroup)
+    let RowGroup { name, role, .. } = group;
+    let held = Container::new(stacked(), vec![Box::new(rows)])?
+        .role(role)
         .a11y_label(move || name.clone());
-    Ok(Box::new(group))
+    Ok(Box::new(held))
 }
 
 /// A column that keeps its height and lays its rows one under the next.

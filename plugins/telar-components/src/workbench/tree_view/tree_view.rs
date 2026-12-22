@@ -18,13 +18,12 @@ use telar::{
 use super::tree_drag::{Dragging, TreeDrag, TreeRows};
 use crate::controls::checkbox::checkbox_box::{CheckboxBoxProps, checkbox_box};
 use crate::feedback::spinner::spinner::{SpinnerProps, spinner};
-use crate::layout::control_part::control_part::ControlPartContext;
 use crate::overlays::menu::context_menu::{ContextMenuContext, MenuPlace, focused_rect};
 use crate::shared;
 use crate::shared::collection::{
     Collection, CollectionState, Ends, Entry, KeyboardOn, RowCell, RowPart,
 };
-use crate::shared::row_cells::{CellRows, action_cell, corner_keys};
+use crate::shared::row_cells::{ActionColumns, CellRows, action_cells, corner_keys};
 use crate::shared::rows::{Line, RowKey, RowPlaces, RowState, row_wash, with_empty_state};
 use crate::shared::selection::{Gesture, RowSelection, Selection, every_key};
 use crate::strings;
@@ -356,6 +355,9 @@ pub fn tree_view<K: RowKey>(props: TreeViewProps<K>) -> Result<Box<dyn LayoutIte
                 places: places.clone(),
             })
         });
+        let grid = action.is_handed();
+        let columns = ActionColumns::new(move |_: &Rc<Row<K>>| grid);
+        let held = Rc::clone(&columns);
         let tree = Rc::new(Tree {
             flat,
             state: CollectionState::new(
@@ -364,7 +366,9 @@ pub fn tree_view<K: RowKey>(props: TreeViewProps<K>) -> Result<Box<dyn LayoutIte
                 move |row: &Rc<Row<K>>| select_branches || !row.node.is_branch(),
                 places,
                 on_activate,
-            ),
+            )
+            .holding(move |row, part| held.holds(row, part)),
+            columns,
             expanded,
             checks,
             loading: signal(HashSet::new()),
@@ -645,11 +649,16 @@ struct Tree<K: RowKey> {
     drag: Option<Rc<dyn Dragging<K>>>,
     template: Template<TreeNode<K>>,
     action: Template<TreeNode<K>>,
+    columns: Rc<ActionColumns<Rc<Row<K>>>>,
 }
 
 impl<K: RowKey> CellRows<Rc<Row<K>>> for Tree<K> {
     fn cells(&self) -> &CollectionState<Rc<Row<K>>, RowCell<K>> {
         &self.state
+    }
+
+    fn actions(&self) -> &ActionColumns<Rc<Row<K>>> {
+        &self.columns
     }
 }
 
@@ -984,7 +993,7 @@ impl<K: RowKey> Tree<K> {
         self.act(rows, i, gesture);
     }
 
-    /// What a key does to the rows of a tree grid, once the app's own [`on_key`](TreeViewProps::on_key) has left it: what it does to a tree's, the cursor keeping its cell, but across the rows, where it does what it does to a table walked as a grid. The arrow toward where a line reads on opens a shut branch from its node's cell and otherwise goes on to the action's cell; the arrow back goes from the action's cell to the node's, and from there shuts an open branch or climbs to the one above. Home and End go to the node's cell and the action's, with Ctrl or Command to the first row and the last, Shift with those choosing every row passed over in a selection of several. Enter and Space press the control of the action's cell, which chooses nothing, and on the node's cell do what they do in a tree.
+    /// What a key does to the rows of a tree grid, once the app's own [`on_key`](TreeViewProps::on_key) has left it: what it does to a tree's, the cursor keeping its cell, but across the rows, where it does what it does to a table walked as a grid. The arrow toward where a line reads on opens a shut branch from its node's cell and otherwise goes on to the next cell of the row, the action's controls each a cell of its own; the arrow back goes to the cell before, and from the node's cell shuts an open branch or climbs to the one above. Up and Down stop on a disabled row's action but not on its node's cell. Home and End go to the first cell of the row and the last, with Ctrl or Command to the first row and the last, Shift with those choosing every row passed over in a selection of several. Enter and Space press the control of an action's cell, which chooses nothing, and on the node's cell do what they do in a tree.
     fn cell_key(
         &self,
         key: &Key,
@@ -1003,7 +1012,7 @@ impl<K: RowKey> Tree<K> {
             Key::Named(NamedKey::Space) if !self.state.is_searching() => Some(ConsumedKeys::SPACE),
             _ => None,
         };
-        if part == RowPart::Action
+        if matches!(part, RowPart::Action(_))
             && let Some(pressing) = pressing
         {
             if let Some(control) = self
@@ -1034,37 +1043,50 @@ impl<K: RowKey> Tree<K> {
             Direction::Rtl => (NamedKey::ArrowLeft, NamedKey::ArrowRight),
             _ => (NamedKey::ArrowRight, NamedKey::ArrowLeft),
         };
-        let walk = |to: Option<usize>, part: RowPart| {
-            if let Some(to) = to {
+        let walk = |to: Option<(usize, RowPart)>| {
+            if let Some((to, part)) = to {
                 self.state
                     .walk_line(rows, Line::Entry(to), part, at, ranging);
             }
         };
+        let columns = &self.columns;
         let here = at.or_else(|| rows.first());
+        let edge = |last: bool| {
+            here.and_then(|i| Some((i, columns.edge(&rows[i], last)?)))
+                .or_else(|| columns.corner(rows, last))
+        };
         match key {
             Key::Char('a' | 'A')
                 if multiple && modifiers == telar::keyboard_convention().primary() =>
             {
                 self.state.choose_all(rows);
             }
-            Key::Named(NamedKey::ArrowDown) => walk(rows.step(at, true, Ends::Stop), part),
-            Key::Named(NamedKey::ArrowUp) => walk(rows.step(at, false, Ends::Stop), part),
-            Key::Named(NamedKey::PageDown) => walk(self.state.page(rows, at, true), part),
-            Key::Named(NamedKey::PageUp) => walk(self.state.page(rows, at, false), part),
-            Key::Named(NamedKey::Home) if corner => walk(rows.first(), RowPart::Content),
-            Key::Named(NamedKey::End) if corner => walk(rows.last(), RowPart::Action),
-            Key::Named(NamedKey::Home) => walk(here, RowPart::Content),
-            Key::Named(NamedKey::End) => walk(here, RowPart::Action),
+            Key::Named(NamedKey::ArrowDown) => {
+                walk(columns.vertical(rows, at, part, true, Ends::Stop));
+            }
+            Key::Named(NamedKey::ArrowUp) => {
+                walk(columns.vertical(rows, at, part, false, Ends::Stop));
+            }
+            Key::Named(NamedKey::PageDown) => {
+                walk(columns.paged(&self.state, rows, at, part, true));
+            }
+            Key::Named(NamedKey::PageUp) => {
+                walk(columns.paged(&self.state, rows, at, part, false));
+            }
+            Key::Named(NamedKey::Home) if corner => walk(columns.corner(rows, false)),
+            Key::Named(NamedKey::End) if corner => walk(columns.corner(rows, true)),
+            Key::Named(NamedKey::Home) => walk(edge(false)),
+            Key::Named(NamedKey::End) => walk(edge(true)),
             Key::Named(named) if *named == opens => {
                 let Some(i) = here else {
                     return true;
                 };
                 let node = &rows[i].node;
                 if part == RowPart::Content && node.is_branch() && !self.is_open(&node.id) {
-                    walk(Some(i), RowPart::Content);
+                    walk(Some((i, RowPart::Content)));
                     self.open(&node.id);
                 } else {
-                    walk(Some(i), RowPart::Action);
+                    walk(columns.beside(&rows[i], part, true).map(|next| (i, next)));
                 }
             }
             Key::Named(named) if *named == shuts => {
@@ -1072,14 +1094,21 @@ impl<K: RowKey> Tree<K> {
                     return true;
                 };
                 let row = &rows[i];
-                if part == RowPart::Action {
-                    walk(Some(i), RowPart::Content);
-                } else if row.node.is_branch() && self.is_open(&row.node.id) {
-                    walk(Some(i), RowPart::Content);
+                if let Some(back) = columns.beside(row, part, false) {
+                    walk(Some((i, back)));
+                } else if part == RowPart::Content
+                    && row.node.is_branch()
+                    && self.is_open(&row.node.id)
+                {
+                    walk(Some((i, RowPart::Content)));
                     self.shut(&row.node);
                 } else {
                     let parent = row.parent.filter(|&parent| !rows[parent].node.disabled);
-                    walk(Some(parent.unwrap_or(i)), RowPart::Content);
+                    let climbed = match part {
+                        RowPart::Content => Some(parent.unwrap_or(i)),
+                        RowPart::Action(_) => parent,
+                    };
+                    walk(climbed.map(|to| (to, RowPart::Content)));
                 }
             }
             Key::Named(NamedKey::Space) if self.state.is_searching() => {
@@ -1151,8 +1180,12 @@ fn build_row<K: RowKey>(
         false => built,
     };
     let disabled = row.node.disabled;
+    // A tree grid's row leaves its action as it is: only its node's cell is disabled.
+    let built = match tree.is_grid() {
+        true => built,
+        false => built.disabled(move || disabled),
+    };
     let built = built
-        .disabled(move || disabled)
         .toggled(selected(tree, &row.node.id))
         .positioned(row.position)
         .maybe_on_context_menu(tree.menu.is_some().then(|| {
@@ -1253,21 +1286,21 @@ fn cell_row<K: RowKey>(
     }
     let action_box = move || {
         LayoutStyle::row()
-            .align_items(AlignItems::CENTER)
+            .align_items(AlignItems::STRETCH)
             .flex_shrink(0.0)
+            .gap(shared::gap_sm(size))
             .padding_start(shared::gap_sm(size))
             .padding_end(TreeViewTokens::current().pad_x(size))
     };
-    let action = action_cell(
+    let action = action_cells(
         tree,
         &id,
         action_box,
-        tree.action
-            .build_with_membership(row.node.clone(), ControlPartContext)?,
+        |part| tree.action.build_with_membership(row.node.clone(), part),
         shared::focus_ring,
     )?;
     let mut cells = guides(tree, row)?;
-    cells.extend([box_item(node), box_item(action)]);
+    cells.extend([box_item(node), action]);
     let places = tree.state.places().clone();
     let row_box = move || {
         places.sized(

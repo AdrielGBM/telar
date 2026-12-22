@@ -407,13 +407,34 @@ frame places content of its own. Every corner of the frame is rounded alike, so 
 direction. Content shown in an overlay is built outside the membership. A button's own `leading` and `trailing` are
 no such edge: what they hold is part of its label's line, padded as the label is.
 
-### Buttons that are parts of a control
+### Controls that are parts of a control or cells of a grid
 
 A control that builds a button inside itself for what its own keys already do, as `text_input`'s clear button
-empties it as Escape does, builds that button with `build_with_membership(ControlPartContext)`. A `button` built
-there is no Tab stop: it is a shortcut for the pointer, which a reader still finds by its name and presses, while
-the keyboard stays with the control. What a caller hands the control's slots is no part of it and keeps its own Tab
-stop, since nothing in the control does what it does.
+empties it as Escape does, builds that button with `build_with_membership(ControlPartContext)`. What a caller hands
+the control's slots is no part of it and keeps its own Tab stop, since nothing in the control does what it does.
+
+The `action` of a `list`'s `item` or of a `tree_view` is built as cells of the grid the rows make, one cell for each
+control written there. Every control a person presses reads both through one `PartMember`, found once as it builds,
+as `switch` does:
+
+```rsx
+[logic]
+let held: RwSignal<Option<FocusId>> = signal(None);
+let reach = PartMember::find().reached_by(held);
+
+[view]
+col role:switch focus_id:held reached_by:reach toggled:(on.get()) on_press:press
+    text "{$props.label}"
+```
+
+`reached_by(held)` answers how the control whose focus id is written into `held` is reached: built as a part of a
+control, by that control (`ReachedBy::Control`), so it is no Tab stop, and a reader finds it by its name and presses
+it while the keyboard stays with the control; set in a row's `action`, by the grid's cursor, so it is a cell the
+arrows reach and Enter or Space press, and a reader moving to it moves the cursor onto its cell; anywhere else
+`None`, a Tab stop of its own. A box that holds two such controls in one `action` slot is refused as the row builds,
+since each is a cell of its own. A hint the control draws around itself shows while the grid's cursor rests on it as
+it does for focus, which the catalog's `tooltip` reads through `shows_cursor_within(node)`. A control that holds the
+keyboard to type or to walk keys of its own does not read it, and stays a Tab stop beside the grid.
 
 ### Controls that open what a component shows
 

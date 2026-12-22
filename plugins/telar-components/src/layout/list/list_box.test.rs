@@ -1471,9 +1471,11 @@ fn the_arrows_reach_a_row_s_action_and_enter_presses_it_without_choosing_the_row
     mounted.key(NamedKey::ArrowDown);
     assert_eq!(
         mounted.pointed().as_deref(),
-        Some("Remove Blueberry"),
-        "a disabled row is passed over"
+        Some("Remove Banana"),
+        "a disabled row's action is reached"
     );
+    mounted.key(NamedKey::ArrowDown);
+    assert_eq!(mounted.pointed().as_deref(), Some("Remove Blueberry"));
     mounted.key(NamedKey::Enter);
     assert_eq!(mounted.rows.get().len(), 3, "Enter pressed the action");
     assert!(mounted.chosen().is_empty());
@@ -1515,4 +1517,446 @@ fn pressing_an_action_chooses_nothing() {
     );
     assert!(mounted.chosen().is_empty());
     assert!(mounted.heard.borrow().is_empty());
+}
+
+/// One control of a row's action, as the tests set it there.
+#[derive(Clone, Copy)]
+enum Control {
+    Button(&'static str),
+    Unavailable(&'static str),
+    Icon(&'static str),
+    Switch(&'static str),
+    Checkbox(&'static str),
+    Link(&'static str),
+    Filter(&'static str),
+}
+
+impl Control {
+    fn build(self) -> Result<Box<dyn LayoutItem>, LayoutError> {
+        match self {
+            Self::Button(name) => crate::button(crate::ButtonProps::props().label(name).build()),
+            Self::Unavailable(name) => crate::button(
+                crate::ButtonProps::props()
+                    .label(name)
+                    .disabled(true)
+                    .build(),
+            ),
+            Self::Icon(name) => crate::button(
+                crate::ButtonProps::props()
+                    .label(name)
+                    .icon(Mark::Close)
+                    .build(),
+            ),
+            Self::Switch(name) => crate::switch(
+                crate::SwitchProps::props()
+                    .label(name)
+                    .label_hidden(true)
+                    .build(),
+            ),
+            Self::Checkbox(name) => crate::checkbox(
+                crate::CheckboxProps::props()
+                    .label(name)
+                    .label_hidden(true)
+                    .build(),
+            ),
+            Self::Filter(name) => crate::tag(
+                crate::TagProps::props()
+                    .label(name)
+                    .selected(signal(false))
+                    .build(),
+            ),
+            Self::Link(name) => crate::link(
+                crate::LinkProps::props()
+                    .label(name)
+                    .to(crate::test_support::docs())
+                    .build(),
+            ),
+        }
+    }
+}
+
+/// A row of a shelf: its key, what it says, whether it is disabled, and the controls of its action, side by side.
+type Shelved = (&'static str, &'static str, bool, &'static [Control]);
+
+const SHELF: &[Shelved] = &[
+    (
+        "brushes",
+        "Brushes",
+        false,
+        &[
+            Control::Switch("Sync Brushes"),
+            Control::Button("Remove Brushes"),
+        ],
+    ),
+    (
+        "fonts",
+        "Fonts",
+        true,
+        &[
+            Control::Checkbox("Pin Fonts"),
+            Control::Unavailable("Remove Fonts"),
+        ],
+    ),
+    (
+        "icons",
+        "Icons",
+        false,
+        &[Control::Link("Open Icons"), Control::Icon("Remove Icons")],
+    ),
+];
+
+/// The rows of `shelf`, each item holding its action's controls straight in its `action` slot.
+fn shelf(shelf: &'static [Shelved]) -> Rows<String> {
+    telar::markup(move |rows| {
+        for &(key, label, disabled, controls) in shelf {
+            let action = telar::Children::new(move || {
+                controls.iter().map(|control| control.build()).collect()
+            });
+            let row = ItemProps::props()
+                .key(key.to_string())
+                .label(label)
+                .disabled(disabled)
+                .action(action)
+                .build();
+            MarkupCall::call(rows, row, item)?;
+        }
+        Ok(())
+    })
+}
+
+fn shelved(_: RwSignal<Vec<Declared>>) -> Rows<String> {
+    shelf(SHELF)
+}
+
+fn on_the_shelf() -> Mounted {
+    Mounted::declared(Vec::new(), 300.0, Selection::from(signal(None)), shelved).focus()
+}
+
+/// What each row of the grid holds, as [`cells`] reads it, a link's role said without where it goes.
+fn cells_heard(nodes: &[AccessNode]) -> Vec<(String, Vec<ReadCell>)> {
+    let plain = |role: Role| match role {
+        Role::Link(_) => Role::Link(telar::Link::default()),
+        role => role,
+    };
+    cells(nodes)
+        .into_iter()
+        .map(|(row, held)| {
+            let held = held
+                .into_iter()
+                .map(|(role, name, inside)| {
+                    let inside = inside
+                        .into_iter()
+                        .map(|(role, name)| (plain(role), name))
+                        .collect();
+                    (role, name, inside)
+                })
+                .collect();
+            (row, held)
+        })
+        .collect()
+}
+
+/// Each control of an action is a cell of its own, named by the control, the switch, the checkbox and the link as much as a button, and none is a Tab stop beside the grid.
+#[test]
+fn each_control_of_an_action_is_a_cell_of_its_own_and_no_tab_stop() {
+    let mounted = on_the_shelf();
+    let stops: Vec<Role> = telar::focus::tab_order()
+        .into_iter()
+        .map(|stop| stop.role)
+        .collect();
+    assert_eq!(stops, [Role::Grid], "no control of an action is a Tab stop");
+    let named = |name: &str| (Role::GridCell, name.to_string(), Vec::new());
+    let cell = |role: Role, name: &str| {
+        (
+            Role::GridCell,
+            name.to_string(),
+            vec![(role, name.to_string())],
+        )
+    };
+    assert_eq!(
+        cells_heard(&mounted.read()),
+        [
+            (
+                "Brushes".to_string(),
+                vec![
+                    named("Brushes"),
+                    cell(Role::Switch, "Sync Brushes"),
+                    cell(Role::Button, "Remove Brushes"),
+                ]
+            ),
+            (
+                "Fonts".to_string(),
+                vec![
+                    named("Fonts"),
+                    cell(Role::CheckBox, "Pin Fonts"),
+                    cell(Role::Button, "Remove Fonts"),
+                ]
+            ),
+            (
+                "Icons".to_string(),
+                vec![
+                    named("Icons"),
+                    cell(Role::Link(telar::Link::default()), "Open Icons"),
+                    cell(Role::Button, "Remove Icons"),
+                ]
+            ),
+        ]
+    );
+}
+
+/// The arrows reach each control of an action, past a disabled one: across a row and on into the next, up and down in the same column, to the nearest control a row has there; Home and End reach a row's first and last cell, and with Ctrl the first and the last row's.
+#[test]
+fn the_arrows_reach_each_control_of_an_action() {
+    let mut mounted = on_the_shelf();
+    assert_eq!(mounted.pointed().as_deref(), Some("Brushes"));
+    mounted.key(NamedKey::ArrowRight);
+    assert_eq!(mounted.pointed().as_deref(), Some("Sync Brushes"));
+    mounted.key(NamedKey::ArrowRight);
+    assert_eq!(mounted.pointed().as_deref(), Some("Remove Brushes"));
+    mounted.key(NamedKey::ArrowDown);
+    assert_eq!(
+        mounted.pointed().as_deref(),
+        Some("Pin Fonts"),
+        "a disabled control is passed over for the nearest one before it"
+    );
+    mounted.key(NamedKey::ArrowDown);
+    assert_eq!(mounted.pointed().as_deref(), Some("Open Icons"));
+    mounted.key(NamedKey::End);
+    assert_eq!(mounted.pointed().as_deref(), Some("Remove Icons"));
+    mounted.key(NamedKey::ArrowRight);
+    assert_eq!(
+        mounted.pointed().as_deref(),
+        Some("Brushes"),
+        "the last cell goes on round to the first row"
+    );
+    mounted.key(NamedKey::ArrowLeft);
+    assert_eq!(mounted.pointed().as_deref(), Some("Remove Icons"));
+    mounted.key(NamedKey::Home);
+    assert_eq!(mounted.pointed().as_deref(), Some("Icons"));
+    mounted.send(key_with(
+        Key::Named(NamedKey::Home),
+        telar::ModifiersState {
+            is_ctrl: true,
+            ..Default::default()
+        },
+    ));
+    assert_eq!(mounted.pointed().as_deref(), Some("Brushes"));
+    mounted.send(key_with(
+        Key::Named(NamedKey::End),
+        telar::ModifiersState {
+            is_ctrl: true,
+            ..Default::default()
+        },
+    ));
+    assert_eq!(mounted.pointed().as_deref(), Some("Remove Icons"));
+}
+
+/// A disabled row's content is passed over, its cell heard disabled and the row not, while the cursor stops on the controls of its action that are not disabled, which Enter and Space work.
+#[test]
+fn a_disabled_row_s_action_is_reached_and_its_content_is_not() {
+    let mut mounted = on_the_shelf();
+    let nodes = mounted.read();
+    let fonts = |role: Role| {
+        nodes
+            .iter()
+            .find(|node| node.role == role && node.name == "Fonts")
+            .unwrap_or_else(|| panic!("Fonts' {role:?}"))
+            .clone()
+    };
+    assert!(!fonts(Role::GridCell).enabled);
+    assert!(
+        fonts(Role::Row).enabled,
+        "the row leaves its action as it is"
+    );
+    mounted.key(NamedKey::ArrowDown);
+    assert_eq!(
+        mounted.pointed().as_deref(),
+        Some("Icons"),
+        "the content of a disabled row is passed over"
+    );
+    mounted.key(NamedKey::ArrowLeft);
+    assert_eq!(
+        mounted.pointed().as_deref(),
+        Some("Pin Fonts"),
+        "back from a row's first cell lands on the last the row before has"
+    );
+    mounted.key(NamedKey::Home);
+    assert_eq!(mounted.pointed().as_deref(), Some("Pin Fonts"));
+    mounted.key(NamedKey::Space);
+    let pin = mounted
+        .read()
+        .into_iter()
+        .find(|node| node.role == Role::CheckBox && node.name == "Pin Fonts")
+        .expect("Fonts' checkbox");
+    assert_eq!(pin.toggled, Some(telar::Toggle::On), "Space ticked it");
+    assert!(mounted.chosen().is_empty());
+}
+
+/// A reader moving to a control of an action, as a desktop reader's own navigation does, puts the grid's cursor on its cell and the keyboard on the grid; the arrows carry on from there.
+#[test]
+fn a_reader_reaching_an_action_s_control_moves_the_grid_s_cursor_there() {
+    let mut mounted = on_the_shelf();
+    let grid = mounted.list().id;
+    let remove = mounted
+        .read()
+        .into_iter()
+        .find(|node| node.role == Role::Button && node.name == "Remove Icons")
+        .and_then(|node| node.id)
+        .expect("Icons' remove button");
+    telar::focus::perform(remove.id, telar::focus::AccessAction::Focus);
+    mounted.settle();
+    assert_eq!(telar::focus::current(), Some(grid));
+    assert_eq!(mounted.pointed().as_deref(), Some("Remove Icons"));
+    mounted.key(NamedKey::ArrowLeft);
+    assert_eq!(mounted.pointed().as_deref(), Some("Open Icons"));
+}
+
+/// A hint around a control of an action shows while the grid's cursor rests on it, as it shows for a focused control, and goes once the cursor moves on.
+#[test]
+fn an_action_s_hint_shows_while_the_grid_s_cursor_rests_on_it() {
+    let mut mounted = on_the_shelf();
+    let shows = |mounted: &Mounted| {
+        mounted.settle();
+        crate::test_support::find_text(&mounted.tree.commands(), "Remove Icons")
+    };
+    assert!(!shows(&mounted));
+    mounted.send(key_with(
+        Key::Named(NamedKey::End),
+        telar::ModifiersState {
+            is_ctrl: true,
+            ..Default::default()
+        },
+    ));
+    assert_eq!(mounted.pointed().as_deref(), Some("Remove Icons"));
+    assert!(shows(&mounted), "the cursor resting on it shows the hint");
+    mounted.key(NamedKey::ArrowLeft);
+    assert!(!shows(&mounted), "the cursor moving on hides it");
+}
+
+/// Two controls written in one box of an action are refused as the row builds, the error naming the fix: each control is a cell of its own.
+#[test]
+fn two_controls_in_one_box_of_an_action_are_refused() {
+    let boxed: Rows<String> = telar::markup(|rows| {
+        let action = telar::Children::one(|| {
+            let held = vec![
+                Control::Button("Edit Brushes").build()?,
+                Control::Button("Remove Brushes").build()?,
+            ];
+            Ok(box_item(Container::new(LayoutStyle::row(), held)?))
+        });
+        let row = ItemProps::props()
+            .key("brushes".to_string())
+            .label("Brushes")
+            .action(action)
+            .build();
+        MarkupCall::call(rows, row, item)
+    });
+    let refused = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        crate::test_support::fresh_layout_runtime();
+        let _tree = telar::testing::scoped(|| {
+            let built = list(ListProps::props().children(boxed).label("Kit").build());
+            built.map(|built| {
+                lay_out(built.layout_node(), 240.0, 200.0);
+                relayout_if_dirty();
+            })
+        });
+    }));
+    let why = match refused {
+        Err(panic) => panic.downcast_ref::<String>().cloned().unwrap_or_default(),
+        Ok(()) => String::new(),
+    };
+    assert!(
+        why.contains("write each control straight in the `action` slot"),
+        "{why}"
+    );
+}
+
+/// A grid of rows under headings hears each group as a group of its rows named by its heading, the rows inside it keeping their places among all the grid's.
+#[test]
+fn a_grid_s_groups_are_groups_of_rows_named_by_their_headings() {
+    let grouped: Rows<String> = telar::markup(|rows| {
+        for (heading, shelved) in [("Brushes", &SHELF[..1]), ("Type", &SHELF[1..])] {
+            let group = crate::GroupProps::props()
+                .label(heading)
+                .children(shelf(shelved))
+                .build();
+            MarkupCall::call(rows, group, crate::group)?;
+        }
+        Ok(())
+    });
+    crate::test_support::fresh_layout_runtime();
+    telar::focus::clear();
+    let tree = telar::testing::scoped(|| {
+        let built = list(ListProps::props().children(grouped).label("Kit").build())
+            .expect("the rows are declared");
+        lay_out(built.layout_node(), 240.0, 300.0);
+        ComponentList::new(built)
+    });
+    let mounted = Mounted {
+        tree,
+        rows: signal(Vec::new()),
+        selection: Selection::from(signal(None)),
+        heard: Rc::default(),
+    };
+    mounted.settle();
+    let nodes = mounted.read();
+    let heard: Vec<(String, Option<String>, Option<(u32, u32)>)> = nodes
+        .iter()
+        .filter(|node| node.role == Role::Row)
+        .map(|row| {
+            let group = row
+                .parent
+                .map(|parent| &nodes[parent])
+                .filter(|parent| parent.role == Role::RowGroup)
+                .map(|group| group.name.clone());
+            let place = row.position.map(|p| (p.position.get(), p.size.get()));
+            (row.name.clone(), group, place)
+        })
+        .collect();
+    assert_eq!(
+        heard,
+        [
+            (
+                "Brushes".to_string(),
+                Some("Brushes".to_string()),
+                Some((1, 3))
+            ),
+            ("Fonts".to_string(), Some("Type".to_string()), Some((2, 3))),
+            ("Icons".to_string(), Some("Type".to_string()), Some((3, 3))),
+        ]
+    );
+    assert!(nodes.iter().all(|node| node.role != Role::NamedGroup));
+}
+
+const FILTERED: &[Shelved] = &[(
+    "brushes",
+    "Brushes",
+    false,
+    &[Control::Filter("Pinned"), Control::Button("Remove Brushes")],
+)];
+
+fn filtered(_: RwSignal<Vec<Declared>>) -> Rows<String> {
+    shelf(FILTERED)
+}
+
+/// A filter tag in an action is a cell of the grid as a button is, no Tab stop of its own, and Space on it flips it without choosing its row.
+#[test]
+fn a_filter_tag_in_an_action_is_a_cell_of_the_grid() {
+    let mut mounted =
+        Mounted::declared(Vec::new(), 300.0, Selection::from(signal(None)), filtered).focus();
+    let stops: Vec<Role> = telar::focus::tab_order()
+        .into_iter()
+        .map(|stop| stop.role)
+        .collect();
+    assert_eq!(stops, [Role::Grid]);
+    mounted.key(NamedKey::ArrowRight);
+    assert_eq!(mounted.pointed().as_deref(), Some("Pinned"));
+    mounted.key(NamedKey::Space);
+    let pinned = mounted
+        .read()
+        .into_iter()
+        .find(|node| node.role == Role::Button && node.name == "Pinned")
+        .expect("the filter");
+    assert_eq!(pinned.toggled, Some(telar::Toggle::On));
+    assert!(mounted.chosen().is_empty());
 }

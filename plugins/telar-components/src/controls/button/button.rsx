@@ -1,6 +1,6 @@
 [logic]
 use crate::forms::form::context::FormContext;
-use crate::layout::control_part::control_part::ControlPartContext;
+use crate::layout::control_part::control_part::PartMember;
 use crate::layout::framed::framed::{FramedContext, corner_in};
 use crate::layout::joined::joined::{JoinedContext, JoinedPlace};
 use crate::look::ToneLook;
@@ -41,7 +41,7 @@ pub struct ButtonTokens {
 ///
 /// While `loading`, a spinner takes the place of what `leading` holds, a press does nothing, and a reader hears it busy; it keeps its focus, so the person who pressed it is not moved.
 ///
-/// Inside a [`toolbar`](crate::toolbar) it is one of the toolbar's items, reached with its arrows, rather than a Tab stop of its own. Built by a control as a part of it ([`ControlPartContext`](crate::ControlPartContext)), as a text input's clear button is, it is no Tab stop either: a reader finds it by its name and presses it, and the keyboard stays with the control.
+/// Inside a [`toolbar`](crate::toolbar) it is one of the toolbar's items, reached with its arrows, rather than a Tab stop of its own. Built by a control as a part of it ([`ControlPartContext`](crate::ControlPartContext)), as a text input's clear button is, it is no Tab stop either: a reader finds it by its name and presses it, and the keyboard stays with the control. In the `action` of a list's or a tree's row it is a cell of the grid the rows make, reached with its arrows ([`PartMember`](crate::PartMember)).
 ///
 /// Inside a group that joins controls into one shape, one that makes it a member through a [`JoinedContext`], it is one of the group's members: square on the sides that meet a neighbor, with no frame of its own on the side that meets the one before it.
 ///
@@ -135,7 +135,7 @@ let surface = JoinedPlace::surface(joined.as_ref(), props.style.clone());
 let reach = item
     .clone()
     .map(|(toolbar, member)| ReachedBy::from(move || toolbar.reach(member)))
-    .or_else(|| use_membership::<ControlPartContext>().map(|_| ReachedBy::Control));
+    .or_else(|| PartMember::find().reached_by(held));
 let at_cursor = {
     let item = item.clone();
     move || {

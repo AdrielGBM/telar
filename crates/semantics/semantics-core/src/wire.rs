@@ -76,6 +76,7 @@ wire_enum!(Role {
     Cell = 56,
     TreeGrid = 57,
     TreeRow = 58,
+    RowGroup = 59,
 });
 wire_enum!(HeadingLevel {
     One = 1,

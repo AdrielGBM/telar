@@ -320,25 +320,34 @@ canvas.press(Key::Named(NamedKey::Enter))?;
 canvas.expect_followed(external("https://example.com/help"))?;
 canvas.expect_accessible()?;
 
-[preview "With an action" values(libraries:signal(vec!["Brand kit", "Icon set", "Team library"])) tags:[stateful] matrix:themes]
+[preview "With an action" values(libraries:signal(vec!["Brand kit", "Icon set", "Team library"]), synced:signal(Vec::<&str>::new())) tags:[stateful] matrix:themes]
 list label:"Libraries" on_change:(|_| {}) width:280 height:200
     for library in libraries.get() key *library
-        item label:library
+        item label:library disabled:(library == "Icon set")
+            switch slot:"action" label:(format!("Sync {library}")) label_hidden size:small selected:(synced.holds(library))
             button slot:"action" label:(format!("Remove {library}")) icon:Mark::Close variant:ghost tone:ink size:small on_press:(move || libraries.update(|all| all.retain(|kept| *kept != library)))
 
 [play]
 let library = |name| by_role(Role::Row).named(name);
 let content = |name| by_role(Role::GridCell).named(name);
+let sync = |name| by_role(Role::Switch).named(name);
 let remove = |name| by_role(Role::Button).named(name);
 let libraries = by_role(Role::Grid).named("Libraries");
 canvas.tab()?;
 canvas.expect_focused(libraries.clone())?;
 canvas.expect_cursor(content("Brand kit"))?;
 canvas.press(Key::Named(NamedKey::ArrowRight))?;
+canvas.expect_cursor(sync("Sync Brand kit"))?;
+canvas.expect_inside(sync("Sync Brand kit"), content("Sync Brand kit"))?;
+canvas.expect_inside(content("Sync Brand kit"), library("Brand kit"))?;
+canvas.press(Key::Named(NamedKey::Space))?;
+canvas.expect_toggled(sync("Sync Brand kit"), true)?;
+canvas.expect_toggled(library("Brand kit"), false)?;
+canvas.press(Key::Named(NamedKey::ArrowRight))?;
 canvas.expect_cursor(remove("Remove Brand kit"))?;
-canvas.expect_inside(remove("Remove Brand kit"), content("Remove Brand kit"))?;
-canvas.expect_inside(content("Remove Brand kit"), library("Brand kit"))?;
+canvas.expect_text("Remove Brand kit")?;
 canvas.press(Key::Named(NamedKey::ArrowDown))?;
+canvas.expect_disabled(content("Icon set"), true)?;
 canvas.expect_cursor(remove("Remove Icon set"))?;
 canvas.press(Key::Named(NamedKey::Enter))?;
 canvas.expect_absent(library("Icon set"))?;

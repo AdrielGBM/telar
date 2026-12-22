@@ -2200,6 +2200,11 @@ pub fn exposed() -> Vec<Exposed> {
         .collect()
 }
 
+/// Whether the control `id` is disabled now, by itself or by any box it sits inside, as every reader is told: what a cursor walking controls it did not build passes over. Reactive; `false` for an id with no node.
+pub fn is_disabled(id: FocusId) -> bool {
+    node_of(id).is_some_and(disabled_at)
+}
+
 /// Whether `node` is disabled now, by itself or by any box it sits inside: a control in a disabled wrapper is as unavailable as the wrapper, and says so to every reader.
 pub(crate) fn disabled_at(node: NodeId) -> bool {
     let line: Vec<NodeId> = crate::input_region::lineage(node).collect();

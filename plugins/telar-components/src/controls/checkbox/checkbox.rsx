@@ -3,6 +3,7 @@ use crate::controls::checkbox::checkbox_box::{CheckboxBoxProps, checkbox_box};
 use crate::controls::control_label::control_label::{ControlLabelProps, control_label};
 use crate::forms::control_card::context::ControlCardContext;
 use crate::forms::field::context::{MissingValue, said_together};
+use crate::layout::control_part::control_part::PartMember;
 use crate::layout::framed::framed::FramedContext;
 use crate::shared;
 use crate::shared::field_member::FieldMember;
@@ -31,6 +32,8 @@ pub struct CheckboxTokens {
 /// The box and its words are one control, so a press on the label or on the description under it toggles it too, and the focus ring goes round all of them. With `label_hidden` the box is drawn alone, the label still its name and the description still what describes it.
 ///
 /// Inside a [`field`](crate::field), it is described by its own description, then the field's description and error, announced invalid while there is an error and required while the field is, with the required mark after its label unless the label is hidden, and its box's frame is drawn in the danger tone while off and invalid; the field's texts line up with its label. Inside a [`field_group`](crate::field_group), it is disabled while the group is.
+///
+/// In the `action` of a list's or a tree's row it is a cell of the grid the rows make, reached with the grid's arrows rather than Tab and ticked by its Enter or Space ([`PartMember`](crate::PartMember)).
 ///
 /// Set at the edge of a framed box ([`FramedContext`]), its box is rounded concentric with the frame.
 pub struct Props {
@@ -138,12 +141,13 @@ let held = card
     .as_ref()
     .map_or_else(|| signal(None), ControlCardContext::focus);
 let carded = card.is_some();
+let reach = PartMember::find().reached_by(held);
 
 [view]
 // Named by the label itself rather than by the text it draws, so a hidden label still names it.
 col font_size:(size.text_scale())em color:(if disabled() { shared::muted() } else { $text.ink })
         role:checkbox toggled:(state()) disabled:(disabled()) a11y_label:$props.label on_press:press
-        described:(described()) invalid:(invalid()) required:(required()) ringed_by_frame:(carded) focus_id:held
+        described:(described()) invalid:(invalid()) required:(required()) ringed_by_frame:(carded) focus_id:held reached_by:reach
     control_label label:props.label label_hidden:props.label_hidden required:(required())
             description:props.description size:size
         checkbox_box state:(state()) tone:props.tone size:size disabled:(disabled()) invalid:(invalid()) style:props.style

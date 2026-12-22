@@ -283,17 +283,49 @@ fn a_link_is_current_as_its_destination_says_and_only_with_somewhere_to_go() {
 }
 
 #[test]
-fn any_other_box_marked_current_is_plainly_the_current_one_of_its_set() {
+fn a_control_or_a_row_marked_current_is_plainly_the_current_one_of_its_set() {
     let button = Semantics::of(Role::Button);
     assert_eq!(button.current_kind(), None, "not marked");
-    assert_eq!(
-        Semantics {
+    for role in [
+        Role::Button,
+        Role::Option,
+        Role::Row,
+        Role::TreeRow,
+        Role::ListItem,
+    ] {
+        let marked = Semantics {
             current: true,
-            ..button
-        }
-        .current_kind(),
-        Some(CurrentKind::Item)
-    );
+            ..Semantics::of(role.clone())
+        };
+        assert_eq!(marked.current_kind(), Some(CurrentKind::Item), "{role:?}");
+    }
+}
+
+#[test]
+fn a_box_that_is_no_link_control_or_row_is_the_current_one_of_nothing() {
+    for role in [
+        Role::Group,
+        Role::NamedGroup,
+        Role::Section,
+        Role::Grid,
+        Role::RowGroup,
+    ] {
+        assert!(!role.takes_current(), "{role:?}");
+        let marked = Semantics {
+            current: true,
+            ..Semantics::of(role.clone())
+        };
+        assert_eq!(marked.current_kind(), None, "{role:?}");
+    }
+}
+
+#[test]
+fn a_group_of_a_grid_s_rows_is_a_rowgroup() {
+    assert_eq!(Role::parse("rowgroup"), Some(Role::RowGroup));
+    assert_eq!(Role::RowGroup.as_str(), "rowgroup");
+    assert_eq!(Role::RowGroup.positioning(), None);
+    assert_eq!(Role::RowGroup.toggle_kind(), None);
+    assert!(!Role::RowGroup.is_control());
 }
 
 #[test]

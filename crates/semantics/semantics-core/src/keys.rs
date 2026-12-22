@@ -456,6 +456,7 @@ impl Role {
             | Self::Form
             | Self::Search
             | Self::NamedGroup
+            | Self::RowGroup
             | Self::Heading(_)
             | Self::List
             | Self::ListItem

@@ -4,6 +4,7 @@ use std::rc::Rc;
 use crate::controls::control_label::control_label::{ControlLabelProps, control_label};
 use crate::forms::control_card::context::ControlCardContext;
 use crate::forms::field::context::said_together;
+use crate::layout::control_part::control_part::PartMember;
 use crate::layout::framed::framed::concentric;
 use crate::shared;
 use crate::shared::field_member::FieldMember;
@@ -175,6 +176,8 @@ pub(crate) fn switch_track(
 /// The track and its words are one control, so a press on the label or on the description under it flips it too, and the focus ring goes round all of them. With `label_hidden` the track is drawn alone, the label still its name and the description still what describes it.
 ///
 /// Inside a [`field`](crate::field), it is described by its own description, then the field's description and error, announced invalid while there is an error and required while the field is, with the required mark after its label unless the label is hidden, and its track's frame is drawn in the danger tone while off and invalid; the field's texts line up with its label. Inside a [`field_group`](crate::field_group), it is disabled while the group is.
+///
+/// In the `action` of a list's or a tree's row it is a cell of the grid the rows make, reached with the grid's arrows rather than Tab and flipped by its Enter or Space ([`PartMember`](crate::PartMember)).
 pub struct Props {
     /// What the switch is called: the words drawn beside the track, and its name to assistive technology.
     #[props(into)]
@@ -247,6 +250,7 @@ let held = card
     .as_ref()
     .map_or_else(|| signal(None), ControlCardContext::focus);
 let carded = card.is_some();
+let reach = PartMember::find().reached_by(held);
 if !props.label_hidden {
     member.label_starts_at(move || {
         let SwitchSize { knob, inset } = SwitchSize::control(size);
@@ -280,6 +284,6 @@ let press = {
 // Named by the label itself rather than by the text it draws, so a hidden label still names it.
 col font_size:(size.text_scale())em color:(if unavailable() { shared::muted() } else { $text.ink })
         role:switch toggled:(selected.get()) disabled:(unavailable()) a11y_label:$props.label on_press:press
-        described:(described()) invalid:(wrong()) required:(required()) ringed_by_frame:(carded) focus_id:held
+        described:(described()) invalid:(wrong()) required:(required()) ringed_by_frame:(carded) focus_id:held reached_by:reach
     control_label label:props.label label_hidden:props.label_hidden required:(required())
             description:props.description size:size children:track

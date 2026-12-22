@@ -1,4 +1,5 @@
 [logic]
+use crate::layout::control_part::control_part::PartMember;
 use crate::layout::framed::framed::{FramedContext, corner_in};
 use crate::look::ToneLook;
 use crate::shared::disclosure_chevron::{DisclosureChevronProps, disclosure_chevron};
@@ -31,6 +32,8 @@ pub struct TagTokens {
 ///
 /// A ghost tag has no surface: its label, and what sits beside it, carry the tone alone, in an ink that reads on the surface under it; its toggle shows a surface only under the pointer.
 ///
+///
+/// In the `action` of a list's or a tree's row, a filter is a cell of the grid the rows make, reached with the grid's arrows rather than Tab, as a remove button in its own `action` is ([`PartMember`](crate::PartMember)); a filter holding a remove button is two controls, which a row's action refuses in one box.
 /// What it holds in `action` is set into its frame ([`FramedContext`]): a remove button there stands as far from the tag's end as from its top and bottom, and is rounded concentric with the corner the tag paints, a pill's included. A tag set at the edge of a framed box is rounded concentric with that frame in turn.
 pub struct Props {
     /// The words on the tag, which also name it to assistive technology.
@@ -97,6 +100,7 @@ let filter = shared::toggle_state(&props.selected, &props.on_toggle);
 let toggle = filter.clone().filter(|_| !opener.opens());
 let pressable = filter.is_some() || opener.opens();
 let held: RwSignal<Option<FocusId>> = signal(None);
+let reach = PartMember::find().reached_by(held);
 let leading = TriggerMember::slot(&props.leading);
 let trailing = TriggerMember::slot(&props.trailing);
 let action = TriggerMember::slot(&props.action);
@@ -188,7 +192,7 @@ row align:stretch font_size:(size.text_scale() * shared::CAPTION_RATIO)em text_w
         fill:(fill($text.ink)) stroke:(frame($text.ink)) disabled:(unavailable())
         radius:(corner()) stroke_width:($tokens.border_width())
     row @body role:(pressable.then_some(Role::Button)) toggled:toggle cursor:pointer on_press:(press.clone())
-            focus_id:held on_key:answer consumes_keys:(kept())
+            focus_id:held reached_by:reach on_key:answer consumes_keys:(kept())
             min_height:(body_height(size, pressable)) min_width:(min_width)
             radius:(corner()) fill:transparent
             hover_style(fill:(look.hovered($text.ink))) active_style(fill:(look.pressed($text.ink)))

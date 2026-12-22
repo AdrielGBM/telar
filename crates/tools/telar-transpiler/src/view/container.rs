@@ -112,10 +112,6 @@ fn role_contradictions(
                 "a box with a destination is a link whatever the role says",
             ),
             (
-                "reached_by",
-                "a presented item is announced with a role known when the box is built: name it",
-            ),
-            (
                 "input_transparent",
                 "the role may be one a person operates, which answers the pointer and claims its rect",
             ),
@@ -141,6 +137,16 @@ fn role_contradictions(
     if has("toggled") && !computed && role.as_ref().and_then(|role| role.toggle_kind()).is_none() {
         errors.push(
             "`toggled:` needs a role with an on/off state: `role:switch`, `role:checkbox` or `role:radio` (checked), `role:button` (pressed), `role:tab` or `role:gridcell` (selected) or `role:disclosure` (expanded)"
+                .to_string(),
+        );
+    }
+    if has("current")
+        && !computed
+        && !has("to")
+        && !role.as_ref().is_some_and(|role| role.takes_current())
+    {
+        errors.push(
+            "`current:` marks the current one of a set, which a reader hears only on a link, a control or a row: it needs `to:`, a role a person operates, such as `role:button`, or `role:row` or `role:listitem`. A plain box, a region or a group is the current one of nothing"
                 .to_string(),
         );
     }
@@ -492,7 +498,7 @@ impl ViewGen<'_> {
         // A missing or misspelled role is a build error of its own, and leaves nothing to present the box as.
         let reach = self
             .reach_handler(el, &mut errors)
-            .filter(|_| !role_value.is_empty());
+            .filter(|_| !role_value.is_empty() || split_role.is_some());
         let toggled = self.toggled_call(el);
         let busy = self.predicate_call(el, "busy");
         let keyboard_shortcut = self.reading_call(
@@ -729,7 +735,13 @@ impl ViewGen<'_> {
                     "{toggled}{roving}{walks}{busy}{keyboard_shortcut}{controls}{valued}{stepped}{help}{to}{current}{styled_by}{declaring}"
                 );
                 match reach {
-                    None if let Some(computed_role) = split_role => {
+                    reach if let Some(computed_role) = split_role => {
+                        let controlled = match reach {
+                            Some(reach) => format!(
+                                "(match {reach} {{ ::core::option::Option::Some(__reach) => __built.presented(__role, __reach), ::core::option::Option::None => __built.stop(__role) }})"
+                            ),
+                            None => "__built.stop(__role)".to_string(),
+                        };
                         let kept = format!(
                             "{keyboard_cursor}{frames_focus_of}{disabled}{on_any_key}{on_focus}{engagement}{input}{inert}{consumes_keys}{presence}"
                         );
@@ -764,7 +776,8 @@ impl ViewGen<'_> {
                             "{inner_pad}let __role = ::telar::IntoRole::into_role({computed_role});\n\
                              {inner_pad}match __role {{\n\
                              {inner_pad}    ::core::option::Option::Some(__role) if __role.is_control() => {{\n\
-                             {inner_pad}        let __built = {built}.stop(__role){states};\n\
+                             {inner_pad}        let __built = {built};\n\
+                             {inner_pad}        let __built = {controlled}{states};\n\
                              {tail}{inner_pad}        box_item(__built)\n\
                              {inner_pad}    }}\n\
                              {inner_pad}    __role => {{\n\

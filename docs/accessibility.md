@@ -287,8 +287,10 @@ box role:toolbar walks:bar a11y_label:"Formatting"
 ```
 
 A box can say it is the current one of its set: `current:` marks a link as the page being shown or the place on
-the page the reader is at, as its destination says, and any other box as plainly the current one, as the chosen
-row of a list in a menu's trigger is. It is `aria-current` in a document, AccessKit's `aria_current` on the
+the page the reader is at, as its destination says, and a control or a row (`role:row`, `role:listitem`) as plainly
+the current one, as the chosen row of a list in a menu's trigger is. A box that is none of these, a plain box, a
+region or a group, is the current one of nothing: `current:` on it is a build error naming why, and from Rust
+`StyledContainer::current` on it says nothing to any reader (`Role::takes_current`). It is `aria-current` in a document, AccessKit's `aria_current` on the
 desktop and `, current` in the terminal's reading, and a play reads it with `expect_current`; see
 [docs/links.md](links.md#the-current-link).
 
@@ -734,19 +736,30 @@ So a `list` any of whose items holds an `action`, and a `tree_view` handed one, 
 the caller hands them as a `table`'s role is. A list's grid is a `grid` of `row`s, a tree's a `treegrid` of `row`s
 that say their level, their place and whether they are open, as its items would. Each row holds a `gridcell` named
 by the row's label, which the cursor chooses the row from (holding the link of an item with a `to`, and a tree's
-checkbox, a `checkbox` there since a grid's row carries no check), then a `gridcell` around the action, named by it
-as a `<td>` is by what it holds. The grid stays the one Tab stop: the cursor walks onto the action itself, so a
-reader hears it by its own role and name, and Enter or Space presses it without choosing the row, as a press
-anywhere on its cell does. Left and Right walk across a row, a tree's opening and shutting its branches from the
-node's cell first; Home and End go to the row's first and last cell, and with Ctrl or Command to the first and last
-row, as in a table walked as a grid. A list's grid shows no group around its rows: a grid holds only rows, so its
-headings are drawn and not heard.
+checkbox, a `checkbox` there since a grid's row carries no check), then a `gridcell` for each control of the action,
+named by it as a `<td>` is by what it holds: each control written in the `action` slot is a cell of its own, and one
+box holding two controls is refused as the row builds, the error naming the fix. Every control a person presses
+joins the grid this way, a `button`, a `switch`, a `checkbox`, a `link` or a filter `tag` alike (`PartMember`, see
+docs/plugins.md), so none is a Tab stop beside it; a control that types or walks keys of its own, a text field, a
+slider or a select, stays a Tab stop of its own.
+
+The grid stays the one Tab stop: the cursor walks onto each control itself, so a reader hears it by its own role and
+name, and Enter or Space presses it without choosing the row, as a press anywhere on its cell does. Left and Right
+walk across a row, a list's going on to the next row or back to the one before at either end and a tree's opening
+and shutting its branches from the node's cell first; Up and Down keep the column, resting on the nearest control
+a row has there; Home and End go to the row's first and last cell, and with Ctrl or Command to the first and last
+row, as in a table walked as a grid. A disabled row's content cell is passed over, and heard disabled, while the
+controls of its action stay as they are, so the cursor stops on those that are not disabled; a disabled control is
+passed over wherever it stands. A reader that moves to a control itself, as a desktop reader's own navigation does,
+moves the grid's cursor onto its cell and the keyboard onto the grid, as a toolbar's item does, and a hint around a
+control shows while the cursor rests on it, as it shows for a focused control. A list's groups are `rowgroup`s
+named by their headings, the rows inside them keeping their places among all the grid's.
 
 | Target | A list holding an action, a tree handed one |
 | --- | --- |
-| Browser, document (`web-dom`) | `role="grid"` or `role="treegrid"`, rows `role="row"` (a tree grid's with `aria-level`, `aria-posinset`, `aria-setsize` and `aria-expanded`), cells `role="gridcell"`, and `aria-activedescendant` on the action's own control while the cursor is on it. |
-| Desktop | AccessKit `Grid` or `TreeGrid`, its `Row`s and `GridCell`s. |
-| Terminal | `Libraries, grid`, then `Brand kit, row`, holding `Brand kit, gridcell` and `Remove Brand kit, gridcell` around `Remove Brand kit, button`. |
+| Browser, document (`web-dom`) | `role="grid"` or `role="treegrid"`, rows `role="row"` (a tree grid's with `aria-level`, `aria-posinset`, `aria-setsize` and `aria-expanded`), a list's groups `role="rowgroup"` with `aria-label`, cells `role="gridcell"`, and `aria-activedescendant` on the control the cursor rests on. |
+| Desktop | AccessKit `Grid` or `TreeGrid`, its `RowGroup`s, `Row`s and `GridCell`s, the grid counting the rows inside its row groups. |
+| Terminal | `Libraries, grid`, then `Brand kit, row`, holding `Brand kit, gridcell`, `Sync Brand kit, gridcell` around `Sync Brand kit, switch` and `Remove Brand kit, gridcell` around `Remove Brand kit, button`. |
 
 ## Rows that open what a trigger shows
 
@@ -969,7 +982,7 @@ tree listed in reading order: each `AccessNode` names the node it sits in by `pa
 before that node's next sibling, so reading the list in order is reading the tree depth first. A node sits in the
 nearest box around it, along the frame's element nesting, that is a node itself: a control, a box the application
 named, a box that says where it sits, or a box given no name whose role is a structure — a `tablist`, `tabpanel`, `radiogroup`,
-`menu`, `listbox`, `tree`, `grid`, `treegrid`, `table`, `row`, `toolbar`, `list`, `dialog`, `alertdialog`, `status`, `log`, `alert`, `article` or a landmark
+`menu`, `listbox`, `tree`, `grid`, `treegrid`, `table`, `row`, `rowgroup`, `toolbar`, `list`, `dialog`, `alertdialog`, `status`, `log`, `alert`, `article` or a landmark
 (`banner`, `navigation`, `main`, `complementary`, `contentinfo`, `search`) — as long as it holds a node; holding
 none, it is left out. A box whose role an application said with `role:` on a call (`a11y_role`) is such a node for any role a call may say but `group` — a `listitem`, an unnamed `section` or `form` included — since a role said on purpose is never scaffolding; one a widget gave its own wrapper is a node only as above. The boxes between them, plain groups and scroll areas, are not nodes. AccessKit gets each landmark as its own role (`search` as `Search`), `status` and `log` as polite live regions and `alert` as an assertive one. A box named as a group
 reads as a label beside what it groups rather than around it. A heading given no name is a node too, as the
@@ -982,7 +995,7 @@ words, though, and the controls and named boxes inside it still count after its 
 as text there and keeps the controls. A box given no name that a browser does not look into while naming a heading
 adds nothing of what it holds: a `banner`, `navigation`, `main`, `complementary`, `search`, `form`, `article`,
 `namedgroup`, `dialog`, `alertdialog`, `tablist`, `tabpanel`, `radiogroup`, `menu`, `listbox`, `tree`, `grid`, `treegrid`,
-`table`, `row`, `toolbar`, `status`, `log`, `alert`, `progressbar` or `separator` (a progress bar with a reading still
+`table`, `row`, `rowgroup`, `toolbar`, `status`, `log`, `alert`, `progressbar` or `separator` (a progress bar with a reading still
 says it), while a `contentinfo`, which a document writes as `<footer>`, an unnamed `section`, a `list` and its items
 are looked into. Such a box is still a node inside the heading, with what it holds. The heading holds the link runs,
 the controls and the named boxes with a role among them, each under its own name and role; its words, and the names

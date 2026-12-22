@@ -858,6 +858,43 @@ fn a_grid_writes_its_roles_and_the_header_it_is_sorted_by() {
     assert_eq!(tag_of(&Role::Grid), "div");
 }
 
+/// A group of a grid's rows is a `rowgroup` named by its heading, and a row inside it still gives the grid the count of rows it says it is one of.
+#[test]
+fn a_group_of_a_grid_s_rows_is_a_named_rowgroup_inside_the_grid_s_count() {
+    let frame = describe_frame(
+        &[
+            open(1, Semantics::of(Role::Grid)),
+            open(2, Semantics::of(Role::RowGroup).with_label("Brushes")),
+            open(
+                3,
+                Semantics {
+                    position: Some(SetPosition {
+                        level: NonZeroU32::MIN,
+                        position: NonZeroU32::new(2).unwrap(),
+                        size: NonZeroU32::new(4).unwrap(),
+                    }),
+                    ..Semantics::of(Role::Row)
+                },
+            ),
+            DrawCommand::PopElement,
+            DrawCommand::PopElement,
+            DrawCommand::PopElement,
+        ],
+        None,
+        &mut Fixed,
+        false,
+    );
+    let grid = only_box(&frame);
+    assert_eq!(attribute(grid, "aria-rowcount").as_deref(), Some("4"));
+    let group = children(grid)[0];
+    assert_eq!(attribute(group, "role").as_deref(), Some("rowgroup"));
+    assert_eq!(attribute(group, "aria-label").as_deref(), Some("Brushes"));
+    assert_eq!(
+        attribute(children(group)[0], "aria-rowindex").as_deref(),
+        Some("2")
+    );
+}
+
 /// A tree grid is a `div` that says it is one, and its rows are `row`s that say whether they are open and chosen beside their level and place, as a tree's rows do.
 #[test]
 fn a_tree_grid_writes_its_role_and_rows_that_open() {

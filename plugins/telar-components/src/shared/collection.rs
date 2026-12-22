@@ -168,14 +168,14 @@ impl<K: RowKey> Stop<K> for GridCell<K> {
     }
 }
 
-/// Which cell of a row of a list or a tree the cursor rests on: the row itself, or the control its caller set at its end, a cell of its own once any row holds one.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+/// Which cell of a row of a list or a tree the cursor rests on: the row itself, or one of the controls its caller set at its end, each a cell of its own once any row holds one.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub(crate) enum RowPart {
     /// What the row says, and what choosing it chooses.
     #[default]
     Content,
-    /// The caller's control at the row's end.
-    Action,
+    /// The control at this place, counted from zero in the order drawn, among those the caller set at the row's end.
+    Action(usize),
 }
 
 /// Where the cursor of a list or a tree rests: the row of the entry by key, and which of its cells. Unlike a [`GridCell`], it has no head to rest on.
@@ -266,6 +266,14 @@ impl<E: Entry> Collection<E> {
         self[index].is_stop()
     }
 
+    /// Whether a walk may stop on the entry at `index`: one `reachable` admits, for a walk that says, else one the cursor may stop on.
+    fn admits(&self, index: usize, reachable: Option<&dyn Fn(usize) -> bool>) -> bool {
+        match reachable {
+            Some(reachable) => reachable(index),
+            None => self.reachable(index),
+        }
+    }
+
     /// Where the cursor goes in `now` when the entry it rested on in `self`, `gone`, is no longer listed: on the first entry that followed it under the same parent and still stands, else the last that preceded it, else the first of that parent's now.
     fn successor(&self, now: &Self, gone: &E::Key) -> Option<usize> {
         let was = self.position(gone)?;
@@ -301,26 +309,73 @@ impl<E: Entry> Collection<E> {
 
     /// The first entry from `from` the cursor may stop on, looking `forward` or back, and the other way when there is none that way.
     pub(crate) fn nearest(&self, from: usize, forward: bool) -> Option<usize> {
+        self.nearest_in(from, forward, None)
+    }
+
+    /// [`nearest`](Self::nearest) among the entries `reachable` admits: a walk along one cell of the rows, which stops on a disabled row's action but not on its content.
+    pub(crate) fn nearest_where(
+        &self,
+        from: usize,
+        forward: bool,
+        reachable: &dyn Fn(usize) -> bool,
+    ) -> Option<usize> {
+        self.nearest_in(from, forward, Some(reachable))
+    }
+
+    fn nearest_in(
+        &self,
+        from: usize,
+        forward: bool,
+        reachable: Option<&dyn Fn(usize) -> bool>,
+    ) -> Option<usize> {
         let from = from.min(self.len().checked_sub(1)?);
         let ahead = |forward: bool| match forward {
-            true => (from..self.len()).find(|&i| self.reachable(i)),
-            false => (0..=from).rev().find(|&i| self.reachable(i)),
+            true => (from..self.len()).find(|&i| self.admits(i, reachable)),
+            false => (0..=from).rev().find(|&i| self.admits(i, reachable)),
         };
         ahead(forward).or_else(|| ahead(!forward))
     }
 
-    /// The first entry past `from` the cursor may stop on, looking `forward` or back, without going round.
-    fn beyond(&self, from: usize, forward: bool) -> Option<usize> {
+    /// The first entry past `from` a walk may stop on, looking `forward` or back, without going round.
+    fn beyond(
+        &self,
+        from: usize,
+        forward: bool,
+        reachable: Option<&dyn Fn(usize) -> bool>,
+    ) -> Option<usize> {
         match forward {
-            true => (from + 1..self.len()).find(|&i| self.reachable(i)),
-            false => (0..from.min(self.len())).rev().find(|&i| self.reachable(i)),
+            true => (from + 1..self.len()).find(|&i| self.admits(i, reachable)),
+            false => (0..from.min(self.len()))
+                .rev()
+                .find(|&i| self.admits(i, reachable)),
         }
     }
 
     /// Where one step `forward` or back takes the cursor from `from`, passing over entries it may not stop on and doing at either end what `ends` says; from no entry it lands on the [`first`](Self::first). `None` when there is no entry it may stop on.
     pub(crate) fn step(&self, from: Option<usize>, forward: bool, ends: Ends) -> Option<usize> {
+        self.step_in(from, forward, ends, None)
+    }
+
+    /// [`step`](Self::step) among the entries `reachable` admits, from no entry landing on the first of them.
+    pub(crate) fn step_where(
+        &self,
+        from: Option<usize>,
+        forward: bool,
+        ends: Ends,
+        reachable: &dyn Fn(usize) -> bool,
+    ) -> Option<usize> {
+        self.step_in(from, forward, ends, Some(reachable))
+    }
+
+    fn step_in(
+        &self,
+        from: Option<usize>,
+        forward: bool,
+        ends: Ends,
+        reachable: Option<&dyn Fn(usize) -> bool>,
+    ) -> Option<usize> {
         let Some(from) = from else {
-            return self.first();
+            return self.nearest_in(0, true, reachable);
         };
         let count = self.len();
         match ends {
@@ -329,10 +384,10 @@ impl<E: Entry> Collection<E> {
                     true => (from + k) % count,
                     false => (from + count - k) % count,
                 })
-                .find(|&i| self.reachable(i)),
+                .find(|&i| self.admits(i, reachable)),
             Ends::Stop => self
-                .beyond(from, forward)
-                .or_else(|| self.nearest(from, !forward)),
+                .beyond(from, forward, reachable)
+                .or_else(|| self.nearest_in(from, !forward, reachable)),
         }
     }
 
@@ -341,7 +396,7 @@ impl<E: Entry> Collection<E> {
         let to = match from {
             Line::Head if forward => self.first(),
             Line::Head => self.last(),
-            Line::Entry(index) => self.beyond(index, forward),
+            Line::Entry(index) => self.beyond(index, forward, None),
         };
         to.map_or(Line::Head, Line::Entry)
     }
@@ -386,16 +441,20 @@ impl KeyboardOn {
     }
 }
 
-/// Which cells of an entry the cursor may rest on, as [`CollectionState::holding`] says: every one until it is said.
-type Holds<E, C> = OnceCell<Box<dyn Fn(&E, <C as Stop<<E as Entry>::Key>>::Across) -> bool>>;
+/// Where across an entry the cursor rests when it is sent somewhere across it, as [`CollectionState::holding`] says: where it was sent until it is said.
+type Holds<E, C> = OnceCell<
+    Box<
+        dyn Fn(
+            &E,
+            <C as Stop<<E as Entry>::Key>>::Across,
+        ) -> <C as Stop<<E as Entry>::Key>>::Across,
+    >,
+>;
 
-/// The stop on `entry` at `across`, or at the start across where `holds` says the entry has no such cell, so the cursor never rests on a cell a row does not build.
+/// The stop on `entry` nearest `across` that the entry holds, as `holds` says, so the cursor never rests on a cell a row does not build.
 fn stop_on<E: Entry, C: Stop<E::Key>>(holds: &Holds<E, C>, entry: &E, across: C::Across) -> C {
-    let held = holds.get().is_none_or(|holds| holds(entry, across));
-    C::on(
-        entry.key(),
-        if held { across } else { C::Across::default() },
-    )
+    let held = holds.get().map_or(across, |holds| holds(entry, across));
+    C::on(entry.key(), held)
 }
 
 /// The cursor, the selection, activation and type-ahead of a component walked by a cursor, kept by key over the [`Collection`] it shows, with where its rows stand for paging and revealing, and the controls of the stops built for pointing a reader at the cursor's.
@@ -449,8 +508,8 @@ impl<E: Entry + 'static, C: Stop<E::Key>> CollectionState<E, C> {
         }
     }
 
-    /// The same state with its cursor resting only on the cells of an entry that `holds` admits: one it is sent to that the entry does not have puts it at the start across instead.
-    pub(crate) fn holding(self, holds: impl Fn(&E, C::Across) -> bool + 'static) -> Self {
+    /// The same state with its cursor resting only on the cells of an entry that `holds` gives it: sent across an entry, it rests where `holds` says the entry has the cell nearest the one it was sent to.
+    pub(crate) fn holding(self, holds: impl Fn(&E, C::Across) -> C::Across + 'static) -> Self {
         if self.holds.set(Box::new(holds)).is_err() {
             unreachable!("a state is told once which cells its entries hold");
         }
@@ -554,8 +613,9 @@ impl<E: Entry + 'static, C: Stop<E::Key>> CollectionState<E, C> {
 
     /// Whether the stop `stop` wears the cursor's ring: while it is the cursor's, the rows' own control holds the keyboard, and the keyboard, not the pointer, moved the focus there. A control driving the rows from beside them wears the ring itself.
     pub(crate) fn shows_cursor(&self, stop: &C) -> bool {
-        matches!(self.keyboard.get(), Some(KeyboardOn::Rows(id)) if focus::is_focus_visible(id))
-            && self.cursor.with(|cursor| cursor.as_ref() == Some(stop))
+        // The cursor is read first, so a caller asking before the keyboard's control is recorded still hears the cursor arrive.
+        self.cursor.with(|cursor| cursor.as_ref() == Some(stop))
+            && matches!(self.keyboard.get(), Some(KeyboardOn::Rows(id)) if focus::is_focus_visible(id))
     }
 
     /// The ring the component wears itself while it holds the keyboard: the theme's, while the cursor rests on no entry listed, so an empty component still shows where the keyboard is.
@@ -741,6 +801,23 @@ impl<E: Entry + 'static, C: Stop<E::Key>> CollectionState<E, C> {
     ) -> Option<usize> {
         self.page_line(entries, Line::Entry(at.unwrap_or(0)), forward)?
             .entry()
+    }
+
+    /// [`page`](Self::page) onto the nearest entry `reachable` admits, for a walk along one cell of the rows.
+    pub(crate) fn page_where(
+        &self,
+        entries: &Collection<E>,
+        at: Option<usize>,
+        forward: bool,
+        reachable: &dyn Fn(usize) -> bool,
+    ) -> Option<usize> {
+        match self
+            .places
+            .page(Line::Entry(at.unwrap_or(0)), entries.len(), forward)?
+        {
+            Line::Head => None,
+            Line::Entry(to) => entries.nearest_where(to, forward, reachable),
+        }
     }
 
     /// Where Page Down (`forward`) or Page Up takes a cursor that can rest on the head from `from`: on by as many rows as the view shows whole under the head, to the nearest entry it may stop on, or up onto the head from a row a page or less below it. `None` while there is no entry it may stop on.

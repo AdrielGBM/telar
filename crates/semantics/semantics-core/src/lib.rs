@@ -149,6 +149,8 @@ pub enum Role {
     Table,
     /// A row of a [`Grid`](Self::Grid) or a [`Table`](Self::Table), holding its [`ColumnHeader`](Self::ColumnHeader)s or its cells; selected when the grid selects rows.
     Row,
+    /// A run of the [`Row`](Self::Row)s of a [`Grid`](Self::Grid) or a [`Table`](Self::Table) under one name, as the rows a list shows under one heading: a reader entering it hears its name, and the rows in it keep their places among all the grid's.
+    RowGroup,
     /// One cell of a [`Grid`](Self::Grid)'s [`Row`](Self::Row), read with the header of its column, which the grid's cursor rests on.
     GridCell,
     /// One cell of a [`Table`](Self::Table)'s [`Row`](Self::Row), read with the header of its column.
@@ -223,6 +225,11 @@ impl Role {
                 | Self::GridCell
                 | Self::Splitter
         )
+    }
+
+    /// Whether a box of this role can be the current one of its set: a control, a link among them, or a row of a list, a grid or a tree, as the chosen one of buttons that each open the same menu. A box no one operates and no row, a region, a group or a plain box, is the current one of nothing, and says so to no reader.
+    pub fn takes_current(&self) -> bool {
+        self.is_control() || matches!(self, Self::Row | Self::TreeRow | Self::ListItem)
     }
 
     /// Whether this is a dialog, one that asks for an answer or not: a window that takes the interaction until it is dismissed.
@@ -356,6 +363,7 @@ impl Role {
             Self::Grid => "grid",
             Self::Table => "table",
             Self::Row => "row",
+            Self::RowGroup => "rowgroup",
             Self::GridCell => "gridcell",
             Self::Cell => "cell",
             Self::ColumnHeader => "columnheader",
@@ -496,6 +504,7 @@ impl Role {
             "grid" => Self::Grid,
             "table" => Self::Table,
             "row" => Self::Row,
+            "rowgroup" => Self::RowGroup,
             "gridcell" => Self::GridCell,
             "cell" => Self::Cell,
             "columnheader" => Self::ColumnHeader,
@@ -781,12 +790,13 @@ impl Semantics {
         Self::of(Role::Drawing)
     }
 
-    /// What the box is the current one of, once it is marked [`current`](Self::current): for a link, what its destination says, and nothing while it has nowhere to go; for any other box, plainly the current one of its set.
+    /// What the box is the current one of, once it is marked [`current`](Self::current): for a link, what its destination says, and nothing while it has nowhere to go; for any other box whose role [takes it](Role::takes_current), plainly the current one of its set; for one whose role does not, nothing.
     pub fn current_kind(&self) -> Option<CurrentKind> {
         match &self.role {
             _ if !self.current => None,
             Role::Link(link) => link.destination.as_ref().map(Destination::current_kind),
-            _ => Some(CurrentKind::Item),
+            role if role.takes_current() => Some(CurrentKind::Item),
+            _ => None,
         }
     }
 

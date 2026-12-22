@@ -3,6 +3,7 @@ use std::cell::Cell;
 use std::rc::Rc;
 use std::time::Duration;
 
+use crate::layout::control_part::control_part::PartMember;
 use crate::shared;
 use crate::shared::hover::{HoverGroup, HoverIntent, HoverNeighbours, HoverTokens};
 use telar::{
@@ -47,7 +48,7 @@ impl TooltipTokens {
     }
 }
 
-/// A hint: wraps its `children` (the trigger) and shows a small bubble beside it once the pointer has rested on the trigger for its [`open_delay`](Self::open_delay), at once while the keyboard is on a control inside the trigger, and at once as well when the pointer comes from another hint on the same surface that shows or has just gone, as [`HoverTokens`](crate::HoverTokens) times it. It stays while the pointer is over the trigger or the bubble, or crosses from the trigger toward the bubble, and goes while a control inside the trigger has the menu, dialog or list it opens open. Escape hides it without moving focus, Enter goes past it to the dialog it is raised over, and the keyboard moving to another control hides one the pointer raised, so the hint of the control just reached is not drawn over by it; either way it comes back once the pointer and the keyboard have left and return. What it says is the description a reader hears on the controls inside the trigger.
+/// A hint: wraps its `children` (the trigger) and shows a small bubble beside it once the pointer has rested on the trigger for its [`open_delay`](Self::open_delay), at once while the keyboard is on a control inside the trigger or the cursor of the grid whose row the trigger stands in rests on one ([`PartMember::shows_cursor_within`](crate::PartMember::shows_cursor_within)), and at once as well when the pointer comes from another hint on the same surface that shows or has just gone, as [`HoverTokens`](crate::HoverTokens) times it. It stays while the pointer is over the trigger or the bubble, or crosses from the trigger toward the bubble, and goes while a control inside the trigger has the menu, dialog or list it opens open. Escape hides it without moving focus, Enter goes past it to the dialog it is raised over, and the keyboard moving to another control hides one the pointer raised, so the hint of the control just reached is not drawn over by it; either way it comes back once the pointer and the keyboard have left and return. What it says is the description a reader hears on the controls inside the trigger.
 ///
 /// The bubble is drawn in the theme's inverse surface under its inverse ink, over every layer, and leaves the page behind it usable and its focus where it was.
 ///
@@ -146,7 +147,12 @@ effect(move || {
     }
 });
 
-let keyboard_on = move || trigger.get().is_some_and(focus::shows_focus_within);
+let part = PartMember::find();
+let keyboard_on: Rc<dyn Fn() -> bool> = Rc::new(move || {
+    trigger
+        .get()
+        .is_some_and(|node| focus::shows_focus_within(node) || part.shows_cursor_within(node))
+});
 // What the control opened stands where the hint would, and is what the person is looking at now.
 let popup_open = move || {
     trigger.get().is_some_and(|node| {
@@ -162,7 +168,7 @@ let near = {
     move || pointer.near()
 };
 effect({
-    let near = near.clone();
+    let (near, keyboard_on) = (near.clone(), keyboard_on.clone());
     move || {
         if !near() && !keyboard_on() && dismissed.peek() {
             dismissed.set(false);
@@ -171,17 +177,20 @@ effect({
 });
 // Follows focus only while the pointer is near: every hint on a page following it woke them all at each Tab.
 let last_focus = Cell::new(None);
-effect(move || {
-    if !near() {
-        last_focus.set(None);
-        return;
-    }
-    let now = focus::current();
-    let Some(before) = last_focus.replace(Some(now)) else {
-        return;
-    };
-    if now != before && now.is_some_and(focus::is_focus_visible) && !keyboard_on() {
-        dismissed.set(true);
+effect({
+    let keyboard_on = keyboard_on.clone();
+    move || {
+        if !near() {
+            last_focus.set(None);
+            return;
+        }
+        let now = focus::current();
+        let Some(before) = last_focus.replace(Some(now)) else {
+            return;
+        };
+        if now != before && now.is_some_and(focus::is_focus_visible) && !keyboard_on() {
+            dismissed.set(true);
+        }
     }
 });
 

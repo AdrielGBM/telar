@@ -1,8 +1,10 @@
 [logic]
+use crate::layout::control_part::control_part::PartMember;
 use crate::layout::framed::framed::{FramedContext, corner_in};
 use crate::look::ToneLook;
 use crate::shared::{self, GlyphProps, Mark, Picture, PictureProps, glyph, picture};
 use crate::{TooltipProps, tooltip};
+use telar::focus::FocusId;
 use telar::{ControlSize, Handler, LinkTarget, Tone, Variant, use_membership};
 
 /// A link's own tokens, which an application's theme supplies through a `#[theme(extension)]` field.
@@ -24,6 +26,8 @@ pub struct LinkTokens {
 /// It is one box sized to its words: for a link inside a wrapping paragraph, write the paragraph as [`Text::runs`](telar::Text::runs) with a [`TextRun::to`](telar::TextRun::to) run instead.
 ///
 /// Set at the edge of a framed box ([`FramedContext`]), the wash under the pointer is rounded concentric with the frame.
+///
+/// In the `action` of a list's or a tree's row it is a cell of the grid the rows make, reached with the grid's arrows rather than Tab ([`PartMember`](crate::PartMember)).
 pub struct Props {
     /// What the link says: the words drawn, or with an `icon` the words its tooltip shows, and always its name to assistive technology.
     #[props(into)]
@@ -66,6 +70,8 @@ let look = ToneLook {
 let tokens = memo(LinkTokens::current);
 let framed = use_membership::<FramedContext>();
 let laid = signal(telar::Rect::default());
+let held: RwSignal<Option<FocusId>> = signal(None);
+let reach = PartMember::find().reached_by(held);
 if let Some(frame) = &framed {
     frame.stands(move || laid.get().height);
 }
@@ -74,7 +80,7 @@ if let Some(frame) = &framed {
 tooltip text:hint names_trigger
     row align:center text_wrap:nowrap radius:(corner_in(framed.as_ref(), $tokens.radius(), $text.lh)) surface:props.style track_rect:laid
             color:(look.ink($text.ink)) hover_style(fill:(look.hovered($text.ink)))
-            to:props.to current:$props.current on_press:props.on_press
+            role:link to:props.to current:$props.current on_press:props.on_press focus_id:held reached_by:reach
             a11y_label:(shared::link_name($props.label, to.leaves()))
         row align:center gap:(shared::gap_sm(ControlSize::Regular))
             children props.leading

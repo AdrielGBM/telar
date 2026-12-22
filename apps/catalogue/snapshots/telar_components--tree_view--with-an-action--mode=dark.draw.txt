@@ -35,14 +35,16 @@ element group
                               end
                             end
                           end
-                          element gridcell
-                            element group
+                          element group
+                            element gridcell
                               element group
-                                element button
-                                  element group
-                                    element drawing
-                                      matrix 1,0,0,1,250,12
-                                        path M5,5.5 L5,8.5 M7,5.5 L7,8.5 M9.5,3 L9.5,10 C9.5,10.55 9.05,11 8.5,11 L3.5,11 C2.95,11 2.5,10.55 2.5,10 L2.5,3 M1.5,3 L10.5,3 M4,3 L4,2 C4,1.45 4.45,1 5,1 L7,1 C7.55,1 8,1.45 8,2 L8,3 stroke=1 stroke-color=#ebedf5ff cap=round join=round
+                                element group
+                                  element button
+                                    element group
+                                      element drawing
+                                        matrix 1,0,0,1,250,12
+                                          path M5,5.5 L5,8.5 M7,5.5 L7,8.5 M9.5,3 L9.5,10 C9.5,10.55 9.05,11 8.5,11 L3.5,11 C2.95,11 2.5,10.55 2.5,10 L2.5,3 M1.5,3 L10.5,3 M4,3 L4,2 C4,1.45 4.45,1 5,1 L7,1 C7.55,1 8,1.45 8,2 L8,3 stroke=1 stroke-color=#ebedf5ff cap=round join=round
+                                        end
                                       end
                                     end
                                   end
@@ -79,14 +81,16 @@ element group
                               end
                             end
                           end
-                          element gridcell
-                            element group
+                          element group
+                            element gridcell
                               element group
-                                element button
-                                  element group
-                                    element drawing
-                                      matrix 1,0,0,1,250,48
-                                        path M5,5.5 L5,8.5 M7,5.5 L7,8.5 M9.5,3 L9.5,10 C9.5,10.55 9.05,11 8.5,11 L3.5,11 C2.95,11 2.5,10.55 2.5,10 L2.5,3 M1.5,3 L10.5,3 M4,3 L4,2 C4,1.45 4.45,1 5,1 L7,1 C7.55,1 8,1.45 8,2 L8,3 stroke=1 stroke-color=#ebedf5ff cap=round join=round
+                                element group
+                                  element button
+                                    element group
+                                      element drawing
+                                        matrix 1,0,0,1,250,48
+                                          path M5,5.5 L5,8.5 M7,5.5 L7,8.5 M9.5,3 L9.5,10 C9.5,10.55 9.05,11 8.5,11 L3.5,11 C2.95,11 2.5,10.55 2.5,10 L2.5,3 M1.5,3 L10.5,3 M4,3 L4,2 C4,1.45 4.45,1 5,1 L7,1 C7.55,1 8,1.45 8,2 L8,3 stroke=1 stroke-color=#ebedf5ff cap=round join=round
+                                        end
                                       end
                                     end
                                   end
@@ -115,15 +119,17 @@ element group
                               end
                             end
                           end
-                          element gridcell
-                            element group
+                          element group
+                            element gridcell
                               element group
-                                element button
-                                  rect 244,78 24x24 fill=#ffffff0d border=1.5 border-color=#00000000 radius=10
-                                  element group
-                                    element drawing
-                                      matrix 1,0,0,1,250,84
-                                        path M5,5.5 L5,8.5 M7,5.5 L7,8.5 M9.5,3 L9.5,10 C9.5,10.55 9.05,11 8.5,11 L3.5,11 C2.95,11 2.5,10.55 2.5,10 L2.5,3 M1.5,3 L10.5,3 M4,3 L4,2 C4,1.45 4.45,1 5,1 L7,1 C7.55,1 8,1.45 8,2 L8,3 stroke=1 stroke-color=#ebedf5ff cap=round join=round
+                                element group
+                                  element button
+                                    rect 244,78 24x24 fill=#ffffff0d border=1.5 border-color=#00000000 radius=10
+                                    element group
+                                      element drawing
+                                        matrix 1,0,0,1,250,84
+                                          path M5,5.5 L5,8.5 M7,5.5 L7,8.5 M9.5,3 L9.5,10 C9.5,10.55 9.05,11 8.5,11 L3.5,11 C2.95,11 2.5,10.55 2.5,10 L2.5,3 M1.5,3 L10.5,3 M4,3 L4,2 C4,1.45 4.45,1 5,1 L7,1 C7.55,1 8,1.45 8,2 L8,3 stroke=1 stroke-color=#ebedf5ff cap=round join=round
+                                        end
                                       end
                                     end
                                   end
@@ -156,14 +162,16 @@ element group
                               end
                             end
                           end
-                          element gridcell
-                            element group
+                          element group
+                            element gridcell
                               element group
-                                element button
-                                  element group
-                                    element drawing
-                                      matrix 1,0,0,1,250,120
-                                        path M5,5.5 L5,8.5 M7,5.5 L7,8.5 M9.5,3 L9.5,10 C9.5,10.55 9.05,11 8.5,11 L3.5,11 C2.95,11 2.5,10.55 2.5,10 L2.5,3 M1.5,3 L10.5,3 M4,3 L4,2 C4,1.45 4.45,1 5,1 L7,1 C7.55,1 8,1.45 8,2 L8,3 stroke=1 stroke-color=#ebedf5ff cap=round join=round
+                                element group
+                                  element button
+                                    element group
+                                      element drawing
+                                        matrix 1,0,0,1,250,120
+                                          path M5,5.5 L5,8.5 M7,5.5 L7,8.5 M9.5,3 L9.5,10 C9.5,10.55 9.05,11 8.5,11 L3.5,11 C2.95,11 2.5,10.55 2.5,10 L2.5,3 M1.5,3 L10.5,3 M4,3 L4,2 C4,1.45 4.45,1 5,1 L7,1 C7.55,1 8,1.45 8,2 L8,3 stroke=1 stroke-color=#ebedf5ff cap=round join=round
+                                        end
                                       end
                                     end
                                   end
@@ -197,14 +205,16 @@ element group
                               end
                             end
                           end
-                          element gridcell
-                            element group
+                          element group
+                            element gridcell
                               element group
-                                element button
-                                  element group
-                                    element drawing
-                                      matrix 1,0,0,1,250,156
-                                        path M5,5.5 L5,8.5 M7,5.5 L7,8.5 M9.5,3 L9.5,10 C9.5,10.55 9.05,11 8.5,11 L3.5,11 C2.95,11 2.5,10.55 2.5,10 L2.5,3 M1.5,3 L10.5,3 M4,3 L4,2 C4,1.45 4.45,1 5,1 L7,1 C7.55,1 8,1.45 8,2 L8,3 stroke=1 stroke-color=#ebedf5ff cap=round join=round
+                                element group
+                                  element button
+                                    element group
+                                      element drawing
+                                        matrix 1,0,0,1,250,156
+                                          path M5,5.5 L5,8.5 M7,5.5 L7,8.5 M9.5,3 L9.5,10 C9.5,10.55 9.05,11 8.5,11 L3.5,11 C2.95,11 2.5,10.55 2.5,10 L2.5,3 M1.5,3 L10.5,3 M4,3 L4,2 C4,1.45 4.45,1 5,1 L7,1 C7.55,1 8,1.45 8,2 L8,3 stroke=1 stroke-color=#ebedf5ff cap=round join=round
+                                        end
                                       end
                                     end
                                   end
@@ -229,14 +239,16 @@ element group
                               end
                             end
                           end
-                          element gridcell
-                            element group
+                          element group
+                            element gridcell
                               element group
-                                element button
-                                  element group
-                                    element drawing
-                                      matrix 1,0,0,1,250,192
-                                        path M5,5.5 L5,8.5 M7,5.5 L7,8.5 M9.5,3 L9.5,10 C9.5,10.55 9.05,11 8.5,11 L3.5,11 C2.95,11 2.5,10.55 2.5,10 L2.5,3 M1.5,3 L10.5,3 M4,3 L4,2 C4,1.45 4.45,1 5,1 L7,1 C7.55,1 8,1.45 8,2 L8,3 stroke=1 stroke-color=#ebedf5ff cap=round join=round
+                                element group
+                                  element button
+                                    element group
+                                      element drawing
+                                        matrix 1,0,0,1,250,192
+                                          path M5,5.5 L5,8.5 M7,5.5 L7,8.5 M9.5,3 L9.5,10 C9.5,10.55 9.05,11 8.5,11 L3.5,11 C2.95,11 2.5,10.55 2.5,10 L2.5,3 M1.5,3 L10.5,3 M4,3 L4,2 C4,1.45 4.45,1 5,1 L7,1 C7.55,1 8,1.45 8,2 L8,3 stroke=1 stroke-color=#ebedf5ff cap=round join=round
+                                        end
                                       end
                                     end
                                   end
@@ -256,6 +268,18 @@ element group
             element group
             end
           end
+        end
+      end
+    end
+  end
+end
+element group
+  matrix 1,0,0,1,465,258
+    rect 0,0 103x18 fill=#ebedf5ff radius=9
+    element group
+      element group
+        matrix 1,0,0,1,6,3
+          text 0,0 91.16x12.5 "Delete Hero image" size=10.41 family=sans-serif weight=400 color=#1c1f29ff wrap=none lang=en
         end
       end
     end

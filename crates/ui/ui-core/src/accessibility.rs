@@ -524,6 +524,7 @@ fn holds_structure(role: &Role) -> bool {
             | Role::Table
             | Role::Row
             | Role::TreeRow
+            | Role::RowGroup
             | Role::Toolbar
             | Role::List
             | Role::Dialog
@@ -587,6 +588,7 @@ fn closes_a_name(role: &Role) -> bool {
             | Role::Table
             | Role::Row
             | Role::TreeRow
+            | Role::RowGroup
             | Role::Toolbar
             | Role::Status
             | Role::Log

@@ -1639,3 +1639,114 @@ fn pressing_a_node_s_action_chooses_nothing() {
     assert_eq!(mounted.selected(), None);
     assert!(mounted.picked.borrow().is_empty());
 }
+
+/// A tree each row of which holds a "Hide" switch and a "Delete" button, About's disabled, its node disabled too.
+fn hiding_and_deleting() -> Mounted {
+    let action = Template::new(move |node: Node| {
+        Ok(vec![
+            crate::switch(
+                crate::SwitchProps::props()
+                    .label(format!("Hide {}", node.label))
+                    .label_hidden(true)
+                    .build(),
+            )?,
+            crate::button(
+                crate::ButtonProps::props()
+                    .label(format!("Delete {}", node.label))
+                    .disabled(&*node.id == "about")
+                    .build(),
+            )?,
+        ])
+    });
+    let nodes = vec![
+        node("inputs", "Inputs"),
+        node("layout", "Layout").disabled(true),
+        node("about", "About"),
+    ];
+    Mounted::focused(nodes, |props| props.action(action))
+}
+
+/// Each control a tree's action builds is a cell of its own: the arrows walk to each, Up and Down keeping the column, a disabled row's node passed over while its action is reached, and a disabled control passed over for the one before it.
+#[test]
+fn each_control_of_a_node_s_action_is_a_cell_the_arrows_reach() {
+    let mut mounted = hiding_and_deleting();
+    let stops: Vec<Role> = focus::tab_order()
+        .into_iter()
+        .map(|stop| stop.role)
+        .collect();
+    assert_eq!(
+        stops,
+        [Role::TreeGrid],
+        "no control is a Tab stop of its own"
+    );
+    assert_eq!(pointed(&mounted).as_deref(), Some("Inputs"));
+    mounted.key(NamedKey::ArrowDown);
+    assert_eq!(
+        pointed(&mounted).as_deref(),
+        Some("About"),
+        "a disabled row's node is passed over"
+    );
+    mounted.key(NamedKey::Home);
+    mounted.key(NamedKey::ArrowUp);
+    mounted.key(NamedKey::ArrowRight);
+    assert_eq!(pointed(&mounted).as_deref(), Some("Hide Inputs"));
+    mounted.key(NamedKey::ArrowRight);
+    assert_eq!(pointed(&mounted).as_deref(), Some("Delete Inputs"));
+    mounted.key(NamedKey::ArrowRight);
+    assert_eq!(
+        pointed(&mounted).as_deref(),
+        Some("Delete Inputs"),
+        "a row's last cell goes no further"
+    );
+    mounted.key(NamedKey::ArrowDown);
+    assert_eq!(
+        pointed(&mounted).as_deref(),
+        Some("Delete Layout"),
+        "a disabled row's action is reached"
+    );
+    mounted.key(NamedKey::ArrowDown);
+    assert_eq!(
+        pointed(&mounted).as_deref(),
+        Some("Hide About"),
+        "a disabled control is passed over for the one before it"
+    );
+    mounted.key(NamedKey::ArrowUp);
+    mounted.key(NamedKey::ArrowLeft);
+    assert_eq!(pointed(&mounted).as_deref(), Some("Hide Layout"));
+    mounted.key(NamedKey::Space);
+    let hide = telar::inspect::snapshot(&mounted.tree.commands())
+        .into_iter()
+        .find(|node| node.role == Role::Switch && node.name == "Hide Layout")
+        .expect("Layout's switch");
+    assert_eq!(hide.toggled, Some(telar::Toggle::On), "Space flipped it");
+    assert_eq!(mounted.selected(), None);
+    mounted.key(NamedKey::ArrowLeft);
+    assert_eq!(
+        pointed(&mounted).as_deref(),
+        Some("Hide Layout"),
+        "a disabled row's node is no cell to come back to"
+    );
+}
+
+/// A reader moving to a control of a node's action puts the tree grid's cursor on its cell and the keyboard on the tree.
+#[test]
+fn a_reader_reaching_a_node_s_action_moves_the_cursor_there() {
+    let mut mounted = hiding_and_deleting();
+    let tree = focus::tab_order()
+        .into_iter()
+        .find(|stop| stop.role == Role::TreeGrid)
+        .expect("the tree grid")
+        .id;
+    let delete = telar::inspect::snapshot(&mounted.tree.commands())
+        .into_iter()
+        .find(|node| node.role == Role::Button && node.name == "Delete Inputs")
+        .and_then(|node| node.id)
+        .expect("Inputs' delete button");
+    focus::perform(delete.id, focus::AccessAction::Focus);
+    relayout_if_dirty();
+    let _ = mounted.tree.commands();
+    assert_eq!(focus::current(), Some(tree));
+    assert_eq!(pointed(&mounted).as_deref(), Some("Delete Inputs"));
+    mounted.key(NamedKey::ArrowLeft);
+    assert_eq!(pointed(&mounted).as_deref(), Some("Hide Inputs"));
+}
