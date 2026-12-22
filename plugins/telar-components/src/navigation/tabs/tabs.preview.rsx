@@ -1,12 +1,12 @@
 [logic]
 use crate::shared::{PictureProps, picture};
 use telar::preview::by_role;
-use telar::{ControlSize, Key, NamedKey, Role};
+use telar::{ControlSize, Key, NamedKey, Role, current_direction};
 
 [previews "Navigation/Tabs" layout:centered props:(TabsProps<&'static str>)]
 A bar of tabs choosing one value, and after it the panel of the tab chosen. The bar is one stop in the tab order: the arrows move from tab to tab and choose the one they reach, passing over a disabled one. A panel is built the first time its tab is chosen and kept from then on, so what it holds keeps its state.
 
-[preview "Default" values(size:ControlSize::Regular) tags:[stateful] matrix:(mode size)]
+[preview "Default" values(size:ControlSize::Regular) tags:[stateful] matrix:[(mode size) (mode dir)]]
 tabs value:(signal("design")) label:"Mode" size:size width:320
     tab value:"design" label:"Design"
         text "Fill, stroke and effects of the selected layer."
@@ -19,6 +19,11 @@ tabs value:(signal("design")) label:"Mode" size:size width:320
 let design = by_role(Role::Tab).named("Design");
 let prototype = by_role(Role::Tab).named("Prototype");
 let code = by_role(Role::Tab).named("Code");
+let (forward, backward) = if canvas.canvas().with_entered(current_direction).is_rtl() {
+    (NamedKey::ArrowLeft, NamedKey::ArrowRight)
+} else {
+    (NamedKey::ArrowRight, NamedKey::ArrowLeft)
+};
 canvas.expect(by_role(Role::TabList).named("Mode"))?;
 canvas.expect_toggled(design.clone(), true)?;
 canvas.expect(by_role(Role::TabPanel).named("Design"))?;
@@ -29,14 +34,14 @@ canvas.expect_toggled(design.clone(), false)?;
 canvas.expect(by_role(Role::TabPanel).named("Prototype"))?;
 canvas.expect_absent(by_role(Role::TabPanel).named("Design"))?;
 canvas.expect_no_text("Fill, stroke and effects of the selected layer.")?;
-canvas.press(Key::Named(NamedKey::ArrowRight))?;
+canvas.press(Key::Named(forward.clone()))?;
 canvas.expect_focused(code.clone())?;
 canvas.expect_toggled(code.clone(), true)?;
 canvas.expect_text("The selected layer written as markup.")?;
-canvas.press(Key::Named(NamedKey::ArrowRight))?;
+canvas.press(Key::Named(forward.clone()))?;
 canvas.expect_focused(design.clone())?;
 canvas.expect_toggled(design.clone(), true)?;
-canvas.press(Key::Named(NamedKey::ArrowLeft))?;
+canvas.press(Key::Named(backward.clone()))?;
 canvas.expect_toggled(code.clone(), true)?;
 canvas.press(Key::Named(NamedKey::Home))?;
 canvas.expect_focused(design.clone())?;
@@ -69,7 +74,7 @@ canvas.expect(by_role(Role::TabPanel).named("Design"))?;
 canvas.expect_toggled(clip, true)?;
 canvas.expect_accessible()?;
 
-[preview "Vertical" matrix:(mode dir)]
+[preview "Vertical" matrix:themes]
 tabs value:(signal("fill")) label:"Inspector" orientation:vertical width:360
     tab value:"layout" label:"Layout"
         text "Auto layout, 8 px between, packed to the start."

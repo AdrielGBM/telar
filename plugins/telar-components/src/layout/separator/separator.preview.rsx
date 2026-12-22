@@ -6,7 +6,7 @@ use telar::{Axis, ControlSize, Role};
 [previews "Layout/Separator" layout:centered]
 A separator divides what is shown into parts: the groups of a menu, the sections of a panel. With words in its middle it offers a second way to the same end.
 
-[preview "Default" values(orientation:Axis::Horizontal size:ControlSize::Regular) matrix:(mode size)]
+[preview "Default" values(orientation:Axis::Horizontal size:ControlSize::Regular) matrix:[(mode size) (mode dir)]]
 col width:240
     separator orientation:orientation size:size
 
@@ -25,7 +25,7 @@ col width:240 gap:(shared::gap_sm(ControlSize::Regular))
 canvas.expect(by_role(Role::Separator).nth(1))?;
 canvas.expect(by_text("Stroke"))?;
 
-[preview "Vertical" matrix:(mode dir)]
+[preview "Vertical" matrix:themes]
 row height:32 align:center gap:(shared::gap_sm(ControlSize::Regular))
     button label:"Duplicate" variant:ghost tone:ink
     separator orientation:vertical

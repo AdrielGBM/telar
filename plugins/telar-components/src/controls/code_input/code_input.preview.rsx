@@ -13,7 +13,7 @@ fn square_cells() -> telar::SurfaceAmendment {
 [previews "Controls/Code input" layout:centered]
 A one-time code or a PIN typed into a row of cells, a character to each, read as one field: typing moves on, Backspace moves back, and a paste or the platform's offer of a code it received fills them all. Filling the last cell runs `on_complete`; nothing submits by itself.
 
-[preview "Default" args(code:String::new()) values(size:ControlSize::Regular) tags:[stateful] matrix:(mode size)]
+[preview "Default" args(code:String::new()) values(size:ControlSize::Regular) tags:[stateful] matrix:[(mode size) (mode dir)]]
 code_input label:"Code input" value:code size:size tone:accent label_placement:LabelPlacement::Above label_hidden:false disabled:false on_complete:(|_| {})
 
 [play]
@@ -31,7 +31,7 @@ canvas.expect_value(code.clone(), "12345")?;
 canvas.press(Key::Char('0'))?;
 canvas.expect_action("on_complete", 2)?;
 
-[preview "Groups" args(code:String::new()) tags:[stateful] matrix:(mode dir)]
+[preview "Groups" args(code:String::new()) tags:[stateful] matrix:themes]
 code_input label:"Verification code" groups:(vec![3, 3]) value:code
 
 [play]
@@ -89,7 +89,7 @@ canvas.expect_invalid(code.clone(), false)?;
 canvas.press(Key::Named(NamedKey::Enter))?;
 canvas.expect_text("Verified")?;
 
-[preview "Caption beside, with a note" args(code:String::new()) tags:[stateful] matrix:(mode dir)]
+[preview "Caption beside, with a note" args(code:String::new()) tags:[stateful] matrix:themes]
 code_input label:"Backup code" label_placement:LabelPlacement::Beside length:4 tone:success value:code
         style:(square_cells())
     tag slot:"label_note" label:"Optional" variant:soft size:small

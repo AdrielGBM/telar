@@ -51,10 +51,10 @@ fn icon_marks() -> EditorTheme {
 [previews "Display/Glyph" layout:padded]
 One of the catalog's marks as a component, in the ink of the text around it: a chevron, a check, the magnifying glass a search field leads with. Every mark is drawn by default; a theme draws any of them as an icon of its set instead through `MarkTokens`, and every control that wears the mark follows.
 
-[preview "Default" matrix:(mode size)]
+[preview "Default" matrix:[(mode size) (mode dir)]]
 glyph shape:Mark::Search size:regular
 
-[preview "Drawn as icons" matrix:(mode dir)]
+[preview "Drawn as icons" matrix:themes]
 col theme:(icon_marks()) align:start gap:(gap_md(ControlSize::Regular)) pad:(gap_lg(ControlSize::Regular))
         fill:$theme.surface radius:(radius_surface())
     row align:center gap:(gap_lg(ControlSize::Regular))

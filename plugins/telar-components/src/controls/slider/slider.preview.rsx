@@ -128,7 +128,7 @@ slider label:"Zoom" value:(signal(100.0f32)) range:(25.0..=400.0) marks:(zoom_ma
 canvas.expect_text("200%")?;
 canvas.expect_value(by_role(Role::Slider).named("Zoom"), 100.0)?;
 
-[preview "Vertical" matrix:(mode dir) tags:[stateful]]
+[preview "Vertical" matrix:themes tags:[stateful]]
 slider label:"Exposure" orientation:(Axis::Vertical) value:(signal(0.5f32)) range:(-2.0..=2.0) step:0.5 readout format:(exposure()) marks:(exposure_marks())
 
 [play]

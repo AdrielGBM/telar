@@ -18,7 +18,7 @@ fn some_chosen(layers: &Vec<&'static str>) -> bool {
 [previews "Forms/Field group" layout:centered]
 A field group gives a set of controls one name, drawn as a legend over them: the choices a person makes together, as which guides show or which layers export. A message about the choice as a whole, such as "Choose at least one", is the group's error; one about a single control is that control's `field`.
 
-[preview "Default" values(size:ControlSize::Regular) matrix:(mode size)]
+[preview "Default" values(size:ControlSize::Regular) matrix:[(mode size) (mode dir)]]
 field_group label:"Field group" orientation:vertical size:size label_hidden:false required:false disabled:false
     checkbox label:"First" size:size
     checkbox label:"Second" size:size
@@ -61,7 +61,7 @@ canvas.expect_focused(grid.clone())?;
 canvas.press(Key::Named(NamedKey::Space))?;
 canvas.expect_toggled(grid, true)?;
 
-[preview "Horizontal" matrix:(mode dir)]
+[preview "Horizontal" matrix:themes]
 field_group label:"Show on canvas" orientation:horizontal
     checkbox label:"Rulers" selected:(signal(true))
     checkbox label:"Guides"
@@ -135,7 +135,7 @@ canvas.tab()?;
 canvas.tab()?;
 canvas.expect_focused(by_role(Role::CheckBox).named("PNG"))?;
 
-[preview "Labels beside" matrix:(mode dir)]
+[preview "Labels beside" matrix:themes]
 field_group label:"Export"
     field description:"Where the file is written"
         text_input label:"File name" label_placement:(LabelPlacement::Beside) value:(signal(String::from("Logo")))
