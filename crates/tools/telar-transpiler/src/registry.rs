@@ -1071,7 +1071,7 @@ const TEXT_ONLY_ATTRS: &[AttrSpec] = &[
     AttrSpec::free("lines"),
     AttrSpec::flag("ellipsis"),
     AttrSpec::boolean("shimmer").doc(
-        "Fills the glyphs with a band that crosses them from the side the text starts at, lightening the text's own ink as it passes, once each theme `loading_period`: bare, `true`/`false`, or a `$`-reading expression, so `shimmer:$running` stops once the work is done. What says a label names work still under way, such as \"Thinking…\" or a file still uploading. Held still, in the text's ink, while the person asked for less motion or the theme's `loading_motion` is still; the text is read as ever.",
+        "Moves the glyphs as the theme's `loading_motion` moves a placeholder, in step with every one on the surface: a pulse lightens the text's own ink and brings it back, a shimmer sends a band of it lightened across from the side the text starts at, once each theme `loading_period`. Bare, `true`/`false`, or a `$`-reading expression, so `shimmer:$running` stops once the work is done. What says a label names work still under way, such as \"Thinking…\" or a file still uploading. Held still, in the text's ink, while the person asked for less motion or the theme's `loading_motion` is still; the text is read as ever.",
     ),
     AttrSpec::free("spans").doc(
         "Restyles runs of the text by byte range: an expression yielding a `Vec<Span>`, each a range and the text properties it declares over the text's own. Re-read when what it reads changes, so the runs follow the text: matches, mentions, highlighted tokens. For a fixed paragraph written in pieces, `span` children read better.",

@@ -1076,3 +1076,48 @@ fn a_text_keeps_the_alignment_written_on_it() {
     assert_eq!((centered.y, centered.height), (40.0, 20.0));
     assert_eq!((stretched.y, stretched.height), (0.0, 100.0));
 }
+
+/// The paint a text leaf draws its words in.
+fn drawn_ink(node: &RenderNode) -> Option<Paint> {
+    match node {
+        RenderNode::Primitive(renderer_core::DrawCommand::Text { style, .. }) => Some(style.color),
+        RenderNode::Transform { children, .. }
+        | RenderNode::Group { children }
+        | RenderNode::Element { children, .. } => children.iter().find_map(drawn_ink),
+        _ => None,
+    }
+}
+
+#[test]
+fn a_text_given_a_gradient_draws_its_words_in_it_across_the_box_they_are_drawn_in() {
+    reset_layout_runtime();
+    let (text, _built) = OwnedBuild::run(|| {
+        Text::new(
+            || "Horizon".to_string(),
+            LayoutStyle::new().width(120.0),
+            || TextStyle::new(16.0, Color::BLACK),
+        )
+        .unwrap()
+        .gradient(|r| {
+            Gradient::linear(
+                geometry_core::Point::new(r.x, r.y),
+                geometry_core::Point::new(r.x + r.width, r.y),
+                &[(0.0, Color::RED), (1.0, Color::BLUE)],
+            )
+        })
+    });
+    compute_layout(
+        text.layout_node(),
+        AvailableSpace::Definite(120.0),
+        AvailableSpace::MaxContent,
+    )
+    .unwrap();
+    let drawn = text.view();
+    let Some(Paint::Gradient(gradient)) = drawn_ink(&drawn) else {
+        panic!("the words are drawn in a gradient");
+    };
+    let line = drawn_line(&drawn).expect("the words are drawn");
+    let mid = |x: f32| geometry_core::Point::new(x, line.y + line.height * 0.5);
+    assert_eq!(gradient.color_at(mid(line.x)), Color::RED);
+    assert_eq!(gradient.color_at(mid(line.x + line.width)), Color::BLUE);
+}

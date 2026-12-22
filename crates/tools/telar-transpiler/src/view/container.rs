@@ -1282,9 +1282,15 @@ impl ViewGen<'_> {
         format!(".with_transform({call})")
     }
 
-    /// The `Paint::Gradient(…)` a `fill:linear(…)` or `fill:radial(…)` builds, or `None` for a fill that is a plain color. Uses the paint closure's `r` for the absolute points a gradient needs; see [`crate::gradient`] for the value's own shape.
+    /// The `Paint::Gradient(…)` a `fill:linear(…)` or `fill:radial(…)` builds, or `None` for a fill that is a plain color.
     pub(super) fn box_gradient_paint(&self, attrs: &[Attr]) -> Option<String> {
-        let value = attrs.iter().find(|a| a.key == "fill")?.value.text().trim();
+        self.gradient_of(attrs, "fill")
+            .map(|gradient| format!("Paint::Gradient({gradient})"))
+    }
+
+    /// The `Gradient` the `key:linear(…)` or `key:radial(…)` among `attrs` builds, or `None` when `key` is a plain color or absent. Uses the closure's `r` for the absolute points a gradient needs; see [`crate::gradient`] for the value's own shape.
+    pub(super) fn gradient_of(&self, attrs: &[Attr], key: &str) -> Option<String> {
+        let value = attrs.iter().find(|a| a.key == key)?.value.text().trim();
         let (kind, args) = crate::gradient::split_call(value)?;
         let parts = crate::gradient::parse(kind, args)?;
         let stops: Vec<String> = parts
@@ -1294,11 +1300,9 @@ impl ViewGen<'_> {
             .collect();
         let stops = format!("&[{}]", stops.join(", "));
         Some(match parts.shape {
-            crate::gradient::Shape::Linear(line) => {
-                format!("Paint::Gradient(Gradient::linear({line}, {stops}))")
-            }
+            crate::gradient::Shape::Linear(line) => format!("Gradient::linear({line}, {stops})"),
             crate::gradient::Shape::Radial(radius) => format!(
-                "Paint::Gradient(Gradient::radial(Point::new(r.x + r.width * 0.5, r.y + r.height * 0.5), {radius}, {stops}))"
+                "Gradient::radial(Point::new(r.x + r.width * 0.5, r.y + r.height * 0.5), {radius}, {stops})"
             ),
         })
     }

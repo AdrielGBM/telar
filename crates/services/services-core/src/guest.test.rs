@@ -1175,6 +1175,11 @@ const GUEST_OWN: &[(&str, &str, &str)] = &[
         "the app's own per-surface scroll viewports",
     ),
     (
+        "crates/ui/ui-core/src/loading.rs",
+        "CLOCK",
+        "the app's own per-surface clock its loading placeholders move by",
+    ),
+    (
         "crates/ui/ui-core/src/dismiss.rs",
         "STACK",
         "the app's own per-surface dismiss stack",

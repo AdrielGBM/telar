@@ -68,7 +68,11 @@ impl ViewGen<'_> {
 
         let layout_style = self.make_layout_style("text", attrs);
         let styled_by = self.text_styled_by(attrs, &layout_style);
-        let styled_by = format!("{styled_by}{}", self.predicate_call(el, "shimmer"));
+        let styled_by = format!(
+            "{styled_by}{}{}",
+            self.text_gradient_call(attrs),
+            self.predicate_call(el, "shimmer")
+        );
 
         // The content closure takes copies of its own: block locals it moved would be gone before the style closure, built after it, clones them.
         let content_fn = match content_clones.is_empty() {
@@ -114,7 +118,11 @@ impl ViewGen<'_> {
         let style = self.text_style(attrs, &transitions, &mut hoists, &mut errors);
         let layout_style = self.make_layout_style("text", attrs);
         let styled_by = self.text_styled_by(attrs, &layout_style);
-        let styled_by = format!("{styled_by}{}", self.predicate_call(el, "shimmer"));
+        let styled_by = format!(
+            "{styled_by}{}{}",
+            self.text_gradient_call(attrs),
+            self.predicate_call(el, "shimmer")
+        );
         let fit = fit_closure(self, attrs, &mut errors);
         let (constructor, fit_arg) = fit_constructor("Text::runs", "Text::runs_fitting", fit, &pad);
         if attrs.iter().any(|a| a.key == "spans") {
@@ -145,6 +153,11 @@ impl ViewGen<'_> {
                     .iter()
                     .filter(|attr| !allowed.contains(&attr.key.as_str()))
                     .map(|attr| format!("`{}` is not an attribute of `span`", attr.key)),
+            );
+            errors.extend(
+                span.attributes
+                    .iter()
+                    .filter_map(|attr| super::gradient_error("span", &attr.key, attr.value.text())),
             );
             errors.extend(self.class_messages(span));
             let span = self.with_classes_written(span);
@@ -223,6 +236,21 @@ impl ViewGen<'_> {
                 .interpolation(content, start, true)
                 .closure(|text| format!("{text:?}.to_string()")),
         }
+    }
+
+    /// The `.gradient(…)` a `text` wears when its `color` is a `linear(…)` or `radial(…)`, laid over the box its lines are drawn in as a box's `fill` is over the box: nothing for a plain color.
+    fn text_gradient_call(&self, attrs: &[Attr]) -> String {
+        let Some(gradient) = self.gradient_of(attrs, "color") else {
+            return String::new();
+        };
+        let raw = attrs
+            .iter()
+            .find(|a| a.key == "color")
+            .map_or("", |a| a.value.text());
+        format!(
+            ".gradient({})",
+            self.owning(&[raw], &format!("move |r: Rect| {gradient}"))
+        )
     }
 
     /// The `.styled_by(…)` a `text` wears when a layout value it is given reads state, as a box does: nothing when every one is a literal.
@@ -376,7 +404,10 @@ impl ViewGen<'_> {
                 ))),
             }
         }
-        let color_attr = attrs.iter().find(|a| a.key == "color");
+        let color_attr = attrs
+            .iter()
+            .find(|a| a.key == "color")
+            .filter(|a| !is_gradient(a));
         if let Some(a) = color_attr {
             let mut color = self.color_expr(a.value.text(), Some(a.value_start));
             if let Some(curve) = transitions.get("color") {
@@ -570,8 +601,14 @@ pub(super) fn raw_reactive_values(attrs: &[Attr]) -> Vec<&str> {
     ]
     .iter()
     .filter_map(|key| attrs.iter().find(|a| a.key == *key))
+    .filter(|a| !is_gradient(a))
     .map(|a| a.value.text())
     .collect()
+}
+
+/// Whether `attr` is a `linear(…)` or `radial(…)`, which a text paints with `.gradient(…)` rather than through its style.
+fn is_gradient(attr: &Attr) -> bool {
+    crate::gradient::split_call(attr.value.text()).is_some()
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]

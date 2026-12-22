@@ -8,7 +8,7 @@ use geometry_core::Rect;
 use layout_core::{LayoutError, LayoutStyle};
 use platform_core::{Delivery, Event};
 use reactive_core::effect;
-use renderer_core::{Span, TextStyle};
+use renderer_core::{Gradient, Paint, Span, TextStyle};
 use ui_tree::{Component, EventResult, RenderNode};
 
 use crate::cap_band::CapBandCache;
@@ -52,6 +52,7 @@ pub struct Text {
     leaf: LayoutLeaf,
     pressed_run: Option<(usize, platform_core::PointerButton, (f32, f32))>,
     link_cursor: Option<crate::cursor::CursorClaim>,
+    gradient: Option<Rc<dyn Fn(Rect) -> Gradient>>,
     shimmer: Option<crate::loading::Loading>,
 }
 
@@ -423,6 +424,7 @@ impl Text {
             leaf: LayoutLeaf { node, rect },
             pressed_run: None,
             link_cursor: None,
+            gradient: None,
             shimmer: None,
         })
     }
@@ -437,7 +439,13 @@ impl Text {
         Text::new(content_fn, LayoutStyle::new().height(height), style_fn)
     }
 
-    /// Fills the glyphs with a band crossing them, from the side the text starts at, while `shimmering` reads true: what says a label names work still under way ("Thinking…", a file still uploading). The band lightens the text's own ink as it passes, once each [`loading_period`](theme_core::ThemeTokens::loading_period) of the theme, and is held still, the text in its ink, while the person asked for less motion or the theme's [`loading_motion`](theme_core::ThemeTokens::loading_motion) is still. The text is read as ever: it is a label, not a placeholder.
+    /// Fills the glyphs with the gradient `across` lays over the box the text's lines are drawn in, handed to it as `r`, in place of the color its style names: words that run from one color into another.
+    pub fn gradient(mut self, across: impl Fn(Rect) -> Gradient + 'static) -> Self {
+        self.gradient = Some(Rc::new(across));
+        self
+    }
+
+    /// Moves the glyphs while `shimmering` reads true, as the theme's [`loading_motion`](theme_core::ThemeTokens::loading_motion) moves a placeholder, in step with every placeholder on the surface: what says a label names work still under way ("Thinking…", a file still uploading). A pulse lightens the text's own ink and brings it back, a shimmer sends a band of it lightened across from the side the text starts at, once each [`loading_period`](theme_core::ThemeTokens::loading_period); the text rests in its ink while the person asked for less motion or the theme is still. The text is read as ever: it is a label, not a placeholder.
     pub fn shimmer(mut self, shimmering: impl Fn() -> bool + 'static) -> Self {
         self.shimmer = Some(crate::loading::Loading::new(shimmering));
         self
@@ -603,6 +611,10 @@ impl Component for Text {
             y,
             width: r.width,
             height: line_height,
+        };
+        let style = match &self.gradient {
+            Some(across) => style.with_color(Paint::Gradient(across(drawn_in))),
+            None => style,
         };
         let style = match &self.shimmer {
             Some(shimmer) => shimmer.text_style(style, drawn_in, self.leaf.node),

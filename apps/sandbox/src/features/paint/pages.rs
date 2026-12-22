@@ -39,7 +39,7 @@ pub const BOXES: Page = Page {
 };
 
 pub const GRADIENTS: Page = Page {
-    intro: "A box fills with a linear or a radial gradient: name the stops in order, and where any of them sits.",
+    intro: "A box's fill or a text's color takes a gradient: name the stops in order, and where any of them sits.",
     concepts: concepts![
         paint/gradients/linear(LinearProps) "Linear" =>
             "linear(…) runs between its stops top to bottom, or along horizontal or diagonal when that leads.";
@@ -47,6 +47,8 @@ pub const GRADIENTS: Page = Page {
             "Any number of stops can follow; a stop with no position of its own takes an even share of the run.";
         paint/gradients/radial(RadialProps) "Radial" =>
             "radial(…) bursts from the center over half the shorter side, or over the radius a leading number names; a number after a stop's color places it between 0 and 1.";
+        paint/gradients/text_color(TextColorProps) "Words in a gradient" =>
+            "color: on a text takes the same linear(…) and radial(…) a fill does, laid over the box its lines are drawn in.";
     ],
 };
 

@@ -1468,6 +1468,64 @@ fn a_gradient_is_a_value_of_fill_and_not_six_keys_of_its_own() {
     );
 }
 
+/// A text's words take every gradient a box's fill does, laid over the box its lines are drawn in, and leave its style's color alone.
+#[test]
+fn a_text_s_color_takes_the_gradients_a_box_s_fill_does() {
+    for (color, expected) in [
+        (
+            "linear(horizontal, $theme.primary, #0000ff)",
+            "move |r: Rect| Gradient::linear(Point::new(r.x, r.y + r.height * 0.5)",
+        ),
+        (
+            "linear(#ff0000, #0000ff)",
+            ".gradient(move |r: Rect| Gradient::linear(Point::new(r.x + r.width * 0.5, r.y)",
+        ),
+        (
+            "radial(40, #ff0000, #0000ff 0.8)",
+            ".gradient(move |r: Rect| Gradient::radial(",
+        ),
+    ] {
+        let code = crate::transpile_source(
+            &format!("[view]\ntext \"Hi\" color:{color}\n"),
+            "demo",
+            None,
+            None,
+        )
+        .unwrap()
+        .rust_code;
+        assert!(!code.contains("compile_error!"), "{color}:\n{code}");
+        assert!(code.contains(".gradient("), "{color}:\n{code}");
+        assert!(code.contains(expected), "{color}:\n{code}");
+        assert!(!code.contains(".with_color("), "{color}:\n{code}");
+    }
+}
+
+/// Only a box's fill and a text's words are painted over a box of their own, so a gradient anywhere else is refused on its line rather than left for rustc.
+#[test]
+fn a_gradient_is_refused_where_one_color_is_taken() {
+    for src in [
+        "[view]\nbox stroke:linear(#ff0000, #0000ff)\n    text \"x\"\n",
+        "[view]\ncol color:linear(#ff0000, #0000ff)\n    text \"x\"\n",
+        "[view]\ntext\n    span \"x\" color:linear(#ff0000, #0000ff)\n",
+        "[style]\n@ink\n    color: linear(#ff0000, #0000ff)\n\n[view]\ncol @ink\n    text \"x\"\n",
+    ] {
+        let code = crate::transpile_source(src, "demo", None, None)
+            .unwrap()
+            .rust_code;
+        assert!(code.contains("takes one color"), "{src}\n{code}");
+    }
+    let classed = crate::transpile_source(
+        "[style]\n@ink\n    color: linear(#ff0000, #0000ff)\n\n[view]\ntext @ink \"x\"\n",
+        "demo",
+        None,
+        None,
+    )
+    .unwrap()
+    .rust_code;
+    assert!(!classed.contains("compile_error!"), "{classed}");
+    assert!(classed.contains(".gradient(move |r: Rect|"), "{classed}");
+}
+
 /// A gradient's *shape* is the one thing about it this crate can judge — its stops are Rust expressions, reported by rustc against the attribute's own line.
 #[test]
 fn a_gradient_that_is_not_one_is_reported_on_the_fill_that_holds_it() {

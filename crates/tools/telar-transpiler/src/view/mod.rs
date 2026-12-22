@@ -736,6 +736,7 @@ impl<'a> ViewGen<'a> {
                     .then(|| crate::registry::refused_component_role(attr.value.text()))
                     .flatten();
                 refused
+                    .or_else(|| gradient_error(&el.tag, &attr.key, attr.value.text()))
                     .or_else(|| {
                         value_error(&el.tag, &attr.key, attr.value.text(), self.theme_access)
                     })
@@ -800,6 +801,28 @@ pub(crate) fn value_error(tag: &str, key: &str, value: &str, theme: ThemeAccess)
     }
 }
 
+/// Why `tag`'s `key` cannot be the gradient `value` is, which only a styled container's `fill` and a `text`'s `color` paint, each over the box it draws. A `[style]` class is written for no tag, so this is judged where an element names it.
+fn gradient_error(tag: &str, key: &str, value: &str) -> Option<String> {
+    let value = value.trim();
+    crate::gradient::split_call(value)?;
+    if !matches!(
+        crate::registry::value_kind(tag, key),
+        Some(ValueKind::Color)
+    ) {
+        return None;
+    }
+    let paints = match key {
+        "fill" => matches!(tag, "row" | "col" | "grid" | "box"),
+        "color" => tag == "text",
+        _ => false,
+    };
+    (!paints).then(|| {
+        format!(
+            "`{key}:{value}` on `{tag}`: a gradient is a `fill` of a `row`, `col`, `grid` or `box`, or the `color` of a `text`, and `{key}` here takes one color"
+        )
+    })
+}
+
 /// Why `tag` cannot take `key:value` for the text it reads, which only a box holding text, or a path drawn in it, has. A `[style]` class is written for no tag, so this is judged where an element names it.
 fn text_read_error(tag: &str, key: &str, value: &str, theme: ThemeAccess) -> Option<String> {
     let value = value.trim();
@@ -850,7 +873,8 @@ impl ViewGen<'_> {
         for class in el.classes.iter().filter_map(|name| self.class(name)) {
             for prop in &class.props {
                 let message = match allowed.is_empty() || allowed.contains(&prop.key.as_str()) {
-                    true => text_read_error(&el.tag, &prop.key, &prop.value, self.theme_access),
+                    true => text_read_error(&el.tag, &prop.key, &prop.value, self.theme_access)
+                        .or_else(|| gradient_error(&el.tag, &prop.key, &prop.value)),
                     false => Some(not_an_attribute(&el.tag, &prop.key, &allowed)),
                 };
                 if let Some(message) = message {

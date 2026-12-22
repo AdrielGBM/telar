@@ -1,4 +1,4 @@
-//! What is still loading, drawn as the theme decides: a box filled as a placeholder ([`StyledContainer::loading`](crate::StyledContainer::loading)) and a text whose glyphs a band crosses ([`Text::shimmer`](crate::Text::shimmer)), both moving at the theme's [`loading_motion`](theme_core::ThemeTokens::loading_motion) and pace and held still while the person asked for less motion.
+//! What is still loading, drawn as the theme decides: a box filled as a placeholder ([`StyledContainer::loading`](crate::StyledContainer::loading)) and a text that shimmers ([`Text::shimmer`](crate::Text::shimmer)), both moving at the theme's [`loading_motion`](theme_core::ThemeTokens::loading_motion) and pace, every one on a surface in step, and held still while the person asked for less motion.
 
 use std::f32::consts::TAU;
 use std::rc::Rc;
@@ -7,22 +7,34 @@ use std::time::Duration;
 use geometry_core::{Color, Point, Rect};
 use i18n_core::Direction;
 use layout_core::NodeId;
-use reactive_core::Memo;
+use motion_core::FrameClock;
+use reactive_core::{Memo, ReadSignal, memo};
 use renderer_core::{Gradient, Paint, RectStyle, TextStyle};
 use theme_core::{LoadingMotion, use_theme_tokens};
 
 /// How much of the box's width a shimmer's band takes, from one edge of its fade to the other.
 const BAND_SHARE: f32 = 0.5;
 
-/// How much of a text's own ink the middle of the band crossing it keeps: the glyphs lighten as it passes and come back after it.
+/// How much of a text's own ink the middle of the band crossing it, or the height of its pulse, keeps: the glyphs lighten and come back.
 const SHIMMER_INK: f32 = 0.4;
+
+reactive_core::surface_local! {
+    slot CLOCK: FrameClock = FrameClock::new();
+    access with_clock, with_clock_ref;
+    context LoadingClockContext;
+}
+
+/// The one clock every placeholder on the surface entered now moves by, so those that started loading at different moments pulse and shimmer in step. It runs while any of them reads it.
+fn surface_time() -> ReadSignal<Duration> {
+    with_clock_ref(FrameClock::read)
+}
 
 /// Whether loading may move here: not while the person asked for less motion and the application follows that, as every animation of the ticker does.
 fn moves() -> bool {
     !(motion_core::follows_reduced_motion() && preferences_core::use_reduced_motion() == Some(true))
 }
 
-/// The clock a box or a text drawn loading moves by, running only while it is drawn loading, the theme moves it and motion is not reduced, so a placeholder held still asks for no frames.
+/// A box's or a text's reading of its surface's loading clock, taken only while it is drawn loading, the theme moves it and motion is not reduced, so a placeholder held still asks for no frames.
 pub(crate) struct Loading {
     active: Rc<dyn Fn() -> bool>,
     time: Memo<Duration>,
@@ -33,8 +45,15 @@ impl Loading {
         let active: Rc<dyn Fn() -> bool> = Rc::new(active);
         let time = {
             let active = Rc::clone(&active);
-            motion_core::use_frame_time_while(move || {
-                active() && moves() && use_theme_tokens().loading_motion() != LoadingMotion::Still
+            let clock = surface_time();
+            memo(move || {
+                let moving = active()
+                    && moves()
+                    && use_theme_tokens().loading_motion() != LoadingMotion::Still;
+                match moving {
+                    true => clock.get(),
+                    false => clock.peek(),
+                }
             })
         };
         Self { active, time }
@@ -82,28 +101,30 @@ impl Loading {
         }
     }
 
-    /// `style` with its glyphs filled by a band crossing `r` while the text shimmers, whichever way the theme moves a placeholder, and as it was otherwise or while it is held still by the theme or by less motion.
+    /// `style` while the text shimmers, moving as the theme moves a placeholder: its ink pulsing lighter and back, or a band of it lightened crossing `r`; as it was otherwise, or while the theme or less motion holds it still.
     pub(crate) fn text_style(&self, style: TextStyle, r: Rect, node: NodeId) -> TextStyle {
         if !self.is_active() {
             return style;
         }
         let tokens = use_theme_tokens();
-        let motion = match tokens.loading_motion() {
-            LoadingMotion::Still => LoadingMotion::Still,
-            LoadingMotion::Pulse | LoadingMotion::Shimmer => LoadingMotion::Shimmer,
-        };
-        let Some(phase) = self.phase(motion, tokens.loading_period()) else {
-            return style;
-        };
-        let ink = style.color.solid_color();
-        let paint = band(
-            r,
-            ink,
-            ink.with_alpha(ink.a * SHIMMER_INK),
-            phase,
-            crate::inherit::direction_at(node),
-        );
-        style.with_color(paint)
+        let motion = tokens.loading_motion();
+        let ink = style.color;
+        match (motion, self.phase(motion, tokens.loading_period())) {
+            (LoadingMotion::Pulse, Some(phase)) => {
+                style.with_color(ink.faded(1.0 - (1.0 - SHIMMER_INK) * swell(phase)))
+            }
+            (LoadingMotion::Shimmer, Some(phase)) => {
+                let ink = ink.solid_color();
+                style.with_color(band(
+                    r,
+                    ink,
+                    ink.with_alpha(ink.a * SHIMMER_INK),
+                    phase,
+                    crate::inherit::direction_at(node),
+                ))
+            }
+            _ => style,
+        }
     }
 }
 

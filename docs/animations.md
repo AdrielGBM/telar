@@ -156,7 +156,7 @@ let sway = memo(move || (time.get().as_secs_f32() * TAU / 0.9).sin() * 0.04);
 
 **Terminal.** Frames are paced by the terminal loop's tick, so a clock reads smoothly only as fast as that loop redraws; the readings stay correct because they come from timestamps, not from counting frames.
 
-**What is still loading.** A box drawn with `loading:` and a text drawn with `shimmer:` move by a clock of their own, read only while they are loading, the theme's `loading_motion` moves them and motion is not reduced: a pulse of the fill toward `loading_highlight`, or a band crossing from the side the text starts at, once each `loading_period`. Each starts at its own zero, so placeholders built at different moments are not in step. Under reduced motion, or a `Still` theme, the box rests in `loading_fill` and the text in its ink, rather than frozen mid-round, and neither asks for frames; see [themes](themes.md#roles).
+**What is still loading.** Every box drawn with `loading:` and every text drawn with `shimmer:` on a surface move by one clock, the surface's, read only while one of them is loading, the theme's `loading_motion` moves it and motion is not reduced, so placeholders that started at different moments move in step: a pulse of the fill toward `loading_highlight` and of the text's ink lighter and back, or a band crossing from the side the text starts at, once each `loading_period`. Under reduced motion, or a `Still` theme, the box rests in `loading_fill` and the text in its ink, rather than frozen mid-round, and none asks for frames; see [themes](themes.md#roles).
 
 ### D8. One clock, moved only by whoever drives the thread
 

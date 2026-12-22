@@ -1,4 +1,4 @@
-//! The `linear(…)` / `radial(…)` value a `fill:` may take.
+//! The `linear(…)` / `radial(…)` value a box's `fill:` and a text's `color:` may take.
 //!
 //! One value rather than separate keys for the shape, the colors, their positions and the radius, since none of those means anything without the others.
 //!

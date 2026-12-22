@@ -85,10 +85,6 @@ fn placeholder(motion: LoadingMotion, loading: impl Fn() -> bool + 'static) -> S
     shown(motion, move || own_box(vec![]).loading(loading))
 }
 
-fn shimmering(shimmering: impl Fn() -> bool + 'static) -> Shown {
-    shimmering_in(LoadingMotion::Pulse, shimmering)
-}
-
 fn shimmering_in(motion: LoadingMotion, shimmering: impl Fn() -> bool + 'static) -> Shown {
     shown(motion, move || {
         Text::new(
@@ -111,6 +107,18 @@ impl Shown {
                 _ => None,
             })
             .expect("the box paints a fill")
+    }
+
+    /// The fill of every box the tree draws, the outermost first.
+    fn fills(&self) -> Vec<Paint> {
+        self.tree
+            .commands()
+            .iter()
+            .filter_map(|command| match command {
+                DrawCommand::Rect { style, .. } => style.fill,
+                _ => None,
+            })
+            .collect()
     }
 
     fn ink(&self) -> Paint {
@@ -338,8 +346,63 @@ fn what_a_loading_box_holds_takes_no_press_until_its_content_arrives() {
 }
 
 #[test]
-fn a_shimmering_text_is_crossed_by_a_band_that_lightens_its_own_ink() {
-    let shown = shimmering(|| true);
+fn placeholders_that_started_loading_at_different_moments_move_in_step() {
+    let later = signal(false);
+    let shown = shown(LoadingMotion::Pulse, move || {
+        own_box(vec![
+            box_item(own_box(vec![]).loading(|| true)),
+            box_item(own_box(vec![]).loading(move || later.get())),
+        ])
+    });
+    let _ = across(PERIOD / 3, || ());
+    later.set(true);
+    let seen = across(PERIOD, || shown.fills());
+    assert!(
+        seen.iter().all(|fills| fills[1] == fills[2]),
+        "{:?}",
+        seen.iter()
+            .map(|fills| (fills[1], fills[2]))
+            .collect::<Vec<_>>()
+    );
+    assert!(
+        seen.windows(2).any(|pair| pair[0][2] != pair[1][2]),
+        "and they move"
+    );
+}
+
+#[test]
+fn a_placeholder_whose_content_arrived_asks_for_no_frames() {
+    let loading = signal(true);
+    let shown = placeholder(LoadingMotion::Pulse, move || loading.get());
+    let _ = across(PERIOD / 4, || shown.fill());
+    assert!(motion_core::has_active(), "a pulse moving asks for frames");
+    loading.set(false);
+    let _ = across(FRAME * 2, || shown.fill());
+    assert!(!motion_core::has_active());
+}
+
+#[test]
+fn under_a_pulsing_theme_a_shimmering_text_pulses_its_ink_lighter_and_back() {
+    let shown = shimmering_in(LoadingMotion::Pulse, || true);
+    let seen = across(PERIOD, || shown.ink().solid_color());
+    let faintest = seen.iter().map(|ink| ink.a).fold(1.0, f32::min);
+    assert_eq!(seen[0], Color::BLACK, "it starts in its ink");
+    assert!(faintest < 0.5, "it lightens: {faintest}");
+    assert!(
+        seen.last().unwrap().a > 0.9,
+        "and comes back to its ink a period later: {:?}",
+        seen.last()
+    );
+    assert!(
+        seen.iter()
+            .all(|ink| (ink.r, ink.g, ink.b) == (0.0, 0.0, 0.0)),
+        "in its own hue"
+    );
+}
+
+#[test]
+fn under_a_shimmering_theme_a_text_is_crossed_by_a_band_that_lightens_its_own_ink() {
+    let shown = shimmering_in(LoadingMotion::Shimmer, || true);
     let middles = across(PERIOD - FRAME * 2, || band_middle(shown.ink()));
     assert!(
         middles.windows(2).all(|pair| pair[1] > pair[0]),
@@ -357,14 +420,31 @@ fn a_shimmering_text_is_crossed_by_a_band_that_lightens_its_own_ink() {
 #[test]
 fn a_text_that_stopped_shimmering_is_drawn_in_its_ink() {
     let running = signal(true);
-    let shown = shimmering(move || running.get());
+    let shown = shimmering_in(LoadingMotion::Shimmer, move || running.get());
     running.set(false);
     assert_eq!(shown.ink(), Paint::Solid(Color::BLACK));
 }
 
 #[test]
+fn less_motion_holds_a_pulsing_text_still_in_its_ink() {
+    let seen = across_less_motion(
+        || shimmering_in(LoadingMotion::Pulse, || true),
+        PERIOD / 2,
+        Shown::ink,
+    );
+    assert!(
+        seen.iter()
+            .all(|paint| *paint == Paint::Solid(Color::BLACK))
+    );
+}
+
+#[test]
 fn less_motion_holds_a_shimmering_text_still_in_its_ink() {
-    let seen = across_less_motion(|| shimmering(|| true), PERIOD / 2, Shown::ink);
+    let seen = across_less_motion(
+        || shimmering_in(LoadingMotion::Shimmer, || true),
+        PERIOD / 2,
+        Shown::ink,
+    );
     assert!(
         seen.iter()
             .all(|paint| *paint == Paint::Solid(Color::BLACK))
@@ -384,7 +464,7 @@ fn a_still_theme_holds_a_shimmering_text_still_in_its_ink() {
 
 #[test]
 fn a_shimmering_text_is_read_as_ever() {
-    let shown = shimmering(|| true);
+    let shown = shimmering_in(LoadingMotion::Shimmer, || true);
     assert!(
         shown.names().contains(&"Thinking".to_string()),
         "{:?}",
