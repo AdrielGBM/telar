@@ -4,6 +4,7 @@ use crate::layout::control_part::control_part::ControlPartContext;
 use crate::layout::framed::framed::{FramedContext, corner_in};
 use crate::layout::joined::joined::{JoinedContext, JoinedPlace};
 use crate::look::ToneLook;
+use crate::shared::disclosure_chevron::{DisclosureChevronProps, disclosure_chevron};
 use crate::shared::trigger::TriggerMember;
 use crate::shared::{self, GlyphProps, Mark, Picture, PictureProps, glyph, picture};
 use crate::strings;
@@ -44,7 +45,7 @@ pub struct ButtonTokens {
 ///
 /// Inside a group that joins controls into one shape, one that makes it a member through a [`JoinedContext`], it is one of the group's members: square on the sides that meet a neighbor, with no frame of its own on the side that meets the one before it.
 ///
-/// In the `trigger` slot of a component, a [`menu`](crate::menu), a [`popover`](crate::popover), a [`dialog`](crate::dialog) or a [`collapsible`](crate::collapsible) among them, it joins it as every control there does ([`TriggerMember`]): a press opens and shuts what the component shows, before its own `on_press` runs, and a reader hears it expanded while that is open and pointing at it; under an overlay, as a button that opens a menu or a dialog. Under a menu it also opens on the downward arrow and draws the mark that says it drops something, unless it is drawn as an icon. Under a collapsible it is disabled while the collapsible is, in addition to while it is itself.
+/// In the `trigger` slot of a component, a [`menu`](crate::menu), a [`popover`](crate::popover), a [`dialog`](crate::dialog) or a [`collapsible`](crate::collapsible) among them, it joins it as every control there does ([`TriggerMember`]): a press opens and shuts what the component shows, before its own `on_press` runs, and a reader hears it expanded while that is open and pointing at it; under an overlay, as a button that opens a menu or a dialog. Under a menu it also opens on the downward arrow and draws the mark that says it drops something, unless it is drawn as an icon. Under a collapsible it draws the [`disclosure_chevron`](crate::disclosure_chevron) after what it holds, down while what it shows is shut and up while it is open, unless it is drawn as an icon, and it is disabled while the collapsible is, in addition to while it is itself.
 ///
 /// Set at the edge of a framed box, one that makes it a member through a [`FramedContext`] as a text input's `leading` and `trailing` do, its corners are concentric with the frame's: rounded to the frame's radius less the space between them, in place of its own.
 pub struct Props {
@@ -121,6 +122,7 @@ let joined = use_membership::<JoinedContext>().map(|group| {
     group.claim(held, marked)
 });
 let caret = !square && opener.caret();
+let chevron = !square && opener.discloses();
 let answer = opener.on_key();
 let kept = opener.consumes();
 let framed = use_membership::<FramedContext>();
@@ -232,3 +234,5 @@ tooltip text:hint shortcut:props.shortcut names_trigger size:size
             glyph shape:Mark::External
         if caret
             glyph shape:Mark::ChevronDown
+        if chevron
+            disclosure_chevron open:(opener.is_open()) size:size

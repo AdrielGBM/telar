@@ -437,6 +437,8 @@ row role:button focus_id:held disabled:(unavailable()) on_key:answer consumes_ke
     text "{$props.label}"
     if opener.caret()
         glyph shape:Mark::ChevronDown
+    if opener.discloses()
+        disclosure_chevron open:(opener.is_open())
 ```
 
 `claim` makes the control whose focus id is written into `held` one that opens what the component shows: a reader
@@ -445,10 +447,14 @@ dialog. `press` opens or shuts it, and `is_open` says which way a mark the contr
 reads the control unavailable while the component makes its trigger so, as a disabled collapsible does, as well as
 while it says so itself. A control that holds focus of its own hands
 `on_key()` to its `on_key:` and `consumes()` to its `consumes_keys:`, so a menu opens on the downward arrow, and
-draws the mark that says it drops something while `caret()` holds. `opens()` says whether it stands in a trigger at
+draws the mark that says it drops something while `caret()` holds. While `discloses()` holds, in a
+`collapsible`'s trigger, it draws `disclosure_chevron` after itself, the one chevron every member of a disclosure
+shares (an accordion item's header, `button`, `tag`, a `list`'s rows), pointing down while what it shows is shut and
+up while it is open; `beside:MarkBeside::Caption` draws it, as it draws a `glyph`, at a caption's scale beside words
+drawn as one, as a tag's are. `opens()` says whether it stands in a trigger at
 all, for a control that is words alone elsewhere and becomes a control there, as a `tag` becomes a button.
 Outside a `trigger` slot the member reads as a control standing alone: a claim and a press do nothing, it is never
-open, disabled only by itself, with no keys or caret of a trigger, so a control writes one path for both. Several
+open, disabled only by itself, with no keys, caret or chevron of a trigger, so a control writes one path for both. Several
 controls may claim one trigger, as each row of a `list` set there does, and each opens the same thing; a claimed control
 has to be one a reader may hear opening something, so the list is a group of buttons there rather than a list box
 of options, the chosen row heard as the current one of its set (see

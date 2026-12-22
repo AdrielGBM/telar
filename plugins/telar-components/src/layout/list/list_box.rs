@@ -19,6 +19,7 @@ use crate::layout::control_part::control_part::ControlPartContext;
 use crate::layout::list::list::{ItemProps, ListTokens, heading, lead_of, row_tone, tint};
 use crate::shared::collection::{CollectionState, Ends, KeyboardOn, Mode, RowCell, RowPart};
 use crate::shared::declared_rows::{Row, RowCollection, RowId, RowKind, Rows, ShownRow};
+use crate::shared::disclosure_chevron::{DisclosureChevronProps, disclosure_chevron};
 use crate::shared::row_cells::{CellRows, action_cell, corner_keys};
 use crate::shared::rows::{
     Line, RowKey, RowPlaces, RowState, cursor_ring, row_wash, with_empty_state,
@@ -40,7 +41,7 @@ const OVERSCAN: usize = 4;
 ///
 /// An item with a `to` is a link: a reader hears it as one, named an external link with an arrow drawn after it where it leaves the application, and the chosen one as the current link, and a press or Enter chooses it and follows it. What an item's `action` holds stands at the end of its row, in a cell of its own: a list with one is a grid, each row a row of a cell named by its item's label, holding the link of an item with a `to`, and the cell of its action, heard by the action's own name. The cursor walks onto the action, the list still the one Tab stop, and a press, Enter or Space works it without choosing the row; a grid shows no group around its rows, its headings drawn but not heard.
 ///
-/// Set in the `trigger` slot of a [`menu`](crate::menu), a [`popover`](crate::popover) or another component that opens something, it is a group of buttons named by its `label` rather than a list box, since an option can say neither what it opens nor whether that is open. Each row joins the slot as every control there does ([`TriggerMember`]): a reader hears it as a button that opens what the component shows, expanded while that is open and pointing at it, and the chosen row as the current one of the set; choosing one with a press, Enter or Space also opens and shuts what the component shows, and the keyboard walks the rows as it walks a list box's. Under a menu each row draws the mark that says it drops something at its end: a row naming the workspace a menu switches between. There the list chooses one row at a time, so one bound to a [`Selection::Many`] is refused as it builds, and an item with a `to` is refused where it is written, since its row opens rather than goes; a row holding an action makes it a grid as anywhere, the cell its item names saying what it opens and whether that is open.
+/// Set in the `trigger` slot of a [`menu`](crate::menu), a [`popover`](crate::popover) or another component that opens something, it is a group of buttons named by its `label` rather than a list box, since an option can say neither what it opens nor whether that is open. Each row joins the slot as every control there does ([`TriggerMember`]): a reader hears it as a button that opens what the component shows, expanded while that is open and pointing at it, and the chosen row as the current one of the set; choosing one with a press, Enter or Space also opens and shuts what the component shows, and the keyboard walks the rows as it walks a list box's. Under a menu each row draws the mark that says it drops something at its end, a row naming the workspace a menu switches between, and under a [`collapsible`](crate::collapsible) the [`disclosure_chevron`](crate::disclosure_chevron). There the list chooses one row at a time, so one bound to a [`Selection::Many`] is refused as it builds, and an item with a `to` is refused where it is written, since its row opens rather than goes; a row holding an action makes it a grid as anywhere, the cell its item names saying what it opens and whether that is open.
 ///
 /// The keyboard walks a cursor over the rows, passing over headings, rules and disabled rows: the arrows, going round at either end, Home and End, Page Up and Page Down, and type-ahead on the rows' labels. Enter, Space or a press chooses the row it is on, telling [`on_change`](Self::on_change) when that changes which rows are chosen. Bound to a [`Selection::Many`], the list says it takes several rows, each row says whether it is one of them, and Shift, Ctrl (Command on a Mac) and Space choose them as [`Selection::Many`] says. Enter, or a second press on a row soon after the first, activates it as well, telling [`on_activate`](Self::on_activate). In a grid the arrows also walk across a row, Left and Right (swapped where lines read right to left) going on to the next row or back to the one before at either end, Home and End go to the first and the last cell of the row, and Ctrl or Command with them to the first and the last row.
 #[derive(Props)]
@@ -958,10 +959,31 @@ impl<K: RowKey> Options<K> {
         if let Host::List(opener) = &self.host
             && opener.caret()
         {
-            drawn.push(shared::mark(size, || Mark::ChevronDown, |text| text.color)?);
+            drawn.push(shared::mark(
+                size,
+                shared::MarkBeside::Control,
+                || Mark::ChevronDown,
+                |text| text.color,
+            )?);
+        }
+        if let Host::List(opener) = &self.host
+            && opener.discloses()
+        {
+            let opener = opener.clone();
+            drawn.push(disclosure_chevron(
+                DisclosureChevronProps::props()
+                    .open(Reactive::of(move || opener.is_open()))
+                    .size(size)
+                    .build(),
+            )?);
         }
         if leaves {
-            drawn.push(shared::mark(size, || Mark::External, |text| text.color)?);
+            drawn.push(shared::mark(
+                size,
+                shared::MarkBeside::Control,
+                || Mark::External,
+                |text| text.color,
+            )?);
         }
         let content = Container::new(
             LayoutStyle::row()

@@ -11,7 +11,7 @@ use telar::{
     direction_at, inherited_text_style, style_follows,
 };
 
-use super::{border_width_strong, icon_size};
+use super::{CAPTION_RATIO, border_width_strong, icon_size};
 
 /// A drawn mark: what a control wears where a text glyph would depend on a face carrying it. `ChevronForward` is toward the end of the line and `ChevronBack` toward its start, so both turn round in a right-to-left region.
 ///
@@ -98,6 +98,25 @@ impl Mark {
             self,
             Self::ChevronForward | Self::ChevronBack | Self::External
         )
+    }
+}
+
+/// Which words a mark stands beside, whose share of the text around them it is drawn at.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub enum MarkBeside {
+    /// Beside a control's own words: an icon of the control's size.
+    #[default]
+    Control,
+    /// Beside words drawn as a caption, as a tag's are: at a caption's share of the icon size, as those words are at a caption's share of the text.
+    Caption,
+}
+
+impl MarkBeside {
+    fn icon_size(self, size: ControlSize) -> f32 {
+        match self {
+            Self::Control => icon_size(size),
+            Self::Caption => icon_size(size) * CAPTION_RATIO,
+        }
     }
 }
 
@@ -196,9 +215,9 @@ const WARNING_SPAN: (f32, f32) = (0.04, 0.94);
 /// How long the stroke drawing a dot runs, as a share of the sign's side: its round caps make it a dot, and a stroke of no length draws nothing.
 const DOT: f32 = 0.01;
 
-fn mark_box(size: ControlSize, shape: Mark) -> LayoutStyle {
+fn mark_box(size: ControlSize, beside: MarkBeside, shape: Mark) -> LayoutStyle {
     // Whole, even pixels on both sides, so the strokes meet at the same point wherever the box lands on the pixel grid.
-    let long = (icon_size(size) * shape.share() / 2.0).round() * 2.0;
+    let long = (beside.icon_size(size) * shape.share() / 2.0).round() * 2.0;
     let (width, height) = match shape {
         Mark::ChevronDown | Mark::ChevronUp => (long, long / 2.0),
         Mark::ChevronForward | Mark::ChevronBack => (long / 2.0, long),
@@ -454,19 +473,20 @@ impl LayoutItem for MarkLeaf {
     }
 }
 
-/// A mark drawn rather than spelled, since a face cannot be relied on to carry a caret, a tick or a cross at the size and weight of the label beside it, or the icon the theme in force draws it as ([`MarkTokens`]). Strokes are sized from the icon size at `size`. `ink` picks its color from the text the tree above it declared, so it follows a region that declared its own. Hidden from readers: the control it sits in has the name.
+/// A mark drawn rather than spelled, since a face cannot be relied on to carry a caret, a tick or a cross at the size and weight of the label beside it, or the icon the theme in force draws it as ([`MarkTokens`]). Strokes are sized from the icon size at `size`, at the share of it the words it stands `beside` take. `ink` picks its color from the text the tree above it declared, so it follows a region that declared its own. Hidden from readers: the control it sits in has the name.
 pub fn mark(
     size: ControlSize,
+    beside: MarkBeside,
     shape: impl Fn() -> Mark + Clone + 'static,
     ink: impl Fn(&TextStyle) -> Paint + 'static,
 ) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let drawn = MarkLeaf {
-        leaf: LayoutLeaf::register(mark_box(size, shape()))?,
+        leaf: LayoutLeaf::register(mark_box(size, beside, shape()))?,
         shape: Box::new(shape.clone()),
         ink: Box::new(ink),
     }
     .a11y_hidden();
-    style_follows(drawn.layout_node(), move || mark_box(size, shape()));
+    style_follows(drawn.layout_node(), move || mark_box(size, beside, shape()));
     Ok(box_item(drawn))
 }
 

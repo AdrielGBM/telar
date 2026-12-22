@@ -6,16 +6,11 @@ const GRID: &str =
     "12 columns, 24 px apart, stretched across the frame with a 32 px margin on either side.";
 
 [previews "Layout/Collapsible" layout:centered]
-A control that shows and hides what it holds, under it and in the flow, pushing what follows. The control is the caller's, put in its `trigger` slot: a `button`, which a press, Enter or Space opens and shuts it with, and which a reader hears expanded or collapsed and pointing at what it shows. The collapsible draws nothing of its own, no frame and no chevron: what says which way it points is the trigger's to draw. What it holds is built once and keeps its state while it is shut. While it is `disabled` its trigger takes no press and Tab passes over it, and what it holds stays shown or hidden as it was. Nested in each other, as in “A small tree”, collapsibles are still buttons over what they show and nothing more: a reader meets no tree, the arrows do not walk them and nothing in them is selected. `tree_view` is the tree a reader navigates.
+A control that shows and hides what it holds, under it and in the flow, pushing what follows. The control is the caller's, put in its `trigger` slot: a `button`, which a press, Enter or Space opens and shuts it with, and which a reader hears expanded or collapsed and pointing at what it shows. The collapsible draws nothing of its own, no frame: the button in its trigger draws the shared disclosure chevron after its label, down while it is shut and up while it is open, as every control there does. What it holds is built once and keeps its state while it is shut. While it is `disabled` its trigger takes no press and Tab passes over it, and what it holds stays shown or hidden as it was. Nested in each other, as in “A small tree”, collapsibles are still buttons over what they show and nothing more: a reader meets no tree, the arrows do not walk them and nothing in them is selected. `tree_view` is the tree a reader navigates.
 
 [preview "Default" args(open:false) tags:[stateful] matrix:themes]
 collapsible open:open width:280
     button slot:"trigger" label:"Layout grid" variant:ghost tone:ink self:start
-        row slot:"trailing"
-            if $open
-                glyph shape:Mark::ChevronUp
-            else
-                glyph shape:Mark::ChevronDown
     col pad_top:8
         text "{GRID}"
 
@@ -37,11 +32,6 @@ canvas.expect_accessible()?;
 [preview "Settings panel" args(open:false) matrix:themes]
 collapsible open:open width:280
     button slot:"trigger" label:"More options" variant:ghost tone:ink self:start
-        row slot:"trailing"
-            if $open
-                glyph shape:Mark::ChevronUp
-            else
-                glyph shape:Mark::ChevronDown
     col gap:12 pad_top:8
         slider label:"Radius" value:(signal(8.0f32)) range:(0.0..=32.0) step:1 readout
         switch label:"Clip content"
@@ -73,41 +63,21 @@ canvas.expect_accessible()?;
 col width:240
     collapsible open:frame_1
         button slot:"trigger" label:"Frame 1" variant:ghost tone:ink self:start
-            row slot:"leading"
-                if $frame_1
-                    glyph shape:Mark::ChevronDown
-                else
-                    glyph shape:Mark::ChevronForward
         col pad_start:20
             collapsible open:header
                 button slot:"trigger" label:"Header" variant:ghost tone:ink self:start
-                    row slot:"leading"
-                        if $header
-                            glyph shape:Mark::ChevronDown
-                        else
-                            glyph shape:Mark::ChevronForward
-                col pad_start:48 gap:15 pad_y:8
+                col pad_start:36 gap:15 pad_y:8
                     text "Logo"
                     text "Navigation"
-            col pad_start:28 gap:15 pad_y:8
+            col pad_start:16 gap:15 pad_y:8
                 text "Hero image"
                 text "Title"
     collapsible open:frame_2 disabled
         button slot:"trigger" label:"Frame 2" variant:ghost tone:ink self:start
-            row slot:"leading"
-                if $frame_2
-                    glyph shape:Mark::ChevronDown
-                else
-                    glyph shape:Mark::ChevronForward
         col pad_start:20
             collapsible open:card
                 button slot:"trigger" label:"Card" variant:ghost tone:ink self:start
-                    row slot:"leading"
-                        if $card
-                            glyph shape:Mark::ChevronDown
-                        else
-                            glyph shape:Mark::ChevronForward
-                col pad_start:48 pad_y:8
+                col pad_start:36 pad_y:8
                     text "Price"
 
 [play]

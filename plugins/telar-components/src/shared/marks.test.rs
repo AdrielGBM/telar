@@ -59,7 +59,13 @@ fn checked_box() -> Box<dyn LayoutItem> {
 }
 
 fn lone(shape: Mark) -> Box<dyn LayoutItem> {
-    mark(ControlSize::Regular, move || shape, |text| text.color).unwrap()
+    mark(
+        ControlSize::Regular,
+        MarkBeside::Control,
+        move || shape,
+        |text| text.color,
+    )
+    .unwrap()
 }
 
 /// Every point the paths `tree` draws run through or bend toward, where it lands on the surface.

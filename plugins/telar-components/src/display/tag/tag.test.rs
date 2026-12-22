@@ -1093,14 +1093,140 @@ fn in_a_menu_s_trigger_a_tag_is_a_button_that_opens_a_menu() {
     assert_eq!(body.height, shared::MIN_TARGET, "a pressable small tag");
 }
 
-/// A filter in a menu's trigger flips its state and opens the menu with one press.
+/// A filter in a menu's trigger only opens the menu on a press: its state is the caller's to set, and a reader hears no toggle there.
 #[test]
-fn a_filter_in_a_menu_s_trigger_flips_and_opens_with_one_press() {
+fn a_filter_in_a_menu_s_trigger_only_opens_the_menu() {
     fresh_layout_runtime();
-    let on = telar::signal(false);
+    let on = telar::signal(true);
     let (_tree, said) =
         in_a_menu_s_trigger(move || TagProps::props().label("Type").selected(on).build());
+    assert_eq!(said.toggled, None);
     telar::focus::perform(said.id, telar::focus::AccessAction::Activate);
-    assert!(on.get());
+    assert!(on.get(), "the press leaves the state as the caller set it");
     assert_eq!(telar::focus::expanded_state(said.id), Some(true));
+}
+
+/// A tag in a trigger flips nothing, so one handed `on_toggle` there is refused as it builds, the error naming the fix.
+#[test]
+fn a_tag_told_of_toggles_in_a_trigger_is_refused() {
+    fresh_layout_runtime();
+    let refused = Rc::new(std::cell::RefCell::new(None));
+    let kept = Rc::clone(&refused);
+    let _tree = scoped(|| {
+        let trigger = telar::Children::one(move || {
+            let built = tag(TagProps::props().label("Type").on_toggle(|_| {}).build());
+            if let Err(LayoutError::Engine(why)) = &built {
+                *kept.borrow_mut() = Some(why.clone());
+            }
+            built
+        });
+        crate::menu(
+            crate::MenuProps::props()
+                .trigger(trigger)
+                .children(crate::test_support::menu_items(&["Images"]))
+                .build(),
+        )
+        .is_err()
+    });
+    let why = refused.take().expect("the tag was refused");
+    assert!(why.contains("drop `on_toggle`"), "{why}");
+}
+
+/// The paths `tree` draws: the marks among what it shows.
+fn paths(tree: &ComponentList) -> Vec<std::sync::Arc<telar::PathData>> {
+    tree.commands()
+        .iter()
+        .filter_map(|command| match command {
+            DrawCommand::Path { data, .. } => Some(data.clone()),
+            _ => None,
+        })
+        .collect()
+}
+
+/// The path the mark `shape` draws standing alone at `size`, beside the words `beside` names.
+fn lone_mark(
+    shape: crate::Mark,
+    size: ControlSize,
+    beside: crate::MarkBeside,
+) -> std::sync::Arc<telar::PathData> {
+    fresh_layout_runtime();
+    let tree = in_a_row(move || {
+        crate::glyph(
+            crate::GlyphProps::props()
+                .shape(shape)
+                .size(size)
+                .beside(beside)
+                .build(),
+        )
+        .unwrap()
+    });
+    paths(&tree).pop().expect("the mark is drawn")
+}
+
+/// A filter's tick is drawn at its words' caption scale, the mark a caption takes beside it, not a control's.
+#[test]
+fn a_filter_s_tick_is_drawn_at_its_words_caption_scale() {
+    for size in SIZES {
+        let caption = lone_mark(crate::Mark::Check, size, crate::MarkBeside::Caption);
+        let control = lone_mark(crate::Mark::Check, size, crate::MarkBeside::Control);
+        assert_ne!(caption, control, "{size:?}");
+        let (tree, _) = mounted(
+            TagProps::props()
+                .label("Images")
+                .size(size)
+                .selected(telar::signal(true))
+                .build(),
+        );
+        assert_eq!(paths(&tree), [caption], "{size:?}");
+    }
+}
+
+/// In a menu's trigger a tag's caret is drawn at its words' caption scale, as its tick is.
+#[test]
+fn the_caret_of_a_tag_in_a_menu_s_trigger_is_drawn_at_its_words_caption_scale() {
+    for size in SIZES {
+        let caption = lone_mark(crate::Mark::ChevronDown, size, crate::MarkBeside::Caption);
+        fresh_layout_runtime();
+        let (tree, _) =
+            in_a_menu_s_trigger(move || TagProps::props().label("Type").size(size).build());
+        assert_eq!(paths(&tree), [caption], "{size:?}");
+    }
+}
+
+/// In a collapsible's trigger a tag draws the disclosure chevron at its words' caption scale, pointing down while what it shows is shut and up once a press opens it.
+#[test]
+fn a_tag_in_a_collapsible_s_trigger_draws_the_disclosure_chevron_at_its_caption_scale() {
+    let down = lone_mark(
+        crate::Mark::ChevronDown,
+        ControlSize::Regular,
+        crate::MarkBeside::Caption,
+    );
+    let up = lone_mark(
+        crate::Mark::ChevronUp,
+        ControlSize::Regular,
+        crate::MarkBeside::Caption,
+    );
+    fresh_layout_runtime();
+    let open = telar::signal(false);
+    let tree = in_a_row(move || {
+        crate::collapsible(
+            crate::CollapsibleProps::props()
+                .open(open)
+                .trigger(telar::Children::one(|| {
+                    tag(TagProps::props().label("Filters").build())
+                }))
+                .children(crate::test_support::text_body("Images"))
+                .build(),
+        )
+        .unwrap()
+    });
+    assert_eq!(paths(&tree), [down]);
+    let said = telar::focus::exposed()
+        .into_iter()
+        .find(|exposed| exposed.role == Role::Button)
+        .expect("a tag in a trigger is a control");
+    telar::focus::perform(said.id, telar::focus::AccessAction::Activate);
+    assert!(open.get());
+    telar::relayout_if_dirty();
+    assert_eq!(paths(&tree), [up]);
 }

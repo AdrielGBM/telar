@@ -35,7 +35,7 @@ use telar::{
 };
 
 pub(crate) use intent::Intent;
-pub use marks::{Mark, MarkTokens, mark};
+pub use marks::{Mark, MarkBeside, MarkTokens, mark};
 pub use telar::MIN_TARGET;
 
 use telar::ControlSize;
@@ -465,12 +465,19 @@ pub struct GlyphProps {
     /// How large it is drawn: an icon of this size, as [`ControlSize`] works it out.
     #[props(default)]
     pub size: ControlSize,
+    /// Which words it stands beside: a control's own (the default), or a caption's, at whose smaller share of the icon size it is then drawn, as a tag's caret is.
+    #[props(default)]
+    pub beside: MarkBeside,
 }
 
 /// One of the catalog's marks as a component, at its `size`, in the ink of the text around it: the magnifying glass a text input for a query takes as its `leading`, a chevron, a check. Drawn as the icon the theme maps the mark to where [`MarkTokens`] names one.
 pub fn glyph(props: GlyphProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
-    let GlyphProps { shape, size } = props;
-    mark(size, move || shape.get(), |text| text.color)
+    let GlyphProps {
+        shape,
+        size,
+        beside,
+    } = props;
+    mark(size, beside, move || shape.get(), |text| text.color)
 }
 
 /// What a control shows in place of its words: an icon named `set:name`, one of the catalog's own marks, drawn as the theme maps it ([`MarkTokens`]), or content of the caller's. Converts from an [`IconName`] and from anything one is written as (`"lucide:search"`), and from a [`Mark`] (`Mark::Close`); content is [`Picture::drawn`].
@@ -517,7 +524,7 @@ pub(crate) fn picture(props: PictureProps) -> Result<Box<dyn LayoutItem>, Layout
     let PictureProps { icon, size } = props;
     match icon {
         Picture::Icon(icon) => drawn(icon, size),
-        Picture::Mark(shape) => mark(size, move || shape, |text| text.color),
+        Picture::Mark(shape) => mark(size, MarkBeside::Control, move || shape, |text| text.color),
         Picture::Drawn(content) => centered(content),
     }
 }

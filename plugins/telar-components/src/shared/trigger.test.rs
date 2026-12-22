@@ -35,6 +35,7 @@ fn a_control_standing_alone_opens_nothing_and_is_disabled_only_by_itself() {
     assert!(member.on_key().is_none());
     assert_eq!(member.consumes()(), None);
     assert!(!member.caret());
+    assert!(!member.discloses());
 }
 
 #[test]
@@ -50,6 +51,7 @@ fn a_press_opens_and_shuts_what_the_trigger_shows() {
     assert!(!open.get());
     assert!(member.on_key().is_none());
     assert!(!member.caret());
+    assert!(!member.discloses());
 }
 
 #[test]
@@ -66,6 +68,7 @@ fn a_member_of_a_menu_trigger_hands_it_its_keys_and_draws_the_caret() {
     );
     let member = found_within(Some(trigger));
     assert!(member.caret());
+    assert!(!member.discloses());
     assert_eq!(member.consumes()(), Some(ConsumedKeys::ARROW_DOWN));
     let keys = member.on_key().expect("a menu takes keys from its trigger");
     assert!(keys(&Key::Named(telar::NamedKey::ArrowDown)));
@@ -104,4 +107,19 @@ fn a_claimed_control_is_heard_expanded_while_open_and_pointing_at_what_opens() {
     open.set(true);
     assert_eq!(focus::expanded_state(id), Some(true));
     assert_eq!(focus::controls_state(id), Some(panel));
+}
+
+#[test]
+fn a_member_of_a_disclosure_draws_the_disclosure_chevron_and_no_caret() {
+    crate::test_support::fresh_layout_runtime();
+    let open = signal(false);
+    let member = found_within(Some(TriggerContext::disclosure(
+        open.into(),
+        Reactive::default(),
+    )));
+    assert!(member.discloses());
+    assert!(!member.caret());
+    assert!(member.on_key().is_none());
+    member.press();
+    assert!(member.is_open(), "the chevron points up once it is open");
 }

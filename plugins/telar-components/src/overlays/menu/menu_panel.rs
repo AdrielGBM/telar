@@ -747,6 +747,7 @@ impl<K: RowKey> Menu<K> {
         if branch {
             content.push(shared::mark(
                 size,
+                shared::MarkBeside::Control,
                 || shared::Mark::ChevronForward,
                 |_| shared::muted().into(),
             )?);
@@ -895,6 +896,7 @@ impl<K: RowKey> Menu<K> {
         let tick = match ticked {
             Some(on) => vec![shared::mark(
                 size,
+                shared::MarkBeside::Control,
                 || shared::Mark::Check,
                 move |text| match on.get() {
                     true => text.color,

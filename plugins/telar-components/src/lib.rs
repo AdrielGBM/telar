@@ -293,13 +293,14 @@ pub use shared::declared_rows::{
     BranchRows, DeclaredRow, ListOnly, NamedRow, NoKey, RowDecl, RowEntry, RowId, RowKind, RowMade,
     Rows, RowsSink, Unkeyed,
 };
+pub use shared::disclosure_chevron::{DisclosureChevronProps, disclosure_chevron};
 pub use shared::field_member::FieldMember;
 pub use shared::fuzzy::{FuzzyMatch, fuzzy_match};
 pub use shared::hover::HoverTokens;
 pub use shared::rows::RowKey;
 pub use shared::selection::Selection;
 pub use shared::trigger::TriggerMember;
-pub use shared::{COPY_FEEDBACK, GlyphProps, Mark, MarkTokens, Picture, glyph};
+pub use shared::{COPY_FEEDBACK, GlyphProps, Mark, MarkBeside, MarkTokens, Picture, glyph};
 pub use workbench::code_view::code_view::{CodeViewProps, CodeViewTokens, code_view};
 pub use workbench::code_view::listing::{
     CodeLanguage, CodeMark, CodeSpan, LineMark, TokenKind, TokenStyler,

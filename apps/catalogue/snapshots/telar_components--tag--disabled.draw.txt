@@ -6,17 +6,17 @@ element group
       element group
         element group
           element group
-            rect 297,284 70x32 fill=#61668014 border=1 border-color=#00000000 radius=6
+            rect 298,284 68x32 fill=#61668014 border=1 border-color=#00000000 radius=6
             element button
               element group
                 element drawing
-                  matrix 1,0,0,1,305,295
-                    path M0,5.5 L3.8,9.5 L10,1 stroke=1.5 stroke-color=#616680ff
+                  matrix 1,0,0,1,306,296
+                    path M0,4.4 L3.04,7.6 L8,0.8 stroke=1.5 stroke-color=#616680ff
                   end
                 end
               end
               element group
-                matrix 1,0,0,1,319,284
+                matrix 1,0,0,1,318,284
                   text 0,9 40.83x14.28 "Images" size=11.9 family=sans-serif weight=400 color=#616680ff wrap=none lang=en
                 end
               end
@@ -25,10 +25,10 @@ element group
             end
           end
           element group
-            rect 375,284 44x32 fill=#61668014 border=1 border-color=#00000000 radius=6
+            rect 374,284 44x32 fill=#61668014 border=1 border-color=#00000000 radius=6
             element group
               element group
-                matrix 1,0,0,1,383,284
+                matrix 1,0,0,1,382,284
                   text 0,9 28x14.28 "Draft" size=11.9 family=sans-serif weight=400 color=#616680ff wrap=none lang=en
                 end
               end
@@ -37,10 +37,10 @@ element group
             end
           end
           element group
-            rect 427,284 76x32 fill=#00000000 border=1 border-color=#616680ff radius=6
+            rect 426,284 76x32 fill=#00000000 border=1 border-color=#616680ff radius=6
             element group
               element group
-                matrix 1,0,0,1,435,284
+                matrix 1,0,0,1,434,284
                   text 0,9 28.31x14.28 "Logo" size=11.9 family=sans-serif weight=400 color=#616680ff wrap=none lang=en
                 end
               end
@@ -51,7 +51,7 @@ element group
                   element button
                     element group
                       element drawing
-                        matrix 1,0,0,1,479,292
+                        matrix 1,0,0,1,478,292
                           path M12,4 L4,12 M4,4 L12,12 stroke=1.33 stroke-color=#616680ff cap=round join=round
                         end
                       end

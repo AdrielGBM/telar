@@ -45,6 +45,7 @@ pub(crate) fn before_chevron(size: ControlSize, trailing: Children) -> Children 
         let mut built = trailing.build()?;
         built.push(shared::mark(
             size,
+            shared::MarkBeside::Control,
             || shared::Mark::ChevronDown,
             |text| text.color.faded(shared::QUIET_ALPHA),
         )?);

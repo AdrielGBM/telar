@@ -21,12 +21,28 @@ struct Opener {
     controls: RwSignal<Option<FocusId>>,
     keys: Option<Keys>,
     consumes: Option<Rc<dyn Fn() -> ConsumedKeys>>,
-    caret: bool,
+    mark: Marked,
+}
+
+/// The mark a control in the trigger draws to say what it opens.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Marked {
+    /// No mark: what it opens is an overlay that does not drop under it.
+    Nothing,
+    /// The caret, pointing down at what drops under it.
+    Caret,
+    /// The disclosure chevron, pointing at what it shows in place.
+    Chevron,
 }
 
 impl Opener {
-    /// What opens while `open` holds, said to a reader as `popup`, or as nothing but expanded or not where it is `None`: no keys of its own, no caret.
-    fn plain(open: Binding<bool>, popup: Option<HasPopup>, disabled: Reactive<bool>) -> Self {
+    /// What opens while `open` holds, said to a reader as `popup`, or as nothing but expanded or not where it is `None`: no keys of its own, drawing `mark`.
+    fn plain(
+        open: Binding<bool>,
+        popup: Option<HasPopup>,
+        disabled: Reactive<bool>,
+        mark: Marked,
+    ) -> Self {
         Self {
             open,
             popup,
@@ -34,7 +50,7 @@ impl Opener {
             controls: signal(None),
             keys: None,
             consumes: None,
-            caret: false,
+            mark,
         }
     }
 }
@@ -46,6 +62,7 @@ impl TriggerContext {
             open.into(),
             Some(HasPopup::Dialog),
             Reactive::default(),
+            Marked::Nothing,
         )))
     }
 
@@ -58,14 +75,23 @@ impl TriggerContext {
         Self(Rc::new(Opener {
             keys: Some(Rc::new(keys)),
             consumes: Some(Rc::new(consumes)),
-            caret: true,
-            ..Opener::plain(open.into(), Some(HasPopup::Menu), Reactive::default())
+            ..Opener::plain(
+                open.into(),
+                Some(HasPopup::Menu),
+                Reactive::default(),
+                Marked::Caret,
+            )
         }))
     }
 
     /// The membership for content shown in place while `open` holds, which pushes what follows it: a press shows and hides it, and the control is unavailable while `disabled` reads true.
     pub(crate) fn disclosure(open: Binding<bool>, disabled: Reactive<bool>) -> Self {
-        Self(Rc::new(Opener::plain(open, None, disabled)))
+        Self(Rc::new(Opener::plain(
+            open,
+            None,
+            disabled,
+            Marked::Chevron,
+        )))
     }
 
     /// The signal the component writes the id of what it shows into, once it is built, which a reader is pointed at from the control while it is open.
@@ -81,9 +107,9 @@ impl TriggerContext {
 /// - **Heard.** A reader hears the control as expanded while it is open and pointing at what it shows; one that opens an overlay also says what the overlay is.
 /// - **Disabled.** The control is unavailable while the component says so, in addition to while it says so itself ([`disabled`](Self::disabled)).
 /// - **Keys.** A control that holds focus of its own hands what the component shows the keys it is sent ([`on_key`](Self::on_key)) and keeps the ones it asks for ([`consumes`](Self::consumes)), so a menu opens on the downward arrow.
-/// - **Marked.** [`caret`](Self::caret) says whether the control draws the mark that says it drops something under it.
+/// - **Marked.** [`caret`](Self::caret) says whether the control draws the mark that says it drops something under it, and [`discloses`](Self::discloses) whether it draws the disclosure chevron that says it shows something in place.
 ///
-/// Outside a `trigger` slot it reads as a control standing alone: it [`opens`](Self::opens) nothing, a claim and a press do nothing, it is disabled only by itself, never open, and has no keys or caret of a trigger. Content shown in an overlay is built where no trigger is in force, so a button among a menu's rows opens nothing of the menu's.
+/// Outside a `trigger` slot it reads as a control standing alone: it [`opens`](Self::opens) nothing, a claim and a press do nothing, it is disabled only by itself, never open, and has no keys, caret or chevron of a trigger. Content shown in an overlay is built where no trigger is in force, so a button among a menu's rows opens nothing of the menu's.
 #[derive(Clone)]
 pub struct TriggerMember(Option<TriggerContext>);
 
@@ -161,9 +187,16 @@ impl TriggerMember {
 
     /// Whether the control draws the mark that says it drops something under it, as it does in a menu's trigger.
     pub fn caret(&self) -> bool {
-        self.0
-            .as_ref()
-            .is_some_and(|TriggerContext(opener)| opener.caret)
+        self.marked() == Some(Marked::Caret)
+    }
+
+    /// Whether the control shows and hides what it opens in place, pushing what follows, as in a collapsible's trigger, and so draws the [`disclosure_chevron`](crate::disclosure_chevron) after itself, pointing as [`is_open`](Self::is_open) says.
+    pub fn discloses(&self) -> bool {
+        self.marked() == Some(Marked::Chevron)
+    }
+
+    fn marked(&self) -> Option<Marked> {
+        self.0.as_ref().map(|TriggerContext(opener)| opener.mark)
     }
 }
 

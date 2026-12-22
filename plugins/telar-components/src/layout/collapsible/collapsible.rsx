@@ -4,7 +4,7 @@ use crate::shared::trigger::TriggerContext;
 use telar::NodeId;
 use telar::focus;
 
-/// A control that shows and hides what it holds, under it and in the flow, pushing what follows: options past the common ones, the details of a row, a branch of nested groups. The control is the caller's, in the `trigger` slot: a control that joins it ([`TriggerMember`](crate::TriggerMember)), a [`button`](crate::button) or a [`tag`](crate::tag) among them, which the collapsible makes the one that opens and shuts it. It draws nothing of its own, no frame and no mark; what says which way it points is the trigger's to draw.
+/// A control that shows and hides what it holds, under it and in the flow, pushing what follows: options past the common ones, the details of a row, a branch of nested groups. The control is the caller's, in the `trigger` slot: a control that joins it ([`TriggerMember`](crate::TriggerMember)), a [`button`](crate::button) or a [`tag`](crate::tag) among them, which the collapsible makes the one that opens and shuts it. It draws nothing of its own, no frame and no mark: the control in its trigger draws the [`disclosure_chevron`](crate::disclosure_chevron) after itself, as every member of a disclosure does ([`TriggerMember::discloses`](crate::TriggerMember::discloses)), down while it is shut and up while it is open.
 ///
 /// What it holds is built once, with the collapsible, and kept while it is shut, so it keeps its state. It opens its height as it is shown, moving what follows along, and shuts it again before it is hidden, out of reach meanwhile. A reader hears the trigger expanded while it is open and pointing at what it holds; a reader moving into what it holds takes the keyboard to its first control.
 pub struct Props {

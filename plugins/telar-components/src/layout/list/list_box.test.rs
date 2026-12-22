@@ -1229,6 +1229,42 @@ fn a_row_of_a_list_in_a_disabled_collapsible_s_trigger_is_disabled() {
     assert_eq!(said.expanded, Some(false));
 }
 
+/// In a collapsible's trigger each row draws the disclosure chevron at its end, as a menu's trigger has each draw the caret, all pointing down while what it shows is shut.
+#[test]
+fn each_row_of_a_list_in_a_collapsible_s_trigger_draws_the_disclosure_chevron() {
+    let down = {
+        crate::test_support::fresh_layout_runtime();
+        let tree = telar::testing::scoped(|| {
+            let mark =
+                crate::glyph(crate::GlyphProps::props().shape(Mark::ChevronDown).build()).unwrap();
+            lay_out(mark.layout_node(), 100.0, 100.0);
+            ComponentList::new(mark)
+        });
+        paths(&tree)
+    };
+    let switcher = Switcher::mount(projects(false), |switcher| {
+        crate::collapsible(
+            crate::CollapsibleProps::props()
+                .trigger(switcher)
+                .children(crate::test_support::text_body("Pages"))
+                .build(),
+        )
+        .unwrap()
+    });
+    assert_eq!(paths(&switcher.tree), [down.clone(), down].concat());
+}
+
+/// The paths `tree` draws: the marks among what it shows.
+fn paths(tree: &ComponentList) -> Vec<std::sync::Arc<telar::PathData>> {
+    tree.commands()
+        .iter()
+        .filter_map(|command| match command {
+            telar::DrawCommand::Path { data, .. } => Some(data.clone()),
+            _ => None,
+        })
+        .collect()
+}
+
 /// A row holding an action makes a list in a trigger a grid as anywhere: the cell its item names says what it opens and whether that is open, Enter there choosing the row and opening it, and the row says it is chosen.
 #[test]
 fn a_list_in_a_trigger_whose_rows_hold_an_action_is_a_grid_whose_cells_open_the_menu() {

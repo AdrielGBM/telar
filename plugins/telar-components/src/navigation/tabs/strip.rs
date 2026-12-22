@@ -108,10 +108,15 @@ fn arrow(
         false => shared::Mark::ChevronBack,
     };
     let faded = spent.clone();
-    let face = shared::mark(size, shape, move |text| match faded() {
-        true => text.color.faded(shared::QUIET_ALPHA * shared::QUIET_ALPHA),
-        false => text.color.faded(shared::QUIET_ALPHA),
-    })?;
+    let face = shared::mark(
+        size,
+        shared::MarkBeside::Control,
+        shape,
+        move |text| match faded() {
+            true => text.color.faded(shared::QUIET_ALPHA * shared::QUIET_ALPHA),
+            false => text.color.faded(shared::QUIET_ALPHA),
+        },
+    )?;
     let wash = |fill: fn() -> Color| {
         let spent = spent.clone();
         move |_r| {

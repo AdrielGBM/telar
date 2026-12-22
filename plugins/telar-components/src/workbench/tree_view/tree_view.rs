@@ -1453,7 +1453,7 @@ fn caret<K: RowKey>(tree: &Rc<Tree<K>>, row: &Row<K>) -> Result<Box<dyn LayoutIt
         },
         centered(),
         move || {
-            shared::mark(size, point.clone(), |text| {
+            shared::mark(size, shared::MarkBeside::Control, point.clone(), |text| {
                 text.color.faded(shared::QUIET_ALPHA)
             })
         },

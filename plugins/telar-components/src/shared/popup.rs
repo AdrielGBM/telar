@@ -385,6 +385,7 @@ fn edge(
     };
     let chevron = shared::mark(
         size,
+        shared::MarkBeside::Control,
         move || match end {
             End::Top => shared::Mark::ChevronUp,
             End::Bottom => shared::Mark::ChevronDown,

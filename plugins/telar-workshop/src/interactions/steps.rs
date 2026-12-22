@@ -11,7 +11,9 @@ use telar::{
     signal, use_theme_tokens,
 };
 use telar::{ControlSize, Variant};
-use telar_components::{ButtonProps, Mark, SwitchProps, TagProps, button, metrics, switch, tag};
+use telar_components::{
+    ButtonProps, Mark, MarkBeside, SwitchProps, TagProps, button, metrics, switch, tag,
+};
 use telar_devtools::{
     WORKBENCH_GRID, WORKBENCH_RADIUS, use_workbench_tokens, workbench_fill, workbench_mono,
     workbench_muted,
@@ -400,6 +402,7 @@ fn head(index: usize, step: &Step) -> Result<StyledContainer, LayoutError> {
             .align_items(AlignItems::CENTER),
         vec![metrics::mark(
             ControlSize::Regular,
+            MarkBeside::Control,
             move || shape,
             move |_| status_color(&status).into(),
         )?],

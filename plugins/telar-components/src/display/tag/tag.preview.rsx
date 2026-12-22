@@ -107,9 +107,9 @@ canvas.expect_toggled(by_role(Role::Button).named("Images"), true)?;
 canvas.expect_disabled(by_role(Role::Button).named("Remove Logo"), true)?;
 canvas.expect_accessible()?;
 
-[preview "Opening a menu" args(images:true vectors:false) tags:[stateful] matrix:themes]
+[preview "Opening a menu" args(filtered:true images:true vectors:false) tags:[stateful] matrix:themes]
 menu
-    tag slot:"trigger" label:"Type" variant:outline
+    tag slot:"trigger" label:"Type" variant:outline selected:filtered
     item label:"Images" selected:images
     item label:"Vectors" selected:vectors
 
@@ -119,6 +119,11 @@ let vectors = by_role(Role::MenuItemCheckBox).named("Vectors");
 canvas.expect_expanded(kind.clone(), false)?;
 canvas.click(kind.clone())?;
 canvas.expect_expanded(kind.clone(), true)?;
+if let Some(toggled) = canvas.find(&kind)?.toggled {
+    return Err(telar::preview::PlayError::new(format!(
+        "expected the filter opening the menu to be heard as no toggle, but it is {toggled:?}"
+    )));
+}
 canvas.click(vectors.clone())?;
 canvas.expect_absent(vectors.clone())?;
 canvas.expect_expanded(kind.clone(), false)?;

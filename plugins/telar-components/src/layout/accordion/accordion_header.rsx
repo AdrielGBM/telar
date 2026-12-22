@@ -51,6 +51,7 @@ let open = {
     memo(move || opener.is_open())
 };
 let unavailable = opener.disabled(Reactive::default());
+let discloses = opener.discloses();
 let press = {
     let on_open = props.on_open.clone();
     move || {
@@ -79,4 +80,5 @@ col role:(Role::Heading(props.heading_level)) stroke:(shared::border()) stroke_t
             if let Some(description) = $props.description
                 col font_size:(shared::CAPTION_RATIO)em color:($text.ink.with_alpha($text.ink.a * shared::QUIET_ALPHA)) a11y:hidden
                     text "{description}"
-        disclosure_chevron open:open size:size
+        if discloses
+            disclosure_chevron open:open size:size
