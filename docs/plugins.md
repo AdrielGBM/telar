@@ -480,6 +480,52 @@ row role:button focus_id:held on_press:press
 holds outside the group it joined while every other membership and context stays in force: a member of a group of a
 plugin's own builds its slots with `props.leading.without_membership::<MyGroup>()`.
 
+### What opens as the pointer rests
+
+Everything in `telar-components` that opens or lights as the pointer reaches it, a `tooltip`'s hint, a menu's
+submenu, a resize handle's rule, decides when the pointer means it through one `HoverIntent`, timed by the theme's
+`HoverTokens` (see [themes.md](themes.md)), and a plugin's own hover panel is built on the same one, so it waits,
+lingers and passes on as the catalog's do. It is made once as the component builds, as `tooltip` does:
+
+```rsx
+[logic]
+let trigger: RwSignal<Option<NodeId>> = signal(None);
+let panel: RwSignal<Option<NodeId>> = signal(None);
+let pointer = HoverIntent::new(
+    HoverGroup::on_surface(HoverNeighbours::Hints),
+    HoverTokens::open_delay,
+    move || trigger.peek(),
+    move || panel.peek(),
+);
+let shown = pointer.shown_when(move |means| means || keyboard_on());
+let over = { let pointer = pointer.clone(); move |now| pointer.over_trigger(now) };
+let moved = { let pointer = pointer.clone(); move |_x, _y| pointer.moved() };
+
+[view]
+box node_id:trigger on_hover:over on_pointer_move:moved
+    children $props.children
+```
+
+`new` takes the group the trigger belongs to, which of the theme's waits it rests for (a closure over
+`HoverTokens`, so a prop overriding it, as a tooltip's `open_delay` does, falls back to the token), the trigger's
+node and the node of what it opens once drawn (`None` for a trigger that opens nothing apart from itself). The
+trigger's hover goes to `over_trigger` and its moves to `moved`, which say where the pointer left from; the hover of
+what it opens goes to `over_panel` where that is drawn apart from the trigger. `shown_when` is told whether the
+pointer means the trigger and answers whether what it opens shows, the keyboard or anything else that shows it
+added there, once; `near` says whether the pointer is over either or on its way from one to the other, for a
+component that follows something only while the pointer is close.
+
+The group says when its members wait. `HoverGroup::on_surface(HoverNeighbours::Hints)` is every hint on the surface,
+the catalog's tooltips and a plugin's own alike: one shows at a time, the next opens at once while one shows or for
+`pass_on` after. `HoverGroup::neighbours()` is a new group of that kind for triggers of a plugin's own, kept on the
+surface with `telar::kept` under a key of the plugin's. `HoverGroup::inside_open()` is the rows of something already
+open, a menu's, each meant the moment the pointer reaches it, and `HoverGroup::alone()` a trigger with no
+neighbours, which waits every time. In every group, a member does not take over while the pointer, off another
+member, heads into what that one opened, for as long as `close_delay` lets it: "heading into" is the pointer inside
+the shape spanned by the point it left the trigger from and what it opened. What opens only once a trigger has been
+meant for a while longer, as a menu's branch takes the cursor at once and opens its submenu `submenu_delay` later,
+reads `held_for(shown, HoverTokens::submenu_delay)`.
+
 ### Controls in a field or a field group
 
 `telar-components`' `field` wraps one control and `field_group` holds a set of them under a legend; neither names a

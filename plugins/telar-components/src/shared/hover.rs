@@ -1,6 +1,6 @@
-//! [`HoverIntent`]: when the pointer means what it rests on, shared by everything that opens or lights as the pointer reaches it (a tooltip's hint, a menu's submenu, a handle's rule), and the [`HoverTokens`] it is timed by.
+//! [`HoverIntent`]: when the pointer means what it rests on, shared by everything that opens or lights as the pointer reaches it (a tooltip's hint, a menu's submenu, a handle's rule), the [`HoverGroup`] of neighbours it belongs to, and the [`HoverTokens`] it is timed by.
 //!
-//! **What it owns:** the open delay, the grace that keeps what a trigger opened while the pointer crosses into it, switching at once between neighbouring triggers, and one open at a time among them. **What it does not own:** what opens, the keyboard, or anything else that shows or hides it; its user reads what the pointer says and tells it what is shown.
+//! **What it owns:** the wait before the pointer means a trigger, the grace that keeps what a trigger opened while the pointer crosses into it, switching at once between neighbouring triggers, and one open at a time among them. **What it does not own:** what opens, the keyboard, or anything else that shows or hides it; its user reads what the pointer says and tells it what is shown.
 
 use std::cell::{Cell, RefCell};
 use std::rc::{Rc, Weak};
@@ -11,12 +11,12 @@ use telar::{
     run_after, signal, untrack, visible_rect,
 };
 
-/// The timing every hover in the catalog shares, which an application's theme supplies through a `#[theme(extension)]` field: a tooltip, a submenu and a resize handle wait, linger and pass on alike.
+/// The timing every hover in the catalog shares, which an application's theme supplies through a `#[theme(extension)]` field: a tooltip, a submenu and a resize handle wait, linger and pass on alike, and a plugin's own [`HoverIntent`] with them.
 ///
 /// Every field left `None` takes the time named beside it.
 #[derive(Clone, Copy, Debug, Default, PartialEq, telar::ComponentTokens)]
 pub struct HoverTokens {
-    /// How long the pointer rests on a trigger before what it shows opens: a tooltip's hint, a handle's rule. Long enough that a pointer passing over a row of controls on its way elsewhere raises none of them. A tooltip's own `open_delay` wins over it. `None` is half a second.
+    /// How long the pointer rests on a trigger before what it shows opens: a tooltip's hint. Long enough that a pointer passing over a row of controls on its way elsewhere raises none of them. A tooltip's own `open_delay` wins over it. `None` is half a second.
     #[token(or = || Duration::from_millis(500))]
     pub open_delay: Option<Duration>,
     /// How long what a trigger opened stays while the pointer, off the trigger, heads into it: long enough to cross the gap, or the rows between a menu row and its submenu, without it closing under the pointer, short enough that a pointer that stops on the way does not hold it open. `None` is 150 ms.
@@ -25,12 +25,18 @@ pub struct HoverTokens {
     /// How long after the last of a group of neighbours closes the next one opens the moment the pointer reaches it: the pointer moving along a toolbar reads each hint in turn without waiting at each. `None` is 300 ms.
     #[token(or = || Duration::from_millis(300))]
     pub pass_on: Option<Duration>,
+    /// How long the pointer rests on a resize handle or a splitter before its rule lights: shorter than [`open_delay`](Self::open_delay), since the rule only says the handle can be dragged and covers nothing, long enough that a pointer passing over it lights nothing. `None` is 300 ms.
+    #[token(or = || Duration::from_millis(300))]
+    pub light_delay: Option<Duration>,
+    /// How long the pointer rests on a menu's branch before its submenu opens, the menu being open already: the row takes the cursor at once, and a pointer moving down past it opens nothing on its way. `None` is 100 ms.
+    #[token(or = || Duration::from_millis(100))]
+    pub submenu_delay: Option<Duration>,
 }
 
 /// The triggers of one kind on a surface, which are each other's neighbours wherever they stand: kept on the surface, so two windows never share one.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum Neighbours {
-    /// Every tooltip's trigger.
+pub enum HoverNeighbours {
+    /// Every tooltip's trigger, and every other hint that should pass on to and from them.
     Hints,
 }
 
@@ -46,7 +52,9 @@ enum Warmth {
 }
 
 /// Triggers that are each other's neighbours: at most one of them shows by the pointer, the next opens at once while one shows or has just closed, and none takes over while the pointer heads into what the one shown opened.
-pub(crate) struct HoverGroup {
+///
+/// Every [`HoverIntent`] belongs to one, which says when its members wait: [`on_surface`](Self::on_surface) and [`neighbours`](Self::neighbours) for triggers along a surface, [`inside_open`](Self::inside_open) for the rows of something open, [`alone`](Self::alone) for a trigger with no neighbours.
+pub struct HoverGroup {
     warmth: Warmth,
     shown: Cell<usize>,
     latest: RefCell<Weak<HoverIntent>>,
@@ -69,21 +77,26 @@ impl HoverGroup {
         })
     }
 
-    /// The group every trigger of `kind` on the surface shares.
-    pub(crate) fn on_surface(kind: Neighbours) -> Rc<Self> {
+    /// The group every trigger of `kind` on the surface shares, the catalog's and a plugin's alike.
+    pub fn on_surface(kind: HoverNeighbours) -> Rc<Self> {
         let key = match kind {
-            Neighbours::Hints => "telar_components.hover.hints",
+            HoverNeighbours::Hints => "telar_components.hover.hints",
         };
-        kept(key, || Self::new(Warmth::AfterShown))
+        kept(key, Self::neighbours)
     }
 
-    /// A group for the rows of a panel already open, such as a menu's: each opens the moment the pointer reaches it, unless the pointer is on its way into what another opened.
-    pub(crate) fn inside_open() -> Rc<Self> {
+    /// A new group of neighbours, for a kind of trigger of a plugin's own: each waits its wait while none of them shows, and opens at once while one does or for [`HoverTokens::pass_on`] after. A plugin keeps it on the surface itself, through [`telar::kept`] under a key of its own, so every trigger of the kind on a surface finds the same group.
+    pub fn neighbours() -> Rc<Self> {
+        Self::new(Warmth::AfterShown)
+    }
+
+    /// A group for the rows of a panel already open, such as a menu's: each means the pointer the moment it reaches it, whatever its wait, unless the pointer is on its way into what another opened.
+    pub fn inside_open() -> Rc<Self> {
         Self::new(Warmth::Always)
     }
 
-    /// A group of one trigger, which waits out the open delay every time the pointer reaches it: a resize handle, whose rule lighting as the pointer passes on its way elsewhere would only flash.
-    pub(crate) fn alone() -> Rc<Self> {
+    /// A group of one trigger, which waits its wait every time the pointer reaches it: a resize handle, whose rule lighting as the pointer passes on its way elsewhere would only flash.
+    pub fn alone() -> Rc<Self> {
         Self::new(Warmth::Never)
     }
 
@@ -153,13 +166,25 @@ impl HoverGroup {
     }
 }
 
-/// Whether the pointer at a trigger means it: near it (over the trigger or what it opened, or on its way from one to the other within [`HoverTokens::close_delay`]) and rested there for [`HoverTokens::open_delay`], or at once beside a neighbour that shows.
+/// Whether the pointer at a trigger means it: near it (over the trigger or what it opened, or on its way from one to the other within [`HoverTokens::close_delay`]) and rested there for its wait, or at once beside a neighbour that shows.
 ///
-/// Its user hands the trigger's hover to [`over_trigger`](Self::over_trigger) and its moves to [`moved`](Self::moved), the panel's hover to [`over_panel`](Self::over_panel) where the panel is drawn apart from the trigger, and says what is shown through [`shown_when`](Self::shown_when), once.
-pub(crate) struct HoverIntent {
+/// Its user hands the trigger's hover to [`over_trigger`](Self::over_trigger) and its moves to [`moved`](Self::moved), the panel's hover to [`over_panel`](Self::over_panel) where the panel is drawn apart from the trigger, and says what is shown through [`shown_when`](Self::shown_when), once. A plugin's own hover panel is timed as the catalog's are when built through one, as `tooltip` does:
+///
+/// ```ignore
+/// let trigger: RwSignal<Option<NodeId>> = signal(None);
+/// let panel: RwSignal<Option<NodeId>> = signal(None);
+/// let pointer = HoverIntent::new(
+///     HoverGroup::on_surface(HoverNeighbours::Hints),
+///     HoverTokens::open_delay,
+///     move || trigger.peek(),
+///     move || panel.peek(),
+/// );
+/// let shown = pointer.shown_when(move |means| means || keyboard_on());
+/// ```
+pub struct HoverIntent {
     group: Rc<HoverGroup>,
     tokens: Memo<HoverTokens>,
-    open_delay: Option<Duration>,
+    wait: Box<dyn Fn(&HoverTokens) -> Duration>,
     trigger: Box<dyn Fn() -> Option<NodeId>>,
     panel: Box<dyn Fn() -> Option<NodeId>>,
     over_trigger: Cell<bool>,
@@ -175,17 +200,17 @@ pub(crate) struct HoverIntent {
 }
 
 impl HoverIntent {
-    /// A member of `group`, whose trigger is the node `trigger` reads and what it opens the node `panel` reads, once drawn; it opens after `open_delay`, or the [`HoverTokens`] one where that is `None`.
-    pub(crate) fn new(
+    /// A member of `group`, whose trigger is the node `trigger` reads and what it opens the node `panel` reads, once drawn (`None` for a trigger that opens nothing apart from itself, as a handle's rule); the pointer means it after resting there for what `wait` reads of the theme's [`HoverTokens`] (`HoverTokens::open_delay` for a hint, `HoverTokens::light_delay` for a handle), where its group makes it wait at all.
+    pub fn new(
         group: Rc<HoverGroup>,
-        open_delay: Option<Duration>,
+        wait: impl Fn(&HoverTokens) -> Duration + 'static,
         trigger: impl Fn() -> Option<NodeId> + 'static,
         panel: impl Fn() -> Option<NodeId> + 'static,
     ) -> Rc<Self> {
         let intent = Rc::new(Self {
             group,
             tokens: memo(HoverTokens::current),
-            open_delay,
+            wait: Box::new(wait),
             trigger: Box::new(trigger),
             panel: Box::new(panel),
             over_trigger: Cell::new(false),
@@ -205,12 +230,12 @@ impl HoverIntent {
     }
 
     /// Whether the pointer is near the trigger, read reactively: over it or what it opened, or on its way between them.
-    pub(crate) fn near(&self) -> bool {
+    pub fn near(&self) -> bool {
         self.near.get()
     }
 
     /// What is shown, worked out by `show` from whether the pointer means the trigger, read reactively, and told to the group: whatever else shows it (the keyboard) makes it the one shown among its neighbours too.
-    pub(crate) fn shown_when(self: &Rc<Self>, show: impl Fn(bool) -> bool + 'static) -> Memo<bool> {
+    pub fn shown_when(self: &Rc<Self>, show: impl Fn(bool) -> bool + 'static) -> Memo<bool> {
         let intent = self.clone();
         let showing = memo(move || show(intent.near.get() && intent.rested.get()));
         let intent = self.clone();
@@ -221,20 +246,50 @@ impl HoverIntent {
         showing
     }
 
+    /// `shown`, held back until it has held for what `wait` reads of the theme's [`HoverTokens`] on end, read reactively: what a trigger meant at once opens only after it, as a menu's branch, which takes the cursor the moment the pointer means it and opens its submenu [`HoverTokens::submenu_delay`] later, so a pointer moving down past it opens nothing on its way.
+    pub fn held_for(
+        self: &Rc<Self>,
+        shown: Memo<bool>,
+        wait: impl Fn(&HoverTokens) -> Duration + 'static,
+    ) -> Memo<bool> {
+        let held = signal(false);
+        let waiting: Rc<Cell<Option<Timer>>> = Rc::default();
+        let intent = self.clone();
+        effect(move || {
+            let now = shown.get();
+            untrack(|| {
+                waiting.take();
+                if !now {
+                    if held.peek() {
+                        held.set(false);
+                    }
+                    return;
+                }
+                if held.peek() || intent.gone.get() {
+                    return;
+                }
+                waiting.set(Some(run_after(wait(&intent.tokens()), move || {
+                    held.set(true);
+                })));
+            });
+        });
+        memo(move || held.get())
+    }
+
     /// The pointer came onto the trigger or left it.
-    pub(crate) fn over_trigger(self: &Rc<Self>, over: bool) {
+    pub fn over_trigger(self: &Rc<Self>, over: bool) {
         self.over_trigger.set(over);
         self.settle();
     }
 
     /// The pointer came onto what the trigger opened or left it.
-    pub(crate) fn over_panel(self: &Rc<Self>, over: bool) {
+    pub fn over_panel(self: &Rc<Self>, over: bool) {
         self.over_panel.set(over);
         self.settle();
     }
 
     /// The pointer moved over the trigger: where it last stood there is where it left from, which says where it is heading once it has.
-    pub(crate) fn moved(&self) {
+    pub fn moved(&self) {
         if let Some(at) = pointer_position() {
             self.left_from.set(Some(at));
         }
@@ -339,9 +394,7 @@ impl HoverIntent {
             self.rested.set(true);
             return;
         }
-        let delay = self
-            .open_delay
-            .unwrap_or_else(|| self.tokens().open_delay());
+        let delay = (self.wait)(&self.tokens());
         let rested = self.rested;
         self.resting
             .set(Some(run_after(delay, move || rested.set(true))));

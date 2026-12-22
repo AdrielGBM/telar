@@ -4,7 +4,7 @@ use std::rc::Rc;
 use std::time::Duration;
 
 use crate::shared;
-use crate::shared::hover::{HoverGroup, HoverIntent, Neighbours};
+use crate::shared::hover::{HoverGroup, HoverIntent, HoverNeighbours, HoverTokens};
 use telar::{
     AnchorAlign, Anchored, Color, ControlSize, DismissRegistration, KeySequence, NodeId, Side,
     focus, on_cleanup, use_theme_tokens,
@@ -123,9 +123,10 @@ let says_now = {
 let tokens = memo(TooltipTokens::current);
 let trigger: RwSignal<Option<NodeId>> = signal(None);
 let bubble: RwSignal<Option<NodeId>> = signal(None);
+let own_wait = props.open_delay;
 let pointer = HoverIntent::new(
-    HoverGroup::on_surface(Neighbours::Hints),
-    props.open_delay,
+    HoverGroup::on_surface(HoverNeighbours::Hints),
+    move |tokens: &HoverTokens| own_wait.unwrap_or_else(|| tokens.open_delay()),
     move || trigger.peek(),
     move || bubble.peek(),
 );

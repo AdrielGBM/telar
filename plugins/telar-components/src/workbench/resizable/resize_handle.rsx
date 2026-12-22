@@ -12,7 +12,7 @@ use telar::{
 use crate::shared;
 
 use crate::shared::edit::edit_through;
-use crate::shared::hover::{HoverGroup, HoverIntent};
+use crate::shared::hover::{HoverGroup, HoverIntent, HoverTokens};
 use crate::shared::resize::{CORNER_REACH, Grab, Latch};
 use crate::strings;
 
@@ -406,7 +406,12 @@ let handle: RwSignal<Option<NodeId>> = signal(None);
 let direction = move || handle.get().map_or_else(use_direction, direction_at);
 let latch = Rc::new(Latch::default());
 let (dragging, cornered) = (signal(false), signal(false));
-let pointer = HoverIntent::new(HoverGroup::alone(), None, move || handle.peek(), || None);
+let pointer = HoverIntent::new(
+    HoverGroup::alone(),
+    HoverTokens::light_delay,
+    move || handle.peek(),
+    || None,
+);
 let rested = pointer.shown_when(|rested| rested);
 let both = move |now: bool| {
     if let Some(corner) = corner {

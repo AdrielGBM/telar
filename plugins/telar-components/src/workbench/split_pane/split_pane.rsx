@@ -12,7 +12,7 @@ use telar::{
 
 use crate::shared;
 use crate::shared::edit::write_through;
-use crate::shared::hover::{HoverGroup, HoverIntent};
+use crate::shared::hover::{HoverGroup, HoverIntent, HoverTokens};
 use crate::strings;
 use crate::workbench::resizable::resize_handle::{ResizableTokens, rule_fill};
 
@@ -384,7 +384,12 @@ let bound_px = {
 };
 let toward_end = sized.toward_end();
 let splitter: RwSignal<Option<NodeId>> = signal(None);
-let pointer = HoverIntent::new(HoverGroup::alone(), None, move || splitter.peek(), || None);
+let pointer = HoverIntent::new(
+    HoverGroup::alone(),
+    HoverTokens::light_delay,
+    move || splitter.peek(),
+    || None,
+);
 let rested = pointer.shown_when(|rested| rested);
 let sign = move || {
     let rtl = splitter.get().map_or_else(use_direction, direction_at) == Direction::Rtl;

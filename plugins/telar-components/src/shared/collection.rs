@@ -859,6 +859,16 @@ impl<E: Entry + 'static, C: Stop<E::Key>> CollectionState<E, C> {
         self.open.set_if_changed(path);
     }
 
+    /// Shuts every branch opened from the panel at `level` or from a deeper one, unless `key` is the one open from it, which stays as it is: the pointer reaching a branch, before its own panel opens.
+    pub(crate) fn shut_others_from(&self, level: usize, key: &E::Key) {
+        let mut path = self.open.peek();
+        if path.get(level) == Some(key) {
+            return;
+        }
+        path.truncate(level);
+        self.open.set_if_changed(path);
+    }
+
     /// Shuts the deepest branch open and puts the cursor back on it, answering which it was: what Left and Escape do inside a branch. `None`, with nothing changed, while none is open.
     pub(crate) fn close_branch(&self) -> Option<E::Key> {
         let mut open = self.open.peek();

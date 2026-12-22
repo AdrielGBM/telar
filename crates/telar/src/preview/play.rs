@@ -476,6 +476,40 @@ impl Play {
         self.step(format!("hover {query}"), outcome)
     }
 
+    /// Moves the pointer from the middle of the node `from` matches in a straight line toward the middle of the one `toward` matches, at [`DRAG_SPEED`], and stops on the one `on` matches, midway along the stretch of the line over it: a hand heading from a menu's row into its submenu, crossing the rows between, so whatever reads where the pointer is heading sees it on its way. `on` is `toward` itself for a pointer that arrives. The canvas's clock moves with the hand, as in a [`drag`](Self::drag); a wait the move brings due runs at the next [`advance`](Self::advance). Fails where the line never crosses `on`.
+    pub fn hover_toward(&mut self, from: Query, toward: Query, on: Query) -> PlayResult {
+        let outcome = self.heading(&from, &toward, &on).map(|(start, stop)| {
+            self.dispatch(&testing::moved(start.0, start.1));
+            self.glide(start, stop, DRAG_SPEED);
+            self.settle_now();
+        });
+        self.step(
+            format!("hover from {from} toward {toward}, stopping on {on}"),
+            outcome,
+        )
+    }
+
+    /// Where [`hover_toward`](Self::hover_toward) starts and stops.
+    fn heading(
+        &self,
+        from: &Query,
+        toward: &Query,
+        on: &Query,
+    ) -> Result<((f64, f64), (f64, f64)), PlayError> {
+        let start = testing::center(self.find(from)?.rect);
+        let end = testing::center(self.find(toward)?.rect);
+        let along = crossed(start, end, self.find(on)?.rect).ok_or_else(|| {
+            PlayError::new(format!(
+                "the line from {from} toward {toward} never crosses {on}"
+            ))
+        })?;
+        let stop = (
+            start.0 + (end.0 - start.0) * along,
+            start.1 + (end.1 - start.1) * along,
+        );
+        Ok((start, stop))
+    }
+
     /// Takes the play's pointer off the canvas, as a hand moving away would, so whatever it left hovered settles back. Not a step: a canvas a person goes on to use after the play shows no hover but theirs, while a snapshot keeps the canvas as the play left it and never calls this.
     pub fn let_go(&mut self) {
         self.dispatch(&Event::CursorLeft);
@@ -502,19 +536,25 @@ impl Play {
     fn stroke(&self, rect: crate::Rect, by: (f32, f32), speed: f32) {
         let (x, y) = testing::center(rect);
         let (dx, dy) = (f64::from(by.0), f64::from(by.1));
+        self.dispatch(&testing::moved(x, y));
+        self.dispatch(&testing::counted_press(x, y, PressCount::ONE));
+        self.glide((x, y), (x + dx, y + dy), speed);
+        self.dispatch(&testing::release(x + dx, y + dy));
+        self.settle_now();
+    }
+
+    /// Moves the pointer from `from` to `to` in even steps at `speed` logical px a second, a frame of the canvas's clock or less between moves.
+    fn glide(&self, from: (f64, f64), to: (f64, f64), speed: f32) {
+        let (dx, dy) = (to.0 - from.0, to.1 - from.1);
         let (length, speed) = (dx.hypot(dy), f64::from(speed));
         let steps = ((length / (speed * STROKE_FRAME.as_secs_f64())).ceil() as u32).max(DRAG_STEPS);
         let each = Duration::from_secs_f64(length / speed / f64::from(steps));
         let surface = self.canvas().surface().handle();
-        self.dispatch(&testing::moved(x, y));
-        self.dispatch(&testing::counted_press(x, y, PressCount::ONE));
         for step in 1..=steps {
             reactive_core::advance_surface_clock(surface, each);
             let along = f64::from(step) / f64::from(steps);
-            self.dispatch(&testing::moved(x + dx * along, y + dy * along));
+            self.dispatch(&testing::moved(from.0 + dx * along, from.1 + dy * along));
         }
-        self.dispatch(&testing::release(x + dx, y + dy));
-        self.settle_now();
     }
 
     /// Clicks the node `query` matches, then types `text` into it a key at a time.
@@ -1129,6 +1169,37 @@ fn none_found(query: &Query, snapshot: &[AccessNode]) -> PlayError {
 }
 
 /// The widest strip of a canvas of `size` beside `rect`, left of it, right of it, above or below; `None` when `rect` leaves no whole pixel on any side.
+/// How far along the line from `start` to `end`, 0 at `start` and 1 at `end`, lies the middle of its stretch inside `rect`, where it has one.
+fn crossed(start: (f64, f64), end: (f64, f64), rect: crate::Rect) -> Option<f64> {
+    let (mut enters, mut leaves) = (0.0_f64, 1.0_f64);
+    let sides = [
+        (
+            start.0,
+            end.0 - start.0,
+            f64::from(rect.x),
+            f64::from(rect.x + rect.width),
+        ),
+        (
+            start.1,
+            end.1 - start.1,
+            f64::from(rect.y),
+            f64::from(rect.y + rect.height),
+        ),
+    ];
+    for (at, by, low, high) in sides {
+        if by == 0.0 {
+            if at < low || at > high {
+                return None;
+            }
+            continue;
+        }
+        let (a, b) = ((low - at) / by, (high - at) / by);
+        enters = enters.max(a.min(b));
+        leaves = leaves.min(a.max(b));
+    }
+    (enters <= leaves).then(|| (enters + leaves) / 2.0)
+}
+
 fn room_outside(rect: crate::Rect, size: Size) -> Option<crate::Rect> {
     let (right, bottom) = (rect.x + rect.width, rect.y + rect.height);
     [

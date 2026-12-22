@@ -625,6 +625,7 @@ fn the_pointer_resting_on_a_submenu_s_row_opens_it_beside_a_menu_and_not_on_a_sh
         let mut mounted = Mounted::opened(Opener::Menu, size);
         let (x, y) = mounted.center_of(Role::MenuItem, Some("Share"));
         mounted.send(&[telar::testing::moved(x, y)]);
+        telar::testing::advance_time(crate::HoverTokens::current().submenu_delay());
         settle_motion();
         mounted.settle();
         assert_eq!(mounted.panels().len() == 2, opens, "{size:?}");

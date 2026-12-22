@@ -1003,3 +1003,48 @@ fn a_play_reads_a_button_marked_current() {
         .unwrap_err();
     assert!(error.message.contains("but it is current"), "{error}");
 }
+
+fn stacked(_: &PreviewCtx) -> Built {
+    let passed = signal(Vec::<&'static str>::new());
+    let row = move |name: &'static str| -> Built {
+        Ok(box_item(
+            StyledContainer::new(
+                LayoutStyle::new().padding_all(8.0),
+                |_| RectStyle::default(),
+                vec![label(move || String::from(name))],
+            )?
+            .stop(Role::Button)
+            .on_hover(move |now| {
+                if now {
+                    passed.update(|passed| passed.push(name));
+                }
+            }),
+        ))
+    };
+    Ok(box_item(Container::new(
+        LayoutStyle::new().flex_column(),
+        vec![
+            row("Top")?,
+            row("Middle")?,
+            row("Bottom")?,
+            label(move || format!("Passed {}", passed.get().join(", "))),
+        ],
+    )?))
+}
+
+#[test]
+fn hovering_toward_a_node_crosses_what_lies_between_and_stops_where_it_says() {
+    let named = |name: &str| by_role(Role::Button).named(name);
+    let mut play = Play::mount(&entry(stacked)).unwrap();
+    play.hover_toward(named("Top"), named("Bottom"), named("Bottom"))
+        .unwrap();
+    play.expect_text("Passed Top, Middle, Bottom").unwrap();
+    play.hover_toward(named("Bottom"), named("Top"), named("Middle"))
+        .unwrap();
+    play.expect_text("Passed Top, Middle, Bottom, Middle")
+        .unwrap();
+    let error = play
+        .hover_toward(named("Middle"), named("Bottom"), named("Top"))
+        .unwrap_err();
+    assert!(error.message.contains("never crosses"), "{error}");
+}

@@ -272,7 +272,7 @@ scope in a `[play]` zone, and an `Ok(())` is added at its end.
 
 | Does | Steps |
 | --- | --- |
-| Acts | `click`, `double_click`, `click_with`, `click_outside`, `secondary_click`, `long_press`, `hover`, `drag`, `fling`, `type_text`, `press`, `press_with`, `tab`, `tab_back` |
+| Acts | `click`, `double_click`, `click_with`, `click_outside`, `secondary_click`, `long_press`, `hover`, `hover_toward`, `drag`, `fling`, `type_text`, `press`, `press_with`, `tab`, `tab_back` |
 | Waits | `settle`, `advance`, `finish_tasks` |
 | Asserts | `expect`, `expect_absent`, `expect_text`, `expect_no_text`, `expect_focused`, `expect_cursor`, `expect_toggled`, `expect_expanded`, `expect_checked`, `expect_described`, `expect_inside`, `expect_busy`, `expect_current`, `expect_value`, `expect_action`, `expect_followed`, `expect_accessible` |
 
@@ -299,6 +299,21 @@ A stroke takes the time a hand would. `drag` moves the pointer at a steady `DRAG
 lands what it moves where it was let go, and `fling` at `FLING_SPEED`, a throw that carries a panel or a list on.
 The canvas's clock moves with each step of the stroke, so whatever reads a gesture's speed sees that pace;
 a wait the stroke brings due runs at the next `advance`, as every other wait does.
+
+`hover` lands the pointer on the middle of its target, as a hand that jumps there. `hover_toward(from, toward, on)`
+moves it the way a hand heads somewhere: from the middle of `from` along the straight line toward the middle of
+`toward`, at `DRAG_SPEED`, stopping on `on`, midway along the stretch of the line over it, so whatever reads where the
+pointer is heading sees it on its way. `on` is `toward` itself for a pointer that arrives, and the step fails where the
+line never crosses `on`. A submenu that should stay while the pointer crosses the rows between its branch and it, and
+go once the pointer stops on one of them, reads:
+
+```rust
+let hover = canvas.canvas().with_entered(HoverTokens::current);
+canvas.hover_toward(theme.clone(), dark.clone(), zoom.clone())?;
+canvas.expect_expanded(theme.clone(), true)?;
+canvas.advance(hover.close_delay())?;
+canvas.expect_expanded(theme, false)?;
+```
 
 `secondary_click` and `long_press` ask for a context menu, as a mouse and a finger do. `long_press` lands a finger on
 its target, holds it still for the canvas theme's `motion_long_press` on the canvas's clock and lifts it, so

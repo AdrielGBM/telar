@@ -1,4 +1,5 @@
 [logic]
+use crate::HoverTokens;
 use crate::shared::{PictureProps, picture};
 use telar::preview::by_role;
 use telar::{AnchorAlign, Key, NamedKey, Role, Side};
@@ -93,6 +94,9 @@ menu
 [play]
 let view = by_role(Role::Button).named("View");
 let theme = by_role(Role::MenuItem).containing("Theme");
+let zoom = by_role(Role::MenuItem).named("Zoom");
+let dark = by_role(Role::MenuItemRadio).containing("Dark");
+let hover = canvas.canvas().with_entered(HoverTokens::current);
 canvas.tab()?;
 canvas.press(Key::Named(NamedKey::ArrowDown))?;
 canvas.expect_expanded(theme.clone(), false)?;
@@ -106,13 +110,30 @@ canvas.expect_absent(by_role(Role::MenuItemRadio))?;
 canvas.expect_focused(view.clone())?;
 canvas.click(view.clone())?;
 canvas.hover(theme.clone())?;
+canvas.expect_expanded(theme.clone(), false)?;
+canvas.advance(hover.submenu_delay())?;
 canvas.expect_expanded(theme.clone(), true)?;
-canvas.expect_toggled(by_role(Role::MenuItemRadio).containing("Dark"), true)?;
+canvas.expect_toggled(dark.clone(), true)?;
 canvas.click(by_role(Role::MenuItemRadio).containing("Light"))?;
 canvas.expect_absent(by_role(Role::MenuItemRadio))?;
 canvas.click(view)?;
-canvas.hover(theme)?;
+canvas.hover(theme.clone())?;
+canvas.advance(hover.submenu_delay())?;
 canvas.expect_toggled(by_role(Role::MenuItemRadio).containing("Light"), true)?;
+canvas.hover_toward(theme.clone(), dark.clone(), zoom.clone())?;
+canvas.expect_expanded(theme.clone(), true)?;
+canvas.hover_toward(theme.clone(), dark.clone(), dark.clone())?;
+canvas.advance(hover.close_delay())?;
+canvas.expect_expanded(theme.clone(), true)?;
+canvas.hover_toward(theme.clone(), dark, zoom.clone())?;
+canvas.advance(hover.close_delay())?;
+canvas.expect_expanded(theme.clone(), false)?;
+canvas.advance(hover.submenu_delay())?;
+canvas.expect_expanded(zoom.clone(), true)?;
+canvas.hover(theme.clone())?;
+canvas.expect_expanded(zoom, false)?;
+canvas.advance(hover.submenu_delay())?;
+canvas.expect_expanded(theme, true)?;
 
 [preview "A submenu under an if" args(sharing:false) layout:padded tags:[stateful]]
 col gap:12 align:start

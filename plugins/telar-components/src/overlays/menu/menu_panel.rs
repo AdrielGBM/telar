@@ -5,6 +5,7 @@
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::rc::Rc;
+use std::time::Duration;
 
 use telar::{
     Accessible, AlignItems, AnchorAlign, Anchored, Binding, Border, Children, Color, ConsumedKeys,
@@ -27,7 +28,7 @@ use crate::shared::collection::{CollectionState, Ends, Mode};
 use crate::shared::declared_rows::{
     DeclaredRow, Row, RowCollection, RowId, RowKind, Rows, ShownRow, Unkeyed,
 };
-use crate::shared::hover::{HoverGroup, HoverIntent};
+use crate::shared::hover::{HoverGroup, HoverIntent, HoverTokens};
 use crate::shared::popup;
 use crate::shared::rows::{RowKey, RowPlaces, cursor_ring};
 use crate::shared::search::{self, Searched, Searching};
@@ -134,7 +135,7 @@ struct Panel<K: RowKey> {
     led: Memo<bool>,
     /// The panel itself, once it is built: what a submenu it opens is placed against.
     host: RefCell<Option<Host>>,
-    /// Its rows, each a neighbour of the others: a branch opens the moment the pointer reaches it, and no row takes over from a submenu while the pointer heads into it.
+    /// Its rows, each a neighbour of the others: a row takes the cursor the moment the pointer reaches it, and no row takes over from a submenu while the pointer heads into it.
     hover: Rc<HoverGroup>,
 }
 
@@ -786,7 +787,7 @@ impl<K: RowKey> Menu<K> {
             let (menu, id, node, level) = (self.clone(), id.clone(), node.clone(), panel.level);
             HoverIntent::new(
                 panel.hover.clone(),
-                None,
+                |_: &HoverTokens| Duration::ZERO,
                 move || node.get(),
                 move || menu.submenu_of(level, &id),
             )
@@ -805,12 +806,30 @@ impl<K: RowKey> Menu<K> {
                     focus::pointer_took_over();
                     menu.state.put_cursor(&id);
                     // A submenu on a sheet would cover the row the pointer rests on, so there a branch opens only as it is pressed.
-                    if menu.presentation() == Presentation::Beside {
-                        menu.state.open_branch(level, &id);
+                    if menu.presentation() != Presentation::Beside {
+                        return;
+                    }
+                    match branch {
+                        true => menu.state.shut_others_from(level, &id),
+                        false => menu.state.open_branch(level, &id),
                     }
                 });
             }
         });
+        if branch {
+            let lingered = pointer.held_for(rested, HoverTokens::submenu_delay);
+            let (menu, id, level) = (self.clone(), id.clone(), panel.level);
+            effect(move || {
+                if !lingered.get() {
+                    return;
+                }
+                untrack(|| {
+                    if menu.state.is_cursor(&id) && menu.presentation() == Presentation::Beside {
+                        menu.state.open_branch(level, &id);
+                    }
+                });
+            });
+        }
         let press = {
             let (menu, id, level) = (self.clone(), id.clone(), panel.level);
             move || menu.commit(level, &id)
@@ -1325,7 +1344,7 @@ pub struct SubmenuProps<K: RowKey, N: Clone + 'static = Unkeyed> {
     pub children: Rows<K>,
 }
 
-/// A row that opens another panel beside it: pointed at, pressed, or reached with the rightward arrow, Enter or Space; and shut again with the leftward arrow or Escape. The pointer crossing the rows between it and its panel on the way in leaves the panel open, as [`HoverTokens::close_delay`](crate::HoverTokens::close_delay) times it; a row it stops on takes over once that is over. Belongs inside a `menu`, a `context_menu` or a `command_menu`, which lists it from its props and draws it, so it is never built where it is written, and it does not compile anywhere else.
+/// A row that opens another panel beside it: pointed at for [`HoverTokens::submenu_delay`](crate::HoverTokens::submenu_delay), pressed, or reached with the rightward arrow, Enter or Space; and shut again with the leftward arrow or Escape. The pointer crossing the rows between it and its panel on the way in leaves the panel open, as [`HoverTokens::close_delay`](crate::HoverTokens::close_delay) times it; a row it stops on takes over once that is over. Belongs inside a `menu`, a `context_menu` or a `command_menu`, which lists it from its props and draws it, so it is never built where it is written, and it does not compile anywhere else.
 pub fn submenu<K: RowKey, N: Clone + 'static>(
     _: SubmenuProps<K, N>,
 ) -> Result<DeclaredRow, LayoutError> {

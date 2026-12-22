@@ -269,9 +269,9 @@ fn the_leftward_arrow_does_nothing_on_the_first_panel() {
     assert!(said.borrow().is_empty());
 }
 
-/// **A submenu opens by being pointed at, and closes when the pointer moves to another row.**
+/// **A submenu opens by being pointed at, once the pointer rests on its row, and closes when the pointer moves to another row.**
 ///
-/// The two halves are one behavior: what makes hovering back and forth across a list of submenus show one at a time is that an ordinary row closes whatever was open. Opening on the press alone made somebody click twice to reach a row they could already see the way to.
+/// The two halves are one behavior: what makes hovering back and forth across a list of submenus show one at a time is that an ordinary row closes whatever was open. Opening on the press alone made somebody click twice to reach a row they could already see the way to; opening the moment the pointer arrived flashed every submenu a pointer passed on its way down.
 #[test]
 fn pointing_at_a_submenu_opens_it() {
     let (mut tree, _said) = opened();
@@ -282,6 +282,9 @@ fn pointing_at_a_submenu_opens_it() {
 
     let (x, y) = center(drawn(Role::MenuItem)[2]);
     route(&mut tree, &moved(x, y));
+    settle(&tree);
+    assert!(!shows(&tree, "hondo"), "the pointer only arrived");
+    telar::testing::advance_time(crate::HoverTokens::current().submenu_delay());
     settle(&tree);
     assert!(shows(&tree, "hondo"), "el submenú no se abrió al apuntarlo");
 
