@@ -117,7 +117,7 @@ let node: RwSignal<Option<NodeId>> = signal(None);
 let note: RwSignal<Option<NodeId>> = signal(None);
 let set = {
     let (children, member, unavailable, label) = (
-        props.children.clone(),
+        FieldMember::slot(&props.children),
         member.clone(),
         Rc::clone(&unavailable),
         props.label.clone(),

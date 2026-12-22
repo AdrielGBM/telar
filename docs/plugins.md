@@ -461,6 +461,25 @@ of options, the chosen row heard as the current one of its set (see
 [Rows that open what a trigger shows](accessibility.md#rows-that-open-what-a-trigger-shows)). Content shown
 in an overlay is built outside the membership, so a button among a menu's rows opens nothing of the menu's.
 
+What a member holds in slots of its own is no member of the trigger: it builds each slot through
+`TriggerMember::slot`, as `button` builds its `leading` and `trailing`, `tag` its `action` and a `list` the leading,
+trailing and action of each row, so a remove button in a tag's `action` runs its own press alone, opens nothing and
+draws no caret or chevron of the trigger's:
+
+```rsx
+[logic]
+let leading = TriggerMember::slot(&props.leading);
+
+[view]
+row role:button focus_id:held on_press:press
+    children leading
+    text "{$props.label}"
+```
+
+`slot` builds the recipe through `Children::without_membership`, the kernel's one way for a member to build what it
+holds outside the group it joined while every other membership and context stays in force: a member of a group of a
+plugin's own builds its slots with `props.leading.without_membership::<MyGroup>()`.
+
 ### Controls in a field or a field group
 
 `telar-components`' `field` wraps one control and `field_group` holds a set of them under a legend; neither names a
@@ -503,9 +522,12 @@ says whether there is a field to take it, or the control sizes itself. What a co
 keeps under it of its own, as `text_input`'s count of what was typed, goes to the field with `ends_line_with` as a
 `Children` recipe the field builds at the end of the line under the control; the description and errors grow in that
 line and wrap in the room it leaves them, so neither side is measured to place the other. Both are withdrawn when the
-control is cleaned up, as `label_starts_at` is. A control made of other controls builds its parts with
-`FieldMember::build_parts`, so it takes what the field says once, for the whole of it, and no part is announced
-invalid beside it. A member of a group is disabled while the group is, as well as while it
+control is cleaned up, as `label_starts_at` is. What a control holds in slots of its own, a button in its
+`trailing`, a tag in its `label_note`, a checkbox in a text input's `footer`, and the controls a control made of
+other controls is built from, a color picker's hex field, are built through `FieldMember::slot`, outside the field:
+the control takes what the field says once, for the whole of it, so no control there is announced invalid or
+required beside it, described by the field, or tells the field what it holds; the group around it still disables
+them. A member of a group is disabled while the group is, as well as while it
 is itself, and a group inside a member of a disabled group is disabled with it. The group's own description and
 error describe the group, which a reader enters hearing its name, and a required group says so first in that
 description rather than as a state, which only a control has. A control that is a group of controls itself, as

@@ -337,10 +337,13 @@ let clear = props.on_clear.clone().map(|on_clear| {
 let leads = props.leading.is_handed();
 let trails = props.trailing.is_handed() || clear.is_some();
 let slotted = leads || trails;
-let trailing = match trails {
+let leading = FieldMember::slot(&props.leading);
+let trailing = FieldMember::slot(&match trails {
     true => trailing_with_clear(props.trailing.clone(), clear.clone(), value.clone(), line),
     false => Children::default(),
-};
+});
+let header = FieldMember::slot(&props.header);
+let footer = FieldMember::slot(&props.footer);
 let keys = match &clear {
     Some(clear) => Some(escape_clears(
         props.on_key.clone(),
@@ -429,7 +432,7 @@ captioned size:size label:caption placement:(props.label_placement) note:(props.
     view frame
 
 [view "frame"]
-input_frame size:size leading:(props.leading.clone()) trailing:(trailing.clone()) header:(props.header.clone()) footer:(props.footer.clone())
+input_frame size:size leading:(leading.clone()) trailing:(trailing.clone()) header:(header.clone()) footer:(footer.clone())
         focus:line lines:frame_lines
         disabled:(disabled()) invalid:(invalid()) preferred_width:frame_width style:props.style
     if multiline

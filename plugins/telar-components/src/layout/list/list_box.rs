@@ -829,7 +829,7 @@ impl<K: RowKey> Options<K> {
                 self,
                 &id,
                 action_box,
-                action.build_with_membership(ControlPartContext)?,
+                TriggerMember::slot(&action).build_with_membership(ControlPartContext)?,
                 move || cursor_ring(&tone),
             )?;
             cells.push(box_item(cell));
@@ -909,7 +909,8 @@ impl<K: RowKey> Options<K> {
                 .align_items(AlignItems::CENTER)
                 .justify_content(JustifyContent::CENTER)
         };
-        let leading = Container::new(column(), leading.build()?)?.styled_by(column);
+        let leading =
+            Container::new(column(), TriggerMember::slot(&leading).build()?)?.styled_by(column);
         let layout = LayoutStyle::new()
             .flex_grow(1.0)
             .flex_shrink(1.0)
@@ -955,7 +956,7 @@ impl<K: RowKey> Options<K> {
                 },
             )?));
         }
-        drawn.extend(trailing.build()?);
+        drawn.extend(TriggerMember::slot(&trailing).build()?);
         if let Host::List(opener) = &self.host
             && opener.caret()
         {

@@ -255,12 +255,14 @@ let (value, range) = match held {
     Held::Range(range) => (None, Some(range)),
 };
 let frame: RwSignal<Option<NodeId>> = signal(None);
+let leading = FieldMember::slot(&props.leading);
+let trailing = FieldMember::slot(&props.trailing);
 
 [view]
 captioned size:size label:caption placement:(props.label_placement) note:(props.label_note.clone()) note_id:note required:caption_mark preferred_width:caption_width
     col node_id:frame
         input_frame size:size focus:ringed disabled:(unavailable()) invalid:(invalid())
-                preferred_width:frame_width style:props.style leading:(props.leading.clone())
+                preferred_width:frame_width style:props.style leading:(leading.clone())
             if range.is_some()
                 row role:namedgroup a11y_label:(props.label.get()) align:center grow:1 min_width:0
                         gap:(shared::gap_xs(size)) font_size:(size.text_scale())em
@@ -276,7 +278,7 @@ captioned size:size label:caption placement:(props.label_placement) note:(props.
                         date_parts label:(date_label(at)) parts:date algorithm:algorithm around:(Rc::clone(&around))
                                 walk:(Rc::clone(&walk)) invalid:(field_invalid() || fails_at(at)) described:(described()) size:size
                                 described_by:(note.get()) required:(required()) tone:(props.tone.get())
-            children props.trailing slot:"trailing"
+            children trailing slot:"trailing"
             popover slot:"trailing" control:open label:(props.label.clone()) size:size align:(AnchorAlign::Center) anchor:frame
                 button slot:"trigger" icon:Mark::Calendar label:(strings::text(strings::CHOOSE_DATE)) variant:ghost tone:ink size:size
                         disabled:(unavailable())

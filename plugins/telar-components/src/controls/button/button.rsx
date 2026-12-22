@@ -45,7 +45,7 @@ pub struct ButtonTokens {
 ///
 /// Inside a group that joins controls into one shape, one that makes it a member through a [`JoinedContext`], it is one of the group's members: square on the sides that meet a neighbor, with no frame of its own on the side that meets the one before it.
 ///
-/// In the `trigger` slot of a component, a [`menu`](crate::menu), a [`popover`](crate::popover), a [`dialog`](crate::dialog) or a [`collapsible`](crate::collapsible) among them, it joins it as every control there does ([`TriggerMember`]): a press opens and shuts what the component shows, before its own `on_press` runs, and a reader hears it expanded while that is open and pointing at it; under an overlay, as a button that opens a menu or a dialog. Under a menu it also opens on the downward arrow and draws the mark that says it drops something, unless it is drawn as an icon. Under a collapsible it draws the [`disclosure_chevron`](crate::disclosure_chevron) after what it holds, down while what it shows is shut and up while it is open, unless it is drawn as an icon, and it is disabled while the collapsible is, in addition to while it is itself.
+/// In the `trigger` slot of a component, a [`menu`](crate::menu), a [`popover`](crate::popover), a [`dialog`](crate::dialog) or a [`collapsible`](crate::collapsible) among them, it joins it as every control there does ([`TriggerMember`]): a press opens and shuts what the component shows, before its own `on_press` runs, and a reader hears it expanded while that is open and pointing at it; under an overlay, as a button that opens a menu or a dialog. Under a menu it also opens on the downward arrow and draws the mark that says it drops something, unless it is drawn as an icon. Under a collapsible it draws the [`disclosure_chevron`](crate::disclosure_chevron) after what it holds, down while what it shows is shut and up while it is open, unless it is drawn as an icon, and it is disabled while the collapsible is, in addition to while it is itself. What its `leading` and `trailing` hold is no part of the trigger ([`TriggerMember::slot`]): a control there opens nothing.
 ///
 /// Set at the edge of a framed box, one that makes it a member through a [`FramedContext`] as a text input's `leading` and `trailing` do, its corners are concentric with the frame's: rounded to the frame's radius less the space between them, in place of its own.
 pub struct Props {
@@ -61,7 +61,7 @@ pub struct Props {
     /// What the button's color says: a named tone, or a color of the caller's (`tone:$theme.brand`, `tone:#ff8800`), from which every state and the ink are worked out alike. `ink` is the ink of the text around it, for a button that reads as part of what it sits in, as a toolbar's do.
     #[props(into, default)]
     pub tone: Reactive<Tone>,
-    /// How large the button is drawn: its height, padding, gaps and label, as [`ControlSize`] works them out. A small one drawn as an icon is the smallest pointer target, so it fits a tag's `action` without making the tag taller.
+    /// How large the button is drawn: its height, padding, gaps and label, and the marks after the label (the caret, the disclosure chevron, the arrow of a link that leaves the application), as [`ControlSize`] works them out. A small one drawn as an icon is the smallest pointer target, so it fits a tag's `action` without making the tag taller.
     #[props(default)]
     pub size: ControlSize,
     /// How the button carries its color.
@@ -107,6 +107,8 @@ let drawn = matches!(icon, Some(Picture::Drawn(_)));
 let toggle = shared::toggle_state(&props.selected, &props.on_toggle);
 let held: RwSignal<Option<FocusId>> = signal(None);
 let opener = TriggerMember::find();
+let leading = TriggerMember::slot(&props.leading);
+let trailing = TriggerMember::slot(&props.trailing);
 opener.claim(held);
 let unavailable = opener.disabled(props.disabled.clone());
 let item = use_membership::<ItemCursor>().map(|toolbar| {
@@ -224,15 +226,15 @@ tooltip text:hint shortcut:props.shortcut names_trigger size:size
         if $props.loading
             spinner label:(strings::text(strings::LOADING)) label_hidden size:size a11y:hidden
         else
-            children props.leading
+            children leading
         if let Some(icon) = icon.clone()
             picture icon:icon size:size
         else
             text "{$props.label}"
-        children props.trailing
+        children trailing
         if leaves() && !square
-            glyph shape:Mark::External
+            glyph shape:Mark::External size:size
         if caret
-            glyph shape:Mark::ChevronDown
+            glyph shape:Mark::ChevronDown size:size
         if chevron
             disclosure_chevron open:(opener.is_open()) size:size

@@ -20,7 +20,7 @@ use crate::layout_item::{Child, LayoutItem, build_owned, make_child};
 ///
 /// Handed the recipe instead, the parent builds its context first and then runs the recipe inside it, so a child reaches the parent through [`use_context`](crate::use_context) rather than through props threaded down by hand. The recipe is `Fn`, not `FnOnce`, for a second reason that is not theoretical: a dropdown rebuilds its rows every time the panel opens, so the children have to be makeable more than once.
 ///
-/// A group whose children claim a place in it, as a toolbar's items do, provides a [`Membership`] with [`build_with_membership`](Self::build_with_membership) instead, which each reads with [`use_membership`].
+/// A group whose children claim a place in it, as a toolbar's items do, provides a [`Membership`] with [`build_with_membership`](Self::build_with_membership) instead, which each reads with [`use_membership`], and a member builds what its own slots hold with [`without_membership`](Self::without_membership), outside the group it joined.
 ///
 /// The children see whatever is in force where the recipe runs — a [`provide_theme`](crate::provide_theme) scope, a context, anything an owner above provides — exactly as a child written inline there would. That is why a `children` placeholder builds its recipe where it stands rather than once up front.
 ///
@@ -74,6 +74,22 @@ impl Children {
         membership: T,
     ) -> Result<Vec<Box<dyn LayoutItem>>, LayoutError> {
         within(Memberships::current().with(membership), || self.build())
+    }
+
+    /// The same recipe, built where no membership of type `T` is in force while every other membership and every context still is: what a member of a group builds the content of its own slots with, so a control a caller sets there is no member of that group too.
+    ///
+    /// A recipe not handed stays one not handed, and where no membership of type `T` is in force the recipe builds as it would anywhere.
+    pub fn without_membership<T: Membership>(&self) -> Self {
+        let Some(recipe) = self.0.clone() else {
+            return Self(None);
+        };
+        Self::new(move || {
+            let memberships = Memberships::current();
+            match memberships.get::<T>() {
+                Some(_) => within(memberships.without::<T>(), || recipe()),
+                None => recipe(),
+            }
+        })
     }
 }
 
@@ -214,7 +230,7 @@ impl<T: Provided<Kind = AsContext> + Clone> Context for T {}
 
 /// A context that says which group a box belongs to — a toolbar, a row of joined controls — rather than what it is drawn or run with.
 ///
-/// Provided with [`Children::build_with_membership`] and read with [`use_membership`]. It differs from an ordinary [`Context`] in one place: content drawn apart from where it is declared, an overlay's or a fixed layer's, is built where no membership is in force, so a menu, a popover, a dialog or a tooltip opened from a toolbar button, and a layer declared inside a toolbar, hold controls that are not members of that toolbar, while the theme, the locale and every ordinary context still reach them.
+/// Provided with [`Children::build_with_membership`] and read with [`use_membership`]. It differs from an ordinary [`Context`] in one place: content drawn apart from where it is declared, an overlay's or a fixed layer's, is built where no membership is in force, so a menu, a popover, a dialog or a tooltip opened from a toolbar button, and a layer declared inside a toolbar, hold controls that are not members of that toolbar, while the theme, the locale and every ordinary context still reach them. What a member holds in slots of its own is built outside the one group it joined, through [`Children::without_membership`], so a control a caller sets there is no second member of that group.
 ///
 /// Derived with `#[derive(Membership)]` on a `Clone` type, or written as the [`Provided`] impl that derive writes. A [`Context`] is no membership, so providing or reading one as a membership does not compile:
 ///
@@ -264,6 +280,12 @@ impl Memberships {
     fn with<T: Membership>(self, membership: T) -> Self {
         let mut held = (*self.0).clone();
         held.insert(TypeId::of::<T>(), Rc::new(membership));
+        Self(Rc::new(held))
+    }
+
+    fn without<T: Membership>(self) -> Self {
+        let mut held = (*self.0).clone();
+        held.remove(&TypeId::of::<T>());
         Self(Rc::new(held))
     }
 

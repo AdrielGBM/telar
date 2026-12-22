@@ -39,6 +39,7 @@ pub(crate) struct Props {
 }
 
 let opener = TriggerMember::find();
+let leading = TriggerMember::slot(&props.leading);
 assert!(
     opener.opens(),
     "an accordion item's header is built as its collapsible's trigger"
@@ -74,7 +75,7 @@ col role:(Role::Heading(props.heading_level)) stroke:(shared::border()) stroke_t
             font_size:(size.text_scale())em color:(if unavailable() { shared::muted() } else { $text.ink }) surface:props.style
         if props.leading.is_handed()
             row shrink:0 min_height:1lh align:center
-                children props.leading
+                children leading
         col grow:1 shrink:1 min_width:0 gap:(shared::gap_xs(size))
             text "{$props.title}" font_weight:$theme.font_weight_strong underline:(hovered.get() && !unavailable())
             if let Some(description) = $props.description

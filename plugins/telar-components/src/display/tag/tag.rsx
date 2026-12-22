@@ -25,7 +25,7 @@ pub struct TagTokens {
 
 /// A short label for a status ("Saved"), a category ("Beta"), a value the user removes ("Logo ×") or a filter they select, at a caption's share of the text around it.
 ///
-/// What it does follows from the props it is handed: none of them is static text, neither a control nor a Tab stop; `selected` or `on_toggle` makes the tag a filter, a toggle button, as `checkbox` takes them; a control in `action` is the caller's to act on the tag with, at its end. A filter with an action is a toggle with that control beside it, inside one tag. Set in the `trigger` slot of a [`menu`](crate::menu), a [`popover`](crate::popover) or another component that opens something, it joins it as every control there does ([`TriggerMember`]): a button that a press, Enter or Space opens and shuts what the component shows with, heard expanded while that is open and pointing at it, as a button that opens a menu or a dialog. A press there does nothing else: a filter flips no state of its own and is heard as no toggle, drawn selected while `selected` reads true, as what the component shows sets it, the filter a menu of choices opens from; `on_toggle` there is refused as the tag builds. Under a menu it also opens on the downward arrow and draws the mark that says it drops something after what it holds, and under a [`collapsible`](crate::collapsible) the [`disclosure_chevron`](crate::disclosure_chevron), each at its words' caption scale, as the tick of a filter is. A counter names itself through `a11y_label` on the call: `tag label:"3" a11y_label:"3 unread comments"`.
+/// What it does follows from the props it is handed: none of them is static text, neither a control nor a Tab stop; `selected` or `on_toggle` makes the tag a filter, a toggle button, as `checkbox` takes them; a control in `action` is the caller's to act on the tag with, at its end. A filter with an action is a toggle with that control beside it, inside one tag. Set in the `trigger` slot of a [`menu`](crate::menu), a [`popover`](crate::popover) or another component that opens something, it joins it as every control there does ([`TriggerMember`]): a button that a press, Enter or Space opens and shuts what the component shows with, heard expanded while that is open and pointing at it, as a button that opens a menu or a dialog. A press there does nothing else: a filter flips no state of its own and is heard as no toggle, drawn selected while `selected` reads true, as what the component shows sets it, the filter a menu of choices opens from; `on_toggle` there is refused as the tag builds. What its `leading`, `trailing` and `action` hold is no part of the trigger ([`TriggerMember::slot`]): a remove button in `action` removes and opens nothing. Under a menu it also opens on the downward arrow and draws the mark that says it drops something after what it holds, and under a [`collapsible`](crate::collapsible) the [`disclosure_chevron`](crate::disclosure_chevron), each at its words' caption scale, as the tick of a filter is. A counter names itself through `a11y_label` on the call: `tag label:"3" a11y_label:"3 unread comments"`.
 ///
 /// A filter's toggle, and a tag in a trigger, answers the pointer in every variant: a filled tag steps its fill away from its ink, a soft or outline one deepens a wash of its color, and a ghost one shows the theme's wash. A static tag never reacts to the pointer.
 ///
@@ -97,6 +97,9 @@ let filter = shared::toggle_state(&props.selected, &props.on_toggle);
 let toggle = filter.clone().filter(|_| !opener.opens());
 let pressable = filter.is_some() || opener.opens();
 let held: RwSignal<Option<FocusId>> = signal(None);
+let leading = TriggerMember::slot(&props.leading);
+let trailing = TriggerMember::slot(&props.trailing);
+let action = TriggerMember::slot(&props.action);
 opener.claim(held);
 let size = props.size;
 let on_toggle = props.on_toggle.clone();
@@ -192,13 +195,13 @@ row align:stretch font_size:(size.text_scale() * shared::CAPTION_RATIO)em text_w
         if let Some(selected) = filter.clone()
             row shown:$selected
                 glyph shape:Mark::Check size:size beside:MarkBeside::Caption
-        children props.leading
+        children leading
         text "{$props.label}"
-        children props.trailing
+        children trailing
         if caret
             glyph shape:Mark::ChevronDown size:size beside:MarkBeside::Caption
         if chevron
             disclosure_chevron open:(opener.is_open()) size:size beside:MarkBeside::Caption
     // The ink is declared on each part rather than on the tag, so every part reads the ink of the place the tag sits in rather than the one it works out from it.
     row align:center pad_end:(action_end()) color:(ink($text.ink))
-        children props.action member_of:own_frame
+        children action member_of:own_frame

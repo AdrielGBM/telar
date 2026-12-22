@@ -160,6 +160,8 @@ let caption = match props.label_hidden {
     false => props.label.clone(),
 };
 let frame: RwSignal<Option<NodeId>> = signal(None);
+let leading = FieldMember::slot(&props.leading);
+let trailing = FieldMember::slot(&props.trailing);
 
 [view]
 captioned size:size label:caption placement:(props.label_placement) note:(props.label_note.clone()) note_id:note required:caption_mark preferred_width:caption_width
@@ -167,7 +169,7 @@ captioned size:size label:caption placement:(props.label_placement) note:(props.
         input_frame size:size focus:held disabled:(unavailable()) invalid:(invalid())
                 preferred_width:frame_width style:props.style
             row slot:"leading" align:center gap:(shared::gap_sm(size))
-                children props.leading
+                children leading
                 children swatch
             row align:center grow:1 min_width:0 font_size:(size.text_scale())em
                 text "#" color:(shared::muted()) a11y:hidden
@@ -177,7 +179,7 @@ captioned size:size label:caption placement:(props.label_placement) note:(props.
                         on_submit:(Some(submit.clone())) on_cancel:(Some(cancel.clone())) on_key:(Some(keys))
                         accent:(props.tone.get().color(telar::use_theme_tokens().ink()))
                         described:(described()) described_by:(note.get()) invalid:(invalid()) required:(required())
-            children props.trailing slot:"trailing"
+            children trailing slot:"trailing"
             popover slot:"trailing" control:open label:(props.label.clone()) size:size align:(AnchorAlign::Center) anchor:frame
                 button slot:"trigger" icon:Mark::ChevronDown label:(strings::text(strings::CHOOSE_COLOR)) variant:ghost tone:ink size:size
                         disabled:(unavailable())

@@ -4,7 +4,7 @@ use std::rc::Rc;
 
 use telar::focus::{self, FocusId};
 use telar::{
-    Binding, ConsumedKeys, HasPopup, Key, Membership, Reactive, RwSignal, effect, signal,
+    Binding, Children, ConsumedKeys, HasPopup, Key, Membership, Reactive, RwSignal, effect, signal,
     use_membership,
 };
 
@@ -108,6 +108,7 @@ impl TriggerContext {
 /// - **Disabled.** The control is unavailable while the component says so, in addition to while it says so itself ([`disabled`](Self::disabled)).
 /// - **Keys.** A control that holds focus of its own hands what the component shows the keys it is sent ([`on_key`](Self::on_key)) and keeps the ones it asks for ([`consumes`](Self::consumes)), so a menu opens on the downward arrow.
 /// - **Marked.** [`caret`](Self::caret) says whether the control draws the mark that says it drops something under it, and [`discloses`](Self::discloses) whether it draws the disclosure chevron that says it shows something in place.
+/// - **Holding.** What the control holds in slots of its own, an icon before its words or a remove button in a tag's `action`, is built through [`slot`](Self::slot), outside the trigger: a control set there opens nothing and draws no mark of the trigger's, and its press is its own alone.
 ///
 /// Outside a `trigger` slot it reads as a control standing alone: it [`opens`](Self::opens) nothing, a claim and a press do nothing, it is disabled only by itself, never open, and has no keys, caret or chevron of a trigger. Content shown in an overlay is built where no trigger is in force, so a button among a menu's rows opens nothing of the menu's.
 #[derive(Clone)]
@@ -193,6 +194,11 @@ impl TriggerMember {
     /// Whether the control shows and hides what it opens in place, pushing what follows, as in a collapsible's trigger, and so draws the [`disclosure_chevron`](crate::disclosure_chevron) after itself, pointing as [`is_open`](Self::is_open) says.
     pub fn discloses(&self) -> bool {
         self.marked() == Some(Marked::Chevron)
+    }
+
+    /// What a control in a `trigger` slot holds in `content`, one of its own slots, built where the trigger is not in force, so a control the caller sets there is no second control that opens what the component shows. The same recipe outside a `trigger` slot.
+    pub fn slot(content: &Children) -> Children {
+        content.without_membership::<TriggerContext>()
     }
 
     fn marked(&self) -> Option<Marked> {

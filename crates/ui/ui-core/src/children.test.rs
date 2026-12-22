@@ -266,6 +266,44 @@ fn a_membership_reaches_what_its_group_builds_and_a_nested_group_shadows_only_it
     );
 }
 
+/// What a member holds in a slot of its own leaves the group it joined, while every other membership and context still reaches it.
+#[test]
+fn a_recipe_without_a_membership_leaves_only_that_group() {
+    reset_layout_runtime();
+    let seen = Rc::new(RefCell::new(Vec::new()));
+    let slot = {
+        let seen = seen.clone();
+        Children::new(move || {
+            seen.borrow_mut().push((
+                use_membership::<Toolbar>().map(|m| m.0),
+                use_membership::<Joined>().map(|m| m.0),
+                use_context::<Menu>().map(|m| m.0),
+            ));
+            Ok(vec![box_item(Container::new(LayoutStyle::new(), vec![])?)])
+        })
+    };
+    let held = slot.without_membership::<Toolbar>();
+    assert!(held.is_handed());
+    assert!(
+        !Children::default()
+            .without_membership::<Toolbar>()
+            .is_handed()
+    );
+    let joined = Children::new(move || held.build_with_membership(Joined("pair")));
+    let member = Children::new(move || joined.build_with(Menu("edit")));
+
+    member.build_with_membership(Toolbar("bar")).unwrap();
+    member.build().unwrap();
+
+    assert_eq!(
+        *seen.borrow(),
+        vec![
+            (None, Some("pair"), Some("edit")),
+            (None, Some("pair"), Some("edit")),
+        ]
+    );
+}
+
 /// A template is built once for each value it is handed, each build seeing its own value and the context in force where it runs.
 #[test]
 fn a_template_builds_what_it_makes_of_each_value_it_is_handed() {

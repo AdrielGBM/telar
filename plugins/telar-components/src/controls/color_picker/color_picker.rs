@@ -318,7 +318,7 @@ pub fn color_picker(props: ColorPickerProps) -> Result<Box<dyn LayoutItem>, Layo
             Ok(rows)
         })
     };
-    let rows = FieldMember::build_parts(&parts)?;
+    let rows = FieldMember::slot(&parts).build()?;
 
     let width = move || ColorPickerTokens::current().width(size);
     let has_caption = !label_hidden;
@@ -865,8 +865,10 @@ fn hex_field(picker: &Picker, alpha: bool) -> Result<Box<dyn LayoutItem>, Layout
             .disabled(Reactive::of(move || disabled()))
             .build(),
     )?;
+    // A part stands outside any field, so it would take the width a lone field prefers: the picker shares its own width among its parts instead.
     telar::place_item(field.layout_node(), move |style| {
         style
+            .width(telar::SizeDimension::Auto)
             .flex_grow(1.0)
             .min_width(shared::measure(size, HEX_EMS))
     });
@@ -1053,6 +1055,7 @@ fn fields(picker: &Picker, alpha: bool) -> Result<Box<dyn LayoutItem>, LayoutErr
     )?;
     telar::place_item(chooser.layout_node(), move |style| {
         style
+            .width(telar::SizeDimension::Auto)
             .flex_basis(shared::measure(size, FORMAT_EMS))
             .flex_grow(1.0)
             .flex_shrink(0.0)

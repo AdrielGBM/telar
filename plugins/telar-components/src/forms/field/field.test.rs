@@ -290,3 +290,53 @@ fn several_errors_are_drawn_a_line_each_and_said_in_order() {
     assert!(lines(&tree).is_empty());
     assert!(!checkbox().invalid);
 }
+
+/// A control set in a slot of the field's control, a checkbox in a text input's `footer`, is no member of the field: the field describes, marks invalid and requires the text input alone.
+#[test]
+fn a_control_in_a_slot_of_the_field_s_control_is_no_member_of_the_field() {
+    crate::test_support::fresh_layout_runtime();
+    let footer = Children::one(|| {
+        checkbox(
+            CheckboxProps::props()
+                .label("Send on Enter")
+                .size(ControlSize::Small)
+                .build(),
+        )
+    });
+    let control = Children::one(move || {
+        crate::text_input(
+            crate::TextInputProps::props()
+                .label("Message")
+                .footer(footer.clone())
+                .build(),
+        )
+    });
+    let tree = telar::testing::scoped(|| {
+        let item = field(
+            FieldProps::props()
+                .description("Seen by everyone in the channel")
+                .error(vec![String::from("Too long")])
+                .required(true)
+                .children(control)
+                .build(),
+        )
+        .unwrap();
+        telar::testing::lay_out(item.layout_node(), 400.0, 300.0);
+        ComponentList::new(item)
+    });
+    let heard = heard(&tree);
+    let control = |role: Role| {
+        heard
+            .iter()
+            .find(|node| node.role == role)
+            .unwrap_or_else(|| panic!("the {role:?} is heard"))
+    };
+    let (message, checkbox) = (control(Role::TextInput), control(Role::CheckBox));
+    assert_eq!(
+        message.description.as_deref(),
+        Some("Seen by everyone in the channel Too long")
+    );
+    assert!(message.invalid && message.required);
+    assert_eq!(checkbox.description, None);
+    assert!(!checkbox.invalid && !checkbox.required);
+}

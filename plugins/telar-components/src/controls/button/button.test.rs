@@ -1052,6 +1052,68 @@ fn a_button_that_leaves_the_application_is_named_an_external_link_and_draws_an_a
     assert!(draws_a_mark(&tree), "an arrow follows the words");
 }
 
+const SIZES: [ControlSize; 3] = [ControlSize::Small, ControlSize::Regular, ControlSize::Large];
+
+/// The path the mark `shape` draws standing alone at `size`.
+fn lone_mark(shape: crate::Mark, size: ControlSize) -> std::sync::Arc<telar::PathData> {
+    let tree = mounted_item(move || {
+        shared::glyph(shared::GlyphProps::props().shape(shape).size(size).build()).unwrap()
+    });
+    drawn_paths(&tree).pop().expect("the mark is drawn")
+}
+
+fn mounted_item(item: impl FnOnce() -> Box<dyn LayoutItem>) -> Scoped<ComponentList> {
+    crate::test_support::fresh_layout_runtime();
+    telar::focus::clear();
+    centered(item)
+}
+
+fn drawn_paths(tree: &ComponentList) -> Vec<std::sync::Arc<telar::PathData>> {
+    tree.commands()
+        .iter()
+        .filter_map(|command| match command {
+            DrawCommand::Path { data, .. } => Some(data.clone()),
+            _ => None,
+        })
+        .collect()
+}
+
+/// The arrow after the words of a button that leaves the application is drawn at the button's size, as the words are.
+#[test]
+fn the_arrow_of_a_button_that_leaves_the_application_follows_its_size() {
+    for size in SIZES {
+        let alone = lone_mark(crate::Mark::External, size);
+        let tree = mounted(
+            ButtonProps::props()
+                .label("View the source")
+                .size(size)
+                .to(telar::external("https://example.com/telar"))
+                .build(),
+        );
+        assert_eq!(drawn_paths(&tree), [alone], "{size:?}");
+    }
+}
+
+/// In a menu's trigger the mark a button draws to say it drops the menu is drawn at the button's size, as the words are.
+#[test]
+fn the_caret_of_a_button_in_a_menu_s_trigger_follows_its_size() {
+    for size in SIZES {
+        let alone = lone_mark(crate::Mark::ChevronDown, size);
+        let tree = mounted_item(move || {
+            crate::menu(
+                crate::MenuProps::props()
+                    .trigger(telar::Children::one(move || {
+                        button(ButtonProps::props().label("Sort").size(size).build())
+                    }))
+                    .children(crate::test_support::menu_items(&["Name", "Date"]))
+                    .build(),
+            )
+            .unwrap()
+        });
+        assert_eq!(drawn_paths(&tree), [alone], "{size:?}");
+    }
+}
+
 #[test]
 fn a_button_that_goes_to_a_route_is_named_by_its_label_and_draws_no_arrow() {
     let tree = mounted(

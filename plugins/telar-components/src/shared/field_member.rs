@@ -1,6 +1,6 @@
 //! [`FieldMember`]: how a control reads the [`field`](crate::field) and the [`field_group`](crate::field_group) it stands in.
 
-use telar::{Children, LayoutError, LayoutItem, Reactive, use_membership};
+use telar::{Children, Reactive, use_membership};
 
 use crate::forms::field::context::{FieldContext, MissingValue, said_together};
 use crate::forms::field_group::context::FieldGroupContext;
@@ -12,6 +12,7 @@ use crate::strings;
 /// - **Invalid, required, described.** While the field shows any error the control is [`invalid`](Self::invalid): announced so, and drawn in the danger tone in whatever way fits it, never taking an `invalid` of its own. While the field is [`required`](Self::required) it is announced required, and its caption carries the [`caption_mark`](Self::caption_mark). Its [`description`](Self::description) is the field's description and then each error the field shows, said after its name, role and state; a control made of several says it is required first in that description instead, its [`group_description`](Self::group_description).
 /// - **Checked.** A control says when it holds nothing with [`missing_when`](Self::missing_when), something begun and not finished with [`unfinished_when`](Self::unfinished_when), and what else its own limits refuse with [`rejects`](Self::rejects); the field turns each into the error it shows.
 /// - **Laid out.** A control whose label sits beside it says where the label's words begin with [`label_starts_at`](Self::label_starts_at), one that takes a width of its own hands it over with [`prefers_width`](Self::prefers_width), and what it keeps under it goes to the end of the field's line with [`ends_line_with`](Self::ends_line_with). A caption beside the control says how far along the control stands with [`stands_after`](Self::stands_after), and lines up with every other caption of the group through [`lines_up_label`](Self::lines_up_label) and [`label_column`](Self::label_column).
+/// - **Holding.** What the control holds in slots of its own, a button in its `trailing` or a tag after its caption, and the controls it is made of, are built through [`slot`](Self::slot), outside the field: the control takes what the field says once, for the whole of it, so no control there is announced invalid beside it or tells the field what it holds. The group around it still disables them.
 ///
 /// Outside a field and a group it reads as a control standing alone: enabled unless it disables itself, never invalid or required, described by nothing, and what it tells goes nowhere. Content shown in an overlay is built where neither is in force, so a menu opened from the control holds no member of either.
 #[derive(Clone)]
@@ -136,9 +137,9 @@ impl FieldMember {
         move || group.as_ref().map_or(0.0, FieldGroupContext::label_column)
     }
 
-    /// Builds the parts of a control made of other controls, none of them a member of the field around it: the control takes what the field says once, for the whole of it, so a color picker's hex field is not announced invalid beside the picker. The group around it still disables every part.
-    pub fn build_parts(parts: &Children) -> Result<Vec<Box<dyn LayoutItem>>, LayoutError> {
-        parts.build_with_membership(FieldContext::silent())
+    /// What the control holds in `content`, one of its own slots or the controls it is made of, built where the field around it is not in force: the control takes what the field says once, for the whole of it, so a color picker's hex field is not announced invalid beside the picker, and a checkbox in a text input's `footer` tells the field nothing of what it holds. The group around it still disables them. The same recipe outside a field.
+    pub fn slot(content: &Children) -> Children {
+        content.without_membership::<FieldContext>()
     }
 }
 

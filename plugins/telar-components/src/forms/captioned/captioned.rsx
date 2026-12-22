@@ -51,6 +51,7 @@ pub struct Props {
 
 let size = props.size;
 let noted = props.note.is_handed();
+let note = FieldMember::slot(&props.note);
 let valued = props.value.is_handed();
 let line = props.line.clone();
 let first_line = move || {
@@ -143,7 +144,7 @@ if noted
         row
             view marked
         row node_id:note_box align:center
-            children props.note
+            children note
 else
     view marked
 

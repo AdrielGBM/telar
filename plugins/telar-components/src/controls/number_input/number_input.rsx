@@ -516,6 +516,7 @@ let (leading, trailing) = match props.buttons {
     ),
     NumberButtons::None => (props.leading.clone(), props.trailing.clone()),
 };
+let (leading, trailing) = (FieldMember::slot(&leading), FieldMember::slot(&trailing));
 let align = match props.buttons {
     NumberButtons::Sides => TextAlign::Center,
     NumberButtons::Start => TextAlign::End,

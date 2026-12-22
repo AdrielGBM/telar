@@ -43,43 +43,25 @@ impl FieldContext {
         required: Reactive<bool>,
         node: RwSignal<Option<NodeId>>,
     ) -> Self {
-        let mut field = Self::unshown(description, error, required);
-        field.in_form = use_membership::<FormContext>().is_some();
-        let wrong = field.clone();
-        field.shown = Some(ErrorsShown::follow(node, move || {
-            !wrong.errors().is_empty()
-        }));
-        field
-    }
-
-    fn unshown(
-        description: Reactive<Option<String>>,
-        error: Reactive<Vec<String>>,
-        required: Reactive<bool>,
-    ) -> Self {
-        Self {
+        let mut field = Self {
             description,
             error,
             required,
             missing: signal(None),
             rejected: signal(None),
             unfinished: signal(None),
-            in_form: false,
+            in_form: use_membership::<FormContext>().is_some(),
             shown: None,
             label_start: signal(None),
             after: signal(None),
             width: signal(None),
             line_end: signal(None),
-        }
-    }
-
-    /// The membership a control made of other controls gives its own parts, shadowing the field around it: the control takes what the field says once, for the whole of it, and none of its parts takes any of it, so a color picker's hex field is not announced invalid beside the picker.
-    pub(crate) fn silent() -> Self {
-        Self::unshown(
-            Reactive::Const(None),
-            Reactive::Const(Vec::new()),
-            Reactive::Const(false),
-        )
+        };
+        let wrong = field.clone();
+        field.shown = Some(ErrorsShown::follow(node, move || {
+            !wrong.errors().is_empty()
+        }));
+        field
     }
 
     /// Says when the control holds nothing, read as it changes, and what holding nothing is for it: wrong while the field is required and stands in a [`form`](crate::form), which is what a required control is filled in for. Said by a control being built, and withdrawn when that control is cleaned up.

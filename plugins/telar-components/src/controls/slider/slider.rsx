@@ -399,7 +399,7 @@ let disabled = props.disabled;
 let on_change = props.on_change;
 let fill_style = props.fill_style;
 let style = props.style;
-let drawn_track = props.track;
+let drawn_track = FieldMember::slot(&props.track);
 let (min, max) = shared::ordered("slider", range)?;
 if min == max {
     return Err(LayoutError::Engine(format!(

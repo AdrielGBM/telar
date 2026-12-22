@@ -155,3 +155,57 @@ fn a_button_drawn_as_an_icon_in_the_trigger_draws_no_chevron() {
     settle(&tree);
     assert_eq!(paths(&tree), [plus]);
 }
+
+/// A control the trigger's button holds in a slot of its own is no second trigger: it draws no chevron of its own, a reader hears it showing nothing, and its press leaves what the collapsible holds as it was.
+#[test]
+fn a_control_in_a_slot_of_the_trigger_s_button_shows_nothing() {
+    let (plus, down) = (
+        lone_mark(crate::Mark::Plus),
+        lone_mark(crate::Mark::ChevronDown),
+    );
+    crate::test_support::fresh_layout_runtime();
+    let open = signal(false);
+    let pinned = Rc::new(std::cell::Cell::new(0));
+    let sink = Rc::clone(&pinned);
+    let pin: telar::Handler = (move || sink.set(sink.get() + 1)).into();
+    let trigger = Children::one(move || {
+        let pin = pin.clone();
+        button(
+            ButtonProps::props()
+                .label("Filters")
+                .trailing(Children::one(move || {
+                    button(
+                        ButtonProps::props()
+                            .label("Pin")
+                            .icon(crate::Mark::Plus)
+                            .maybe_on_press(Some(pin.clone()))
+                            .build(),
+                    )
+                }))
+                .build(),
+        )
+    });
+    let item = collapsible(
+        CollapsibleProps::props()
+            .open(open)
+            .trigger(trigger)
+            .children(text_body("Radius"))
+            .build(),
+    )
+    .unwrap();
+    telar::testing::lay_out(item.layout_node(), 300.0, 400.0);
+    let tree = ComponentList::new(item);
+    settle(&tree);
+    assert_eq!(paths(&tree), [plus, down], "one chevron, the trigger's");
+    let (showing, others): (Vec<_>, Vec<_>) = focus::exposed()
+        .into_iter()
+        .filter(|exposed| exposed.role == Role::Button)
+        .partition(|exposed| focus::expanded_state(exposed.id).is_some());
+    let ([_], [pin]) = (&showing[..], &others[..]) else {
+        panic!("one button shows what the collapsible holds and one does not");
+    };
+    assert!(focus::perform(pin.id, focus::AccessAction::Activate));
+    settle(&tree);
+    assert_eq!(pinned.get(), 1);
+    assert!(!open.get(), "what it holds stays shut");
+}

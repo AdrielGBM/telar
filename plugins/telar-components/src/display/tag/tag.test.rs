@@ -1132,6 +1132,45 @@ fn a_tag_told_of_toggles_in_a_trigger_is_refused() {
     assert!(why.contains("drop `on_toggle`"), "{why}");
 }
 
+/// The remove button in the `action` of a tag in a menu's trigger is no second control that opens the menu: a reader hears it opening nothing, and its press removes alone, the menu left shut.
+#[test]
+fn the_action_of_a_tag_in_a_menu_s_trigger_opens_nothing() {
+    fresh_layout_runtime();
+    let removed = Rc::new(Cell::new(0));
+    let sink = Rc::clone(&removed);
+    let remove: telar::Handler = (move || sink.set(sink.get() + 1)).into();
+    let (tree, _) = in_a_menu_s_trigger(move || {
+        TagProps::props()
+            .label("Type")
+            .action(small_remove("Remove Type", remove.clone()))
+            .build()
+    });
+    let heard = telar::inspect::snapshot(&tree.commands());
+    let opening = |name: &str| {
+        heard
+            .iter()
+            .find(|node| node.name == name)
+            .unwrap_or_else(|| panic!("{name} is heard"))
+            .has_popup
+    };
+    assert_eq!(opening("Type"), Some(telar::HasPopup::Menu));
+    assert_eq!(opening("Remove Type"), None);
+    let (openers, others): (Vec<_>, Vec<_>) = telar::focus::exposed()
+        .into_iter()
+        .filter(|exposed| exposed.role == Role::Button)
+        .partition(|exposed| exposed.has_popup.is_some());
+    let ([opener], [action]) = (&openers[..], &others[..]) else {
+        panic!("one button opens the menu and one does not");
+    };
+    telar::focus::perform(action.id, telar::focus::AccessAction::Activate);
+    assert_eq!(removed.get(), 1);
+    assert_eq!(
+        telar::focus::expanded_state(opener.id),
+        Some(false),
+        "the menu is left shut"
+    );
+}
+
 /// The paths `tree` draws: the marks among what it shows.
 fn paths(tree: &ComponentList) -> Vec<std::sync::Arc<telar::PathData>> {
     tree.commands()

@@ -105,23 +105,41 @@ fn a_group_of_controls_says_it_is_required_first_in_what_describes_it() {
     assert_eq!(found_within(None, None).group_description()(), None);
 }
 
+/// What a control holds in a slot of its own, or the controls it is made of, takes nothing from the field around the control and tells it nothing, while the group around it still disables them.
 #[test]
-fn the_parts_of_a_control_take_nothing_from_the_field_around_it() {
+fn what_a_control_holds_in_its_slots_takes_nothing_from_the_field_around_it() {
     crate::test_support::fresh_layout_runtime();
     let found = Rc::new(RefCell::new(None));
     let part = {
         let found = Rc::clone(&found);
         Children::one(move || {
-            *found.borrow_mut() = Some(FieldMember::find());
+            let member = FieldMember::find();
+            member.rejects(|| Some("Too long.".to_string()));
+            *found.borrow_mut() = Some(member);
             Ok(box_item(Container::new(LayoutStyle::new(), Vec::new())?))
         })
     };
-    let control = Children::new(move || FieldMember::build_parts(&part));
-    control
-        .build_with_membership(field_saying("Shown on the export.", "Too dark.", true))
+    let control = Children::new(move || FieldMember::slot(&part).build());
+    let field = field_saying("Shown on the export.", "Too dark.", true);
+    let in_field = {
+        let field = field.clone();
+        Children::new(move || control.build_with_membership(field.clone()))
+    };
+    in_field
+        .build_with_membership(FieldGroupContext::new(Reactive::Const(true), None))
         .unwrap();
     let part = found.take().expect("the part is built");
+    assert!(!part.in_field());
     assert!(!part.invalid()());
     assert!(!part.required()());
     assert_eq!(part.description()(), None);
+    assert!(
+        part.disabled(Reactive::Const(false))(),
+        "the group still disables it"
+    );
+    assert_eq!(
+        field.errors(),
+        ["Too dark."],
+        "the field hears nothing from it"
+    );
 }

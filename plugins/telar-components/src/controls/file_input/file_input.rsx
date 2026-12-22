@@ -162,17 +162,19 @@ let choose_label = match multiple {
     true => strings::CHOOSE_FILES,
     false => strings::CHOOSE_FILE,
 };
+let leading = FieldMember::slot(&props.leading);
+let trailing = FieldMember::slot(&props.trailing);
 
 [view]
 captioned size:size label:caption placement:(props.label_placement) note:(props.label_note.clone()) note_id:note required:caption_mark preferred_width:caption_width
     col role:namedgroup a11y_label:(props.label.get()) described:(described()) described_by:(note.get()) invalid:(invalid())
         input_frame size:size disabled:(unavailable()) invalid:(invalid()) preferred_width:frame_width style:props.style
-                leading:(props.leading.clone())
+                leading:(leading.clone())
             row align:center grow:1 min_width:0 height:(shared::control_height(size)) font_size:(size.text_scale())em
                     color:(if holding() { $text.ink } else { shared::muted() })
                 text "{named()}" lines:1 ellipsis
             row slot:"trailing" align:center gap:(shared::gap_xs(size))
-                children props.trailing
+                children trailing
                 if holding()
                     button icon:Mark::Close label:(strings::text(strings::CLEAR)) variant:ghost tone:ink size:small
                             disabled:(unavailable()) on_press:(clear.clone())
