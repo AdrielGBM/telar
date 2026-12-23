@@ -1,0 +1,98 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#ffffffff
+  element group
+    element group
+      element group
+        element form
+          element progressbar
+            element group
+              element group
+                element group
+                  matrix 1,0,0,1,220,209
+                    text 0,1 70x16.07 "Step 2 of 3" size=13.39 family=sans-serif weight=400 color=#616680ff lang=en
+                  end
+                end
+              end
+              element group
+                clip 220,235 360x10 radius=5
+                  rect 220,235 360x10 fill=#4261ed14 radius=5
+                  element group
+                    rect 220,235 240x10 fill=#4261edff radius=5
+                  end
+                end
+              end
+            end
+          end
+          element group
+            element namedgroup
+            end
+            element namedgroup
+              element group
+                element group
+                  matrix 1,0,0,1,220,260
+                    text 0,0 360x21 "Second step" size=17.5 family=sans-serif weight=600 color=#171a2eff lang=en
+                  end
+                end
+                element group
+                  element group
+                    matrix 1,0,0,1,220,283
+                      text 0,0 360x16.07 "Next checks the step in view." size=13.39 family=sans-serif weight=400 color=#171a2eb3 lang=en
+                    end
+                  end
+                end
+              end
+              element group
+                element group
+                  matrix 1,0,0,1,220,310
+                    text 0,0 360x16.8 "Previous goes back without checking." size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                  end
+                end
+              end
+              element status
+              end
+            end
+            element namedgroup
+            end
+          end
+          element group
+            element group
+              element button
+                rect 220,351 119x40 fill=#0000000a border=1.5 border-color=#00000000 radius=10
+                element drawing
+                  matrix 1,0,0,1,235,361
+                    matrix 1,0,0,1,6,3
+                      path M7,0 L0,7 L7,14 stroke=1.5 stroke-color=#171a2eff
+                    end
+                  end
+                end
+                element group
+                  matrix 1,0,0,1,260,351
+                    text 0,11 64.34x18.9 "Previous" size=15.75 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                  end
+                end
+              end
+            end
+            element group
+              element button
+                rect 490,351 90x40 fill=#4261edff border=1.5 border-color=#00000000 radius=10
+                element group
+                  matrix 1,0,0,1,505,351
+                    text 0,11 35x18.9 "Next" size=15.75 family=sans-serif weight=400 color=#ffffffff wrap=none lang=en
+                  end
+                end
+                element drawing
+                  matrix 1,0,0,1,545,361
+                    matrix 1,0,0,1,6,3
+                      path M0,0 L7,7 L0,14 stroke=1.5 stroke-color=#ffffffff
+                    end
+                  end
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end

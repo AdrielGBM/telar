@@ -373,6 +373,22 @@ read inside it. Unlike a named plain box, its name never replaces the words it h
 | Terminal | `Export, group, invalid, Required. Choose at least one layer to export`, its members inside it. |
 | Android | A group holding its members; description and invalid are not carried. |
 
+## Steps
+
+A `steps` is a `form` named by its `label`, a landmark a reader moves to, that shows one `step` at a time. Each
+step is a `namedgroup` named by its title, which it also draws as a heading read inside it; it is described by its
+description and then each error of its own it shows, and announced invalid while anything in it shows an error.
+Like a field group, its name never replaces what it holds. A step out of view is out of layout flow, so it is out of
+Tab's reach and a reader hears nothing of it, its name included. The actions are real buttons, Previous, Skip,
+Next and Submit, with the catalog's words in the reader's locale unless the caller gives its own, and the progress
+over the steps is a progress bar named "Step 2 of 5" in the same way.
+
+The keyboard follows the person through the steps: as a step comes into view it takes the keyboard itself, so a
+reader hears its name and description, and Tab goes on to what it holds. Next that finds the step in view wrong
+leaves it in view and moves the keyboard onto its first control in error instead, as a form's submit does; Submit
+that finds an earlier step still wrong, or an error the application found once it was sent, brings that step back
+into view the same way.
+
 ## Separators
 
 A `separator` with nothing in its middle is a `separator` to a reader: no control and holding nothing, it tells a reader that one

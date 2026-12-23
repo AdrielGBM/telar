@@ -1,0 +1,104 @@
+frame 800x600 dir=rtl lang=ar
+element group
+  rect 0,0 800x600 fill=#ffffffff
+  element group
+    element group
+      element group
+        element form
+          element progressbar
+            element group
+              element group
+                element group
+                  matrix 1,0,0,1,518,230
+                    text 0,1 82x14.28 "الخطوة 2 من 3" size=11.9 family=sans-serif weight=400 color=#616680ff dir=rtl lang=ar
+                  end
+                end
+              end
+              element group
+                clip 200,252 400x8 radius=4
+                  rect 200,252 400x8 fill=#4261ed14 radius=4
+                  element group
+                    rect 333,252 267x8 fill=#4261edff radius=4
+                  end
+                end
+              end
+            end
+          end
+          element group
+            element namedgroup
+            end
+            element namedgroup
+              element group
+                element group
+                  matrix 1,0,0,1,200,272
+                    text 0,0 400x21 "Photo" size=17.5 family=sans-serif weight=600 color=#171a2eff dir=rtl lang=ar
+                  end
+                end
+              end
+              element group
+                element group
+                  matrix 1,0,0,1,200,301
+                    text 0,0 400x16.8 "…" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl lang=ar
+                  end
+                end
+              end
+              element status
+              end
+            end
+            element namedgroup
+            end
+          end
+          element group
+            element group
+              element button
+                element drawing
+                  matrix 1,0,0,1,572,346
+                    matrix 1,0,0,1,5,2
+                      path M0,0 L6,6 L0,12 stroke=1.5 stroke-color=#171a2eff
+                    end
+                  end
+                end
+                element group
+                  matrix 1,0,0,1,517,338
+                    text 0,8 51x16.8 "السابق" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl wrap=none lang=ar
+                  end
+                end
+              end
+              element button
+                element group
+                  matrix 1,0,0,1,401,338
+                    text 0,8 88.23x16.8 "إعادة تعيين" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl wrap=none lang=ar
+                  end
+                end
+              end
+            end
+            element group
+              element button
+                element group
+                  matrix 1,0,0,1,311,338
+                    text 0,8 33.72x16.8 "تخطي" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl wrap=none lang=ar
+                  end
+                end
+              end
+              element button
+                rect 200,338 95x32 fill=#4261edff border=1.5 border-color=#00000000 radius=10
+                element group
+                  matrix 1,0,0,1,232,338
+                    text 0,8 51x16.8 "التالي" size=14 family=sans-serif weight=400 color=#ffffffff dir=rtl wrap=none lang=ar
+                  end
+                end
+                element drawing
+                  matrix 1,0,0,1,212,346
+                    matrix 1,0,0,1,5,2
+                      path M6,0 L0,6 L6,12 stroke=1.5 stroke-color=#ffffffff
+                    end
+                  end
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end

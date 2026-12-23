@@ -82,6 +82,7 @@ pub(crate) const REACTIONS_AND_MORE: &str = "reactions_and_more";
 pub(crate) const RED: &str = "red";
 pub(crate) const REMOVE: &str = "remove";
 pub(crate) const REQUIRED: &str = "required";
+pub(crate) const RESET: &str = "reset";
 pub(crate) const RESIZE: &str = "resize";
 pub(crate) const RESIZE_COLUMN: &str = "resize_column";
 pub(crate) const RESIZE_HEIGHT: &str = "resize_height";
@@ -96,7 +97,10 @@ pub(crate) const SECOND: &str = "second";
 pub(crate) const SELECT: &str = "select";
 pub(crate) const SHOW_PASSWORD: &str = "show_password";
 pub(crate) const SHOW_PATH: &str = "show_path";
+pub(crate) const SKIP: &str = "skip";
 pub(crate) const START_DATE: &str = "start_date";
+pub(crate) const STEP_OF: &str = "step_of";
+pub(crate) const SUBMIT: &str = "submit";
 pub(crate) const SUCCESS: &str = "success";
 pub(crate) const SWATCHES: &str = "swatches";
 pub(crate) const THEN: &str = "then";
@@ -994,6 +998,14 @@ static CATALOG: Catalog = Catalog {
             ],
         },
         Entry {
+            key: RESET,
+            messages: &[
+                (locale_tag!("ar"), Message::Plain("إعادة تعيين")),
+                (locale_tag!("en"), Message::Plain("Reset")),
+                (locale_tag!("es"), Message::Plain("Restablecer")),
+            ],
+        },
+        Entry {
             key: RESIZE,
             messages: &[
                 (locale_tag!("ar"), Message::Plain("تغيير الحجم")),
@@ -1131,11 +1143,59 @@ static CATALOG: Catalog = Catalog {
             ],
         },
         Entry {
+            key: SKIP,
+            messages: &[
+                (locale_tag!("ar"), Message::Plain("تخطي")),
+                (locale_tag!("en"), Message::Plain("Skip")),
+                (locale_tag!("es"), Message::Plain("Omitir")),
+            ],
+        },
+        Entry {
             key: START_DATE,
             messages: &[
                 (locale_tag!("ar"), Message::Plain("تاريخ البدء")),
                 (locale_tag!("en"), Message::Plain("Start date")),
                 (locale_tag!("es"), Message::Plain("Fecha de inicio")),
+            ],
+        },
+        Entry {
+            key: STEP_OF,
+            messages: &[
+                (
+                    locale_tag!("ar"),
+                    Message::Format(&[
+                        Part::Lit("الخطوة "),
+                        Part::Arg("position"),
+                        Part::Lit(" من "),
+                        Part::Arg("count"),
+                    ]),
+                ),
+                (
+                    locale_tag!("en"),
+                    Message::Format(&[
+                        Part::Lit("Step "),
+                        Part::Arg("position"),
+                        Part::Lit(" of "),
+                        Part::Arg("count"),
+                    ]),
+                ),
+                (
+                    locale_tag!("es"),
+                    Message::Format(&[
+                        Part::Lit("Paso "),
+                        Part::Arg("position"),
+                        Part::Lit(" de "),
+                        Part::Arg("count"),
+                    ]),
+                ),
+            ],
+        },
+        Entry {
+            key: SUBMIT,
+            messages: &[
+                (locale_tag!("ar"), Message::Plain("إرسال")),
+                (locale_tag!("en"), Message::Plain("Submit")),
+                (locale_tag!("es"), Message::Plain("Enviar")),
             ],
         },
         Entry {

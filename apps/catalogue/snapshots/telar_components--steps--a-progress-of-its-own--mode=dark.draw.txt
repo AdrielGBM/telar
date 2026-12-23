@@ -1,0 +1,193 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#1c1f29ff
+  element group
+    element group
+      element group
+        element section
+          rect 180,163 440x274 fill=#00000000 border=1 border-color=#3d4252ff radius=12
+          element group
+            clip 181,164 438x272 radius=11
+              element group
+                element group
+                  element group
+                    element group
+                      matrix 1,0,0,1,192,175
+                        text 0,0 416x21 "Set up billing" size=17.5 family=sans-serif weight=600 color=#ebedf5ff lang=en
+                      end
+                    end
+                  end
+                end
+                element group
+                  element group
+                    element group
+                      element group
+                        rect 192,200 57x24 fill=#4dc78c1a border=1 border-color=#00000000 radius=6
+                        element group
+                          element group
+                            matrix 1,0,0,1,200,200
+                              text 0,5 41.31x14.28 "1. Done" size=11.9 family=sans-serif weight=400 color=#4dc78cff wrap=none lang=en
+                            end
+                          end
+                        end
+                        element group
+                        end
+                      end
+                      element group
+                        rect 257,200 128x24 fill=#ebedf51a border=1 border-color=#00000000 radius=6
+                        element group
+                          element group
+                            matrix 1,0,0,1,265,200
+                              text 0,5 112x14.28 "2. Needs an answer" size=11.9 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
+                            end
+                          end
+                        end
+                        element group
+                        end
+                      end
+                      element group
+                        rect 393,200 62x24 fill=#ebedf51a border=1 border-color=#00000000 radius=6
+                        element group
+                          element group
+                            matrix 1,0,0,1,401,200
+                              text 0,5 46x14.28 "3. To do" size=11.9 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
+                            end
+                          end
+                        end
+                        element group
+                        end
+                      end
+                    end
+                    element form
+                      element group
+                        element namedgroup
+                        end
+                        element namedgroup
+                          element group
+                            element group
+                              matrix 1,0,0,1,192,240
+                                text 0,0 416x21 "Plan" size=17.5 family=sans-serif weight=600 color=#ebedf5ff lang=en
+                              end
+                            end
+                          end
+                          element group
+                            element group
+                              element group
+                                element group
+                                  element group
+                                    matrix 1,0,0,1,192,269
+                                      text 0,1 24.2x14.28 "Plan" size=11.9 family=sans-serif weight=400 color=#99a1b8ff lang=en
+                                    end
+                                  end
+                                  element group
+                                    matrix 1,0,0,1,218,269
+                                      text 0,1 6x14.28 "*" size=11.9 family=sans-serif weight=400 color=#f06b70ff lang=en
+                                    end
+                                  end
+                                end
+                                element radiogroup
+                                  element radio
+                                    element group
+                                      element group
+                                        element group
+                                          rect 192,299 16x16 fill=#1c1f29ff border=1.5 border-color=#f06b70ff radius=8
+                                          element group
+                                          end
+                                        end
+                                      end
+                                      element group
+                                        element group
+                                          element group
+                                            matrix 1,0,0,1,216,291
+                                              text 0,8 54x16.8 "Monthly" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+                                            end
+                                          end
+                                        end
+                                      end
+                                    end
+                                  end
+                                  element radio
+                                    element group
+                                      element group
+                                        element group
+                                          rect 192,333 16x16 fill=#1c1f29ff border=1.5 border-color=#f06b70ff radius=8
+                                          element group
+                                          end
+                                        end
+                                      end
+                                      element group
+                                        element group
+                                          element group
+                                            matrix 1,0,0,1,216,325
+                                              text 0,8 41.41x16.8 "Yearly" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+                                            end
+                                          end
+                                        end
+                                      end
+                                    end
+                                  end
+                                end
+                              end
+                              element group
+                                element status
+                                  element group
+                                    matrix 1,0,0,1,192,359
+                                      text 0,0 416x14.28 "Choose an option." size=11.9 family=sans-serif weight=400 color=#f06b70ff lang=en
+                                    end
+                                  end
+                                end
+                              end
+                            end
+                          end
+                          element status
+                          end
+                        end
+                        element namedgroup
+                        end
+                      end
+                      element group
+                        element group
+                          element button
+                            element drawing
+                              matrix 1,0,0,1,204,401
+                                matrix 1,0,0,1,5,2
+                                  path M6,0 L0,6 L6,12 stroke=1.5 stroke-color=#ebedf5ff
+                                end
+                              end
+                            end
+                            element group
+                              matrix 1,0,0,1,224,393
+                                text 0,8 57.2x16.8 "Previous" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
+                              end
+                            end
+                          end
+                        end
+                        element group
+                          element button
+                            rect 533,393 75x32 fill=#86a5ffff border=1.5 border-color=#00000000 radius=10
+                            element group
+                              matrix 1,0,0,1,545,393
+                                text 0,8 31x16.8 "Next" size=14 family=sans-serif weight=400 color=#0d0f1fff wrap=none lang=en
+                              end
+                            end
+                            element drawing
+                              matrix 1,0,0,1,580,401
+                                matrix 1,0,0,1,5,2
+                                  path M0,0 L6,6 L0,12 stroke=1.5 stroke-color=#0d0f1fff
+                                end
+                              end
+                            end
+                          end
+                        end
+                      end
+                    end
+                  end
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end

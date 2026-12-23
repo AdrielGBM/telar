@@ -1,0 +1,254 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#ffffffff
+  element group
+    element group
+      element group
+        element section
+          rect 180,85 440x430 fill=#00000000 border=1 border-color=#dbdeedff radius=12
+          element group
+            clip 181,86 438x428 radius=11
+              element group
+                element group
+                  element group
+                    element group
+                      matrix 1,0,0,1,192,97
+                        text 0,0 416x21 "Team survey" size=17.5 family=sans-serif weight=600 color=#171a2eff lang=en
+                      end
+                    end
+                    element group
+                      matrix 1,0,0,1,192,122
+                        text 0,0 416x16.8 "Five questions about how your team works." size=14 family=sans-serif weight=400 color=#616680ff lang=en
+                      end
+                    end
+                  end
+                end
+                element group
+                  element form
+                    element progressbar
+                      element group
+                        element group
+                          element group
+                            matrix 1,0,0,1,192,142
+                              text 0,2 84x14.28 "Question 1 of 5" size=11.9 family=sans-serif weight=400 color=#616680ff lang=en
+                            end
+                          end
+                        end
+                        element group
+                          clip 192,165 416x8 radius=4
+                            rect 192,165 416x8 fill=#4261ed14 radius=4
+                            element group
+                              rect 192,165 83x8 fill=#4261edff radius=4
+                            end
+                          end
+                        end
+                      end
+                    end
+                    element group
+                      element namedgroup
+                        element group
+                          element group
+                            matrix 1,0,0,1,192,185
+                              text 0,0 416x21 "Your role" size=17.5 family=sans-serif weight=600 color=#171a2eff lang=en
+                            end
+                          end
+                        end
+                        element group
+                          element group
+                            element group
+                              element group
+                                element group
+                                  matrix 1,0,0,1,192,214
+                                    text 0,2 24.45x14.28 "Role" size=11.9 family=sans-serif weight=400 color=#616680ff lang=en
+                                  end
+                                end
+                                element group
+                                  matrix 1,0,0,1,218,214
+                                    text 0,2 6x14.28 "*" size=11.9 family=sans-serif weight=400 color=#cc3342ff lang=en
+                                  end
+                                end
+                              end
+                              element radiogroup
+                                element group
+                                  element group
+                                    rect 192,237 416x70 fill=#00000000 border=1 border-color=#7e8398ff radius=12
+                                    element group
+                                      clip 193,238 414x68 radius=11
+                                        element group
+                                          element group
+                                            element group
+                                              element group
+                                                element radio
+                                                  element group
+                                                    element group
+                                                      element group
+                                                        rect 204,257 16x16 fill=#ffffffff border=1.5 border-color=#7e8398ff radius=8
+                                                        element group
+                                                        end
+                                                      end
+                                                    end
+                                                    element group
+                                                      element group
+                                                        element group
+                                                          matrix 1,0,0,1,228,249
+                                                            text 0,8 46x16.8 "Design" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                                                          end
+                                                        end
+                                                      end
+                                                    end
+                                                  end
+                                                end
+                                                element group
+                                                  element group
+                                                    matrix 1,0,0,1,228,281
+                                                      text 0,0 368x14.28 "Layouts, flows and the details of each screen" size=11.9 family=sans-serif weight=400 color=#171a2eb3 lang=en
+                                                    end
+                                                  end
+                                                end
+                                              end
+                                            end
+                                          end
+                                        end
+                                      end
+                                    end
+                                  end
+                                end
+                                element group
+                                  element group
+                                    rect 192,309 416x70 fill=#00000000 border=1 border-color=#7e8398ff radius=12
+                                    element group
+                                      clip 193,310 414x68 radius=11
+                                        element group
+                                          element group
+                                            element group
+                                              element group
+                                                element radio
+                                                  element group
+                                                    element group
+                                                      element group
+                                                        rect 204,329 16x16 fill=#ffffffff border=1.5 border-color=#7e8398ff radius=8
+                                                        element group
+                                                        end
+                                                      end
+                                                    end
+                                                    element group
+                                                      element group
+                                                        element group
+                                                          matrix 1,0,0,1,228,321
+                                                            text 0,8 79x16.8 "Engineering" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                                                          end
+                                                        end
+                                                      end
+                                                    end
+                                                  end
+                                                end
+                                                element group
+                                                  element group
+                                                    matrix 1,0,0,1,228,353
+                                                      text 0,0 368x14.28 "Building and shipping what is designed" size=11.9 family=sans-serif weight=400 color=#171a2eb3 lang=en
+                                                    end
+                                                  end
+                                                end
+                                              end
+                                            end
+                                          end
+                                        end
+                                      end
+                                    end
+                                  end
+                                end
+                                element group
+                                  element group
+                                    rect 192,381 416x70 fill=#00000000 border=1 border-color=#7e8398ff radius=12
+                                    element group
+                                      clip 193,382 414x68 radius=11
+                                        element group
+                                          element group
+                                            element group
+                                              element group
+                                                element radio
+                                                  element group
+                                                    element group
+                                                      element group
+                                                        rect 204,401 16x16 fill=#ffffffff border=1.5 border-color=#7e8398ff radius=8
+                                                        element group
+                                                        end
+                                                      end
+                                                    end
+                                                    element group
+                                                      element group
+                                                        element group
+                                                          matrix 1,0,0,1,228,393
+                                                            text 0,8 52x16.8 "Product" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                                                          end
+                                                        end
+                                                      end
+                                                    end
+                                                  end
+                                                end
+                                                element group
+                                                  element group
+                                                    matrix 1,0,0,1,228,425
+                                                      text 0,0 368x14.28 "Deciding what is built next" size=11.9 family=sans-serif weight=400 color=#171a2eb3 lang=en
+                                                    end
+                                                  end
+                                                end
+                                              end
+                                            end
+                                          end
+                                        end
+                                      end
+                                    end
+                                  end
+                                end
+                              end
+                            end
+                            element group
+                              element status
+                              end
+                            end
+                          end
+                        end
+                        element status
+                        end
+                      end
+                      element namedgroup
+                      end
+                      element namedgroup
+                      end
+                      element namedgroup
+                      end
+                      element namedgroup
+                      end
+                    end
+                    element group
+                      element group
+                      end
+                      element group
+                        element button
+                          rect 533,471 75x32 fill=#4261edff border=1.5 border-color=#00000000 radius=10
+                          element group
+                            matrix 1,0,0,1,545,471
+                              text 0,8 31x16.8 "Next" size=14 family=sans-serif weight=400 color=#ffffffff wrap=none lang=en
+                            end
+                          end
+                          element drawing
+                            matrix 1,0,0,1,580,479
+                              matrix 1,0,0,1,5,2
+                                path M0,0 L6,6 L0,12 stroke=1.5 stroke-color=#ffffffff
+                              end
+                            end
+                          end
+                        end
+                      end
+                    end
+                  end
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end

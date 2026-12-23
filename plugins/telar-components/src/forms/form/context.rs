@@ -41,26 +41,52 @@ impl FormContext {
 
     /// Submits the form: runs its `on_submit` while nothing enrolled in it is wrong, and starts it over. Otherwise shows every error and moves focus to the first control in Tab order that stands in a field or group that is wrong.
     pub fn submit(&self) {
-        let entries = self.entries.peek();
-        let wrong: Vec<&Entry> = entries
-            .iter()
-            .map(|(_, entry)| entry)
-            .filter(|entry| (entry.wrong)())
-            .collect();
-        if wrong.is_empty() {
-            self.attempted.set(false);
-            for (_, entry) in &entries {
-                entry.left.set(false);
-            }
-            if let Some(on_submit) = &self.on_submit {
-                on_submit.run();
-            }
+        if self.entries.peek().iter().any(|(_, entry)| (entry.wrong)()) {
+            self.reveal();
             return;
         }
+        self.start_over();
+        if let Some(on_submit) = &self.on_submit {
+            on_submit.run();
+        }
+    }
+
+    /// Whether anything enrolled is wrong now, shown or not.
+    pub(crate) fn wrong(&self) -> bool {
+        self.entries
+            .with(|entries| entries.iter().any(|(_, entry)| (entry.wrong)()))
+    }
+
+    /// Whether anything enrolled shows what is wrong with it now.
+    pub(crate) fn shows_wrong(&self) -> bool {
+        let attempted = self.attempted.get();
+        self.entries.with(|entries| {
+            entries
+                .iter()
+                .any(|(_, entry)| (attempted || entry.left.get()) && (entry.wrong)())
+        })
+    }
+
+    /// Shows every error, as a submit that finds something wrong does, and moves focus to the first control in Tab order that stands in a field or group that is wrong.
+    pub(crate) fn reveal(&self) {
         self.attempted.set(true);
-        let boxes: Vec<NodeId> = wrong.iter().filter_map(|entry| entry.node.peek()).collect();
+        let boxes: Vec<NodeId> = self
+            .entries
+            .peek()
+            .iter()
+            .filter(|(_, entry)| (entry.wrong)())
+            .filter_map(|(_, entry)| entry.node.peek())
+            .collect();
         if let Some(first) = first_in_tab_order(&boxes) {
             focus::pass_to(first);
+        }
+    }
+
+    /// Shows no error again, as a submit that ran does: none shows until the person leaves a field or tries once more.
+    pub(crate) fn start_over(&self) {
+        self.attempted.set(false);
+        for (_, entry) in &self.entries.peek() {
+            entry.left.set(false);
         }
     }
 
@@ -106,9 +132,18 @@ impl ErrorsShown {
         node: RwSignal<Option<NodeId>>,
         wrong: impl Fn() -> bool + 'static,
     ) -> Self {
-        let Some(form) = use_membership::<FormContext>() else {
-            return Self::Always;
-        };
+        match use_membership::<FormContext>() {
+            Some(form) => Self::follow_in(form, node, wrong),
+            None => Self::Always,
+        }
+    }
+
+    /// [`follow`](Self::follow) inside `form`, whichever form is around the caller: a step enrolls its own errors with the form it gives what it holds.
+    pub(crate) fn follow_in(
+        form: FormContext,
+        node: RwSignal<Option<NodeId>>,
+        wrong: impl Fn() -> bool + 'static,
+    ) -> Self {
         let left = signal(false);
         let held = Cell::new(false);
         effect(move || {

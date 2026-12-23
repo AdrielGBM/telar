@@ -208,6 +208,12 @@ mod spinner_test;
 #[cfg(test)]
 #[path = "workbench/split_pane/split_pane.test.rs"]
 mod split_pane_test;
+#[cfg(test)]
+#[path = "forms/steps/steps.motion.test.rs"]
+mod steps_motion_test;
+#[cfg(test)]
+#[path = "forms/steps/steps.test.rs"]
+mod steps_test;
 mod strings;
 #[cfg(test)]
 #[path = "style_scan.test.rs"]
@@ -317,6 +323,9 @@ pub use forms::field_group::context::FieldGroupContext;
 pub use forms::field_group::field_group::{FieldGroupProps, field_group};
 pub use forms::form::context::FormContext;
 pub use forms::form::form::{FormProps, form};
+pub use forms::steps::context::{StepStatus, StepsProgress};
+pub use forms::steps::step::{StepProps, step};
+pub use forms::steps::steps::{StepsProps, steps};
 pub use layout::accordion::accordion::{AccordionProps, accordion};
 pub use layout::accordion::accordion_item::{AccordionItemProps, AccordionTokens, accordion_item};
 pub use layout::card::card::{CardProps, CardTokens, card};
