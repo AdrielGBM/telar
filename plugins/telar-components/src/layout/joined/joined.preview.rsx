@@ -14,11 +14,11 @@ enum SaveCommand {
 [previews "Layout/Joined" layout:centered]
 Controls joined into one shape: a split button, an input with an action beside it, text standing before an address. Each control stays an action of its own, a Tab stop a reader hears by its own name inside a group named by the label; the corners square where two meet and their frames overlap, so one line stands between them, and the one hovered or holding focus is drawn over its neighbors.
 
-[preview "Default" matrix:(mode dir)]
+[preview "Default" values(size:ControlSize::Regular) matrix:[(mode size:[small regular large]) (mode dir)]]
 joined label:"Joined"
-    button label:"Copy" variant:outline
-    button label:"Paste" variant:outline
-    button label:"Duplicate" variant:outline
+    button label:"Copy" variant:outline size:size
+    button label:"Paste" variant:outline size:size
+    button label:"Duplicate" variant:outline size:size
 
 [play]
 canvas.tab()?;
@@ -27,22 +27,6 @@ canvas.tab()?;
 canvas.expect_focused(by_role(Role::Button).named("Paste"))?;
 canvas.tab()?;
 canvas.expect_focused(by_role(Role::Button).named("Duplicate"))?;
-canvas.expect_accessible()?;
-
-[preview "Sizes" matrix:themes]
-col gap:(shared::gap_md(ControlSize::Regular)) align:start
-    joined label:"Small"
-        button label:"Copy" variant:outline size:small
-        button label:"Paste" variant:outline size:small
-    joined label:"Regular"
-        button label:"Copy" variant:outline
-        button label:"Paste" variant:outline
-    joined label:"Large"
-        button label:"Copy" variant:outline size:large
-        button label:"Paste" variant:outline size:large
-
-[play]
-canvas.expect(by_text("Large"))?;
 canvas.expect_accessible()?;
 
 [preview "Down" matrix:themes]

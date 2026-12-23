@@ -440,3 +440,30 @@ fn flipping_the_direction_redirects_every_box_whose_css_it_rewrote() {
         "the same direction again rewrites nothing"
     );
 }
+
+/// A margin the box holding a node places on its leading edge, a gap or the overlap of joined frames, adds to the clearance the node declares there rather than taking its place, in either direction.
+#[test]
+fn a_leading_margin_adds_to_the_margin_the_node_declares_on_that_edge() {
+    for (direction, x) in [
+        (Direction::Ltr, 50.0 + 4.0 - 1.0),
+        (Direction::Rtl, WIDTH - 50.0 - 4.0 + 1.0 - 30.0),
+    ] {
+        let mut engine = LayoutEngine::new();
+        engine.set_direction(direction);
+        let first = sized(&mut engine, 50.0);
+        let second = engine
+            .new_leaf(
+                LayoutStyle::new()
+                    .width(30.0)
+                    .height(20.0)
+                    .margin_inline_start(4.0),
+            )
+            .unwrap();
+        let row = engine
+            .new_container(LayoutStyle::new().flex_row().width(WIDTH), &[first, second])
+            .unwrap();
+        engine.set_leading_margin(second, true, -1.0);
+        lay_out(&mut engine, row);
+        assert_eq!(engine.layout(second).unwrap().x, x, "{direction:?}");
+    }
+}

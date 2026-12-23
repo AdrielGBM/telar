@@ -224,6 +224,38 @@ fn a_separator_among_them_runs_across_the_way_they_run() {
 }
 
 #[test]
+fn a_separator_among_them_stands_as_clear_of_the_control_before_it_as_of_the_one_after() {
+    for direction in [Direction::Ltr, Direction::Rtl] {
+        set_direction(direction);
+        let tree = mounted(|| {
+            group("Edit", Axis::Horizontal, || {
+                let mut built = buttons(&["Cut"]);
+                built.push(separator(SeparatorProps::props().build()).unwrap());
+                built.extend(buttons(&["Paste"]));
+                built
+            })
+        });
+        let rule = nodes(&tree)
+            .into_iter()
+            .find(|node| node.role == Role::Separator)
+            .expect("the rule is told to a reader")
+            .rect;
+        let (cut, paste) = (
+            found(&tree, Role::Button, "Cut").rect,
+            found(&tree, Role::Button, "Paste").rect,
+        );
+        set_direction(Direction::Ltr);
+        let (before, after) = match direction {
+            Direction::Ltr => (cut, paste),
+            Direction::Rtl => (paste, cut),
+        };
+        let clear_before = rule.x - right(before);
+        assert!(clear_before > 0.0, "{direction:?}: {clear_before}");
+        assert_eq!(after.x - right(rule), clear_before, "{direction:?}");
+    }
+}
+
+#[test]
 fn a_toggle_group_with_no_spacing_joins_its_items_into_one_shape() {
     let tree = mounted(|| {
         let items = Children::new(|| {

@@ -835,7 +835,7 @@ pub fn container_is_row(node: NodeId) -> bool {
     with_runtime(|rt| rt.engine.is_row(node))
 }
 
-/// Sets `node`'s leading main-axis margin (`left` for a row host, `top` for a column) to `px`: what a transparent `for … gap:N` spaces its items with, having no container of its own, and, negative, what overlaps the frames of joined controls. Marks the node dirty and reaches a document's CSS.
+/// Adds `px` to the margin `node` declares on its leading main-axis edge (`left` for a row host, `top` for a column): what a transparent `for … gap:N` spaces its items with, having no container of its own, and, negative, what overlaps the frames of joined controls. Marks the node dirty and reaches a document's CSS.
 pub fn set_leading_margin(node: NodeId, is_row: bool, px: f32) {
     restyle(node, |rt| rt.engine.set_leading_margin(node, is_row, px))
 }

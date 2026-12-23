@@ -381,16 +381,19 @@ impl LayoutEngine {
         self.tree.set_style(node, resolved, style.arrangement());
     }
 
-    /// Puts `style`'s leading margin on the physical edge of `resolved` that leads in the box holding `node`.
+    /// Adds `style`'s leading margin to the length `node` declares on the physical edge of `resolved` that leads in the box holding it.
     fn place_leading_margin(&self, node: NodeId, style: &LayoutStyle, resolved: &mut taffy::Style) {
         let Some((is_row, px)) = style.logical.leading_margin else {
             return;
         };
-        let m = taffy::LengthPercentageAuto::length(px);
-        match (is_row, is_row && self.leads_from_right(node)) {
-            (true, true) => resolved.margin.right = m,
-            (true, false) => resolved.margin.left = m,
-            (false, _) => resolved.margin.top = m,
+        let edge = match (is_row, is_row && self.leads_from_right(node)) {
+            (true, true) => &mut resolved.margin.right,
+            (true, false) => &mut resolved.margin.left,
+            (false, _) => &mut resolved.margin.top,
+        };
+        // An auto or percent margin cannot take a length on top of it without calc, which taffy is built without, so the node's own margin stands.
+        if let taffy::style::ExpandedLengthPercentageAuto::Length(own) = edge.expand() {
+            *edge = taffy::LengthPercentageAuto::length(own + px);
         }
     }
 
@@ -751,7 +754,7 @@ impl LayoutEngine {
         )
     }
 
-    /// Sets the node's leading margin on the host's main axis (`top` for a column; for a row, whichever horizontal edge the host lays out from) to `px`, leaving the other edges untouched. A transparent `for … gap:N` uses this to space its items by a gap without a container of its own: the item cell carries the gap as a margin instead.
+    /// Sets how far the box holding the node moves its leading edge on the host's main axis (`top` for a column; for a row, whichever horizontal edge the host lays out from): `px` added to the margin the node declares there, the other edges untouched. A transparent `for … gap:N` uses this to space its items by a gap without a container of its own, the item cell carrying the gap as a margin instead, and a joined box to overlap its controls' frames, each keeping the clearance it declares.
     pub fn set_leading_margin(&mut self, node: NodeId, is_row: bool, px: f32) {
         self.mutate_style(node, |style| {
             style.logical.leading_margin = Some((is_row, px));

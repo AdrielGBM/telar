@@ -1,0 +1,37 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#1c1f29ff
+  element group
+    element group
+      element group
+        element group
+          element button
+            rect 316,288 48x24 fill=#00000000 border=1.5 border-color=#7394ffff radius=10,0,0,10
+            element group
+              matrix 1,0,0,1,325,288
+                text 0,5 30.45x14.7 "Copy" size=12.25 family=sans-serif weight=400 color=#7e9dffff wrap=none lang=en
+              end
+            end
+          end
+          element button
+            rect 363,288 50x24 fill=#00000000 border=1.5 border-color=#7394ffff
+            element group
+              matrix 1,0,0,1,372,288
+                text 0,5 32.2x14.7 "Paste" size=12.25 family=sans-serif weight=400 color=#7e9dffff wrap=none lang=en
+              end
+            end
+          end
+          element button
+            rect 412,288 72x24 fill=#00000000 border=2 border-color=#ebedf5ff radius=0,10,10,0
+            rect 414,290 68x20 border=1 border-color=#1c1f29ff radius=0,8,8,0
+            element group
+              matrix 1,0,0,1,421,288
+                text 0,5 54.55x14.7 "Duplicate" size=12.25 family=sans-serif weight=400 color=#7e9dffff wrap=none lang=en
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end
