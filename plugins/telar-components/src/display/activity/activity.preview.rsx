@@ -18,7 +18,7 @@ const STEPS: [&str; 4] = [
 [previews "Display/Activity" layout:centered]
 What happened, is happening or will, an `activity_item` each, in a column: an agent's steps, an audit log, a deploy's progress. It adds nothing a reader hears: its items are read in turn, and they keep the column before their labels once one has something there, so the labels line up. An activity inside the collapsible one of its items opens is indented by that column, so a summary opens into its steps and a step into its output. One that grows as work happens sets `announced` and is a log, whose new items a reader hears once each as they are added.
 
-[preview "Default" matrix:(mode dir)]
+[preview "Default" matrix:(mode (dir locale):[(ltr en) (rtl ar)])]
 activity size:regular width:300
     activity_item label:"Activity" detail:"3 steps"
         glyph slot:"leading" shape:Mark::Check

@@ -54,7 +54,7 @@ fn errors() -> Vec<BuildError> {
 [previews "Workbench/Failure panel" layout:padded]
 What went wrong with an application or a preview while it is being worked on: each error the build gave with where it is and the code around it, one at a time.
 
-[preview "Default" matrix:(mode dir)]
+[preview "Default" matrix:(mode (dir locale):[(ltr en) (rtl ar)])]
 failure_panel title:"Failure panel" hint:"The app keeps running the last build that compiled." errors:(errors()) text:REPORT on_open:(|_| {}) on_fold:(|| {}) max_width:640
 
 [play]

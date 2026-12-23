@@ -1,20 +1,23 @@
 [logic]
 use crate::metrics;
-use crate::{BubbleAlign, HoverTokens, ReactionsSide};
+use crate::{BubbleAlign, HoverTokens, ReactionsSide, strings};
 use telar::preview::{by_role, by_text};
 use telar::{ControlSize, Key, Link, Location, NamedKey, Role, Side, external};
 
 [previews "Display/Bubble" layout:centered]
 Words, or short content, framed as said by someone: a message in a conversation, a quoted reply, a suggested answer. It is as wide as what it holds, up to a share of the width it is placed in, at the start of that width or at its end. Its look is a variant and a tone, as a button's is; a tone's meaning is never its color alone, so a danger bubble says what went wrong in its words. Pressed as a whole it is a link or a button named by its words. Its reactions straddle its top or bottom edge, heard once as one picture when they are not buttons.
 
-[preview "Default" matrix:[(mode size) (mode dir)]]
+[preview "Default" matrix:[(mode size) (mode (dir locale):[(ltr en) (rtl ar)])]]
 bubble size:regular max_width:280 reactions_label:"heart"
     text "Bubble"
     tag slot:"reactions" label:"♥ 2" size:small variant:solid tone:neutral
 
 [play]
 canvas.expect(by_text("Bubble"))?;
-canvas.expect(by_role(Role::Drawing).named("Reactions: heart"))?;
+canvas
+    .expect(by_role(Role::Drawing).named(
+        canvas.within(|| strings::text_with(strings::REACTIONS, &[("names", "heart")])),
+    ))?;
 canvas.expect_absent(by_text("♥ 2"))?;
 canvas.expect_accessible()?;
 

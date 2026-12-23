@@ -460,7 +460,10 @@ fn matrix_items(project: Option<&ProjectInfo>) -> Vec<CompletionItem> {
         .map(|name| {
             let axes = read.get(name.as_str()).map(|axes| {
                 axes.iter()
-                    .map(|axis| axis.name())
+                    .map(|axis| match axis.names().as_slice() {
+                        [one] => one.to_string(),
+                        together => format!("({})", together.join(" ")),
+                    })
                     .collect::<Vec<_>>()
                     .join(" × ")
             });

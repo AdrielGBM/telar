@@ -1,4 +1,5 @@
 [logic]
+use crate::strings;
 use crate::workbench::code_view::listing::{
     CodeLanguage, CodeMark, CodeSpan, LineMark, TokenKind,
 };
@@ -57,13 +58,14 @@ fn tall_log() -> String {
 [previews "Workbench/Code view" layout:padded]
 Source shown as it is written: token colors its language or its caller worked out, line numbers, lines a change added or removed, and what a checker said about a stretch of a line, under it.
 
-[preview "Default" matrix:(mode dir)]
+[preview "Default" matrix:(mode (dir locale):[(ltr en) (rtl ar)])]
 code_view label:"Code view" code:EXPORT spans:(export_spans()) size:regular on_copy:(|_| {}) line_marks:(vec![(3, LineMark::Highlight(Tone::Accent))])
 
 [play]
+let copy = by_role(Role::Button).named(canvas.within(|| strings::text(strings::COPY)));
 canvas.expect(by_role(Role::Section).named("Code view"))?;
-canvas.expect(by_role(Role::Button).named("Copy"))?;
-canvas.click(by_role(Role::Button).named("Copy"))?;
+canvas.expect(copy.clone())?;
+canvas.click(copy)?;
 canvas.expect_action("on_copy", 1)?;
 
 [preview "A .rsx file" matrix:themes]

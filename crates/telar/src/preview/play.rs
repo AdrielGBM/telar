@@ -273,9 +273,14 @@ impl Play {
             .expect("a play holds its canvas until it drops")
     }
 
+    /// What `read` returns on the canvas, with its locale, direction and theme in force rather than the host's: how a play names a component's own words in the language the cell shows them, `canvas.within(|| strings::text(strings::CLOSE))`.
+    pub fn within<R>(&self, read: impl FnOnce() -> R) -> R {
+        self.canvas().with_entered(read)
+    }
+
     /// The way the canvas reads: the direction the preview asked for, or the one its host shows it in. What a play reads to press, drag or expect along a line as a reader of either direction meets it.
     pub fn direction(&self) -> Direction {
-        self.canvas().with_entered(crate::current_direction)
+        self.within(crate::current_direction)
     }
 
     /// The arrow keys that move along a line of the canvas toward its end and back toward its start, as the canvas reads: Right and Left, the other way round right to left. What a play presses to walk tabs, a slider, a submenu or a tree as a reader does, whichever way the canvas is shown.

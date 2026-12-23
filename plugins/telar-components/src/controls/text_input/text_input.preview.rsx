@@ -47,7 +47,7 @@ fn note_error(note: &str) -> Option<String> {
 [previews "Controls/Text input" layout:centered]
 A line or a few typed in place. A reader hears its label as its name and what it holds as its value; inside a `field`, the field's description and errors describe it.
 
-[preview "Default" args(value:String::new()) matrix:[(mode size) (mode dir)]]
+[preview "Default" args(value:String::new()) matrix:[(mode size) (mode (dir locale):[(ltr en) (rtl ar)])]]
 text_input label:"Text input" placeholder:"Type here" value:value size:regular tone:accent label_placement:LabelPlacement::Above multiline:false counter:false disabled:false width:300 on_submit:(|| {})
 
 [play]

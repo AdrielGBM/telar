@@ -72,17 +72,20 @@ pub enum Axis {
     Arg(&'static str, &'static [&'static str]),
     /// An arg, by name, across every value its control picks among before the preview is built: its prop's variants, or `false` and `true`.
     ArgValues(&'static str),
+    /// Axes that vary together rather than across each other, each with as many values: the first value of each in one cell, the second of each in the next, as `(dir locale):[(ltr en) (rtl ar)]` pairs each direction with a locale written in it. A cell's id and a grid's headers name each of them.
+    Together(&'static [Axis]),
 }
 
 impl Axis {
-    /// The name a cell id and a grid header give the axis: the global's key in `[telar.previews.matrices]`, or the arg's name.
-    pub fn name(&self) -> &'static str {
+    /// The names a cell id and a grid header give the axis: the global's key in `[telar.previews.matrices]`, or the arg's name, or each of the axes varying together.
+    pub fn names(&self) -> Vec<&'static str> {
         match self {
-            Self::Mode(_) | Self::RegisteredModes => "mode",
-            Self::Locale(_) | Self::CatalogLocales => "locale",
-            Self::Dir(_) => "dir",
-            Self::Viewport(_) | Self::ProjectViewports => "viewport",
-            Self::Arg(name, _) | Self::ArgValues(name) => name,
+            Self::Mode(_) | Self::RegisteredModes => vec!["mode"],
+            Self::Locale(_) | Self::CatalogLocales => vec!["locale"],
+            Self::Dir(_) => vec!["dir"],
+            Self::Viewport(_) | Self::ProjectViewports => vec!["viewport"],
+            Self::Arg(name, _) | Self::ArgValues(name) => vec![name],
+            Self::Together(axes) => axes.iter().flat_map(Axis::names).collect(),
         }
     }
 
@@ -96,6 +99,11 @@ impl Axis {
             Self::Dir(values) => values.len(),
             Self::Arg(_, values) => values.len(),
             Self::ArgValues(name) => arg_values(entry, name).map_or(0, <[_]>::len),
+            Self::Together(axes) => axes
+                .iter()
+                .map(|axis| axis.len(entry, matrices))
+                .min()
+                .unwrap_or(0),
         }
     }
 
@@ -104,7 +112,6 @@ impl Axis {
         entry: &PreviewEntry,
         matrices: &Matrices,
     ) -> Result<Vec<Setting>, MatrixError> {
-        let axis = self.name();
         Ok(match *self {
             Self::Mode(modes) => modes
                 .iter()
@@ -135,9 +142,39 @@ impl Axis {
             Self::Arg(name, texts) => arg_settings(name, texts)?,
             Self::ArgValues(name) => arg_settings(
                 name,
-                arg_values(entry, name).ok_or(MatrixError::NoFixedValues { axis })?,
+                arg_values(entry, name).ok_or(MatrixError::NoFixedValues { axis: name })?,
             )?,
+            Self::Together(_) => return Err(MatrixError::NestedTogether),
         })
+    }
+
+    /// The values a cell takes on this axis, one row a cell, each with the name of the axis it sets: one value a row, or one of each of the axes varying together.
+    fn rows(
+        &self,
+        entry: &PreviewEntry,
+        matrices: &Matrices,
+    ) -> Result<Vec<Vec<(&'static str, Setting)>>, MatrixError> {
+        let Self::Together(axes) = *self else {
+            let name = self.names()[0];
+            return Ok(self
+                .settings(entry, matrices)?
+                .into_iter()
+                .map(|setting| vec![(name, setting)])
+                .collect());
+        };
+        let mut rows: Vec<Vec<(&'static str, Setting)>> = Vec::new();
+        for (index, axis) in axes.iter().enumerate() {
+            let name = axis.names()[0];
+            let settings = axis.settings(entry, matrices)?;
+            if index > 0 && settings.len() != rows.len() {
+                return Err(MatrixError::Uneven { axis: name });
+            }
+            rows.resize_with(settings.len(), Vec::new);
+            for (row, setting) in rows.iter_mut().zip(settings) {
+                row.push((name, setting));
+            }
+        }
+        Ok(rows)
     }
 }
 
@@ -451,63 +488,99 @@ impl Matrix {
         entry: &PreviewEntry,
         matrices: &Matrices,
     ) -> Result<Vec<MatrixCell>, MatrixError> {
-        let mut expanded: Vec<(&'static str, Vec<AxisValue>)> = Vec::new();
+        let mut seen: Vec<&'static str> = Vec::new();
+        let mut expanded: Vec<Vec<Vec<AxisValue>>> = Vec::new();
         for axis in axes {
-            let name = axis.name();
-            if expanded.iter().any(|(seen, _)| *seen == name) {
-                return Err(MatrixError::RepeatedAxis { axis: name });
+            for name in axis.names() {
+                if seen.contains(&name) {
+                    return Err(MatrixError::RepeatedAxis { axis: name });
+                }
+                seen.push(name);
             }
-            let mut values: Vec<AxisValue> = Vec::new();
-            for setting in axis.settings(entry, matrices)? {
-                let label = setting.label();
-                let segment = id_segment(&label);
-                if segment.is_empty() {
-                    return Err(MatrixError::Unnamed {
+            let mut rows: Vec<Vec<AxisValue>> = Vec::new();
+            for row in axis.rows(entry, matrices)? {
+                let mut values = Vec::new();
+                for (name, setting) in row {
+                    let label = setting.label();
+                    let segment = id_segment(&label);
+                    if segment.is_empty() {
+                        return Err(MatrixError::Unnamed {
+                            axis: name,
+                            value: label,
+                        });
+                    }
+                    values.push(AxisValue {
                         axis: name,
-                        value: label,
+                        segment,
+                        label,
+                        setting,
                     });
                 }
-                if values.iter().any(|value| value.segment == segment) {
+                if rows.iter().any(|held| AxisValue::same_cell(held, &values)) {
                     return Err(MatrixError::RepeatedValue {
-                        axis: name,
-                        value: label,
+                        axis: values.first().map_or("", |value| value.axis),
+                        value: AxisValue::labels(&values),
                     });
                 }
-                values.push(AxisValue {
-                    segment,
-                    label,
-                    setting,
-                });
+                rows.push(values);
             }
-            expanded.push((name, values));
+            expanded.push(rows);
         }
-        expanded.retain(|(_, values)| !values.is_empty());
+        expanded.retain(|rows| !rows.is_empty());
         if expanded.is_empty() {
             return Ok(Vec::new());
         }
         let mut cells = vec![MatrixCell::of(entry)];
-        for (axis, values) in &expanded {
+        for rows in &expanded {
             cells = cells
                 .iter()
-                .flat_map(|cell| values.iter().map(|value| value.extend(cell, axis)))
+                .flat_map(|cell| {
+                    rows.iter().map(|row| {
+                        let mut cell = row
+                            .iter()
+                            .fold(cell.clone(), |cell, value| value.extend(&cell));
+                        cell.coordinates.push(
+                            row.iter()
+                                .map(|value| (value.axis, value.label.clone()))
+                                .collect(),
+                        );
+                        cell
+                    })
+                })
                 .collect();
         }
         Ok(cells)
     }
 }
 
-/// One value of an axis, with what a cell id and a grid header call it.
+/// One value of an axis, with the axis it sets and what a cell id and a grid header call it.
 struct AxisValue {
+    axis: &'static str,
     segment: String,
     label: String,
     setting: Setting,
 }
 
 impl AxisValue {
-    fn extend(&self, cell: &MatrixCell, axis: &'static str) -> MatrixCell {
+    /// Whether two rows of one axis name the same cell.
+    fn same_cell(one: &[Self], other: &[Self]) -> bool {
+        one.len() == other.len()
+            && one
+                .iter()
+                .zip(other)
+                .all(|(one, other)| one.segment == other.segment)
+    }
+
+    /// A row's labels, as an error names it.
+    fn labels(row: &[Self]) -> String {
+        let labels: Vec<&str> = row.iter().map(|value| value.label.as_str()).collect();
+        labels.join(" ")
+    }
+
+    fn extend(&self, cell: &MatrixCell) -> MatrixCell {
+        let axis = self.axis;
         let mut cell = cell.clone();
         cell.id = format!("{}--{axis}={}", cell.id, self.segment);
-        cell.coordinates.push((axis, self.label.clone()));
         self.setting.apply(&mut cell);
         cell
     }
@@ -537,8 +610,8 @@ fn id_segment(text: &str) -> String {
 pub struct MatrixCell {
     /// `<preview-id>--<axis>=<value>…`, in axis order.
     pub id: String,
-    /// Each axis's name and this cell's value on it, in axis order: what a grid's headers show.
-    pub coordinates: Vec<(&'static str, String)>,
+    /// This cell's place on each axis of the matrix, in axis order: the name and value of the one global or arg the axis varies, or of each of the axes varying together, which take one place between them. What a grid's headers show.
+    pub coordinates: Vec<Vec<(&'static str, String)>>,
     /// The globals the cell sets over the preview's own [`PreviewEnv`](super::PreviewEnv).
     pub globals: CellGlobals,
     /// The args the cell sets, in axis order.
@@ -575,6 +648,7 @@ impl MatrixCell {
         cell.map_or_else(Vec::new, |cell| {
             cell.coordinates
                 .iter()
+                .flatten()
                 .map(|(axis, value)| (axis.to_string(), value.clone()))
                 .collect()
         })
@@ -672,6 +746,13 @@ pub enum MatrixError {
         /// The name of the arg.
         axis: &'static str,
     },
+    /// Axes varying together that list different numbers of values.
+    Uneven {
+        /// The first axis whose count differs from those before it.
+        axis: &'static str,
+    },
+    /// [`Axis::Together`] holding another, which pairs nothing that listing all of them in one would not.
+    NestedTogether,
 }
 
 impl fmt::Display for MatrixError {
@@ -700,6 +781,14 @@ impl fmt::Display for MatrixError {
             Self::NoFixedValues { axis } => write!(
                 f,
                 "matrix axis `{axis}` lists no values, and the preview has no prop `{axis}` that picks among a fixed set: list them, like `{axis}:[a b]`"
+            ),
+            Self::Uneven { axis } => write!(
+                f,
+                "matrix axis `{axis}` varies together with others but lists a different number of values"
+            ),
+            Self::NestedTogether => write!(
+                f,
+                "matrix axes varying together hold others varying together: list them all in one, like (dir locale):[(ltr en) (rtl ar)]"
             ),
         }
     }

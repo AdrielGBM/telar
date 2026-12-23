@@ -197,6 +197,26 @@ fn a_matrix_is_checked_against_the_axes_it_may_vary() {
             "\"two words\" = { mode = [\"dark\"] }",
             "is not a name",
         ),
+        (
+            "tuple_alone",
+            "rtl = { dir = [[\"rtl\", \"ar\"]] }",
+            "is a value of several axes",
+        ),
+        (
+            "together_short",
+            "rtl = { \"(dir locale)\" = [[\"rtl\"]] }",
+            "is not one value for each of dir, locale",
+        ),
+        (
+            "together_one",
+            "rtl = { \"(dir)\" = [[\"rtl\"]] }",
+            "names fewer than two axes",
+        ),
+        (
+            "together_dir",
+            "rtl = { \"(dir locale)\" = [[\"up\", \"ar\"]] }",
+            "\"up\" is not one of ltr, rtl",
+        ),
     ] {
         let error = load_error(
             &format!("matrix_{label}"),
@@ -340,7 +360,7 @@ everything = { size = [12, 1.5], viewport = ["phone", " 1280x800 "], dir = ["rtl
     );
     let names: Vec<&str> = matrices["everything"]
         .iter()
-        .map(MatrixAxis::name)
+        .flat_map(MatrixAxis::names)
         .collect();
     assert_eq!(
         names,
@@ -498,4 +518,41 @@ fn a_workshop_whose_telar_toml_does_not_load_is_an_error_rather_than_no_host() {
         "{error}"
     );
     let _ = std::fs::remove_dir_all(&root);
+}
+
+/// Axes written together under one key in parentheses take a list of one value for each, read into one axis apiece, a direction repeated where its locale differs.
+#[test]
+fn a_named_matrix_reads_axes_written_together_side_by_side() {
+    let root = package(
+        "together_axes",
+        r#"
+[telar.previews.matrices]
+rtl = { mode = ["light"], "(dir locale)" = [["ltr", "en"], ["rtl", "ar"], ["rtl", "he"]] }
+"#,
+        None,
+    );
+    let matrices = TelarManifest::load(&root)
+        .unwrap()
+        .telar
+        .previews
+        .named_matrices()
+        .expect("a valid table");
+    assert_eq!(
+        matrices["rtl"],
+        [
+            MatrixAxis::Mode(vec!["light".into()]),
+            MatrixAxis::Together(vec![
+                MatrixAxis::Dir(vec![
+                    MatrixDirection::Ltr,
+                    MatrixDirection::Rtl,
+                    MatrixDirection::Rtl
+                ]),
+                MatrixAxis::Locale(vec![
+                    semantics_core::locale_tag!("en"),
+                    semantics_core::locale_tag!("ar"),
+                    semantics_core::locale_tag!("he")
+                ]),
+            ]),
+        ]
+    );
 }

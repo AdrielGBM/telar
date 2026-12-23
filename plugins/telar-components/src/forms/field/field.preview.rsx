@@ -9,7 +9,7 @@ const PDF_ONLY: &str = "Fonts embed only in a PDF";
 [previews "Forms/Field" layout:centered]
 A field says what one control is for and what is wrong with it: a description under it, and an error while what it holds is wrong. The control names itself; wrap each control in a field of its own.
 
-[preview "Default" values(size:ControlSize::Regular) matrix:[(mode size) (mode dir)]]
+[preview "Default" values(size:ControlSize::Regular) matrix:[(mode size) (mode (dir locale):[(ltr en) (rtl ar)])]]
 field description:"Field" size:size required:false
     checkbox label:"Checkbox" size:size
 

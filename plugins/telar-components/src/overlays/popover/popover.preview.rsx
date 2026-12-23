@@ -5,7 +5,7 @@ use telar::{AnchorAlign, Key, NamedKey, Role, Side};
 [previews "Overlays/Popover" layout:centered]
 A panel of controls that opens beside its trigger and takes the keyboard while it is open: Escape or a press away closes it, and the keyboard goes back to the trigger.
 
-[preview "Default" values(open:signal(false)) tags:[stateful] matrix:(mode dir)]
+[preview "Default" values(open:signal(false)) tags:[stateful] matrix:(mode (dir locale):[(ltr en) (rtl ar)])]
 popover control:open label:"Popover" side:Side::Below size:regular on_open:(|| {}) on_close:(|| {})
     button slot:"trigger" label:"Popover"
     text_input label:"Name"

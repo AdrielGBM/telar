@@ -8,7 +8,7 @@ use telar::{AnchorAlign, Role, Side};
 [previews "Overlays/Tooltip" layout:centered]
 A hint beside a control: its name, the keys that do the same and a sentence on what it does, shown once the pointer rests on the control and at once while the keyboard is on it.
 
-[preview "Default" matrix:(mode dir)]
+[preview "Default" matrix:(mode (dir locale):[(ltr en) (rtl ar)])]
 tooltip text:"Tooltip" shortcut:"Mod+D" description:"A sentence on what the control does." side:Side::Below align:AnchorAlign::Center size:regular
     button label:"Button"
 

@@ -1189,11 +1189,13 @@ impl Grid {
         let mut axes: Vec<MatrixAxis> = Vec::new();
         for token in split_top_level(inner, char::is_whitespace, false) {
             let parsed = match token.split_once(':') {
+                _ if token.starts_with('(') => together(token)?,
                 Some((name, values)) => axis(name, &items(values))?,
                 None => every_value_axis(token)?,
             };
-            if axes.iter().any(|held| held.name() == parsed.name()) {
-                return Err(format!("`matrix:` varies `{}` twice", parsed.name()));
+            let held: Vec<&str> = axes.iter().flat_map(MatrixAxis::names).collect();
+            if let Some(twice) = parsed.names().into_iter().find(|name| held.contains(name)) {
+                return Err(format!("`matrix:` varies `{twice}` twice"));
             }
             axes.push(parsed);
         }
@@ -1206,10 +1208,17 @@ impl Grid {
         }
     }
 
+    /// Each axis the grid varies, those varying together one by one.
     fn axes(&self) -> Vec<&MatrixAxis> {
         match self {
             Grid::Named(_) => Vec::new(),
-            Grid::Axes(axes) => axes.iter().collect(),
+            Grid::Axes(axes) => axes
+                .iter()
+                .flat_map(|axis| match axis {
+                    MatrixAxis::Together(together) => together.iter().collect(),
+                    single => vec![single],
+                })
+                .collect(),
         }
     }
 
@@ -1225,8 +1234,82 @@ impl Grid {
     }
 }
 
+/// Axes written to vary together, `(dir locale):[(ltr en) (rtl ar)]`: each value a parenthesized list of one value for each axis, in the order the names list them, so a cell takes the first of each, the next the second of each.
+fn together(token: &str) -> Result<MatrixAxis, String> {
+    let written = token
+        .strip_prefix('(')
+        .and_then(|rest| rest.split_once(')'))
+        .and_then(|(names, rest)| Some((names, rest.strip_prefix(':')?)));
+    let Some((names, values)) = written else {
+        return Err(format!(
+            "`matrix:` axes `{token}` vary together only with their values, like (dir locale):[(ltr en) (rtl ar)]"
+        ));
+    };
+    let names: Vec<&str> = names.split_whitespace().collect();
+    let at = format!("`matrix:` axes `({})`", names.join(" "));
+    if names.len() < 2 {
+        return Err(format!(
+            "{at} name fewer than two axes: axes vary together two or more at a time, like (dir locale):[(ltr en) (rtl ar)]"
+        ));
+    }
+    if let Some(twice) = names
+        .iter()
+        .enumerate()
+        .find_map(|(index, name)| names[..index].contains(name).then_some(name))
+    {
+        return Err(format!("{at} name `{twice}` twice"));
+    }
+    let tuples = items(values);
+    if tuples.is_empty() {
+        return Err(format!("{at} list no values"));
+    }
+    let mut columns: Vec<Vec<&str>> = vec![Vec::new(); names.len()];
+    for (index, tuple) in tuples.iter().enumerate() {
+        let parts = tuple
+            .strip_prefix('(')
+            .and_then(|inner| inner.strip_suffix(')'))
+            .map(|inner| split_top_level(inner, char::is_whitespace, false))
+            .filter(|parts| parts.len() == names.len())
+            .ok_or_else(|| {
+                format!(
+                    "{at}: `{tuple}` is not one value for each of them in parentheses, like (rtl ar)"
+                )
+            })?;
+        if tuples[..index].contains(tuple) {
+            return Err(format!("{at} list `{tuple}` more than once"));
+        }
+        for (column, part) in columns.iter_mut().zip(parts) {
+            column.push(part);
+        }
+    }
+    let axes = names
+        .iter()
+        .zip(&columns)
+        .map(|(name, column)| axis_values(name, column))
+        .collect::<Result<Vec<_>, _>>()?;
+    Ok(MatrixAxis::Together(axes))
+}
+
 /// One axis of an inline matrix, read and checked. A viewport name is left for the package's `[telar.previews.viewports]` to resolve as the matrix expands, since a file transpiles knowing nothing of its package's manifest.
 fn axis(name: &str, written: &[&str]) -> Result<MatrixAxis, String> {
+    let read: Vec<&str> = match MATRIX_GLOBAL_AXES.contains(&name) {
+        true => written.iter().map(|value| unquoted(value)).collect(),
+        false => written.to_vec(),
+    };
+    if let Some(repeated) = read
+        .iter()
+        .enumerate()
+        .find_map(|(index, value)| read[..index].contains(value).then_some(value))
+    {
+        return Err(format!(
+            "`matrix:` axis `{name}` lists `{repeated}` more than once"
+        ));
+    }
+    axis_values(name, written)
+}
+
+/// [`axis`] with its values read and checked one by one, which may repeat where it varies together with others.
+fn axis_values(name: &str, written: &[&str]) -> Result<MatrixAxis, String> {
     let at = format!("`matrix:` axis `{name}`");
     let is_arg = !MATRIX_GLOBAL_AXES.contains(&name);
     // An arg's values are arg value text, where the quotes are what make `"Save"` text rather than the variant `Save`.
@@ -1239,13 +1322,6 @@ fn axis(name: &str, written: &[&str]) -> Result<MatrixAxis, String> {
         .collect();
     if values.is_empty() || values.iter().any(String::is_empty) {
         return Err(format!("{at} lists no values"));
-    }
-    if let Some((_, repeated)) = values
-        .iter()
-        .enumerate()
-        .find(|(index, value)| values[..*index].contains(value))
-    {
-        return Err(format!("{at} lists `{repeated}` more than once"));
     }
     let each = |read: fn(&str) -> bool, expected: &str| {
         values
@@ -1357,6 +1433,10 @@ fn axis_expr(axis: &MatrixAxis) -> String {
         }
         MatrixAxis::Viewport(viewports) => format!("{path}::Viewport(&{viewports:?})"),
         MatrixAxis::Arg { name, values } => format!("{path}::Arg({name:?}, &{values:?})"),
+        MatrixAxis::Together(axes) => {
+            let axes: Vec<String> = axes.iter().map(axis_expr).collect();
+            format!("{path}::Together(&[{}])", axes.join(", "))
+        }
     }
 }
 

@@ -6,7 +6,7 @@ use telar::{ControlSize, Role};
 [previews "Feedback/Progress" layout:centered]
 Use a spinner when the work cannot say how far along it is, a progress bar when it can.
 
-[preview "Default" matrix:[(mode size) (mode tone) (mode dir)]]
+[preview "Default" matrix:[(mode size) (mode tone) (mode (dir locale):[(ltr en) (rtl ar)])]]
 progress label:"Progress" value:0.6 size:regular tone:accent label_hidden:false
 
 [play]

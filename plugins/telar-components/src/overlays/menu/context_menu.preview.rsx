@@ -13,7 +13,7 @@ enum Edit {
 [previews "Overlays/Context menu" layout:padded]
 A menu of rows about what its `target` holds, opened where it was asked for: where it was pressed for a secondary press or a long press on the target, or under the control the keyboard is on for the context-menu key or Shift+F10, its cursor then on its first row. Committing a row, Escape or a press away closes it, and the keyboard goes back to what held it.
 
-[preview "Default" matrix:(mode dir)]
+[preview "Default" matrix:(mode (dir locale):[(ltr en) (rtl ar)])]
 context_menu on_activate:(|_| {})
     col slot:"target" width:280 height:120 pad:16 gap:8 fill:$theme.surface_alt radius:8
         text "Context menu"

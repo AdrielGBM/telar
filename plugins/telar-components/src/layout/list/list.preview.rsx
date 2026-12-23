@@ -78,7 +78,7 @@ fn notes() -> Vec<Version> {
 [previews "Layout/List" layout:centered props:(ListProps<&'static str>)]
 Rows to choose one or several from, written as its children: `item`s, each named by its `key:` or by the `key` of the loop it is in, over a reading or any other value, `group`s of them under a heading, and `separator`s between them. Only the rows on screen are built, so a list of thousands costs what a screenful does. A row under an `if` or a `match` names itself with `key:`, a row is left out by an `if` around it rather than hidden with `shown:`, and a loop in a list is never `virtual`, since the list windows its rows itself. The keyboard walks a cursor over the rows, passing over rules and disabled rows, with the arrows, Home and End, Page Up and Page Down and type-ahead on the labels; Enter, Space or a press chooses a row, and Enter or a double press activates it. Bound to a selection of many, it takes several rows with Ctrl or Command, Shift and Shift with the arrows. A reader hears a list box of options, each by its label, described by its group's heading and its detail, chosen, disabled and where it sits among the rows of its group. With no rows, the list says so.
 
-[preview "Default" tags:[stateful] matrix:[(mode size) (mode dir)]]
+[preview "Default" tags:[stateful] matrix:[(mode size) (mode (dir locale):[(ltr en) (rtl ar)])]]
 list selection:(signal(Some("logo"))) label:"List" size:regular on_activate:(|_| {}) on_change:(|_| {}) width:260 height:280
     item key:"frame-1" label:"Frame 1"
         picture slot:"leading" icon:"lucide:layout-grid"

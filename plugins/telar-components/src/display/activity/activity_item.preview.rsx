@@ -8,7 +8,7 @@ const OUTPUT: &str = "Exported 3 frames to “Exports”: Poster.png, Logo.png a
 [previews "Display/Activity item" layout:centered]
 One thing that happened, is happening or will, on a line, shaped as a list's row: what sits before its label, the label on one line ending in an ellipsis where it has no room, a quiet detail after it that is never cut, and what sits after them. A reader hears its label, described by its detail. Its status says how the work stands, in looks its words say too: a running label shimmers, held still where motion is reduced, and is heard as a status as it appears and as it changes; a failed one is in the error color and a pending one muted. On its own it is words; with `to` it is a link, with `on_press` a button, and set in the trigger of a collapsible, a dialog, a drawer, a popover or a menu it is the button that opens it, under a collapsible drawing the shared chevron after itself and muted.
 
-[preview "Default" matrix:[(mode size) (mode dir)]]
+[preview "Default" matrix:[(mode size) (mode (dir locale):[(ltr en) (rtl ar)])]]
 activity_item label:"Activity item" detail:"2 s" size:regular width:280
 
 [play]

@@ -8,7 +8,7 @@ const PRESET_ERROR: &str = "Choose a preset to export with";
 [previews "Controls/Combobox" layout:centered props:(ComboboxProps<&'static str>)]
 A field typed into that narrows a list of choices as it is typed, the keyboard staying in the field while the arrows walk the list. Its choices are `option`s, as a `select`'s are, in `group`s under a heading and with `separator`s between them; what it holds is always one of them, unless `on_create` lets what was typed become one. Bound to a `Selection::Many`, it keeps several, drawn as tags before the text. A reader hears a combobox typed into that opens a list box, and the row the cursor rests on.
 
-[preview "Default" values(font:signal(Some("atlas"))) tags:[stateful] matrix:[(mode size) (mode dir)]]
+[preview "Default" values(font:signal(Some("atlas"))) tags:[stateful] matrix:[(mode size) (mode (dir locale):[(ltr en) (rtl ar)])]]
 combobox label:"Combobox" selection:font placeholder:"Search typefaces" size:regular on_change:(|_| {})
     option value:"atlas" label:"Atlas Sans"
     option value:"harbor" label:"Harbor Grotesk"

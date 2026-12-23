@@ -4,7 +4,7 @@ use telar::preview::by_role;
 
 [previews "Layout/List/Rows" layout:padded props:(ItemProps<&'static str>)]
 
-[preview "Default" matrix:(mode dir)]
+[preview "Default" matrix:(mode (dir locale):[(ltr en) (rtl ar)])]
 list label:"Actions" size:regular width:240 height:220
     item key:"rename" label:"Rename" disabled:false
     item key:"duplicate" label:"Duplicate"

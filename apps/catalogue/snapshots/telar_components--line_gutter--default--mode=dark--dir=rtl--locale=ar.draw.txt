@@ -1,0 +1,15 @@
+frame 800x600 dir=rtl lang=ar
+element group
+  rect 0,0 800x600 fill=#1c1f29ff
+  element group
+    element group
+      element group
+        element group
+          matrix 1,0,0,1,769,16
+            text 0,0 15x201.6 "1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n11\n12" size=14 family=sans-serif weight=400 color=#99a1b8ff align=end wrap=none lang=ar
+          end
+        end
+      end
+    end
+  end
+end

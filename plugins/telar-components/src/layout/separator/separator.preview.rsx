@@ -6,7 +6,7 @@ use telar::{Axis, ControlSize, Role};
 [previews "Layout/Separator" layout:centered]
 A separator divides what is shown into parts: the groups of a menu, the sections of a panel. With words in its middle it offers a second way to the same end.
 
-[preview "Default" values(orientation:Axis::Horizontal size:ControlSize::Regular) matrix:[(mode size) (mode dir)]]
+[preview "Default" values(orientation:Axis::Horizontal size:ControlSize::Regular) matrix:[(mode size) (mode (dir locale):[(ltr en) (rtl ar)])]]
 col width:240
     separator orientation:orientation size:size
 

@@ -1066,3 +1066,12 @@ fn a_play_reads_the_canvas_direction_and_the_arrows_along_a_line_follow_it() {
         "right to left the end of a line is to the left"
     );
 }
+
+/// A play reads what it names in the cell's own locale, not the host's, so it finds a component's words in the language they are shown in.
+#[test]
+fn a_play_reads_within_the_canvas_in_the_locale_it_shows() {
+    let arabic = const { &crate::locale_tag!("ar") };
+    let shown = Play::mount(&entry(two_buttons).locale(arabic)).unwrap();
+    assert_eq!(shown.within(crate::current_locale), Some(arabic.clone()));
+    assert_ne!(crate::current_locale().as_ref(), Some(arabic));
+}

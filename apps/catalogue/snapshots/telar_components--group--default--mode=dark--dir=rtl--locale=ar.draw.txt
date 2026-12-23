@@ -1,0 +1,113 @@
+frame 800x600 dir=rtl lang=ar
+element group
+  rect 0,0 800x600 fill=#1c1f29ff
+  element group
+    element group
+      element group
+        element group
+          element group
+            element group
+              element listbox
+                clip 544,16 240x220
+                  matrix 1,0,0,1,544,16
+                    element group
+                      element namedgroup
+                        element group
+                          element group
+                            element group
+                              element group
+                                matrix 1,0,0,1,211,2
+                                  text 0,0 21.22x14.28 "Edit" size=11.9 family=sans-serif weight=400 color=#ebedf5b3 wrap=none lang=ar
+                                end
+                              end
+                            end
+                          end
+                          element option
+                            element group
+                              element group
+                              end
+                              element group
+                                clip 8,28 224x17
+                                  matrix 1,0,0,1,8,28
+                                    text 0,0 224x16.8 "Undo" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=ar
+                                  end
+                                end
+                              end
+                            end
+                          end
+                          element option
+                            element group
+                              element group
+                              end
+                              element group
+                                clip 8,64 224x17
+                                  matrix 1,0,0,1,8,64
+                                    text 0,0 224x16.8 "Redo" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=ar
+                                  end
+                                end
+                              end
+                            end
+                          end
+                        end
+                      end
+                      element group
+                        element separator
+                          rect 6,94 228x1 fill=#3d4252ff
+                        end
+                      end
+                      element namedgroup
+                        element group
+                          element group
+                            element group
+                              element group
+                                matrix 1,0,0,1,204,101
+                                  text 0,0 28x14.28 "View" size=11.9 family=sans-serif weight=400 color=#ebedf5b3 wrap=none lang=ar
+                                end
+                              end
+                            end
+                          end
+                          element option
+                            element group
+                              element group
+                              end
+                              element group
+                                clip 8,127 224x17
+                                  matrix 1,0,0,1,8,127
+                                    text 0,0 224x16.8 "Zoom in" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=ar
+                                  end
+                                end
+                              end
+                            end
+                          end
+                          element option
+                            element group
+                              element group
+                              end
+                              element group
+                                clip 8,163 224x17
+                                  matrix 1,0,0,1,8,163
+                                    text 0,0 224x16.8 "Zoom out" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=ar
+                                  end
+                                end
+                              end
+                            end
+                          end
+                        end
+                      end
+                    end
+                  end
+                end
+              end
+            end
+            element group
+              element status
+              end
+              element group
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end

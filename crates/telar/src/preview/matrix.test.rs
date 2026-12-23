@@ -57,7 +57,10 @@ fn an_inline_matrix_is_a_constant_a_preview_writes_in_place() {
     );
     assert_eq!(
         cells[1].coordinates,
-        [("mode", "light".to_string()), ("locale", "ar".to_string())]
+        [
+            vec![("mode", "light".to_string())],
+            vec![("locale", "ar".to_string())]
+        ]
     );
     assert_eq!(cells[1].globals.mode, ModeId::registered("light").ok());
     assert_eq!(cells[1].globals.locale, Some(crate::locale_tag!("ar")));
@@ -103,7 +106,7 @@ fn an_arg_axis_reads_each_value_in_its_text_form() {
     );
     assert_eq!(
         cells[0].coordinates[1],
-        ("label", "\"Save all\"".to_string())
+        [("label", "\"Save all\"".to_string())]
     );
 }
 
@@ -181,7 +184,10 @@ fn the_project_viewports_axis_takes_every_viewport_the_package_names() {
             "kit--button--primary--viewport=desk",
         ]
     );
-    assert_eq!(cells[1].coordinates, [("viewport", "desk".to_string())]);
+    assert_eq!(
+        cells[1].coordinates,
+        [vec![("viewport", "desk".to_string())]]
+    );
     assert_eq!(cells[1].globals.viewport, Some(Size::new(1280.0, 800.0)));
     assert_eq!(
         matrix.cells(&entry(), &Matrices::default()),
@@ -450,4 +456,81 @@ fn with_modes_overrides_the_registered_modes() {
     let matrices = Matrices::installed().with_modes([theme_core::register_mode("paper", || {})]);
     let cells = Matrix::Named("themes").cells(&entry(), &matrices).unwrap();
     assert_eq!(ids(&cells), ["kit--button--primary--mode=paper"]);
+}
+
+/// Axes varying together take their values side by side, the first of each in one cell and the second of each in the next, rather than every pairing: each direction shown in a locale written that way, named by both.
+#[test]
+fn axes_varying_together_pair_their_values_rather_than_crossing_them() {
+    modes(&["light", "dark"]);
+    let entry = entry().matrix(Matrix::Axes(&[
+        Axis::Mode(&["light", "dark"]),
+        Axis::Together(&[
+            Axis::Dir(&[Direction::Ltr, Direction::Rtl]),
+            Axis::Locale(const { &[crate::locale_tag!("en"), crate::locale_tag!("ar")] }),
+        ]),
+    ]));
+    let matrix = entry.matrix.unwrap();
+    let cells = matrix.cells(&entry, &Matrices::default()).unwrap();
+    assert_eq!(
+        ids(&cells),
+        [
+            "kit--button--primary--mode=light--dir=ltr--locale=en",
+            "kit--button--primary--mode=light--dir=rtl--locale=ar",
+            "kit--button--primary--mode=dark--dir=ltr--locale=en",
+            "kit--button--primary--mode=dark--dir=rtl--locale=ar",
+        ]
+    );
+    assert_eq!(matrix.cell_count(&entry, &Matrices::default()), Ok(4));
+    assert_eq!(cells[1].globals.direction, Some(Direction::Rtl));
+    assert_eq!(cells[1].globals.locale, Some(crate::locale_tag!("ar")));
+    assert_eq!(
+        cells[1].coordinates,
+        [
+            vec![("mode", "light".to_string())],
+            vec![("dir", "rtl".to_string()), ("locale", "ar".to_string())]
+        ]
+    );
+}
+
+/// Axes varying together that list different numbers of values, that repeat a pairing, hold others varying together, or vary an axis another one does are refused.
+#[test]
+fn axes_varying_together_that_do_not_pair_up_are_refused() {
+    for (matrix, expected) in [
+        (
+            Matrix::Axes(&[Axis::Together(&[
+                Axis::Dir(&[Direction::Ltr, Direction::Rtl]),
+                Axis::Locale(const { &[crate::locale_tag!("en")] }),
+            ])]),
+            MatrixError::Uneven { axis: "locale" },
+        ),
+        (
+            Matrix::Axes(&[Axis::Together(&[
+                Axis::Dir(&[Direction::Rtl, Direction::Rtl]),
+                Axis::Locale(const { &[crate::locale_tag!("ar"), crate::locale_tag!("ar")] }),
+            ])]),
+            MatrixError::RepeatedValue {
+                axis: "dir",
+                value: "rtl ar".into(),
+            },
+        ),
+        (
+            Matrix::Axes(&[Axis::Together(&[
+                Axis::Dir(&[Direction::Ltr]),
+                Axis::Together(&[Axis::Locale(const { &[crate::locale_tag!("en")] })]),
+            ])]),
+            MatrixError::NestedTogether,
+        ),
+        (
+            Matrix::Axes(&[
+                Axis::Dir(&[Direction::Ltr]),
+                Axis::Together(&[
+                    Axis::Dir(&[Direction::Rtl]),
+                    Axis::Locale(const { &[crate::locale_tag!("ar")] }),
+                ]),
+            ]),
+            MatrixError::RepeatedAxis { axis: "dir" },
+        ),
+    ] {
+        assert_eq!(matrix.cells(&entry(), &Matrices::default()), Err(expected));
+    }
 }

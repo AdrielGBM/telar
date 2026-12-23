@@ -24,7 +24,7 @@ const MOTIONS: [(LoadingMotion, &str); 3] = [
 [previews "Feedback/Skeleton" layout:centered]
 A placeholder standing where content is still coming, in the shape it will take, drawn by the same loading placeholder an `image` draws while its picture loads: moving as the theme's `loading_motion` says, every one on a surface in step, and held still under less motion. Lines stand at the height of the text in force and a box at a control's, so a skeleton takes the room its content will. No reader hears a skeleton: the region that is loading says so once, in a `status` of its own, and then shows its content.
 
-[preview "Default" matrix:[(mode size) (mode dir)]]
+[preview "Default" matrix:[(mode size) (mode (dir locale):[(ltr en) (rtl ar)])]]
 skeleton lines:3 size:regular width:240
 
 [play]

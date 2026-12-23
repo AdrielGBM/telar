@@ -61,8 +61,14 @@ pub(crate) fn declared_axes(entry: &PreviewEntry, matrices: &Matrices) -> Vec<Ax
         .unwrap_or_default();
     let mut axes: Vec<Axis> = Vec::new();
     for axis in grids.into_iter().flatten() {
-        if !axes.iter().any(|held| held.name() == axis.name()) {
-            axes.push(*axis);
+        let each = match axis {
+            Axis::Together(together) => together,
+            single => std::slice::from_ref(single),
+        };
+        for axis in each {
+            if !axes.iter().any(|held| held.names() == axis.names()) {
+                axes.push(*axis);
+            }
         }
     }
     axes
@@ -276,7 +282,7 @@ pub(crate) fn grids(cells: &[MatrixCell]) -> Vec<Grid> {
     let axes_of = |cell: &MatrixCell| {
         cell.coordinates
             .iter()
-            .map(|(axis, _)| *axis)
+            .map(|place| place.iter().map(|(axis, _)| *axis).collect::<Vec<_>>())
             .collect::<Vec<_>>()
     };
     let mut runs: Vec<&[MatrixCell]> = Vec::new();
@@ -297,7 +303,7 @@ fn grid(cells: &[MatrixCell]) -> Grid {
         let Some((last, outer)) = cell.coordinates.split_last() else {
             continue;
         };
-        let column = coordinate(last);
+        let column = place(last);
         if !columns.contains(&column) {
             columns.push(column);
         }
@@ -318,14 +324,18 @@ pub(crate) fn cell_label(cell: &MatrixCell) -> String {
     label(&cell.coordinates)
 }
 
-fn label(coordinates: &[(&'static str, String)]) -> String {
-    coordinates
+fn label(places: &[Vec<(&'static str, String)>]) -> String {
+    places
         .iter()
-        .map(coordinate)
+        .map(|on| place(on))
         .collect::<Vec<_>>()
         .join(" · ")
 }
 
-fn coordinate((axis, value): &(&'static str, String)) -> String {
-    format!("{axis}: {value}")
+/// A cell's place on one axis, `axis: value`, or on each of the axes varying together, joined by ` · ` too.
+fn place(on: &[(&'static str, String)]) -> String {
+    on.iter()
+        .map(|(axis, value)| format!("{axis}: {value}"))
+        .collect::<Vec<_>>()
+        .join(" · ")
 }

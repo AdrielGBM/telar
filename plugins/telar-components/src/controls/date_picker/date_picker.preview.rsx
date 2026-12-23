@@ -1,5 +1,5 @@
 [logic]
-use crate::{DatePreset, DateRange, today};
+use crate::{DatePreset, DateRange, strings, today};
 use std::rc::Rc;
 use telar::preview::by_role;
 use telar::{AnchorAlign, Key, NamedKey, Role};
@@ -27,38 +27,42 @@ fn presets() -> Vec<DatePreset> {
 [previews "Controls/Date picker" layout:centered]
 The days of a month laid out in weeks, counted, named and laid out the way the active locale does, picked a day at a time or as a range. The arrows walk the days, Page Up and Page Down turn the months, with Shift the years, and a press, Enter or Space picks a day.
 
-[preview "Default" args(picked:Some(day(3, 15))) tags:[stateful] matrix:[(mode size) (mode dir)]]
+[preview "Default" args(picked:Some(day(3, 15))) tags:[stateful] matrix:[(mode size) (mode (dir locale):[(ltr en) (rtl ar)])]]
 date_picker label:"Date picker" value:picked size:regular on_change:(|_| {})
 
 [play]
-let friday = by_role(Role::GridCell).named("Friday, March 15, 2024");
-canvas.expect(by_role(Role::Grid).named("March 2024"))?;
-canvas.expect_toggled(friday.clone(), true)?;
+let calendar = canvas.within(|| Calendar::current(None));
+let previous = canvas.within(|| strings::text(strings::PREVIOUS_MONTH));
+let cell = |date: Date<Iso>| by_role(Role::GridCell).named(calendar.full_date(date));
+let grid = |date: Date<Iso>| by_role(Role::Grid).named(calendar.month_title(date));
+let july = Date::try_new_iso(2019, 7, 22).expect("a real date");
+canvas.expect(grid(day(3, 15)))?;
+canvas.expect_toggled(cell(day(3, 15)), true)?;
 canvas.tab()?;
 canvas.tab()?;
 canvas.tab()?;
 canvas.tab()?;
-canvas.expect_focused(friday.clone())?;
+canvas.expect_focused(cell(day(3, 15)))?;
 canvas.press(Key::Named(NamedKey::ArrowDown))?;
-canvas.expect_focused(by_role(Role::GridCell).named("Friday, March 22, 2024"))?;
+canvas.expect_focused(cell(day(3, 22)))?;
 canvas.press(Key::Named(NamedKey::Enter))?;
-canvas.expect_toggled(
-    by_role(Role::GridCell).named("Friday, March 22, 2024"),
-    true,
-)?;
+canvas.expect_toggled(cell(day(3, 22)), true)?;
 canvas.expect_action("on_change", 1)?;
 canvas.press(Key::Named(NamedKey::PageDown))?;
-canvas.expect(by_role(Role::Grid).named("April 2024"))?;
-canvas.expect_focused(by_role(Role::GridCell).named("Monday, April 22, 2024"))?;
-canvas.click(by_role(Role::Button).named("Previous month"))?;
-canvas.expect(by_role(Role::Grid).named("March 2024"))?;
-canvas.click(by_role(Role::Button).named("March 2024"))?;
-canvas.expect_toggled(by_role(Role::GridCell).named("March"), true)?;
-canvas.click(by_role(Role::Button).named("2024"))?;
-canvas.click(by_role(Role::GridCell).named("2019"))?;
-canvas.click(by_role(Role::GridCell).named("July"))?;
-canvas.expect(by_role(Role::Grid).named("July 2019"))?;
-canvas.expect_focused(by_role(Role::GridCell).named("Monday, July 22, 2019"))?;
+canvas.expect(grid(day(4, 22)))?;
+canvas.expect_focused(cell(day(4, 22)))?;
+canvas.click(by_role(Role::Button).named(previous))?;
+canvas.expect(grid(day(3, 22)))?;
+canvas.click(by_role(Role::Button).named(calendar.month_title(day(3, 22))))?;
+canvas.expect_toggled(
+    by_role(Role::GridCell).named(calendar.month_name(day(3, 22))),
+    true,
+)?;
+canvas.click(by_role(Role::Button).named(calendar.year_name(day(3, 22))))?;
+canvas.click(by_role(Role::GridCell).named(calendar.year_name(july)))?;
+canvas.click(by_role(Role::GridCell).named(calendar.month_name(july)))?;
+canvas.expect(grid(july))?;
+canvas.expect_focused(cell(july))?;
 
 [preview "A range" args(stay:Some(DateRange::new(day(3, 11), day(3, 15)))) tags:[stateful] matrix:themes]
 date_picker label:"Stay" range:stay

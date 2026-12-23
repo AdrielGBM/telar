@@ -1,5 +1,5 @@
 [logic]
-use crate::{LabelPlacement, shared};
+use crate::{LabelPlacement, shared, strings};
 use telar::preview::by_role;
 use telar::{Key, NamedKey, Role};
 
@@ -9,7 +9,7 @@ const FILL_ERROR: &str = "Pick a fill that stands out from the page";
 [previews "Controls/Color picker" layout:centered]
 A color picked on a saturation and brightness area, hue and opacity sliders, fields in hex, RGB or HSL, or from the swatches it holds, `toggle_item`s each holding a disc of its color.
 
-[preview "Default" args(value:Color::rgba(0.15, 0.39, 0.92, 1.0)) tags:[stateful] matrix:[(mode size) (mode dir)]]
+[preview "Default" args(value:Color::rgba(0.15, 0.39, 0.92, 1.0)) tags:[stateful] matrix:[(mode size) (mode (dir locale):[(ltr en) (rtl ar)])]]
 color_picker label:"Color picker" value:value alpha:true size:regular label_placement:LabelPlacement::Above label_hidden:false disabled:false on_change:(|_| {})
     toggle_item value:(Color::rgb(0.15, 0.39, 0.92)) label:"Blue"
         box width:24 height:24 radius:12 fill:#2663eb stroke:(shared::control_border()) stroke_width:1
@@ -23,8 +23,15 @@ color_picker label:"Color picker" value:value alpha:true size:regular label_plac
         box width:24 height:24 radius:12 fill:#d93340 stroke:(shared::control_border()) stroke_width:1
 
 [play]
+let [saturation, format, red, opacity] = [
+    strings::SATURATION,
+    strings::COLOR_FORMAT,
+    strings::RED,
+    strings::OPACITY,
+]
+.map(|key| canvas.within(|| strings::text(key)));
 canvas.click(by_role(Role::Label).named("Color picker"))?;
-let saturation = by_role(Role::Slider).named("Saturation");
+let saturation = by_role(Role::Slider).named(saturation);
 canvas.expect_focused(saturation.clone())?;
 canvas.press(Key::Named(NamedKey::Home))?;
 canvas.expect_value(saturation, 0.0)?;
@@ -33,10 +40,10 @@ canvas.click(green.clone())?;
 canvas.expect_toggled(green, true)?;
 canvas.expect_toggled(by_role(Role::Button).named("Blue"), false)?;
 canvas.expect_action("on_change", 2)?;
-canvas.click(by_role(Role::ComboBox).named("Format"))?;
+canvas.click(by_role(Role::ComboBox).named(format))?;
 canvas.click(by_role(Role::Option).named("RGB"))?;
-canvas.expect(by_role(Role::SpinButton).named("Red"))?;
-canvas.expect(by_role(Role::SpinButton).named("Opacity"))?;
+canvas.expect(by_role(Role::SpinButton).named(red))?;
+canvas.expect(by_role(Role::SpinButton).named(opacity))?;
 
 [preview "Disabled" matrix:themes]
 color_picker label:"Accent" value:(signal(Color::rgba(0.15, 0.39, 0.92, 1.0))) disabled:true

@@ -1,0 +1,15 @@
+frame 800x600 dir=rtl lang=ar
+element group
+  rect 0,0 800x600 fill=#ffffffff
+  element group
+    element group
+      element group
+        element group
+          matrix 1,0,0,1,358,287
+            text 0,0 84.94x25.2 "Heading" size=21 family=sans-serif weight=600 color=#171a2eff lang=ar
+          end
+        end
+      end
+    end
+  end
+end

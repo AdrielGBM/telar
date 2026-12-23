@@ -213,7 +213,11 @@ fn axis_values(axis: Axis, entry: &PreviewEntry, matrices: &Matrices) -> String 
     Matrix::expand(&[axis], entry, matrices)
         .unwrap_or_default()
         .iter()
-        .filter_map(|cell| cell.coordinates.first().map(|(_, value)| value.clone()))
+        .filter_map(|cell| {
+            let place = cell.coordinates.first()?;
+            let values: Vec<&str> = place.iter().map(|(_, value)| value.as_str()).collect();
+            Some(values.join(" "))
+        })
         .collect::<Vec<_>>()
         .join(", ")
 }

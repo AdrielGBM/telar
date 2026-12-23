@@ -2,11 +2,10 @@
 use std::rc::Rc;
 
 use telar::preview::by_role;
-use telar::{Key, NamedKey, Role};
-use telar_i18n::{Date, Iso};
+use telar::{Direction, Key, NamedKey, Role};
+use telar_i18n::{Calendar, Date, DateField, DatePiece, DateStep, Iso};
 
-use crate::{DatePreset, DateRange, today};
-use telar_i18n::{Calendar, DateStep};
+use crate::{DatePreset, DateRange, strings, today};
 
 fn day(month: u8, day: u8) -> Date<Iso> {
     Date::try_new_iso(2024, month, day).unwrap()
@@ -32,35 +31,65 @@ fn presets() -> Vec<DatePreset> {
 [previews "Controls/Date input" layout:centered]
 A date typed a part at a time, in the order and with the marks the active locale writes one in numbers, or picked from a calendar its button opens; with a range, its first and its last date, the first moving on into the last once typed full, and a picker that closes once the last day is picked. Each part moves on to the next once typed full, steps with Up and Down, and Left and Right walk between them.
 
-[preview "Default" args(picked:Some(day(3, 15))) tags:[stateful] matrix:[(mode size) (mode dir)]]
+[preview "Default" args(picked:Some(day(3, 15))) tags:[stateful] matrix:[(mode size) (mode (dir locale):[(ltr en) (rtl ar)])]]
 date_input label:"Date input" value:picked size:regular tone:accent on_change:(|_| {})
 
 [play]
-let month = by_role(Role::SpinButton).named("Month");
-let days = by_role(Role::SpinButton).named("Day");
-let year = by_role(Role::SpinButton).named("Year");
-canvas.expect_value(month.clone(), "March")?;
+let calendar = canvas.within(|| Calendar::current(None));
+let [month, days, year] = [strings::MONTH, strings::DAY, strings::YEAR]
+    .map(|key| by_role(Role::SpinButton).named(canvas.within(|| strings::text(key))));
+let part = |field: DateField| match field {
+    DateField::Day => days.clone(),
+    DateField::Month => month.clone(),
+    DateField::Year => year.clone(),
+};
+let choose = by_role(Role::Button).named(canvas.within(|| strings::text(strings::CHOOSE_DATE)));
+let typed: Vec<DateField> = calendar
+    .numeric_layout()
+    .iter()
+    .filter_map(|piece| match piece {
+        DatePiece::Field(DateField::Year) | DatePiece::Between(_) => None,
+        DatePiece::Field(field) => Some(*field),
+    })
+    .collect();
+let back = match calendar.numeric_reads() {
+    Direction::Ltr => NamedKey::ArrowLeft,
+    Direction::Rtl => NamedKey::ArrowRight,
+};
+let july = Date::try_new_iso(2025, 7, 21).unwrap();
+canvas.expect_value(month.clone(), calendar.month_name(day(3, 15)).as_str())?;
 canvas.expect_value(days.clone(), 15.0)?;
 canvas.click(by_role(Role::Label).named("Date input"))?;
-canvas.expect_focused(month.clone())?;
+canvas.expect_focused(part(typed[0]))?;
 canvas.press(Key::Named(NamedKey::ArrowUp))?;
-canvas.expect_value(month.clone(), "April")?;
+match typed[0] {
+    DateField::Month => {
+        canvas.expect_value(month.clone(), calendar.month_name(day(4, 15)).as_str())?
+    }
+    DateField::Day => canvas.expect_value(days.clone(), 16.0)?,
+    DateField::Year => canvas.expect_value(year.clone(), 2025.0)?,
+}
 canvas.press(Key::Named(NamedKey::ArrowDown))?;
-canvas.expect_value(month.clone(), "March")?;
-canvas.expect_focused(month.clone())?;
-canvas.type_text(month.clone(), "7")?;
-canvas.expect_focused(days.clone())?;
-canvas.type_text(days.clone(), "4")?;
+canvas.expect_value(month.clone(), calendar.month_name(day(3, 15)).as_str())?;
+canvas.expect_value(days.clone(), 15.0)?;
+for field in &typed {
+    canvas.expect_focused(part(*field))?;
+    let text = match field {
+        DateField::Month => "7",
+        DateField::Day | DateField::Year => "4",
+    };
+    canvas.type_text(part(*field), text)?;
+}
 canvas.expect_focused(year.clone())?;
-canvas.expect_value(month.clone(), "July")?;
+canvas.expect_value(month.clone(), calendar.month_name(july).as_str())?;
 canvas.press(Key::Named(NamedKey::ArrowUp))?;
 canvas.expect_value(year.clone(), 2025.0)?;
 canvas.expect_action("on_change", 5)?;
-canvas.press(Key::Named(NamedKey::ArrowLeft))?;
-canvas.expect_focused(days.clone())?;
-canvas.click(by_role(Role::Button).named("Choose date"))?;
-canvas.expect(by_role(Role::Grid).named("July 2025"))?;
-canvas.click(by_role(Role::GridCell).named("Monday, July 21, 2025"))?;
+canvas.press(Key::Named(back))?;
+canvas.expect_focused(part(typed[typed.len() - 1]))?;
+canvas.click(choose)?;
+canvas.expect(by_role(Role::Grid).named(calendar.month_title(july)))?;
+canvas.click(by_role(Role::GridCell).named(calendar.full_date(july)))?;
 canvas.expect_absent(by_role(Role::Dialog))?;
 canvas.expect_value(days.clone(), 21.0)?;
 

@@ -2,7 +2,7 @@
 use std::io;
 use std::sync::Arc;
 
-use crate::Mark;
+use crate::{Mark, strings};
 use telar::Role;
 use telar::files::{FileFilter, PickedFile, PickedSource, Reply};
 use telar::preview::by_role;
@@ -32,17 +32,23 @@ fn gallery() -> Vec<PickedFile> {
 [previews "Controls/File input" layout:padded]
 A field files are picked into through the platform's file picker, naming what was picked in its frame and, for several, listing each with its size and a button that removes it.
 
-[preview "Default" tags:[stateful] matrix:[(mode size) (mode dir)]]
+[preview "Default" tags:[stateful] matrix:[(mode size) (mode (dir locale):[(ltr en) (rtl ar)])]]
 file_input label:"File input" filters:(vec![FileFilter::new("PDF", &["pdf"])]) size:regular tone:ink disabled:false width:300
 
 [play]
+let [nothing, choose, clear] = [
+    strings::NO_FILE_CHOSEN,
+    strings::CHOOSE_FILE,
+    strings::CLEAR,
+]
+.map(|key| canvas.within(|| strings::text(key)));
+let choose = by_role(Role::Button).named(choose);
 canvas.click(by_role(Role::Label).named("File input"))?;
-let choose = by_role(Role::Button).named("Choose file");
 canvas.expect_focused(choose.clone())?;
-canvas.click_outside(choose)?;
-canvas.expect_text("No file chosen")?;
-canvas.expect(by_role(Role::Button).named("Choose file"))?;
-canvas.expect_absent(by_role(Role::Button).named("Clear"))?;
+canvas.click_outside(choose.clone())?;
+canvas.expect_text(&nothing)?;
+canvas.expect(choose)?;
+canvas.expect_absent(by_role(Role::Button).named(clear))?;
 
 [preview "One file" values(contract:signal(vec![picked("signed-contract.pdf", 184_000)])) tags:[stateful] matrix:themes]
 file_input label:"Contract" value:contract width:300

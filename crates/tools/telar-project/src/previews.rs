@@ -70,17 +70,20 @@ pub enum MatrixAxis {
         /// The arg the axis varies.
         name: String,
     },
+    /// Axes that vary together rather than across each other, each listing as many values: the first of each in one cell, the second of each in the next, as `(dir locale)` pairs each direction with a locale written in it.
+    Together(Vec<MatrixAxis>),
 }
 
 impl MatrixAxis {
-    /// The key the axis is written under.
-    pub fn name(&self) -> &str {
+    /// The keys the axis is written under: its own, or each of the axes that vary together.
+    pub fn names(&self) -> Vec<&str> {
         match self {
-            Self::Mode(_) | Self::RegisteredModes => "mode",
-            Self::Locale(_) | Self::CatalogLocales => "locale",
-            Self::Dir(_) => "dir",
-            Self::Viewport(_) | Self::ProjectViewports => "viewport",
-            Self::Arg { name, .. } | Self::ArgValues { name } => name,
+            Self::Mode(_) | Self::RegisteredModes => vec!["mode"],
+            Self::Locale(_) | Self::CatalogLocales => vec!["locale"],
+            Self::Dir(_) => vec!["dir"],
+            Self::Viewport(_) | Self::ProjectViewports => vec!["viewport"],
+            Self::Arg { name, .. } | Self::ArgValues { name } => vec![name],
+            Self::Together(axes) => axes.iter().flat_map(MatrixAxis::names).collect(),
         }
     }
 }
@@ -118,6 +121,8 @@ pub enum MatrixValue {
     Float(f64),
     /// Text.
     Text(String),
+    /// One value of each axis varying together, in the order their key names them: `["rtl", "ar"]` under `"(dir locale)"`.
+    Tuple(Vec<MatrixValue>),
 }
 
 impl std::fmt::Display for MatrixValue {
@@ -127,6 +132,10 @@ impl std::fmt::Display for MatrixValue {
             Self::Int(value) => write!(f, "{value}"),
             Self::Float(value) => write!(f, "{value}"),
             Self::Text(value) => f.write_str(value),
+            Self::Tuple(values) => {
+                let values: Vec<String> = values.iter().map(ToString::to_string).collect();
+                write!(f, "({})", values.join(" "))
+            }
         }
     }
 }
@@ -301,10 +310,17 @@ fn parse_matrix(
         ));
     }
     let mut ordered: Vec<_> = axes.iter().collect();
-    ordered.sort_by_key(|(axis, _)| axis_rank(axis));
+    ordered.sort_by_key(|(axis, _)| {
+        axis_rank(together_names(axis).map_or(axis.as_str(), |names| names[0]))
+    });
     let mut parsed = Vec::new();
     for (axis, values) in ordered {
-        match parse_axis(&format!("{at} axis `{axis}`"), axis, values, viewports) {
+        let at = format!("{at} axis `{axis}`");
+        let read = match together_names(axis) {
+            Some(names) => parse_together(&at, &names, values, viewports),
+            None => parse_axis(&at, axis, values, viewports),
+        };
+        match read {
             Ok(axis) => parsed.push(axis),
             Err(found) => problems.extend(found),
         }
@@ -322,6 +338,20 @@ fn parse_axis(
     values: &[MatrixValue],
     viewports: &BTreeMap<String, Viewport>,
 ) -> Result<MatrixAxis, Vec<String>> {
+    let mut problems = listing_problems(at, values);
+    if let Some(tuple) = values
+        .iter()
+        .find(|value| matches!(value, MatrixValue::Tuple(_)))
+    {
+        problems.push(format!(
+            "{at}: `{tuple}` is a value of several axes: write it under the axes it pairs, like `\"(dir locale)\" = [[\"rtl\", \"ar\"]]`"
+        ));
+    }
+    read_axis(at, axis, values, viewports, problems)
+}
+
+/// Each problem with how `values` are listed: none at all, or one twice.
+fn listing_problems(at: &str, values: &[MatrixValue]) -> Vec<String> {
     let mut problems = Vec::new();
     if values.is_empty() {
         problems.push(format!("{at} lists no values"));
@@ -331,6 +361,70 @@ fn parse_axis(
             problems.push(format!("{at} lists `{value}` more than once"));
         }
     }
+    problems
+}
+
+/// The axes a key such as `"(dir locale)"` names to vary together, or `None` for a key naming one axis.
+fn together_names(key: &str) -> Option<Vec<&str>> {
+    let inner = key.trim().strip_prefix('(')?.strip_suffix(')')?;
+    Some(inner.split_whitespace().collect())
+}
+
+/// Axes varying together, each value a list of one value for each, in the order the key names them.
+fn parse_together(
+    at: &str,
+    names: &[&str],
+    values: &[MatrixValue],
+    viewports: &BTreeMap<String, Viewport>,
+) -> Result<MatrixAxis, Vec<String>> {
+    let mut problems = listing_problems(at, values);
+    if names.len() < 2 {
+        problems.push(format!(
+            "{at} names fewer than two axes: axes written together are two or more, like `\"(dir locale)\"`"
+        ));
+    }
+    for (index, name) in names.iter().enumerate() {
+        if names[..index].contains(name) {
+            problems.push(format!("{at} names `{name}` twice"));
+        }
+    }
+    let mut columns: Vec<Vec<MatrixValue>> = vec![Vec::new(); names.len()];
+    for value in values {
+        match value {
+            MatrixValue::Tuple(tuple) if tuple.len() == names.len() => {
+                for (column, value) in columns.iter_mut().zip(tuple) {
+                    column.push(value.clone());
+                }
+            }
+            _ => problems.push(format!(
+                "{at}: `{value}` is not one value for each of {}, like `[\"rtl\", \"ar\"]`",
+                names.join(", ")
+            )),
+        }
+    }
+    if !problems.is_empty() {
+        return Err(problems);
+    }
+    let mut axes = Vec::new();
+    for (name, column) in names.iter().zip(&columns) {
+        match read_axis(at, name, column, viewports, Vec::new()) {
+            Ok(axis) => axes.push(axis),
+            Err(found) => problems.extend(found),
+        }
+    }
+    match problems.is_empty() {
+        true => Ok(MatrixAxis::Together(axes)),
+        false => Err(problems),
+    }
+}
+
+fn read_axis(
+    at: &str,
+    axis: &str,
+    values: &[MatrixValue],
+    viewports: &BTreeMap<String, Viewport>,
+    mut problems: Vec<String>,
+) -> Result<MatrixAxis, Vec<String>> {
     let problems_of = &mut problems;
     let parsed = match axis {
         "mode" => MatrixAxis::Mode(read_each(at, values, problems_of, named_text)),

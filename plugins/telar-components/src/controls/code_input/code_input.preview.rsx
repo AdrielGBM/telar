@@ -13,7 +13,7 @@ fn square_cells() -> telar::SurfaceAmendment {
 [previews "Controls/Code input" layout:centered]
 A one-time code or a PIN typed into a row of cells, a character to each, read as one field: typing moves on, Backspace moves back, and a paste or the platform's offer of a code it received fills them all. Filling the last cell runs `on_complete`; nothing submits by itself.
 
-[preview "Default" args(code:String::new()) tags:[stateful] matrix:[(mode size) (mode dir)]]
+[preview "Default" args(code:String::new()) tags:[stateful] matrix:[(mode size) (mode (dir locale):[(ltr en) (rtl ar)])]]
 code_input label:"Code input" value:code size:regular tone:accent label_placement:LabelPlacement::Above label_hidden:false disabled:false on_complete:(|_| {})
 
 [play]

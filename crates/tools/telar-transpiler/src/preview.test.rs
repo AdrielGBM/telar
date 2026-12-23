@@ -321,6 +321,18 @@ fn an_axis_written_alone_takes_every_value_it_has() {
     assert!(!code.contains("compile_error!"), "{code}");
 }
 
+/// Axes written together in parentheses vary side by side, each value a parenthesized pair, a repeated direction allowed where its locale differs.
+#[test]
+fn axes_written_together_vary_side_by_side() {
+    let code = code(
+        "[preview \"Paired\" matrix:(mode (dir locale):[(ltr en) (rtl ar) (rtl he)])]\ncheckbox\n",
+    );
+    assert!(
+        code.contains(".matrix(::telar::preview::Matrix::Axes(&[::telar::preview::Axis::RegisteredModes, ::telar::preview::Axis::Together(&[::telar::preview::Axis::Dir(&[::telar::Direction::Ltr, ::telar::Direction::Rtl, ::telar::Direction::Rtl]), ::telar::preview::Axis::Locale(const { &[::telar::i18n::locale_tag!(\"en\"), ::telar::i18n::locale_tag!(\"ar\"), ::telar::i18n::locale_tag!(\"he\")] })])]))"),
+        "{code}"
+    );
+    assert!(!code.contains("compile_error!"), "{code}");
+}
 #[test]
 fn a_matrix_the_transpiler_cannot_read_is_refused_on_its_header() {
     for (matrix, error) in [
@@ -348,6 +360,24 @@ fn a_matrix_the_transpiler_cannot_read_is_refused_on_its_header() {
         ("matrix:(mode:[a] mode:[b])", "varies `mode` twice"),
         ("matrix:()", "varies nothing"),
         ("matrix:(mode mode:[a])", "varies `mode` twice"),
+        ("matrix:(dir (dir locale):[(ltr en)])", "varies `dir` twice"),
+        (
+            "matrix:((dir locale):[(ltr en) (rtl)])",
+            "`(rtl)` is not one value for each of them in parentheses",
+        ),
+        (
+            "matrix:((dir locale):[(ltr en) (ltr en)])",
+            "list `(ltr en)` more than once",
+        ),
+        ("matrix:((dir):[(ltr)])", "name fewer than two axes"),
+        (
+            "matrix:((dir locale))",
+            "vary together only with their values",
+        ),
+        (
+            "matrix:((dir locale):[(up en)])",
+            "`matrix:` axis `dir`: `up` is not ltr or rtl",
+        ),
         (
             "matrix:(a-b)",
             "`matrix:` axis `a-b` is neither one of mode, locale, dir, viewport nor an arg name",

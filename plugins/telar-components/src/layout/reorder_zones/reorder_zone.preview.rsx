@@ -284,7 +284,7 @@ fn expect_place(canvas: &mut Play, query: &Query, place: u32) -> PlayResult {
 [previews "Layout/Reorder zones" layout:centered tags:[stateful] props:(ReorderZoneProps<Slot, &'static str>)]
 Containers of one `ReorderGroup` whose items are dragged within and between them, dropped between two items or onto one the group accepts, and to and from the other areas of the same `DragSession`. Each `reorder_zone` names its group and writes its items as the rows of a `for … key` loop, each kept under its key while it moves; around a `virtual` loop inside a `scroll`, it builds only the items the scroll shows. The group writes nothing itself: `on_drop` is told what landed where. From the keyboard, Alt with an arrow along a container moves the focused item one gap earlier or later, across the containers in their order, and Alt+Home and Alt+End to its container's first or last gap; `on_activate` takes a click or Enter on an item.
 
-[preview "Default" values(zones:signal(vec![vec!["Design", "Review"], vec!["Build", "Test", "Ship"]]), group:ReorderGroup::new(&DragSession::new(), Some).drop_preview(DropPreview::Line).on_drop(move |from, place| { if let DropPlace::Between(to) = place { zones.update(|zones| { apply_zone_move(zones, from, to); }); } })) matrix:(mode dir)]
+[preview "Default" values(zones:signal(vec![vec!["Design", "Review"], vec!["Build", "Test", "Ship"]]), group:ReorderGroup::new(&DragSession::new(), Some).drop_preview(DropPreview::Line).on_drop(move |from, place| { if let DropPlace::Between(to) = place { zones.update(|zones| { apply_zone_move(zones, from, to); }); } })) matrix:(mode (dir locale):[(ltr en) (rtl ar)])]
 row gap:24
     reorder_zone group:(group.clone()) zone:0 gap:8 min_extent:24
         for name in zones.get()[0].clone() key *name

@@ -46,7 +46,7 @@ fn words(tab: Tab, screen: Screen) -> (&'static str, &'static str) {
 
 [previews "Navigation/Tab host" layout:fullscreen props:(TabHostProps<Tab, Screen>)]
 
-[preview "Default" args(tab:Tab::Home) values(stacks:tabs(tab)) tags:[stateful] matrix:(mode dir)]
+[preview "Default" args(tab:Tab::Home) values(stacks:tabs(tab)) tags:[stateful] matrix:(mode (dir locale):[(ltr en) (rtl ar)])]
 tab_host stacks:stacks tab_transition:NavTransition::Fade
     col slot:"page" with:(tab, screen) gap:8 pad:16
         text "{words(tab, screen).0}" font_size:1.4em

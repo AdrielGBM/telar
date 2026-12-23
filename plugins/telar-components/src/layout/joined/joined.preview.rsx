@@ -14,7 +14,7 @@ enum SaveCommand {
 [previews "Layout/Joined" layout:centered]
 Controls joined into one shape: a split button, an input with an action beside it, text standing before an address. Each control stays an action of its own, a Tab stop a reader hears by its own name inside a group named by the label; the corners square where two meet and their frames overlap, so one line stands between them, and the one hovered or holding focus is drawn over its neighbors.
 
-[preview "Default" values(size:ControlSize::Regular) matrix:[(mode size:[small regular large]) (mode dir)]]
+[preview "Default" values(size:ControlSize::Regular) matrix:[(mode size:[small regular large]) (mode (dir locale):[(ltr en) (rtl ar)])]]
 joined label:"Joined"
     button label:"Copy" variant:outline size:size
     button label:"Paste" variant:outline size:size

@@ -1,5 +1,5 @@
 [logic]
-use crate::{LabelPlacement, NumberButtons};
+use crate::{LabelPlacement, NumberButtons, strings};
 use telar::preview::by_role;
 use telar::{Key, NamedKey, Role};
 
@@ -8,7 +8,7 @@ const WIDTH_NOTE: &str = "In pixels, from 1 to 4096.";
 [previews "Controls/Number input" layout:centered]
 A number typed in place, stepped from the keyboard, by its buttons or by dragging it. A reader hears one spin button, and finds its buttons by name without stopping at them on Tab.
 
-[preview "Default" args(value:1.0f32) matrix:[(mode size) (mode dir)]]
+[preview "Default" args(value:1.0f32) matrix:[(mode size) (mode (dir locale):[(ltr en) (rtl ar)])]]
 number_input label:"Number input" range:(0.0..=99.0) value:value unit:"" size:regular tone:accent buttons:NumberButtons::Sides label_placement:LabelPlacement::Above disabled:false on_change:(|_| {})
 
 [play]
@@ -19,11 +19,13 @@ canvas.press(Key::Named(NamedKey::ArrowUp))?;
 canvas.expect_value(input.clone(), 2.0)?;
 canvas.press(Key::Named(NamedKey::ArrowDown))?;
 canvas.expect_value(input.clone(), 1.0)?;
+let [increase, decrease] =
+    [strings::INCREASE, strings::DECREASE].map(|key| canvas.within(|| strings::text(key)));
 canvas.click_outside(input.clone())?;
-canvas.click(by_role(Role::Button).named("Increase"))?;
+canvas.click(by_role(Role::Button).named(increase))?;
 canvas.expect_value(input.clone(), 2.0)?;
 canvas.expect_action("on_change", 3)?;
-canvas.click(by_role(Role::Button).named("Decrease"))?;
+canvas.click(by_role(Role::Button).named(decrease))?;
 canvas.expect_value(input.clone(), 1.0)?;
 canvas.expect_action("on_change", 4)?;
 canvas.click(input.clone())?;

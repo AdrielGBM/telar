@@ -213,7 +213,7 @@ or by name, from `telar.toml`:
 ```toml
 [telar.previews.matrices]
 themes = { mode = ["light", "dark"] }
-rtl    = { dir = ["ltr", "rtl"], locale = ["en", "ar"] }
+rtl    = { "(dir locale)" = [["ltr", "en"], ["rtl", "ar"]] }
 
 [telar.previews.viewports]
 phone  = "390x844"
@@ -240,6 +240,13 @@ laptop = "1280x800"
   so: list its values instead.
 - The cells are the product of the axes, the first outermost. `themes` is built in: every registered mode, side by
   side. A package's own `themes` replaces it.
+- **Axes written together** in parentheses vary side by side rather than across each other: each value is a
+  parenthesized list of one value for each, the first in one cell, the next in the next, so
+  `(mode (dir locale):[(ltr en) (rtl ar)])` shows each mode left to right in English and right to left in Arabic, four
+  cells rather than eight. Each lists as many values, and one may repeat where another differs: `(rtl ar) (rtl he)`. A
+  cell's id names each of them, `--dir=rtl--locale=ar`, and the Matrix view gives them one row or column. In `telar.toml` the key names them in parentheses and each value
+  is a list, `"(dir locale)" = [["ltr", "en"], ["rtl", "ar"]]`; in Rust,
+  `Axis::Together(&[Axis::Dir(&[…]), Axis::Locale(const { &[…] })])`.
 - **Several grids** in brackets are expanded each on its own, their cells listed one grid after another, so a size
   grid and a tone grid take six cells and fourteen rather than their product: `matrix:[(mode size) (mode variant tone)]`.
   Each grid is a name or axes in parens. In Rust, `.matrix(Matrix::Grids(&[Grid::Axes(&[…]), Grid::Named("themes")]))`.
@@ -283,6 +290,11 @@ before it returns. While a modal layer is open the page behind it is not in the 
 a tap that puts a dialog or a drawer away is `click_outside(by_role(Role::Dialog))`: a press in the widest room
 beside the target. An alert dialog (`Role::AlertDialog`) stays up through one.
 
+What a play reads off the canvas it reads with `within`, which runs a closure on the canvas with its locale, direction
+and theme in force rather than the host's. A component's own words, a Close button or a month's name, are found in the
+language the cell shows them: `by_role(Role::Button).named(canvas.within(|| strings::text(strings::CLOSE)))`, or
+`canvas.within(|| Calendar::current(None))` for the names of its dates.
+
 `press_with` and `click_with` hold modifiers through the key or the press, named as a chord writes them and read in
 the keyboard convention in force: `press_with(Key::Named(NamedKey::ArrowDown), "Shift")` extends a selection, and
 `click_with(row, "Mod")` is a Ctrl-click, a Command-click on a Mac. Background work the canvas starts, `spawn_task`
@@ -308,7 +320,7 @@ line never crosses `on`. A submenu that should stay while the pointer crosses th
 go once the pointer stops on one of them, reads:
 
 ```rust
-let hover = canvas.canvas().with_entered(HoverTokens::current);
+let hover = canvas.within(HoverTokens::current);
 canvas.hover_toward(theme.clone(), dark.clone(), zoom.clone())?;
 canvas.expect_expanded(theme.clone(), true)?;
 canvas.advance(hover.close_delay())?;

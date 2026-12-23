@@ -1,5 +1,5 @@
 [logic]
-use crate::{LabelPlacement, shared};
+use crate::{LabelPlacement, shared, strings};
 use telar::preview::by_role;
 use telar::{Key, NamedKey, Role};
 
@@ -9,7 +9,7 @@ const FILL_ERROR: &str = "Pick a fill that stands out from the page";
 [previews "Controls/Color input" layout:padded]
 A field a color is typed into as hex, that opens a color picker under it to pick one instead: the picker for a form, where one standing open would take the room of the fields around it.
 
-[preview "Default" args(value:Color::rgba(0.15, 0.39, 0.92, 1.0)) tags:[stateful] matrix:[(mode size) (mode dir)]]
+[preview "Default" args(value:Color::rgba(0.15, 0.39, 0.92, 1.0)) tags:[stateful] matrix:[(mode size) (mode (dir locale):[(ltr en) (rtl ar)])]]
 color_input label:"Color input" value:value alpha:true size:regular tone:accent label_placement:LabelPlacement::Above label_hidden:false disabled:false on_change:(|_| {})
     toggle_item value:(Color::rgb(0.15, 0.39, 0.92)) label:"Blue"
         box width:24 height:24 radius:12 fill:#2663eb stroke:(shared::control_border()) stroke_width:1
@@ -20,7 +20,8 @@ color_input label:"Color input" value:value alpha:true size:regular tone:accent 
 
 [play]
 let input = by_role(Role::TextInput).named("Color input");
-let choose = by_role(Role::Button).named("Choose color");
+let choose =
+    by_role(Role::Button).named(canvas.within(|| strings::text(strings::CHOOSE_COLOR)));
 canvas.click(by_role(Role::Label).named("Color input"))?;
 canvas.expect_focused(input.clone())?;
 canvas.expect_expanded(choose.clone(), false)?;

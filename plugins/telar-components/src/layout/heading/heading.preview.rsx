@@ -5,7 +5,7 @@ use telar::{ControlSize, HeadingLevel, Role};
 
 [previews "Layout/Heading" layout:centered]
 
-[preview "Default" matrix:(mode dir)]
+[preview "Default" matrix:(mode (dir locale):[(ltr en) (rtl ar)])]
 heading text:"Heading" level:HeadingLevel::Two
 
 [preview "Levels"]

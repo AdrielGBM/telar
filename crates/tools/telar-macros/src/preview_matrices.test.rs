@@ -68,6 +68,21 @@ fn each_named_matrix_becomes_a_constant_table() {
 }
 
 #[test]
+fn axes_named_together_become_one_together_axis() {
+    let tokens = matrices_install(
+        &previews(
+            "together",
+            "[telar.previews.matrices]\nrtl = { \"(dir locale)\" = [[\"ltr\", \"en\"], [\"rtl\", \"ar\"]] }\n",
+        ),
+        Invocation::App,
+    )
+    .unwrap()
+    .to_string();
+    let expected = ":: telar :: preview :: NamedMatrix :: new (\"rtl\" , & [:: telar :: preview :: Axis :: Together (& [:: telar :: preview :: Axis :: Dir (& [:: telar :: Direction :: Ltr , :: telar :: Direction :: Rtl]) , :: telar :: preview :: Axis :: Locale (const { & [:: telar :: i18n :: locale_tag ! (\"en\") , :: telar :: i18n :: locale_tag ! (\"ar\")] })])])";
+    assert!(tokens.contains(expected), "{expected}\n\n{tokens}");
+}
+
+#[test]
 fn a_package_naming_neither_matrices_nor_viewports_installs_nothing() {
     let tokens = matrices_install(&PreviewsSection::default(), Invocation::App).unwrap();
     assert!(tokens.is_empty(), "{tokens}");

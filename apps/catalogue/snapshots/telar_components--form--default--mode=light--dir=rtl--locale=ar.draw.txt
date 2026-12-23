@@ -1,0 +1,54 @@
+frame 800x600 dir=rtl lang=ar
+element group
+  rect 0,0 800x600 fill=#ffffffff
+  element group
+    element group
+      element group
+        element form
+          element group
+            element group
+              element group
+                element group
+                  matrix 1,0,0,1,517,251
+                    text 0,1 33.02x14.28 "Name" size=11.9 family=sans-serif weight=400 color=#616680ff lang=ar
+                  end
+                end
+                element group
+                  matrix 1,0,0,1,509,251
+                    text 0,1 6x14.28 "*" size=11.9 family=sans-serif weight=400 color=#cc3342ff lang=ar
+                  end
+                end
+              end
+              element group
+                rect 250,273 300x32 fill=#f5f7fcff border=2 border-color=#171a2eff radius=10
+                rect 252,275 296x28 border=1 border-color=#ffffffff radius=8
+                element group
+                  element textbox
+                    matrix 1,0,0,1,262,273
+                      clip 0,0 276x32
+                        text 0,8 276x16.8 "Ada" size=14 family=sans-serif weight=400 color=#171a2eff line-height=1.2 wrap=none
+                        rect 26.09,8 1.5x16.8 fill=#171a2eff
+                      end
+                    end
+                  end
+                end
+              end
+            end
+            element group
+              element status
+              end
+            end
+          end
+          element button
+            rect 250,317 300x32 fill=#4261edff border=1.5 border-color=#00000000 radius=10
+            element group
+              matrix 1,0,0,1,377,317
+                text 0,8 46.08x16.8 "Submit" size=14 family=sans-serif weight=400 color=#ffffffff wrap=none lang=ar
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end

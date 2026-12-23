@@ -1,5 +1,6 @@
 [logic]
-use crate::metrics;
+use crate::shared::Intent;
+use crate::{metrics, strings};
 use telar::preview::{by_role, by_text};
 use telar::{Color, ControlSize, Key, NamedKey, Role, Tone};
 
@@ -9,20 +10,22 @@ const COMMENTS: Color = Color::rgb(0.49, 0.23, 0.93);
 [previews "Feedback/Notice" layout:centered]
 A notice within the page, standing where it is written, drawn as a toaster's notices are: an icon on a tile washed in its tone, the tone's own mark where it is given none, its title over its message, the control in its `action` at the end of the line, moving under what it says once a long title leaves it no room, and a Close with `on_close`. The accent or a color of the caller's also runs a stripe along its start edge. What a tone means is never its color alone: a status tone draws its mark and a reader hears its word first. One already in the page is a note, read in its place; one that appears in answer to something the person did sets `announced` and is heard as it appears, a status or, for a warning and a danger, an alert.
 
-[preview "Default" matrix:[(mode size) (mode dir)]]
+[preview "Default" matrix:[(mode size) (mode (dir locale):[(ltr en) (rtl ar)])]]
 notice tone:info title:"Notice" message:"A new version of “Poster” is ready." size:regular width:420 on_close:(|| {})
     button slot:"action" label:"Open" variant:outline size:small
 
 [play]
-canvas.expect(by_text(
-    "Information: Notice. A new version of “Poster” is ready.",
-))?;
+let spoken = canvas.within(|| {
+    Intent::of(Tone::Info).spoken(Some("Notice"), "A new version of “Poster” is ready.")
+});
+let close = canvas.within(|| strings::text(strings::CLOSE));
+canvas.expect(by_text(spoken))?;
 canvas.expect_absent(by_role(Role::Status))?;
 canvas.expect_absent(by_role(Role::Alert))?;
 canvas.tab()?;
 canvas.expect_focused(by_role(Role::Button).named("Open"))?;
 canvas.tab()?;
-canvas.expect_focused(by_role(Role::Button).named("Close"))?;
+canvas.expect_focused(by_role(Role::Button).named(close))?;
 canvas.expect_accessible()?;
 
 [preview "Tones" matrix:themes]

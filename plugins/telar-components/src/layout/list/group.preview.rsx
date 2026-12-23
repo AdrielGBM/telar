@@ -4,7 +4,7 @@ use telar::preview::by_role;
 
 [previews "Layout/List/Rows" layout:padded props:(GroupProps<&'static str>)]
 
-[preview "Default" matrix:(mode dir)]
+[preview "Default" matrix:(mode (dir locale):[(ltr en) (rtl ar)])]
 list label:"Actions" width:240 height:220
     group label:"Edit"
         item key:"undo" label:"Undo"

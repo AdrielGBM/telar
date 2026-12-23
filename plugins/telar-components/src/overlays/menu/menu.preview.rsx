@@ -43,7 +43,7 @@ enum Layer {
 [previews "Overlays/Menu" layout:centered]
 A menu of rows dropped under the control in its `trigger` slot, a button, a tag or the rows of a list: a press, Enter, Space or the downward arrow opens it, committing a row runs it, tells `on_activate` its key and closes the menu, and the keyboard goes back to the control. Its rows are `item`s, `separator`s, `group`s and `submenu`s, declared rather than built: a row needs no key except under an `if` or a `match`, where its place can change and its `key:` names it, and a loop over any value can take a `key` naming the rows it writes. A key is what `on_activate` is told, a value of the type its closure takes, such as an enum of the menu's commands, so a misspelled command does not compile, and a menu without one keys no row. A row is left out by an `if` around it rather than hidden with `shown:`, and the menu builds only the rows it shows, so a loop in it is never `virtual`.
 
-[preview "Default" matrix:(mode dir)]
+[preview "Default" matrix:(mode (dir locale):[(ltr en) (rtl ar)])]
 menu on_activate:(|_| {}) size:regular
     button slot:"trigger" label:"Menu" variant:ghost
     item key:FileCommand::New label:"New file" shortcut:"Mod+N"
@@ -97,7 +97,7 @@ let view = by_role(Role::Button).named("View");
 let theme = by_role(Role::MenuItem).containing("Theme");
 let zoom = by_role(Role::MenuItem).named("Zoom");
 let dark = by_role(Role::MenuItemRadio).containing("Dark");
-let hover = canvas.canvas().with_entered(HoverTokens::current);
+let hover = canvas.within(HoverTokens::current);
 canvas.tab()?;
 canvas.press(Key::Named(NamedKey::ArrowDown))?;
 canvas.expect_expanded(theme.clone(), false)?;

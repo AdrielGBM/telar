@@ -688,6 +688,43 @@ fn a_grid_puts_the_last_axis_across_and_the_others_down() {
     assert_eq!(cut.rows[1].cells.len(), 1, "a row the cap cut short");
 }
 
+/// Axes varying together take one place on the grid, a column for each pairing, so a direction shown in its own locale is one column rather than a sparse square of every direction by every locale.
+#[test]
+fn axes_varying_together_take_one_column_a_pairing() {
+    telar::register_mode("light", || {});
+    telar::register_mode("dark", || {});
+    let entry = PreviewEntry::new("kit--x--y", "x", "Y", widget);
+    let cells = Matrix::expand(
+        &[
+            Axis::Mode(&["light", "dark"]),
+            Axis::Together(&[
+                Axis::Dir(&[Direction::Ltr, Direction::Rtl]),
+                Axis::Locale(const { &[telar::locale_tag!("en"), telar::locale_tag!("ar")] }),
+            ]),
+        ],
+        &entry,
+        &Matrices::default(),
+    )
+    .unwrap();
+    let laid = grids(&cells).remove(0);
+    assert_eq!(
+        laid.columns,
+        ["dir: ltr · locale: en", "dir: rtl · locale: ar"]
+    );
+    let headings: Vec<_> = laid
+        .rows
+        .iter()
+        .map(|row| (row.heading.clone().unwrap(), row.cells.len()))
+        .collect();
+    assert_eq!(
+        headings,
+        [
+            ("mode: light".to_string(), 2),
+            ("mode: dark".to_string(), 2),
+        ]
+    );
+}
+
 #[test]
 fn the_axes_picked_nest_the_same_way_whatever_order_they_were_picked_in() {
     let names = |picked: &[PickedAxis]| {

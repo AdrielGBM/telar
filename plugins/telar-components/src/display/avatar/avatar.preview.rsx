@@ -1,6 +1,6 @@
 [logic]
 use crate::previews::sample::portrait;
-use crate::{AvatarTokens, metrics};
+use crate::{AvatarTokens, metrics, strings};
 use telar::preview::{by_role, by_text};
 use telar::{ControlSize, ImageSource, Key, NamedKey, Role};
 
@@ -11,11 +11,17 @@ use telar::{ControlSize, ImageSource, Key, NamedKey, Role};
 [previews "Display/Avatar" layout:centered]
 A picture of a person or a thing, with their initials in its place where there is no picture, named for a reader once by its `label`. An `indicator` on its corner says something of them that a reader hears too, and set in a `trigger` it is the control that opens a menu or a panel.
 
-[preview "Default" matrix:[(mode size) (mode dir)]]
+[preview "Default" matrix:[(mode size) (mode (dir locale):[(ltr en) (rtl ar)])]]
 avatar label:"Avatar" size:regular indicator:"Online" indicator_tone:success
 
 [play]
-canvas.expect(by_role(Role::Drawing).named("Avatar, Online"))?;
+let named = canvas.within(|| {
+    strings::text_with(
+        strings::WITH_INDICATOR,
+        &[("name", "Avatar"), ("indicator", "Online")],
+    )
+});
+canvas.expect(by_role(Role::Drawing).named(named))?;
 canvas.expect_text("A")?;
 canvas.expect_absent(by_text("A"))?;
 

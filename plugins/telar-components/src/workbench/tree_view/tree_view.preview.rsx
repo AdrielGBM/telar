@@ -211,7 +211,7 @@ fn drag_row(canvas: &mut Play, from: Query, to: Query, down: f32) -> PlayResult 
 [previews "Workbench/Tree view" layout:centered props:(TreeViewProps<&'static str>)]
 A hierarchy of rows given as data, walked from the keyboard and opened and shut a branch at a time, with only the rows on screen built. A row draws its indent, a faint guide under each open branch above it, a chevron on a branch, a checkbox while the tree is handed a checked set, then its label and its detail, or what a `row` template builds of its node. It chooses one row or, bound to a selection of many, several, with Ctrl or Command, Shift and Shift with the arrows, and Enter or a double press activates the row. A branch can fetch its children the first time it opens, a spinner standing in its chevron meanwhile. A reader hears each row by its label, told its detail as a description, selected, open and checked or not. With no nodes, the tree says so.
 
-[preview "Default" tags:[stateful] matrix:[(mode size) (mode dir)]]
+[preview "Default" tags:[stateful] matrix:[(mode size) (mode (dir locale):[(ltr en) (rtl ar)])]]
 tree_view items:(layers()) selection:(signal(Some("logo"))) expanded:(open(&["frame-1", "header"])) label:"Tree view" size:regular select_branches:true wrap:false on_activate:(|_| {}) on_change:(|_| {}) on_expand:(|_| {}) width:260 height:300
 
 [play]

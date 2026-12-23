@@ -1,5 +1,5 @@
 [logic]
-use crate::{CellAlign, TableProps};
+use crate::{CellAlign, TableProps, strings};
 use telar::preview::by_role;
 use telar::{Key, NamedKey, Role};
 
@@ -130,7 +130,7 @@ fn plans() -> Vec<Plan> {
 [previews "Display/Table" layout:centered props:(TableProps<String>)]
 Rows of data under a header of columns, declared in the markup: `table_column`s, then `table_row`s written by hand or in a `for … key` loop, each holding a `cell` per column; a row under an `if` or a `match` inside the loop states its own `key:`. A sortable column's header sorts the rows by it, and again the other way; a resizable one is resized from its edge. Handed a `selection`, an `on_change` or an `on_activate`, the table is a grid: one Tab stop whose cursor walks cell by cell, building only the rows on screen. Without any of them it is a table a reader walks with its own commands, every row built.
 
-[preview "Default" tags:[stateful] matrix:[(mode size) (mode dir)]]
+[preview "Default" tags:[stateful] matrix:[(mode size) (mode (dir locale):[(ltr en) (rtl ar)])]]
 table on_sort:(|_| {}) on_change:(|_| {}) on_activate:(|_| {}) on_resize:(|_| {}) label:"Table" size:regular width:420 height:320
     table_column id:"name" label:"Name" flex:2.0 sortable resizable narrowest:120.0
     table_column id:"kind" label:"Kind" sortable resizable
@@ -148,6 +148,12 @@ let outward = if canvas.direction().is_rtl() {
 } else {
     1.0
 };
+let resize = |column: &str| {
+    let name =
+        canvas.within(|| strings::text_with(strings::RESIZE_COLUMN, &[("label", column)]));
+    by_role(Role::Splitter).named(name)
+};
+let [size, kind, name] = ["Size", "Kind", "Name"].map(resize);
 canvas.expect(by_role(Role::Grid).named("Table"))?;
 canvas.click(by_role(Role::ColumnHeader).named("Name"))?;
 canvas.expect_action("on_sort", 1)?;
@@ -159,22 +165,18 @@ canvas.expect_action("on_change", 1)?;
 canvas.double_click(by_role(Role::GridCell).named("file_000.rs"))?;
 canvas.expect_action("on_activate", 2)?;
 canvas.expect_action("on_change", 1)?;
-canvas.expect_value(by_role(Role::Splitter).named("Resize Size column"), 88.0)?;
+canvas.expect_value(size.clone(), 88.0)?;
 canvas.expect_action("on_resize", 0)?;
-canvas.drag(
-    by_role(Role::Splitter).named("Resize Size column"),
-    24.0 * outward,
-    0.0,
-)?;
-canvas.expect_value(by_role(Role::Splitter).named("Resize Size column"), 112.0)?;
+canvas.drag(size.clone(), 24.0 * outward, 0.0)?;
+canvas.expect_value(size.clone(), 112.0)?;
 canvas.tab_back()?;
-canvas.expect_focused(by_role(Role::Splitter).named("Resize Kind column"))?;
+canvas.expect_focused(kind.clone())?;
 canvas.tab_back()?;
-canvas.expect_focused(by_role(Role::Splitter).named("Resize Name column"))?;
+canvas.expect_focused(name.clone())?;
 canvas.press(Key::Named(NamedKey::Home))?;
-canvas.expect_value(by_role(Role::Splitter).named("Resize Name column"), 120.0)?;
+canvas.expect_value(name.clone(), 120.0)?;
 canvas.press(Key::Named(wider))?;
-canvas.expect_value(by_role(Role::Splitter).named("Resize Name column"), 136.0)?;
+canvas.expect_value(name.clone(), 136.0)?;
 canvas.expect_action("on_sort", 1)?;
 canvas.expect_accessible()?;
 

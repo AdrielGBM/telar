@@ -1,4 +1,5 @@
 [logic]
+use crate::strings;
 use telar::preview::by_role;
 use telar::{Key, NamedKey, Role};
 
@@ -13,7 +14,7 @@ fn not_an_email(email: &str) -> Option<String> {
 [previews "Forms/Form" layout:centered]
 A form sends its fields together, and only while nothing in them is wrong: a `button` with `submit`, or Enter in a one-line text input, submits it. A required control that holds nothing is wrong on its own; what only the application knows, as a malformed address, is its field's `error`. What is wrong shows once the person leaves a field or tries to submit, and a submit that finds something wrong moves focus to the first control that is.
 
-[preview "Default" tags:[stateful] matrix:(mode dir)]
+[preview "Default" tags:[stateful] matrix:(mode (dir locale):[(ltr en) (rtl ar)])]
 form label:"Form" on_submit:(|| {})
     field required width:300
         text_input label:"Name"
@@ -21,14 +22,15 @@ form label:"Form" on_submit:(|| {})
 
 [play]
 let name = by_role(Role::TextInput).named("Name");
+let fill_in = canvas.within(|| strings::text(strings::FILL_IN));
 canvas.expect(by_role(Role::Form).named("Form"))?;
 canvas.expect_invalid(name.clone(), false)?;
-canvas.expect_no_text(FILL_IN)?;
+canvas.expect_no_text(&fill_in)?;
 canvas.click(by_role(Role::Button).named("Submit"))?;
 canvas.expect_action("on_submit", 0)?;
 canvas.expect_focused(name.clone())?;
 canvas.expect_invalid(name.clone(), true)?;
-canvas.expect_described(name.clone(), FILL_IN)?;
+canvas.expect_described(name.clone(), fill_in.as_str())?;
 canvas.type_text(name.clone(), "Ada")?;
 canvas.expect_invalid(name.clone(), false)?;
 canvas.press(Key::Named(NamedKey::Enter))?;

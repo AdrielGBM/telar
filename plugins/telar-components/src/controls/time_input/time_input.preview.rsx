@@ -1,7 +1,8 @@
 [logic]
+use crate::strings;
 use telar::preview::by_role;
 use telar::{Key, NamedKey, Role};
-use telar_i18n::{HourCycle, Time};
+use telar_i18n::{Clock, HourCycle, Time};
 
 fn at(hour: u8, minute: u8) -> Time {
     Time::try_new(hour, minute, 0, 0).unwrap()
@@ -10,15 +11,16 @@ fn at(hour: u8, minute: u8) -> Time {
 [previews "Controls/Time input" layout:centered]
 A time of day typed a part at a time, in the order and with the marks the active locale writes one, on the clock it counts: twelve hours beside the half of the day, or the whole day. Each part moves on to the next once typed full, steps round its range with Up and Down, and Left and Right walk between them; the half of the day is set by the first letter of its name.
 
-[preview "Default" args(departure:Some(at(16, 5))) tags:[stateful] matrix:[(mode size) (mode dir)]]
+[preview "Default" args(departure:Some(at(16, 5))) tags:[stateful] matrix:[(mode size) (mode (dir locale):[(ltr en) (rtl ar)])]]
 time_input label:"Time input" value:departure size:regular tone:accent on_change:(|_| {})
 
 [play]
-let hour = by_role(Role::SpinButton).named("Hour");
-let minute = by_role(Role::SpinButton).named("Minute");
-let period = by_role(Role::SpinButton).named("AM/PM");
+let [hour, minute, period] = [strings::HOUR, strings::MINUTE, strings::PERIOD]
+    .map(|key| by_role(Role::SpinButton).named(canvas.within(|| strings::text(key))));
+let [morning, afternoon] = [false, true]
+    .map(|afternoon| canvas.within(|| Clock::current(None).period_name(afternoon).to_string()));
 canvas.expect_value(hour.clone(), 4.0)?;
-canvas.expect_value(period.clone(), "PM")?;
+canvas.expect_value(period.clone(), afternoon.as_str())?;
 canvas.click(by_role(Role::Label).named("Time input"))?;
 canvas.expect_focused(hour.clone())?;
 canvas.press(Key::Named(NamedKey::ArrowUp))?;
@@ -32,9 +34,9 @@ canvas.type_text(minute.clone(), "30")?;
 canvas.expect_value(minute.clone(), 30.0)?;
 canvas.expect_focused(period.clone())?;
 canvas.type_text(period.clone(), "a")?;
-canvas.expect_value(period.clone(), "AM")?;
+canvas.expect_value(period.clone(), morning.as_str())?;
 canvas.press(Key::Named(NamedKey::ArrowUp))?;
-canvas.expect_value(period.clone(), "PM")?;
+canvas.expect_value(period.clone(), afternoon.as_str())?;
 canvas.expect_action("on_change", 7)?;
 
 [preview "Leading and trailing" args(alarm:Some(at(7, 0))) tags:[stateful] matrix:themes]

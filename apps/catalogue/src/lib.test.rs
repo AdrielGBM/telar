@@ -54,39 +54,54 @@ fn no_preview_breaks_an_accessibility_rule_that_is_an_error_in_either_mode() {
     assert!(broken.is_empty(), "{}", broken.join("\n"));
 }
 
-/// The hosts and the devtools the catalogue shows beside the components open on a `Default` too, drawn left to right and right to left, as the components do.
+/// Every component, host and devtool the catalogue shows opens on a `Default` drawn left to right and right to left, each way in a locale written that way, so its own words read as they would there.
 #[test]
-fn every_host_and_tool_opens_on_a_default_shown_both_ways() {
+fn every_component_host_and_tool_opens_on_a_default_shown_both_ways() {
     crate::theme::register_modes();
     let matrices = Matrices::installed();
     let entries: Vec<PreviewEntry> = crate::__telar_app_previews()
         .into_iter()
         .filter(|entry| {
-            entry.id.starts_with("telar_navigate--") || entry.id.starts_with("telar_devtools--")
+            ["telar_components--", "telar_navigate--", "telar_devtools--"]
+                .iter()
+                .any(|package| entry.id.starts_with(package))
         })
         .collect();
     let mut titles: Vec<&str> = entries.iter().map(|entry| entry.title).collect();
     titles.dedup();
     assert!(!titles.is_empty());
+    let mut unshown = Vec::new();
     for title in titles {
-        let default = entries
+        let Some(default) = entries
             .iter()
             .find(|entry| entry.title == title && entry.name == "Default")
-            .unwrap_or_else(|| panic!("{title} has no Default"));
-        let directions: Vec<Option<telar::Direction>> = default
+        else {
+            unshown.push(format!("{title} has no Default"));
+            continue;
+        };
+        let shown: Vec<(Option<telar::Direction>, Option<telar::Direction>)> = default
             .matrix
             .map(|matrix| matrix.cells(default, &matrices))
             .transpose()
             .unwrap_or_else(|error| panic!("{title}: {error}"))
             .unwrap_or_default()
             .into_iter()
-            .map(|cell| cell.globals.direction)
+            .map(|cell| {
+                let written = cell
+                    .globals
+                    .locale
+                    .as_ref()
+                    .map(telar::Direction::for_locale);
+                (cell.globals.direction, written)
+            })
             .collect();
         for direction in [telar::Direction::Ltr, telar::Direction::Rtl] {
-            assert!(
-                directions.contains(&Some(direction)),
-                "{title}'s Default is not shown {direction:?}"
-            );
+            if !shown.contains(&(Some(direction), Some(direction))) {
+                unshown.push(format!(
+                    "{title}'s Default is not shown {direction:?} in a locale written so"
+                ));
+            }
         }
     }
+    assert!(unshown.is_empty(), "{}", unshown.join("\n"));
 }

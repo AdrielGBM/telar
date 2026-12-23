@@ -6,7 +6,7 @@ use telar::{Key, NamedKey, Role};
 [previews "Navigation/Tabs" layout:centered props:(TabsProps<&'static str>)]
 A bar of tabs choosing one value, and after it the panel of the tab chosen. The bar is one stop in the tab order: the arrows move from tab to tab and choose the one they reach, passing over a disabled one. A panel is built the first time its tab is chosen and kept from then on, so what it holds keeps its state.
 
-[preview "Default" tags:[stateful] matrix:[(mode size) (mode dir)]]
+[preview "Default" tags:[stateful] matrix:[(mode size) (mode (dir locale):[(ltr en) (rtl ar)])]]
 tabs value:(signal("design")) label:"Tabs" size:regular width:320
     tab value:"design" label:"Design"
         text "Fill, stroke and effects of the selected layer."

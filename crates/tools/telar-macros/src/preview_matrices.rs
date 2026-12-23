@@ -66,6 +66,10 @@ fn axis_tokens(axis: &MatrixAxis) -> TokenStream2 {
         }
         MatrixAxis::Viewport(viewports) => quote! { #axis_path::Viewport(&[#(#viewports),*]) },
         MatrixAxis::Arg { name, values } => quote! { #axis_path::Arg(#name, &[#(#values),*]) },
+        MatrixAxis::Together(axes) => {
+            let axes = axes.iter().map(axis_tokens);
+            quote! { #axis_path::Together(&[#(#axes),*]) }
+        }
     }
 }
 

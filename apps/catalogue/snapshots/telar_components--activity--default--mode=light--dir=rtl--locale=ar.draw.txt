@@ -1,0 +1,89 @@
+frame 800x600 dir=rtl lang=ar
+element group
+  rect 0,0 800x600 fill=#ffffffff
+  element group
+    element group
+      element group
+        element group
+          element group
+            element group
+              element group
+                element group
+                  element group
+                    element drawing
+                      matrix 1,0,0,1,529,261
+                        path M0,5.5 L3.8,9.5 L10,1 stroke=1.5 stroke-color=#171a2eff
+                      end
+                    end
+                  end
+                  element group
+                    element group
+                      matrix 1,0,0,1,468,258
+                        text 0,0 50x16.8 "Activity" size=14 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true lang=ar
+                      end
+                    end
+                  end
+                  element group
+                    matrix 1,0,0,1,419,258
+                      text 0,1 41.27x14.28 "3 steps" size=11.9 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=ar
+                    end
+                  end
+                end
+              end
+            end
+          end
+          element group
+            element group
+              element group
+                element group
+                  element group
+                    element drawing
+                      matrix 1,0,0,1,529,295
+                        path M0,5.5 L3.8,9.5 L10,1 stroke=1.5 stroke-color=#171a2eff
+                      end
+                    end
+                  end
+                  element group
+                    element group
+                      matrix 1,0,0,1,392,292
+                        text 0,0 126x16.8 "Grouped the layers" size=14 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true lang=ar
+                      end
+                    end
+                  end
+                end
+              end
+            end
+          end
+          element group
+            element group
+              element status
+                element group
+                  element group
+                    element progressbar
+                      element group
+                        matrix 1,0,0,1,0,0
+                          element drawing
+                            matrix 1,0,0,1,527,327
+                              path M7,0 C10.87,0 14,3.13 14,7 C14,10.87 10.87,14 7,14 C3.13,14 0,10.87 0,7 stroke=1.5 stroke-color=#171a2eff
+                            end
+                          end
+                        end
+                      end
+                    end
+                  end
+                  element group
+                    element group
+                      matrix 1,0,0,1,385,326
+                        text 0,0 133.08x16.8 "Exporting “Poster”…" size=14 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true lang=ar
+                      end
+                    end
+                  end
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end

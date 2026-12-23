@@ -6,7 +6,7 @@ use telar::{HeadingLevel, Key, NamedKey, Role};
 [previews "Layout/Accordion" layout:centered]
 A stack of items, each a title that opens what it holds beneath it, with a rule between one and the next. One item is open at a time unless the accordion is `multiple`. Every header is a stop in the tab order, and Up and Down move between headers too. A reader meets each title as a heading holding the disclosure that opens its item.
 
-[preview "Default" tags:[stateful] matrix:[(mode size) (mode dir)]]
+[preview "Default" tags:[stateful] matrix:[(mode size) (mode (dir locale):[(ltr en) (rtl ar)])]]
 accordion heading_level:HeadingLevel::Three multiple:false size:regular width:320
     accordion_item title:"Fill" open:(signal(true))
         text "Solid, #2F6FEB at 100%."

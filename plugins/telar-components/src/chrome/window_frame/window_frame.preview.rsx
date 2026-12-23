@@ -1,4 +1,5 @@
 [logic]
+use crate::strings;
 use telar::preview::by_role;
 use telar::{ControlSize, Role, Size};
 
@@ -10,7 +11,7 @@ fn panel() -> Size {
 [previews "Chrome/Window frame" layout:centered]
 A titled, closable frame round what a surface drawn without the window system's decorations holds: a title strip in the theme's quiet surface, with the window's controls at its end, over the body. A frame that is its window's own moves it from the strip and is resized by the window system from its edges; a surface the application sizes itself, such as a panel, binds its size to `surface_size`, which handles on the body's inline-end and bottom edges write, the two meeting at the corner; Escape puts it back mid-drag. The card is square, as a window is, unless its `style` rounds it.
 
-[preview "Default" values(size:ControlSize::Regular, surface:signal(panel())) tags:[stateful] matrix:[(mode size) (mode dir)]]
+[preview "Default" values(size:ControlSize::Regular, surface:signal(panel())) tags:[stateful] matrix:[(mode size) (mode (dir locale):[(ltr en) (rtl ar)])]]
 col width:(surface.get().width) height:(surface.get().height)
     window_frame title:"Window frame" size:size on_close:(|| {}) surface_size:surface
         col gap:8
@@ -18,8 +19,9 @@ col width:(surface.get().width) height:(surface.get().height)
             text "It never gets smaller than 180 by 120."
 
 [play]
-canvas.expect(by_role(Role::Button).named("Close"))?;
-canvas.click(by_role(Role::Button).named("Close"))?;
+let close = by_role(Role::Button).named(canvas.within(|| strings::text(strings::CLOSE)));
+canvas.expect(close.clone())?;
+canvas.click(close)?;
 canvas.expect_action("on_close", 1)?;
 canvas.expect_accessible()?;
 
