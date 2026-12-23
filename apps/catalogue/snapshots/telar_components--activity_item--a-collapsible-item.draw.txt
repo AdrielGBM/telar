@@ -16,7 +16,7 @@ element group
                   element group
                     element group
                       matrix 1,0,0,1,258,242
-                        text 0,0 102.23x16.8 "Explored 3 files" size=14 family=sans-serif weight=400 color=#616680ff clamp=1 ellipsis=true lang=en
+                        text 0,0 102.23x16.8 "Explored 3 files" size=14 family=sans-serif weight=400 color=#616680ff clamp=1 ellipsis=true wrap=none lang=en
                       end
                     end
                   end
@@ -46,7 +46,7 @@ element group
                         element group
                           element group
                             matrix 1,0,0,1,282,274
-                              text 0,0 113x16.8 "Read “Poster.fig”" size=14 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true lang=en
+                              text 0,0 113x16.8 "Read “Poster.fig”" size=14 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true wrap=none lang=en
                             end
                           end
                         end
@@ -63,7 +63,7 @@ element group
                         element group
                           element group
                             matrix 1,0,0,1,282,308
-                              text 0,0 111x16.8 "Read “Logo.svg”" size=14 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true lang=en
+                              text 0,0 111x16.8 "Read “Logo.svg”" size=14 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true wrap=none lang=en
                             end
                           end
                         end
@@ -80,7 +80,7 @@ element group
                         element group
                           element group
                             matrix 1,0,0,1,282,342
-                              text 0,0 165x16.8 "Read “Brand colors.json”" size=14 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true lang=en
+                              text 0,0 165x16.8 "Read “Brand colors.json”" size=14 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true wrap=none lang=en
                             end
                           end
                         end

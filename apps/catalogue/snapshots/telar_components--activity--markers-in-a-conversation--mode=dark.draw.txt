@@ -25,7 +25,7 @@ element group
                   element group
                     element group
                       matrix 1,0,0,1,262,201
-                        text 0,0 207x16.8 "Compacting the conversation…" size=14 family=sans-serif weight=400 color=#ebedf5ff clamp=1 ellipsis=true lang=en
+                        text 0,0 207x16.8 "Compacting the conversation…" size=14 family=sans-serif weight=400 color=#ebedf5ff clamp=1 ellipsis=true wrap=none lang=en
                       end
                     end
                   end
@@ -43,7 +43,7 @@ element group
                   element group
                     element group
                       matrix 1,0,0,1,238,249
-                        text 0,0 209x16.8 "Switched to the “Brand” branch" size=14 family=sans-serif weight=400 color=#ebedf5ff clamp=1 ellipsis=true lang=en
+                        text 0,0 209x16.8 "Switched to the “Brand” branch" size=14 family=sans-serif weight=400 color=#ebedf5ff clamp=1 ellipsis=true wrap=none lang=en
                       end
                     end
                   end

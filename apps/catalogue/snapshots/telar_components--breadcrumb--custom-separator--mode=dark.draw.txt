@@ -12,7 +12,7 @@ element group
                   element group
                     element group
                       matrix 1,0,0,1,275,292
-                        text 0,0 44.44x16.8 "Assets" size=14 family=sans-serif weight=400 color=#ebedf5ff clamp=1 ellipsis=true lang=en
+                        text 0,0 44.44x16.8 "Assets" size=14 family=sans-serif weight=400 color=#ebedf5ff clamp=1 ellipsis=true wrap=none lang=en
                       end
                     end
                   end
@@ -32,7 +32,7 @@ element group
                   element group
                     element group
                       matrix 1,0,0,1,356,292
-                        text 0,0 36x16.8 "Icons" size=14 family=sans-serif weight=400 color=#ebedf5ff clamp=1 ellipsis=true lang=en
+                        text 0,0 36x16.8 "Icons" size=14 family=sans-serif weight=400 color=#ebedf5ff clamp=1 ellipsis=true wrap=none lang=en
                       end
                     end
                   end
@@ -52,7 +52,7 @@ element group
                   element group
                     element group
                       matrix 1,0,0,1,429,292
-                        text 0,0 96.23x16.8 "arrow-left.svg" size=14 family=sans-serif weight=600 color=#ebedf5ff clamp=1 ellipsis=true lang=en
+                        text 0,0 96.23x16.8 "arrow-left.svg" size=14 family=sans-serif weight=600 color=#ebedf5ff clamp=1 ellipsis=true wrap=none lang=en
                       end
                     end
                   end

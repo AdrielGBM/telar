@@ -84,6 +84,45 @@ fn clamping_appends_an_ellipsis_within_the_column() {
 }
 
 #[test]
+fn every_kept_line_that_never_breaks_and_overflows_the_column_ends_in_an_ellipsis_within_it() {
+    let text = "Exported frames\nIcons\nVersion history\nAssets";
+    let mut out = Vec::new();
+    wrap(
+        text,
+        &WrapConfig {
+            wrap: false,
+            max_lines: Some(3),
+            ellipsis: true,
+            ..cfg(10)
+        },
+        &mut out,
+    );
+    assert_eq!(lines(text, &out), vec!["Exported ", "Icons", "Version h"]);
+    assert_eq!(
+        out.iter().map(|line| line.ellipsized).collect::<Vec<_>>(),
+        [true, false, true]
+    );
+    assert!(out.iter().all(|line| line.cols <= 10), "{out:?}");
+}
+
+#[test]
+fn a_line_that_never_breaks_overflows_the_column_whole_without_an_ellipsis() {
+    let text = "Exported frames";
+    let mut out = Vec::new();
+    wrap(
+        text,
+        &WrapConfig {
+            wrap: false,
+            max_lines: Some(1),
+            ..cfg(10)
+        },
+        &mut out,
+    );
+    assert_eq!(lines(text, &out), vec!["Exported frames"]);
+    assert!(!out[0].ellipsized);
+}
+
+#[test]
 fn clamping_without_an_ellipsis_just_drops_lines() {
     let text = "one two three four";
     let mut out = Vec::new();

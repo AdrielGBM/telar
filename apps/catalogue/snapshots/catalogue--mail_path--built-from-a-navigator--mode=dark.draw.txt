@@ -14,7 +14,7 @@ element group
                       element group
                         element group
                           matrix 1,0,0,1,48,48
-                            text 0,0 36.33x16.8 "Inbox" size=14 family=sans-serif weight=400 color=#ebedf5ff clamp=1 ellipsis=true lang=en
+                            text 0,0 36.33x16.8 "Inbox" size=14 family=sans-serif weight=400 color=#ebedf5ff clamp=1 ellipsis=true wrap=none lang=en
                           end
                         end
                       end
@@ -34,7 +34,7 @@ element group
                       element group
                         element group
                           matrix 1,0,0,1,122,48
-                            text 0,0 116x16.8 "Lunch on Friday?" size=14 family=sans-serif weight=600 color=#ebedf5ff clamp=1 ellipsis=true lang=en
+                            text 0,0 116x16.8 "Lunch on Friday?" size=14 family=sans-serif weight=600 color=#ebedf5ff clamp=1 ellipsis=true wrap=none lang=en
                           end
                         end
                       end

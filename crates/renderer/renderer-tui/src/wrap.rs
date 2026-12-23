@@ -144,22 +144,32 @@ fn measure_between(text: &str, from: usize, to: usize) -> u16 {
     line_cols(&text[from..to])
 }
 
-/// Applies `max_lines`, cutting the last kept line to make room for an ellipsis when one was asked for.
+/// Applies `max_lines`, cutting the last kept line to make room for an ellipsis when one was asked for, and, where lines never break, every kept line wider than the column as well.
 fn clamp(text: &str, cfg: &WrapConfig, max_cols: u16, out: &mut Vec<WrappedLine>) {
-    let Some(max_lines) = cfg.max_lines.filter(|n| (out.len() as u16) > *n) else {
-        return;
-    };
-    let max_lines = max_lines.max(1) as usize;
-    out.truncate(max_lines);
-    if !cfg.ellipsis {
-        return;
+    if let Some(max_lines) = cfg.max_lines.filter(|n| (out.len() as u16) > *n) {
+        out.truncate(max_lines.max(1) as usize);
+        if cfg.ellipsis {
+            let last = out.last_mut().expect("truncate keeps at least one line");
+            ellipsize(text, last, max_cols);
+        }
     }
-    let last = out.last_mut().expect("truncate keeps at least one line");
+    if cfg.ellipsis && !cfg.wrap {
+        for line in out
+            .iter_mut()
+            .filter(|line| line.cols > max_cols && !line.ellipsized)
+        {
+            ellipsize(text, line, max_cols);
+        }
+    }
+}
+
+/// Cuts `line` to end in an ellipsis within `max_cols`.
+fn ellipsize(text: &str, line: &mut WrappedLine, max_cols: u16) {
     let budget = max_cols.saturating_sub(line_cols(ELLIPSIS));
-    let (range, cols) = cut_to(text, last.range.clone(), budget);
-    last.range = range;
-    last.cols = cols + line_cols(ELLIPSIS);
-    last.ellipsized = true;
+    let (range, cols) = cut_to(text, line.range.clone(), budget);
+    line.range = range;
+    line.cols = cols + line_cols(ELLIPSIS);
+    line.ellipsized = true;
 }
 
 /// The longest prefix of `range` that fits in `budget` cells, on a grapheme boundary.

@@ -30,6 +30,7 @@ mod ruby;
 #[cfg(test)]
 #[path = "shaper.test.rs"]
 mod tests;
+mod unbroken;
 
 pub use atlas::{ATLAS_SIZE, GlyphAtlas, GlyphInfo};
 pub use cache::{TextCacheKey, make_text_cache_key, text_style_bits};
@@ -334,6 +335,7 @@ fn shape_buffer(
         buffer,
         readings,
         boxes,
+        kept: None,
     }
 }
 
@@ -453,7 +455,7 @@ fn line_offsets(buffer: &Buffer) -> Vec<usize> {
         .collect()
 }
 
-/// The byte in the text `laid` was shaped from of the glyph under `(x, y)`, each line `line_height` tall below the room `lifts` makes above it for its readings: a press on a reading lands in that room, over its base, and answers with the base's glyph under it.
+/// The byte, in the text `laid` was shaped from before a clamp cut its lines short, of the glyph under `(x, y)`, each line `line_height` tall below the room `lifts` makes above it for its readings: a press on a reading lands in that room, over its base, and answers with the base's glyph under it.
 fn glyph_index_at(
     laid: &Laid,
     lifts: &[ruby::Lift],
@@ -479,7 +481,12 @@ fn glyph_index_at(
         .glyphs
         .iter()
         .find(|glyph| x >= glyph.x && x < glyph.x + glyph.w)?;
-    Some(offsets[run.line_i] + glyph.start)
+    let shown = offsets[run.line_i] + glyph.start;
+    Some(
+        laid.kept
+            .as_ref()
+            .map_or(shown, |kept| kept.source_index(shown)),
+    )
 }
 
 /// cosmic-text reports glyph offsets within each logical line, so every visual line's start is shifted past the lines and line endings before it.
@@ -514,7 +521,7 @@ fn make_buffer(
     )
 }
 
-/// Shapes `text` into `rect`, then applies `max_lines`/`ellipsis` clamping: cosmic-text has no public ellipsis, so a clamped overflow is truncated at the start of the first dropped visual line, and (with ellipsis) `…` is appended and characters are dropped until it fits.
+/// Shapes `text` into `rect`, then applies `max_lines`/`ellipsis` clamping: cosmic-text has no public ellipsis, so a clamped overflow is truncated at the start of the first dropped visual line, and (with ellipsis) `…` is appended and characters are dropped until it fits. Text that never breaks is clamped by [`unbroken::clamp`], which also cuts each line too long for `rect`.
 fn make_cased_buffer(
     font_system: &mut FontSystem,
     family_availability: &mut rustc_hash::FxHashMap<Arc<str>, bool>,
@@ -527,6 +534,18 @@ fn make_cased_buffer(
     let Some(clamp) = style.clamp else {
         return laid;
     };
+    if style.text_wrap == TextWrap::NoWrap {
+        return unbroken::clamp(
+            font_system,
+            family_availability,
+            text,
+            spans,
+            rect,
+            style,
+            clamp,
+            laid,
+        );
+    }
     let line_starts = visual_line_starts(&laid.buffer);
     let max = clamp.max_lines();
     if line_starts.len() <= max {

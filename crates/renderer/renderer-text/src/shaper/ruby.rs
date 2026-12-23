@@ -6,6 +6,7 @@ use renderer_core::{TextAlign, TextCase, TextDecoration, TextStyle, TextWrap, WO
 use std::sync::Arc;
 
 use super::inline::{self, Placeholder};
+use super::unbroken::Kept;
 use super::{build_buffer, to_cosmic_color};
 
 /// How far above its baseline a face's ideographic em box reaches, as a fraction of its size: what a reading sits on, so it sits as close over a kanji as the kanji's own box allows.
@@ -33,6 +34,8 @@ pub(super) struct Laid {
     pub(super) buffer: Buffer,
     pub(super) readings: Vec<Reading>,
     pub(super) boxes: Vec<Placeholder>,
+    /// Where the pieces of the paragraph a clamp kept came from, once it cut a line short; `None` where the text shaped is the paragraph, or its start.
+    pub(super) kept: Option<Kept>,
 }
 
 /// How a visual line moves once the readings above it and the boxes on it have room: `grow` is the room its line box gains above its own glyphs, `below` the room it gains under them, and `drop` how far down its glyphs move, the room above it and all every line before it gained.
@@ -120,8 +123,9 @@ impl Laid {
         let mut placed = vec![None; held];
         for (line, run) in self.buffer.layout_runs().enumerate() {
             let baseline = run.line_y + shift + lifts.get(line).map_or(0.0, |lift| lift.drop);
-            for (at, placeholder) in self.boxes.iter().enumerate().take(held) {
-                if placed[at].is_some() {
+            for (at, placeholder) in self.boxes.iter().enumerate() {
+                let slot = self.kept.as_ref().map_or(at, |kept| kept.box_at(at));
+                if placed.get(slot).is_none_or(Option::is_some) {
                     continue;
                 }
                 if let Some(glyph) = run
@@ -129,7 +133,7 @@ impl Laid {
                     .iter()
                     .find(|glyph| glyph.metadata == placeholder.run)
                 {
-                    placed[at] = Some((glyph.x, baseline - placeholder.held.ascent()));
+                    placed[slot] = Some((glyph.x, baseline - placeholder.held.ascent()));
                 }
             }
         }

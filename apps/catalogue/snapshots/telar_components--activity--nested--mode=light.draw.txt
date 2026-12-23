@@ -14,7 +14,7 @@ element group
                   element group
                     element group
                       matrix 1,0,0,1,248,226
-                        text 0,0 128x16.8 "Updated the poster" size=14 family=sans-serif weight=400 color=#616680ff clamp=1 ellipsis=true lang=en
+                        text 0,0 128x16.8 "Updated the poster" size=14 family=sans-serif weight=400 color=#616680ff clamp=1 ellipsis=true wrap=none lang=en
                       end
                     end
                   end
@@ -49,7 +49,7 @@ element group
                         element group
                           element group
                             matrix 1,0,0,1,296,258
-                              text 0,0 113x16.8 "Read “Poster.fig”" size=14 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true lang=en
+                              text 0,0 113x16.8 "Read “Poster.fig”" size=14 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true wrap=none lang=en
                             end
                           end
                         end
@@ -72,7 +72,7 @@ element group
                         element group
                           element group
                             matrix 1,0,0,1,296,292
-                              text 0,0 97x16.8 "Ran the export" size=14 family=sans-serif weight=400 color=#616680ff clamp=1 ellipsis=true lang=en
+                              text 0,0 97x16.8 "Ran the export" size=14 family=sans-serif weight=400 color=#616680ff clamp=1 ellipsis=true wrap=none lang=en
                             end
                           end
                         end
@@ -102,7 +102,7 @@ element group
                               element group
                                 element group
                                   matrix 1,0,0,1,296,324
-                                    text 0,0 206x16.8 "Exported 3 frames to “Exports”" size=14 family=sans-serif weight=400 color=#616680ff clamp=1 ellipsis=true lang=en
+                                    text 0,0 206x16.8 "Exported 3 frames to “Exports”" size=14 family=sans-serif weight=400 color=#616680ff clamp=1 ellipsis=true wrap=none lang=en
                                   end
                                 end
                               end
@@ -127,7 +127,7 @@ element group
                         element group
                           element group
                             matrix 1,0,0,1,296,358
-                              text 0,0 186.38x16.8 "Shared it with the print team" size=14 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true lang=en
+                              text 0,0 186.38x16.8 "Shared it with the print team" size=14 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true wrap=none lang=en
                             end
                           end
                         end

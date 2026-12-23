@@ -12,7 +12,7 @@ element group
                   element group
                     element group
                       matrix 1,0,0,1,259,292
-                        text 0,0 39.23x16.8 "Home" size=14 family=sans-serif weight=400 color=#ebedf5ff clamp=1 ellipsis=true lang=en
+                        text 0,0 39.23x16.8 "Home" size=14 family=sans-serif weight=400 color=#ebedf5ff clamp=1 ellipsis=true wrap=none lang=en
                       end
                     end
                   end
@@ -34,7 +34,7 @@ element group
                   element group
                     element group
                       matrix 1,0,0,1,336,292
-                        text 0,0 84.39x16.8 "Components" size=14 family=sans-serif weight=400 color=#ebedf5ff clamp=1 ellipsis=true lang=en
+                        text 0,0 84.39x16.8 "Components" size=14 family=sans-serif weight=400 color=#ebedf5ff clamp=1 ellipsis=true wrap=none lang=en
                       end
                     end
                   end
@@ -54,7 +54,7 @@ element group
                   element group
                     element group
                       matrix 1,0,0,1,458,292
-                        text 0,0 83.3x16.8 "Breadcrumb" size=14 family=sans-serif weight=600 color=#ebedf5ff clamp=1 ellipsis=true lang=en
+                        text 0,0 83.3x16.8 "Breadcrumb" size=14 family=sans-serif weight=600 color=#ebedf5ff clamp=1 ellipsis=true wrap=none lang=en
                       end
                     end
                   end

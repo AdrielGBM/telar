@@ -392,6 +392,10 @@ pub fn text_style(style: &TextStyle, root_font_size: f32, out: &mut String) {
         declare(out, "-webkit-line-clamp", &max.to_string());
         declare(out, "overflow", "hidden");
     }
+    if style.clamp.is_some_and(|clamp| clamp.ellipsis) {
+        // The line clamp marks only the lines it drops; a line that never breaks and runs past the box is cut with an ellipsis by this alone.
+        declare(out, "text-overflow", "ellipsis");
+    }
 }
 
 /// A text length as CSS writes it inside the paragraph: `em` is the paragraph's, as it is to Telar. A fraction of the surface reaches a renderer already in pixels.

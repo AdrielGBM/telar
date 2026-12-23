@@ -26,6 +26,18 @@ fn text_that_must_not_wrap_still_keeps_its_spaces() {
     assert!(!css.contains("overflow-wrap"), "{css}");
 }
 
+/// The line clamp marks only the lines it drops, so a line that never breaks ran past its box cut with no ellipsis, where every other target ends it in one.
+#[test]
+fn a_clamped_line_that_never_breaks_ends_in_an_ellipsis_where_its_box_does() {
+    let max = std::num::NonZeroU16::MIN;
+    let unbroken = TextStyle::new(12.0, Color::BLACK).with_text_wrap(TextWrap::NoWrap);
+    let marked = css_of(&unbroken.clone().with_clamp(max, true));
+    assert!(marked.contains("text-overflow:ellipsis;"), "{marked}");
+    assert!(marked.contains("overflow:hidden;"), "{marked}");
+    let unmarked = css_of(&unbroken.with_clamp(max, false));
+    assert!(!unmarked.contains("text-overflow"), "{unmarked}");
+}
+
 /// A word wider than its box breaks between grapheme clusters, as the measurers break it, instead of running past the edge they measured.
 #[test]
 fn a_word_wider_than_its_box_breaks_inside_itself() {

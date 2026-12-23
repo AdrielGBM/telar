@@ -128,6 +128,11 @@ impl CellMetrics {
         max_width: f32,
         style: &TextStyle,
     ) -> (f32, f32) {
+        // A line that never breaks takes its whole width whatever box it is offered, though it is drawn cut short in a box too narrow for it.
+        let max_width = match style.text_wrap {
+            TextWrap::NoWrap => f32::INFINITY,
+            TextWrap::Wrap => max_width,
+        };
         let mut lines = Vec::new();
         self.lines(&cased.text, max_width, style, &mut lines);
         let cols = lines.iter().map(|l| l.cols).max().unwrap_or(0);

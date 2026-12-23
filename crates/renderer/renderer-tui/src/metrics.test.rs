@@ -51,6 +51,17 @@ fn a_clamp_caps_the_height() {
 }
 
 #[test]
+fn a_line_that_never_breaks_measures_whole_though_it_is_drawn_cut_short() {
+    let mut s = style().with_text_wrap(TextWrap::NoWrap);
+    s.clamp = Some(Clamp {
+        max: NonZeroU16::MIN,
+        ellipsis: true,
+    });
+    let (w, _) = metrics().measure("the quick brown fox", None, 10.0 * 8.0, &s);
+    assert_eq!(w, 19.0 * 8.0);
+}
+
+#[test]
 fn line_height_ignores_font_size() {
     assert_eq!(metrics().line_height(48.0), 16.0);
 }

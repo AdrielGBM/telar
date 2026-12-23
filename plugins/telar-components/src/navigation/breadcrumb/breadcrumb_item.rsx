@@ -204,9 +204,9 @@ row @face role:button to:props.to current:(current()) disabled:(unavailable())
 row track_rect:words_rect shrink:1 min_width:0
     if cut()
         tooltip description:(hint.clone()) size:size shrink:1 min_width:0
-            text "{$props.label}" lines:1 ellipsis shrink:1 min_width:0 font_weight:(weight())
+            text "{$props.label}" lines:1 ellipsis text_wrap:nowrap shrink:1 min_width:0 font_weight:(weight())
     else
-        text "{$props.label}" lines:1 ellipsis shrink:1 min_width:0 font_weight:(weight())
+        text "{$props.label}" lines:1 ellipsis text_wrap:nowrap shrink:1 min_width:0 font_weight:(weight())
 
 [view "separator"]
 row a11y:hidden align:center pad_end:(shared::gap_md(size)) color:(shared::muted()) font_size:(size.text_scale())em

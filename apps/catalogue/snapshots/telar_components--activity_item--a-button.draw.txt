@@ -18,7 +18,7 @@ element group
               element group
                 element group
                   matrix 1,0,0,1,282,292
-                    text 0,0 101x16.8 "Restore to here" size=14 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true lang=en
+                    text 0,0 101x16.8 "Restore to here" size=14 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true wrap=none lang=en
                   end
                 end
               end

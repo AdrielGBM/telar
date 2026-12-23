@@ -15,7 +15,7 @@ element group
                   element group
                     element group
                       matrix 1,0,0,1,258,292
-                        text 0,0 76x16.8 "Checkpoint" size=14 family=sans-serif weight=400 color=#ebedf5ff clamp=1 ellipsis=true lang=en
+                        text 0,0 76x16.8 "Checkpoint" size=14 family=sans-serif weight=400 color=#ebedf5ff clamp=1 ellipsis=true wrap=none lang=en
                       end
                     end
                   end

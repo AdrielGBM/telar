@@ -19,7 +19,7 @@ element group
                   element group
                     element group
                       matrix 1,0,0,1,282,244
-                        text 0,0 119x16.8 "Exported “Poster”" size=14 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true lang=en
+                        text 0,0 119x16.8 "Exported “Poster”" size=14 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true wrap=none lang=en
                       end
                     end
                   end
@@ -52,7 +52,7 @@ element group
                   element group
                     element group
                       matrix 1,0,0,1,282,276
-                        text 0,0 123.28x16.8 "Exporting “Logo”…" size=14 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true lang=en
+                        text 0,0 123.28x16.8 "Exporting “Logo”…" size=14 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true wrap=none lang=en
                       end
                     end
                   end
@@ -74,7 +74,7 @@ element group
                   element group
                     element group
                       matrix 1,0,0,1,282,308
-                        text 0,0 120x16.8 "Upload to “Brand”" size=14 family=sans-serif weight=400 color=#616680ff clamp=1 ellipsis=true lang=en
+                        text 0,0 120x16.8 "Upload to “Brand”" size=14 family=sans-serif weight=400 color=#616680ff clamp=1 ellipsis=true wrap=none lang=en
                       end
                     end
                   end
@@ -96,7 +96,7 @@ element group
                   element group
                     element group
                       matrix 1,0,0,1,282,340
-                        text 0,0 158.41x16.8 "Failed to export “Cover”" size=14 family=sans-serif weight=400 color=#cc3342ff clamp=1 ellipsis=true lang=en
+                        text 0,0 158.41x16.8 "Failed to export “Cover”" size=14 family=sans-serif weight=400 color=#cc3342ff clamp=1 ellipsis=true wrap=none lang=en
                       end
                     end
                   end

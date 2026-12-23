@@ -19,7 +19,7 @@ element group
                   element group
                     element group
                       matrix 1,0,0,1,468,258
-                        text 0,0 50x16.8 "Activity" size=14 family=sans-serif weight=400 color=#ebedf5ff dir=rtl clamp=1 ellipsis=true lang=ar
+                        text 0,0 50x16.8 "Activity" size=14 family=sans-serif weight=400 color=#ebedf5ff dir=rtl clamp=1 ellipsis=true wrap=none lang=ar
                       end
                     end
                   end
@@ -46,7 +46,7 @@ element group
                   element group
                     element group
                       matrix 1,0,0,1,392,292
-                        text 0,0 126x16.8 "Grouped the layers" size=14 family=sans-serif weight=400 color=#ebedf5ff dir=rtl clamp=1 ellipsis=true lang=ar
+                        text 0,0 126x16.8 "Grouped the layers" size=14 family=sans-serif weight=400 color=#ebedf5ff dir=rtl clamp=1 ellipsis=true wrap=none lang=ar
                       end
                     end
                   end
@@ -74,7 +74,7 @@ element group
                   element group
                     element group
                       matrix 1,0,0,1,385,326
-                        text 0,0 133x16.8 "Exporting “Poster”…" size=14 family=sans-serif weight=400 color=#ebedf5ff dir=rtl clamp=1 ellipsis=true lang=ar
+                        text 0,0 133x16.8 "Exporting “Poster”…" size=14 family=sans-serif weight=400 color=#ebedf5ff dir=rtl clamp=1 ellipsis=true wrap=none lang=ar
                       end
                     end
                   end

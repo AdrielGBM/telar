@@ -150,7 +150,7 @@ impl TextShadow {
 pub struct Clamp {
     /// The most lines the text takes.
     pub max: NonZeroU16,
-    /// Mark the cut with `…` rather than letting the text stop mid-word.
+    /// Mark the cut with `…` rather than letting the text stop mid-word; under [`TextWrap::NoWrap`] it also cuts each line kept that runs past its box, where the box ends.
     pub ellipsis: bool,
 }
 

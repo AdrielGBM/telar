@@ -13,7 +13,7 @@ element group
                 element group
                   element group
                     matrix 1,0,0,1,266,293
-                      text 0,0 72x14.7 "Activity item" size=12.25 family=sans-serif weight=400 color=#ebedf5ff clamp=1 ellipsis=true lang=en
+                      text 0,0 72x14.7 "Activity item" size=12.25 family=sans-serif weight=400 color=#ebedf5ff clamp=1 ellipsis=true wrap=none lang=en
                     end
                   end
                 end

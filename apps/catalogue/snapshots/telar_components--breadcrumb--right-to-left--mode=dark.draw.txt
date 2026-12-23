@@ -12,7 +12,7 @@ element group
                   element group
                     element group
                       matrix 1,0,0,1,482,292
-                        text 0,0 54x16.8 "Projects" size=14 family=sans-serif weight=400 color=#ebedf5ff dir=rtl clamp=1 ellipsis=true lang=en
+                        text 0,0 54x16.8 "Projects" size=14 family=sans-serif weight=400 color=#ebedf5ff dir=rtl clamp=1 ellipsis=true wrap=none lang=en
                       end
                     end
                   end
@@ -34,7 +34,7 @@ element group
                   element group
                     element group
                       matrix 1,0,0,1,354,292
-                        text 0,0 90.33x16.8 "Brand refresh" size=14 family=sans-serif weight=400 color=#ebedf5ff dir=rtl clamp=1 ellipsis=true lang=en
+                        text 0,0 90.33x16.8 "Brand refresh" size=14 family=sans-serif weight=400 color=#ebedf5ff dir=rtl clamp=1 ellipsis=true wrap=none lang=en
                       end
                     end
                   end
@@ -54,7 +54,7 @@ element group
                   element group
                     element group
                       matrix 1,0,0,1,264,292
-                        text 0,0 52x16.8 "Frame 1" size=14 family=sans-serif weight=600 color=#ebedf5ff dir=rtl clamp=1 ellipsis=true lang=en
+                        text 0,0 52x16.8 "Frame 1" size=14 family=sans-serif weight=600 color=#ebedf5ff dir=rtl clamp=1 ellipsis=true wrap=none lang=en
                       end
                     end
                   end

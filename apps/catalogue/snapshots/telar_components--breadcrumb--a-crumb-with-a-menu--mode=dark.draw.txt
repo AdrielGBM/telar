@@ -12,7 +12,7 @@ element group
                   element group
                     element group
                       matrix 1,0,0,1,263,292
-                        text 0,0 54x16.8 "Projects" size=14 family=sans-serif weight=400 color=#ebedf5ff clamp=1 ellipsis=true lang=en
+                        text 0,0 54x16.8 "Projects" size=14 family=sans-serif weight=400 color=#ebedf5ff clamp=1 ellipsis=true wrap=none lang=en
                       end
                     end
                   end
@@ -36,7 +36,7 @@ element group
                       element group
                         element group
                           matrix 1,0,0,1,355,292
-                            text 0,0 78x16.8 "Onboarding" size=14 family=sans-serif weight=400 color=#ebedf5ff clamp=1 ellipsis=true lang=en
+                            text 0,0 78x16.8 "Onboarding" size=14 family=sans-serif weight=400 color=#ebedf5ff clamp=1 ellipsis=true wrap=none lang=en
                           end
                         end
                       end
@@ -63,7 +63,7 @@ element group
                   element group
                     element group
                       matrix 1,0,0,1,485,292
-                        text 0,0 51.72x16.8 "Frame 1" size=14 family=sans-serif weight=600 color=#ebedf5ff clamp=1 ellipsis=true lang=en
+                        text 0,0 51.72x16.8 "Frame 1" size=14 family=sans-serif weight=600 color=#ebedf5ff clamp=1 ellipsis=true wrap=none lang=en
                       end
                     end
                   end

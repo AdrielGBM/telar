@@ -336,10 +336,15 @@ impl TextShaper {
             return cached;
         }
 
+        // A line that never breaks takes its whole width whatever box it is offered, as a document measures one, though it is drawn cut short in a box too narrow for it.
+        let width = match style.text_wrap {
+            TextWrap::NoWrap => f32::INFINITY,
+            TextWrap::Wrap => max_width,
+        };
         let rect = Rect {
             x: 0.0,
             y: 0.0,
-            width: max_width,
+            width,
             height: 100000.0,
         };
         // `make_buffer` already applies the clamp, so the measured extent reflects it.

@@ -160,7 +160,7 @@ row align:center gap:(shared::gap_md(size)) grow:1 shrink:1 min_width:0 a11y:hid
         if let Some(icon) = icon.clone()
             picture icon:icon size:size
         else
-            text "{$props.label}" lines:1 ellipsis shrink:1 min_width:0 font_size:(size.text_scale())em
+            text "{$props.label}" lines:1 ellipsis text_wrap:nowrap shrink:1 min_width:0 font_size:(size.text_scale())em
                     shimmer:(running())
     if let Some(detail) = props.detail.clone()
         row_detail text:detail size:size
