@@ -75,12 +75,12 @@ impl DocumentScroll {
     /// That frame replaces whatever the host held before the app loaded, and the browser's scroll anchoring reads new content arriving above the old as content pushed in over the reader, moving the page down by all of it.
     pub(crate) fn keep_arrival(&self) {
         if let Some((x, y)) = self.arrived_at.take() {
-            settle(Some((x as f32, y as f32)));
+            settle(Some(renderer_core::ScrollTo::at(x as f32, y as f32)));
         }
     }
 
     /// Scrolls the document where the primary scroll is asked to be, which overrides where it arrived.
-    pub(crate) fn scroll_as_asked(&self, scroll_to: Option<(f32, f32)>) {
+    pub(crate) fn scroll_as_asked(&self, scroll_to: Option<renderer_core::ScrollTo>) {
         if scroll_to.is_some() {
             self.arrived_at.set(None);
             settle(scroll_to);
@@ -152,13 +152,19 @@ impl Drop for DocumentScroll {
 }
 
 /// Scrolls the document where the primary scroll is asked to be. Compared first, like a box's own scroll, because the request is a frame late for a scroll the reader is already making.
-fn settle(scroll_to: Option<(f32, f32)>) {
-    let Some((x, y)) = scroll_to else {
+fn settle(scroll_to: Option<renderer_core::ScrollTo>) {
+    let Some(renderer_core::ScrollTo { x, y, motion }) = scroll_to else {
         return;
     };
     let (at_x, at_y) = offset();
-    if (at_x as f32 - x).abs() >= 0.5 || (at_y as f32 - y).abs() >= 0.5 {
-        window().scroll_to_with_x_and_y(x as f64, y as f64);
+    if (at_x as f32 - x).abs() < 0.5 && (at_y as f32 - y).abs() < 0.5 {
+        return;
+    }
+    match motion {
+        renderer_core::ScrollMotion::Jump => window().scroll_to_with_x_and_y(x as f64, y as f64),
+        renderer_core::ScrollMotion::Glide => {
+            window().scroll_to_with_scroll_to_options(&crate::reconcile::smooth_to(x, y));
+        }
     }
 }
 

@@ -76,25 +76,13 @@ pub(crate) fn identity_linking(
     ))
 }
 
-/// The element for a box that scrolls, asking the backend to put its own scroll at `scroll_to`, saying whether it is the surface's primary scroll, how far short of its edges it stops what it brings into view and where it comes to rest. See [`renderer_core::Element::scroll_to`], [`renderer_core::Element::primary_scroll`], [`renderer_core::Element::arrival_margin`] and [`renderer_core::Element::snap`].
+/// The element for a box that scrolls, saying what `scrolled` says of it: where it asks the backend to put its own scroll, whether it is the surface's primary scroll, how far short of its edges it stops what it brings into view, where it comes to rest, how it fades and whether a mouse drags it. See [`renderer_core::Element::scroll_to`] and the fields beside it.
 pub(crate) fn with_semantics_scrolled(
     node: NodeId,
     semantics: Semantics,
-    scroll_to: Option<(f32, f32)>,
-    primary: bool,
-    arrival_margin: geometry_core::Insets,
-    snap: Option<renderer_core::ScrollSnap>,
-    fade: Option<renderer_core::EdgeFade>,
+    scrolled: impl FnOnce(Element) -> Element,
 ) -> Arc<Element> {
-    Arc::new(
-        element_of(node, semantics)
-            .scrolling()
-            .asking_to_scroll(scroll_to)
-            .as_primary_scroll(primary)
-            .arriving_within(arrival_margin)
-            .snapping(snap)
-            .fading(fade),
-    )
+    Arc::new(scrolled(element_of(node, semantics).scrolling()))
 }
 
 /// The element for the box a layer drawn over the page is made of, which a document reads `at`. See [`renderer_core::Element::fixed_at`].

@@ -35,7 +35,7 @@ pub struct Element {
     /// The same shape of thing as [`Semantics::focused`], and for the same reason: a target that draws the content at the offset needs no telling, because there the offset is the whole of it. One that hands the box to a document does — there the compositor holds the content and reports where it moved it, so a widget that moves the offset itself (a bar dragged with the mouse, a jump to the top of a page just navigated to) is only stating a wish that the next report overrules. Said here, a backend can act on it.
     ///
     /// Not part of [`Semantics`], which is what the box *means* and is compared and hashed as such. This is a fact about the frames it is carried by, like [`rect`](Self::rect) beside it, and it is `None` on almost every one: only the frames from the one in which the widget asks until the backend reports where the box went carry it, every one of them asking for the same offset, so a backend applies it where the box is not there yet and does nothing where it is.
-    pub scroll_to: Option<(f32, f32)>,
+    pub scroll_to: Option<ScrollTo>,
     /// Whether this box scrolls its own content, whatever else its role says it is: a scroll area is one by role, and a control that scrolls, such as a tree whose rows overflow it, says so here instead of wrapping a scroll area in a box of its own. A document gives such a box an overflow, so the element a reader focuses is the one that scrolls.
     pub scrolls: bool,
     /// Whether this box is the surface's primary scroll: the one scroll that stands for the whole page. A backend with a scroll of its own for the page maps this box onto it; every other backend treats it as any other box that scrolls.
@@ -46,6 +46,8 @@ pub struct Element {
     pub snap: Option<ScrollSnap>,
     /// How a box that scrolls its own content fades toward the edges past which there is more of it. A document says it as the scroller's own mask, which stays put while the browser scrolls the content under it; a target that scrolls by drawing has already drawn the content through the same fade.
     pub edge_fade: Option<EdgeFade>,
+    /// Whether a mouse dragging the content of a box that scrolls moves it, as a finger does: the app moves it, and a document keeps the browser's own drag of what the box holds (a link, a picture) off it, which would take the pointer away from the app halfway through. Every other target ignores it.
+    pub drag_scrolls: bool,
     /// Set when the box is a picture at an address and nothing more: a document shows it as an `<img>`, which fetches, decodes and chooses a size by itself. See [`Picture`].
     pub picture: Option<std::sync::Arc<Picture>>,
     /// Set on the box a layer drawn over the page is made of that a document reads somewhere in the page, naming where: in place of the box that holds a fixed layer's place where it was declared, or right after the control a disclosed overlay belongs to.
@@ -192,6 +194,46 @@ fn floor_char_boundary(text: &str, at: usize) -> usize {
     at
 }
 
+/// An offset a box that scrolls its own content is asked for, and how it gets there. See [`Element::scroll_to`].
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub struct ScrollTo {
+    /// The offset across.
+    pub x: f32,
+    /// The offset down.
+    pub y: f32,
+    /// Whether the box goes there at once or glides there.
+    pub motion: ScrollMotion,
+}
+
+impl ScrollTo {
+    /// The offset `(x, y)`, gone to at once.
+    pub fn at(x: f32, y: f32) -> Self {
+        Self {
+            x,
+            y,
+            motion: ScrollMotion::Jump,
+        }
+    }
+
+    /// The offset `(x, y)`, glided to.
+    pub fn gliding(x: f32, y: f32) -> Self {
+        Self {
+            x,
+            y,
+            motion: ScrollMotion::Glide,
+        }
+    }
+}
+
+/// How a box that scrolls its own content gets to an offset it is asked for.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum ScrollMotion {
+    /// At once: a bar dragged, a content dragged, a jump to the top of a page just navigated to.
+    Jump,
+    /// Over the surface's own smooth scroll, as it scrolls of itself: a view let go of coming to rest where it was thrown, a snap point gone to.
+    Glide,
+}
+
 /// Where a box that scrolls comes to rest, as a document is told about it. See [`Element::snap`].
 #[derive(Clone, PartialEq, Debug)]
 pub struct ScrollSnap {
@@ -286,6 +328,7 @@ impl Element {
             arrival_margin: Insets::default(),
             snap: None,
             edge_fade: None,
+            drag_scrolls: false,
             picture: None,
             fixed_at: None,
             editing: None,
@@ -340,7 +383,7 @@ impl Element {
     }
 
     /// Asks the backend to put this box's own scroll at `offset`. See [`Element::scroll_to`].
-    pub fn asking_to_scroll(mut self, offset: Option<(f32, f32)>) -> Self {
+    pub fn asking_to_scroll(mut self, offset: Option<ScrollTo>) -> Self {
         self.scroll_to = offset;
         self
     }
@@ -360,6 +403,12 @@ impl Element {
     /// Says how this box's scroll fades toward its edges. See [`Element::edge_fade`].
     pub fn fading(mut self, fade: Option<EdgeFade>) -> Self {
         self.edge_fade = fade;
+        self
+    }
+
+    /// Says whether a mouse dragging this box's content moves it. See [`Element::drag_scrolls`].
+    pub fn dragged_by_mouse(mut self, drags: bool) -> Self {
+        self.drag_scrolls = drags;
         self
     }
 

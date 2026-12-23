@@ -11,9 +11,9 @@ use crate::{
     DecorationMetric, DecorationStyle, EdgeFade, Editing, Element, FillRule, FixedAt, FontFamily,
     FontFeatures, FontStyle, FontTag, FontVariations, Gradient, GradientKind, GradientStops,
     ImageFill, ImageSlice, InlineBox, LayerMask, LineCap, LineHeight, LineJoin, Linked, Paint,
-    PathData, PathStyle, PathVerb, Picture, PictureFit, Raster, RectStyle, RubyStyle, ScrollSnap,
-    Shadow, SnapAlign, Span, Stroke, SurfaceLinks, TextAlign, TextCase, TextDecoration, TextLength,
-    TextShadow, TextStyle, TextWrap, UnpaintedFrame,
+    PathData, PathStyle, PathVerb, Picture, PictureFit, Raster, RectStyle, RubyStyle, ScrollMotion,
+    ScrollSnap, ScrollTo, Shadow, SnapAlign, Span, Stroke, SurfaceLinks, TextAlign, TextCase,
+    TextDecoration, TextLength, TextShadow, TextStyle, TextWrap, UnpaintedFrame,
 };
 
 wire_enum!(TextAlign {
@@ -448,6 +448,7 @@ wire_struct!(Element {
     arrival_margin,
     snap,
     edge_fade,
+    drag_scrolls,
     picture,
     fixed_at,
     editing,
@@ -506,6 +507,13 @@ wire_enum!(SnapAlign {
     Center = 1,
     End = 2,
 });
+
+wire_enum!(ScrollMotion {
+    Jump = 0,
+    Glide = 1,
+});
+
+wire_struct!(ScrollTo { x, y, motion });
 
 wire_struct!(ScrollSnap {
     axis,

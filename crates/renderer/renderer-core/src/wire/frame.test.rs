@@ -14,8 +14,8 @@ use crate::{
     ElementId, ExternalTexture, FillRule, FixedAt, Focusable, FontFamily, FontFeatures, FontStyle,
     FontTag, FontVariations, Gradient, ImageData, ImageFill, ImageSlice, Insets, LayerMask,
     LineCap, LineJoin, Linked, Paint, PathData, PathStyle, Picture, PictureFit, Raster, RectStyle,
-    Role, Semantics, Shadow, ShapeStyle, Span, Stroke, SurfaceKey, SurfaceLinks, TextAlign,
-    TextCase, TextLength, TextStyle, TextWrap, UnpaintedFrame,
+    Role, ScrollTo, Semantics, Shadow, ShapeStyle, Span, Stroke, SurfaceKey, SurfaceLinks,
+    TextAlign, TextCase, TextLength, TextStyle, TextWrap, UnpaintedFrame,
 };
 
 const RED: Color = Color {
@@ -189,7 +189,8 @@ fn element() -> Element {
         fit: PictureFit::Cover,
         priority: true,
     })
-    .asking_to_scroll(Some((0.0, 120.5)))
+    .asking_to_scroll(Some(ScrollTo::gliding(0.0, 120.5)))
+    .dragged_by_mouse(true)
     .arriving_within(Insets::new(48.0, 0.0, 0.0, 0.0))
     .scrolling()
     .as_primary_scroll(true)

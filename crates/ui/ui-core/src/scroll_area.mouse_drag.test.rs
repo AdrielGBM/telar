@@ -102,6 +102,19 @@ fn settle() {
 
 /// The mouse pressed on the view, moved `by` px toward the start of the line in steps of `step` px every `every` ms, and let go there.
 fn mouse_drag(tree: &mut ui_tree::ComponentList, by: f32, step: f32, every: u64) {
+    let x = mouse_held_and_moved(tree, by, step, every);
+    tree.on_event(&Event::PointerReleased {
+        x,
+        y: AT.1,
+        button: PointerButton::Primary,
+        source: PointerSource::Mouse,
+        delivery: Delivery::Direct,
+    });
+    relayout_if_dirty();
+}
+
+/// The mouse pressed on the view and moved as [`mouse_drag`] moves it, still held, answering where it is across.
+fn mouse_held_and_moved(tree: &mut ui_tree::ComponentList, by: f32, step: f32, every: u64) -> f64 {
     let mouse = PointerSource::Mouse;
     tree.on_event(&Event::PointerPressed {
         x: AT.0,
@@ -121,14 +134,7 @@ fn mouse_drag(tree: &mut ui_tree::ComponentList, by: f32, step: f32, every: u64)
             source: mouse.clone(),
         });
     }
-    tree.on_event(&Event::PointerReleased {
-        x,
-        y: AT.1,
-        button: PointerButton::Primary,
-        source: mouse,
-        delivery: Delivery::Direct,
-    });
-    relayout_if_dirty();
+    x
 }
 
 #[test]
@@ -176,4 +182,111 @@ fn a_mouse_drag_on_something_that_drags_itself_stays_its_own() {
     settle();
     assert!(row.dragged.get() > 0, "the item was dragged");
     assert_eq!(start_of(row.items[0]), 0.0, "and the content did not move");
+}
+
+/// Element capture on for as long as it lives, as a document backend has it: the document scrolls the boxes, and the app asks it to.
+struct AsADocument(bool);
+
+impl AsADocument {
+    fn new() -> Self {
+        Self(ui_tree::set_element_capture(true))
+    }
+}
+
+impl Drop for AsADocument {
+    fn drop(&mut self) {
+        ui_tree::set_element_capture(self.0);
+    }
+}
+
+impl Row {
+    /// What the row's scroll tells a document about itself: the offset it asks for, and where the document's own scrolling comes to rest.
+    fn told_to_document(&mut self) -> (Option<renderer_core::ScrollTo>, bool, bool) {
+        self.tree
+            .commands()
+            .iter()
+            .find_map(|command| match command {
+                renderer_core::DrawCommand::PushElement { element } if element.scrolls => Some((
+                    element.scroll_to,
+                    element.snap.is_some(),
+                    element.drag_scrolls,
+                )),
+                _ => None,
+            })
+            .expect("the row's scroll is an element")
+    }
+
+    /// The document scrolled the row's box to `x`, as it reports every offset it puts the box at.
+    fn scrolled_by_document(&mut self, x: f32) {
+        self.tree.on_event(&Event::BoxScrolled {
+            box_id: renderer_core::ElementId(self.viewport.area().into()),
+            x,
+            y: 0.0,
+        });
+        relayout_if_dirty();
+    }
+}
+
+#[test]
+fn on_a_document_a_mouse_drag_asks_it_for_each_offset_and_holds_off_its_snapping_until_the_glide_to_a_point_arrives()
+ {
+    let _document = AsADocument::new();
+    let mut row = row(true, false);
+    assert_eq!(row.told_to_document(), (None, true, true));
+    mouse_held_and_moved(&mut row.tree, 100.0, 10.0, 50);
+    relayout_if_dirty();
+    assert_eq!(
+        row.told_to_document(),
+        (Some(renderer_core::ScrollTo::at(100.0, 0.0)), false, true),
+        "the content follows the mouse, with nothing pulling it to a point"
+    );
+    row.scrolled_by_document(100.0);
+    row.tree.on_event(&Event::PointerReleased {
+        x: AT.0 - 100.0,
+        y: AT.1,
+        button: PointerButton::Primary,
+        source: PointerSource::Mouse,
+        delivery: Delivery::Direct,
+    });
+    relayout_if_dirty();
+    assert_eq!(
+        row.told_to_document(),
+        (
+            Some(renderer_core::ScrollTo::gliding(ITEM, 0.0)),
+            false,
+            true
+        ),
+        "let go, it glides to the nearer point"
+    );
+    row.scrolled_by_document(110.0);
+    assert_eq!(
+        row.told_to_document(),
+        (None, false, true),
+        "still on its way"
+    );
+    assert_eq!(
+        row.viewport.snapped(),
+        1,
+        "already resting at where it goes"
+    );
+    row.scrolled_by_document(ITEM);
+    assert_eq!(
+        row.told_to_document(),
+        (None, true, true),
+        "arrived, it snaps again"
+    );
+    assert_eq!(row.pressed.get(), 0, "a drag is no press on the item");
+}
+
+#[test]
+fn on_a_document_a_mouse_drag_on_something_that_drags_itself_stays_its_own() {
+    let _document = AsADocument::new();
+    let mut row = row(true, true);
+    mouse_drag(&mut row.tree, 100.0, 10.0, 50);
+    assert!(row.dragged.get() > 0, "the item was dragged");
+    assert_eq!(
+        row.told_to_document(),
+        (None, true, true),
+        "and the content was not"
+    );
 }

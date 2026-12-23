@@ -223,6 +223,7 @@ fn every_attribute_is_named_in_the_order_it_is_written() {
             "data-telar-caught",
             "data-telar-menu",
             "data-telar-select",
+            "data-telar-drags",
             "lang",
             "dir",
             "id",

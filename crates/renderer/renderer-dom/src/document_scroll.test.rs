@@ -92,7 +92,7 @@ fn page(scroll_to: Option<(f32, f32)>, primary: bool) -> Vec<DrawCommand> {
         "display:flex;flex-direction:column;",
         viewport,
     )
-    .asking_to_scroll(scroll_to)
+    .asking_to_scroll(scroll_to.map(|(x, y)| renderer_core::ScrollTo::at(x, y)))
     .as_primary_scroll(primary);
     let content = element(
         CONTENT,

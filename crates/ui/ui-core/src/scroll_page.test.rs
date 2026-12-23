@@ -69,10 +69,13 @@ fn a_platform_moving_the_page_asks_the_surface_in_the_next_frame() {
     assert!(platform_core::scroll_primary_to(0.0, 500.0));
     assert_eq!(page.viewport().offset().1.get(), 500.0);
     let element = element_of(&page.view());
-    assert_eq!(element.scroll_to, Some((0.0, 500.0)));
+    assert_eq!(
+        element.scroll_to,
+        Some(renderer_core::ScrollTo::at(0.0, 500.0))
+    );
     assert_eq!(
         element_of(&page.view()).scroll_to,
-        Some((0.0, 500.0)),
+        Some(renderer_core::ScrollTo::at(0.0, 500.0)),
         "a drawing made again before the frame ships carries it too"
     );
     page.on_event(&Event::BoxScrolled {
@@ -102,7 +105,10 @@ fn a_reveal_reaches_a_surface_that_holds_the_content() {
         y: 500.0,
     });
     page.viewport().reveal(content_node, 0.0);
-    assert_eq!(element_of(&page.view()).scroll_to, Some((0.0, 0.0)));
+    assert_eq!(
+        element_of(&page.view()).scroll_to,
+        Some(renderer_core::ScrollTo::at(0.0, 0.0))
+    );
 }
 
 #[test]

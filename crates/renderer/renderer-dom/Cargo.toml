@@ -27,7 +27,7 @@ services-core = { workspace = true }
 
 js-sys = { workspace = true }
 wasm-bindgen = { workspace = true }
-web-sys = { workspace = true, features = ["CanvasRenderingContext2d", "HtmlCanvasElement", "ImageData", "NodeList", "TextMetrics", "CssStyleDeclaration", "Document", "DomRect", "Element", "AddEventListenerOptions", "EventTarget", "HtmlElement", "HtmlTextAreaElement", "InputEvent", "KeyboardEvent", "HtmlHeadElement", "Node", "Text", "Window", "Location", "FocusEvent", "FontFaceSet", "MouseEvent", "HtmlAnchorElement", "NamedNodeMap", "Attr", "HtmlCollection", "CompositionEvent", "HtmlInputElement", "Event", "FocusOptions", "ClipboardEvent", "DataTransfer", "PointerEvent"] }
+web-sys = { workspace = true, features = ["CanvasRenderingContext2d", "HtmlCanvasElement", "ImageData", "NodeList", "TextMetrics", "CssStyleDeclaration", "Document", "DomRect", "Element", "AddEventListenerOptions", "EventTarget", "HtmlElement", "HtmlTextAreaElement", "InputEvent", "KeyboardEvent", "HtmlHeadElement", "Node", "Text", "Window", "Location", "FocusEvent", "FontFaceSet", "MouseEvent", "HtmlAnchorElement", "NamedNodeMap", "Attr", "HtmlCollection", "CompositionEvent", "HtmlInputElement", "Event", "FocusOptions", "ClipboardEvent", "DataTransfer", "PointerEvent", "ScrollBehavior", "ScrollToOptions"] }
 
 [target.'cfg(target_arch = "wasm32")'.dev-dependencies]
 
@@ -177,3 +177,7 @@ path = "src/order.focus.test.rs"
 [[test]]
 name = "refocus"
 path = "src/refocus.test.rs"
+
+[[test]]
+name = "drag_scroll"
+path = "src/drag_scroll.test.rs"

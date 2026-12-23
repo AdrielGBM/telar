@@ -14,7 +14,7 @@ use platform_core::{
     ScrollDelta,
 };
 use reactive_core::{ReadSignal, RwSignal, Timer, effect, run_after, signal};
-use renderer_core::{BorderRadius, Color, EdgeFade, RectStyle, ShapeStyle};
+use renderer_core::{BorderRadius, Color, EdgeFade, RectStyle, ScrollTo, ShapeStyle};
 use theme_core::use_theme_tokens;
 use ui_tree::{Component, EventResult, RenderNode, Segment};
 
@@ -536,15 +536,15 @@ fn handle_scroll_event(core: &mut ScrollCore, event: &Event, viewport: Rect) -> 
             across.clamp(scroll_x.peek() - delta_x),
             down.clamp(scroll_y.peek() - delta_y),
         );
-        // A surface that holds the content has to be asked for every offset, which an easing or a fling moving it frame by frame never does, so the wheel goes straight there.
-        if ui_tree::element_capture() {
-            command_offset(scroll_x, scroll_y, commanded, to.0, to.1);
-            return EventResult::Handled;
-        }
         // Here rather than where the event arrived: this is where the scroll is known to be this area's. Recorded earlier, an outer area built up the speed of a gesture its content had consumed.
         motion.velocity_x.record(delta_x);
         motion.velocity_y.record(delta_y);
         motion.moved = true;
+        // A surface that holds the content has to be asked for every offset, which an easing or a fling moving it frame by frame never does, so a drag the area carries itself goes straight there.
+        if ui_tree::element_capture() {
+            command_offset(scroll_x, scroll_y, commanded, ScrollTo::at(to.0, to.1));
+            return EventResult::Handled;
+        }
         let notch = matches!(delta, platform_core::ScrollDelta::Lines { .. });
         // A notch says how far, never how fast, so it is the one scroll worth easing across. A trackpad and a finger report pixels already traveled, and animating those would animate a movement that has happened.
         let eased = ui_tree::smooth_wheel() && notch;
@@ -637,22 +637,22 @@ pub(crate) struct ScrollCore {
 }
 
 /// The offset a scroll area is asking a surface that holds its content for. See [`ScrollCore::commanded`].
-pub(crate) type Commanded = Rc<std::cell::Cell<Option<(f32, f32)>>>;
+pub(crate) type Commanded = Rc<std::cell::Cell<Option<ScrollTo>>>;
 
 /// Puts an offset where a scroll area wants it, wherever the content actually is.
 ///
-/// The signals are the whole of it on a target that draws the content at the offset. Where the surface holds the content instead, the signals only *record* where the surface put it, so the surface has to be asked as well.
+/// The signals are the whole of it on a target that draws the content at the offset. Where the surface holds the content instead, the signals only *record* where the surface put it, so the surface has to be asked as well, and told whether to go there at once or glide there over its own smooth scroll.
 pub(crate) fn command_offset(
     scroll_x: RwSignal<f32>,
     scroll_y: RwSignal<f32>,
     commanded: &Commanded,
-    x: f32,
-    y: f32,
+    to: ScrollTo,
 ) {
+    let ScrollTo { x, y, .. } = to;
     // One batch, with the request in it: outside one, each write redraws the area at once, and the first redraw would take the request before the second axis had moved, leaving the frame that is drawn last without it.
     reactive_core::batch(|| {
         if ui_tree::element_capture() {
-            commanded.set(Some((x, y)));
+            commanded.set(Some(to));
         }
         if scroll_x.peek() != x {
             scroll_x.set(x);
@@ -735,7 +735,13 @@ impl ScrollCore {
     }
 
     fn command(&self, x: f32, y: f32) {
-        command_offset(self.scroll_x, self.scroll_y, &self.commanded, x, y);
+        self.snap.stop_glide();
+        command_offset(
+            self.scroll_x,
+            self.scroll_y,
+            &self.commanded,
+            ScrollTo::at(x, y),
+        );
     }
 
     /// Where the surface shows its own bar for this scroll, and Telar's would be a second one: the primary scroll on a surface that holds the content is the page's own scroll.
@@ -746,7 +752,7 @@ impl ScrollCore {
     /// The offset this widget is asking the surface for, carried by every frame until the surface says where the box went.
     ///
     /// Not taken by the first frame that carries it: the area can be drawn again before a frame ships — a row typed in moves the layout, and the layout redraws the area — and a request taken by a drawing that was never shown never reached the surface. Left standing it asks for no more than the offset this widget already holds, since every move of that offset either makes a new request, is the surface reporting one ([`follow`](Self::follow), which drops it), or is a clamp that holds the request inside the content too.
-    fn pending_command(&self) -> Option<(f32, f32)> {
+    fn pending_command(&self) -> Option<ScrollTo> {
         self.commanded.get()
     }
 
@@ -773,6 +779,7 @@ impl ScrollCore {
     fn follow(&mut self, x: f32, y: f32) {
         // Where the content is beats where this widget was about to ask it to be: a fling is a scroll reported a frame late, and a stale request stops it dead.
         self.commanded.set(None);
+        self.snap.reported(x, y);
         if self.scroll_x.peek() != x {
             self.scroll_x.set(x);
         }
@@ -916,29 +923,61 @@ impl ScrollCore {
         }
     }
 
-    /// Carries the gesture on, if it was still going when it ended. Only a wheel this area moved the content for has a speed to carry on at: one a document scrolled with its own physics, or one this area asked a surface holding the content for, records none. Along an axis it snaps on, the content comes to rest at a point instead, unless it comes to rest where its own motion stops it.
+    /// Carries the gesture on, if it was still going when it ended. Only a gesture this area moved the content for has a speed to carry on at: one a document scrolled with its own physics records none, and comes to rest by itself. Along an axis it snaps on, the content comes to rest at a point instead, unless it comes to rest where its own motion stops it. On a surface that holds the content, the surface glides it to where it comes to rest over its own smooth scroll.
     fn launch_fling(&mut self, viewport: Rect) {
         // The offset grows as the content moves up, the opposite sign to the gesture.
         let velocity = (
             -self.motion.velocity_x.take(),
             -self.motion.velocity_y.take(),
         );
-        let snapping = self
-            .snap
-            .gestures_on()
-            .filter(|_| std::mem::take(&mut self.motion.moved));
+        let moved = std::mem::take(&mut self.motion.moved);
+        let snapping = self.snap.snap().map(|snap| snap.axis).filter(|_| moved);
         let (across, down) = self.travels(viewport, self.content_rect_signal.peek());
+        let glides = ui_tree::element_capture();
         let snap = &self.snap;
-        let fling = |axis: crate::Axis, offset: RwSignal<f32>, velocity: f32, travel: Travel| {
-            if snapping == Some(axis) && snap.rest_after(velocity) {
-                return None;
-            }
-            crate::fling::Fling::start(offset, velocity, (travel.lowest(), travel.highest()))
-        };
+        let mut landed = [false, false];
+        let mut fling =
+            |axis: crate::Axis, offset: RwSignal<f32>, velocity: f32, travel: Travel| {
+                if snapping == Some(axis) && snap.rest_after(velocity) {
+                    landed[match axis {
+                        crate::Axis::Horizontal => 0,
+                        crate::Axis::Vertical => 1,
+                    }] = true;
+                    return None;
+                }
+                match glides {
+                    true => None,
+                    false => crate::fling::Fling::start(
+                        offset,
+                        velocity,
+                        (travel.lowest(), travel.highest()),
+                    ),
+                }
+            };
         self.flings = [
             fling(crate::Axis::Horizontal, self.scroll_x, velocity.0, across),
             fling(crate::Axis::Vertical, self.scroll_y, velocity.1, down),
         ];
+        if glides && moved {
+            let coasted =
+                |offset: RwSignal<f32>, velocity: f32, travel: Travel, landed: bool| match landed {
+                    true => offset.peek(),
+                    false => travel.clamp(offset.peek() + crate::fling::coast(velocity)),
+                };
+            let x = coasted(self.scroll_x, velocity.0, across, landed[0]);
+            let y = coasted(self.scroll_y, velocity.1, down, landed[1]);
+            if (x - self.scroll_x.peek()).abs() >= 0.5 || (y - self.scroll_y.peek()).abs() >= 0.5 {
+                command_offset(
+                    self.scroll_x,
+                    self.scroll_y,
+                    &self.commanded,
+                    ScrollTo::gliding(x, y),
+                );
+            }
+        }
+        if !self.snap.gliding() {
+            self.snap.drag(false);
+        }
     }
 
     fn clamp_scroll(&mut self, viewport: Rect) {
@@ -1091,8 +1130,16 @@ impl ScrollCore {
                 self.launch_fling(viewport);
             }
             // Anything scrolling now owns the offset, so what was coasting does not. This also keeps a platform running its own inertia from having Telar's added on top.
-            Event::Scrolled { delta, .. } => {
+            Event::Scrolled {
+                delta,
+                x,
+                y,
+                delivery,
+            } => {
                 self.catch_fling();
+                if *delivery == Delivery::Document && viewport.contains(*x as f32, *y as f32) {
+                    self.snap.stop_glide();
+                }
                 // While a pointer is down, once the finger passes the slop this gesture is a scroll and not a tap: cancel the content's pending press once, since it sees pinned coords and cannot tell on its own.
                 if self.press_active && !self.tap_canceled {
                     let (dx, dy) = delta.pixels();
@@ -1123,7 +1170,7 @@ impl ScrollCore {
                 button: PointerButton::Primary,
                 source: PointerSource::Mouse,
                 ..
-            } if viewport.contains(x as f32, y as f32) && !ui_tree::element_capture() => {
+            } if viewport.contains(x as f32, y as f32) => {
                 let (result, claimed) =
                     crate::drag::claimed(|| handle_scroll_event(self, event, viewport));
                 if !claimed {
@@ -1151,6 +1198,7 @@ impl ScrollCore {
                         moving: true,
                         ..drag
                     });
+                    self.snap.drag(true);
                     // At the press, where the content was taken hold of: the pointer may well have left the view since.
                     let scrolled = Event::Scrolled {
                         delta: ScrollDelta::Pixels {
@@ -1252,7 +1300,7 @@ impl ScrollViewport {
 
     /// Asks for the offset `(x, y)` as it stands, already within the content.
     pub(crate) fn command(&self, x: f32, y: f32) {
-        command_offset(self.set_x, self.set_y, &self.commanded, x, y);
+        command_offset(self.set_x, self.set_y, &self.commanded, ScrollTo::at(x, y));
     }
 
     /// Whether the view comes to rest at snap points, which keep the item it rests at in view by themselves.
@@ -1499,8 +1547,7 @@ impl ScrollViewport {
             self.set_x,
             self.set_y,
             &self.commanded,
-            across.not_before_start(x),
-            down.not_before_start(y),
+            ScrollTo::at(across.not_before_start(x), down.not_before_start(y)),
         );
     }
 
@@ -1709,8 +1756,10 @@ impl LayoutScrollArea {
                         scroll_x,
                         scroll_y,
                         &commanded,
-                        across.clamp(across.at_along(along)),
-                        down.clamp(scroll_y.peek()),
+                        ScrollTo::at(
+                            across.clamp(across.at_along(along)),
+                            down.clamp(scroll_y.peek()),
+                        ),
                     );
                     return;
                 }
@@ -1724,8 +1773,12 @@ impl LayoutScrollArea {
                 if scroll_y.peek() != y {
                     scroll_y.set(y);
                 }
-                if let Some((x, y)) = commanded.get() {
-                    commanded.set(Some((across.clamp(x), down.clamp(y))));
+                if let Some(asked) = commanded.get() {
+                    commanded.set(Some(ScrollTo {
+                        x: across.clamp(asked.x),
+                        y: down.clamp(asked.y),
+                        ..asked
+                    }));
                 }
             });
         }
@@ -1975,7 +2028,7 @@ impl LayoutScrollArea {
         self
     }
 
-    /// Lets a mouse move the content by dragging it, as a finger does: once a press on the content has moved past the drag threshold, the content follows the pointer, the press is no longer what it landed on, and letting go carries the content on and comes to rest at a snap point as a lifted finger does. A press that something inside drags itself, a slider or a row being reordered, stays that one's. For a carousel or a gallery, whose items a mouse is expected to slide. Off by default, so a press dragged across the content selects text or does nothing. A document scrolls the content itself and takes no mouse drag.
+    /// Lets a mouse move the content by dragging it, as a finger does: once a press on the content has moved past the drag threshold, the content follows the pointer, the press is no longer what it landed on, and letting go carries the content on and comes to rest at a snap point as a lifted finger does. A press that something inside drags itself, a slider or a row being reordered, stays that one's. For a carousel or a gallery, whose items a mouse is expected to slide. Off by default, so a press dragged across the content selects text or does nothing. The same on every target: where a document scrolls the box, the content is moved by asking it for each offset, and once let go the document glides it to where it comes to rest over its own smooth scroll, its snapping held off meanwhile.
     pub fn drag_scrolls(mut self) -> Self {
         self.core.drag_scrolls = true;
         self
@@ -2224,15 +2277,15 @@ impl Component for LayoutScrollArea {
                 }
                 _ => {}
             }
-            crate::element::with_semantics_scrolled(
-                self.leaf.node,
-                semantics,
-                self.core.pending_command(),
-                self.core.primary,
-                self.arrival.get(),
-                self.core.snap.described(),
-                fade,
-            )
+            crate::element::with_semantics_scrolled(self.leaf.node, semantics, |element| {
+                element
+                    .asking_to_scroll(self.core.pending_command())
+                    .as_primary_scroll(self.core.primary)
+                    .arriving_within(self.arrival.get())
+                    .snapping(self.core.snap.described())
+                    .fading(fade)
+                    .dragged_by_mouse(self.core.drag_scrolls)
+            })
         });
         let ring = ring
             .into_iter()

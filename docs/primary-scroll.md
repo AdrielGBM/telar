@@ -172,7 +172,8 @@ In a view: `scroll snap_x:start snapped:page snap_count:pages`, `snap_y:` down, 
 - **Dragged by a mouse.** A mouse dragging the content does nothing by default, so a pointer can select the
   text it holds. `.drag_scrolls()` (`drag_scrolls`) moves the content with a primary-button drag past the
   drag threshold, as a finger does, and comes to rest the same way when it is let go. A press that something
-  inside takes up is that thing's, so a box that drags something of its own keeps its drag.
+  inside takes up is that thing's, so a box that drags something of its own keeps its drag. It is the same
+  on every target, web-dom included (see below).
 - **Reading and asking.** `ScrollViewport::snapped()` and `snap_count()` read the point it rests at and how
   many there are, reactively, and `snap_to(index)` goes to one. A point bound with `snapped` before the
   scroll is laid out is where it opens. When the layout changes, a view resting at an item stays at that
@@ -182,7 +183,20 @@ In a view: `scroll snap_x:start snapped:page snap_count:pages`, `snap_y:` down, 
   own controls say where it is, as a carousel's dots do; a press where a bar would stand is the content's.
 
 On web-dom a scroll inside the page snaps as the browser does: its element declares `scroll-snap-type` and
-each item `scroll-snap-align`, with `scroll-snap-stop: always` while a fling moves one point at a time.
+each item `scroll-snap-align`, with `scroll-snap-stop: always` while a fling moves one point at a time. A
+point Telar goes to itself, from a carousel's buttons or `snap_to`, the page asks the browser to glide to over
+its own smooth scroll (`behavior: smooth`), at once under reduced motion; the point it rests at stays the one
+it was sent to until the browser reports the box there.
+
+A mouse dragging a `drag_scrolls` scroll on web-dom is handled by Telar as on every other target: the same
+threshold, a press that something inside takes up kept by it, and the box's own scroll moved under the
+pointer, one offset asked of the document per move. While the mouse holds it the element declares no
+`scroll-snap-type`, so the browser's snapping does not pull the content from under the pointer. Let go, the
+view comes to rest where Telar's own rules land it, the next point for a quick flick, the nearest for a slow
+one, or where a fling of that speed would coast to on a scroll that does not snap, and the browser glides it
+there over its own smooth scroll; the snapping comes back once it has arrived. The element carries
+`data-telar-drags`, and the browser's own drag of a link or a picture inside it is kept from starting, since
+it would take the pointer away halfway through.
 
 ## Fading edges
 

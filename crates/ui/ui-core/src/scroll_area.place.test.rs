@@ -548,7 +548,7 @@ impl Drop for AsADocument {
 
 impl Transcript {
     /// The offset the scroll's element asks the document to scroll its box to.
-    fn asked_of_document(&self) -> Option<(f32, f32)> {
+    fn asked_of_document(&self) -> Option<renderer_core::ScrollTo> {
         self.tree
             .commands()
             .iter()
@@ -576,14 +576,14 @@ fn a_document_is_asked_for_the_end_while_following_and_hears_the_reader_let_go()
     let mut log = transcript(rows(0..10), |area| area.follow_end().open_at(OpenAt::End));
     assert_eq!(
         log.asked_of_document(),
-        Some((0.0, 300.0)),
+        Some(renderer_core::ScrollTo::at(0.0, 300.0)),
         "it opens at the end"
     );
     log.scrolled_by_document(300.0);
     log.append(10..12);
     assert_eq!(
         log.asked_of_document(),
-        Some((0.0, 400.0)),
+        Some(renderer_core::ScrollTo::at(0.0, 400.0)),
         "the rows that arrived are followed"
     );
     log.scrolled_by_document(400.0);

@@ -29,6 +29,8 @@ mod bitmap;
 #[cfg(target_arch = "wasm32")]
 mod document_scroll;
 #[cfg(target_arch = "wasm32")]
+mod drags;
+#[cfg(target_arch = "wasm32")]
 mod entry;
 #[cfg(target_arch = "wasm32")]
 mod links;

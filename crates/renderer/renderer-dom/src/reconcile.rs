@@ -77,6 +77,8 @@ struct Live {
     shown: Option<crate::picture::Shown>,
     /// Kept alive for a box that scrolls itself: dropping the closure unregisters the listener behind it.
     _scrolls: Option<Closure<dyn FnMut(web_sys::Event)>>,
+    /// Where the box was last asked to glide to, while the app still asks: asked again every frame until the box reports where it went, and started again each time, a smooth scroll would start over from where it stands every frame.
+    gliding_to: Option<(f32, f32)>,
     /// Taken over from the served page and not yet brought in line with a frame, so what it says is read off the element instead of assumed.
     adopted: bool,
     served_pieces: std::collections::VecDeque<web_sys::Element>,
@@ -212,6 +214,7 @@ pub struct Reconciler {
     _follows_focus: Option<FocusFollower>,
     _follows_links: Option<crate::links::LinkFollower>,
     _keeps_menus: Option<crate::menus::MenuKeeper>,
+    _keeps_drags: Option<crate::drags::DragKeeper>,
     /// The document's own scroll, while a box that is the surface's primary scroll holds it.
     document_scroll: Option<crate::document_scroll::DocumentScroll>,
     /// What the page was served with inside the host before the app ran, until the first frame has taken it over.
@@ -327,6 +330,7 @@ impl Reconciler {
             _follows_focus: follows_focus,
             _follows_links: crate::links::follow_links(&host),
             _keeps_menus: crate::menus::keep_menus(&host),
+            _keeps_drags: crate::drags::keep_drags(&host),
             document_scroll: None,
             served,
             audit: audit_requested(&host),
@@ -631,7 +635,7 @@ impl Reconciler {
         // Last, once the box holds everything it holds this frame: a browser clamps a scroll to the content as it is when the scroll is written, and a row that arrived in the same frame as the scroll to it would otherwise be out of reach.
         match self.document_scroll.as_ref() {
             Some(held) if node.primary => held.scroll_as_asked(node.scroll_to),
-            _ => settle_scroll(&element, node.scroll_to),
+            _ => settle_scroll(&element, node.scroll_to, &mut live.gliding_to),
         }
         element
     }
@@ -801,6 +805,7 @@ impl Reconciler {
                 described: Described::default(),
                 shown: None,
                 _scrolls: scrolls,
+                gliding_to: None,
                 adopted,
                 served_pieces,
             },
@@ -977,17 +982,47 @@ pub(crate) fn truncate(parent: &web_sys::Node, keep: u32) {
 /// The offset travels the other way on almost every frame — the compositor scrolls, and `watch_scroll` reports where the content ended up. This is the other direction, and without it a widget had no way to move a box the compositor is holding: the scrollbar could not be dragged with a mouse, and a page navigated to opened wherever the last one had been left.
 ///
 /// Only where the widget asks, which it stops doing once the box reports where it went. Written every frame it would fight the scroll it is reporting — a fling is an offset the widget learns of a frame late, and answering with that stale value stops it dead — so a request is compared with where the box is before anything is written, and one the box already satisfies writes nothing.
-fn settle_scroll(node: &web_sys::Element, scroll_to: Option<(f32, f32)>) {
-    let Some((x, y)) = scroll_to else {
+///
+/// A glide goes over the browser's own smooth scroll, asked once for as long as the widget asks for the same place: `gliding_to` remembers it.
+fn settle_scroll(
+    node: &web_sys::Element,
+    scroll_to: Option<renderer_core::ScrollTo>,
+    gliding_to: &mut Option<(f32, f32)>,
+) {
+    let Some(renderer_core::ScrollTo { x, y, motion }) = scroll_to else {
+        *gliding_to = None;
         return;
     };
     // Compared before writing: an assignment that changes nothing still costs a layout flush, and this runs while the frame is being built.
-    if (node.scroll_left() as f32 - x).abs() >= 0.5 {
-        node.set_scroll_left(x.round() as i32);
+    let away = |at: i32, to: f32| (at as f32 - to).abs() >= 0.5;
+    match motion {
+        renderer_core::ScrollMotion::Jump => {
+            *gliding_to = None;
+            if away(node.scroll_left(), x) {
+                node.set_scroll_left(x.round() as i32);
+            }
+            if away(node.scroll_top(), y) {
+                node.set_scroll_top(y.round() as i32);
+            }
+        }
+        renderer_core::ScrollMotion::Glide => {
+            if gliding_to.replace((x, y)) == Some((x, y)) {
+                return;
+            }
+            if away(node.scroll_left(), x) || away(node.scroll_top(), y) {
+                node.scroll_to_with_scroll_to_options(&smooth_to(x, y));
+            }
+        }
     }
-    if (node.scroll_top() as f32 - y).abs() >= 0.5 {
-        node.set_scroll_top(y.round() as i32);
-    }
+}
+
+/// The browser's own smooth scroll to `(x, y)`.
+pub(crate) fn smooth_to(x: f32, y: f32) -> web_sys::ScrollToOptions {
+    let options = web_sys::ScrollToOptions::new();
+    options.set_left(f64::from(x));
+    options.set_top(f64::from(y));
+    options.set_behavior(web_sys::ScrollBehavior::Smooth);
+    options
 }
 
 fn watch_scroll(

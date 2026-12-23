@@ -10,6 +10,7 @@ use geometry_core::{Insets, Rect};
 use i18n_core::Direction;
 use layout_core::NodeId;
 use reactive_core::{ReadSignal, RwSignal, Timer, run_after};
+use renderer_core::{ScrollMotion, ScrollTo};
 use theme_core::use_theme_tokens;
 
 use crate::Axis;
@@ -236,6 +237,10 @@ pub(crate) struct ScrollSnap {
     /// A place asked for before the places were known.
     asked: Cell<Option<usize>>,
     settle: RefCell<Option<Rc<Settle>>>,
+    /// Where a surface that holds the content was asked to glide the view along the axis, until it reports the view there: on its way, as a settle is.
+    gliding: Cell<Option<f32>>,
+    /// Whether a mouse dragging the content holds it, or the view is on its way to where that drag let it go: a surface that holds the content lets go of its own snapping meanwhile, which would pull the content away from under the pointer.
+    dragged: RwSignal<bool>,
     /// Whether a hand holds the content, a finger on the screen: until it lets go, where the view stands is the hand's.
     held: Cell<bool>,
     resting: RefCell<Option<Timer>>,
@@ -265,6 +270,8 @@ impl ScrollSnap {
             at_point: Cell::new(false),
             asked: Cell::new(None),
             settle: RefCell::new(None),
+            gliding: Cell::new(None),
+            dragged: reactive_core::signal(false),
             held: Cell::new(false),
             resting: RefCell::new(None),
         })
@@ -311,9 +318,12 @@ impl ScrollSnap {
         self.count.get()
     }
 
-    /// Where the view comes to rest, as a document is told, read reactively: `None` where it rests anywhere.
+    /// Where the view comes to rest, as a document is told, read reactively: `None` where it rests anywhere, and while a mouse drags the content or the view is on its way to where that drag let it go, since the document's own snapping would pull it elsewhere.
     pub(crate) fn described(&self) -> Option<renderer_core::ScrollSnap> {
         let snap = self.snap.get()?;
+        if self.dragged.get() {
+            return None;
+        }
         Some(renderer_core::ScrollSnap {
             axis: snap.axis,
             align: snap.align,
@@ -354,13 +364,16 @@ impl ScrollSnap {
     }
 
     fn settling(&self) -> bool {
-        self.settle
-            .borrow()
-            .as_ref()
-            .is_some_and(|settle| settle.moving())
+        self.gliding.get().is_some()
+            || self
+                .settle
+                .borrow()
+                .as_ref()
+                .is_some_and(|settle| settle.moving())
     }
 
     fn stop_settle(&self) {
+        self.gliding.set(None);
         if let Some(settle) = self.settle.borrow_mut().take() {
             settle.stop();
         }
@@ -381,6 +394,38 @@ impl ScrollSnap {
     /// The hand has let go; [`rest_after`](Self::rest_after) says where the view goes.
     pub(crate) fn let_go(&self) {
         self.held.set(false);
+    }
+
+    /// Says a mouse drags the content, or, once it lets go, that nothing holds the view any more but a glide it was let go into. See [`dragged`](Self::dragged).
+    pub(crate) fn drag(&self, dragged: bool) {
+        self.dragged.set_if_changed(dragged);
+    }
+
+    /// Lets go of a glide a surface that holds the content was asked for, for a scroll of the surface's own or a jump that took over from it: where the surface stops is where the view is.
+    pub(crate) fn stop_glide(&self) {
+        if self.gliding.take().is_some() {
+            self.dragged.set_if_changed(false);
+        }
+    }
+
+    /// Whether the view is on its way to a place a surface that holds the content was asked to glide it to.
+    pub(crate) fn gliding(&self) -> bool {
+        self.gliding.get().is_some()
+    }
+
+    /// Hears where a surface that holds the content put it: a glide asked of it has arrived once the view stands within a pixel of where it was asked, the pixel a document rounds an offset to.
+    pub(crate) fn reported(&self, x: f32, y: f32) {
+        let (Some(to), Some(snap)) = (self.gliding.get(), self.snap.get()) else {
+            return;
+        };
+        let at = match snap.axis {
+            Axis::Horizontal => x,
+            Axis::Vertical => y,
+        };
+        if (at - to).abs() < 1.0 {
+            self.gliding.set(None);
+            self.dragged.set_if_changed(false);
+        }
     }
 
     /// Takes the view to the place it comes to rest at, let go of while moving `velocity` px a second along the offset, answering whether it took it: `false` where it comes to rest where its own motion stops it, which the area carries on as any fling.
@@ -435,7 +480,7 @@ impl ScrollSnap {
         let index = self.with_points(|points| points.nearest(points.along(to)));
         match index.flatten() {
             Some(index) => self.go(index, to, true),
-            None => self.command(snap.axis, to),
+            None => self.command(snap.axis, to, ScrollMotion::Jump),
         }
     }
 
@@ -480,23 +525,33 @@ impl ScrollSnap {
             return;
         }
         self.at_point.set(false);
-        let instantly = !eased || ui_tree::element_capture() || motion_core::plays_instantly();
-        match instantly {
-            true => self.command(snap.axis, to),
-            false => {
+        let instantly = !eased || motion_core::plays_instantly();
+        match (instantly, ui_tree::element_capture()) {
+            (true, _) => self.command(snap.axis, to, ScrollMotion::Jump),
+            // The surface moves the content, and a settle moving the offset frame by frame would never reach it: it glides there over its own smooth scroll instead.
+            (false, true) => {
+                self.gliding.set(Some(to));
+                self.command(snap.axis, to, ScrollMotion::Glide);
+            }
+            (false, false) => {
                 let pace = reactive_core::untrack(|| use_theme_tokens().motion_long());
                 *self.settle.borrow_mut() = Settle::start(offset, to, pace);
             }
         }
     }
 
-    fn command(&self, axis: Axis, to: f32) {
+    fn command(&self, axis: Axis, to: f32, motion: ScrollMotion) {
         let (x, y) = (self.offsets.0.peek(), self.offsets.1.peek());
         let (x, y) = match axis {
             Axis::Horizontal => (to, y),
             Axis::Vertical => (x, to),
         };
-        command_offset(self.offsets.0, self.offsets.1, &self.commanded, x, y);
+        command_offset(
+            self.offsets.0,
+            self.offsets.1,
+            &self.commanded,
+            ScrollTo { x, y, motion },
+        );
     }
 
     /// Follows the view as it moves by anything but a settle or a hand: the place it rests at becomes the one it stands at or nearest.
@@ -564,6 +619,14 @@ impl ScrollSnap {
             self.go_to(index, false);
             return;
         };
+        if let (Some(target), Some(snap)) = (self.gliding.get(), self.snap.get()) {
+            self.index.set_if_changed(moved);
+            if (to - target).abs() >= SAME_PLACE {
+                self.gliding.set(Some(to));
+                self.command(snap.axis, to, ScrollMotion::Glide);
+            }
+            return;
+        }
         let settle = self
             .settle
             .borrow()

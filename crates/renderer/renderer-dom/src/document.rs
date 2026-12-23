@@ -51,6 +51,9 @@ pub(crate) const CAUGHT_ATTRIBUTE: &str = "data-telar-caught";
 /// Marks a box the app answers a long press or a context menu request on itself ([`Element::owns_context_menu`]): the document keeps the browser's own context menu, long-press callout and long-press selection off it and everything inside it.
 pub(crate) const MENU_ATTRIBUTE: &str = "data-telar-menu";
 
+/// Marks a box that scrolls whose content a mouse drags ([`Element::drag_scrolls`]): the document keeps the browser's own drag of a link or a picture inside it from starting, which would take the pointer away from the app halfway through the drag.
+pub(crate) const DRAG_ATTRIBUTE: &str = "data-telar-drags";
+
 /// Marks a box whose text is one block a person selects and copies ([`Element::selectable`]): the document lets its own selection into it, where it keeps it off every other box.
 pub(crate) const SELECT_ATTRIBUTE: &str = "data-telar-select";
 
@@ -202,7 +205,7 @@ pub(crate) struct BoxNode {
     pub utterance: Option<Utterance>,
     /// The picture an `<img>` shows, and the width it is laid out at.
     pub picture: Option<(Arc<Picture>, f32)>,
-    pub scroll_to: Option<(f32, f32)>,
+    pub scroll_to: Option<renderer_core::ScrollTo>,
     /// What a field holding the keyboard shows, and where its caret is in its box's own coordinates.
     pub editing: Option<Editing>,
     /// The rect layout computed, carried only when the page asked to compare the two.
@@ -256,6 +259,8 @@ pub(crate) struct Described {
     pub owns_context_menu: bool,
     /// Whether the text of the box is one block a person selects, which lets the document's selection into it.
     pub selectable: bool,
+    /// Whether a mouse dragging the box's content scrolls it, which keeps the browser's own drag of what it holds off it.
+    pub drag_scrolls: bool,
     pub lang: Option<String>,
     pub direction: Option<Direction>,
     pub anchor: Option<String>,
@@ -361,6 +366,7 @@ impl Described {
             (CAUGHT_ATTRIBUTE, self.caught.then(String::new)),
             (MENU_ATTRIBUTE, self.owns_context_menu.then(String::new)),
             (SELECT_ATTRIBUTE, self.selectable.then(String::new)),
+            (DRAG_ATTRIBUTE, self.drag_scrolls.then(String::new)),
             ("lang", self.lang.clone()),
             (
                 "dir",
@@ -2047,6 +2053,7 @@ fn describe(element: &Element, tag: &'static str, links: SurfaceLinks) -> Descri
         caught: destination.is_some() && links == SurfaceLinks::Caught,
         owns_context_menu: element.owns_context_menu,
         selectable: element.selectable,
+        drag_scrolls: element.drag_scrolls && element.scrolls,
         lang: semantics.lang.as_ref().map(ToString::to_string),
         direction: semantics.direction,
         anchor: semantics.anchor.as_deref().map(str::to_string),
@@ -2124,6 +2131,7 @@ pub(crate) fn describe_access_node(node: &AccessNode, holds: bool) -> Described 
         caught: false,
         owns_context_menu: false,
         selectable: false,
+        drag_scrolls: false,
         lang: node.lang.as_ref().map(ToString::to_string),
         direction: node.direction,
         anchor: None,

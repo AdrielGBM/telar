@@ -482,7 +482,7 @@ fn a_document_is_asked_to_keep_a_scrolled_row_as_far_from_its_start_when_its_dir
     ui_tree::set_element_capture(capture);
     assert_eq!(
         asked,
-        Some(Some((-ITEM, 0.0))),
+        Some(Some(renderer_core::ScrollTo::at(-ITEM, 0.0))),
         "the document's own scroll is counted from its start, falling below zero right to left"
     );
 }

@@ -36,7 +36,7 @@ fn the_thumb_can_be_dragged_and_asks_the_surface_to_move() {
     );
     assert_eq!(
         sa.core.commanded.get(),
-        Some((0.0, 350.0)),
+        Some(renderer_core::ScrollTo::at(0.0, 350.0)),
         "and the surface is asked to put the content there"
     );
 }
@@ -79,12 +79,12 @@ fn a_request_stands_until_the_surface_says_where_the_box_went() {
     sa.core.command(0.0, 350.0);
     assert_eq!(
         asked(&sa),
-        Some((0.0, 350.0)),
+        Some(renderer_core::ScrollTo::at(0.0, 350.0)),
         "the frame carries the request"
     );
     assert_eq!(
         asked(&sa),
-        Some((0.0, 350.0)),
+        Some(renderer_core::ScrollTo::at(0.0, 350.0)),
         "and so does a drawing made again before the frame ships"
     );
     sa.core.follow(0.0, 350.0);
@@ -103,7 +103,7 @@ fn a_request_stands_until_the_surface_says_where_the_box_went() {
     reactive_core::batch(|| {});
     assert_eq!(
         asked(&sa),
-        Some((0.0, 100.0)),
+        Some(renderer_core::ScrollTo::at(0.0, 100.0)),
         "a view grown past the request asks for no more than the end, as the offset it clamps does"
     );
 }
@@ -198,7 +198,7 @@ fn wheel_down(delivery: Delivery) -> Event {
 }
 
 /// Where the frame asks the document to put the box, if anywhere.
-fn asked_of_the_document(sa: &LayoutScrollArea) -> Option<(f32, f32)> {
+fn asked_of_the_document(sa: &LayoutScrollArea) -> Option<renderer_core::ScrollTo> {
     match sa.view() {
         RenderNode::Element { element, .. } => element.scroll_to,
         _ => panic!("a document backend gets an element"),
@@ -221,5 +221,8 @@ fn on_a_document_only_a_wheel_the_document_did_not_deliver_moves_the_offset() {
         EventResult::Handled
     );
     assert_eq!(offset_y.get(), 60.0);
-    assert_eq!(asked_of_the_document(&sa), Some((0.0, 60.0)));
+    assert_eq!(
+        asked_of_the_document(&sa),
+        Some(renderer_core::ScrollTo::at(0.0, 60.0))
+    );
 }
