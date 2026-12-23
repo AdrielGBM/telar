@@ -227,3 +227,25 @@ fn a_narrow_bar_keeps_the_chosen_tab_in_its_middle() {
         "the chosen tab is brought to the middle of the strip: {middles:?}"
     );
 }
+
+#[test]
+fn a_narrow_bar_whose_direction_flips_while_shown_keeps_the_chosen_tab_where_it_was_from_its_start()
+{
+    let chosen = signal("Tab 1");
+    let _tree = narrow_bar(telar::Direction::Ltr, chosen);
+
+    telar::set_direction(telar::Direction::Rtl);
+    let middles = tab_middles();
+    assert!(
+        middles[0] > NARROW / 2.0 && middles[0] < NARROW,
+        "the first tab shows at the right, where the bar now starts: {middles:?}"
+    );
+
+    chosen.set("Tab 5");
+    telar::set_direction(telar::Direction::Ltr);
+    let middles = tab_middles();
+    assert!(
+        (middles[4] - NARROW / 2.0).abs() < 40.0,
+        "the chosen tab stays in the middle of the strip: {middles:?}"
+    );
+}

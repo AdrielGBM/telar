@@ -359,3 +359,130 @@ fn right_to_left_progress_across_runs_from_the_start_at_the_right_to_the_end_at_
     tree.on_event(&wheel(5000.0, 0.0));
     assert_eq!(viewport.progress(crate::Axis::Horizontal), 1.0);
 }
+
+fn read_left_to_right() {
+    reset_layout_runtime();
+    focus::clear();
+    set_direction(Direction::Ltr);
+}
+
+/// The direction the surface reads in turns to `direction` while the area is shown, and the next frame lays it out.
+fn flip_to(direction: Direction) {
+    set_direction(direction);
+    relayout_if_dirty();
+}
+
+/// How far the item `node` stands from the edge its row starts at, read in `direction`.
+fn from_start(node: NodeId, direction: Direction) -> f32 {
+    let at = shown(node);
+    match direction {
+        Direction::Ltr => at.x,
+        Direction::Rtl => VIEW.0 - (at.x + at.width),
+    }
+}
+
+#[test]
+fn a_row_shown_at_its_start_stays_at_its_start_when_its_direction_flips() {
+    read_left_to_right();
+    let (content, items) = row(5);
+    let (area, _) = area(content);
+    let _tree = mounted(area);
+
+    flip_to(Direction::Rtl);
+    assert_eq!(
+        from_start(items[0], Direction::Rtl),
+        0.0,
+        "its first item stands against the right edge, where the row now starts"
+    );
+    assert!(out_of_view(items[4]));
+
+    flip_to(Direction::Ltr);
+    assert_eq!(
+        from_start(items[0], Direction::Ltr),
+        0.0,
+        "and against the left once back"
+    );
+}
+
+#[test]
+fn a_scrolled_row_stays_as_far_from_its_start_when_its_direction_flips() {
+    read_left_to_right();
+    let (content, items) = row(5);
+    let (area, _) = area(content);
+    let mut tree = mounted(area);
+    tree.on_event(&wheel(-ITEM, 0.0));
+    assert_eq!(
+        from_start(items[1], Direction::Ltr),
+        0.0,
+        "scrolled one item in"
+    );
+
+    flip_to(Direction::Rtl);
+    assert_eq!(
+        from_start(items[1], Direction::Rtl),
+        0.0,
+        "still one item in from the start, now the right edge"
+    );
+    assert!(out_of_view(items[0]));
+
+    flip_to(Direction::Ltr);
+    assert_eq!(
+        from_start(items[1], Direction::Ltr),
+        0.0,
+        "and from the left once back"
+    );
+}
+
+#[test]
+fn a_row_flipped_twice_before_it_is_laid_out_again_stays_where_it_was() {
+    read_left_to_right();
+    let (content, items) = row(5);
+    let (area, _) = area(content);
+    let mut tree = mounted(area);
+    tree.on_event(&wheel(-ITEM, 0.0));
+
+    set_direction(Direction::Rtl);
+    flip_to(Direction::Ltr);
+    assert_eq!(from_start(items[1], Direction::Ltr), 0.0);
+}
+
+#[test]
+fn a_column_keeps_its_place_down_the_view_when_its_direction_flips() {
+    read_left_to_right();
+    let items: Vec<Box<dyn LayoutItem>> = (0..10).map(|_| item(ITEM)).collect();
+    let nodes: Vec<NodeId> = items.iter().map(|item| item.layout_node()).collect();
+    let (area, _) = area(Container::new(LayoutStyle::new().flex_column(), items).unwrap());
+    let mut tree = mounted(area);
+    tree.on_event(&wheel(0.0, -2.0 * ITEM));
+    assert_eq!(shown(nodes[2]).y, 0.0);
+
+    flip_to(Direction::Rtl);
+    assert_eq!(shown(nodes[2]).y, 0.0, "a flip moves nothing down the view");
+}
+
+#[test]
+fn a_document_is_asked_to_keep_a_scrolled_row_as_far_from_its_start_when_its_direction_flips() {
+    let capture = ui_tree::set_element_capture(true);
+    read_left_to_right();
+    let (content, _) = row(5);
+    let (area, viewport) = area(content);
+    let mut tree = mounted(area);
+    tree.on_event(&Event::BoxScrolled {
+        box_id: renderer_core::ElementId(viewport.area().into()),
+        x: ITEM,
+        y: 0.0,
+    });
+    relayout_if_dirty();
+
+    flip_to(Direction::Rtl);
+    let asked = tree.commands().iter().find_map(|command| match command {
+        DrawCommand::PushElement { element } => Some(element.scroll_to),
+        _ => None,
+    });
+    ui_tree::set_element_capture(capture);
+    assert_eq!(
+        asked,
+        Some(Some((-ITEM, 0.0))),
+        "the document's own scroll is counted from its start, falling below zero right to left"
+    );
+}

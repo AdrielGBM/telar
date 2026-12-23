@@ -31,6 +31,10 @@ with `reveal_at_start` shows from its right edge, and a box's `scroll_progress_a
 edge. The arrow keys and a sideways swipe move the view the way they point; a vertical wheel on a scroll that
 only goes sideways (`wheel_sideways`) goes on toward the end, leftward.
 
+A direction that flips while the view is shown (a locale switched, `dir:` changed) leaves it as far from the
+start as it was: a view at the start stays there, now at the other edge, and one scrolled in keeps its
+distance from the start, which on web-dom the document is asked for too.
+
 ## Reading it from anywhere
 
 `use_scroll_viewport()` answers only while a scroll area's content is being built. `use_primary_scroll()`

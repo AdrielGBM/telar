@@ -110,6 +110,10 @@ name = "transform_origin"
 path = "src/transform_origin.test.rs"
 
 [[test]]
+name = "scroll_direction"
+path = "src/scroll_direction.test.rs"
+
+[[test]]
 name = "drawn_box"
 path = "src/drawn_box.test.rs"
 

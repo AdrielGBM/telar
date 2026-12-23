@@ -196,6 +196,16 @@ fn laid_out_travels(viewport: Rect, content: Rect, direction: Direction) -> (Tra
     }
 }
 
+/// Where content laid out at `content` across a view `view` wide lands once it is laid out in the other direction: the same line from the view's other edge.
+fn mirrored_across(content: Rect, view: f32) -> Rect {
+    Rect::new(
+        view - (content.x + content.width),
+        content.y,
+        content.width,
+        content.height,
+    )
+}
+
 /// How far an offset goes across and down for content `content`, in the space its offset indexes into, seen through `viewport`, read in `direction`.
 pub(crate) fn travels(viewport: Rect, content: Rect, direction: Direction) -> (Travel, Travel) {
     (
@@ -1594,11 +1604,13 @@ impl LayoutScrollArea {
         let (viewport, area) = (leaf.rect, leaf.node);
 
         // Everything deciding where the start and the end are moves underneath the offset: the content's size, the viewport's and the direction it is read in. Clamped from an effect because neither is an input event — left to the next wheel tick, the transform pushes the content out of the clip and the viewport shows nothing until it is touched.
+        // A flip of the direction arrives before the layout that lays the content out the other way, so the offset is carried across at once, as far from the start as it was, against the content mirrored as that layout will place it; asked of the surface too, since a document scrolls its own box.
         {
             let viewport = leaf.rect;
             let content_rect = content_rect_signal;
             let (scroll_x, scroll_y) = (scroll_x, scroll_y);
             let commanded = commanded.clone();
+            let read_as = Cell::new(None);
             effect(move || {
                 let vp = viewport.get();
                 let content = content_rect.get();
@@ -1607,6 +1619,21 @@ impl LayoutScrollArea {
                 if vp.height <= 0.0 || content.height <= 0.0 {
                     return;
                 }
+                if let Some((was, before)) = read_as.get().filter(|(was, _)| *was != direction) {
+                    let mirrored = mirrored_across(before, vp.width);
+                    let along = travels(vp, before, was).0.along(scroll_x.peek());
+                    let (across, down) = travels(vp, mirrored, direction);
+                    read_as.set(Some((direction, mirrored)));
+                    command_offset(
+                        scroll_x,
+                        scroll_y,
+                        &commanded,
+                        across.clamp(across.at_along(along)),
+                        down.clamp(scroll_y.peek()),
+                    );
+                    return;
+                }
+                read_as.set(Some((direction, content)));
                 let (across, down) = travels(vp, content, direction);
                 // `peek`, not `get`: this effect writes those signals, and reading them would re-run it for its own correction.
                 let (x, y) = (across.clamp(scroll_x.peek()), down.clamp(scroll_y.peek()));
