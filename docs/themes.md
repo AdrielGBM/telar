@@ -297,6 +297,7 @@ box radius:$tokens.radius() { … }
 | `LinkTokens` | `radius` (the wash under the pointer) → `radius_item` |
 | `ListTokens` | the rows of a `list`, a `select`, a menu and the command menu: `row_height` → `row_height`; `radius` → `radius_item`; `pad_x` → `gap_md` |
 | `MenuTokens` | a `menu`'s and a `context_menu`'s panels alike, and the rows of the `command_menu`: `radius` → `radius_surface`; `row_height` → `ListTokens::row_height`; `pad` → `panel_pad`; `width` (the least; a panel widens to its widest row) → `measure(13)`; `offset` → `popup_offset` |
+| `NoticeTokens` | every `notice` and every notice of a `toaster`: `radius` → `radius_surface`; `pad` → `gap_lg`; `stripe_width` (along the start edge of one in the accent or a color of the caller's) → twice `border_width_strong` |
 | `NumberInputTokens` | `width` (where what holds it leaves the room) → `measure(12)`; its frame is a `text_input`'s |
 | `PopoverTokens` | `radius` → `radius_surface`; `pad` → `gap_lg`; `offset` (from its trigger) → `popup_offset` |
 | `ProgressTokens` | `radius` → a pill; `width` (where what holds it leaves the room) → `measure(16)`; `height` → `gap_md` |
@@ -308,7 +309,7 @@ box radius:$tokens.radius() { … }
 | `TabsTokens` | `radius` (a segmented bar's tabs, its track rounded to match) → `radius_control`; `pad_x` → `control_pad_x`; `inset` (between a segmented track and its tabs) → `gap_xs`; `line_width` (the line under a line bar's chosen tab) → `border_width_strong` |
 | `TagTokens` | `radius` → `radius_item` (a pill is `radius:full` in a class); `pad_x` → `gap_md`; `border_width` (an outline's frame, and an unselected filter's) → `border_width` |
 | `TextInputTokens` | a `text_input`'s frame, of one line or several, and every `input_frame`'s, a `number_input`'s and a `select`'s included: `radius` → `radius_control`; `pad_x` → `control_pad_x`; `border_width` → `border_width`; `width` → `measure(21.5)` |
-| `ToastTokens` | `radius` → `radius_surface`; `pad` → `gap_lg`; `width` → `measure(26)` |
+| `ToastTokens` | `width` → `measure(26)`; each notice is drawn from `NoticeTokens` |
 | `SwitchTokens` | `knob` → `icon_size`; `inset` → `gap_xs`; `radius` → a pill. A menu row's `switch` draws the same track as tall as `icon_size`, its knob what the inset leaves |
 | `TooltipTokens` | `radius` → `radius_surface`; `pad_x` → `gap_md`; `pad_y` → `gap_sm`; `max_width` → `measure(17)` |
 | `TreeViewTokens` | `row_height` → `row_height`; `indent` → `gap_xl`; `radius` → `radius_item`; `pad_x` → `gap_md`; `inset` → `panel_pad` |

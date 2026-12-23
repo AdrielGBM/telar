@@ -33,31 +33,38 @@ end
 element group
   element status
     element group
-      rect 420,480 364x48 fill=#ffffffff border=1 border-color=#dbdeedff radius=12
       element group
+        rect 420,464 364x56 fill=#ffffffff border=1 border-color=#dbdeedff radius=12
         element group
-          element drawing
-            matrix 1,0,0,1,432,497
-              path M14,7 C14,10.87 10.87,14 7,14 C3.13,14 0,10.87 0,7 C0,3.13 3.13,0 7,0 C10.87,0 14,3.13 14,7 Z M4.48,7.25 L6.4,9.27 L9.52,4.98 stroke=1.5 stroke-color=#1a7a4dff cap=round join=round
-            end
-          end
-        end
-        element group
-          element group
-            matrix 1,0,0,1,454,496
-              text 0,0 286x16.8 "3 images uploaded" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
-            end
-          end
-        end
-      end
-      element group
-        layer opacity=0
           element group
             element group
-              element button
-                element drawing
-                  matrix 1,0,0,1,756,500
-                    path M0,0 L8,8 M8,0 L0,8 stroke=1.5 stroke-color=#171a2eff
+              rect 432,476 32x32 fill=#1a7a4d14 radius=10
+              element drawing
+                matrix 1,0,0,1,441,485
+                  path M14,7 C14,10.87 10.87,14 7,14 C3.13,14 0,10.87 0,7 C0,3.13 3.13,0 7,0 C10.87,0 14,3.13 14,7 Z M4.48,7.25 L6.4,9.27 L9.52,4.98 stroke=1.5 stroke-color=#1a7a4dff cap=round join=round
+                end
+              end
+            end
+            element group
+              element group
+                element group
+                  matrix 1,0,0,1,472,484
+                    text 0,0 126.13x16.8 "3 images uploaded" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                  end
+                end
+              end
+            end
+          end
+        end
+        element group
+          layer opacity=0
+            element group
+              element group
+                element button
+                  element drawing
+                    matrix 1,0,0,1,614,488
+                      path M0,0 L8,8 M8,0 L0,8 stroke=1.5 stroke-color=#171a2eff
+                    end
                   end
                 end
               end
@@ -67,15 +74,28 @@ element group
       end
     end
     element group
-      rect 420,536 364x48 fill=#ffffffff border=1 border-color=#dbdeedff radius=12
       element group
+        rect 420,528 364x56 fill=#ffffffff border=1 border-color=#dbdeedff radius=12
         element group
-          element progressbar
+          element group
             element group
-              matrix 1,0,0,1,0,0
-                element drawing
-                  matrix 1,0,0,1,433,553
-                    path M7,0 C10.87,0 14,3.13 14,7 C14,10.87 10.87,14 7,14 C3.13,14 0,10.87 0,7 stroke=1.5 stroke-color=#171a2eff
+              element progressbar
+                element group
+                  matrix 1,0,0,1,0,0
+                    element drawing
+                      matrix 1,0,0,1,441,549
+                        path M7,0 C10.87,0 14,3.13 14,7 C14,10.87 10.87,14 7,14 C3.13,14 0,10.87 0,7 stroke=1.5 stroke-color=#171a2eff
+                      end
+                    end
+                  end
+                end
+              end
+            end
+            element group
+              element group
+                element group
+                  matrix 1,0,0,1,472,548
+                    text 0,0 144x16.8 "Uploading 3 images…" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
                   end
                 end
               end
@@ -83,21 +103,14 @@ element group
           end
         end
         element group
-          element group
-            matrix 1,0,0,1,456,552
-              text 0,0 284x16.8 "Uploading 3 images…" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
-            end
-          end
-        end
-      end
-      element group
-        layer opacity=0
-          element group
+          layer opacity=0
             element group
-              element button
-                element drawing
-                  matrix 1,0,0,1,756,556
-                    path M0,0 L8,8 M8,0 L0,8 stroke=1.5 stroke-color=#171a2eff
+              element group
+                element button
+                  element drawing
+                    matrix 1,0,0,1,632,552
+                      path M0,0 L8,8 M8,0 L0,8 stroke=1.5 stroke-color=#171a2eff
+                    end
                   end
                 end
               end

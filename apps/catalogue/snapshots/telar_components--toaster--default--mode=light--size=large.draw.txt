@@ -23,36 +23,43 @@ end
 element group
   element status
     element group
-      rect 370,510 410x70 fill=#ffffffff border=1 border-color=#dbdeedff radius=12
       element group
+        rect 370,491 410x89 fill=#ffffffff border=1 border-color=#dbdeedff radius=12
         element group
-          element drawing
-            matrix 1,0,0,1,385,527
-              path M18,9 C18,13.97 13.97,18 9,18 C4.03,18 0,13.97 0,9 C0,4.03 4.03,0 9,0 C13.97,0 18,4.03 18,9 Z M5.76,9.32 L8.22,11.92 L12.24,6.41 stroke=1.5 stroke-color=#1a7a4dff cap=round join=round
-            end
-          end
-        end
-        element group
-          element group
-            matrix 1,0,0,1,413,525
-              text 0,0 310x18.9 "File saved" size=15.75 family=sans-serif weight=600 color=#171a2eff lang=en
-            end
-          end
-          element group
-            matrix 1,0,0,1,413,546
-              text 0,0 310x18.9 "Every change to “Poster” is in the cloud." size=15.75 family=sans-serif weight=400 color=#171a2eff lang=en
-            end
-          end
-        end
-      end
-      element group
-        layer opacity=0
           element group
             element group
-              element button
-                element drawing
-                  matrix 1,0,0,1,744,536
-                    path M0,0 L10,10 M10,0 L0,10 stroke=1.5 stroke-color=#171a2eff
+              rect 385,506 40x40 fill=#1a7a4d14 radius=10
+              element drawing
+                matrix 1,0,0,1,396,517
+                  path M18,9 C18,13.97 13.97,18 9,18 C4.03,18 0,13.97 0,9 C0,4.03 4.03,0 9,0 C13.97,0 18,4.03 18,9 Z M5.76,9.32 L8.22,11.92 L12.24,6.41 stroke=1.5 stroke-color=#1a7a4dff cap=round join=round
+                end
+              end
+            end
+            element group
+              element group
+                element group
+                  matrix 1,0,0,1,435,506
+                    text 0,0 288x18.9 "File saved" size=15.75 family=sans-serif weight=600 color=#171a2eff lang=en
+                  end
+                end
+                element group
+                  matrix 1,0,0,1,435,527
+                    text 0,0 288x37.8 "Every change to “Poster” is in the cloud." size=15.75 family=sans-serif weight=400 color=#171a2eff lang=en
+                  end
+                end
+              end
+            end
+          end
+        end
+        element group
+          layer opacity=0
+            element group
+              element group
+                element button
+                  element drawing
+                    matrix 1,0,0,1,744,517
+                      path M0,0 L10,10 M10,0 L0,10 stroke=1.5 stroke-color=#171a2eff
+                    end
                   end
                 end
               end

@@ -765,9 +765,9 @@ fn a_notice_is_rounded_by_the_surface_role_until_the_tokens_name_a_radius() {
         || one_notice(ToasterProps::props().toasts(queue).build(), queue),
         |tree| card(tree).radius,
         BorderRadius::all,
-        |radius| ToastTokens {
+        |radius| crate::NoticeTokens {
             radius: Some(radius),
-            ..ToastTokens::default()
+            ..crate::NoticeTokens::default()
         },
     );
 }
@@ -790,10 +790,7 @@ fn a_style_amendment_restyles_every_notice() {
 
 #[test]
 fn the_width_tokens_scale_with_the_text_of_the_size() {
-    let tokens = ToastTokens {
-        width: Some(300.0),
-        ..ToastTokens::default()
-    };
+    let tokens = ToastTokens { width: Some(300.0) };
     for size in [ControlSize::Small, ControlSize::Regular, ControlSize::Large] {
         assert_eq!(
             tokens.width(size),

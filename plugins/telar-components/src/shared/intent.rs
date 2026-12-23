@@ -47,4 +47,27 @@ impl Intent {
     pub(crate) fn word(&self) -> Option<String> {
         self.word.map(strings::text)
     }
+
+    /// What a reader hears for a notice saying `message` under `title`: the tone's word, then the title and the message, or those alone for a tone that names no intent.
+    pub(crate) fn spoken(&self, title: Option<&str>, message: &str) -> String {
+        match (self.word(), title) {
+            (Some(tone), Some(title)) => strings::text_with(
+                strings::TITLED_NOTICE,
+                &[("tone", &tone), ("title", title), ("message", message)],
+            ),
+            (Some(tone), None) => {
+                strings::text_with(strings::NOTICE, &[("tone", &tone), ("message", message)])
+            }
+            (None, Some(title)) => strings::text_with(
+                strings::TITLED_MESSAGE,
+                &[("title", title), ("message", message)],
+            ),
+            (None, None) => message.to_string(),
+        }
+    }
+
+    /// The live region a notice that speaks as it appears is: its alert, or a status heard when the reader is next quiet.
+    pub(crate) fn live_role(&self) -> Role {
+        self.role.clone().unwrap_or(Role::Status)
+    }
 }

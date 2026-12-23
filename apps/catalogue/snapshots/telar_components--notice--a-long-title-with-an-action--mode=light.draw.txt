@@ -1,0 +1,81 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#ffffffff
+  element group
+    element group
+      element group
+        element group
+          element group
+            rect 190,216 420x56 fill=#ffffffff border=1 border-color=#dbdeedff radius=12
+            element group
+              element group
+                rect 202,228 32x32 fill=#995c0514 radius=10
+                element drawing
+                  matrix 1,0,0,1,211,237
+                    path M7,0.56 L14,13.16 L0,13.16 Z M7,5.6 L7,8.68 M7,10.92 L7,11.06 stroke=1.5 stroke-color=#995c05ff cap=round join=round
+                  end
+                end
+              end
+              element group
+                element group
+                  element group
+                    matrix 1,0,0,1,242,235
+                      text 0,0 284x16.8 "2 fonts are missing." size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                    end
+                  end
+                end
+                element group
+                  element button
+                    rect 534,232 64x24 fill=#00000000 border=1.5 border-color=#4261edff radius=10
+                    element group
+                      matrix 1,0,0,1,543,232
+                        text 0,5 46.34x14.7 "Replace" size=12.25 family=sans-serif weight=400 color=#4059d8ff wrap=none lang=en
+                      end
+                    end
+                  end
+                end
+              end
+            end
+          end
+          element group
+            rect 190,280 420x104 fill=#ffffffff border=1 border-color=#dbdeedff radius=12
+            element group
+              element group
+                rect 202,292 32x32 fill=#995c0514 radius=10
+                element drawing
+                  matrix 1,0,0,1,211,301
+                    path M7,0.56 L14,13.16 L0,13.16 Z M7,5.6 L7,8.68 M7,10.92 L7,11.06 stroke=1.5 stroke-color=#995c05ff cap=round join=round
+                  end
+                end
+              end
+              element group
+                element group
+                  element group
+                    matrix 1,0,0,1,242,292
+                      text 0,0 356x33.6 "“Poster” uses 2 fonts that are not installed on this computer" size=14 family=sans-serif weight=600 color=#171a2eff lang=en
+                    end
+                  end
+                  element group
+                    matrix 1,0,0,1,242,327
+                      text 0,0 356x16.8 "Frames that use them export with a fallback." size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                    end
+                  end
+                end
+                element group
+                  element button
+                    rect 242,348 97x24 fill=#00000000 border=1.5 border-color=#4261edff radius=10
+                    element group
+                      matrix 1,0,0,1,251,348
+                        text 0,5 79x14.7 "Replace fonts" size=12.25 family=sans-serif weight=400 color=#4059d8ff wrap=none lang=en
+                      end
+                    end
+                  end
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end

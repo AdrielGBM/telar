@@ -6,26 +6,13 @@ use crate::shared::scrim::Clear;
 use crate::strings;
 use telar::{AlignItems, ControlSize, JustifyContent, NodeId, Side};
 
-/// A notice's own tokens, which an application's theme supplies through a `#[theme(extension)]` field.
+/// A toaster's own tokens, which an application's theme supplies through a `#[theme(extension)]` field. Each notice is drawn as a [`notice`](crate::notice) is, from [`NoticeTokens`](crate::NoticeTokens).
 ///
-/// Every field left `None` follows the theme role or measure named beside it, read when the notice paints and lays out.
+/// Every field left `None` follows the theme measure named beside it, read when the toaster lays out.
 #[derive(Clone, Debug, Default, PartialEq, telar::ComponentTokens)]
 pub struct ToastTokens {
-    /// Corner radius of each notice. `None` is the theme's `radius_surface`.
-    #[token(or = shared::radius_surface)]
-    pub radius: Option<f32>,
-    /// Space between a notice's edge and what it says, at the regular size, scaled with the toaster's own. `None` is [`metrics::gap_lg`](crate::metrics::gap_lg).
-    #[token(or = shared::gap_lg, scaled)]
-    pub pad: Option<f32>,
     /// A notice's width when the toaster names no `toast_width`, at the regular size, scaled with the toaster's text. `None` is 26 ems of the document's text.
     pub width: Option<f32>,
-    /// Width of the stripe along the start edge of a notice in the accent or a color of the caller's. `None` is twice the theme's `border_width_strong`.
-    #[token(or = default_stripe_width)]
-    pub stripe_width: Option<f32>,
-}
-
-fn default_stripe_width() -> f32 {
-    shared::border_width_strong() * 2.0
 }
 
 impl ToastTokens {
@@ -87,7 +74,7 @@ impl ToastPlacement {
 
 /// Where the notices of a [`Toasts`] queue show: a stack against one edge of the surface, clear of the bars and the notch the system keeps there, over the page and out of its scroll, announced to a reader as each one arrives or is updated, a dialog or a menu up or not.
 ///
-/// Each notice is a card holding an icon in its tone's color where its tone has one, or a spinner in the ink of its text while it is [loading](crate::Toast::loading), then its title and message, the control its [action](crate::ToastEnd::Action) builds, and a button that dismisses it. That button shows while the pointer is over the notice, a finger pressed in it or the keyboard is inside it, and always where the pointer cannot hover, its room kept while it is hidden, and a reader and Tab reach it at all times.
+/// Each notice is drawn as a [`notice`](crate::notice) is: a card holding its tone's mark on a tile washed in its tone where its tone has one, a stripe along its start edge for the accent or a color of the caller's, or a spinner in the ink of its text while it is [loading](crate::Toast::loading), then its title and message, the control its [action](crate::ToastEnd::Action) builds, and a button that dismisses it. That button shows while the pointer is over the notice, a finger pressed in it or the keyboard is inside it, and always where the pointer cannot hover, its room kept while it is hidden, and a reader and Tab reach it at all times.
 ///
 /// Mount one per surface. A notice on a clock puts itself away when its time is up, and the pointer resting on the stack, a finger pressed in it, the keyboard on one of its buttons or a modal layer up holds every clock until it leaves. The newest notice always shows at once: past [`max_visible`](Self::max_visible), the oldest shown steps out of view without being dismissed, its clock stopped, and comes back in its place once there is room again.
 ///

@@ -640,6 +640,17 @@ faded rather than taken away (see [Controls drawn only when wanted](#controls-dr
 In a play the page behind a modal layer is not in the tree either; a tap that puts the layer away is
 `click_outside` (see [previews.md](previews.md#play)).
 
+A `notice` stands in the page rather than in a stack, and follows the same rule for its tone and its words: read as
+one run of words, the tone's word first, its icon or the tone's mark hidden, so what a tone means is never its color
+alone. One already in the page is a note: it has no live role, is read in its place and says nothing on its own,
+however urgent its tone, since a page that opens on a warning should not interrupt a reader with it. One shown in
+answer to something the person did (`announced`) is a live region from the moment it appears: a `status` for
+`Neutral`, `Info`, `Success` and the colors that name no intent, an `alert` for `Warning` and `Danger`, heard again
+each time what it says changes; a tone changed while it is shown rebuilds its words, so a notice turned to a warning
+interrupts a reader as a new alert would. Its `action` and its Close are controls of their own after its words, outside
+the region, so what is announced is the words alone; the Close is named by the localized `Close`, and the notice stays
+until the page takes it away in `on_close`.
+
 ## Where an item sits
 
 A list or a tree that builds only the rows on screen leaves a reader counting a screenful, so each row it builds

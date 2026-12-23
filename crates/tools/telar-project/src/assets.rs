@@ -200,6 +200,10 @@ impl AssetKind {
                         prop: "icon",
                     },
                     IdProp {
+                        tag: "notice",
+                        prop: "icon",
+                    },
+                    IdProp {
                         tag: "picture",
                         prop: "icon",
                     },

@@ -12,7 +12,6 @@ use telar::{
 };
 
 use crate::shared::Intent;
-use crate::strings;
 
 /// What puts a notice away, besides its dismiss button.
 #[derive(Clone)]
@@ -34,7 +33,7 @@ pub struct Toast {
     pub message: Arc<str>,
     /// A few words standing out above the message. `None` draws the message alone.
     pub title: Option<Arc<str>>,
-    /// What it is about: [`Tone::Info`], [`Tone::Success`], [`Tone::Warning`] or [`Tone::Danger`] draw their icon in their color before what it says and are heard by their word, a warning and a danger as alerts that interrupt a reader; any other tone draws no icon and is heard with no tone's word, when the reader is next quiet, [`Tone::Accent`] and a color of the caller's drawing a stripe in their color along the notice's start edge instead. A new notice is [`Tone::Neutral`], a plain notification with no intent of its own.
+    /// What it is about: [`Tone::Info`], [`Tone::Success`], [`Tone::Warning`] or [`Tone::Danger`] draw their mark on a tile washed in their color before what it says and are heard by their word, a warning and a danger as alerts that interrupt a reader; any other tone draws no icon and is heard with no tone's word, when the reader is next quiet, [`Tone::Accent`] and a color of the caller's drawing a stripe in their color along the notice's start edge instead. A new notice is [`Tone::Neutral`], a plain notification with no intent of its own.
     pub tone: Tone,
     /// A new notice puts itself away after [`DEFAULT_DURATION`](Self::DEFAULT_DURATION).
     pub end: ToastEnd,
@@ -99,44 +98,17 @@ impl Toast {
         self
     }
 
-    /// What its tone says beyond its color, or no intent at all while it is loading.
-    pub(crate) fn intent(&self) -> Intent {
+    /// The tone it is drawn and heard in: its own, or [`Tone::Neutral`], which names no intent, while it is loading.
+    pub(crate) fn drawn_tone(&self) -> Tone {
         match self.is_loading() {
-            true => Intent::of(Tone::Neutral),
-            false => Intent::of(self.tone),
+            true => Tone::Neutral,
+            false => self.tone,
         }
     }
 
-    /// What a reader hears for the notice: its tone's word, then its title and its message. A loading notice, and one whose tone names no intent, say no tone.
-    pub(crate) fn spoken(&self) -> String {
-        let Some(tone) = self.intent().word() else {
-            return match &self.title {
-                Some(title) => strings::text_with(
-                    strings::TITLED_MESSAGE,
-                    &[("title", title), ("message", &self.message)],
-                ),
-                None => self.message.to_string(),
-            };
-        };
-        match &self.title {
-            Some(title) => strings::text_with(
-                strings::TITLED_NOTICE,
-                &[
-                    ("tone", &tone),
-                    ("title", title),
-                    ("message", &self.message),
-                ],
-            ),
-            None => strings::text_with(
-                strings::NOTICE,
-                &[("tone", &tone), ("message", &self.message)],
-            ),
-        }
-    }
-
-    /// The role the notice takes: its tone's, or none for a loading one, which is heard in the stack's status.
+    /// The role the notice takes: its tone's alert, or none for one heard in the stack's status, a loading one included.
     pub(crate) fn role(&self) -> Option<Role> {
-        self.intent().role
+        Intent::of(self.drawn_tone()).role
     }
 
     /// Whether it tells of work still under way.

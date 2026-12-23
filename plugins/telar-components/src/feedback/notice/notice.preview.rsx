@@ -1,0 +1,152 @@
+[logic]
+use crate::metrics;
+use telar::preview::{by_role, by_text};
+use telar::{Color, ControlSize, Key, NamedKey, Role, Tone};
+
+/// The purple a team's comments are marked in, a color no tone names.
+const COMMENTS: Color = Color::rgb(0.49, 0.23, 0.93);
+
+[previews "Feedback/Notice" layout:centered]
+A notice within the page, standing where it is written, drawn as a toaster's notices are: an icon on a tile washed in its tone, the tone's own mark where it is given none, its title over its message, the control in its `action` at the end of the line, moving under what it says once a long title leaves it no room, and a Close with `on_close`. The accent or a color of the caller's also runs a stripe along its start edge. What a tone means is never its color alone: a status tone draws its mark and a reader hears its word first. One already in the page is a note, read in its place; one that appears in answer to something the person did sets `announced` and is heard as it appears, a status or, for a warning and a danger, an alert.
+
+[preview "Default" matrix:[(mode size) (mode dir)]]
+notice tone:info title:"Notice" message:"A new version of “Poster” is ready." size:regular width:420 on_close:(|| {})
+    button slot:"action" label:"Open" variant:outline size:small
+
+[play]
+canvas.expect(by_text(
+    "Information: Notice. A new version of “Poster” is ready.",
+))?;
+canvas.expect_absent(by_role(Role::Status))?;
+canvas.expect_absent(by_role(Role::Alert))?;
+canvas.tab()?;
+canvas.expect_focused(by_role(Role::Button).named("Open"))?;
+canvas.tab()?;
+canvas.expect_focused(by_role(Role::Button).named("Close"))?;
+canvas.expect_accessible()?;
+
+[preview "Tones" matrix:themes]
+col gap:(metrics::gap_md(ControlSize::Regular)) width:420
+    notice message:"“Poster” moved to Archive."
+    notice tone:accent message:"Ada joined “Poster”."
+    notice tone:info message:"A new version is available."
+    notice tone:success title:"File saved" message:"Every change to “Poster” is in the cloud."
+    notice tone:warning title:"Missing fonts" message:"“Poster” uses 2 fonts that are not installed."
+    notice tone:danger title:"Export failed" message:"The PNG could not be written to “Exports”."
+
+[play]
+canvas.expect(by_text("“Poster” moved to Archive."))?;
+canvas.expect(by_text("Ada joined “Poster”."))?;
+canvas.expect(by_text("Information: A new version is available."))?;
+canvas.expect(by_text(
+    "Success: File saved. Every change to “Poster” is in the cloud.",
+))?;
+canvas.expect(by_text(
+    "Warning: Missing fonts. “Poster” uses 2 fonts that are not installed.",
+))?;
+canvas.expect(by_text(
+    "Error: Export failed. The PNG could not be written to “Exports”.",
+))?;
+canvas.expect_absent(by_role(Role::Status))?;
+canvas.expect_absent(by_role(Role::Alert))?;
+canvas.expect_absent(by_role(Role::Drawing))?;
+canvas.expect_accessible()?;
+
+[preview "With an action" matrix:themes]
+notice tone:danger title:"Export failed" message:"The PNG could not be written to “Exports”." width:420
+    button slot:"action" label:"Retry" variant:outline size:small on_press:(move || actions.log("retry", Vec::new()))
+
+[play]
+canvas.expect(by_text(
+    "Error: Export failed. The PNG could not be written to “Exports”.",
+))?;
+canvas.tab()?;
+canvas.expect_focused(by_role(Role::Button).named("Retry"))?;
+canvas.press(Key::Named(NamedKey::Enter))?;
+canvas.expect_action("retry", 1)?;
+canvas.expect_accessible()?;
+
+[preview "A long title with an action" matrix:themes]
+col gap:(metrics::gap_md(ControlSize::Regular)) width:420
+    notice tone:warning message:"2 fonts are missing."
+        button slot:"action" label:"Replace" variant:outline size:small
+    notice tone:warning title:"“Poster” uses 2 fonts that are not installed on this computer" message:"Frames that use them export with a fallback."
+        button slot:"action" label:"Replace fonts" variant:outline size:small
+
+[play]
+canvas.expect(by_text("Warning: 2 fonts are missing."))?;
+canvas.expect(by_text(
+    "Warning: “Poster” uses 2 fonts that are not installed on this computer. Frames that use them export with a fallback.",
+))?;
+canvas.expect(by_role(Role::Button).named("Replace fonts"))?;
+canvas.expect_accessible()?;
+
+[preview "Closable" args(open:true) matrix:themes]
+col gap:(metrics::gap_md(ControlSize::Regular)) width:420 align:start
+    if $open
+        notice tone:info title:"Shortcuts" message:"Press ? to see every shortcut of the editor." on_close:(move || open.set(false))
+    else
+        button label:"Show the tip again" variant:outline on_press:(move || open.set(true))
+
+[play]
+canvas.expect(by_text(
+    "Information: Shortcuts. Press ? to see every shortcut of the editor.",
+))?;
+canvas.click(by_role(Role::Button).named("Close"))?;
+canvas.expect_absent(by_text(
+    "Information: Shortcuts. Press ? to see every shortcut of the editor.",
+))?;
+canvas.click(by_role(Role::Button).named("Show the tip again"))?;
+canvas.tab()?;
+canvas.expect_focused(by_role(Role::Button).named("Close"))?;
+canvas.press(Key::Named(NamedKey::Enter))?;
+canvas.expect_absent(by_role(Role::Button).named("Close"))?;
+canvas.click(by_role(Role::Button).named("Show the tip again"))?;
+canvas.expect(by_text(
+    "Information: Shortcuts. Press ? to see every shortcut of the editor.",
+))?;
+canvas.expect_accessible()?;
+
+[preview "Appearing in answer to a submit" args(saved:false, failed:false) matrix:themes]
+col gap:(metrics::gap_md(ControlSize::Regular)) width:420
+    row gap:(metrics::gap_sm(ControlSize::Regular))
+        button label:"Save" on_press:(move || { failed.set(false); saved.set(true); })
+        button label:"Export" variant:outline on_press:(move || { saved.set(false); failed.set(true); })
+    if $saved
+        notice announced tone:success title:"File saved" message:"Every change to “Poster” is in the cloud."
+    if $failed
+        notice announced tone:danger title:"Export failed" message:"The PNG could not be written to “Exports”."
+            button slot:"action" label:"Retry" variant:outline size:small
+
+[play]
+canvas.expect_absent(by_role(Role::Status))?;
+canvas.expect_absent(by_role(Role::Alert))?;
+canvas.click(by_role(Role::Button).named("Save"))?;
+canvas.expect(
+    by_role(Role::Status)
+        .named("Success: File saved. Every change to “Poster” is in the cloud."),
+)?;
+canvas.expect_absent(by_role(Role::Alert))?;
+canvas.click(by_role(Role::Button).named("Export"))?;
+canvas.expect(
+    by_role(Role::Alert)
+        .named("Error: Export failed. The PNG could not be written to “Exports”."),
+)?;
+canvas.expect_absent(by_role(Role::Status))?;
+canvas.expect(by_role(Role::Button).named("Retry"))?;
+canvas.expect_accessible()?;
+
+[preview "A color of the caller's" matrix:themes]
+col gap:(metrics::gap_md(ControlSize::Regular)) width:420
+    notice tone:(Tone::from(COMMENTS)) title:"3 new comments" message:"Ada and Mira left comments on “Logo”." icon:"lucide:star"
+    notice tone:(Tone::from(COMMENTS)) message:"Comments are on for this file."
+        button slot:"action" label:"Turn off" variant:ghost tone:ink size:small
+
+[play]
+canvas.expect(by_text(
+    "3 new comments. Ada and Mira left comments on “Logo”.",
+))?;
+canvas.expect(by_text("Comments are on for this file."))?;
+canvas.expect_absent(by_role(Role::Status))?;
+canvas.expect_absent(by_role(Role::Drawing))?;
+canvas.expect_accessible()?;

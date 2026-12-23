@@ -1,0 +1,74 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#1c1f29ff
+  element group
+    element group
+      element group
+        element group
+          rect 190,270 420x60 fill=#1c1f29ff border=1 border-color=#3d4252ff radius=12
+          element group
+            element group
+              rect 202,282 32x32 fill=#6badfa1a radius=10
+              element drawing
+                matrix 1,0,0,1,211,291
+                  path M14,7 C14,10.87 10.87,14 7,14 C3.13,14 0,10.87 0,7 C0,3.13 3.13,0 7,0 C10.87,0 14,3.13 14,7 Z M7,6.44 L7,10.08 M7,4.06 L7,4.2 stroke=1.5 stroke-color=#6badfaff cap=round join=round
+                end
+              end
+            end
+            element group
+              element group
+                element group
+                  matrix 1,0,0,1,242,282
+                    text 0,0 267x16.8 "Notice" size=14 family=sans-serif weight=600 color=#ebedf5ff lang=en
+                  end
+                end
+                element group
+                  matrix 1,0,0,1,242,301
+                    text 0,0 267x16.8 "A new version of “Poster” is ready." size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+                  end
+                end
+              end
+              element group
+                element button
+                  rect 517,282 49x24 fill=#00000000 border=1.5 border-color=#7394ffff radius=10
+                  element group
+                    matrix 1,0,0,1,526,282
+                      text 0,5 31.25x14.7 "Open" size=12.25 family=sans-serif weight=400 color=#7e9dffff wrap=none lang=en
+                    end
+                  end
+                end
+              end
+            end
+          end
+          element group
+            element group
+              element group
+                element button
+                  rect 574,282 24x24 fill=#00000000 border=2 border-color=#ebedf5ff radius=10
+                  rect 576,284 20x20 border=1 border-color=#1c1f29ff radius=8
+                  element drawing
+                    matrix 1,0,0,1,582,290
+                      path M0,0 L8,8 M8,0 L0,8 stroke=1.5 stroke-color=#ebedf5ff
+                    end
+                  end
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end
+element group
+  matrix 1,0,0,1,566,312
+    rect 0,0 40x18 fill=#ebedf5ff radius=9
+    element group
+      element group
+        matrix 1,0,0,1,6,3
+          text 0,0 28x12.5 "Close" size=10.41 family=sans-serif weight=400 color=#1c1f29ff wrap=none lang=en
+        end
+      end
+    end
+  end
+end

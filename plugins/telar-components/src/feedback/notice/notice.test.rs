@@ -1,0 +1,360 @@
+use std::cell::Cell;
+use std::rc::Rc;
+
+use telar::focus::Role;
+use telar::testing::{center, press, release, route};
+use telar::{
+    AccessNode, Children, Color, ComponentList, DrawCommand, Paint, Reactive, Tone,
+    relayout_if_dirty, signal,
+};
+
+use crate::{ButtonProps, NoticeProps, button, notice};
+
+struct Mounted {
+    tree: telar::testing::Scoped<ComponentList>,
+}
+
+impl Mounted {
+    fn new(build: impl FnOnce() -> NoticeProps) -> Self {
+        crate::test_support::fresh_layout_runtime();
+        telar::set_locale(telar::locale_tag!("en"));
+        telar::focus::clear();
+        let tree = telar::testing::scoped(|| {
+            let item = notice(build()).unwrap();
+            telar::testing::lay_out(item.layout_node(), 420.0, 200.0);
+            ComponentList::new(item)
+        });
+        let mut mounted = Self { tree };
+        mounted.settle();
+        mounted
+    }
+
+    fn settle(&mut self) {
+        relayout_if_dirty();
+        let _ = self.tree.commands();
+        relayout_if_dirty();
+    }
+
+    fn nodes(&self) -> Vec<AccessNode> {
+        telar::inspect::snapshot(&self.tree.commands())
+    }
+
+    /// What a reader is told, in reading order: each node's role and name.
+    fn read(&self) -> Vec<(Role, String)> {
+        self.nodes()
+            .into_iter()
+            .map(|node| (node.role, node.name))
+            .collect()
+    }
+
+    /// The role of the node a reader hears by `name`.
+    fn heard_as(&self, name: &str) -> Option<Role> {
+        self.nodes()
+            .into_iter()
+            .find(|node| node.name == name)
+            .map(|node| node.role)
+    }
+
+    fn live_regions(&self) -> Vec<(Role, String)> {
+        self.read()
+            .into_iter()
+            .filter(|(role, _)| role.live().is_some())
+            .collect()
+    }
+
+    fn click(&mut self, name: &str) {
+        let target = self
+            .nodes()
+            .into_iter()
+            .find(|node| node.name == name)
+            .unwrap_or_else(|| panic!("nothing named {name:?}"))
+            .rect;
+        let (x, y) = center(target);
+        route(&mut self.tree, &press(x, y));
+        route(&mut self.tree, &release(x, y));
+        self.settle();
+    }
+
+    fn tab(&mut self) {
+        telar::focus::focus_next();
+        self.settle();
+    }
+
+    fn focused(&self) -> Option<String> {
+        self.nodes()
+            .into_iter()
+            .find(|node| node.focused)
+            .map(|node| node.name)
+    }
+
+    /// Every solid color a box of the notice is filled with.
+    fn fills(&self) -> Vec<Color> {
+        self.tree
+            .commands()
+            .iter()
+            .filter_map(|command| match command {
+                DrawCommand::Rect { style, .. } => match style.fill {
+                    Some(Paint::Solid(color)) => Some(color),
+                    _ => None,
+                },
+                _ => None,
+            })
+            .collect()
+    }
+}
+
+fn retry() -> Children {
+    Children::one(|| button(ButtonProps::props().label("Retry").build()))
+}
+
+#[test]
+fn a_notice_in_the_page_is_a_note_read_in_its_place_with_its_tone_s_word_first() {
+    for (tone, heard) in [
+        (
+            Tone::Info,
+            "Information: Export failed. The PNG could not be written.",
+        ),
+        (
+            Tone::Success,
+            "Success: Export failed. The PNG could not be written.",
+        ),
+        (
+            Tone::Warning,
+            "Warning: Export failed. The PNG could not be written.",
+        ),
+        (
+            Tone::Danger,
+            "Error: Export failed. The PNG could not be written.",
+        ),
+    ] {
+        let mounted = Mounted::new(|| {
+            NoticeProps::props()
+                .message("The PNG could not be written.")
+                .title(Some("Export failed".to_string()))
+                .tone(tone)
+                .build()
+        });
+        assert_eq!(
+            mounted.read(),
+            vec![(Role::Label, heard.to_string())],
+            "{tone:?}: one run of words, and nothing that interrupts a reader"
+        );
+        assert!(mounted.live_regions().is_empty(), "{tone:?}");
+    }
+}
+
+#[test]
+fn a_tone_that_names_no_intent_says_no_word() {
+    for tone in [
+        Tone::Neutral,
+        Tone::Accent,
+        Tone::from(Color::rgb(0.49, 0.23, 0.93)),
+    ] {
+        let mounted = Mounted::new(|| {
+            NoticeProps::props()
+                .message("Comments are on for this file.")
+                .tone(tone)
+                .build()
+        });
+        assert_eq!(
+            mounted.read(),
+            vec![(Role::Label, "Comments are on for this file.".to_string())],
+            "{tone:?}"
+        );
+    }
+}
+
+#[test]
+fn a_new_notice_is_neutral() {
+    let mounted = Mounted::new(|| NoticeProps::props().message("Moved to Archive").build());
+    assert_eq!(
+        mounted.read(),
+        vec![(Role::Label, "Moved to Archive".to_string())]
+    );
+}
+
+#[test]
+fn an_announced_notice_is_a_status_and_a_warning_or_a_danger_an_alert() {
+    for (tone, role, heard) in [
+        (Tone::Neutral, Role::Status, "Saved."),
+        (Tone::Accent, Role::Status, "Saved."),
+        (Tone::Info, Role::Status, "Information: Saved."),
+        (Tone::Success, Role::Status, "Success: Saved."),
+        (Tone::Warning, Role::Alert, "Warning: Saved."),
+        (Tone::Danger, Role::Alert, "Error: Saved."),
+    ] {
+        let mounted = Mounted::new(|| {
+            NoticeProps::props()
+                .message("Saved.")
+                .tone(tone)
+                .announced(true)
+                .build()
+        });
+        assert_eq!(
+            mounted.live_regions(),
+            vec![(role, heard.to_string())],
+            "{tone:?}"
+        );
+    }
+}
+
+#[test]
+fn an_announced_notice_turned_to_a_danger_interrupts_a_reader() {
+    let tone = signal(Tone::Info);
+    let mut mounted = Mounted::new(|| {
+        NoticeProps::props()
+            .message("Uploading “Poster”.")
+            .tone(Reactive::of(move || tone.get()))
+            .announced(true)
+            .build()
+    });
+    assert_eq!(
+        mounted.heard_as("Information: Uploading “Poster”."),
+        Some(Role::Status)
+    );
+
+    tone.set(Tone::Danger);
+    mounted.settle();
+    assert_eq!(
+        mounted.live_regions(),
+        vec![(Role::Alert, "Error: Uploading “Poster”.".to_string())],
+        "one region, now an alert"
+    );
+}
+
+#[test]
+fn what_an_announced_notice_says_next_is_said_by_the_same_region() {
+    let message = signal("Uploading 1 of 3 files.".to_string());
+    let mut mounted = Mounted::new(|| {
+        NoticeProps::props()
+            .message(Reactive::of(move || message.get()))
+            .announced(true)
+            .build()
+    });
+    message.set("Uploading 2 of 3 files.".to_string());
+    mounted.settle();
+    assert_eq!(
+        mounted.live_regions(),
+        vec![(Role::Status, "Uploading 2 of 3 files.".to_string())]
+    );
+}
+
+#[test]
+fn the_icon_is_not_heard() {
+    let mounted = Mounted::new(|| {
+        NoticeProps::props()
+            .message("3 new comments.")
+            .icon("lucide:star")
+            .tone(Tone::Info)
+            .build()
+    });
+    assert_eq!(
+        mounted.read(),
+        vec![(Role::Label, "Information: 3 new comments.".to_string())]
+    );
+}
+
+#[test]
+fn the_action_is_a_control_of_its_own_after_the_words() {
+    let mut mounted = Mounted::new(|| {
+        NoticeProps::props()
+            .message("The PNG could not be written.")
+            .tone(Tone::Danger)
+            .announced(true)
+            .action(retry())
+            .build()
+    });
+    assert_eq!(
+        mounted.read(),
+        vec![
+            (
+                Role::Alert,
+                "Error: The PNG could not be written.".to_string()
+            ),
+            (Role::Button, "Retry".to_string()),
+        ],
+        "the alert says the words alone, and the action is not read inside it"
+    );
+    mounted.tab();
+    assert_eq!(mounted.focused().as_deref(), Some("Retry"));
+}
+
+#[test]
+fn a_closable_notice_has_a_named_close_after_its_action_that_runs_on_close() {
+    let closed = Rc::new(Cell::new(0));
+    let mut mounted = Mounted::new(|| {
+        let closed = closed.clone();
+        NoticeProps::props()
+            .message("Press ? to see every shortcut.")
+            .action(retry())
+            .on_close(move || closed.set(closed.get() + 1))
+            .build()
+    });
+    assert_eq!(
+        mounted.read(),
+        vec![
+            (Role::Label, "Press ? to see every shortcut.".to_string()),
+            (Role::Button, "Retry".to_string()),
+            (Role::Button, "Close".to_string()),
+        ]
+    );
+    mounted.click("Close");
+    assert_eq!(closed.get(), 1);
+}
+
+#[test]
+fn a_notice_with_no_on_close_has_no_close() {
+    let mounted = Mounted::new(|| NoticeProps::props().message("Saved.").build());
+    assert_eq!(mounted.heard_as("Close"), None);
+}
+
+/// Every solid color a notice in `tone` is filled with.
+fn fills_in(tone: Tone) -> Vec<Color> {
+    Mounted::new(|| {
+        NoticeProps::props()
+            .message("Shared with the team")
+            .tone(tone)
+            .build()
+    })
+    .fills()
+}
+
+#[test]
+fn a_notice_in_the_accent_or_a_color_of_its_own_is_marked_by_a_stripe_of_it() {
+    let brand = Color::rgba(0.5, 0.2, 0.8, 1.0);
+    assert!(
+        !fills_in(Tone::Neutral).contains(&crate::shared::accent()),
+        "a neutral notice draws nothing in the accent"
+    );
+    assert!(
+        fills_in(Tone::from(brand)).contains(&brand),
+        "the caller's color"
+    );
+    assert!(
+        fills_in(Tone::Accent).contains(&crate::shared::accent()),
+        "the accent"
+    );
+}
+
+#[test]
+fn right_to_left_a_titled_notice_is_read_from_its_words_to_its_action_and_its_close() {
+    telar::set_direction(telar::Direction::Rtl);
+    let mounted = Mounted::new(|| {
+        NoticeProps::props()
+            .title(Some("Update".to_string()))
+            .message("A new version is ready.")
+            .action(retry())
+            .on_close(|| {})
+            .build()
+    });
+    let read = mounted.read();
+    telar::set_direction(telar::Direction::Ltr);
+    assert_eq!(
+        read,
+        vec![
+            (Role::Label, "Update. A new version is ready.".to_string()),
+            (Role::Button, "Retry".to_string()),
+            (Role::Button, "Close".to_string()),
+        ]
+    );
+}

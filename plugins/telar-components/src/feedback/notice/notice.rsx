@@ -1,0 +1,78 @@
+[logic]
+use crate::feedback::notice::notice_content::{NoticeContentProps, notice_content};
+use crate::feedback::notice::notice_frame::{NoticeFrameProps, notice_frame};
+use crate::shared::{self, Intent, Picture};
+use crate::strings;
+use telar::{ControlSize, Tone};
+
+/// A notice's own tokens, shared by every [`notice`] and every notice of a [`toaster`](crate::toaster), which an application's theme supplies through a `#[theme(extension)]` field.
+///
+/// Every field left `None` follows the theme role or measure named beside it, read when the notice paints and lays out.
+#[derive(Clone, Debug, Default, PartialEq, telar::ComponentTokens)]
+pub struct NoticeTokens {
+    /// Corner radius of the notice. `None` is the theme's `radius_surface`.
+    #[token(or = shared::radius_surface)]
+    pub radius: Option<f32>,
+    /// Space between the notice's edge and what it says, at the regular size, scaled with the notice's own. `None` is [`metrics::gap_lg`](crate::metrics::gap_lg).
+    #[token(or = shared::gap_lg, scaled)]
+    pub pad: Option<f32>,
+    /// Width of the stripe along the start edge of a notice in the accent or a color of the caller's. `None` is twice the theme's `border_width_strong`.
+    #[token(or = default_stripe_width)]
+    pub stripe_width: Option<f32>,
+}
+
+fn default_stripe_width() -> f32 {
+    shared::border_width_strong() * 2.0
+}
+
+/// A notice within the page: what the person should know about where they are or what they just did, a form that could not be sent, a file saved, a plan about to run out. A [`toaster`](crate::toaster) shows notices floating over the page and passing; this one stands in the page, where it is written, until the page takes it away.
+///
+/// It is drawn as a toaster's notices are, on the theme's surface inside its border: an `icon` on a tile washed in its `tone` at its start, the tone's own mark where it is given none, then its `title` over its `message`, the control in its `action` at the end of the line, which moves under what it says once a long title leaves it no room there, and a Close at its end with `on_close`. Right to left, the icon stands on the right and the action and the Close on the left. A tone that is a color and names no status, [`Tone::Accent`] or one of the caller's, also runs a stripe of it along the start edge.
+///
+/// What its tone means is never carried by its color alone: [`Tone::Info`], [`Tone::Success`], [`Tone::Warning`] and [`Tone::Danger`] draw their mark, and a reader hears their word before what it says, "Warning: Missing fonts. …"; every other tone, [`Tone::Neutral`] by default, names no intent, draws no mark and says no word, so a caller whose color means something says it in the words too.
+///
+/// One already in the page when it is shown is a note: read in its place, as one run of words, and saying nothing on its own. One that appears in answer to something the person did, a form that failed or a save, sets `announced`, and is heard as it appears and each time what it says changes, as a toaster's notices are: a status when the reader is next quiet, or for a warning and a danger an alert, at once, over what the reader is saying.
+pub struct Props {
+    /// What the notice says, under its title when it has one.
+    #[props(into)]
+    pub message: Reactive<String>,
+    /// A few words standing out above the message, in the theme's strong weight. `None` (the default) draws the message alone.
+    #[props(into, default)]
+    pub title: Reactive<Option<String>>,
+    /// Drawn at the notice's start on a tile washed in its `tone`: an icon, `set:name` (`icon:"lucide:info"`), or one of the catalog's marks. Not heard: the tone's word and what it says are. `None` (the default) draws the tone's own mark, or nothing for a tone that has none.
+    #[props(some, into, default)]
+    pub icon: Option<Picture>,
+    /// What the notice is about, drawn and heard as the notice says: a status tone, [`Tone::Neutral`] (the default), the accent or a color of the caller's.
+    #[props(into)]
+    pub tone: Reactive<Tone> = Reactive::Const(Tone::Neutral),
+    /// Whether the notice is heard as it appears and each time what it says changes, for one shown in answer to something the person did. Off (the default), it is a note read in its place.
+    #[props(default)]
+    pub announced: bool,
+    /// A control of the caller's that acts on what the notice says, a [`button`](crate::button) "Retry" or "Review": set at the end of its line, or under what it says once that leaves it no room, and a Tab stop of its own. Nothing by default.
+    #[props(default)]
+    pub action: Children,
+    /// Draws a Close at the notice's end, named by the localized `telar_components.close` message, which runs this; the notice stays until the page takes it away. `None` (the default) draws none.
+    #[props(some, default)]
+    pub on_close: Option<Handler>,
+    /// How large the notice is drawn: its padding, text, tile, Close and the gaps between them, as [`ControlSize`] works them out. What its `action` holds is sized where it is written.
+    #[props(default)]
+    pub size: ControlSize,
+    /// Amends the paint of the notice, its **principal surface**. See [`telar::SurfaceStyle`] for when a theme token or [`NoticeTokens`] is the right instrument instead.
+    #[props(some, default)]
+    pub style: Option<SurfaceAmendment>,
+}
+
+let size = props.size;
+let live = {
+    let (tone, announced) = (props.tone.clone(), props.announced);
+    move || announced.then(|| Intent::of(tone.get()).live_role())
+};
+let close_label = move || strings::text(strings::CLOSE);
+
+[view]
+notice_frame tone:(props.tone.clone()) titled:($props.title.is_some()) size:size style:(props.style.clone())
+        on_close:(props.on_close.clone()) close_label:(close_label())
+    match live() as shown key shown.clone()
+        live
+            notice_content tone:(props.tone.clone()) icon:(props.icon.clone()) title:(props.title.clone())
+                    message:(props.message.clone()) live:live action:(props.action.clone()) size:size

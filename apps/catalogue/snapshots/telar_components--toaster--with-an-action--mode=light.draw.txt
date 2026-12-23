@@ -23,46 +23,53 @@ end
 element group
   element status
     element group
-      rect 420,508 364x76 fill=#ffffffff border=1 border-color=#dbdeedff radius=12
-      element alert
-        element group
-          element drawing
-            matrix 1,0,0,1,432,522
-              path M14,7 C14,10.87 10.87,14 7,14 C3.13,14 0,10.87 0,7 C0,3.13 3.13,0 7,0 C10.87,0 14,3.13 14,7 Z M4.48,4.48 L9.52,9.52 M9.52,4.48 L4.48,9.52 stroke=1.5 stroke-color=#cc3342ff cap=round join=round
-            end
-          end
-        end
+      element group
+        rect 420,480 364x104 fill=#ffffffff border=1 border-color=#dbdeedff radius=12
         element group
           element group
-            matrix 1,0,0,1,454,520
-              text 0,0 229.45x16.8 "Export failed" size=14 family=sans-serif weight=600 color=#171a2eff lang=en
-            end
-          end
-          element group
-            matrix 1,0,0,1,454,538
-              text 0,0 229.45x33.6 "The PNG could not be written to “Exports”." size=14 family=sans-serif weight=400 color=#171a2eff lang=en
-            end
-          end
-        end
-        element group
-          element button
-            rect 691,520 49x24 fill=#171a2e14 border=1.5 border-color=#00000000 radius=10
             element group
-              matrix 1,0,0,1,700,520
-                text 0,5 31x14.7 "Retry" size=12.25 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+              rect 432,492 32x32 fill=#cc334214 radius=10
+              element drawing
+                matrix 1,0,0,1,441,501
+                  path M14,7 C14,10.87 10.87,14 7,14 C3.13,14 0,10.87 0,7 C0,3.13 3.13,0 7,0 C10.87,0 14,3.13 14,7 Z M4.48,4.48 L9.52,9.52 M9.52,4.48 L4.48,9.52 stroke=1.5 stroke-color=#cc3342ff cap=round join=round
+                end
+              end
+            end
+            element group
+              element alert
+                element group
+                  matrix 1,0,0,1,472,492
+                    text 0,0 268x16.8 "Export failed" size=14 family=sans-serif weight=600 color=#171a2eff lang=en
+                  end
+                end
+                element group
+                  matrix 1,0,0,1,472,510
+                    text 0,0 268x33.6 "The PNG could not be written to “Exports”." size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                  end
+                end
+              end
+              element group
+                element button
+                  rect 472,548 49x24 fill=#171a2e14 border=1.5 border-color=#00000000 radius=10
+                  element group
+                    matrix 1,0,0,1,481,548
+                      text 0,5 31x14.7 "Retry" size=12.25 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                    end
+                  end
+                end
               end
             end
           end
         end
-      end
-      element group
-        layer opacity=0
-          element group
+        element group
+          layer opacity=0
             element group
-              element button
-                element drawing
-                  matrix 1,0,0,1,756,528
-                    path M0,0 L8,8 M8,0 L0,8 stroke=1.5 stroke-color=#171a2eff
+              element group
+                element button
+                  element drawing
+                    matrix 1,0,0,1,756,500
+                      path M0,0 L8,8 M8,0 L0,8 stroke=1.5 stroke-color=#171a2eff
+                    end
                   end
                 end
               end

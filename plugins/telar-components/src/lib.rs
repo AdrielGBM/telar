@@ -133,6 +133,9 @@ mod menu_motion_test;
 #[path = "overlays/menu/menu.test.rs"]
 mod menu_test;
 #[cfg(test)]
+#[path = "feedback/notice/notice.test.rs"]
+mod notice_test;
+#[cfg(test)]
 #[path = "controls/number_input/number_input.test.rs"]
 mod number_input_test;
 #[cfg(test)]
@@ -257,6 +260,7 @@ pub use display::table::content::{
 };
 pub use display::table::table::{ColumnWidths, TableProps, TableSort, TableTokens, table};
 pub use display::tag::tag::{TagProps, TagTokens, tag};
+pub use feedback::notice::notice::{NoticeProps, NoticeTokens, notice};
 pub use feedback::progress::progress::{ProgressProps, ProgressTokens, progress};
 pub use feedback::skeleton::skeleton::{SkeletonProps, SkeletonShape, skeleton};
 pub use feedback::spinner::spinner::{SpinnerProps, spinner};
