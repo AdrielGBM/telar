@@ -83,6 +83,14 @@ let alignment = memo(move || {
             .map_or(AlignItems::START, |shown| lined_up(&shown.toast))
     })
 });
+let stripe = memo(move || {
+    notice.with(|shown| {
+        shown
+            .as_ref()
+            .filter(|shown| shown.toast.intent().stripe)
+            .map(|shown| shown.toast.tone)
+    })
+});
 let dismiss = move || queue.dismiss(id);
 keep_time(notice, move || hold.is_held() || !in_view.get(), dismiss);
 let revealed = signal(false);
@@ -94,7 +102,9 @@ let tokens = memo(ToastTokens::current);
 row revealed:revealed shown:($in_view) align:($alignment) gap:(shared::gap_md(size))
         pad:($tokens.pad(size)) fill:(shared::surface()) stroke:(shared::border()) stroke_width:(shared::border_width())
         radius:($tokens.radius()) surface:props.style font_size:(size.text_scale())em
-        presence:(shared::motion::posted(side))
+        presence:(shared::motion::posted(side)) clip:($stripe.is_some())
+    if let Some(tone) = $stripe
+        box absolute inset_start:0 inset_top:0 inset_bottom:0 width:($tokens.stripe_width()) fill:(tone.color($text.ink)) a11y:hidden
     match $notice as shown key shown.as_ref().map(Notice::revision)
         Some(notice)
             row role:(notice.toast.role()) a11y_label:(notice.toast.spoken())

@@ -139,6 +139,21 @@ impl Mounted {
         texts(&self.tree)
     }
 
+    /// Every solid color a box of the stack is filled with.
+    fn fills(&self) -> Vec<Color> {
+        self.tree
+            .commands()
+            .iter()
+            .filter_map(|command| match command {
+                telar::DrawCommand::Rect { style, .. } => match style.fill {
+                    Some(telar::Paint::Solid(color)) => Some(color),
+                    _ => None,
+                },
+                _ => None,
+            })
+            .collect()
+    }
+
     fn shows(&self, text: &str) -> bool {
         self.drawn().iter().any(|drawn| drawn == text)
     }
@@ -371,7 +386,7 @@ fn a_finger_pressed_on_the_stack_holds_every_clock_until_it_presses_elsewhere() 
         .push(Toast::new("And me").lasting(Duration::from_secs(1)));
     mounted.settle();
 
-    let (x, y) = mounted.notice("Information: Read me");
+    let (x, y) = mounted.notice("Read me");
     for event in finger_tap(x, y) {
         mounted.send(event);
     }
@@ -536,11 +551,7 @@ fn the_newest_notice_shows_at_once_and_the_oldest_steps_out_of_view() {
     mounted.settle();
     assert!(mounted.shows("Two") && mounted.shows("Three"));
     assert!(!mounted.shows("One"));
-    assert_eq!(
-        mounted.heard("Information: One"),
-        None,
-        "out of view, out of hearing"
-    );
+    assert_eq!(mounted.heard("One"), None, "out of view, out of hearing");
     assert_eq!(
         mounted.queue.len(),
         3,
@@ -694,7 +705,7 @@ fn the_dismiss_button_is_hidden_at_rest_yet_heard_and_reached_by_tab() {
 #[test]
 fn the_dismiss_button_is_drawn_while_the_pointer_is_over_the_notice() {
     let mut mounted = one_notice_on(PointerHover::Available);
-    let (x, y) = mounted.notice("Information: Saved");
+    let (x, y) = mounted.notice("Saved");
 
     mounted.send(moved(x, y));
     assert_eq!(mounted.opacity_of("Dismiss"), Some(1.0));
@@ -705,7 +716,7 @@ fn the_dismiss_button_is_drawn_while_the_pointer_is_over_the_notice() {
 #[test]
 fn the_dismiss_button_is_drawn_once_a_finger_presses_the_notice_until_the_mouse_moves() {
     let mut mounted = one_notice_on(PointerHover::Available);
-    let (x, y) = mounted.notice("Information: Saved");
+    let (x, y) = mounted.notice("Saved");
 
     for event in finger_tap(x, y) {
         mounted.send(event);
@@ -810,4 +821,47 @@ fn a_notice_whose_tone_names_no_intent_is_heard_with_no_word_when_the_reader_is_
             "\"{said}\" is heard in the stack's status, as it stands"
         );
     }
+}
+
+#[test]
+fn a_new_notice_names_no_intent_and_is_heard_with_no_word() {
+    let mut mounted = Mounted::new(ToastPlacement::BottomEnd, 3);
+    mounted.queue.push(Toast::new("Moved to Archive"));
+    mounted.settle();
+
+    assert_eq!(
+        mounted.heard("Moved to Archive").map(|(_, within)| within),
+        Some(Some(Role::Status))
+    );
+}
+
+#[test]
+fn a_notice_in_the_accent_or_a_color_of_its_own_is_marked_by_a_stripe_of_it() {
+    let brand = Color::rgba(0.5, 0.2, 0.8, 1.0);
+    let accent = crate::shared::accent();
+    let mut mounted = Mounted::new(ToastPlacement::BottomEnd, 3);
+    let plain = mounted
+        .queue
+        .push(Toast::new("Moved to Archive").until_dismissed());
+    mounted.settle();
+    assert!(
+        !mounted.fills().contains(&accent),
+        "a neutral notice draws nothing in the accent"
+    );
+    mounted.queue.dismiss(plain);
+
+    mounted.queue.push(
+        Toast::new("Shared with the team")
+            .tone(brand)
+            .until_dismissed(),
+    );
+    mounted.queue.push(
+        Toast::new("Ada joined")
+            .tone(Tone::Accent)
+            .until_dismissed(),
+    );
+    mounted.settle();
+    let fills = mounted.fills();
+    assert!(fills.contains(&brand), "the caller's color");
+    assert!(fills.contains(&accent), "the accent");
 }

@@ -19,6 +19,13 @@ pub struct ToastTokens {
     pub pad: Option<f32>,
     /// A notice's width when the toaster names no `toast_width`, at the regular size, scaled with the toaster's text. `None` is 26 ems of the document's text.
     pub width: Option<f32>,
+    /// Width of the stripe along the start edge of a notice in the accent or a color of the caller's. `None` is twice the theme's `border_width_strong`.
+    #[token(or = default_stripe_width)]
+    pub stripe_width: Option<f32>,
+}
+
+fn default_stripe_width() -> f32 {
+    shared::border_width_strong() * 2.0
 }
 
 impl ToastTokens {

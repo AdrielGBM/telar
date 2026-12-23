@@ -596,9 +596,10 @@ rule for every component that tells the person something: `Info` and `Success` a
 quiet, as part of the stack; `Warning` and `Danger` make the notice an `alert`, heard at once over what the reader is
 saying (`Role::live` reads assertive). The tone is part of what is heard, not only the color and shape of the sign
 before the notice: the notice is read as its name, the tone's localized word then its title and message, as in
-`Error: Export failed. The PNG could not be written.` Every other tone names no intent: `Neutral`, for a notice with
-nothing to say beyond its words, `Accent`, `Ink` or a color of the caller's draw no sign and are heard with no tone's
-word, when the reader is next quiet. A notice changed with `Toasts::update` says what it says now in a node built
+`Error: Export failed. The PNG could not be written.` Every other tone names no intent: `Neutral`, a new notice's, for
+one with nothing to say beyond its words, `Accent`, `Ink` or a color of the caller's draw no sign and are heard with no
+tone's word, when the reader is next quiet; an `Accent` or a caller's color is drawn as a stripe along the notice's
+start edge, a color and nothing a reader must hear. A notice changed with `Toasts::update` says what it says now in a node built
 afresh, so a reader hears it as a notice just posted, a status or an alert by its new tone. A loading notice
 (`ToastEnd::Loading`) is neutral, whatever its tone: it is heard in the stack's status with no tone's word, its title
 and message alone, and its spinner is drawn in the ink of its text.

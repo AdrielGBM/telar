@@ -34,7 +34,7 @@ pub struct Toast {
     pub message: Arc<str>,
     /// A few words standing out above the message. `None` draws the message alone.
     pub title: Option<Arc<str>>,
-    /// What it is about: [`Tone::Info`], [`Tone::Success`], [`Tone::Warning`] or [`Tone::Danger`] draw their icon in their color before what it says and are heard by their word, a warning and a danger as alerts that interrupt a reader; any other tone, [`Tone::Neutral`] for a notice with no intent of its own, draws no icon and is heard with no tone's word, when the reader is next quiet. A new notice is [`Tone::Info`].
+    /// What it is about: [`Tone::Info`], [`Tone::Success`], [`Tone::Warning`] or [`Tone::Danger`] draw their icon in their color before what it says and are heard by their word, a warning and a danger as alerts that interrupt a reader; any other tone draws no icon and is heard with no tone's word, when the reader is next quiet, [`Tone::Accent`] and a color of the caller's drawing a stripe in their color along the notice's start edge instead. A new notice is [`Tone::Neutral`], a plain notification with no intent of its own.
     pub tone: Tone,
     /// A new notice puts itself away after [`DEFAULT_DURATION`](Self::DEFAULT_DURATION).
     pub end: ToastEnd,
@@ -44,12 +44,12 @@ impl Toast {
     /// How long a notice shows unless it says otherwise.
     pub const DEFAULT_DURATION: Duration = Duration::from_secs(5);
 
-    /// A notice saying `message`, of the [`Info`](Tone::Info) tone, that puts itself away after [`DEFAULT_DURATION`](Self::DEFAULT_DURATION).
+    /// A notice saying `message`, of the [`Neutral`](Tone::Neutral) tone, that puts itself away after [`DEFAULT_DURATION`](Self::DEFAULT_DURATION).
     pub fn new(message: impl Into<Arc<str>>) -> Self {
         Self {
             message: message.into(),
             title: None,
-            tone: Tone::Info,
+            tone: Tone::Neutral,
             end: ToastEnd::After(Self::DEFAULT_DURATION),
         }
     }

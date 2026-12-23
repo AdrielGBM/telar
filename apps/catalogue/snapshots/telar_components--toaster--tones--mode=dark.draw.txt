@@ -13,11 +13,11 @@ end
 element group
   element status
     element group
-      rect 420,277 364x48 fill=#1c1f29ff border=1 border-color=#3d4252ff radius=12
+      rect 420,165 364x48 fill=#1c1f29ff border=1 border-color=#3d4252ff radius=12
       element group
         element group
           element group
-            matrix 1,0,0,1,432,293
+            matrix 1,0,0,1,432,181
               text 0,0 308x16.8 "“Poster” moved to Archive." size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
             end
           end
@@ -27,11 +27,75 @@ element group
         element group
           element group
             element button
-              rect 748,289 24x24 fill=#00000000 border=2 border-color=#ebedf5ff radius=10
-              rect 750,291 20x20 border=1 border-color=#1c1f29ff radius=8
+              rect 748,177 24x24 fill=#00000000 border=2 border-color=#ebedf5ff radius=10
+              rect 750,179 20x20 border=1 border-color=#1c1f29ff radius=8
               element drawing
-                matrix 1,0,0,1,756,297
+                matrix 1,0,0,1,756,185
                   path M0,0 L8,8 M8,0 L0,8 stroke=1.5 stroke-color=#ebedf5ff
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+    element group
+      clip 420,221 364x48 radius=12
+        rect 420,221 364x48 fill=#1c1f29ff border=1 border-color=#3d4252ff radius=12
+        element group
+          rect 420,221 3x48 fill=#7394ffff
+        end
+        element group
+          element group
+            element group
+              matrix 1,0,0,1,432,237
+                text 0,0 308x16.8 "Ada joined “Poster”." size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+              end
+            end
+          end
+        end
+        element group
+          layer opacity=0
+            element group
+              element group
+                element button
+                  element drawing
+                    matrix 1,0,0,1,756,241
+                      path M0,0 L8,8 M8,0 L0,8 stroke=1.5 stroke-color=#ebedf5ff
+                    end
+                  end
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+    element group
+      clip 420,277 364x48 radius=12
+        rect 420,277 364x48 fill=#1c1f29ff border=1 border-color=#3d4252ff radius=12
+        element group
+          rect 420,277 3x48 fill=#7d3bedff
+        end
+        element group
+          element group
+            element group
+              matrix 1,0,0,1,432,293
+                text 0,0 308x16.8 "3 new comments on “Logo”." size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+              end
+            end
+          end
+        end
+        element group
+          layer opacity=0
+            element group
+              element group
+                element button
+                  element drawing
+                    matrix 1,0,0,1,756,297
+                      path M0,0 L8,8 M8,0 L0,8 stroke=1.5 stroke-color=#ebedf5ff
+                    end
+                  end
                 end
               end
             end
@@ -191,7 +255,7 @@ element group
   end
 end
 element group
-  matrix 1,0,0,1,735,319
+  matrix 1,0,0,1,735,207
     rect 0,0 50x18 fill=#ebedf5ff radius=9
     element group
       element group
