@@ -4,7 +4,7 @@ let done = signal(false);
 [view]
 col gap:10 font_size:16 color:$theme.ink
     text "Struck through" strikethrough
-    text "Underlined and struck" underline strikethrough underline_color:$theme.primary
+    text "Underlined and struck" underline strikethrough decoration_color:$theme.primary
     text font_size:14
         span "Was 40" strikethrough color:$theme.muted
         span " now 32"

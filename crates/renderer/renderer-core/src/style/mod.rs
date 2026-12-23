@@ -390,7 +390,7 @@ impl TextStyle {
     }
 
     /// Draws the underline and the strike-through straight or as a wave. See [`DecorationStyle`].
-    pub fn with_underline_style(mut self, style: DecorationStyle) -> Self {
+    pub fn with_decoration_style(mut self, style: DecorationStyle) -> Self {
         self.decoration.style = style;
         self
     }
@@ -412,13 +412,13 @@ impl TextStyle {
     }
 
     /// Sets the thickness of the underline and the strike-through in logical pixels.
-    pub fn with_underline_thickness(mut self, px: f32) -> Self {
+    pub fn with_decoration_thickness(mut self, px: f32) -> Self {
         self.decoration.thickness = DecorationMetric::Px(px);
         self
     }
 
-    /// The underline thickness `thickness` names on a surface of `surface`: `em` of this style's size.
-    pub fn with_underline_thickness_in(
+    /// The thickness of the underline and the strike-through `thickness` names on a surface of `surface`: `em` of this style's size.
+    pub fn with_decoration_thickness_in(
         mut self,
         thickness: TextLength,
         surface: geometry_core::Size,
@@ -429,7 +429,7 @@ impl TextStyle {
     }
 
     /// Paints the underline and the strike-through in `color` instead of the text's own.
-    pub fn with_underline_color(mut self, color: impl Into<Paint>) -> Self {
+    pub fn with_decoration_color(mut self, color: impl Into<Paint>) -> Self {
         self.decoration.color = Some(color.into());
         self
     }

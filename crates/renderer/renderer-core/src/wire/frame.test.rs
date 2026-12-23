@@ -71,8 +71,8 @@ fn text_style() -> TextStyle {
         .with_text_case(TextCase::Capitalize)
         .with_underline(true)
         .with_underline_offset(2.0)
-        .with_underline_thickness(1.5)
-        .with_underline_color(BLUE)
+        .with_decoration_thickness(1.5)
+        .with_decoration_color(BLUE)
         .with_lang(semantics_core::locale_tag!("fr-CA"))
         .with_text_shadow(Shadow::new(1.0, 2.0, 3.0, BLUE).with_spread(0.5))
 }
@@ -101,8 +101,8 @@ fn spans() -> Arc<[Span]> {
                 .with_text_case(TextCase::Upper)
                 .with_underline(true)
                 .with_underline_offset(TextLength::SurfaceMin(0.2))
-                .with_underline_thickness(TextLength::Px(1.0))
-                .with_underline_color(gradient()),
+                .with_decoration_thickness(TextLength::Px(1.0))
+                .with_decoration_color(gradient()),
         )
         .linking_to(Destination::Route(route)),
         Span::new(4..9, Declared::default()).linking_to(Destination::anchor("intro")),

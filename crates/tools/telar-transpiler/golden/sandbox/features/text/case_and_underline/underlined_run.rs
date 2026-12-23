@@ -19,7 +19,7 @@ pub fn underlined_run(props: UnderlinedRunProps) -> Result<Box<dyn LayoutItem>, 
         Text::runs(
             vec![
                 TextRun::new(|| "A paragraph with ".to_string()),
-                TextRun::new(|| "one underlined run".to_string()).declaring({ let theme = theme.clone(); move || Declared::default().with_underline(true).with_underline_color(theme.get().danger) }),
+                TextRun::new(|| "one underlined run".to_string()).declaring({ let theme = theme.clone(); move || Declared::default().with_underline(true).with_decoration_color(theme.get().danger) }),
                 TextRun::new(|| " inside it.".to_string()),
             ],
             LayoutStyle::new(),

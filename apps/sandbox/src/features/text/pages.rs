@@ -56,7 +56,7 @@ pub const CASE_AND_UNDERLINE: Page = Page {
         text/case_and_underline/letter_case(LetterCaseProps) "Case" =>
             "text_case:upper, lower or capitalize changes only what is drawn, and lang decides how a letter is cased: Turkish dots its capital i.";
         text/case_and_underline/underline(UnderlineProps) "Underline" =>
-            "underline draws the line the font places; underline_offset, underline_thickness and underline_color move, thicken and color it, and a value read from state switches it, as on hover here.";
+            "underline draws the line the font places; underline_offset, decoration_thickness and decoration_color move, thicken and color it, and a value read from state switches it, as on hover here.";
         text/case_and_underline/underlined_run(UnderlinedRunProps) "An underlined run" =>
             "A span inside a text carries an underline of its own, in a color of its own.";
         text/case_and_underline/strikethrough(StrikethroughProps) "Strike-through" =>

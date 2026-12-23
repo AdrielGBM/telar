@@ -563,8 +563,8 @@ fn an_underline_is_drawn_its_thickness_thick_beneath_the_glyphs() {
         .clone()
         .with_underline(true)
         .with_underline_offset(4.0)
-        .with_underline_thickness(2.0)
-        .with_underline_color(green);
+        .with_decoration_thickness(2.0)
+        .with_decoration_color(green);
     let rows = green_rows(&render_text("underline", underlined), 40);
     assert_eq!(rows.len(), 2, "two rows thick: {rows:?}");
     assert_eq!(rows[1], rows[0] + 1);

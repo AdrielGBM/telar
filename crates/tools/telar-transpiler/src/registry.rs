@@ -828,8 +828,8 @@ pub const FONT_STYLE_VALUES: &[(&str, &str)] = &[
     ("oblique", "FontStyle::Oblique"),
 ];
 
-/// `underline_style:` — how the underline is drawn.
-pub const UNDERLINE_STYLE_VALUES: &[(&str, &str)] = &[
+/// `decoration_style:` — how the underline and the strike-through are drawn.
+pub const DECORATION_STYLE_VALUES: &[(&str, &str)] = &[
     ("solid", "::telar::DecorationStyle::Solid"),
     ("wavy", "::telar::DecorationStyle::Wavy"),
 ];
@@ -1048,21 +1048,21 @@ const INHERITABLE_TEXT_ATTRS: &[AttrSpec] = &[
         "The case the text is shown in, whatever case it is written in: `upper`, `lower`, `capitalize` (each word's first letter) or `none`. Mapped by the rules of the text's `lang:` (Turkish dots its capital İ), measured as shown on every target, and read out as written. An `input` keeps the case it was typed in.",
     ),
     AttrSpec::boolean("underline").doc(
-        "Draws a line under the glyphs: bare, `true`/`false`, or a `$`-reading expression, so `underline:$hovered` follows the pointer. Its offset, thickness and color are the font's own and the text's unless `underline_offset`, `underline_thickness` and `underline_color` say otherwise.",
+        "Draws a line under the glyphs: bare, `true`/`false`, or a `$`-reading expression, so `underline:$hovered` follows the pointer. Its offset, thickness and color are the font's own and the text's unless `underline_offset`, `decoration_thickness` and `decoration_color` say otherwise.",
     ),
     AttrSpec::boolean("strikethrough").doc(
         "Draws a line through the glyphs, where the face says a strike-through lies: bare, `true`/`false`, or a `$`-reading expression, so `strikethrough:$done` follows state. It takes the underline's style, thickness and color, as a document draws both lines alike, and may be drawn with an underline.",
     ),
-    AttrSpec::keywords("underline_style", UNDERLINE_STYLE_VALUES).doc(
+    AttrSpec::keywords("decoration_style", DECORATION_STYLE_VALUES).doc(
         "How the underline and the strike-through are drawn: `solid`, the default, or `wavy`, the mark a checker leaves under what it says is wrong. A terminal draws its one underline for either.",
     ),
     AttrSpec::num("underline_offset").doc(
         "How far below the baseline the underline's top edge sits, as CSS `text-underline-offset`: pixels, `em` of the text's size (`0.18em`) or a fraction of the surface.",
     ),
-    AttrSpec::num("underline_thickness").doc(
+    AttrSpec::num("decoration_thickness").doc(
         "How thick the underline and the strike-through are: pixels, `em` of the text's size or a fraction of the surface; never thinner than a device pixel.",
     ),
-    AttrSpec::color("underline_color")
+    AttrSpec::color("decoration_color")
         .doc("The color of the underline and the strike-through; the text's own when it names none."),
 ];
 

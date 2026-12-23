@@ -115,8 +115,8 @@ fn an_underline_and_a_case_are_css_and_the_page_keeps_the_written_text() {
         .with_text_case(TextCase::Upper)
         .with_underline(true)
         .with_underline_offset(4.0)
-        .with_underline_thickness(2.0)
-        .with_underline_color(Color::from_rgb_u8(255, 0, 0));
+        .with_decoration_thickness(2.0)
+        .with_decoration_color(Color::from_rgb_u8(255, 0, 0));
     renderer
         .render_frame(
             &[

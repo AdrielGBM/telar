@@ -552,16 +552,16 @@ impl ViewGen<'_> {
         }
         if let Some(style) = attrs
             .iter()
-            .find(|a| a.key == "underline_style")
+            .find(|a| a.key == "decoration_style")
             .and_then(|a| {
-                registry::keyword(registry::UNDERLINE_STYLE_VALUES, a.value.text().trim())
+                registry::keyword(registry::DECORATION_STYLE_VALUES, a.value.text().trim())
             })
         {
-            modifiers.push_str(&format!(".with_underline_style({style})"));
+            modifiers.push_str(&format!(".with_decoration_style({style})"));
         }
         for (key, method) in [
             ("underline_offset", "with_underline_offset"),
-            ("underline_thickness", "with_underline_thickness"),
+            ("decoration_thickness", "with_decoration_thickness"),
         ] {
             let Some(value) = attrs
                 .iter()
@@ -584,11 +584,11 @@ impl ViewGen<'_> {
                 ));
             }
         }
-        if let Some(a) = attrs.iter().find(|a| a.key == "underline_color") {
+        if let Some(a) = attrs.iter().find(|a| a.key == "decoration_color") {
             let color = self.color_expr(a.value.text(), Some(a.value_start));
             modifiers.push_str(&handed_color(
                 a.value.text(),
-                format!(".with_underline_color({color})"),
+                format!(".with_decoration_color({color})"),
             ));
         }
         modifiers
@@ -624,8 +624,8 @@ pub(super) fn raw_reactive_values(attrs: &[Attr]) -> Vec<&str> {
         "underline",
         "strikethrough",
         "underline_offset",
-        "underline_thickness",
-        "underline_color",
+        "decoration_thickness",
+        "decoration_color",
     ]
     .iter()
     .filter_map(|key| attrs.iter().find(|a| a.key == *key))

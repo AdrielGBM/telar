@@ -36,7 +36,7 @@ fn an_underline_cascades_one_longhand_at_a_time() {
     let offset_above = Declared::default().with_underline_offset(TextLength::Em(0.2));
     let shown_on_hover = Declared::default()
         .with_underline(true)
-        .with_underline_color(Color::WHITE);
+        .with_decoration_color(Color::WHITE);
     let resolved = shown_on_hover.over(&offset_above.over(&base, Size::ZERO), Size::ZERO);
     assert!(resolved.decoration.is_drawn());
     assert_eq!(resolved.decoration.offset, DecorationMetric::Px(4.0));

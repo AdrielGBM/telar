@@ -117,6 +117,8 @@ fn a_wavy_underline_paints_further_below_its_text_than_a_straight_one() {
         painted.y + painted.height
     };
     let straight = crate::TextStyle::new(14.0, crate::Color::BLACK).with_underline(true);
-    let wavy = straight.clone().with_underline_style(DecorationStyle::Wavy);
+    let wavy = straight
+        .clone()
+        .with_decoration_style(DecorationStyle::Wavy);
     assert!(bottom(wavy) > bottom(straight));
 }

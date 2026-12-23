@@ -278,7 +278,7 @@ impl Declared {
     }
 
     /// Declares whether the underline and the strike-through are straight or wavy.
-    pub fn with_underline_style(mut self, style: DecorationStyle) -> Self {
+    pub fn with_decoration_style(mut self, style: DecorationStyle) -> Self {
         self.decoration_style = Some(style);
         self
     }
@@ -290,13 +290,13 @@ impl Declared {
     }
 
     /// Declares the thickness of the underline and the strike-through.
-    pub fn with_underline_thickness(mut self, thickness: impl Into<DecorationLength>) -> Self {
+    pub fn with_decoration_thickness(mut self, thickness: impl Into<DecorationLength>) -> Self {
         self.decoration_thickness = Some(thickness.into());
         self
     }
 
     /// Declares the paint of the underline and the strike-through.
-    pub fn with_underline_color(mut self, color: impl Into<Paint>) -> Self {
+    pub fn with_decoration_color(mut self, color: impl Into<Paint>) -> Self {
         self.decoration_color = Some(color.into());
         self
     }

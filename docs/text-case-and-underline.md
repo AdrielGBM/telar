@@ -8,9 +8,9 @@ container names them for every text beneath it and a `span` for its own run.
 col text_case:upper letter_spacing:0.08em          // every label below in capitals
     text t!("nav.work")                            // written "Work" in the catalog, shown "WORK"
     text t!("nav.contact") underline:$hovered underline_offset:4
-text "Write to me" underline underline_offset:0.18em underline_thickness:2 underline_color:$theme.accent
+text "Write to me" underline underline_offset:0.18em decoration_thickness:2 decoration_color:$theme.accent
 text
-    span "was 40" strikethrough underline_color:$theme.muted      // a price taken back, struck in a quieter color
+    span "was 40" strikethrough decoration_color:$theme.muted      // a price taken back, struck in a quieter color
     span " now 32"
 ```
 
@@ -20,11 +20,11 @@ text
 | `underline` | bare, `true`/`false`, or a `$`-reading expression | Draws the line. Reading state, it follows a hover or a selection. |
 | `strikethrough` | the same | Draws a line through the glyphs, beside the underline or alone: a price taken back, a task done. |
 | `underline_offset:` | pixels, `em` of the text's size, or a fraction of the surface | From the baseline down to the line's top edge, as CSS `text-underline-offset`. |
-| `underline_thickness:` | the same lengths | How thick the lines are, the underline and the strike-through alike; never thinner than a device pixel. |
-| `underline_style:` | `solid` · `wavy` | How both lines are drawn. |
-| `underline_color:` | a color | Both lines' color; the text's own when unset. |
+| `decoration_thickness:` | the same lengths | How thick the lines are, the underline and the strike-through alike; never thinner than a device pixel. |
+| `decoration_style:` | `solid` · `wavy` | How both lines are drawn. |
+| `decoration_color:` | a color | Both lines' color; the text's own when unset. |
 
-Without `underline_offset` or `underline_thickness` a line takes the face's own metrics (the underline's from its
+Without `underline_offset` or `decoration_thickness` a line takes the face's own metrics (the underline's from its
 `post` table, the strike-through's height and thickness from its `OS/2` table), as a browser does for `auto`.
 The two lines share their style, thickness and color, as a document's `text-decoration` does, so a text both
 underlined and struck is drawn the same everywhere. In Rust they are `TextCase` and `TextDecoration` on

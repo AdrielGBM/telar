@@ -2249,14 +2249,14 @@ fn a_malformed_origin_is_a_build_error() {
 /// A case, an underline and its longhands are text properties like any other: a container declares them for what lies beneath, a text amends what it inherits, and the underline may follow state.
 #[test]
 fn a_case_and_an_underline_cascade_and_follow_state() {
-    let src = "[logic]\nlet hovered = signal(false);\n[view]\ncol text_case:upper underline_offset:0.18em underline_thickness:2 underline_color:#ff0000\n    text \"Menu\" underline:$hovered\n    text \"Docs\" underline text_case:none underline_offset:4\n";
+    let src = "[logic]\nlet hovered = signal(false);\n[view]\ncol text_case:upper underline_offset:0.18em decoration_thickness:2 decoration_color:#ff0000\n    text \"Menu\" underline:$hovered\n    text \"Docs\" underline text_case:none underline_offset:4\n";
     let code = crate::transpile_source(src, "demo", None, None)
         .unwrap()
         .rust_code;
     assert!(!code.contains("compile_error!"), "{code}");
     assert!(
         code.contains(
-            ".declaring(move || Declared::default().with_text_case(TextCase::Upper).with_underline_offset(TextLength::Em(0.18)).with_underline_thickness(2.0).with_underline_color("
+            ".declaring(move || Declared::default().with_text_case(TextCase::Upper).with_underline_offset(TextLength::Em(0.18)).with_decoration_thickness(2.0).with_decoration_color("
         ),
         "a container declares them for its subtree:\n{code}"
     );
@@ -2359,23 +2359,23 @@ fn a_text_s_runs_take_their_own_copies_of_what_its_style_also_reads() {
 #[test]
 fn an_underline_can_be_drawn_wavy() {
     let src =
-        "[view]\ncol underline_style:wavy\n    text \"Typo\" underline underline_style:solid\n";
+        "[view]\ncol decoration_style:wavy\n    text \"Typo\" underline decoration_style:solid\n";
     let code = crate::transpile_source(src, "demo", None, None)
         .unwrap()
         .rust_code;
     assert!(!code.contains("compile_error!"), "{code}");
     assert!(
-        code.contains("Declared::default().with_underline_style(::telar::DecorationStyle::Wavy)"),
+        code.contains("Declared::default().with_decoration_style(::telar::DecorationStyle::Wavy)"),
         "{code}"
     );
     assert!(
         code.contains(
-            ".with_underline(true).with_underline_style(::telar::DecorationStyle::Solid)"
+            ".with_underline(true).with_decoration_style(::telar::DecorationStyle::Solid)"
         ),
         "{code}"
     );
     let refused = crate::transpile_source(
-        "[view]\ntext \"Typo\" underline underline_style:dotted\n",
+        "[view]\ntext \"Typo\" underline decoration_style:dotted\n",
         "demo",
         None,
         None,
@@ -2383,6 +2383,33 @@ fn an_underline_can_be_drawn_wavy() {
     .unwrap()
     .rust_code;
     assert!(refused.contains("compile_error!"), "{refused}");
+}
+
+/// The longhands both lines share are written `decoration_*`, the underline's own offset alone keeping its name: an `underline_` spelling of a shared one is an attribute the text does not have.
+#[test]
+fn the_lines_share_their_style_thickness_and_color_as_decoration_longhands() {
+    for written in [
+        "decoration_style:wavy",
+        "decoration_thickness:2",
+        "decoration_color:#ff0000",
+    ] {
+        let src = format!("[view]\ntext \"Was 40\" strikethrough {written}\n");
+        let code = crate::transpile_source(&src, "demo", None, None)
+            .unwrap()
+            .rust_code;
+        assert!(!code.contains("compile_error!"), "{written}: {code}");
+    }
+    for written in [
+        "underline_style:wavy",
+        "underline_thickness:2",
+        "underline_color:#ff0000",
+    ] {
+        let src = format!("[view]\ntext \"Was 40\" strikethrough {written}\n");
+        let refused = crate::transpile_source(&src, "demo", None, None)
+            .map(|out| out.rust_code.contains("compile_error!"))
+            .unwrap_or(true);
+        assert!(refused, "{written} is no attribute of a text");
+    }
 }
 
 /// A backdrop blur is a number the box re-reads, from state or animated, and it makes a plain `col` a styled box.

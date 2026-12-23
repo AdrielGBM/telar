@@ -29,14 +29,14 @@ pub fn underline(props: UnderlineProps) -> Result<Box<dyn LayoutItem>, LayoutErr
             Text::declaring(
                 || "Offset 4 · 2 thick · accent".to_string(),
                 LayoutStyle::new(),
-                { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_underline(true).with_underline_offset(4.0).with_underline_thickness(2.0).with_underline_color(theme.get().primary) },
+                { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_underline(true).with_underline_offset(4.0).with_decoration_thickness(2.0).with_decoration_color(theme.get().primary) },
             )?
         };
         let __text_2 = {
             Text::declaring(
                 || "Offset in em: 0.18em".to_string(),
                 LayoutStyle::new(),
-                move |__inherited: TextStyle| __inherited.with_font_size(24.0).with_underline(true).with_underline_offset_in(TextLength::Em(0.18), Size::ZERO).with_underline_thickness(2.0),
+                move |__inherited: TextStyle| __inherited.with_font_size(24.0).with_underline(true).with_underline_offset_in(TextLength::Em(0.18), Size::ZERO).with_decoration_thickness(2.0),
             )?
         };
         let __sbox_0 = {

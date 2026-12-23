@@ -29,7 +29,7 @@ pub fn strikethrough(props: StrikethroughProps) -> Result<Box<dyn LayoutItem>, L
             Text::declaring(
                 || "Underlined and struck".to_string(),
                 LayoutStyle::new(),
-                { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_underline(true).with_strikethrough(true).with_underline_color(theme.get().primary) },
+                { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_underline(true).with_strikethrough(true).with_decoration_color(theme.get().primary) },
             )?
         };
         let __text_2 = {

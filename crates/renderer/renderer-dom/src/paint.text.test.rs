@@ -188,8 +188,8 @@ fn an_underline_is_the_text_decoration_longhands_without_skipping_ink() {
     let style = TextStyle::new(12.0, Color::BLACK)
         .with_underline(true)
         .with_underline_offset(4.0)
-        .with_underline_thickness(2.0)
-        .with_underline_color(Color::from_rgb_u8(255, 0, 0));
+        .with_decoration_thickness(2.0)
+        .with_decoration_color(Color::from_rgb_u8(255, 0, 0));
     let css = css_of(&style);
     for declaration in [
         "text-decoration-line:underline;",
@@ -251,7 +251,7 @@ fn a_wavy_underline_is_the_documents_own_wavy_line() {
     let wavy = css_of(
         &TextStyle::new(12.0, Color::BLACK)
             .with_underline(true)
-            .with_underline_style(renderer_core::DecorationStyle::Wavy),
+            .with_decoration_style(renderer_core::DecorationStyle::Wavy),
     );
     assert!(wavy.contains("text-decoration-style:wavy;"), "{wavy}");
     let straight = css_of(&TextStyle::new(12.0, Color::BLACK).with_underline(true));
@@ -260,7 +260,7 @@ fn a_wavy_underline_is_the_documents_own_wavy_line() {
     span_style(
         &renderer_core::Declared::default()
             .with_underline(true)
-            .with_underline_style(renderer_core::DecorationStyle::Wavy),
+            .with_decoration_style(renderer_core::DecorationStyle::Wavy),
         crate::document::DEFAULT_ROOT_FONT_SIZE,
         &mut css,
     );

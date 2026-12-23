@@ -480,8 +480,8 @@ pub(crate) fn row_spans(row: &Row, styler: &TokenStyler, ground: Color) -> Vec<S
             let declared = match mark {
                 Some(tone) => declared
                     .with_underline(true)
-                    .with_underline_style(DecorationStyle::Wavy)
-                    .with_underline_color(tone.color(ink)),
+                    .with_decoration_style(DecorationStyle::Wavy)
+                    .with_decoration_color(tone.color(ink)),
                 None => declared,
             };
             Some(Span::new(from as u32..to as u32, declared))

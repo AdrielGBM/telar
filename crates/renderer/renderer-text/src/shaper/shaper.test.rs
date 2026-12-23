@@ -944,7 +944,7 @@ fn an_underline_sits_its_offset_below_the_baseline_across_the_glyphs() {
     let style = plain(16.0)
         .with_underline(true)
         .with_underline_offset(4.0)
-        .with_underline_thickness(2.0);
+        .with_decoration_thickness(2.0);
     let strokes = sh.decorations("underlined", None, rect, &style, 1.0);
     assert_eq!(strokes.len(), 1);
     let stroke = &strokes[0];
@@ -1003,7 +1003,7 @@ fn a_wavy_underline_swings_below_the_straight_one_along_the_same_glyphs() {
     let straight = plain(16.0).with_underline(true);
     let wavy = straight
         .clone()
-        .with_underline_style(renderer_core::DecorationStyle::Wavy);
+        .with_decoration_style(renderer_core::DecorationStyle::Wavy);
     let straight_strokes = sh.decorations("mistake", None, rect, &straight, 2.0);
     let [line] = straight_strokes.as_slice() else {
         panic!("a straight underline is one stroke");
@@ -1052,7 +1052,7 @@ fn a_span_underlines_only_its_own_glyphs_in_its_own_color() {
         9..13,
         Declared::default()
             .with_underline(true)
-            .with_underline_color(accent),
+            .with_decoration_color(accent),
     )];
     let rect = Rect::new(0.0, 0.0, 400.0, 40.0);
     let strokes = sh.decorations(text, Some(&spans), rect, &plain(16.0), 1.0);
@@ -1112,7 +1112,7 @@ fn a_text_both_underlined_and_struck_draws_both_lines_in_one_paint() {
     let style = plain(16.0)
         .with_underline(true)
         .with_strikethrough(true)
-        .with_underline_color(accent);
+        .with_decoration_color(accent);
     let strokes = sh.decorations("both", None, rect, &style, 1.0);
     assert_eq!(strokes.len(), 2, "{strokes:?}");
     let struck = sh.decorations(

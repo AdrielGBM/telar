@@ -82,8 +82,8 @@ fn the_gpu_draws_an_underline_where_the_software_backend_does() {
     let underlined = TextStyle::new(16.0, Color::WHITE)
         .with_underline(true)
         .with_underline_offset(4.0)
-        .with_underline_thickness(2.0)
-        .with_underline_color(Color::from_rgb_u8(0, 255, 0));
+        .with_decoration_thickness(2.0)
+        .with_decoration_color(Color::from_rgb_u8(0, 255, 0));
     let commands = frame("underline", underlined);
     let Some(gpu) = gpu(&commands, "underline") else {
         return;
