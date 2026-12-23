@@ -153,14 +153,14 @@ fn build(engine: &mut LayoutEngine, spec: Spec) -> Built {
                     styled.fit_into(&measured, input.containing_width);
                     let with = styled.style();
                     match input.width {
-                        AvailableSpace::Definite(width) => {
-                            CanvasTextMetrics.measure(&measured, None, width, &with)
-                        }
-                        AvailableSpace::MaxContent => {
-                            CanvasTextMetrics.measure(&measured, None, 1.0e6, &with)
-                        }
+                        AvailableSpace::Definite(width) => CanvasTextMetrics
+                            .measure(&measured, None, width, &with)
+                            .into(),
+                        AvailableSpace::MaxContent => CanvasTextMetrics
+                            .measure(&measured, None, 1.0e6, &with)
+                            .into(),
                         AvailableSpace::MinContent => {
-                            CanvasTextMetrics.min_content(&measured, None, &with)
+                            CanvasTextMetrics.min_content(&measured, None, &with).into()
                         }
                     }
                 }),
