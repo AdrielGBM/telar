@@ -5,7 +5,7 @@ use crate::context::{
 };
 use crate::focus::FocusId;
 use crate::layout_item::LayoutItem;
-use crate::text_editor::TabKey;
+use crate::text_editor::{EnterKey, TabKey};
 use crate::text_place::CARET_WIDTH;
 use crate::visual_lines::{Affinity, VisualLines};
 use geometry_core::Rect;
@@ -14,16 +14,18 @@ use platform_core::{Delivery, Ime, NamedKey, PointerButton};
 use reactive_core::signal;
 use renderer_core::Color;
 use renderer_core::TextWrap;
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 
 const AREA: Lines = Lines::Several {
     wrap: TextWrap::NoWrap,
     tab_key: TabKey::MovesFocus,
+    enter_key: EnterKey::BreaksLine,
 };
 
 const WRAPPING: Lines = Lines::Several {
     wrap: TextWrap::Wrap,
     tab_key: TabKey::MovesFocus,
+    enter_key: EnterKey::BreaksLine,
 };
 
 fn key(k: Key) -> Event {
@@ -102,10 +104,15 @@ fn copy_leaves_the_text_and_the_selection_alone() {
     assert_eq!(area.editor.selection("one\ntwo"), Some((0, 7)));
 }
 fn focused(initial: &str) -> (Input, RwSignal<String>, OwnedBuild) {
+    focused_of(AREA, initial)
+}
+
+/// A focused area of `lines` holding `initial`, 400 wide in a column.
+fn focused_of(lines: Lines, initial: &str) -> (Input, RwSignal<String>, OwnedBuild) {
     reset_layout_runtime();
     let value = signal(initial.to_string());
     let ((area, root), built) = OwnedBuild::run(|| {
-        let area = Input::new(value, AREA, LayoutStyle::new().width(400.0), || {
+        let area = Input::new(value, lines, LayoutStyle::new().width(400.0), || {
             TextStyle::new(14.0, Color::BLACK)
         })
         .unwrap();
@@ -1020,6 +1027,7 @@ fn form(tab: TabKey) -> Form {
             Lines::Several {
                 wrap: TextWrap::NoWrap,
                 tab_key: tab,
+                enter_key: EnterKey::BreaksLine,
             },
             LayoutStyle::new().width(400.0),
             style,
@@ -1173,4 +1181,51 @@ fn an_area_tells_the_hook_where_in_its_text_the_paste_lands() {
     });
     area.on_event(&Event::Paste { text: "x".into() });
     assert_eq!(*heard.borrow(), Some(("one\ntwo".to_string(), 7..7)));
+}
+
+const SENDS: Lines = Lines::Several {
+    wrap: TextWrap::Wrap,
+    tab_key: TabKey::MovesFocus,
+    enter_key: EnterKey::Submits,
+};
+
+/// An area whose Enter submits counts its submissions in the returned cell.
+fn sending(initial: &str) -> (Input, RwSignal<String>, Rc<Cell<u32>>, OwnedBuild) {
+    let (area, value, built) = focused_of(SENDS, initial);
+    let sent = Rc::new(Cell::new(0));
+    let counted = Rc::clone(&sent);
+    let area = area.on_submit(move || counted.set(counted.get() + 1));
+    (area, value, sent, built)
+}
+
+/// An area that sends on Enter runs `on_submit` and keeps its text, and Shift+Enter breaks the line, as a message composer does.
+#[test]
+fn enter_submits_an_area_that_sends_and_shift_enter_breaks_its_line() {
+    let (mut area, value, sent, _built) = sending("hello");
+    area.on_event(&key(Key::Named(NamedKey::Enter)));
+    assert_eq!((sent.get(), value.get().as_str()), (1, "hello"));
+    area.on_event(&shifted(Key::Named(NamedKey::Enter)));
+    area.on_event(&key(Key::Char('x')));
+    assert_eq!((sent.get(), value.get().as_str()), (1, "hello\nx"));
+}
+
+/// Where a finger is what a person points with, an on-screen keyboard has no Shift+Enter, so Enter breaks the line and the control beside the area sends.
+#[test]
+fn enter_breaks_the_line_of_an_area_that_sends_where_the_pointer_is_a_finger() {
+    let (mut area, value, sent, _built) = sending("hello");
+    crate::pointer::set_pointer_hover(platform_core::PointerHover::Unavailable);
+    area.on_event(&key(Key::Named(NamedKey::Enter)));
+    crate::pointer::set_pointer_hover(platform_core::PointerHover::Available);
+    assert_eq!((sent.get(), value.get().as_str()), (0, "hello\n"));
+}
+
+/// Enter confirming what an input method composes is the input method's: it neither sends nor breaks the line.
+#[test]
+fn enter_while_composing_neither_sends_nor_breaks_the_line() {
+    let (mut area, value, sent, _built) = sending("ab");
+    area.on_event(&ime(Ime::preedit("か", None)));
+    area.on_event(&key(Key::Named(NamedKey::Enter)));
+    area.on_event(&ime(Ime::preedit("", None)));
+    area.on_event(&ime(Ime::Commit("可".into())));
+    assert_eq!((sent.get(), value.get().as_str()), (0, "ab可"));
 }

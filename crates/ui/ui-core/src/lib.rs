@@ -257,7 +257,9 @@ pub use surface_uri_schemes::{set_surface_uri_schemes, surface_uri_schemes};
 #[cfg(feature = "svg")]
 pub use svg::Svg;
 pub use text::{IntoRubyReading, Text, TextRun};
-pub use text_editor::{Caret, Lines, PasteAnswer, PasteRequest, Scrub, TabKey, Underline};
+pub use text_editor::{
+    Caret, EnterKey, Lines, PasteAnswer, PasteRequest, Scrub, TabKey, Underline,
+};
 pub use text_input::text_input;
 pub use text_selection::Selectable;
 pub use theme_core::follow_theme;

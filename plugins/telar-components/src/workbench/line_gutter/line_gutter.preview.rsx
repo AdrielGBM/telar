@@ -1,6 +1,6 @@
 [logic]
 use crate::shared;
-use telar::{ControlSize, Lines, RwSignal, TabKey, TextWrap};
+use telar::{ControlSize, EnterKey, Lines, RwSignal, TabKey, TextWrap};
 
 /// How many lines `code` holds, the one after its last line break included.
 fn lines_in(code: RwSignal<String>) -> Reactive<u32> {
@@ -20,5 +20,5 @@ col stroke:(shared::control_border()) stroke_width:(shared::border_width()) radi
     scroll height:160 a11y_label:"Editor"
         row gap:12
             line_gutter line_count:(lines_in(code))
-            input value:code lines:(Lines::Several { wrap: TextWrap::NoWrap, tab_key: TabKey::Indents }) width:320
+            input value:code lines:(Lines::Several { wrap: TextWrap::NoWrap, tab_key: TabKey::Indents, enter_key: EnterKey::BreaksLine }) width:320
                     font_size:(ControlSize::Regular.text_scale())em a11y_label:"Code"

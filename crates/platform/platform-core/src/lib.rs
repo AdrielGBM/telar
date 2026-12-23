@@ -98,7 +98,7 @@ pub use primary_scroll::{
 };
 pub use route::Route;
 pub use semantics_core::{
-    Direction, ElementId, LocaleTag, LocaleTagError, Location, SurfaceKey, locale_tag,
+    Direction, ElementId, LocaleTag, LocaleTagError, Location, SurfaceKey, TextKind, locale_tag,
 };
 pub use surface_conventions::SurfaceConventions;
 pub use system_preferences::{

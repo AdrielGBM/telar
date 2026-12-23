@@ -62,6 +62,8 @@ impl ReportsSurface for Field {
             field: AccessId::own(FocusId(7)),
             caret: Rect::new(3.0, 2.0, 1.0, 10.0),
             secret: false,
+            kind: crate::TextKind::Text,
+            multiline: false,
         })
     }
 

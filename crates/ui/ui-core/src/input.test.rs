@@ -1610,3 +1610,58 @@ fn a_field_keeping_capitals_holds_every_letter_as_one() {
     let editing = editing_of(&input).expect("the focused field says what it shows");
     assert_eq!(editing.letter_case(), LetterCase::Upper);
 }
+
+/// A masked field keeps what was typed to itself: the copy and cut chords put nothing on the clipboard and take nothing out of the field, as a password field does; revealed, it is copied from as any other field.
+#[test]
+fn a_masked_field_cannot_be_copied_or_cut_until_it_is_revealed() {
+    crate::test_support::install_thread_clipboard();
+    let (input, value, _built) = focused_input("hunter");
+    let shown = signal(false);
+    let mut input = input.secret().revealed(move || shown.get());
+    crate::test_support::take_copied();
+    input.on_event(&chord(Key::Char('a')));
+    assert_eq!(input.on_event(&chord(Key::Char('c'))), EventResult::Handled);
+    assert_eq!(input.on_event(&chord(Key::Char('x'))), EventResult::Handled);
+    assert_eq!(crate::test_support::take_copied(), None);
+    assert_eq!(value.get(), "hunter");
+
+    shown.set(true);
+    input.on_event(&chord(Key::Char('c')));
+    assert_eq!(
+        crate::test_support::take_copied().as_deref(),
+        Some("hunter")
+    );
+}
+
+/// Revealed, a secret field shows and tells a document what it holds, and masks it again once it is hidden; the caret stays where it was.
+#[test]
+fn a_revealed_secret_field_is_shown_as_it_is_until_hidden_again() {
+    let (input, value, _built) = focused_input("mañana");
+    let shown = signal(false);
+    let input = input.secret().revealed(move || shown.get());
+    assert_eq!(input.editor.shown(&value.get()), "••••••");
+
+    shown.set(true);
+    assert_eq!(input.editor.shown(&value.get()), "mañana");
+    let editing = editing_of(&input).expect("the focused field says what it shows");
+    assert!(!editing.secret());
+    assert_eq!(editing.text(), "mañana");
+    assert_eq!(input.editor.caret_at(&value.get()), "mañana".len());
+
+    shown.set(false);
+    assert_eq!(input.editor.shown(&value.get()), "••••••");
+    assert!(editing_of(&input).is_some_and(|editing| editing.secret()));
+}
+
+/// The kind of text a field holds reaches whoever raises a keyboard for it, and nothing it holds is filtered by it.
+#[test]
+fn a_field_tells_a_document_the_kind_of_text_it_holds_and_takes_any_character() {
+    let (input, value, _built) = focused_input("");
+    let mut input = input.text_kind(TextKind::Email);
+    for c in ['a', '@', 'b'] {
+        input.on_event(&key(Key::Char(c)));
+    }
+    assert_eq!(value.get(), "a@b");
+    let editing = editing_of(&input).expect("the focused field says what it shows");
+    assert_eq!(editing.kind(), TextKind::Email);
+}

@@ -3,6 +3,7 @@
 use std::sync::Arc;
 
 use android_activity::AndroidApp;
+use android_activity::input::{ImeOptions, InputType, TextInputAction};
 use jni::objects::JValue;
 use jni::{jni_sig, jni_str};
 use platform_core::Window;
@@ -74,8 +75,13 @@ impl Window for AndroidWindow {
         self.surface.retains_presented_contents()
     }
 
-    /// winit shows the soft keyboard for a field and hides it when no field takes text.
+    /// winit shows the soft keyboard for a field and hides it when no field takes text; the activity is told first what the field takes, so the keyboard it shows is the one for it.
     fn set_text_input(&self, input: Option<platform_core::TextInput>) {
+        if let Some(input) = &input {
+            let (kind, action) = editor_info(input);
+            self.app
+                .set_ime_editor_info(kind, action, ImeOptions::empty());
+        }
         self.surface.set_text_input(input);
     }
 
@@ -83,6 +89,37 @@ impl Window for AndroidWindow {
         if let Err(error) = describe_task(&self.app, title) {
             tracing::warn!(%error, "could not set the task description");
         }
+    }
+}
+
+/// The input type and the Enter key's action Android's keyboard reads for `input`: the keyboard of its kind, a password keyboard while it is secret, and an Enter that breaks the line in a field of several, the field's own control sending it.
+fn editor_info(input: &platform_core::TextInput) -> (InputType, TextInputAction) {
+    use platform_core::TextKind;
+    let number = InputType::TYPE_CLASS_NUMBER;
+    let text = InputType::TYPE_CLASS_TEXT;
+    let class = match input.kind {
+        TextKind::Text => text,
+        TextKind::Email => text | InputType::TYPE_TEXT_VARIATION_EMAIL_ADDRESS,
+        TextKind::Url => text | InputType::TYPE_TEXT_VARIATION_URI,
+        TextKind::Phone => InputType::TYPE_CLASS_PHONE,
+        TextKind::Digits => number,
+        TextKind::Decimal => number | InputType::TYPE_NUMBER_FLAG_DECIMAL,
+        TextKind::Number => {
+            number | InputType::TYPE_NUMBER_FLAG_DECIMAL | InputType::TYPE_NUMBER_FLAG_SIGNED
+        }
+    };
+    // A variation is a number in its bits rather than a flag, so a password's takes the place of the kind's.
+    let class = match (input.secret, (class & InputType::TYPE_MASK_CLASS) == number) {
+        (false, _) => class,
+        (true, true) => class | InputType::TYPE_NUMBER_VARIATION_PASSWORD,
+        (true, false) => text | InputType::TYPE_TEXT_VARIATION_PASSWORD,
+    };
+    match input.multiline {
+        true => (
+            class | InputType::TYPE_TEXT_FLAG_MULTI_LINE,
+            TextInputAction::None,
+        ),
+        false => (class, TextInputAction::Done),
     }
 }
 

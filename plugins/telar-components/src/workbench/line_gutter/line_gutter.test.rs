@@ -1,6 +1,6 @@
 use telar::testing::{Scoped, texts};
 use telar::{
-    AvailableSpace, ComponentList, Container, ControlSize, DrawCommand, Inherited, Input,
+    AvailableSpace, ComponentList, Container, ControlSize, DrawCommand, EnterKey, Inherited, Input,
     LayoutItem, LayoutStyle, Lines, RwSignal, TabKey, TextWrap, box_item, compute_layout, line_box,
     relayout_if_dirty, signal,
 };
@@ -30,6 +30,7 @@ fn beside_an_input(
             Lines::Several {
                 wrap: TextWrap::NoWrap,
                 tab_key: TabKey::Indents,
+                enter_key: EnterKey::BreaksLine,
             },
             LayoutStyle::new().width(300.0),
             move || shared::control_text(size, Inherited::initial().text, 1.0),

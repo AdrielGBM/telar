@@ -329,6 +329,8 @@ fn the_focus_stop_tells_the_input_method_where_the_foreign_caret_is() {
         field: platform_core::AccessId::own(focus::FocusId(7)),
         caret: Rect::new(5.0, 4.0, 1.0, 10.0),
         secret: false,
+        kind: platform_core::TextKind::Text,
+        multiline: false,
     }));
 
     assert_eq!(

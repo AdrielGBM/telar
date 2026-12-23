@@ -1273,7 +1273,9 @@ pub fn tag_attr_specs(tag: &str) -> Vec<AttrSpec> {
                 AttrSpec::free("placeholder"),
                 AttrSpec::free("on_submit"),
                 AttrSpec::free("on_cancel"),
-                AttrSpec::flag("secret"),
+                AttrSpec::free("secret").doc(
+                    "Draws a dot in place of every character, for a password or a PIN: the value keeps what was typed, a reader hears the dots, and nothing can be copied or cut out of it. Bare, always; or while an expression reads true, re-read when what it reads changes (`secret:(!$shown)`), so a person can see what they typed, the field then shown, heard and copied from as any other.",
+                ),
                 AttrSpec::flag("overwrites_when_full").doc(
                     "Types over the characters after the caret once the field holds its `max_chars`, as a code typed into a row of cells does: while the cap leaves room what is typed pushes what follows along as in any field, so a full field still takes a character typed inside it.",
                 ),
@@ -1287,7 +1289,10 @@ pub fn tag_attr_specs(tag: &str) -> Vec<AttrSpec> {
                     "Selects all the field holds on every press, wherever it lands, so what is typed next replaces it whole, as a part of a date pressed and typed into does: a press never places the caret inside it or starts a selection dragged across it.",
                 ),
                 AttrSpec::free("characters").doc(
-                    "The characters the field takes, decided when it is built: an expression yielding a `Characters` (`Characters::Digits`). Any other typed, pasted, composed by an input method or set by a reader is left out, and a platform raises the keyboard that types them.",
+                    "The characters the field takes, decided when it is built: an expression yielding a `Characters` (`Characters::Digits`). Any other typed, pasted, composed by an input method or set by a reader is left out; the keyboard a platform raises follows `kind:`.",
+                ),
+                AttrSpec::free("text_kind").doc(
+                    "The kind of text the field holds, decided when it is built: an expression yielding a `TextKind` (`TextKind::Email`), for which a platform raises the keyboard that types it, one with an `@` or the digits. It lets in any character; `characters:` filters.",
                 ),
                 AttrSpec::free("max_chars").doc(
                     "The most characters the field takes, decided when it is built: an expression yielding a `usize`. What is typed, pasted, composed or set past it is left out, so the field never holds more.",
@@ -1305,7 +1310,7 @@ pub fn tag_attr_specs(tag: &str) -> Vec<AttrSpec> {
                 // Says which id the field holds the keyboard under.
                 AttrSpec::free("focus_id"),
                 AttrSpec::free("lines").doc(
-                    "How many lines the field holds, decided when it is built: an expression yielding a `Lines`. `Lines::One` (the default) never wraps and runs `on_submit` on Enter; `Lines::Several { wrap, tab_key }` breaks the line on Enter, grows with the rows it is drawn in, and says whether a long line wraps and what Tab does.",
+                    "How many lines the field holds, decided when it is built: an expression yielding a `Lines`. `Lines::One` (the default) never wraps and runs `on_submit` on Enter; `Lines::Several { wrap, tab_key, enter_key }` grows with the rows it is drawn in and says whether a long line wraps, what Tab does and whether Enter breaks the line or runs `on_submit`.",
                 ),
                 AttrSpec::free("on_key").doc(
                     "Hears the keys pressed while the field holds the keyboard, before the field acts on it: a closure `|key, modifiers| …` answering `true` to take the key, or an `Option` of one a component may not have been handed. It is offered the keys the field keeps, those it edits with, and those `consumes_keys:` names.",

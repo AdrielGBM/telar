@@ -393,7 +393,9 @@ wire_struct!(WindowConfig {
 wire_struct!(TextInput {
     field,
     caret,
-    secret
+    secret,
+    kind,
+    multiline
 });
 wire_enum!(KeyboardConvention {
     Mac = 0,

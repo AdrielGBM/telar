@@ -11,8 +11,8 @@ use crate::UnpaintedFrame;
 /// What a box *is* and what to call it. Shared with the platform layer rather than defined here: the desktop announcing a checkbox and a document drawing one are describing the same box, and two vocabularies for that is how they came to disagree.
 pub use semantics_core::{
     Annotation, Autofill, Characters, ConsumedKeys, CurrentKind, Destination, ElementId, Focusable,
-    ForcedColors, HeadingLevel, LetterCase, Link, Modal, Role, Semantics, SurfaceKey, Toggle,
-    ToggleKind, Utterance, Value, decimal_digit,
+    ForcedColors, HeadingLevel, LetterCase, Link, Modal, Role, Semantics, SurfaceKey, TextKind,
+    Toggle, ToggleKind, Utterance, Value, decimal_digit,
 };
 
 /// One box in a frame: what it is, what it was asked for, and what to call it.
@@ -88,6 +88,7 @@ pub struct Editing {
     pub(crate) characters: Characters,
     pub(crate) autofill: Autofill,
     pub(crate) letter_case: LetterCase,
+    pub(crate) kind: TextKind,
 }
 
 impl Editing {
@@ -109,6 +110,7 @@ impl Editing {
             characters: Characters::Any,
             autofill: Autofill::Off,
             letter_case: LetterCase::AsTyped,
+            kind: TextKind::Text,
         }
     }
 
@@ -132,7 +134,7 @@ impl Editing {
         self.caret
     }
 
-    /// The field taking only `characters`, for which a document raises the keyboard that types them.
+    /// The field taking only `characters`.
     pub fn taking(mut self, characters: Characters) -> Self {
         self.characters = characters;
         self
@@ -148,6 +150,17 @@ impl Editing {
     pub fn casing(mut self, letter_case: LetterCase) -> Self {
         self.letter_case = letter_case;
         self
+    }
+
+    /// The field holding text of `kind`, for which a document raises the keyboard that types it.
+    pub fn holding(mut self, kind: TextKind) -> Self {
+        self.kind = kind;
+        self
+    }
+
+    /// The kind of text the field holds.
+    pub fn kind(&self) -> TextKind {
+        self.kind
     }
 
     /// The case the field keeps letters in.

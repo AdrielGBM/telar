@@ -114,6 +114,30 @@ fn a_secret_field_is_read_as_its_mask() {
     );
 }
 
+/// A secret field revealed is read as what it holds, and as its mask again once hidden.
+#[test]
+fn a_revealed_secret_field_is_read_as_what_it_holds() {
+    reset_layout_runtime();
+    focus::clear();
+    let shown = signal(true);
+    let tree = mounted(vec![box_item(
+        field(signal("hunter2".to_string()))
+            .secret()
+            .revealed(move || shown.get())
+            .a11y_label(|| "Password"),
+    )]);
+    assert_eq!(
+        text_value(&the(&read(&tree), Role::TextInput)),
+        Some("hunter2")
+    );
+
+    shown.set(false);
+    assert_eq!(
+        text_value(&the(&read(&tree), Role::TextInput)),
+        Some("•••••••")
+    );
+}
+
 /// The caret of the field that holds the keyboard is read with it, counted in characters, so a reader follows it through the text.
 #[test]
 fn the_focused_field_says_where_its_caret_is() {

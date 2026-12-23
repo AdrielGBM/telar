@@ -10,7 +10,7 @@ use platform_core::Event;
 use reactive_core::signal;
 use renderer_core::{Color, DrawCommand, RenderBackend, TextStyle, TextWrap};
 use telar_renderer_dom::{CanvasTextMetrics, DomRenderer};
-use ui_core::{ComponentList, Container, Input, Lines, TabKey, WindowRoot, box_item};
+use ui_core::{ComponentList, Container, EnterKey, Input, Lines, TabKey, WindowRoot, box_item};
 use wasm_bindgen::JsCast;
 use wasm_bindgen_test::{wasm_bindgen_test, wasm_bindgen_test_configure};
 
@@ -38,6 +38,7 @@ fn the_entry_stands_on_the_row_a_wrapped_area_has_its_caret_on() {
         Lines::Several {
             wrap: TextWrap::Wrap,
             tab_key: TabKey::MovesFocus,
+            enter_key: EnterKey::BreaksLine,
         },
         LayoutStyle::new(),
         style,

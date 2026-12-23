@@ -161,6 +161,7 @@ fn area(initial: &str, width: f32) -> (Input, RwSignal<String>, OwnedBuild) {
             Lines::Several {
                 wrap: TextWrap::NoWrap,
                 tab_key: TabKey::MovesFocus,
+                enter_key: EnterKey::BreaksLine,
             },
             LayoutStyle::new(),
             style,
@@ -650,6 +651,7 @@ fn rows_typed_past_the_bottom_of_the_view_scroll_it_with_them() {
                 Lines::Several {
                     wrap: TextWrap::NoWrap,
                     tab_key: TabKey::MovesFocus,
+                    enter_key: EnterKey::BreaksLine,
                 },
                 LayoutStyle::new(),
                 style,

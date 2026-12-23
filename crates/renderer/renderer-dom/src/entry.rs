@@ -14,7 +14,7 @@ use platform_core::consumed_keys::CONSUMED_KEYS_ATTRIBUTE;
 use platform_core::{
     ConsumedKeys, Delivery, Event, Ime, Key, ModifiersState, NamedKey, TextDeletion, TextSelection,
 };
-use renderer_core::{Autofill, Characters, Editing, LetterCase};
+use renderer_core::{Autofill, Editing, LetterCase, TextKind};
 use wasm_bindgen::JsCast;
 use wasm_bindgen::prelude::Closure;
 
@@ -388,11 +388,13 @@ impl TextEntry {
         crate::adopt::patch_attribute(
             &self.node,
             "inputmode",
-            match shows.map(Editing::characters) {
-                Some(Characters::Digits) => Some("numeric"),
-                Some(Characters::Any | Characters::LettersAndDigits | Characters::Hex) | None => {
-                    None
-                }
+            match shows.map(Editing::kind) {
+                Some(TextKind::Email) => Some("email"),
+                Some(TextKind::Url) => Some("url"),
+                Some(TextKind::Phone) => Some("tel"),
+                Some(TextKind::Digits) => Some("numeric"),
+                Some(TextKind::Decimal) => Some("decimal"),
+                Some(TextKind::Text | TextKind::Number) | None => None,
             },
         );
         crate::adopt::patch_attribute(
@@ -408,6 +410,9 @@ impl TextEntry {
             "autocomplete",
             Some(match shows.map(Editing::autofill) {
                 Some(Autofill::OneTimeCode) => "one-time-code",
+                Some(Autofill::Email) => "email",
+                Some(Autofill::Url) => "url",
+                Some(Autofill::Phone) => "tel",
                 Some(Autofill::Off) | None => "off",
             }),
         );

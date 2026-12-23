@@ -13,7 +13,7 @@ use crate::{ButtonProps, TextInputTokens, strings};
 use telar::focus::Step;
 use telar::{
     Container, ControlSize, FocusId, Key, ModifiersState, NamedKey, NumericValue, Scrub,
-    TextAlign, Tone, Transaction, Variant, step_factor, use_membership,
+    TextAlign, TextKind, Tone, Transaction, Variant, step_factor, use_membership,
 };
 
 /// Turns the value into the text the input shows and starts typing from, before its unit.
@@ -63,7 +63,7 @@ pub enum NumberButtons {
 
 /// A number typed in place, stepped from the keyboard, by its buttons or by dragging it: one spin button to a reader, with its reading, its range and its steps.
 ///
-/// While it does not hold the keyboard, a drag on it steps the number, across toward the end or up, a step every few pixels, ten times as far with Shift held and a tenth with Alt, measured from where the drag began so going out and back leaves the number it started at; it turns to the other direction only when that clearly leads. A click focuses it with the whole number selected, for typing over; once it holds the keyboard the pointer puts the caret and selects as in any field. What is typed is read with `parse`, its `unit` with it or without, and kept when Enter is pressed or the input is left, and Escape puts back the number it held. The arrows step it once, Page Up and Page Down ten steps, and Home and End take it to the ends of a range that has them. Its buttons step it and leave the keyboard where it was. Every step is the same, and every change goes through its [`transaction`](Self::transaction).
+/// While it does not hold the keyboard, a drag on it steps the number, across toward the end or up, a step every few pixels, ten times as far with Shift held and a tenth with Alt, measured from where the drag began so going out and back leaves the number it started at; it turns to the other direction only when that clearly leads. A click focuses it with the whole number selected, for typing over; once it holds the keyboard the pointer puts the caret and selects as in any field. What is typed is read with `parse`, its `unit` with it or without, and kept when Enter is pressed or the input is left, and Escape puts back the number it held. The arrows step it once, Page Up and Page Down ten steps, and Home and End take it to the ends of a range that has them. Its buttons step it and leave the keyboard where it was. Every step is the same, and every change goes through its [`transaction`](Self::transaction). A phone raises its keyboard of digits for it, with a decimal separator where the range's start or the step has a fraction, and its full keyboard where the range reaches below zero, since a pad of digits may have no minus.
 ///
 /// Inside a [`field`](crate::field), it is described by the field's description and errors, announced invalid while there is an error and required while the field is, and its frame is drawn in the danger tone while invalid. Inside a [`field_group`](crate::field_group), it is disabled while the group is. Inside a [`form`](crate::form), Enter takes what was typed and then submits the form.
 pub struct Props {
@@ -262,6 +262,11 @@ let parse: Parse = props.parse.clone().unwrap_or_else(|| {
 });
 let unit = props.unit.clone();
 let step = props.step.unwrap_or_else(|| worked_out_step(min, max));
+let kind = match (min < 0.0, min.fract() == 0.0 && step.fract() == 0.0) {
+    (true, _) => TextKind::Number,
+    (false, true) => TextKind::Digits,
+    (false, false) => TextKind::Decimal,
+};
 let member = FieldMember::find();
 let disabled = member.disabled(props.disabled.clone());
 let invalid = member.invalid();
@@ -532,6 +537,7 @@ captioned size:size label:caption placement:(props.label_placement) note:(props.
     input_frame size:size leading:(leading.clone()) trailing:(trailing.clone()) focus:line
             disabled:(disabled()) invalid:(invalid()) preferred_width:frame_width style:props.style
         input value:draft placeholder:"" a11y_label:(name()) font_size:(size.text_scale())em text_align:(align) focus_id:line
+                text_kind:kind
                 accent:(shared::toned(props.tone.as_ref()))
                 height:(shared::control_height(size)) grow:1 min_width:0
                 on_submit:(|| enter()) on_cancel:(|| show())

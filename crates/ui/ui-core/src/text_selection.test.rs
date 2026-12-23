@@ -1,6 +1,5 @@
-use std::cell::{Cell, RefCell};
+use std::cell::Cell;
 use std::rc::Rc;
-use std::sync::Arc;
 
 use geometry_core::Rect;
 use layout_core::{LayoutStyle, NodeId};
@@ -21,22 +20,6 @@ use crate::text::{Text, TextRun};
 use crate::window_root::WindowRoot;
 use ui_tree::ComponentList;
 
-thread_local! {
-    static COPIED: RefCell<Option<String>> = const { RefCell::new(None) };
-}
-
-/// A clipboard each test thread reads its own copy from, so tests running side by side never see each other's.
-struct ThreadClipboard;
-
-impl services_core::Clipboard for ThreadClipboard {
-    fn text(&self) -> Option<String> {
-        COPIED.with(|copied| copied.borrow().clone())
-    }
-    fn set_text(&self, text: &str) {
-        COPIED.with(|copied| *copied.borrow_mut() = Some(text.to_string()));
-    }
-}
-
 fn style() -> TextStyle {
     TextStyle::new(16.0, Color::BLACK)
 }
@@ -55,7 +38,7 @@ struct Page {
 
 impl Page {
     fn new(root: impl LayoutItem + 'static) -> Self {
-        services_core::set_clipboard(Arc::new(ThreadClipboard));
+        crate::test_support::install_thread_clipboard();
         let mut page = Self {
             tree: ComponentList::new(WindowRoot::new(box_item(root))),
         };
@@ -158,9 +141,9 @@ impl Page {
 
     /// What the primary modifier and C put on the clipboard.
     fn copied(&mut self) -> Option<String> {
-        COPIED.with(|copied| copied.borrow_mut().take());
+        crate::test_support::take_copied();
         self.chord('c');
-        COPIED.with(|copied| copied.borrow_mut().take())
+        crate::test_support::take_copied()
     }
 
     fn hold_finger(&mut self, at: (f32, f32)) {

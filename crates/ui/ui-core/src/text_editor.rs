@@ -16,7 +16,7 @@ use platform_core::{
 use reactive_core::{Binding, RwSignal, effect, signal};
 use renderer_core::{
     Autofill, Characters, Color, LetterCase, LineHeight, RectStyle, Semantics, ShapeStyle,
-    TextStyle, TextWrap,
+    TextKind, TextStyle, TextWrap,
 };
 use ui_tree::{EventResult, RenderNode};
 use unicode_segmentation::UnicodeSegmentation;
@@ -155,18 +155,32 @@ pub enum TabKey {
     Indents,
 }
 
+/// What Enter does in an [`Input`](crate::Input) of [`Lines::Several`].
+///
+/// Enter never acts while an input method composes: it is the input method's, confirming what it composed.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum EnterKey {
+    /// Enter breaks the line, as in any text box of several lines.
+    #[default]
+    BreaksLine,
+    /// Enter runs the field's [`on_submit`](crate::Input::on_submit), as a message composer sends, and Shift+Enter breaks the line. Where a finger is what a person points with ([`PointerHover::Unavailable`](platform_core::PointerHover::Unavailable)), Enter breaks the line instead, since an on-screen keyboard has no Shift+Enter, and the control beside the field submits it.
+    Submits,
+}
+
 /// How many lines an [`Input`](crate::Input) holds, which decides what Enter and the vertical arrows do and how the box is sized.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Lines {
     /// One line that never wraps: Enter submits, and a line longer than the box scrolls sideways under it.
     #[default]
     One,
-    /// Several: Enter breaks the line, the box is as tall as the rows the text is drawn in, and the scroll it sits in follows the caret.
+    /// Several: Enter does what its [`EnterKey`] says, breaking the line by default, the box is as tall as the rows the text is drawn in, and the scroll it sits in follows the caret.
     Several {
         /// Whether a line longer than the box breaks at its width, between words and inside a word too long for a row as a paragraph does ([`TextWrap::Wrap`]), or only where a `\n` breaks it, cut at the box's edge and scrolled sideways under it, as a code editor and a line-number gutter beside it expect ([`TextWrap::NoWrap`]).
         wrap: TextWrap,
         /// What Tab does in it.
         tab_key: TabKey,
+        /// What Enter does in it.
+        enter_key: EnterKey,
     },
 }
 
@@ -182,6 +196,8 @@ pub(crate) struct Shape {
     wrap: TextWrap,
     placeholder: RefCell<String>,
     mask: Cell<Option<char>>,
+    revealed: RefCell<Option<Rc<dyn Fn() -> bool>>>,
+    kind: Cell<TextKind>,
     characters: Cell<Characters>,
     max_chars: Cell<Option<usize>>,
     autofill: Cell<Autofill>,
@@ -213,6 +229,16 @@ impl Shape {
             .filter(|c| characters.takes(*c))
             .take(room)
             .collect()
+    }
+
+    /// The character drawn in place of each one typed, `None` while the text is drawn as it is: never masked, or revealed for now.
+    fn mask(&self) -> Option<char> {
+        let revealed = self
+            .revealed
+            .borrow()
+            .as_ref()
+            .is_some_and(|revealed| revealed());
+        self.mask.get().filter(|_| !revealed)
     }
 
     /// Notes `text` as the editor's own write, about to be set.
@@ -331,6 +357,8 @@ impl Editor {
             },
             placeholder: RefCell::new(String::new()),
             mask: Cell::new(None),
+            revealed: RefCell::new(None),
+            kind: Cell::new(TextKind::Text),
             characters: Cell::new(Characters::Any),
             max_chars: Cell::new(None),
             autofill: Cell::new(Autofill::Off),
@@ -502,8 +530,23 @@ impl Editor {
         self.shape.mask.set(Some(bullet));
     }
 
+    /// Draws the text as it is, unmasked, while `revealed` answers true, measuring and drawing it again each time the answer changes.
+    pub(crate) fn set_revealed(&self, revealed: impl Fn() -> bool + 'static) {
+        let revealed: Rc<dyn Fn() -> bool> = Rc::new(revealed);
+        *self.shape.revealed.borrow_mut() = Some(Rc::clone(&revealed));
+        let (shape, node) = (Rc::clone(&self.shape), self.leaf.node);
+        effect(move || {
+            revealed();
+            shape.changed(node);
+        });
+    }
+
+    pub(crate) fn set_kind(&self, kind: TextKind) {
+        self.shape.kind.set(kind);
+    }
+
     pub(crate) fn mask(&self) -> Option<char> {
-        self.shape.mask.get()
+        self.shape.mask()
     }
 
     /// The insertion point, to read and to move from outside.
@@ -542,6 +585,7 @@ impl Editor {
             .taking(self.shape.characters.get())
             .offering(self.shape.autofill.get())
             .casing(self.shape.letter_case.get())
+            .holding(self.shape.kind.get())
     }
 
     /// `text` in the rows the editor draws it in, at the width and scroll it was last laid out at.
@@ -641,6 +685,20 @@ impl Editor {
         self.shape.autofill.set(autofill);
     }
 
+    /// Whether Enter pressed with `mods` in a field of several lines runs `on_submit` rather than breaking the line.
+    fn submits_on_enter(&self, mods: &ModifiersState) -> bool {
+        let submits = matches!(
+            self.shape.lines,
+            Lines::Several {
+                enter_key: EnterKey::Submits,
+                ..
+            }
+        );
+        submits
+            && !mods.is_shift
+            && crate::pointer::pointer_hover() == platform_core::PointerHover::Available
+    }
+
     /// Whether Tab pressed with `mods` types the indent rather than moving focus.
     fn indents_on(&self, mods: &ModifiersState) -> bool {
         self.tab_key == TabKey::Indents && !mods.is_shift && !mods.is_ctrl
@@ -696,6 +754,11 @@ impl Editor {
                 self.select(0, text.len(), Affinity::Downstream);
                 return EventResult::Handled;
             }
+            Key::Char('c' | 'C' | 'x' | 'X')
+                if *mods == convention.primary() && self.mask().is_some() =>
+            {
+                return EventResult::Handled;
+            }
             Key::Char('c') | Key::Char('C') if *mods == convention.primary() => {
                 let Some(selected) = self.selected_text(&text) else {
                     return EventResult::Ignored;
@@ -727,7 +790,7 @@ impl Editor {
                 caret = replace(&mut text, caret, " ");
                 edited = true;
             }
-            Key::Named(NamedKey::Enter) if multi => {
+            Key::Named(NamedKey::Enter) if multi && !self.submits_on_enter(mods) => {
                 caret = replace(&mut text, caret, "\n");
                 edited = true;
             }
@@ -1321,6 +1384,8 @@ impl Editor {
             field: AccessId::own(self.id),
             caret: caret_rect,
             secret: self.mask().is_some(),
+            kind: self.shape.kind.get(),
+            multiline: self.shape.lines.several(),
         }));
         // Read here and nowhere else, so the caret is the only thing on the surface redrawing on the blink's account. An input method that asked for no caret, or is converting a part, gets none.
         let caret_node =
@@ -1385,7 +1450,7 @@ fn answer_line_starts(
         let style = style();
         let area = leaf.rect.get();
         let frame = shape.frame(laid_width(leaf.node, area), area.height, &style, 0.0);
-        let mask = shape.mask.get();
+        let mask = shape.mask();
         // Copied out rather than read in place: laying the text out asks for the writing direction, which may not be read while the value is borrowed.
         let text = value.get();
         let lines = Placed::new(&shape.rows, &text, &style, mask, frame).lines;
@@ -1418,7 +1483,7 @@ fn answer_readers(
 ) {
     let mask = {
         let shape = Rc::clone(shape);
-        move || shape.mask.get()
+        move || shape.mask()
     };
     focus::set_value(id, {
         let mask = mask.clone();
@@ -1702,7 +1767,7 @@ fn follow(shape: &Shape, style: &TextStyle, state: FollowState<'_>) {
         None => (text.as_str(), at, affinity),
     };
     let frame = shape.frame(width, area.height, style, 0.0);
-    let placed = Placed::new(&shape.rows, drawn, style, shape.mask.get(), frame);
+    let placed = Placed::new(&shape.rows, drawn, style, shape.mask(), frame);
     let (caret, max) = (placed.caret_rect(at, affinity), placed.max_scroll_x());
     let scroll = shape.scroll_x.peek();
     let kept = keep_in_view(scroll, caret.x, width, max);

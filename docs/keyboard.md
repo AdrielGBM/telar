@@ -377,8 +377,12 @@ handler. A test pins what a shortcut shows by putting its surface on conventions
 ## Editing text
 
 `Input` is the editor of every field, of one line or of several as its `Lines` say, so every field edits
-alike. Of `Lines::One`, Enter runs `on_submit`; of `Lines::Several`, Enter breaks the line and the vertical
-arrows move by the rows on screen. In both, Tab moves focus on and Shift+Tab back, unless the field indents
+alike. Of `Lines::One`, Enter runs `on_submit`; of `Lines::Several`, Enter breaks the line, or runs `on_submit`
+with Shift+Enter breaking it where its `EnterKey` is `Submits`, and the vertical arrows move by the rows on
+screen. A field that sends on Enter breaks the line instead where a finger is what a person points with
+(`PointerHover::Unavailable`), since an on-screen keyboard has no Shift+Enter, leaving the sending to a control
+beside it. While an input method composes, Enter is the input method's, confirming what it composed: the field
+neither sends nor breaks the line. In both, Tab moves focus on and Shift+Tab back, unless the field indents
 (below). In both, Escape runs `on_cancel` and hands the keyboard to the nearest box around the field marked
 `takes_focus`, such as the catalog's `dialog` and `drawer`, which draws no ring, so a second Escape closes the
 layer the field is in, modal or modeless alike; with no such box around it, as on a page, the keyboard is left
@@ -487,7 +491,9 @@ browser run `Mod+C`, `Mod+X` and `Mod+V` rather than handing them to the app: th
 element's selection, which is the field's, reports a cut as the deletion it makes, and hands a paste over as
 above, which is the one way a page is given the clipboard without asking for it. What the browser copies or cuts the
 element hands to the app's clipboard service too (`set_clipboard_text`), so an app reading it finds the same
-text on every target; the element of a secret field holds only its mask, and nothing is copied from it. `Mod+A`
+text on every target; the element of a secret field holds only its mask, and nothing is copied from it. On
+every target a secret field keeps `Mod+C` and `Mod+X` and does nothing with them while it is masked, so what
+was typed never reaches the clipboard; one revealed (`Input::revealed`) is copied from as any field. `Mod+A`
 is the field's, which selects all, and kept from the browser.
 
 ### Tab in a field of several lines
@@ -532,7 +538,8 @@ with the input method's cursor in bytes (`None` for no cursor), `Commit` for the
 The field tells the platform where its caret is. `ui_core::text_input()` answers for the field that holds the
 keyboard with a `TextInput`: the caret's rect in surface coordinates, placed through every scroll and transform
 above the field and through a `SurfaceFrame`'s placement for a field inside one, whether the field is secret
-(a masked `Input`), and an opaque id for the field. The runner reads it after every frame and calls
+(a masked `Input` not revealed), the kind of text it holds (`TextKind`), whether it holds several lines, and an
+opaque id for the field. The runner reads it after every frame and calls
 `Window::set_text_input` when it changes. When the id changes, it passes `None` first, so a composition is not
 carried from one field to the next. A document target reads the caret off the field's element instead
 (`Element::caret`), because there the browser decides where the element is.
@@ -540,8 +547,8 @@ carried from one field to the next. A document target reads the caret off the fi
 | Target | What happens |
 | --- | --- |
 | desktop (winit) | The input method is turned on only while a field holds the keyboard (`set_ime_allowed`), so every key stays a plain key for shortcuts anywhere else. Its candidate window opens at the caret (`set_ime_cursor_area`). A secret field asks for `ImePurpose::Password`, which Wayland passes on to the input method; X11, Windows and macOS ignore it. `WindowEvent::Ime` becomes `Event::Ime`, with the cursor held to the composition's char boundaries. |
-| Android | The same call shows the soft keyboard for a field and hides it when no field takes text. winit sends no composition events on Android, so text arrives as keys. |
-| web-dom | The hidden element the browser types into stands on the caret's line, as tall as the line and running to the field's far edge, so the browser opens the candidate window at the caret and a phone scrolls the caret into view. The entry reports `compositionupdate` and the `input` events during a composition as `Preedit` (the cursor read from the element's selection, in UTF-16 units), and `compositionend` as one `Commit`. It swallows the text some browsers insert again once a composition is over (Safari's `insertFromComposition`, a late `input`), and the key Safari reports with `keyCode` 229 for the Enter that confirms a composition. A composition belongs to the field it began in: if the keyboard moves to another field, nothing more of it is reported, and a press that ends it by moving the browser's focus reports no commit, because the field typed the text in itself. A field that takes only digits asks for a numeric keyboard (`inputmode="numeric"`), one that keeps capitals asks for them (`autocapitalize="characters"`), and one a one-time code fills lets the browser offer the code it received (`autocomplete="one-time-code"`). |
+| Android | The same call shows the soft keyboard for a field and hides it when no field takes text, after telling the activity the field's input type (the class and variation of its `TextKind`, a password's variation while it is secret, several lines for an area) and an Enter that finishes a field of one line and breaks the line of an area (`set_ime_editor_info`). The native activity the backend runs on ignores that call, so its keyboard stays the full one until the backend runs on an activity that takes it. winit sends no composition events on Android, so text arrives as keys. |
+| web-dom | The hidden element the browser types into stands on the caret's line, as tall as the line and running to the field's far edge, so the browser opens the candidate window at the caret and a phone scrolls the caret into view. The entry reports `compositionupdate` and the `input` events during a composition as `Preedit` (the cursor read from the element's selection, in UTF-16 units), and `compositionend` as one `Commit`. It swallows the text some browsers insert again once a composition is over (Safari's `insertFromComposition`, a late `input`), and the key Safari reports with `keyCode` 229 for the Enter that confirms a composition. A composition belongs to the field it began in: if the keyboard moves to another field, nothing more of it is reported, and a press that ends it by moving the browser's focus reports no commit, because the field typed the text in itself. A field asks for the keyboard of its `TextKind` (`inputmode`: `email`, `url`, `tel`, `numeric` for `Digits`, `decimal` for `Decimal`, and none for `Text` and `Number`, whose minus a pad of digits may lack), one that keeps capitals asks for them (`autocapitalize="characters"`), and its `Autofill` names what the browser may offer (`autocomplete`: `one-time-code`, `email`, `url`, `tel`). |
 | web (canvas) | No input method yet. A canvas has no editable element for a browser to compose into, so text arrives as keys only. The window seam (`Window::set_text_input`) is where a hidden element for the canvas would be placed. |
 | TUI | Nothing to do. The terminal runs the input method itself and sends the committed text as keys. The terminal draws its own composition at the terminal's cursor, which Telar keeps hidden and does not move to the caret. |
 | headless | `HeadlessWindow::text_input()` returns what the window was last told, for tests. |
@@ -560,7 +567,7 @@ composition events each browser sends and checks where the entry stands, that a 
 field as steps and one commit, that it stays with the field it began in, that what an input method writes
 straight into the entry is typed, and that the entry is an `input` or a `textarea` as the field is.
 `crates/renderer/renderer-dom/src/editor.test.rs` checks that the focused entry holds the field's text and
-selection after typing, is a password showing the mask for a secret field, asks for a numeric keyboard, capitals and a received code for a code field and for none of them otherwise, and goes by the field's name or
+selection after typing, is a password showing the mask for a secret field and a field showing its text once revealed, asks for a numeric keyboard, capitals and a received code for a code field, the keyboard of each kind of text and the suggestions of each autofill, and for none of them otherwise, and goes by the field's name or
 none. `crates/renderer/renderer-dom/src/entry_edits.test.rs` checks that each deletion a browser reports
 deletes as much as its keys and with a selection exactly the selection, that the clipboard chords are left to
 the browser while a paste reaches the field, and that a copy or a cut reaches the app's clipboard. `crates/renderer/renderer-dom/src/text_area_entry.test.rs` checks the entry stands on the row a wrapped area

@@ -192,7 +192,7 @@ fn nested_text_input(
     let input = TextInput {
         field: crate::accessibility::qualify(surface, inside.field)?,
         caret: renderer_core::transform_clip_rect(placement, inside.caret),
-        secret: inside.secret,
+        ..inside
     };
     crate::text_input::placed(node, input)
 }

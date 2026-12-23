@@ -3,6 +3,7 @@
 use std::ops::Range;
 
 use geometry_core::Rect;
+use semantics_core::TextKind;
 
 use crate::AccessId;
 
@@ -15,6 +16,10 @@ pub struct TextInput {
     pub caret: Rect,
     /// Whether what is typed is hidden, as a password is, so the input method neither shows nor learns it.
     pub secret: bool,
+    /// The kind of text it holds, for which the platform raises the keyboard that types it.
+    pub kind: TextKind,
+    /// Whether it holds several lines, so the keyboard's Enter breaks the line rather than finishing.
+    pub multiline: bool,
 }
 
 /// What an input method did to the field that holds the keyboard.

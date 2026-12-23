@@ -91,6 +91,7 @@ impl ViewGen<'_> {
                     | "focus_id"
                     | "placeholder"
                     | "secret"
+                    | "text_kind"
                     | "undrawn"
                     | "select_on_focus"
                     | "select_on_press"
@@ -210,6 +211,10 @@ impl ViewGen<'_> {
                 "the characters the field takes: an expression yielding a `Characters`",
             ),
             (
+                "text_kind",
+                "the kind of text the field holds: an expression yielding a `TextKind`",
+            ),
+            (
                 "max_chars",
                 "the most characters the field takes: an expression yielding a `usize`",
             ),
@@ -253,8 +258,16 @@ impl ViewGen<'_> {
         if el.attributes.iter().any(|a| a.key == "select_on_press") {
             tail.push_str(".select_on_press()");
         }
-        if el.attributes.iter().any(|a| a.key == "secret") {
-            tail.push_str(".secret()");
+        match el.attributes.iter().find(|a| a.key == "secret") {
+            None => {}
+            Some(attr) if attr.value.is_flag() => tail.push_str(".secret()"),
+            Some(attr) => {
+                let value = attr.value.text().trim();
+                let value = super::redundant_parens(value).unwrap_or(value);
+                let read = super::signals::substitute_reads(value, self.theme_access);
+                let revealed = self.owning(&[value], &format!("move || !({read})"));
+                tail.push_str(&format!(".secret().revealed({revealed})"));
+            }
         }
         if el.attributes.iter().any(|a| a.key == "focus_when_built") {
             tail.push_str(".focus_when_built()");

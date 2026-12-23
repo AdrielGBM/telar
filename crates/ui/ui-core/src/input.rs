@@ -5,7 +5,7 @@ use std::rc::Rc;
 use layout_core::{LayoutError, LayoutStyle, NodeId};
 use platform_core::{ConsumedKeys, Event, Key, ModifiersState};
 use reactive_core::{Binding, RwSignal, effect, untrack};
-use renderer_core::{Autofill, Characters, LetterCase, TextStyle};
+use renderer_core::{Autofill, Characters, LetterCase, TextKind, TextStyle};
 use ui_tree::{Component, EventResult, RenderNode};
 
 use crate::Handler;
@@ -59,15 +59,21 @@ impl Input {
 
     /// Draws `bullet` in place of every character, for a password or a PIN.
     ///
-    /// Rendering only — the bound signal keeps the real text, so a submit handler reads what was typed. Worth having as a property of the field rather than as a caller-side transformation: a caller that masked the *signal* would have to keep a second copy of the truth, and the caret would measure the wrong string.
+    /// Rendering only — the bound signal keeps the real text, so a submit handler reads what was typed; while masked it cannot be copied or cut out of the field. Worth having as a property of the field rather than as a caller-side transformation: a caller that masked the *signal* would have to keep a second copy of the truth, and the caret would measure the wrong string.
     pub fn masked(self, bullet: char) -> Self {
         self.editor.set_mask(bullet);
         self
     }
 
-    /// Takes only `characters`: any other typed, pasted, composed by an input method or set by a reader is left out, and a platform raises the keyboard that types them, as a document raises a numeric one for [`Characters::Digits`].
+    /// Takes only `characters`: any other typed, pasted, composed by an input method or set by a reader is left out. The keyboard a platform raises follows the field's [`text_kind`](Self::text_kind), not these.
     pub fn characters(self, characters: Characters) -> Self {
         self.editor.set_characters(characters);
+        self
+    }
+
+    /// Holds text of `kind`, for which a platform raises the keyboard that types it, as a document raises one with an `@` for [`TextKind::Email`] and the digits for [`TextKind::Digits`]: what may go in is still any character, unless [`characters`](Self::characters) says otherwise.
+    pub fn text_kind(self, kind: TextKind) -> Self {
+        self.editor.set_kind(kind);
         self
     }
 
@@ -107,12 +113,18 @@ impl Input {
         self
     }
 
+    /// Lifts a [`masked`](Self::masked) field's mask while `revealed` reads true, so the person sees what they typed, re-read as it changes; caret and selection stay where they were. A field shown so is told to the platform and a reader as any other, copied from as any other, and masked again once `revealed` reads false.
+    pub fn revealed(self, revealed: impl Fn() -> bool + 'static) -> Self {
+        self.editor.set_revealed(revealed);
+        self
+    }
+
     /// [`masked`](Self::masked) with the conventional bullet.
     pub fn secret(self) -> Self {
         self.masked('•')
     }
 
-    /// Runs when Enter is pressed while a field of [`Lines::One`] is focused (e.g. submit a form / run a search). In a field of several Enter breaks the line.
+    /// Runs when Enter is pressed while a field of [`Lines::One`] is focused (e.g. submit a form / run a search), and in a field of several whose [`EnterKey`](crate::EnterKey) submits; in any other field of several Enter breaks the line.
     pub fn on_submit(mut self, on_submit: impl Into<Handler>) -> Self {
         self.editor.on_submit = Some(on_submit.into());
         self

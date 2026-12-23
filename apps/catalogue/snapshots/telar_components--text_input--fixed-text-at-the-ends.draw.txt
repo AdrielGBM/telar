@@ -1,0 +1,47 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#ffffffff
+  element group
+    element group
+      element group
+        element group
+          element group
+            element group
+              matrix 1,0,0,1,250,273
+                text 0,1 45.23x14.28 "Website" size=11.9 family=sans-serif weight=400 color=#616680ff lang=en
+              end
+            end
+          end
+          element group
+            rect 250,295 300x32 fill=#f5f7fcff border=2 border-color=#171a2eff radius=10
+            rect 252,297 296x28 border=1 border-color=#ffffffff radius=8
+            element group
+              element group
+                element group
+                  matrix 1,0,0,1,258,303
+                    text 0,0 48x16.8 "https://" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                  end
+                end
+              end
+              element textbox
+                matrix 1,0,0,1,310,295
+                  clip 0,0 136x32
+                    text 0,8 136x16.8 "logo-refresh" size=14 family=sans-serif weight=400 color=#171a2eff line-height=1.2 wrap=none
+                    rect 82.46,8 1.5x16.8 fill=#171a2eff
+                  end
+                end
+              end
+              element group
+                element group
+                  matrix 1,0,0,1,450,303
+                    text 0,0 92.47x16.8 ".example.com" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                  end
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end

@@ -1,8 +1,9 @@
 [logic]
+use crate::shared::shown_chord;
 use crate::strings;
 use crate::{LabelPlacement, Mark};
 use telar::preview::by_role;
-use telar::{AnchorAlign, Key, NamedKey, NodeId, Role};
+use telar::{AnchorAlign, EnterKey, Key, KeySequence, NamedKey, NodeId, Role, TextKind};
 use telar_i18n::{Clock, Date, Iso, Length, Time, format_date};
 
 const WRAPPED: &str = "Ring twice and leave the parcel with the neighbor at number twelve if nobody answers; the side gate is open until six.";
@@ -13,6 +14,24 @@ const LONG_NOTE: &str = "Moved the logo into the header and tightened its spacin
 const NOTE_LIMIT: usize = 40;
 const NOTE_ERROR: &str = "Keep the note to 40 characters";
 const SHARE_LINK: &str = "files.example.com/logo";
+const PASSWORD: &str = "correct horse";
+const PASSWORD_MASK: &str = "•••••••••••••";
+
+/// Where a search of the design looks.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+enum Scope {
+    Layers,
+    Assets,
+}
+
+impl Scope {
+    fn label(self) -> &'static str {
+        match self {
+            Self::Layers => "Layers",
+            Self::Assets => "Assets",
+        }
+    }
+}
 
 fn departure_day() -> Date<Iso> {
     Date::try_new_iso(2024, 3, 15).unwrap()
@@ -48,7 +67,7 @@ fn note_error(note: &str) -> Option<String> {
 A line or a few typed in place. A reader hears its label as its name and what it holds as its value; inside a `field`, the field's description and errors describe it.
 
 [preview "Default" args(value:String::new()) matrix:[(mode size) (mode (dir locale):[(ltr en) (rtl ar)])]]
-text_input label:"Text input" placeholder:"Type here" value:value size:regular tone:accent label_placement:LabelPlacement::Above multiline:false counter:false disabled:false width:300 on_submit:(|| {})
+text_input label:"Text input" placeholder:"Type here" value:value size:regular tone:accent label_placement:LabelPlacement::Above multiline:false masked:false counter:false disabled:false width:300 on_submit:(|| {})
 
 [play]
 let input = by_role(Role::TextInput).named("Text input");
@@ -232,7 +251,7 @@ canvas.expect_focused(by_role(Role::Button).named("Cancel reply"))?;
 canvas.click_outside(field)?;
 
 [preview "Message composer" values(message:signal(String::new()), replying:signal(true)) tags:[stateful] matrix:themes]
-text_input label:"Message" label_hidden placeholder:"Message" value:message multiline rows:1 max_rows:6 width:360
+text_input label:"Message" label_hidden placeholder:"Message" value:message multiline rows:1 max_rows:6 enter_key:EnterKey::Submits on_submit:(move || message.set(String::new())) width:360
     col slot:"header"
         if replying.get()
             row align:center gap:8
@@ -247,9 +266,161 @@ let field = by_role(Role::MultilineTextInput).named("Message");
 let send = by_role(Role::Button).named("Send");
 canvas.expect_text("Replying to Dana: are we still on for Friday?")?;
 canvas.expect_disabled(send.clone(), true)?;
-canvas.type_text(field.clone(), "Yes, at noon")?;
+canvas.type_text(field.clone(), "Yes")?;
+canvas.press_with(Key::Named(NamedKey::Enter), "Shift")?;
+canvas.type_text(field.clone(), "at noon")?;
+canvas.expect_value(field.clone(), "Yes\nat noon")?;
+canvas.press(Key::Named(NamedKey::Enter))?;
+canvas.expect_value(field.clone(), "")?;
+canvas.type_text(field.clone(), "See you then")?;
 canvas.expect_disabled(send.clone(), false)?;
 canvas.click(send.clone())?;
 canvas.expect_value(field, "")?;
 canvas.click(by_role(Role::Button).named("Cancel reply"))?;
 canvas.expect_no_text("Replying to Dana: are we still on for Friday?")?;
+
+[preview "Password" args(password:String::from(PASSWORD)) tags:[stateful] snapshot:both matrix:themes]
+text_input label:"Password" value:password masked width:300
+
+[play]
+let field = by_role(Role::TextInput).named("Password");
+canvas.expect_value(field.clone(), PASSWORD_MASK)?;
+canvas.expect_no_text(PASSWORD)?;
+canvas.click(by_role(Role::Label).named("Password"))?;
+canvas.tab()?;
+canvas.expect_focused(by_role(Role::Button).named("Show password"))?;
+canvas.press(Key::Named(NamedKey::Space))?;
+canvas.expect_focused(by_role(Role::Button).named("Hide password"))?;
+canvas.expect_value(field.clone(), PASSWORD)?;
+canvas.press(Key::Named(NamedKey::Space))?;
+canvas.expect_value(field.clone(), PASSWORD_MASK)?;
+canvas.click(by_role(Role::Button).named("Show password"))?;
+canvas.expect_text(PASSWORD)?;
+canvas.expect_accessible()?;
+
+[preview "Kinds of text" matrix:themes]
+col gap:12 width:300
+    text_input label:"Email" text_kind:TextKind::Email placeholder:"name@example.com"
+    text_input label:"Website" text_kind:TextKind::Url placeholder:"example.com"
+    text_input label:"Phone" text_kind:TextKind::Phone placeholder:"+1 555 0100"
+    text_input label:"Rotation" text_kind:TextKind::Number placeholder:"0"
+
+[play]
+canvas.type_text(by_role(Role::TextInput).named("Email"), "ada@example.com")?;
+canvas.type_text(
+    by_role(Role::TextInput).named("Website"),
+    "logo.example.com",
+)?;
+canvas.type_text(by_role(Role::TextInput).named("Phone"), "+1 555 0123")?;
+canvas.type_text(by_role(Role::TextInput).named("Rotation"), "-45")?;
+canvas.expect_value(by_role(Role::TextInput).named("Email"), "ada@example.com")?;
+canvas.expect_value(by_role(Role::TextInput).named("Rotation"), "-45")?;
+canvas.expect_accessible()?;
+
+[preview "Fixed text at the ends" args(site:String::from("logo")) tags:[stateful] matrix:themes]
+text_input label:"Website" value:site width:300
+    text "https://" slot:"leading"
+    text ".example.com" slot:"trailing"
+
+[play]
+let site = by_role(Role::TextInput).named("Website");
+canvas.expect_text("https://")?;
+canvas.expect_text(".example.com")?;
+canvas.type_text(site.clone(), "-refresh")?;
+canvas.expect_value(site, "logo-refresh")?;
+canvas.expect_accessible()?;
+
+[preview "A shortcut" matrix:themes]
+text_input label:"Find layers" label_hidden placeholder:"Find layers" width:300
+    glyph slot:"leading" shape:Mark::Search
+    kbd slot:"trailing" shortcut:"Mod+K"
+
+[play]
+canvas.expect(by_role(Role::KeyboardInput).named(shown_chord(&KeySequence::from("Mod+K"))))?;
+canvas.type_text(by_role(Role::TextInput).named("Find layers"), "Logo")?;
+canvas.expect_value(by_role(Role::TextInput).named("Find layers"), "Logo")?;
+canvas.expect_accessible()?;
+
+[preview "A menu in the frame" values(scope:signal(Scope::Layers)) tags:[stateful] matrix:themes]
+text_input label:"Search" label_hidden placeholder:"Search" width:320
+    glyph slot:"leading" shape:Mark::Search
+    menu slot:"trailing" on_activate:(move |picked: Scope| scope.set(picked))
+        button slot:"trigger" label:(scope.get().label()) variant:ghost tone:ink size:small
+        item key:Scope::Layers label:"Layers"
+        item key:Scope::Assets label:"Assets"
+
+[play]
+let trigger = by_role(Role::Button).named("Layers");
+canvas.tab()?;
+canvas.expect_focused(by_role(Role::TextInput).named("Search"))?;
+canvas.tab()?;
+canvas.expect_focused(trigger.clone())?;
+canvas.click(trigger)?;
+canvas.click(by_role(Role::MenuItem).containing("Assets"))?;
+canvas.expect(by_role(Role::Button).named("Assets"))?;
+canvas.expect_accessible()?;
+
+[preview "Checking what was typed" args(name:String::from("Logo refresh")) tags:[stateful] matrix:themes]
+text_input label:"Project name" value:name width:300
+    spinner slot:"trailing" label:"Checking the name" label_hidden
+
+[play]
+canvas.expect(by_role(Role::ProgressBar).named("Checking the name"))?;
+canvas.expect_value(
+    by_role(Role::TextInput).named("Project name"),
+    "Logo refresh",
+)?;
+canvas.expect_accessible()?;
+
+[preview "A button beside it" values(email:signal(String::new()), invited:signal(Vec::<String>::new())) tags:[stateful] matrix:themes]
+col gap:8 width:360
+    row gap:8 align:end
+        text_input label:"Invite by email" text_kind:TextKind::Email value:email placeholder:"name@example.com" grow:1
+                on_submit:(move || { invited.update(|sent| sent.push(email.get())); email.set(String::new()); })
+        button label:"Invite" on_press:(move |_| { invited.update(|sent| sent.push(email.get())); email.set(String::new()); })
+    for person in invited.get()
+        text "Invited {person}"
+
+[play]
+let email = by_role(Role::TextInput).named("Invite by email");
+canvas.type_text(email.clone(), "dana@example.com")?;
+canvas.click(by_role(Role::Button).named("Invite"))?;
+canvas.expect_text("Invited dana@example.com")?;
+canvas.type_text(email.clone(), "ada@example.com")?;
+canvas.press(Key::Named(NamedKey::Enter))?;
+canvas.expect_text("Invited ada@example.com")?;
+canvas.expect_value(email, "")?;
+canvas.expect_accessible()?;
+
+[preview "Side by side in a grid" matrix:themes]
+grid cols:2 gap:12 width:320
+    text_input label:"X" text_kind:TextKind::Number value:(signal(String::from("120")))
+    text_input label:"Y" text_kind:TextKind::Number value:(signal(String::from("48")))
+    text_input label:"Width" text_kind:TextKind::Number value:(signal(String::from("1280")))
+    text_input label:"Height" text_kind:TextKind::Number value:(signal(String::from("720")))
+
+[play]
+canvas.tab()?;
+canvas.expect_focused(by_role(Role::TextInput).named("X"))?;
+canvas.tab()?;
+canvas.expect_focused(by_role(Role::TextInput).named("Y"))?;
+canvas.tab()?;
+canvas.expect_focused(by_role(Role::TextInput).named("Width"))?;
+canvas.tab()?;
+canvas.expect_focused(by_role(Role::TextInput).named("Height"))?;
+canvas.expect_accessible()?;
+
+[preview "Joined to buttons" matrix:themes]
+joined label:"Share link"
+    text_input label:"Share link" label_hidden value:(signal(String::from(SHARE_LINK))) width:240
+    button label:"Copy link" variant:outline
+    button label:"Open link" icon:Mark::External variant:outline
+
+[play]
+canvas.tab()?;
+canvas.expect_focused(by_role(Role::TextInput).named("Share link"))?;
+canvas.tab()?;
+canvas.expect_focused(by_role(Role::Button).named("Copy link"))?;
+canvas.tab()?;
+canvas.expect_focused(by_role(Role::Button).named("Open link"))?;
+canvas.expect_accessible()?;

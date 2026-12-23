@@ -60,6 +60,8 @@ impl ReportsSurface for Field {
             field: platform_core::AccessId::own(platform_core::FocusId(3)),
             caret: Rect::new(4.0, 2.0, 1.0, 16.0),
             secret: false,
+            kind: platform_core::TextKind::Text,
+            multiline: false,
         })
     }
 

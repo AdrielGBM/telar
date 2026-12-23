@@ -4,7 +4,7 @@ use unicode_properties::{GeneralCategory, UnicodeGeneralCategory};
 
 /// The characters a text field takes: any other typed, pasted, composed or assigned into it is left out.
 ///
-/// A platform raises the keyboard that types them: a document asks for a numeric one for [`Digits`](Self::Digits).
+/// It only filters: the keyboard a platform raises follows the field's [`TextKind`].
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub enum Characters {
     /// Every character a line of text takes.
@@ -48,6 +48,28 @@ pub fn decimal_digit(c: char) -> Option<u8> {
     u8::try_from(start % 10).ok()
 }
 
+/// What kind of text a field holds, for which a platform raises the keyboard that types it: one with an `@` for an address, the digits for a number.
+///
+/// It never filters what goes in, which [`Characters`] does, and offers nothing to fill the field with, which its [`Autofill`] does.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub enum TextKind {
+    /// Words: the full keyboard.
+    #[default]
+    Text,
+    /// An email address.
+    Email,
+    /// A web address.
+    Url,
+    /// A phone number: the digits and the signs dialing takes.
+    Phone,
+    /// Whole digits and nothing else: a code, a PIN, a count, a part of a date.
+    Digits,
+    /// A number at or above zero that may have a fraction: the digits and a decimal separator.
+    Decimal,
+    /// A number that may be below zero and have a fraction. A document raises the full keyboard for it, since a phone's pad of digits and a separator may have no minus.
+    Number,
+}
+
 /// What a platform may offer to fill a text field with, from what it knows.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub enum Autofill {
@@ -56,6 +78,12 @@ pub enum Autofill {
     Off,
     /// A one-time code the platform received, as one sent by text message to sign in.
     OneTimeCode,
+    /// The person's own email address.
+    Email,
+    /// A web address the person gave before, as their home page.
+    Url,
+    /// The person's own phone number.
+    Phone,
 }
 
 /// The case a text field keeps letters in: a letter typed, pasted, composed or assigned in another is turned into it before it goes in, so the field holds what it shows.

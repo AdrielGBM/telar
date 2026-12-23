@@ -54,6 +54,10 @@ pub enum Mark {
     Clock,
     /// An arrow leaving its box up and toward the end of the line: a link that leaves the application. Turns round in a right-to-left region.
     External,
+    /// An open eye: what shows what is hidden, as a password typed.
+    Eye,
+    /// An eye struck through: what hides again what was shown.
+    EyeStruck,
     /// A ring round an i: what is worth knowing.
     Info,
     /// A ring round a check: what is done, or went well.
@@ -84,6 +88,8 @@ impl Mark {
             | Self::External => SQUARE_RATIO,
             Self::Arc
             | Self::Ellipsis
+            | Self::Eye
+            | Self::EyeStruck
             | Self::Info
             | Self::Success
             | Self::Warning
@@ -208,6 +214,9 @@ const SEARCH_LENS: f32 = 0.7;
 
 /// Where a circle's edge crosses its diagonal toward the far corner, as a share of its diameter: the middle plus the radius times one over the square root of two.
 const CIRCLE_EDGE: f32 = 0.5 + std::f32::consts::FRAC_1_SQRT_2 / 2.0;
+
+/// How far above and below its middle an eye's lids are pulled, and its pupil's side, as shares of the mark's side: the lids meet at its two ends.
+const EYE_POINTS: (f32, f32) = (0.36, 0.34);
 
 /// How far an arrowhead's two strokes run back from its point, as a share of the mark's side.
 const EXTERNAL_HEAD: f32 = 0.6;
@@ -388,6 +397,8 @@ fn mark_path(shape: Mark, rect: Rect, direction: Direction) -> PathData {
                 .move_to(at((w, 0.0)))
                 .line_to(at((0.0, h)))
         }
+        (Mark::Eye, _) => eye(rect),
+        (Mark::EyeStruck, _) => eye(rect).move_to(at((0.0, 0.0))).line_to(at((w, h))),
         (Mark::Info, _) => {
             let [top, foot, dot] = INFO_POINTS.map(|y| y * h);
             ring(rect)
@@ -427,11 +438,15 @@ fn mark_path(shape: Mark, rect: Rect, direction: Direction) -> PathData {
 
 /// A circle inscribed in `rect`, from four cubic curves.
 fn ring(rect: Rect) -> PathData {
+    ring_onto(PathData::new(), rect)
+}
+
+/// `path` with the circle inscribed in `rect` added to it, from four cubic curves.
+fn ring_onto(path: PathData, rect: Rect) -> PathData {
     let (rx, ry) = (rect.width / 2.0, rect.height / 2.0);
     let (kx, ky) = (rx * CIRCLE_HANDLE, ry * CIRCLE_HANDLE);
-    let at = |x: f32, y: f32| Point::new(x, y);
-    PathData::new()
-        .move_to(at(rx * 2.0, ry))
+    let at = |x: f32, y: f32| Point::new(rect.x + x, rect.y + y);
+    path.move_to(at(rx * 2.0, ry))
         .cubic_to(
             at(rx * 2.0, ry + ky),
             at(rx + kx, ry * 2.0),
@@ -441,6 +456,23 @@ fn ring(rect: Rect) -> PathData {
         .cubic_to(at(0.0, ry - ky), at(rx - kx, 0.0), at(rx, 0.0))
         .cubic_to(at(rx + kx, 0.0), at(rx * 2.0, ry - ky), at(rx * 2.0, ry))
         .close()
+}
+
+/// An eye across the middle of `rect`: two lids meeting at its ends, and a round pupil between them.
+fn eye(rect: Rect) -> PathData {
+    let (w, h) = (rect.width, rect.height);
+    let (pull, pupil) = (EYE_POINTS.0 * h, EYE_POINTS.1 * w);
+    let at = |x: f32, y: f32| Point::new(x, y);
+    let middle = h / 2.0;
+    let lids = PathData::new()
+        .move_to(at(0.0, middle))
+        .quad_to(at(w / 2.0, middle - 2.0 * pull), at(w, middle))
+        .quad_to(at(w / 2.0, middle + 2.0 * pull), at(0.0, middle))
+        .close();
+    ring_onto(
+        lids,
+        Rect::new((w - pupil) / 2.0, middle - pupil / 2.0, pupil, pupil),
+    )
 }
 
 /// Three quarters of the circle inscribed in `rect`: from its top clockwise round to its left side.

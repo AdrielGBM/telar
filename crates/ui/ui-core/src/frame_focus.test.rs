@@ -55,6 +55,8 @@ fn input(field: u64, caret: Rect) -> TextInput {
         field: AccessId::own(FocusId(field)),
         caret,
         secret: true,
+        kind: platform_core::TextKind::Text,
+        multiline: false,
     }
 }
 

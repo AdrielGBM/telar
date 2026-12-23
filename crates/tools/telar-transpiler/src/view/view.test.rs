@@ -3203,12 +3203,12 @@ fn an_if_let_over_a_reading_binds_what_it_matched() {
 
 #[test]
 fn input_takes_its_lines_hooks_accent_and_what_a_reader_hears() {
-    let src = "[logic]\nlet text = signal(String::new());\n[view]\ninput value:text lines:(Lines::Several { wrap: TextWrap::Wrap, tab_key: TabKey::Indents }) on_key:(|_key, _modifiers| false) on_paste:hook described:($hint) invalid:($wrong) required controls:(list.get()) active_descendant:(row.get()) described_by:(note.get()) accent:(tint()) on_submit:submit\n";
+    let src = "[logic]\nlet text = signal(String::new());\n[view]\ninput value:text lines:(Lines::Several { wrap: TextWrap::Wrap, tab_key: TabKey::Indents, enter_key: EnterKey::Submits }) on_key:(|_key, _modifiers| false) on_paste:hook described:($hint) invalid:($wrong) required controls:(list.get()) active_descendant:(row.get()) described_by:(note.get()) accent:(tint()) on_submit:submit\n";
     let code = crate::transpile_source(src, "demo", None, None)
         .unwrap()
         .rust_code;
     for call in [
-        "Input::declaring(text.clone(), Lines::Several { wrap: TextWrap::Wrap, tab_key: TabKey::Indents },",
+        "Input::declaring(text.clone(), Lines::Several { wrap: TextWrap::Wrap, tab_key: TabKey::Indents, enter_key: EnterKey::Submits },",
         ".on_key(move ",
         ".maybe_on_paste(",
         ".maybe_on_submit(",
@@ -3276,8 +3276,8 @@ fn an_input_lines_written_bare_is_refused() {
 }
 
 #[test]
-fn an_input_takes_the_characters_the_cap_the_autofill_and_the_letter_case_it_names() {
-    let src = "[logic]\nlet code = signal(String::new());\n[view]\ninput value:code characters:Characters::Digits max_chars:6 autofill:(Autofill::OneTimeCode) letter_case:LetterCase::Upper\n";
+fn an_input_takes_the_characters_the_cap_the_autofill_the_letter_case_and_the_text_kind_it_names() {
+    let src = "[logic]\nlet code = signal(String::new());\n[view]\ninput value:code characters:Characters::Digits max_chars:6 autofill:(Autofill::OneTimeCode) letter_case:LetterCase::Upper text_kind:(TextKind::Digits)\n";
     let code = crate::transpile_source(src, "demo", None, None)
         .unwrap()
         .rust_code;
@@ -3285,6 +3285,26 @@ fn an_input_takes_the_characters_the_cap_the_autofill_and_the_letter_case_it_nam
     assert!(code.contains(".max_chars(6)"), "{code}");
     assert!(code.contains(".autofill(Autofill::OneTimeCode)"), "{code}");
     assert!(code.contains(".letter_case(LetterCase::Upper)"), "{code}");
+    assert!(code.contains(".text_kind(TextKind::Digits)"), "{code}");
+}
+
+#[test]
+fn an_input_is_secret_always_when_bare_and_while_an_expression_reads_true() {
+    let always = "[logic]\nlet pin = signal(String::new());\n[view]\ninput value:pin secret\n";
+    let code = crate::transpile_source(always, "demo", None, None)
+        .unwrap()
+        .rust_code;
+    assert!(code.contains(".secret()"), "{code}");
+    assert!(!code.contains(".revealed("), "{code}");
+
+    let while_hidden = "[logic]\nlet pin = signal(String::new());\nlet shown = signal(false);\n[view]\ninput value:pin secret:(!$shown)\n";
+    let code = crate::transpile_source(while_hidden, "demo", None, None)
+        .unwrap()
+        .rust_code;
+    assert!(
+        code.contains(".secret().revealed(") && code.contains("move || !(!shown.get())"),
+        "{code}"
+    );
 }
 
 #[test]

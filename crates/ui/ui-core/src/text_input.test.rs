@@ -1,7 +1,7 @@
 use layout_core::{AvailableSpace, LayoutStyle};
 use platform_core::{Event, Ime};
 use reactive_core::signal;
-use renderer_core::{Color, TextStyle};
+use renderer_core::{Color, TextKind, TextStyle};
 use ui_tree::Component;
 
 use super::*;
@@ -10,7 +10,7 @@ use crate::context::{compute_layout, reset_layout_runtime};
 use crate::input::Input;
 use crate::layout_item::LayoutItem;
 use crate::scroll_area::LayoutScrollArea;
-use crate::{Lines, TabKey, focus};
+use crate::{EnterKey, Lines, TabKey, focus};
 use renderer_core::TextWrap;
 
 fn style() -> TextStyle {
@@ -146,6 +146,7 @@ fn a_wrapped_area_reports_the_row_its_caret_is_on() {
         Lines::Several {
             wrap: TextWrap::Wrap,
             tab_key: TabKey::MovesFocus,
+            enter_key: EnterKey::BreaksLine,
         },
         LayoutStyle::new().width(60.0),
         style,
@@ -163,6 +164,44 @@ fn a_wrapped_area_reports_the_row_its_caret_is_on() {
         "the end of the text is below the first row: {caret:?}"
     );
     assert_eq!(caret.height, line);
+}
+
+/// The platform is told what kind of text the field that holds the keyboard takes, whether it is secret and whether it holds several lines, so it raises the keyboard that fits and lets its Enter break a line.
+#[test]
+fn the_platform_is_told_the_kind_of_text_and_the_lines_a_field_takes() {
+    reset_layout_runtime();
+    let input = field("").text_kind(TextKind::Phone).secret();
+    let id = input.focus_id();
+    lay_out(&input);
+    focus::request(id);
+    input.view();
+    let told = text_input().expect("focused");
+    assert_eq!(
+        (told.kind, told.secret, told.multiline),
+        (TextKind::Phone, true, false)
+    );
+}
+
+#[test]
+fn the_platform_is_told_an_area_holds_several_lines() {
+    reset_layout_runtime();
+    let area = Input::new(
+        signal(String::new()),
+        Lines::Several {
+            wrap: TextWrap::Wrap,
+            tab_key: TabKey::MovesFocus,
+            enter_key: EnterKey::Submits,
+        },
+        LayoutStyle::new().width(200.0),
+        style,
+    )
+    .unwrap();
+    let id = area.focus_id();
+    lay_out(&area);
+    focus::request(id);
+    area.view();
+    let told = text_input().expect("focused");
+    assert_eq!((told.kind, told.multiline), (TextKind::Text, true));
 }
 
 #[test]

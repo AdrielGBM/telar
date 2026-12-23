@@ -14,8 +14,8 @@ use crate::{
     KeyboardConvention, Link, LocalDate, Location, MimeType, ModifiersState, NamedKey,
     NumericValue, Opening, OutgoingDrag, PointerButton, PointerHover, PointerSource, PressCount,
     ResizeEdge, Role, ScrollDelta, SetPosition, SortDirection, SurfaceKey, SystemPreferences,
-    TextDeletion, TextInput, TextScale, TextSelection, TextWay, Toggle, Value, WindowCommand,
-    WindowConfig, WindowPosition,
+    TextDeletion, TextInput, TextKind, TextScale, TextSelection, TextWay, Toggle, Value,
+    WindowCommand, WindowConfig, WindowPosition,
 };
 
 fn round_trip<T: Wire + PartialEq + Debug>(value: T) {
@@ -418,11 +418,15 @@ fn the_field_taking_text_and_the_keyboard_convention_round_trip() {
         },
         caret: Rect::new(10.0, 20.0, 1.0, 18.0),
         secret: true,
+        kind: TextKind::Email,
+        multiline: false,
     });
     round_trip(Some(TextInput {
         field: AccessId::own(FocusId(1)),
         caret: Rect::new(0.0, 0.0, 0.0, 0.0),
         secret: false,
+        kind: TextKind::Number,
+        multiline: true,
     }));
     round_trip(None::<TextInput>);
     round_trip(KeyboardConvention::Mac);
@@ -711,6 +715,8 @@ fn the_bytes_of_every_platform_value_are_pinned_to_the_wire_version() {
                 },
                 caret: Rect::new(10.0, 20.0, 1.0, 18.0),
                 secret: true,
+                kind: TextKind::Text,
+                multiline: false,
             }),
             None,
         ],

@@ -1273,3 +1273,104 @@ fn an_untoned_field_selects_on_the_theme_s_band_and_a_toned_one_in_its_tone() {
         "{toned:?}"
     );
 }
+
+fn told_the_document(props: TextInputProps) -> (telar::TextKind, telar::Autofill) {
+    let was = telar::testing::set_element_capture(true);
+    let (mut tree, rect) = laid_out_field(props);
+    let _ = tree.commands();
+    tree.on_event(&press(
+        (rect.x + rect.width / 2.0) as f64,
+        (rect.y + rect.height / 2.0) as f64,
+    ));
+    let editing = tree
+        .commands()
+        .iter()
+        .find_map(|command| match command {
+            DrawCommand::PushElement { element } => element.editing.clone(),
+            _ => None,
+        })
+        .expect("the field holding the keyboard tells the document what it holds");
+    telar::testing::set_element_capture(was);
+    (editing.kind(), editing.autofill())
+}
+
+/// Each kind of text asks for its keyboard and lets the platform offer what fills it, except in a password, which is filled by no address book.
+#[test]
+fn a_field_asks_for_the_keyboard_and_suggestions_of_its_kind_of_text() {
+    use telar::{Autofill, TextKind};
+    let field = || TextInputProps::props().label("Contact").label_hidden(true);
+    for (kind, autofill) in [
+        (TextKind::Text, Autofill::Off),
+        (TextKind::Email, Autofill::Email),
+        (TextKind::Url, Autofill::Url),
+        (TextKind::Phone, Autofill::Phone),
+        (TextKind::Number, Autofill::Off),
+    ] {
+        assert_eq!(
+            told_the_document(field().text_kind(kind).build()),
+            (kind, autofill)
+        );
+        assert_eq!(
+            told_the_document(field().text_kind(kind).multiline(true).build()),
+            (kind, autofill)
+        );
+    }
+    assert_eq!(
+        told_the_document(field().text_kind(TextKind::Email).masked(true).build()),
+        (TextKind::Email, Autofill::Off)
+    );
+}
+
+/// A password is one line, so a masked area is refused when it is built.
+#[test]
+fn a_masked_multiline_input_is_an_error() {
+    crate::test_support::fresh_layout_runtime();
+    let built = scoped(|| {
+        text_input(
+            TextInputProps::props()
+                .label("Password")
+                .masked(true)
+                .multiline(true)
+                .build(),
+        )
+        .map(|_| ())
+    });
+    assert!(built.is_err());
+}
+
+fn sending_area(value: RwSignal<String>, sent: Rc<std::cell::Cell<u32>>) -> TextInputProps {
+    TextInputProps::props()
+        .label("Message")
+        .label_hidden(true)
+        .value(value)
+        .multiline(true)
+        .enter_key(telar::EnterKey::Submits)
+        .on_submit(move || sent.set(sent.get() + 1))
+        .build()
+}
+
+/// An area that sends sends on Enter and breaks its line on Shift+Enter; one left to break its line breaks it on Enter.
+#[test]
+fn enter_sends_an_area_that_sends_and_shift_enter_breaks_its_line() {
+    let value = signal("hi".to_string());
+    let sent = Rc::new(std::cell::Cell::new(0));
+    let (mut tree, rect) = laid_out_field(sending_area(value, sent.clone()));
+    let _ = tree.commands();
+    tree.on_event(&press(
+        (rect.x + rect.width / 2.0) as f64,
+        (rect.y + rect.height / 2.0) as f64,
+    ));
+    let enter = |modifiers| Event::KeyPressed {
+        key: Key::Named(NamedKey::Enter),
+        modifiers,
+        unmodified: None,
+        delivery: Delivery::Direct,
+    };
+    tree.on_event(&enter(ModifiersState {
+        is_shift: true,
+        ..ModifiersState::default()
+    }));
+    assert_eq!((sent.get(), value.get().as_str()), (0, "hi\n"));
+    tree.on_event(&enter(ModifiersState::default()));
+    assert_eq!((sent.get(), value.get().as_str()), (1, "hi\n"));
+}

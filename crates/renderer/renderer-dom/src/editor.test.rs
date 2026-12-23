@@ -15,11 +15,12 @@ use platform_core::{
 use platform_web::{PageNames, WebPlatform, WebPlatformConfig, WebWindow};
 use reactive_core::{RwSignal, signal};
 use renderer_core::{
-    Autofill, Characters, Color, DrawCommand, LetterCase, RenderBackend, TextStyle, TextWrap,
+    Autofill, Characters, Color, DrawCommand, LetterCase, RenderBackend, TextKind, TextStyle,
+    TextWrap,
 };
 use telar_renderer_dom::{CanvasTextMetrics, DomRenderer, ID_ATTRIBUTE};
 use ui_core::{
-    Accessible, ComponentList, Container, Input, LayoutItem, LayoutScrollArea, Lines,
+    Accessible, ComponentList, Container, EnterKey, Input, LayoutItem, LayoutScrollArea, Lines,
     ScrollViewport, TabKey, WindowRoot, box_item,
 };
 use wasm_bindgen::JsCast;
@@ -268,6 +269,7 @@ fn a_composition_after_accented_text_and_a_row_of_kana_is_underlined_under_its_l
         Lines::Several {
             wrap: TextWrap::NoWrap,
             tab_key: TabKey::MovesFocus,
+            enter_key: EnterKey::BreaksLine,
         },
         LayoutStyle::new(),
         style,
@@ -370,6 +372,7 @@ fn rows_typed_past_the_bottom_of_a_text_area_scroll_the_view_with_them() {
                 Lines::Several {
                     wrap: TextWrap::NoWrap,
                     tab_key: TabKey::MovesFocus,
+                    enter_key: EnterKey::BreaksLine,
                 },
                 LayoutStyle::new(),
                 style,
@@ -686,6 +689,7 @@ fn a_text_area_is_read_as_a_field_of_several_lines() {
         Lines::Several {
             wrap: TextWrap::NoWrap,
             tab_key: TabKey::MovesFocus,
+            enter_key: EnterKey::BreaksLine,
         },
         LayoutStyle::new(),
         style,
@@ -721,13 +725,14 @@ fn a_secret_field_is_read_as_a_password_showing_only_its_mask() {
     );
 }
 
-/// A field of digits raises a numeric keyboard, one keeping capitals raises capitals, and one a one-time code fills lets the browser offer the code it received; any other field asks for none of them.
+/// A field holding digits raises a numeric keyboard, one keeping capitals raises capitals, and one a one-time code fills lets the browser offer the code it received; any other field asks for none of them.
 #[wasm_bindgen_test]
 fn a_code_field_asks_for_its_keyboard_and_the_code_received() {
     as_a_document();
     let _page = focused_field(
         field_holding("")
             .characters(Characters::Digits)
+            .text_kind(TextKind::Digits)
             .autofill(Autofill::OneTimeCode)
             .letter_case(LetterCase::Upper),
     );
@@ -741,6 +746,50 @@ fn a_code_field_asks_for_its_keyboard_and_the_code_received() {
         entry.get_attribute("autocomplete").as_deref(),
         Some("one-time-code")
     );
+}
+
+/// Each kind of text raises the keyboard that types it, and what the platform may fill a field with is named apart from it; a field that only filters its characters raises the full keyboard.
+#[wasm_bindgen_test]
+fn each_kind_of_text_asks_for_its_keyboard_and_each_autofill_for_its_suggestions() {
+    as_a_document();
+    for (kind, keyboard) in [
+        (TextKind::Email, Some("email")),
+        (TextKind::Url, Some("url")),
+        (TextKind::Phone, Some("tel")),
+        (TextKind::Digits, Some("numeric")),
+        (TextKind::Decimal, Some("decimal")),
+        (TextKind::Number, None),
+    ] {
+        let _page = focused_field(field_holding("").text_kind(kind));
+        assert_eq!(
+            focused_entry().get_attribute("inputmode").as_deref(),
+            keyboard,
+            "{kind:?}"
+        );
+    }
+    for (autofill, offered) in [
+        (Autofill::Email, "email"),
+        (Autofill::Url, "url"),
+        (Autofill::Phone, "tel"),
+    ] {
+        let _page = focused_field(field_holding("").autofill(autofill));
+        assert_eq!(
+            focused_entry().get_attribute("autocomplete").as_deref(),
+            Some(offered)
+        );
+    }
+    let _page = focused_field(field_holding("").characters(Characters::Digits));
+    assert_eq!(focused_entry().get_attribute("inputmode"), None);
+}
+
+/// A secret field revealed is a field like any other to the document: the entry shows what it holds, which the browser then copies as from any field.
+#[wasm_bindgen_test]
+fn a_revealed_secret_field_shows_what_it_holds() {
+    as_a_document();
+    let _page = focused_field(field_holding("hunter").secret().revealed(|| true));
+    let entry = focused_entry();
+    assert_eq!(entry.get_attribute("type").as_deref(), Some("text"));
+    assert_eq!(read_back(&entry).0, "hunter");
 }
 
 #[wasm_bindgen_test]

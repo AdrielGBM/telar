@@ -8,8 +8,8 @@ use crate::{LabelPlacement, TextInputTokens, captioned};
 use std::rc::Rc;
 use telar::focus::{AccessAction, TextSelection};
 use telar::{
-    Autofill, BorderRadius, Characters, ControlSize, FocusId, LetterCase, RectStyle, Tone,
-    focus, use_membership,
+    Autofill, BorderRadius, Characters, ControlSize, FocusId, LetterCase, RectStyle, TextKind,
+    Tone, focus, use_membership,
 };
 
 /// The bullet a masked cell draws in place of what was typed.
@@ -17,7 +17,7 @@ const BULLET: char = '•';
 
 /// A one-time code or a PIN typed into a row of cells, a character to each, read as one field.
 ///
-/// It is one field underneath: typing fills the cell the caret is on and moves to the next, over what that cell held, Backspace takes away the character before the caret, the arrows walk the cells, and a paste, an input method or the platform's offer of a code it received fills them all at once; only the [`characters`](Self::characters) it takes go in, and never more than it has cells. A reader hears one text field named by its `label`, holding what was typed; on the web it asks for a numeric keyboard for digits and lets the browser offer a code received by text message.
+/// It is one field underneath: typing fills the cell the caret is on and moves to the next, over what that cell held, Backspace takes away the character before the caret, the arrows walk the cells, and a paste, an input method or the platform's offer of a code it received fills them all at once; only the [`characters`](Self::characters) it takes go in, and never more than it has cells. A reader hears one text field named by its `label`, holding what was typed; a phone raises its keyboard of digits for a code of digits and its full keyboard for any other, and the platform offers a code it received by text message.
 ///
 /// The cell the next character goes into is drawn in the accent while the field holds the keyboard, with the focus ring round it, outside its frame so the frame's color still shows, when the keyboard brought focus there. A press on a filled cell puts the caret on it, so the next character typed replaces it; a press anywhere else on the code goes to the first empty cell. Filling the last cell runs [`on_complete`](Self::on_complete) with the whole code; nothing is submitted by itself, and Enter inside a [`form`](crate::form) submits it.
 ///
@@ -218,6 +218,10 @@ let ring_corner = {
         }
     }
 };
+let kind = match props.characters {
+    Characters::Digits => TextKind::Digits,
+    Characters::Any | Characters::LettersAndDigits | Characters::Hex => TextKind::Text,
+};
 let tokens = memo(TextInputTokens::current);
 let caption = match props.label_hidden {
     true => Reactive::default(),
@@ -228,7 +232,7 @@ let caption = match props.label_hidden {
 captioned size:size label:caption placement:(props.label_placement) note:(props.label_note.clone()) note_id:note required:caption_mark
     row self:start align:center disabled:(disabled())
         input value:value lines:Lines::One a11y_label:$props.label focus_id:line undrawn absolute:fill
-                characters:(props.characters) max_chars:length overwrites_when_full letter_case:(props.letter_case) autofill:(Autofill::OneTimeCode)
+                characters:(props.characters) text_kind:kind max_chars:length overwrites_when_full letter_case:(props.letter_case) autofill:(Autofill::OneTimeCode)
                 on_submit:submit
                 described:(described()) described_by:(note.get()) invalid:(invalid()) required:(required())
         row gap:(shared::gap_sm(size)) align:center a11y:hidden

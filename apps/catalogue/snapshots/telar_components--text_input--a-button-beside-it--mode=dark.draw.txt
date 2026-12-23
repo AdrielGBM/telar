@@ -1,0 +1,55 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#1c1f29ff
+  element group
+    element group
+      element group
+        element group
+          element group
+            element group
+              element group
+                element group
+                  matrix 1,0,0,1,220,248
+                    text 0,2 81x14.28 "Invite by email" size=11.9 family=sans-serif weight=400 color=#99a1b8ff lang=en
+                  end
+                end
+              end
+              element group
+                rect 220,271 293x32 fill=#12141cff border=2 border-color=#ebedf5ff radius=10
+                rect 222,273 289x28 border=1 border-color=#1c1f29ff radius=8
+                element group
+                  element textbox
+                    matrix 1,0,0,1,232,271
+                      clip 0,0 269x32
+                        text 0,8 269x16.8 "name@example.com" size=14 family=sans-serif weight=400 color=#ebedf5b3 line-height=1.2 wrap=none
+                        rect 0,8 1.5x16.8 fill=#ebedf5ff
+                      end
+                    end
+                  end
+                end
+              end
+            end
+            element button
+              rect 521,271 59x32 fill=#7394ffff border=1.5 border-color=#00000000 radius=10
+              element group
+                matrix 1,0,0,1,533,271
+                  text 0,8 35.7x16.8 "Invite" size=14 family=sans-serif weight=400 color=#0d0f1fff wrap=none lang=en
+                end
+              end
+            end
+          end
+          element group
+            matrix 1,0,0,1,220,311
+              text 0,0 360x16.8 "Invited dana@example.com" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+            end
+          end
+          element group
+            matrix 1,0,0,1,220,335
+              text 0,0 360x16.8 "Invited ada@example.com" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+            end
+          end
+        end
+      end
+    end
+  end
+end

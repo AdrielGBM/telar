@@ -7,7 +7,7 @@ use crate::{shared, strings};
 use telar::focus::{self, Step};
 use telar::{
     Characters, ControlSize, Direction, Key, ModifiersState, NamedKey, NodeId, NumericValue,
-    decimal_digit,
+    TextKind, decimal_digit,
 };
 use telar_i18n::{Clock, HourCycle, Time, TimeField};
 
@@ -148,7 +148,7 @@ let tone = props.tone.clone();
 
 [view]
 input value:draft placeholder:placeholder a11y_label:(name()) focus_id:held
-        characters:(Characters::Digits) max_chars:DIGITS overwrites_when_full select_on_focus select_on_press
+        characters:(Characters::Digits) text_kind:(TextKind::Digits) max_chars:DIGITS overwrites_when_full select_on_focus select_on_press
         font_size:(size.text_scale())em text_align:center height:(shared::control_height(size)) width:width
         on_key:(|key, modifiers| keys(key, modifiers))
         role:spinbutton valued:(reading()) stepped:(|direction| stepped(direction)) assigned:(|value| assigned(value))

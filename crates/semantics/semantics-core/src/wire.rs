@@ -12,8 +12,8 @@ use crate::keys::{CHORDS, Members};
 use crate::{
     Autofill, Characters, ConsumedKeys, CurrentKind, Destination, Direction, ElementId, Focusable,
     ForcedColors, HasPopup, HeadingLevel, LetterCase, Link, LocaleTag, Location, Modal,
-    NumericValue, Role, RouteAddress, Semantics, SetPosition, SortDirection, SurfaceKey, Toggle,
-    Uri, UriSchemes, Utterance, Value,
+    NumericValue, Role, RouteAddress, Semantics, SetPosition, SortDirection, SurfaceKey, TextKind,
+    Toggle, Uri, UriSchemes, Utterance, Value,
 };
 
 wire_enum!(Role {
@@ -110,7 +110,19 @@ wire_enum!(Characters {
 wire_enum!(LetterCase { AsTyped = 0, Upper = 1 });
 wire_enum!(Autofill {
     Off = 0,
-    OneTimeCode = 1
+    OneTimeCode = 1,
+    Email = 2,
+    Url = 3,
+    Phone = 4
+});
+wire_enum!(TextKind {
+    Text = 0,
+    Email = 1,
+    Url = 2,
+    Phone = 3,
+    Digits = 4,
+    Decimal = 5,
+    Number = 6
 });
 wire_enum!(HasPopup {
     Menu = 0,

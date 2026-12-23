@@ -1,0 +1,46 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#1c1f29ff
+  element group
+    element group
+      element group
+        element group
+          element group
+            element group
+              matrix 1,0,0,1,250,273
+                text 0,1 74x14.28 "Project name" size=11.9 family=sans-serif weight=400 color=#99a1b8ff lang=en
+              end
+            end
+          end
+          element group
+            rect 250,295 300x32 fill=#12141cff border=1 border-color=#7e8498ff radius=10
+            element group
+              element textbox
+                matrix 1,0,0,1,262,295
+                  clip 0,0 260x32
+                    text 0,8 260x16.8 "Logo refresh" size=14 family=sans-serif weight=400 color=#ebedf5ff line-height=1.2 wrap=none
+                  end
+                end
+              end
+              element group
+                element progressbar
+                  element group
+                    matrix 1,0,0,1,0,0
+                      element drawing
+                        matrix 1,0,0,1,526,303
+                          matrix 1,0,0,1,1,1
+                            path M7,0 C10.87,0 14,3.13 14,7 C14,10.87 10.87,14 7,14 C3.13,14 0,10.87 0,7 stroke=1.5 stroke-color=#ebedf5ff
+                          end
+                        end
+                      end
+                    end
+                  end
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end

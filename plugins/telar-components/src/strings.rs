@@ -47,6 +47,7 @@ pub(crate) const GO_TO_NEXT_PAGE: &str = "go_to_next_page";
 pub(crate) const GO_TO_PREVIOUS_PAGE: &str = "go_to_previous_page";
 pub(crate) const GREEN: &str = "green";
 pub(crate) const HEX: &str = "hex";
+pub(crate) const HIDE_PASSWORD: &str = "hide_password";
 pub(crate) const HOUR: &str = "hour";
 pub(crate) const HUE: &str = "hue";
 pub(crate) const INCREASE: &str = "increase";
@@ -93,6 +94,7 @@ pub(crate) const SEARCH_COMMANDS: &str = "search_commands";
 pub(crate) const SEARCH_LIST: &str = "search_list";
 pub(crate) const SECOND: &str = "second";
 pub(crate) const SELECT: &str = "select";
+pub(crate) const SHOW_PASSWORD: &str = "show_password";
 pub(crate) const SHOW_PATH: &str = "show_path";
 pub(crate) const START_DATE: &str = "start_date";
 pub(crate) const SUCCESS: &str = "success";
@@ -547,6 +549,14 @@ static CATALOG: Catalog = Catalog {
                 (locale_tag!("ar"), Message::Plain("الرمز الست عشري")),
                 (locale_tag!("en"), Message::Plain("Hex")),
                 (locale_tag!("es"), Message::Plain("Hexadecimal")),
+            ],
+        },
+        Entry {
+            key: HIDE_PASSWORD,
+            messages: &[
+                (locale_tag!("ar"), Message::Plain("إخفاء كلمة المرور")),
+                (locale_tag!("en"), Message::Plain("Hide password")),
+                (locale_tag!("es"), Message::Plain("Ocultar contraseña")),
             ],
         },
         Entry {
@@ -1102,6 +1112,14 @@ static CATALOG: Catalog = Catalog {
                 (locale_tag!("ar"), Message::Plain("اختر")),
                 (locale_tag!("en"), Message::Plain("Select")),
                 (locale_tag!("es"), Message::Plain("Seleccionar")),
+            ],
+        },
+        Entry {
+            key: SHOW_PASSWORD,
+            messages: &[
+                (locale_tag!("ar"), Message::Plain("إظهار كلمة المرور")),
+                (locale_tag!("en"), Message::Plain("Show password")),
+                (locale_tag!("es"), Message::Plain("Mostrar contraseña")),
             ],
         },
         Entry {

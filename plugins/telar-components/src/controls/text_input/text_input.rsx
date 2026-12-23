@@ -10,8 +10,9 @@ use crate::shared;
 use crate::shared::field_member::FieldMember;
 use crate::strings;
 use telar::{
-    Binding, BoxText, ConsumedKeys, ControlSize, FocusId, Key, Lines, ModifiersState,
-    PasteAnswer, PasteRequest, SizeDimension, TabKey, TextWrap, Tone, Variant, use_membership,
+    Autofill, Binding, BoxText, ConsumedKeys, ControlSize, EnterKey, FocusId, Key, Lines,
+    ModifiersState, PasteAnswer, PasteRequest, SizeDimension, TabKey, TextKind, TextWrap, Tone,
+    Variant, use_membership,
 };
 
 /// An input's width in ems when the theme names none: room for a sentence-long value.
@@ -49,7 +50,9 @@ impl TextInputTokens {
 ///
 /// Inside a [`field`](crate::field), it is described by the field's description and errors, announced invalid while there is an error and required while the field is, with the required mark after its caption, and its frame is drawn in the danger tone while invalid; the field's texts line up with the box, and its count ends their first line. The field is then the box its call places, at the text input's width. Inside a [`field_group`](crate::field_group), it is disabled while the group is, as its own [`disabled`](Self::disabled) makes it.
 ///
-/// One line by default: the `Input` primitive in a framed box one control tall, where Enter runs [`on_submit`](Self::on_submit) and a value longer than the box scrolls sideways under it, keeping the caret in view. [`multiline`](Self::multiline) makes it several lines in the same frame, around an `Input` primitive of several lines: `rows` lines tall, growing with the rows what is typed takes up to `max_rows` and scrolling past that with the caret kept in view; Enter breaks the line, and a line longer than the box wraps onto the next row as an HTML `<textarea>` does, unless `text_wrap` says otherwise.
+/// One line by default: the `Input` primitive in a framed box one control tall, where Enter runs [`on_submit`](Self::on_submit) and a value longer than the box scrolls sideways under it, keeping the caret in view. [`multiline`](Self::multiline) makes it several lines in the same frame, around an `Input` primitive of several lines: `rows` lines tall, growing with the rows what is typed takes up to `max_rows` and scrolling past that with the caret kept in view; Enter breaks the line unless [`enter_key`](Self::enter_key) sends it, and a line longer than the box wraps onto the next row as an HTML `<textarea>` does, unless `text_wrap` says otherwise.
+///
+/// [`masked`](Self::masked) makes it a password: a dot drawn for each character, nothing of it copied or cut out, and a button at the end of the frame that shows what was typed and hides it again. [`text_kind`](Self::text_kind) says what kind of text it takes, an email address, a web address, a phone number or a number, for which a phone raises the keyboard that types it and the platform offers what it knows to fill it with.
 pub struct Props {
     /// What the field holds, a signal or a part of a value one holds ([`RwSignal::bind`](telar::RwSignal::bind)), bound both ways. `None` (the default) is a field that keeps its own text, starting empty.
     #[props(some, into, default)]
@@ -72,9 +75,18 @@ pub struct Props {
     /// How large the input is drawn: its height, padding, text, caption and counter, and the width it takes where what holds it leaves the room, as [`ControlSize`] works them out.
     #[props(default)]
     pub size: ControlSize,
-    /// Several lines rather than one: Enter breaks the line instead of submitting, and the box is `rows` lines tall. Off by default.
+    /// Several lines rather than one: Enter breaks the line instead of submitting, unless [`enter_key`](Self::enter_key) says otherwise, and the box is `rows` lines tall. Off by default.
     #[props(default)]
     pub multiline: bool,
+    /// What Enter does in a [`multiline`](Self::multiline) input: break the line (the default), or run [`on_submit`](Self::on_submit) with Shift+Enter breaking it, as a message composer sends. Where a finger is what a person points with, an on-screen keyboard has no Shift+Enter, so Enter breaks the line there and the control beside the input sends; while an input method composes, Enter is its own and does neither. An input of one line always submits on Enter.
+    #[props(default)]
+    pub enter_key: EnterKey,
+    /// Hides what is typed, a dot drawn in place of each character, for a password: what is held is never copied or cut out of the input, and a ghost button at the end of the frame, after any [`on_clear`](Self::on_clear) button, shows it and hides it again, named "Show password" or "Hide password" for what it will do and drawn as an eye, open or struck through. The button is a Tab stop after the line, and keeps the keyboard when pressed. One line only: a [`multiline`](Self::multiline) input that is masked is an error when the input is built.
+    #[props(default)]
+    pub masked: bool,
+    /// What kind of text it takes, for which a platform raises the keyboard that types it: one with an `@` for [`TextKind::Email`], one for addresses for [`TextKind::Url`], a dial pad for [`TextKind::Phone`], the digits for [`TextKind::Digits`] and [`TextKind::Decimal`], and a keyboard with a minus for [`TextKind::Number`]. An email address, a web address or a phone number also lets the platform offer the person's own to fill it with. Any character still goes in: the kind checks nothing.
+    #[props(default)]
+    pub text_kind: TextKind,
     /// How many lines tall a [`multiline`](Self::multiline) input is with nothing in it. Three by default.
     #[props(default = ROWS)]
     pub rows: u32,
@@ -108,7 +120,7 @@ pub struct Props {
     /// Fires with the whole text each time the person changes it: typing, deleting, pasting, an input method committing, a reader setting it, or the clear button.
     #[props(some, default)]
     pub on_change: Option<Handler<fn(String)>>,
-    /// Runs when Enter is pressed while an input of one line is focused. A [`multiline`](Self::multiline) input breaks the line instead. `None` (the default) inside a [`form`](crate::form) submits the form.
+    /// Runs when Enter is pressed while an input of one line is focused, or a [`multiline`](Self::multiline) one whose [`enter_key`](Self::enter_key) sends; any other multiline input breaks the line instead. `None` (the default) inside a [`form`](crate::form) submits the form.
     #[props(some, default)]
     pub on_submit: Option<Handler>,
     /// Gives the input a way to empty itself, for a query or a filter that is typed again from nothing: while it holds text, a small `button` with the Close mark named "Clear" at the end of the frame, and Escape in the input; each empties `value`, runs this, and leaves the keyboard in the line. The button is no Tab stop, since Escape does what it does from the keyboard; a reader finds it by its name and presses it. With nothing left to clear, Escape leaves the input as it would without one. `None` (the default) draws no clear button, and Escape does nothing of the input's own.
@@ -166,10 +178,11 @@ impl Placed {
     }
 }
 
-/// What the trailing slot holds: the clear button while there is text to clear, then the caller's own.
-fn trailing_with_clear(
+/// What the trailing slot holds: the clear button while there is text to clear, the button that shows a masked input's text while `shown` is passed, then the caller's own.
+fn trailing_with_own(
     trailing: Children,
     clear: Option<Handler>,
+    shown: Option<RwSignal<bool>>,
     value: Binding<String>,
     line: RwSignal<Option<FocusId>>,
 ) -> Children {
@@ -178,9 +191,40 @@ fn trailing_with_clear(
             Some(clear) => vec![cleared_by(value.clone(), clear.clone(), line)?],
             None => Vec::new(),
         };
+        if let Some(shown) = shown {
+            built.push(revealed_by(shown)?);
+        }
         built.extend(trailing.build()?);
         Ok(built)
     })
+}
+
+/// The button that shows a masked input's text and hides it again: a small ghost `button` named for what it will do, "Show password" or "Hide password", drawn as an open eye or one struck through. Its picture is redrawn in place, so the button keeps the keyboard as it changes.
+fn revealed_by(shown: RwSignal<bool>) -> Result<Box<dyn LayoutItem>, LayoutError> {
+    let eye = Children::one(move || {
+        shared::glyph(
+            shared::GlyphProps::props()
+                .shape(Reactive::of(move || match shown.get() {
+                    true => shared::Mark::EyeStruck,
+                    false => shared::Mark::Eye,
+                }))
+                .size(ControlSize::Small)
+                .build(),
+        )
+    });
+    crate::button(
+        ButtonProps::props()
+            .label(Reactive::of(move || match shown.get() {
+                true => strings::text(strings::HIDE_PASSWORD),
+                false => strings::text(strings::SHOW_PASSWORD),
+            }))
+            .icon(shared::Picture::drawn(eye))
+            .size(ControlSize::Small)
+            .variant(Variant::Ghost)
+            .tone(Tone::Ink)
+            .on_press(move |_| shown.update(|shown| *shown = !*shown))
+            .build(),
+    )
 }
 
 /// The clear button, shown while `value` holds text: a small ghost `button` with the Close mark, named "Clear", which runs `clear` and hands the keyboard back to the line typed into, as Escape in the input does. A part of the input ([`ControlPartContext`]) rather than a Tab stop, since Escape does from the keyboard what it does.
@@ -295,6 +339,11 @@ if let Some(max_rows) = props.max_rows.filter(|max_rows| *max_rows < props.rows)
         props.rows
     )));
 }
+if props.masked && props.multiline {
+    return Err(LayoutError::Engine(String::from(
+        "text_input: a masked input is one line, and this one is multiline",
+    )));
+}
 let size = props.size;
 let label_note: RwSignal<Option<telar::NodeId>> = signal(None);
 let multiline = props.multiline;
@@ -305,8 +354,17 @@ let lines = match multiline {
     true => Lines::Several {
         wrap: props.text_wrap,
         tab_key: TabKey::MovesFocus,
+        enter_key: props.enter_key,
     },
 };
+let kind = props.text_kind;
+let autofill = match (props.masked, kind) {
+    (false, TextKind::Email) => Autofill::Email,
+    (false, TextKind::Url) => Autofill::Url,
+    (false, TextKind::Phone) => Autofill::Phone,
+    _ => Autofill::Off,
+};
+let shown = signal(false);
 let value: Binding<String> = props
     .value
     .clone()
@@ -335,11 +393,17 @@ let clear = props.on_clear.clone().map(|on_clear| {
     })
 });
 let leads = props.leading.is_handed();
-let trails = props.trailing.is_handed() || clear.is_some();
+let trails = props.trailing.is_handed() || clear.is_some() || props.masked;
 let slotted = leads || trails;
 let leading = FieldMember::slot(&props.leading);
 let trailing = FieldMember::slot(&match trails {
-    true => trailing_with_clear(props.trailing.clone(), clear.clone(), value.clone(), line),
+    true => trailing_with_own(
+        props.trailing.clone(),
+        clear.clone(),
+        props.masked.then_some(shown),
+        value.clone(),
+        line,
+    ),
     false => Children::default(),
 });
 let header = FieldMember::slot(&props.header);
@@ -374,7 +438,7 @@ let count = {
         });
     }
 }
-let submit = match multiline {
+let submit = match multiline && props.enter_key == EnterKey::BreaksLine {
     true => None,
     false => props.on_submit.clone().or_else(|| {
         use_membership::<FormContext>().map(|form| Handler::from(move || form.submit()))
@@ -440,17 +504,30 @@ input_frame size:size leading:(leading.clone()) trailing:(trailing.clone()) head
             input value:value lines:lines placeholder:(hint()) a11y_label:(name())
                     font_size:(size.text_scale())em accent:(marked()) min_height:(rows as f32 * $lines_text.line)
                     focus_id:line track_text:lines_text
+                    on_submit:submit text_kind:kind autofill:autofill
                     on_key:(keys.clone().map(|hook| move |key: &Key, modifiers: ModifiersState| hook(key, modifiers)))
                     consumes_keys:(props.consumes_keys)
                     on_paste:(props.on_paste.clone().map(|hook| move |request: PasteRequest<'_>| hook(request)))
                     described:(described()) described_by:(label_note.get()) invalid:(invalid()) required:(required())
                     active_descendant:(props.active_descendant.as_ref().and_then(|read| read()))
                     controls:(props.controls.as_ref().and_then(|read| read()))
+    else if props.masked
+        input value:value lines:lines placeholder:(hint()) a11y_label:(name())
+                font_size:(size.text_scale())em accent:(marked()) focus_id:line
+                height:(shared::control_height(size)) grow:1 min_width:0
+                on_submit:submit text_kind:kind autofill:autofill secret:(!$shown)
+                on_key:(keys.clone().map(|hook| move |key: &Key, modifiers: ModifiersState| hook(key, modifiers)))
+                consumes_keys:(props.consumes_keys)
+                on_paste:(props.on_paste.clone().map(|hook| move |request: PasteRequest<'_>| hook(request)))
+                described:(described()) described_by:(label_note.get()) invalid:(invalid()) required:(required())
+                active_descendant:(props.active_descendant.as_ref().and_then(|read| read()))
+                controls:(props.controls.as_ref().and_then(|read| read()))
     else
         input value:value lines:lines placeholder:(hint()) a11y_label:(name())
                 font_size:(size.text_scale())em accent:(marked()) focus_id:line
                 height:(shared::control_height(size)) grow:(if slotted { 1.0 } else { 0.0 }) min_width:(floor(slotted))
                 on_submit:submit
+                text_kind:kind autofill:autofill
                 on_key:(keys.clone().map(|hook| move |key: &Key, modifiers: ModifiersState| hook(key, modifiers)))
                 consumes_keys:(props.consumes_keys)
                 on_paste:(props.on_paste.clone().map(|hook| move |request: PasteRequest<'_>| hook(request)))

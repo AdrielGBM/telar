@@ -10,7 +10,9 @@ use platform_core::Event;
 use reactive_core::signal;
 use renderer_core::{Color, RenderBackend, TextMetrics, TextStyle, TextWrap};
 use telar_renderer_dom::{CanvasTextMetrics, DomRenderer, ID_ATTRIBUTE};
-use ui_core::{ComponentList, Container, Input, LayoutItem, Lines, TabKey, WindowRoot, box_item};
+use ui_core::{
+    ComponentList, Container, EnterKey, Input, LayoutItem, Lines, TabKey, WindowRoot, box_item,
+};
 use wasm_bindgen::JsCast;
 use wasm_bindgen_test::{wasm_bindgen_test, wasm_bindgen_test_configure};
 
@@ -67,6 +69,7 @@ fn the_browser_breaks_a_wrapped_text_area_where_its_caret_does() {
         Lines::Several {
             wrap: TextWrap::Wrap,
             tab_key: TabKey::MovesFocus,
+            enter_key: EnterKey::BreaksLine,
         },
         LayoutStyle::new(),
         style,
