@@ -27,6 +27,9 @@ telar::library_previews!();
 #[path = "layout/accordion/accordion.test.rs"]
 mod accordion_test;
 #[cfg(test)]
+#[path = "display/avatar/avatar.test.rs"]
+mod avatar_test;
+#[cfg(test)]
 #[path = "controls/button/button.test.rs"]
 mod button_test;
 #[cfg(test)]
@@ -241,6 +244,8 @@ pub use controls::text_input::text_input::{
 pub use controls::time_input::time_input::{TimeInputProps, time_input};
 pub use controls::toggle_group::toggle_group::{ToggleGroupProps, toggle_group};
 pub use controls::toggle_group::toggle_item::{ToggleItemProps, toggle_item};
+pub use display::avatar::avatar::{AvatarProps, AvatarTokens, avatar};
+pub use display::avatar::avatar_group::{AvatarGroupProps, avatar_group};
 pub use display::kbd::kbd::{KbdCaps, KbdProps, KbdTokens, kbd};
 pub use display::table::content::{
     CellAlign, CellProps, Cells, CellsSink, ColumnWidth, LoopBranch, LoopBranchPart, LoopPart,

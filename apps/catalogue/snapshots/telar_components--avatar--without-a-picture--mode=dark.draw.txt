@@ -1,0 +1,50 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#1c1f29ff
+  element group
+    element group
+      element group
+        element group
+          element drawing
+            element group
+              clip 344,284 32x32 radius=16
+                rect 344,284 32x32 fill=#a74639ff radius=16
+                element group
+                  matrix 1,0,0,1,352,284
+                    text 0,8 16.81x15.36 "TR" size=12.8 family=sans-serif weight=600 color=#ebedf5ff wrap=none lang=en
+                  end
+                end
+              end
+            end
+          end
+          element drawing
+            element group
+              clip 384,284 32x32 radius=16
+                rect 384,284 32x32 fill=#607300ff radius=16
+                element group
+                  matrix 1,0,0,1,392,284
+                    text 0,8 16.78x15.36 "LH" size=12.8 family=sans-serif weight=600 color=#ebedf5ff wrap=none lang=en
+                  end
+                end
+              end
+            end
+          end
+          element drawing
+            element group
+              clip 424,284 32x32 radius=16
+                rect 424,284 32x32 fill=#866300ff radius=16
+                element group
+                  element drawing
+                    matrix 1,0,0,1,432,292
+                      path M13.33,13.33 C14.07,13.33 14.67,12.74 14.67,12 L14.67,5.33 C14.67,4.6 14.07,4 13.33,4 L8.07,4 C7.61,4 7.19,3.78 6.94,3.4 L6.4,2.6 C6.15,2.23 5.74,2 5.29,2 L2.67,2 C1.93,2 1.33,2.6 1.33,3.33 L1.33,12 C1.33,12.74 1.93,13.33 2.67,13.33 Z stroke=1.33 stroke-color=#ebedf5ff cap=round join=round
+                    end
+                  end
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end

@@ -1,0 +1,22 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#ffffffff
+  element group
+    element group
+      element group
+        element drawing
+          element group
+            clip 384,284 32x32 radius=16
+              rect 384,284 32x32 fill=#9d5300ff radius=16
+              element group
+                matrix 1,0,0,1,392,284
+                  text 0,8 16x15.36 "JP" size=12.8 family=sans-serif weight=600 color=#ffffffff wrap=none lang=en
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end

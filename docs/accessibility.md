@@ -107,6 +107,13 @@ icon name:"lucide:x"                         // decoration
 icon name:"lucide:x" a11y_label:"Remove"     // "Remove, image"
 ```
 
+`telar-components`' `avatar` is a picture named by its required `label`, whether it shows the picture, the
+initials or an icon in their place: the initials are not read, so "Ada Lovelace" is heard once, never "AL" beside
+it. Its `indicator` is a colored dot that says nothing to a reader by itself, so its words join the name:
+`avatar label:"Ada Lovelace" indicator:"Online"` is "Ada Lovelace, Online, image". Set in a `trigger` it is a
+button by that name instead. An `avatar_group` is named by its `label` and read as its avatars in turn, then the
+count of those it leaves out as "3 more", never "+3".
+
 From Rust, a component that draws artwork only to decorate unless its caller names it marks its root
 `.a11y_decorative()`, as `icon` does: hidden from assistive technology while it goes by no name, a picture once
 `.a11y_label(…)` gives it one. Artwork that only decorates whatever its caller says is `.a11y_hidden()`.

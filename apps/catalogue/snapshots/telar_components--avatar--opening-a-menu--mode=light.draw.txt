@@ -1,0 +1,112 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#ffffffff
+  element group
+    element group
+      element group
+        element group
+          element group
+            element button
+              element group
+                clip 384,284 32x32 radius=16
+                  rect 384,284 32x32 fill=#00806cff radius=16
+                  element group
+                    element drawing
+                      matrix 1,0,0,1,384,284
+                        clip 0,0 32x32
+                          image 0,0 32x32 source=64x64
+                        end
+                      end
+                    end
+                  end
+                end
+              end
+              element group
+                rect 384,284 32x32 fill=#0000000a radius=16
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end
+element group
+  element group
+    element group
+      element group
+      end
+      element group
+        element group
+          element group
+            matrix 1,0,0,1,384,324
+              rect 0,0 182x125 fill=#ffffffff border=1 border-color=#dbdeedff radius=12
+              element group
+                element group
+                  element group
+                    element menu
+                      clip 4,4 174x117
+                        matrix 1,0,0,1,4,4
+                          element group
+                            element menuitem
+                              element group
+                              end
+                              element group
+                              end
+                              element group
+                                matrix 1,0,0,1,8,0
+                                  text 0,10 158x16.8 "Profile" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                                end
+                              end
+                            end
+                            element menuitem
+                              element group
+                              end
+                              element group
+                              end
+                              element group
+                                matrix 1,0,0,1,8,36
+                                  text 0,10 158x16.8 "Preferences" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                                end
+                              end
+                            end
+                            element group
+                              element separator
+                                rect 6,76 162x1 fill=#dbdeedff
+                              end
+                            end
+                            element menuitem
+                              element group
+                              end
+                              element group
+                              end
+                              element group
+                                matrix 1,0,0,1,8,81
+                                  text 0,10 158x16.8 "Sign out" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                                end
+                              end
+                            end
+                          end
+                        end
+                      end
+                      rect 4,4 174x117 border=2 border-color=#171a2eff
+                      rect 6,6 170x113 border=1 border-color=#ffffffff
+                    end
+                    element group
+                    end
+                    element group
+                    end
+                  end
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+    element group
+      element group
+      end
+    end
+  end
+end

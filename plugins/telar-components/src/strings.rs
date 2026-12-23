@@ -54,6 +54,7 @@ pub(crate) const MAXIMIZE: &str = "maximize";
 pub(crate) const MINIMIZE: &str = "minimize";
 pub(crate) const MINUTE: &str = "minute";
 pub(crate) const MONTH: &str = "month";
+pub(crate) const MORE: &str = "more";
 pub(crate) const NEXT_MONTH: &str = "next_month";
 pub(crate) const NEXT_YEAR: &str = "next_year";
 pub(crate) const NEXT_YEARS: &str = "next_years";
@@ -94,6 +95,7 @@ pub(crate) const TOO_LONG: &str = "too_long";
 pub(crate) const WARNING: &str = "warning";
 pub(crate) const WEEK: &str = "week";
 pub(crate) const WINDOW: &str = "window";
+pub(crate) const WITH_INDICATOR: &str = "with_indicator";
 pub(crate) const YEAR: &str = "year";
 
 static CATALOG: Catalog = Catalog {
@@ -619,6 +621,23 @@ static CATALOG: Catalog = Catalog {
             ],
         },
         Entry {
+            key: MORE,
+            messages: &[
+                (
+                    locale_tag!("ar"),
+                    Message::Format(&[Part::Lit("المزيد: "), Part::Arg("count")]),
+                ),
+                (
+                    locale_tag!("en"),
+                    Message::Format(&[Part::Arg("count"), Part::Lit(" more")]),
+                ),
+                (
+                    locale_tag!("es"),
+                    Message::Format(&[Part::Arg("count"), Part::Lit(" más")]),
+                ),
+            ],
+        },
+        Entry {
             key: NEXT_MONTH,
             messages: &[
                 (locale_tag!("ar"), Message::Plain("الشهر التالي")),
@@ -1133,6 +1152,23 @@ static CATALOG: Catalog = Catalog {
                 (locale_tag!("ar"), Message::Plain("النافذة")),
                 (locale_tag!("en"), Message::Plain("Window")),
                 (locale_tag!("es"), Message::Plain("Ventana")),
+            ],
+        },
+        Entry {
+            key: WITH_INDICATOR,
+            messages: &[
+                (
+                    locale_tag!("ar"),
+                    Message::Format(&[Part::Arg("name"), Part::Lit("، "), Part::Arg("indicator")]),
+                ),
+                (
+                    locale_tag!("en"),
+                    Message::Format(&[Part::Arg("name"), Part::Lit(", "), Part::Arg("indicator")]),
+                ),
+                (
+                    locale_tag!("es"),
+                    Message::Format(&[Part::Arg("name"), Part::Lit(", "), Part::Arg("indicator")]),
+                ),
             ],
         },
         Entry {

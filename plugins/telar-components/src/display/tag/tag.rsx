@@ -70,15 +70,6 @@ pub struct Props {
     #[props(some, default)]
     pub style: Option<SurfaceAmendment>,
 }
-/// The corner a tag paints: `corner` as a caller's class amends it, a pill's included.
-fn painted_radius(corner: f32, style: &Option<SurfaceAmendment>) -> f32 {
-    amend_surface(
-        RectStyle::default().with_radius(BorderRadius::all(corner)),
-        style,
-    )
-    .radius
-    .top_left
-}
 
 /// How tall the tag's body stands at `size`: half a control and a spacing unit, so a tag moves half as far between sizes as a control does, and never below the smallest pointer target where it is `pressable`, a filter or in a trigger.
 pub(crate) fn body_height(size: ControlSize, pressable: bool) -> f32 {
@@ -131,7 +122,7 @@ let corner = {
 let own_frame = {
     let (style, corner) = (props.style.clone(), corner.clone());
     FramedContext::new(
-        move || painted_radius(corner(), &style),
+        move || shared::painted_corner(corner(), &style),
         move |height| (body_height(size, pressable).max(height) - height) / 2.0,
     )
 };

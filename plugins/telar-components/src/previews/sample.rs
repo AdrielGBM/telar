@@ -24,6 +24,49 @@ pub(crate) fn sunset() -> Arc<ImageData> {
     Arc::new(ImageData::new(pixels, width, height).expect("the loop writes every pixel"))
 }
 
+/// A head and shoulders on a backdrop, worked out rather than loaded, in one of a few looks picked by `look`, so the avatars of a group differ.
+pub(crate) fn portrait(look: usize) -> Arc<ImageData> {
+    const LOOKS: [([f32; 3], [f32; 3], [f32; 3]); 3] = [
+        (
+            [140.0, 180.0, 220.0],
+            [224.0, 182.0, 150.0],
+            [70.0, 50.0, 40.0],
+        ),
+        (
+            [214.0, 170.0, 120.0],
+            [150.0, 104.0, 78.0],
+            [30.0, 28.0, 32.0],
+        ),
+        (
+            [150.0, 200.0, 160.0],
+            [240.0, 205.0, 180.0],
+            [190.0, 120.0, 60.0],
+        ),
+    ];
+    let (backdrop, skin, hair) = LOOKS[look % LOOKS.len()];
+    let side = 64u32;
+    let mut pixels = Vec::with_capacity((side * side * 4) as usize);
+    for y in 0..side {
+        for x in 0..side {
+            let (x, y) = (x as f32, y as f32);
+            let head = ((x - 32.0) / 13.0).powi(2) + ((y - 27.0) / 15.0).powi(2) < 1.0;
+            let hair_line = head && y < 20.0;
+            let shoulders = ((x - 32.0) / 26.0).powi(2) + ((y - 66.0) / 20.0).powi(2) < 1.0;
+            let [r, g, b] = if hair_line {
+                hair
+            } else if head {
+                skin
+            } else if shoulders {
+                hair.map(|channel| channel * 0.6 + 40.0)
+            } else {
+                backdrop
+            };
+            pixels.extend([r as u8, g as u8, b as u8, 255]);
+        }
+    }
+    Arc::new(ImageData::new(pixels, side, side).expect("the loop writes every pixel"))
+}
+
 /// That the nodes `query` matches are named `names`, in reading order: the order a reader meets a list in after it was rearranged.
 pub(crate) fn expect_names(canvas: &mut Play, query: &Query, names: &[&str]) -> PlayResult {
     let read: Vec<String> = canvas

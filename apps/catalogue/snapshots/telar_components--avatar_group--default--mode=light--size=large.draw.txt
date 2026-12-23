@@ -1,0 +1,65 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#ffffffff
+  element group
+    element group
+      element group
+        element group
+          element drawing
+            element group
+              clip 350,280 40x40 radius=20
+                rect 350,280 40x40 fill=#00806cff radius=20
+                element group
+                  element drawing
+                    matrix 1,0,0,1,350,280
+                      clip 0,0 40x40
+                        image 0,0 40x40 source=64x64
+                      end
+                    end
+                  end
+                end
+              end
+            end
+            element group
+              rect 350,280 40x40 border=1.5 border-color=#ffffffff radius=20
+            end
+          end
+          element drawing
+            element group
+              clip 380,280 40x40 radius=20
+                rect 380,280 40x40 fill=#a74639ff radius=20
+                element group
+                  matrix 1,0,0,1,390,280
+                    text 0,11 21x19.2 "TR" size=16 family=sans-serif weight=600 color=#ffffffff wrap=none lang=en
+                  end
+                end
+              end
+            end
+            element group
+              rect 380,280 40x40 border=1.5 border-color=#ffffffff radius=20
+            end
+          end
+          element drawing
+            element group
+              clip 410,280 40x40 radius=20
+                rect 410,280 40x40 fill=#607300ff radius=20
+                element group
+                  element drawing
+                    matrix 1,0,0,1,410,280
+                      clip 0,0 40x40
+                        image 0,0 40x40 source=64x64
+                      end
+                    end
+                  end
+                end
+              end
+            end
+            element group
+              rect 410,280 40x40 border=1.5 border-color=#ffffffff radius=20
+            end
+          end
+        end
+      end
+    end
+  end
+end
