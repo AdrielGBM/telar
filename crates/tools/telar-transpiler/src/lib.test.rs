@@ -86,7 +86,7 @@ fn a_part_takes_several_classes_in_parens() {
     .rust_code;
     assert!(
         code.contains(
-            ".style(std::rc::Rc::new(move |__s: RectStyle| __s.with_stroke(Stroke::new(Color::rgba(0.0 / 255.0, 0.0 / 255.0, 0.0 / 255.0, 255.0 / 255.0), 1.0)))).header_style(std::rc::Rc::new(move |__s: RectStyle| __s.with_stroke(Stroke::new(Color::rgba(0.0 / 255.0, 0.0 / 255.0, 0.0 / 255.0, 255.0 / 255.0), 1.0)).with_radius(BorderRadius::all(0.0))))"
+            ".style(std::rc::Rc::new(move |__s: RectStyle| __s.with_border(Border::uniform(Color::rgba(0.0 / 255.0, 0.0 / 255.0, 0.0 / 255.0, 255.0 / 255.0), 1.0)))).header_style(std::rc::Rc::new(move |__s: RectStyle| __s.with_border(Border::uniform(Color::rgba(0.0 / 255.0, 0.0 / 255.0, 0.0 / 255.0, 255.0 / 255.0), 1.0)).with_radius(BorderRadius::all(0.0))))"
         ),
         "{code}"
     );
@@ -2183,7 +2183,7 @@ fn a_component_class_stroke_width_is_emitted_as_written() {
     .rust_code;
     assert!(
         code.contains(", hairline()))"),
-        "the width reaches `Stroke::new`:\n{code}"
+        "the width reaches `Border::uniform`:\n{code}"
     );
 }
 

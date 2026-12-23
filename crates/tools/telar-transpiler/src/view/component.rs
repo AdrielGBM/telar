@@ -359,7 +359,7 @@ impl ViewGen<'_> {
             };
             let _ = write!(
                 chain,
-                ".with_stroke(Stroke::new({}, {width}))",
+                ".with_border(Border::uniform({}, {width}))",
                 self.color_expr(stroke, None),
             );
         }
