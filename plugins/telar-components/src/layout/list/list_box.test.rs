@@ -1861,27 +1861,20 @@ fn an_action_s_hint_shows_while_the_grid_s_cursor_rests_on_it() {
     assert!(!shows(&mounted), "the cursor moving on hides it");
 }
 
-/// Why a list whose row's action holds `held` in one box is refused as the row builds.
-fn refused_in_one_box(held: [Control; 2]) -> String {
-    let boxed: Rows<String> = telar::markup(move |rows| {
-        let action = telar::Children::one(move || {
-            let held = held
-                .iter()
-                .map(|control| control.build())
-                .collect::<Result<Vec<_>, _>>()?;
-            Ok(box_item(Container::new(LayoutStyle::row(), held)?))
-        });
+/// Why a list whose row's action holds what `action` builds is refused as the row builds.
+fn refused_in_an_action(action: telar::Children) -> String {
+    let rows: Rows<String> = telar::markup(move |rows| {
         let row = ItemProps::props()
             .key("brushes".to_string())
             .label("Brushes")
-            .action(action)
+            .action(action.clone())
             .build();
         MarkupCall::call(rows, row, item)
     });
     let refused = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
         crate::test_support::fresh_layout_runtime();
         let _tree = telar::testing::scoped(|| {
-            let built = list(ListProps::props().children(boxed).label("Kit").build());
+            let built = list(ListProps::props().children(rows).label("Kit").build());
             built.map(|built| {
                 lay_out(built.layout_node(), 240.0, 200.0);
                 relayout_if_dirty();
@@ -1892,6 +1885,17 @@ fn refused_in_one_box(held: [Control; 2]) -> String {
         Err(panic) => panic.downcast_ref::<String>().cloned().unwrap_or_default(),
         Ok(()) => String::new(),
     }
+}
+
+/// Why a list whose row's action holds `held` in one box is refused as the row builds.
+fn refused_in_one_box(held: [Control; 2]) -> String {
+    refused_in_an_action(telar::Children::one(move || {
+        let held = held
+            .iter()
+            .map(|control| control.build())
+            .collect::<Result<Vec<_>, _>>()?;
+        Ok(box_item(Container::new(LayoutStyle::row(), held)?))
+    }))
 }
 
 /// Two controls written in one box of an action are refused as the row builds, as is a control the grid presses beside one that keeps the keyboard, the error naming the fix: each control is a cell of its own.
@@ -1910,6 +1914,18 @@ fn two_controls_in_one_box_of_an_action_are_refused() {
     assert!(
         mixed.contains("one that keeps the keyboard") && mixed.contains(fix),
         "{mixed}"
+    );
+}
+
+/// A calendar written in a row's action is refused as the row builds, with an error of its own saying it does not fit in a row and naming what does.
+#[test]
+fn a_calendar_in_an_action_is_refused_as_not_fitting_in_a_row() {
+    let refused = refused_in_an_action(telar::Children::one(|| {
+        crate::date_picker(crate::DatePickerProps::props().label("Due Brushes").build())
+    }));
+    assert!(
+        refused.contains("does not fit in a row") && refused.contains("`date_input`"),
+        "{refused}"
     );
 }
 

@@ -826,7 +826,8 @@ first. Tab walks the cell's controls in place and goes on past the last to whate
 before the first comes back to the grid, so nothing traps the keyboard there; outside, those controls are no Tab
 stops (`tabindex="-1"` in a document). A row rebuilt or taken away while its cell has the keyboard leaves the
 keyboard with the grid, its cursor on the row that took that one's place. One box of an action holding a control
-the grid presses beside one that keeps the keyboard is refused as the row builds, as two pressed controls are.
+the grid presses beside one that keeps the keyboard is refused as the row builds, as two pressed controls are, and
+so is a `date_picker`, a whole calendar, which does not fit in a row: a `date_input` does.
 
 A toolbar walks its items with a cursor the same way, and a hint around an item shows while that cursor rests on it,
 as in a grid; the cursor moving on hides a hint the pointer raised on another item, as focus moving does.

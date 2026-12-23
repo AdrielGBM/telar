@@ -10,13 +10,17 @@ use crate::controls::date_picker::days::{
 };
 use crate::forms::field::context::MissingValue;
 use crate::shared::field_member::FieldMember;
+use crate::shared::row_cells::ActionCellContext;
 
 use crate::{Mark, shared, strings};
-use telar::{Binding, ControlSize, GridStep, NodeId, RovingGroup};
+use telar::{Binding, ControlSize, GridStep, LayoutError, NodeId, RovingGroup, use_membership};
 use telar_i18n::{Calendar, CalendarAlgorithm, Date, DateStep, Iso};
 
 /// How far past the width a month takes the days of a picker given more room grow, before what is left goes either side of it.
 const GROWTH: f32 = 1.5;
+
+/// Why a date picker written in a row's `action` is refused.
+const NO_ROOM_IN_A_ROW: &str = "a `date_picker` is a whole calendar, a title, the buttons that turn its months and a grid of days, and a calendar does not fit in a row's `action`: write a `date_input` there, or a button that opens a `popover` holding the calendar";
 
 /// A date picker: the days of a month laid out in weeks, walked with the arrows and picked with a press, Enter or Space, a day at a time or a range of them. High-level sugar; lives in `telar-components`, not the kernel, so an app can drop it or ship its own.
 ///
@@ -26,7 +30,7 @@ const GROWTH: f32 = 1.5;
 ///
 /// A reader hears each month as a grid named by the month and year, each day by its full date, the day picked as selected, today as the current date, and a day out of reach as unavailable. Tab reaches the day picked, or today, or the first day shown; the arrows step a day along a week and a week down a column, Home and End go to either end of the week, Page Up and Page Down a month back and on, and with Shift a year, turning the months shown as they go. Laid out as months or years, the arrows walk them in rows of three and Page Up and Page Down turn a year or a span.
 ///
-/// Inside a [`field`](crate::field), the group holding its days is described by the field's description and errors, announced invalid while there is an error, its grid of days (or of months and years) drawn inside one frame in the danger tone, and while the field is required a reader hears "Required" first in what describes it, since a group is not filled in itself; its label is a name and not a caption, so no mark is drawn. Inside a [`form`](crate::form), a required picker with no day picked is wrong ("Choose a date."). Inside a [`field_group`](crate::field_group), it is disabled while the group is.
+/// Inside a [`field`](crate::field), the group holding its days is described by the field's description and errors, announced invalid while there is an error, its grid of days (or of months and years) drawn inside one frame in the danger tone, and while the field is required a reader hears "Required" first in what describes it, since a group is not filled in itself; its label is a name and not a caption, so no mark is drawn. Inside a [`form`](crate::form), a required picker with no day picked is wrong ("Choose a date."). Inside a [`field_group`](crate::field_group), it is disabled while the group is. Written in the `action` of a list's or a tree's row it is refused as the row builds, since a whole calendar does not fit in a row: a [`date_input`](crate::date_input) fits there.
 pub struct Props {
     /// What a reader calls the date picker, as a whole.
     #[props(into)]
@@ -75,6 +79,9 @@ pub struct Props {
     pub disabled: Reactive<bool>,
 }
 
+if use_membership::<ActionCellContext>().is_some() {
+    return Err(LayoutError::Engine(NO_ROOM_IN_A_ROW.to_string()));
+}
 let size = props.size;
 let algorithm = props.calendar;
 let calendar = move || Calendar::current(algorithm);
