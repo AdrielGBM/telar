@@ -1557,6 +1557,7 @@ impl Reach {
 
     /// [`all`](Self::all), read for `node` alone: the scopes on its ancestry and the traps, which leave in reach what sits inside the control a trap was opened from where `owners_reach` says.
     fn around(node: Option<NodeId>, owners_reach: bool) -> Self {
+        with_focus_ref(|s| s.layers).get();
         let line: Vec<NodeId> = node
             .map(|node| crate::input_region::lineage(node).collect())
             .unwrap_or_default();
@@ -2232,6 +2233,7 @@ pub fn is_disabled(id: FocusId) -> bool {
 
 /// Whether `node` is disabled now, by itself or by any box it sits inside: a control in a disabled wrapper is as unavailable as the wrapper, and says so to every reader.
 pub(crate) fn disabled_at(node: NodeId) -> bool {
+    with_focus_ref(|s| s.layers).get();
     let line: Vec<NodeId> = crate::input_region::lineage(node).collect();
     // Only the wrappers around `node` are read, so a box re-emits when one of them is disabled and not when any other box is.
     let around: Vec<Rc<dyn Fn() -> bool>> = with_focus_ref(|s| {

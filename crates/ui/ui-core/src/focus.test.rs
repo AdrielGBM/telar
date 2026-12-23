@@ -493,6 +493,33 @@ fn modal_layer_up_follows_layers_built_shown_and_withdrawn() {
 }
 
 #[test]
+fn a_control_outside_a_modal_is_a_stop_again_once_the_modal_goes() {
+    use crate::LayoutItem;
+    use std::cell::RefCell;
+    use std::rc::Rc;
+    crate::context::reset_layout_runtime();
+    clear();
+    let node = laid_out_box().layout_node();
+    let id = next_id();
+    register_at(id, FocusKind::Widget, node);
+    let heard = Rc::new(RefCell::new(Vec::new()));
+    reactive_core::effect({
+        let heard = heard.clone();
+        move || {
+            heard
+                .borrow_mut()
+                .push(focusable_of(id, Role::Button, None).tab_stop)
+        }
+    });
+    let modal_node = laid_out_box().layout_node();
+    let dialog = register_scope(modal_node, || true, Walked::Trapped);
+    unregister_scope(dialog);
+    let mut heard = heard.borrow().clone();
+    heard.dedup();
+    assert_eq!(heard, [true, false, true]);
+}
+
+#[test]
 fn a_host_focus_move_becomes_telar_s() {
     use crate::LayoutItem;
     crate::context::reset_layout_runtime();
