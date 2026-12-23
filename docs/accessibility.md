@@ -1043,9 +1043,12 @@ A control is named by its `AccessId` wherever it sits — its focus id, with the
 it, if any — and AccessKit is handed the one integer `AccessId::to_bits` makes of it, so focus and the row a tree's
 cursor rests on stay the same nodes between updates.
 
-Siblings are in reading order, by where they show — of two at the same corner the larger first — except that a box
-held at the edge of a scrolled view (`sticky`) is read where the flow puts it rather than where it shows. A table's
-header row is read before the rows built above the view and the rows scrolled under it, as the document reads it.
+Siblings are in reading order, by where they show — line by line, each line from the start edge of the box holding
+them, the left in left-to-right content and the right in right-to-left, and of two at the same corner the larger
+first — except that a box held at the edge of a scrolled view (`sticky`) is read where the flow puts it rather than
+where it shows. A box said to read in another direction than the box around it (`dir:`) is read as one piece where
+it stands among its siblings, and what it holds along its own direction. A table's header row is read before the
+rows built above the view and the rows scrolled under it, as the document reads it.
 
 The snapshot is laid out in logical pixels and a reader works in the screen's own, so the window node scales the
 whole tree by the window's scale factor: on a dense screen the reader's highlight sits on the control and a touch

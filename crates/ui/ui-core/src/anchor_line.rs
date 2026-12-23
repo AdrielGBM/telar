@@ -5,7 +5,6 @@
 use std::sync::Arc;
 
 use geometry_core::Rect;
-use i18n_core::Direction;
 use layout_core::NodeId;
 use reactive_core::{RwSignal, signal};
 
@@ -132,20 +131,14 @@ impl ScrollViewport {
             (rect.width - margin.left - margin.right).max(0.0),
             (rect.height - margin.top - margin.bottom).max(0.0),
         );
-        let along = match crate::inherit::direction_at(self.area()) {
-            Direction::Ltr => 1.0,
-            Direction::Rtl => -1.0,
-        };
+        let direction = crate::inherit::direction_at(self.area());
         let mut shown: Vec<(Rect, Arc<str>)> = named
             .get()
             .into_iter()
             .filter_map(|place| Some((self.shown_of(place.node)?, place.name)))
             .filter(|(at, _)| overlaps(*at, view))
             .collect();
-        shown.sort_by(|(a, _), (b, _)| {
-            a.y.total_cmp(&b.y)
-                .then((a.x * along).total_cmp(&(b.x * along)))
-        });
+        shown.sort_by(|(a, _), (b, _)| crate::accessibility::reading_order(*a, *b, direction));
         shown.into_iter().map(|(_, name)| name).collect()
     }
 

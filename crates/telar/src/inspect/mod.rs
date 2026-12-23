@@ -72,7 +72,7 @@ fn audit_over(
         }));
     }
     AccessAudit {
-        nodes: graft(nodes, grafts),
+        nodes: graft(nodes, grafts, frame.direction),
         violations,
     }
 }

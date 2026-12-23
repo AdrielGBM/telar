@@ -469,6 +469,40 @@ fn the_places_in_view_are_listed_in_reading_order_and_follow_the_view() {
     );
 }
 
+/// In a right-to-left area a line of places is listed from its right, where the line starts.
+#[test]
+fn the_places_on_a_right_to_left_line_are_listed_from_its_right() {
+    fresh();
+    crate::context::set_direction(i18n_core::Direction::Rtl);
+    let mut handed = None;
+    let area =
+        LayoutScrollArea::new_with(LayoutStyle::new().width(VIEW).height(VIEW), |viewport| {
+            handed = Some(viewport);
+            let places = ["first", "second", "third"]
+                .into_iter()
+                .map(|name| {
+                    let place = Canvas::new(LayoutStyle::new().width(ROW).height(ROW), |_| {
+                        RenderNode::Empty
+                    })?;
+                    Ok(box_item(place.page_anchor(move || name)))
+                })
+                .collect::<Result<Vec<_>, LayoutError>>()?;
+            Ok(box_item(crate::container::Container::new(
+                LayoutStyle::new().flex_row(),
+                places,
+            )?))
+        })
+        .unwrap();
+    let line = mount(
+        area,
+        signal(Vec::new()),
+        handed.expect("the scroll built its content"),
+    );
+    let shown = line.shown();
+    crate::context::set_direction(i18n_core::Direction::Ltr);
+    assert_eq!(shown, ["first", "second", "third"]);
+}
+
 #[test]
 fn a_place_under_the_arrival_margin_is_not_in_view() {
     fresh();

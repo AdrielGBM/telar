@@ -1998,7 +1998,7 @@ fn a_grafted_snapshot_joins_the_node_it_is_drawn_in() {
         bare(Role::List, "Inner", rect(0.0, 100.0, 100.0, 100.0), None),
         bare(Role::Label, "Item", rect(0.0, 100.0, 100.0, 20.0), Some(0)),
     ];
-    let nodes = graft(frame, vec![(Some(0), canvas)]);
+    let nodes = graft(frame, vec![(Some(0), canvas)], Direction::Ltr);
     assert_listed_as_a_tree(&nodes);
     assert_eq!(
         held(&nodes, Some(0)),

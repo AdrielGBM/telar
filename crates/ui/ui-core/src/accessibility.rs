@@ -63,7 +63,7 @@ pub fn snapshot(commands: &[DrawCommand]) -> Vec<AccessNode> {
             ))
         })
         .collect();
-    graft(nodes, grafts)
+    graft(nodes, grafts, crate::context::current_direction())
 }
 
 /// Where a reader is told the control `id` stands now, in the surface's coordinates, as the snapshot places it: its box as the pointer finds it. `None` for a control that stands for no box laid out.
@@ -753,15 +753,24 @@ fn arrange(
             None => roots.push(i),
         }
     }
-    let by_key = |a: &usize, b: &usize| {
-        reading_order(keys[*a], keys[*b]).then_with(|| {
-            let place = |i: usize| slots[i].map(|(_, place)| place);
-            place(*a).cmp(&place(*b))
+    let turns = Turns::of(reading);
+    let turns_within: Vec<Vec<NodeId>> = (0..found.len())
+        .map(|i| {
+            let container = kept_around(parents[i]).and_then(|parent| found[parent].holds);
+            let start = slots[i].map(|(paragraph, _)| paragraph).or(found[i].within);
+            turns.between(start, container, reading)
         })
-    };
-    roots.sort_by(by_key);
-    for siblings in &mut children {
-        siblings.sort_by(by_key);
+        .collect();
+    let leaves: Vec<Leaf> = (0..found.len())
+        .map(|i| Leaf {
+            key: keys[i],
+            place: slots[i].map(|(_, place)| place),
+            turns: &turns_within[i],
+        })
+        .collect();
+    turns.sort(&mut roots, None, &leaves, reading);
+    for (parent, siblings) in children.iter_mut().enumerate() {
+        turns.sort(siblings, found[parent].holds, &leaves, reading);
     }
 
     let anchors = anchors
@@ -801,6 +810,103 @@ fn held_slot(
     None
 }
 
+/// Where a node found falls among its siblings: its key and its place in a paragraph, as [`Found`] says them, and the [turns](Turns) between the node holding it and it.
+struct Leaf<'a> {
+    key: Rect,
+    place: Option<u32>,
+    turns: &'a [NodeId],
+}
+
+/// The boxes of a frame that read in another direction than the box around them, or than the surface for one drawn at the top: where the reading direction turns.
+///
+/// Siblings are read along the direction of the innermost box holding both, so the siblings inside a box that turns are read as one piece where it stands among the rest, by the rect around them, and along its own direction among themselves: a box that turns nothing changes nothing, and two siblings never compare differently in a pair than in the whole list.
+struct Turns {
+    surface: Direction,
+    any: bool,
+}
+
+impl Turns {
+    fn of(reading: &Reading) -> Self {
+        let surface = crate::context::current_direction();
+        let any = reading.scopes.values().any(|scope| {
+            scope
+                .direction
+                .is_some_and(|direction| direction != surface)
+        });
+        Self { surface, any }
+    }
+
+    fn direction(&self, node: Option<NodeId>, reading: &Reading) -> Direction {
+        node.and_then(|node| reading.scopes.get(&node)?.direction)
+            .unwrap_or(self.surface)
+    }
+
+    /// The boxes that turn from `start` up to `container`, which is left out, the outermost first.
+    fn between(
+        &self,
+        start: Option<NodeId>,
+        container: Option<NodeId>,
+        reading: &Reading,
+    ) -> Vec<NodeId> {
+        let mut turns = Vec::new();
+        let mut at = start.filter(|_| self.any);
+        while let Some(node) = at.filter(|&node| Some(node) != container) {
+            let parent = reading.parent_of(node);
+            if self.direction(Some(node), reading) != self.direction(parent, reading) {
+                turns.push(node);
+            }
+            at = parent;
+        }
+        turns.reverse();
+        turns
+    }
+
+    /// Sorts `siblings`, the nodes found that `container` holds, by `leaves` into reading order.
+    fn sort(
+        &self,
+        siblings: &mut [usize],
+        container: Option<NodeId>,
+        leaves: &[Leaf<'_>],
+        reading: &Reading,
+    ) {
+        let mut pieces: FxHashMap<NodeId, (Rect, usize)> = FxHashMap::default();
+        for &i in siblings.iter() {
+            for &turn in leaves[i].turns {
+                pieces
+                    .entry(turn)
+                    .and_modify(|(rect, first)| {
+                        *rect = rect.union(leaves[i].key);
+                        *first = (*first).min(i);
+                    })
+                    .or_insert((leaves[i].key, i));
+            }
+        }
+        let around = self.direction(container, reading);
+        siblings.sort_by(|&a, &b| {
+            let (along_a, along_b) = (leaves[a].turns, leaves[b].turns);
+            let shared = along_a
+                .iter()
+                .zip(along_b)
+                .take_while(|(x, y)| x == y)
+                .count();
+            let direction = shared.checked_sub(1).map_or(around, |inner| {
+                self.direction(Some(along_a[inner]), reading)
+            });
+            let side = |i: usize| match leaves[i].turns.get(shared) {
+                Some(piece) => {
+                    let (rect, first) = pieces[piece];
+                    (rect, None, first)
+                }
+                None => (leaves[i].key, leaves[i].place, i),
+            };
+            let ((rect_a, place_a, first_a), (rect_b, place_b, first_b)) = (side(a), side(b));
+            reading_order(rect_a, rect_b, direction)
+                .then(place_a.cmp(&place_b))
+                .then(first_a.cmp(&first_b))
+        });
+    }
+}
+
 /// Lists the tree `roots` and `children` make of `nodes` depth first, each node's [`parent`](AccessNode::parent) set to its parent's place in the list, and returns it with the place each of `nodes` took: `None` for one the tree does not reach.
 fn flatten(
     nodes: Vec<AccessNode>,
@@ -831,10 +937,11 @@ fn flatten(
 
 /// Joins to `nodes`, a snapshot, the snapshots in `grafts`, each under the node of `nodes` it names or at the top for `None`: how [`snapshot`] joins the surfaces nested in a frame to the frame's own tree.
 ///
-/// The nodes already in `nodes` keep their order; a grafted snapshot's top nodes are read among the siblings they join by where they fall.
+/// The nodes already in `nodes` keep their order; a grafted snapshot's top nodes are read among the siblings they join by where they fall, along the direction of the node they join, or `surface`, the direction of the surface `nodes` were read on, at the top.
 pub fn graft(
     nodes: Vec<AccessNode>,
     grafts: Vec<(Option<usize>, Vec<AccessNode>)>,
+    surface: Direction,
 ) -> Vec<AccessNode> {
     if grafts.iter().all(|(_, inner)| inner.is_empty()) {
         return nodes;
@@ -860,12 +967,16 @@ pub fn graft(
             }
             all.push(node);
         }
-        let siblings = match parent.filter(|&parent| parent < outer) {
+        let parent = parent.filter(|&parent| parent < outer);
+        let direction = parent
+            .and_then(|parent| all[parent].direction)
+            .unwrap_or(surface);
+        let siblings = match parent {
             Some(parent) => &mut children[parent],
             None => &mut roots,
         };
         *siblings = merge(std::mem::take(siblings), tops, |a, b| {
-            reading_order(all[a].rect, all[b].rect)
+            reading_order(all[a].rect, all[b].rect, direction)
         });
     }
     flatten(all, &roots, &children).0
@@ -1743,10 +1854,14 @@ fn append(name: &mut String, piece: &str) {
 
 /// Reading order rather than tab order, among the nodes one node holds: a label sits between the controls it explains. Tab order stays the focus registry's answer.
 ///
-/// Of two nodes that begin at the same corner the larger is read first, as the one the other is drawn over.
-fn reading_order(a: Rect, b: Rect) -> std::cmp::Ordering {
+/// Of two nodes whose tops are level, the one whose start edge comes first along `direction` is read first: the left edge left to right, the right edge right to left. Of two that begin at the same corner the larger is read first, as the one the other is drawn over.
+pub(crate) fn reading_order(a: Rect, b: Rect, direction: Direction) -> std::cmp::Ordering {
+    let along = match direction {
+        Direction::Ltr => a.x.total_cmp(&b.x),
+        Direction::Rtl => (b.x + b.width).total_cmp(&(a.x + a.width)),
+    };
     a.y.total_cmp(&b.y)
-        .then(a.x.total_cmp(&b.x))
+        .then(along)
         .then(area(b).total_cmp(&area(a)))
 }
 
@@ -1883,3 +1998,7 @@ mod value_tests;
 #[cfg(test)]
 #[path = "accessibility.help.test.rs"]
 mod help_tests;
+
+#[cfg(test)]
+#[path = "accessibility.direction.test.rs"]
+mod direction_tests;
