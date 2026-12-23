@@ -137,7 +137,10 @@ fn arrow(
             .align_items(AlignItems::CENTER)
             .justify_content(JustifyContent::CENTER)
             .flex_shrink(0.0)
-            .width(shared::icon_size(size) + shared::icon_pad(size) * 2.0)
+            .width(shared::side_around(
+                shared::icon_size(size),
+                shared::icon_pad(size),
+            ))
             .min_height(shared::control_height(size))
     };
     let pressed = spent.clone();

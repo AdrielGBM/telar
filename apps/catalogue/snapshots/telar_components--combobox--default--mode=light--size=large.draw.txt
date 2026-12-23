@@ -138,9 +138,9 @@ element group
         end
       end
       element group
-        rect 5,5 195x25 fill=#ffffffff
+        rect 5,5 195x26 fill=#ffffffff
         element drawing
-          matrix 1,0,0,1,96,14
+          matrix 1,0,0,1,96,15
             path M0,7 L7,0 L14,7 stroke=1.5 stroke-color=#171a2eb3
           end
         end

@@ -210,9 +210,9 @@ let mark_icon = props.indicator_icon.clone();
 let mark_across = {
     let shows_icon = mark_icon.is_some();
     move || match shows_icon {
-    true => shared::icon_size(indicator_icon_size(size)),
-    false => shared::gap_md(size),
-} + ring() * 2.0
+        true => shared::side_around(shared::icon_size(indicator_icon_size(size)), ring()),
+        false => shared::gap_md(size) + ring() * 2.0,
+    }
 };
 let mark_inset = {
     let (corner, mark_across) = (corner.clone(), mark_across.clone());

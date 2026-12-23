@@ -40,7 +40,7 @@ element group
             end
           end
           element group
-            rect 408,284 32x32 fill=#99a1b81a radius=16
+            rect 408,284 32x32 fill=#292c37ff radius=16
             element group
               element drawing
                 matrix 1,0,0,1,416,292

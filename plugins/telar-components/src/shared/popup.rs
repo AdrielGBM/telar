@@ -342,7 +342,7 @@ enum End {
 
 /// How tall the strip at an end of a list of `size` is: room for its chevron and a little either side.
 fn edge_height(size: ControlSize) -> f32 {
-    shared::icon_size(size) + 2.0 * shared::gap_xs(size)
+    shared::side_around(shared::icon_size(size), shared::gap_xs(size))
 }
 
 /// Whether `view` holds more of its list beyond its `end`, read as it scrolls and as it is laid out.

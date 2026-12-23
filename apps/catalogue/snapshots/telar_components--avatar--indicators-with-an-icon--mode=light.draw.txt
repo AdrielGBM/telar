@@ -21,7 +21,7 @@ element group
               end
             end
             element group
-              rect 377,305 19x19 fill=#995c05ff border=1.5 border-color=#ffffffff radius=9.5
+              rect 377,304 20x20 fill=#995c05ff border=1.5 border-color=#ffffffff radius=10
               element group
                 element drawing
                   matrix 1,0,0,1,379,306
@@ -43,7 +43,7 @@ element group
               end
             end
             element group
-              rect 432,305 19x19 fill=#1a7a4dff border=1.5 border-color=#ffffffff radius=9.5
+              rect 432,304 20x20 fill=#1a7a4dff border=1.5 border-color=#ffffffff radius=10
               element group
                 element drawing
                   matrix 1,0,0,1,434,306

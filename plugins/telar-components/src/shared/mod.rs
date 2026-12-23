@@ -348,6 +348,10 @@ pub fn icon_pad(size: ControlSize) -> f32 {
 pub fn icon_size(size: ControlSize) -> f32 {
     use_theme_tokens().icon_size() * size.scale()
 }
+/// The side of a box that centers `content` with at least `margin` round it: the margin rounded up to whole pixels, since layout puts every edge on a whole pixel and a box an odd number of pixels wider than what it centers holds it half a pixel to one side.
+pub(crate) fn side_around(content: f32, margin: f32) -> f32 {
+    content + 2.0 * margin.ceil()
+}
 /// The height of a row in a list, a menu or a tree: a control's height and the step that separates one row's wash from the next, in whole pixels like [`control_height`] so every list's rows snap to the same edges.
 pub fn row_height(size: ControlSize) -> f32 {
     (control_height(size) + gap_sm(size)).round()

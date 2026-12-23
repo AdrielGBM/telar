@@ -19,7 +19,7 @@ impl AvatarGroupContext {
 
 /// [`avatar`](crate::avatar)s set side by side, each lying over the one before it toward the reading direction and ringed in the theme's `surface` so its edge reads where it does: the people editing a file, the authors of a thread.
 ///
-/// A reader hears a group named by its `label`, holding each avatar by its name in turn, and then how many more there are where it leaves some out (`more`): drawn as a disc at its end, "+3", or an icon in place of the count, and heard as "3 more" in the reader's locale.
+/// A reader hears a group named by its `label`, holding each avatar by its name in turn, and then how many more there are where it leaves some out (`more`): drawn at its end as a disc of the neutral wash laid on the theme's `surface`, so the avatar it lies over does not show through, "+3" or an icon in place of the count, and heard as "3 more" in the reader's locale.
 pub struct Props {
     /// What the group is, the name a reader hears it by: "People editing this file".
     #[props(into)]
@@ -59,7 +59,7 @@ row role:group a11y_label:$props.label align:center pad_start:(overlap())
     if $more > 0
         row a11y_label:(counted()) height:(side()) min_width:(side()) shrink:0 margin_start:(-overlap())
                 align:center justify:center pad_x:(shared::gap_xs(size)) radius:($tokens.radius())
-                fill:(wash.fill($text.ink)) color:(wash.ink($text.ink))
+                fill:(wash.fill($text.ink).over(shared::surface())) color:(wash.ink($text.ink))
                 font_size:(size.text_scale() * shared::CAPTION_RATIO)em font_weight:$theme.font_weight_strong
             if let Some(icon) = props.more_icon.clone()
                 picture icon:icon size:size

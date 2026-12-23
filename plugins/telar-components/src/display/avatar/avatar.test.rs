@@ -2,12 +2,12 @@ use std::time::Duration;
 
 use telar::testing::{Scoped, advance_time, scoped, settle_motion, texts};
 use telar::{
-    AvailableSpace, Color, ComponentList, DrawCommand, ImageData, ImageSource, LayoutItem,
-    ThemeTokens, compute_layout, relayout_if_dirty, set_theme, signal,
+    AvailableSpace, Children, Color, ComponentList, ControlSize, DrawCommand, ImageData,
+    ImageSource, LayoutItem, ThemeTokens, compute_layout, relayout_if_dirty, set_theme, signal,
 };
 
 use crate::test_support::fresh_layout_runtime;
-use crate::{AvatarProps, AvatarTokens, avatar};
+use crate::{AvatarGroupProps, AvatarProps, AvatarTokens, avatar, avatar_group};
 
 fn mounted(props: AvatarProps) -> Scoped<ComponentList> {
     fresh_layout_runtime();
@@ -166,4 +166,64 @@ fn a_theme_that_turns_the_name_hues_off_fills_every_avatar_alike() {
     });
     let tomas = filled(&mounted(named("Tomás Rivera")));
     assert_eq!(filled(&mounted(named("Leila Haddad"))), tomas);
+}
+
+#[test]
+fn an_indicator_holding_an_icon_leaves_whole_pixels_on_each_side_of_it() {
+    let tree = mounted(
+        AvatarProps::props()
+            .label("Mira Okafor")
+            .indicator("Away")
+            .indicator_icon("lucide:moon")
+            .build(),
+    );
+    let dot = tree
+        .commands()
+        .iter()
+        .find_map(|command| match command {
+            DrawCommand::Rect { rect, style } if style.border.is_some() => Some(rect.width),
+            _ => None,
+        })
+        .expect("the indicator is a ringed dot");
+    let icon = crate::metrics::icon_size(ControlSize::Small);
+    let margin = (dot - icon) / 2.0;
+    assert!(margin > 0.0 && margin.fract() == 0.0, "{dot} round {icon}");
+}
+
+#[test]
+fn nothing_a_group_fills_lets_the_avatar_beneath_show_through() {
+    fresh_layout_runtime();
+    let tree = scoped(|| {
+        let group = avatar_group(
+            AvatarGroupProps::props()
+                .label("People editing this file")
+                .more(3usize)
+                .children(Children::new(|| {
+                    Ok(vec![
+                        avatar(named("Ada Lovelace"))?,
+                        avatar(named("Jun Park"))?,
+                    ])
+                }))
+                .build(),
+        )
+        .unwrap();
+        compute_layout(
+            group.layout_node(),
+            AvailableSpace::MaxContent,
+            AvailableSpace::MaxContent,
+        )
+        .unwrap();
+        ComponentList::new(group)
+    });
+    let fills: Vec<Color> = tree
+        .commands()
+        .iter()
+        .filter_map(|command| match command {
+            DrawCommand::Rect { style, .. } => style.fill.map(|fill| fill.solid_color()),
+            _ => None,
+        })
+        .filter(|fill| fill.a > 0.0)
+        .collect();
+    assert!(fills.len() >= 3, "{fills:?}");
+    assert!(fills.iter().all(|fill| fill.a == 1.0), "{fills:?}");
 }

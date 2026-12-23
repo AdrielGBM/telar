@@ -74,7 +74,7 @@ element group
             end
           end
           element group
-            rect 432,284 32x32 fill=#99a1b81a radius=16
+            rect 432,284 32x32 fill=#292c37ff radius=16
             element group
               matrix 1,0,0,1,440,284
                 text 0,9 16x14.28 "+3" size=11.9 family=sans-serif weight=600 color=#99a1b8ff wrap=none lang=en
