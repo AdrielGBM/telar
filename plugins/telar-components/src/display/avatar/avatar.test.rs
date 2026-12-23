@@ -284,3 +284,14 @@ fn an_avatar_given_a_size_of_its_own_in_a_group_is_refused() {
     let refusal = tree.as_ref().err().expect("refused").to_string();
     assert!(refusal.contains("avatar_group"), "{refusal}");
 }
+
+#[test]
+fn initials_given_are_drawn_in_place_of_the_worked_out_ones() {
+    let tree = mounted(
+        AvatarProps::props()
+            .label("Dr. Ada Lovelace")
+            .initials("AL")
+            .build(),
+    );
+    assert_eq!(texts(&tree), ["AL"]);
+}

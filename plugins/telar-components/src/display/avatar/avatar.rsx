@@ -39,7 +39,7 @@ pub struct AvatarTokens {
 
 /// A picture of a person or a thing, a collaborator on a file, the author of a version, with their initials in its place where there is no picture.
 ///
-/// A reader hears it once, as a picture named by its `label`, the person's name, followed by what its `indicator` says; the picture and the initials say nothing of their own. The initials are the first letter of the label's first word and of its last, so "Ada Lovelace" is "AL" and "Mira" is "M"; an `icon` stands in their place for a thing that has no initials, a team or a bot. They stand in where the picture is missing or cannot be had, and where it is still loading once [`AvatarTokens::stand_in_delay`] has passed, so a picture that arrives quickly shows no initials for a moment first; until then the avatar is its fill alone. With no picture it is filled with a hue worked out from the label, the same each time it is drawn, unless the theme turns that off ([`AvatarTokens::name_hues`]).
+/// A reader hears it once, as a picture named by its `label`, the person's name, followed by what its `indicator` says; the picture and the initials say nothing of their own. The initials are the first letter of the label's first word and of its last, so "Ada Lovelace" is "AL" and "Mira" is "M", unless `initials` gives them ("AL" for "Dr. Ada Lovelace"); an `icon` stands in their place for a thing that has no initials, a team or a bot. They stand in where the picture is missing or cannot be had, and where it is still loading once [`AvatarTokens::stand_in_delay`] has passed, so a picture that arrives quickly shows no initials for a moment first; until then the avatar is its fill alone. With no picture it is filled with a hue worked out from the label, the same each time it is drawn, unless the theme turns that off ([`AvatarTokens::name_hues`]).
 ///
 /// An `indicator` is a dot on its bottom end corner, the bottom left in right-to-left text, in its `indicator_tone`, or holding an `indicator_icon`: "Online" on a dot in `success`. Its words join the avatar's name, since a colored dot alone says nothing to a reader.
 ///
@@ -53,6 +53,9 @@ pub struct Props {
     /// The picture: a decoded `ImageData`, or where a load of one stands (an `ImageSource`, a signal of one, or an asset loader's state), followed as it changes. Fitted to cover the avatar, cut to its shape. `None` (the default) is no picture, the initials in its place.
     #[props(some, into, default)]
     pub src: Option<Reactive<ImageSource>>,
+    /// The letters drawn where there is no picture, in place of the ones worked out from the label: "AL" for "Dr. Ada Lovelace", whose first word is a title. Drawn as given and, like the worked-out ones, heard by no reader, who hears the label. `None` (the default) works them out.
+    #[props(some, into, default)]
+    pub initials: Option<Reactive<String>>,
     /// Drawn in place of the initials where there is no picture: an icon, `set:name` (`icon:"lucide:folder"`), or one of the catalog's marks, as a [`button`](crate::button)'s icon is.
     #[props(some, into, default)]
     pub icon: Option<Picture>,
@@ -138,8 +141,8 @@ let group = use_membership::<AvatarGroupContext>();
 let size = match (&group, props.size) {
     (Some(_), Some(_)) => {
         return Err(LayoutError::Engine(
-        "avatar: an avatar in a group is drawn at the group's size, so its `size` goes on the `avatar_group`".into(),
-    ));
+    "avatar: an avatar in a group is drawn at the group's size, so its `size` goes on the `avatar_group`".into(),
+));
     }
     (Some(group), None) => group.size,
     (None, size) => size.unwrap_or_default(),
@@ -189,8 +192,11 @@ let face = memo({
 });
 let picture_now = move || source.as_ref().map(Reactive::get).unwrap_or_default();
 let initials = {
-    let label = props.label.clone();
-    memo(move || initials_of(&label.get()))
+    let (label, given) = (props.label.clone(), props.initials.clone());
+    memo(move || match &given {
+        Some(initials) => initials.get(),
+        None => initials_of(&label.get()),
+    })
 };
 let fill = {
     let label = props.label.clone();
