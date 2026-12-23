@@ -155,7 +155,7 @@ canvas.expect_disabled(
     true,
 )?;
 
-[preview "In a field" values(picked:signal(None::<Date<Iso>>)) tags:[stateful] matrix:themes]
+[preview "In a field" values(picked:signal(None::<Date<Iso>>)) tags:[stateful] matrix:themes snapshot:both]
 field required description:"The day the parcel leaves the warehouse" error:(if picked.get().is_some() { None } else { Some(String::from("Pick a day it can leave")) })
     date_picker label:"Ships on" value:picked
 

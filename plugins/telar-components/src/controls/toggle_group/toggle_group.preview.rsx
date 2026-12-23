@@ -118,7 +118,7 @@ toggle_group label:"Align" value:(signal(Some("left"))) spacing:4.0
     toggle_item value:"center" label:"Center"
     toggle_item value:"right" label:"Right"
 
-[preview "In a field" values(align:signal(None::<&'static str>)) tags:[stateful] matrix:themes]
+[preview "In a field" values(align:signal(None::<&'static str>)) tags:[stateful] matrix:themes snapshot:both]
 field required description:ALIGN_DESCRIPTION error:(if align.get().is_some() { None } else { Some(String::from(ALIGN_ERROR)) })
     toggle_group label:"Align" value:align
         tag slot:"label_note" label:"Beta" tone:info variant:soft size:small

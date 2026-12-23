@@ -26,7 +26,7 @@ const GROWTH: f32 = 1.5;
 ///
 /// A reader hears each month as a grid named by the month and year, each day by its full date, the day picked as selected, today as the current date, and a day out of reach as unavailable. Tab reaches the day picked, or today, or the first day shown; the arrows step a day along a week and a week down a column, Home and End go to either end of the week, Page Up and Page Down a month back and on, and with Shift a year, turning the months shown as they go. Laid out as months or years, the arrows walk them in rows of three and Page Up and Page Down turn a year or a span.
 ///
-/// Inside a [`field`](crate::field), the group holding its days is described by the field's description and errors, announced invalid while there is an error, and while the field is required a reader hears "Required" first in what describes it, since a group is not filled in itself; its label is a name and not a caption, so no mark is drawn. Inside a [`form`](crate::form), a required picker with no day picked is wrong ("Choose a date."). Inside a [`field_group`](crate::field_group), it is disabled while the group is.
+/// Inside a [`field`](crate::field), the group holding its days is described by the field's description and errors, announced invalid while there is an error, each day not picked that can be drawn with its frame in the danger tone, and while the field is required a reader hears "Required" first in what describes it, since a group is not filled in itself; its label is a name and not a caption, so no mark is drawn. Inside a [`form`](crate::form), a required picker with no day picked is wrong ("Choose a date."). Inside a [`field_group`](crate::field_group), it is disabled while the group is.
 pub struct Props {
     /// What a reader calls the date picker, as a whole.
     #[props(into)]
@@ -412,7 +412,7 @@ row gap:(shared::gap_lg(size)) align:start justify:center wrap
                                                     text_align:center color:(shared::muted()) font_size:0.75em a11y:hidden
                                         for (date, in_month) in week
                                             date_picker_day date:date in_month:in_month roving:(roving.clone()) active:active picked:value range:range
-                                                    algorithm:algorithm pick:(Rc::clone(&pick)) out_of_reach:(Rc::clone(&out_of_reach)) disabled:(unavailable()) size:size
+                                                    algorithm:algorithm pick:(Rc::clone(&pick)) out_of_reach:(Rc::clone(&out_of_reach)) invalid:(invalid()) disabled:(unavailable()) size:size
             View::Periods(periods)
                 grid cols:3 role:grid a11y_label:(title()) gap:(shared::gap_xs(size)) min_width:grid_width node_id:period_grid
                     for line in $rows key iso_key(line[0])

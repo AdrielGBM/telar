@@ -1,6 +1,8 @@
 //! [`FieldMember`]: how a control reads the [`field`](crate::field) and the [`field_group`](crate::field_group) it stands in.
 
-use telar::{Children, Reactive, use_membership};
+use std::rc::Rc;
+
+use telar::{Children, Membership, Reactive, use_membership};
 
 use crate::forms::field::context::{FieldContext, MissingValue, said_together};
 use crate::forms::field_group::context::FieldGroupContext;
@@ -9,16 +11,23 @@ use crate::strings;
 /// What a control reads of the [`field`](crate::field) and the [`field_group`](crate::field_group) it stands in, found once with [`find`](Self::find) as it builds, and what it tells them: every control, first-party or a plugin's own, joins a field and a group through it alone.
 ///
 /// - **Disabled.** A member of a group is [`disabled`](Self::disabled) while the group is, in addition to while it is itself, and a group inside a member of a disabled group is disabled with it.
-/// - **Invalid, required, described.** While the field shows any error the control is [`invalid`](Self::invalid): announced so, and drawn in the danger tone in whatever way fits it, never taking an `invalid` of its own. While the field is [`required`](Self::required) it is announced required, and its caption carries the [`caption_mark`](Self::caption_mark). Its [`description`](Self::description) is the field's description and then each error the field shows, said after its name, role and state; a control made of several says it is required first in that description instead, its [`group_description`](Self::group_description).
+/// - **Invalid, required, described.** While the field shows any error the control is [`invalid`](Self::invalid): announced so, and drawn in the danger tone in whatever way fits it, never taking an `invalid` of its own. While the field is [`required`](Self::required) it is announced required, and its caption carries the [`caption_mark`](Self::caption_mark). Its [`description`](Self::description) is the field's description and then each error the field shows, said after its name, role and state; a control made of several says it is required first in that description instead, its [`group_description`](Self::group_description). What it draws in the danger tone follows [`shows_invalid`](Self::shows_invalid), which also holds while the control it is a part of is invalid.
 /// - **Checked.** A control says when it holds nothing with [`missing_when`](Self::missing_when), something begun and not finished with [`unfinished_when`](Self::unfinished_when), and what else its own limits refuse with [`rejects`](Self::rejects); the field turns each into the error it shows.
 /// - **Laid out.** A control whose label sits beside it says where the label's words begin with [`label_starts_at`](Self::label_starts_at), one that takes a width of its own hands it over with [`prefers_width`](Self::prefers_width), and what it keeps under it goes to the end of the field's line with [`ends_line_with`](Self::ends_line_with). A caption beside the control says how far along the control stands with [`stands_after`](Self::stands_after), and lines up with every other caption of the group through [`lines_up_label`](Self::lines_up_label) and [`label_column`](Self::label_column).
-/// - **Holding.** What the control holds in slots of its own, a button in its `trailing` or a tag after its caption, and the controls it is made of, are built through [`slot`](Self::slot), outside the field: the control takes what the field says once, for the whole of it, so no control there is announced invalid beside it or tells the field what it holds. The group around it still disables them.
+/// - **Holding.** What the control holds in slots of its own, a button in its `trailing` or a tag after its caption, and the controls it is made of, are built through [`slot`](Self::slot), outside the field: the control takes what the field says once, for the whole of it, so no control there is announced invalid beside it or tells the field what it holds. The group around it still disables them. The controls whose look shows the whole is wrong, a color picker's swatches, are built through [`parts`](Self::parts) instead, the same way, and draw themselves in the danger tone while the control they make up is invalid.
 ///
 /// Outside a field and a group it reads as a control standing alone: enabled unless it disables itself, never invalid or required, described by nothing, and what it tells goes nowhere. Content shown in an overlay is built where neither is in force, so a menu opened from the control holds no member of either.
 #[derive(Clone)]
 pub struct FieldMember {
     field: Option<FieldContext>,
     group: Option<FieldGroupContext>,
+    whole: Option<WholeContext>,
+}
+
+/// What a control made of several gives the controls it is built from through [`FieldMember::parts`]: whether it is invalid, which they draw and do not announce.
+#[derive(Clone, Membership)]
+struct WholeContext {
+    invalid: Rc<dyn Fn() -> bool>,
 }
 
 impl FieldMember {
@@ -27,6 +36,7 @@ impl FieldMember {
         Self {
             field: use_membership::<FieldContext>(),
             group: use_membership::<FieldGroupContext>(),
+            whole: use_membership::<WholeContext>(),
         }
     }
 
@@ -45,6 +55,12 @@ impl FieldMember {
     pub fn invalid(&self) -> impl Fn() -> bool + Clone + 'static {
         let field = self.field.clone();
         move || field.as_ref().is_some_and(FieldContext::invalid)
+    }
+
+    /// Reads whether the control is drawn in the danger tone now: while it is [`invalid`](Self::invalid), and, built as one of the controls another is made of ([`parts`](Self::parts)), while that one is, which only that one announces.
+    pub fn shows_invalid(&self) -> impl Fn() -> bool + Clone + 'static {
+        let (invalid, whole) = (self.invalid(), self.whole.clone());
+        move || invalid() || whole.as_ref().is_some_and(|whole| (whole.invalid)())
     }
 
     /// Reads whether the control must be filled in before what it belongs to is submitted: while the field around it is required.
@@ -139,7 +155,20 @@ impl FieldMember {
 
     /// What the control holds in `content`, one of its own slots or the controls it is made of, built where the field around it is not in force: the control takes what the field says once, for the whole of it, so a color picker's hex field is not announced invalid beside the picker, and a checkbox in a text input's `footer` tells the field nothing of what it holds. The group around it still disables them. The same recipe outside a field.
     pub fn slot(content: &Children) -> Children {
-        content.without_membership::<FieldContext>()
+        content
+            .without_membership::<FieldContext>()
+            .without_membership::<WholeContext>()
+    }
+
+    /// The controls the control is made of, a color picker's swatches among them, built as [`slot`](Self::slot) builds them, and drawn in the danger tone while the control is [`invalid`](Self::invalid), which they read through [`shows_invalid`](Self::shows_invalid).
+    pub fn parts(&self, content: &Children) -> Children {
+        let (content, whole) = (
+            content.without_membership::<FieldContext>(),
+            WholeContext {
+                invalid: Rc::new(self.invalid()),
+            },
+        );
+        Children::new(move || content.build_with_membership(whole.clone()))
     }
 }
 

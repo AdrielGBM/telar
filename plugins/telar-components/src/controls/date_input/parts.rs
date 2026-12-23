@@ -268,6 +268,14 @@ impl Held {
         dates.is_sorted().then_some(dates)
     }
 
+    /// Whether `typed` is begun and not finished: something is typed, and some date still has a part holding nothing.
+    pub(crate) fn unfinished(typed: &[Typed]) -> bool {
+        typed.iter().any(|date| *date != Typed::Nothing)
+            && typed
+                .iter()
+                .any(|date| matches!(date, Typed::Nothing | Typed::Partly))
+    }
+
     /// Whether the date typed at `at` among `typed` fails its checks: one the calendar does not have, one out of reach, or one before the date typed ahead of it.
     pub(crate) fn fails(
         typed: &[Typed],

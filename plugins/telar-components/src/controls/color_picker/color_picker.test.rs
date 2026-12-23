@@ -641,3 +641,52 @@ fn the_format_select_takes_its_line_when_alone_on_it() {
         "alone: {format:?}, beside: {beside:?}"
     );
 }
+
+/// Inside a field with an error, the picker's swatches not pressed are framed in the danger tone, as a radio not chosen is ringed in it, and none of its parts is announced invalid beside it.
+#[test]
+fn an_invalid_picker_frames_its_swatches_not_pressed_in_the_danger_tone() {
+    crate::test_support::fresh_layout_runtime();
+    telar::set_locale(telar::locale_tag!("en"));
+    focus::clear();
+    let value = signal(Color::rgb(1.0, 0.0, 0.0));
+    let tree = telar::testing::scoped(move || {
+        let control = telar::Children::one(move || {
+            color_picker(
+                ColorPickerProps::props()
+                    .label("Fill")
+                    .value(value)
+                    .children(swatches(vec![
+                        (Color::rgb(1.0, 0.0, 0.0), "Red"),
+                        (Color::rgb(0.0, 0.0, 1.0), "Blue"),
+                        (Color::rgb(0.0, 1.0, 0.0), "Green"),
+                    ]))
+                    .build(),
+            )
+        });
+        let mut props = crate::FieldProps::props().build();
+        props.error = telar::Reactive::Const(vec![String::from("Pick a darker fill")]);
+        let item = crate::field(crate::FieldProps {
+            children: control,
+            ..props
+        })
+        .unwrap();
+        telar::testing::lay_out(item.layout_node(), 400.0, 600.0);
+        ComponentList::new(item)
+    });
+    telar::relayout_if_dirty();
+    let danger = tree
+        .commands()
+        .iter()
+        .filter(|command| {
+            matches!(command, telar::DrawCommand::Rect { style, .. }
+                if style.border.is_some_and(|border| border.paint.solid_color() == crate::shared::error_ink()))
+        })
+        .count();
+    assert_eq!(danger, 2, "Blue and Green, not the pressed Red");
+    let invalid: Vec<String> = telar::inspect::snapshot(&tree.commands())
+        .into_iter()
+        .filter(|node| node.invalid)
+        .map(|node| node.name)
+        .collect();
+    assert_eq!(invalid, ["Fill"], "the picker alone is announced invalid");
+}

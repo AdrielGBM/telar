@@ -17,6 +17,8 @@ pub(crate) struct Group<T: 'static> {
     pub(crate) variant: Variant,
     pub(crate) item_style: Option<SurfaceAmendment>,
     pub(crate) disabled: Rc<dyn Fn() -> bool>,
+    /// Whether the group is drawn invalid, which every item not pressed shows in the frame it draws in the danger tone.
+    pub(crate) invalid: Rc<dyn Fn() -> bool>,
     pub(crate) on_toggle: Option<Handler<fn(T, bool)>>,
 }
 
@@ -41,7 +43,7 @@ impl<T: Clone + PartialEq + 'static> ToggleGroupContext<T> {
 ///
 /// One stop in the tab order: the arrows of its orientation, Home and End move a cursor along the items without pressing them, Enter and Space press the one it rests on, and a press on an item presses it. Pressing a pressed item releases it, in a group of one too, which is then left with none. Each item is a button a reader hears as pressed or not, and the group is named by its [`label`](Self::label).
 ///
-/// Inside a [`field`](crate::field), it is described by the field's description and errors, then announced invalid while there is an error; while the field is required, the mark stands after its caption and a reader hears "Required" first in what describes it, since a group is not filled in itself. Inside a [`field_group`](crate::field_group), it is disabled while the group is.
+/// Inside a [`field`](crate::field), it is described by the field's description and errors, then announced invalid while there is an error, each item not pressed drawn with its frame in the danger tone; while the field is required, the mark stands after its caption and a reader hears "Required" first in what describes it, since a group is not filled in itself. Inside a [`field_group`](crate::field_group), it is disabled while the group is.
 pub struct Props<T: Clone + PartialEq + 'static> {
     /// What is pressed, bound as a [`Selection`]: one item or none (an `RwSignal<Option<T>>`), or any number of them (an `RwSignal<Vec<T>>`, held in the order they were pressed); the active row a [`Selection::Many`] may bind is not used by a group. `None` (the default) is a group of one that keeps its own state, starting with none pressed.
     #[props(some, into, default)]
@@ -103,6 +105,7 @@ let context = ToggleGroupContext(Rc::new(Group {
     variant: props.variant,
     item_style: props.item_style.clone(),
     disabled: Rc::clone(&unavailable),
+    invalid: Rc::new(member.shows_invalid()),
     on_toggle: props.on_toggle.clone(),
 }));
 {

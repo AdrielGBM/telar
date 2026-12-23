@@ -415,3 +415,53 @@ fn disc_item(value: Align, label: &'static str) -> ToggleItemProps<Align> {
         .children(disc)
         .build()
 }
+
+fn danger_frames(tree: &ComponentList) -> usize {
+    tree.commands()
+        .iter()
+        .filter(|command| {
+            matches!(command, DrawCommand::Rect { style, .. }
+                if style.border.is_some_and(|border| border.paint.solid_color() == crate::shared::error_ink()))
+        })
+        .count()
+}
+
+/// Inside a field with an error, every item not pressed is framed in the danger tone, as a radio not chosen is ringed in it, and the pressed one keeps its tone.
+#[test]
+fn an_invalid_group_frames_its_items_not_pressed_in_the_danger_tone() {
+    crate::test_support::fresh_layout_runtime();
+    focus::clear();
+    let align = signal(Some(Align::Center));
+    let wrong = signal(true);
+    let tree = telar::testing::scoped(move || {
+        let control = Children::one(move || {
+            toggle_group(
+                ToggleGroupProps::props()
+                    .label("Align")
+                    .value(align)
+                    .children(three())
+                    .build(),
+            )
+        });
+        let mut props = crate::FieldProps::props().build();
+        props.error = telar::Reactive::of(move || match wrong.get() {
+            true => vec![String::from("Pick another alignment")],
+            false => Vec::new(),
+        });
+        let item = crate::field(crate::FieldProps {
+            children: control,
+            ..props
+        })
+        .unwrap();
+        telar::testing::lay_out(item.layout_node(), 400.0, 300.0);
+        ComponentList::new(item)
+    });
+    assert_eq!(
+        danger_frames(&tree),
+        2,
+        "Start and End, not the pressed Center"
+    );
+    wrong.set(false);
+    telar::relayout_if_dirty();
+    assert_eq!(danger_frames(&tree), 0);
+}

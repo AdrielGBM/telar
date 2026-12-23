@@ -161,3 +161,41 @@ fn days_grow_into_room_up_to_half_again_their_width_and_the_picker_centers_past_
     let (left, right) = (wide_grid.x, 1600.0 - (wide_grid.x + wide_grid.width));
     assert!((left - right).abs() < 2.0, "centered: {left} {right}");
 }
+
+/// Inside a field with an error, every day of the month that could be picked and is not is framed in the danger tone, as a radio not chosen is ringed in it.
+#[test]
+fn an_invalid_picker_frames_its_days_not_picked_in_the_danger_tone() {
+    crate::test_support::fresh_layout_runtime();
+    focus::clear();
+    telar::set_locale("en".parse().unwrap());
+    let picked = signal(Some(Date::try_new_iso(2024, 3, 15).unwrap()));
+    let tree = scoped(move || {
+        let control = telar::Children::one(move || {
+            date_picker(
+                DatePickerProps::props()
+                    .label("Delivery date")
+                    .value(picked)
+                    .build(),
+            )
+        });
+        let mut props = crate::FieldProps::props().build();
+        props.error = telar::Reactive::Const(vec![String::from("Pick a weekday")]);
+        let item = crate::field(crate::FieldProps {
+            children: control,
+            ..props
+        })
+        .unwrap();
+        lay_out(item.layout_node(), 800.0, 900.0);
+        ComponentList::new(item)
+    });
+    relayout_if_dirty();
+    let danger = tree
+        .commands()
+        .iter()
+        .filter(|command| {
+            matches!(command, telar::DrawCommand::Rect { style, .. }
+                if style.border.is_some_and(|border| border.paint.solid_color() == crate::shared::error_ink()))
+        })
+        .count();
+    assert_eq!(danger, 30, "March's days, all but the 15th");
+}

@@ -68,3 +68,22 @@ fn the_parts_are_walked_in_the_order_the_locale_writes_them_and_on_into_the_next
     assert_eq!(beside(&last, DateField::Month, -1), Some(FocusId(3)));
     assert_eq!(beside(&first, DateField::Month, -1), None);
 }
+
+#[test]
+fn what_is_typed_is_unfinished_once_begun_until_every_part_of_every_date_holds_something() {
+    let date = Typed::Date(day(3, 15));
+    assert!(!Held::unfinished(&[Typed::Nothing]), "nothing begun");
+    assert!(Held::unfinished(&[Typed::Partly]));
+    assert!(!Held::unfinished(&[date]));
+    assert!(
+        !Held::unfinished(&[Typed::NoSuchDate]),
+        "wrong, not unfinished"
+    );
+    assert!(!Held::unfinished(&[Typed::Nothing, Typed::Nothing]));
+    assert!(
+        Held::unfinished(&[date, Typed::Nothing]),
+        "a range's last date left out"
+    );
+    assert!(Held::unfinished(&[Typed::Nothing, date]));
+    assert!(!Held::unfinished(&[date, date]));
+}

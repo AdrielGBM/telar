@@ -157,6 +157,8 @@ canvas.expect_no_text("Booked")?;
 canvas.expect_invalid(month.clone(), true)?;
 canvas.expect_described(month.clone(), "The day you fly out Choose a date.")?;
 canvas.type_text(month.clone(), "12")?;
+canvas.expect_invalid(month.clone(), true)?;
+canvas.expect_described(month.clone(), "The day you fly out Enter the whole date.")?;
 canvas.type_text(by_role(Role::SpinButton).named("Day"), "15")?;
 canvas.type_text(by_role(Role::SpinButton).named("Year"), "2024")?;
 canvas.expect_invalid(month, false)?;

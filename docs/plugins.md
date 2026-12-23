@@ -604,7 +604,9 @@ control is cleaned up, as `label_starts_at` is. What a control holds in slots of
 other controls is built from, a color picker's hex field, are built through `FieldMember::slot`, outside the field:
 the control takes what the field says once, for the whole of it, so no control there is announced invalid or
 required beside it, described by the field, or tells the field what it holds; the group around it still disables
-them. A member of a group is disabled while the group is, as well as while it
+them. The items a control made of several holds, a color picker's swatches, are built through `member.parts` the
+same way, and each reads `shows_invalid()` rather than `invalid()` for what it draws: true while the control they
+are part of is invalid, so each draws its frame in the danger tone and only the control announces it. A member of a group is disabled while the group is, as well as while it
 is itself, and a group inside a member of a disabled group is disabled with it. The group's own description and
 error describe the group, which a reader enters hearing its name, and a required group says so first in that
 description rather than as a state, which only a control has. A control that is a group of controls itself, as

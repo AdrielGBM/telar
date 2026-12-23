@@ -20,7 +20,7 @@ use telar_i18n::{Calendar, CalendarAlgorithm, Date, DateField, Iso};
 ///
 /// A reader hears it as a group called by its `label`, a range's dates as a group each, named Start date and End date, and each part as a spin button named Day, Month or Year with its number, the month also by its name. A date the calendar does not have, one outside [`min`](Self::min) and [`max`](Self::max) or among the [`unavailable`](Self::unavailable) days, and a range's last date before its first, draw the frame in the danger tone, are announced invalid and leave the value `None`.
 ///
-/// Inside a [`field`](crate::field), each of its parts is described by the field's description and errors, announced invalid while there is an error and required while the field is, with the required mark after its caption, and its frame is drawn in the danger tone while invalid. Inside a [`form`](crate::form), a required field whose parts make no date is wrong ("Choose a date."). Inside a [`field_group`](crate::field_group), it is disabled while the group is.
+/// Inside a [`field`](crate::field), each of its parts is described by the field's description and errors, announced invalid while there is an error and required while the field is, with the required mark after its caption, and its frame is drawn in the danger tone while invalid. Inside a [`form`](crate::form), a date begun and not finished, some of its parts left empty, is wrong ("Enter the whole date.", or "Enter both dates in full." for a range), and a required field whose parts make no date otherwise is wrong ("Choose a date."). Inside a [`field_group`](crate::field_group), it is disabled while the group is.
 pub struct Props {
     /// A small caption stacked above the frame, and what a reader calls the field and the picker it opens.
     #[props(into)]
@@ -96,10 +96,6 @@ let open = signal(false);
 let note: RwSignal<Option<NodeId>> = signal(None);
 let member = FieldMember::find();
 let unavailable = member.disabled(props.disabled.clone());
-{
-    let held = held.clone();
-    member.missing_when(MissingValue::Date, move || held.dates().is_none());
-}
 let out_of_reach: Rc<dyn Fn(Date<Iso>) -> bool> = {
     let blocked = props.unavailable.clone();
     Rc::new(move |date: Date<Iso>| {
@@ -118,6 +114,21 @@ let typed = {
             .collect::<Vec<Typed>>()
     }
 };
+{
+    let unfinished = {
+        let typed = typed.clone();
+        move || Held::unfinished(&typed(&calendar()))
+    };
+    let message = match held.count() {
+        1 => strings::ENTER_WHOLE_DATE,
+        _ => strings::ENTER_WHOLE_RANGE,
+    };
+    let (held, begun) = (held.clone(), unfinished.clone());
+    member.missing_when(MissingValue::Date, move || {
+        held.dates().is_none() && !begun()
+    });
+    member.unfinished_when(move || unfinished().then(|| strings::text(message)));
+}
 let changed: Rc<dyn Fn()> = {
     let (on_change, on_range_change, held) = (
         props.on_change.clone(),

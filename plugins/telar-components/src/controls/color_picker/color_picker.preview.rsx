@@ -52,6 +52,12 @@ color_picker label:"Text color" value:(signal(Color::rgb(0.1, 0.12, 0.2))) alpha
 [preview "In a field" values(fill:signal(Color::WHITE)) tags:[stateful] matrix:themes]
 field required description:FILL_DESCRIPTION error:(if fill.get() == Color::WHITE { Some(String::from(FILL_ERROR)) } else { None })
     color_picker label:"Fill" value:fill
+        toggle_item value:(Color::WHITE) label:"White"
+            box width:24 height:24 radius:12 fill:#ffffff stroke:(shared::control_border()) stroke_width:1
+        toggle_item value:(Color::rgb(0.15, 0.39, 0.92)) label:"Blue"
+            box width:24 height:24 radius:12 fill:#2663eb stroke:(shared::control_border()) stroke_width:1
+        toggle_item value:(Color::rgb(0.13, 0.6, 0.3)) label:"Green"
+            box width:24 height:24 radius:12 fill:#21994d stroke:(shared::control_border()) stroke_width:1
 
 [play]
 let fill = by_role(Role::NamedGroup).named("Fill");

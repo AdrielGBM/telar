@@ -96,7 +96,7 @@ fn rounded() -> BorderRadius {
 
 /// A color picked on a saturation and brightness area, a hue slider and, unless turned off, an opacity slider; typed as hex, RGB or HSL; or chosen from a row of swatches, the [`toggle_item`](crate::toggle_item)s it holds.
 ///
-/// The picker is a group of controls named by its `label`. Inside a [`field`](crate::field), the group is described by the field's description and errors and announced invalid while there is an error; while the field is required, the mark stands after its caption and a reader hears "Required" first in what describes the group, since a group is not filled in itself. Inside a [`field_group`](crate::field_group), it is disabled while the group is.
+/// The picker is a group of controls named by its `label`. Inside a [`field`](crate::field), the group is described by the field's description and errors and announced invalid while there is an error, each swatch not pressed drawn with its frame in the danger tone; while the field is required, the mark stands after its caption and a reader hears "Required" first in what describes the group, since a group is not filled in itself. Inside a [`field_group`](crate::field_group), it is disabled while the group is.
 #[derive(Props)]
 pub struct ColorPickerProps {
     /// The bound color. `None` (the default) is uncontrolled, starting at the theme accent.
@@ -318,7 +318,7 @@ pub fn color_picker(props: ColorPickerProps) -> Result<Box<dyn LayoutItem>, Layo
             Ok(rows)
         })
     };
-    let rows = FieldMember::slot(&parts).build()?;
+    let rows = member.parts(&parts).build()?;
 
     let width = move || ColorPickerTokens::current().width(size);
     let has_caption = !label_hidden;

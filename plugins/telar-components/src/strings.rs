@@ -36,6 +36,8 @@ pub(crate) const DISMISS: &str = "dismiss";
 pub(crate) const END_DATE: &str = "end_date";
 pub(crate) const ENTER_ALL_CHARACTERS: &str = "enter_all_characters";
 pub(crate) const ENTER_ALL_DIGITS: &str = "enter_all_digits";
+pub(crate) const ENTER_WHOLE_DATE: &str = "enter_whole_date";
+pub(crate) const ENTER_WHOLE_RANGE: &str = "enter_whole_range";
 pub(crate) const ERROR: &str = "error";
 pub(crate) const EXTERNAL_LINK: &str = "external_link";
 pub(crate) const FILL_IN: &str = "fill_in";
@@ -396,6 +398,31 @@ static CATALOG: Catalog = Catalog {
                         Part::Arg("count"),
                         Part::Lit(" dígitos."),
                     ]),
+                ),
+            ],
+        },
+        Entry {
+            key: ENTER_WHOLE_DATE,
+            messages: &[
+                (locale_tag!("ar"), Message::Plain("أدخل التاريخ كاملًا.")),
+                (locale_tag!("en"), Message::Plain("Enter the whole date.")),
+                (
+                    locale_tag!("es"),
+                    Message::Plain("Escribe la fecha completa."),
+                ),
+            ],
+        },
+        Entry {
+            key: ENTER_WHOLE_RANGE,
+            messages: &[
+                (locale_tag!("ar"), Message::Plain("أدخل التاريخين كاملين.")),
+                (
+                    locale_tag!("en"),
+                    Message::Plain("Enter both dates in full."),
+                ),
+                (
+                    locale_tag!("es"),
+                    Message::Plain("Escribe las dos fechas completas."),
                 ),
             ],
         },
