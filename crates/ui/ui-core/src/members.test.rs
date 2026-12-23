@@ -71,3 +71,30 @@ fn members_are_drawn_in_document_order_through_insertions_and_moves() {
         "moved without being claimed again"
     );
 }
+
+#[test]
+fn a_box_that_takes_no_focus_is_a_member_where_its_node_is_drawn() {
+    reset_layout_runtime();
+    let leaf = || new_leaf(LayoutStyle::new()).unwrap().0;
+    let (first, second, outside) = (leaf(), leaf(), leaf());
+    let group = new_container(LayoutStyle::row(), &[first, second]).unwrap();
+    let members = Members::<()>::new(move || Some(group));
+    let at_second = signal(Some(second));
+    let unbuilt = signal(None);
+    let on_second = members.claim_box(at_second, ());
+    let on_first = members.claim_box(unbuilt, ());
+    assert_eq!(members.drawn(), vec![on_second], "no node built yet");
+
+    unbuilt.set(Some(first));
+    assert_eq!(
+        members.drawn(),
+        vec![on_first, on_second],
+        "where each is drawn"
+    );
+    at_second.set(Some(outside));
+    assert_eq!(
+        members.drawn(),
+        vec![on_first],
+        "built again outside the group"
+    );
+}

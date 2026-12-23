@@ -1,0 +1,86 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#ffffffff
+  element group
+    element group
+      element group
+        element group
+          element group
+            element group
+              element group
+                rect 220,231 239x25 fill=#61668014 border=1 border-color=#00000000 radius=12,12,12,6
+                element group
+                  element group
+                    element group
+                      matrix 1,0,0,1,232,235
+                        text 0,0 215.16x16.8 "The logo is on the “Brand” page." size=14 family=sans-serif weight=400 color=#616680ff lang=en
+                      end
+                    end
+                  end
+                end
+              end
+            end
+            element group
+              element group
+                rect 220,258 133x25 fill=#61668014 border=1 border-color=#00000000 radius=6,12,12,12
+                element group
+                  element group
+                    element group
+                      matrix 1,0,0,1,232,262
+                        text 0,0 109.23x16.8 "Frame 1, top left." size=14 family=sans-serif weight=400 color=#616680ff lang=en
+                      end
+                    end
+                  end
+                end
+              end
+            end
+          end
+          element group
+            element group
+              element group
+                rect 499,291 81x24 fill=#4261edff border=1 border-color=#00000000 radius=12,12,6,12
+                element group
+                  element group
+                    element group
+                      matrix 1,0,0,1,511,295
+                        text 0,0 57.17x16.8 "Found it." size=14 family=sans-serif weight=400 color=#ffffffff lang=en
+                      end
+                    end
+                  end
+                end
+              end
+            end
+            element group
+              element group
+                rect 446,317 134x25 fill=#4261edff border=1 border-color=#00000000 radius=12,6,6,12
+                element group
+                  element group
+                    element group
+                      matrix 1,0,0,1,458,321
+                        text 0,0 110.06x16.8 "Exporting it now." size=14 family=sans-serif weight=400 color=#ffffffff lang=en
+                      end
+                    end
+                  end
+                end
+              end
+            end
+            element group
+              element group
+                rect 409,344 171x25 fill=#4261edff border=1 border-color=#00000000 radius=12,6,12,12
+                element group
+                  element group
+                    element group
+                      matrix 1,0,0,1,421,348
+                        text 0,0 147x16.8 "Sent to the print team." size=14 family=sans-serif weight=400 color=#ffffffff lang=en
+                      end
+                    end
+                  end
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end

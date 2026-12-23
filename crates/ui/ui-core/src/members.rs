@@ -36,13 +36,25 @@ impl<T> Clone for Members<T> {
 
 struct Claim<T> {
     id: MemberId,
-    focus_id: RwSignal<Option<FocusId>>,
+    at: Standing,
     value: T,
 }
 
-/// The box the control whose focus id `focus_id` holds stands on, `None` while it has none, read reactively: a control built again writes its new id there, and an id is followed until it gains its node.
-fn drawn_at(focus_id: RwSignal<Option<FocusId>>) -> Option<NodeId> {
-    focus_id.get().and_then(focus::track_node_of)
+/// What a member stands on: the box of a control, followed through its focus id, or a box that takes no focus, followed through its node.
+#[derive(Clone, Copy)]
+enum Standing {
+    Control(RwSignal<Option<FocusId>>),
+    Box(RwSignal<Option<NodeId>>),
+}
+
+impl Standing {
+    /// The box the member stands on, `None` while it has none, read reactively: a member built again writes its new id or node there, and an id is followed until it gains its node.
+    fn drawn_at(self) -> Option<NodeId> {
+        match self {
+            Standing::Control(focus_id) => focus_id.get().and_then(focus::track_node_of),
+            Standing::Box(node) => node.get(),
+        }
+    }
 }
 
 impl<T: Clone + 'static> Members<T> {
@@ -60,11 +72,11 @@ impl<T: Clone + 'static> Members<T> {
                 let readers: Vec<_> = claimed
                     .borrow()
                     .iter()
-                    .map(|claim| (claim.id, claim.focus_id))
+                    .map(|claim| (claim.id, claim.at))
                     .collect();
                 let mut drawn: Vec<(MemberId, NodeId)> = readers
                     .into_iter()
-                    .filter_map(|(id, focus_id)| Some((id, drawn_at(focus_id)?)))
+                    .filter_map(|(id, at)| Some((id, at.drawn_at()?)))
                     .filter(|&(_, node)| track_inside(node, group) && !track_hidden(node))
                     .collect();
                 // Boxes inside one box share its root, so their paths below it alone order them.
@@ -84,13 +96,20 @@ impl<T: Clone + 'static> Members<T> {
     ///
     /// The member is given up when the owner it was claimed under is cleaned up, as one a rebuilt branch drops is.
     pub fn claim(&self, focus_id: RwSignal<Option<FocusId>>, value: T) -> MemberId {
+        self.claim_standing(Standing::Control(focus_id), value)
+    }
+
+    /// Makes the member being built one of the group's, holding `value`, and standing on the box whose node is written into `node` (`node_id:` in a view), `None` until one is: a member that takes no focus, as the plain boxes of a group of them are. A box built again writes its new node there, and the member is followed to it.
+    ///
+    /// The member is given up when the owner it was claimed under is cleaned up, as [`claim`](Self::claim)'s is.
+    pub fn claim_box(&self, node: RwSignal<Option<NodeId>>, value: T) -> MemberId {
+        self.claim_standing(Standing::Box(node), value)
+    }
+
+    fn claim_standing(&self, at: Standing, value: T) -> MemberId {
         let id = MemberId(self.next_id.get());
         self.next_id.set(id.0 + 1);
-        self.claimed.borrow_mut().push(Claim {
-            id,
-            focus_id,
-            value,
-        });
+        self.claimed.borrow_mut().push(Claim { id, at, value });
         self.bump();
         let members = self.clone();
         on_cleanup(move || {

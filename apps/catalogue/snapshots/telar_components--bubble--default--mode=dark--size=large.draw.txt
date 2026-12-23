@@ -1,0 +1,40 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#1c1f29ff
+  element group
+    element group
+      element group
+        element group
+          element group
+            rect 359,278 82x29 fill=#7394ffff border=1 border-color=#00000000 radius=12
+            element group
+              element group
+                element group
+                  matrix 1,0,0,1,374,283
+                    text 0,0 52x18.9 "Bubble" size=15.75 family=sans-serif weight=400 color=#0d0f1fff lang=en
+                  end
+                end
+              end
+            end
+          end
+          element drawing
+            element group
+              element group
+                rect 374,302 28x20 fill=#99a1b8ff border=1 border-color=#00000000 radius=6
+                element group
+                  element group
+                    matrix 1,0,0,1,380,302
+                      text 0,4 16x12.5 "♥ 2" size=10.41 family=sans-serif weight=400 color=#0d0f1fff wrap=none lang=en
+                    end
+                  end
+                end
+                element group
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end

@@ -1,0 +1,29 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#1c1f29ff
+  element group
+    element group
+      element group
+        element group
+          element group
+            element group
+              element button
+                rect 306,288 281x41 fill=#f06b700d border=2 border-color=#ebedf5ff radius=12
+                rect 308,290 277x37 border=1 border-color=#1c1f29ff radius=10
+                element group
+                  element group
+                    element group
+                      matrix 1,0,0,1,318,292
+                        text 0,0 257x33.6 "Not sent: “Logo.svg” is over 20 MB. Press for details." size=14 family=sans-serif weight=400 color=#ee86aaff lang=en
+                      end
+                    end
+                  end
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end

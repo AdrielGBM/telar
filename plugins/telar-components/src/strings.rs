@@ -69,6 +69,8 @@ pub(crate) const PRESETS: &str = "presets";
 pub(crate) const PREVIOUS_MONTH: &str = "previous_month";
 pub(crate) const PREVIOUS_YEAR: &str = "previous_year";
 pub(crate) const PREVIOUS_YEARS: &str = "previous_years";
+pub(crate) const REACTIONS: &str = "reactions";
+pub(crate) const REACTIONS_AND_MORE: &str = "reactions_and_more";
 pub(crate) const RED: &str = "red";
 pub(crate) const REMOVE: &str = "remove";
 pub(crate) const REQUIRED: &str = "required";
@@ -788,6 +790,57 @@ static CATALOG: Catalog = Catalog {
                 (locale_tag!("ar"), Message::Plain("السنوات السابقة")),
                 (locale_tag!("en"), Message::Plain("Earlier years")),
                 (locale_tag!("es"), Message::Plain("Años anteriores")),
+            ],
+        },
+        Entry {
+            key: REACTIONS,
+            messages: &[
+                (
+                    locale_tag!("ar"),
+                    Message::Format(&[Part::Lit("التفاعلات: "), Part::Arg("names")]),
+                ),
+                (
+                    locale_tag!("en"),
+                    Message::Format(&[Part::Lit("Reactions: "), Part::Arg("names")]),
+                ),
+                (
+                    locale_tag!("es"),
+                    Message::Format(&[Part::Lit("Reacciones: "), Part::Arg("names")]),
+                ),
+            ],
+        },
+        Entry {
+            key: REACTIONS_AND_MORE,
+            messages: &[
+                (
+                    locale_tag!("ar"),
+                    Message::Format(&[
+                        Part::Lit("التفاعلات: "),
+                        Part::Arg("names"),
+                        Part::Lit("، والمزيد: "),
+                        Part::Arg("count"),
+                    ]),
+                ),
+                (
+                    locale_tag!("en"),
+                    Message::Format(&[
+                        Part::Lit("Reactions: "),
+                        Part::Arg("names"),
+                        Part::Lit(" and "),
+                        Part::Arg("count"),
+                        Part::Lit(" more"),
+                    ]),
+                ),
+                (
+                    locale_tag!("es"),
+                    Message::Format(&[
+                        Part::Lit("Reacciones: "),
+                        Part::Arg("names"),
+                        Part::Lit(" y "),
+                        Part::Arg("count"),
+                        Part::Lit(" más"),
+                    ]),
+                ),
             ],
         },
         Entry {

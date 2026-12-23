@@ -1,0 +1,48 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#1c1f29ff
+  element group
+    element group
+      element group
+        element group
+          element group
+            rect 220,248 270x137 fill=#99a1b81a border=1 border-color=#00000000 radius=12
+            element group
+              element group
+                element group
+                  matrix 1,0,0,1,232,252
+                    text 0,0 246x50.4 "Exported “Poster” to PNG, SVG and PDF. The PNG is at 2x, the SVG keeps its text as text." size=14 family=sans-serif weight=400 color=#99a1b8ff lang=en
+                  end
+                end
+                element group
+                  element button
+                    rect 232,307 88x24 fill=#ffffff0d border=1.5 border-color=#00000000 radius=10
+                    element group
+                      matrix 1,0,0,1,241,307
+                        text 0,5 59x14.7 "Show less" size=12.25 family=sans-serif weight=400 color=#99a1b8ff wrap=none lang=en
+                      end
+                    end
+                    element group
+                      element drawing
+                        matrix 1,0,0,1,303,317
+                          path M0,4 L4,0 L8,4 stroke=1.5 stroke-color=#99a1b8b3
+                        end
+                      end
+                    end
+                  end
+                  element group
+                    element group
+                      matrix 1,0,0,1,232,331
+                        text 0,0 246x50.4 "The PDF embeds both fonts, and the bleed is 3 mm on every side, as the print team asked." size=14 family=sans-serif weight=400 color=#99a1b8ff lang=en
+                      end
+                    end
+                  end
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end

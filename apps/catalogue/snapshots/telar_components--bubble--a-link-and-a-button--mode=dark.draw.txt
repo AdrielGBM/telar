@@ -1,0 +1,61 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#1c1f29ff
+  element group
+    element group
+      element group
+        element group
+          element group
+            element link
+              rect 220,255 201x25 fill=#99a1b80d border=1 border-color=#00000000 radius=12
+              element group
+                element group
+                  element group
+                    matrix 1,0,0,1,232,259
+                      text 0,0 177.47x16.8 "Open “Poster” in the editor" size=14 family=sans-serif weight=400 color=#a9b0c4ff lang=en
+                    end
+                  end
+                end
+              end
+            end
+          end
+          element group
+            element link
+              rect 220,288 195x24 fill=#00000000 border=1 border-color=#99a1b8ff radius=12
+              element group
+                element group
+                  element group
+                    matrix 1,0,0,1,232,292
+                      text 0,0 157.28x16.8 "The print team's palette" size=14 family=sans-serif weight=400 color=#99a1b8ff lang=en
+                    end
+                  end
+                end
+                element group
+                  element drawing
+                    matrix 1,0,0,1,393,298
+                      path M4,0 L10,0 L10,6 M10,0 L0,10 stroke=1.5 stroke-color=#99a1b8ff
+                    end
+                  end
+                end
+              end
+            end
+          end
+          element group
+            element button
+              rect 452,320 128x25 fill=#7394ffff border=1 border-color=#00000000 radius=12
+              element group
+                element group
+                  element group
+                    matrix 1,0,0,1,464,324
+                      text 0,0 104.41x16.8 "Group selection" size=14 family=sans-serif weight=400 color=#0d0f1fff lang=en
+                    end
+                  end
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end

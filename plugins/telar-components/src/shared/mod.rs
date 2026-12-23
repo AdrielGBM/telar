@@ -92,6 +92,11 @@ pub fn link_name(label: String, leaves: bool) -> String {
     }
 }
 
+/// The words [`link_name`] adds to a link's name where it leaves the application, alone, for a link named by the words it holds rather than by a `label`, after which they are read.
+pub(crate) fn external_link_mark() -> String {
+    link_name(String::new(), true).trim().to_owned()
+}
+
 /// The ink the document starts in — the root of the cascade, not the text at any particular node.
 ///
 /// Only for choosing *between* candidate inks, where what is wanted is one of the theme's two extremes rather than the color in force somewhere. To paint text, take what was inherited: this reads past the cascade, and a component that writes it puts the theme's ink into a region that had declared its own.

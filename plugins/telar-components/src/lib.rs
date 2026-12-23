@@ -30,6 +30,9 @@ mod accordion_test;
 #[path = "display/avatar/avatar.test.rs"]
 mod avatar_test;
 #[cfg(test)]
+#[path = "display/bubble/bubble.test.rs"]
+mod bubble_test;
+#[cfg(test)]
 #[path = "controls/button/button.test.rs"]
 mod button_test;
 #[cfg(test)]
@@ -255,6 +258,8 @@ pub use controls::toggle_group::toggle_group::{ToggleGroupProps, toggle_group};
 pub use controls::toggle_group::toggle_item::{ToggleItemProps, toggle_item};
 pub use display::avatar::avatar::{AvatarProps, AvatarTokens, avatar};
 pub use display::avatar::avatar_group::{AvatarGroupProps, avatar_group};
+pub use display::bubble::bubble::{BubbleAlign, BubbleProps, BubbleTokens, ReactionsSide, bubble};
+pub use display::bubble::bubble_group::{BubbleGroupProps, bubble_group};
 pub use display::kbd::kbd::{KbdCaps, KbdProps, KbdTokens, kbd};
 pub use display::table::content::{
     CellAlign, CellProps, Cells, CellsSink, ColumnWidth, LoopBranch, LoopBranchPart, LoopPart,

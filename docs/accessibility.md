@@ -114,6 +114,13 @@ it. Its `indicator` is a colored dot that says nothing to a reader by itself, so
 button by that name instead. An `avatar_group` is named by its `label` and read as its avatars in turn, then the
 count of those it leaves out as "3 more", never "+3".
 
+A `bubble` is heard as what it holds, as its words would be without it; pressed as a whole (`to:` or `on_press`)
+it is one link or button named by those words, "Color guidelines (external link)" for one that leaves the
+application. What its tone means is never its color alone: a `danger` bubble says what went wrong in its words.
+Reactions a reader cannot press take a `reactions_label` and are heard once, as one picture, "Reactions: heart,
+plus one and 8 more", in the reader's language, never each glyph and count in turn; reactions that are buttons
+are each heard by their own name, each its own Tab stop. A `bubble_group` adds nothing a reader hears.
+
 A placeholder standing where content is still coming, a box drawn with `loading:` or a `telar-components`
 `skeleton`, is told to no reader, nor is anything it holds, so a reader does not walk a page of empty boxes. The
 region that is loading says so once, in a `status` box of its own that is there before it speaks ("Loading
@@ -1075,7 +1082,8 @@ the controls and the named boxes with a role among them, each under its own name
 of the boxes with no role of their own, name it and are not read again as text of their own. AccessKit gets its
 level (`level`, counted from zero) and the terminal says it (`Settings, heading, level 1`). A surface nested in the frame joins the tree inside the node it is drawn in.
 
-What a control draws names it, as a button is named by its label and its words are read as nothing else, except
+What a control draws names it, its words and its named boxes in the order they are drawn, as a button is named by
+its label and its words are read as nothing else, except
 where the control holds them as content: a heading inside it stays a heading at its level, each run of text a
 node of its own, and the controls inside it keep their own names. A list item a person focuses, such as an item
 of a `ReorderGroup`, does both: it holds what it draws and is named by the words drawn outside the controls

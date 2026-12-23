@@ -1,0 +1,95 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#1c1f29ff
+  element group
+    element group
+      element group
+        element group
+          element group
+            element group
+              rect 220,197 106x25 fill=#7394ffff border=1 border-color=#00000000 radius=12
+              element group
+                element group
+                  element group
+                    matrix 1,0,0,1,232,201
+                      text 0,0 82x16.8 "Solid accent" size=14 family=sans-serif weight=400 color=#0d0f1fff lang=en
+                    end
+                  end
+                end
+              end
+            end
+          end
+          element group
+            element group
+              rect 220,230 100x25 fill=#99a1b81a border=1 border-color=#00000000 radius=12
+              element group
+                element group
+                  element group
+                    matrix 1,0,0,1,232,234
+                      text 0,0 76.42x16.8 "Soft neutral" size=14 family=sans-serif weight=400 color=#99a1b8ff lang=en
+                    end
+                  end
+                end
+              end
+            end
+          end
+          element group
+            element group
+              rect 220,263 121x25 fill=#00000000 border=1 border-color=#99a1b8ff radius=12
+              element group
+                element group
+                  element group
+                    matrix 1,0,0,1,232,267
+                      text 0,0 97x16.8 "Outline neutral" size=14 family=sans-serif weight=400 color=#99a1b8ff lang=en
+                    end
+                  end
+                end
+              end
+            end
+          end
+          element group
+            element group
+              element group
+                element group
+                  element group
+                    matrix 1,0,0,1,232,300
+                      text 0,0 89x16.8 "Ghost neutral" size=14 family=sans-serif weight=400 color=#99a1b8ff lang=en
+                    end
+                  end
+                end
+              end
+            end
+          end
+          element group
+            element group
+              rect 220,328 254x25 fill=#4dc78c1a border=1 border-color=#00000000 radius=12
+              element group
+                element group
+                  element group
+                    matrix 1,0,0,1,232,332
+                      text 0,0 230.08x16.8 "Soft success: “Poster” is exported." size=14 family=sans-serif weight=400 color=#4dc78cff lang=en
+                    end
+                  end
+                end
+              end
+            end
+          end
+          element group
+            element group
+              rect 220,361 270x42 fill=#f06b701a border=1 border-color=#00000000 radius=12
+              element group
+                element group
+                  element group
+                    matrix 1,0,0,1,232,365
+                      text 0,0 246x33.6 "Soft danger: “Logo.svg” could not be uploaded." size=14 family=sans-serif weight=400 color=#f06b70ff lang=en
+                    end
+                  end
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end
