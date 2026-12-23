@@ -1,4 +1,4 @@
-//! [`HoverIntent`]: when the pointer means what it rests on, shared by everything that opens or lights as the pointer reaches it (a tooltip's hint, a menu's submenu, a handle's rule), the [`HoverGroup`] of neighbours it belongs to, and the [`HoverTokens`] it is timed by.
+//! [`HoverIntent`]: when the pointer means what it rests on, shared by everything that opens or lights as the pointer reaches it (a tooltip's hint, a hover card, a menu's submenu, a handle's rule), the [`HoverGroup`] of neighbours it belongs to, and the [`HoverTokens`] it is timed by.
 //!
 //! **What it owns:** the wait before the pointer means a trigger, the grace that keeps what a trigger opened while the pointer crosses into it, the moment it stays after the pointer leaves where a member lingers, switching at once between neighbouring triggers, and one open at a time among them. **What it does not own:** what opens, the keyboard, or anything else that shows or hides it; its user reads what the pointer says and tells it what is shown.
 
@@ -16,7 +16,7 @@ use telar::{
 /// Every field left `None` takes the time named beside it.
 #[derive(Clone, Copy, Debug, Default, PartialEq, telar::ComponentTokens)]
 pub struct HoverTokens {
-    /// How long the pointer rests on a trigger before what it shows opens: a tooltip's hint. Long enough that a pointer passing over a row of controls on its way elsewhere raises none of them. A tooltip's own `open_delay` wins over it. `None` is half a second.
+    /// How long the pointer rests on a trigger before what it shows opens: a tooltip's hint, a hover card. Long enough that a pointer passing over a row of controls on its way elsewhere raises none of them. A tooltip's or a hover card's own `open_delay` wins over it. `None` is half a second.
     #[token(or = || Duration::from_millis(500))]
     pub open_delay: Option<Duration>,
     /// How long what a trigger opened stays while the pointer, off the trigger, heads into it: long enough to cross the gap, or the rows between a menu row and its submenu, without it closing under the pointer, short enough that a pointer that stops on the way does not hold it open. `None` is 150 ms.
@@ -34,7 +34,7 @@ pub struct HoverTokens {
     /// How long the pointer rests on an item of a navigation menu before its panel opens: shorter than [`open_delay`](Self::open_delay), since the panel is what the pointer went to the item for, long enough that a pointer crossing the bar on its way down the page opens none. A navigation menu's own `open_delay` wins over it. `None` is 200 ms.
     #[token(or = || Duration::from_millis(200))]
     pub panel_delay: Option<Duration>,
-    /// How long a panel the pointer opened stays once the pointer has left it and its trigger for anywhere else, as a navigation menu's panel does: a pointer that overshoots the panel's edge and comes straight back finds it still open. `None` is 300 ms.
+    /// How long a panel the pointer opened stays once the pointer has left it and its trigger for anywhere else, as a navigation menu's panel and a hover card do: a pointer that overshoots the panel's edge and comes straight back finds it still open. `None` is 300 ms.
     #[token(or = || Duration::from_millis(300))]
     pub leave_delay: Option<Duration>,
 }
@@ -46,6 +46,8 @@ type Wait = Box<dyn Fn(&HoverTokens) -> Duration>;
 pub enum HoverNeighbours {
     /// Every tooltip's trigger, and every other hint that should pass on to and from them.
     Hints,
+    /// Every hover card's trigger, and every other card of rich content that should pass on to and from them. Apart from the hints, so a hint read on the way never shows a card at once.
+    Cards,
 }
 
 /// When a member opens without waiting out the open delay.
@@ -89,6 +91,7 @@ impl HoverGroup {
     pub fn on_surface(kind: HoverNeighbours) -> Rc<Self> {
         let key = match kind {
             HoverNeighbours::Hints => "telar_components.hover.hints",
+            HoverNeighbours::Cards => "telar_components.hover.cards",
         };
         kept(key, Self::neighbours)
     }
@@ -299,10 +302,20 @@ impl HoverIntent {
         self.settle();
     }
 
-    /// The pointer came onto what the trigger opened or left it.
+    /// The pointer came onto what the trigger opened or left it. Left while it still stands over it, it left the surface, or something covered it: it is heading nowhere.
     pub fn over_panel(self: &Rc<Self>, over: bool) {
         self.over_panel.set(over);
+        if !over && self.on_panel() {
+            self.left_from.set(None);
+        }
         self.settle();
+    }
+
+    fn on_panel(&self) -> bool {
+        match (pointer_position(), (self.panel)().and_then(visible_rect)) {
+            (Some((x, y)), Some(panel)) => panel.contains(x, y),
+            _ => false,
+        }
     }
 
     /// The pointer moved over the trigger: where it last stood there is where it left from, which says where it is heading once it has.

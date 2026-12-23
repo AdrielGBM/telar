@@ -1,4 +1,4 @@
-//! Where a panel stands: floating while the surface is wide, beside the control it opened from or, for a dialog, centered over the page, and while it is narrow on a sheet, a drawer's panel pinned below over a scrim. [`Presentation::now`] says which for every `popover`, `select`, `color_input`, `menu`, `context_menu` and submenu alike, and for a `dialog` that becomes a drawer when narrow, and [`standing`] moves a panel that is open from one to the other as the surface crosses the theme's `breakpoint_narrow`.
+//! Where a panel stands: floating while the surface is wide, beside the control it opened from or, for a dialog, centered over the page, and while it is narrow on a sheet, a drawer's panel pinned below over a scrim. [`Presentation::now`] says which for every `popover`, `select`, `color_input`, `menu`, `context_menu`, submenu and held `hover_card` alike, and for a `dialog` that becomes a drawer when narrow, and [`standing`] moves a panel that is open from one to the other as the surface crosses the theme's `breakpoint_narrow`.
 
 use std::rc::Rc;
 
@@ -79,7 +79,7 @@ fn outlet_style() -> LayoutStyle {
 ///
 /// The form it moves into plays its entrance, the sheet crossing in from the bottom edge and a floating panel emerging as its `floating` box says, while the form it leaves is gone at once, so the panel is never drawn twice. The scrim fades in with the panel, behind its sheet alone or in either form as `sheet.scrim` says, staying put as the panel moves between forms it dims in both, and on the sheet it dims the page as far as the sheet is open, as a drawer's does, lighter as it is dragged down. Under reduced motion each stands in place at once.
 ///
-/// On the sheet it is as tall as `panel` up to all but the drawer's peek of the window, and is put away by a swipe down on it or on the grab handle over its top edge, a grip only the pointer drags, or by a press on the scrim unless `sheet.press_away` holds. It adds nothing a reader hears or Tab reaches either way: `panel` keeps its own role and name, and the overlay it stands in is what makes it modal.
+/// On the sheet it is as tall as `panel` up to all but the drawer's peek of the window, and is put away by a swipe down on it or on the grab handle over its top edge, a grip only the pointer drags, or by a press on the scrim unless `sheet.press_away` holds. It adds nothing a reader hears or Tab reaches either way: `panel` keeps its own role and name, and the overlay it stands in is what makes it modal or leaves the page usable. In a modeless overlay, as a hover card's, the page around the panel keeps the pointer: the scrim and the sheet take it over themselves, and so must the box `floating` sets the panel in.
 pub(crate) fn standing(
     panel: Movable,
     stands: impl Fn() -> Presentation + 'static,
@@ -114,6 +114,7 @@ pub(crate) fn standing(
         true => swipe.openness(),
         false => 1.0,
     })
+    .input_opaque()
     .presence(Transition::default());
     let scrim = match sheet.press_away {
         PressAway::Dismisses => {
@@ -155,11 +156,14 @@ pub(crate) fn standing(
         vec![box_item(forms)],
     )?
     .input_transparent();
-    let item = box_item(StyledContainer::new(
-        LayoutStyle::column().absolute_fill(),
-        |_| RectStyle::default(),
-        vec![box_item(scrim), box_item(over)],
-    )?);
+    let item = box_item(
+        StyledContainer::new(
+            LayoutStyle::column().absolute_fill(),
+            |_| RectStyle::default(),
+            vec![box_item(scrim), box_item(over)],
+        )?
+        .input_transparent(),
+    );
     Ok(Standing { item, painted })
 }
 
