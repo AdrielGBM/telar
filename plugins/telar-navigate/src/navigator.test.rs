@@ -88,6 +88,24 @@ fn pop_to_root_and_reset_clear_the_stack() {
 }
 
 #[test]
+fn pop_to_goes_back_to_the_page_at_its_place_in_the_stack() {
+    let nav = Navigator::new(Route::Home);
+    nav.push(Route::Settings);
+    nav.push(Route::Detail);
+    nav.push(Route::Settings);
+    assert!(nav.pop_to(1), "two pages lie above the second");
+    assert_eq!(
+        nav.peek_stack(<[Route]>::to_vec),
+        [Route::Home, Route::Settings]
+    );
+    assert!(!nav.pop_to(1), "the second page is the current one already");
+    assert!(!nav.pop_to(5), "the stack holds no sixth page");
+    assert_eq!(nav.depth(), 2);
+    assert!(nav.pop_to(0));
+    assert_eq!(nav.current(), Route::Home);
+}
+
+#[test]
 fn back_closes_an_open_overlay_before_popping_a_page() {
     let nav = Navigator::new(Route::Home);
     nav.push(Route::Settings);

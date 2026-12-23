@@ -66,9 +66,16 @@ impl<R: Clone + 'static> Navigator<R> {
 
     /// Pops every page above the root in one step.
     pub fn pop_to_root(&self) {
-        if self.stack.with(|s| s.len()) > 1 {
-            self.stack.update(|s| s.truncate(1));
+        self.pop_to(0);
+    }
+
+    /// Pops every page above the one at `index`, counted from the root at 0, in one step, making it the current page: what a breadcrumb built from the stack does as one of its levels is pressed. No-op returning `false` when that page is the current one already or the stack holds no page there.
+    pub fn pop_to(&self, index: usize) -> bool {
+        if self.stack.with(|s| s.len()) <= index + 1 {
+            return false;
         }
+        self.stack.update(|s| s.truncate(index + 1));
+        true
     }
 
     /// Replaces the current page in place, without adding a history entry.
@@ -103,7 +110,7 @@ impl<R: Clone + 'static> Navigator<R> {
         self.stack.with(|s| s.len() > 1)
     }
 
-    /// Reactive read of the whole stack, root-first — for a breadcrumb or custom back logic.
+    /// Reactive read of the whole stack, root-first — for a breadcrumb, whose levels go back with [`pop_to`](Self::pop_to), or custom back logic.
     pub fn with_stack<T>(&self, f: impl FnOnce(&[R]) -> T) -> T {
         self.stack.with(|s| f(s))
     }
