@@ -2568,6 +2568,78 @@ fn a_live_region_that_has_said_nothing_yet_is_still_read() {
     assert_eq!(held(&nodes, None), [(Role::Status, "")]);
 }
 
+/// A live region draws nothing until it speaks, so a status laid out with no height in a column is read and announces all the same.
+#[test]
+fn a_live_region_with_no_size_is_read_and_announces() {
+    use crate::annotation::{Accessible, Announcement};
+    reset_layout_runtime();
+    focus::clear();
+    let said = reactive_core::signal(Announcement::default());
+    let status = Container::new(LayoutStyle::new().width(200.0).height(0.0), vec![])
+        .unwrap()
+        .role(Role::Status)
+        .announces(move || said.get());
+    let root = Container::new(LayoutStyle::new().flex_column(), vec![box_item(status)]).unwrap();
+    compute_layout(
+        root.layout_node(),
+        AvailableSpace::Definite(400.0),
+        AvailableSpace::Definite(200.0),
+    )
+    .unwrap();
+    let list = ui_tree::ComponentList::new(root);
+
+    said.update(|said| said.say("Saved"));
+
+    let nodes = snapshot(&list.commands());
+    assert_eq!(node_of(&nodes, Role::Status).name, "Saved");
+}
+
+/// Hiding a box from readers still wins over its having no size.
+#[test]
+fn a_hidden_live_region_with_no_size_is_not_read() {
+    use crate::annotation::Accessible;
+    reset_layout_runtime();
+    focus::clear();
+    let status = Container::new(LayoutStyle::new().width(200.0).height(0.0), vec![])
+        .unwrap()
+        .role(Role::Status)
+        .a11y_hidden();
+    let root = Container::new(LayoutStyle::new().flex_column(), vec![box_item(status)]).unwrap();
+    let nodes = snapshot_of(root);
+    assert_eq!(held(&nodes, None), []);
+}
+
+/// A live region that draws nothing, laid where a control stands, is still its own node: it is not the words of that control.
+#[test]
+fn a_live_region_with_no_size_over_a_control_is_not_part_of_its_name() {
+    use crate::annotation::Accessible;
+    reset_layout_runtime();
+    focus::clear();
+    let button = StyledContainer::new(
+        LayoutStyle::new().width(200.0).height(40.0),
+        |_r| RectStyle::default(),
+        vec![],
+    )
+    .unwrap()
+    .stop(Role::Button)
+    .on_press(|| {})
+    .a11y_label(|| "Show");
+    let status = Container::new(LayoutStyle::new().absolute(), vec![])
+        .unwrap()
+        .role(Role::Status)
+        .a11y_label(|| "Loading");
+    let root = Container::new(
+        LayoutStyle::new().flex_row(),
+        vec![box_item(button), box_item(status)],
+    )
+    .unwrap();
+    let nodes = snapshot_of(root);
+    assert_eq!(
+        held(&nodes, None),
+        [(Role::Button, "Show"), (Role::Status, "Loading")]
+    );
+}
+
 /// A reading set above its base is heard after it, in the paragraph and in the name of a link it sits on.
 #[test]
 fn a_reader_hears_each_base_with_its_reading() {

@@ -194,7 +194,7 @@ pub fn surface_tree(commands: &[DrawCommand]) -> SurfaceTree {
         .filter(|named| !is_control(named.node))
         .filter(|named| !read_as_its_title(named) || named.is_picture())
         .filter_map(|named| {
-            let rect = visible_rect(named.node).filter(|rect| area(*rect) > 0.0)?;
+            let rect = visible_rect(named.node)?;
             let role = match &named.role {
                 _ if named.is_picture() => Role::Drawing,
                 Role::Group => Role::Label,
@@ -238,6 +238,8 @@ pub fn surface_tree(commands: &[DrawCommand]) -> SurfaceTree {
         {
             Some(i) if holds_what_it_draws(&controls[i].0.role, named_controls[i]) => None,
             Some(i) => Some(i),
+            // A live region speaks for itself, so the control whose box it happens to sit in never takes its words.
+            None if piece.role.live().is_some() => None,
             None => bands
                 .at(piece.rect.y + piece.rect.height / 2.0)
                 .into_iter()
@@ -347,7 +349,7 @@ pub fn surface_tree(commands: &[DrawCommand]) -> SurfaceTree {
             .iter()
             .filter(|stated| !shut_out(stated.node))
             .filter_map(|stated| {
-                let rect = visible_rect(stated.node).filter(|rect| area(*rect) > 0.0)?;
+                let rect = visible_rect(stated.node)?;
                 let node = stated.help.clone().said_on(
                     AccessNode {
                         position: stated.position,
@@ -366,7 +368,7 @@ pub fn surface_tree(commands: &[DrawCommand]) -> SurfaceTree {
             .iter()
             .filter(|structure| !shut_out(structure.node))
             .filter_map(|structure| {
-                let rect = visible_rect(structure.node).filter(|rect| area(*rect) > 0.0)?;
+                let rect = visible_rect(structure.node)?;
                 let node = structure.help.clone().said_on(
                     AccessNode {
                         modal: modal(&structure.role, structure.node),
@@ -385,7 +387,7 @@ pub fn surface_tree(commands: &[DrawCommand]) -> SurfaceTree {
             .zip(titles)
             .filter(|(titled, _)| !shut_out(titled.node))
             .filter_map(|(titled, name)| {
-                let rect = visible_rect(titled.node).filter(|rect| area(*rect) > 0.0)?;
+                let rect = visible_rect(titled.node)?;
                 let node = titled.help.clone().said_on(
                     AccessNode {
                         lang: titled.lang.clone(),

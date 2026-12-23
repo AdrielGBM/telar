@@ -286,4 +286,4 @@ col role:section a11y_label:$props.label node_id:block revealed:revealed
         row align:center gap:(shared::gap_md(size)) pad_x:($tokens.pad(size)) pad_y:(shared::gap_sm(size))
             children props.footer
     // Always present and never seen, so a reader already follows it when the copy lands, which the copy button shows by its own label.
-    box role:status absolute:fill input_transparent announces:(said.get())
+    box role:status absolute announces:(said.get())

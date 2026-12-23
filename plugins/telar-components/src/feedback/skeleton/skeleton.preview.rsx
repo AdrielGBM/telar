@@ -117,8 +117,7 @@ canvas.expect_accessible()?;
 col gap:(metrics::gap_lg(ControlSize::Regular)) width:280
     button label:(if $loading { "Show the profile" } else { "Load again" }) variant:outline
             on_press:(move || loading.update(|on| *on = !*on))
-    // Laid over the region, since a live region laid out with no size is read by none.
-    box role:status absolute:fill input_transparent a11y_label:(if $loading { "Loading profile" } else { "" })
+    box role:status absolute a11y_label:(if $loading { "Loading profile" } else { "" })
     if $loading
         row gap:(metrics::gap_md(ControlSize::Large)) align:center
             skeleton shape:SkeletonShape::Circle size:large
