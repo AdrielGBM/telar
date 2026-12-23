@@ -599,7 +599,7 @@ pub(crate) struct ScrollCore {
     content: Rc<RefCell<Box<dyn LayoutItem>>>,
     content_segment: Rc<Segment>,
     scrollbar_style: Option<ScrollbarStyle>,
-    // Finger travel accumulated while a pointer is pressed. Content children see coords pinned under the finger and cannot detect the scroll themselves, so past `SCROLL_TAP_SLOP` the area cancels their pending tap and long press, and tells the boxes around it the stroke scrolled. Gated on `press_active`, so a wheel scroll never cancels anything.
+    // Finger travel accumulated while a pointer is pressed. Content children see coords pinned under the finger and cannot detect the scroll themselves, so past `TAP_SLOP` the area cancels their pending tap and long press, and tells the boxes around it the stroke scrolled. Gated on `press_active`, so a wheel scroll never cancels anything.
     press_active: bool,
     gesture_scroll: f32,
     tap_canceled: bool,
@@ -662,9 +662,6 @@ pub(crate) fn command_offset(
         }
     });
 }
-
-/// Accumulated finger travel (logical px) within a gesture past which the scroll area treats it as a scroll and cancels any pending tap on its content.
-const SCROLL_TAP_SLOP: f32 = 8.0;
 
 /// A mouse press on the content of a scroll that [drag scrolls](LayoutScrollArea::drag_scrolls), for as long as the button is held.
 #[derive(Clone, Copy)]
@@ -1144,7 +1141,7 @@ impl ScrollCore {
                 if self.press_active && !self.tap_canceled {
                     let (dx, dy) = delta.pixels();
                     self.gesture_scroll += (dx * dx + dy * dy).sqrt();
-                    if self.gesture_scroll > SCROLL_TAP_SLOP {
+                    if self.gesture_scroll > platform_core::TAP_SLOP {
                         self.tap_canceled = true;
                         self.content.borrow_mut().on_event(&Event::CursorLeft);
                         crate::press::scrolled();

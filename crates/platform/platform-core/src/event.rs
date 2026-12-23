@@ -428,8 +428,8 @@ pub enum Event {
     },
 }
 
-/// How far a pointer may travel from where it went down, in logical pixels, and still be a tap rather than a drag or a scroll. One number for every layer that tells the two apart.
-pub const TAP_SLOP: f32 = 10.0;
+/// How far a pointer may travel from where it went down, in logical pixels, and still be a tap rather than a drag or a scroll: the touch slop Android documents for its views, 8 dp. One number for every layer that tells the two apart, a press, a scroll moving what was pressed and the document capturing the pointer alike, so no stroke is a scroll to one and a tap to another.
+pub const TAP_SLOP: f32 = 8.0;
 
 /// How many presses in a row a press is: 1 for a single press, 2 for the second of a double press, 3 for a triple, and on for as long as presses of one button keep landing close together, in place and in time. It never wraps, and stops counting at 255.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]

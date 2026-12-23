@@ -307,7 +307,7 @@ begins or ends in the grown area around it is activated by Telar, with its modif
 link an owner presents, which never holds focus, is activated by Telar when its owner activates it.
 
 The platform captures the pointer so a drag that leaves the host keeps arriving, but only once a press travels
-past the tap slop (`platform_core::TAP_SLOP`, 10 logical pixels), which is also the distance past which a press
+past the tap slop (`platform_core::TAP_SLOP`, 8 logical pixels), which is also the distance past which a press
 stops being a tap for Telar: a captured pointer's `click` goes to the host rather than to what was pressed, so
 capturing on every press would keep every native `<a>` from activating.
 

@@ -271,14 +271,14 @@ fn a_scroll_taking_the_stroke_ends_a_long_press_around_it() {
         &mut area,
         pressed(40.0, 50.0, PointerButton::Primary, FINGER),
     );
-    let step = f64::from(TAP_SLOP) / 3.0 - 0.1;
+    let (scrolled, step) = (TAP_SLOP / 3.0 + 0.1, f64::from(TAP_SLOP) / 3.0 - 0.1);
     for travel in 1..=3 {
         send(
             &mut area,
             Event::Scrolled {
                 delta: ScrollDelta::Pixels {
                     x: 0.0,
-                    y: -step as f32,
+                    y: -scrolled,
                 },
                 x: 40.0,
                 y: 50.0 - step * f64::from(travel),
@@ -293,7 +293,7 @@ fn a_scroll_taking_the_stroke_ends_a_long_press_around_it() {
     hold_for(long_press_time());
     assert!(
         menus.borrow().is_empty(),
-        "the list scrolled under the finger, short of the tap slop"
+        "the list scrolled past the tap slop under a finger whose own moves fell short of it"
     );
 }
 

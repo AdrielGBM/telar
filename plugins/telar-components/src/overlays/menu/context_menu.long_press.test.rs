@@ -344,7 +344,7 @@ fn a_scroll_inside_a_scroll_area_wins_over_a_long_press() {
     let row = mounted.node(Role::Button, "Row 2").expect("a row").rect;
     let (x, y) = (row.x + row.width / 2.0, row.y + row.height / 2.0);
     mounted.send(&[finger_press(x, y)]);
-    let step = telar::TAP_SLOP / 3.0 - 0.1;
+    let step = telar::TAP_SLOP / 3.0 + 0.1;
     for moved in 1..=3 {
         let at = y - step * moved as f32;
         mounted.send(&[

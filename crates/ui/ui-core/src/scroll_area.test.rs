@@ -576,6 +576,74 @@ fn scroll_gesture_over_button_does_not_click() {
     );
 }
 
+/// How many times a box pressed by a finger in a scroll fires when the finger scrolls the content by `travel` before lifting.
+fn taps_after_a_scroll_of(travel: f32) -> i32 {
+    use crate::styled_container::StyledContainer;
+    use platform_core::PointerButton;
+
+    reset_layout_runtime();
+    let taps = reactive_core::signal(0i32);
+    let pressable = StyledContainer::new(
+        LayoutStyle::new().width(50.0).height(60.0),
+        |_| RectStyle::default(),
+        vec![],
+    )
+    .unwrap()
+    .on_press(move |_| taps.update(|n| *n += 1));
+    let pressable_node = pressable.layout_node();
+    let content = Container::new(
+        LayoutStyle::new().flex_column().width(400.0).height(1000.0),
+        vec![Box::new(pressable)],
+    )
+    .unwrap();
+    let content_node = content.layout_node();
+    let mut area = ScrollArea::new(|| Rect::new(0.0, 0.0, 400.0, 300.0), Box::new(content));
+    compute_layout(
+        content_node,
+        AvailableSpace::Definite(400.0),
+        AvailableSpace::MaxContent,
+    )
+    .unwrap();
+    let rect = track_layout(pressable_node).unwrap().get();
+    let (x, y) = (
+        f64::from(rect.x + rect.width / 2.0),
+        f64::from(rect.y + rect.height / 2.0),
+    );
+    let finger = PointerSource::Touch { id: 1 };
+    area.on_event(&Event::PointerPressed {
+        x,
+        y,
+        button: PointerButton::Primary,
+        source: finger.clone(),
+        count: None,
+    });
+    area.on_event(&Event::Scrolled {
+        delta: ScrollDelta::Pixels { x: 0.0, y: -travel },
+        x,
+        y,
+        delivery: Delivery::Direct,
+    });
+    area.on_event(&Event::PointerReleased {
+        x,
+        y,
+        button: PointerButton::Primary,
+        source: finger,
+        delivery: Delivery::Direct,
+    });
+    taps.get()
+}
+
+/// A scroll tells a tap from a scroll by the one slop every press does, on every target: the document captures the pointer past that same distance.
+#[test]
+fn a_scroll_short_of_the_tap_slop_leaves_the_press_a_tap() {
+    assert_eq!(taps_after_a_scroll_of(platform_core::TAP_SLOP - 1.0), 1);
+}
+
+#[test]
+fn a_scroll_past_the_tap_slop_takes_the_press_from_its_content() {
+    assert_eq!(taps_after_a_scroll_of(platform_core::TAP_SLOP + 1.0), 0);
+}
+
 #[test]
 fn as_layout_item_uses_leaf_rect_as_viewport() {
     reset_layout_runtime();
