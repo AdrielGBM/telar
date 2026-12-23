@@ -93,7 +93,7 @@ element group
                     end
                   end
                   element group
-                    rect 253,330 40x40 fill=#ffffffff border=1 border-color=#63697aff radius=10
+                    rect 253,330 40x40 fill=#ffffffff border=1 border-color=#7e8498ff radius=10
                   end
                 end
                 element group
@@ -102,7 +102,7 @@ element group
                       element group
                         element group
                           element group
-                            rect 301,332 246x12 fill=linear(301,332>547,332;#ff0000ff@0;#ffff00ff@0.17;#00ff00ff@0.33;#00ffffff@0.5;#0000ffff@0.67;#ff00ffff@0.83;#ff0000ff@1) border=1 border-color=#63697aff radius=6
+                            rect 301,332 246x12 fill=linear(301,332>547,332;#ff0000ff@0;#ffff00ff@0.17;#00ff00ff@0.33;#00ffffff@0.5;#0000ffff@0.67;#ff00ffff@0.83;#ff0000ff@1) border=1 border-color=#7e8498ff radius=6
                           end
                         end
                       end
@@ -217,7 +217,7 @@ element group
                             end
                           end
                           element group
-                            rect 301,356 246x12 fill=linear(301,356>547,356;#ffffff00@0;#ffffffff@1) border=1 border-color=#63697aff radius=6
+                            rect 301,356 246x12 fill=linear(301,356>547,356;#ffffff00@0;#ffffffff@1) border=1 border-color=#7e8498ff radius=6
                           end
                         end
                       end
@@ -232,7 +232,7 @@ element group
               end
               element group
                 element group
-                  rect 253,378 77x32 fill=#12141cff border=1 border-color=#63697aff radius=10
+                  rect 253,378 77x32 fill=#12141cff border=1 border-color=#7e8498ff radius=10
                   element group
                     element group
                       element combobox
@@ -260,7 +260,7 @@ element group
                 end
                 element group
                   element group
-                    rect 334,378 213x32 fill=#12141cff border=1 border-color=#63697aff radius=10
+                    rect 334,378 213x32 fill=#12141cff border=1 border-color=#7e8498ff radius=10
                     element group
                       element textbox
                         matrix 1,0,0,1,346,378
@@ -280,7 +280,7 @@ element group
                       rect 285,418 32x32 fill=#ffffff1a border=1.5 border-color=#00000000 radius=16
                       element group
                         element group
-                          rect 289,422 24x24 fill=#ffffffff border=1 border-color=#63697aff radius=12
+                          rect 289,422 24x24 fill=#ffffffff border=1 border-color=#7e8498ff radius=12
                         end
                       end
                     end
@@ -292,7 +292,7 @@ element group
                       rect 384,418 32x32 fill=#00000000 border=1.5 border-color=#f06b70ff radius=16
                       element group
                         element group
-                          rect 388,422 24x24 fill=#2663ebff border=1 border-color=#63697aff radius=12
+                          rect 388,422 24x24 fill=#2663ebff border=1 border-color=#7e8498ff radius=12
                         end
                       end
                     end
@@ -304,7 +304,7 @@ element group
                       rect 483,418 32x32 fill=#00000000 border=1.5 border-color=#f06b70ff radius=16
                       element group
                         element group
-                          rect 487,422 24x24 fill=#21994dff border=1 border-color=#63697aff radius=12
+                          rect 487,422 24x24 fill=#21994dff border=1 border-color=#7e8498ff radius=12
                         end
                       end
                     end

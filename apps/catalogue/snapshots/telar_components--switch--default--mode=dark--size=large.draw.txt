@@ -8,7 +8,7 @@ element group
           element group
             element group
               element group
-                rect 347,288 45x25 fill=#ffffff29 border=1.5 border-color=#63697aff radius=12.5
+                rect 347,288 45x25 fill=#ffffff29 border=1.5 border-color=#7e8498ff radius=12.5
                 element group
                   rect 350,290 20x20 fill=#ebedf5ff radius=10
                 end

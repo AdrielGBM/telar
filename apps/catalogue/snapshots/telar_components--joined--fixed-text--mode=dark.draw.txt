@@ -6,7 +6,7 @@ element group
       element group
         element group
           element group
-            rect 265,284 71x32 fill=#12141cff border=1 border-color=#63697aff radius=10,0,0,10
+            rect 265,284 71x32 fill=#12141cff border=1 border-color=#7e8498ff radius=10,0,0,10
             element group
               matrix 1,0,0,1,277,284
                 text 0,8 47.53x16.8 "https://" size=14 family=sans-serif weight=400 color=#99a1b8ff lang=en

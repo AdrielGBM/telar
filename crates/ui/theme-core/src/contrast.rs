@@ -41,6 +41,10 @@ pub enum ColorToken {
     Surface,
     /// `surface_alt`, the background of a raised or secondary region, laid over `surface`.
     SurfaceAlt,
+    /// `highlight_low`, the wash of a row under the pointer, laid over `surface`.
+    HighlightLow,
+    /// `highlight_med`, the wash of a selected row, laid over `surface`.
+    HighlightMed,
 }
 
 impl ColorToken {
@@ -62,6 +66,8 @@ impl ColorToken {
             ColorToken::FocusRing => "focus_ring",
             ColorToken::Surface => "surface",
             ColorToken::SurfaceAlt => "surface_alt",
+            ColorToken::HighlightLow => "highlight_low",
+            ColorToken::HighlightMed => "highlight_med",
         }
     }
 
@@ -83,6 +89,8 @@ impl ColorToken {
             ColorToken::FocusRing => tokens.focus_ring(),
             ColorToken::Surface => tokens.surface(),
             ColorToken::SurfaceAlt => tokens.surface_alt(),
+            ColorToken::HighlightLow => tokens.highlight_low(),
+            ColorToken::HighlightMed => tokens.highlight_med(),
         };
         color.over(tokens.surface())
     }
@@ -133,7 +141,7 @@ const fn pair(drawn: ColorToken, on: ColorToken, used: ContrastUse) -> ContrastP
     ContrastPair { drawn, on, used }
 }
 
-/// Every pair the catalog draws one token on another. `surface_alt` is seen laid over `surface`.
+/// Every pair the catalog draws one token on another. `surface_alt` and the washes are seen laid over `surface`.
 pub const CONTRAST_PAIRS: &[ContrastPair] = {
     use ColorToken::*;
     use ContrastUse::*;
@@ -157,6 +165,8 @@ pub const CONTRAST_PAIRS: &[ContrastPair] = {
         pair(InverseInk, InverseSurface, Text),
         pair(ControlBorder, Surface, ControlBoundary),
         pair(ControlBorder, SurfaceAlt, ControlBoundary),
+        pair(ControlBorder, HighlightLow, ControlBoundary),
+        pair(ControlBorder, HighlightMed, ControlBoundary),
         pair(FocusRing, Surface, ControlBoundary),
     ]
 };

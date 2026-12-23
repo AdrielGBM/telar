@@ -74,6 +74,7 @@ element group
                         end
                       end
                       element row
+                        rect 0,72 320x36 fill=#0000000a radius=6
                         element gridcell
                           element group
                             element group

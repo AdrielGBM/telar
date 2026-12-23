@@ -6,7 +6,7 @@ element group
       element group
         element navigation
           element group
-            rect 28,28 134x40 fill=#12141dff border=1 border-color=#666c7dff radius=4
+            rect 28,28 134x40 fill=#12141dff border=1 border-color=#72798bff radius=4
             element group
               element group
                 element group

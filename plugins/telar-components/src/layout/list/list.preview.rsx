@@ -387,8 +387,8 @@ canvas.press(Key::Named(NamedKey::ArrowDown))?;
 canvas.press(Key::Named(NamedKey::F2))?;
 canvas.expect_focused(rename("Rename Shapes"))?;
 canvas.press(Key::Named(NamedKey::Escape))?;
-canvas.press(Key::Named(NamedKey::ArrowDown))?;
-canvas.press(Key::Named(NamedKey::Enter))?;
+canvas.click(rename("Rename Title"))?;
+canvas.expect_focused(rename("Rename Title"))?;
 for typed in "Logo".chars() {
     canvas.press(Key::Char(typed))?;
 }

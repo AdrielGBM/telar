@@ -161,7 +161,7 @@ element group
                           end
                         end
                         element group
-                          rect 508,164 28x16 fill=#ffffff29 border=1.5 border-color=#63697aff radius=8
+                          rect 508,164 28x16 fill=#ffffff29 border=1.5 border-color=#7e8498ff radius=8
                           element group
                             rect 510,166 12x12 fill=#ebedf5ff radius=6
                           end

@@ -28,7 +28,7 @@ element group
                         element group
                           element gridcell
                             element group
-                              rect 172,6 140x24 fill=#12141cff border=1 border-color=#63697aff radius=10
+                              rect 172,6 140x24 fill=#12141cff border=1 border-color=#7e8498ff radius=10
                               element group
                                 element textbox
                                   matrix 1,0,0,1,181,6
@@ -59,7 +59,7 @@ element group
                         element group
                           element gridcell
                             element group
-                              rect 172,42 140x24 fill=#12141cff border=1 border-color=#63697aff radius=10
+                              rect 172,42 140x24 fill=#12141cff border=1 border-color=#7e8498ff radius=10
                               element group
                                 element textbox
                                   matrix 1,0,0,1,181,42
@@ -74,6 +74,7 @@ element group
                         end
                       end
                       element row
+                        rect 0,72 320x36 fill=#ffffff0d radius=6
                         element gridcell
                           element group
                             element group
@@ -92,7 +93,7 @@ element group
                             rect 172,72 140x36 border=2 border-color=#ebedf5ff
                             rect 174,74 136x32 border=1 border-color=#1c1f29ff
                             element group
-                              rect 172,78 140x24 fill=#12141cff border=1 border-color=#63697aff radius=10
+                              rect 172,78 140x24 fill=#12141cff border=1 border-color=#7e8498ff radius=10
                               element group
                                 element textbox
                                   matrix 1,0,0,1,181,78

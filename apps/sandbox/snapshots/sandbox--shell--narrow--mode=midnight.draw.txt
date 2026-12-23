@@ -32,7 +32,7 @@ element group
             end
           end
           element group
-            rect 154,13 104x30 fill=#12141dff border=1 border-color=#666c7dff radius=4
+            rect 154,13 104x30 fill=#12141dff border=1 border-color=#72798bff radius=4
             element group
               element group
                 element combobox
@@ -59,7 +59,7 @@ element group
             end
           end
           element group
-            rect 270,13 104x30 fill=#12141dff border=1 border-color=#666c7dff radius=4
+            rect 270,13 104x30 fill=#12141dff border=1 border-color=#72798bff radius=4
             element group
               element group
                 element combobox

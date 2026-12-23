@@ -81,7 +81,7 @@ element group
               end
             end
             element group
-              rect 109,68 88x24 fill=#00000000 border=1 border-color=#6c6c77ff radius=2.4
+              rect 109,68 88x24 fill=#00000000 border=1 border-color=#7c7c88ff radius=2.4
               element button
                 element group
                 end
@@ -96,7 +96,7 @@ element group
             end
           end
           element group
-            rect 28,100 182x32 fill=#80808c1a border=1 border-color=#6c6c77ff radius=4
+            rect 28,100 182x32 fill=#80808c1a border=1 border-color=#7c7c88ff radius=4
             element group
               element group
                 element combobox
@@ -191,7 +191,7 @@ element group
               end
             end
             element group
-              rect 28,267 301x32 fill=#80808c1a border=1 border-color=#6c6c77ff radius=4
+              rect 28,267 301x32 fill=#80808c1a border=1 border-color=#7c7c88ff radius=4
               element group
                 element group
                   element drawing

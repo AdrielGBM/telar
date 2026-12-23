@@ -248,10 +248,10 @@ pub trait ThemeTokens: 'static {
     }
     /// The boundary that tells an interactive control from what it sits on: a field's frame, an unchecked checkbox's box, an unselected radio's ring, an off switch's track, a select's trigger, an unchosen swatch or filter.
     ///
-    /// WCAG 1.4.11 holds it to 3:1 against [`surface`](Self::surface) and against [`surface_alt`](Self::surface_alt) laid over it, where [`border`](Self::border) answers to nothing. By default it is the first step from `surface` toward [`muted`](Self::muted) that stands 3:1 from both, so it follows the theme's palette and takes its contrast from `muted`'s own.
+    /// WCAG 1.4.11 holds it to 3:1 against every ground a control stands on: [`surface`](Self::surface), and laid over it [`surface_alt`](Self::surface_alt), the row under the pointer's [`highlight_low`](Self::highlight_low) and the selected row's [`highlight_med`](Self::highlight_med), where a field in a row's action sits; [`border`](Self::border) answers to nothing. By default it is the first step from `surface` toward [`muted`](Self::muted) that stands 3:1 from all of them, so it follows the theme's palette and takes its contrast from `muted`'s own.
     fn control_border(&self) -> Color {
         let surface = self.surface();
-        let grounds = [surface, self.surface_alt().over(surface)];
+        let grounds = control_grounds(self, surface);
         let muted = self.muted();
         (1..=CONTROL_BORDER_STEPS)
             .map(|step| surface.mix(muted, f32::from(step) / f32::from(CONTROL_BORDER_STEPS)))
@@ -358,6 +358,16 @@ pub trait ThemeTokens: 'static {
 }
 
 const CONTROL_BORDER_STEPS: u8 = 10;
+
+/// What a control's frame is seen on with `tokens` over `surface`: the surface itself, and `surface_alt`, a hovered row's wash and a selected row's laid over it.
+pub(crate) fn control_grounds<T: ThemeTokens + ?Sized>(tokens: &T, surface: Color) -> [Color; 4] {
+    [
+        surface,
+        tokens.surface_alt().over(surface),
+        tokens.highlight_low().over(surface),
+        tokens.highlight_med().over(surface),
+    ]
+}
 
 /// The values a theme supplies for vocabularies it does not define, one per type: a plugin declares its own token struct and the application's theme carries an instance of it, so neither has to name the other's type.
 #[derive(Default)]
@@ -605,7 +615,7 @@ pub fn use_theme<T: Clone + 'static>() -> T {
 
 /// The tokens of the theme in force, read reactively. Never `None`: with no theme registered the answer is the same table nobody overrode, because per-caller fallbacks drifted into a second palette that ignored light/dark mode.
 ///
-/// Where the active surface is shown with more contrast ([`use_high_contrast`](preferences_core::use_high_contrast)), the answer is the high-contrast set derived from the theme: every color drawn as text pushed to 7:1 from `surface` and `surface_alt`, `control_border` and `focus_ring` to 4.5:1, `border` to 3:1, the surfaces opaque and the ring half as wide again. A theme answers its other tokens as it would anyway. [`contrast_shortfalls`](crate::contrast_shortfalls) checks both sets.
+/// Where the active surface is shown with more contrast ([`use_high_contrast`](preferences_core::use_high_contrast)), the answer is the high-contrast set derived from the theme: every color drawn as text pushed to 7:1 from `surface` and `surface_alt`, `control_border` to 4.5:1 from those and the row washes over `surface`, `focus_ring` to 4.5:1, `border` to 3:1, the surfaces opaque and the ring half as wide again. A theme answers its other tokens as it would anyway. [`contrast_shortfalls`](crate::contrast_shortfalls) checks both sets.
 pub fn use_theme_tokens() -> Rc<dyn ThemeTokens> {
     match in_force() {
         Some(installed) => installed.tokens.current(),

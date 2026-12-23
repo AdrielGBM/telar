@@ -15,7 +15,7 @@ element group
                 end
               end
               element group
-                rect 120,240 301x32 fill=#12141cff border=1 border-color=#63697aff radius=10
+                rect 120,240 301x32 fill=#12141cff border=1 border-color=#7e8498ff radius=10
                 element group
                   element textbox
                     matrix 1,0,0,1,132,240
@@ -36,7 +36,7 @@ element group
                 end
               end
               element group
-                rect 120,307 301x32 fill=#12141cff border=1 border-color=#63697aff radius=10
+                rect 120,307 301x32 fill=#12141cff border=1 border-color=#7e8498ff radius=10
                 element group
                   element textbox
                     matrix 1,0,0,1,132,307

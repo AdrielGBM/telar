@@ -212,7 +212,7 @@ impl ThemeTokens for HighContrast {
     fn control_border(&self) -> Color {
         strengthened(
             self.0.control_border(),
-            &self.grounds(),
+            &crate::context::control_grounds(self, self.surface()),
             HIGH_CONTRAST_BOUNDARY,
         )
     }

@@ -17,7 +17,7 @@ element group
               element group
                 element group
                   element group
-                    rect 418,269 16x16 fill=#1c1f29ff border=1.5 border-color=#63697aff radius=8
+                    rect 418,269 16x16 fill=#1c1f29ff border=1.5 border-color=#7e8498ff radius=8
                     element group
                     end
                   end
@@ -37,7 +37,7 @@ element group
               element group
                 element group
                   element group
-                    rect 418,303 16x16 fill=#1c1f29ff border=1.5 border-color=#63697aff radius=8
+                    rect 418,303 16x16 fill=#1c1f29ff border=1.5 border-color=#7e8498ff radius=8
                     element group
                     end
                   end

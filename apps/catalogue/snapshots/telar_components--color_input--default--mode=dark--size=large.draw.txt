@@ -36,7 +36,7 @@ element group
                         end
                       end
                       element group
-                        rect 26,52 20x20 fill=#d93340ff border=1 border-color=#63697aff radius=10
+                        rect 26,52 20x20 fill=#d93340ff border=1 border-color=#7e8498ff radius=10
                       end
                     end
                   end

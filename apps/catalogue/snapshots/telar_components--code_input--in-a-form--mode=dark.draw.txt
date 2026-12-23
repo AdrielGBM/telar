@@ -29,7 +29,7 @@ element group
                 element button
                   element group
                     element button
-                      rect 294,251 32x32 fill=#12141cff border=1 border-color=#63697aff radius=10
+                      rect 294,251 32x32 fill=#12141cff border=1 border-color=#7e8498ff radius=10
                       element group
                         matrix 1,0,0,1,294,251
                           text 0,6 32x21 "1" size=17.5 family=sans-serif weight=400 color=#ebedf5ff align=center lang=en
@@ -39,7 +39,7 @@ element group
                       end
                     end
                     element button
-                      rect 330,251 32x32 fill=#12141cff border=1 border-color=#63697aff radius=10
+                      rect 330,251 32x32 fill=#12141cff border=1 border-color=#7e8498ff radius=10
                       element group
                         matrix 1,0,0,1,330,251
                           text 0,6 32x21 "2" size=17.5 family=sans-serif weight=400 color=#ebedf5ff align=center lang=en
@@ -49,7 +49,7 @@ element group
                       end
                     end
                     element button
-                      rect 366,251 32x32 fill=#12141cff border=1 border-color=#63697aff radius=10
+                      rect 366,251 32x32 fill=#12141cff border=1 border-color=#7e8498ff radius=10
                       element group
                         matrix 1,0,0,1,366,251
                           text 0,6 32x21 "3" size=17.5 family=sans-serif weight=400 color=#ebedf5ff align=center lang=en
@@ -59,7 +59,7 @@ element group
                       end
                     end
                     element button
-                      rect 402,251 32x32 fill=#12141cff border=1 border-color=#63697aff radius=10
+                      rect 402,251 32x32 fill=#12141cff border=1 border-color=#7e8498ff radius=10
                       element group
                         matrix 1,0,0,1,402,251
                           text 0,6 32x21 "4" size=17.5 family=sans-serif weight=400 color=#ebedf5ff align=center lang=en
@@ -69,7 +69,7 @@ element group
                       end
                     end
                     element button
-                      rect 438,251 32x32 fill=#12141cff border=1 border-color=#63697aff radius=10
+                      rect 438,251 32x32 fill=#12141cff border=1 border-color=#7e8498ff radius=10
                       element group
                         matrix 1,0,0,1,438,251
                           text 0,6 32x21 "5" size=17.5 family=sans-serif weight=400 color=#ebedf5ff align=center lang=en

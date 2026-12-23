@@ -88,7 +88,7 @@ element group
                     end
                   end
                   element group
-                    rect 253,346 40x40 fill=#2663ebff border=1 border-color=#63697aff radius=10
+                    rect 253,346 40x40 fill=#2663ebff border=1 border-color=#7e8498ff radius=10
                   end
                 end
                 element group
@@ -97,7 +97,7 @@ element group
                       element group
                         element group
                           element group
-                            rect 301,348 246x12 fill=linear(301,348>547,348;#ff0000ff@0;#ffff00ff@0.17;#00ff00ff@0.33;#00ffffff@0.5;#0000ffff@0.67;#ff00ffff@0.83;#ff0000ff@1) border=1 border-color=#63697aff radius=6
+                            rect 301,348 246x12 fill=linear(301,348>547,348;#ff0000ff@0;#ffff00ff@0.17;#00ff00ff@0.33;#00ffffff@0.5;#0000ffff@0.67;#ff00ffff@0.83;#ff0000ff@1) border=1 border-color=#7e8498ff radius=6
                           end
                         end
                       end
@@ -212,7 +212,7 @@ element group
                             end
                           end
                           element group
-                            rect 301,372 246x12 fill=linear(301,372>547,372;#2663eb00@0;#2663ebff@1) border=1 border-color=#63697aff radius=6
+                            rect 301,372 246x12 fill=linear(301,372>547,372;#2663eb00@0;#2663ebff@1) border=1 border-color=#7e8498ff radius=6
                           end
                         end
                       end
@@ -274,7 +274,7 @@ element group
                     element button
                       element group
                         element group
-                          rect 314,438 24x24 fill=#2663ebff border=1 border-color=#63697aff radius=12
+                          rect 314,438 24x24 fill=#2663ebff border=1 border-color=#7e8498ff radius=12
                         end
                       end
                     end
@@ -285,7 +285,7 @@ element group
                     element button
                       element group
                         element group
-                          rect 462,438 24x24 fill=#21994dff border=1 border-color=#63697aff radius=12
+                          rect 462,438 24x24 fill=#21994dff border=1 border-color=#7e8498ff radius=12
                         end
                       end
                     end

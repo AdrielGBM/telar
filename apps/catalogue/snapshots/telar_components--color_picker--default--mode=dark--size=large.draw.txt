@@ -78,7 +78,7 @@ element group
                   end
                 end
                 element group
-                  rect 235,339 44x44 fill=#21994dff border=1 border-color=#63697aff radius=10
+                  rect 235,339 44x44 fill=#21994dff border=1 border-color=#7e8498ff radius=10
                 end
               end
               element group
@@ -87,7 +87,7 @@ element group
                     element group
                       element group
                         element group
-                          rect 289,342 277x15 fill=linear(289,342>566,342;#ff0000ff@0;#ffff00ff@0.17;#00ff00ff@0.33;#00ffffff@0.5;#0000ffff@0.67;#ff00ffff@0.83;#ff0000ff@1) border=1 border-color=#63697aff radius=7.5
+                          rect 289,342 277x15 fill=linear(289,342>566,342;#ff0000ff@0;#ffff00ff@0.17;#00ff00ff@0.33;#00ffffff@0.5;#0000ffff@0.67;#ff00ffff@0.83;#ff0000ff@1) border=1 border-color=#7e8498ff radius=7.5
                         end
                       end
                     end
@@ -193,7 +193,7 @@ element group
                           end
                         end
                         element group
-                          rect 289,366 277x15 fill=linear(289,366>566,366;#21994d00@0;#21994dff@1) border=1 border-color=#63697aff radius=7.5
+                          rect 289,366 277x15 fill=linear(289,366>566,366;#21994d00@0;#21994dff@1) border=1 border-color=#7e8498ff radius=7.5
                         end
                       end
                     end
@@ -208,7 +208,7 @@ element group
             end
             element group
               element group
-                rect 235,393 87x40 fill=#12141cff border=1 border-color=#63697aff radius=10
+                rect 235,393 87x40 fill=#12141cff border=1 border-color=#7e8498ff radius=10
                 element group
                   element group
                     element combobox
@@ -238,7 +238,7 @@ element group
                 element group
                   element group
                     element group
-                      rect 327,393 57x40 fill=#12141cff border=1 border-color=#63697aff radius=10
+                      rect 327,393 57x40 fill=#12141cff border=1 border-color=#7e8498ff radius=10
                       element group
                         element spinbutton
                           matrix 1,0,0,1,342,393
@@ -257,7 +257,7 @@ element group
                   end
                   element group
                     element group
-                      rect 387,393 58x40 fill=#12141cff border=1 border-color=#63697aff radius=10
+                      rect 387,393 58x40 fill=#12141cff border=1 border-color=#7e8498ff radius=10
                       element group
                         element spinbutton
                           matrix 1,0,0,1,402,393
@@ -276,7 +276,7 @@ element group
                   end
                   element group
                     element group
-                      rect 447,393 58x40 fill=#12141cff border=1 border-color=#63697aff radius=10
+                      rect 447,393 58x40 fill=#12141cff border=1 border-color=#7e8498ff radius=10
                       element group
                         element spinbutton
                           matrix 1,0,0,1,462,393
@@ -295,7 +295,7 @@ element group
                   end
                   element group
                     element group
-                      rect 508,393 58x40 fill=#12141cff border=1 border-color=#63697aff radius=10
+                      rect 508,393 58x40 fill=#12141cff border=1 border-color=#7e8498ff radius=10
                       element group
                         element spinbutton
                           matrix 1,0,0,1,523,393
@@ -321,7 +321,7 @@ element group
                   element button
                     element group
                       element group
-                        rect 255,470 24x24 fill=#2663ebff border=1 border-color=#63697aff radius=12
+                        rect 255,470 24x24 fill=#2663ebff border=1 border-color=#7e8498ff radius=12
                       end
                     end
                   end
@@ -332,7 +332,7 @@ element group
                   element button
                     element group
                       element group
-                        rect 321,470 24x24 fill=#0d9999ff border=1 border-color=#63697aff radius=12
+                        rect 321,470 24x24 fill=#0d9999ff border=1 border-color=#7e8498ff radius=12
                       end
                     end
                   end
@@ -344,7 +344,7 @@ element group
                     rect 380,462 40x40 fill=#ffffff1a border=1.5 border-color=#00000000 radius=20
                     element group
                       element group
-                        rect 388,470 24x24 fill=#21994dff border=1 border-color=#63697aff radius=12
+                        rect 388,470 24x24 fill=#21994dff border=1 border-color=#7e8498ff radius=12
                       end
                     end
                   end
@@ -355,7 +355,7 @@ element group
                   element button
                     element group
                       element group
-                        rect 455,470 24x24 fill=#e68c1aff border=1 border-color=#63697aff radius=12
+                        rect 455,470 24x24 fill=#e68c1aff border=1 border-color=#7e8498ff radius=12
                       end
                     end
                   end
@@ -366,7 +366,7 @@ element group
                   element button
                     element group
                       element group
-                        rect 521,470 24x24 fill=#d93340ff border=1 border-color=#63697aff radius=12
+                        rect 521,470 24x24 fill=#d93340ff border=1 border-color=#7e8498ff radius=12
                       end
                     end
                   end

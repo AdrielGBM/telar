@@ -22,7 +22,7 @@ element group
             element button
               element group
                 element button
-                  rect 330,295 32x32 fill=#12141cff border=1 border-color=#63697aff radius=10
+                  rect 330,295 32x32 fill=#12141cff border=1 border-color=#7e8498ff radius=10
                   element group
                     matrix 1,0,0,1,330,295
                       text 0,6 32x21 "•" size=17.5 family=sans-serif weight=400 color=#ebedf5ff align=center lang=en
@@ -32,7 +32,7 @@ element group
                   end
                 end
                 element button
-                  rect 366,295 32x32 fill=#12141cff border=1 border-color=#63697aff radius=10
+                  rect 366,295 32x32 fill=#12141cff border=1 border-color=#7e8498ff radius=10
                   element group
                     matrix 1,0,0,1,366,295
                       text 0,6 32x21 "•" size=17.5 family=sans-serif weight=400 color=#ebedf5ff align=center lang=en
@@ -42,7 +42,7 @@ element group
                   end
                 end
                 element button
-                  rect 402,295 32x32 fill=#12141cff border=1 border-color=#63697aff radius=10
+                  rect 402,295 32x32 fill=#12141cff border=1 border-color=#7e8498ff radius=10
                   element group
                     matrix 1,0,0,1,402,295
                       text 0,6 32x21 "•" size=17.5 family=sans-serif weight=400 color=#ebedf5ff align=center lang=en

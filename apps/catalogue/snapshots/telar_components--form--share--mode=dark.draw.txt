@@ -20,7 +20,7 @@ element group
                 end
               end
               element group
-                rect 240,160 320x32 fill=#12141cff border=1 border-color=#63697aff radius=10
+                rect 240,160 320x32 fill=#12141cff border=1 border-color=#7e8498ff radius=10
                 element group
                   element textbox
                     matrix 1,0,0,1,252,160
@@ -52,7 +52,7 @@ element group
                 end
               end
               element group
-                rect 240,226 182x32 fill=#12141cff border=1 border-color=#63697aff radius=10
+                rect 240,226 182x32 fill=#12141cff border=1 border-color=#7e8498ff radius=10
                 element group
                   element group
                     element combobox
@@ -96,7 +96,7 @@ element group
                 end
               end
               element group
-                rect 240,293 320x66 fill=#12141cff border=1 border-color=#63697aff radius=10
+                rect 240,293 320x66 fill=#12141cff border=1 border-color=#7e8498ff radius=10
                 element group
                   element scrollarea
                     clip 252,301 296x50
@@ -138,7 +138,7 @@ element group
               element group
                 element group
                   element group
-                    rect 240,395 16x16 fill=#1c1f29ff border=1.5 border-color=#63697aff radius=6
+                    rect 240,395 16x16 fill=#1c1f29ff border=1.5 border-color=#7e8498ff radius=6
                     element drawing
                       matrix 1,0,0,1,244,399
                         path M0,4.4 L3.04,7.6 L8,0.8 stroke=1.5 stroke-color=#00000000

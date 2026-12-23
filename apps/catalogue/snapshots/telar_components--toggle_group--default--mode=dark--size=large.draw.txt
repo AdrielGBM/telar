@@ -14,7 +14,7 @@ element group
           end
           element group
             element button
-              rect 298,293 59x40 fill=#00000000 border=1.5 border-color=#63697aff radius=10,0,0,10
+              rect 298,293 59x40 fill=#00000000 border=1.5 border-color=#7e8498ff radius=10,0,0,10
               element group
                 matrix 1,0,0,1,313,293
                   text 0,11 29x18.9 "Left" size=15.75 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
@@ -22,7 +22,7 @@ element group
               end
             end
             element button
-              rect 355,293 80x40 fill=#ffffff0d border=1.5 border-color=#63697aff
+              rect 355,293 80x40 fill=#ffffff0d border=1.5 border-color=#7e8498ff
               element group
                 matrix 1,0,0,1,370,293
                   text 0,11 50.11x18.9 "Center" size=15.75 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
