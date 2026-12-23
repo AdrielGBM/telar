@@ -3,7 +3,7 @@ use crate::feedback::notice::notice_content::{NoticeContentProps, notice_content
 use crate::feedback::notice::notice_frame::{NoticeFrameProps, notice_frame};
 use crate::shared::{self, Intent, Picture};
 use crate::strings;
-use telar::{ControlSize, Tone};
+use telar::{Binding, ControlSize, Handler, Tone};
 
 /// A notice's own tokens, shared by every [`notice`] and every notice of a [`toaster`](crate::toaster), which an application's theme supplies through a `#[theme(extension)]` field.
 ///
@@ -25,9 +25,9 @@ fn default_stripe_width() -> f32 {
     shared::border_width_strong() * 2.0
 }
 
-/// A notice within the page: what the person should know about where they are or what they just did, a form that could not be sent, a file saved, a plan about to run out. A [`toaster`](crate::toaster) shows notices floating over the page and passing; this one stands in the page, where it is written, until the page takes it away.
+/// A notice within the page: what the person should know about where they are or what they just did, a form that could not be sent, a file saved, a plan about to run out. A [`toaster`](crate::toaster) shows notices floating over the page and passing; this one stands in the page, where it is written, until its Close hides it or the page takes it away.
 ///
-/// It is drawn as a toaster's notices are, on the theme's surface inside its border: an `icon` on a tile washed in its `tone` at its start, the tone's own mark where it is given none, then its `title` over its `message`, the control in its `action` at the end of the line, which moves under what it says once a long title leaves it no room there, and a Close at its end with `on_close`. Right to left, the icon stands on the right and the action and the Close on the left. A tone that is a color and names no status, [`Tone::Accent`] or one of the caller's, also runs a stripe of it along the start edge.
+/// It is drawn as a toaster's notices are, on the theme's surface inside its border: an `icon` on a tile washed in its `tone` at its start, the tone's own mark where it is given none, then its `title` over its `message`, the control in its `action` at the end of the line, which moves under what it says once a long title leaves it no room there, and a Close at its end where `open` is bound or `on_close` set, which hides it. Right to left, the icon stands on the right and the action and the Close on the left. A tone that is a color and names no status, [`Tone::Accent`] or one of the caller's, also runs a stripe of it along the start edge.
 ///
 /// What its tone means is never carried by its color alone: [`Tone::Info`], [`Tone::Success`], [`Tone::Warning`] and [`Tone::Danger`] draw their mark, and a reader hears their word before what it says, "Warning: Missing fonts. …"; every other tone, [`Tone::Neutral`] by default, names no intent, draws no mark and says no word, so a caller whose color means something says it in the words too.
 ///
@@ -51,7 +51,10 @@ pub struct Props {
     /// A control of the caller's that acts on what the notice says, a [`button`](crate::button) "Retry" or "Review": set at the end of its line, or under what it says once that leaves it no room, and a Tab stop of its own. Nothing by default.
     #[props(default)]
     pub action: Children,
-    /// Draws a Close at the notice's end, named by the localized `telar_components.close` message, which runs this; the notice stays until the page takes it away. `None` (the default) draws none.
+    /// Whether the notice is shown, a signal or a part of a value one holds ([`RwSignal::bind`](telar::RwSignal::bind)), which its Close writes false, as a [`dialog`](crate::dialog)'s `control` is. `None` (the default) keeps its own, shown until its Close is pressed. Either way the notice is drawn with a Close at its end, named by the localized `telar_components.close` message, only where `open` is bound or `on_close` is set.
+    #[props(some, into, default)]
+    pub open: Option<Binding<bool>>,
+    /// Runs when the notice's Close is pressed, after the Close hides it. Draws the Close where `open` is not bound. `None` (the default) runs nothing.
     #[props(some, default)]
     pub on_close: Option<Handler>,
     /// How large the notice is drawn: its padding, text, tile, Close and the gaps between them, as [`ControlSize`] works them out. What its `action` holds is sized where it is written.
@@ -68,10 +71,23 @@ let live = {
     move || announced.then(|| Intent::of(tone.get()).live_role())
 };
 let close_label = move || strings::text(strings::CLOSE);
+let closable = props.open.is_some() || props.on_close.is_some();
+let open = props.open.clone().unwrap_or_else(|| signal(true).into());
+let close = {
+    let (open, on_close) = (open.clone(), props.on_close.clone());
+    closable.then(|| {
+        Handler::from(move || {
+            open.set(false);
+            if let Some(on_close) = &on_close {
+                on_close.run();
+            }
+        })
+    })
+};
 
 [view]
 notice_frame tone:(props.tone.clone()) titled:($props.title.is_some()) size:size style:(props.style.clone())
-        on_close:(props.on_close.clone()) close_label:(close_label())
+        on_close:(close.clone()) close_label:(close_label()) shown:($open)
     match live() as shown key shown.clone()
         live
             notice_content tone:(props.tone.clone()) icon:(props.icon.clone()) title:(props.title.clone())

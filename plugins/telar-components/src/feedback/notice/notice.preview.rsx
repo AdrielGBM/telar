@@ -8,7 +8,7 @@ use telar::{Color, ControlSize, Key, NamedKey, Role, Tone};
 const COMMENTS: Color = Color::rgb(0.49, 0.23, 0.93);
 
 [previews "Feedback/Notice" layout:centered]
-A notice within the page, standing where it is written, drawn as a toaster's notices are: an icon on a tile washed in its tone, the tone's own mark where it is given none, its title over its message, the control in its `action` at the end of the line, moving under what it says once a long title leaves it no room, and a Close with `on_close`. The accent or a color of the caller's also runs a stripe along its start edge. What a tone means is never its color alone: a status tone draws its mark and a reader hears its word first. One already in the page is a note, read in its place; one that appears in answer to something the person did sets `announced` and is heard as it appears, a status or, for a warning and a danger, an alert.
+A notice within the page, standing where it is written, drawn as a toaster's notices are: an icon on a tile washed in its tone, the tone's own mark where it is given none, its title over its message, the control in its `action` at the end of the line, moving under what it says once a long title leaves it no room, and a Close that hides it where `open` is bound or `on_close` is set. The accent or a color of the caller's also runs a stripe along its start edge. What a tone means is never its color alone: a status tone draws its mark and a reader hears its word first. One already in the page is a note, read in its place; one that appears in answer to something the person did sets `announced` and is heard as it appears, a status or, for a warning and a danger, an alert.
 
 [preview "Default" matrix:[(mode size) (mode (dir locale):[(ltr en) (rtl ar)])]]
 notice tone:info title:"Notice" message:"A new version of “Poster” is ready." size:regular width:420 on_close:(|| {})
@@ -86,9 +86,8 @@ canvas.expect_accessible()?;
 
 [preview "Closable" args(open:true) matrix:themes]
 col gap:(metrics::gap_md(ControlSize::Regular)) width:420 align:start
-    if $open
-        notice tone:info title:"Shortcuts" message:"Press ? to see every shortcut of the editor." on_close:(move || open.set(false))
-    else
+    notice tone:info title:"Shortcuts" message:"Press ? to see every shortcut of the editor." open:open
+    if !$open
         button label:"Show the tip again" variant:outline on_press:(move || open.set(true))
 
 [play]

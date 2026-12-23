@@ -280,7 +280,7 @@ fn the_action_is_a_control_of_its_own_after_the_words() {
 }
 
 #[test]
-fn a_closable_notice_has_a_named_close_after_its_action_that_runs_on_close() {
+fn a_closable_notice_has_a_named_close_after_its_action_that_hides_it_and_runs_on_close() {
     let closed = Rc::new(Cell::new(0));
     let mut mounted = Mounted::new(|| {
         let closed = closed.clone();
@@ -300,10 +300,38 @@ fn a_closable_notice_has_a_named_close_after_its_action_that_runs_on_close() {
     );
     mounted.click("Close");
     assert_eq!(closed.get(), 1);
+    mounted.settle();
+    assert!(
+        mounted.read().is_empty(),
+        "its Close hides it: {:?}",
+        mounted.read()
+    );
 }
 
 #[test]
-fn a_notice_with_no_on_close_has_no_close() {
+fn a_bound_notice_is_shown_while_open_and_hidden_by_its_close() {
+    let open = signal(true);
+    let mut mounted = Mounted::new(|| {
+        NoticeProps::props()
+            .message("Press ? to see every shortcut.")
+            .open(open)
+            .build()
+    });
+    assert_eq!(mounted.heard_as("Close"), Some(Role::Button));
+    mounted.click("Close");
+    assert!(!open.get());
+    mounted.settle();
+    assert!(mounted.read().is_empty(), "{:?}", mounted.read());
+    open.set(true);
+    mounted.settle();
+    assert_eq!(
+        mounted.heard_as("Press ? to see every shortcut."),
+        Some(Role::Label)
+    );
+}
+
+#[test]
+fn a_notice_with_neither_open_nor_on_close_has_no_close() {
     let mounted = Mounted::new(|| NoticeProps::props().message("Saved.").build());
     assert_eq!(mounted.heard_as("Close"), None);
 }

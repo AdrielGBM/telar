@@ -657,8 +657,8 @@ answer to something the person did (`announced`) is a live region from the momen
 `Neutral`, `Info`, `Success` and the colors that name no intent, an `alert` for `Warning` and `Danger`, heard again
 each time what it says changes; a tone changed while it is shown rebuilds its words, so a notice turned to a warning
 interrupts a reader as a new alert would. Its `action` and its Close are controls of their own after its words, outside
-the region, so what is announced is the words alone; the Close is named by the localized `Close`, and the notice stays
-until the page takes it away in `on_close`.
+the region, so what is announced is the words alone; the Close is named by the localized `Close` and hides the notice,
+writing false to its bound `open` as a dialog's Close does to its `control`, then runs `on_close`.
 
 A `telar-components` `empty_state`, what stands where there is nothing yet, is read in place: its title as a
 heading of its `heading_level` where it is a whole page, and as words otherwise, then what it describes and the
