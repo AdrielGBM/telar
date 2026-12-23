@@ -34,11 +34,11 @@ element group
                         end
                       end
                       element group
-                        rect 257,200 128x24 fill=#ebedf51a border=1 border-color=#00000000 radius=6
+                        rect 257,200 128x24 fill=#f06b701a border=1 border-color=#00000000 radius=6
                         element group
                           element group
                             matrix 1,0,0,1,265,200
-                              text 0,5 112x14.28 "2. Needs an answer" size=11.9 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
+                              text 0,5 112x14.28 "2. Needs an answer" size=11.9 family=sans-serif weight=400 color=#f06b70ff wrap=none lang=en
                             end
                           end
                         end

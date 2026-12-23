@@ -32,7 +32,7 @@ fn status_of(progress: &StepsProgress, index: usize) -> String {
 fn tone_of(progress: &StepsProgress, index: usize) -> Tone {
     match progress.steps.get(index) {
         Some(StepStatus::Answered) => Tone::Success,
-        Some(StepStatus::Invalid) if index < progress.current => Tone::Danger,
+        Some(StepStatus::Invalid) => Tone::Danger,
         _ => Tone::Ink,
     }
 }
@@ -240,9 +240,10 @@ canvas.expect_disabled(next.clone(), true)?;
 canvas.click(by_role(Role::CheckBox).named("I agree to the terms"))?;
 canvas.expect_disabled(next.clone(), false)?;
 canvas.click(next.clone())?;
-canvas.expect_text("2. Needs an answer")?;
+canvas.expect_text("2. Done")?;
 canvas.click(next.clone())?;
 canvas.expect_focused(by_role(Role::Radio).named("Monthly"))?;
+canvas.expect_text("2. Needs an answer")?;
 
 [preview "Resumed, and reset" values(name:signal(String::from("Mira Okafor")), at:signal(1usize)) tags:[stateful] matrix:themes]
 card title:"Profile" width:400

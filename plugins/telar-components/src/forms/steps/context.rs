@@ -17,11 +17,11 @@ use crate::forms::form::context::FormContext;
 pub enum StepStatus {
     /// Not reached yet: after every step the person has had in view.
     NotReached,
-    /// Reached, and nothing in it is wrong now: passed with Next, resumed past, or in view and ready to pass.
+    /// Reached, and nothing in it is wrong now, or, for the step in view, nothing wrong in it shows yet: passed with Next, resumed past, or in view and not yet told wrong.
     Answered,
     /// Passed with Skip, left unanswered on purpose, and not checked when the steps are submitted.
     Skipped,
-    /// Reached, and something in it is wrong now, shown yet or not: a required control holding nothing, or an error its fields or the step itself say.
+    /// Reached, and something in it is wrong: a required control holding nothing, or an error its fields or the step itself say. The step in view is invalid only once what is wrong in it shows, as its controls are: once the person left a wrong field in it or pressed Next on it.
     Invalid,
     /// Left out because it does not apply to the answers given before it: out of the order and the count.
     LeftOut,
@@ -264,10 +264,19 @@ impl Steps {
             StepStatus::Skipped
         } else if index > self.furthest.get() {
             StepStatus::NotReached
-        } else if step.form.wrong() {
+        } else if self.tells_wrong(index, &step) {
             StepStatus::Invalid
         } else {
             StepStatus::Answered
+        }
+    }
+
+    /// Whether the reached step at `index` is told wrong: the step in view once what is wrong in it shows, any other while anything in it is wrong.
+    fn tells_wrong(&self, index: usize, step: &Joined) -> bool {
+        if self.in_view() == Some(index) {
+            step.form.shows_wrong()
+        } else {
+            step.form.wrong()
         }
     }
 
@@ -285,11 +294,16 @@ impl Steps {
         }
     }
 
-    /// The first step that applies, is not skipped, has been reached and holds something wrong now, passing over `but`.
+    /// The first step that applies, is not skipped, has been reached and holds something wrong now, shown or not, passing over `but`.
     fn first_wrong(&self, but: Option<usize>) -> Option<usize> {
-        self.applying()
-            .into_iter()
-            .find(|&index| Some(index) != but && self.status(index) == StepStatus::Invalid)
+        self.applying().into_iter().find(|&index| {
+            Some(index) != but
+                && matches!(
+                    self.status(index),
+                    StepStatus::Answered | StepStatus::Invalid
+                )
+                && self.step(index).is_some_and(|step| step.form.wrong())
+        })
     }
 
     /// The motion the step in view arrives with: how far it has come in, from 0 to 1.

@@ -225,7 +225,7 @@ fn name_then_email(ctx: &PreviewCtx) -> Result<Box<dyn LayoutItem>, LayoutError>
 #[test]
 fn next_checks_the_step_in_view_alone_and_moves_onto_its_first_control_in_error() {
     let mut play = played(name_then_email);
-    play.expect_text("invalid, not reached · 1 of 2").unwrap();
+    play.expect_text("answered, not reached · 1 of 2").unwrap();
     play.expect_invalid(input("Name"), false).unwrap();
     play.click(action("Next")).unwrap();
     play.expect_focused(input("Name")).unwrap();
@@ -233,12 +233,25 @@ fn next_checks_the_step_in_view_alone_and_moves_onto_its_first_control_in_error(
     play.expect_described(input("Name"), "Fill in this field.")
         .unwrap();
     play.expect_invalid(group("Your name"), true).unwrap();
+    play.expect_text("invalid, not reached · 1 of 2").unwrap();
     play.type_text(input("Name"), "Ada").unwrap();
     play.expect_text("answered, not reached · 1 of 2").unwrap();
     play.press(Key::Named(NamedKey::Enter)).unwrap();
     play.expect_focused(group("Your email")).unwrap();
     play.expect_invalid(input("Email"), false).unwrap();
-    play.expect_text("answered, invalid · 2 of 2").unwrap();
+    play.expect_text("answered, answered · 2 of 2").unwrap();
+}
+
+#[test]
+fn the_step_in_view_is_invalid_once_its_errors_show_as_its_controls_are() {
+    let mut play = played(name_then_email);
+    play.click(input("Name")).unwrap();
+    play.expect_text("answered, not reached · 1 of 2").unwrap();
+    play.expect_invalid(group("Your name"), false).unwrap();
+    play.tab().unwrap();
+    play.expect_invalid(input("Name"), true).unwrap();
+    play.expect_invalid(group("Your name"), true).unwrap();
+    play.expect_text("invalid, not reached · 1 of 2").unwrap();
 }
 
 fn resumed_at_the_end(ctx: &PreviewCtx) -> Result<Box<dyn LayoutItem>, LayoutError> {
@@ -341,7 +354,7 @@ fn skip_leaves_an_optional_step_unanswered_and_unchecked() {
     let mut play = played(an_optional_middle);
     play.expect_absent(action("Skip")).unwrap();
     play.click(action("Next")).unwrap();
-    play.expect_text("answered, invalid, not reached · 2 of 3")
+    play.expect_text("answered, answered, not reached · 2 of 3")
         .unwrap();
     play.click(action("Skip")).unwrap();
     play.expect_focused(group("Three")).unwrap();
