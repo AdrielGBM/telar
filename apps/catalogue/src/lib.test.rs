@@ -53,3 +53,40 @@ fn no_preview_breaks_an_accessibility_rule_that_is_an_error_in_either_mode() {
     }
     assert!(broken.is_empty(), "{}", broken.join("\n"));
 }
+
+/// The hosts and the devtools the catalogue shows beside the components open on a `Default` too, drawn left to right and right to left, as the components do.
+#[test]
+fn every_host_and_tool_opens_on_a_default_shown_both_ways() {
+    crate::theme::register_modes();
+    let matrices = Matrices::installed();
+    let entries: Vec<PreviewEntry> = crate::__telar_app_previews()
+        .into_iter()
+        .filter(|entry| {
+            entry.id.starts_with("telar_navigate--") || entry.id.starts_with("telar_devtools--")
+        })
+        .collect();
+    let mut titles: Vec<&str> = entries.iter().map(|entry| entry.title).collect();
+    titles.dedup();
+    assert!(!titles.is_empty());
+    for title in titles {
+        let default = entries
+            .iter()
+            .find(|entry| entry.title == title && entry.name == "Default")
+            .unwrap_or_else(|| panic!("{title} has no Default"));
+        let directions: Vec<Option<telar::Direction>> = default
+            .matrix
+            .map(|matrix| matrix.cells(default, &matrices))
+            .transpose()
+            .unwrap_or_else(|error| panic!("{title}: {error}"))
+            .unwrap_or_default()
+            .into_iter()
+            .map(|cell| cell.globals.direction)
+            .collect();
+        for direction in [telar::Direction::Ltr, telar::Direction::Rtl] {
+            assert!(
+                directions.contains(&Some(direction)),
+                "{title}'s Default is not shown {direction:?}"
+            );
+        }
+    }
+}

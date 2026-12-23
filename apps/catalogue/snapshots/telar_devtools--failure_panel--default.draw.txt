@@ -11,7 +11,7 @@ element group
               element group
                 element group
                   matrix 1,0,0,1,32,32
-                    text 0,0 314.33x15.6 "Build failed" size=13 family=sans-serif weight=600 color=#c0262dff lang=en
+                    text 0,0 314.33x15.6 "Failure panel" size=13 family=sans-serif weight=600 color=#c0262dff lang=en
                   end
                 end
                 element group

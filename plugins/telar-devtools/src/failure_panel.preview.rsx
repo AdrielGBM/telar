@@ -54,8 +54,8 @@ fn errors() -> Vec<BuildError> {
 [previews "Workbench/Failure panel" layout:padded]
 What went wrong with an application or a preview while it is being worked on: each error the build gave with where it is and the code around it, one at a time.
 
-[preview "Default"]
-failure_panel title:"Build failed" hint:"The app keeps running the last build that compiled." errors:(errors()) text:REPORT on_open:(|_| {}) on_fold:(|| {}) max_width:640
+[preview "Default" matrix:(mode dir)]
+failure_panel title:"Failure panel" hint:"The app keeps running the last build that compiled." errors:(errors()) text:REPORT on_open:(|_| {}) on_fold:(|| {}) max_width:640
 
 [play]
 canvas.expect(by_text("cannot find value `opacity` in this scope"))?;
