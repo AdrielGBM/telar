@@ -10,28 +10,28 @@ element group
               element listitem
                 element group
                   matrix 1,0,0,1,474,282
-                    text 0,10 40x16.8 "Drafts" size=14 family=sans-serif weight=400 color=#171a2eff lang=ar
+                    text 0,10 40x16.8 "Drafts" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl lang=ar
                   end
                 end
               end
               element listitem
                 element group
                   matrix 1,0,0,1,414,282
-                    text 0,10 36.33x16.8 "Inbox" size=14 family=sans-serif weight=400 color=#171a2eff lang=ar
+                    text 0,10 36.33x16.8 "Inbox" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl lang=ar
                   end
                 end
               end
               element listitem
                 element group
                   matrix 1,0,0,1,340,282
-                    text 0,10 50.13x16.8 "Archive" size=14 family=sans-serif weight=400 color=#171a2eff lang=ar
+                    text 0,10 50.13x16.8 "Archive" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl lang=ar
                   end
                 end
               end
               element listitem
                 element group
                   matrix 1,0,0,1,286,282
-                    text 0,10 30x16.8 "Sent" size=14 family=sans-serif weight=400 color=#171a2eff lang=ar
+                    text 0,10 30x16.8 "Sent" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl lang=ar
                   end
                 end
               end

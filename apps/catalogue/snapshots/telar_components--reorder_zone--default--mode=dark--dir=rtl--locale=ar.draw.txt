@@ -11,7 +11,7 @@ element group
                 element listitem
                   element group
                     matrix 1,0,0,1,419,216
-                      text 0,10 48x16.8 "Review" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=ar
+                      text 0,10 48x16.8 "Review" size=14 family=sans-serif weight=400 color=#ebedf5ff dir=rtl lang=ar
                     end
                   end
                 end
@@ -28,14 +28,14 @@ element group
                 element listitem
                   element group
                     matrix 1,0,0,1,346,216
-                      text 0,10 33x16.8 "Build" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=ar
+                      text 0,10 33x16.8 "Build" size=14 family=sans-serif weight=400 color=#ebedf5ff dir=rtl lang=ar
                     end
                   end
                 end
                 element listitem
                   element group
                     matrix 1,0,0,1,333,260
-                      text 0,10 46x16.8 "Design" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=ar
+                      text 0,10 46x16.8 "Design" size=14 family=sans-serif weight=400 color=#ebedf5ff dir=rtl lang=ar
                     end
                   end
                 end
@@ -43,14 +43,14 @@ element group
                   rect 325,304 62x36 fill=#ffffff0d radius=6
                   element group
                     matrix 1,0,0,1,351,304
-                      text 0,10 28.08x16.8 "Test" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=ar
+                      text 0,10 28.08x16.8 "Test" size=14 family=sans-serif weight=400 color=#ebedf5ff dir=rtl lang=ar
                     end
                   end
                 end
                 element listitem
                   element group
                     matrix 1,0,0,1,350,348
-                      text 0,10 29.23x16.8 "Ship" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=ar
+                      text 0,10 29.23x16.8 "Ship" size=14 family=sans-serif weight=400 color=#ebedf5ff dir=rtl lang=ar
                     end
                   end
                 end

@@ -364,9 +364,16 @@ pub fn direction_at(node: NodeId) -> i18n_core::Direction {
         .unwrap_or_else(layout_reactive::use_direction)
 }
 
-/// The text style `node` inherits from the nodes above it.
+/// The direction a paragraph laid out at `node` reads in, its box's as [`direction_at`] reads it, or the surface's while it has no node yet. Reactive like `direction_at`.
+pub(crate) fn paragraph_direction(node: Option<NodeId>) -> i18n_core::Direction {
+    node.map_or_else(layout_reactive::use_direction, direction_at)
+}
+
+/// The text style `node` inherits from the nodes above it, read in the direction its box is laid out in.
 pub fn inherited_text_style(node: NodeId) -> TextStyle {
-    context(node).text_style()
+    context(node)
+        .text_style()
+        .with_direction(direction_at(node))
 }
 
 /// The text style of the place `node` sits in: what it inherits from above, without what it declares itself.

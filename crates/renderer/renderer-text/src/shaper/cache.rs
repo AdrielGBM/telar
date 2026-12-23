@@ -25,6 +25,10 @@ const WEIGHT: BitField = BitField {
     shift: 0,
     width: 16,
 };
+const DIRECTION: BitField = BitField {
+    shift: 16,
+    width: 1,
+};
 const TEXT_ALIGN: BitField = BitField {
     shift: 17,
     width: 2,
@@ -46,7 +50,9 @@ const FONT_STYLE: BitField = BitField {
     width: 2,
 };
 
-const FIELDS: [BitField; 6] = [WEIGHT, TEXT_ALIGN, MAX_LINES, ELLIPSIS, NO_WRAP, FONT_STYLE];
+const FIELDS: [BitField; 7] = [
+    WEIGHT, DIRECTION, TEXT_ALIGN, MAX_LINES, ELLIPSIS, NO_WRAP, FONT_STYLE,
+];
 
 const _: () = {
     let mut claimed = 0u32;
@@ -68,6 +74,7 @@ pub fn text_style_bits(style: &TextStyle) -> u32 {
     let lines = style.clamp.map_or(0, |clamp| clamp.max_lines()).min(255) as u32;
     let packed = WEIGHT.put(super::drawn_weight(style) as u32)
         | FONT_STYLE.put(style.font_style as u32)
+        | DIRECTION.put(style.direction.is_rtl() as u32)
         | TEXT_ALIGN.put(style.text_align as u32)
         | MAX_LINES.put(lines)
         | ELLIPSIS.put(style.clamp.is_some_and(|clamp| clamp.ellipsis) as u32)

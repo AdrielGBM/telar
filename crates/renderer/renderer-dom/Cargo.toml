@@ -15,6 +15,7 @@ geometry-core = { workspace = true }
 platform-core = { workspace = true }
 reactive-local = { workspace = true }
 renderer-core = { workspace = true }
+semantics-core = { workspace = true }
 
 rustc-hash = { workspace = true }
 tracing = { workspace = true }

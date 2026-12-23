@@ -8,7 +8,7 @@ element group
           element group
             element group
               matrix 1,0,0,1,430,273
-                text 0,1 61.33x14.28 "Combobox" size=11.9 family=sans-serif weight=400 color=#99a1b8ff lang=ar
+                text 0,1 61.33x14.28 "Combobox" size=11.9 family=sans-serif weight=400 color=#99a1b8ff dir=rtl lang=ar
               end
             end
           end
@@ -22,8 +22,8 @@ element group
                     element combobox
                       matrix 1,0,0,1,337,295
                         clip 0,0 142x32
-                          text 0,8 142x16.8 "Tally Mono" size=14 family=sans-serif weight=400 color=#ebedf5ff line-height=1.2 wrap=none
-                          rect 72.24,8 1.5x16.8 fill=#ebedf5ff
+                          text 0,8 142x16.8 "Tally Mono" size=14 family=sans-serif weight=400 color=#ebedf5ff dir=rtl line-height=1.2 wrap=none
+                          rect 140.5,8 1.5x16.8 fill=#ebedf5ff
                         end
                       end
                     end
@@ -61,7 +61,7 @@ element group
                   element group
                     clip 8,10 158x16
                       matrix 1,0,0,1,8,10
-                        text 0,0 158x16.8 "Atlas Sans" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=ar
+                        text 0,0 158x16.8 "Atlas Sans" size=14 family=sans-serif weight=400 color=#ebedf5ff dir=rtl wrap=none lang=ar
                       end
                     end
                   end
@@ -74,7 +74,7 @@ element group
                   element group
                     clip 8,46 158x16
                       matrix 1,0,0,1,8,46
-                        text 0,0 158x16.8 "Harbor Grotesk" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=ar
+                        text 0,0 158x16.8 "Harbor Grotesk" size=14 family=sans-serif weight=400 color=#ebedf5ff dir=rtl wrap=none lang=ar
                       end
                     end
                   end
@@ -87,7 +87,7 @@ element group
                   element group
                     clip 8,82 158x16
                       matrix 1,0,0,1,8,82
-                        text 0,0 158x16.8 "Calder Display" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=ar
+                        text 0,0 158x16.8 "Calder Display" size=14 family=sans-serif weight=400 color=#ebedf5ff dir=rtl wrap=none lang=ar
                       end
                     end
                   end
@@ -100,7 +100,7 @@ element group
                   element group
                     clip 8,118 158x16
                       matrix 1,0,0,1,8,118
-                        text 0,0 158x16.8 "Marlow" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=ar
+                        text 0,0 158x16.8 "Marlow" size=14 family=sans-serif weight=400 color=#ebedf5ff dir=rtl wrap=none lang=ar
                       end
                     end
                   end
@@ -113,7 +113,7 @@ element group
                   element group
                     clip 8,154 158x16
                       matrix 1,0,0,1,8,154
-                        text 0,0 158x16.8 "Ledger Mono" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=ar
+                        text 0,0 158x16.8 "Ledger Mono" size=14 family=sans-serif weight=400 color=#ebedf5ff dir=rtl wrap=none lang=ar
                       end
                     end
                   end
@@ -127,7 +127,7 @@ element group
                   element group
                     clip 8,190 158x16
                       matrix 1,0,0,1,8,190
-                        text 0,0 158x16.8 "Tally Mono" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=ar
+                        text 0,0 158x16.8 "Tally Mono" size=14 family=sans-serif weight=400 color=#ebedf5ff dir=rtl wrap=none lang=ar
                       end
                     end
                   end

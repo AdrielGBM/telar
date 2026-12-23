@@ -724,10 +724,11 @@ fn the_arrows_step_over_a_whole_cluster() {
     }
 }
 
-/// **A caret in Hebrew stands where the letters are drawn**: the text reads from the right, so a press at its right end puts the caret before the first letter written, and the caret after the last letter is drawn at the left.
+/// **A caret in Hebrew read right to left stands where the letters are drawn**: the line reads from the right, so a press at its right end puts the caret before the first letter written, and the caret after the last letter is drawn at the left.
 #[test]
 fn a_press_on_hebrew_text_lands_where_the_letters_are_drawn() {
     let text = "\u{5e9}\u{5dc}\u{5d5}\u{5dd}";
+    crate::context::set_direction(i18n_core::Direction::Rtl);
     let (mut input, value, _built) = field(text, 200.0, identity);
     let at_end = caret_of(&input.editor).x;
     click(&mut input.editor, 199.0, 12.0);
@@ -743,6 +744,7 @@ fn a_press_on_hebrew_text_lands_where_the_letters_are_drawn() {
         "\u{5e9}\u{5dc}\u{5d5}",
         "Backspace takes the last letter written"
     );
+    crate::context::set_direction(i18n_core::Direction::Ltr);
 }
 
 /// A selection that runs from Latin into Hebrew covers letters on both sides of one it leaves out, so it is painted as two bands.

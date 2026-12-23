@@ -551,3 +551,32 @@ fn a_linear_fill_with_no_length_is_its_last_stop() {
     assert!(!out.contains(&color(Color::RED)), "{out}");
     assert!(!out.contains("x1="), "{out}");
 }
+
+/// A mask's words read right to left start at the right edge of their box, in the direction they are told, whatever the document around the definition reads.
+#[test]
+fn a_mask_source_read_right_to_left_starts_at_the_right_of_its_box() {
+    let written = |direction: semantics_core::Direction| {
+        let mut d = Drawing::new(7);
+        d.open_layer(1.0, BlendMode::Normal, renderer_core::LayerMask::Source);
+        d.mask_text(
+            "SIMULACION",
+            Rect::new(10.0, 20.0, 300.0, 80.0),
+            &renderer_core::TextStyle::new(64.0, renderer_core::Color::WHITE)
+                .with_direction(direction),
+            60.0,
+            crate::document::DEFAULT_ROOT_FONT_SIZE,
+        );
+        d.close_group();
+        d.finish()
+    };
+    let rtl = written(semantics_core::Direction::Rtl);
+    assert!(
+        rtl.contains("<text x=\"310\" y=\"80\" direction=\"rtl\" text-anchor=\"start\""),
+        "{rtl}"
+    );
+    let ltr = written(semantics_core::Direction::Ltr);
+    assert!(
+        ltr.contains("<text x=\"10\" y=\"80\" direction=\"ltr\" text-anchor=\"start\""),
+        "{ltr}"
+    );
+}

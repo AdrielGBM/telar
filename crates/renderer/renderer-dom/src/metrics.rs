@@ -3,6 +3,7 @@
 //! Taffy still runs on this target — its rects are what hit-testing, scrolling and anchored overlays read, and what a parity test compares the browser's own layout against. For those numbers to mean anything, the measurer has to agree with whatever will actually render the text, so it asks a 2D canvas rather than shaping glyphs from a font file the page would then not use.
 
 use renderer_core::{Span, TextLine, TextMetrics, TextPlacement, TextStyle, TextWrap, case_text};
+use semantics_core::Direction;
 use wasm_bindgen::JsCast;
 
 // Here rather than in the measurer, so the measurer stays a unit struct and satisfies the `Send + Sync` its runtime slot is declared with — which on a single-threaded target means nothing, but has to be true for it to be installed at all.
@@ -495,10 +496,18 @@ impl TextMetrics for CanvasTextMetrics {
             .into_iter()
             .map(|range| {
                 let line = &shown[range.clone()];
-                let start_x = match style.text_align {
-                    renderer_core::TextAlign::Center => slack_in(line) / 2.0,
-                    renderer_core::TextAlign::End => slack_in(line),
-                    renderer_core::TextAlign::Start | renderer_core::TextAlign::Justify => 0.0,
+                let start_x = match (style.text_align, style.direction) {
+                    (renderer_core::TextAlign::Center, _) => slack_in(line) / 2.0,
+                    (renderer_core::TextAlign::End, Direction::Ltr)
+                    | (
+                        renderer_core::TextAlign::Start | renderer_core::TextAlign::Justify,
+                        Direction::Rtl,
+                    ) => slack_in(line),
+                    (renderer_core::TextAlign::End, Direction::Rtl)
+                    | (
+                        renderer_core::TextAlign::Start | renderer_core::TextAlign::Justify,
+                        Direction::Ltr,
+                    ) => 0.0,
                 };
                 let (mut end, mut before) = (0, 0.0);
                 TextLine::left_to_right(cased, text, range, start_x, |part| {

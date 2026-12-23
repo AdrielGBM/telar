@@ -18,7 +18,7 @@ element group
                             element group
                               clip 327,36 69x36
                                 matrix 1,0,0,1,327,36
-                                  text 0,10 69x16.8 "file_000.rs" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=ar
+                                  text 0,10 69x16.8 "file_000.rs" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl wrap=none lang=ar
                                 end
                               end
                             end
@@ -27,7 +27,7 @@ element group
                             element group
                               clip 235,36 29x36
                                 matrix 1,0,0,1,235,36
-                                  text 0,10 29.27x16.8 "Rust" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=ar
+                                  text 0,10 29.27x16.8 "Rust" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl wrap=none lang=ar
                                 end
                               end
                             end
@@ -36,7 +36,7 @@ element group
                             element group
                               clip 8,36 36x36
                                 matrix 1,0,0,1,8,36
-                                  text 0,10 36.17x16.8 "120 B" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=ar
+                                  text 0,10 36.17x16.8 "120 B" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl wrap=none lang=ar
                                 end
                               end
                             end
@@ -47,7 +47,7 @@ element group
                             element group
                               clip 317,72 79x36
                                 matrix 1,0,0,1,317,72
-                                  text 0,10 79x16.8 "file_001.png" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=ar
+                                  text 0,10 79x16.8 "file_001.png" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl wrap=none lang=ar
                                 end
                               end
                             end
@@ -56,7 +56,7 @@ element group
                             element group
                               clip 223,72 41x36
                                 matrix 1,0,0,1,223,72
-                                  text 0,10 41x16.8 "Image" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=ar
+                                  text 0,10 41x16.8 "Image" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl wrap=none lang=ar
                                 end
                               end
                             end
@@ -65,7 +65,7 @@ element group
                             element group
                               clip 8,72 51x36
                                 matrix 1,0,0,1,8,72
-                                  text 0,10 51.13x16.8 "55.8 KB" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=ar
+                                  text 0,10 51.13x16.8 "55.8 KB" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl wrap=none lang=ar
                                 end
                               end
                             end
@@ -76,7 +76,7 @@ element group
                             element group
                               clip 311,108 85x36
                                 matrix 1,0,0,1,311,108
-                                  text 0,10 85x16.8 "file_002.toml" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=ar
+                                  text 0,10 85x16.8 "file_002.toml" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl wrap=none lang=ar
                                 end
                               end
                             end
@@ -85,7 +85,7 @@ element group
                             element group
                               clip 207,108 57x36
                                 matrix 1,0,0,1,207,108
-                                  text 0,10 57.08x16.8 "Manifest" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=ar
+                                  text 0,10 57.08x16.8 "Manifest" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl wrap=none lang=ar
                                 end
                               end
                             end
@@ -94,7 +94,7 @@ element group
                             element group
                               clip 8,108 52x36
                                 matrix 1,0,0,1,8,108
-                                  text 0,10 52.09x16.8 "22.0 KB" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=ar
+                                  text 0,10 52.09x16.8 "22.0 KB" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl wrap=none lang=ar
                                 end
                               end
                             end
@@ -105,7 +105,7 @@ element group
                             element group
                               clip 320,144 76x36
                                 matrix 1,0,0,1,320,144
-                                  text 0,10 76.22x16.8 "file_003.rsx" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=ar
+                                  text 0,10 76.22x16.8 "file_003.rsx" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl wrap=none lang=ar
                                 end
                               end
                             end
@@ -114,7 +114,7 @@ element group
                             element group
                               clip 232,144 32x36
                                 matrix 1,0,0,1,232,144
-                                  text 0,10 32.42x16.8 "View" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=ar
+                                  text 0,10 32.42x16.8 "View" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl wrap=none lang=ar
                                 end
                               end
                             end
@@ -123,7 +123,7 @@ element group
                             element group
                               clip 8,144 51x36
                                 matrix 1,0,0,1,8,144
-                                  text 0,10 51.16x16.8 "78.2 KB" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=ar
+                                  text 0,10 51.16x16.8 "78.2 KB" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl wrap=none lang=ar
                                 end
                               end
                             end
@@ -134,7 +134,7 @@ element group
                             element group
                               clip 319,180 77x36
                                 matrix 1,0,0,1,319,180
-                                  text 0,10 77x16.8 "file_004.md" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=ar
+                                  text 0,10 77x16.8 "file_004.md" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl wrap=none lang=ar
                                 end
                               end
                             end
@@ -143,7 +143,7 @@ element group
                             element group
                               clip 194,180 70x36
                                 matrix 1,0,0,1,194,180
-                                  text 0,10 70x16.8 "Markdown" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=ar
+                                  text 0,10 70x16.8 "Markdown" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl wrap=none lang=ar
                                 end
                               end
                             end
@@ -152,7 +152,7 @@ element group
                             element group
                               clip 8,180 53x36
                                 matrix 1,0,0,1,8,180
-                                  text 0,10 53.2x16.8 "44.4 KB" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=ar
+                                  text 0,10 53.2x16.8 "44.4 KB" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl wrap=none lang=ar
                                 end
                               end
                             end
@@ -163,7 +163,7 @@ element group
                             element group
                               clip 328,216 68x36
                                 matrix 1,0,0,1,328,216
-                                  text 0,10 68.17x16.8 "file_005.rs" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=ar
+                                  text 0,10 68.17x16.8 "file_005.rs" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl wrap=none lang=ar
                                 end
                               end
                             end
@@ -172,7 +172,7 @@ element group
                             element group
                               clip 235,216 29x36
                                 matrix 1,0,0,1,235,216
-                                  text 0,10 29.27x16.8 "Rust" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=ar
+                                  text 0,10 29.27x16.8 "Rust" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl wrap=none lang=ar
                                 end
                               end
                             end
@@ -181,7 +181,7 @@ element group
                             element group
                               clip 8,216 49x36
                                 matrix 1,0,0,1,8,216
-                                  text 0,10 49.05x16.8 "10.6 KB" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=ar
+                                  text 0,10 49.05x16.8 "10.6 KB" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl wrap=none lang=ar
                                 end
                               end
                             end
@@ -192,7 +192,7 @@ element group
                             element group
                               clip 315,252 81x36
                                 matrix 1,0,0,1,315,252
-                                  text 0,10 81.22x16.8 "file_006.png" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=ar
+                                  text 0,10 81.22x16.8 "file_006.png" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl wrap=none lang=ar
                                 end
                               end
                             end
@@ -201,7 +201,7 @@ element group
                             element group
                               clip 223,252 41x36
                                 matrix 1,0,0,1,223,252
-                                  text 0,10 41x16.8 "Image" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=ar
+                                  text 0,10 41x16.8 "Image" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl wrap=none lang=ar
                                 end
                               end
                             end
@@ -210,7 +210,7 @@ element group
                             element group
                               clip 8,252 51x36
                                 matrix 1,0,0,1,8,252
-                                  text 0,10 51.16x16.8 "66.7 KB" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=ar
+                                  text 0,10 51.16x16.8 "66.7 KB" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl wrap=none lang=ar
                                 end
                               end
                             end
@@ -221,7 +221,7 @@ element group
                             element group
                               clip 314,288 82x36
                                 matrix 1,0,0,1,314,288
-                                  text 0,10 82x16.8 "file_007.toml" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=ar
+                                  text 0,10 82x16.8 "file_007.toml" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl wrap=none lang=ar
                                 end
                               end
                             end
@@ -230,7 +230,7 @@ element group
                             element group
                               clip 207,288 57x36
                                 matrix 1,0,0,1,207,288
-                                  text 0,10 57.08x16.8 "Manifest" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=ar
+                                  text 0,10 57.08x16.8 "Manifest" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl wrap=none lang=ar
                                 end
                               end
                             end
@@ -239,7 +239,7 @@ element group
                             element group
                               clip 8,288 52x36
                                 matrix 1,0,0,1,8,288
-                                  text 0,10 52.31x16.8 "32.9 KB" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=ar
+                                  text 0,10 52.31x16.8 "32.9 KB" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl wrap=none lang=ar
                                 end
                               end
                             end
@@ -250,7 +250,7 @@ element group
                             element group
                               clip 320,324 76x36
                                 matrix 1,0,0,1,320,324
-                                  text 0,10 76.23x16.8 "file_008.rsx" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=ar
+                                  text 0,10 76.23x16.8 "file_008.rsx" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl wrap=none lang=ar
                                 end
                               end
                             end
@@ -259,7 +259,7 @@ element group
                             element group
                               clip 232,324 32x36
                                 matrix 1,0,0,1,232,324
-                                  text 0,10 32.42x16.8 "View" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=ar
+                                  text 0,10 32.42x16.8 "View" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl wrap=none lang=ar
                                 end
                               end
                             end
@@ -268,7 +268,7 @@ element group
                             element group
                               clip 8,324 48x36
                                 matrix 1,0,0,1,8,324
-                                  text 0,10 48.02x16.8 "89.1 KB" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=ar
+                                  text 0,10 48.02x16.8 "89.1 KB" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl wrap=none lang=ar
                                 end
                               end
                             end
@@ -279,7 +279,7 @@ element group
                             element group
                               clip 319,360 77x36
                                 matrix 1,0,0,1,319,360
-                                  text 0,10 77x16.8 "file_009.md" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=ar
+                                  text 0,10 77x16.8 "file_009.md" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl wrap=none lang=ar
                                 end
                               end
                             end
@@ -288,7 +288,7 @@ element group
                             element group
                               clip 194,360 70x36
                                 matrix 1,0,0,1,194,360
-                                  text 0,10 70x16.8 "Markdown" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=ar
+                                  text 0,10 70x16.8 "Markdown" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl wrap=none lang=ar
                                 end
                               end
                             end
@@ -297,7 +297,7 @@ element group
                             element group
                               clip 8,360 51x36
                                 matrix 1,0,0,1,8,360
-                                  text 0,10 51.05x16.8 "55.3 KB" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=ar
+                                  text 0,10 51.05x16.8 "55.3 KB" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl wrap=none lang=ar
                                 end
                               end
                             end
@@ -308,7 +308,7 @@ element group
                             element group
                               clip 330,396 66x36
                                 matrix 1,0,0,1,330,396
-                                  text 0,10 66x16.8 "file_010.rs" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=ar
+                                  text 0,10 66x16.8 "file_010.rs" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl wrap=none lang=ar
                                 end
                               end
                             end
@@ -317,7 +317,7 @@ element group
                             element group
                               clip 235,396 29x36
                                 matrix 1,0,0,1,235,396
-                                  text 0,10 29.27x16.8 "Rust" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=ar
+                                  text 0,10 29.27x16.8 "Rust" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl wrap=none lang=ar
                                 end
                               end
                             end
@@ -326,7 +326,7 @@ element group
                             element group
                               clip 8,396 49x36
                                 matrix 1,0,0,1,8,396
-                                  text 0,10 49x16.8 "21.5 KB" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=ar
+                                  text 0,10 49x16.8 "21.5 KB" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl wrap=none lang=ar
                                 end
                               end
                             end
@@ -337,7 +337,7 @@ element group
                             element group
                               clip 320,432 76x36
                                 matrix 1,0,0,1,320,432
-                                  text 0,10 76x16.8 "file_011.png" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=ar
+                                  text 0,10 76x16.8 "file_011.png" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl wrap=none lang=ar
                                 end
                               end
                             end
@@ -346,7 +346,7 @@ element group
                             element group
                               clip 223,432 41x36
                                 matrix 1,0,0,1,223,432
-                                  text 0,10 41x16.8 "Image" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=ar
+                                  text 0,10 41x16.8 "Image" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl wrap=none lang=ar
                                 end
                               end
                             end
@@ -355,7 +355,7 @@ element group
                             element group
                               clip 8,432 49x36
                                 matrix 1,0,0,1,8,432
-                                  text 0,10 49x16.8 "77.7 KB" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=ar
+                                  text 0,10 49x16.8 "77.7 KB" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl wrap=none lang=ar
                                 end
                               end
                             end
@@ -366,7 +366,7 @@ element group
                             element group
                               clip 315,468 81x36
                                 matrix 1,0,0,1,315,468
-                                  text 0,10 81.47x16.8 "file_012.toml" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=ar
+                                  text 0,10 81.47x16.8 "file_012.toml" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl wrap=none lang=ar
                                 end
                               end
                             end
@@ -375,7 +375,7 @@ element group
                             element group
                               clip 207,468 57x36
                                 matrix 1,0,0,1,207,468
-                                  text 0,10 57.08x16.8 "Manifest" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=ar
+                                  text 0,10 57.08x16.8 "Manifest" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl wrap=none lang=ar
                                 end
                               end
                             end
@@ -384,7 +384,7 @@ element group
                             element group
                               clip 8,468 53x36
                                 matrix 1,0,0,1,8,468
-                                  text 0,10 53x16.8 "43.9 KB" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=ar
+                                  text 0,10 53x16.8 "43.9 KB" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl wrap=none lang=ar
                                 end
                               end
                             end
@@ -395,7 +395,7 @@ element group
                             element group
                               clip 323,504 73x36
                                 matrix 1,0,0,1,323,504
-                                  text 0,10 73.08x16.8 "file_013.rsx" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=ar
+                                  text 0,10 73.08x16.8 "file_013.rsx" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl wrap=none lang=ar
                                 end
                               end
                             end
@@ -404,7 +404,7 @@ element group
                             element group
                               clip 232,504 32x36
                                 matrix 1,0,0,1,232,504
-                                  text 0,10 32.42x16.8 "View" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=ar
+                                  text 0,10 32.42x16.8 "View" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl wrap=none lang=ar
                                 end
                               end
                             end
@@ -413,7 +413,7 @@ element group
                             element group
                               clip 8,504 45x36
                                 matrix 1,0,0,1,8,504
-                                  text 0,10 45.2x16.8 "10.1 KB" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=ar
+                                  text 0,10 45.2x16.8 "10.1 KB" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl wrap=none lang=ar
                                 end
                               end
                             end
@@ -428,7 +428,7 @@ element group
                           element group
                             clip 356,0 40x36
                               matrix 1,0,0,1,356,0
-                                text 0,10 40x16.8 "Name" size=14 family=sans-serif weight=600 color=#171a2eff wrap=none lang=ar
+                                text 0,10 40x16.8 "Name" size=14 family=sans-serif weight=600 color=#171a2eff dir=rtl wrap=none lang=ar
                               end
                             end
                           end
@@ -455,7 +455,7 @@ element group
                           element group
                             clip 233,0 31x36
                               matrix 1,0,0,1,233,0
-                                text 0,10 31x16.8 "Kind" size=14 family=sans-serif weight=600 color=#171a2eff wrap=none lang=ar
+                                text 0,10 31x16.8 "Kind" size=14 family=sans-serif weight=600 color=#171a2eff dir=rtl wrap=none lang=ar
                               end
                             end
                           end
@@ -473,7 +473,7 @@ element group
                           element group
                             clip 8,0 29x36
                               matrix 1,0,0,1,8,0
-                                text 0,10 29x16.8 "Size" size=14 family=sans-serif weight=600 color=#171a2eff wrap=none lang=ar
+                                text 0,10 29x16.8 "Size" size=14 family=sans-serif weight=600 color=#171a2eff dir=rtl wrap=none lang=ar
                               end
                             end
                           end

@@ -9,7 +9,7 @@ element group
             rect 443,284 58x32 fill=#00000000 border=1.5 border-color=#7394ffff radius=0,10,10,0
             element group
               matrix 1,0,0,1,455,284
-                text 0,8 34.8x16.8 "Copy" size=14 family=sans-serif weight=400 color=#7e9dffff wrap=none lang=ar
+                text 0,8 34.8x16.8 "Copy" size=14 family=sans-serif weight=400 color=#7e9dffff dir=rtl wrap=none lang=ar
               end
             end
           end
@@ -17,7 +17,7 @@ element group
             rect 383,284 61x32 fill=#00000000 border=1.5 border-color=#7394ffff
             element group
               matrix 1,0,0,1,395,284
-                text 0,8 37x16.8 "Paste" size=14 family=sans-serif weight=400 color=#7e9dffff wrap=none lang=ar
+                text 0,8 37x16.8 "Paste" size=14 family=sans-serif weight=400 color=#7e9dffff dir=rtl wrap=none lang=ar
               end
             end
           end
@@ -26,7 +26,7 @@ element group
             rect 301,286 82x28 border=1 border-color=#1c1f29ff radius=8,0,0,8
             element group
               matrix 1,0,0,1,311,284
-                text 0,8 62.34x16.8 "Duplicate" size=14 family=sans-serif weight=400 color=#7e9dffff wrap=none lang=ar
+                text 0,8 62.34x16.8 "Duplicate" size=14 family=sans-serif weight=400 color=#7e9dffff dir=rtl wrap=none lang=ar
               end
             end
           end

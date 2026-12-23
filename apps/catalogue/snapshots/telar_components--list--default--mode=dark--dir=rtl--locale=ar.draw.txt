@@ -28,7 +28,7 @@ element group
                           element group
                             clip 8,10 220x16
                               matrix 1,0,0,1,8,10
-                                text 0,0 220x16.8 "Frame 1" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=ar
+                                text 0,0 220x16.8 "Frame 1" size=14 family=sans-serif weight=400 color=#ebedf5ff dir=rtl wrap=none lang=ar
                               end
                             end
                           end
@@ -50,7 +50,7 @@ element group
                           element group
                             clip 8,46 220x16
                               matrix 1,0,0,1,8,46
-                                text 0,0 220x16.8 "Header" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=ar
+                                text 0,0 220x16.8 "Header" size=14 family=sans-serif weight=400 color=#ebedf5ff dir=rtl wrap=none lang=ar
                               end
                             end
                           end
@@ -70,7 +70,7 @@ element group
                           element group
                             clip 8,82 220x16
                               matrix 1,0,0,1,8,82
-                                text 0,0 220x16.8 "Logo" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=ar
+                                text 0,0 220x16.8 "Logo" size=14 family=sans-serif weight=400 color=#ebedf5ff dir=rtl wrap=none lang=ar
                               end
                             end
                           end
@@ -92,7 +92,7 @@ element group
                           element group
                             clip 8,118 220x16
                               matrix 1,0,0,1,8,118
-                                text 0,0 220x16.8 "Hero image" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=ar
+                                text 0,0 220x16.8 "Hero image" size=14 family=sans-serif weight=400 color=#ebedf5ff dir=rtl wrap=none lang=ar
                               end
                             end
                           end
@@ -114,7 +114,7 @@ element group
                           element group
                             clip 8,154 220x16
                               matrix 1,0,0,1,8,154
-                                text 0,0 220x16.8 "Title" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=ar
+                                text 0,0 220x16.8 "Title" size=14 family=sans-serif weight=400 color=#ebedf5ff dir=rtl wrap=none lang=ar
                               end
                             end
                           end
@@ -139,7 +139,7 @@ element group
                           element group
                             clip 8,199 220x16
                               matrix 1,0,0,1,8,199
-                                text 0,0 220x16.8 "Background" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=ar
+                                text 0,0 220x16.8 "Background" size=14 family=sans-serif weight=400 color=#ebedf5ff dir=rtl wrap=none lang=ar
                               end
                             end
                           end

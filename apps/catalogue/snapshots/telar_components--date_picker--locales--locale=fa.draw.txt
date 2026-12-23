@@ -20,8 +20,8 @@ element group
               end
               element button
                 element group
-                  matrix 1,0,0,1,377,168
-                    text 0,8 46.09x16.8 "۱۴۰۲ اسفند" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=fa
+                  matrix 1,0,0,1,360,168
+                    text 0,8 80x16.8 "۱۴۰۲ اسفند" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=fa
                   end
                 end
               end

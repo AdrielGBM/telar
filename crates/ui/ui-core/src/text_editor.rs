@@ -347,10 +347,12 @@ impl Editor {
         // A case that changed a letter's length would put the caret and the selection, which index the value, between the wrong letters.
         let style: Rc<dyn Fn() -> TextStyle> = {
             let shape = Rc::clone(&shape);
+            let node = Rc::clone(&node_cell);
             Rc::new(move || {
                 declared()
                     .with_text_case(renderer_core::TextCase::AsWritten)
                     .with_text_wrap(shape.wrap)
+                    .with_direction(crate::inherit::paragraph_direction(node.get()))
             })
         };
         let caret = signal(reactive_core::untrack(|| value.with(String::len)));

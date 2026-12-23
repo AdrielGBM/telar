@@ -252,6 +252,13 @@ fn text_fields(style: &TextStyle) -> Vec<(&'static str, String)> {
             TextAlign::Justify => Some("justify".into()),
         },
     );
+    add(
+        "dir",
+        style
+            .direction
+            .is_rtl()
+            .then(|| style.direction.as_str().into()),
+    );
     if let Some(Clamp { max, ellipsis }) = style.clamp {
         add("clamp", Some(max.to_string()));
         add("ellipsis", ellipsis.then(|| "true".into()));

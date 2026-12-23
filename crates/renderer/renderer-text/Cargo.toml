@@ -15,6 +15,7 @@ geometry-core = { workspace = true }
 reactive-local = { workspace = true }
 renderer-cache = { workspace = true }
 renderer-core = { workspace = true }
+semantics-core = { workspace = true }
 
 cosmic-text = { version = "0.19.0", features = ["shape-run-cache"] }
 etagere = "0.3.0"
@@ -24,6 +25,7 @@ skrifa = "0.44"
 sys-locale = "0.3.2"
 tiny-skia = { workspace = true }
 tracing = { workspace = true }
+unicode-bidi = "0.3.18"
 
 [dev-dependencies]
 criterion = { workspace = true }

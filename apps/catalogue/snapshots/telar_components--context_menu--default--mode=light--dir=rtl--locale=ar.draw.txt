@@ -10,13 +10,13 @@ element group
               rect 504,16 280x120 fill=#f5f7fcff radius=8
               element group
                 matrix 1,0,0,1,520,32
-                  text 0,0 248x16.8 "Context menu" size=14 family=sans-serif weight=400 color=#171a2eff lang=ar
+                  text 0,0 248x16.8 "Context menu" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl lang=ar
                 end
               end
               element button
                 element group
                   matrix 1,0,0,1,627,57
-                    text 0,8 34x16.8 "Logo" size=14 family=sans-serif weight=400 color=#3d51c3ff wrap=none lang=ar
+                    text 0,8 34x16.8 "Logo" size=14 family=sans-serif weight=400 color=#3d51c3ff dir=rtl wrap=none lang=ar
                   end
                 end
               end
@@ -51,12 +51,12 @@ element group
                               end
                               element group
                                 matrix 1,0,0,1,54,0
-                                  text 0,10 112.17x16.8 "Cut" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=ar
+                                  text 0,10 112.17x16.8 "Cut" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl wrap=none lang=ar
                                 end
                               end
                               element group
                                 matrix 1,0,0,1,8,0
-                                  text 0,10 38x15.12 "Ctrl+X" size=12.6 family=sans-serif weight=400 color=#616680ff wrap=none lang=ar
+                                  text 0,10 38x15.12 "Ctrl+X" size=12.6 family=sans-serif weight=400 color=#616680ff dir=rtl wrap=none lang=ar
                                 end
                               end
                             end
@@ -67,12 +67,12 @@ element group
                               end
                               element group
                                 matrix 1,0,0,1,55,36
-                                  text 0,10 111.14x16.8 "Copy" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=ar
+                                  text 0,10 111.14x16.8 "Copy" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl wrap=none lang=ar
                                 end
                               end
                               element group
                                 matrix 1,0,0,1,8,36
-                                  text 0,10 39x15.12 "Ctrl+C" size=12.6 family=sans-serif weight=400 color=#616680ff wrap=none lang=ar
+                                  text 0,10 39x15.12 "Ctrl+C" size=12.6 family=sans-serif weight=400 color=#616680ff dir=rtl wrap=none lang=ar
                                 end
                               end
                             end
@@ -83,12 +83,12 @@ element group
                               end
                               element group
                                 matrix 1,0,0,1,54,72
-                                  text 0,10 112.28x16.8 "Paste" size=14 family=sans-serif weight=400 color=#616680ff wrap=none lang=ar
+                                  text 0,10 112.28x16.8 "Paste" size=14 family=sans-serif weight=400 color=#616680ff dir=rtl wrap=none lang=ar
                                 end
                               end
                               element group
                                 matrix 1,0,0,1,8,72
-                                  text 0,10 38x15.12 "Ctrl+V" size=12.6 family=sans-serif weight=400 color=#616680ff wrap=none lang=ar
+                                  text 0,10 38x15.12 "Ctrl+V" size=12.6 family=sans-serif weight=400 color=#616680ff dir=rtl wrap=none lang=ar
                                 end
                               end
                             end
@@ -104,7 +104,7 @@ element group
                               end
                               element group
                                 matrix 1,0,0,1,22,117
-                                  text 0,10 144x16.8 "Share" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=ar
+                                  text 0,10 144x16.8 "Share" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl wrap=none lang=ar
                                 end
                               end
                               element drawing

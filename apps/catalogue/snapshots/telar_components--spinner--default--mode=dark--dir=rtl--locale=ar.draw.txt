@@ -16,7 +16,7 @@ element group
           end
           element group
             matrix 1,0,0,1,365,292
-              text 0,0 50.92x16.8 "Spinner" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=ar
+              text 0,0 50.92x16.8 "Spinner" size=14 family=sans-serif weight=400 color=#ebedf5ff dir=rtl lang=ar
             end
           end
         end

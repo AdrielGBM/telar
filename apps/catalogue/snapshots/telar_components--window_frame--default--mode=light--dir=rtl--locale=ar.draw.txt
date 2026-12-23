@@ -12,7 +12,7 @@ element group
               element group
                 element group
                   matrix 1,0,0,1,472,206
-                    text 0,0 96.31x16.8 "Window frame" size=14 family=sans-serif weight=400 color=#171a2eff lang=ar
+                    text 0,0 96.31x16.8 "Window frame" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl lang=ar
                   end
                 end
               end
@@ -37,12 +37,12 @@ element group
                   element group
                     element group
                       matrix 1,0,0,1,249,299
-                        text 0,0 310x16.8 "Drag an edge or the corner to resize the panel." size=14 family=sans-serif weight=400 color=#171a2eff lang=ar
+                        text 0,0 310x16.8 "Drag an edge or the corner to resize the panel." size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl lang=ar
                       end
                     end
                     element group
                       matrix 1,0,0,1,249,324
-                        text 0,0 310x16.8 "It never gets smaller than 180 by 120." size=14 family=sans-serif weight=400 color=#171a2eff lang=ar
+                        text 0,0 310x16.8 "It never gets smaller than 180 by 120." size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl lang=ar
                       end
                     end
                   end

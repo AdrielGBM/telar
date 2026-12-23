@@ -3,7 +3,7 @@
 use std::num::NonZeroU16;
 use std::sync::Arc;
 
-use semantics_core::LocaleTag;
+use semantics_core::{Direction, LocaleTag};
 
 mod css_string;
 mod dash;
@@ -14,6 +14,7 @@ mod font_settings;
 mod gradient;
 mod inline_box;
 mod paint;
+mod paragraph_marks;
 mod ruby;
 mod scale;
 mod shape;
@@ -40,7 +41,7 @@ pub use span_segments::{Segment, span_segments};
 pub use text_case::{CasedText, TextCase, case_text};
 pub use text_length::TextLength;
 
-/// Horizontal alignment of text within its box. `Start` is the writing-direction start (left in LTR).
+/// Horizontal alignment of text within its box. `Start` is the start of the style's [`direction`](TextStyle::direction): left reading left to right, right reading right to left.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum TextAlign {
     /// Flush with the start edge of the writing direction.
@@ -241,6 +242,8 @@ pub struct TextStyle {
     pub font_style: FontStyle,
     /// How lines sit between the box's left and right edges. See [`TextAlign`].
     pub text_align: TextAlign,
+    /// The direction the paragraph is read in, its box's: the edge [`TextAlign::Start`] puts its lines against, and the order its runs written in either direction are set in, whatever its first letter is written in.
+    pub direction: Direction,
     /// How the text ends when it does not fit, or `None` for text that takes every line it needs. See [`Clamp`].
     pub clamp: Option<Clamp>,
     /// The height of a line, as a multiple of `font_size`. See [`LineHeight`].
@@ -276,6 +279,7 @@ impl TextStyle {
             font_weight: 400,
             font_style: FontStyle::Normal,
             text_align: TextAlign::Start,
+            direction: Direction::Ltr,
             clamp: None,
             line_height: LineHeight::Natural,
             letter_spacing: 0.0,
@@ -437,6 +441,12 @@ impl TextStyle {
     /// Sizes the readings its spans carry. See [`RubyStyle`].
     pub fn with_ruby(mut self, ruby: RubyStyle) -> Self {
         self.ruby = ruby;
+        self
+    }
+
+    /// Reads the paragraph in `direction`; see [`direction`](Self::direction).
+    pub fn with_direction(mut self, direction: Direction) -> Self {
+        self.direction = direction;
         self
     }
 

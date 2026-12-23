@@ -103,7 +103,7 @@ impl CasedText<'_> {
     }
 
     /// The bytes of the written text the shown bytes `shown` came from: exact where nothing was rewritten, the whole of each rewritten stretch it touches where something was.
-    pub(super) fn written(&self, shown: Range<usize>) -> Range<usize> {
+    pub(crate) fn written(&self, shown: Range<usize>) -> Range<usize> {
         let start = self.source_index(shown.start);
         if shown.is_empty() || self.pieces.is_empty() {
             return start..start + shown.len();

@@ -11,7 +11,7 @@ element group
               element group
                 element group
                   matrix 1,0,0,1,377,284
-                    text 0,0 46.14x16.8 "Bubble" size=14 family=sans-serif weight=400 color=#ffffffff lang=ar
+                    text 0,0 46.14x16.8 "Bubble" size=14 family=sans-serif weight=400 color=#ffffffff dir=rtl lang=ar
                   end
                 end
               end
@@ -24,7 +24,7 @@ element group
                 element group
                   element group
                     matrix 1,0,0,1,402,300
-                      text 0,4 15.56x12.5 "♥ 2" size=10.41 family=sans-serif weight=400 color=#ffffffff wrap=none lang=ar
+                      text 0,4 15.56x12.5 "♥ 2" size=10.41 family=sans-serif weight=400 color=#ffffffff dir=rtl wrap=none lang=ar
                     end
                   end
                 end

@@ -97,10 +97,14 @@ fn caret_x(placed: &Placed<'_>, at: usize) -> f32 {
     placed.caret_rect(at, Affinity::Downstream).x
 }
 
+fn right_to_left() -> TextStyle {
+    style().with_direction(i18n_core::Direction::Rtl)
+}
+
 #[test]
 fn a_hebrew_caret_walks_from_the_right_as_the_letters_are_drawn() {
     let rows = RowCache::default();
-    let placed = Placed::new(&rows, HEBREW, &style(), None, frame(200.0));
+    let placed = Placed::new(&rows, HEBREW, &right_to_left(), None, frame(200.0));
     let stops: Vec<f32> = [0, 2, 4, 6].map(|at| caret_x(&placed, at)).to_vec();
     assert!(
         stops.windows(2).all(|pair| pair[0] > pair[1]),
@@ -111,7 +115,7 @@ fn a_hebrew_caret_walks_from_the_right_as_the_letters_are_drawn() {
 #[test]
 fn a_press_on_a_hebrew_letter_lands_on_the_side_it_is_nearest() {
     let rows = RowCache::default();
-    let placed = Placed::new(&rows, HEBREW, &style(), None, frame(200.0));
+    let placed = Placed::new(&rows, HEBREW, &right_to_left(), None, frame(200.0));
     let (right, left) = (caret_x(&placed, 2), caret_x(&placed, 4));
     let near_right = placed.hit(left + (right - left) * 0.8, 5.0);
     assert_eq!((near_right.at, near_right.under), (2, 2));
@@ -122,6 +126,17 @@ fn a_press_on_a_hebrew_letter_lands_on_the_side_it_is_nearest() {
         0,
         "the right end is where it begins"
     );
+}
+
+#[test]
+fn a_press_beside_latin_words_read_right_to_left_lands_at_their_end_on_the_left_and_their_start_on_the_right()
+ {
+    let rows = RowCache::default();
+    let placed = Placed::new(&rows, "abc", &right_to_left(), None, frame(200.0));
+    let first = caret_x(&placed, 0);
+    assert!(first > 150.0, "the words stand at the right: {first}");
+    assert_eq!(placed.hit(5.0, 5.0).at, 3);
+    assert_eq!(placed.hit(250.0, 5.0).at, 0);
 }
 
 #[test]

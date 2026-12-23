@@ -10,7 +10,7 @@ element group
           element group
             element group
               matrix 1,0,0,1,386,292
-                text 0,0 28x16.8 "Link" size=14 family=sans-serif weight=400 color=#96b0feff wrap=none underline=font underline-offset=font lang=ar
+                text 0,0 28x16.8 "Link" size=14 family=sans-serif weight=400 color=#96b0feff dir=rtl wrap=none underline=font underline-offset=font lang=ar
               end
             end
           end

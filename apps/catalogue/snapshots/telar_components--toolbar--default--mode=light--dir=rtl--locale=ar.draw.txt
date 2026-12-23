@@ -83,7 +83,7 @@ element group
     element group
       element group
         matrix 1,0,0,1,755,4
-          text 0,2 37x14.28 "Export" size=11.9 family=sans-serif weight=400 color=#ffffffff wrap=none lang=ar
+          text 0,2 37x14.28 "Export" size=11.9 family=sans-serif weight=400 color=#ffffffff dir=rtl wrap=none lang=ar
         end
       end
       element keyboardinput
@@ -93,7 +93,7 @@ element group
               rect 715,4 28x18 fill=#ffffff14 border=1 border-color=#00000000 radius=6
               element group
                 matrix 1,0,0,1,719,6
-                  text 0,0 20.14x14.28 "Ctrl" size=11.9 family=sans-serif weight=400 color=#ffffffff wrap=none lang=ar
+                  text 0,0 20.14x14.28 "Ctrl" size=11.9 family=sans-serif weight=400 color=#ffffffff dir=rtl wrap=none lang=ar
                 end
               end
             end
@@ -101,7 +101,7 @@ element group
               rect 680,4 33x18 fill=#ffffff14 border=1 border-color=#00000000 radius=6
               element group
                 matrix 1,0,0,1,684,6
-                  text 0,0 25.45x14.28 "Shift" size=11.9 family=sans-serif weight=400 color=#ffffffff wrap=none lang=ar
+                  text 0,0 25.45x14.28 "Shift" size=11.9 family=sans-serif weight=400 color=#ffffffff dir=rtl wrap=none lang=ar
                 end
               end
             end
@@ -109,7 +109,7 @@ element group
               rect 657,4 21x18 fill=#ffffff14 border=1 border-color=#00000000 radius=6
               element group
                 matrix 1,0,0,1,664,6
-                  text 0,0 7.16x14.28 "E" size=11.9 family=sans-serif weight=400 color=#ffffffff wrap=none lang=ar
+                  text 0,0 7.16x14.28 "E" size=11.9 family=sans-serif weight=400 color=#ffffffff dir=rtl wrap=none lang=ar
                 end
               end
             end

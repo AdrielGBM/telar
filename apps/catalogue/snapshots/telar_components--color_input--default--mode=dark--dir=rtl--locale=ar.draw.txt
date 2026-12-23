@@ -8,7 +8,7 @@ element group
           element group
             element group
               matrix 1,0,0,1,722,16
-                text 0,2 62x14.28 "Color input" size=11.9 family=sans-serif weight=400 color=#99a1b8ff lang=ar
+                text 0,2 62x14.28 "Color input" size=11.9 family=sans-serif weight=400 color=#99a1b8ff dir=rtl lang=ar
               end
             end
           end
@@ -44,15 +44,15 @@ element group
                 element group
                   element group
                     matrix 1,0,0,1,747,39
-                      text 0,8 9x16.8 "#" size=14 family=sans-serif weight=400 color=#99a1b8ff lang=ar
+                      text 0,8 9x16.8 "#" size=14 family=sans-serif weight=400 color=#99a1b8ff dir=rtl lang=ar
                     end
                   end
                   element textbox
                     matrix 1,0,0,1,519,39
                       clip 0,0 228x32
-                        rect 0,8 52.42x16.8 fill=#7394ff40
-                        text 0,8 228.13x16.8 "d93340" size=14 family=sans-serif weight=400 color=#ebedf5ff line-height=1.2 wrap=none
-                        rect 52.42,8 1.5x16.8 fill=#7394ffff
+                        rect 175.7,8 52.42x16.8 fill=#7394ff40
+                        text 0,8 228.13x16.8 "d93340" size=14 family=sans-serif weight=400 color=#ebedf5ff dir=rtl line-height=1.2 wrap=none
+                        rect 226.63,8 1.5x16.8 fill=#7394ffff
                       end
                     end
                   end

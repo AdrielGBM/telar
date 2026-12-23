@@ -29,7 +29,7 @@ element group
                               element group
                                 element group
                                   matrix 1,0,0,1,457,277
-                                    text 0,8 67x16.8 "Checkbox" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=ar
+                                    text 0,8 67x16.8 "Checkbox" size=14 family=sans-serif weight=400 color=#ebedf5ff dir=rtl lang=ar
                                   end
                                 end
                               end
@@ -39,7 +39,7 @@ element group
                         element group
                           element group
                             matrix 1,0,0,1,252,309
-                              text 0,0 272x14.28 "Control card" size=11.9 family=sans-serif weight=400 color=#ebedf5b3 lang=ar
+                              text 0,0 272x14.28 "Control card" size=11.9 family=sans-serif weight=400 color=#ebedf5b3 dir=rtl lang=ar
                             end
                           end
                         end

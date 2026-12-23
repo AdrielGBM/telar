@@ -18,7 +18,7 @@ element group
                           element group
                             clip 8,10 224x16
                               matrix 1,0,0,1,8,10
-                                text 0,0 224x16.8 "Rename" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=ar
+                                text 0,0 224x16.8 "Rename" size=14 family=sans-serif weight=400 color=#ebedf5ff dir=rtl wrap=none lang=ar
                               end
                             end
                           end
@@ -32,7 +32,7 @@ element group
                           element group
                             clip 8,46 224x16
                               matrix 1,0,0,1,8,46
-                                text 0,0 224x16.8 "Duplicate" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=ar
+                                text 0,0 224x16.8 "Duplicate" size=14 family=sans-serif weight=400 color=#ebedf5ff dir=rtl wrap=none lang=ar
                               end
                             end
                           end
@@ -45,7 +45,7 @@ element group
                           element group
                             clip 8,82 224x16
                               matrix 1,0,0,1,8,82
-                                text 0,0 224x16.8 "Delete" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=ar
+                                text 0,0 224x16.8 "Delete" size=14 family=sans-serif weight=400 color=#ebedf5ff dir=rtl wrap=none lang=ar
                               end
                             end
                           end

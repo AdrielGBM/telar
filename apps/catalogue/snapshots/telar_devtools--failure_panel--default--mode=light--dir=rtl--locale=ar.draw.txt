@@ -11,12 +11,12 @@ element group
               element group
                 element group
                   matrix 1,0,0,1,454,32
-                    text 0,0 314.33x15.6 "Failure panel" size=13 family=sans-serif weight=600 color=#c0262dff lang=ar
+                    text 0,0 314.33x15.6 "Failure panel" size=13 family=sans-serif weight=600 color=#c0262dff dir=rtl lang=ar
                   end
                 end
                 element group
                   matrix 1,0,0,1,454,50
-                    text 0,0 314.33x15.6 "The app keeps running the last build that compiled." size=13 family=sans-serif weight=400 color=#586170ff lang=ar
+                    text 0,0 314.33x15.6 "The app keeps running the last build that compiled." size=13 family=sans-serif weight=400 color=#586170ff dir=rtl lang=ar
                   end
                 end
               end
@@ -36,7 +36,7 @@ element group
                 end
                 element group
                   matrix 1,0,0,1,382,37
-                    text 0,4 36x15.6 "2 of 2" size=13 family=sans-serif weight=400 color=#586170ff lang=ar
+                    text 0,4 36x15.6 "2 of 2" size=13 family=sans-serif weight=400 color=#586170ff dir=rtl lang=ar
                   end
                 end
                 element group
@@ -56,7 +56,7 @@ element group
               element button
                 element group
                   matrix 1,0,0,1,276,37
-                    text 0,6 61x13.65 "Raw output" size=11.38 family=sans-serif weight=400 color=#1b1f24ff wrap=none lang=ar
+                    text 0,6 61x13.65 "Raw output" size=11.38 family=sans-serif weight=400 color=#1b1f24ff dir=rtl wrap=none lang=ar
                   end
                 end
               end
@@ -95,14 +95,14 @@ element group
                     element group
                       element group
                         matrix 1,0,0,1,0,0
-                          text 0,0 565x15.6 "mismatched types" size=13 family=sans-serif weight=600 color=#1b1f24ff lang=ar
+                          text 0,0 565x15.6 "mismatched types" size=13 family=sans-serif weight=600 color=#1b1f24ff dir=rtl lang=ar
                         end
                       end
                       element group
                         element button
                           element group
                             matrix 1,0,0,1,455,16
-                              text 0,6 101x13.65 "src/export.rs:31:22" size=11.38 family=sans-serif weight=400 color=#2257c8ff wrap=none lang=ar
+                              text 0,6 101x13.65 "src/export.rs:31:22" size=11.38 family=sans-serif weight=400 color=#2257c8ff dir=rtl wrap=none lang=ar
                             end
                           end
                         end
@@ -169,7 +169,7 @@ element group
                       end
                       element group
                         matrix 1,0,0,1,0,99
-                          text 0,0 565x15.6 "Help: you can convert a `u32` to an `f32`: `settings.scale as f32`" size=13 family=sans-serif weight=400 color=#586170ff lang=ar
+                          text 0,0 565x15.6 "Help: you can convert a `u32` to an `f32`: `settings.scale as f32`" size=13 family=sans-serif weight=400 color=#586170ff dir=rtl lang=ar
                         end
                       end
                     end

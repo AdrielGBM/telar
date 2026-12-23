@@ -226,15 +226,16 @@ fn caret_lit(input: &Input) -> f32 {
 fn the_caret_follows_the_alignment_the_text_was_drawn_with() {
     let left = caret_of(&aligned_input("hola", TextAlign::Start).0).0.x;
     let middle = caret_of(&aligned_input("hola", TextAlign::Center).0).0.x;
-    let right = caret_of(&aligned_input("hola", TextAlign::End).0).0.x;
+    let at_the_end = caret_of(&aligned_input("hola", TextAlign::End).0).0;
+    let right = at_the_end.x;
 
     assert!(
         middle > left && right > middle,
         "el cursor no sigue la alineación: {left} / {middle} / {right}"
     );
     assert!(
-        (right - 200.0).abs() < 1.0,
-        "alineado a la derecha el cursor va al borde, no a {right}"
+        (at_the_end.x + at_the_end.width - 200.0).abs() < 1.0,
+        "alineado a la derecha el cursor queda contra el borde, no en {right}"
     );
 }
 

@@ -193,19 +193,19 @@ impl<'a> CasedText<'a> {
 
 /// A paragraph being written out again, with each stretch of it and the stretch of the paragraph it stands for.
 #[derive(Default)]
-struct Rewritten {
-    text: String,
-    pieces: Vec<(Range<usize>, Range<usize>)>,
+pub(super) struct Rewritten {
+    pub(super) text: String,
+    pub(super) pieces: Vec<(Range<usize>, Range<usize>)>,
 }
 
 impl Rewritten {
-    fn copy(&mut self, shown: &str, range: Range<usize>) {
+    pub(super) fn copy(&mut self, shown: &str, range: Range<usize>) {
         let start = self.text.len();
         self.text.push_str(&shown[range.clone()]);
         self.pieces.push((start..self.text.len(), range));
     }
 
-    fn insert(&mut self, inserted: &str, stands_for: Range<usize>) {
+    pub(super) fn insert(&mut self, inserted: &str, stands_for: Range<usize>) {
         let start = self.text.len();
         self.text.push_str(inserted);
         self.pieces.push((start..self.text.len(), stands_for));

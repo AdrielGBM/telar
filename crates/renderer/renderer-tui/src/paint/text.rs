@@ -50,7 +50,7 @@ impl Painter<'_> {
                 } else {
                     0
                 };
-            let mut col = cells.col0 + i32::from(align_cols(style.text_align, cols, width));
+            let mut col = cells.col0 + i32::from(align_cols(style, cols, width));
             for (offset, grapheme) in text[line.range.clone()].grapheme_indices(true) {
                 if col >= cells.col1 {
                     break;

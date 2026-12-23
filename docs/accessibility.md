@@ -42,8 +42,9 @@ direction. The nearest one wins. Beneath the box:
   direction on the desktop, and the focus-order check judges each step of Tab in the direction of the innermost box
   holding both stops.
 
-A document's text inside the box is aligned and ordered by it too. The desktop and GPU shapers still take each
-paragraph's direction from its own first strong letter, as they do under the surface's direction.
+Text inside the box is read in its direction on every target: a paragraph's start is the box's start edge, the right
+one right to left, and its runs written in either direction are ordered as the box reads, whatever its first letter
+is written in, as a document sets a paragraph by its element's direction.
 
 A call may also say what that item is with `role:`, but only in words that describe the item from outside and
 ask nothing of what it holds:

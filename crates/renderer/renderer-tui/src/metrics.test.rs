@@ -141,6 +141,18 @@ fn a_terminal_draws_hebrew_in_the_order_it_is_written() {
 }
 
 #[test]
+fn a_line_read_right_to_left_starts_at_the_right_edge_and_ends_at_the_left() {
+    let start_x = |align: TextAlign| {
+        let style = style()
+            .with_direction(semantics_core::Direction::Rtl)
+            .with_text_align(align);
+        metrics().laid_lines("ab", None, 10.0 * 8.0, &style)[0].start_x
+    };
+    assert_eq!(start_x(TextAlign::Start), 8.0 * 8.0);
+    assert_eq!(start_x(TextAlign::End), 0.0);
+}
+
+#[test]
 fn laid_lines_are_placed_as_the_painter_aligns_them_and_a_final_break_opens_a_line() {
     let centered = style().with_text_align(TextAlign::Center);
     let lines = metrics().laid_lines("ab\n", None, 10.0 * 8.0, &centered);

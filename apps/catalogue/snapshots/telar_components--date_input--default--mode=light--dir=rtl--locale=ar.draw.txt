@@ -8,7 +8,7 @@ element group
           element group
             element group
               matrix 1,0,0,1,493,273
-                text 0,1 58x14.28 "Date input" size=11.9 family=sans-serif weight=400 color=#616680ff lang=ar
+                text 0,1 58x14.28 "Date input" size=11.9 family=sans-serif weight=400 color=#616680ff dir=rtl lang=ar
               end
             end
           end
@@ -22,31 +22,31 @@ element group
                       element spinbutton
                         matrix 1,0,0,1,515,295
                           clip 0,0 24x32
-                            text 0,8 24x16.8 "21" size=14 family=sans-serif weight=400 color=#171a2eff align=center line-height=1.2 wrap=none
+                            text 0,8 24x16.8 "21" size=14 family=sans-serif weight=400 color=#171a2eff align=center dir=rtl line-height=1.2 wrap=none
                           end
                         end
                       end
                       element group
                         matrix 1,0,0,1,509,295
-                          text 0,8 6x16.8 "/" size=14 family=sans-serif weight=400 color=#616680ff lang=ar
+                          text 0,8 6x16.8 "/" size=14 family=sans-serif weight=400 color=#616680ff dir=rtl lang=ar
                         end
                       end
                       element spinbutton
                         matrix 1,0,0,1,485,295
                           clip 0,0 24x32
-                            text 0,8 24x16.8 "07" size=14 family=sans-serif weight=400 color=#171a2eff align=center line-height=1.2 wrap=none
+                            text 0,8 24x16.8 "07" size=14 family=sans-serif weight=400 color=#171a2eff align=center dir=rtl line-height=1.2 wrap=none
                           end
                         end
                       end
                       element group
                         matrix 1,0,0,1,480,295
-                          text 0,8 5.05x16.8 "/" size=14 family=sans-serif weight=400 color=#616680ff lang=ar
+                          text 0,8 5.05x16.8 "/" size=14 family=sans-serif weight=400 color=#616680ff dir=rtl lang=ar
                         end
                       end
                       element spinbutton
                         matrix 1,0,0,1,440,295
                           clip 0,0 40x32
-                            text 0,8 40.4x16.8 "2025" size=14 family=sans-serif weight=400 color=#171a2eff align=center line-height=1.2 wrap=none
+                            text 0,8 40.4x16.8 "2025" size=14 family=sans-serif weight=400 color=#171a2eff align=center dir=rtl line-height=1.2 wrap=none
                           end
                         end
                       end

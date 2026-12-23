@@ -21,13 +21,13 @@ element group
             element group
               element group
                 matrix 1,0,0,1,360,282
-                  text 0,0 80.66x16.8 "Empty state" size=14 family=sans-serif weight=600 color=#ebedf5ff align=center lang=ar
+                  text 0,0 80.66x16.8 "Empty state" size=14 family=sans-serif weight=600 color=#ebedf5ff align=center dir=rtl lang=ar
                 end
               end
             end
             element group
               matrix 1,0,0,1,248,301
-                text 0,0 304x16.8 "Layers you draw on the canvas show up here." size=14 family=sans-serif weight=400 color=#99a1b8ff align=center lang=ar
+                text 0,0 304x16.8 "Layers you draw on the canvas show up here." size=14 family=sans-serif weight=400 color=#99a1b8ff align=center dir=rtl lang=ar
               end
             end
           end
@@ -36,7 +36,7 @@ element group
               rect 379,326 113x32 fill=#7394ffff border=1.5 border-color=#00000000 radius=10
               element group
                 matrix 1,0,0,1,391,326
-                  text 0,8 89.17x16.8 "Draw a frame" size=14 family=sans-serif weight=400 color=#0d0f1fff align=center wrap=none lang=ar
+                  text 0,8 89.17x16.8 "Draw a frame" size=14 family=sans-serif weight=400 color=#0d0f1fff align=center dir=rtl wrap=none lang=ar
                 end
               end
             end
@@ -45,7 +45,7 @@ element group
               rect 310,328 63x28 border=1 border-color=#1c1f29ff radius=8
               element group
                 matrix 1,0,0,1,320,326
-                  text 0,8 43.06x16.8 "Import" size=14 family=sans-serif weight=400 color=#7e9dffff align=center wrap=none lang=ar
+                  text 0,8 43.06x16.8 "Import" size=14 family=sans-serif weight=400 color=#7e9dffff align=center dir=rtl wrap=none lang=ar
                 end
               end
             end

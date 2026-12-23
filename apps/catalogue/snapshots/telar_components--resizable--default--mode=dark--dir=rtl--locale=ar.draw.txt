@@ -12,7 +12,7 @@ element group
                   rect 624,16 160x176 fill=#12141cff border=1 border-color=#3d4252ff
                   element group
                     matrix 1,0,0,1,636,28
-                      text 0,0 136x16.8 "Resizable" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=ar
+                      text 0,0 136x16.8 "Resizable" size=14 family=sans-serif weight=400 color=#ebedf5ff dir=rtl lang=ar
                     end
                   end
                 end

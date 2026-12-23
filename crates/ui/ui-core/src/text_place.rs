@@ -245,11 +245,15 @@ impl<'a> Placed<'a> {
         self.frame.top + row as f32 * self.frame.line_h
     }
 
-    /// The caret at byte `at`, on the row `affinity` puts it on.
+    /// The caret at byte `at`, on the row `affinity` puts it on. Where the text does not scroll, a caret at the right edge of the box, where a row read right to left begins or ends, stands against it rather than past it; where it scrolls, the scroll leaves the caret its room.
     pub(crate) fn caret_rect(&self, at: usize, affinity: Affinity) -> Rect {
         let row = self.row_of(at, affinity);
+        let x = self.x_at(row, at);
         Rect {
-            x: self.x_at(row, at),
+            x: match self.max_scroll_x() > 0.0 {
+                true => x,
+                false => x.min(self.text_width() - CARET_WIDTH).max(0.0),
+            },
             y: self.row_top(row),
             width: CARET_WIDTH,
             height: self.frame.line_h,
@@ -272,7 +276,8 @@ impl<'a> Placed<'a> {
         let range = self.lines.row(row);
         let x = x + self.frame.scroll_x;
         let drawn = self.drawn();
-        let clusters: Vec<&TextCluster> = line_of(&drawn, &self.lines, row)
+        let line = line_of(&drawn, &self.lines, row);
+        let clusters: Vec<&TextCluster> = line
             .map(|line| {
                 line.clusters
                     .iter()
@@ -285,8 +290,21 @@ impl<'a> Placed<'a> {
         let nearest = clusters
             .iter()
             .min_by(|a, b| distance(a, x).total_cmp(&distance(b, x)));
-        let (at, under) = match nearest {
-            Some(cluster) => {
+        let left = clusters.iter().map(|cluster| cluster.x).reduce(f32::min);
+        let right = clusters
+            .iter()
+            .map(|cluster| cluster.x + cluster.width)
+            .reduce(f32::max);
+        let rtl = line.is_some_and(|line| line.rtl);
+        // Past either end of the letters drawn, a press lands at the end of the row the paragraph reads toward there, whatever way the letters at that end run, as a document places it.
+        let past = match (left, right) {
+            (Some(left), _) if x < left => Some(if rtl { range.end } else { range.start }),
+            (_, Some(right)) if x > right => Some(if rtl { range.start } else { range.end }),
+            _ => None,
+        };
+        let (at, under) = match (nearest, past) {
+            (Some(cluster), Some(at)) => (at, cluster.bytes.start),
+            (Some(cluster), None) => {
                 let on_left = x < cluster.x + cluster.width / 2.0;
                 let at = match on_left != cluster.is_rtl() {
                     true => cluster.bytes.start,
@@ -294,7 +312,7 @@ impl<'a> Placed<'a> {
                 };
                 (at, cluster.bytes.start)
             }
-            None => (range.start, range.start),
+            (None, _) => (range.start, range.start),
         };
         // The space a wrapped row broke on is not drawn, so a press past the last letter drawn lands after it, at the row's end.
         let drawn_end = clusters.iter().map(|cluster| cluster.bytes.end).max();

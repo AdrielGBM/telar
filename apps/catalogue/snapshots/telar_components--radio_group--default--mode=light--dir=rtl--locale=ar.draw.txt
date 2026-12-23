@@ -8,7 +8,7 @@ element group
           element group
             element group
               matrix 1,0,0,1,366,239
-                text 0,1 68x14.28 "Radio group" size=11.9 family=sans-serif weight=400 color=#616680ff lang=ar
+                text 0,1 68x14.28 "Radio group" size=11.9 family=sans-serif weight=400 color=#616680ff dir=rtl lang=ar
               end
             end
           end
@@ -26,7 +26,7 @@ element group
                   element group
                     element group
                       matrix 1,0,0,1,380,261
-                        text 0,8 30x16.8 "PNG" size=14 family=sans-serif weight=400 color=#171a2eff lang=ar
+                        text 0,8 30x16.8 "PNG" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl lang=ar
                       end
                     end
                   end
@@ -46,7 +46,7 @@ element group
                   element group
                     element group
                       matrix 1,0,0,1,381,295
-                        text 0,8 29x16.8 "SVG" size=14 family=sans-serif weight=400 color=#171a2eff lang=ar
+                        text 0,8 29x16.8 "SVG" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl lang=ar
                       end
                     end
                   end
@@ -69,7 +69,7 @@ element group
                   element group
                     element group
                       matrix 1,0,0,1,383,329
-                        text 0,8 27.31x16.8 "PDF" size=14 family=sans-serif weight=400 color=#171a2eff lang=ar
+                        text 0,8 27.31x16.8 "PDF" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl lang=ar
                       end
                     end
                   end

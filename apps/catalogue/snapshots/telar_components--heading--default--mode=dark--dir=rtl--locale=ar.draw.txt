@@ -6,7 +6,7 @@ element group
       element group
         element group
           matrix 1,0,0,1,358,287
-            text 0,0 84.94x25.2 "Heading" size=21 family=sans-serif weight=600 color=#ebedf5ff lang=ar
+            text 0,0 84.94x25.2 "Heading" size=21 family=sans-serif weight=600 color=#ebedf5ff dir=rtl lang=ar
           end
         end
       end

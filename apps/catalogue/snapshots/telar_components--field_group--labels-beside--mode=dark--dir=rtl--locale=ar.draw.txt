@@ -8,7 +8,7 @@ element group
           element group
             element group
               matrix 1,0,0,1,578,209
-                text 0,0 56x21 "Export" size=17.5 family=sans-serif weight=600 color=#ebedf5ff lang=ar
+                text 0,0 56x21 "Export" size=17.5 family=sans-serif weight=600 color=#ebedf5ff dir=rtl lang=ar
               end
             end
           end
@@ -21,7 +21,7 @@ element group
                       element group
                         element group
                           matrix 1,0,0,1,579,242
-                            text 0,2 55x14.28 "File name" size=11.9 family=sans-serif weight=400 color=#99a1b8ff lang=ar
+                            text 0,2 55x14.28 "File name" size=11.9 family=sans-serif weight=400 color=#99a1b8ff dir=rtl lang=ar
                           end
                         end
                         element group
@@ -36,7 +36,7 @@ element group
                         element textbox
                           matrix 1,0,0,1,179,234
                             clip 0,0 277x32
-                              text 0,8 277x16.8 "Logo" size=14 family=sans-serif weight=400 color=#ebedf5ff line-height=1.2 wrap=none
+                              text 0,8 277x16.8 "Logo" size=14 family=sans-serif weight=400 color=#ebedf5ff dir=rtl line-height=1.2 wrap=none
                             end
                           end
                         end
@@ -47,7 +47,7 @@ element group
                 element group
                   element group
                     matrix 1,0,0,1,167,268
-                      text 0,0 301x14.28 "Where the file is written" size=11.9 family=sans-serif weight=400 color=#ebedf5b3 lang=ar
+                      text 0,0 301x14.28 "Where the file is written" size=11.9 family=sans-serif weight=400 color=#ebedf5b3 dir=rtl lang=ar
                     end
                   end
                   element status
@@ -60,7 +60,7 @@ element group
                     element group
                       element group
                         matrix 1,0,0,1,602,294
-                          text 0,2 32x14.28 "Scale" size=11.9 family=sans-serif weight=400 color=#99a1b8ff lang=ar
+                          text 0,2 32x14.28 "Scale" size=11.9 family=sans-serif weight=400 color=#99a1b8ff dir=rtl lang=ar
                         end
                       end
                     end
@@ -88,7 +88,7 @@ element group
                       element spinbutton
                         matrix 1,0,0,1,332,287
                           clip 0,0 104x32
-                            text 0,8 104x16.8 "2" size=14 family=sans-serif weight=400 color=#ebedf5ff align=center line-height=1.2 wrap=none
+                            text 0,8 104x16.8 "2" size=14 family=sans-serif weight=400 color=#ebedf5ff align=center dir=rtl line-height=1.2 wrap=none
                           end
                         end
                       end
@@ -117,7 +117,7 @@ element group
                     element group
                       element group
                         matrix 1,0,0,1,594,330
-                          text 0,2 40x14.28 "Format" size=11.9 family=sans-serif weight=400 color=#99a1b8ff lang=ar
+                          text 0,2 40x14.28 "Format" size=11.9 family=sans-serif weight=400 color=#99a1b8ff dir=rtl lang=ar
                         end
                       end
                     end
@@ -132,7 +132,7 @@ element group
                           element group
                             clip 426,-1000000 30x2000000
                               matrix 1,0,0,1,426,323
-                                text 0,8 30x16.8 "PNG" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=ar
+                                text 0,8 30x16.8 "PNG" size=14 family=sans-serif weight=400 color=#ebedf5ff dir=rtl wrap=none lang=ar
                               end
                             end
                           end
@@ -161,7 +161,7 @@ element group
                         element group
                           element group
                             matrix 1,0,0,1,580,366
-                              text 0,2 54x14.28 "Webhook" size=11.9 family=sans-serif weight=400 color=#99a1b8ff lang=ar
+                              text 0,2 54x14.28 "Webhook" size=11.9 family=sans-serif weight=400 color=#99a1b8ff dir=rtl lang=ar
                             end
                           end
                         end
@@ -172,7 +172,7 @@ element group
                           element group
                             element group
                               matrix 1,0,0,1,484,363
-                                text 0,5 84.69x14.28 "Recommended" size=11.9 family=sans-serif weight=400 color=#0d0f1fff wrap=none lang=ar
+                                text 0,5 84.69x14.28 "Recommended" size=11.9 family=sans-serif weight=400 color=#0d0f1fff dir=rtl wrap=none lang=ar
                               end
                             end
                           end
@@ -190,7 +190,7 @@ element group
                       element textbox
                         matrix 1,0,0,1,179,359
                           clip 0,0 277x32
-                            text 0,8 277x16.8 "https://" size=14 family=sans-serif weight=400 color=#ebedf5b3 line-height=1.2 wrap=none
+                            text 0,8 277x16.8 "https://" size=14 family=sans-serif weight=400 color=#ebedf5b3 dir=rtl line-height=1.2 wrap=none
                           end
                         end
                       end

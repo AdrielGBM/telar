@@ -8,7 +8,7 @@ element group
           rect 366,284 68x32 fill=#7394ffff border=1.5 border-color=#00000000 radius=10
           element group
             matrix 1,0,0,1,378,284
-              text 0,8 44x16.8 "Button" size=14 family=sans-serif weight=400 color=#0d0f1fff wrap=none lang=ar
+              text 0,8 44x16.8 "Button" size=14 family=sans-serif weight=400 color=#0d0f1fff dir=rtl wrap=none lang=ar
             end
           end
         end

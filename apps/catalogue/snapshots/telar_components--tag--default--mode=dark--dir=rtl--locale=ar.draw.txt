@@ -9,7 +9,7 @@ element group
           element group
             element group
               matrix 1,0,0,1,390,288
-                text 0,5 20.8x14.28 "Tag" size=11.9 family=sans-serif weight=400 color=#0d0f1fff wrap=none lang=ar
+                text 0,5 20.8x14.28 "Tag" size=11.9 family=sans-serif weight=400 color=#0d0f1fff dir=rtl wrap=none lang=ar
               end
             end
           end

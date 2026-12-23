@@ -28,7 +28,7 @@ element group
                             element group
                               clip 12,10 216x16
                                 matrix 1,0,0,1,12,10
-                                  text 0,0 216x16.8 "Frame 1" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=ar
+                                  text 0,0 216x16.8 "Frame 1" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl wrap=none lang=ar
                                 end
                               end
                             end
@@ -55,7 +55,7 @@ element group
                             element group
                               clip 12,46 200x16
                                 matrix 1,0,0,1,12,46
-                                  text 0,0 200x16.8 "Header" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=ar
+                                  text 0,0 200x16.8 "Header" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl wrap=none lang=ar
                                 end
                               end
                             end
@@ -76,13 +76,13 @@ element group
                             element group
                               clip 57,82 139x16
                                 matrix 1,0,0,1,57,82
-                                  text 0,0 139x16.8 "Logo" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=ar
+                                  text 0,0 139x16.8 "Logo" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl wrap=none lang=ar
                                 end
                               end
                             end
                             element group
                               matrix 1,0,0,1,12,82
-                                text 0,1 41.16x14.28 "Locked" size=11.9 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=ar
+                                text 0,1 41.16x14.28 "Locked" size=11.9 family=sans-serif weight=400 color=#171a2eb3 dir=rtl wrap=none lang=ar
                               end
                             end
                           end
@@ -102,7 +102,7 @@ element group
                             element group
                               clip 12,118 184x16
                                 matrix 1,0,0,1,12,118
-                                  text 0,0 184x16.8 "Navigation" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=ar
+                                  text 0,0 184x16.8 "Navigation" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl wrap=none lang=ar
                                 end
                               end
                             end
@@ -120,7 +120,7 @@ element group
                             element group
                               clip 12,154 200x16
                                 matrix 1,0,0,1,12,154
-                                  text 0,0 200x16.8 "Hero image" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=ar
+                                  text 0,0 200x16.8 "Hero image" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl wrap=none lang=ar
                                 end
                               end
                             end
@@ -139,13 +139,13 @@ element group
                             element group
                               clip 56,190 156x16
                                 matrix 1,0,0,1,56,190
-                                  text 0,0 156x16.8 "Title" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=ar
+                                  text 0,0 156x16.8 "Title" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl wrap=none lang=ar
                                 end
                               end
                             end
                             element group
                               matrix 1,0,0,1,12,190
-                                text 0,1 40.28x14.28 "Hidden" size=11.9 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=ar
+                                text 0,1 40.28x14.28 "Hidden" size=11.9 family=sans-serif weight=400 color=#171a2eb3 dir=rtl wrap=none lang=ar
                               end
                             end
                           end
@@ -168,7 +168,7 @@ element group
                             element group
                               clip 12,226 216x16
                                 matrix 1,0,0,1,12,226
-                                  text 0,0 216x16.8 "Frame 2" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=ar
+                                  text 0,0 216x16.8 "Frame 2" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl wrap=none lang=ar
                                 end
                               end
                             end
@@ -185,7 +185,7 @@ element group
                             element group
                               clip 12,262 216x16
                                 matrix 1,0,0,1,12,262
-                                  text 0,0 216x16.8 "Background" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=ar
+                                  text 0,0 216x16.8 "Background" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl wrap=none lang=ar
                                 end
                               end
                             end

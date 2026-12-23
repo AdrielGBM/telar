@@ -8,7 +8,7 @@ element group
           element group
             element group
               matrix 1,0,0,1,456,273
-                text 0,1 35.09x14.28 "Select" size=11.9 family=sans-serif weight=400 color=#99a1b8ff lang=ar
+                text 0,1 35.09x14.28 "Select" size=11.9 family=sans-serif weight=400 color=#99a1b8ff dir=rtl lang=ar
               end
             end
           end
@@ -20,7 +20,7 @@ element group
                   element group
                     clip 449,-1000000 30x2000000
                       matrix 1,0,0,1,449,295
-                        text 0,8 30x16.8 "PNG" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=ar
+                        text 0,8 30x16.8 "PNG" size=14 family=sans-serif weight=400 color=#ebedf5ff dir=rtl wrap=none lang=ar
                       end
                     end
                   end

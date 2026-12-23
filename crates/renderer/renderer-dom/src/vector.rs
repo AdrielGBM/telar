@@ -371,11 +371,16 @@ impl Drawing {
         if text.is_empty() {
             return;
         }
-        let (x, anchor) = match style.text_align {
-            renderer_core::TextAlign::Center => (rect.x + rect.width / 2.0, "middle"),
-            renderer_core::TextAlign::End => (rect.x + rect.width, "end"),
-            renderer_core::TextAlign::Start | renderer_core::TextAlign::Justify => {
+        let rtl = style.direction.is_rtl();
+        let (x, anchor) = match (style.text_align, rtl) {
+            (renderer_core::TextAlign::Center, _) => (rect.x + rect.width / 2.0, "middle"),
+            (renderer_core::TextAlign::End, false) => (rect.x + rect.width, "end"),
+            (renderer_core::TextAlign::End, true) => (rect.x, "end"),
+            (renderer_core::TextAlign::Start | renderer_core::TextAlign::Justify, false) => {
                 (rect.x, "start")
+            }
+            (renderer_core::TextAlign::Start | renderer_core::TextAlign::Justify, true) => {
+                (rect.x + rect.width, "start")
             }
         };
         let mut css = String::new();
@@ -385,9 +390,10 @@ impl Drawing {
             Paint::Gradient(_) => "#fff".to_string(),
         };
         self.body.push_str(&format!(
-            "<text x=\"{}\" y=\"{}\" text-anchor=\"{anchor}\" fill=\"{fill}\" style=\"{}\">{}</text>",
+            "<text x=\"{}\" y=\"{}\" direction=\"{}\" text-anchor=\"{anchor}\" fill=\"{fill}\" style=\"{}\">{}</text>",
             round(x),
             round(rect.y + baseline),
+            style.direction.as_str(),
             escape_html(&css),
             escape_html(text.lines().next().unwrap_or_default()),
         ));

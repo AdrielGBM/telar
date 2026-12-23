@@ -21,7 +21,7 @@ element group
               element button
                 element group
                   matrix 1,0,0,1,361,168
-                    text 0,8 78x16.8 "يوليو 2019" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=ar
+                    text 0,8 78x16.8 "يوليو 2019" size=14 family=sans-serif weight=400 color=#ebedf5ff dir=rtl wrap=none lang=ar
                   end
                 end
               end
@@ -45,49 +45,49 @@ element group
                       element columnheader
                         element group
                           matrix 1,0,0,1,486,208
-                            text 0,0 32x16.8 "س" size=14 family=sans-serif weight=400 color=#99a1b8ff align=center lang=ar
+                            text 0,0 32x16.8 "س" size=14 family=sans-serif weight=400 color=#99a1b8ff align=center dir=rtl lang=ar
                           end
                         end
                       end
                       element columnheader
                         element group
                           matrix 1,0,0,1,452,208
-                            text 0,0 32x16.8 "ح" size=14 family=sans-serif weight=400 color=#99a1b8ff align=center lang=ar
+                            text 0,0 32x16.8 "ح" size=14 family=sans-serif weight=400 color=#99a1b8ff align=center dir=rtl lang=ar
                           end
                         end
                       end
                       element columnheader
                         element group
                           matrix 1,0,0,1,418,208
-                            text 0,0 32x16.8 "ن" size=14 family=sans-serif weight=400 color=#99a1b8ff align=center lang=ar
+                            text 0,0 32x16.8 "ن" size=14 family=sans-serif weight=400 color=#99a1b8ff align=center dir=rtl lang=ar
                           end
                         end
                       end
                       element columnheader
                         element group
                           matrix 1,0,0,1,384,208
-                            text 0,0 32x16.8 "ث" size=14 family=sans-serif weight=400 color=#99a1b8ff align=center lang=ar
+                            text 0,0 32x16.8 "ث" size=14 family=sans-serif weight=400 color=#99a1b8ff align=center dir=rtl lang=ar
                           end
                         end
                       end
                       element columnheader
                         element group
                           matrix 1,0,0,1,350,208
-                            text 0,0 32x16.8 "ر" size=14 family=sans-serif weight=400 color=#99a1b8ff align=center lang=ar
+                            text 0,0 32x16.8 "ر" size=14 family=sans-serif weight=400 color=#99a1b8ff align=center dir=rtl lang=ar
                           end
                         end
                       end
                       element columnheader
                         element group
                           matrix 1,0,0,1,316,208
-                            text 0,0 32x16.8 "خ" size=14 family=sans-serif weight=400 color=#99a1b8ff align=center lang=ar
+                            text 0,0 32x16.8 "خ" size=14 family=sans-serif weight=400 color=#99a1b8ff align=center dir=rtl lang=ar
                           end
                         end
                       end
                       element columnheader
                         element group
                           matrix 1,0,0,1,282,208
-                            text 0,0 32x16.8 "ج" size=14 family=sans-serif weight=400 color=#99a1b8ff align=center lang=ar
+                            text 0,0 32x16.8 "ج" size=14 family=sans-serif weight=400 color=#99a1b8ff align=center dir=rtl lang=ar
                           end
                         end
                       end
@@ -100,35 +100,35 @@ element group
                       element gridcell
                         element group
                           matrix 1,0,0,1,418,234
-                            text 0,0 32x16.8 "1" size=14 family=sans-serif weight=400 color=#ebedf5ff align=center lang=ar
+                            text 0,0 32x16.8 "1" size=14 family=sans-serif weight=400 color=#ebedf5ff align=center dir=rtl lang=ar
                           end
                         end
                       end
                       element gridcell
                         element group
                           matrix 1,0,0,1,384,234
-                            text 0,0 32x16.8 "2" size=14 family=sans-serif weight=400 color=#ebedf5ff align=center lang=ar
+                            text 0,0 32x16.8 "2" size=14 family=sans-serif weight=400 color=#ebedf5ff align=center dir=rtl lang=ar
                           end
                         end
                       end
                       element gridcell
                         element group
                           matrix 1,0,0,1,350,234
-                            text 0,0 32x16.8 "3" size=14 family=sans-serif weight=400 color=#ebedf5ff align=center lang=ar
+                            text 0,0 32x16.8 "3" size=14 family=sans-serif weight=400 color=#ebedf5ff align=center dir=rtl lang=ar
                           end
                         end
                       end
                       element gridcell
                         element group
                           matrix 1,0,0,1,316,234
-                            text 0,0 32x16.8 "4" size=14 family=sans-serif weight=400 color=#ebedf5ff align=center lang=ar
+                            text 0,0 32x16.8 "4" size=14 family=sans-serif weight=400 color=#ebedf5ff align=center dir=rtl lang=ar
                           end
                         end
                       end
                       element gridcell
                         element group
                           matrix 1,0,0,1,282,234
-                            text 0,0 32x16.8 "5" size=14 family=sans-serif weight=400 color=#ebedf5ff align=center lang=ar
+                            text 0,0 32x16.8 "5" size=14 family=sans-serif weight=400 color=#ebedf5ff align=center dir=rtl lang=ar
                           end
                         end
                       end
@@ -137,49 +137,49 @@ element group
                       element gridcell
                         element group
                           matrix 1,0,0,1,486,268
-                            text 0,0 32x16.8 "6" size=14 family=sans-serif weight=400 color=#ebedf5ff align=center lang=ar
+                            text 0,0 32x16.8 "6" size=14 family=sans-serif weight=400 color=#ebedf5ff align=center dir=rtl lang=ar
                           end
                         end
                       end
                       element gridcell
                         element group
                           matrix 1,0,0,1,452,268
-                            text 0,0 32x16.8 "7" size=14 family=sans-serif weight=400 color=#ebedf5ff align=center lang=ar
+                            text 0,0 32x16.8 "7" size=14 family=sans-serif weight=400 color=#ebedf5ff align=center dir=rtl lang=ar
                           end
                         end
                       end
                       element gridcell
                         element group
                           matrix 1,0,0,1,418,268
-                            text 0,0 32x16.8 "8" size=14 family=sans-serif weight=400 color=#ebedf5ff align=center lang=ar
+                            text 0,0 32x16.8 "8" size=14 family=sans-serif weight=400 color=#ebedf5ff align=center dir=rtl lang=ar
                           end
                         end
                       end
                       element gridcell
                         element group
                           matrix 1,0,0,1,384,268
-                            text 0,0 32x16.8 "9" size=14 family=sans-serif weight=400 color=#ebedf5ff align=center lang=ar
+                            text 0,0 32x16.8 "9" size=14 family=sans-serif weight=400 color=#ebedf5ff align=center dir=rtl lang=ar
                           end
                         end
                       end
                       element gridcell
                         element group
                           matrix 1,0,0,1,350,268
-                            text 0,0 32x16.8 "10" size=14 family=sans-serif weight=400 color=#ebedf5ff align=center lang=ar
+                            text 0,0 32x16.8 "10" size=14 family=sans-serif weight=400 color=#ebedf5ff align=center dir=rtl lang=ar
                           end
                         end
                       end
                       element gridcell
                         element group
                           matrix 1,0,0,1,316,268
-                            text 0,0 32x16.8 "11" size=14 family=sans-serif weight=400 color=#ebedf5ff align=center lang=ar
+                            text 0,0 32x16.8 "11" size=14 family=sans-serif weight=400 color=#ebedf5ff align=center dir=rtl lang=ar
                           end
                         end
                       end
                       element gridcell
                         element group
                           matrix 1,0,0,1,282,268
-                            text 0,0 32x16.8 "12" size=14 family=sans-serif weight=400 color=#ebedf5ff align=center lang=ar
+                            text 0,0 32x16.8 "12" size=14 family=sans-serif weight=400 color=#ebedf5ff align=center dir=rtl lang=ar
                           end
                         end
                       end
@@ -188,49 +188,49 @@ element group
                       element gridcell
                         element group
                           matrix 1,0,0,1,486,302
-                            text 0,0 32x16.8 "13" size=14 family=sans-serif weight=400 color=#ebedf5ff align=center lang=ar
+                            text 0,0 32x16.8 "13" size=14 family=sans-serif weight=400 color=#ebedf5ff align=center dir=rtl lang=ar
                           end
                         end
                       end
                       element gridcell
                         element group
                           matrix 1,0,0,1,452,302
-                            text 0,0 32x16.8 "14" size=14 family=sans-serif weight=400 color=#ebedf5ff align=center lang=ar
+                            text 0,0 32x16.8 "14" size=14 family=sans-serif weight=400 color=#ebedf5ff align=center dir=rtl lang=ar
                           end
                         end
                       end
                       element gridcell
                         element group
                           matrix 1,0,0,1,418,302
-                            text 0,0 32x16.8 "15" size=14 family=sans-serif weight=400 color=#ebedf5ff align=center lang=ar
+                            text 0,0 32x16.8 "15" size=14 family=sans-serif weight=400 color=#ebedf5ff align=center dir=rtl lang=ar
                           end
                         end
                       end
                       element gridcell
                         element group
                           matrix 1,0,0,1,384,302
-                            text 0,0 32x16.8 "16" size=14 family=sans-serif weight=400 color=#ebedf5ff align=center lang=ar
+                            text 0,0 32x16.8 "16" size=14 family=sans-serif weight=400 color=#ebedf5ff align=center dir=rtl lang=ar
                           end
                         end
                       end
                       element gridcell
                         element group
                           matrix 1,0,0,1,350,302
-                            text 0,0 32x16.8 "17" size=14 family=sans-serif weight=400 color=#ebedf5ff align=center lang=ar
+                            text 0,0 32x16.8 "17" size=14 family=sans-serif weight=400 color=#ebedf5ff align=center dir=rtl lang=ar
                           end
                         end
                       end
                       element gridcell
                         element group
                           matrix 1,0,0,1,316,302
-                            text 0,0 32x16.8 "18" size=14 family=sans-serif weight=400 color=#ebedf5ff align=center lang=ar
+                            text 0,0 32x16.8 "18" size=14 family=sans-serif weight=400 color=#ebedf5ff align=center dir=rtl lang=ar
                           end
                         end
                       end
                       element gridcell
                         element group
                           matrix 1,0,0,1,282,302
-                            text 0,0 32x16.8 "19" size=14 family=sans-serif weight=400 color=#ebedf5ff align=center lang=ar
+                            text 0,0 32x16.8 "19" size=14 family=sans-serif weight=400 color=#ebedf5ff align=center dir=rtl lang=ar
                           end
                         end
                       end
@@ -239,14 +239,14 @@ element group
                       element gridcell
                         element group
                           matrix 1,0,0,1,486,336
-                            text 0,0 32x16.8 "20" size=14 family=sans-serif weight=400 color=#ebedf5ff align=center lang=ar
+                            text 0,0 32x16.8 "20" size=14 family=sans-serif weight=400 color=#ebedf5ff align=center dir=rtl lang=ar
                           end
                         end
                       end
                       element gridcell
                         element group
                           matrix 1,0,0,1,452,336
-                            text 0,0 32x16.8 "21" size=14 family=sans-serif weight=400 color=#ebedf5ff align=center lang=ar
+                            text 0,0 32x16.8 "21" size=14 family=sans-serif weight=400 color=#ebedf5ff align=center dir=rtl lang=ar
                           end
                         end
                       end
@@ -255,35 +255,35 @@ element group
                         rect 420,330 28x28 border=1 border-color=#1c1f29ff radius=8
                         element group
                           matrix 1,0,0,1,418,336
-                            text 0,0 32x16.8 "22" size=14 family=sans-serif weight=400 color=#ebedf5ff align=center lang=ar
+                            text 0,0 32x16.8 "22" size=14 family=sans-serif weight=400 color=#ebedf5ff align=center dir=rtl lang=ar
                           end
                         end
                       end
                       element gridcell
                         element group
                           matrix 1,0,0,1,384,336
-                            text 0,0 32x16.8 "23" size=14 family=sans-serif weight=400 color=#ebedf5ff align=center lang=ar
+                            text 0,0 32x16.8 "23" size=14 family=sans-serif weight=400 color=#ebedf5ff align=center dir=rtl lang=ar
                           end
                         end
                       end
                       element gridcell
                         element group
                           matrix 1,0,0,1,350,336
-                            text 0,0 32x16.8 "24" size=14 family=sans-serif weight=400 color=#ebedf5ff align=center lang=ar
+                            text 0,0 32x16.8 "24" size=14 family=sans-serif weight=400 color=#ebedf5ff align=center dir=rtl lang=ar
                           end
                         end
                       end
                       element gridcell
                         element group
                           matrix 1,0,0,1,316,336
-                            text 0,0 32x16.8 "25" size=14 family=sans-serif weight=400 color=#ebedf5ff align=center lang=ar
+                            text 0,0 32x16.8 "25" size=14 family=sans-serif weight=400 color=#ebedf5ff align=center dir=rtl lang=ar
                           end
                         end
                       end
                       element gridcell
                         element group
                           matrix 1,0,0,1,282,336
-                            text 0,0 32x16.8 "26" size=14 family=sans-serif weight=400 color=#ebedf5ff align=center lang=ar
+                            text 0,0 32x16.8 "26" size=14 family=sans-serif weight=400 color=#ebedf5ff align=center dir=rtl lang=ar
                           end
                         end
                       end
@@ -292,35 +292,35 @@ element group
                       element gridcell
                         element group
                           matrix 1,0,0,1,486,370
-                            text 0,0 32x16.8 "27" size=14 family=sans-serif weight=400 color=#ebedf5ff align=center lang=ar
+                            text 0,0 32x16.8 "27" size=14 family=sans-serif weight=400 color=#ebedf5ff align=center dir=rtl lang=ar
                           end
                         end
                       end
                       element gridcell
                         element group
                           matrix 1,0,0,1,452,370
-                            text 0,0 32x16.8 "28" size=14 family=sans-serif weight=400 color=#ebedf5ff align=center lang=ar
+                            text 0,0 32x16.8 "28" size=14 family=sans-serif weight=400 color=#ebedf5ff align=center dir=rtl lang=ar
                           end
                         end
                       end
                       element gridcell
                         element group
                           matrix 1,0,0,1,418,370
-                            text 0,0 32x16.8 "29" size=14 family=sans-serif weight=400 color=#ebedf5ff align=center lang=ar
+                            text 0,0 32x16.8 "29" size=14 family=sans-serif weight=400 color=#ebedf5ff align=center dir=rtl lang=ar
                           end
                         end
                       end
                       element gridcell
                         element group
                           matrix 1,0,0,1,384,370
-                            text 0,0 32x16.8 "30" size=14 family=sans-serif weight=400 color=#ebedf5ff align=center lang=ar
+                            text 0,0 32x16.8 "30" size=14 family=sans-serif weight=400 color=#ebedf5ff align=center dir=rtl lang=ar
                           end
                         end
                       end
                       element gridcell
                         element group
                           matrix 1,0,0,1,350,370
-                            text 0,0 32x16.8 "31" size=14 family=sans-serif weight=400 color=#ebedf5ff align=center lang=ar
+                            text 0,0 32x16.8 "31" size=14 family=sans-serif weight=400 color=#ebedf5ff align=center dir=rtl lang=ar
                           end
                         end
                       end

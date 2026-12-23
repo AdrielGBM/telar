@@ -10,7 +10,7 @@ element group
               rect 361,284 78x32 fill=#ffffff0d border=1.5 border-color=#00000000 radius=10
               element group
                 matrix 1,0,0,1,389,284
-                  text 0,8 38x16.8 "Menu" size=14 family=sans-serif weight=400 color=#96b0feff wrap=none lang=ar
+                  text 0,8 38x16.8 "Menu" size=14 family=sans-serif weight=400 color=#96b0feff dir=rtl wrap=none lang=ar
                 end
               end
               element drawing
@@ -49,12 +49,12 @@ element group
                               end
                               element group
                                 matrix 1,0,0,1,55,0
-                                  text 0,10 111x16.8 "New file" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=ar
+                                  text 0,10 111x16.8 "New file" size=14 family=sans-serif weight=400 color=#ebedf5ff dir=rtl wrap=none lang=ar
                                 end
                               end
                               element group
                                 matrix 1,0,0,1,8,0
-                                  text 0,10 39.16x15.12 "Ctrl+N" size=12.6 family=sans-serif weight=400 color=#99a1b8ff wrap=none lang=ar
+                                  text 0,10 39.16x15.12 "Ctrl+N" size=12.6 family=sans-serif weight=400 color=#99a1b8ff dir=rtl wrap=none lang=ar
                                 end
                               end
                             end
@@ -65,12 +65,12 @@ element group
                               end
                               element group
                                 matrix 1,0,0,1,55,36
-                                  text 0,10 111x16.8 "Open…" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=ar
+                                  text 0,10 111x16.8 "Open…" size=14 family=sans-serif weight=400 color=#ebedf5ff dir=rtl wrap=none lang=ar
                                 end
                               end
                               element group
                                 matrix 1,0,0,1,8,36
-                                  text 0,10 39.3x15.12 "Ctrl+O" size=12.6 family=sans-serif weight=400 color=#99a1b8ff wrap=none lang=ar
+                                  text 0,10 39.3x15.12 "Ctrl+O" size=12.6 family=sans-serif weight=400 color=#99a1b8ff dir=rtl wrap=none lang=ar
                                 end
                               end
                             end
@@ -86,7 +86,7 @@ element group
                               end
                               element group
                                 matrix 1,0,0,1,8,81
-                                  text 0,10 158x16.8 "Close" size=14 family=sans-serif weight=400 color=#99a1b8ff wrap=none lang=ar
+                                  text 0,10 158x16.8 "Close" size=14 family=sans-serif weight=400 color=#99a1b8ff dir=rtl wrap=none lang=ar
                                 end
                               end
                             end

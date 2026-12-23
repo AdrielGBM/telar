@@ -21,7 +21,7 @@ element group
                             rect 154,2 66x28 border=1 border-color=#ffffffff radius=8
                             element group
                               matrix 1,0,0,1,164,0
-                                text 0,8 46x16.8 "Design" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=ar
+                                text 0,8 46x16.8 "Design" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl wrap=none lang=ar
                               end
                             end
                           end
@@ -29,14 +29,14 @@ element group
                             rect 61,0 89x32 fill=#0000000a border=1 border-color=#00000000 radius=10
                             element group
                               matrix 1,0,0,1,73,0
-                                text 0,8 65x16.8 "Prototype" size=14 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=ar
+                                text 0,8 65x16.8 "Prototype" size=14 family=sans-serif weight=400 color=#171a2eb3 dir=rtl wrap=none lang=ar
                               end
                             end
                           end
                           element tab
                             element group
                               matrix 1,0,0,1,12,0
-                                text 0,8 35.36x16.8 "Code" size=14 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=ar
+                                text 0,8 35.36x16.8 "Code" size=14 family=sans-serif weight=400 color=#171a2eb3 dir=rtl wrap=none lang=ar
                               end
                             end
                           end
@@ -55,7 +55,7 @@ element group
               element tabpanel
                 element group
                   matrix 1,0,0,1,240,314
-                    text 0,0 320x16.8 "Fill, stroke and effects of the selected layer." size=14 family=sans-serif weight=400 color=#171a2eff lang=ar
+                    text 0,0 320x16.8 "Fill, stroke and effects of the selected layer." size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl lang=ar
                   end
                 end
               end

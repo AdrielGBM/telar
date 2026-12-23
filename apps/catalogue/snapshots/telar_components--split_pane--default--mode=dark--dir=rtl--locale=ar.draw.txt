@@ -9,17 +9,17 @@ element group
             element group
               element group
                 matrix 1,0,0,1,696,16
-                  text 0,0 88x16.8 "Layers" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=ar
+                  text 0,0 88x16.8 "Layers" size=14 family=sans-serif weight=400 color=#ebedf5ff dir=rtl lang=ar
                 end
               end
               element group
                 matrix 1,0,0,1,696,41
-                  text 0,0 88x16.8 "Header" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=ar
+                  text 0,0 88x16.8 "Header" size=14 family=sans-serif weight=400 color=#ebedf5ff dir=rtl lang=ar
                 end
               end
               element group
                 matrix 1,0,0,1,696,66
-                  text 0,0 88x16.8 "Hero image" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=ar
+                  text 0,0 88x16.8 "Hero image" size=14 family=sans-serif weight=400 color=#ebedf5ff dir=rtl lang=ar
                 end
               end
             end
@@ -37,7 +37,7 @@ element group
               element group
                 element group
                   matrix 1,0,0,1,16,16
-                    text 0,0 644x16.8 "Canvas" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=ar
+                    text 0,0 644x16.8 "Canvas" size=14 family=sans-serif weight=400 color=#ebedf5ff dir=rtl lang=ar
                   end
                 end
               end

@@ -168,10 +168,10 @@ fn merge(
     }
 }
 
-/// `shown` of the cased text, in whole grapheme clusters of `written`; a non-empty stretch keeps at least the cluster it starts in, since casing can grow a letter into more bytes than it was written in.
+/// `shown` of the cased text, in whole grapheme clusters of `written`; a non-empty stretch keeps at least the cluster it starts in, since casing can grow a letter into more bytes than it was written in, unless it stands for nothing written, as a mark the shaper was handed is.
 fn written_range(cased: &CasedText<'_>, written: &str, shown: Range<usize>) -> Range<usize> {
     let start = grapheme_floor(written, cased.source_index(shown.start));
-    if shown.is_empty() {
+    if shown.is_empty() || cased.written(shown.clone()).is_empty() {
         return start..start;
     }
     let end = grapheme_ceil(written, cased.source_index(shown.end));

@@ -21,7 +21,7 @@ element group
                 element group
                   element group
                     matrix 1,0,0,1,355,276
-                      text 0,8 66.66x16.8 "Checkbox" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=ar
+                      text 0,8 66.66x16.8 "Checkbox" size=14 family=sans-serif weight=400 color=#ebedf5ff dir=rtl lang=ar
                     end
                   end
                 end
@@ -31,7 +31,7 @@ element group
           element group
             element group
               matrix 1,0,0,1,355,310
-                text 0,0 66.66x14.28 "Field" size=11.9 family=sans-serif weight=400 color=#ebedf5b3 lang=ar
+                text 0,0 66.66x14.28 "Field" size=11.9 family=sans-serif weight=400 color=#ebedf5b3 dir=rtl lang=ar
               end
             end
             element status

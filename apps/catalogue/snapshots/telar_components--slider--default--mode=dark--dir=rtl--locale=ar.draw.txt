@@ -10,7 +10,7 @@ element group
               element group
                 element group
                   matrix 1,0,0,1,480,281
-                    text 0,1 32.11x14.28 "Slider" size=11.9 family=sans-serif weight=400 color=#99a1b8ff lang=ar
+                    text 0,1 32.11x14.28 "Slider" size=11.9 family=sans-serif weight=400 color=#99a1b8ff dir=rtl lang=ar
                   end
                 end
               end
@@ -18,7 +18,7 @@ element group
             element group
               element group
                 matrix 1,0,0,1,288,282
-                  text 0,0 24.05x14.28 "10%" size=11.9 family=sans-serif weight=400 color=#ebedf5ff lang=ar
+                  text 0,0 24.05x14.28 "10%" size=11.9 family=sans-serif weight=400 color=#ebedf5ff dir=rtl lang=ar
                 end
               end
             end

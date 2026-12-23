@@ -148,6 +148,9 @@ mod notice_test;
 #[path = "controls/number_input/number_input.test.rs"]
 mod number_input_test;
 #[cfg(test)]
+#[path = "overlays/overlays.direction.test.rs"]
+mod overlays_direction_test;
+#[cfg(test)]
 #[path = "overlays/popover/popover.motion.test.rs"]
 mod popover_motion_test;
 #[cfg(test)]

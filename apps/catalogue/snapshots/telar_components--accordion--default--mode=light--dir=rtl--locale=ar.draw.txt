@@ -11,7 +11,7 @@ element group
                 element group
                   element group
                     matrix 1,0,0,1,260,255
-                      text 0,0 300x16.8 "Fill" size=14 family=sans-serif weight=600 color=#171a2eff lang=ar
+                      text 0,0 300x16.8 "Fill" size=14 family=sans-serif weight=600 color=#171a2eff dir=rtl lang=ar
                     end
                   end
                 end
@@ -34,7 +34,7 @@ element group
                 element group
                   element group
                     matrix 1,0,0,1,260,290
-                      text 0,0 300x16.8 "Stroke" size=14 family=sans-serif weight=600 color=#171a2eff lang=ar
+                      text 0,0 300x16.8 "Stroke" size=14 family=sans-serif weight=600 color=#171a2eff dir=rtl lang=ar
                     end
                   end
                 end
@@ -57,7 +57,7 @@ element group
                 element group
                   element group
                     matrix 1,0,0,1,260,326
-                      text 0,0 300x16.8 "Effects" size=14 family=sans-serif weight=600 color=#171a2eff underline=font underline-offset=font lang=ar
+                      text 0,0 300x16.8 "Effects" size=14 family=sans-serif weight=600 color=#171a2eff dir=rtl underline=font underline-offset=font lang=ar
                     end
                   end
                 end

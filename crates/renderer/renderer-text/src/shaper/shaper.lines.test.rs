@@ -2,6 +2,7 @@
 
 use super::*;
 use renderer_core::{TextCase, TextCluster, TextLine};
+use semantics_core::Direction;
 
 const TEST_FACE: &[u8] = include_bytes!("../../test-fonts/TelarTest.ttf");
 
@@ -61,13 +62,10 @@ fn a_left_to_right_line_is_drawn_in_the_order_it_is_written() {
 }
 
 #[test]
-fn a_hebrew_line_is_drawn_from_the_right() {
+fn a_hebrew_line_read_right_to_left_is_drawn_from_the_right() {
     let text = "\u{5d0}\u{5d1}\u{5d2}";
-    let line = one_line(text, &style());
-    assert!(
-        line.rtl,
-        "a paragraph that starts in Hebrew reads right to left"
-    );
+    let line = one_line(text, &style().with_direction(Direction::Rtl));
+    assert!(line.rtl);
     assert_eq!(
         written(text, &line),
         vec!["\u{5d2}", "\u{5d1}", "\u{5d0}"],
@@ -80,6 +78,42 @@ fn a_hebrew_line_is_drawn_from_the_right() {
         first.leading_x(),
         "the line starts where its first letter does, on the right"
     );
+}
+
+#[test]
+fn a_hebrew_line_read_left_to_right_starts_at_the_left_whatever_its_first_letter() {
+    let text = "\u{5d0}\u{5d1}\u{5d2}";
+    let line = one_line(text, &style());
+    assert!(!line.rtl);
+    assert_eq!(line.start_x, 0.0);
+    assert_eq!(
+        written(text, &line),
+        vec!["\u{5d2}", "\u{5d1}", "\u{5d0}"],
+        "the word still reads right to left in place"
+    );
+}
+
+#[test]
+fn a_latin_line_read_right_to_left_starts_at_the_right_with_its_closing_mark_on_the_left() {
+    let text = "abc!";
+    let line = one_line(text, &style().with_direction(Direction::Rtl));
+    assert!(line.rtl);
+    assert_eq!(line.start_x, 400.0);
+    assert_eq!(written(text, &line), vec!["!", "a", "b", "c"]);
+    let last = line.clusters.last().expect("four clusters");
+    assert!((last.x + last.width - 400.0).abs() < 0.5, "{line:?}");
+}
+
+#[test]
+fn an_empty_paragraph_read_right_to_left_begins_at_the_right() {
+    let text = "a\n\nb";
+    let lines =
+        TextShaper::new().laid_lines(text, None, 400.0, &style().with_direction(Direction::Rtl));
+    let ranges: Vec<_> = lines.iter().map(|line| line.range.clone()).collect();
+    assert_eq!(ranges, vec![0..1, 2..2, 3..4]);
+    assert!(lines[1].clusters.is_empty());
+    assert_eq!(lines[1].start_x, 400.0);
+    assert!(lines.iter().all(|line| line.rtl));
 }
 
 #[test]

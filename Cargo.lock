@@ -6486,6 +6486,7 @@ dependencies = [
  "telar-reactive-core",
  "telar-reactive-local",
  "telar-renderer-core",
+ "telar-semantics-core",
  "telar-services-core",
  "telar-ui-core",
  "telar-ui-tree",
@@ -6583,8 +6584,10 @@ dependencies = [
  "telar-reactive-local",
  "telar-renderer-cache",
  "telar-renderer-core",
+ "telar-semantics-core",
  "tiny-skia 0.12.0",
  "tracing",
+ "unicode-bidi",
  "write-fonts",
 ]
 
@@ -6595,6 +6598,7 @@ dependencies = [
  "rustc-hash 2.1.3",
  "telar-geometry-core",
  "telar-renderer-core",
+ "telar-semantics-core",
  "unicode-segmentation",
  "unicode-width",
 ]

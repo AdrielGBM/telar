@@ -5,6 +5,7 @@ use renderer_core::{
     InlineBox, Span, TextAlign, TextLine, TextMetrics, TextPlacement, TextStyle, TextWrap,
     case_text,
 };
+use semantics_core::Direction;
 use unicode_segmentation::UnicodeSegmentation;
 
 use crate::wrap::{WrapConfig, WrappedLine, grapheme_cols, line_cols, wrap};
@@ -78,12 +79,15 @@ pub(crate) fn text_rows(reach: &[(u16, u16)]) -> (Vec<u32>, u32) {
     (rows, top)
 }
 
-/// The column a line `width` columns wide starts at in a box `cols` wide, as `align` places it.
-pub(crate) fn align_cols(align: TextAlign, cols: u16, width: u16) -> u16 {
-    match align {
-        TextAlign::Center => cols.saturating_sub(width) / 2,
-        TextAlign::End => cols.saturating_sub(width),
-        TextAlign::Start | TextAlign::Justify => 0,
+/// The column a line `width` columns wide starts at in a box `cols` wide, as `style`'s alignment places it in its direction: the start is the right edge right to left.
+pub(crate) fn align_cols(style: &TextStyle, cols: u16, width: u16) -> u16 {
+    let slack = cols.saturating_sub(width);
+    match (style.text_align, style.direction) {
+        (TextAlign::Center, _) => slack / 2,
+        (TextAlign::End, Direction::Ltr)
+        | (TextAlign::Start | TextAlign::Justify, Direction::Rtl) => slack,
+        (TextAlign::End, Direction::Rtl)
+        | (TextAlign::Start | TextAlign::Justify, Direction::Ltr) => 0,
     }
 }
 
@@ -203,7 +207,7 @@ impl TextMetrics for CellMetrics {
             .collect();
         for (line, &row) in lines.iter().zip(&rows) {
             let baseline = (row + 1) as f32 * self.cell.height();
-            let start = align_cols(style.text_align, cols, line.cols);
+            let start = align_cols(style, cols, line.cols);
             for (at, held) in boxes_on(spans, line) {
                 let Some(slot) = starts.iter().position(|&start| start == at) else {
                     continue;
@@ -246,7 +250,7 @@ impl TextMetrics for CellMetrics {
         lines
             .into_iter()
             .map(|line| {
-                let start = align_cols(style.text_align, cols, line.cols);
+                let start = align_cols(style, cols, line.cols);
                 TextLine::left_to_right(&cased, text, line.range, f32::from(start) * cell, |part| {
                     f32::from(grapheme_cols(part)) * cell
                 })
@@ -276,7 +280,7 @@ impl TextMetrics for CellMetrics {
             return None;
         }
         let line = &lines[rows.iter().rposition(|&top| top <= row).unwrap_or(0)];
-        let start = align_cols(style.text_align, self.cell.cols_in(max_width), line.cols);
+        let start = align_cols(style, self.cell.cols_in(max_width), line.cols);
         let target = (x / self.cell.width()) as u16;
         let mut col = start;
         for (offset, grapheme) in text[line.range.clone()].grapheme_indices(true) {

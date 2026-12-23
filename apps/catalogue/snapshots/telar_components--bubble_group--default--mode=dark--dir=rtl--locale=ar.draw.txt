@@ -12,7 +12,7 @@ element group
                 element group
                   element group
                     matrix 1,0,0,1,459,265
-                      text 0,0 89x16.8 "Bubble group" size=14 family=sans-serif weight=400 color=#99a1b8ff lang=ar
+                      text 0,0 89x16.8 "Bubble group" size=14 family=sans-serif weight=400 color=#99a1b8ff dir=rtl lang=ar
                     end
                   end
                 end
@@ -26,7 +26,7 @@ element group
                 element group
                   element group
                     matrix 1,0,0,1,356,292
-                      text 0,0 192x16.8 "Three bubbles of one sender" size=14 family=sans-serif weight=400 color=#99a1b8ff lang=ar
+                      text 0,0 192x16.8 "Three bubbles of one sender" size=14 family=sans-serif weight=400 color=#99a1b8ff dir=rtl lang=ar
                     end
                   end
                 end
@@ -35,12 +35,12 @@ element group
           end
           element group
             element group
-              rect 385,314 175x25 fill=#99a1b81a border=1 border-color=#00000000 radius=12,6,12,12
+              rect 384,314 176x25 fill=#99a1b81a border=1 border-color=#00000000 radius=12,6,12,12
               element group
                 element group
                   element group
-                    matrix 1,0,0,1,397,318
-                      text 0,0 151x16.8 "read one after another." size=14 family=sans-serif weight=400 color=#99a1b8ff lang=ar
+                    matrix 1,0,0,1,396,318
+                      text 0,0 152x16.8 "read one after another." size=14 family=sans-serif weight=400 color=#99a1b8ff dir=rtl lang=ar
                     end
                   end
                 end

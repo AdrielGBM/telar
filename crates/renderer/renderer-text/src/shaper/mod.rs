@@ -11,6 +11,7 @@ use renderer_core::{
     WORD_JOINER,
 };
 use rustc_hash::FxHashSet;
+use semantics_core::Direction;
 use std::sync::Arc;
 
 mod atlas;
@@ -246,14 +247,28 @@ fn placeholder_style(run_style: TextStyle) -> TextStyle {
     }
 }
 
-/// The paragraph as it is shaped: its text in the case its style shows it in, with every ruby base glued into one word (see [`renderer_core::CasedText::glued`]).
+/// The paragraph as it is shaped: its text in the case its style shows it in, with every ruby base glued into one word (see [`renderer_core::CasedText::glued`]), and each of its paragraphs opened by a mark saying the style's direction where its first strong letter would say the other.
 fn shown<'a>(
     text: &'a str,
     spans: Option<&'a [Span]>,
     style: &TextStyle,
 ) -> renderer_core::CasedText<'a> {
-    renderer_core::case_text(text, spans, style).glued()
+    renderer_core::case_text(text, spans, style)
+        .glued()
+        .opened_by(|paragraph| direction_mark(style.direction, paragraph))
 }
+
+/// The mark that makes cosmic-text read `paragraph` in `direction`, which it otherwise takes from the paragraph's first strong letter, left to right where there is none; `None` where that letter already says it.
+fn direction_mark(direction: Direction, paragraph: &str) -> Option<char> {
+    let found = unicode_bidi::get_base_direction(paragraph);
+    match direction {
+        Direction::Ltr => (found == unicode_bidi::Direction::Rtl).then_some(LEFT_TO_RIGHT_MARK),
+        Direction::Rtl => (found != unicode_bidi::Direction::Rtl).then_some(RIGHT_TO_LEFT_MARK),
+    }
+}
+
+const LEFT_TO_RIGHT_MARK: char = '\u{200E}';
+const RIGHT_TO_LEFT_MARK: char = '\u{200F}';
 
 /// Shapes `text` into `rect`, fitting each reading its spans carry to its base first, so a base its reading widens is laid out that wide.
 fn shape_buffer(
