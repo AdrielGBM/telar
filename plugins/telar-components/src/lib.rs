@@ -33,6 +33,9 @@ mod activity_test;
 #[path = "display/avatar/avatar.test.rs"]
 mod avatar_test;
 #[cfg(test)]
+#[path = "navigation/breadcrumb/breadcrumb.test.rs"]
+mod breadcrumb_test;
+#[cfg(test)]
 #[path = "display/bubble/bubble.test.rs"]
 mod bubble_test;
 #[cfg(test)]
@@ -331,6 +334,8 @@ pub use layout::reorder_zones::reorder_zones::{
 pub use layout::reorderable::reorderable::{ReorderableProps, reorderable};
 pub use layout::separator::separator::{SeparatorProps, separator};
 pub use layout::toolbar::toolbar::{ToolbarProps, toolbar};
+pub use navigation::breadcrumb::breadcrumb::{BreadcrumbProps, breadcrumb};
+pub use navigation::breadcrumb::breadcrumb_item::{BreadcrumbItemProps, breadcrumb_item};
 pub use navigation::link::link::{LinkProps, LinkTokens, link};
 pub use navigation::navigation_menu::navigation_menu::{
     NavigationMenuProps, NavigationMenuTokens, navigation_menu,

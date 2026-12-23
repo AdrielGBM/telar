@@ -1,0 +1,97 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#ffffffff
+  element group
+    element group
+      element group
+        element navigation
+          element list
+            element group
+              element listitem
+                element link
+                  element group
+                    element group
+                      matrix 1,0,0,1,275,292
+                        text 0,0 39.23x16.8 "Home" size=14 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true lang=en
+                      end
+                    end
+                  end
+                end
+                element group
+                  element drawing
+                    matrix 1,0,0,1,326,294
+                      path M0,0 L6,6 L0,12 stroke=1.5 stroke-color=#616680ff
+                    end
+                  end
+                end
+              end
+            end
+            element group
+              element listitem
+                element group
+                  element group
+                    element group
+                      element group
+                        element button
+                          element drawing
+                            matrix 1,0,0,1,345,293
+                              path M2.1,7 L2.24,7 M7,7 L7.14,7 M11.9,7 L12.04,7 stroke=3 stroke-color=#171a2eff cap=round join=round
+                            end
+                          end
+                        end
+                      end
+                    end
+                  end
+                end
+                element group
+                  element drawing
+                    matrix 1,0,0,1,372,294
+                      path M0,0 L6,6 L0,12 stroke=1.5 stroke-color=#616680ff
+                    end
+                  end
+                end
+              end
+            end
+            element group
+            end
+            element group
+            end
+            element group
+              element listitem
+                element link
+                  element group
+                    element group
+                      matrix 1,0,0,1,390,292
+                        text 0,0 53x16.8 "Landing" size=14 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true lang=en
+                      end
+                    end
+                  end
+                end
+                element group
+                  element drawing
+                    matrix 1,0,0,1,455,294
+                      path M0,0 L6,6 L0,12 stroke=1.5 stroke-color=#616680ff
+                    end
+                  end
+                end
+              end
+            end
+            element group
+              element listitem
+                element group
+                  element group
+                    element group
+                      matrix 1,0,0,1,473,292
+                        text 0,0 52x16.8 "Frame 1" size=14 family=sans-serif weight=600 color=#171a2eff clamp=1 ellipsis=true lang=en
+                      end
+                    end
+                  end
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end

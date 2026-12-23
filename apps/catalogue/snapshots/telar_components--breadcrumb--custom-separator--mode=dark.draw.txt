@@ -1,0 +1,67 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#1c1f29ff
+  element group
+    element group
+      element group
+        element navigation
+          element list
+            element group
+              element listitem
+                element link
+                  element group
+                    element group
+                      matrix 1,0,0,1,283,292
+                        text 0,0 44.44x16.8 "Assets" size=14 family=sans-serif weight=400 color=#ebedf5ff clamp=1 ellipsis=true lang=en
+                      end
+                    end
+                  end
+                end
+                element group
+                  element group
+                    matrix 1,0,0,1,339,292
+                      text 0,0 5.05x16.8 "/" size=14 family=sans-serif weight=400 color=#99a1b8ff lang=en
+                    end
+                  end
+                end
+              end
+            end
+            element group
+              element listitem
+                element link
+                  element group
+                    element group
+                      matrix 1,0,0,1,356,292
+                        text 0,0 36x16.8 "Icons" size=14 family=sans-serif weight=400 color=#ebedf5ff clamp=1 ellipsis=true lang=en
+                      end
+                    end
+                  end
+                end
+                element group
+                  element group
+                    matrix 1,0,0,1,404,292
+                      text 0,0 5.05x16.8 "/" size=14 family=sans-serif weight=400 color=#99a1b8ff lang=en
+                    end
+                  end
+                end
+              end
+            end
+            element group
+              element listitem
+                element group
+                  element group
+                    element group
+                      matrix 1,0,0,1,421,292
+                        text 0,0 96.23x16.8 "arrow-left.svg" size=14 family=sans-serif weight=600 color=#ebedf5ff clamp=1 ellipsis=true lang=en
+                      end
+                    end
+                  end
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end

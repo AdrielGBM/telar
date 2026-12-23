@@ -1,0 +1,69 @@
+frame 800x600 dir=rtl lang=en
+element group
+  rect 0,0 800x600 fill=#ffffffff
+  element group
+    element group
+      element group
+        element navigation
+          element list
+            element group
+              element listitem
+                element link
+                  element group
+                    element group
+                      matrix 1,0,0,1,474,292
+                        text 0,0 54x16.8 "Projects" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl clamp=1 ellipsis=true lang=en
+                      end
+                    end
+                  end
+                end
+                element group
+                  element drawing
+                    matrix 1,0,0,1,456,294
+                      path M6,0 L0,6 L6,12 stroke=1.5 stroke-color=#616680ff
+                    end
+                  end
+                end
+              end
+            end
+            element group
+              element listitem
+                element link
+                  rect 346,284 106x32 border=2 border-color=#171a2eff radius=10
+                  rect 348,286 102x28 border=1 border-color=#ffffffff radius=8
+                  element group
+                    element group
+                      matrix 1,0,0,1,354,292
+                        text 0,0 90.33x16.8 "Brand refresh" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl clamp=1 ellipsis=true lang=en
+                      end
+                    end
+                  end
+                end
+                element group
+                  element drawing
+                    matrix 1,0,0,1,336,294
+                      path M6,0 L0,6 L6,12 stroke=1.5 stroke-color=#616680ff
+                    end
+                  end
+                end
+              end
+            end
+            element group
+              element listitem
+                element group
+                  element group
+                    element group
+                      matrix 1,0,0,1,272,292
+                        text 0,0 52x16.8 "Frame 1" size=14 family=sans-serif weight=600 color=#171a2eff dir=rtl clamp=1 ellipsis=true lang=en
+                      end
+                    end
+                  end
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end

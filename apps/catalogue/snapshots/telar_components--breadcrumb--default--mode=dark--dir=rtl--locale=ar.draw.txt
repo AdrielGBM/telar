@@ -1,0 +1,69 @@
+frame 800x600 dir=rtl lang=ar
+element group
+  rect 0,0 800x600 fill=#1c1f29ff
+  element group
+    element group
+      element group
+        element navigation
+          element list
+            element group
+              element listitem
+                element link
+                  element group
+                    element group
+                      matrix 1,0,0,1,494,292
+                        text 0,0 40x16.8 "Home" size=14 family=sans-serif weight=400 color=#ebedf5ff dir=rtl clamp=1 ellipsis=true lang=ar
+                      end
+                    end
+                  end
+                end
+                element group
+                  element drawing
+                    matrix 1,0,0,1,476,294
+                      path M6,0 L0,6 L6,12 stroke=1.5 stroke-color=#99a1b8ff
+                    end
+                  end
+                end
+              end
+            end
+            element group
+              element listitem
+                element link
+                  rect 372,284 100x32 border=2 border-color=#ebedf5ff radius=10
+                  rect 374,286 96x28 border=1 border-color=#1c1f29ff radius=8
+                  element group
+                    element group
+                      matrix 1,0,0,1,380,292
+                        text 0,0 84.39x16.8 "Components" size=14 family=sans-serif weight=400 color=#ebedf5ff dir=rtl clamp=1 ellipsis=true lang=ar
+                      end
+                    end
+                  end
+                end
+                element group
+                  element drawing
+                    matrix 1,0,0,1,362,294
+                      path M6,0 L0,6 L6,12 stroke=1.5 stroke-color=#99a1b8ff
+                    end
+                  end
+                end
+              end
+            end
+            element group
+              element listitem
+                element group
+                  element group
+                    element group
+                      matrix 1,0,0,1,267,292
+                        text 0,0 83.3x16.8 "Breadcrumb" size=14 family=sans-serif weight=600 color=#ebedf5ff dir=rtl clamp=1 ellipsis=true lang=ar
+                      end
+                    end
+                  end
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end

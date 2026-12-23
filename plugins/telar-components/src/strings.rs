@@ -5,6 +5,7 @@ use telar::i18n::{Catalog, Entry, Message, Part, locale_tag, translate_with_over
 const NAMESPACE: &str = "telar_components";
 
 pub(crate) const BLUE: &str = "blue";
+pub(crate) const BREADCRUMB: &str = "breadcrumb";
 pub(crate) const BRIGHTNESS: &str = "brightness";
 pub(crate) const CHARACTERS: &str = "characters";
 pub(crate) const CHARACTERS_OF: &str = "characters_of";
@@ -92,6 +93,7 @@ pub(crate) const SEARCH_COMMANDS: &str = "search_commands";
 pub(crate) const SEARCH_LIST: &str = "search_list";
 pub(crate) const SECOND: &str = "second";
 pub(crate) const SELECT: &str = "select";
+pub(crate) const SHOW_PATH: &str = "show_path";
 pub(crate) const START_DATE: &str = "start_date";
 pub(crate) const SUCCESS: &str = "success";
 pub(crate) const SWATCHES: &str = "swatches";
@@ -125,6 +127,14 @@ static CATALOG: Catalog = Catalog {
                 (locale_tag!("ar"), Message::Plain("أزرق")),
                 (locale_tag!("en"), Message::Plain("Blue")),
                 (locale_tag!("es"), Message::Plain("Azul")),
+            ],
+        },
+        Entry {
+            key: BREADCRUMB,
+            messages: &[
+                (locale_tag!("ar"), Message::Plain("مسار التنقل")),
+                (locale_tag!("en"), Message::Plain("Breadcrumb")),
+                (locale_tag!("es"), Message::Plain("Ruta de navegación")),
             ],
         },
         Entry {
@@ -1092,6 +1102,14 @@ static CATALOG: Catalog = Catalog {
                 (locale_tag!("ar"), Message::Plain("اختر")),
                 (locale_tag!("en"), Message::Plain("Select")),
                 (locale_tag!("es"), Message::Plain("Seleccionar")),
+            ],
+        },
+        Entry {
+            key: SHOW_PATH,
+            messages: &[
+                (locale_tag!("ar"), Message::Plain("إظهار المسار")),
+                (locale_tag!("en"), Message::Plain("Show path")),
+                (locale_tag!("es"), Message::Plain("Mostrar ruta")),
             ],
         },
         Entry {

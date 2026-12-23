@@ -625,6 +625,20 @@ last, and one that turns disabled under the keyboard hands it to the page shown,
 numbers are drawn, so the keyboard is never left on a control Tab cannot leave from. On a narrow surface Previous
 and Next draw their arrows alone and keep their names.
 
+## Breadcrumbs
+
+A `breadcrumb` is the path to the page shown, so a reader meets a `navigation` region called by its `label`,
+"Breadcrumb" in the reader's locale unless the call names it, holding a `list` of its crumbs from the top of the
+path down. A crumb with `to` is a link to the page of its level, one with only `on_press` a button, and one with
+neither its words. The last crumb is the page shown: a list item named by its words and heard as the current one,
+never a Tab stop, whatever it was handed, so Tab goes from the first level to the last one above it and out. The
+separators between crumbs are drawn alone and never heard. Where the crumbs do not all fit, the ones left out stand
+behind a button named "Show path" in the reader's locale, heard as opening a menu, whose rows are those crumbs in
+order, a crumb that goes nowhere a disabled row; choosing one follows it and hands the keyboard back to the button.
+The page shown cut short with an ellipsis keeps its whole words as its name, and shows them in a hint as the
+pointer rests on it. A crumb set in a menu's `trigger` is the button that opens it, heard as one that opens a menu,
+and the page shown set there is that button marked current.
+
 ## What a modal layer shuts out
 
 A layer that holds the keyboard inside itself shuts the rest of its surface out for a reader as it does for Tab:

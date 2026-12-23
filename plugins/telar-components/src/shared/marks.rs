@@ -34,6 +34,8 @@ pub enum Mark {
     Dash,
     /// A level and an upright stroke crossing in the middle: what adds one more.
     Plus,
+    /// Three dots in a row: what stands for more than is shown, such as the levels a breadcrumb leaves out.
+    Ellipsis,
     /// A level stroke across the middle: a window control that sends the window away.
     Minimize,
     /// A square outline: a window control that makes the window fill the screen.
@@ -80,16 +82,29 @@ impl Mark {
             | Self::Calendar
             | Self::Clock
             | Self::External => SQUARE_RATIO,
-            Self::Arc | Self::Info | Self::Success | Self::Warning | Self::Error => ARC_RATIO,
+            Self::Arc
+            | Self::Ellipsis
+            | Self::Info
+            | Self::Success
+            | Self::Warning
+            | Self::Error => ARC_RATIO,
         }
     }
 
-    /// Whether the mark is a sign, drawn in round strokes with a dot among them, rather than in the square-ended strokes of a control's marks.
-    fn is_sign(self) -> bool {
+    /// Whether the mark is drawn in round strokes, as a sign with a dot among them and a row of dots are, rather than in the square-ended strokes of a control's marks.
+    fn is_round(self) -> bool {
         matches!(
             self,
-            Self::Info | Self::Success | Self::Warning | Self::Error
+            Self::Info | Self::Success | Self::Warning | Self::Error | Self::Ellipsis
         )
+    }
+
+    /// How thick its strokes are: a row of dots twice a control's mark, so each dot reads at a glance.
+    fn stroke_width(self) -> f32 {
+        match self {
+            Self::Ellipsis => border_width_strong() * 2.0,
+            _ => border_width_strong(),
+        }
     }
 
     /// Whether the mark points along the line, and so turns round in a right-to-left region.
@@ -173,7 +188,7 @@ const CHEVRON_RATIO: f32 = 0.7;
 /// The side of the square the other marks fill, as a share of the icon size: smaller than a chevron's span, since a cross or a box is dense where a chevron is two strokes.
 const SQUARE_RATIO: f32 = 0.6;
 
-/// The side of the square an arc or a sign fills, as a share of the icon size: strokes with little inside them, so it stands as large as an icon's drawing in its box.
+/// The side of the square an arc, a row of dots or a sign fills, as a share of the icon size: strokes with little inside them, so it stands as large as an icon's drawing in its box.
 const ARC_RATIO: f32 = 0.875;
 
 /// How far the square behind a restore mark stands up and across from the one in front, as a share of the mark's side.
@@ -214,6 +229,9 @@ const WARNING_SPAN: (f32, f32) = (0.04, 0.94);
 
 /// How long the stroke drawing a dot runs, as a share of the sign's side: its round caps make it a dot, and a stroke of no length draws nothing.
 const DOT: f32 = 0.01;
+
+/// Where an ellipsis mark's three dots stand across it, as shares of its width, a dot's round cap kept inside its box.
+const ELLIPSIS_DOTS: [f32; 3] = [0.15, 0.5, 0.85];
 
 fn mark_box(icon: f32, shape: Mark) -> LayoutStyle {
     // Whole, even pixels on both sides, so the strokes meet at the same point wherever the box lands on the pixel grid.
@@ -256,6 +274,10 @@ fn mark_path(shape: Mark, rect: Rect, direction: Direction) -> PathData {
         (Mark::Plus, _) => stroke(&[(0.0, h / 2.0), (w, h / 2.0)])
             .move_to(at((w / 2.0, 0.0)))
             .line_to(at((w / 2.0, h))),
+        (Mark::Ellipsis, _) => ELLIPSIS_DOTS.iter().fold(PathData::new(), |path, x| {
+            path.move_to(at((x * w, h / 2.0)))
+                .line_to(at((x * w + DOT * w, h / 2.0)))
+        }),
         (Mark::Minimize, _) => stroke(&[(0.0, h / 2.0), (w, h / 2.0)]),
         (Mark::Maximize, _) => stroke(&[(0.0, 0.0), (w, 0.0), (w, h), (0.0, h)]).close(),
         (Mark::Restore, _) => {
@@ -444,8 +466,8 @@ impl Component for MarkLeaf {
         let drawing = match mapped_artwork(shape) {
             Some(artwork) => icon_drawing(shape, &artwork, local, ink.solid_color(), direction),
             None => {
-                let stroke = Stroke::new(ink, border_width_strong());
-                let stroke = match shape.is_sign() {
+                let stroke = Stroke::new(ink, shape.stroke_width());
+                let stroke = match shape.is_round() {
                     true => stroke.with_cap(LineCap::Round).with_join(LineJoin::Round),
                     false => stroke,
                 };

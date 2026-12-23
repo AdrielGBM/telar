@@ -1,0 +1,63 @@
+frame 420x240 lang=en
+element group
+  rect 0,0 420x240 fill=#1c1f29ff
+  element group
+    element group
+      element group
+        element navigation
+          element list
+            element group
+              element listitem
+                element link
+                  element group
+                    element group
+                      matrix 1,0,0,1,8,112
+                        text 0,0 44.44x16.8 "Assets" size=14 family=sans-serif weight=400 color=#ebedf5ff clamp=1 ellipsis=true lang=en
+                      end
+                    end
+                  end
+                end
+                element group
+                  element drawing
+                    matrix 1,0,0,1,64,114
+                      path M0,0 L6,6 L0,12 stroke=1.5 stroke-color=#99a1b8ff
+                    end
+                  end
+                end
+              end
+            end
+            element group
+              element listitem
+                element group
+                  element group
+                    element group
+                      element group
+                        element group
+                          matrix 1,0,0,1,82,112
+                            text 0,0 330x16.8 "Exported frames for the spring campaign, final review copy" size=14 family=sans-serif weight=600 color=#ebedf5ff clamp=1 ellipsis=true lang=en
+                          end
+                        end
+                      end
+                    end
+                  end
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end
+element group
+  matrix 1,0,0,1,131,136
+    rect 0,0 232x38 fill=#ebedf5ff radius=12
+    element group
+    end
+    element group
+      matrix 1,0,0,1,8,4
+        text 0,0 216x30.11 "Exported frames for the spring campaign, final review copy" size=10.95 family=sans-serif weight=400 color=#565862ff line-height=1.38 lang=en
+      end
+    end
+  end
+end

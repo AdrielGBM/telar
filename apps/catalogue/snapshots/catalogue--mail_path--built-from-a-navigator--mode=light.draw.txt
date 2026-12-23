@@ -1,0 +1,59 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#ffffffff
+  element group
+    element group
+      element group
+        element group
+          element navigation
+            element list
+              element group
+                element group
+                  element listitem
+                    element button
+                      element group
+                        element group
+                          matrix 1,0,0,1,48,48
+                            text 0,0 36.33x16.8 "Inbox" size=14 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true lang=en
+                          end
+                        end
+                      end
+                    end
+                    element group
+                      element drawing
+                        matrix 1,0,0,1,96,50
+                          path M0,0 L6,6 L0,12 stroke=1.5 stroke-color=#616680ff
+                        end
+                      end
+                    end
+                  end
+                end
+                element group
+                  element listitem
+                    element group
+                      element group
+                        element group
+                          matrix 1,0,0,1,114,48
+                            text 0,0 116x16.8 "Lunch on Friday?" size=14 family=sans-serif weight=600 color=#171a2eff clamp=1 ellipsis=true lang=en
+                          end
+                        end
+                      end
+                    end
+                  end
+                end
+              end
+            end
+          end
+          element button
+            rect 40,88 101x32 fill=#4261edff border=1.5 border-color=#00000000 radius=10
+            element group
+              matrix 1,0,0,1,52,88
+                text 0,8 77x16.8 "Open Reply" size=14 family=sans-serif weight=400 color=#ffffffff wrap=none lang=en
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end
