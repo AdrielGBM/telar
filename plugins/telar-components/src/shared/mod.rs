@@ -34,7 +34,7 @@ pub(crate) mod work_status;
 use telar::{
     AlignItems, BODY_TEXT_CONTRAST, Binding, BorderRadius, BoxText, Color, Container, Handler,
     IconName, KeySequence, LayoutError, LayoutItem, LayoutStyle, NON_TEXT_CONTRAST, Reactive, Rect,
-    TextStyle, box_item, use_theme_tokens,
+    TextStyle, Tone, box_item, use_theme_tokens,
 };
 
 pub(crate) use intent::Intent;
@@ -736,3 +736,8 @@ pub(crate) fn shown_chord(sequence: &KeySequence) -> String {
 #[cfg(test)]
 #[path = "shared.test.rs"]
 mod tests;
+
+/// The color a field's caret and selection are drawn in for its `tone`, or `None` for one without, which takes the text's own caret and the theme's `selection` band.
+pub(crate) fn toned(tone: Option<&Reactive<Tone>>) -> Option<Color> {
+    tone.map(|tone| tone.get().color(use_theme_tokens().ink()))
+}

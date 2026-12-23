@@ -34,7 +34,7 @@ element group
                     matrix 1,0,0,1,290,295
                       clip 0,0 24x32
                         text 0,8 24x16.8 "––" size=14 family=sans-serif weight=400 color=#171a2eb3 align=center line-height=1.2 wrap=none
-                        rect 12,8 1.5x16.8 fill=#4261edff
+                        rect 12,8 1.5x16.8 fill=#171a2eff
                       end
                     end
                   end

@@ -32,9 +32,9 @@ pub(crate) struct Props {
     /// Whether the field must be filled in, which each part is announced as.
     #[props(into, default)]
     pub required: Reactive<bool>,
-    /// What the field's color says, which the caret and the selection of each part are drawn in.
-    #[props(into, default)]
-    pub tone: Reactive<Tone>,
+    /// What the field's color says, which the caret and the selection of each part are, if it has one.
+    #[props(default)]
+    pub tone: Option<Reactive<Tone>>,
     /// How large the parts are drawn.
     #[props(default)]
     pub size: ControlSize,
@@ -72,6 +72,6 @@ row role:namedgroup a11y_label:(props.label.get()) align:center
                         DatePiece::Field(part)
                             date_input_part field:part parts:(parts.clone()) algorithm:algorithm around:(Rc::clone(&around))
                                     reads:reads walk:(Rc::clone(&walk)) invalid:(invalid.get()) described:(described.get()) size:size
-                                    described_by:(described_by.get()) required:(required.get()) tone:(tone.get())
+                                    described_by:(described_by.get()) required:(required.get()) tone:(tone.clone())
                         DatePiece::Between(between)
                             text "{between}" color:(shared::muted()) a11y:hidden

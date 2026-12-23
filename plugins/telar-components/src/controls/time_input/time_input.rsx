@@ -52,9 +52,9 @@ pub struct Props {
     /// What sits in the frame after the parts, in the input's ink: a glyph, an `icon`, or a control such as a `button`, which stands far enough from the parts to be found across [`MIN_TARGET`](telar::MIN_TARGET). Placed as [`leading`](Self::leading) is, at the other end. A control in either slot is built as a member of the frame ([`FramedContext`](crate::FramedContext)), so a `button` there rounds its corners concentric with the frame's.
     #[props(default)]
     pub trailing: Children,
-    /// What the field's color says: a named tone, or a color of the caller's (`tone:$theme.brand`), which the caret and the selection of the part typed into are drawn in. The digits keep the ink of the region around them.
-    #[props(into, default)]
-    pub tone: Reactive<Tone>,
+    /// What the field's color says: a named tone, or a color of the caller's (`tone:$theme.brand`), which the caret and the selection of the part typed into are drawn in. The digits keep the ink of the region around them. Without one the caret takes the text's own color and the selection the theme's `selection` band, as static text's does.
+    #[props(some, into, default)]
+    pub tone: Option<Reactive<Tone>>,
     /// How large the field is drawn.
     #[props(default)]
     pub size: ControlSize,
@@ -181,10 +181,10 @@ captioned size:size label:caption placement:(props.label_placement) note:(props.
                                 TimePiece::Field(TimeField::Period)
                                     time_input_period parts:(parts.clone()) cycle:cycle from:min reads:reads walk:(Rc::clone(&walk))
                                             invalid:(invalid()) described:(described()) size:size
-                                            described_by:(note.get()) required:(required()) tone:(props.tone.get())
+                                            described_by:(note.get()) required:(required()) tone:(props.tone.clone())
                                 TimePiece::Field(part)
                                     time_input_part field:part parts:(parts.clone()) cycle:cycle from:min reads:reads walk:(Rc::clone(&walk))
                                             invalid:(invalid()) described:(described()) size:size
-                                            described_by:(note.get()) required:(required()) tone:(props.tone.get())
+                                            described_by:(note.get()) required:(required()) tone:(props.tone.clone())
                                 TimePiece::Between(between)
                                     text "{between}" color:(shared::muted()) a11y:hidden

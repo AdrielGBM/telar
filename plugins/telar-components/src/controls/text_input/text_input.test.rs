@@ -1215,3 +1215,59 @@ fn an_input_keeps_its_label_s_name_inside_a_named_box() {
     assert_eq!(field, "Find");
     assert_eq!(buttons, ["Clear", "Go"]);
 }
+
+/// The fills `tree` draws, in order.
+fn fills(tree: &ComponentList) -> Vec<telar::Color> {
+    let mut fills = Vec::new();
+    telar::for_each_with_matrix(&tree.commands(), |command, _| {
+        if let DrawCommand::Rect { style, .. } = command
+            && let Some(fill) = &style.fill
+        {
+            fills.push(fill.solid_color());
+        }
+    });
+    fills
+}
+
+/// What a field draws once a press puts the keyboard in it and the primary modifier and A select all it holds, with `tone` given or not.
+fn selected_in(tone: Option<telar::Tone>) -> Vec<telar::Color> {
+    let props = TextInputProps::props()
+        .label("Name")
+        .label_hidden(true)
+        .value(signal("Draft".to_string()));
+    let props = match tone {
+        Some(tone) => props.tone(tone).build(),
+        None => props.build(),
+    };
+    let (mut tree, rect) = laid_out_field(props);
+    let _ = tree.commands();
+    tree.on_event(&press(
+        (rect.x + rect.width / 2.0) as f64,
+        (rect.y + rect.height / 2.0) as f64,
+    ));
+    let primary = telar::keyboard_convention().primary();
+    tree.on_event(&Event::KeyPressed {
+        key: Key::Char('a'),
+        modifiers: primary,
+        unmodified: None,
+        delivery: Delivery::Direct,
+    });
+    fills(&tree)
+}
+
+/// A field with no tone draws what is selected in it on the theme's `selection` band, as selected static text is, so a theme moves both; a field with a tone draws it in a wash of that tone.
+#[test]
+fn an_untoned_field_selects_on_the_theme_s_band_and_a_toned_one_in_its_tone() {
+    crate::test_support::fresh_layout_runtime();
+    let theme = telar::use_theme_tokens();
+    let band = theme.selection();
+    let danger = theme.error();
+    let untoned = selected_in(None);
+    assert!(untoned.contains(&band), "{untoned:?}");
+    let toned = selected_in(Some(telar::Tone::Danger));
+    assert!(!toned.contains(&band), "{toned:?}");
+    assert!(
+        toned.contains(&danger.with_alpha(danger.a * 0.25)),
+        "{toned:?}"
+    );
+}

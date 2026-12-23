@@ -102,9 +102,9 @@ pub struct Props {
     /// What stands inside the frame below the lines typed into, across its whole width: the buttons a message composer attaches and sends with. A control there is a member of the frame as one in [`leading`](Self::leading) is.
     #[props(default)]
     pub footer: Children,
-    /// What the field's color says: a named tone, or a color of the caller's (`tone:$theme.brand`), which its caret and selection are drawn in. The typed text keeps the ink of the region around it.
-    #[props(into, default)]
-    pub tone: Reactive<Tone>,
+    /// What the field's color says: a named tone, or a color of the caller's (`tone:$theme.brand`), which its caret and selection are drawn in. The typed text keeps the ink of the region around it. Without one the caret takes the text's own color and the selection the theme's `selection` band, as static text's does.
+    #[props(some, into, default)]
+    pub tone: Option<Reactive<Tone>>,
     /// Fires with the whole text each time the person changes it: typing, deleting, pasting, an input method committing, a reader setting it, or the clear button.
     #[props(some, default)]
     pub on_change: Option<Handler<fn(String)>>,
@@ -392,7 +392,7 @@ let invalid = member.invalid();
 let described = member.description();
 let marked = {
     let tone = props.tone.clone();
-    move || tone.get().color(telar::use_theme_tokens().ink())
+    move || shared::toned(tone.as_ref())
 };
 let filling = shared::sheet::filling();
 let preferred = {

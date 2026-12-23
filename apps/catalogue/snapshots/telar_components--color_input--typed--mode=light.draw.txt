@@ -51,7 +51,7 @@ element group
                     matrix 1,0,0,1,53,39
                       clip 0,0 228x32
                         text 0,8 228.13x16.8 "123456" size=14 family=sans-serif weight=400 color=#171a2eff line-height=1.2 wrap=none
-                        rect 48.91,8 1.5x16.8 fill=#4261edff
+                        rect 48.91,8 1.5x16.8 fill=#171a2eff
                       end
                     end
                   end

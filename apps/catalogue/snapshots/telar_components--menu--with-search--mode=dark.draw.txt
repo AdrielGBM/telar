@@ -45,7 +45,7 @@ element group
                         matrix 1,0,0,1,16,4
                           clip 0,0 167x32
                             text 0,8 167.17x16.8 "draft" size=14 family=sans-serif weight=400 color=#ebedf5ff line-height=1.2 wrap=none
-                            rect 30.99,8 1.5x16.8 fill=#7394ffff
+                            rect 30.99,8 1.5x16.8 fill=#ebedf5ff
                           end
                         end
                       end

@@ -88,7 +88,7 @@ element group
                         matrix 1,0,0,1,429,295
                           clip 0,0 40x32
                             text 0,8 40.4x16.8 "2024" size=14 family=sans-serif weight=400 color=#171a2eff align=center line-height=1.2 wrap=none
-                            rect 37.57,8 1.5x16.8 fill=#4261edff
+                            rect 37.57,8 1.5x16.8 fill=#171a2eff
                           end
                         end
                       end

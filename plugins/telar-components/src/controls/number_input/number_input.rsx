@@ -118,9 +118,9 @@ pub struct Props {
     /// What sits in the frame after the number, inside the buttons drawn there: a glyph or an `icon`.
     #[props(default)]
     pub trailing: Children,
-    /// What the input's color says: a named tone, or a color of the caller's (`tone:$theme.brand`), which its caret and selection are drawn in. The number keeps the ink of the region around it.
-    #[props(into, default)]
-    pub tone: Reactive<Tone>,
+    /// What the input's color says: a named tone, or a color of the caller's (`tone:$theme.brand`), which its caret and selection are drawn in. The number keeps the ink of the region around it. Without one the caret takes the text's own color and the selection the theme's `selection` band, as static text's does.
+    #[props(some, into, default)]
+    pub tone: Option<Reactive<Tone>>,
     /// Whether the input is unavailable. While true, or while a [`field_group`](crate::field_group) it is in is disabled, it takes no typing, stepping, pointer or assistive press, is skipped by Tab, is announced as disabled, and draws muted.
     #[props(into, default)]
     pub disabled: Reactive<bool>,
@@ -532,7 +532,7 @@ captioned size:size label:caption placement:(props.label_placement) note:(props.
     input_frame size:size leading:(leading.clone()) trailing:(trailing.clone()) focus:line
             disabled:(disabled()) invalid:(invalid()) preferred_width:frame_width style:props.style
         input value:draft placeholder:"" a11y_label:(name()) font_size:(size.text_scale())em text_align:(align) focus_id:line
-                accent:(props.tone.get().color(telar::use_theme_tokens().ink()))
+                accent:(shared::toned(props.tone.as_ref()))
                 height:(shared::control_height(size)) grow:1 min_width:0
                 on_submit:(|| enter()) on_cancel:(|| show())
                 on_key:(|key, modifiers| keys(key, modifiers)) consumes_keys:paging

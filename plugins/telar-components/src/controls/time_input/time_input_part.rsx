@@ -37,9 +37,9 @@ pub(crate) struct Props {
     /// Whether the field must be filled in, which the part is announced as.
     #[props(into, default)]
     pub required: Reactive<bool>,
-    /// What the field's color says, which the caret and the selection are drawn in.
-    #[props(into, default)]
-    pub tone: Reactive<Tone>,
+    /// What the field's color says, which the caret and the selection are, if it has one.
+    #[props(default)]
+    pub tone: Option<Reactive<Tone>>,
     /// How large the part is drawn.
     #[props(default)]
     pub size: ControlSize,
@@ -153,4 +153,4 @@ input value:draft placeholder:placeholder a11y_label:(name()) focus_id:held
         on_key:(|key, modifiers| keys(key, modifiers))
         role:spinbutton valued:(reading()) stepped:(|direction| stepped(direction)) assigned:(|value| assigned(value))
         described:(described.get()) described_by:(described_by.get()) invalid:(invalid.get()) required:(required.get())
-        accent:(tone.get().color(telar::use_theme_tokens().ink()))
+        accent:(shared::toned(tone.as_ref()))

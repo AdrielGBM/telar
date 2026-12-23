@@ -61,7 +61,7 @@ element group
                       matrix 1,0,0,1,16,4
                         clip 0,0 150x32
                           text 0,8 150x16.8 "zzz" size=14 family=sans-serif weight=400 color=#ebedf5ff line-height=1.2 wrap=none
-                          rect 23.19,8 1.5x16.8 fill=#7394ffff
+                          rect 23.19,8 1.5x16.8 fill=#ebedf5ff
                         end
                       end
                     end

@@ -258,9 +258,9 @@ impl Input {
         self
     }
 
-    /// Draws the caret and the selection in what `color` reads, re-read as it changes, rather than in the text's own color: a field marked in its tone.
-    pub fn accent(mut self, color: impl Fn() -> renderer_core::Color + 'static) -> Self {
-        self.editor.accent = Some(Box::new(color));
+    /// Draws the caret and the selection in what `color` reads, re-read as it changes: a field marked in its tone. While it reads `None`, as it does unless this is called, the caret takes the text's own color and the selection the theme's [`selection`](theme_core::ThemeTokens::selection) band, as static text's is.
+    pub fn accent(mut self, color: impl Fn() -> Option<renderer_core::Color> + 'static) -> Self {
+        self.editor.accent = Box::new(color);
         self
     }
 
