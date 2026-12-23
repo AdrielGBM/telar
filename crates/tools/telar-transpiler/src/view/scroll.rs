@@ -26,7 +26,11 @@ impl ViewGen<'_> {
             true => ".fade_edges()",
             false => "",
         };
-        let tail = format!("{arrival}{fade}{}", snap_calls(el));
+        let tail = format!(
+            "{arrival}{fade}{}{}",
+            snap_calls(el),
+            place_calls(el, self.theme_access)
+        );
         let bind = viewport.as_deref().unwrap_or("_");
         let build = |content: &str| match (&keep, &viewport) {
             (Some(key), _) => format!(
@@ -168,4 +172,51 @@ fn snap_calls(el: &Element) -> String {
         written("snapped", "snapped"),
         written("snap_count", "snap_count")
     )
+}
+
+/// What a scroll's `follow_end`, `following:`, `open_at:` and `in_view:` chain onto it: following the end of its content, the signal that reads and asks for it, where it opens and the signal that reads which anchors it shows. `following:` on a scroll that does not follow its end is refused where it is written.
+fn place_calls(el: &Element, theme: crate::theme_access::ThemeAccess) -> String {
+    let find = |key: &str| el.attributes.iter().find(|attr| attr.key == key);
+    let follows = find("follow_end").is_some();
+    let mut calls = String::new();
+    if follows {
+        calls.push_str(".follow_end()");
+    }
+    if let Some(attr) = find("following") {
+        let call = match (
+            follows,
+            super::signals::written_handle("following", attr.value.text()),
+        ) {
+            (false, _) => format!(
+                ".following(compile_error!({:?}))",
+                "`following` says whether a scroll follows the end of its content, and this one does not: give it `follow_end`"
+            ),
+            (true, Ok(target)) => format!(".following({target}.clone())"),
+            (true, Err(message)) => format!(".following(compile_error!({message:?}))"),
+        };
+        calls.push_str(&call);
+    }
+    if let Some(attr) = find("open_at") {
+        let call = match crate::style::keyword_or_expression(
+            "open_at",
+            attr.value.text(),
+            crate::registry::OPEN_AT_VALUES,
+            theme,
+        ) {
+            Ok(crate::style::Spelled::Keyword(at)) => format!(".open_at({at})"),
+            Ok(crate::style::Spelled::Expression(at)) => {
+                format!(".open_at(::telar::OpenAt::from(::telar::untrack(|| {at})))")
+            }
+            Err(message) => format!(".open_at(compile_error!({message:?}))"),
+        };
+        calls.push_str(&call);
+    }
+    if let Some(attr) = find("in_view") {
+        let call = match super::signals::written_handle("in_view", attr.value.text()) {
+            Ok(target) => format!(".in_view({target}.clone())"),
+            Err(message) => format!(".in_view(compile_error!({message:?}))"),
+        };
+        calls.push_str(&call);
+    }
+    calls
 }

@@ -615,6 +615,8 @@ pub(crate) struct ScrollCore {
     lane_hovered: bool,
     /// The direction the area is read in, which decides the side its vertical bar runs along and where its content starts across.
     direction: Rc<dyn Fn() -> Direction>,
+    /// Where the view stays while the content changes, which a hand on the view holds where it is.
+    place: Rc<crate::scroll_place::ScrollPlace>,
 }
 
 /// The offset a scroll area is asking a surface that holds its content for. See [`ScrollCore::commanded`].
@@ -652,11 +654,11 @@ impl ScrollCore {
     fn with_offsets(
         content_rect_signal: RwSignal<Rect>,
         content: Box<dyn LayoutItem>,
-        scroll_x: RwSignal<f32>,
-        scroll_y: RwSignal<f32>,
+        (scroll_x, scroll_y): (RwSignal<f32>, RwSignal<f32>),
         commanded: Commanded,
         direction: Rc<dyn Fn() -> Direction>,
         snap: Rc<crate::scroll_snap::ScrollSnap>,
+        place: Rc<crate::scroll_place::ScrollPlace>,
     ) -> Self {
         let content = Rc::new(RefCell::new(content));
         let content_segment = mount_item_segment(Rc::clone(&content));
@@ -688,6 +690,7 @@ impl ScrollCore {
             bars,
             lane_hovered: false,
             direction,
+            place,
         }
     }
 
@@ -1025,6 +1028,7 @@ impl ScrollCore {
         match event {
             // A press on a scrollbar is the bar's, not the content's: a button under the thumb must not take the click that grabbed it.
             Event::PointerPressed { x, y, .. } if self.grab_bar(viewport, *x as f32, *y as f32) => {
+                self.place.hold(true);
                 return EventResult::Handled;
             }
             Event::PointerMoved { x, y, .. } if self.bar_drag.is_some() => {
@@ -1033,6 +1037,7 @@ impl ScrollCore {
             }
             Event::PointerReleased { .. } if self.bar_drag.is_some() => {
                 self.bar_drag = None;
+                self.place.hold(false);
                 self.bars.hold(self.lane_hovered);
                 if self.snap.gestures_on().is_some() {
                     self.snap.rest_after(0.0);
@@ -1040,8 +1045,9 @@ impl ScrollCore {
                 return EventResult::Handled;
             }
             // A new press starts a fresh tap candidate; forget the prior gesture's accumulated scroll.
-            Event::PointerPressed { .. } => {
+            Event::PointerPressed { x, y, .. } => {
                 self.press_active = true;
+                self.place.hold(viewport.contains(*x as f32, *y as f32));
                 self.gesture_scroll = 0.0;
                 self.tap_canceled = false;
                 // A hand on the screen stops whatever was still moving, and stops it where it stands.
@@ -1052,6 +1058,7 @@ impl ScrollCore {
             // A drag that ends while still moving does not stop where it was let go of.
             Event::PointerReleased { .. } => {
                 self.press_active = false;
+                self.place.hold(false);
                 self.snap.let_go();
                 self.launch_fling(viewport);
             }
@@ -1103,11 +1110,11 @@ impl ScrollArea {
             core: ScrollCore::with_offsets(
                 content_rect_signal,
                 content,
-                offsets.0,
-                offsets.1,
+                offsets,
                 commanded,
                 Rc::new(crate::context::use_direction),
                 snap,
+                Rc::new(crate::scroll_place::ScrollPlace::new(true)),
             ),
         }
     }
@@ -1139,9 +1146,43 @@ pub struct ScrollViewport {
     /// The content's rect, known once the builder has returned it.
     content: Rc<std::cell::Cell<Option<ReadSignal<Rect>>>>,
     snap: Rc<crate::scroll_snap::ScrollSnap>,
+    place: Rc<crate::scroll_place::ScrollPlace>,
 }
 
 impl ScrollViewport {
+    pub(crate) fn place(&self) -> &crate::scroll_place::ScrollPlace {
+        &self.place
+    }
+
+    /// Whether the signals this viewport reads and writes are still there: not once the owner that made the scroll is disposed.
+    fn is_alive(&self) -> bool {
+        self.set_x.is_alive() && self.set_y.is_alive() && self.rect.is_alive()
+    }
+
+    /// Asks for the offset `(x, y)` as it stands, already within the content.
+    pub(crate) fn command(&self, x: f32, y: f32) {
+        command_offset(self.set_x, self.set_y, &self.commanded, x, y);
+    }
+
+    /// Whether the view comes to rest at snap points, which keep the item it rests at in view by themselves.
+    pub(crate) fn snaps(&self) -> bool {
+        self.snap.snap().is_some()
+    }
+
+    /// Scrolls to the end of the content down the view, leaving the view where it is across. A scroll that [follows its end](LayoutScrollArea::follow_end) takes it up again there. Asked before the scroll is laid out, the view opens at the end.
+    pub fn scroll_to_end(&self) {
+        let Some((_, down)) = self.placed_travels().filter(|_| self.place.opened()) else {
+            self.place.open_at_end();
+            return;
+        };
+        self.scroll_to(self.set_x.peek(), down.end());
+    }
+
+    /// Whether the view is following the end of its content, read reactively: `true` while it is at the end of a scroll that [follows it](LayoutScrollArea::follow_end), so content that grows stays in view; `false` once the reader or the app has moved it away, and on a scroll that does not follow its end.
+    pub fn following(&self) -> bool {
+        self.place.following().get()
+    }
+
     /// The live scroll offset `(x, y)` in content-local px.
     pub fn offset(&self) -> (ReadSignal<f32>, ReadSignal<f32>) {
         (self.offset_x, self.offset_y)
@@ -1255,6 +1296,14 @@ impl ScrollViewport {
         let content = self.content.get()?.peek();
         let viewport = self.rect.peek();
         (content.height > 0.0 && viewport.height > 0.0)
+            .then(|| travels(viewport, content, self.peek_direction()))
+    }
+
+    /// [`peek_travels`](Self::peek_travels) once the viewport and the content are placed, an empty content too: one with no height still has the width its column stretches to, and is where a transcript starts.
+    pub(crate) fn placed_travels(&self) -> Option<(Travel, Travel)> {
+        let content = self.content.get()?.peek();
+        let viewport = self.rect.peek();
+        (viewport.height > 0.0 && (content.width > 0.0 || content.height > 0.0))
             .then(|| travels(viewport, content, self.peek_direction()))
     }
 
@@ -1406,6 +1455,8 @@ pub struct LayoutScrollArea {
     core: ScrollCore,
     // Needed because the content is placed as a root of its own, with no parent link to the viewport.
     _input: InputHandle,
+    _relayout: layout_reactive::RelayoutHook,
+    viewport: ScrollViewport,
     arrival: RwSignal<Insets>,
     declared_arrival: RwSignal<Option<ArrivalRule>>,
     follows_arrival: bool,
@@ -1445,7 +1496,7 @@ impl LayoutScrollArea {
     where
         F: FnOnce(ScrollViewport) -> Result<Box<dyn LayoutItem>, LayoutError>,
     {
-        Self::new_keeping(layout_style, (signal(0.0), signal(0.0)), build)
+        Self::assemble(layout_style, (signal(0.0), signal(0.0)), true, build)
     }
 
     /// A scroll area whose position the *surface* keeps under `key`, so it survives a rebuild of the tree.
@@ -1459,13 +1510,17 @@ impl LayoutScrollArea {
     where
         F: FnOnce(ScrollViewport) -> Result<Box<dyn LayoutItem>, LayoutError>,
     {
-        let offset = kept(key, || (signal(0.0f32), signal(0.0f32)));
-        Self::new_keeping(layout_style, offset, build)
+        let mut fresh = false;
+        let offset = kept(key, || {
+            fresh = true;
+            (signal(0.0f32), signal(0.0f32))
+        });
+        Self::assemble(layout_style, offset, fresh, build)
     }
 
     /// Like [`new_with`](Self::new_with), but against offset signals the *caller* owns — so the scroll position can outlive this widget.
     ///
-    /// For a tree that is rebuilt while its surface stays (a shell following a config edit, a view remounted under the same window): a scroll area built with fresh signals starts at the top every time, which reads as the list jumping back under the reader's hands. Hand it the same pair on every build and the view is where they left it. [`new_kept`](Self::new_kept) is this with the surface holding the pair.
+    /// For a tree that is rebuilt while its surface stays (a shell following a config edit, a view remounted under the same window): a scroll area built with fresh signals starts at the top every time, which reads as the list jumping back under the reader's hands. Hand it the same pair on every build and the view is where they left it, which is also why it does not [open](Self::open_at) anywhere else. [`new_kept`](Self::new_kept) is this with the surface holding the pair.
     pub fn new_keeping<F>(
         layout_style: LayoutStyle,
         offset: (RwSignal<f32>, RwSignal<f32>),
@@ -1474,7 +1529,21 @@ impl LayoutScrollArea {
     where
         F: FnOnce(ScrollViewport) -> Result<Box<dyn LayoutItem>, LayoutError>,
     {
+        Self::assemble(layout_style, offset, false, build)
+    }
+
+    /// The scroll over `offset`, which opens where [`open_at`](Self::open_at) tells it while `fresh`, and otherwise where the offset already is.
+    fn assemble<F>(
+        layout_style: LayoutStyle,
+        offset: (RwSignal<f32>, RwSignal<f32>),
+        fresh: bool,
+        build: F,
+    ) -> Result<Self, LayoutError>
+    where
+        F: FnOnce(ScrollViewport) -> Result<Box<dyn LayoutItem>, LayoutError>,
+    {
         let leaf = LayoutLeaf::register(layout_style)?;
+        let place = Rc::new(crate::scroll_place::ScrollPlace::new(fresh));
         let (scroll_x, scroll_y) = offset;
         let commanded = Commanded::default();
         let arrival = signal(Insets::default());
@@ -1496,6 +1565,7 @@ impl LayoutScrollArea {
             arrival,
             content: Rc::default(),
             snap: Rc::clone(&snap),
+            place: Rc::clone(&place),
         };
         let content = {
             let _scope = reactive_core::owner_scope();
@@ -1510,7 +1580,16 @@ impl LayoutScrollArea {
             track_layout(content_node).expect("content node not registered in ctx");
         handed.content.set(Some(content_rect_signal.read_only()));
         snap.hold_content(content_rect_signal.read_only());
-        crate::scroll_viewports::register(content_node, handed);
+        place.hold_content(content_node);
+        let relayout = {
+            let viewport = handed.clone();
+            layout_reactive::on_relayout(move || {
+                if viewport.is_alive() {
+                    crate::scroll_place::after_layout(&viewport);
+                }
+            })
+        };
+        crate::scroll_viewports::register(content_node, handed.clone());
 
         let (viewport, area) = (leaf.rect, leaf.node);
 
@@ -1585,13 +1664,15 @@ impl LayoutScrollArea {
             core: ScrollCore::with_offsets(
                 content_rect_signal,
                 content,
-                scroll_x,
-                scroll_y,
+                (scroll_x, scroll_y),
                 commanded,
                 Rc::new(move || crate::inherit::direction_at(area)),
                 snap,
+                place,
             ),
             _input: input,
+            _relayout: relayout,
+            viewport: handed,
             arrival,
             declared_arrival: signal(None),
             follows_arrival: false,
@@ -1781,6 +1862,68 @@ impl LayoutScrollArea {
     /// Fades the content toward each edge of the view past which there is more of it, so a row or a column that runs on shows that it does: from unseen at the edge to whole the theme's `scroll_fade` in, and no deeper than the content still runs past that edge, so a fade grows as the view leaves an end and is gone once it reaches one. The edges follow the reading direction, as the content does: right to left a row opens at its right end with only its left edge faded. Nothing fades while the content fits, and the bars and the keyboard's ring stay whole over it. Off by default.
     pub fn fade_edges(mut self) -> Self {
         self.core.fades = true;
+        self
+    }
+
+    /// Makes the view follow the end of its content down the view while it is at it, for a log, a terminal, a feed or a conversation: content that grows, or a view that shrinks, leaves the end in view. Anything that moves the view away from the end lets go, whether the reader moved it (the wheel, a finger, the scroll keys, the bar, a selection dragged past the edge) or the app did ([`ScrollViewport::scroll_to`], a reveal); reaching the end again, or [`ScrollViewport::scroll_to_end`], takes it up again. While a hand is on the view, a press held on it or on its bar, the view stays where the reader holds it, and catches up once let go at the end. Whether it is following is [`ScrollViewport::following`], or bound with [`following`](Self::following). Off by default.
+    pub fn follow_end(self) -> Self {
+        let viewport = self.viewport.clone();
+        viewport.place().declare_follows();
+        let offset = self.core.scroll_y;
+        effect(move || {
+            let y = offset.get();
+            reactive_core::untrack(|| {
+                if viewport.place().opened()
+                    && let Some((_, down)) = viewport.placed_travels()
+                {
+                    viewport.place().settle_following(down, y);
+                }
+            });
+        });
+        self
+    }
+
+    /// Binds whether the view follows its end to `following`: written as it takes it up and lets it go, and the view taken to the end when `true` is written there, or let go where it is when `false` is. See [`follow_end`](Self::follow_end).
+    pub fn following(self, following: impl Into<reactive_core::Binding<bool>>) -> Self {
+        let following = following.into();
+        let held = self.viewport.place().following();
+        let asked = following.clone();
+        let viewport = self.viewport.clone();
+        effect(move || {
+            let wanted = asked.get();
+            reactive_core::untrack(|| {
+                if wanted == held.peek() {
+                    return;
+                }
+                match wanted {
+                    true => {
+                        viewport.scroll_to_end();
+                        held.set(viewport.place().follows());
+                    }
+                    false => held.set(false),
+                }
+            });
+        });
+        effect(move || {
+            let now = held.get();
+            reactive_core::untrack(|| following.set_if_changed(now));
+        });
+        self
+    }
+
+    /// Where the view opens, the first time its content is laid out: at the start, at the end, or with the place an `anchor:` names at its top. A scroll reopened at a place it [kept](Self::new_kept) opens where the reader left it instead. See [`OpenAt`](crate::OpenAt).
+    pub fn open_at(self, at: crate::OpenAt) -> Self {
+        self.viewport.place().open_at(at);
+        self
+    }
+
+    /// Keeps `shown` at the anchors whose boxes show in the view, in the order a reader comes to them. See [`ScrollViewport::anchors_in_view`].
+    pub fn in_view(self, shown: RwSignal<Vec<Arc<str>>>) -> Self {
+        let viewport = self.viewport.clone();
+        effect(move || {
+            let now = viewport.anchors_in_view();
+            reactive_core::untrack(|| shown.set_if_changed(now));
+        });
         self
     }
 
@@ -2108,3 +2251,7 @@ mod snap_tests;
 #[cfg(test)]
 #[path = "scroll_area.fade.test.rs"]
 mod fade_tests;
+
+#[cfg(test)]
+#[path = "scroll_area.place.test.rs"]
+mod place_tests;

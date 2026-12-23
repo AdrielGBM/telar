@@ -17,7 +17,7 @@ viewport.scroll_to(0.0, 480.0);
 
 `ScrollPage::new(content)` is the same without the builder. The page's `ScrollViewport` is what nested code
 reads for sticky boxes (see [docs/sticky.md](sticky.md)), and `reveal`, `reveal_at_start`,
-`reveal_at_center`, `scroll_to_top` and `scroll_to` move it on every target.
+`reveal_at_center`, `scroll_to_top`, `scroll_to_end` and `scroll_to` move it on every target.
 
 ## Right to left
 
@@ -197,6 +197,73 @@ In a view: `scroll fade_edges`.
   bar and the ring; it follows the offset the page hears with `BoxScrolled`, one frame after the browser
   moved it. A terminal has no alpha to fade by and draws the content whole.
 
+## Keeping the place
+
+Every scroll, the page included, keeps the reader's place while its content changes above it: rows of
+history loaded above, an image taking its size, a block growing or folding. Once a layout pass has
+published, the box at the top of the view stays where it was on screen, and the offset moves by however far
+the content moved under it. That box is the first one, in the order the content holds them, whose top edge
+is in the view, looked for inside a box that runs across the top edge before going on past it; hidden,
+sticky and empty boxes are passed over. Nothing is kept while:
+
+- **The view is at the start.** A page read from the top shows its new top, so a notice that arrives above
+  is seen.
+- **The view moved.** A scroll the reader or the app made in the same frame is where the view was meant to
+  go, and the box at the top is chosen again from there.
+- **The view follows its end** (below), or **comes to rest at snap points**, which keep their own item.
+
+## Following the end
+
+A scroll can follow the end of its content down the view, for a log, a terminal, a feed or a conversation:
+
+```rust
+let area = LayoutScrollArea::new_with(style, content)?
+    .follow_end()               // while at the end, content that grows stays in view
+    .following(live)            // whether it follows, both ways
+    .open_at(OpenAt::End);      // and it opens there
+viewport.scroll_to_end();       // or asked for from the viewport
+```
+
+In a view: `scroll follow_end following:live open_at:end`.
+
+- **While at the end.** Content that grows, or a view that shrinks (a keyboard coming up), leaves the end
+  in view. Content that fits is at its end, so a transcript that starts empty follows its first rows past
+  the bottom edge.
+- **Letting go.** Anything that moves the view away from the end lets go: the wheel, a finger, the scroll
+  keys, the bar, a selection dragged past the edge, and a jump the app asks for (`scroll_to`, a reveal, an
+  anchor followed). Content that arrives afterwards leaves the view where it is, and the place is kept as
+  above.
+- **Taking it up again.** Reaching the end again, by any of the same ways, takes it up again, and so do
+  `scroll_to_end()` and writing `true` into the signal bound with `following` (a button to the latest line).
+  Writing `false` lets go where the view is. Within the pixel of slack the rest of the scroll ignores, the
+  view is at the end.
+- **A hand on the view.** While a press is held on the view or its bar, content that arrives does not move
+  what the reader is holding, selecting or about to press. Let go at the end, the view catches up.
+- **Reading it.** `ScrollViewport::following()` is whether it follows, reactively.
+
+## Opening at a place
+
+`open_at` says where the view opens, once, the first time its content is laid out: `OpenAt::Start` (the
+default), `OpenAt::End`, or `OpenAt::Anchor(name)` (`OpenAt::from("turn-12")`), the place an `anchor:`
+names at the top of the view, below the arrival margin, as a link to it leaves it: the last turn of a
+conversation. When what runs from that place to the end fits in the view, it opens at the end instead; when
+no place in the scroll has the name, at the start. A scroll that opens at its end and follows it is
+following from the start. In a view: `open_at:start`, `open_at:end`, or an expression naming the anchor,
+`open_at:(last_turn())`, read once.
+
+A scroll reopened at a place it kept (`keep:`, `new_kept`, or offsets the caller hands `new_keeping`) opens
+where the reader left it instead. `scroll_to_end()` asked before the scroll is laid out opens it at the end
+either way.
+
+## What is in view
+
+`ScrollViewport::anchors_in_view()` is the anchors whose boxes show in the view, read reactively: the names
+`anchor:` gave them, in the order a reader comes to them, down the view and along each line in the direction
+it reads. The view is the part the arrival margin leaves, since what a bar is drawn over is not seen; a box
+shows while any of it is there, and a place inside a scroll nested in this one shows only where that scroll
+shows it. It costs nothing until something reads it, and whoever reads it runs again as the view scrolls and
+as places come, go and move. In a view, `in_view:seen` writes it into a signal.
+
 ## Targets
 
 | Target | The primary scroll is |
@@ -228,6 +295,11 @@ In a view: `scroll fade_edges`.
   there if replacing the host's earlier content moved it.
 - **Nesting.** Only a primary scroll at the top level of the frame, and only the first one, takes the
   document. Anywhere else it scrolls itself like any `LayoutScrollArea`, without a bar of Telar's.
+- **Keeping the place and following the end.** The browser scrolls, and the page hears where it went with
+  `BoxScrolled`, so a reader scrolling away from the end lets go there as everywhere else. Where the view
+  has to move because the content changed, the page asks the document for the offset, as it does for
+  `scroll_to`, and the same for a scroll inside the page. The browser's own scroll anchoring is off for every
+  box of Telar's (`overflow-anchor: none`), so one change never moves the view twice.
 - **Page position.** The document's offset is used as is, which assumes the host starts at the top of the
   document, as it does in the built-in page. Content above the host shifts what the app thinks is visible by
   that much; hit-testing stays correct.

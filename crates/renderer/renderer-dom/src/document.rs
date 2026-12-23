@@ -62,6 +62,8 @@ pub(crate) const SPOKEN_ATTRIBUTE: &str = "data-telar-spoken";
 ///
 /// The scrollbars go too, and not for looks: a native one takes width out of the box it is in, which layout never reserved, so the box would be narrower than every rect hit-testing reads, with a horizontal scrollbar underneath for what no longer fits. The scrolling stays the browser's; only the bar is Telar's, as it is on every other target.
 ///
+/// The browser's scroll anchoring goes from every box: Telar keeps the place a scroll's reader is at as the content changes, from its own layout, on every target, and a browser picking an anchor of its own would move the view a second time for the same change.
+///
 /// The outline goes only where Telar draws a ring of its own: a focusable box (`data-telar-focus`). Whatever else the browser walks Tab through — a link inside a paragraph, a scroll area Firefox makes focusable — keeps the browser's ring, since nothing else would show where the keyboard is.
 ///
 /// Forced colors recolor what the browser can, and a `box-shadow` or a background color is not that. Telar's frames are `outline` and `border`, so they survive, and the sheet says what each becomes: a frame is `CanvasText`; a box that says it is pressed, checked or selected is a `Highlight` fill with `HighlightText` over it, since the fill that said so is gone; a frame that marks where the keyboard is (see [`paint::RING_PROPERTY`]) is `Highlight`, in both bands and whether or not the box holds focus, since a list draws its cursor on a row that never does. Color content, a picture or a box that says so, keeps its colors: the element carries `forced-color-adjust:none`, which its descendants inherit, and nothing else does.
@@ -74,7 +76,7 @@ pub(crate) const SPOKEN_ATTRIBUTE: &str = "data-telar-spoken";
 pub(crate) const RESET: &str = "[data-telar]{font:400 16px sans-serif;color-scheme:light dark;color:CanvasText}\
 [data-telar] *{margin:0;border:0;padding:0;background:none;font:inherit;color:inherit;\
 text-align:inherit;text-decoration:none;box-sizing:border-box;appearance:none;scrollbar-width:none;\
--webkit-appearance:none;outline:none}\
+-webkit-appearance:none;outline:none;overflow-anchor:none}\
 @property --telar-ring{syntax:\"*\";inherits:false}\
 [data-telar] :focus-visible:not([data-telar-focus]){outline:revert}\
 @media (forced-colors:active){\

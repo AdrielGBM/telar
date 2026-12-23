@@ -320,3 +320,13 @@ fn a_linear_fill_with_no_length_is_its_last_stop() {
     assert!(!css.contains("gradient"), "{css}");
     assert!(!css.contains(&color(Color::RED)), "{css}");
 }
+
+/// Telar keeps the place a scroll's reader is at from its own layout, so a browser anchoring the scroll by a box of its choosing would move it twice for one change.
+#[test]
+fn the_browser_anchors_no_scroll_by_a_box_of_telar_s() {
+    let every_box = RESET
+        .find("[data-telar] *{")
+        .map(|start| &RESET[start..start + RESET[start..].find('}').expect("the rule ends")])
+        .expect("the sheet resets every box");
+    assert!(every_box.contains("overflow-anchor:none"), "{every_box}");
+}

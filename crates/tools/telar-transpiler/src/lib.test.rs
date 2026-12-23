@@ -341,6 +341,56 @@ fn a_scroll_refuses_snapping_it_cannot_do() {
     );
 }
 
+/// `follow_end`, `following:`, `open_at:` and `in_view:` tell the scroll to follow its end, hand it the signal that reads and asks for that, say where it opens and hand it the signal that reads which anchors it shows; a scroll that names none is emitted as before.
+#[test]
+fn a_scroll_follows_its_end_opens_where_it_is_told_and_says_what_it_shows() {
+    let emitted = |source: &str| {
+        transpile_source(source, "demo", None, None)
+            .unwrap()
+            .rust_code
+    };
+    let plain = emitted("[view]\nscroll\n    text \"x\"\n");
+    for call in [".follow_end()", ".following(", ".open_at(", ".in_view("] {
+        assert!(!plain.contains(call), "{plain}");
+    }
+
+    let log = emitted(
+        "[view]\nscroll follow_end following:live open_at:end in_view:seen\n    text \"x\"\n",
+    );
+    assert!(
+        log.contains(
+            ".follow_end().following(live.clone()).open_at(::telar::OpenAt::End).in_view(seen.clone())"
+        ),
+        "{log}"
+    );
+
+    let turn = emitted("[view]\nscroll open_at:(last_turn())\n    text \"x\"\n");
+    assert!(
+        turn.contains(".open_at(::telar::OpenAt::from(::telar::untrack(|| last_turn())))"),
+        "{turn}"
+    );
+}
+
+/// `following:` needs a scroll that follows its end, it and `in_view:` take the signal bare, and `open_at:` takes `start`, `end` or an expression: each is refused where it is written.
+#[test]
+fn a_scroll_refuses_following_it_cannot_do() {
+    let emitted = |source: &str| {
+        transpile_source(source, "demo", None, None)
+            .unwrap()
+            .rust_code
+    };
+    let unfollowed = emitted("[view]\nscroll following:live\n    text \"x\"\n");
+    assert!(
+        unfollowed.contains("compile_error!(\"`following` says whether a scroll follows"),
+        "{unfollowed}"
+    );
+    let read = emitted("[view]\nscroll follow_end following:$live in_view:$seen\n    text \"x\"\n");
+    assert!(read.contains(".following(compile_error!("), "{read}");
+    assert!(read.contains(".in_view(compile_error!("), "{read}");
+    let unknown = emitted("[view]\nscroll open_at:middle\n    text \"x\"\n");
+    assert!(unknown.contains(".open_at(compile_error!("), "{unknown}");
+}
+
 /// A bare name is the author's own binding, whatever a theme happens to call a field of its own — a theme used to make every bare lowercase name a candidate token, so a `let` three lines above was unreachable from the view and a binding named after a real token read the theme instead of itself.
 #[test]
 fn a_bare_name_is_the_binding_not_a_theme_token() {

@@ -170,6 +170,12 @@ const PRESENCE: AttrSpec = AttrSpec::keywords_or_expression("presence", PRESENCE
 pub const SNAP_VALUES: &[(&str, &str)] =
     &[("start", "Start"), ("center", "Center"), ("end", "End")];
 
+/// `open_at:` on a `scroll` — where its view opens, paired with the `OpenAt` it names; anything else is an expression naming an anchor.
+pub const OPEN_AT_VALUES: &[(&str, &str)] = &[
+    ("start", "::telar::OpenAt::Start"),
+    ("end", "::telar::OpenAt::End"),
+];
+
 /// `view_range:` — the stretch of a box's passage through the view, paired with the `ViewRange` variant it names.
 pub const VIEW_RANGE_VALUES: &[(&str, &str)] = &[
     ("cover", "Cover"),
@@ -1212,6 +1218,18 @@ pub fn tag_attr_specs(tag: &str) -> Vec<AttrSpec> {
                 ),
                 AttrSpec::free("snap_count").doc(
                     "Writes how many snap points the view has into a signal of `usize`, named bare: `snap_count:pages`. Items that come to rest at the same place count once, so a row whose last items fit in the view together has fewer points than items.",
+                ),
+                AttrSpec::flag("follow_end").doc(
+                    "Makes the view follow the end of its content down the view while it is at it, for a log, a terminal, a feed or a conversation: content that grows leaves the end in view. Anything that moves the view away from the end lets go, the reader's wheel, finger, keys, bar or selection as much as a jump the app asks for; reaching the end again takes it up again. While a press is held on the view, content arriving does not move it.",
+                ),
+                AttrSpec::free("following").doc(
+                    "Binds whether the view follows its end to a signal of `bool` named bare (`following:live`) or any `Binding<bool>`: written as it takes it up and lets it go, and the view taken to the end when `true` is written there, as a button to the latest line does. Needs `follow_end`.",
+                ),
+                AttrSpec::keywords_or_expression("open_at", OPEN_AT_VALUES).doc(
+                    "Where the view opens, the first time its content is laid out: `start` (the default), `end`, or an expression naming the anchor to open with at the top of the view, `open_at:(last_turn())`, at the end when what runs from it to the end fits in the view. Read once. A scroll reopened at a place `keep:` kept opens where the reader left it instead.",
+                ),
+                AttrSpec::free("in_view").doc(
+                    "Writes the anchors whose boxes show in the view into a signal of `Vec<Arc<str>>`, named bare: `in_view:seen`, in the order a reader comes to them. The view is the part the `arrival_margin` leaves.",
                 ),
             ]);
             for spec in specs.iter_mut().filter(|spec| spec.key == A11Y_LABEL_ATTR) {

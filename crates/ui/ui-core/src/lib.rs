@@ -79,6 +79,7 @@ mod row_keys;
 mod scroll_area;
 mod scroll_fade;
 mod scroll_page;
+mod scroll_place;
 mod scroll_snap;
 mod scroll_timeline;
 mod scroll_viewports;
@@ -221,6 +222,7 @@ pub use reorder::{apply_move, insertion_index, item_lines};
 pub use roving::{GridStep, RovingAxis, RovingGroup};
 pub use scroll_area::{LayoutScrollArea, ScrollViewport, ScrollbarStyle};
 pub use scroll_page::ScrollPage;
+pub use scroll_place::OpenAt;
 pub use scroll_timeline::{
     ScrollLinked, ViewRange, range_progress, scroll_progress, scroll_progress_along,
     use_scroll_viewport,
