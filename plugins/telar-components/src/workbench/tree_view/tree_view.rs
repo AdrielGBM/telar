@@ -1308,13 +1308,9 @@ fn cell_row<K: RowKey>(
             .padding_start(shared::gap_sm(size))
             .padding_end(TreeViewTokens::current().pad_x(size))
     };
-    let action = action_cells(
-        tree,
-        &id,
-        action_box,
-        |part| tree.action.build_with_membership(row.node.clone(), part),
-        shared::focus_ring,
-    )?;
+    let action = action_cells(tree, &id, action_box, |part| {
+        tree.action.build_with_membership(row.node.clone(), part)
+    })?;
     let mut cells = guides(tree, row)?;
     cells.extend([box_item(node), action]);
     let places = tree.state.places().clone();

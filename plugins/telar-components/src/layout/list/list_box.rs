@@ -834,14 +834,9 @@ impl<K: RowKey> Options<K> {
                     .padding_start(shared::gap_md(size))
                     .padding_end(ListTokens::current().pad_x(size))
             };
-            let tone = self.tone.clone();
-            cells.push(action_cells(
-                self,
-                &id,
-                action_box,
-                |part| TriggerMember::slot(&action).build_with_membership(part),
-                move || cursor_ring(&tone),
-            )?);
+            cells.push(action_cells(self, &id, action_box, |part| {
+                TriggerMember::slot(&action).build_with_membership(part)
+            })?);
         }
         let places = self.state.places().clone();
         let row_box = move || {

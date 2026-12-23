@@ -287,23 +287,25 @@ link its owner presents: no Tab stop of its own, walked to with the owner's keys
 followed when it is activated, as a link that is its own Tab stop is on Enter; from Rust, `presented` and `to`
 make it in either order. An owner must press the row under its cursor through that same activation, Enter as
 `focus::perform(id, AccessAction::Activate)`, and let Space press it only where `focus::keeps(id, ConsumedKeys::SPACE)`,
-so a row that is a link is followed on Enter alone, as an `ItemCursor` does. The owner draws its cursor on the row it reached with `keyboard_cursor:`, an
-`Option<FocusRing>` re-read when what it reads changes (`StyledContainer::keyboard_cursor`), and learns the row's
+so a row that is a link is followed on Enter alone, as an `ItemCursor` does. The owner draws its cursor on a row it reached with `keyboard_cursor:`, an
+`Option<FocusRing>` re-read when what it reads changes (`StyledContainer::keyboard_cursor`); on a control it reached, it
+shows the cursor through `focus::show_cursor_on(held, shown)`, and the control wears it as its own focus ring, in its own
+shape, as an `ItemCursor` does for its items and a grid for the controls in a row's cells. It learns the row's
 id with `focus_id:`, which writes the `Option<FocusId>` the box holds focus by into a signal each time the box is
 built and withdraws it with the box, as `focus_id:` on an `input` does; a box built again, as a tooltip builds
 what it wraps, writes its new id. `reached_by:` without a `role:`, and `focus_id:` on a box that never takes
 focus (no role a person operates, no `reached_by:`, `to:` or `focus_style`), are build errors.
 
 ```text
-box role:button reached_by:(props.reach.clone()) keyboard_cursor:(at_cursor().then(focus_ring)) focus_id:held on_press:(props.on_press.clone())
+box role:button reached_by:(props.reach.clone()) focus_id:held on_press:(props.on_press.clone())
     icon name:"lucide:bold"
 ```
 
 The owner of items that join it as members, rather than rows declared to a list, is an `ItemCursor`: `walks:`
 on a `box`, `row` or `col` makes the box the one stop, under the `role:` it is written with, and gives the cursor
 its keys, its active descendant and its presses as above; the items join with `member_of:` on the children
-that build them and claim their place through the cursor (`ItemCursor::claim`, `reach`, `select`,
-`shows_cursor_at`), as every `button` does on its own. A `separator` written among them runs across the way
+that build them and claim their place through the cursor (`ItemCursor::claim`, `reach` and
+`select`), as every `button` does on its own, the cursor then drawn as the item's own focus ring. A `separator` written among them runs across the way
 they run.
 
 ```text

@@ -5,9 +5,8 @@ use std::collections::HashMap;
 use std::rc::Rc;
 
 use telar::{
-    AlignItems, ChordModifiers, ConsumedKeys, Container, FocusRing, Key, LayoutError, LayoutItem,
-    LayoutStyle, Membership, NamedKey, NodeId, RectStyle, RwSignal, StyledContainer, box_item,
-    effect,
+    AlignItems, ChordModifiers, ConsumedKeys, Container, Key, LayoutError, LayoutItem, LayoutStyle,
+    Membership, NamedKey, NodeId, RectStyle, RwSignal, StyledContainer, box_item, effect,
     focus::{self, AccessAction, FocusId, ReachedBy, Role},
     on_cleanup, signal, untrack,
 };
@@ -384,7 +383,7 @@ enum Held {
     Kept,
 }
 
-/// The cells at the end of the row `row` of `rows`: what `build` makes of the caller's action as members of the grid ([`ActionCellContext`]), each thing it builds a cell of its own laid out in a box `shape` says, the cursor resting on each cell holding a control in the order drawn, `ring` drawn round the cell while it does.
+/// The cells at the end of the row `row` of `rows`: what `build` makes of the caller's action as members of the grid ([`ActionCellContext`]), each thing it builds a cell of its own laid out in a box `shape` says, the cursor resting on each cell holding a control in the order drawn, which the control the cell presses or would enter draws as its own focus ring while it does.
 ///
 /// A cell holding a control that joined the grid is pressed from its keyboard: the cursor rests on that control, as a reader hears it by its own role and name, the cell named by it, and a press anywhere on the cell presses the control. A cell holding controls that keep the keyboard of their own, a field, a slider, a select, is entered: the cursor points a reader at the control the keyboard would enter at, Enter and F2 hand it the keyboard, as a press on the cell does, Escape hands it back to the grid with the cursor on the cell, and the cell's controls are no Tab stops while the keyboard is outside it.
 ///
@@ -394,7 +393,6 @@ pub(crate) fn action_cells<E: Entry + 'static, H: CellRows<E>>(
     row: &E::Key,
     shape: impl Fn() -> LayoutStyle + 'static,
     build: impl FnOnce(ActionCellContext) -> Result<Vec<Box<dyn LayoutItem>>, LayoutError>,
-    ring: impl Fn() -> FocusRing + Clone + 'static,
 ) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let host = Rc::new(RowActions {
         rows: Rc::clone(rows),
@@ -428,7 +426,7 @@ pub(crate) fn action_cells<E: Entry + 'static, H: CellRows<E>>(
                     entered: None,
                 });
                 nodes.push(cell.layout_node());
-                pressed_cell(rows, host.stop(at), control, cell, ring.clone())
+                pressed_cell(rows, host.stop(at), control, cell)
             }
             Held::Kept => {
                 let control = signal(None);
@@ -437,7 +435,7 @@ pub(crate) fn action_cells<E: Entry + 'static, H: CellRows<E>>(
                     entered: Some(cell.layout_node()),
                 });
                 nodes.push(cell.layout_node());
-                entered_cell(rows, host.stop(at), control, cell, ring.clone())
+                entered_cell(rows, host.stop(at), control, cell)
             }
         };
         cells.push(box_item(cell));
@@ -479,13 +477,12 @@ fn held_by(
     }
 }
 
-/// `cell` as the cell `stop` of the control whose focus id `held` holds: the control the cursor resting there points a reader at, followed to a new id when it is built again, with `ring` drawn round the cell while the cursor shows there and a press anywhere on it pressing the control.
+/// `cell` as the cell `stop` of the control whose focus id `held` holds: the control the cursor resting there points a reader at and draws as its own focus ring, followed to a new id when it is built again, a press anywhere on the cell pressing the control.
 fn pressed_cell<E: Entry + 'static, H: CellRows<E>>(
     rows: &Rc<H>,
     stop: RowCell<E::Key>,
     held: RwSignal<Option<FocusId>>,
     cell: StyledContainer,
-    ring: impl Fn() -> FocusRing + 'static,
 ) -> StyledContainer {
     let built = rows.cells().built();
     let tracked = stop.clone();
@@ -494,24 +491,20 @@ fn pressed_cell<E: Entry + 'static, H: CellRows<E>>(
             built.track(tracked.clone(), control);
         }
     });
-    let cursor = {
-        let rows = Rc::clone(rows);
-        move || rows.cells().shows_cursor(&stop).then(&ring)
-    };
-    cell.keyboard_cursor(cursor).on_press(move || {
+    cursor_drawn_by(rows, stop, held);
+    cell.on_press(move || {
         if let Some(control) = held.peek() {
             focus::perform(control, AccessAction::Activate);
         }
     })
 }
 
-/// `cell` as the cell `stop` entered to work the controls inside it ([`StyledContainer::entered`]): the control the keyboard would enter it at, which `entry` follows, is what the cursor resting there points a reader at; `ring` is drawn round the cell while the cursor shows there, a press on the cell that no control inside takes hands that control the keyboard, the keyboard arriving inside by any way puts the cursor on the cell, and leaving hands the keyboard back to the grid with the cursor there.
+/// `cell` as the cell `stop` entered to work the controls inside it ([`StyledContainer::entered`]): the control the keyboard would enter it at, which `entry` follows, is what the cursor resting there points a reader at and draws as its own focus ring; a press on the cell that no control inside takes hands that control the keyboard, the keyboard arriving inside by any way puts the cursor on the cell, and leaving hands the keyboard back to the grid with the cursor there.
 fn entered_cell<E: Entry + 'static, H: CellRows<E>>(
     rows: &Rc<H>,
     stop: RowCell<E::Key>,
     entry: RwSignal<Option<FocusId>>,
     cell: StyledContainer,
-    ring: impl Fn() -> FocusRing + 'static,
 ) -> StyledContainer {
     let node = cell.layout_node();
     let built = rows.cells().built();
@@ -539,13 +532,18 @@ fn entered_cell<E: Entry + 'static, H: CellRows<E>>(
         let (rows, stop) = (Rc::clone(rows), stop.clone());
         move || rows.cells().reach(&stop)
     };
-    let cursor = {
-        let rows = Rc::clone(rows);
-        move || rows.cells().shows_cursor(&stop).then(&ring)
-    };
-    cell.keyboard_cursor(cursor)
-        .entered(leave)
-        .on_press(move || {
-            focus::enter(node);
-        })
+    cursor_drawn_by(rows, stop, entry);
+    cell.entered(leave).on_press(move || {
+        focus::enter(node);
+    })
+}
+
+/// Shows the grid's cursor on the control `control` holds while it rests on `stop` and shows, which that control draws as its own focus ring.
+fn cursor_drawn_by<E: Entry + 'static, H: CellRows<E>>(
+    rows: &Rc<H>,
+    stop: RowCell<E::Key>,
+    control: RwSignal<Option<FocusId>>,
+) {
+    let rows = Rc::clone(rows);
+    focus::show_cursor_on(control, move || rows.cells().shows_cursor(&stop));
 }

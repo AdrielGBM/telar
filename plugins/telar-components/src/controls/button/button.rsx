@@ -130,13 +130,6 @@ let reach = item
     .clone()
     .map(|(toolbar, member)| ReachedBy::from(move || toolbar.reach(member)))
     .or_else(|| PartMember::find().reached_by(held));
-let at_cursor = {
-    let item = item.clone();
-    move || {
-        item.as_ref()
-            .is_some_and(|(toolbar, member)| toolbar.shows_cursor_at(*member))
-    }
-};
 let form = props.submit.then(use_membership::<FormContext>).flatten();
 let press = {
     let (loading, on_press, on_toggle, toggle, opener, form) = (
@@ -214,7 +207,7 @@ tooltip text:hint shortcut:props.shortcut names_trigger size:size side:hint_side
             color:(if unavailable() { shared::muted() } else { look.ink($text.ink) })
             disabled_style(fill:(look.disabled_fill()) stroke:(look.disabled_frame()))
             role:button disabled:(unavailable()) busy:$props.loading toggled:toggle surface:(props.style.clone())
-            reached_by:reach keyboard_cursor:((at_cursor() && !unavailable()).then(shared::focus_ring))
+            reached_by:reach
             keyboard_shortcut:(chord.clone()) focus_id:held a11y_label:(shared::link_name($props.label, leaves()))
             to:props.to on_key:answer consumes_keys:(kept()) on_press:press
         if $props.loading

@@ -15,7 +15,7 @@ use platform_core::{
 use reactive_core::{RwSignal, effect, signal};
 use renderer_core::Focusable;
 use rustc_hash::{FxHashMap, FxHashSet};
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 
 use crate::roster::Roster;
 use ui_tree::EventResult;
@@ -241,6 +241,9 @@ struct FocusState {
     overlays: Vec<ScopeId>,
     // Whether each control asked about holds focus, as a signal of its own with the owner it lives in. See [`is_focused`].
     holding: FxHashMap<FocusId, (reactive_core::OwnerId, RwSignal<bool>)>,
+    // The control the keyboard's cursor is shown on, and per control asked about a signal saying whether it is that one, with the owner it lives in. See [`show_cursor_on`].
+    cursor_on: Option<FocusId>,
+    cursor_marks: FxHashMap<FocusId, (reactive_core::OwnerId, RwSignal<bool>)>,
     // A generation per control whose node was tracked, bumped when it gains the node it registered without or leaves the order, with the owner it lives in. See [`track_node_of`].
     placed: FxHashMap<FocusId, (reactive_core::OwnerId, RwSignal<u64>)>,
     // Whether focus is at or inside each box asked about, as a signal of its own with the owner it lives in. See [`shows_focus_within`].
@@ -296,6 +299,8 @@ impl FocusState {
             traps: Vec::new(),
             overlays: Vec::new(),
             holding: FxHashMap::default(),
+            cursor_on: None,
+            cursor_marks: FxHashMap::default(),
             placed: FxHashMap::default(),
             within: FxHashMap::default(),
             inside: Vec::new(),
@@ -1265,11 +1270,90 @@ pub fn unregister(id: FocusId) {
     release(id);
     forget_holding(id);
     forget_placed(id);
+    forget_cursor_mark(id);
     if left.is_some() {
         roster_changed();
     }
     // Dropped outside the slot: a closure it holds may own a widget whose teardown reaches back into it.
     drop(left);
+}
+
+/// Shows the keyboard's cursor on the control whose focus id `control` holds while `shown` reads true, until the owner this is called under is cleaned up: the cursor of a box that keeps the keyboard itself, as a toolbar's resting on an item or a grid's on a control in a row's cell, which that control draws as its own focus ring, in its own shape ([`StyledContainer::presented`](crate::StyledContainer::presented)). It shows on one control at a time, as one holds focus.
+pub fn show_cursor_on(control: RwSignal<Option<FocusId>>, shown: impl Fn() -> bool + 'static) {
+    let on: Rc<Cell<Option<FocusId>>> = Rc::default();
+    effect({
+        let on = Rc::clone(&on);
+        move || {
+            let now = control.get().filter(|_| shown());
+            if let Some(left) = on.replace(now).filter(|left| Some(*left) != now) {
+                mark_cursor(left, false);
+            }
+            if let Some(reached) = now {
+                mark_cursor(reached, true);
+            }
+        }
+    });
+    reactive_core::on_cleanup(move || {
+        if let Some(left) = on.take() {
+            mark_cursor(left, false);
+        }
+    });
+}
+
+/// Puts the cursor on `control` when `shown`, and takes it off `control` otherwise, leaving it where it is when it shows on another.
+fn mark_cursor(control: FocusId, shown: bool) {
+    let (left, reached) = with_focus(|s| {
+        let before = s.cursor_on;
+        let after = match (shown, before) {
+            (true, _) => Some(control),
+            (false, Some(at)) if at == control => None,
+            (false, at) => at,
+        };
+        s.cursor_on = after;
+        let mark =
+            |id: Option<FocusId>| id.and_then(|id| s.cursor_marks.get(&id).map(|(_, mark)| *mark));
+        (
+            mark(before.filter(|_| before != after)),
+            mark(after.filter(|_| before != after)),
+        )
+    });
+    if let Some(mark) = left {
+        mark.set(false);
+    }
+    if let Some(mark) = reached {
+        mark.set(true);
+    }
+}
+
+/// Whether the keyboard's cursor shows on `id` ([`show_cursor_on`]), which a control draws its focus ring for as it does while it shows focus. Reactive, the caller running again only when `id` gains or loses it.
+pub fn shows_cursor(id: FocusId) -> bool {
+    if let Some((_, mark)) = with_focus_ref(|s| s.cursor_marks.get(&id).copied()) {
+        return mark.get();
+    }
+    let (registered, on) = with_focus_ref(|s| (s.order.contains(id), s.cursor_on == Some(id)));
+    if !registered {
+        return false;
+    }
+    // Owned apart from whoever asks first, which may be a view re-run and disposed long before `id` leaves.
+    let scope = reactive_core::root_scope();
+    let mark = signal(on);
+    let owner = scope.id();
+    drop(scope);
+    with_focus(|s| s.cursor_marks.insert(id, (owner, mark)));
+    mark.get()
+}
+
+/// Frees the signal saying whether the cursor shows on `id`, and takes the cursor off it, once `id` has left the order.
+fn forget_cursor_mark(id: FocusId) {
+    let mark = with_focus(|s| {
+        if s.cursor_on == Some(id) {
+            s.cursor_on = None;
+        }
+        s.cursor_marks.remove(&id)
+    });
+    if let Some((owner, _)) = mark {
+        reactive_core::dispose_owner(owner);
+    }
 }
 
 /// Frees the signal saying whether `id` holds focus, once `id` has left the order.
@@ -1295,6 +1379,7 @@ pub(crate) fn forget_nodes() {
         release(entry.id);
         forget_holding(entry.id);
         forget_placed(entry.id);
+        forget_cursor_mark(entry.id);
     }
     forget_within();
     if !entries.is_empty() {

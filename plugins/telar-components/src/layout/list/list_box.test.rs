@@ -2006,6 +2006,53 @@ fn a_control_that_keeps_the_keyboard_is_a_cell_the_grid_enters() {
     assert_eq!(mounted.pointed().as_deref(), Some("Size Fonts"));
 }
 
+impl Mounted {
+    /// Where the keyboard's ring is drawn now, and the corners of each.
+    fn rings(&self) -> Vec<(telar::Rect, telar::BorderRadius)> {
+        self.settle();
+        let band = crate::shared::focus_ring().band;
+        let mut rings = Vec::new();
+        telar::for_each_with_matrix(&self.tree.commands(), |command, matrix| {
+            if let telar::DrawCommand::Rect { rect, style, .. } = command
+                && style
+                    .border
+                    .is_some_and(|border| border.paint.solid_color() == band)
+            {
+                rings.push((telar::transform_clip_rect(matrix, *rect), style.radius));
+            }
+        });
+        rings
+    }
+}
+
+/// The cursor resting on a cell of an action is drawn by the control the cell presses or enters, as that control's own focus ring: the ring a field wears while it holds the keyboard, and round a button rather than round the cell holding it.
+#[test]
+fn the_cursor_on_an_action_cell_is_the_control_s_own_focus_ring() {
+    let mut mounted = at_the_desk();
+    mounted.key(NamedKey::ArrowRight);
+    assert_eq!(mounted.pointed().as_deref(), Some("Rename Brushes"));
+    let on_the_cell = mounted.rings();
+    mounted.key(NamedKey::Enter);
+    assert_eq!(mounted.focused().as_deref(), Some("Rename Brushes"));
+    let in_the_field = mounted.rings();
+    assert!(!in_the_field.is_empty(), "the field wears its focus ring");
+    assert_eq!(on_the_cell, in_the_field);
+
+    mounted.key(NamedKey::Escape);
+    mounted.key(NamedKey::ArrowRight);
+    assert_eq!(mounted.pointed().as_deref(), Some("Remove Brushes"));
+    mounted.settle();
+    let button = mounted.control(Role::Button, "Remove Brushes").rect;
+    let row = mounted.control(Role::Row, "Brushes").rect;
+    assert!(
+        row.height > button.height,
+        "the row stands taller than the button"
+    );
+    let cell = telar::Rect::new(button.x, row.y, button.width, row.height);
+    assert!(crate::test_support::ringed_around(&mounted.tree, button));
+    assert!(!crate::test_support::ringed_around(&mounted.tree, cell));
+}
+
 /// Inside an entered cell its controls are Tab stops in place: Tab goes on past them, out of the grid, and Shift+Tab back to the grid, whose cursor stays on the cell.
 #[test]
 fn tab_walks_out_of_an_entered_cell_and_shift_tab_comes_back_to_the_grid() {

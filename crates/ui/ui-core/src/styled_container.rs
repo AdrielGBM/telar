@@ -1161,6 +1161,8 @@ impl StyledContainer {
     /// `reach` says what drives it (see [`focus::register_presented`]): a closure, the owner's way to it, which moves the owner's cursor onto this box and is what a reader moving to the box runs; or [`ReachedBy::Control`](focus::ReachedBy::Control), for a part of the control it is built inside. A reader activating the box runs its press, and focus stays where it is.
     ///
     /// A box with a destination is presented as a link, whichever of this and [`to`](Self::to) comes first: reached through its owner, announced as a link, and followed as one when it is activated.
+    ///
+    /// It never shows focus, but it wears the theme's focus ring, or the one [`focus_style`](Self::focus_style) names, while its owner's cursor shows on it ([`focus::show_cursor_on`]), so the keyboard's place is drawn in the control's own shape.
     pub fn presented(mut self, role: focus::Role, reach: impl Into<focus::ReachedBy>) -> Self {
         let role = self.announced(role);
         self.role = Some(role.clone());
@@ -1169,6 +1171,7 @@ impl StyledContainer {
         self.registered(id);
         focus::set_activation(id, self.press.activation());
         self.focusable.presented = true;
+        self.ring_by_default();
         self
     }
 
@@ -1478,7 +1481,7 @@ impl StyledContainer {
         self
     }
 
-    /// Draws `ring` round this box while it answers one, for the cursor a list, a tree or a toolbar moves over items that do not hold focus themselves: the row the arrows reached.
+    /// Draws `ring` round this box while it answers one, for the cursor a list or a tree moves over rows that do not hold focus themselves: the row the arrows reached. A control the cursor rests on draws it itself, as its own focus ring ([`focus::show_cursor_on`]).
     ///
     /// Drawn exactly as a focused control's ring is, so the keyboard's place never looks like two different things. While the box itself shows focus, its focus ring is drawn instead.
     pub fn keyboard_cursor(mut self, ring: impl Fn() -> Option<FocusRing> + 'static) -> Self {
@@ -2107,7 +2110,7 @@ impl StyledContainer {
         let shows_focus = [self.focusable.id, framed]
             .into_iter()
             .flatten()
-            .any(focus::is_focus_visible);
+            .any(|id| focus::is_focus_visible(id) || focus::shows_cursor(id));
         let joins = crate::joined::joins_of(self.node);
         let base = joins.shape(match &self.loading {
             Some(loading) => loading.box_style(style(r), r, self.node),

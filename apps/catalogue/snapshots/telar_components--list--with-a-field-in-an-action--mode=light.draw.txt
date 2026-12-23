@@ -90,10 +90,9 @@ element group
                         end
                         element group
                           element gridcell
-                            rect 172,72 140x36 border=2 border-color=#171a2eff
-                            rect 174,74 136x32 border=1 border-color=#ffffffff
                             element group
-                              rect 172,78 140x24 fill=#f5f7fcff border=1 border-color=#7e8398ff radius=10
+                              rect 172,78 140x24 fill=#f5f7fcff border=2 border-color=#171a2eff radius=10
+                              rect 174,80 136x20 border=1 border-color=#ffffffff radius=8
                               element group
                                 element textbox
                                   matrix 1,0,0,1,181,78

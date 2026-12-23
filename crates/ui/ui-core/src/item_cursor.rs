@@ -61,23 +61,26 @@ impl ItemCursor {
         self.0.axis
     }
 
-    /// Makes the item being built the control whose focus id is written into `focus_id`, available while `enabled` reads true: a reader is pointed at it while the cursor rests on it, and the walking box's keys press it through its own activation, so a link is followed as a tap on it follows it. A control the item builds again writes its new id there. The item leaves when the owner it was claimed under is cleaned up.
+    /// Makes the item being built the control whose focus id is written into `focus_id`, available while `enabled` reads true: a reader is pointed at it while the cursor rests on it, the control draws the cursor as its own focus ring while it shows there ([`focus::show_cursor_on`]), and the walking box's keys press it through its own activation, so a link is followed as a tap on it follows it. A control the item builds again writes its new id there. The item leaves when the owner it was claimed under is cleaned up.
     pub fn claim(
         &self,
         enabled: impl Fn() -> bool + 'static,
         focus_id: RwSignal<Option<FocusId>>,
     ) -> MemberId {
-        self.0.items.claim(
+        let member = self.0.items.claim(
             focus_id,
             Item {
                 enabled: Rc::new(enabled),
                 focus_id,
             },
-        )
+        );
+        let cursor = self.clone();
+        focus::show_cursor_on(focus_id, move || cursor.shows_cursor_at(member));
+        member
     }
 
     /// Whether `item` draws the cursor now: it rests there, the walking box holds the keyboard, and the keyboard brought it.
-    pub fn shows_cursor_at(&self, item: MemberId) -> bool {
+    fn shows_cursor_at(&self, item: MemberId) -> bool {
         self.0.focused.get()
             && self.resolved_cursor() == Some(item)
             && self.0.focus_id.get().is_some_and(focus::is_focus_visible)
