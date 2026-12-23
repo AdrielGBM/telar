@@ -53,6 +53,7 @@ platform_core::entry_table! {
         dispatch_overlays: fn(LentBytes<Event>, Timestamp, *mut bool);
         set_system_preferences: fn(LentBytes<SystemPreferences>);
         set_surface_size: fn(f32, f32);
+        set_surface_scale_factor: fn(f32);
         set_safe_area_insets: fn(f32, f32, f32, f32);
         set_surface_maximized: fn(bool);
         set_pointer_hover: fn(LentBytes<PointerHover>);

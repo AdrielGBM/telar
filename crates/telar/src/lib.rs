@@ -401,9 +401,9 @@ pub use ui_core::{
 #[cfg(feature = "runtime")]
 pub use ui_core::{
     Breakpoints, breakpoint, layout_grid, set_safe_area_insets, set_surface_conventions,
-    set_surface_maximized, set_surface_size, set_surface_uri_schemes, surface_conventions,
-    surface_size, surface_uri_schemes, use_safe_area_insets, use_surface_height, use_surface_size,
-    use_surface_width,
+    set_surface_maximized, set_surface_scale_factor, set_surface_size, set_surface_uri_schemes,
+    surface_conventions, surface_size, surface_uri_schemes, use_safe_area_insets,
+    use_surface_height, use_surface_scale_factor, use_surface_size, use_surface_width,
 };
 #[cfg(feature = "runtime")]
 pub use ui_core::{

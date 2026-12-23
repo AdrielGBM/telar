@@ -11,13 +11,14 @@ struct Sides {
     height: RwSignal<f32>,
     safe_area: RwSignal<Insets>,
     maximized: RwSignal<bool>,
+    scale_factor: RwSignal<f32>,
     /// The size the last layout pass resolved against, which moves only as that pass publishes its rects.
     laid_out: RwSignal<Size>,
 }
 
 reactive_core::surface_local! {
     /// The active surface's size, in the logical units its layout is written in.
-    slot SIDES: Sides = Sides { width: signal(0.0), height: signal(0.0), safe_area: signal(Insets::default()), maximized: signal(false), laid_out: signal(Size::new(0.0, 0.0)) };
+    slot SIDES: Sides = Sides { width: signal(0.0), height: signal(0.0), safe_area: signal(Insets::default()), maximized: signal(false), scale_factor: signal(1.0), laid_out: signal(Size::new(0.0, 0.0)) };
     access with_sides, with_sides_ref;
     context SurfaceSizeContext;
 }
@@ -99,6 +100,19 @@ pub fn set_surface_maximized(maximized: bool) {
 /// Reactive read of whether the window the active surface is drawn in is maximized, for a title bar drawn by the app to offer restoring it. `false` wherever there is no window to maximize.
 pub fn use_surface_maximized() -> bool {
     sides().maximized.get()
+}
+
+/// Records how many device pixels one logical unit of the active surface covers. The runner calls it as the tree mounts and whenever the platform reports a new factor, and a frame drawing a canvas inside another surface keeps the canvas at the factor it is drawn at.
+pub fn set_surface_scale_factor(factor: f32) {
+    let state = sides().scale_factor;
+    if state.peek() != factor {
+        state.set(factor);
+    }
+}
+
+/// Reactive read of how many device pixels one logical unit of the active surface covers, for what is rasterized ahead of drawing at the size it is drawn. 1 where nothing reported a factor.
+pub fn use_surface_scale_factor() -> f32 {
+    sides().scale_factor.get()
 }
 
 #[cfg(test)]

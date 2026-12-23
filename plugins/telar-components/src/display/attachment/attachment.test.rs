@@ -370,3 +370,116 @@ fn a_picture_that_cannot_be_read_draws_no_thumbnail() {
             .any(|command| matches!(command, DrawCommand::Image { .. }))
     );
 }
+
+#[cfg(feature = "pictures")]
+struct Held(Vec<u8>);
+
+#[cfg(feature = "pictures")]
+impl PickedSource for Held {
+    fn read(&self, reply: Reply<io::Result<Vec<u8>>>) {
+        reply(Ok(self.0.clone()));
+    }
+}
+
+#[cfg(feature = "pictures")]
+fn photo(width: u32, height: u32) -> PickedFile {
+    let mut bytes = Vec::new();
+    image::DynamicImage::ImageRgb8(image::RgbImage::new(width, height))
+        .write_to(
+            &mut std::io::Cursor::new(&mut bytes),
+            image::ImageFormat::Png,
+        )
+        .unwrap();
+    PickedFile::new("photo.png", Some(bytes.len() as u64), Arc::new(Held(bytes)))
+}
+
+/// The box the thumbnail is drawn into and the pixels it holds, once a read lands that `wanted` accepts.
+#[cfg(feature = "pictures")]
+fn thumbnail_once(
+    tree: &mut Scoped<ComponentList>,
+    wanted: impl Fn((u32, u32)) -> bool,
+) -> (telar::Rect, (u32, u32)) {
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
+    loop {
+        relayout_if_dirty();
+        let drawn = tree.commands().iter().find_map(|command| match command {
+            DrawCommand::Image { data, rect, .. } => Some((*rect, (data.width(), data.height()))),
+            _ => None,
+        });
+        if let Some(drawn) = drawn.filter(|(_, pixels)| wanted(*pixels)) {
+            return drawn;
+        }
+        assert!(
+            std::time::Instant::now() < deadline,
+            "no thumbnail drawn: {drawn:?}"
+        );
+        std::thread::sleep(std::time::Duration::from_millis(5));
+        telar::drain_tasks();
+    }
+}
+
+/// Holds the fewest pixels that still cover `rect` at `factor`, in the picture's own proportions.
+#[cfg(feature = "pictures")]
+fn covers_and_no_more(rect: telar::Rect, factor: f32, (width, height): (u32, u32)) {
+    let needed = (
+        (rect.width * factor).ceil() as u32,
+        (rect.height * factor).ceil() as u32,
+    );
+    assert!(
+        width >= needed.0 && height >= needed.1,
+        "{width}×{height} covers {needed:?}"
+    );
+    assert!(
+        width == needed.0 || height == needed.1,
+        "{width}×{height} is no larger than {needed:?} needs"
+    );
+}
+
+#[cfg(feature = "pictures")]
+#[test]
+fn a_picture_handed_as_a_file_holds_only_the_pixels_it_is_drawn_at() {
+    let mut tree = mounted(|| {
+        telar::set_surface_scale_factor(2.0);
+        AttachmentProps::props().file(photo(1600, 1200)).build()
+    });
+    let (rect, pixels) = thumbnail_once(&mut tree, |_| true);
+    covers_and_no_more(rect, 2.0, pixels);
+    assert!(
+        (pixels.0 * 3).abs_diff(pixels.1 * 4) < 3,
+        "the picture keeps its proportions to the pixel: {pixels:?}"
+    );
+}
+
+#[cfg(feature = "pictures")]
+#[test]
+fn a_thumbnail_is_read_again_only_for_a_denser_display() {
+    let mut tree = mounted(|| AttachmentProps::props().file(photo(1600, 1200)).build());
+    let (rect, at_one) = thumbnail_once(&mut tree, |_| true);
+    covers_and_no_more(rect, 1.0, at_one);
+
+    telar::set_surface_scale_factor(2.0);
+    let (rect, at_two) = thumbnail_once(&mut tree, |pixels| pixels != at_one);
+    covers_and_no_more(rect, 2.0, at_two);
+
+    telar::set_surface_scale_factor(1.0);
+    telar::drain_tasks();
+    let (_, kept) = thumbnail_once(&mut tree, |_| true);
+    assert_eq!(
+        kept, at_two,
+        "back on a 1× display, the sharper picture stays"
+    );
+}
+
+#[cfg(feature = "pictures")]
+#[test]
+fn a_tile_reads_its_picture_for_the_band_across_its_top() {
+    let mut tree = mounted(|| {
+        AttachmentProps::props()
+            .file(photo(1600, 1200))
+            .orientation(telar::Axis::Vertical)
+            .build()
+    });
+    let (rect, pixels) = thumbnail_once(&mut tree, |_| true);
+    assert!(rect.width > rect.height, "a band: {rect:?}");
+    covers_and_no_more(rect, 1.0, pixels);
+}

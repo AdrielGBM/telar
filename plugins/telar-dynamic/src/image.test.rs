@@ -55,3 +55,49 @@ fn a_bitmap_at_the_limit_still_decodes() {
     let decoded = ImageDecoder.decode(&png(MAX_DIMENSION, 1)).unwrap();
     assert_eq!((decoded.width(), decoded.height()), (MAX_DIMENSION, 1));
 }
+
+fn sides(decoded: &ImageData) -> (u32, u32) {
+    (decoded.width(), decoded.height())
+}
+
+#[test]
+fn a_thumbnail_keeps_the_fewest_pixels_that_still_cover_its_box() {
+    let wide = ThumbnailDecoder::covering(50, 50)
+        .decode(&png(400, 200))
+        .unwrap();
+    assert_eq!(sides(&wide), (100, 50));
+    let tall = ThumbnailDecoder::covering(50, 50)
+        .decode(&png(200, 400))
+        .unwrap();
+    assert_eq!(sides(&tall), (50, 100));
+}
+
+#[test]
+fn a_thumbnail_for_a_band_follows_the_band_wider_than_the_picture_is() {
+    let decoded = ThumbnailDecoder::covering(300, 60)
+        .decode(&png(1200, 1200))
+        .unwrap();
+    assert_eq!(sides(&decoded), (300, 300));
+}
+
+#[test]
+fn a_picture_smaller_than_its_box_is_never_enlarged() {
+    let decoded = ThumbnailDecoder::covering(500, 500)
+        .decode(&png(40, 20))
+        .unwrap();
+    assert_eq!(sides(&decoded), (40, 20));
+}
+
+#[test]
+fn a_thumbnail_is_held_to_the_same_limits_as_any_picture() {
+    assert!(
+        ThumbnailDecoder::covering(10, 10)
+            .decode(&png(MAX_DIMENSION + 1, 1))
+            .is_err()
+    );
+    assert!(
+        ThumbnailDecoder::covering(10, 10)
+            .decode(b"<html>404 Not Found</html>")
+            .is_err()
+    );
+}

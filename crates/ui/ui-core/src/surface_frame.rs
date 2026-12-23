@@ -88,6 +88,7 @@ impl SurfaceFrame {
 
         let scope = owner_scope();
         follow_inner_focus(id, surface);
+        follow_scale_factor(&canvas);
         if sizing == Sizing::Sized {
             follow_canvas_size(&canvas, leaf.node, style);
         }
@@ -308,6 +309,18 @@ fn follow_inner_focus(id: FocusId, surface: Weak<Surface>) {
         if held_inside {
             focus::pass_to(id);
         }
+    });
+}
+
+/// Keeps the canvas at the device pixels one of its units covers where it is drawn: the surface around's factor times the canvas's zoom, so what inside rasterizes ahead of drawing does so at the size it is shown.
+fn follow_scale_factor(canvas: &Rc<NestedCanvas>) {
+    let canvas = Rc::downgrade(canvas);
+    effect(move || {
+        let Some(canvas) = canvas.upgrade() else {
+            return;
+        };
+        let factor = layout_reactive::use_surface_scale_factor() * canvas.scale();
+        canvas.with_entered(|| layout_reactive::set_surface_scale_factor(factor));
     });
 }
 

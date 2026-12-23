@@ -1,20 +1,17 @@
 [logic]
-use std::sync::Arc;
-
 use crate::display::attachment::attachment_actions::{AttachmentActionsProps, attachment_actions};
 use crate::display::attachment::attachment_picture::{AttachmentPictureProps, attachment_picture};
 use crate::display::attachment::attachment_progress::{
     AttachmentProgressProps, attachment_progress,
 };
 use crate::display::attachment::attachment_group::AttachmentGroupContext;
-use crate::display::attachment::thumbnail;
 use crate::shared::files::{holds_picture, kind_mark, written_size};
 use crate::shared::work_status::WorkStatus;
 use crate::shared::{Mark, Picture};
 use crate::{CardProps, card, strings};
 use telar::files::PickedFile;
 use telar::{
-    Axis, ControlSize, Handler, ImageData, ImageSource, LinkTarget, Press, Role, Tone, Variant,
+    Axis, ControlSize, Handler, ImageSource, LinkTarget, Press, Role, Tone, Variant,
     use_membership,
 };
 
@@ -46,7 +43,7 @@ impl AttachmentStatus {
 
 /// A file or a picture attached: to a message being written, in a thread, in a list of uploads. A [`card`](crate::card) laid out as a row, its picture at its start, its name with what is said of it under it, and what acts on it at its end; or, `vertical`, as a tile with its picture across its top.
 ///
-/// Handed a `file`, a [`PickedFile`], it says what that file says of itself: its name, its size in the kilobytes and megabytes a [`file_input`](crate::file_input) writes, the mark for its kind, a picture or another file, and, under this crate's `pictures` feature, a thumbnail read from it when it is a picture, the mark standing in until it is decoded and for a file that cannot be. Everything can be written by hand too, a `label`, a `description`, an `icon` or a `thumbnail`, each taking the place of what the file says.
+/// Handed a `file`, a [`PickedFile`], it says what that file says of itself: its name, its size in the kilobytes and megabytes a [`file_input`](crate::file_input) writes, the mark for its kind, a picture or another file, and, under this crate's `pictures` feature, a thumbnail read from it when it is a picture, holding no more pixels than it is drawn at, the mark standing in until it is decoded and for a file that cannot be. Everything can be written by hand too, a `label`, a `description`, an `icon` or a `thumbnail`, each taking the place of what the file says.
 ///
 /// Its `status` says where it stands, never in looks alone: while it uploads or is processed its name shimmers as the theme's loading placeholders move, held still where motion is reduced, and "Uploading…" or "Processing…" stands under it; when it fails its name and icon take the danger tone and its `error` says why under it, "Upload failed" when it has none. While it uploads with a `progress`, a thin bar across it says how far, named "Uploading sales.pdf". An attachment whose status is bound stands inside a status region with no name, from the start, so a reader hears what changes as it changes.
 ///
@@ -174,21 +171,21 @@ let icon = props
     .icon
     .clone()
     .unwrap_or_else(|| Picture::Mark(kind_mark(&kind_from)));
-let thumbnail: Reactive<Option<ImageSource>> = match (props.thumbnail.clone(), &file) {
-    (Some(given), _) => Reactive::of(move || Some(given.get())),
-    (None, Some(file)) if props.icon.is_none() && holds_picture(file.name()) => {
-        let decoded: RwSignal<Option<Arc<ImageData>>> = signal(None);
-        thumbnail::read_into(file, decoded);
-        Reactive::of(move || decoded.get().map(ImageSource::Ready))
-    }
-    _ => Reactive::Const(None),
-};
+let (thumbnail, read_from): (Reactive<Option<ImageSource>>, Option<PickedFile>) =
+    match (props.thumbnail.clone(), &file) {
+        (Some(given), _) => (Reactive::of(move || Some(given.get())), None),
+        (None, Some(file)) if props.icon.is_none() && holds_picture(file.name()) => {
+            (Reactive::Const(None), Some(file.clone()))
+        }
+        _ => (Reactive::Const(None), None),
+    };
 let across = props.orientation == Axis::Vertical;
 let grouped = use_membership::<AttachmentGroupContext>().is_some();
 let picture = Children::one(move || {
     attachment_picture(
         AttachmentPictureProps::props()
             .thumbnail(thumbnail.clone())
+            .maybe_read_from(read_from.clone())
             .icon(icon.clone())
             .tone(tone.clone())
             .size(size)

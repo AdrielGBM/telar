@@ -139,9 +139,10 @@ pub use context::{
     NodeId, RelayoutHook, absolute_rect, compute_layout, current_direction, layout_grid,
     live_node_count, mark_dirty, new_container, new_leaf, node_builder, on_relayout,
     relayout_if_dirty, remove_node, reset_layout_runtime, set_children, set_direction, set_display,
-    set_min_height, set_safe_area_insets, set_surface_maximized, set_surface_size, surface_size,
-    track_layout, use_direction, use_safe_area_insets, use_surface_height, use_surface_maximized,
-    use_surface_size, use_surface_width,
+    set_min_height, set_safe_area_insets, set_surface_maximized, set_surface_scale_factor,
+    set_surface_size, surface_size, track_layout, use_direction, use_safe_area_insets,
+    use_surface_height, use_surface_maximized, use_surface_scale_factor, use_surface_size,
+    use_surface_width,
 };
 pub use conventions::{set_surface_conventions, surface_conventions};
 pub use cursor::requested_cursor;

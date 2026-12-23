@@ -108,6 +108,7 @@ impl TextureUi {
         let canvas = SurfaceCanvas::new(logical_size(width, height, pixel_ratio), || {
             ui_core::open_surface_text_metrics(std::sync::Arc::new(renderer_text::ShaperMetrics));
             ui_core::open_surface_font_family(family);
+            ui_core::set_surface_scale_factor(pixel_ratio);
             build()
         })?;
 
@@ -207,6 +208,8 @@ impl TextureUi {
     }
 
     fn lay_out(&self) {
+        self.canvas
+            .with_entered(|| ui_core::set_surface_scale_factor(self.pixel_ratio));
         self.canvas
             .resize(logical_size(self.width, self.height, self.pixel_ratio));
     }

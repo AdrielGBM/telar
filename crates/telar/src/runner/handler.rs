@@ -477,6 +477,7 @@ where
         self.app.set_surface_conventions(self.conventions);
         self.app.set_surface_uri_schemes(&self.uri_schemes);
         self.app.set_safe_area_insets(self.safe_area);
+        self.app.set_surface_scale_factor(self.scale_factor);
         self.tree = Some(self.app.mount());
         self.fit_tree_to(window);
         if let Some(hydration) = hydration {
@@ -505,6 +506,7 @@ where
         // A new tree starts at its 0×0 defaults and a kept one at the size it was last shown at; both learn the real size from this event, as they would from a resize.
         let (width, height) = self.logical_size(window);
         self.report_surface_size(width, height);
+        self.app.set_surface_scale_factor(self.scale_factor);
         self.app.set_surface_maximized(window.is_maximized());
         let resize = Event::WindowResized { width, height };
         if let Some(ref mut tree) = self.tree {
@@ -1194,7 +1196,10 @@ where
             self.pacer.last_input = Some(now);
         }
         match &event {
-            Event::ScaleFactorChanged { scale_factor } => self.scale_factor = *scale_factor as f32,
+            Event::ScaleFactorChanged { scale_factor } => {
+                self.scale_factor = *scale_factor as f32;
+                self.app.set_surface_scale_factor(self.scale_factor);
+            }
             Event::WindowResized { width, height } => {
                 self.report_surface_size(*width, *height);
                 self.app.set_surface_maximized(window.is_maximized());
@@ -1496,3 +1501,7 @@ mod safe_area_tests;
 #[cfg(all(test, feature = "dev", target_os = "linux"))]
 #[path = "handler.unload.test.rs"]
 mod unload_tests;
+
+#[cfg(test)]
+#[path = "handler.scale_factor.test.rs"]
+mod scale_factor_tests;

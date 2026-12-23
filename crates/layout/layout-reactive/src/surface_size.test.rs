@@ -16,6 +16,18 @@ fn runs_of(read: impl Fn() + 'static) -> Rc<Cell<u32>> {
 }
 
 #[test]
+fn a_surface_is_at_one_device_pixel_per_unit_until_told_otherwise() {
+    assert_eq!(use_surface_scale_factor(), 1.0);
+    let runs = runs_of(|| {
+        use_surface_scale_factor();
+    });
+    set_surface_scale_factor(2.0);
+    assert_eq!(use_surface_scale_factor(), 2.0);
+    set_surface_scale_factor(2.0);
+    assert_eq!(runs.get(), 2, "the same factor again wakes nobody");
+}
+
+#[test]
 fn a_resize_is_read_back_at_once() {
     set_surface_size(Size::new(320.0, 480.0));
     assert_eq!(surface_size(), Size::new(320.0, 480.0));

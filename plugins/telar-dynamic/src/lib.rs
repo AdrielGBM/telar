@@ -63,7 +63,7 @@ pub use font::FontDecoder;
 #[cfg(feature = "http")]
 pub use http::HttpTransport;
 #[cfg(feature = "image")]
-pub use image::ImageDecoder;
+pub use image::{ImageDecoder, ThumbnailDecoder};
 pub use memory_cache::{DEFAULT_BUDGET_BYTES, MemoryCache};
 #[cfg(feature = "svg")]
 pub use svg::SvgDecoder;

@@ -148,6 +148,11 @@ pub trait AppRuntime: 'static {
         ui_core::set_surface_size(size);
     }
 
+    /// Reports how many device pixels one logical unit of the surface being driven covers into the store [`use_surface_scale_factor`](crate::use_surface_scale_factor) reads.
+    fn set_surface_scale_factor(&self, factor: f32) {
+        ui_core::set_surface_scale_factor(factor);
+    }
+
     /// Reports how far in from each edge the system keeps the surface for itself into the store [`use_safe_area_insets`](crate::use_safe_area_insets) reads.
     fn set_safe_area_insets(&self, insets: geometry_core::Insets) {
         ui_core::set_safe_area_insets(insets);

@@ -355,6 +355,11 @@ impl crate::app_runtime::AppRuntime for HotApp {
             .call(|entries| unsafe { (entries.set_surface_size)(size.width, size.height) });
     }
 
+    fn set_surface_scale_factor(&self, factor: f32) {
+        self.library()
+            .call(|entries| unsafe { (entries.set_surface_scale_factor)(factor) });
+    }
+
     fn set_safe_area_insets(&self, insets: geometry_core::Insets) {
         self.library().call(|entries| unsafe {
             (entries.set_safe_area_insets)(insets.top, insets.right, insets.bottom, insets.left)

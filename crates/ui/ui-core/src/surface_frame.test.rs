@@ -820,6 +820,46 @@ fn size_and_safe_area_reach_readers_inside_the_frame() {
 }
 
 #[test]
+fn readers_inside_a_frame_see_the_window_scale_factor_times_the_frame_zoom() {
+    reset_layout_runtime();
+    crate::set_surface_scale_factor(2.0);
+    let factor_read = Rc::new(Cell::new(0.0));
+    let canvas = {
+        let factor_read = factor_read.clone();
+        Rc::new(
+            NestedCanvas::new(Size::new(1.0, 1.0), move || {
+                effect(move || factor_read.set(crate::use_surface_scale_factor()));
+                Ok(boxed(Container::new(fill(), vec![])?))
+            })
+            .unwrap(),
+        )
+    };
+    canvas.set_scale(0.5);
+    let window = Window::new(
+        SurfaceFrame::filling(
+            Rc::clone(&canvas),
+            LayoutStyle::new().width(FRAME.width).height(FRAME.height),
+        )
+        .unwrap(),
+        no_focusable(),
+        no_focusable(),
+        || {},
+    );
+    window.frame();
+    assert_eq!(factor_read.get(), 1.0, "a half zoom on a 2× window");
+
+    canvas.set_scale(1.5);
+    assert_eq!(factor_read.get(), 3.0);
+    crate::set_surface_scale_factor(1.0);
+    assert_eq!(factor_read.get(), 1.5, "the window moved to a 1× display");
+    assert_eq!(
+        crate::use_surface_scale_factor(),
+        1.0,
+        "the window keeps its own factor"
+    );
+}
+
+#[test]
 fn a_sized_frame_takes_the_box_of_its_surface_at_its_scale() {
     reset_layout_runtime();
     let canvas = Rc::new(

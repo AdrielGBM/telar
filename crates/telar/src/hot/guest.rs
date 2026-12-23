@@ -299,6 +299,10 @@ pub(super) extern "C" fn set_surface_size(width: f32, height: f32) -> CallOutcom
     guest_entry(|| crate::set_surface_size(crate::Size::new(width, height)))
 }
 
+pub(super) extern "C" fn set_surface_scale_factor(factor: f32) -> CallOutcome {
+    guest_entry(|| crate::set_surface_scale_factor(factor))
+}
+
 pub(super) extern "C" fn set_safe_area_insets(
     top: f32,
     right: f32,
