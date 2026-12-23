@@ -191,7 +191,7 @@ fn an_item_that_starts_running_becomes_a_status_and_says_its_last_words_once_don
 }
 
 #[test]
-fn a_running_button_is_named_by_its_label_beside_the_status_that_says_it() {
+fn a_running_button_is_heard_once_inside_a_status_that_says_nothing_of_its_own() {
     let mounted = Mounted::new(|| {
         activity_item(
             ActivityItemProps::props()
@@ -204,9 +204,61 @@ fn a_running_button_is_named_by_its_label_beside_the_status_that_says_it() {
     assert_eq!(
         mounted.read(),
         vec![
+            (Role::Status, String::new()),
             (Role::Button, "Thinking…".to_string()),
-            (Role::Status, "Thinking…".to_string()),
         ]
+    );
+}
+
+#[test]
+fn a_button_that_starts_running_keeps_the_keyboard_and_its_new_words_are_said_inside_the_status() {
+    let status = signal(WorkStatus::Pending);
+    let label = signal("Run tests".to_string());
+    let mut mounted = Mounted::new(move || {
+        activity_item(
+            ActivityItemProps::props()
+                .label(Reactive::of(move || label.get()))
+                .status(Reactive::of(move || status.get()))
+                .on_press(move || status.set(WorkStatus::Running))
+                .build(),
+        )
+    });
+    mounted.click("Run tests");
+    label.set("Running tests…".to_string());
+    mounted.settle();
+    assert!(mounted.heard("Running tests…").focused);
+    status.set(WorkStatus::Done);
+    label.set("Ran 42 tests".to_string());
+    mounted.settle();
+    let held = mounted.heard("Ran 42 tests");
+    assert!(held.focused);
+    let region = mounted
+        .nodes()
+        .iter()
+        .position(|node| node.role == Role::Status);
+    assert_eq!(held.parent, region, "the words change inside the status");
+    assert_eq!(
+        mounted.read(),
+        vec![
+            (Role::Status, String::new()),
+            (Role::Button, "Ran 42 tests".to_string()),
+        ]
+    );
+}
+
+#[test]
+fn a_button_that_can_never_run_stands_in_no_status() {
+    let mounted = Mounted::new(|| {
+        activity_item(
+            ActivityItemProps::props()
+                .label("Restore to here")
+                .on_press(|| {})
+                .build(),
+        )
+    });
+    assert_eq!(
+        mounted.read(),
+        vec![(Role::Button, "Restore to here".to_string())]
     );
 }
 

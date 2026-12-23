@@ -672,8 +672,11 @@ picture named by its label. On its own it is words and no Tab stop; with `to` it
 what the component shows. Its `status` is never its color alone: its words say how the work went ("Failed to run
 tests"). A running item is a `status`, so a reader hears it as it appears and each time its label changes with
 nothing round it, and it stays one once it has run, so the words it ends on ("Ran 42 tests") are heard too; its
-detail, a duration counting up, is left out of what is announced. On a control the status is a box of its own beside
-it, since a control's content is no region a reader is told of. An `activity` adds nothing a reader hears, unless it
+detail, a duration counting up, is left out of what is announced. A control is held inside a `status` of its own
+instead, a region with no name that says nothing of its own, so a reader hears the control once and its new name as
+it changes, as a change inside the region; the region stands from the start wherever the status can ever read
+running, since a region is known to a reader before it changes and rebuilding the control would take the keyboard from
+it, and a control whose status is fixed and not running stands in none. An `activity` adds nothing a reader hears, unless it
 is `announced`: it is then a `log`, whose new items a reader hears once each as they are added.
 
 ## Where an item sits
@@ -974,7 +977,9 @@ Every control of the catalog that holds a value — a `text_input`, `number_inpu
 with `label_hidden` kept for readers only: the caption drawn above the box is not inside the line a reader lands
 on, so without the name a field is announced as an edit box with no name. Neither its placeholder nor a box around
 it names it. `a11y_label:` with an empty string is no name at all: the box goes by what it draws, as if
-nothing had been said.
+nothing had been said. A press on the caption, above the control or beside it, takes the keyboard to the control as
+Tab into it would, opening nothing: a field's line past any button in its header, a group's checked radio, a slider's
+first thumb, a select left shut.
 
 The clear button of a `text_input` given `on_clear` is a `button` named "Clear" in the reader's locale, the Tab
 stop after the line; Escape in the input does the same, and either hands the keyboard back to the line once the

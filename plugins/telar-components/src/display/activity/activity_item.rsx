@@ -14,7 +14,7 @@ use telar::{Color, ControlSize, Handler, LinkTarget, Role, use_membership};
 ///
 /// It is shaped as a [`list`](crate::list)'s row is: what sits in `leading`, its `label` on one line, ending in an ellipsis where it has no room, the `detail` after it, which is never cut (a count, a duration, a diff stat), and what sits in `trailing`. What it draws is not heard: a reader hears its label, described by its detail, so an icon in its slots says nothing, and an item drawn as an `icon` alone is still heard by its label, which a tooltip shows.
 ///
-/// Its `status` says how the work stands, in looks its words say too: a running item's label shimmers as the theme's loading placeholders move, held still where motion is reduced; a failed one's label is in the theme's error color and a pending one's muted, as a list row's state colors its label alone, so "Failed to run tests" says what the color does. A running item is a status that a reader hears as it appears and each time its label changes, with nothing round it, and it stays one once it has run, so the words it ends on, "Ran 42 tests", are heard too.
+/// Its `status` says how the work stands, in looks its words say too: a running item's label shimmers as the theme's loading placeholders move, held still where motion is reduced; a failed one's label is in the theme's error color and a pending one's muted, as a list row's state colors its label alone, so "Failed to run tests" says what the color does. A running item is a status that a reader hears as it appears and each time its label changes, with nothing round it, and it stays one once it has run, so the words it ends on, "Ran 42 tests", are heard too. An item that is a control stands instead inside a status with no name, from the start wherever its status can ever read running, so a reader hears the control once and its new name each time it changes.
 ///
 /// On its own it is words, no control and no Tab stop. With `to` it is a link named by its label, one that leaves the application named an external link and drawn with an arrow after what it holds; with `on_press` it is a button, a checkpoint's "Restore to here". Set in the `trigger` slot of a [`collapsible`](crate::collapsible), a [`dialog`](crate::dialog), a [`drawer`](crate::drawer), a [`popover`](crate::popover) or a [`menu`](crate::menu), it joins it as every control there does ([`TriggerMember`]): a button by its label that a press, Enter or Space opens and shuts what the component shows with, heard expanded while that is open and pointing at it. Under a menu it also opens on the downward arrow and draws the caret after what it holds; under a collapsible it draws the [`disclosure_chevron`](crate::disclosure_chevron) after itself and its label is muted, a summary the steps it opens into stand under. What its `leading` and `trailing` hold is no part of the trigger.
 pub struct Props {
@@ -84,6 +84,12 @@ let running = {
     move || status.get().is_running()
 };
 let ran = signal(untrack(&running));
+// A control is never rebuilt, which would take the keyboard from it, so the region round it stands from the start wherever the status can ever read running.
+let may_run = match &props.status {
+    Reactive::Const(status) => status.is_running(),
+    Reactive::Read(_) => true,
+};
+let around_control = (pressable && may_run).then_some(Role::Status);
 {
     let running = running.clone();
     effect(move || {
@@ -122,11 +128,9 @@ let described = {
     radius: ($tokens.radius())
 
 [view]
-row min_width:0
+row min_width:0 role:(around_control)
     tooltip text:hint names_trigger size:size grow:1 shrink:1 min_width:0
         view face
-    if pressable && $ran
-        box role:status absolute a11y_label:"{$props.label}"
 
 [view "face"]
 if pressable

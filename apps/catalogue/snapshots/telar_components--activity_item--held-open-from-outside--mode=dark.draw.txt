@@ -7,7 +7,7 @@ element group
         element group
           element group
             element group
-              element group
+              element status
                 element button
                   element group
                     element group
@@ -27,8 +27,6 @@ element group
                       end
                     end
                   end
-                end
-                element status
                 end
               end
               element group

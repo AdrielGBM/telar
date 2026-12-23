@@ -109,10 +109,10 @@ col gap:12 width:300
 let thinking = by_role(Role::Button).named("Thinking…");
 let thought = by_role(Role::Button).named("Thought for 12 s");
 canvas.expect_expanded(thinking.clone(), true)?;
-canvas.expect(by_role(Role::Status).named("Thinking…"))?;
+canvas.expect_inside(thinking.clone(), by_role(Role::Status))?;
 canvas.click(by_role(Role::Button).named("Finish thinking"))?;
 canvas.expect_expanded(thought.clone(), false)?;
-canvas.expect(by_role(Role::Status).named("Thought for 12 s"))?;
+canvas.expect_inside(thought.clone(), by_role(Role::Status))?;
 canvas.click(by_role(Role::Button).named("Think again"))?;
 canvas.expect_expanded(thinking.clone(), true)?;
 canvas.click(thinking.clone())?;
