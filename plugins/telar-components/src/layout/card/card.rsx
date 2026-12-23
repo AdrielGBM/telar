@@ -1,6 +1,13 @@
 [logic]
-use crate::shared;
-use telar::{Clip, Color, ControlSize, Role, Variant};
+use std::rc::Rc;
+
+use crate::layout::card::card_press::{CardPressProps, card_press, washed};
+use crate::shared::disclosure_chevron::{DisclosureChevronProps, disclosure_chevron};
+use crate::shared::icon_tile::{IconTileProps, icon_tile};
+use crate::shared::trigger::TriggerMember;
+use crate::shared::{self, GlyphProps, Mark, Picture, glyph};
+use telar::focus::FocusId;
+use telar::{Clip, Color, ControlSize, Handler, LinkTarget, Role, Tone, Variant, amend_surface};
 
 /// A card's own tokens, which an application's theme supplies through a `#[theme(extension)]` field.
 ///
@@ -10,7 +17,7 @@ pub struct CardTokens {
     /// Corner radius of the card. `None` is the theme's `radius_surface`.
     #[token(or = shared::radius_surface)]
     pub radius: Option<f32>,
-    /// Space between the card's frame and what it holds, and round its footer, at the regular size, scaled with the card's own; a `ghost` card has none. `None` is [`metrics::gap_lg`](crate::metrics::gap_lg).
+    /// Space between the card's frame and what it holds, and round its footer, at the regular size, scaled with the card's own; a `ghost` card has none unless it is pressed as a whole. `None` is [`metrics::gap_lg`](crate::metrics::gap_lg).
     #[token(or = shared::gap_lg, scaled)]
     pub pad: Option<f32>,
     /// Width of the card's frame and of the rule over its footer. `None` is the theme's `border_width`.
@@ -18,21 +25,34 @@ pub struct CardTokens {
     pub border_width: Option<f32>,
 }
 
-/// A frame round what belongs together, setting it apart from what is around it: a setting with its explanation, a summary, a plan to choose. How far it is set apart is its `variant`: framed by default, filled, both, or a `ghost` with no frame and no padding, a titled block of the page such as a settings group.
+/// A frame round what belongs together, setting it apart from what is around it: a setting with its explanation, a summary, a plan to choose, a file in a list of them. How far it is set apart is its `variant`: framed by default, filled, both, or a `ghost` with no frame and no padding, a titled block of the page such as a settings group, or a row of a list.
 ///
-/// It holds its `cover` edge to edge across its top, then its `title` with its `description` under it and its `action` at their end, then its `children` in a column, and last its `footer`, a row on the theme's quiet surface across its bottom, under a rule. Each part is drawn only when it is handed. The title stands closer to what it heads than the rows it holds stand to each other.
+/// It holds its `cover` edge to edge across its top, then its `title` with its `description` under it, an `icon` on a tile or the `media` it is handed at their start and its `action` at their end, then its `children` in a column, and last its `footer`, a row on the theme's quiet surface across its bottom, under a rule. Each part is drawn only when it is handed. The title stands closer to what it heads than the rows it holds stand to each other. So a card is a block, with a picture across its top, or a row, with a picture at its start.
 ///
-/// It is no control. A card with a `title` is a section a reader hears named by it, holding what the card shows, which a call's `role:article` makes a piece that stands alone; one without is nothing of its own, and what it holds is read as it would be without it. For a card that is the frame of a radio, a checkbox or a switch, see [`control_card`](crate::control_card).
+/// A card with a `title` is a section a reader hears named by it, holding what the card shows, which a call's `role:article` makes a piece that stands alone; one without is nothing of its own, and what it holds is read as it would be without it. For a card that is the frame of a radio, a checkbox or a switch, see [`control_card`](crate::control_card).
+///
+/// With `to` or `on_press` the whole card is pressed: a press anywhere on it that nothing inside it takes goes where `to` points or runs `on_press`, it takes the hover wash under the pointer and draws the focus ring round itself, and a reader hears one control, a link or a button named by its title and described by its description, where a card that is not pressed is a section with a heading. The controls in its `action`, its body and its footer stay pressed on their own, each its own Tab stop after the card's. A `ghost` card pressed as a whole keeps the padding of the others, so its wash and its ring stand clear of what it holds.
+///
+/// Set in the `trigger` slot of a [`menu`](crate::menu), a [`popover`](crate::popover), a [`dialog`](crate::dialog), a [`drawer`](crate::drawer) or a [`collapsible`](crate::collapsible), it is pressed as a whole too and joins it as every control there does ([`TriggerMember`]): a button by its title that opens and shuts what the component shows, before its own `on_press` runs, heard expanded while that is open; under a menu it also opens on the downward arrow and draws the mark that says it drops something, and under a collapsible the [`disclosure_chevron`](crate::disclosure_chevron). What its slots hold is no part of the trigger ([`TriggerMember::slot`]).
 pub struct Props {
-    /// The card's heading, over its body, and the name a reader hears the card by. `None` (the default) draws no heading and leaves the card unnamed.
+    /// The card's heading, over its body, and the name a reader hears the card by: a section's, or the control's when it is pressed as a whole, which cannot be built without one. `None` (the default) draws no heading and leaves the card unnamed.
     #[props(some, into, default)]
     pub title: Option<Reactive<String>>,
-    /// Where the title sits in the page's outline, [`HeadingLevel::One`] the page's own title.
+    /// Where the title sits in the page's outline, [`HeadingLevel::One`] the page's own title. A card pressed as a whole is a control rather than a heading, and takes no level.
     pub heading_level: HeadingLevel = HeadingLevel::Three,
-    /// What the card is about, in a sentence, drawn quiet under its title. `None` (the default) draws nothing.
+    /// What the card is about, in a sentence, drawn quiet under its title, and what a reader hears the control described by when it is pressed as a whole. `None` (the default) draws nothing.
     #[props(into, default)]
     pub description: Reactive<Option<String>>,
-    /// What acts on the card as a whole, a [`button`](crate::button) or a [`tag`](crate::tag), set at the end of its title and description, level with their top. Nothing by default.
+    /// Drawn at the card's start, beside its title and description, on a tile washed in its `tone` as tall as a control of the card's size: an icon, `set:name` (`icon:"lucide:folder"`), or one of the catalog's marks. Not heard: the title names the card. Cannot be set with `media`, which stands in the same place.
+    #[props(some, into, default, excludes(media))]
+    pub icon: Option<Picture>,
+    /// What the icon's color says: `ink`, the default, draws it in the ink of the card's text on a wash of that ink; a named tone or a color of the caller's marks what the card is about.
+    #[props(into)]
+    pub tone: Reactive<Tone> = Reactive::Const(Tone::Ink),
+    /// What pictures the card at its start, beside its title and description, for anything an `icon` is not: an [`avatar`](crate::avatar), a thumbnail. Read where it stands, before the title. Nothing by default.
+    #[props(default)]
+    pub media: Children,
+    /// What acts on the card as a whole, a [`button`](crate::button) or a [`tag`](crate::tag), set at the end of its title and description, level with their top. Each control there is pressed on its own, even on a card pressed as a whole. Nothing by default.
     #[props(default)]
     pub action: Children,
     /// A picture of what the card shows, an `image` or any box, laid edge to edge across the card's top, above its title, and cut to its top corners. Nothing by default.
@@ -44,16 +64,64 @@ pub struct Props {
     /// The actions on what the card shows, a row of [`button`](crate::button)s set at its end, on the theme's quiet surface across the card's bottom, under a rule. Nothing by default.
     #[props(default)]
     pub footer: Children,
-    /// How large the card is drawn: its padding and the space between what it holds, as [`ControlSize`] works them out. Its title is a heading, whose size is the text's, and what it holds is sized where it is written.
+    /// Makes the whole card a link to where it goes, followed on a press anywhere on it or on Enter once `on_press` has run: heard as a link named by the title, and named an external link, with an arrow after its title, where it leaves the application, as a [`link`](crate::link) is.
+    #[props(some, into, default)]
+    pub to: Option<LinkTarget>,
+    /// Makes the whole card a button named by its title, run on a press anywhere on it, Enter or Space.
+    #[props(some, default)]
+    pub on_press: Option<Handler>,
+    /// How large the card is drawn: its padding, the space between what it holds and its icon's tile, as [`ControlSize`] works them out. Its title is a heading, whose size is the text's, and what it holds is sized where it is written.
     #[props(default)]
     pub size: ControlSize,
     /// How far the card is set apart from what it sits on: `outline` (the default), the theme's border with no fill; `soft`, the quiet surface with no frame; `solid`, the quiet surface inside the border, for a card a view leads with; `ghost`, no frame, no fill and no padding. A reader meets every variant alike.
     pub variant: Variant = Variant::Outline,
-    /// Amends the paint of the card, its **principal surface**. See [`telar::SurfaceStyle`] for when a theme token or [`CardTokens`] is the right instrument instead.
+    /// Amends the paint of the card, its **principal surface**, after the hover wash of a card pressed as a whole. See [`telar::SurfaceStyle`] for when a theme token or [`CardTokens`] is the right instrument instead.
     #[props(some, default)]
     pub style: Option<SurfaceAmendment>,
 }
 
+let opener = TriggerMember::find();
+let held: RwSignal<Option<FocusId>> = signal(None);
+opener.claim(held);
+let pressed = opener.opens() || props.to.is_some() || props.on_press.is_some();
+if pressed && props.title.is_none() {
+    return Err(LayoutError::Engine(
+        "card: a card pressed as a whole is a control a reader hears by its title, so it needs a `title`".into(),
+    ));
+}
+let unavailable = opener.disabled(Reactive::default());
+let answer = opener.on_key();
+let kept = opener.consumes();
+let caret = opener.caret();
+let chevron = opener.discloses();
+let press = {
+    let (opener, on_press) = (opener.clone(), props.on_press.clone());
+    move || {
+        opener.press();
+        if let Some(on_press) = &on_press {
+            on_press.run();
+        }
+    }
+};
+let leaves = {
+    let to = props.to.clone();
+    move || to.as_ref().is_some_and(LinkTarget::leaves)
+};
+let media = TriggerMember::slot(&props.media);
+let action = TriggerMember::slot(&props.action);
+let cover = TriggerMember::slot(&props.cover);
+let body = TriggerMember::slot(&props.children);
+let footer = TriggerMember::slot(&props.footer);
+let hovered = signal(false);
+let painted: Option<SurfaceAmendment> = match pressed {
+    true => {
+        let (style, unavailable) = (props.style.clone(), unavailable.clone());
+        Some(Rc::new(move |rest: RectStyle| {
+            amend_surface(washed(rest, hovered.get() && !unavailable()), &style)
+        }))
+    }
+    false => props.style.clone(),
+};
 let size = props.size;
 let variant = props.variant;
 let framed = matches!(variant, Variant::Solid | Variant::Outline);
@@ -61,19 +129,26 @@ let fill = move || match variant {
     Variant::Solid | Variant::Soft => shared::surface_alt(),
     Variant::Outline | Variant::Ghost => Color::TRANSPARENT,
 };
-let pad = move |tokens: &CardTokens| match variant {
-    Variant::Ghost => 0.0,
+let pad = move |tokens: &CardTokens| match (variant, pressed) {
+    (Variant::Ghost, false) => 0.0,
     _ => tokens.pad(size),
 };
 let border_width = move |tokens: &CardTokens| if framed { tokens.border_width() } else { 0.0 };
 let tokens = memo(CardTokens::current);
 let heading_level = props.heading_level;
-let region = props.title.is_some().then_some(Role::Section);
+let region = (props.title.is_some() && !pressed).then_some(Role::Section);
 let name = {
-    let title = props.title.clone();
-    move || title.as_ref().map(|title| title.get()).unwrap_or_default()
+    let (title, named) = (props.title.clone(), region.is_some());
+    move || match named {
+        true => title.as_ref().map(|title| title.get()).unwrap_or_default(),
+        false => String::new(),
+    }
 };
-let headed = props.title.is_some() || shared::may_say(&props.description) || props.action.is_handed();
+let pictured = props.icon.is_some() || props.media.is_handed();
+let headed = props.title.is_some()
+    || shared::may_say(&props.description)
+    || props.action.is_handed()
+    || pictured;
 let bodied = headed || props.children.is_handed();
 let inner = move || {
     let tokens = tokens.get();
@@ -82,28 +157,57 @@ let inner = move || {
 };
 
 [view]
-col radius:($tokens.radius()) fill:(fill()) stroke:(shared::border()) stroke_width:(border_width(&$tokens))
-        surface:props.style role:(region.clone()) a11y_label:(name())
+if pressed
+    card_press focus:held hovered:hovered disabled:(unavailable()) style:(props.style.clone())
+        view frame
+else
+    view frame
+
+[view "frame"]
+col grow:(if pressed { 1.0 } else { 0.0 }) radius:($tokens.radius()) fill:(fill()) stroke:(shared::border()) stroke_width:(border_width(&$tokens))
+        surface:painted role:(region.clone()) a11y_label:(name())
     col grow:1 clip:(inner())
         if props.cover.is_handed()
             col
-                children props.cover
+                children cover
         if bodied
             col grow:1 gap:(shared::gap_sm(size)) pad:(pad(&$tokens))
                 if headed
                     row align:start gap:(shared::gap_md(size))
+                        if let Some(icon) = props.icon.clone()
+                            icon_tile icon:icon tone:(props.tone.clone()) size:size side:(shared::control_height(size))
+                        else if props.media.is_handed()
+                            row shrink:0
+                                children media
                         col grow:1 shrink:1 min_width:0 gap:(shared::gap_sm(size))
                             if let Some(title) = props.title.clone()
-                                heading text:title level:heading_level
+                                if pressed
+                                    row align:center gap:(shared::gap_sm(size)) role:button to:props.to focus_id:held ringed_by_frame:true
+                                            a11y_label:(shared::link_name($title, leaves())) described:($props.description)
+                                            on_press:press on_key:answer consumes_keys:(kept()) disabled:(unavailable())
+                                        text "{$title}" font_size:(shared::heading_scale(heading_level))em font_weight:$theme.font_weight_strong
+                                        if leaves()
+                                            glyph shape:Mark::External size:size
+                                else
+                                    heading text:title level:heading_level
                             if let Some(description) = $props.description
-                                text "{description}" color:(shared::muted())
+                                if pressed
+                                    text "{description}" color:(shared::muted()) a11y:hidden
+                                else
+                                    text "{description}" color:(shared::muted())
+                        if caret
+                            row shrink:0 self:center
+                                glyph shape:Mark::ChevronDown size:size
+                        if chevron
+                            row shrink:0 self:center
+                                disclosure_chevron open:(opener.is_open()) size:size
                         if props.action.is_handed()
                             row shrink:0 gap:(shared::gap_sm(size))
-                                children props.action
+                                children action
                 if props.children.is_handed()
                     col gap:(shared::gap_md(size))
-                        children props.children
+                        children body
         if props.footer.is_handed()
             row justify:end align:center wrap gap:(shared::gap_md(size)) pad:(pad(&$tokens))
                     fill:(if framed { shared::surface_alt() } else { Color::TRANSPARENT }) stroke:(shared::border()) stroke_top:(border_width(&$tokens))
-                children props.footer
+                children footer

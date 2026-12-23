@@ -1,0 +1,44 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#ffffffff
+  element group
+    element group
+      element group
+        element section
+          rect 230,267 340x66 fill=#00000000 border=1 border-color=#dbdeedff radius=12
+          element group
+            clip 231,268 338x64 radius=11
+              element group
+                element group
+                  element group
+                    element group
+                      element drawing
+                        matrix 1,0,0,1,242,279
+                          clip 0,0 56x40 radius=6
+                            image -2,0 60x40 source=96x64
+                          end
+                        end
+                      end
+                    end
+                  end
+                  element group
+                    element group
+                      matrix 1,0,0,1,306,279
+                        text 0,0 252x21 "Summer fair poster" size=17.5 family=sans-serif weight=600 color=#171a2eff lang=en
+                      end
+                    end
+                    element group
+                      matrix 1,0,0,1,306,304
+                        text 0,0 252x16.8 "Edited 2 hours ago." size=14 family=sans-serif weight=400 color=#616680ff lang=en
+                      end
+                    end
+                  end
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end

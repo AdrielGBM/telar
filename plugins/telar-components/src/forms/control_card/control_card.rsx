@@ -2,13 +2,14 @@
 use std::rc::Rc;
 
 use crate::forms::control_card::context::ControlCardContext;
+use crate::layout::card::card_press::{CardPressProps, card_press, washed};
 use crate::shared::{self, Picture, PictureProps, picture};
 use crate::{CardProps, CardTokens, card};
 use telar::{Border, ControlSize, amend_surface};
 
-/// A [`card`](crate::card) that is the frame of the one [`radio`](crate::radio), [`checkbox`](crate::checkbox) or [`switch`](crate::switch) it holds, for a choice that needs more than its name to be made: a plan with its price, an export format with what it keeps. The control's label is the card's title, the card's `description` stands under it and an `icon` at the card's end.
+/// A [`card`](crate::card) that is the frame of the one [`radio`](crate::radio), [`checkbox`](crate::checkbox) or [`switch`](crate::switch) it holds, for a choice that needs more than its name to be made: a plan with its price, an export format with what it keeps. The control's label is the card's title, the card's `description` stands under it and an `icon` at the card's start, where a card draws what pictures it.
 ///
-/// The whole card is the control's: a press anywhere on it is a press on the control, its frame is drawn in the control's tone and at the theme's strong width while the control is chosen, muted while it is disabled, it takes the hover wash under the pointer, and it draws the control's focus ring round itself, the control drawing none. A reader hears the control as it is, described by the card's description, and the card as nothing of its own.
+/// The whole card is the control's: a press anywhere on it is a press on the control, its frame is drawn in the control's tone and at the theme's strong width while the control is chosen, muted while it is disabled, it takes the hover wash under the pointer, as a [`card`](crate::card) pressed as a whole does, and it draws the control's focus ring round itself, the control drawing none. A reader hears the control as it is, described by the card's description, and the card as nothing of its own.
 ///
 /// It finds its control through a [`ControlCardContext`], which the control finds as it builds: a radio in a card is still one of the [`radio_group`](crate::radio_group) around the card. Drawn as a card is, from [`CardTokens`].
 pub struct Props {
@@ -18,7 +19,7 @@ pub struct Props {
     /// What the card says of the choice, under the control's label in the quieter ink of a caption, and what the control is described by. `None` (the default) says nothing.
     #[props(into, default)]
     pub description: Reactive<Option<String>>,
-    /// Drawn at the card's end, at an icon's size in the control's ink: a picture of the choice. Not heard: the control's label names it.
+    /// Drawn at the card's start, before the control, at an icon's size in the control's ink: a picture of the choice. Not heard: the control's label names it.
     #[props(some, into, default)]
     pub icon: Option<Picture>,
     /// How large the card is drawn: its padding, its description and its icon, as [`ControlSize`] works them out; the size of the control it holds.
@@ -46,11 +47,7 @@ fn framed(
             ),
         };
         let lit = hovered.get() && !control.disabled();
-        let rest = rest.with_border(Border::uniform(frame, width));
-        let rest = match lit {
-            true => rest.with_fill(shared::hover_wash()),
-            false => rest,
-        };
+        let rest = washed(rest.with_border(Border::uniform(frame, width)), lit);
         amend_surface(rest, &style)
     })
 }
@@ -62,10 +59,12 @@ let hovered = signal(false);
 let frame = framed(control.clone(), hovered, props.style.clone());
 
 [view]
-box radius:(CardTokens::current().radius()) frames_focus_of:(focus.get()) presses:(focus.get())
-        on_hover:(move |inside| hovered.set(inside)) disabled:(control.disabled())
+card_press focus:focus hovered:hovered disabled:(control.disabled()) style:(props.style.clone())
     card size:size style:(frame.clone())
         row gap:(shared::gap_md(size)) align:start color:(if control.disabled() { shared::muted() } else { $text.ink })
+            if let Some(icon) = props.icon.clone()
+                row shrink:0 min_height:(shared::control_height(size)) align:center a11y:hidden
+                    picture icon:icon size:size
             col grow:1 min_width:0
                 children props.children member_of:control
                 if let Some(description) = $props.description
@@ -73,6 +72,3 @@ box radius:(CardTokens::current().radius()) frames_focus_of:(focus.get()) presse
                     col pad_start:(control.label_start()) font_size:(size.text_scale() * shared::CAPTION_RATIO)em
                             color:(if control.disabled() { shared::muted() } else { $text.ink.with_alpha($text.ink.a * shared::QUIET_ALPHA) }) a11y:hidden
                         text "{description}"
-            if let Some(icon) = props.icon.clone()
-                row shrink:0 min_height:(shared::control_height(size)) align:center a11y:hidden
-                    picture icon:icon size:size

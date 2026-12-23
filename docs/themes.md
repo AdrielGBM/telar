@@ -281,7 +281,7 @@ box radius:$tokens.radius() { … }
 | `AccordionTokens` | `pad_x` → `control_pad_x`; `radius` → `radius_control` |
 | `AvatarTokens` | an `avatar`'s and an `avatar_group`'s: `radius` (an avatar's, and a group's count) → round; `ring` (round each avatar of a group, and round an indicator) → `border_width_strong`; `overlap` (how far each avatar of a group lies over the one before it) → `gap_md`; `name_hues` (an avatar with no picture filled with a hue worked out from its label, rather than `muted`) → on; `stand_in_delay` (how long a picture still loading is waited for before the initials stand in) → 600 ms |
 | `ButtonTokens` | `radius` → `radius_control`; `pad_x` → `control_pad_x`; `border_width` → `border_width_strong` |
-| `CardTokens` | `radius` → `radius_surface`; `pad` → `gap_lg`; `border_width` → `border_width`. A `control_card` is drawn from them too, its frame at `border_width_strong` while its control is chosen |
+| `CardTokens` | `radius` → `radius_surface`; `pad` → `gap_lg` (none on a `ghost` card, unless it is pressed as a whole); `border_width` → `border_width`. A `control_card` is drawn from them too, its frame at `border_width_strong` while its control is chosen |
 | `CheckboxTokens` | `size` → `icon_size`; `radius` → `radius_item`; `border_width` → `border_width_strong` |
 | `CodeViewTokens` | `radius` → `radius_surface`; `pad` → `gap_md` |
 | `CopyTokens` | every control that copies words to the clipboard: `code_view`'s Copy, the devtools failure panel's, and a plugin's own. `feedback` (how long it says it has copied, by its label and its tick, before it goes back) → 1.5 s |

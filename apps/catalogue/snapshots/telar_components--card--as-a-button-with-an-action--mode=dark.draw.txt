@@ -1,0 +1,80 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#1c1f29ff
+  element group
+    element group
+      element group
+        element group
+          element group
+            rect 230,242 340x87 border=2 border-color=#ebedf5ff radius=12
+            rect 232,244 336x83 border=1 border-color=#1c1f29ff radius=10
+            element group
+              rect 230,242 340x87 fill=#00000000 border=1 border-color=#3d4252ff radius=12
+              element group
+                clip 231,243 338x85 radius=11
+                  element group
+                    element group
+                      element group
+                        rect 242,254 32x32 fill=#ebedf51a radius=10
+                        element group
+                          element drawing
+                            matrix 1,0,0,1,250,262
+                              path M8.55,1.45 C8.2,1.29 7.8,1.29 7.45,1.45 L1.73,4.05 C1.49,4.16 1.34,4.4 1.34,4.66 C1.34,4.93 1.49,5.17 1.73,5.27 L7.45,7.88 C7.8,8.04 8.21,8.04 8.56,7.88 L14.28,5.28 C14.52,5.17 14.68,4.93 14.68,4.67 C14.68,4.41 14.52,4.17 14.28,4.06 Z stroke=1.33 stroke-color=#ebedf5ff cap=round join=round
+                              path M1.33,8 C1.33,8.26 1.48,8.5 1.72,8.61 L7.45,11.21 C7.8,11.37 8.2,11.37 8.55,11.21 L14.27,8.61 C14.51,8.5 14.67,8.26 14.67,8 stroke=1.33 stroke-color=#ebedf5ff cap=round join=round
+                              path M1.33,11.33 C1.33,11.59 1.48,11.83 1.72,11.94 L7.45,14.55 C7.8,14.7 8.2,14.7 8.55,14.55 L14.27,11.95 C14.51,11.84 14.67,11.6 14.67,11.33 stroke=1.33 stroke-color=#ebedf5ff cap=round join=round
+                            end
+                          end
+                        end
+                      end
+                      element group
+                        element button
+                          element group
+                            matrix 1,0,0,1,282,254
+                              text 0,0 107.06x21 "Brand colors" size=17.5 family=sans-serif weight=600 color=#ebedf5ff lang=en
+                            end
+                          end
+                        end
+                        element group
+                          matrix 1,0,0,1,282,279
+                            text 0,0 244x16.8 "Used by 4 files in this team." size=14 family=sans-serif weight=400 color=#99a1b8ff lang=en
+                          end
+                        end
+                      end
+                      element group
+                        element group
+                          element group
+                            element button
+                              element group
+                                element drawing
+                                  matrix 1,0,0,1,540,260
+                                    path M5.76,1.15 C5.81,1.06 5.9,1 6,1 C6.1,1 6.19,1.06 6.24,1.15 L7.39,3.49 C7.55,3.8 7.84,4.02 8.19,4.07 L10.77,4.45 C10.87,4.46 10.96,4.53 10.99,4.63 C11.02,4.72 10.99,4.83 10.92,4.9 L9.05,6.72 C8.8,6.96 8.69,7.31 8.75,7.66 L9.19,10.23 C9.21,10.32 9.16,10.43 9.08,10.49 C9,10.55 8.89,10.55 8.8,10.51 L6.49,9.29 C6.18,9.13 5.82,9.13 5.51,9.29 L3.2,10.51 C3.11,10.55 3,10.54 2.92,10.49 C2.84,10.43 2.8,10.32 2.81,10.23 L3.25,7.66 C3.31,7.31 3.2,6.96 2.95,6.72 L1.08,4.9 C1.01,4.83 0.98,4.72 1.01,4.63 C1.04,4.53 1.13,4.46 1.23,4.44 L3.81,4.07 C4.15,4.02 4.45,3.8 4.61,3.49 Z stroke=1 stroke-color=#ebedf5ff cap=round join=round
+                                  end
+                                end
+                              end
+                            end
+                          end
+                        end
+                      end
+                    end
+                    element group
+                      element group
+                        matrix 1,0,0,1,242,300
+                          text 0,0 316x16.8 "Ink, Paper, Accent and Warning." size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+                        end
+                      end
+                    end
+                  end
+                end
+              end
+            end
+          end
+          element group
+            matrix 1,0,0,1,230,341
+              text 0,0 340x16.8 "Opened 3 times" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+            end
+          end
+        end
+      end
+    end
+  end
+end

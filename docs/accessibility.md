@@ -796,6 +796,24 @@ as in a grid; the cursor moving on hides a hint the pointer raised on another it
 | Desktop | AccessKit `Grid` or `TreeGrid`, its `RowGroup`s, `Row`s and `GridCell`s, the grid counting the rows inside its row groups. |
 | Terminal | `Libraries, grid`, then `Brand kit, row`, holding `Brand kit, gridcell`, `Sync Brand kit, gridcell` around `Sync Brand kit, switch` and `Remove Brand kit, gridcell` around `Remove Brand kit, button`. |
 
+## Cards pressed whole
+
+A `telar-components` `card` handed `to` or `on_press`, or set in a `trigger`, is pressed anywhere on it, yet a
+reader hears one control: its title, a link where it goes somewhere (named an external link where that is outside
+the application) and a button otherwise, described by the card's description, which is drawn and not read again.
+It is no section and its title no heading, since a control does not hold the parts of a page. A control holding
+other controls is no structure any target can say, so the card's title is the control, and the card rings it and
+passes it every press that nothing inside the card takes; the controls in its `action`, its body and its footer
+are pressed on their own and are Tab stops of their own after it. A card pressed whole cannot be built without a
+`title`, the only name it has. A call's `role:listitem` sets such cards in a list of the caller's, each the item it
+is.
+
+```text
+card title:"Summer fair poster" description:"Edited 2 hours ago." to:poster
+    button slot:"action" label:"Share"
+// "Summer fair poster, link, Edited 2 hours ago." then "Share, button"
+```
+
 ## Rows that open what a trigger shows
 
 A `list` set in the `trigger` slot of a `menu`, a `popover`, a `dialog` or another component that opens something

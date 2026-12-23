@@ -5,34 +5,56 @@ element group
     element group
       element group
         element section
-          rect 240,219 320x162 fill=#00000000 border=1 border-color=#3d4252ff radius=12
+          rect 230,211 340x178 fill=#00000000 border=1 border-color=#3d4252ff radius=12
           element group
-            clip 241,220 318x160 radius=11
+            clip 231,212 338x176 radius=11
               element group
                 element group
                   element group
+                    rect 245,226 40x40 fill=#ebedf51a radius=10
                     element group
-                      matrix 1,0,0,1,255,234
-                        text 0,0 290x21 "Version history" size=17.5 family=sans-serif weight=600 color=#ebedf5ff lang=en
+                      element drawing
+                        matrix 1,0,0,1,255,236
+                          path M5,18.33 C4.08,18.33 3.33,17.59 3.33,16.67 L3.33,3.33 C3.33,2.41 4.08,1.67 5,1.67 L11.67,1.67 C12.2,1.67 12.71,1.88 13.09,2.26 L16.08,5.24 C16.46,5.62 16.67,6.13 16.67,6.67 L16.67,16.67 C16.67,17.59 15.92,18.33 15,18.33 Z stroke=1.67 stroke-color=#ebedf5ff cap=round join=round
+                          path M11.67,1.67 L11.67,5.83 C11.67,6.29 12.04,6.67 12.5,6.67 L16.67,6.67 M8.33,7.5 L6.67,7.5 M13.33,10.83 L6.67,10.83 M13.33,14.17 L6.67,14.17 stroke=1.67 stroke-color=#ebedf5ff cap=round join=round
+                        end
+                      end
+                    end
+                  end
+                  element group
+                    element group
+                      matrix 1,0,0,1,295,226
+                        text 0,0 163.3x21 "Card" size=17.5 family=sans-serif weight=600 color=#ebedf5ff lang=en
                       end
                     end
                     element group
-                      matrix 1,0,0,1,255,260
-                        text 0,0 290x16.8 "Every save of this file is kept for 30 days." size=14 family=sans-serif weight=400 color=#99a1b8ff lang=en
+                      matrix 1,0,0,1,295,252
+                        text 0,0 163.3x33.6 "Every save of this file is kept for 30 days." size=14 family=sans-serif weight=400 color=#99a1b8ff lang=en
+                      end
+                    end
+                  end
+                  element group
+                    element button
+                      rect 468,226 87x40 fill=#00000000 border=1.5 border-color=#7394ffff radius=10
+                      element group
+                        matrix 1,0,0,1,483,226
+                          text 0,11 57x18.9 "Restore" size=15.75 family=sans-serif weight=400 color=#7e9dffff wrap=none lang=en
+                        end
                       end
                     end
                   end
                 end
                 element group
                   element group
-                    matrix 1,0,0,1,255,282
-                      text 0,0 290x33.6 "Restore an earlier save, or copy it into a new file." size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+                    matrix 1,0,0,1,245,291
+                      text 0,0 310x33.6 "Restore an earlier save, or copy it into a new file." size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
                     end
                   end
                   element button
-                    rect 255,326 290x40 fill=#86a5ffff border=1.5 border-color=#00000000 radius=10
+                    rect 245,334 310x40 fill=#7394ffff border=2 border-color=#ebedf5ff radius=10
+                    rect 247,336 306x36 border=1 border-color=#1c1f29ff radius=8
                     element group
-                      matrix 1,0,0,1,352,326
+                      matrix 1,0,0,1,352,334
                         text 0,11 96x18.9 "Open history" size=15.75 family=sans-serif weight=400 color=#0d0f1fff wrap=none lang=en
                       end
                     end

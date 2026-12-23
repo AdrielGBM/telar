@@ -180,6 +180,10 @@ impl AssetKind {
                         prop: "icon",
                     },
                     IdProp {
+                        tag: "card",
+                        prop: "icon",
+                    },
+                    IdProp {
                         tag: "toggle_item",
                         prop: "icon",
                     },

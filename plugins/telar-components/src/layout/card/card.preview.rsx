@@ -1,21 +1,31 @@
 [logic]
-use crate::previews::sample::sunset;
-use telar::preview::by_role;
-use telar::{ControlSize, HeadingLevel, Role, Variant};
+use crate::previews::sample::{portrait, sunset};
+use telar::preview::{by_role, by_text};
+use telar::{
+    ControlSize, HeadingLevel, Key, Link, Location, NamedKey, Role, Variant, external,
+};
+
+[style]
+@thumbnail
+    radius: $theme.radius_item
 
 [previews "Layout/Card" layout:centered]
-A card sets apart what belongs together, as far as its `variant` says: inside the theme's border by default, on its quiet surface, both, or as a ghost with no frame and no padding, a titled block of the page: a cover across its top, a title with a description and an action at its end, a body, and a footer of actions on a quiet band at its bottom, each only when it is handed. It is no control: a card with a title is a section named by it, and what it holds is read as it would be without the card. For a card that is the frame of a radio, a checkbox or a switch, use a `control_card`.
+A card sets apart what belongs together, as far as its `variant` says: inside the theme's border by default, on its quiet surface, both, or as a ghost with no frame and no padding, a titled block of the page: a cover across its top, a title with a description, an icon or a picture at their start and an action at their end, a body, and a footer of actions on a quiet band at its bottom, each only when it is handed. So one card is a block with a picture across its top, or a row with a picture at its start. A card with a title is a section named by it, and what it holds is read as it would be without the card. With `to` or `on_press` the whole card is pressed, heard as one link or button named by its title, while the controls it holds stay pressed on their own. For a card that is the frame of a radio, a checkbox or a switch, use a `control_card`.
 
-[preview "Default" values(size:ControlSize::Regular) matrix:(mode size)]
-card title:"Version history" heading_level:HeadingLevel::Three description:"Every save of this file is kept for 30 days." size:size width:320
+[preview "Default" values(size:ControlSize::Regular) matrix:[(mode size) (mode dir)]]
+card title:"Card" heading_level:HeadingLevel::Three description:"Every save of this file is kept for 30 days." icon:"lucide:file-text" size:size width:340
+    button slot:"action" label:"Restore" variant:outline size:size
     text "Restore an earlier save, or copy it into a new file."
     button label:"Open history" size:size
 
 [play]
-canvas.expect(by_role(Role::Section).named("Version history"))?;
-canvas.expect(by_role(Role::Heading(HeadingLevel::Three)).named("Version history"))?;
+canvas.expect(by_role(Role::Section).named("Card"))?;
+canvas.expect(by_role(Role::Heading(HeadingLevel::Three)).named("Card"))?;
 canvas.expect_text("Every save of this file is kept for 30 days.")?;
-canvas.click(by_role(Role::Button).named("Open history"))?;
+canvas.tab()?;
+canvas.expect_focused(by_role(Role::Button).named("Restore"))?;
+canvas.tab()?;
+canvas.expect_focused(by_role(Role::Button).named("Open history"))?;
 canvas.expect_accessible()?;
 
 [preview "With an action" matrix:themes]
@@ -30,6 +40,146 @@ canvas.tab()?;
 canvas.expect_focused(by_role(Role::Button).named("Publish"))?;
 canvas.tab()?;
 canvas.expect_focused(by_role(Role::Button).named("Edit colors"))?;
+canvas.expect_accessible()?;
+
+[preview "An icon" matrix:themes]
+col gap:12 width:340
+    card title:"Brand assets" description:"12 components and 4 color styles." icon:"lucide:folder"
+    card title:"Two fonts are missing" description:"Frames that use them export with a fallback." icon:"lucide:info" tone:warning
+
+[play]
+canvas.expect(by_role(Role::Section).named("Brand assets"))?;
+canvas.expect(by_role(Role::Section).named("Two fonts are missing"))?;
+canvas.expect_absent(by_role(Role::Drawing))?;
+canvas.expect_accessible()?;
+
+[preview "An avatar" matrix:themes]
+card title:"Version 12" description:"Saved by Mira Okafor, 2 minutes ago." width:340
+    avatar slot:"media" label:"Mira Okafor" src:(portrait(1))
+    button slot:"action" label:"Restore" variant:outline size:small
+
+[play]
+canvas.expect(by_role(Role::Section).named("Version 12"))?;
+canvas.expect(by_role(Role::Drawing).named("Mira Okafor"))?;
+canvas.tab()?;
+canvas.expect_focused(by_role(Role::Button).named("Restore"))?;
+canvas.expect_accessible()?;
+
+[preview "A thumbnail" matrix:themes]
+card title:"Summer fair poster" description:"Edited 2 hours ago." width:340
+    image @thumbnail slot:"media" src:(sunset()) alt:"" fit:cover width:56 height:40
+
+[play]
+canvas.expect(by_role(Role::Section).named("Summer fair poster"))?;
+canvas.expect_absent(by_role(Role::Drawing))?;
+canvas.expect_accessible()?;
+
+[preview "As a link" matrix:themes]
+card title:"Summer fair poster" description:"Edited 2 hours ago." to:(Location::root().segment("poster")) width:340
+    image @thumbnail slot:"media" src:(sunset()) alt:"" fit:cover width:56 height:40
+    text "Two pages, shared with the print team."
+
+[play]
+let poster = by_role(Role::Link(Link::default())).named("Summer fair poster");
+canvas.expect_described(poster.clone(), "Edited 2 hours ago.")?;
+canvas.expect_absent(by_role(Role::Section))?;
+canvas.expect_absent(by_role(Role::Heading(HeadingLevel::Three)))?;
+canvas.click(by_text("Two pages, shared with the print team."))?;
+canvas.expect_followed(Location::root().segment("poster"))?;
+canvas.click_outside(poster.clone())?;
+canvas.tab()?;
+canvas.expect_focused(poster)?;
+canvas.expect_accessible()?;
+
+[preview "Leaving the application" matrix:themes]
+card title:"Color guidelines" description:"The print team's palette, on their site." icon:"lucide:info" to:(external("https://example.com/colors")) width:340
+
+[play]
+let guidelines = by_role(Role::Link(Link::default())).named("Color guidelines (external link)");
+canvas.click(guidelines)?;
+canvas.expect_followed(external("https://example.com/colors"))?;
+canvas.expect_accessible()?;
+
+[preview "As a button with an action" args(opened:0 pinned:false) tags:[stateful] matrix:themes]
+col gap:12 width:340
+    card title:"Brand colors" description:"Used by 4 files in this team." icon:"lucide:layers" on_press:(move || opened.set(opened.get() + 1))
+        button slot:"action" label:"Pin" icon:"lucide:star" variant:ghost tone:ink size:small selected:pinned
+        text "Ink, Paper, Accent and Warning."
+    text "Opened {$opened} times"
+
+[play]
+let colors = by_role(Role::Button).named("Brand colors");
+let pin = by_role(Role::Button).named("Pin");
+canvas.expect_described(colors.clone(), "Used by 4 files in this team.")?;
+canvas.expect_absent(by_role(Role::Section))?;
+canvas.click(by_text("Ink, Paper, Accent and Warning."))?;
+canvas.expect_text("Opened 1 times")?;
+canvas.click(pin.clone())?;
+canvas.expect_toggled(pin.clone(), true)?;
+canvas.expect_text("Opened 1 times")?;
+canvas.click_outside(colors.clone())?;
+canvas.tab()?;
+canvas.expect_focused(colors.clone())?;
+canvas.tab()?;
+canvas.expect_focused(pin.clone())?;
+canvas.press(Key::Named(NamedKey::Enter))?;
+canvas.expect_toggled(pin, false)?;
+canvas.expect_text("Opened 1 times")?;
+canvas.tab_back()?;
+canvas.expect_focused(colors.clone())?;
+canvas.press(Key::Named(NamedKey::Enter))?;
+canvas.expect_text("Opened 2 times")?;
+canvas.press(Key::Named(NamedKey::Space))?;
+canvas.expect_text("Opened 3 times")?;
+canvas.expect_accessible()?;
+
+[preview "As a menu's trigger" matrix:themes]
+menu
+    card slot:"trigger" title:"Brand refresh" description:"Team workspace, 14 members." icon:"lucide:layers" width:300
+    item label:"Switch workspace"
+    item label:"Workspace settings"
+    separator
+    item label:"Leave workspace"
+
+[play]
+let workspace = by_role(Role::Button).named("Brand refresh");
+canvas.expect_expanded(workspace.clone(), false)?;
+canvas.click(workspace.clone())?;
+canvas.expect_expanded(workspace.clone(), true)?;
+canvas.expect(by_role(Role::MenuItem).named("Switch workspace"))?;
+canvas.press(Key::Named(NamedKey::Escape))?;
+canvas.expect_expanded(workspace.clone(), false)?;
+canvas.expect_focused(workspace.clone())?;
+canvas.press(Key::Named(NamedKey::ArrowDown))?;
+canvas.expect_expanded(workspace.clone(), true)?;
+canvas.expect_cursor(by_role(Role::MenuItem).named("Switch workspace"))?;
+canvas.press(Key::Named(NamedKey::Escape))?;
+canvas.expect_accessible()?;
+
+[preview "A group" matrix:themes]
+col role:list a11y_label:"Recent files" width:360
+    card role:listitem variant:ghost title:"Summer fair poster" description:"Edited 2 hours ago." to:(Location::root().segment("poster"))
+        image @thumbnail slot:"media" src:(sunset()) alt:"" fit:cover width:56 height:40
+    separator
+    card role:listitem variant:ghost title:"Brand colors" description:"Edited yesterday." to:(Location::root().segment("colors"))
+        image @thumbnail slot:"media" src:(portrait(2)) alt:"" fit:cover width:56 height:40
+    separator
+    card role:listitem variant:ghost title:"Export settings" description:"Edited last week." to:(Location::root().segment("export"))
+        image @thumbnail slot:"media" src:(portrait(0)) alt:"" fit:cover width:56 height:40
+
+[play]
+canvas.expect(by_role(Role::List).named("Recent files"))?;
+for index in 0..3 {
+    canvas.expect(by_role(Role::ListItem).nth(index))?;
+}
+canvas.expect_absent(by_role(Role::ListItem).nth(3))?;
+let colors = by_role(Role::Link(Link::default())).named("Brand colors");
+canvas.expect_inside(colors.clone(), by_role(Role::ListItem).nth(1))?;
+canvas.tab()?;
+canvas.tab()?;
+canvas.expect_focused(colors.clone())?;
+canvas.press(Key::Named(NamedKey::Enter))?;
+canvas.expect_followed(Location::root().segment("colors"))?;
 canvas.expect_accessible()?;
 
 [preview "With a footer" matrix:themes]

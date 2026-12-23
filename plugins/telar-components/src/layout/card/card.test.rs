@@ -112,3 +112,98 @@ fn a_call_can_make_a_titled_card_an_article() {
     assert_eq!(nodes[0].role, Role::Article, "{nodes:?}");
     assert_eq!(nodes[0].name, "Release notes", "{nodes:?}");
 }
+
+fn read_controls(item: Box<dyn telar::LayoutItem>) -> Vec<(Role, String)> {
+    telar::testing::lay_out(item.layout_node(), 320.0, 240.0);
+    let tree = ComponentList::new(item);
+    telar::inspect::snapshot(&tree.commands())
+        .into_iter()
+        .filter(|node| {
+            matches!(
+                node.role,
+                Role::Button | Role::Link(_) | Role::Section | Role::Heading(_)
+            )
+        })
+        .map(|node| (node.role, node.name))
+        .collect()
+}
+
+/// A card pressed as a whole is one control named by its title, with no section or heading round it, and the button in its action stays a control of its own after it.
+#[test]
+fn a_card_pressed_as_a_whole_is_one_control_named_by_its_title() {
+    crate::test_support::fresh_layout_runtime();
+    let pin = Children::one(|| button(ButtonProps::props().label("Pin").build()));
+    let item = card(
+        CardProps::props()
+            .title("Brand colors")
+            .description("Used by 4 files in this team.")
+            .on_press(|| {})
+            .action(pin)
+            .build(),
+    )
+    .unwrap();
+    assert_eq!(
+        read_controls(item),
+        vec![
+            (Role::Button, String::from("Brand colors")),
+            (Role::Button, String::from("Pin")),
+        ]
+    );
+}
+
+#[test]
+fn a_card_that_goes_somewhere_is_a_link_named_by_its_title() {
+    crate::test_support::fresh_layout_runtime();
+    let item = card(
+        CardProps::props()
+            .title("Summer fair poster")
+            .to(telar::Location::root().segment("poster"))
+            .build(),
+    )
+    .unwrap();
+    let read = read_controls(item);
+    assert!(
+        matches!(read.as_slice(), [(Role::Link(_), name)] if name == "Summer fair poster"),
+        "{read:?}"
+    );
+}
+
+#[test]
+fn a_card_that_leaves_the_application_is_named_an_external_link() {
+    crate::test_support::fresh_layout_runtime();
+    let item = card(
+        CardProps::props()
+            .title("Color guidelines")
+            .to(telar::external("https://example.com/colors"))
+            .build(),
+    )
+    .unwrap();
+    let read = read_controls(item);
+    assert!(
+        matches!(read.as_slice(), [(Role::Link(_), name)] if name == "Color guidelines (external link)"),
+        "{read:?}"
+    );
+}
+
+/// A control a reader could not name is refused as the card is built, rather than drawn unnamed.
+#[test]
+fn a_card_pressed_as_a_whole_cannot_be_built_without_a_title() {
+    crate::test_support::fresh_layout_runtime();
+    let refused = card(CardProps::props().on_press(|| {}).build());
+    assert!(refused.is_err());
+}
+
+#[test]
+fn the_hover_wash_is_laid_over_a_card_s_fill_and_stands_alone_where_it_has_none() {
+    use crate::layout::card::card_press::washed;
+    use telar::{Color, Paint, RectStyle, ShapeStyle};
+    crate::test_support::fresh_layout_runtime();
+    let wash = crate::shared::hover_wash();
+    let quiet = Color::rgb(0.9, 0.9, 0.9);
+    let filled = washed(RectStyle::default().with_fill(quiet), true);
+    assert_eq!(filled.fill, Some(Paint::Solid(wash.over(quiet))));
+    let bare = washed(RectStyle::default(), true);
+    assert_eq!(bare.fill, Some(Paint::Solid(wash)));
+    let resting = washed(RectStyle::default().with_fill(quiet), false);
+    assert_eq!(resting.fill, Some(Paint::Solid(quiet)));
+}

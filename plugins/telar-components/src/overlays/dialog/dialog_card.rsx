@@ -1,10 +1,10 @@
 [logic]
-use crate::look::ToneLook;
 use crate::overlays::dialog::dialog::{DialogKind, DialogTokens};
 use crate::shared::scrim::Clear;
-use crate::shared::{self, Picture, PictureProps, picture};
+use crate::shared::icon_tile::{IconTileProps, icon_tile};
+use crate::shared::{self, Picture};
 use crate::strings;
-use telar::{BorderRadius, ControlSize, Point, Rect, Tone, Transition, Variant};
+use telar::{BorderRadius, ControlSize, Point, Rect, Tone, Transition};
 
 /// The card a [`dialog`](crate::dialog) and a [`drawer`](crate::drawer) hold what they show on, so the two draw and behave alike: its `title` beside a Close, a `description` under them when it has one, its `icon` on a badge before both when it has one, then its `children`, which scroll when the card is too short for them, and last its `footer`, which stays in view while the body scrolls.
 ///
@@ -81,7 +81,6 @@ let kind = props.kind;
 let presence = props.presence;
 let heading_level = props.heading_level;
 let tokens = memo(DialogTokens::current);
-let badge = ToneLook::shown(props.tone.clone(), Variant::Soft);
 let corners = props.corners.clone();
 let close_label = {
     let label = props.close_label.clone();
@@ -129,10 +128,7 @@ col gap:(shared::gap_lg(size)) pad_top:($props.pad + $props.clear.top) pad_botto
     col gap:(shared::gap_sm(size)) track_rect:top
         row align:start gap:(shared::gap_lg(size))
             if let Some(icon) = props.icon.clone()
-                col shrink:0 width:($tokens.badge(size)) height:($tokens.badge(size))
-                        radius:(shared::radius_control()) align:center justify:center
-                        fill:(badge.fill($text.ink)) color:(badge.ink($text.ink)) a11y:hidden
-                    picture icon:icon size:size
+                icon_tile icon:icon tone:(props.tone.clone()) size:size side:($tokens.badge(size))
             col grow:1 shrink:1 min_width:0 gap:(shared::gap_sm(size))
                 row align:center justify:between gap:(shared::gap_lg(size))
                     heading text:$props.title level:heading_level
