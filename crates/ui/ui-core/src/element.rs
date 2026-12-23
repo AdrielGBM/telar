@@ -185,7 +185,7 @@ pub(crate) fn wrap(node: NodeId, content: ui_tree::RenderNode) -> ui_tree::Rende
     holding(element, [content])
 }
 
-/// `element` drawn around `content`, or around nothing while its box is out of layout flow: a hidden box draws nothing, and nothing in it is read, on every target. The element itself stays, so a document still has the box to show again.
+/// `element` drawn around `content`, or around nothing while its box is out of layout flow: a hidden box draws nothing, and neither it nor anything in it is read, on every target. The element itself stays, so a document still has the box to show again.
 ///
 /// Read reactively: the caller runs again when the box is hidden or shown. Only the box's own display is asked, since every box above it drops what it holds the same way.
 pub(crate) fn holding(

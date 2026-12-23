@@ -476,7 +476,7 @@ enum Drawn {
     Names,
     /// The control holds it as content read inside it, a heading still a heading and each run of text a node of its own, and is named by its words too unless the application named it: an item of a list a person moves through, whose words are what a reader hears as it takes focus.
     NamesAndHolds,
-    /// The control holds it as content read inside it and is not named by it: a structure a person operates (a list box, a tree, a grid, a menu, a toolbar), or a table a reader walks, would otherwise be called by everything it shows, a tab panel is named by its tab, and a scroll area that is a stop or a group a reader moves into, as a navigation menu's panel, given a name says what it holds without saying it all.
+    /// The control holds it as content read inside it and is not named by it: a structure a person operates (a list box, a tree, a grid, a menu, a toolbar), or a table a reader walks, would otherwise be called by everything it shows, a tab panel is named by its tab, and a scroll area that is a stop, a group a reader moves into (a navigation menu's panel) or a group of controls that takes the keyboard (a step of a form), given a name says what it holds without saying it all.
     Holds,
 }
 
@@ -498,7 +498,7 @@ impl Drawn {
             | Role::Dialog
             | Role::AlertDialog
             | Role::TabPanel => Self::Holds,
-            Role::ScrollArea | Role::Group if named => Self::Holds,
+            Role::ScrollArea | Role::Group | Role::NamedGroup if named => Self::Holds,
             _ => Self::Names,
         }
     }
@@ -1465,7 +1465,9 @@ impl Reading {
                         false => scope,
                     };
                     let inner = Scope {
-                        hidden: scope.hidden || annotation.hides(),
+                        hidden: scope.hidden
+                            || annotation.hides()
+                            || layout_reactive::is_display_none(node),
                         lang: annotation.lang.or(scope.lang),
                         direction: annotation.direction.or(scope.direction),
                     };

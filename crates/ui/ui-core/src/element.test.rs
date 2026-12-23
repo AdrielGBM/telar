@@ -88,3 +88,38 @@ fn a_box_out_of_flow_draws_nothing_and_nothing_in_it_is_heard() {
         [said(Role::Button, "Apple"), said(Role::Label, "Banana")]
     );
 }
+
+/// A box out of flow is not heard by the name it was given either, though its element stays for a document to show again.
+#[test]
+fn a_named_box_out_of_flow_is_not_heard() {
+    use crate::annotation::Accessible;
+    reset_layout_runtime();
+    focus::clear();
+    let shown = signal(false);
+    let aside = Container::new(LayoutStyle::new(), vec![words("Banana")])
+        .unwrap()
+        .a11y_label(|| String::from("Fruit"));
+    style_follows(aside.layout_node(), move || {
+        LayoutStyle::new().shown(shown.get())
+    });
+    let root = Container::new(
+        LayoutStyle::new().flex_column(),
+        vec![words("Apple"), box_item(aside)],
+    )
+    .unwrap();
+    compute_layout(
+        root.layout_node(),
+        AvailableSpace::Definite(400.0),
+        AvailableSpace::Definite(200.0),
+    )
+    .unwrap();
+    let tree = ui_tree::ComponentList::new(root);
+    assert_eq!(heard(&tree), [said(Role::Label, "Apple")]);
+
+    shown.set(true);
+    relayout_if_dirty();
+    assert_eq!(
+        heard(&tree),
+        [said(Role::Label, "Apple"), said(Role::Label, "Fruit")]
+    );
+}

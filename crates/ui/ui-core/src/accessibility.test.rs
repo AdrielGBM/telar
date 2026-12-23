@@ -3105,3 +3105,37 @@ fn a_named_group_a_reader_moves_into_holds_what_it_draws() {
     );
     focus::clear();
 }
+
+/// A group of controls that takes the keyboard and is given a name, as a step of a form answered a step at a time is, holds the heading and the words inside it, where a box named by what it draws would swallow them.
+#[test]
+fn a_named_group_that_takes_the_keyboard_holds_what_it_draws() {
+    use crate::annotation::Accessible;
+    reset_layout_runtime();
+    focus::clear();
+    let heading = Container::new(
+        LayoutStyle::new().flex_row(),
+        vec![box_item(words("Contact"))],
+    )
+    .unwrap()
+    .role(Role::Heading(HeadingLevel::Three));
+    let step = StyledContainer::new(
+        LayoutStyle::new().flex_column(),
+        |_r| RectStyle::default(),
+        vec![box_item(heading), box_item(words("Notes"))],
+    )
+    .unwrap()
+    .takes_focus(Role::NamedGroup)
+    .a11y_label(|| "Step");
+    let root = Container::new(LayoutStyle::new().flex_column(), vec![box_item(step)]).unwrap();
+
+    let nodes = snapshot_of(root);
+    let step = at(&nodes, Role::NamedGroup, "Step");
+    assert_eq!(
+        held(&nodes, Some(step)),
+        [
+            (Role::Heading(HeadingLevel::Three), "Contact"),
+            (Role::Label, "Notes")
+        ]
+    );
+    focus::clear();
+}
