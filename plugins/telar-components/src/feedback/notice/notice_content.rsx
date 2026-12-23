@@ -44,7 +44,7 @@ pub(crate) struct Props {
 }
 
 let size = props.size;
-let side = shared::control_height(size);
+let side = move || crate::TileTokens::current().side(size);
 let picture = {
     let (tone, icon) = (props.tone.clone(), props.icon.clone());
     move || {
@@ -64,10 +64,10 @@ let spoken = {
 [view]
 row grow:1 shrink:1 min_width:0 align:(lined_up($props.title.is_some())) gap:(shared::gap_md(size))
     if props.loading
-        row shrink:0 width:(side) height:(side) align:center justify:center a11y:hidden
+        row shrink:0 width:(side()) height:(side()) align:center justify:center a11y:hidden
             spinner label:(strings::text(strings::LOADING)) label_hidden size:size
     else if let Some(icon) = picture()
-        icon_tile icon:icon tone:(props.tone.clone()) size:size side:(side)
+        icon_tile icon:icon tone:(props.tone.clone()) size:size
     row wrap grow:1 shrink:1 min_width:0 align:(in_line($props.title.is_some())) gap_x:(shared::gap_md(size)) gap_y:(shared::gap_sm(size))
         col role:(props.live.clone()) a11y_label:(spoken()) grow:1 shrink:1 min_width:0 justify:center gap:(shared::gap_xs(size))
             if let Some(title) = $props.title

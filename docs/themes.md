@@ -290,7 +290,7 @@ box radius:$tokens.radius() { … }
 | `ColorPickerTokens` | `width` → `measure(16)`; `radius` → `radius_control`; `ring` → `border_width_strong` |
 | `CommandMenuTokens` | `width` → `measure(40)`; `radius` → `radius_dialog`; `inset_top` → six `gap_xl`; its rows are a menu's, drawn with `MenuTokens` |
 | `TableTokens` | `row_height` (the header's too) → `row_height`; `pad_x` → `gap_md`; `radius` (a row's wash and the cursor's ring) → `radius_item` |
-| `DialogTokens` | `radius` → `radius_dialog`; `pad` → `gap_xl`; `min_width` → `measure(24)`; `max_width` → `measure(32)`; `badge` (the disc its `icon` is drawn on) → `control_height` |
+| `DialogTokens` | `radius` → `radius_dialog`; `pad` → `gap_xl`; `min_width` → `measure(24)`; `max_width` → `measure(32)` |
 | `DrawerTokens` | `radius` → `radius_dialog`; `pad` → `gap_xl`; `extent` (its width at the start or the end; above or below it is as tall as what it holds; at a snap point that is a share of the window, it is laid out at that share) → `measure(20)`; `peek` (the page left in view past its far edge) → `measure(4)`; `inset` (space off the window's edges, floating it rounded on every corner) → none; `handle` (the bar of the grab handle on its open edge) → `muted` |
 | `EmptyStateTokens` | `radius` (an `outline`, `soft` or `solid` one) → `radius_surface`; `pad` → `gap_xl`; `measure` (the widest its description runs) → `measure(28)`; its icon's tile is a control's height square, as a `card`'s |
 | `HandleTokens` | `size` → a slider's thumb less `gap_sm`; `ring` → `border_width_strong` |
@@ -312,6 +312,7 @@ box radius:$tokens.radius() { … }
 | `TabsTokens` | `radius` (a segmented bar's tabs, its track rounded to match) → `radius_control`; `pad_x` → `control_pad_x`; `inset` (between a segmented track and its tabs) → `gap_xs`; `line_width` (the line under a line bar's chosen tab) → `border_width_strong` |
 | `TagTokens` | `radius` → `radius_item` (a pill is `radius:full` in a class); `pad_x` → `gap_md`; `border_width` (an outline's frame, and an unselected filter's) → `border_width` |
 | `TextInputTokens` | a `text_input`'s frame, of one line or several, and every `input_frame`'s, a `number_input`'s and a `select`'s included: `radius` → `radius_control`; `pad_x` → `control_pad_x`; `border_width` → `border_width`; `width` → `measure(21.5)` |
+| `TileTokens` | the tile an icon stands on before a title, one for every component that draws one (`card`, `control_card`, `dialog` and `drawer`, `empty_state`, `notice` and each toast): `side` → `control_height` |
 | `ToastTokens` | `width` → `measure(26)`; each notice is drawn from `NoticeTokens` |
 | `SwitchTokens` | `knob` → `icon_size`; `inset` → `gap_xs`; `radius` → a pill. A menu row's `switch` draws the same track as tall as `icon_size`, its knob what the inset leaves |
 | `TooltipTokens` | `radius` → `radius_surface`; `pad_x` → `gap_md`; `pad_y` → `gap_sm`; `max_width` → `measure(17)` |

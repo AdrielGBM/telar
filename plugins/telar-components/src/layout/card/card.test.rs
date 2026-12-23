@@ -245,3 +245,76 @@ fn a_loading_card_pressed_as_a_whole_is_heard_busy_and_stays_available() {
     assert!(title.busy, "{title:?}");
     assert!(title.enabled, "{title:?}");
 }
+
+#[derive(Clone)]
+struct Tiled(crate::TileTokens);
+
+impl telar::ThemeTokens for Tiled {
+    fn register_extensions(&self, extensions: &mut telar::ThemeExtensions) {
+        extensions.insert(self.0.clone());
+    }
+}
+
+fn tile_sides(
+    build: impl FnOnce() -> Result<Box<dyn telar::LayoutItem>, telar::LayoutError>,
+) -> Vec<f32> {
+    crate::test_support::fresh_layout_runtime();
+    let tree = telar::testing::scoped(|| {
+        let item = build().unwrap();
+        telar::testing::lay_out(item.layout_node(), 400.0, 400.0);
+        ComponentList::new(item)
+    });
+    tree.commands()
+        .iter()
+        .filter_map(|command| match command {
+            DrawCommand::Rect { rect, style }
+                if style.fill.is_some() && rect.width == rect.height =>
+            {
+                Some(rect.width)
+            }
+            _ => None,
+        })
+        .collect()
+}
+
+#[test]
+fn a_theme_s_tile_sets_the_icon_of_a_card_a_control_card_and_an_empty_state_alike() {
+    telar::set_theme(Tiled(crate::TileTokens { side: Some(44.0) }));
+    let carded = tile_sides(|| {
+        card(
+            CardProps::props()
+                .title("Brand assets")
+                .icon("lucide:folder")
+                .build(),
+        )
+    });
+    assert!(carded.contains(&44.0), "{carded:?}");
+    let empty = tile_sides(|| {
+        crate::empty_state(
+            crate::EmptyStateProps::props()
+                .title("No layers yet")
+                .icon("lucide:layers")
+                .build(),
+        )
+    });
+    assert!(empty.contains(&44.0), "{empty:?}");
+    let chosen = telar::signal(false);
+    let content = Children::one(move || {
+        crate::checkbox(
+            crate::CheckboxProps::props()
+                .label("Keep the background")
+                .selected(chosen)
+                .build(),
+        )
+    });
+    let control = tile_sides(|| {
+        crate::control_card(
+            crate::ControlCardProps::props()
+                .icon("lucide:layers")
+                .children(content)
+                .build(),
+        )
+    });
+    assert!(control.contains(&44.0), "{control:?}");
+    telar::set_theme(Tiled(crate::TileTokens::default()));
+}

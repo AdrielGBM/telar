@@ -41,7 +41,7 @@ pub struct Props {
     /// What the place is for, or how to fill it, in a sentence, drawn quiet under the title. `None` (the default) draws nothing.
     #[props(into, default)]
     pub description: Reactive<Option<String>>,
-    /// Drawn above the title on a tile washed in its `tone`, as tall as a control of the empty state's size: an icon, `set:name` (`icon:"lucide:layers"`), or one of the catalog's marks. Not heard: the title says what is missing. Cannot be set with `media`, which stands in the same place.
+    /// Drawn above the title on a tile washed in its `tone` ([`TileTokens`](crate::TileTokens)), as tall as a control of the empty state's size by default: an icon, `set:name` (`icon:"lucide:layers"`), or one of the catalog's marks. Not heard: the title says what is missing. Cannot be set with `media`, which stands in the same place.
     #[props(some, into, default, excludes(media))]
     pub icon: Option<Picture>,
     /// What the icon's color says: `ink`, the default, draws it in the ink of the text around it on a wash of that ink; a named tone or a color of the caller's marks what the place is about.
@@ -96,7 +96,7 @@ col align:center justify:center gap:(shared::gap_md(size)) pad:($tokens.pad(size
         fill:(fill()) stroke:(shared::border()) stroke_width:(if framed { shared::border_width() } else { 0.0 })
         surface:(props.style.clone()) font_size:(size.text_scale())em text_align:center
     if let Some(icon) = props.icon.clone()
-        icon_tile icon:icon tone:(props.tone.clone()) size:size side:(shared::control_height(size))
+        icon_tile icon:icon tone:(props.tone.clone()) size:size
     else if props.media.is_handed()
         row shrink:0 justify:center
             children media

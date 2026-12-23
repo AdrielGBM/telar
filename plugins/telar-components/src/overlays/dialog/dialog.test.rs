@@ -211,12 +211,11 @@ fn the_card_is_rounded_by_the_dialog_role_until_the_tokens_name_a_radius() {
 }
 
 #[test]
-fn the_tokens_size_the_card_and_the_badge_at_the_dialog_s_size() {
+fn the_tokens_size_the_card_at_the_dialog_s_size() {
     let tokens = DialogTokens {
         pad: Some(10.0),
         min_width: Some(200.0),
         max_width: Some(300.0),
-        badge: Some(36.0),
         ..DialogTokens::default()
     };
     let small = ControlSize::Small;
@@ -225,13 +224,11 @@ fn the_tokens_size_the_card_and_the_badge_at_the_dialog_s_size() {
             tokens.pad(small),
             tokens.min_width(small),
             tokens.max_width(small),
-            tokens.badge(small)
         ),
         (
             10.0 * small.scale(),
             (200.0 * small.text_scale()).round(),
             (300.0 * small.text_scale()).round(),
-            36.0 * small.scale()
         )
     );
 
@@ -241,11 +238,6 @@ fn the_tokens_size_the_card_and_the_badge_at_the_dialog_s_size() {
             unset.pad(size),
             crate::metrics::gap_xl(size),
             "an unset pad is the extra-large gap of the dialog's size"
-        );
-        assert_eq!(
-            unset.badge(size),
-            crate::metrics::control_height(size),
-            "an unset badge is a control of the dialog's size tall"
         );
         assert!(
             unset.min_width(size) < unset.max_width(size),

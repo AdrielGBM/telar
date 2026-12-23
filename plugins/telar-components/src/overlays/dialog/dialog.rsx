@@ -21,9 +21,6 @@ pub struct DialogTokens {
     pub min_width: Option<f32>,
     /// The widest the dialog is drawn, at the regular size, scaled with the dialog's own. `None` is 32 ems of the document's text.
     pub max_width: Option<f32>,
-    /// The side of the badge the dialog's `icon` is drawn on, at the regular size, scaled with the dialog's own. `None` is [`metrics::control_height`](crate::metrics::control_height).
-    #[token(or = shared::control_height, scaled)]
-    pub badge: Option<f32>,
 }
 
 impl DialogTokens {
@@ -68,7 +65,7 @@ impl DialogKind {
     }
 }
 
-/// A dialog centered over a scrim that dims the page, in the part of the window its bars and notch leave in view, for what has to be answered before going on. It holds its `title` beside a Close, a `description` under them when it has one, its `icon` on a badge before both when it has one, then its `children`, which scroll when the window is too short for them, and last its `footer`, the actions that answer it, which stay in view while the body scrolls.
+/// A dialog centered over a scrim that dims the page, in the part of the window its bars and notch leave in view, for what has to be answered before going on. It holds its `title` beside a Close, a `description` under them when it has one, its `icon` on a tile before both when it has one, then its `children`, which scroll when the window is too short for them, and last its `footer`, the actions that answer it, which stay in view while the body scrolls.
 ///
 /// It is built each time it opens, growing a little as it fades in over its scrim, and shrinks back as it fades out as it closes, already out of reach of the pointer, Tab and a reader, and is taken out once it has faded, so what it holds starts over on every open unless it is opened again while still fading; what has to last from one opening to the next is held by the caller. Close, Escape, Back or a press on the scrim closes it and runs `on_close`, while a press on the dialog stays there. Its `kind` can make it an [alert](DialogKind::Alert), which asks for an answer: it has no Close, and a press on the scrim leaves it up. It takes the keyboard as it opens: onto the first control of its body, else of its footer, else onto the dialog itself, which shows no ring and which Tab leaves for the first control inside it. It keeps Tab inside it, and as it closes gives the keyboard back to where it was.
 ///
@@ -105,7 +102,7 @@ pub struct Props {
     /// What the dialog is: a [`Standard`](DialogKind::Standard) dialog, the default, which draws a Close and which a press on the scrim closes, or an [`Alert`](DialogKind::Alert), which asks for an answer, draws no Close and stays up when the scrim is pressed.
     #[props(default)]
     pub kind: DialogKind,
-    /// What the dialog is about at a glance, drawn at an icon's size on a badge washed in its `tone`, before its title and description; the badge and the icon follow the dialog's `size`. Not heard: the title names the dialog. `None` (the default) draws no badge.
+    /// What the dialog is about at a glance, drawn at an icon's size on a tile washed in its `tone` ([`TileTokens`](crate::TileTokens)), before its title and description; the tile and the icon follow the dialog's `size`. Not heard: the title names the dialog. `None` (the default) draws no tile.
     #[props(some, into, default)]
     pub icon: Option<Picture>,
     /// What the icon's color says: `ink`, the default, draws it in the ink of the dialog's text on a wash of that ink; a named tone or a color of the caller's marks what the dialog is about, as `danger` does a deletion.

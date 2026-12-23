@@ -6,7 +6,7 @@ use crate::shared::{self, Picture};
 use crate::strings;
 use telar::{BorderRadius, ControlSize, Point, Rect, Tone, Transition};
 
-/// The card a [`dialog`](crate::dialog) and a [`drawer`](crate::drawer) hold what they show on, so the two draw and behave alike: its `title` beside a Close, a `description` under them when it has one, its `icon` on a badge before both when it has one, then its `children`, which scroll when the card is too short for them, and last its `footer`, which stays in view while the body scrolls.
+/// The card a [`dialog`](crate::dialog) and a [`drawer`](crate::drawer) hold what they show on, so the two draw and behave alike: its `title` beside a Close, a `description` under them when it has one, its `icon` on a tile before both when it has one, then its `children`, which scroll when the card is too short for them, and last its `footer`, which stays in view while the body scrolls.
 ///
 /// It is what a reader hears as the dialog, named by its `title` and described by its `description`, and it takes the keyboard as it is built: onto the first control of its body, else of its footer, else onto the card itself. Where it stands and how large it is are its call's to say.
 pub(crate) struct Props {
@@ -21,7 +21,7 @@ pub(crate) struct Props {
     /// What a reader hears the card as, and whether it draws a Close.
     #[props(default)]
     pub kind: DialogKind,
-    /// How large its gaps, its Close and its badge are drawn.
+    /// How large its gaps, its Close and its tile are drawn.
     #[props(default)]
     pub size: ControlSize,
     /// Space between the card's edge and what it holds.
@@ -42,7 +42,7 @@ pub(crate) struct Props {
     /// Amends the paint of the card.
     #[props(some, default)]
     pub style: Option<SurfaceAmendment>,
-    /// Drawn on a badge washed in its `tone`, before the title and the description, its side [`DialogTokens::badge`]. `None` (the default) draws no badge.
+    /// Drawn on a tile washed in its `tone`, before the title and the description, its side [`TileTokens::side`](crate::TileTokens::side). `None` (the default) draws no tile.
     #[props(some, into, default)]
     pub icon: Option<Picture>,
     /// What the icon's color says.
@@ -128,7 +128,7 @@ col gap:(shared::gap_lg(size)) pad_top:($props.pad + $props.clear.top) pad_botto
     col gap:(shared::gap_sm(size)) track_rect:top
         row align:start gap:(shared::gap_lg(size))
             if let Some(icon) = props.icon.clone()
-                icon_tile icon:icon tone:(props.tone.clone()) size:size side:($tokens.badge(size))
+                icon_tile icon:icon tone:(props.tone.clone()) size:size
             col grow:1 shrink:1 min_width:0 gap:(shared::gap_sm(size))
                 row align:center justify:between gap:(shared::gap_lg(size))
                     heading text:$props.title level:heading_level

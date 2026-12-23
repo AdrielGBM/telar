@@ -3,9 +3,10 @@ use std::rc::Rc;
 
 use crate::forms::control_card::context::ControlCardContext;
 use crate::layout::card::card_press::{CardPressProps, card_press, washed};
-use crate::shared::{self, Picture, PictureProps, picture};
+use crate::shared::icon_tile::{IconTileProps, icon_tile};
+use crate::shared::{self, Picture};
 use crate::{CardProps, CardTokens, card};
-use telar::{Border, ControlSize, amend_surface};
+use telar::{Border, ControlSize, Tone, amend_surface};
 
 /// A [`card`](crate::card) that is the frame of the one [`radio`](crate::radio), [`checkbox`](crate::checkbox) or [`switch`](crate::switch) it holds, for a choice that needs more than its name to be made: a plan with its price, an export format with what it keeps. The control's label is the card's title, the card's `description` stands under it and an `icon` at the card's start, where a card draws what pictures it.
 ///
@@ -19,7 +20,7 @@ pub struct Props {
     /// What the card says of the choice, under the control's label in the quieter ink of a caption, and what the control is described by. `None` (the default) says nothing.
     #[props(into, default)]
     pub description: Reactive<Option<String>>,
-    /// Drawn at the card's start, before the control, at an icon's size in the control's ink: a picture of the choice. Not heard: the control's label names it.
+    /// Drawn at the card's start, before the control, on a tile washed in the control's ink as a [`card`](crate::card)'s icon is ([`TileTokens`](crate::TileTokens)): a picture of the choice. Not heard: the control's label names it.
     #[props(some, into, default)]
     pub icon: Option<Picture>,
     /// How large the card is drawn: its padding, its description and its icon, as [`ControlSize`] works them out; the size of the control it holds.
@@ -63,8 +64,7 @@ card_press focus:focus hovered:hovered disabled:(control.disabled()) style:(prop
     card size:size style:(frame.clone())
         row gap:(shared::gap_md(size)) align:start color:(if control.disabled() { shared::muted() } else { $text.ink })
             if let Some(icon) = props.icon.clone()
-                row shrink:0 min_height:(shared::control_height(size)) align:center a11y:hidden
-                    picture icon:icon size:size
+                icon_tile icon:icon tone:(Reactive::Const(Tone::Ink)) size:size
             col grow:1 min_width:0
                 children props.children member_of:control
                 if let Some(description) = $props.description

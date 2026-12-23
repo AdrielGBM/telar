@@ -330,6 +330,7 @@ pub use shared::disclosure_chevron::{DisclosureChevronProps, disclosure_chevron}
 pub use shared::field_member::FieldMember;
 pub use shared::fuzzy::{FuzzyMatch, fuzzy_match};
 pub use shared::hover::{HoverGroup, HoverIntent, HoverNeighbours, HoverTokens};
+pub use shared::icon_tile::TileTokens;
 pub use shared::rows::RowKey;
 pub use shared::selection::Selection;
 pub use shared::trigger::TriggerMember;

@@ -44,7 +44,7 @@ pub struct Props {
     /// What the card is about, in a sentence, drawn quiet under its title, and what a reader hears the control described by when it is pressed as a whole. `None` (the default) draws nothing.
     #[props(into, default)]
     pub description: Reactive<Option<String>>,
-    /// Drawn at the card's start, beside its title and description, on a tile washed in its `tone` as tall as a control of the card's size: an icon, `set:name` (`icon:"lucide:folder"`), or one of the catalog's marks. Not heard: the title names the card. Cannot be set with `media`, which stands in the same place.
+    /// Drawn at the card's start, beside its title and description, on a tile washed in its `tone` ([`TileTokens`](crate::TileTokens)), as tall as a control of the card's size by default: an icon, `set:name` (`icon:"lucide:folder"`), or one of the catalog's marks. Not heard: the title names the card. Cannot be set with `media`, which stands in the same place.
     #[props(some, into, default, excludes(media))]
     pub icon: Option<Picture>,
     /// What the icon's color says: `ink`, the default, draws it in the ink of the card's text on a wash of that ink; a named tone or a color of the caller's marks what the card is about.
@@ -186,10 +186,10 @@ col grow:(if pressed { 1.0 } else { 0.0 }) radius:($tokens.radius()) fill:(fill(
                     row align:start gap:(shared::gap_md(size))
                         if let Some(icon) = props.icon.clone()
                             if $props.loading
-                                row shrink:0 width:(shared::control_height(size)) height:(shared::control_height(size)) align:center justify:center
+                                row shrink:0 width:(crate::TileTokens::current().side(size)) height:(crate::TileTokens::current().side(size)) align:center justify:center
                                     spinner label:(strings::text(strings::LOADING)) label_hidden size:size a11y:hidden
                             else
-                                icon_tile icon:icon tone:(props.tone.clone()) size:size side:(shared::control_height(size))
+                                icon_tile icon:icon tone:(props.tone.clone()) size:size
                         else if props.media.is_handed()
                             row shrink:0
                                 row opacity:(if $props.loading { 0.0 } else { 1.0 })
