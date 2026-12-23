@@ -68,7 +68,7 @@ fn finish_oldest(queue: Toasts, pending: RwSignal<Vec<ToastId>>) {
 [previews "Overlays/Toast" layout:centered]
 Short notices posted to a queue with `show_toast` or `Toasts::push`, shown in a stack against one edge of the surface. Each one draws an icon in its tone's color where its tone has one, info, success, warning or danger, a stripe along its start edge in the accent or a color of the caller's, nothing more for a neutral one, the default, or a spinner in the ink of its text while it is loading, then what it says, the control its action builds, and a dismiss button that shows while the pointer or the keyboard is on it. A notice on a clock puts itself away when its time is up, held while the pointer rests on the stack, the keyboard is on one of its buttons or a modal layer is up; one with an action waits for it, and one that is loading waits for `Toasts::update`. The newest notice always shows at once, the oldest stepping out of view until there is room again. A reader hears warnings and dangers at once, as alerts, and the others when next quiet; a notice with no status, as a loading one, with no tone's word.
 
-[preview "Default" values(size:ControlSize::Regular, queue:posted([saved()])) tags:[stateful] matrix:(mode size)]
+[preview "Default" values(size:ControlSize::Regular, queue:posted([saved()])) tags:[stateful] matrix:[(mode size) (mode dir)]]
 col gap:12 align:center
     button label:"Save" size:size on_press:(move || { queue.push(saved()); })
     toaster toasts:queue size:size
