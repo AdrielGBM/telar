@@ -1,0 +1,53 @@
+frame 720x320 dir=rtl lang=en
+element group
+  rect 0,0 720x320 fill=#ffffffff
+  element group
+    element group
+      element group
+        element group
+          element group
+            element link
+              rect 343,152 34x16 fill=#0000000a radius=6
+              element group
+                element group
+                  matrix 1,0,0,1,343,152
+                    text 0,0 34x16.8 "Logo" size=14 family=sans-serif weight=400 color=#3d51c3ff dir=rtl wrap=none underline=font underline-offset=font lang=en
+                  end
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end
+element group
+  element group
+    element group
+    end
+    element group
+      element group
+        element group
+          matrix 1,0,0,1,-385,152
+            rect 501,0 219x66 fill=#ffffffff border=1 border-color=#dbdeedff radius=12
+            element group
+              element dialog
+                element group
+                  matrix 1,0,0,1,513,12
+                    text 0,0 195.3x16.8 "A component used in 4 files." size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl lang=en
+                  end
+                end
+                element group
+                  matrix 1,0,0,1,513,37
+                    text 0,0 195.3x16.8 "Last changed by Mira Okafor." size=14 family=sans-serif weight=400 color=#616680ff dir=rtl lang=en
+                  end
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end

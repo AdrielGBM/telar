@@ -1,0 +1,89 @@
+frame 720x400 lang=en
+element group
+  rect 0,0 720x400 fill=#ffffffff
+  element group
+    element group
+      element group
+        element group
+          element group
+            element group
+              element link
+                element group
+                  element group
+                    matrix 1,0,0,1,254,192
+                      text 0,0 42.11x16.8 "Above" size=14 family=sans-serif weight=400 color=#3d51c3ff wrap=none underline=font underline-offset=font lang=en
+                    end
+                  end
+                end
+              end
+            end
+          end
+          element group
+            element group
+              element link
+                element group
+                  element group
+                    matrix 1,0,0,1,320,192
+                      text 0,0 41x16.8 "Below" size=14 family=sans-serif weight=400 color=#3d51c3ff wrap=none underline=font underline-offset=font lang=en
+                    end
+                  end
+                end
+              end
+            end
+          end
+          element group
+            element group
+              element link
+                element group
+                  element group
+                    matrix 1,0,0,1,385,192
+                      text 0,0 31.56x16.8 "Start" size=14 family=sans-serif weight=400 color=#3d51c3ff wrap=none underline=font underline-offset=font lang=en
+                    end
+                  end
+                end
+              end
+            end
+          end
+          element group
+            element group
+              element link
+                rect 440,192 26x16 fill=#0000000a radius=6
+                element group
+                  element group
+                    matrix 1,0,0,1,440,192
+                      text 0,0 26x16.8 "End" size=14 family=sans-serif weight=400 color=#3d51c3ff wrap=none underline=font underline-offset=font lang=en
+                    end
+                  end
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end
+element group
+  element group
+    element group
+    end
+    element group
+      element group
+        element group
+          matrix 1,0,0,1,474,180
+            rect 0,0 151x41 fill=#ffffffff border=1 border-color=#dbdeedff radius=12
+            element group
+              element dialog
+                element group
+                  matrix 1,0,0,1,12,12
+                    text 0,0 127.36x16.8 "Opens after its link." size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                  end
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end

@@ -1,0 +1,47 @@
+frame 720x320 dir=rtl lang=ar
+element group
+  rect 0,0 720x320 fill=#ffffffff
+  element group
+    element group
+      element group
+        element group
+          element group
+            element link
+              element group
+                element group
+                  matrix 1,0,0,1,323,152
+                    text 0,0 74x16.8 "Hover card" size=14 family=sans-serif weight=400 color=#3d51c3ff dir=rtl wrap=none underline=font underline-offset=font lang=ar
+                  end
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end
+element group
+  element group
+    element group
+    end
+    element group
+      element group
+        element group
+          matrix 1,0,0,1,-234,176
+            rect 469,0 251x41 fill=#ffffffff border=1 border-color=#dbdeedff radius=12
+            element group
+              element dialog
+                element group
+                  matrix 1,0,0,1,481,12
+                    text 0,0 227x16.8 "What the link leads to, at a glance." size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl lang=ar
+                  end
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end

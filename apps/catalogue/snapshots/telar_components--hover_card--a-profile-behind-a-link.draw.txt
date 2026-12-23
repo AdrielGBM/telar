@@ -1,0 +1,105 @@
+frame 720x400 lang=en
+element group
+  rect 0,0 720x400 fill=#ffffffff
+  element group
+    element group
+      element group
+        element group
+          element group
+            element group
+              matrix 1,0,0,1,238,192
+                text 0,0 93.09x16.8 "Last edited by" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+              end
+            end
+            element group
+              element group
+                element link
+                  rect 335,192 77x16 fill=#0000000a radius=6
+                  element group
+                    element group
+                      matrix 1,0,0,1,335,192
+                        text 0,0 77.8x16.8 "Mira Okafor" size=14 family=sans-serif weight=400 color=#3d51c3ff wrap=none underline=font underline-offset=font lang=en
+                      end
+                    end
+                  end
+                end
+              end
+            end
+          end
+          element button
+            rect 420,188 63x24 fill=#00000000 border=2 border-color=#171a2eff radius=10
+            rect 422,190 59x20 border=1 border-color=#ffffffff radius=8
+            element group
+              matrix 1,0,0,1,429,188
+                text 0,5 45x14.7 "Restore" size=12.25 family=sans-serif weight=400 color=#4059d8ff wrap=none lang=en
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end
+element group
+  element group
+    element group
+    end
+    element group
+      element group
+        element group
+          matrix 1,0,0,1,239,216
+            rect 0,0 269x130 fill=#ffffffff border=1 border-color=#dbdeedff radius=12
+            element group
+              element dialog
+                element group
+                  element drawing
+                    element group
+                      clip 12,12 40x40 radius=20
+                        rect 12,12 40x40 fill=#00806cff radius=20
+                        element group
+                          element drawing
+                            matrix 1,0,0,1,12,12
+                              clip 0,0 40x40
+                                image 0,0 40x40 source=64x64
+                              end
+                            end
+                          end
+                        end
+                      end
+                    end
+                  end
+                  element group
+                    element group
+                      matrix 1,0,0,1,64,14
+                        text 0,0 165x16.8 "Mira Okafor" size=14 family=sans-serif weight=600 color=#171a2eff lang=en
+                      end
+                    end
+                    element group
+                      matrix 1,0,0,1,64,33
+                        text 0,0 165x16.8 "Product designer, Lisbon" size=14 family=sans-serif weight=400 color=#616680ff lang=en
+                      end
+                    end
+                  end
+                end
+                element group
+                  matrix 1,0,0,1,12,60
+                    text 0,0 245.44x33.6 "Leads the brand refresh. Edited Logo and Frame 1 this week." size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                  end
+                end
+                element link
+                  element group
+                    element group
+                      matrix 1,0,0,1,12,102
+                        text 0,0 87x16.8 "See her edits" size=14 family=sans-serif weight=400 color=#3d51c3ff wrap=none underline=font underline-offset=font lang=en
+                      end
+                    end
+                  end
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end

@@ -1,0 +1,83 @@
+frame 360x640 lang=en
+element group
+  rect 0,0 360x640 fill=#ffffffff
+  element group
+    element group
+      element group
+        element group
+          element group
+            element link
+              element group
+                element group
+                  matrix 1,0,0,1,141,312
+                    text 0,0 78x16.8 "Mira Okafor" size=14 family=sans-serif weight=400 color=#3d51c3ff wrap=none underline=font underline-offset=font lang=en
+                  end
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end
+element group
+  element group
+    element group
+      rect 0,0 360x640 fill=#00000080
+    end
+    element group
+      element group
+        element group
+          rect 0,518 360x122 fill=#ffffffff border=1 border-color=#dbdeedff radius=16,16,0,0
+          element group
+            element group
+              element group
+                rect 163,524 35x4 fill=#616680ff radius=2
+              end
+            end
+          end
+          element group
+            element dialog
+              element group
+                element drawing
+                  element group
+                    clip 12,546 40x40 radius=20
+                      rect 12,546 40x40 fill=#00806cff radius=20
+                      element group
+                        element drawing
+                          matrix 1,0,0,1,12,546
+                            clip 0,0 40x40
+                              image 0,0 40x40 source=64x64
+                            end
+                          end
+                        end
+                      end
+                    end
+                  end
+                end
+                element group
+                  element group
+                    matrix 1,0,0,1,64,549
+                      text 0,0 165x16.8 "Mira Okafor" size=14 family=sans-serif weight=600 color=#171a2eff lang=en
+                    end
+                  end
+                  element group
+                    matrix 1,0,0,1,64,567
+                      text 0,0 165x16.8 "Product designer, Lisbon" size=14 family=sans-serif weight=400 color=#616680ff lang=en
+                    end
+                  end
+                end
+              end
+              element group
+                matrix 1,0,0,1,12,594
+                  text 0,0 336x33.6 "Leads the brand refresh. Edited Logo and Frame 1 this week." size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end

@@ -132,6 +132,9 @@ mod focus_ring_test;
 #[path = "layout/heading/heading.test.rs"]
 mod heading_test;
 #[cfg(test)]
+#[path = "overlays/hover_card/hover_card.test.rs"]
+mod hover_card_test;
+#[cfg(test)]
 #[path = "layout/joined/joined.test.rs"]
 mod joined_test;
 #[cfg(test)]
@@ -342,6 +345,7 @@ pub use overlays::dialog::dialog::{
     DialogForm, DialogKind, DialogProps, DialogTokens, InitialFocus, dialog,
 };
 pub use overlays::drawer::drawer::{DrawerProps, DrawerSnap, DrawerTokens, drawer};
+pub use overlays::hover_card::hover_card::{HoverCardProps, HoverCardTokens, hover_card};
 pub use overlays::menu::context_menu::{
     ContextMenuContext, ContextMenuProps, MenuPlace, context_menu,
 };

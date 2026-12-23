@@ -1,0 +1,53 @@
+frame 720x320 lang=en
+element group
+  rect 0,0 720x320 fill=#ffffffff
+  element group
+    element group
+      element group
+        element group
+          element group
+            element link
+              rect 326,152 68x16 fill=#0000000a radius=6
+              element group
+                element group
+                  matrix 1,0,0,1,326,152
+                    text 0,0 68x16.8 "Version 12" size=14 family=sans-serif weight=400 color=#3d51c3ff wrap=none underline=font underline-offset=font lang=en
+                  end
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end
+element group
+  element group
+    element group
+    end
+    element group
+      element group
+        element group
+          matrix 1,0,0,1,228,176
+            rect 0,0 264x66 fill=#ffffffff border=1 border-color=#dbdeedff radius=12
+            element group
+              element dialog
+                element group
+                  matrix 1,0,0,1,12,12
+                    text 0,0 240.44x16.8 "Saved by Mira Okafor, 2 hours ago." size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                  end
+                end
+                element group
+                  matrix 1,0,0,1,12,37
+                    text 0,0 240.44x16.8 "Logo resized, and 3 layers renamed." size=14 family=sans-serif weight=400 color=#616680ff lang=en
+                  end
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end

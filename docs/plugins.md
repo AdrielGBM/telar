@@ -523,7 +523,7 @@ plugin's own builds its slots with `props.leading.without_membership::<MyGroup>(
 
 ### What opens as the pointer rests
 
-Everything in `telar-components` that opens or lights as the pointer reaches it, a `tooltip`'s hint, a menu's
+Everything in `telar-components` that opens or lights as the pointer reaches it, a `tooltip`'s hint, a `hover_card`, a menu's
 submenu, a resize handle's rule, decides when the pointer means it through one `HoverIntent`, timed by the theme's
 `HoverTokens` (see [themes.md](themes.md)), and a plugin's own hover panel is built on the same one, so it waits,
 lingers and passes on as the catalog's do. It is made once as the component builds, as `tooltip` does:
@@ -558,7 +558,7 @@ component that follows something only while the pointer is close.
 
 The group says when its members wait. `HoverGroup::on_surface(HoverNeighbours::Hints)` is every hint on the surface,
 the catalog's tooltips and a plugin's own alike: one shows at a time, the next opens at once while one shows or for
-`pass_on` after. `HoverGroup::neighbours()` is a new group of that kind for triggers of a plugin's own, kept on the
+`pass_on` after; `HoverNeighbours::Cards` is every `hover_card`'s trigger, a group of its own, so a hint read on the way never shows a card at once. `HoverGroup::neighbours()` is a new group of that kind for triggers of a plugin's own, kept on the
 surface with `telar::kept` under a key of the plugin's. `HoverGroup::inside_open()` is the rows of something already
 open, a menu's, each meant the moment the pointer reaches it, and `HoverGroup::alone()` a trigger with no
 neighbours, which waits every time. In every group, a member does not take over while the pointer, off another

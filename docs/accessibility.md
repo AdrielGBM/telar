@@ -592,6 +592,27 @@ on from it past the bar, shutting it as the keyboard leaves. A press anywhere bu
 | Desktop | AccessKit `MenuBar`, holding `MenuItem`s that have a menu popup. |
 | Terminal | `Editor, menubar`, holding `File, menuitem, has menu, collapsed`. |
 
+## Hover cards
+
+A `hover_card` is extra content about its trigger, a person behind a link or an avatar, shown while the pointer or
+the keyboard rests on the trigger or while a long press or its `held_open` holds it. The trigger is read as itself
+alone: nothing the card says describes it, and it is told of no popup and no expanded state, since a press on it
+does what it does without the card. The card is a `dialog` called by its `label` that shuts nothing out and leaves
+the keyboard where it is: a disclosed layer (see [keyboard.md](keyboard.md)), so while it shows its controls come
+right after the trigger's in the Tab order and in the reading, it stays while the keyboard is inside it, and Escape
+puts it away and gives the keyboard back to the trigger.
+
+A reader or a keyboard that never waits on the trigger never meets it, and neither does a finger that never holds
+it, so everything a card holds has to be reachable another way, on the page its link leads to above all. On a
+surface narrower than the theme's `breakpoint_narrow` it shows only while held, on a sheet over a scrim, and is
+still the same dialog.
+
+| Target | A hover card |
+| --- | --- |
+| Browser, document (`web-dom`) | `role="dialog"` with `aria-label`, not `aria-modal`, placed right after the trigger's element; the trigger carries no `aria-describedby`, `aria-haspopup` or `aria-expanded` for it. |
+| Desktop | AccessKit `Dialog`, not modal, holding what it shows. |
+| Terminal | `Mira Okafor, dialog`, holding what it shows, read after its trigger. |
+
 ## What a modal layer shuts out
 
 A layer that holds the keyboard inside itself shuts the rest of its surface out for a reader as it does for Tab:
