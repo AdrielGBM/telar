@@ -2,10 +2,10 @@
 use crate::layout::control_part::control_part::PartMember;
 use crate::layout::framed::framed::{FramedContext, corner_in};
 use crate::look::ToneLook;
-use crate::shared::{self, GlyphProps, Mark, Picture, PictureProps, glyph, picture};
+use crate::shared::{self, Mark, Picture, PictureProps, PictureSize, picture};
 use crate::{TooltipProps, tooltip};
 use telar::focus::FocusId;
-use telar::{ControlSize, Handler, LinkTarget, Tone, Variant, use_membership};
+use telar::{BoxText, ControlSize, Handler, LinkTarget, Tone, Variant, use_membership};
 
 /// A link's own tokens, which an application's theme supplies through a `#[theme(extension)]` field.
 ///
@@ -21,7 +21,7 @@ pub struct LinkTokens {
 ///
 /// Drawn in its tone, the theme's accent unless the call names one, made readable on the surface, at the size of the text around it and always underlined, so it is told from the words around it by more than its color. One that leaves the application says so twice: a drawn arrow after it, and a reader hears it named an external link. Ctrl, Cmd or Shift on the press ask for a view beside this one where there is one, as on a web page.
 ///
-/// With an `icon` it is drawn as the icon in place of its words, with no underline and no arrow, and a tooltip shows the label, which stays its name, an external link's included.
+/// With an `icon` it is drawn as the icon in place of its words, with no underline and no arrow, and a tooltip shows the label, which stays its name, an external link's included. The icon and the arrow scale with the text around the link, as an icon set in a line of text does.
 ///
 /// It is one box sized to its words: for a link inside a wrapping paragraph, write the paragraph as [`Text::runs`](telar::Text::runs) with a [`TextRun::to`](telar::TextRun::to) run instead.
 ///
@@ -32,7 +32,7 @@ pub struct Props {
     /// What the link says: the words drawn, or with an `icon` the words its tooltip shows, and always its name to assistive technology.
     #[props(into)]
     pub label: Reactive<String>,
-    /// Drawn in place of the words, at the theme's icon size: an icon, `set:name` (`icon:"lucide:book-open"`), or one of the catalog's marks, as a [`button`](crate::button)'s `icon` is.
+    /// Drawn in place of the words, as large beside the text around the link as the theme's icon size is beside the body text: an icon, `set:name` (`icon:"lucide:book-open"`), or one of the catalog's marks, as a [`button`](crate::button)'s `icon` is.
     #[props(some, into, default)]
     pub icon: Option<Picture>,
     /// Where it goes.
@@ -70,6 +70,8 @@ let look = ToneLook {
 let tokens = memo(LinkTokens::current);
 let framed = use_membership::<FramedContext>();
 let laid = signal(telar::Rect::default());
+let around = signal(BoxText::initial());
+let in_text = move || PictureSize::InText(Reactive::of(move || around.get().em));
 let held: RwSignal<Option<FocusId>> = signal(None);
 let reach = PartMember::find().reached_by(held);
 if let Some(frame) = &framed {
@@ -78,17 +80,17 @@ if let Some(frame) = &framed {
 
 [view]
 tooltip text:hint names_trigger
-    row align:center text_wrap:nowrap radius:(corner_in(framed.as_ref(), $tokens.radius(), $text.lh)) surface:props.style track_rect:laid
+    row align:center text_wrap:nowrap radius:(corner_in(framed.as_ref(), $tokens.radius(), $text.lh)) surface:props.style track_rect:laid track_text:around
             color:(look.ink($text.ink)) hover_style(fill:(look.hovered($text.ink)))
             role:link to:props.to current:$props.current on_press:props.on_press focus_id:held reached_by:reach
             a11y_label:(shared::link_name($props.label, to.leaves()))
         row align:center gap:(shared::gap_sm(ControlSize::Regular))
             children props.leading
             if let Some(icon) = icon.clone()
-                picture icon:icon
+                picture icon:icon size:(in_text())
             else
                 text "{$props.label}" underline font_weight:(if $props.current { Some($theme.font_weight_strong) } else { None })
             children props.trailing
         if to.leaves() && icon.is_none()
             row align:center pad_start:(shared::gap_sm(ControlSize::Regular))
-                glyph shape:Mark::External
+                picture icon:Mark::External size:(in_text())

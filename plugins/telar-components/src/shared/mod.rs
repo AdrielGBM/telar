@@ -30,8 +30,8 @@ pub(crate) mod trigger;
 pub(crate) mod type_ahead;
 
 use telar::{
-    AlignItems, BODY_TEXT_CONTRAST, Binding, BorderRadius, Color, Container, Handler, IconName,
-    KeySequence, LayoutError, LayoutItem, LayoutStyle, NON_TEXT_CONTRAST, Reactive, Rect,
+    AlignItems, BODY_TEXT_CONTRAST, Binding, BorderRadius, BoxText, Color, Container, Handler,
+    IconName, KeySequence, LayoutError, LayoutItem, LayoutStyle, NON_TEXT_CONTRAST, Reactive, Rect,
     TextStyle, box_item, use_theme_tokens,
 };
 
@@ -520,21 +520,54 @@ impl From<Mark> for Picture {
     }
 }
 
+/// How large a [`picture`] is drawn.
+#[derive(Clone)]
+pub(crate) enum PictureSize {
+    /// As a control of this size draws one, at the theme's icon size for it.
+    Control(ControlSize),
+    /// As an icon set in running text, whose size in px this reads: the theme's icon size where the text is the body's, and as much larger or smaller as the text is.
+    InText(Reactive<f32>),
+}
+
+impl PictureSize {
+    /// The side of the square the picture stands in.
+    fn side(&self) -> f32 {
+        match self {
+            Self::Control(size) => icon_size(*size),
+            Self::InText(em) => icon_size(ControlSize::Regular) * em.get() / BoxText::initial().em,
+        }
+    }
+}
+
+impl Default for PictureSize {
+    fn default() -> Self {
+        Self::Control(ControlSize::default())
+    }
+}
+
+impl From<ControlSize> for PictureSize {
+    fn from(size: ControlSize) -> Self {
+        Self::Control(size)
+    }
+}
+
 /// What [`picture`] draws.
 #[derive(telar::Props)]
 pub(crate) struct PictureProps {
     #[props(into)]
     pub icon: Picture,
-    #[props(default)]
-    pub size: ControlSize,
+    #[props(into, default)]
+    pub size: PictureSize,
 }
 
-/// A picture as a control of `size` draws one, at the theme's icon size, in the ink of the text around it: what a button or a tab shows in place of its words. Hidden from readers: the control it sits in has the name.
+/// A picture as a control of `size` draws one, at the theme's icon size, or as an icon in running text draws one, at the text's size, in the ink of the text around it: what a button or a tab shows in place of its words. Hidden from readers: the control it sits in has the name.
 pub(crate) fn picture(props: PictureProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let PictureProps { icon, size } = props;
     match icon {
         Picture::Icon(icon) => drawn(icon, size),
-        Picture::Mark(shape) => mark(size, MarkBeside::Control, move || shape, |text| text.color),
+        Picture::Mark(shape) => {
+            marks::mark_at(move || size.side(), move || shape, |text| text.color)
+        }
         Picture::Drawn(content) => centered(content),
     }
 }
@@ -554,33 +587,42 @@ fn centered(content: telar::Children) -> Result<Box<dyn LayoutItem>, LayoutError
 }
 
 #[cfg(feature = "icons")]
-fn drawn(icon: IconName, size: ControlSize) -> Result<Box<dyn LayoutItem>, LayoutError> {
+fn drawn(icon: IconName, size: PictureSize) -> Result<Box<dyn LayoutItem>, LayoutError> {
     use telar_icons::{IconProps, icon as draw};
 
-    draw(IconProps::props().name(icon).size(icon_size(size)).build())
+    draw(
+        IconProps::props()
+            .name(icon)
+            .size(Reactive::of(move || size.side()))
+            .build(),
+    )
 }
 
 #[cfg(not(feature = "icons"))]
-fn drawn(icon: IconName, size: ControlSize) -> Result<Box<dyn LayoutItem>, LayoutError> {
+fn drawn(icon: IconName, size: PictureSize) -> Result<Box<dyn LayoutItem>, LayoutError> {
     use telar::{Accessible, JustifyContent, Text, TextWrap, children};
 
-    let side = icon_size(size);
+    let text = match &size {
+        PictureSize::Control(size) => *size,
+        PictureSize::InText(_) => ControlSize::Regular,
+    };
     let glyph = Text::declaring(
         move || glyph_for(&icon.id()).to_string(),
         LayoutStyle::new(),
-        move |t| control_text(size, t, 1.0).with_text_wrap(TextWrap::NoWrap),
+        move |t| control_text(text, t, 1.0).with_text_wrap(TextWrap::NoWrap),
     )?;
-    let frame = Container::new(
+    let framed = move || {
+        let side = size.side();
         LayoutStyle::row()
             .align_items(AlignItems::CENTER)
             .justify_content(JustifyContent::CENTER)
             .width(side)
             .height(side)
-            .flex_shrink(0.0),
-        children![glyph],
-    )?
-    .a11y_hidden();
-    Ok(box_item(frame))
+            .flex_shrink(0.0)
+    };
+    let frame = Container::new(framed(), children![glyph])?;
+    telar::style_follows(frame.layout_node(), framed);
+    Ok(box_item(frame.a11y_hidden()))
 }
 
 /// The Unicode stand-in for an icon id, read by its name alone so any set's `search` draws the same glyph. A name with no stand-in draws a dot rather than nothing, so the control still has a body.

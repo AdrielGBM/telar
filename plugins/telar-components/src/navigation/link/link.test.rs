@@ -235,3 +235,56 @@ fn what_leads_and_trails_stands_either_side_of_the_words() {
     assert!(at("<") < at("Assets") && at("Assets") < at("12"));
     assert_eq!(the_link(&tree).name, "Assets", "named by its words alone");
 }
+
+fn mounted_in_text(props: LinkProps, font_size: f32) -> Scoped<ComponentList> {
+    crate::test_support::fresh_layout_runtime();
+    focus::clear();
+    let tree = telar::testing::scoped(|| {
+        let around =
+            telar::Container::new(telar::LayoutStyle::row(), vec![link(props).unwrap()]).unwrap();
+        let node = telar::LayoutItem::layout_node(&around);
+        telar::declare(node, telar::Declared::default().with_font_size(font_size));
+        lay_out(node, 400.0, 200.0);
+        ComponentList::new(telar::box_item(around))
+    });
+    let _ = tree.commands();
+    relayout_if_dirty();
+    let _ = tree.commands();
+    tree
+}
+
+#[test]
+fn its_icon_and_its_arrow_scale_with_the_text_around_it() {
+    let body = telar::Inherited::initial().text.font_size;
+    let wide = |props: fn() -> LinkProps, font_size: f32| {
+        let tree = mounted_in_text(props(), font_size);
+        let drawn = tree.commands().iter().find_map(|command| match command {
+            DrawCommand::Path { data, .. } => data.bounds(),
+            _ => None,
+        });
+        drawn.expect("a mark is drawn").width
+    };
+    let icon = || {
+        LinkProps::props()
+            .label("Done")
+            .icon(crate::Mark::Check)
+            .to(Location::root())
+            .build()
+    };
+    let leaving = || {
+        LinkProps::props()
+            .label("Source")
+            .to(external("https://example.com/source"))
+            .build()
+    };
+    for (what, props) in [
+        ("an icon", icon as fn() -> LinkProps),
+        ("the arrow", leaving),
+    ] {
+        let (at_body, at_twice) = (wide(props, body), wide(props, body * 2.0));
+        assert!(
+            at_twice >= at_body * 1.8,
+            "{what} grows with the text: {at_body} then {at_twice}"
+        );
+    }
+}

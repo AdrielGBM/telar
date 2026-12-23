@@ -41,6 +41,7 @@ col gap:(shared::gap_md(ControlSize::Regular))
     row align:center gap:(shared::gap_sm(ControlSize::Regular)) font_size:20
         text "Export failed."
         link label:"Try again" to:(Location::root().segment("export")) tone:danger
+        link label:"Help center" icon:"lucide:info" to:(external("https://example.com/help")) tone:ink
 
 [preview "As an icon" matrix:themes]
 row align:center gap:(shared::gap_md(ControlSize::Regular))

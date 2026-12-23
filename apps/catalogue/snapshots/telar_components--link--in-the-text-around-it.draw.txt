@@ -7,15 +7,15 @@ element group
         element group
           element group
             element group
-              matrix 1,0,0,1,292,277
-                text 0,0 60.48x14.4 "File saved." size=12 family=sans-serif weight=400 color=#616680ff lang=en
+              matrix 1,0,0,1,278,277
+                text 0,0 61x14.4 "File saved." size=12 family=sans-serif weight=400 color=#616680ff lang=en
               end
             end
             element link
               element group
                 element group
-                  matrix 1,0,0,1,354,277
-                    text 0,0 118x14.4 "Open version history" size=12 family=sans-serif weight=400 color=#616680ff wrap=none underline=font underline-offset=font lang=en
+                  matrix 1,0,0,1,341,277
+                    text 0,0 117.7x14.4 "Open version history" size=12 family=sans-serif weight=400 color=#616680ff wrap=none underline=font underline-offset=font lang=en
                   end
                 end
               end
@@ -23,15 +23,31 @@ element group
           end
           element group
             element group
-              matrix 1,0,0,1,292,299
+              matrix 1,0,0,1,278,299
                 text 0,0 125x24 "Export failed." size=20 family=sans-serif weight=400 color=#171a2eff lang=en
               end
             end
             element link
               element group
                 element group
-                  matrix 1,0,0,1,421,299
-                    text 0,0 87.88x24 "Try again" size=20 family=sans-serif weight=400 color=#a42e5eff wrap=none underline=font underline-offset=font lang=en
+                  matrix 1,0,0,1,407,299
+                    text 0,0 88x24 "Try again" size=20 family=sans-serif weight=400 color=#a42e5eff wrap=none underline=font underline-offset=font lang=en
+                  end
+                end
+              end
+            end
+            element group
+              element group
+                element link
+                  element group
+                    element group
+                      element drawing
+                        matrix 1,0,0,1,499,300
+                          path M21.08,11.5 C21.08,16.79 16.79,21.08 11.5,21.08 C6.21,21.08 1.92,16.79 1.92,11.5 C1.92,6.21 6.21,1.92 11.5,1.92 C16.79,1.92 21.08,6.21 21.08,11.5 Z stroke=1.92 stroke-color=#171a2eff cap=round join=round
+                          path M11.5,15.33 L11.5,11.5 M11.5,7.67 L11.51,7.67 stroke=1.92 stroke-color=#171a2eff cap=round join=round
+                        end
+                      end
+                    end
                   end
                 end
               end

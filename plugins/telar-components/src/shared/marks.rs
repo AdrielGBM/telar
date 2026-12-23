@@ -215,9 +215,9 @@ const WARNING_SPAN: (f32, f32) = (0.04, 0.94);
 /// How long the stroke drawing a dot runs, as a share of the sign's side: its round caps make it a dot, and a stroke of no length draws nothing.
 const DOT: f32 = 0.01;
 
-fn mark_box(size: ControlSize, beside: MarkBeside, shape: Mark) -> LayoutStyle {
+fn mark_box(icon: f32, shape: Mark) -> LayoutStyle {
     // Whole, even pixels on both sides, so the strokes meet at the same point wherever the box lands on the pixel grid.
-    let long = (beside.icon_size(size) * shape.share() / 2.0).round() * 2.0;
+    let long = (icon * shape.share() / 2.0).round() * 2.0;
     let (width, height) = match shape {
         Mark::ChevronDown | Mark::ChevronUp => (long, long / 2.0),
         Mark::ChevronForward | Mark::ChevronBack => (long / 2.0, long),
@@ -480,13 +480,22 @@ pub fn mark(
     shape: impl Fn() -> Mark + Clone + 'static,
     ink: impl Fn(&TextStyle) -> Paint + 'static,
 ) -> Result<Box<dyn LayoutItem>, LayoutError> {
+    mark_at(move || beside.icon_size(size), shape, ink)
+}
+
+/// A [`mark`] sized from the icon size `icon` reads, followed as it changes: for a mark standing in running text, whose size is the text's.
+pub(crate) fn mark_at(
+    icon: impl Fn() -> f32 + 'static,
+    shape: impl Fn() -> Mark + Clone + 'static,
+    ink: impl Fn(&TextStyle) -> Paint + 'static,
+) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let drawn = MarkLeaf {
-        leaf: LayoutLeaf::register(mark_box(size, beside, shape()))?,
+        leaf: LayoutLeaf::register(mark_box(icon(), shape()))?,
         shape: Box::new(shape.clone()),
         ink: Box::new(ink),
     }
     .a11y_hidden();
-    style_follows(drawn.layout_node(), move || mark_box(size, beside, shape()));
+    style_follows(drawn.layout_node(), move || mark_box(icon(), shape()));
     Ok(box_item(drawn))
 }
 
