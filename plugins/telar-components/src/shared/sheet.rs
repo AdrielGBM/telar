@@ -6,7 +6,7 @@ use telar::{
     AlignItems, ControlSize, Handler, JustifyContent, LayoutError, LayoutItem, LayoutStyle,
     Movable, NodeId, PointerButton, ReactiveList, Rect, RectStyle, RwSignal, ShapeStyle, Side,
     StyledContainer, Transition, box_item, box_transform, effect, memo, signal, track_layout,
-    use_context, use_surface_width, use_theme_tokens,
+    untrack, use_context, use_surface_width, use_theme_tokens,
 };
 
 use crate::overlays::drawer::drawer::{DrawerSnap, Pinned};
@@ -62,7 +62,7 @@ fn outlet_style() -> LayoutStyle {
 
 /// `panel`, built once, standing as [`Presentation::now`] says: beside its control as `beside` sets the box it is shown in, or on a sheet pinned to the bottom of the window over a scrim, painted as `paint` says on the drawer's corners. As the surface is resized across the breakpoint while it is open, the panel moves from one to the other rather than being built again, so what it holds, the keyboard inside it and what a reader knows of it stay as they are.
 ///
-/// The form it moves into plays its entrance, the sheet crossing in from the bottom edge and a panel beside its control emerging out of it, while the form it leaves is gone at once, so the panel is never drawn twice; the scrim fades in and out with the sheet. Under reduced motion each stands in place at once.
+/// The form it moves into plays its entrance, the sheet crossing in from the bottom edge and a panel beside its control emerging out of it, while the form it leaves is gone at once, so the panel is never drawn twice; the scrim fades in and out with the sheet, and dims the page as far as the sheet is open, as a drawer's does, lighter as it is dragged down. Under reduced motion each stands in place at once.
 ///
 /// On the sheet it is as tall as `panel` up to all but the drawer's peek of the window, and is put away by a press on the scrim or by a swipe down on it or on the grab handle over its top edge, a grip only the pointer drags. It adds nothing a reader hears or Tab reaches either way: `panel` keeps its own role and name, and the overlay it stands in is what makes it modal.
 pub(crate) fn standing(
@@ -75,18 +75,27 @@ pub(crate) fn standing(
     let presentation = memo(Presentation::now);
     let on_sheet = move || presentation.get() == Presentation::Sheet;
     let scrim_box = move || LayoutStyle::column().absolute_fill().shown(on_sheet());
-    let dismiss = sheet.dismiss.clone();
+    let pinned = Pinned::new(
+        Side::Below,
+        sheet.size,
+        None,
+        vec![DrawerSnap::Content],
+        sheet.dismiss.clone(),
+    );
+    let swipe = pinned.swipe();
+    let dismiss = sheet.dismiss;
     let scrim = StyledContainer::new(
         scrim_box(),
         |_| RectStyle::default().with_fill(shared::overlay()),
         Vec::new(),
     )?
     .styled_by(scrim_box)
+    .with_opacity(move || swipe.openness())
     .presence(Transition::default())
     // Put away as the button goes down, as a press away from a panel beside its control is: a hand that presses and moves on never lets go over the scrim.
     .on_drag(move |_x, _y| dismiss.run())
     .drag_button(PointerButton::Secondary);
-    let backdrop = scrim.layout_node();
+    pinned.backdrop().set(Some(scrim.layout_node()));
     let paint: Rc<dyn Fn(Rect) -> RectStyle> = Rc::new(paint);
     let forms = ReactiveList::swapping(
         LayoutStyle::column()
@@ -100,7 +109,7 @@ pub(crate) fn standing(
             let outlet = box_item(panel.outlet(outlet_style())?);
             let shown = match form {
                 Presentation::Beside => beside(outlet),
-                Presentation::Sheet => pinned(&sheet, backdrop, outlet, Rc::clone(&paint)),
+                Presentation::Sheet => sheet_form(&pinned, outlet, Rc::clone(&paint)),
             }?;
             painted.set(Some(shown.layout_node()));
             Ok(shown)
@@ -129,25 +138,17 @@ pub(crate) struct Standing {
     pub painted: RwSignal<Option<NodeId>>,
 }
 
-/// The sheet `panel` stands on, pinned to the bottom of the window as a drawer below is, whose room is what `backdrop` covers.
-fn pinned(
-    sheet: &Sheet,
-    backdrop: NodeId,
+/// The sheet `panel` stands on, laid out and moved by `pinned` as a drawer below is, standing whole each time the panel moves onto it.
+fn sheet_form(
+    pinned: &Rc<Pinned>,
     panel: Box<dyn LayoutItem>,
     paint: Rc<dyn Fn(Rect) -> RectStyle>,
 ) -> Result<Box<dyn LayoutItem>, LayoutError> {
-    let pinned = Pinned::new(
-        Side::Below,
-        sheet.size,
-        None,
-        vec![DrawerSnap::Content],
-        sheet.dismiss.clone(),
-    );
     let swipe = pinned.swipe();
-    pinned.backdrop().set(Some(backdrop));
+    untrack(|| swipe.reset());
 
     let held = {
-        let pinned = Rc::clone(&pinned);
+        let pinned = Rc::clone(pinned);
         move || {
             let (margins, clear) = (pinned.margins(), pinned.clear());
             let held = LayoutStyle::column()
@@ -172,7 +173,7 @@ fn pinned(
     let mut parts = pinned.handle(HandleReach::Pointer, None).build()?;
     parts.push(panel);
     let corners = {
-        let pinned = Rc::clone(&pinned);
+        let pinned = Rc::clone(pinned);
         move || pinned.corners()
     };
     let (shift, drag, let_go) = (Rc::clone(&swipe), Rc::clone(&swipe), swipe);

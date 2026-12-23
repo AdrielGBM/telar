@@ -11,8 +11,8 @@ use telar::{
     use_theme_tokens,
 };
 
-use crate::drawer_swipe_test::{Hand, Pace, swipe};
-use crate::test_support::{KEPT, inside, options, safe_area};
+use crate::drawer_swipe_test::{Hand, Pace, hold, let_go, swipe};
+use crate::test_support::{KEPT, inside, options, safe_area, scrim_opacity};
 use crate::{
     ButtonProps, ColorInputProps, ContextMenuProps, ItemProps, MenuProps, PopoverProps,
     SelectProps, SubmenuProps, TextInputProps, button, color_input, context_menu, item, menu,
@@ -486,6 +486,62 @@ fn a_sheet_crosses_in_from_the_bottom_edge() {
             "{opener:?} rises from below: {midway:?} then {rest:?}"
         );
         assert_eq!(midway.x, rest.x, "{opener:?} straight up");
+    }
+}
+
+/// The scrim dims the page as far as the sheet is open, as a drawer's does: fully at rest, less while the sheet is dragged down, and fully again once it springs back.
+#[test]
+fn the_scrim_follows_how_far_a_sheet_is_open() {
+    for opener in Opener::ALL {
+        let mut mounted = Mounted::opened(opener, NARROW);
+        assert_eq!(scrim_opacity(&mounted.tree), 1.0, "{opener:?} at rest");
+
+        let sheet = *mounted.sheets().last().expect("a sheet is open");
+        let from = (sheet.x + sheet.width / 2.0, sheet.y + 2.0);
+        let by = (0.0, 24.0);
+        hold(&mut mounted.tree, Hand::Mouse, from, by, Pace::Slow);
+        let dragged = scrim_opacity(&mounted.tree);
+        assert!(
+            dragged < 1.0 && dragged > 0.0,
+            "{opener:?} lighter as it is dragged down: {dragged}"
+        );
+
+        let_go(
+            &mut mounted.tree,
+            Hand::Mouse,
+            (from.0 + by.0, from.1 + by.1),
+        );
+        settle_motion();
+        assert!(mounted.on_sheet(), "{opener:?} springs back");
+        assert_eq!(scrim_opacity(&mounted.tree), 1.0, "{opener:?} once back");
+    }
+}
+
+/// A sheet held partway down as the window widens moves beside its control, and once the window narrows again stands on a sheet whole, over a scrim fully dim.
+#[test]
+fn a_sheet_held_down_as_the_window_widens_comes_back_whole() {
+    for opener in Opener::ALL {
+        let mut mounted = Mounted::opened(opener, NARROW);
+        let rest = *mounted.sheets().last().expect("a sheet is open");
+        let from = (rest.x + rest.width / 2.0, rest.y + 2.0);
+        hold(
+            &mut mounted.tree,
+            Hand::Mouse,
+            from,
+            (0.0, 24.0),
+            Pace::Slow,
+        );
+
+        mounted.resize(WIDE);
+        mounted.resize(NARROW);
+        settle_motion();
+        mounted.settle();
+        assert_eq!(
+            mounted.sheets().last(),
+            Some(&rest),
+            "{opener:?} stands whole"
+        );
+        assert_eq!(scrim_opacity(&mounted.tree), 1.0, "{opener:?} fully dim");
     }
 }
 

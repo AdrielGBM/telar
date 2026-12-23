@@ -4,12 +4,12 @@ use std::time::Duration;
 
 use telar::testing::{named, play_motion, press, release, route, settle_motion};
 use telar::{
-    AccessNode, Accessible, Children, ComponentList, DrawCommand, NamedKey, PressAway, Role,
-    RwSignal, Side, relayout_if_dirty, signal,
+    AccessNode, Accessible, Children, ComponentList, NamedKey, PressAway, Role, RwSignal, Side,
+    relayout_if_dirty, signal,
 };
 
 use super::drawer_swipe_test::{Hand, Pace, at, opened, swipe};
-use crate::test_support::text_body;
+use crate::test_support::{scrim_opacity, text_body};
 use crate::{ButtonProps, DrawerProps, DrawerSnap, InitialFocus, button};
 
 const QUARTER: DrawerSnap = DrawerSnap::Fraction(0.25);
@@ -242,26 +242,6 @@ fn the_place_a_drawer_rests_at_is_bound_both_ways() {
     relayout_if_dirty();
     settle_motion();
     assert_eq!(covers(&tree), 75.0, "one past the last is the last");
-}
-
-/// How opaque the scrim is drawn, through every layer around it.
-fn scrim_opacity(tree: &ComponentList) -> f32 {
-    relayout_if_dirty();
-    let scrim = Some(crate::shared::overlay().into());
-    let mut layers: Vec<f32> = Vec::new();
-    for command in tree.commands().iter() {
-        match command {
-            DrawCommand::PushLayer { opacity, .. } => layers.push(*opacity),
-            DrawCommand::PopLayer => {
-                layers.pop();
-            }
-            DrawCommand::Rect { style, .. } if style.fill == scrim => {
-                return layers.iter().product();
-            }
-            _ => {}
-        }
-    }
-    0.0
 }
 
 /// The scrim dims the page as far as the panel is open: fully at the place showing the most, less at one showing less, and less again as the panel is dragged toward its edge.

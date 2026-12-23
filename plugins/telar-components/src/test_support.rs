@@ -156,6 +156,26 @@ pub(crate) fn assert_corner_follows_the_role_until_the_tokens_name_one<
     );
 }
 
+/// How opaque the theme's scrim is drawn, through every layer around it: 0 where `tree` draws none.
+pub(crate) fn scrim_opacity(tree: &telar::ComponentList) -> f32 {
+    telar::relayout_if_dirty();
+    let scrim = Some(crate::shared::overlay().into());
+    let mut layers: Vec<f32> = Vec::new();
+    for command in tree.commands().iter() {
+        match command {
+            telar::DrawCommand::PushLayer { opacity, .. } => layers.push(*opacity),
+            telar::DrawCommand::PopLayer => {
+                layers.pop();
+            }
+            telar::DrawCommand::Rect { style, .. } if style.fill == scrim => {
+                return layers.iter().product();
+            }
+            _ => {}
+        }
+    }
+    0.0
+}
+
 /// The paint of the first box `tree` draws: the principal surface of a component whose own box is it.
 pub(crate) fn first_painted(tree: &telar::ComponentList) -> telar::RectStyle {
     tree.commands()

@@ -275,7 +275,7 @@ impl Swipe {
     }
 
     /// Puts the panel at the place it opens at, as it opens: the one the caller holds, or else the first of its places.
-    fn reset(&self) {
+    pub(crate) fn reset(&self) {
         self.grip.replace(Grip::Idle);
         batch(|| {
             if !self.bound.get() {
