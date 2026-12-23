@@ -4,9 +4,9 @@ use std::rc::Rc;
 
 use telar::{
     AlignItems, ControlSize, Handler, JustifyContent, LayoutError, LayoutItem, LayoutStyle,
-    Movable, NodeId, PointerButton, ReactiveList, Rect, RectStyle, ShapeStyle, Side,
-    StyledContainer, Transition, box_item, box_transform, effect, memo, track_layout, use_context,
-    use_surface_width, use_theme_tokens,
+    Movable, NodeId, PointerButton, ReactiveList, Rect, RectStyle, RwSignal, ShapeStyle, Side,
+    StyledContainer, Transition, box_item, box_transform, effect, memo, signal, track_layout,
+    use_context, use_surface_width, use_theme_tokens,
 };
 
 use crate::overlays::drawer::drawer::{DrawerSnap, Pinned};
@@ -70,7 +70,8 @@ pub(crate) fn standing(
     beside: impl Fn(Box<dyn LayoutItem>) -> Result<Box<dyn LayoutItem>, LayoutError> + 'static,
     sheet: Sheet,
     paint: impl Fn(Rect) -> RectStyle + 'static,
-) -> Result<Box<dyn LayoutItem>, LayoutError> {
+) -> Result<Standing, LayoutError> {
+    let painted = signal(None);
     let presentation = memo(Presentation::now);
     let on_sheet = move || presentation.get() == Presentation::Sheet;
     let scrim_box = move || LayoutStyle::column().absolute_fill().shown(on_sheet());
@@ -97,10 +98,12 @@ pub(crate) fn standing(
         |form: &Presentation| *form,
         move |form| {
             let outlet = box_item(panel.outlet(outlet_style())?);
-            match form {
+            let shown = match form {
                 Presentation::Beside => beside(outlet),
                 Presentation::Sheet => pinned(&sheet, backdrop, outlet, Rc::clone(&paint)),
-            }
+            }?;
+            painted.set(Some(shown.layout_node()));
+            Ok(shown)
         },
     )?;
     // Over the whole window, so the panel beside its control is placed against all of it, yet letting a press beside the panel through to the scrim or to what is under the frame.
@@ -110,11 +113,20 @@ pub(crate) fn standing(
         vec![box_item(forms)],
     )?
     .input_transparent();
-    Ok(box_item(StyledContainer::new(
+    let item = box_item(StyledContainer::new(
         LayoutStyle::column().absolute_fill(),
         |_| RectStyle::default(),
         vec![box_item(scrim), box_item(over)],
-    )?))
+    )?);
+    Ok(Standing { item, painted })
+}
+
+/// A panel standing as [`standing`] sets it.
+pub(crate) struct Standing {
+    /// The panel beside its control or on its sheet, with the scrim it stands over.
+    pub item: Box<dyn LayoutItem>,
+    /// The box `paint` paints in the form the panel is shown in now, `beside`'s or the sheet: what is drawn in the panel's paint over it is laid over this box, so the two line up.
+    pub painted: RwSignal<Option<NodeId>>,
 }
 
 /// The sheet `panel` stands on, pinned to the bottom of the window as a drawer below is, whose room is what `backdrop` covers.

@@ -37,7 +37,7 @@ fn framed(
     hovered: RwSignal<bool>,
     style: Option<SurfaceAmendment>,
 ) -> SurfaceAmendment {
-    Rc::new(move |rest: RectStyle| {
+    Rc::new(move |rest: RectStyle, rect: Rect| {
         let ink = telar::use_theme_tokens().ink();
         let (frame, width) = match (control.disabled(), control.chosen()) {
             (true, _) => (shared::muted(), CardTokens::current().border_width()),
@@ -49,7 +49,7 @@ fn framed(
         };
         let lit = hovered.get() && !control.disabled();
         let rest = washed(rest.with_border(Border::uniform(frame, width)), lit);
-        amend_surface(rest, &style)
+        amend_surface(rest, rect, &style)
     })
 }
 

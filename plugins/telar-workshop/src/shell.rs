@@ -165,7 +165,7 @@ fn under_drawer(
             .control(state.sidebar_drawer())
             .extent(width)
             .title(Reactive::of(|| strings::text(PREVIEWS)))
-            .style(Rc::new(|paint: RectStyle| {
+            .style(Rc::new(|paint: RectStyle, _: telar::Rect| {
                 paint.with_fill(use_workbench_tokens().sidebar_background)
             }) as SurfaceAmendment)
             .children(Children::one(move || place(&sidebar)))

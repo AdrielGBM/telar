@@ -226,7 +226,7 @@ fn the_switch_scales_with_its_size() {
 #[test]
 fn a_style_amendment_reshapes_the_track_on_and_off() {
     let square: telar::SurfaceAmendment =
-        Rc::new(|s: RectStyle| s.with_radius(BorderRadius::all(0.0)));
+        Rc::new(|s: RectStyle, _: telar::Rect| s.with_radius(BorderRadius::all(0.0)));
     for on in [false, true] {
         crate::test_support::fresh_layout_runtime();
         telar::set_theme(Plain::default());

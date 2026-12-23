@@ -81,7 +81,7 @@ let style = {
     let (pressed, disabled) = (selected.clone(), disabled.clone());
     let marked =
         move || wrong.as_ref().is_some_and(|wrong| wrong()) && !pressed.get() && !disabled();
-    Rc::new(move |paint: RectStyle| {
+    Rc::new(move |paint: RectStyle, rect: Rect| {
         let paint = match marked() {
             true => {
                 // A ghost item draws no frame of its own, so it takes the one an outline item draws.
@@ -96,7 +96,7 @@ let style = {
             false => paint,
         };
         match &own {
-            Some(own) => own(paint),
+            Some(own) => own(paint, rect),
             None => paint,
         }
     }) as SurfaceAmendment

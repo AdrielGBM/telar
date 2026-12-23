@@ -363,7 +363,7 @@ redraws it in place.
 ## One instance: `style`
 
 A single call site restyles a component's principal surface with `@class` or the `style` prop (a part such as a header takes `header_style:@class`), an
-`Option<SurfaceAmendment>`: a closure over the paint the component worked out, run in every state, hover and press
+`Option<SurfaceAmendment>`: a closure over the paint the component worked out and the rect it is drawn in, run in every state, hover and press
 included, after the component's own paint. What every instance should agree on belongs in a role or in the
 component's tokens instead. See [plugins](plugins.md#class-and-surfacestyle) for how a component accepts it.
 

@@ -612,7 +612,9 @@ fn a_style_amendment_reshapes_every_handle() {
     let tint = Color::rgb(0.9, 0.1, 0.1);
     let tree = mount(
         ResizableProps::props()
-            .style(Rc::new(move |s: RectStyle| s.with_fill(tint)) as SurfaceAmendment)
+            .style(
+                Rc::new(move |s: RectStyle, _: telar::Rect| s.with_fill(tint)) as SurfaceAmendment,
+            )
             .build(),
     );
     let painted = fills(&tree);

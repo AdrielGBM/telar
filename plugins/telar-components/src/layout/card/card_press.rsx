@@ -2,7 +2,7 @@
 use crate::CardTokens;
 use crate::shared;
 use telar::focus::FocusId;
-use telar::{Paint, RectStyle};
+use telar::{Paint, Rect, RectStyle};
 
 /// The box round a card pressed as a whole, a [`card`](crate::card) handed `to` or `on_press` or a [`control_card`](crate::control_card): a press anywhere on it that nothing inside it takes is a press on the one control the card is, it draws that control's focus ring round itself, and it writes whether the pointer rests on it, which the card's paint lays the hover wash by ([`washed`]).
 pub(crate) struct Props {
@@ -37,12 +37,13 @@ pub(crate) fn washed(rest: RectStyle, lit: bool) -> RectStyle {
 
 let focus = props.focus;
 let hovered = props.hovered;
+let laid = signal(Rect::default());
 let corner = {
     let style = props.style.clone();
-    move || shared::painted_corner(CardTokens::current().radius(), &style)
+    move || shared::painted_corner(CardTokens::current().radius(), laid.get(), &style)
 };
 
 [view]
-col radius:(corner()) cursor:pointer frames_focus_of:(focus.get()) presses:(focus.get())
+col radius:(corner()) track_rect:laid cursor:pointer frames_focus_of:(focus.get()) presses:(focus.get())
         on_hover:(move |inside| hovered.set(inside)) disabled:($props.disabled)
     children props.children

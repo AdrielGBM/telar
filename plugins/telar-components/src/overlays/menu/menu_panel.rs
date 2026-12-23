@@ -10,9 +10,9 @@ use std::time::Duration;
 use telar::{
     Accessible, AlignItems, AnchorAlign, Anchored, Binding, Border, Children, Color, ConsumedKeys,
     Container, ControlSize, Declared, DismissRegistration, Handler, HasPopup, Key, KeySequence,
-    LayoutError, LayoutItem, LayoutStyle, Memo, NamedKey, NodeId, Props, Reactive, ReactiveList,
-    Rect, RectStyle, RwSignal, ScrollViewport, ShapeStyle, Side, StyledContainer, SurfaceStyle,
-    Text, TextWrap, Tone, VirtualList, amend_surface, box_item, effect,
+    LayoutError, LayoutItem, LayoutStyle, Memo, NamedKey, NodeId, Paint, Props, Reactive,
+    ReactiveList, Rect, RectStyle, RwSignal, ScrollViewport, ShapeStyle, Side, StyledContainer,
+    SurfaceStyle, Text, TextWrap, Tone, VirtualList, amend_surface, box_item, effect,
     focus::{self, FocusId, Role},
     memo, on_cleanup, signal, track_layout, untrack,
 };
@@ -322,28 +322,28 @@ pub(crate) fn panel<K: RowKey>(spec: Spec<K>, config: Rc<Config>) -> Result<Buil
     })
 }
 
-/// The fill every panel of a menu drawn with `config` is painted in, the caller's `style` amending it, which the strips at the ends of a long list are drawn in too.
-fn fill(config: &Rc<Config>) -> Rc<dyn Fn() -> Color> {
+/// The fill a panel of a menu drawn with `config` in a rect is painted in, the caller's `style` amending it, which the strips at the ends of a long list are drawn in too.
+fn fill(config: &Rc<Config>) -> Rc<dyn Fn(Rect) -> Paint> {
     let config = config.clone();
-    Rc::new(move || {
-        floating(&config)
+    Rc::new(move |rect| {
+        floating(&config, rect)
             .fill
-            .map_or_else(shared::surface, |fill| fill.solid_color())
+            .unwrap_or_else(|| shared::surface().into())
     })
 }
 
-/// A floating panel's paint: the theme's surface and edge, then the caller's `style`.
-fn floating(config: &Config) -> RectStyle {
+/// A floating panel's paint in `rect`: the theme's surface and edge, then the caller's `style`.
+fn floating(config: &Config, rect: Rect) -> RectStyle {
     let panel = RectStyle::filled(shared::surface(), MenuTokens::current().radius())
         .with_border(Border::uniform(shared::border(), shared::border_width()));
-    amend_surface(panel, &config.style)
+    amend_surface(panel, rect, &config.style)
 }
 
 /// A panel's paint: the menu's surface and edge where it `floats`, beside what opened it or on a sheet, and nothing where it stands on a card of its caller's.
 fn paint(config: &Rc<Config>, floats: bool) -> impl Fn(Rect) -> RectStyle + 'static {
     let config = config.clone();
-    move |_| match floats {
-        true => floating(&config),
+    move |rect| match floats {
+        true => floating(&config, rect),
         false => RectStyle::default(),
     }
 }

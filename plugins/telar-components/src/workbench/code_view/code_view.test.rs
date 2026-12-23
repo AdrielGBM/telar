@@ -771,7 +771,10 @@ fn a_style_amendment_restyles_the_frame() {
     let mounted = Mounted::new(
         source_props()
             .copyable(false)
-            .style(Rc::new(move |paint: RectStyle| paint.with_fill(ink)) as SurfaceAmendment)
+            .style(
+                Rc::new(move |paint: RectStyle, _: telar::Rect| paint.with_fill(ink))
+                    as SurfaceAmendment,
+            )
             .build(),
     );
     let paint = crate::test_support::first_painted(&mounted.tree);

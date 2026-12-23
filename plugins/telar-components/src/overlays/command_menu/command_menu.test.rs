@@ -231,7 +231,7 @@ fn the_card_takes_the_dialog_corner_and_the_token_width_until_its_tokens_name_th
         }),
     });
     let green = Color::rgba(0.1, 0.6, 0.2, 1.0);
-    let (rect, style) = card(Some(Rc::new(move |style: RectStyle| {
+    let (rect, style) = card(Some(Rc::new(move |style: RectStyle, _: telar::Rect| {
         style.with_fill(green)
     })));
     assert_eq!(style.radius, BorderRadius::all(5.0));

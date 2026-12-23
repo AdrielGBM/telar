@@ -519,7 +519,7 @@ fn the_slider_scales_with_its_size() {
 fn a_style_amendment_reshapes_the_track() {
     crate::test_support::fresh_layout_runtime();
     let square: telar::SurfaceAmendment =
-        Rc::new(|s: RectStyle| s.with_radius(telar::BorderRadius::all(0.0)));
+        Rc::new(|s: RectStyle, _: telar::Rect| s.with_radius(telar::BorderRadius::all(0.0)));
     let [(_, track), _, (_, thumb)] = painted(|| plain_slider(Some(square)));
     assert_eq!(track.radius, telar::BorderRadius::all(0.0));
     assert_ne!(thumb.radius, telar::BorderRadius::all(0.0));

@@ -1260,7 +1260,7 @@ fn a_hairline_gap_is_still_grabbed_beside_it() {
 fn a_style_amendment_reshapes_the_bar() {
     telar::set_theme(Plain::default());
     let tint: SurfaceAmendment =
-        Rc::new(|s: RectStyle| s.with_fill(telar::Color::rgb(0.9, 0.1, 0.1)));
+        Rc::new(|s: RectStyle, _: telar::Rect| s.with_fill(telar::Color::rgb(0.9, 0.1, 0.1)));
     let (_, style) = bar_paint(Some(tint));
     assert_eq!(
         style.fill.map(|f| f.solid_color()),

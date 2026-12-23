@@ -231,7 +231,8 @@ fn the_corner_is_the_item_role_until_the_tag_tokens_name_one() {
 
 #[test]
 fn a_style_amendment_reshapes_the_tag() {
-    let flat: SurfaceAmendment = Rc::new(|s: RectStyle| s.with_radius(BorderRadius::all(0.0)));
+    let flat: SurfaceAmendment =
+        Rc::new(|s: RectStyle, _: telar::Rect| s.with_radius(BorderRadius::all(0.0)));
     let (tree, _) = mounted(TagProps::props().label("Beta").style(flat).build());
     let painted = first_painted(&tree);
     assert_eq!(painted.radius, BorderRadius::all(0.0));
@@ -985,7 +986,7 @@ fn a_pill_tag_states_its_painted_corner_to_what_its_action_holds() {
             }))
             .build();
         if pill {
-            let rounded: SurfaceAmendment = Rc::new(|style: RectStyle| {
+            let rounded: SurfaceAmendment = Rc::new(|style: RectStyle, _: telar::Rect| {
                 style.with_radius(BorderRadius::all(BorderRadius::FULL))
             });
             props.style = Some(rounded);

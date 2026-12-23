@@ -62,7 +62,7 @@ fn a_class_as_a_value_reaches_the_part_its_key_names() {
     .rust_code;
     assert!(
         code.contains(
-            "SidebarProps::props().header_style(std::rc::Rc::new(move |__s: RectStyle| __s.with_radius(BorderRadius::all(0.0)))).build()"
+            "SidebarProps::props().header_style(std::rc::Rc::new(move |__s: RectStyle, _: Rect| __s.with_radius(BorderRadius::all(0.0)))).build()"
         ),
         "{code}"
     );
@@ -86,7 +86,7 @@ fn a_part_takes_several_classes_in_parens() {
     .rust_code;
     assert!(
         code.contains(
-            ".style(std::rc::Rc::new(move |__s: RectStyle| __s.with_border(Border::uniform(Color::rgba(0.0 / 255.0, 0.0 / 255.0, 0.0 / 255.0, 255.0 / 255.0), 1.0)))).header_style(std::rc::Rc::new(move |__s: RectStyle| __s.with_border(Border::uniform(Color::rgba(0.0 / 255.0, 0.0 / 255.0, 0.0 / 255.0, 255.0 / 255.0), 1.0)).with_radius(BorderRadius::all(0.0))))"
+            ".style(std::rc::Rc::new(move |__s: RectStyle, _: Rect| __s.with_border(Border::uniform(Color::rgba(0.0 / 255.0, 0.0 / 255.0, 0.0 / 255.0, 255.0 / 255.0), 1.0)))).header_style(std::rc::Rc::new(move |__s: RectStyle, _: Rect| __s.with_border(Border::uniform(Color::rgba(0.0 / 255.0, 0.0 / 255.0, 0.0 / 255.0, 255.0 / 255.0), 1.0)).with_radius(BorderRadius::all(0.0))))"
         ),
         "{code}"
     );
@@ -104,7 +104,7 @@ fn a_principal_class_still_compiles_to_the_style_setter() {
     .rust_code;
     assert!(
         code.contains(
-            "SidebarProps::props().style(std::rc::Rc::new(move |__s: RectStyle| __s.with_radius(BorderRadius::all(0.0)))).build()"
+            "SidebarProps::props().style(std::rc::Rc::new(move |__s: RectStyle, _: Rect| __s.with_radius(BorderRadius::all(0.0)))).build()"
         ),
         "{code}"
     );

@@ -157,3 +157,48 @@ fn a_second_empty_state_in_a_collection_s_slot_is_refused() {
         "{refused}"
     );
 }
+
+/// A gradient its `style` fills it with is laid over the surface it is drawn in, as a box's own gradient is.
+#[test]
+fn a_gradient_its_style_fills_it_with_runs_across_the_surface_drawn() {
+    use telar::{Color, DrawCommand, Gradient, GradientKind, Paint, Point, ShapeStyle};
+    crate::test_support::fresh_layout_runtime();
+    let down: telar::SurfaceAmendment =
+        std::rc::Rc::new(|style: telar::RectStyle, r: telar::Rect| {
+            style.with_fill(Paint::Gradient(Gradient::linear(
+                Point::new(r.x, r.y),
+                Point::new(r.x, r.y + r.height),
+                &[
+                    (0.0, Color::rgb(0.2, 0.3, 0.9)),
+                    (1.0, Color::rgb(0.9, 0.9, 0.9)),
+                ],
+            )))
+        });
+    let built = empty_state(
+        EmptyStateProps::props()
+            .title("Start your first design")
+            .style(down)
+            .build(),
+    )
+    .unwrap();
+    lay_out(built.layout_node(), 360.0, 240.0);
+    let tree = ComponentList::new(built);
+    let commands = tree.commands();
+    let (rect, kind) = commands
+        .iter()
+        .find_map(|command| match command {
+            DrawCommand::Rect { rect, style } => match &style.fill {
+                Some(Paint::Gradient(gradient)) => Some((*rect, gradient.kind)),
+                _ => None,
+            },
+            _ => None,
+        })
+        .expect("its surface is filled with the gradient");
+    assert_eq!(
+        kind,
+        GradientKind::Linear {
+            start: Point::new(rect.x, rect.y),
+            end: Point::new(rect.x, rect.y + rect.height),
+        }
+    );
+}

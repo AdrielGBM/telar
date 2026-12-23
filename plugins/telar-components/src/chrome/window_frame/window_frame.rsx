@@ -67,7 +67,7 @@ let card = props.style.clone();
 let rounded = move || {
     let painted = card
         .as_ref()
-        .map_or_else(RectStyle::default, |amend| amend(RectStyle::default()));
+        .map_or_else(RectStyle::default, |amend| amend(RectStyle::default(), card_rect.get()));
     match current_direction() {
         Direction::Ltr => painted.radius.bottom_right,
         Direction::Rtl => painted.radius.bottom_left,

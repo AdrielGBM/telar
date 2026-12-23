@@ -199,8 +199,10 @@ let ring_depth = move || {
 let ring_corner = {
     let style = props.style.clone();
     move |radius: f32| {
+        let side = shared::control_height(size);
         let cell = telar::amend_surface(
             RectStyle::default().with_radius(BorderRadius::all(radius)),
+            Rect::new(0.0, 0.0, side, side),
             &style,
         )
         .radius;

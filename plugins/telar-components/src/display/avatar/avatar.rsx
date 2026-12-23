@@ -11,7 +11,7 @@ use crate::shared::{self, Picture, PictureProps, picture};
 use crate::strings;
 use telar::focus::FocusId;
 use telar::{
-    ControlSize, ImageSource, Look, Timer, Tone, Variant, effect, run_after, untrack,
+    ControlSize, ImageSource, Look, Rect, Timer, Tone, Variant, effect, run_after, untrack,
     use_membership,
 };
 
@@ -166,7 +166,8 @@ let tokens = memo(AvatarTokens::current);
 let side = move || shared::control_height(size);
 let corner = {
     let style = props.style.clone();
-    move || shared::painted_corner(tokens.get().radius(), &style).min(side() / 2.0)
+    move || shared::painted_corner(tokens.get().radius(), Rect::new(0.0, 0.0, side(), side()), &style)
+        .min(side() / 2.0)
 };
 let source = props.src.clone();
 let waited = signal(false);

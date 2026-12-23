@@ -134,12 +134,12 @@ let panel = {
         })?;
         let paint = {
             let style = style.clone();
-            move |radius: BorderRadius| {
+            move |radius: BorderRadius, rect: Rect| {
                 let panel = RectStyle::default()
                     .with_fill(shared::surface())
                     .with_border(Border::uniform(shared::border(), shared::border_width()))
                     .with_radius(radius);
-                amend_surface(panel, &style)
+                amend_surface(panel, rect, &style)
             }
         };
         let beside = {
@@ -151,7 +151,7 @@ let panel = {
                     .bordered();
                 let panel = StyledContainer::new(
                     frame,
-                    move |_| paint(BorderRadius::all(tokens.get().radius())),
+                    move |rect| paint(BorderRadius::all(tokens.get().radius()), rect),
                     vec![outlet],
                 )?
                 .anchored(move || {
@@ -170,8 +170,9 @@ let panel = {
                 size,
                 dismiss: dismiss.clone(),
             },
-            move |_| paint(BorderRadius::default()),
+            move |rect| paint(BorderRadius::default(), rect),
         )
+        .map(|standing| standing.item)
     })
 };
 

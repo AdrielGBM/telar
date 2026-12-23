@@ -214,10 +214,15 @@ pub fn pill_radius(short_side: f32) -> f32 {
 pub fn pill(rect: Rect) -> BorderRadius {
     BorderRadius::all(pill_radius(rect.width.min(rect.height)))
 }
-/// The corner a component paints: `corner` as a caller's `style` amends it, a pill's included.
-pub(crate) fn painted_corner(corner: f32, style: &Option<telar::SurfaceAmendment>) -> f32 {
+/// The corner a component's surface laid out in `rect` paints: `corner` as a caller's `style` amends it, a pill's included.
+pub(crate) fn painted_corner(
+    corner: f32,
+    rect: Rect,
+    style: &Option<telar::SurfaceAmendment>,
+) -> f32 {
     telar::amend_surface(
         telar::RectStyle::default().with_radius(BorderRadius::all(corner)),
+        rect,
         style,
     )
     .radius

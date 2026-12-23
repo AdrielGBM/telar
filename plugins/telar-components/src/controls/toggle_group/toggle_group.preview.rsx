@@ -2,13 +2,15 @@
 use crate::{LabelPlacement, shared};
 use std::rc::Rc;
 use telar::preview::by_role;
-use telar::{BorderRadius, ControlSize, Key, NamedKey, RectStyle, Role, SurfaceAmendment};
+use telar::{
+    BorderRadius, ControlSize, Key, NamedKey, Rect, RectStyle, Role, SurfaceAmendment,
+};
 
 const ALIGN_DESCRIPTION: &str = "Applies to every selected text layer";
 const ALIGN_ERROR: &str = "Choose how the text lines up";
 
 fn round(size: ControlSize) -> SurfaceAmendment {
-    Rc::new(move |style: RectStyle| {
+    Rc::new(move |style: RectStyle, _: Rect| {
         style.with_radius(BorderRadius::all(shared::pill_radius(
             shared::control_height(size),
         )))

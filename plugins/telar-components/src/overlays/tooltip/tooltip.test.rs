@@ -1063,9 +1063,9 @@ fn the_bubble_s_corner_follows_the_tooltip_tokens_and_its_caller_s_amendment() {
     drop(tree);
 
     let green = Color::rgba(0.1, 0.6, 0.2, 1.0);
-    let tree = hovered(Some(std::rc::Rc::new(move |style: RectStyle| {
-        style.with_fill(green)
-    })));
+    let tree = hovered(Some(std::rc::Rc::new(
+        move |style: RectStyle, _: telar::Rect| style.with_fill(green),
+    )));
     assert_eq!(bubble(&tree).0.fill, Some(Paint::Solid(green)));
 }
 

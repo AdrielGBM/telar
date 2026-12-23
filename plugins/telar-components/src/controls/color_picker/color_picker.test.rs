@@ -383,7 +383,8 @@ fn the_area_is_rounded_like_a_control_and_takes_the_style_amendment() {
         ColorPickerTokens::default().width(ControlSize::Regular)
     );
 
-    let square: SurfaceAmendment = Rc::new(|s: RectStyle| s.with_radius(BorderRadius::all(0.0)));
+    let square: SurfaceAmendment =
+        Rc::new(|s: RectStyle, _: telar::Rect| s.with_radius(BorderRadius::all(0.0)));
     let (_, style) = painted(Color::rgb(0.2, 0.4, 0.8), Some(square))[0];
     assert_eq!(style.radius, BorderRadius::all(0.0));
 }

@@ -309,12 +309,14 @@ fn the_card_and_the_strip_take_amendments_of_their_own() {
     let card_fill = Color::rgba(0.1, 0.1, 0.1, 0.8);
     let strip_fill = Color::rgba(0.3, 0.2, 0.1, 1.0);
     let tree = tree_of(WindowFrameProps {
-        style: Some(Rc::new(move |paint: RectStyle| {
+        style: Some(Rc::new(move |paint: RectStyle, _: telar::Rect| {
             paint
                 .with_fill(card_fill)
                 .with_radius(telar::BorderRadius::all(9.0))
         })),
-        bar_style: Some(Rc::new(move |paint: RectStyle| paint.with_fill(strip_fill))),
+        bar_style: Some(Rc::new(move |paint: RectStyle, _: telar::Rect| {
+            paint.with_fill(strip_fill)
+        })),
         ..framing("Files")
     });
     let card = crate::test_support::first_painted(&tree);

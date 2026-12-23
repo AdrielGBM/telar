@@ -2,16 +2,19 @@
 
 use crate::shared;
 use crate::shared::sheet::{Sheet, standing};
-use std::cell::RefCell;
+use std::cell::{OnceCell, RefCell};
 use std::rc::Rc;
 use std::time::Duration;
 use telar::{
-    AlignItems, Anchored, Color, ConsumedKeys, Container, ControlSize, Handler, JustifyContent,
-    Key, LayoutError, LayoutItem, LayoutScrollArea, LayoutStyle, Movable, NodeId, Rect, RectStyle,
-    RwSignal, ScrollViewport, ShapeStyle, StyledContainer, Timer, box_item, children, effect,
+    AlignItems, Anchored, ConsumedKeys, Container, ControlSize, Handler, JustifyContent, Key,
+    LayoutError, LayoutItem, LayoutScrollArea, LayoutStyle, Movable, NodeId, Paint, Rect,
+    RectStyle, RwSignal, ScrollViewport, StyledContainer, Timer, box_item, children, effect,
     focus::{FocusId, Role},
-    memo, signal,
+    memo, signal, track_layout,
 };
+
+/// The box a panel's paint is painted on now, which the strips at the ends of its list lay that paint over.
+type Painted = Rc<dyn Fn() -> Option<NodeId>>;
 
 /// What a panel is placed and sized by.
 pub(crate) struct Popup {
@@ -19,8 +22,8 @@ pub(crate) struct Popup {
     pub padding: f32,
     /// The size of the control the list belongs to, which its end strips are drawn at.
     pub size: ControlSize,
-    /// The panel's fill, which the strips at the ends of its list are drawn in, so the rows pass under them.
-    pub fill: Rc<dyn Fn() -> Color>,
+    /// The panel's fill laid over the rect the panel stands in, which the strips at the ends of its list are drawn in, so the rows pass under them as under the panel, a gradient's included.
+    pub fill: Rc<dyn Fn(Rect) -> Paint>,
 }
 
 /// What a panel holds, built once the view its rows scroll in exists, since the rows stand where that view says: the rows, where the keyboard is while it is open, and the field they are searched with.
@@ -180,8 +183,16 @@ pub(crate) fn popup(
     let gap = search.as_ref().map_or(0.0, |search| search.gap);
     let panel_box = move || LayoutStyle::column().padding_all(padding).gap(gap);
     let shrunk_box = move || panel_box().min_height(0.0).flex_shrink(1.0);
-    let top = edge(&view, End::Top, size, Rc::clone(&fill))?;
-    let bottom = edge(&view, End::Bottom, size, fill)?;
+    let painted: Rc<OnceCell<Painted>> = Rc::default();
+    let strips: Rc<dyn Fn() -> Option<Paint>> = {
+        let painted = Rc::clone(&painted);
+        Rc::new(move || {
+            let node = painted.get().and_then(|painted| painted())?;
+            track_layout(node).map(|rect| fill(rect.get()))
+        })
+    };
+    let top = edge(&view, End::Top, size, Rc::clone(&strips))?;
+    let bottom = edge(&view, End::Bottom, size, strips)?;
     let list_box = {
         let matches = search.as_ref().map(|search| Rc::clone(&search.matches));
         let max_height = match place {
@@ -227,7 +238,7 @@ pub(crate) fn popup(
         false => panel,
     };
     // A press on a floating panel's own padding is not a press away from it. Answering one would make the box a button, so it says it is the group it is.
-    let (panel, body) = match place {
+    let (panel, body, painted_now) = match place {
         Place::Anchored { anchored, width } => {
             let placed = signal(None);
             let panel_box = {
@@ -243,7 +254,11 @@ pub(crate) fn popup(
                 .presence(shared::motion::emerging())
                 .on_press(|| {})
                 .role(Role::Group);
-            (box_item(panel), body)
+            (
+                box_item(panel),
+                body,
+                Rc::new(move || Some(body)) as Painted,
+            )
         }
         Place::Opened {
             anchored,
@@ -264,17 +279,24 @@ pub(crate) fn popup(
                 move |outlet| floating(Rc::clone(&anchored), width, outlet, Rc::clone(&paint))
             };
             let sheet = Sheet { size, dismiss };
-            (
-                standing(body, beside, sheet, move |rect| paint(rect))?,
-                node,
-            )
+            let standing = standing(body, beside, sheet, move |rect| paint(rect))?;
+            let shown = standing.painted;
+            (standing.item, node, Rc::new(move || shown.get()) as Painted)
         }
         Place::Inline { .. } => {
             let panel = StyledContainer::new(shrunk_box(), paint, parts)?.styled_by(shrunk_box);
             let body = panel.layout_node();
-            (box_item(held(panel)), body)
+            (
+                box_item(held(panel)),
+                body,
+                Rc::new(move || Some(body)) as Painted,
+            )
         }
     };
+    assert!(
+        painted.set(painted_now).is_ok(),
+        "a panel is painted on one box at a time"
+    );
     Ok(Opened {
         panel,
         body,
@@ -358,12 +380,12 @@ fn more(view: &ScrollViewport, end: End) -> impl Fn() -> bool + Clone + 'static 
     }
 }
 
-/// A strip over one end of a list while there is more of it that way, with a chevron saying so, that scrolls the list that way while the pointer rests on it: a list too long for its panel is read by the pointer without a wheel. Drawn over the list in the panel's `fill`, so the rows pass under it and the list runs to the panel's edge once it is scrolled all the way; heard by no reader, whose keyboard walks the list.
+/// A strip over one end of a list while there is more of it that way, with a chevron saying so, that scrolls the list that way while the pointer rests on it: a list too long for its panel is read by the pointer without a wheel. Drawn over the list in the panel's `fill`, laid over the panel, so the rows pass under it and the list runs to the panel's edge once it is scrolled all the way; heard by no reader, whose keyboard walks the list.
 fn edge(
     view: &ScrollViewport,
     end: End,
     size: ControlSize,
-    fill: Rc<dyn Fn() -> Color>,
+    fill: Rc<dyn Fn() -> Option<Paint>>,
 ) -> Result<StyledContainer, LayoutError> {
     let more = more(view, end);
     let strip = {
@@ -403,7 +425,10 @@ fn edge(
     };
     Ok(StyledContainer::new(
         strip(),
-        move |_r| RectStyle::default().with_fill(fill()),
+        move |_| RectStyle {
+            fill: fill(),
+            ..RectStyle::default()
+        },
         children![chevron],
     )?
     .styled_by(strip)

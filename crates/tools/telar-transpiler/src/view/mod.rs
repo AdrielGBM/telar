@@ -828,13 +828,13 @@ fn gradient_error(tag: &str, key: &str, value: &str) -> Option<String> {
     })
 }
 
-/// Why a class on a call to the component `tag` cannot paint its `key` with the gradient `value` is: the class amends the component's surface after the component has worked out its paint, with no box of its own whose size a gradient's ends are placed by.
+/// Why a class on a call to the component `tag` cannot paint its `key` with the gradient `value` is: a gradient fills a surface, and a stroke takes one color, as a box's does.
 fn amended_gradient_error(tag: &str, key: &str, value: &str) -> Option<String> {
     let value = value.trim();
     crate::gradient::split_call(value)?;
-    matches!(key, "fill" | "stroke").then(|| {
+    (key == "stroke").then(|| {
         format!(
-            "`{key}:{value}` on `{tag}`: a class on a component amends its surface with one color; a gradient is the `fill` of a `row`, `col`, `grid` or `box`, which can stand behind it"
+            "`{key}:{value}` on `{tag}`: a class on a component strokes its surface with one color; a gradient is its `fill`"
         )
     })
 }

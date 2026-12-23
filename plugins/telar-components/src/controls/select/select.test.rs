@@ -859,7 +859,9 @@ fn the_frame_is_a_text_input_s_and_amended_by_its_caller() {
             .label("Size")
             .label_hidden(true)
             .children(sizes())
-            .style(Rc::new(move |s: telar::RectStyle| s.with_fill(red)))
+            .style(Rc::new(move |s: telar::RectStyle, _: telar::Rect| {
+                s.with_fill(red)
+            }))
             .build(),
     )
     .unwrap();

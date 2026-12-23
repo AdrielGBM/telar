@@ -93,7 +93,7 @@ pub fn pill(props: PillProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
             let base = RectStyle::default()
                 .with_fill(use_theme_tokens().primary())
                 .with_radius(BorderRadius::all(rect.width.min(rect.height) / 2.0));
-            amend_surface(base, &surface)
+            amend_surface(base, rect, &surface)
         },
         vec![box_item(label)],
     )?;
@@ -244,14 +244,14 @@ that names one, brings it to the top of the view as [`anchor:`](links.md#anchors
 `@class` on a component call restyles the component's **principal surface**, the one a caller means when they
 point at it: a button's box, a select's frame, a tooltip's bubble. The transpiler compiles the properties the
 class names (`fill`, `stroke`, `stroke_width`, `radius`) into a closure over the style the component worked out
-and passes it as the `style` prop. The amendment knows the style and not the box it paints, so its `fill` and
-`stroke` are one color each: a gradient there is refused on the call's line, and is the `fill` of a box set round
-the component instead. A component accepts it by
+and passes it as the `style` prop. The amendment is handed the rect the surface is drawn in beside the style, so a
+`fill: linear(…)` or `radial(…)` is laid over the surface as a box's is; a `stroke` is one color, and a gradient there
+is refused on the call's line. A component accepts it by
 
 1. declaring a `style` prop of type `Option<SurfaceAmendment>` with `#[props(some, default)]` (spelled with the
    `Option`, not as `SurfaceStyle`, so the setter takes the amendment `@class` hands it), and
-2. running its finished style for that surface through `amend_surface(style, &surface)` on every state, hover and
-   press included.
+2. running its finished style for that surface through `amend_surface(style, rect, &surface)` on every state, hover
+   and press included, `rect` being the one its style closure is handed.
 
 It takes the finished style rather than naming a property because a component resolves its surface per state,
 and an amendment composes with the states where a `radius` prop would have to be threaded through every branch.

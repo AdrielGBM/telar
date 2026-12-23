@@ -16,7 +16,7 @@ fn no_assets() -> Vec<&'static str> {
     radius: $theme.radius_surface
 
 [previews "Feedback/Empty state" layout:centered]
-What stands where there is nothing yet: an icon on a tile or a picture, a title saying what is missing, a quiet description held to a readable width, and the actions that fill the place, centered and in the reading direction. Unframed by default; `outline`, `soft` and `solid` set it apart, `style` amends its corners, frame and fill, and a box round it paints anything more, a gradient, behind it. A list, a table, a tree and a searched list draw one while they have nothing to show, and a reader hears its title there as a status as it appears; elsewhere it is read in place, its title a heading where it is the whole page.
+What stands where there is nothing yet: an icon on a tile or a picture, a title saying what is missing, a quiet description held to a readable width, and the actions that fill the place, centered and in the reading direction. Unframed by default; `outline`, `soft` and `solid` set it apart, `style` amends its corners, frame and fill, a gradient's included. A list, a table, a tree and a searched list draw one while they have nothing to show, and a reader hears its title there as a status as it appears; elsewhere it is read in place, its title a heading where it is the whole page.
 
 [preview "Default" values(size:ControlSize::Regular) matrix:[(mode size) (mode (dir locale):[(ltr en) (rtl ar)])]]
 empty_state title:"Empty state" description:"Layers you draw on the canvas show up here." icon:"lucide:layers" size:size width:360
@@ -82,10 +82,9 @@ canvas.expect_text("Save a fill as a style to reuse it.")?;
 canvas.expect_accessible()?;
 
 [preview "A gradient background" matrix:themes]
-col @welcome width:360
-    empty_state title:"Start your first design" description:"Pick a frame size, or start from a template." icon:"lucide:layout-grid" tone:accent
-        button label:"New frame"
-        button label:"Browse templates" variant:outline
+empty_state @welcome title:"Start your first design" description:"Pick a frame size, or start from a template." icon:"lucide:layout-grid" tone:accent width:360
+    button label:"New frame"
+    button label:"Browse templates" variant:outline
 
 [play]
 canvas.expect(by_role(Role::Label).named("Start your first design"))?;

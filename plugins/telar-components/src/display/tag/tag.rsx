@@ -6,7 +6,7 @@ use crate::shared::disclosure_chevron::{DisclosureChevronProps, disclosure_chevr
 use crate::shared::trigger::TriggerMember;
 use crate::shared::{self, GlyphProps, Mark, MarkBeside, glyph};
 use telar::focus::FocusId;
-use telar::{Binding, ControlSize, LayoutError, Tone, Variant, use_membership};
+use telar::{Binding, ControlSize, LayoutError, Rect, Tone, Variant, use_membership};
 
 /// A tag's own tokens, which an application's theme supplies through a `#[theme(extension)]` field.
 ///
@@ -119,10 +119,11 @@ let corner = {
         )
     }
 };
+let laid = signal(Rect::default());
 let own_frame = {
     let (style, corner) = (props.style.clone(), corner.clone());
     FramedContext::new(
-        move || shared::painted_corner(corner(), &style),
+        move || shared::painted_corner(corner(), laid.get(), &style),
         move |height| (body_height(size, pressable).max(height) - height) / 2.0,
     )
 };
@@ -179,7 +180,7 @@ let frame = {
     color: (ink($text.ink))
 
 [view]
-row align:stretch font_size:(size.text_scale() * shared::CAPTION_RATIO)em text_wrap:nowrap surface:props.style
+row align:stretch font_size:(size.text_scale() * shared::CAPTION_RATIO)em text_wrap:nowrap surface:props.style track_rect:laid
         fill:(fill($text.ink)) stroke:(frame($text.ink)) disabled:(unavailable())
         radius:(corner()) stroke_width:($tokens.border_width())
     row @body role:(pressable.then_some(Role::Button)) toggled:toggle cursor:pointer on_press:(press.clone())

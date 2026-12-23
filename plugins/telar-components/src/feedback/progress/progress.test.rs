@@ -246,7 +246,10 @@ fn a_style_amendment_restyles_the_track() {
     let ink = Color::rgb(0.3, 0.3, 0.9);
     let tree = bar(ProgressProps::props()
         .label("Upload")
-        .style(std::rc::Rc::new(move |paint: RectStyle| paint.with_fill(ink)) as SurfaceAmendment)
+        .style(
+            std::rc::Rc::new(move |paint: RectStyle, _: telar::Rect| paint.with_fill(ink))
+                as SurfaceAmendment,
+        )
         .build());
     assert_eq!(
         crate::test_support::first_painted(&tree).fill,
@@ -368,10 +371,9 @@ fn reshaping_the_track_reshapes_the_cut_of_its_fill() {
     let tree = bar(ProgressProps::props()
         .label("Upload")
         .value(0.5)
-        .style(
-            std::rc::Rc::new(|paint: RectStyle| paint.with_radius(BorderRadius::all(1.0)))
-                as SurfaceAmendment,
-        )
+        .style(std::rc::Rc::new(|paint: RectStyle, _: telar::Rect| {
+            paint.with_radius(BorderRadius::all(1.0))
+        }) as SurfaceAmendment)
         .build());
     assert_eq!(fill_cut(&tree), BorderRadius::all(1.0));
 }
@@ -389,7 +391,8 @@ fn a_fill_style_restyles_the_fill_alone() {
         .label("Upload")
         .value(0.5)
         .fill_style(
-            std::rc::Rc::new(move |paint: RectStyle| paint.with_fill(ink)) as SurfaceAmendment,
+            std::rc::Rc::new(move |paint: RectStyle, _: telar::Rect| paint.with_fill(ink))
+                as SurfaceAmendment,
         )
         .build());
     let [(_, track), (_, fill)] = rects(&tree)[..] else {

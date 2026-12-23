@@ -375,7 +375,7 @@ pub(crate) fn drop_list<T: RowKey>(
                 ),
                 padding: shared::panel_pad(size),
                 size,
-                fill: Rc::new(shared::surface),
+                fill: Rc::new(|_| shared::surface().into()),
             };
             let built = popup::popup(
                 placed,

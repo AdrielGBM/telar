@@ -92,7 +92,7 @@ fn a_skeleton_draws_one_placeholder_or_one_a_line() {
 #[test]
 fn a_style_shapes_the_placeholder_but_never_colors_it() {
     let red = Color::rgba(1.0, 0.0, 0.0, 1.0);
-    let style = Rc::new(move |paint: RectStyle| {
+    let style = Rc::new(move |paint: RectStyle, _: telar::Rect| {
         paint
             .with_fill(red)
             .with_radius(telar::BorderRadius::all(2.0))

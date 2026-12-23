@@ -674,7 +674,7 @@ let track: Box<dyn LayoutItem> = match drawn_track.is_handed() {
                     let rest = RectStyle::default()
                         .with_fill(paint.fill())
                         .with_radius(shared::pill(r));
-                    amend_surface(rest, &fill_style)
+                    amend_surface(rest, r, &fill_style)
                 },
                 vec![],
             )?
@@ -688,7 +688,7 @@ let track: Box<dyn LayoutItem> = match drawn_track.is_handed() {
                     let rest = RectStyle::default()
                         .with_fill(paint.track())
                         .with_radius(shared::pill(r));
-                    amend_surface(rest, &style)
+                    amend_surface(rest, r, &style)
                 },
                 vec![box_item(fill)],
             )?

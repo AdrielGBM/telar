@@ -275,7 +275,7 @@ fn a_style_amendment_restyles_the_card_over_its_own_paint() {
         DialogProps::props()
             .control(signal(true))
             .title("Confirm")
-            .style(Rc::new(move |paint: RectStyle| {
+            .style(Rc::new(move |paint: RectStyle, _: telar::Rect| {
                 paint.with_fill(ink).with_radius(BorderRadius::all(0.0))
             }) as telar::SurfaceAmendment)
             .build(),

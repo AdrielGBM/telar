@@ -143,7 +143,7 @@ fn end(
 
 /// The strip's rule in the workbench's own quiet line.
 fn subtle_rule() -> SurfaceAmendment {
-    Rc::new(|style: RectStyle| match style.border {
+    Rc::new(|style: RectStyle, _: telar::Rect| match style.border {
         Some(border) => style.with_border(Border {
             paint: use_workbench_tokens().border_subtle.into(),
             ..border

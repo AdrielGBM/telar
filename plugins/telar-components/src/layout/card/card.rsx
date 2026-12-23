@@ -126,8 +126,8 @@ let hovered = signal(false);
 let painted: Option<SurfaceAmendment> = match pressed {
     true => {
         let (style, unavailable) = (props.style.clone(), unavailable.clone());
-        Some(Rc::new(move |rest: RectStyle| {
-            amend_surface(washed(rest, hovered.get() && !unavailable()), &style)
+        Some(Rc::new(move |rest: RectStyle, rect: Rect| {
+            amend_surface(washed(rest, hovered.get() && !unavailable()), rect, &style)
         }))
     }
     false => props.style.clone(),

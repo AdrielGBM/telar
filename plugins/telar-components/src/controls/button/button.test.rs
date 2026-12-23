@@ -429,7 +429,8 @@ fn a_style_amendment_reshapes_every_state() {
         control: 9.0,
         buttons: None,
     });
-    let square: SurfaceAmendment = Rc::new(|s: RectStyle| s.with_radius(BorderRadius::all(0.0)));
+    let square: SurfaceAmendment =
+        Rc::new(|s: RectStyle, _: telar::Rect| s.with_radius(BorderRadius::all(0.0)));
     let mut tree = laid_out(
         ButtonProps::props()
             .label("Save")

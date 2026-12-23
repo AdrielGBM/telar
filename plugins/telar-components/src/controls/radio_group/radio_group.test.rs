@@ -474,7 +474,7 @@ fn the_ring_and_its_dot_scale_with_the_group_s_size() {
 fn a_style_amendment_reshapes_the_ring() {
     crate::test_support::fresh_layout_runtime();
     let square: telar::SurfaceAmendment =
-        Rc::new(|s: RectStyle| s.with_radius(BorderRadius::all(0.0)));
+        Rc::new(|s: RectStyle, _: telar::Rect| s.with_radius(BorderRadius::all(0.0)));
     let [(_, ring), (_, dot)] = ring_and_dot(ControlSize::Regular, Some(square))[..] else {
         panic!("a chosen radio paints its ring and its dot");
     };

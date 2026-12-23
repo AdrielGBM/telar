@@ -566,7 +566,7 @@ fn area(
         LayoutStyle::new()
             .width(telar::SizeDimension::Percent(1.0))
             .aspect_ratio(1.0 / AREA_RATIO),
-        move |_r| {
+        move |r| {
             let hue = from_hsv(
                 Hsv {
                     h: hsv.get().h,
@@ -577,6 +577,7 @@ fn area(
             );
             amend_surface(
                 RectStyle::default().with_fill(hue).with_radius(rounded()),
+                r,
                 &style,
             )
         },
@@ -1128,7 +1129,7 @@ fn swatch_row(picker: &Picker, items: Children) -> Result<Box<dyn LayoutItem>, L
             .variant(Variant::Ghost)
             .spacing(shared::gap_xs(picker.size))
             .distribute(true)
-            .item_style(Rc::new(move |style: RectStyle| {
+            .item_style(Rc::new(move |style: RectStyle, _: Rect| {
                 style.with_radius(BorderRadius::all(shared::pill_radius(
                     shared::control_height(size),
                 )))

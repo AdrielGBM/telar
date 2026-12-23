@@ -2799,14 +2799,14 @@ fn a_surface_amends_the_base_paint_and_every_state_after_its_own() {
     let base = code.split("StyledContainer::new(").nth(1).unwrap();
     assert!(
         base.starts_with(
-            "LayoutStyle::new().flex_column(), { let __props_style = props.style.clone(); move |_| amend_surface(RectStyle::default().with_fill("
+            "LayoutStyle::new().flex_column(), { let __props_style = props.style.clone(); move |r| amend_surface(RectStyle::default().with_fill("
         ),
         "{code}"
     );
     for state in [".hover_style(", ".active_style("] {
         let call = code.split(state).nth(1).unwrap();
         assert!(
-            call.starts_with("{ let __props_style = props.style.clone(); move |_| amend_surface("),
+            call.starts_with("{ let __props_style = props.style.clone(); move |r| amend_surface("),
             "{state} is amended too:\n{code}"
         );
     }
@@ -2828,7 +2828,7 @@ fn a_surface_makes_a_plain_container_a_styled_one() {
         .unwrap()
         .rust_code;
     assert!(
-        code.contains("move |_| amend_surface(RectStyle::default(), &props.style)"),
+        code.contains("move |r| amend_surface(RectStyle::default(), r, &props.style)"),
         "its one paint closure takes the prop itself:\n{code}"
     );
     assert!(!code.contains("__props_style"), "{code}");
@@ -3535,9 +3535,9 @@ fn a_box_with_contents_refuses_a_key_only_a_laid_out_box_reads() {
     );
 }
 
-/// A class on a component call amends the component's surface with one color, so a gradient there is refused on the call's line rather than left to rustc as a call to nothing.
+/// A class on a component fills its surface with a gradient laid over the rect the surface is drawn in, as a box's own `fill` is.
 #[test]
-fn a_gradient_in_a_class_on_a_component_is_refused_where_it_is_written() {
+fn a_gradient_in_a_class_on_a_component_fills_its_surface_by_the_surface_s_rect() {
     let code = crate::transpile_source(
         "[style]\n@welcome\n    fill: linear(#ff0000, #0000ff)\n\n[view]\ncard @welcome title:\"x\"\n",
         "demo",
@@ -3547,8 +3547,27 @@ fn a_gradient_in_a_class_on_a_component_is_refused_where_it_is_written() {
     .unwrap()
     .rust_code;
     assert!(
-        code.contains("in `@welcome`: `fill:linear(#ff0000, #0000ff)` on `card`: a class on a component amends its surface with one color"),
+        code.contains(
+            ".style(std::rc::Rc::new(move |__s: RectStyle, r: Rect| __s.with_fill(Paint::Gradient(Gradient::linear(Point::new(r.x + r.width * 0.5, r.y), Point::new(r.x + r.width * 0.5, r.y + r.height)"
+        ),
         "{code}"
     );
-    assert!(!code.contains("with_fill(linear("), "{code}");
+    assert!(!code.contains("compile_error"), "{code}");
+}
+
+/// A class on a component strokes its surface with one color, so a gradient stroke there is refused on the call's line rather than dropped.
+#[test]
+fn a_gradient_stroke_in_a_class_on_a_component_is_refused_where_it_is_written() {
+    let code = crate::transpile_source(
+        "[style]\n@welcome\n    stroke: linear(#ff0000, #0000ff)\n\n[view]\ncard @welcome title:\"x\"\n",
+        "demo",
+        None,
+        None,
+    )
+    .unwrap()
+    .rust_code;
+    assert!(
+        code.contains("in `@welcome`: `stroke:linear(#ff0000, #0000ff)` on `card`: a class on a component strokes its surface with one color"),
+        "{code}"
+    );
 }

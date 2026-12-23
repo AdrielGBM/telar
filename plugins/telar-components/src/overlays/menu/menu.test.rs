@@ -983,7 +983,9 @@ fn a_menu_s_style_amends_its_panel() {
         let item = menu(
             MenuProps::props()
                 .trigger(crate::test_support::menu_trigger("File"))
-                .style(Rc::new(move |paint: RectStyle| paint.with_fill(blue)))
+                .style(Rc::new(move |paint: RectStyle, _: telar::Rect| {
+                    paint.with_fill(blue)
+                }))
                 .children(labelled(&["New", "Open"]))
                 .build(),
         )
@@ -1891,4 +1893,64 @@ fn a_menu_s_control_opens_and_closes_it_and_each_opening_is_told_once() {
     settle(&tree);
     assert!(!open.get(), "and so does Escape");
     assert_eq!(*told.borrow(), ["open", "close", "open", "close"]);
+}
+
+/// The strips at the ends of a list too long for its panel are drawn in the panel's paint laid over the box that paint is on, beside the trigger or on a sheet, so a gradient its `style` fills it with runs on under them unbroken.
+#[test]
+fn the_ends_of_a_long_menu_are_drawn_in_the_gradient_laid_over_its_panel() {
+    use telar::{Color, DrawCommand, Gradient, GradientKind, Paint, Point, RectStyle, ShapeStyle};
+
+    const FONTS: &[&str] = &[
+        "Atlas", "Marlow", "Ledger", "Tally", "Verso", "Quill", "Fable", "Ember", "Haven",
+        "Jasper", "Kestrel", "Lumen", "Morrow", "Nadir", "Orris", "Pallas", "Quarry", "Rowan",
+        "Sable", "Thorn", "Umber", "Vesper", "Willow", "Yarrow", "Zephyr", "Alder", "Birch",
+        "Cedar", "Dogwood", "Elm",
+    ];
+    let gradients = |width: u32, height: u32| -> Vec<GradientKind> {
+        crate::test_support::fresh_layout_runtime();
+        telar::focus::clear();
+        let mut tree = telar::testing::mount(
+            || {
+                menu(
+                    MenuProps::props()
+                        .trigger(crate::test_support::menu_trigger("Font"))
+                        .style(Rc::new(|paint: RectStyle, r: Rect| {
+                            paint.with_fill(Paint::Gradient(Gradient::linear(
+                                Point::new(r.x, r.y),
+                                Point::new(r.x, r.y + r.height),
+                                &[
+                                    (0.0, Color::rgb(0.2, 0.3, 0.9)),
+                                    (1.0, Color::rgb(0.9, 0.9, 0.9)),
+                                ],
+                            )))
+                        }))
+                        .children(labelled(FONTS))
+                        .build(),
+                )
+                .unwrap()
+            },
+            width,
+            height,
+        );
+        settle(&tree);
+        telar::focus::focus_next();
+        route(&mut tree, &named(telar::NamedKey::Enter));
+        telar::testing::settle_motion();
+        settle(&tree);
+        tree.commands()
+            .iter()
+            .filter_map(|command| match command {
+                DrawCommand::Rect { style, .. } => match &style.fill {
+                    Some(Paint::Gradient(gradient)) => Some(gradient.kind),
+                    _ => None,
+                },
+                _ => None,
+            })
+            .collect()
+    };
+    for (width, height) in [(800, 300), (360, 640)] {
+        let drawn = gradients(width, height);
+        assert!(drawn.len() > 1, "the panel and a strip: {drawn:?}");
+        assert!(drawn.iter().all(|kind| *kind == drawn[0]), "{drawn:?}");
+    }
 }

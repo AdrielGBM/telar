@@ -81,7 +81,7 @@ impl ViewGen<'_> {
         ))
     }
 
-    /// Builds the `(styling closure, .with_opacity(..) suffix)` for a styled container from paint attributes. The closure's param is `r` only when a gradient needs the rendered bounds. `transitions` maps an animated property to its `motion::` curve; any `fill`/`stroke`/`opacity` it names is wrapped in the animation retarget+get block and its `Animated` handle appended to `hoists`. Any `$ident` among the paint attrs (see `color_attr_keys`) is cloned into the closure so the outer signal binding stays usable elsewhere.
+    /// Builds the `(styling closure, .with_opacity(..) suffix)` for a styled container from paint attributes. The closure's param is `r` only when a gradient or a `surface:` amendment needs the rendered bounds. `transitions` maps an animated property to its `motion::` curve; any `fill`/`stroke`/`opacity` it names is wrapped in the animation retarget+get block and its `Animated` handle appended to `hoists`. Any `$ident` among the paint attrs (see `color_attr_keys`) is cloned into the closure so the outer signal binding stays usable elsewhere.
     ///
     /// `surface` is a `surface:` amendment, which the finished style passes through last, so the caller's say comes after the box's own; written bare it marks the box as a principal surface and amends nothing.
     ///
@@ -125,7 +125,7 @@ impl ViewGen<'_> {
         let absent_stroke = stroke.take_if(|_| handed("stroke"));
         let border_widths = self.border_widths_expr(pattrs);
         let radius = self.radius_expr(pattrs);
-        let param = if gradient.is_some() { "r" } else { "_" };
+        let gradient_needs_rect = gradient.is_some();
         let mut rect_style = build_rect_style(
             gradient,
             solid_fill,
@@ -145,9 +145,14 @@ impl ViewGen<'_> {
             ));
         }
         let surface = surface.filter(|surface| !surface.value.is_flag());
+        let param = if gradient_needs_rect || surface.is_some() {
+            "r"
+        } else {
+            "_"
+        };
         if let Some(surface) = surface {
             rect_style = format!(
-                "amend_surface({rect_style}, &{})",
+                "amend_surface({rect_style}, r, &{})",
                 self.surface_expr(surface)
             );
         }

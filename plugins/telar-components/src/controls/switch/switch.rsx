@@ -162,7 +162,7 @@ pub(crate) fn switch_track(
         track_box(size()),
         move |r| {
             let rest = track_style(on(), &ink, SwitchTokens::current().track_radius(r));
-            amend_surface(rest, &style)
+            amend_surface(rest, r, &style)
         },
         children![knob],
     )?

@@ -343,7 +343,10 @@ impl ViewGen<'_> {
         };
 
         let mut chain = String::new();
-        if let Some(fill) = find("fill") {
+        let gradient = self.gradient_of(&attrs, "fill");
+        if let Some(gradient) = &gradient {
+            let _ = write!(chain, ".with_fill(Paint::Gradient({gradient}))");
+        } else if let Some(fill) = find("fill") {
             let _ = write!(chain, ".with_fill({})", self.color_expr(fill, None));
         }
         if let Some(stroke) = find("stroke") {
@@ -374,8 +377,16 @@ impl ViewGen<'_> {
         if chain.is_empty() {
             return None;
         }
-        let raw: Vec<&str> = SURFACE_PAINT.iter().filter_map(|key| find(key)).collect();
-        let closure = self.owning(&raw, &format!("move |__s: RectStyle| __s{chain}"));
+        let raw: Vec<&str> = SURFACE_PAINT
+            .iter()
+            .filter_map(|key| attrs.iter().find(|attr| attr.key == *key))
+            .map(|attr| attr.value.text())
+            .collect();
+        let rect = if gradient.is_some() { "r" } else { "_" };
+        let closure = self.owning(
+            &raw,
+            &format!("move |__s: RectStyle, {rect}: Rect| __s{chain}"),
+        );
         Some(format!("std::rc::Rc::new({closure})"))
     }
 

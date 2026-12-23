@@ -393,7 +393,8 @@ fn the_frame_is_the_theme_s_control_boundary_at_its_hairline_width() {
 
 #[test]
 fn a_style_amendment_reshapes_the_box() {
-    let flat: SurfaceAmendment = Rc::new(|s: RectStyle| s.with_radius(BorderRadius::all(0.0)));
+    let flat: SurfaceAmendment =
+        Rc::new(|s: RectStyle, _: telar::Rect| s.with_radius(BorderRadius::all(0.0)));
     let tree = mounted(
         TextInputProps::props()
             .label("Name")
