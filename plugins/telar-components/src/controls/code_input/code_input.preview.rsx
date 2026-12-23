@@ -18,6 +18,13 @@ code_input label:"Code input" value:code size:regular tone:accent label_placemen
 
 [play]
 let code = by_role(Role::TextInput).named("Code input");
+canvas.click(by_role(Role::Label).named("Code input"))?;
+canvas.expect_focused(code.clone())?;
+canvas.press(Key::Char('7'))?;
+canvas.expect_value(code.clone(), "7")?;
+canvas.press(Key::Named(NamedKey::Backspace))?;
+canvas.expect_value(code.clone(), "")?;
+canvas.click_outside(code.clone())?;
 canvas.expect_text("Code input")?;
 canvas.tab()?;
 canvas.expect_focused(code.clone())?;
@@ -96,6 +103,12 @@ code_input label:"Backup code" label_placement:LabelPlacement::Beside length:4 t
 
 [play]
 let code = by_role(Role::TextInput).named("Backup code");
+canvas.click(by_role(Role::Label).named("Backup code"))?;
+canvas.expect_focused(code.clone())?;
+canvas.press(Key::Char('5'))?;
+canvas.expect_value(code.clone(), "5")?;
+canvas.press(Key::Named(NamedKey::Backspace))?;
+canvas.expect_value(code.clone(), "")?;
 canvas.expect_text("Backup code")?;
 canvas.expect_described(code.clone(), "Optional")?;
 canvas.type_text(code.clone(), "90")?;

@@ -52,6 +52,11 @@ text_input label:"Text input" placeholder:"Type here" value:value size:regular t
 
 [play]
 let input = by_role(Role::TextInput).named("Text input");
+canvas.click(by_role(Role::Label).named("Text input"))?;
+canvas.expect_focused(input.clone())?;
+canvas.press(Key::Char('A'))?;
+canvas.expect_value(input.clone(), "A")?;
+canvas.press(Key::Named(NamedKey::Backspace))?;
 canvas.expect_text("Type here")?;
 canvas.type_text(input.clone(), "Ada")?;
 canvas.expect_text("Ada")?;
@@ -77,7 +82,11 @@ text_input label:"Share link" value:(signal(String::from(SHARE_LINK))) width:300
     button slot:"trailing" label:(String::from(if $copied { "Copied" } else { "Copy" })) variant:ghost size:small on_press:(move || copied.set(true))
 
 [play]
-canvas.expect(by_role(Role::TextInput).named("Share link"))?;
+let link = by_role(Role::TextInput).named("Share link");
+canvas.click(by_role(Role::Label).named("Share link"))?;
+canvas.expect_focused(link.clone())?;
+canvas.tab()?;
+canvas.expect_focused(by_role(Role::Button).named("Copy"))?;
 canvas.click(by_role(Role::Button).named("Copy"))?;
 canvas.expect(by_role(Role::Button).named("Copied"))?;
 canvas.expect_text(SHARE_LINK)?;
@@ -204,6 +213,23 @@ canvas.click_outside(by_role(Role::Dialog).named("Departure"))?;
 canvas.expect_absent(by_role(Role::Dialog))?;
 canvas.expect_focused(choose)?;
 canvas.expect_value(field, "Mar 18, 2024, 9:30\u{202f}PM")?;
+
+[preview "Caption over a header" values(reply:signal(String::new())) tags:[stateful] matrix:themes]
+text_input label:"Reply" value:reply multiline rows:2 width:360
+    row slot:"header" align:center gap:8
+        text "Replying to Dana" grow:1 shrink:1 min_width:0
+        button icon:Mark::Close label:"Cancel reply" size:small variant:ghost tone:ink
+
+[play]
+let field = by_role(Role::MultilineTextInput).named("Reply");
+canvas.click(by_role(Role::Label).named("Reply"))?;
+canvas.expect_focused(field.clone())?;
+canvas.press(Key::Char('O'))?;
+canvas.press(Key::Char('k'))?;
+canvas.expect_value(field.clone(), "Ok")?;
+canvas.tab_back()?;
+canvas.expect_focused(by_role(Role::Button).named("Cancel reply"))?;
+canvas.click_outside(field)?;
 
 [preview "Message composer" values(message:signal(String::new()), replying:signal(true)) tags:[stateful] matrix:themes]
 text_input label:"Message" label_hidden placeholder:"Message" value:message multiline rows:1 max_rows:6 width:360

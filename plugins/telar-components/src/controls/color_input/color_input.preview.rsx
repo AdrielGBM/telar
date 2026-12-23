@@ -21,6 +21,12 @@ color_input label:"Color input" value:value alpha:true size:regular tone:accent 
 [play]
 let input = by_role(Role::TextInput).named("Color input");
 let choose = by_role(Role::Button).named("Choose color");
+canvas.click(by_role(Role::Label).named("Color input"))?;
+canvas.expect_focused(input.clone())?;
+canvas.expect_expanded(choose.clone(), false)?;
+canvas.press(Key::Named(NamedKey::ArrowDown))?;
+canvas.expect_expanded(choose.clone(), true)?;
+canvas.press(Key::Named(NamedKey::Escape))?;
 canvas.expect_value(input.clone(), "2663eb")?;
 canvas.expect_expanded(choose.clone(), false)?;
 canvas.click(choose.clone())?;

@@ -1228,6 +1228,23 @@ fn a_box_passes_its_tap_to_the_control_it_reads() {
 }
 
 #[test]
+fn a_box_passes_its_tap_to_the_control_it_reads_as_focus_alone() {
+    let code = transpiled("row focuses:(line.get())\n    text \"x\"\n");
+    assert!(code.contains("StyledContainer::new("), "{code}");
+    assert!(code.contains(".focuses(move || line.get())"), "{code}");
+    let pressed = transpiled("row focuses:(line.get()) on_press:(|| {})\n    text \"x\"\n");
+    assert!(
+        pressed.contains("cannot also run `on_press:` or `presses:`"),
+        "{pressed}"
+    );
+    let passed = transpiled("row focuses:(line.get()) presses:(line.get())\n    text \"x\"\n");
+    assert!(
+        passed.contains("cannot also run `on_press:` or `presses:`"),
+        "{passed}"
+    );
+}
+
+#[test]
 fn a_box_writes_its_node_from_the_built_box_and_withdraws_it_with_it() {
     let code = transpiled("row node_id:note\n    text \"Recommended\"\n");
     assert!(

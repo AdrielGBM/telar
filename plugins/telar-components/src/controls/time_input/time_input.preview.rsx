@@ -19,7 +19,12 @@ let minute = by_role(Role::SpinButton).named("Minute");
 let period = by_role(Role::SpinButton).named("AM/PM");
 canvas.expect_value(hour.clone(), 4.0)?;
 canvas.expect_value(period.clone(), "PM")?;
-canvas.tab()?;
+canvas.click(by_role(Role::Label).named("Time input"))?;
+canvas.expect_focused(hour.clone())?;
+canvas.press(Key::Named(NamedKey::ArrowUp))?;
+canvas.expect_value(hour.clone(), 5.0)?;
+canvas.press(Key::Named(NamedKey::ArrowDown))?;
+canvas.expect_value(hour.clone(), 4.0)?;
 canvas.expect_focused(hour.clone())?;
 canvas.type_text(hour.clone(), "9")?;
 canvas.expect_focused(minute.clone())?;
@@ -30,7 +35,7 @@ canvas.type_text(period.clone(), "a")?;
 canvas.expect_value(period.clone(), "AM")?;
 canvas.press(Key::Named(NamedKey::ArrowUp))?;
 canvas.expect_value(period.clone(), "PM")?;
-canvas.expect_action("on_change", 5)?;
+canvas.expect_action("on_change", 7)?;
 
 [preview "Leading and trailing" args(alarm:Some(at(7, 0))) tags:[stateful] matrix:themes]
 time_input label:"Alarm" value:alarm hour_cycle:(HourCycle::Clock24)

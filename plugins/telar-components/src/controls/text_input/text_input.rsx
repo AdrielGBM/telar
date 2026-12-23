@@ -428,7 +428,7 @@ else
     view captioned
 
 [view "captioned"]
-captioned size:size label:caption placement:(props.label_placement) note:(props.label_note.clone()) note_id:label_note required:caption_mark preferred_width:caption_width
+captioned size:size label:caption placement:(props.label_placement) note:(props.label_note.clone()) note_id:label_note required:caption_mark preferred_width:caption_width focus:line
     view frame
 
 [view "frame"]

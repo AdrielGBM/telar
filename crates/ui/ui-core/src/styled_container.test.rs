@@ -3409,6 +3409,50 @@ fn a_frame_passes_a_tap_on_its_padding_to_the_control_it_frames() {
     );
 }
 
+/// A caption passes a tap to the control it names as focus alone, without pressing it and without being a button itself, and the control shows its ring, since the tap landed elsewhere.
+#[test]
+fn a_caption_passes_a_tap_to_its_control_as_focus_alone() {
+    reset_layout_runtime();
+    focus::clear();
+    let fired: Rc<Cell<u32>> = Rc::new(Cell::new(0));
+    let sink = fired.clone();
+    let control = StyledContainer::new(
+        LayoutStyle::new().width(60.0).height(20.0),
+        |_r| RectStyle::default(),
+        vec![],
+    )
+    .unwrap()
+    .on_press(move || sink.set(sink.get() + 1))
+    .stop(focus::Role::ComboBox);
+    let inner = control.focus_id().expect("a control");
+    let _control = control.view();
+    let mut caption = StyledContainer::new(
+        LayoutStyle::new().width(100.0).height(20.0),
+        |_r| RectStyle::default(),
+        vec![],
+    )
+    .unwrap()
+    .focuses(move || Some(inner));
+    compute_layout(
+        caption.layout_node(),
+        AvailableSpace::Definite(100.0),
+        AvailableSpace::Definite(20.0),
+    )
+    .unwrap();
+
+    let _ = caption.view();
+    caption.on_event(&press(5.0, 5.0, PointerSource::Mouse));
+    caption.on_event(&release(5.0, 5.0, PointerSource::Mouse));
+    assert_eq!(focus::current(), Some(inner), "the tap focused the control");
+    assert!(focus::is_focus_visible(inner), "with its ring");
+    assert_eq!(fired.get(), 0, "and pressed nothing");
+    assert_eq!(
+        roles_on_every_target(&caption),
+        [renderer_core::Role::Group, renderer_core::Role::Group]
+    );
+    focus::clear();
+}
+
 /// A control set in a frame that draws its ring draws none of its own, so its focus shows once, on the frame.
 #[test]
 fn a_control_ringed_by_its_frame_draws_no_ring_of_its_own() {

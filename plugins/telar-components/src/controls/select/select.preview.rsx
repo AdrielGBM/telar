@@ -17,6 +17,12 @@ select label:"Select" value:value size:regular label_placement:LabelPlacement::A
 
 [play]
 let select = by_role(Role::ComboBox).named("Select");
+canvas.click(by_role(Role::Label).named("Select"))?;
+canvas.expect_focused(select.clone())?;
+canvas.expect_expanded(select.clone(), false)?;
+canvas.press(Key::Named(NamedKey::ArrowDown))?;
+canvas.expect_expanded(select.clone(), true)?;
+canvas.press(Key::Named(NamedKey::Escape))?;
 canvas.expect_value(select.clone(), "PNG")?;
 canvas.expect_expanded(select.clone(), false)?;
 canvas.click(select.clone())?;

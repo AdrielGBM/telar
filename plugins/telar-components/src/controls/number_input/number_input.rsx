@@ -528,7 +528,7 @@ let name = {
 };
 
 [view]
-captioned size:size label:caption placement:(props.label_placement) note:(props.label_note.clone()) note_id:label_note required:caption_mark preferred_width:caption_width
+captioned size:size label:caption placement:(props.label_placement) note:(props.label_note.clone()) note_id:label_note required:caption_mark preferred_width:caption_width focus:line
     input_frame size:size leading:(leading.clone()) trailing:(trailing.clone()) focus:line
             disabled:(disabled()) invalid:(invalid()) preferred_width:frame_width style:props.style
         input value:draft placeholder:"" a11y_label:(name()) font_size:(size.text_scale())em text_align:(align) focus_id:line

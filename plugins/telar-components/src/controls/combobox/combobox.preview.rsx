@@ -19,6 +19,12 @@ combobox label:"Combobox" selection:font placeholder:"Search typefaces" size:reg
 
 [play]
 let combobox = by_role(Role::EditableComboBox).named("Combobox");
+canvas.click(by_role(Role::Label).named("Combobox"))?;
+canvas.expect_focused(combobox.clone())?;
+canvas.expect_expanded(combobox.clone(), false)?;
+canvas.press(Key::Named(NamedKey::ArrowDown))?;
+canvas.expect_expanded(combobox.clone(), true)?;
+canvas.press(Key::Named(NamedKey::Escape))?;
 canvas.expect_value(combobox.clone(), "Atlas Sans")?;
 canvas.expect_expanded(combobox.clone(), false)?;
 canvas.click(combobox.clone())?;

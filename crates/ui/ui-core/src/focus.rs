@@ -2341,17 +2341,25 @@ impl Layers {
 ///
 /// What a dialog needs on open: the keyboard has to arrive somewhere inside it, or the user is left tabbing from wherever they were — which, now that a modal traps focus, means tabbing nowhere at all.
 pub fn focus_first_in(node: NodeId) -> bool {
-    let found = tab_order().into_iter().find(|stop| {
-        stop.node
-            .is_some_and(|widget| crate::input_region::is_inside(widget, node))
-    });
-    match found {
-        Some(stop) => {
-            request(stop.id);
+    match stops_in(node).first() {
+        Some(&id) => {
+            request(id);
             true
         }
         None => false,
     }
+}
+
+/// The reachable stops inside `node`, in Tab order: the first is where Tab into it lands, the checked radio of a group or a slider's first thumb.
+pub fn stops_in(node: NodeId) -> Vec<FocusId> {
+    tab_order()
+        .into_iter()
+        .filter(|stop| {
+            stop.node
+                .is_some_and(|widget| crate::input_region::is_inside(widget, node))
+        })
+        .map(|stop| stop.id)
+        .collect()
 }
 
 /// Moves focus into `node` the way it is held now, as [`pass_to`] does: with its ring only if the focus it takes over showed one, so a dialog a press opened shows none. Whether there was anywhere to move to.

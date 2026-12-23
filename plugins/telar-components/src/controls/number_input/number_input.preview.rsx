@@ -13,13 +13,19 @@ number_input label:"Number input" range:(0.0..=99.0) value:value unit:"" size:re
 
 [play]
 let input = by_role(Role::SpinButton).named("Number input");
+canvas.click(by_role(Role::Label).named("Number input"))?;
+canvas.expect_focused(input.clone())?;
+canvas.press(Key::Named(NamedKey::ArrowUp))?;
+canvas.expect_value(input.clone(), 2.0)?;
+canvas.press(Key::Named(NamedKey::ArrowDown))?;
 canvas.expect_value(input.clone(), 1.0)?;
+canvas.click_outside(input.clone())?;
 canvas.click(by_role(Role::Button).named("Increase"))?;
 canvas.expect_value(input.clone(), 2.0)?;
-canvas.expect_action("on_change", 1)?;
+canvas.expect_action("on_change", 3)?;
 canvas.click(by_role(Role::Button).named("Decrease"))?;
 canvas.expect_value(input.clone(), 1.0)?;
-canvas.expect_action("on_change", 2)?;
+canvas.expect_action("on_change", 4)?;
 canvas.click(input.clone())?;
 canvas.expect_focused(input.clone())?;
 canvas.press(Key::Char('1'))?;

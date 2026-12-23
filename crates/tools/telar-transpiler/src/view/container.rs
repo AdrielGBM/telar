@@ -617,6 +617,18 @@ impl ViewGen<'_> {
             "the control to pass a tap to: an expression yielding an `Option<FocusId>`",
             &mut errors,
         );
+        let focuses = self.reading_call(
+            el,
+            "focuses",
+            "the control to focus on a tap: an expression yielding an `Option<FocusId>`",
+            &mut errors,
+        );
+        if !focuses.is_empty() && !(on_press.is_empty() && presses.is_empty()) {
+            errors.push(
+                "`focuses:` passes the box's tap to a control, so it cannot also run `on_press:` or `presses:`"
+                    .to_string(),
+            );
+        }
         if !presses.is_empty() && !on_press.is_empty() {
             errors.push(
                 "`presses:` passes the box's tap to a control, so it cannot also run `on_press:`"
@@ -689,7 +701,7 @@ impl ViewGen<'_> {
             "{hover_call}{active_call}{disabled_call}{focus_ring}{keyboard_cursor}{frames_focus_of}{ringed}{disabled}"
         );
         let chained_after_press = format!(
-            "{presses}{transform_call}{anchored}{on_hover}{engagement}{on_pointer_move}{on_any_key}{on_key}{on_double_press}{on_drag}{on_drag_end}{on_drag_cancel}{drag_axis}{drag_transaction}{on_scroll}{on_focus}{on_long_press}{on_alt_press}{on_context_menu}{cursor}{drag_button}{drag_threshold}{moves_window}{input}{inert}{consumes_keys}{hit_outset}{holds_stroke}{loading}{presence}{principal}{joins}"
+            "{presses}{focuses}{transform_call}{anchored}{on_hover}{engagement}{on_pointer_move}{on_any_key}{on_key}{on_double_press}{on_drag}{on_drag_end}{on_drag_cancel}{drag_axis}{drag_transaction}{on_scroll}{on_focus}{on_long_press}{on_alt_press}{on_context_menu}{cursor}{drag_button}{drag_threshold}{moves_window}{input}{inert}{consumes_keys}{hit_outset}{holds_stroke}{loading}{presence}{principal}{joins}"
         );
         let styling = format!(
             "{chained_before_press}{chained_after_press}{roving}{walks}{to}{valued}{stepped}{help}"
@@ -788,6 +800,7 @@ impl ViewGen<'_> {
                             &holds_stroke,
                             &moves_window,
                             &presses,
+                            &focuses,
                             &valued,
                             &help,
                             &joins,
@@ -796,7 +809,7 @@ impl ViewGen<'_> {
                         .any(|call| !call.is_empty());
                         let uncontrolled = match painted || styled_kept {
                             true => format!(
-                                "StyledContainer::{ctor}({style}, {closure}, {children})?{layer_calls}{blend}{transform_call}{kept}{holds_stroke}{moves_window}{on_press}{presses}{principal}{joins}.maybe_described_role(__role)"
+                                "StyledContainer::{ctor}({style}, {closure}, {children})?{layer_calls}{blend}{transform_call}{kept}{holds_stroke}{moves_window}{on_press}{presses}{focuses}{principal}{joins}.maybe_described_role(__role)"
                             ),
                             false => format!(
                                 "Container::{ctor}({style}, {children})?{on_press}.maybe_described_role(__role)"

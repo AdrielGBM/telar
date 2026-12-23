@@ -1,7 +1,8 @@
 [logic]
 use crate::shared;
 use crate::shared::field_member::FieldMember;
-use telar::{BoxText, ControlSize, NodeId, Rect, SizeDimension};
+use telar::focus;
+use telar::{BoxText, ControlSize, FocusId, NodeId, Rect, SizeDimension};
 
 /// Where a control's caption stands.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, telar::PreviewArg)]
@@ -15,7 +16,7 @@ pub enum LabelPlacement {
 
 /// A small caption by a control, outside its frame, as a [`text_input`](crate::text_input) and a [`number_input`](crate::number_input) draw theirs: muted and at a caption's share of the text, above the control or beside it, with the required mark after it while [`required`](Self::required) says so. An empty `label` draws no caption and leaves the control as it is, with no box around it.
 ///
-/// The caption is drawn and not heard: the control says its own name, which is the caption's text, and that it is required.
+/// The caption is drawn and not heard: the control says its own name, which is the caption's text, and that it is required. A press on its words takes the keyboard to the control ([`focus`](Self::focus)), opening nothing, and shows the ring there, since the press landed somewhere else.
 pub struct Props {
     /// How large the caption is drawn, at a caption's share of the text of a control this size.
     #[props(default)]
@@ -44,6 +45,9 @@ pub struct Props {
     /// How tall the control's first line is, which a caption beside it is centered on. `None` (the default) is a control's height at this size, as a field's frame is.
     #[props(some, into, default)]
     pub line: Option<Reactive<f32>>,
+    /// The control a press on the caption focuses, as the `focus_id:` its line publishes, for a frame that may hold controls of its own before that line, as a button in a text input's `header`. `None` (the default) focuses the first Tab stop inside the control, where Tab into it lands: the checked radio of a group, a slider's first thumb.
+    #[props(some, default)]
+    pub focus: Option<RwSignal<Option<FocusId>>>,
     /// The control the caption names.
     #[props(default)]
     pub children: Children,
@@ -91,6 +95,20 @@ if beside {
     member.stands_after(room);
 }
 let column = member.label_column();
+let whole = signal(None::<NodeId>);
+let named = props.focus;
+// The note stands before the control in Tab order and may hold a control of its own, which the caption does not name.
+let reached = move || match named {
+    Some(named) => named.peek(),
+    None => {
+        let noted = note_box
+            .peek()
+            .map(focus::controls_within)
+            .unwrap_or_default();
+        let stops = whole.peek().map(focus::stops_in).unwrap_or_default();
+        stops.into_iter().find(|stop| !noted.contains(stop))
+    }
+};
 let filling = shared::sheet::filling();
 let preferred = props.preferred_width.clone();
 let bounded = {
@@ -104,7 +122,7 @@ let width = move || match (&preferred, filling()) {
 
 [view]
 if beside
-    row gap:(gap()) align:start track_text:caption_text
+    row gap:(gap()) align:start track_text:caption_text node_id:whole
             width:(width()) max_width:(if bounded() { SizeDimension::Percent(1.0) } else { SizeDimension::Auto })
             min_width:(if bounded() { SizeDimension::Px(0.0) } else { SizeDimension::Auto })
         col shrink:0 justify:center min_width:(column()) min_height:(first_line()) track_rect:label_box
@@ -113,7 +131,7 @@ if beside
         col grow:1 min_width:0
             view control
 else if has_caption
-    col gap:(shared::spacing(size) * 0.75) track_text:caption_text
+    col gap:(shared::spacing(size) * 0.75) track_text:caption_text node_id:whole
             width:(width()) max_width:(if bounded() { SizeDimension::Percent(1.0) } else { SizeDimension::Auto })
             min_width:(if bounded() { SizeDimension::Px(0.0) } else { SizeDimension::Auto })
         if valued
@@ -150,12 +168,12 @@ else
 
 [view "marked"]
 if marked
-    row gap:(shared::gap_xs(size))
+    row gap:(shared::gap_xs(size)) focuses:(reached())
         view caption
         text "{mark()}" font_size:(size.text_scale() * shared::CAPTION_RATIO)em color:(shared::error_ink())
                 height:(caption_line()) shown:(marking()) a11y:hidden
 else
-    row
+    row focuses:(reached())
         view caption
 
 [view "caption"]

@@ -25,6 +25,14 @@ toggle_group label:"Toggle group" value:value size:regular tone:accent variant:o
     toggle_item value:"right" label:"Right"
 
 [play]
+let left = by_role(Role::Button).named("Left");
+canvas.click(by_role(Role::Label).named("Toggle group"))?;
+canvas.expect_cursor(left.clone())?;
+canvas.press(Key::Named(NamedKey::End))?;
+canvas.expect_cursor(by_role(Role::Button).named("Right"))?;
+canvas.press(Key::Named(NamedKey::Home))?;
+canvas.expect_cursor(left.clone())?;
+canvas.expect_toggled(left, true)?;
 let center = by_role(Role::Button).named("Center");
 canvas.click(center.clone())?;
 canvas.expect_toggled(center.clone(), true)?;
@@ -128,6 +136,10 @@ field required description:ALIGN_DESCRIPTION error:(if align.get().is_some() { N
 
 [play]
 let group = by_role(Role::Group).named("Align");
+canvas.click(by_role(Role::Label).named("Align"))?;
+canvas.expect_cursor(by_role(Role::Button).named("Left"))?;
+canvas.press(Key::Named(NamedKey::End))?;
+canvas.expect_cursor(by_role(Role::Button).named("Right"))?;
 canvas.expect_text(shared::REQUIRED_MARK)?;
 canvas.expect_invalid(group.clone(), true)?;
 canvas.expect_described(

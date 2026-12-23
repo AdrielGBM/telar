@@ -36,6 +36,10 @@ A field files are picked into through the platform's file picker, naming what wa
 file_input label:"File input" filters:(vec![FileFilter::new("PDF", &["pdf"])]) size:regular tone:ink disabled:false width:300
 
 [play]
+canvas.click(by_role(Role::Label).named("File input"))?;
+let choose = by_role(Role::Button).named("Choose file");
+canvas.expect_focused(choose.clone())?;
+canvas.click_outside(choose)?;
 canvas.expect_text("No file chosen")?;
 canvas.expect(by_role(Role::Button).named("Choose file"))?;
 canvas.expect_absent(by_role(Role::Button).named("Clear"))?;

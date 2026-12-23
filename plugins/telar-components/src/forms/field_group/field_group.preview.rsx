@@ -135,7 +135,7 @@ canvas.tab()?;
 canvas.tab()?;
 canvas.expect_focused(by_role(Role::CheckBox).named("PNG"))?;
 
-[preview "Labels beside" matrix:themes]
+[preview "Labels beside" matrix:(mode dir)]
 field_group label:"Export"
     field description:"Where the file is written"
         text_input label:"File name" label_placement:(LabelPlacement::Beside) value:(signal(String::from("Logo")))
@@ -155,3 +155,27 @@ canvas.expect_described(
     by_role(Role::TextInput).named("File name"),
     "Where the file is written",
 )?;
+let format = by_role(Role::ComboBox).named("Format");
+canvas.click(by_role(Role::Label).named("Format"))?;
+canvas.expect_focused(format.clone())?;
+canvas.expect_expanded(format.clone(), false)?;
+canvas.press(Key::Named(NamedKey::ArrowDown))?;
+canvas.expect_expanded(format.clone(), true)?;
+canvas.press(Key::Named(NamedKey::Escape))?;
+let scale = by_role(Role::SpinButton).named("Scale");
+canvas.click(by_role(Role::Label).named("Scale"))?;
+canvas.expect_focused(scale.clone())?;
+canvas.press(Key::Named(NamedKey::ArrowUp))?;
+canvas.expect_value(scale.clone(), 3.0)?;
+canvas.press(Key::Named(NamedKey::ArrowDown))?;
+canvas.expect_value(scale, 2.0)?;
+let webhook = by_role(Role::TextInput).named("Webhook");
+canvas.click(by_role(Role::Label).named("Webhook"))?;
+canvas.expect_focused(webhook.clone())?;
+canvas.press(Key::Char('h'))?;
+canvas.expect_value(webhook.clone(), "h")?;
+canvas.press(Key::Named(NamedKey::Backspace))?;
+let name = by_role(Role::TextInput).named("File name");
+canvas.click(by_role(Role::Label).named("File name"))?;
+canvas.expect_focused(name.clone())?;
+canvas.click_outside(name)?;

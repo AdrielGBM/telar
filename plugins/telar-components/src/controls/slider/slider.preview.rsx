@@ -49,12 +49,19 @@ let (forward, toward_end) = if canvas.canvas().with_entered(current_direction).i
     (NamedKey::ArrowRight, 400.0)
 };
 canvas.expect_value(slider.clone(), "40%")?;
+canvas.click(by_role(Role::Label).named("Slider"))?;
+canvas.expect_focused(slider.clone())?;
+canvas.press(Key::Named(NamedKey::ArrowUp))?;
+canvas.expect_value(slider.clone(), 0.45)?;
+canvas.press(Key::Named(NamedKey::ArrowDown))?;
+canvas.expect_value(slider.clone(), 0.4)?;
+canvas.click_outside(slider.clone())?;
 canvas.tab()?;
 canvas.expect_focused(slider.clone())?;
 canvas.press(Key::Named(forward))?;
 canvas.expect_value(slider.clone(), 0.45)?;
 canvas.expect_text("45%")?;
-canvas.expect_action("on_change", 1)?;
+canvas.expect_action("on_change", 3)?;
 canvas.drag(slider.clone(), toward_end, 0.0)?;
 canvas.expect_value(slider.clone(), "100%")?;
 canvas.expect_text("100%")?;

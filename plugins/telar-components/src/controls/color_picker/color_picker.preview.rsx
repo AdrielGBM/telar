@@ -23,11 +23,16 @@ color_picker label:"Color picker" value:value alpha:true size:regular label_plac
         box width:24 height:24 radius:12 fill:#d93340 stroke:(shared::control_border()) stroke_width:1
 
 [play]
+canvas.click(by_role(Role::Label).named("Color picker"))?;
+let saturation = by_role(Role::Slider).named("Saturation");
+canvas.expect_focused(saturation.clone())?;
+canvas.press(Key::Named(NamedKey::Home))?;
+canvas.expect_value(saturation, 0.0)?;
 let green = by_role(Role::Button).named("Green");
 canvas.click(green.clone())?;
 canvas.expect_toggled(green, true)?;
 canvas.expect_toggled(by_role(Role::Button).named("Blue"), false)?;
-canvas.expect_action("on_change", 1)?;
+canvas.expect_action("on_change", 2)?;
 canvas.click(by_role(Role::ComboBox).named("Format"))?;
 canvas.click(by_role(Role::Option).named("RGB"))?;
 canvas.expect(by_role(Role::SpinButton).named("Red"))?;

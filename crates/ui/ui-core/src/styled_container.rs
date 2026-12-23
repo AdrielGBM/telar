@@ -1467,6 +1467,17 @@ impl StyledContainer {
         self
     }
 
+    /// Passes a tap on this box that no control inside it handles to the control `target` reads by focusing it, opening nothing, as a caption takes the keyboard to the control it names: a select is focused and stays shut, a file input's button is focused and picks nothing. The control shows its ring, since the tap landed somewhere else. The box is no target of its own: it is found only where it is laid out, and takes no point from the grown area of a control beside it, a slider's thumb under a caption. Read on the tap, so the control may be built after the box; `None` passes nothing.
+    pub fn focuses(mut self, target: impl Fn() -> Option<FocusId> + 'static) -> Self {
+        self.press.pass_on(Handler::from(move || {
+            if let Some(id) = target() {
+                focus::perform(id, focus::AccessAction::Focus);
+            }
+        }));
+        self.mark_interactive(Answering::Watches);
+        self
+    }
+
     /// Draws `ring` round this box while it answers one, for the cursor a list, a tree or a toolbar moves over items that do not hold focus themselves: the row the arrows reached.
     ///
     /// Drawn exactly as a focused control's ring is, so the keyboard's place never looks like two different things. While the box itself shows focus, its focus ring is drawn instead.

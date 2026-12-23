@@ -15,11 +15,18 @@ radio_group label:"Radio group" value:value size:regular tone:accent orientation
     radio value:"pdf" label:"PDF"
 
 [play]
+let png = by_role(Role::Radio).named("PNG");
+canvas.click(by_role(Role::Label).named("Radio group"))?;
+canvas.expect_focused(png.clone())?;
+canvas.press(Key::Named(NamedKey::ArrowDown))?;
+canvas.expect_focused(by_role(Role::Radio).named("SVG"))?;
+canvas.press(Key::Named(NamedKey::ArrowUp))?;
+canvas.expect_toggled(png.clone(), true)?;
 let svg = by_role(Role::Radio).named("SVG");
 canvas.click(svg.clone())?;
 canvas.expect_toggled(svg, true)?;
 canvas.expect_toggled(by_role(Role::Radio).named("PNG"), false)?;
-canvas.expect_action("on_change", 1)?;
+canvas.expect_action("on_change", 3)?;
 canvas.press(Key::Named(NamedKey::ArrowDown))?;
 let pdf = by_role(Role::Radio).named("PDF");
 canvas.expect_toggled(pdf.clone(), true)?;
