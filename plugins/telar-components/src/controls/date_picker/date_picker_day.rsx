@@ -26,9 +26,6 @@ pub(crate) struct Props {
     pub pick: Rc<dyn Fn(Date<Iso>)>,
     /// Whether a day cannot be picked.
     pub out_of_reach: Rc<dyn Fn(Date<Iso>) -> bool>,
-    /// Whether the date picker is invalid, which the day shows in a frame in the danger tone while it is not picked and can be.
-    #[props(into, default)]
-    pub invalid: Reactive<bool>,
     /// Whether the whole date picker is unavailable.
     #[props(into, default)]
     pub disabled: Reactive<bool>,
@@ -78,13 +75,10 @@ let press = {
     move || pick(date)
 };
 let accent = move || Tone::default().color(telar::use_theme_tokens().ink());
-let fill = {
-    let between = between.clone();
-    move || match (chosen.get(), between()) {
-        (true, _) => Some(accent()),
-        (false, true) => Some(shared::hover_wash()),
-        (false, false) => None,
-    }
+let fill = move || match (chosen.get(), between()) {
+    (true, _) => Some(accent()),
+    (false, true) => Some(shared::hover_wash()),
+    (false, false) => None,
 };
 let ink = {
     let unavailable = unavailable.clone();
@@ -94,17 +88,7 @@ let ink = {
         (false, false) => shared::ink(),
     }
 };
-let edge = {
-    let (invalid, unavailable) = (props.invalid.clone(), unavailable.clone());
-    move || match (
-        invalid.get() && !chosen.get() && !between() && !unavailable(),
-        is_today(),
-    ) {
-        (true, _) => Some(shared::error_ink()),
-        (false, true) => Some(accent()),
-        (false, false) => None,
-    }
-};
+let edge = move || is_today().then(accent);
 let in_month = props.in_month;
 
 [view]

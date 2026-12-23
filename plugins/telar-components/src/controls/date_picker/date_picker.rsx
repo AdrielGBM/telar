@@ -26,7 +26,7 @@ const GROWTH: f32 = 1.5;
 ///
 /// A reader hears each month as a grid named by the month and year, each day by its full date, the day picked as selected, today as the current date, and a day out of reach as unavailable. Tab reaches the day picked, or today, or the first day shown; the arrows step a day along a week and a week down a column, Home and End go to either end of the week, Page Up and Page Down a month back and on, and with Shift a year, turning the months shown as they go. Laid out as months or years, the arrows walk them in rows of three and Page Up and Page Down turn a year or a span.
 ///
-/// Inside a [`field`](crate::field), the group holding its days is described by the field's description and errors, announced invalid while there is an error, each day not picked that can be drawn with its frame in the danger tone, and while the field is required a reader hears "Required" first in what describes it, since a group is not filled in itself; its label is a name and not a caption, so no mark is drawn. Inside a [`form`](crate::form), a required picker with no day picked is wrong ("Choose a date."). Inside a [`field_group`](crate::field_group), it is disabled while the group is.
+/// Inside a [`field`](crate::field), the group holding its days is described by the field's description and errors, announced invalid while there is an error, its grid of days (or of months and years) drawn inside one frame in the danger tone, and while the field is required a reader hears "Required" first in what describes it, since a group is not filled in itself; its label is a name and not a caption, so no mark is drawn. Inside a [`form`](crate::form), a required picker with no day picked is wrong ("Choose a date."). Inside a [`field_group`](crate::field_group), it is disabled while the group is.
 pub struct Props {
     /// What a reader calls the date picker, as a whole.
     #[props(into)]
@@ -391,33 +391,35 @@ row gap:(shared::gap_lg(size)) align:start justify:center wrap
                     disabled:(unavailable()) on_press:(move || open())
             button icon:Mark::ChevronForward label:(next()) variant:ghost tone:ink size:size
                     disabled:(unavailable()) on_press:(move || turn(1))
-        match $view as now key *now
-            View::Days
-                row gap:(shared::gap_lg(size)) align:start justify:center wrap node_id:grids
-                    for month in $shown_months key month.key()
-                        col gap:(shared::gap_xs(size)) grow:1 min_width:grid_width max_width:widest_month
-                            if months > 1
-                                text "{calendar().month_title(month.first())}" text_align:center font_weight:600 a11y:hidden
-                            grid cols:(columns) role:grid a11y_label:(calendar().month_title(month.first())) gap:(shared::gap_xs(size))
-                                box role:row contents
-                                    if week_numbers
-                                        text "{strings::text(strings::WEEK)}" text_align:center color:(shared::muted()) font_size:0.75em a11y:hidden
-                                    for weekday in calendar().weekdays().to_vec()
-                                        box role:columnheader a11y_label:(weekday.long().to_string()) min_width:(shared::control_height(size)) justify:center
-                                            text "{weekday.narrow()}" text_align:center color:(shared::muted()) a11y:hidden
-                                for week in month.weeks(&calendar())
+        col pad:(shared::gap_sm(size)) radius:(shared::radius_control() + shared::gap_sm(size))
+                stroke:(invalid().then(shared::error_ink)) stroke_width:(shared::border_width())
+            match $view as now key *now
+                View::Days
+                    row gap:(shared::gap_lg(size)) align:start justify:center wrap node_id:grids
+                        for month in $shown_months key month.key()
+                            col gap:(shared::gap_xs(size)) grow:1 min_width:grid_width max_width:widest_month
+                                if months > 1
+                                    text "{calendar().month_title(month.first())}" text_align:center font_weight:600 a11y:hidden
+                                grid cols:(columns) role:grid a11y_label:(calendar().month_title(month.first())) gap:(shared::gap_xs(size))
                                     box role:row contents
                                         if week_numbers
-                                            text "{calendar().number(i64::from(calendar().week_of_year(week[0].0)))}" height:(shared::control_height(size))
-                                                    text_align:center color:(shared::muted()) font_size:0.75em a11y:hidden
-                                        for (date, in_month) in week
-                                            date_picker_day date:date in_month:in_month roving:(roving.clone()) active:active picked:value range:range
-                                                    algorithm:algorithm pick:(Rc::clone(&pick)) out_of_reach:(Rc::clone(&out_of_reach)) invalid:(invalid()) disabled:(unavailable()) size:size
-            View::Periods(periods)
-                grid cols:3 role:grid a11y_label:(title()) gap:(shared::gap_xs(size)) min_width:grid_width node_id:period_grid
-                    for line in $rows key iso_key(line[0])
-                        box role:row contents
-                            for period in line
-                                date_picker_period period:period periods:(periods) roving:(period_roving.clone()) cursor:cursor showing:(shown_day())
-                                        algorithm:algorithm pick:(Rc::clone(&pick_period)) out_of_reach:(Rc::new(move |period| period_out_of_reach(periods, period)) as Rc<dyn Fn(Date<Iso>) -> bool>)
-                                        disabled:(unavailable()) size:size
+                                            text "{strings::text(strings::WEEK)}" text_align:center color:(shared::muted()) font_size:0.75em a11y:hidden
+                                        for weekday in calendar().weekdays().to_vec()
+                                            box role:columnheader a11y_label:(weekday.long().to_string()) min_width:(shared::control_height(size)) justify:center
+                                                text "{weekday.narrow()}" text_align:center color:(shared::muted()) a11y:hidden
+                                    for week in month.weeks(&calendar())
+                                        box role:row contents
+                                            if week_numbers
+                                                text "{calendar().number(i64::from(calendar().week_of_year(week[0].0)))}" height:(shared::control_height(size))
+                                                        text_align:center color:(shared::muted()) font_size:0.75em a11y:hidden
+                                            for (date, in_month) in week
+                                                date_picker_day date:date in_month:in_month roving:(roving.clone()) active:active picked:value range:range
+                                                        algorithm:algorithm pick:(Rc::clone(&pick)) out_of_reach:(Rc::clone(&out_of_reach)) disabled:(unavailable()) size:size
+                View::Periods(periods)
+                    grid cols:3 role:grid a11y_label:(title()) gap:(shared::gap_xs(size)) min_width:grid_width node_id:period_grid
+                        for line in $rows key iso_key(line[0])
+                            box role:row contents
+                                for period in line
+                                    date_picker_period period:period periods:(periods) roving:(period_roving.clone()) cursor:cursor showing:(shown_day())
+                                            algorithm:algorithm pick:(Rc::clone(&pick_period)) out_of_reach:(Rc::new(move |period| period_out_of_reach(periods, period)) as Rc<dyn Fn(Date<Iso>) -> bool>)
+                                            disabled:(unavailable()) size:size

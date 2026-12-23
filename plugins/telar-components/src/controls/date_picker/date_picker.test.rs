@@ -162,9 +162,8 @@ fn days_grow_into_room_up_to_half_again_their_width_and_the_picker_centers_past_
     assert!((left - right).abs() < 2.0, "centered: {left} {right}");
 }
 
-/// Inside a field with an error, every day of the month that could be picked and is not is framed in the danger tone, as a radio not chosen is ringed in it.
-#[test]
-fn an_invalid_picker_frames_its_days_not_picked_in_the_danger_tone() {
+/// The frames drawn in the danger tone by a date picker inside a field, with an error or without, and where each day of the month is drawn.
+fn danger_frames_and_days(error: bool) -> (Vec<telar::Rect>, Vec<telar::Rect>) {
     crate::test_support::fresh_layout_runtime();
     focus::clear();
     telar::set_locale("en".parse().unwrap());
@@ -179,7 +178,9 @@ fn an_invalid_picker_frames_its_days_not_picked_in_the_danger_tone() {
             )
         });
         let mut props = crate::FieldProps::props().build();
-        props.error = telar::Reactive::Const(vec![String::from("Pick a weekday")]);
+        if error {
+            props.error = telar::Reactive::Const(vec![String::from("Pick a weekday")]);
+        }
         let item = crate::field(crate::FieldProps {
             children: control,
             ..props
@@ -189,13 +190,31 @@ fn an_invalid_picker_frames_its_days_not_picked_in_the_danger_tone() {
         ComponentList::new(item)
     });
     relayout_if_dirty();
-    let danger = tree
-        .commands()
-        .iter()
-        .filter(|command| {
-            matches!(command, telar::DrawCommand::Rect { style, .. }
-                if style.border.is_some_and(|border| border.paint.solid_color() == crate::shared::error_ink()))
-        })
-        .count();
-    assert_eq!(danger, 30, "March's days, all but the 15th");
+    let mut frames = Vec::new();
+    telar::for_each_with_matrix(&tree.commands(), |command, matrix| {
+        if let telar::DrawCommand::Rect { rect, style } = command
+            && style
+                .border
+                .as_ref()
+                .is_some_and(|border| border.paint.solid_color() == crate::shared::error_ink())
+        {
+            frames.push(telar::transform_clip_rect(matrix, *rect));
+        }
+    });
+    (frames, crate::test_support::drawn(Role::GridCell))
+}
+
+/// Inside a field with an error, the month's grid is framed once in the danger tone around every day, rather than each day in it.
+#[test]
+fn an_invalid_picker_frames_its_month_once_in_the_danger_tone() {
+    let (frames, days) = danger_frames_and_days(true);
+    assert_eq!(frames.len(), 1, "one frame: {frames:?}");
+    assert_eq!(days.len(), 31);
+    assert!(
+        days.iter()
+            .all(|day| crate::test_support::inside(*day, frames[0])),
+        "every day stands inside the frame"
+    );
+    let (frames, _) = danger_frames_and_days(false);
+    assert!(frames.is_empty(), "no frame without an error: {frames:?}");
 }
