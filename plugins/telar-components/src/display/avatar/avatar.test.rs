@@ -190,32 +190,50 @@ fn an_indicator_holding_an_icon_leaves_whole_pixels_on_each_side_of_it() {
     assert!(margin > 0.0 && margin.fract() == 0.0, "{dot} round {icon}");
 }
 
-#[test]
-fn nothing_a_group_fills_lets_the_avatar_beneath_show_through() {
+fn grouped(props: AvatarGroupProps) -> Scoped<Result<ComponentList, telar::LayoutError>> {
     fresh_layout_runtime();
-    let tree = scoped(|| {
-        let group = avatar_group(
-            AvatarGroupProps::props()
-                .label("People editing this file")
-                .more(3usize)
-                .children(Children::new(|| {
-                    Ok(vec![
-                        avatar(named("Ada Lovelace"))?,
-                        avatar(named("Jun Park"))?,
-                    ])
-                }))
-                .build(),
-        )
-        .unwrap();
+    scoped(|| {
+        let group = avatar_group(props)?;
         compute_layout(
             group.layout_node(),
             AvailableSpace::MaxContent,
             AvailableSpace::MaxContent,
         )
         .unwrap();
-        ComponentList::new(group)
-    });
+        Ok(ComponentList::new(group))
+    })
+}
+
+fn people(avatars: impl Fn() -> Vec<AvatarProps> + 'static) -> Children {
+    Children::new(move || avatars().into_iter().map(avatar).collect())
+}
+
+fn first_fill_width(tree: &ComponentList) -> f32 {
+    tree.commands()
+        .iter()
+        .find_map(|command| match command {
+            DrawCommand::Rect { rect, style }
+                if style.fill.is_some_and(|fill| fill.solid_color().a > 0.0) =>
+            {
+                Some(rect.width)
+            }
+            _ => None,
+        })
+        .expect("an avatar fills its shape")
+}
+
+#[test]
+fn nothing_a_group_fills_lets_the_avatar_beneath_show_through() {
+    let tree = grouped(
+        AvatarGroupProps::props()
+            .label("People editing this file")
+            .more(3usize)
+            .children(people(|| vec![named("Ada Lovelace"), named("Jun Park")]))
+            .build(),
+    );
     let fills: Vec<Color> = tree
+        .as_ref()
+        .unwrap()
         .commands()
         .iter()
         .filter_map(|command| match command {
@@ -226,4 +244,43 @@ fn nothing_a_group_fills_lets_the_avatar_beneath_show_through() {
         .collect();
     assert!(fills.len() >= 3, "{fills:?}");
     assert!(fills.iter().all(|fill| fill.a == 1.0), "{fills:?}");
+}
+
+#[test]
+fn the_avatars_of_a_group_are_drawn_at_its_size() {
+    let alone = first_fill_width(&mounted(
+        AvatarProps::props()
+            .label("Ada Lovelace")
+            .size(ControlSize::Small)
+            .build(),
+    ));
+    let tree = grouped(
+        AvatarGroupProps::props()
+            .label("People editing this file")
+            .size(ControlSize::Small)
+            .children(people(|| vec![named("Ada Lovelace"), named("Jun Park")]))
+            .build(),
+    );
+    assert_eq!(first_fill_width(tree.as_ref().unwrap()), alone);
+    drop(tree);
+    assert_ne!(alone, first_fill_width(&mounted(named("Ada Lovelace"))));
+}
+
+#[test]
+fn an_avatar_given_a_size_of_its_own_in_a_group_is_refused() {
+    let tree = grouped(
+        AvatarGroupProps::props()
+            .label("People editing this file")
+            .children(people(|| {
+                vec![
+                    AvatarProps::props()
+                        .label("Ada Lovelace")
+                        .size(ControlSize::Large)
+                        .build(),
+                ]
+            }))
+            .build(),
+    );
+    let refusal = tree.as_ref().err().expect("refused").to_string();
+    assert!(refusal.contains("avatar_group"), "{refusal}");
 }

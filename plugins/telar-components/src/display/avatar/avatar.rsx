@@ -45,7 +45,7 @@ pub struct AvatarTokens {
 ///
 /// Set in the `trigger` slot of a [`menu`](crate::menu), a [`popover`](crate::popover), a [`dialog`](crate::dialog) or a [`drawer`](crate::drawer), it joins it as every control there does ([`TriggerMember`]): a button by its name that a press, Enter or Space opens and shuts what the component shows with, heard expanded while that is open and pointing at it, the account menu an avatar in a toolbar opens. It draws no caret there, since the mark would break its shape. Elsewhere it is no control and no Tab stop.
 ///
-/// In an [`avatar_group`](crate::avatar_group) it lies over the one before it, ringed in the theme's `surface`.
+/// In an [`avatar_group`](crate::avatar_group) it lies over the one before it, ringed in the theme's `surface`, at the group's size.
 pub struct Props {
     /// Who or what the avatar stands for, "Ada Lovelace": the name a reader hears it by, and where its initials and its hue are taken from.
     #[props(into)]
@@ -56,9 +56,9 @@ pub struct Props {
     /// Drawn in place of the initials where there is no picture: an icon, `set:name` (`icon:"lucide:folder"`), or one of the catalog's marks, as a [`button`](crate::button)'s icon is.
     #[props(some, into, default)]
     pub icon: Option<Picture>,
-    /// How large the avatar is drawn, a control's height square, and its initials, icon and indicator with it, as [`ControlSize`] works them out.
-    #[props(default)]
-    pub size: ControlSize,
+    /// How large the avatar is drawn, a control's height square, and its initials, icon and indicator with it, as [`ControlSize`] works them out. `None` (the default) is the regular size, or in an [`avatar_group`](crate::avatar_group) the group's, which an avatar there takes alone: one given a size of its own in a group is refused.
+    #[props(some, default)]
+    pub size: Option<ControlSize>,
     /// What the dot on the avatar's bottom end corner says, which a reader hears after its name: "Online", "Away". `None` (the default) draws no dot.
     #[props(some, into, default)]
     pub indicator: Option<Reactive<String>>,
@@ -134,7 +134,16 @@ fn indicator_inset(corner: f32, diameter: f32) -> f32 {
     corner * (1.0 - FRAC_1_SQRT_2) - diameter / 2.0
 }
 
-let size = props.size;
+let group = use_membership::<AvatarGroupContext>();
+let size = match (&group, props.size) {
+    (Some(_), Some(_)) => {
+        return Err(LayoutError::Engine(
+        "avatar: an avatar in a group is drawn at the group's size, so its `size` goes on the `avatar_group`".into(),
+    ));
+    }
+    (Some(group), None) => group.size,
+    (None, size) => size.unwrap_or_default(),
+};
 let opener = TriggerMember::find();
 let opens = opener.opens();
 let held: RwSignal<Option<FocusId>> = signal(None);
@@ -146,7 +155,6 @@ let press = opens.then(|| {
     let opener = opener.clone();
     Handler::from(move || opener.press())
 });
-let group = use_membership::<AvatarGroupContext>();
 let lies_over = {
     let group = group.clone();
     move || group.as_ref().map_or(0.0, AvatarGroupContext::overlap)

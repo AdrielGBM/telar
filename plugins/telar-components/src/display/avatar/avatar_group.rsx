@@ -6,14 +6,17 @@ use crate::shared::{self, Picture, PictureProps, picture};
 use crate::{AvatarTokens, strings};
 use telar::{ControlSize, Look, Membership, Tone, Variant};
 
-/// The membership an [`avatar_group`] builds its avatars with: how far each lies over the one before it.
+/// The membership an [`avatar_group`] builds its avatars with: the size they are drawn at and how far each lies over the one before it.
 #[derive(Clone, Membership)]
-pub(crate) struct AvatarGroupContext(Rc<dyn Fn() -> f32>);
+pub(crate) struct AvatarGroupContext {
+    pub(crate) size: ControlSize,
+    overlap: Rc<dyn Fn() -> f32>,
+}
 
 impl AvatarGroupContext {
     /// How far an avatar of the group lies over the one before it, now.
     pub(crate) fn overlap(&self) -> f32 {
-        (self.0)()
+        (self.overlap)()
     }
 }
 
@@ -24,7 +27,7 @@ pub struct Props {
     /// What the group is, the name a reader hears it by: "People editing this file".
     #[props(into)]
     pub label: Reactive<String>,
-    /// How large the count at its end is drawn, and how far the avatars lie over each other, as [`ControlSize`] works them out. Each avatar is sized where it is written, as every component is, so the group's avatars are written at its size.
+    /// How large its avatars and the count at its end are drawn, and how far the avatars lie over each other, as [`ControlSize`] works them out. An avatar in a group takes no size of its own.
     #[props(default)]
     pub size: ControlSize,
     /// How many more there are than the group shows, drawn at its end as "+3" and heard as "3 more". `0` (the default) draws nothing there.
@@ -42,7 +45,13 @@ let size = props.size;
 let tokens = memo(AvatarTokens::current);
 let overlap = move || tokens.get().overlap(size);
 let avatars = {
-    let (children, context) = (props.children.clone(), AvatarGroupContext(Rc::new(overlap)));
+    let (children, context) = (
+        props.children.clone(),
+        AvatarGroupContext {
+            size,
+            overlap: Rc::new(overlap),
+        },
+    );
     Children::new(move || children.build_with_membership(context.clone()))
 };
 let side = move || shared::control_height(size);

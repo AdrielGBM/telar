@@ -8,9 +8,9 @@ Avatars side by side, each lying over the one before it toward the reading direc
 
 [preview "Default" values(size:ControlSize::Regular) matrix:[(mode size) (mode (dir locale):[(ltr en) (rtl ar)])]]
 avatar_group label:"Avatar group" size:size
-    avatar label:"Mira Okafor" src:(portrait(0)) size:size
-    avatar label:"Tomás Rivera" size:size
-    avatar label:"Leila Haddad" src:(portrait(2)) size:size
+    avatar label:"Mira Okafor" src:(portrait(0))
+    avatar label:"Tomás Rivera"
+    avatar label:"Leila Haddad" src:(portrait(2))
 
 [play]
 canvas.expect(by_role(Role::Label).named("Avatar group"))?;

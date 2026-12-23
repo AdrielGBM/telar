@@ -199,8 +199,9 @@ row gap:8
 
 Nothing inherits a size. A box, a theme or a surface has none to hand down, and a control inside another, such as a
 `button` in a `tag`'s `action`, is sized where it is written, so a form of `large` controls beside a toolbar of
-`regular` ones is each control saying so. A text-like component (`heading`, `text`) takes no `size`: its size is its
-text's.
+`regular` ones is each control saying so. A piece of one group, a `toggle_item` in its `toggle_group` or an `avatar` in
+its `avatar_group`, is drawn at its group's size and takes none of its own. A text-like component (`heading`, `text`)
+takes no `size`: its size is its text's.
 
 ## Drawing like the catalog
 
