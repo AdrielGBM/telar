@@ -416,6 +416,60 @@ fn the_page_s_previews_log_their_calls_in_the_panels_beside_it() {
     assert!(texts(&docs.tree).iter().any(|text| text == "on_second"));
 }
 
+thread_local! {
+    static COPIED: std::cell::RefCell<Option<String>> = const { std::cell::RefCell::new(None) };
+}
+
+/// A clipboard each test thread reads its own copy from, so tests running side by side never see each other's.
+struct ThreadClipboard;
+
+impl telar::Clipboard for ThreadClipboard {
+    fn text(&self) -> Option<String> {
+        COPIED.with(|copied| copied.borrow().clone())
+    }
+    fn set_text(&self, text: &str) {
+        COPIED.with(|copied| *copied.borrow_mut() = Some(text.to_string()));
+    }
+}
+
+impl Docs {
+    /// What the primary modifier and C put on the clipboard after a mouse drags across the middle of `rect`, from its start to its end.
+    fn copied_across(&mut self, rect: Rect) -> Option<String> {
+        telar::set_clipboard(std::sync::Arc::new(ThreadClipboard));
+        COPIED.with(|copied| copied.borrow_mut().take());
+        let y = rect.y + rect.height / 2.0;
+        self.dispatch(press(rect.x + 1.0, y));
+        self.dispatch(telar::testing::moved(rect.x + rect.width - 1.0, y));
+        self.dispatch(release(rect.x + rect.width - 1.0, y));
+        let primary = telar::keyboard_convention().primary();
+        self.dispatch(Event::ModifiersChanged { modifiers: primary });
+        self.dispatch(key_with(Key::Char('c'), primary));
+        self.dispatch(Event::ModifiersChanged {
+            modifiers: ModifiersState::default(),
+        });
+        COPIED.with(|copied| copied.borrow_mut().take())
+    }
+}
+
+/// The page's prose and its props table are text a person selects and copies, as a document's are, while what a preview draws stays the component's own, as it is in an app.
+#[test]
+fn the_page_s_prose_is_copied_and_a_preview_s_text_is_not() {
+    let mut docs = Docs::open(DEFAULT);
+    let prose = docs.find("A badge counts things beside a label.").rect;
+    let copied = docs.copied_across(prose).unwrap_or_default();
+    assert!(copied.contains("counts things beside"), "{copied:?}");
+    let heading = docs.find("Props").rect;
+    let ty = docs
+        .drawn()
+        .into_iter()
+        .find(|drawn| drawn.text == "Reactive<String>" && drawn.rect.y > heading.y)
+        .expect("the props table names the type")
+        .rect;
+    let copied = docs.copied_across(ty).unwrap_or_default();
+    assert!(copied.contains("String"), "{copied:?}");
+    let preview = docs.find("label=Save").rect;
+    assert_eq!(docs.copied_across(preview), None);
+}
 #[test]
 fn paragraphs_split_at_blank_lines_and_join_the_lines_between() {
     assert_eq!(

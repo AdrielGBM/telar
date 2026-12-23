@@ -55,7 +55,7 @@ Pressing a cell focuses it: the Layout and Accessibility panels, and the outline
 
 ## Docs
 
-The Docs view shows a page for the selected preview's component: the doc of its props, its first preview with that preview's controls and source, a table of its props with their types, defaults and docs, and every other preview of the component over its source. Each of those previews mounts the first time it scrolls into view, on a canvas as wide as the page and as tall as what it draws, in the environment the toolbar sets. Their callbacks and the links followed on them log in the Actions panel.
+The Docs view shows a page for the selected preview's component: the doc of its props, its first preview with that preview's controls and source, a table of its props with their types, defaults and docs, and every other preview of the component over its source. Each of those previews mounts the first time it scrolls into view, on a canvas as wide as the page and as tall as what it draws, in the environment the toolbar sets. Their callbacks and the links followed on them log in the Actions panel. The page's prose, headings and props table are text a person selects and copies; what a preview draws stays as selectable as the component makes it in an app.
 
 ## Strings
 

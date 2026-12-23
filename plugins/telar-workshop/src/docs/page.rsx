@@ -51,22 +51,23 @@ let prose: Vec<String> = docs
 [view]
 scroll grow:1 min_width:0 min_height:0 axis:col a11y_label:(strings::text(VIEW_DOCS))
     col gap:(WORKBENCH_GRID * 2.0) pad:PAGE_MARGIN max_width:PAGE_MAX_WIDTH
-        if !group.is_empty()
-            text "{group}" color:(use_workbench_tokens().text_muted)
-        col role:h1
-            text "{name}" font_size:TITLE_SIZE font_weight:semibold
-        for paragraph in prose
-            text "{paragraph}"
+        col gap:(WORKBENCH_GRID * 2.0) selectable
+            if !group.is_empty()
+                text "{group}" color:(use_workbench_tokens().text_muted)
+            col role:h1
+                text "{name}" font_size:TITLE_SIZE font_weight:semibold
+            for paragraph in prose
+                text "{paragraph}"
         preview_frame state:state entry:primary
         preview_controls state:state entry:primary
         if !primary.source.trim().is_empty()
             preview_source entry:primary
         if let Some(schema) = schema.filter(|schema| !schema.fields.is_empty())
-            col pad_top:WORKBENCH_GRID role:h2
+            col pad_top:WORKBENCH_GRID role:h2 selectable
                 text "{strings::text(PROPS)}" font_size:SECTION_SIZE font_weight:semibold
             props_table schema:schema
         if !others.is_empty()
-            col pad_top:WORKBENCH_GRID role:h2
+            col pad_top:WORKBENCH_GRID role:h2 selectable
                 text "{strings::text(PREVIEWS)}" font_size:SECTION_SIZE font_weight:semibold
             for entry in others
                 preview_section state:state entry:entry

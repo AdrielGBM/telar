@@ -33,7 +33,7 @@ use crate::styles::{line, mono};
     min_width: 160
 
 [view]
-col
+col selectable
     row @line align:flex-start
         text "{strings::text(COLUMN_NAME)}" width:NAME_WIDTH shrink:0 color:$theme.muted
         text "{strings::text(COLUMN_TYPE)}" width:TYPE_WIDTH shrink:0 color:$theme.muted

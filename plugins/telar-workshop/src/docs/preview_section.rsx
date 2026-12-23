@@ -23,7 +23,7 @@ let opening = props.state.clone();
 col gap:WORKBENCH_GRID
     row align:flex-end gap:WORKBENCH_GRID
         col grow:1 min_width:0
-            col pad_top:WORKBENCH_GRID role:h3
+            col pad_top:WORKBENCH_GRID role:h3 selectable
                 text "{name}" font_size:(SECTION_SIZE * 0.875) font_weight:semibold
         button label:(strings::reactive(OPEN_IN_CANVAS)) variant:ghost tone:ink on_press:(move || { opening.select(entry.id); opening.view().set(ViewMode::Canvas); }) a11y_label:"{strings::text(OPEN_IN_CANVAS)}: {name}"
     preview_frame state:(props.state) entry:entry lazy
