@@ -12,13 +12,25 @@ use telar::{
     Tone, Variant, direction_at, use_membership,
 };
 
-/// Where a [`bubble`] stands across the line it is in, and where its reactions sit along its edge.
+/// Where a [`bubble`] stands across the line it is in.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, telar::PreviewArg)]
 pub enum BubbleAlign {
     /// At the start of the line, the left in left-to-right text and the right in right-to-left text: what the others in a conversation said.
     #[default]
     Start,
     /// At the end of the line: what the person reading said.
+    End,
+}
+
+/// Where along the edge of a [`bubble`] its reactions sit.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, telar::PreviewArg)]
+pub enum ReactionsAlign {
+    /// On the side the bubble stands on ([`BubbleAlign`]): at the start of what the others said and at the end of what the person reading said, as a conversation places them.
+    #[default]
+    Bubble,
+    /// At the start of the edge, wherever the bubble stands.
+    Start,
+    /// At the end of the edge, wherever the bubble stands.
     End,
 }
 
@@ -66,7 +78,7 @@ pub struct BubbleTokens {
 ///
 /// A reader hears what it holds, as it would without the bubble. With `to` or `on_press` the whole bubble is one control, a link or a button named by its words, with the focus ring round it; a link that leaves the application draws an arrow after them and is named an external link. Set in the `trigger` slot of a [`popover`](crate::popover), a [`menu`](crate::menu), a [`dialog`](crate::dialog) or a [`drawer`](crate::drawer), it joins it as every control there does ([`TriggerMember`]): a button by its words that opens and shuts what the component shows, heard expanded while that is open, the full error a failed message opens. It draws no caret there, since the mark would break its shape. A bubble pressed as a whole holds words and pictures, never a control of its own.
 ///
-/// Its `reactions` lie over its top or its bottom edge (`reactions_side`), at its start or its end (`reactions_align`), as far in as its padding, so they never cover what it holds, and the bubble keeps the room they stand out by, so the bubble before or after it is not covered either. Reactions a reader cannot press take a `reactions_label`, the words for what they show, and are heard once, as one picture: "Reactions: thumbs up, fire and 8 more", rather than each glyph and each count; reactions that are buttons take none, each heard by its own name, its own Tab stop.
+/// Its `reactions` lie over its top or its bottom edge (`reactions_side`), on the side the bubble stands on or at the edge's start or end (`reactions_align`), as far in as its padding, so they never cover what it holds, and the bubble keeps the room they stand out by, so the bubble before or after it is not covered either. Reactions a reader cannot press take a `reactions_label`, the words for what they show, and are heard once, as one picture: "Reactions: thumbs up, fire and 8 more", rather than each glyph and each count; reactions that are buttons take none, each heard by its own name, its own Tab stop.
 ///
 /// In a [`bubble_group`](crate::bubble_group) the corners on its own side where it meets the bubble before it or after it are rounded less ([`BubbleTokens::joined_radius`]).
 pub struct Props {
@@ -103,9 +115,9 @@ pub struct Props {
     /// Which edge of the bubble the reactions lie over: its bottom, by default, or its top.
     #[props(default)]
     pub reactions_side: ReactionsSide,
-    /// Where along that edge the reactions sit: its start, by default, or its end, set in from it by the bubble's padding.
+    /// Where along that edge the reactions sit, set in from it by the bubble's padding: on the side the bubble stands on, by default, or at the edge's start or its end.
     #[props(default)]
-    pub reactions_align: BubbleAlign,
+    pub reactions_align: ReactionsAlign,
     /// Amends the paint of the bubble — its **principal surface** — at rest, hovered and pressed. See [`telar::SurfaceStyle`] for when a theme token or [`BubbleTokens`] is the right instrument instead.
     #[props(some, default)]
     pub style: Option<SurfaceAmendment>,
@@ -171,7 +183,11 @@ let corners = move || {
 };
 let reacted = props.reactions.is_handed();
 let side = props.reactions_side;
-let reactions_align = props.reactions_align;
+let reactions_align = match props.reactions_align {
+    ReactionsAlign::Bubble => align,
+    ReactionsAlign::Start => BubbleAlign::Start,
+    ReactionsAlign::End => BubbleAlign::End,
+};
 let laid = signal(Rect::default());
 let stands_out = move |on: ReactionsSide| match reacted && side == on {
     true => (laid.get().height - tokens.get().pad_y(size)).max(0.0),

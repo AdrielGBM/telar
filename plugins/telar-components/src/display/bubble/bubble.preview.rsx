@@ -104,7 +104,7 @@ col gap:(metrics::gap_md(ControlSize::Regular)) width:360
     bubble variant:soft tone:neutral reactions_side:ReactionsSide::Above reactions_label:"plus one"
         text "The new palette is in “Brand colors”."
         tag slot:"reactions" label:"+1" size:small variant:solid tone:neutral
-    bubble align:BubbleAlign::End reactions_align:BubbleAlign::End reactions_label:"heart, plus one" reactions_more:8
+    bubble align:BubbleAlign::End reactions_label:"heart, plus one" reactions_more:8
         text "Love it, applying it to “Poster” now."
         tag slot:"reactions" label:"♥ +1 10" size:small variant:solid tone:neutral
     bubble variant:soft tone:neutral

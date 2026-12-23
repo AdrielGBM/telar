@@ -263,7 +263,9 @@ pub use display::activity::activity::{ActivityProps, activity};
 pub use display::activity::activity_item::{ActivityItemProps, activity_item};
 pub use display::avatar::avatar::{AvatarProps, AvatarTokens, avatar};
 pub use display::avatar::avatar_group::{AvatarGroupProps, avatar_group};
-pub use display::bubble::bubble::{BubbleAlign, BubbleProps, BubbleTokens, ReactionsSide, bubble};
+pub use display::bubble::bubble::{
+    BubbleAlign, BubbleProps, BubbleTokens, ReactionsAlign, ReactionsSide, bubble,
+};
 pub use display::bubble::bubble_group::{BubbleGroupProps, bubble_group};
 pub use display::kbd::kbd::{KbdCaps, KbdProps, KbdTokens, kbd};
 pub use display::table::content::{
