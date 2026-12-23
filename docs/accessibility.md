@@ -671,7 +671,7 @@ A `telar-components` `activity_item`, one step of work on a line, is read as its
 `detail`; the icons in its slots and the words it draws are not heard beside it, and one drawn as an `icon` alone is a
 picture named by its label. On its own it is words and no Tab stop; with `to` it is a link named by its label, "…
 (external link)" where it leaves the application, with `on_press` a button, and in a `trigger` the button that opens
-what the component shows. Its `status` is never its color alone: its words say how the work went ("Failed to run
+what the component shows; such a control is heard disabled, and takes no press, while it is `disabled`. Its `status` is never its color alone: its words say how the work went ("Failed to run
 tests"). A running item is a `status`, so a reader hears it as it appears and each time its label changes with
 nothing round it, and it stays one once it has run, so the words it ends on ("Ran 42 tests") are heard too; its
 detail, a duration counting up, is left out of what is announced. A control is held inside a `status` of its own

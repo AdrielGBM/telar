@@ -1,0 +1,59 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#1c1f29ff
+  element group
+    element group
+      element group
+        element group
+          element group
+            element button
+              element group
+                element group
+                  element drawing
+                    matrix 1,0,0,1,261,277
+                      path M10,5 C10,7.76 7.76,10 5,10 C2.24,10 0,7.76 0,5 C0,2.24 2.24,0 5,0 C7.76,0 10,2.24 10,5 Z M5,2 L5,5 L7,6.2 stroke=1.5 stroke-color=#ebedf5ff
+                    end
+                  end
+                end
+                element group
+                  element group
+                    matrix 1,0,0,1,282,274
+                      text 0,0 101x16.8 "Restore to here" size=14 family=sans-serif weight=400 color=#99a1b8ff clamp=1 ellipsis=true lang=en
+                    end
+                  end
+                end
+                element group
+                  matrix 1,0,0,1,391,274
+                    text 0,1 55.5x14.28 "3 min ago" size=11.9 family=sans-serif weight=400 color=#ebedf5b3 wrap=none lang=en
+                  end
+                end
+              end
+            end
+          end
+          element group
+            element button
+              rect 250,302 300x32 border=2 border-color=#ebedf5ff radius=6
+              rect 252,304 296x28 border=1 border-color=#1c1f29ff radius=4
+              element group
+                element group
+                end
+                element group
+                  element group
+                    matrix 1,0,0,1,258,310
+                      text 0,0 86.39x16.8 "Open the diff" size=14 family=sans-serif weight=400 color=#ebedf5ff clamp=1 ellipsis=true lang=en
+                    end
+                  end
+                end
+                element group
+                  matrix 1,0,0,1,352,310
+                    text 0,1 39x14.28 "+12 −3" size=11.9 family=sans-serif weight=400 color=#ebedf5b3 wrap=none lang=en
+                  end
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end

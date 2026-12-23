@@ -6,7 +6,7 @@ use telar::{Key, Link, NamedKey, Role, external};
 const OUTPUT: &str = "Exported 3 frames to “Exports”: Poster.png, Logo.png and Cover.png.";
 
 [previews "Display/Activity item" layout:centered]
-One thing that happened, is happening or will, on a line, shaped as a list's row: what sits before its label, the label on one line ending in an ellipsis where it has no room, a quiet detail after it that is never cut, and what sits after them. A reader hears its label, described by its detail. Its status says how the work stands, in looks its words say too: a running label shimmers, held still where motion is reduced, and is heard as a status as it appears and as it changes; a failed one is in the error color and a pending one muted. On its own it is words; with `to` it is a link, with `on_press` a button, and set in the trigger of a collapsible, a dialog, a drawer, a popover or a menu it is the button that opens it, under a collapsible drawing the shared chevron after itself and muted.
+One thing that happened, is happening or will, on a line, shaped as a list's row: what sits before its label, the label on one line ending in an ellipsis where it has no room, a quiet detail after it that is never cut, and what sits after them. A reader hears its label, described by its detail. Its status says how the work stands, in looks its words say too: a running label shimmers, held still where motion is reduced, and is heard as a status as it appears and as it changes; a failed one is in the error color and a pending one muted. On its own it is words; with `to` it is a link, with `on_press` a button, either one `disabled` while unavailable, and set in the trigger of a collapsible, a dialog, a drawer, a popover or a menu it is the button that opens it, under a collapsible drawing the shared chevron after itself and muted.
 
 [preview "Default" matrix:[(mode size) (mode (dir locale):[(ltr en) (rtl ar)])]]
 activity_item label:"Activity item" detail:"2 s" size:regular width:280
@@ -149,6 +149,20 @@ canvas.press(Key::Named(NamedKey::Space))?;
 canvas.expect_action("restore", 2)?;
 canvas.click(restore)?;
 canvas.expect_action("restore", 3)?;
+canvas.expect_accessible()?;
+
+[preview "Disabled" matrix:themes]
+col gap:4 width:300
+    activity_item label:"Restore to here" detail:"3 min ago" disabled on_press:(move || actions.log("restore", Vec::new()))
+        glyph slot:"leading" shape:Mark::Clock
+    activity_item label:"Open the diff" detail:"+12 −3" on_press:(move || actions.log("diff", Vec::new()))
+
+[play]
+let restore = by_role(Role::Button).named("Restore to here");
+canvas.expect_disabled(restore, true)?;
+canvas.tab()?;
+canvas.expect_focused(by_role(Role::Button).named("Open the diff"))?;
+canvas.expect_action("restore", 0)?;
 canvas.expect_accessible()?;
 
 [preview "Opening a dialog" values(open:signal(false)) tags:[stateful] matrix:themes]

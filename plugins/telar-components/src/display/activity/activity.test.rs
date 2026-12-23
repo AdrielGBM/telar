@@ -448,3 +448,40 @@ fn an_activity_opened_from_an_item_is_read_after_it_inside_what_it_opens() {
         ]
     );
 }
+
+#[test]
+fn a_disabled_button_is_heard_disabled_takes_no_press_and_is_muted() {
+    let pressed = std::rc::Rc::new(std::cell::Cell::new(0));
+    let counted = std::rc::Rc::clone(&pressed);
+    let mut mounted = Mounted::new(move || {
+        activity_item(
+            ActivityItemProps::props()
+                .label("Restore to here")
+                .on_press(move || counted.set(counted.get() + 1))
+                .disabled(true)
+                .build(),
+        )
+    });
+    let restore = mounted.heard("Restore to here");
+    assert_eq!(restore.role, Role::Button);
+    assert!(!restore.enabled);
+    mounted.click("Restore to here");
+    assert_eq!(pressed.get(), 0);
+    assert_eq!(mounted.inks()[0], Paint::Solid(crate::shared::muted()));
+}
+
+#[test]
+fn a_disabled_item_of_words_reads_and_is_drawn_as_ever() {
+    let words = |disabled: bool| {
+        let mounted = Mounted::new(move || {
+            activity_item(
+                ActivityItemProps::props()
+                    .label("Read the brief")
+                    .disabled(disabled)
+                    .build(),
+            )
+        });
+        (mounted.read(), mounted.inks())
+    };
+    assert_eq!(words(true), words(false));
+}

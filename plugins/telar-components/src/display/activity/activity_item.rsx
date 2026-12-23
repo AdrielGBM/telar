@@ -16,7 +16,7 @@ use telar::{Color, ControlSize, Handler, LinkTarget, Role, use_membership};
 ///
 /// Its `status` says how the work stands, in looks its words say too: a running item's label shimmers as the theme's loading placeholders move, held still where motion is reduced; a failed one's label is in the theme's error color and a pending one's muted, as a list row's state colors its label alone, so "Failed to run tests" says what the color does. A running item is a status that a reader hears as it appears and each time its label changes, with nothing round it, and it stays one once it has run, so the words it ends on, "Ran 42 tests", are heard too. An item that is a control stands instead inside a status with no name, from the start wherever its status can ever read running, so a reader hears the control once and its new name each time it changes.
 ///
-/// On its own it is words, no control and no Tab stop. With `to` it is a link named by its label, one that leaves the application named an external link and drawn with an arrow after what it holds; with `on_press` it is a button, a checkpoint's "Restore to here". Set in the `trigger` slot of a [`collapsible`](crate::collapsible), a [`dialog`](crate::dialog), a [`drawer`](crate::drawer), a [`popover`](crate::popover) or a [`menu`](crate::menu), it joins it as every control there does ([`TriggerMember`]): a button by its label that a press, Enter or Space opens and shuts what the component shows with, heard expanded while that is open and pointing at it. Under a menu it also opens on the downward arrow and draws the caret after what it holds; under a collapsible it draws the [`disclosure_chevron`](crate::disclosure_chevron) after itself and its label is muted, a summary the steps it opens into stand under. What its `leading` and `trailing` hold is no part of the trigger.
+/// On its own it is words, no control and no Tab stop. With `to` it is a link named by its label, one that leaves the application named an external link and drawn with an arrow after what it holds; with `on_press` it is a button, a checkpoint's "Restore to here"; either is `disabled` while what it does is unavailable. Set in the `trigger` slot of a [`collapsible`](crate::collapsible), a [`dialog`](crate::dialog), a [`drawer`](crate::drawer), a [`popover`](crate::popover) or a [`menu`](crate::menu), it joins it as every control there does ([`TriggerMember`]): a button by its label that a press, Enter or Space opens and shuts what the component shows with, heard expanded while that is open and pointing at it. Under a menu it also opens on the downward arrow and draws the caret after what it holds; under a collapsible it draws the [`disclosure_chevron`](crate::disclosure_chevron) after itself and its label is muted, a summary the steps it opens into stand under. What its `leading` and `trailing` hold is no part of the trigger.
 pub struct Props {
     /// What the item says, on one line: the name a reader hears it by, drawn unless it has an `icon`.
     #[props(into)]
@@ -42,6 +42,9 @@ pub struct Props {
     /// Makes the item a button named by its label, run on a press, Enter or Space.
     #[props(some, default)]
     pub on_press: Option<Handler>,
+    /// Whether the item, where it is a control, is unavailable: it takes no press, is heard disabled, and its label is muted. An item that is words alone is no control to disable, so it reads as ever.
+    #[props(into, default)]
+    pub disabled: Reactive<bool>,
     /// How large the item is drawn: its height, padding, text and the marks after it, as [`ControlSize`] works them out. What its slots hold is sized where it is written.
     #[props(default)]
     pub size: ControlSize,
@@ -54,7 +57,10 @@ let opener = TriggerMember::find();
 let held: RwSignal<Option<FocusId>> = signal(None);
 opener.claim(held);
 let pressable = opener.opens() || props.to.is_some() || props.on_press.is_some();
-let unavailable = opener.disabled(Reactive::default());
+let unavailable = {
+    let unavailable = opener.disabled(props.disabled.clone());
+    move || pressable && unavailable()
+};
 let answer = opener.on_key();
 let kept = opener.consumes();
 let press = {
