@@ -37,7 +37,7 @@ pub fn still_loading(props: StillLoadingProps) -> Result<Box<dyn LayoutItem>, La
         let __node_0 = button(ButtonProps::props().__follow_label({ let label = label.clone(); move || label.get() }).on_press({ let loading = loading.clone(); move || loading.update(|on| *on = !*on) }).build())?;
         let __row_0 = {
             let __sbox_0 = {
-                StyledContainer::new(LayoutStyle::new().flex_column().width(48.0).height(48.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().primary).with_radius(BorderRadius::all(24.0)) }, children![])?
+                StyledContainer::new(LayoutStyle::new().flex_column().width(48.0).height(48.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().primary).with_radius(BorderRadius::all(24.0)) }, children![])?.loading({ let loading = loading.clone(); move || loading.get() })
             };
             let __col_1 = {
                 let __sbox_1 = {
@@ -48,7 +48,7 @@ pub fn still_loading(props: StillLoadingProps) -> Result<Box<dyn LayoutItem>, La
                             { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(15.0).with_color(theme.get().ink) },
                         )?
                     };
-                    StyledContainer::new(LayoutStyle::new().flex_column(), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().surface).with_radius(BorderRadius::all(4.0)) }, children![__text_0])?
+                    StyledContainer::new(LayoutStyle::new().flex_column(), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().surface).with_radius(BorderRadius::all(4.0)) }, children![__text_0])?.loading({ let loading = loading.clone(); move || loading.get() })
                 };
                 let __sbox_2 = {
                     let __text_1 = {
@@ -58,7 +58,7 @@ pub fn still_loading(props: StillLoadingProps) -> Result<Box<dyn LayoutItem>, La
                             { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(12.0).with_color(theme.get().muted) },
                         )?
                     };
-                    StyledContainer::new(LayoutStyle::new().flex_column(), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().surface).with_radius(BorderRadius::all(4.0)) }, children![__text_1])?
+                    StyledContainer::new(LayoutStyle::new().flex_column(), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().surface).with_radius(BorderRadius::all(4.0)) }, children![__text_1])?.loading({ let loading = loading.clone(); move || loading.get() })
                 };
                 Container::new(LayoutStyle::new().flex_column().gap(6.0), children![__sbox_1, __sbox_2])?
             };

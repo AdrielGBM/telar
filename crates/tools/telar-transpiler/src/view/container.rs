@@ -685,8 +685,14 @@ impl ViewGen<'_> {
         let declaring = self.declaring_call(attrs, &transitions, &mut hoists);
 
         // `on_press` is excluded because a plain Container answers it in either form; `operated`, `takes_focus`, a role worked out and `reach` make a box that takes focus or a presented item, which only a StyledContainer can be.
+        let chained_before_press = format!(
+            "{hover_call}{active_call}{disabled_call}{focus_ring}{keyboard_cursor}{frames_focus_of}{ringed}{disabled}"
+        );
+        let chained_after_press = format!(
+            "{presses}{transform_call}{anchored}{on_hover}{engagement}{on_pointer_move}{on_any_key}{on_key}{on_double_press}{on_drag}{on_drag_end}{on_drag_cancel}{drag_axis}{drag_transaction}{on_scroll}{on_focus}{on_long_press}{on_alt_press}{on_context_menu}{cursor}{drag_button}{drag_threshold}{moves_window}{input}{inert}{consumes_keys}{hit_outset}{holds_stroke}{loading}{presence}{principal}{joins}"
+        );
         let styling = format!(
-            "{hover_call}{active_call}{disabled_call}{focus_ring}{keyboard_cursor}{frames_focus_of}{ringed}{roving}{walks}{presses}{disabled}{transform_call}{anchored}{on_hover}{engagement}{on_pointer_move}{on_any_key}{on_key}{on_double_press}{on_drag}{on_drag_end}{on_drag_cancel}{drag_axis}{drag_transaction}{on_scroll}{on_focus}{on_long_press}{on_alt_press}{on_context_menu}{cursor}{drag_button}{drag_threshold}{input}{inert}{consumes_keys}{hit_outset}{holds_stroke}{moves_window}{to}{valued}{stepped}{help}{loading}{presence}{principal}{joins}"
+            "{chained_before_press}{chained_after_press}{roving}{walks}{to}{valued}{stepped}{help}"
         );
         let painted =
             always_style || has_paint(attrs) || !transform_call.is_empty() || surface.is_some();
@@ -752,7 +758,7 @@ impl ViewGen<'_> {
         match pieces {
             Some((closure, layer_calls)) => {
                 let built = format!(
-                    "StyledContainer::{ctor}({style}, {closure}, {children})?{layer_calls}{blend}{hover_call}{active_call}{disabled_call}{focus_ring}{keyboard_cursor}{frames_focus_of}{ringed}{disabled}{on_press}{presses}{transform_call}{anchored}{on_hover}{engagement}{on_pointer_move}{on_any_key}{on_key}{on_double_press}{on_drag}{on_drag_end}{on_drag_cancel}{drag_axis}{drag_transaction}{on_scroll}{on_focus}{on_long_press}{on_alt_press}{on_context_menu}{cursor}{drag_button}{drag_threshold}{moves_window}{input}{inert}{consumes_keys}{hit_outset}{holds_stroke}{presence}{principal}{joins}"
+                    "StyledContainer::{ctor}({style}, {closure}, {children})?{layer_calls}{blend}{chained_before_press}{on_press}{chained_after_press}"
                 );
                 let states = format!(
                     "{toggled}{roving}{walks}{busy}{keyboard_shortcut}{controls}{valued}{stepped}{help}{to}{current}{styled_by}{declaring}"
@@ -766,7 +772,7 @@ impl ViewGen<'_> {
                             None => "__built.stop(__role)".to_string(),
                         };
                         let kept = format!(
-                            "{keyboard_cursor}{frames_focus_of}{disabled}{on_any_key}{on_focus}{engagement}{input}{inert}{consumes_keys}{presence}"
+                            "{keyboard_cursor}{frames_focus_of}{disabled}{on_any_key}{on_focus}{engagement}{input}{inert}{consumes_keys}{loading}{presence}"
                         );
                         let styled_kept = [
                             &keyboard_cursor,
@@ -776,6 +782,7 @@ impl ViewGen<'_> {
                             &engagement,
                             &input,
                             &inert,
+                            &loading,
                             &presence,
                             &consumes_keys,
                             &holds_stroke,

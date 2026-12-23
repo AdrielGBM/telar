@@ -1050,6 +1050,24 @@ fn a_box_no_one_operates_is_described_on_itself_and_by_the_box_it_names() {
 }
 
 #[test]
+fn a_box_still_loading_stands_in_as_a_placeholder_whatever_its_role() {
+    for source in [
+        "box loading:$loading fill:#112233\n    text \"x\"\n",
+        "col loading:$loading\n    text \"x\"\n",
+    ] {
+        let code = transpiled(source);
+        assert!(code.contains("StyledContainer::"), "{code}");
+        assert!(code.contains(".loading("), "{code}");
+        assert!(!code.contains("compile_error!"), "{code}");
+    }
+    let code = transpiled("row role:(props.role) loading:$loading\n    text \"x\"\n");
+    let (controlled, uncontrolled) = role_arms(&code);
+    assert!(controlled.contains(".loading("), "{code}");
+    assert!(uncontrolled.contains("StyledContainer::"), "{code}");
+    assert!(uncontrolled.contains(".loading("), "{code}");
+}
+
+#[test]
 fn a_positioned_box_says_its_place_as_it_reads_it() {
     let code = transpiled("row role:listitem positioned:($row.place)\n    text \"x\"\n");
     assert!(code.contains("StyledContainer::"), "{code}");
