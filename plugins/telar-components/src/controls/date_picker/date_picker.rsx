@@ -396,7 +396,7 @@ row gap:(shared::gap_lg(size)) align:start justify:center wrap
                 stroke:(invalid().then(shared::error_ink)) stroke_width:(shared::border_width())
             match $view as now key *now
                 View::Days
-                    row gap:(shared::gap_lg(size)) align:start justify:center wrap node_id:grids focus_start
+                    row gap:(shared::gap_lg(size)) align:start justify:center wrap node_id:grids autofocus:fallback
                         for month in $shown_months key month.key()
                             col gap:(shared::gap_xs(size)) grow:1 min_width:grid_width max_width:widest_month
                                 if months > 1
@@ -417,7 +417,7 @@ row gap:(shared::gap_lg(size)) align:start justify:center wrap
                                                 date_picker_day date:date in_month:in_month roving:(roving.clone()) active:active picked:value range:range
                                                         algorithm:algorithm pick:(Rc::clone(&pick)) out_of_reach:(Rc::clone(&out_of_reach)) disabled:(unavailable()) size:size
                 View::Periods(periods)
-                    grid cols:3 role:grid a11y_label:(title()) gap:(shared::gap_xs(size)) min_width:grid_width node_id:period_grid focus_start
+                    grid cols:3 role:grid a11y_label:(title()) gap:(shared::gap_xs(size)) min_width:grid_width node_id:period_grid autofocus:fallback
                         for line in $rows key iso_key(line[0])
                             box role:row contents
                                 for period in line

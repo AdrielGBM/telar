@@ -1513,14 +1513,17 @@ fn sticky_follows_what_it_reads() {
 #[test]
 fn a_field_can_open_focused_say_so_and_be_given_up() {
     let out = transpile_source(
-        "[logic]\nlet typed = signal(String::new());\nlet holds = signal(None);\n[view]\ninput value:typed autofocus focus_id:holds on_cancel:(|| typed.set(String::new()))\n",
+        "[logic]\nlet typed = signal(String::new());\nlet holds = signal(None);\n[view]\ninput value:typed focus_when_built focus_id:holds on_cancel:(|| typed.set(String::new()))\n",
         "demo",
         None,
         None,
     )
     .unwrap();
     let code = &out.rust_code;
-    assert!(code.contains(".autofocus()"), "it opens focused:\n{code}");
+    assert!(
+        code.contains(".focus_when_built()"),
+        "it opens focused:\n{code}"
+    );
     assert!(
         code.contains(
             ".on_cancel({ let typed = typed.clone(); move || typed.set(String::new()) })"

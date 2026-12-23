@@ -104,7 +104,7 @@ fn escape_dismisses_only_what_the_panel_left_alone() {
             || TextStyle::new(14.0, Color::BLACK),
         )
         .unwrap()
-        .autofocus();
+        .focus_when_built();
         SurfaceScaffold::new(
             Edge::Top,
             AlignItems::CENTER,

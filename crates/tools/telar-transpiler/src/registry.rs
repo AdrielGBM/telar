@@ -170,7 +170,7 @@ const SELECTABLE: AttrSpec = AttrSpec::flag(SELECTABLE_ATTR).doc(
 
 /// `autofocus` on a box or a component call.
 const AUTOFOCUS: AttrSpec = AttrSpec::free(telar_project::call_keys::AUTOFOCUS).doc(
-    "Lands the keyboard here when a layer around it hands the keyboard in as it opens, a `dialog`, a `drawer` or a `popover`, over where the layer would start it: on the box itself where it `takes_focus`, otherwise on the first control inside, or where what it marks starts the keyboard itself, as a `date_picker` does on its day. Bare it always does; `autofocus:(…)` only while what it reads is true as the keyboard is handed in. A box so marked inside another wins over it, and the first in reading order among the rest: a dialog's least destructive answer, the field a form is begun from. On a page nothing hands the keyboard in, so it stays where it is.",
+    "Lands the keyboard here when a layer around it hands the keyboard in as it opens, a `dialog`, a `drawer` or a `popover`, over where the layer would start it: on the box itself where it `takes_focus`, otherwise on the first control inside, or where what it marks starts the keyboard itself, as a `date_picker` does on its day. Bare it always does; `autofocus:(…)` only while what it reads is true as the keyboard is handed in. A box so marked inside another wins over it, and the first in reading order among the rest: a dialog's least destructive answer, the field a form is begun from. On a page nothing hands the keyboard in, so it stays where it is. On a box, `autofocus:fallback` marks the same place at a lower rank: where the keyboard starts when no box inside the layer is marked with the plain `autofocus`, its first control taken over the ones before it, the first such box in reading order that holds one winning. Where none does, the keyboard goes to the first box inside the region marked `takes_focus`, and failing that to the region's first control.",
 );
 
 /// `presence:` on a `box`, `row`, `col` or `grid`.
@@ -581,9 +581,6 @@ const CONTAINER_PAINT: &[AttrSpec] = &[
     AttrSpec::flag("input_transparent")
         .doc("Lets the pointer through the box, cutting it out of an `input_opaque` ancestor's claim."),
     AUTOFOCUS,
-    AttrSpec::flag("focus_start").doc(
-        "Makes the box where the keyboard starts when a region around it hands the keyboard in, as a dialog does as it opens: its first control is taken over the ones before it, the first such box in reading order that holds one winning. Where none does, the keyboard goes to the first box inside the region marked `takes_focus`, and failing that to the region's first control.",
-    ),
     AttrSpec::flag("takes_focus").doc(
         "Lets a box that is no control hold the keyboard when it is given it, without ever being a Tab stop: a dialog holding nothing to start on, which takes the keyboard itself as it opens, so its first Escape closes it. Needs a `role:` a person does not operate, such as `role:dialog`, which a reader hears as holding focus while it does, with what it holds read inside it, or a role worked out when the box is built, such as `role:(kind.role())`. It draws no focus ring; Tab from it goes on to the first stop inside it, and a press on it that nothing inside takes gives it the keyboard.",
     ),
@@ -1302,8 +1299,10 @@ pub fn tag_attr_specs(tag: &str) -> Vec<AttrSpec> {
                 AttrSpec::free("letter_case").doc(
                     "The case the field keeps letters in, decided when it is built: an expression yielding a `LetterCase` (`LetterCase::Upper`). A letter typed, pasted or composed in another goes in turned into it, so the value holds what the field shows; a document raises capitals on the keyboard.",
                 ),
-                // Opens holding the keyboard, and says which id it holds it under.
-                AttrSpec::free("autofocus"),
+                AttrSpec::flag("focus_when_built").doc(
+                    "Gives the field the keyboard as it is built, so a surface that exists to be typed into, a search opened on a key or a value edited in place on a page, is typed into rather than clicked into first. Apart from `autofocus`, which marks where a layer around the field lands the keyboard as it opens.",
+                ),
+                // Says which id the field holds the keyboard under.
                 AttrSpec::free("focus_id"),
                 AttrSpec::free("lines").doc(
                     "How many lines the field holds, decided when it is built: an expression yielding a `Lines`. `Lines::One` (the default) never wraps and runs `on_submit` on Enter; `Lines::Several { wrap, tab_key }` breaks the line on Enter, grows with the rows it is drawn in, and says whether a long line wraps and what Tab does.",

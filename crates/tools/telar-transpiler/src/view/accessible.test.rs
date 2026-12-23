@@ -362,3 +362,18 @@ fn on_arrived_needs_a_presence() {
     let code = transpile("col\n    col on_arrived:(|| {})\n        text \"x\"\n");
     assert!(code.contains("needs `presence:`"), "{code}");
 }
+
+/// `autofocus` on an `input` is the layer mark every other tag takes, and `focus_when_built` is what takes the keyboard as the field is built.
+#[test]
+fn an_input_is_marked_for_a_layer_by_autofocus_and_takes_the_keyboard_as_built_by_focus_when_built()
+{
+    let marked = transpile("input value:(signal(String::new())) autofocus\n");
+    assert!(
+        marked.contains(".autofocus(move || true)") || marked.contains(".autofocus(|| true)"),
+        "{marked}"
+    );
+    assert!(!marked.contains(".focus_when_built()"), "{marked}");
+    let built = transpile("input value:(signal(String::new())) focus_when_built\n");
+    assert!(built.contains(".focus_when_built()"), "{built}");
+    assert!(!built.contains(".autofocus("), "{built}");
+}

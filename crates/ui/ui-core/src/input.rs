@@ -203,7 +203,7 @@ impl Input {
     /// Gives this field keyboard focus as it is built, so the surface it is on is typed into rather than clicked into first.
     ///
     /// A field is otherwise focused only by a tap, which is the right default for a form but wrong for the surface that exists *because* it wants a keystroke — a search overlay opened on a keybind, a password prompt. Registration happens in [`new`](Self::new), so this is a request against an id that is already in the tab order.
-    pub fn autofocus(self) -> Self {
+    pub fn focus_when_built(self) -> Self {
         focus::request(self.editor.id);
         self
     }

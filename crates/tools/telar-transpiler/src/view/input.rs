@@ -87,7 +87,7 @@ impl ViewGen<'_> {
                     | "color"
                     | "on_submit"
                     | "on_cancel"
-                    | "autofocus"
+                    | "focus_when_built"
                     | "focus_id"
                     | "placeholder"
                     | "secret"
@@ -256,8 +256,8 @@ impl ViewGen<'_> {
         if el.attributes.iter().any(|a| a.key == "secret") {
             tail.push_str(".secret()");
         }
-        if el.attributes.iter().any(|a| a.key == "autofocus") {
-            tail.push_str(".autofocus()");
+        if el.attributes.iter().any(|a| a.key == "focus_when_built") {
+            tail.push_str(".focus_when_built()");
         }
         // Published by the field itself, because the answer exists only once the widget does.
         let held = el

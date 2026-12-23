@@ -55,7 +55,8 @@ fn a_box_marked_to_take_the_keyboard_wins_over_the_marked_start() {
     let delete = stop();
     let cancel = stop();
     let cancel_id = id(&cancel);
-    let footer = around(vec![Box::new(delete), Box::new(cancel.autofocus(|| true))]).focus_start();
+    let footer =
+        around(vec![Box::new(delete), Box::new(cancel.autofocus(|| true))]).autofocus_fallback();
     let _overlay = opened(vec![Box::new(stop()), Box::new(footer)]);
 
     assert_eq!(focus::current(), Some(cancel_id));
@@ -67,7 +68,7 @@ fn a_mark_that_reads_false_is_passed_over() {
     reset_layout_runtime();
     let first = stop();
     let first_id = id(&first);
-    let body = around(vec![Box::new(first)]).focus_start();
+    let body = around(vec![Box::new(first)]).autofocus_fallback();
     let later = stop().autofocus(|| false);
     let _overlay = opened(vec![Box::new(body), Box::new(later)]);
 
@@ -78,7 +79,7 @@ fn a_mark_that_reads_false_is_passed_over() {
 #[test]
 fn a_marked_box_that_takes_focus_lands_the_keyboard_on_itself() {
     reset_layout_runtime();
-    let body = around(vec![Box::new(stop())]).focus_start();
+    let body = around(vec![Box::new(stop())]).autofocus_fallback();
     let dialog = around(vec![Box::new(stop()), Box::new(body)]).takes_focus(Role::Dialog);
     let dialog_id = id(&dialog);
     let _overlay = opened(vec![Box::new(dialog.autofocus(|| true))]);
@@ -105,7 +106,7 @@ fn a_marked_box_lands_the_keyboard_where_it_starts_it() {
     reset_layout_runtime();
     let day = stop();
     let day_id = id(&day);
-    let days = around(vec![Box::new(day)]).focus_start();
+    let days = around(vec![Box::new(day)]).autofocus_fallback();
     let picker = around(vec![Box::new(stop()), Box::new(days)]);
     let _overlay = opened(vec![Box::new(stop()), Box::new(picker.autofocus(|| true))]);
 
@@ -140,7 +141,7 @@ fn tap() {
 fn a_finger_opening_a_dialog_lands_on_the_dialog_rather_than_on_its_field() {
     reset_layout_runtime();
     tap();
-    let body = around(vec![Box::new(field())]).focus_start();
+    let body = around(vec![Box::new(field())]).autofocus_fallback();
     let dialog = around(vec![Box::new(stop()), Box::new(body)]).takes_focus(Role::Dialog);
     let dialog_id = id(&dialog);
     let _overlay = opened(vec![Box::new(dialog)]);
@@ -156,7 +157,7 @@ fn a_dialog_opened_from_the_keyboard_after_a_tap_lands_on_its_field() {
     focus::keyboard_took_over(&platform_core::Key::Named(platform_core::NamedKey::Enter));
     let typed = field();
     let field_id = typed.focus_id();
-    let body = around(vec![Box::new(typed)]).focus_start();
+    let body = around(vec![Box::new(typed)]).autofocus_fallback();
     let dialog = around(vec![Box::new(stop()), Box::new(body)]).takes_focus(Role::Dialog);
     let _overlay = opened(vec![Box::new(dialog)]);
     assert_eq!(focus::current(), Some(field_id));

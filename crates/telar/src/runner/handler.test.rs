@@ -2340,7 +2340,7 @@ impl App for OneField {
             || renderer_core::TextStyle::new(14.0, renderer_core::Color::BLACK),
         )
         .expect("a field builds")
-        .autofocus();
+        .focus_when_built();
         ui_core::box_item(field)
     }
 }

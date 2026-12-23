@@ -154,10 +154,10 @@ col gap:(shared::gap_lg(size)) pad_top:($props.pad + $props.clear.top) pad_botto
                     text "{description}" color:(shared::muted()) a11y:hidden
     if props.children.is_handed()
         scroll shrink:1 a11y_label:$props.title
-            col gap:(shared::gap_lg(size)) focus_start track_rect:held
+            col gap:(shared::gap_lg(size)) autofocus:fallback track_rect:held
                 children props.children
     if props.footer.is_handed()
-        row justify:end wrap gap:(shared::gap_md(size)) focus_start track_rect:foot
+        row justify:end wrap gap:(shared::gap_md(size)) autofocus:fallback track_rect:foot
             children props.footer
     if props.handle.is_handed() && props.handle_last
         children props.handle

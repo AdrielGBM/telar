@@ -333,7 +333,7 @@ fn fading_to_nothing_lets_go_of_the_hover_and_the_focus_inside() {
         || TextStyle::new(14.0, Color::BLACK),
     )
     .unwrap()
-    .autofocus();
+    .focus_when_built();
     let mut faded = boxed(full(), vec![Box::new(field)])
         .with_opacity(move || level.get())
         .on_hover(move |inside| sink.set(inside));

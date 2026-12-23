@@ -30,7 +30,7 @@ fn window_with_a_focused_field() -> WindowRoot {
         || TextStyle::new(14.0, Color::BLACK),
     )
     .unwrap()
-    .autofocus();
+    .focus_when_built();
     let mut root = WindowRoot::new(crate::box_item(field));
     root.on_event(&Event::WindowResized {
         width: 400,

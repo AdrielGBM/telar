@@ -1608,7 +1608,7 @@ impl StyledContainer {
     }
 
     /// Makes the box where the keyboard starts when a region around it hands the keyboard in, as a dialog does as it opens: its first control is taken over the ones before it, the first such box in reading order that holds one winning. Where none does, the keyboard goes to the first box inside the region that [takes focus](Self::takes_focus), and failing that to the region's first control. For a dialog whose Close comes first in reading order and is not where an answer starts.
-    pub fn focus_start(mut self) -> Self {
+    pub fn autofocus_fallback(mut self) -> Self {
         focus::mark_start(self.node);
         self.focusable.start = true;
         self

@@ -931,7 +931,7 @@ fn a_dismissable_overlay_hands_the_keyboard_in_where_a_box_marks_the_start() {
         vec![Box::new(answer)],
     )
     .unwrap()
-    .focus_start();
+    .autofocus_fallback();
     let _overlay = Overlay::dismissable(
         LayoutStyle::new(),
         || {},
@@ -1022,7 +1022,7 @@ fn a_marked_start_wins_over_a_box_that_takes_focus() {
         vec![Box::new(answer)],
     )
     .unwrap()
-    .focus_start();
+    .autofocus_fallback();
     let dialog = dialog_around(vec![Box::new(plain_stop()), Box::new(body)]);
     let _overlay = Overlay::dismissable(
         LayoutStyle::new(),

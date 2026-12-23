@@ -455,16 +455,14 @@ impl ViewGen<'_> {
                 "`reachable_when_faded` keeps a box reachable while its `opacity:` is 0: it needs `opacity:` on the same box".to_string(),
             );
         }
-        let input = [
-            "input_opaque",
-            "input_transparent",
-            "focus_start",
-            "reachable_when_faded",
-        ]
-        .into_iter()
-        .filter(|key| has(key))
-        .map(|key| format!(".{key}()"))
-        .collect::<String>();
+        let mut input = ["input_opaque", "input_transparent", "reachable_when_faded"]
+            .into_iter()
+            .filter(|key| has(key))
+            .map(|key| format!(".{key}()"))
+            .collect::<String>();
+        if super::accessible::autofocuses_as_fallback(el) {
+            input.push_str(".autofocus_fallback()");
+        }
         let inert = self.predicate_call(el, "inert");
         let presence = self.presence_call(el, &mut errors);
         let on_arrived = self.event_call(el, "on_arrived");

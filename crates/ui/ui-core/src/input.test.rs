@@ -433,7 +433,7 @@ fn autofocus_makes_a_field_typable_without_a_tap() {
             || TextStyle::new(14.0, Color::BLACK),
         )
         .unwrap()
-        .autofocus()
+        .focus_when_built()
     });
     assert!(
         focus::is_focused(input.editor.id),

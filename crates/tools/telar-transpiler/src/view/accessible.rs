@@ -22,8 +22,7 @@ impl ViewGen<'_> {
         if let Some(lang) = find(crate::registry::LANG_ATTR) {
             calls.push_str(&format!(".lang({})", self.lang_value(lang)));
         }
-        // An `input` takes the keyboard as it is built, through its own `autofocus`.
-        if el.tag != "input" {
+        if !autofocuses_as_fallback(el) {
             calls.push_str(&self.predicate_call(el, telar_project::call_keys::AUTOFOCUS));
         }
         if !builtin {
@@ -241,4 +240,12 @@ impl ViewGen<'_> {
         );
         ChildEmit::Simple { name, code }
     }
+}
+
+/// Whether a box says `autofocus:fallback`: where the keyboard starts when no box inside its layer is marked with the plain `autofocus`, which a box makes with `.autofocus_fallback()` and no other tag takes.
+pub(super) fn autofocuses_as_fallback(el: &Element) -> bool {
+    matches!(el.tag.as_str(), "box" | "row" | "col" | "grid")
+        && el.attributes.iter().any(|a| {
+            a.key == telar_project::call_keys::AUTOFOCUS && a.value.text().trim() == "fallback"
+        })
 }
