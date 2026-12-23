@@ -145,16 +145,20 @@ Every control that holds a value takes it, and reports a change of it, in one sh
 - **`value`** is an `Option<Binding<T>>`, `#[props(some, into, default)]`. A signal converts into a `Binding`, so
   `value:name` hands an `RwSignal<String>` bare, and a field of a struct binds through `RwSignal::bind`,
   `value:(settings.bind(|s| s.zoom, |s, zoom| s.zoom = zoom))`. Left unset, the control holds a value of its own. A range
-  is bound the same way, through `range`, and a control that opens through `open`.
+  is bound the same way, through `range`, a control that opens through `open`, and every other value a person changes
+  on a component, such as a tree view's `expanded` and `checked` and a table's `sort` and `widths`.
 - **Choices** are a `Selection<K>`: `Selection::One` binds an `Option<K>`, and `Selection::Many` a `Vec<K>` holding each
   key once, in the order it was chosen. A signal of either converts into one, so `selection:chosen` and `value:pressed`
   need no wrapping.
 - **`on_change`** runs for a change the person made to `value`, or to `open` on a control that holds no other
-  value, with what they chose; a change written through the binding by the app does not run it. A list, a table and a
-  tree view report the rows chosen after the change, a `Vec<K>` in the order chosen, holding one at most under
-  `Selection::One`, since a Shift range or Ctrl+A changes many rows at once; a select, a radio group and a combobox
-  report the value picked. A range's change is `on_range_change`, and a control bound to several values names each
-  callback after the value it reports, as a table's `on_sort` does. A toggle, which holds a
+  value, with what they chose; a change written through the binding by the app does not run it. A list, a table, a
+  tree view and a combobox report the rows chosen after the change, a `Vec<K>` in the order chosen, holding one at most
+  under `Selection::One`, since a Shift range or Ctrl+A changes many rows at once, and a combobox of several loses one
+  by its tag's button or Backspace; a select and a radio group report the value picked. A range's change is
+  `on_range_change`, and a component bound to several values names each callback after the value it reports, with the
+  whole value after the change: a table's `on_sort` and `on_resize`, a tree view's `on_expand` and `on_check`. A
+  component of the project's own takes it from `Binding::on_set`, which runs only for writes made through the binding it
+  returns. A toggle, which holds a
   `selected: Option<Binding<bool>>`, reports `on_toggle` with the state it was left in, and a group of toggles reports
   it with the item pressed and its state.
 - **`on_press`** is an `Option<Handler>` on everything pressed: unset, a press does nothing beyond what the control

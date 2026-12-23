@@ -96,9 +96,9 @@ pub struct Props<T: RowKey> {
     /// Whether the options are being fetched for what was typed: while true, the open list says so under its rows with a spinner, a status a reader hears, in place of saying nothing matches.
     #[props(into, default)]
     pub loading: Reactive<bool>,
-    /// Runs with the value of the option picked from the list, whenever one is; in a combobox of several, whether picking it put it in or took it out, as the selection then says.
+    /// Runs with the choices held, by value, each time the person changes which are: one at most in a [`Selection::One`], in the order they were chosen in a [`Selection::Many`]. Picking a row, taking a choice away by its tag's button or Backspace, the clear button and leaving an emptied field each run it; a change written through `selection` by the app does not.
     #[props(some, default)]
-    pub on_change: Option<Handler<fn(T)>>,
+    pub on_change: Option<Handler<fn(Vec<T>)>>,
     /// Runs with what the list is narrowed by whenever it changes: the text typed, or nothing once a choice fills the field or the field is emptied. What an application fetching its options as they are typed for listens to.
     #[props(some, default)]
     pub on_query: Option<Handler<fn(String)>>,
@@ -230,7 +230,7 @@ let style = props.style;
 let empty = props
     .empty_label
     .unwrap_or_else(|| Reactive::of(|| strings::text(strings::NO_RESULTS)));
-let selection = props.selection.unwrap_or_else(Selection::own);
+let selection = Selection::heard(props.selection, props.on_change);
 let several = matches!(selection, Selection::Many { .. });
 let line_height = match several {
     true => tag::body_height(size, false),
@@ -347,13 +347,8 @@ let after_pick: Rc<dyn Fn()> = {
     })
 };
 let picked = {
-    let (after_pick, on_change) = (Rc::clone(&after_pick), props.on_change);
-    Handler::from(move |value: T| {
-        if let Some(on_change) = &on_change {
-            on_change.run(value);
-        }
-        after_pick();
-    })
+    let after_pick = Rc::clone(&after_pick);
+    Handler::from(move |_: T| after_pick())
 };
 let create = props.on_create.map(|on_create| {
     let after_pick = Rc::clone(&after_pick);

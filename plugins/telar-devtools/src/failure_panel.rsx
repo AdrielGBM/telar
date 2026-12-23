@@ -4,10 +4,10 @@ use std::rc::Rc;
 
 use telar::{
     Announcement, BuildError, ConsumedKeys, Key, NamedKey, NoteKind, SourceSpot, Timer, Tone,
-    run_after, set_clipboard_text,
+    memo, run_after, set_clipboard_text, untrack,
 };
 use telar_components::{
-    ButtonProps, COPY_FEEDBACK, CodeMark, CodeViewProps, LineMark, button, code_view,
+    ButtonProps, CodeMark, CodeViewProps, CopyTokens, LineMark, button, code_view,
 };
 
 use crate::strings::{
@@ -89,13 +89,15 @@ let raw = signal(false);
 let copied = signal(false);
 let said = signal(Announcement::default());
 let reset: Rc<RefCell<Option<Timer>>> = Rc::default();
+let copy_tokens = memo(CopyTokens::current);
 let copy = {
     let text = props.text.clone();
     move || {
         set_clipboard_text(&text.get());
         copied.set(true);
         said.update(|said| said.say(strings::text(COPIED)));
-        *reset.borrow_mut() = Some(run_after(COPY_FEEDBACK, move || copied.set(false)));
+        let feedback = untrack(|| copy_tokens.get()).feedback();
+        *reset.borrow_mut() = Some(run_after(feedback, move || copied.set(false)));
     }
 };
 let fold = props.on_fold.clone();

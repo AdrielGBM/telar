@@ -94,6 +94,9 @@ pub struct TableProps<K: RowKey> {
     /// The widths of the columns resized, a signal or a part of a value one holds, which a drag or a key on a splitter sets. `None` (the default) is a table that keeps its own, starting with every column at its own width.
     #[props(some, into, default)]
     pub widths: Option<Binding<ColumnWidths>>,
+    /// Runs with the widths of the columns resized, by column id, each time the person resizes one: whenever a splitter's drag or key step moves it, and again with the widths before a drag when Escape puts it back. A change written through `widths` by the app does not run it.
+    #[props(some, default)]
+    pub on_resize: Option<Handler<fn(ColumnWidths)>>,
     /// The rows chosen, by key, and how many can be: one ([`Selection::One`]) or any number ([`Selection::Many`]). Makes the table a grid. `None` (the default) chooses none, unless [`on_change`](Self::on_change) or [`on_activate`](Self::on_activate) is handed, which chooses one row at a time, kept by the table itself.
     #[props(some, into, default)]
     pub selection: Option<Selection<K>>,
@@ -173,6 +176,7 @@ pub fn table<K: RowKey>(props: TableProps<K>) -> Result<Box<dyn LayoutItem>, Lay
         on_sort,
         sort_rows,
         widths,
+        on_resize,
         selection,
         on_change,
         on_activate,
@@ -188,7 +192,10 @@ pub fn table<K: RowKey>(props: TableProps<K>) -> Result<Box<dyn LayoutItem>, Lay
         sort: sort.unwrap_or_else(|| signal(None).into()),
         on_sort,
         sort_rows,
-        widths: widths.unwrap_or_else(|| signal(ColumnWidths::new()).into()),
+        widths: shared::heard(
+            widths.unwrap_or_else(|| signal(ColumnWidths::new()).into()),
+            on_resize,
+        ),
         grid: (selection.is_some() || on_change.is_some() || on_activate.is_some()).then(|| {
             Walked {
                 selection: Selection::heard(selection, on_change),

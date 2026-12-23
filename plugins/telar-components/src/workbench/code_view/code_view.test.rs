@@ -10,7 +10,7 @@ use telar::{
     track_layout,
 };
 
-use crate::shared::COPY_FEEDBACK;
+use crate::CopyTokens;
 use crate::workbench::code_view::code_view::CodeViewPropsBuilder;
 use crate::workbench::code_view::listing::{self, Row};
 use crate::{
@@ -579,9 +579,31 @@ fn copying_hands_over_the_code_as_written_and_says_so_for_a_while() {
         .and_then(|node| node.utterance);
     assert_ne!(first, again, "copying again is told again");
 
-    advance_time(COPY_FEEDBACK * 2);
+    advance_time(CopyTokens::current().feedback() * 2);
     mounted.settle();
     assert!(mounted.button("Copy").is_some());
+}
+
+#[test]
+fn it_says_it_copied_for_as_long_as_the_theme_says() {
+    let feedback = std::time::Duration::from_secs(4);
+    telar::set_theme(crate::test_support::TokensTheme {
+        role: 4.0,
+        tokens: Some(CopyTokens {
+            feedback: Some(feedback),
+        }),
+    });
+    let mut mounted = Mounted::new(source_props().build());
+    mounted.press("Copy");
+    advance_time(feedback / 2);
+    mounted.settle();
+    assert!(mounted.button("Copied").is_some(), "still saying it copied");
+    advance_time(feedback);
+    mounted.settle();
+    assert!(
+        mounted.button("Copy").is_some(),
+        "back once the theme's time is over"
+    );
 }
 
 #[test]

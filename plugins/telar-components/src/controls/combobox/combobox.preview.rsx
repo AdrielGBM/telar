@@ -46,7 +46,7 @@ canvas.expect_toggled(by_role(Role::Option).named("Tally Mono"), true)?;
 canvas.expect_accessible()?;
 
 [preview "Multiple" values(tags:signal(vec!["hero", "draft", "locked"])) tags:[stateful] matrix:themes]
-combobox label:"Layer tags" selection:tags placeholder:"Add a tag"
+combobox label:"Layer tags" selection:tags placeholder:"Add a tag" on_change:(|_| {})
     option value:"hero" label:"Hero"
     option value:"draft" label:"Draft"
     option value:"locked" label:"Locked"
@@ -68,6 +68,7 @@ canvas.click(by_role(Role::Button).named("Remove Hero"))?;
 canvas.expect_absent(by_role(Role::Button).named("Remove Hero"))?;
 canvas.press(Key::Named(NamedKey::Backspace))?;
 canvas.expect_absent(by_role(Role::Button).named("Remove Export"))?;
+canvas.expect_action("on_change", 3)?;
 canvas.click_outside(layer_tags.clone())?;
 canvas.expect_expanded(layer_tags.clone(), false)?;
 canvas.click(layer_tags.clone())?;

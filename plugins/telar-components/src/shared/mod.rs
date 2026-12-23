@@ -6,6 +6,7 @@ telar::rsx_modules!();
 
 pub(crate) mod activation;
 pub(crate) mod collection;
+pub(crate) mod copy;
 pub(crate) mod declared_rows;
 pub(crate) mod drag_label;
 pub(crate) mod dropdown;
@@ -65,6 +66,17 @@ pub(crate) fn walk_chord(key: &telar::Key, modifiers: telar::ModifiersState) -> 
                     | N::PageDown
             )
         )
+}
+
+/// `bound`, running `heard`, where there is one, with the whole value after each write made through it: what the component writes as the person changes it, and not what the application writes to what it bound.
+pub(crate) fn heard<T: Clone + 'static>(
+    bound: Binding<T>,
+    heard: Option<Handler<fn(T)>>,
+) -> Binding<T> {
+    match heard {
+        Some(heard) => bound.on_set(move |value: &T| heard.run(value.clone())),
+        None => bound,
+    }
 }
 
 /// Whether `text` can ever hold something to say: anything but a constant `None`, so a part drawn only for it is built while a reading of it may say something later.
@@ -345,8 +357,6 @@ pub(crate) fn heading_scale(level: telar::HeadingLevel) -> f32 {
         telar::HeadingLevel::Six => 0.75,
     }
 }
-/// How long a control that copies shows it has, by its label and its tick, before it goes back: `code_view`, a chat's Copy and anything else of the project's own that copies words to the clipboard.
-pub const COPY_FEEDBACK: std::time::Duration = std::time::Duration::from_millis(1500);
 
 pub(crate) const CAPTION_RATIO: f32 = 0.85;
 /// What is left of a line's ink once it is only supporting the line above it: the least that still reads at 4.5:1 on the tinted rows and key caps the catalog paints behind such a line.

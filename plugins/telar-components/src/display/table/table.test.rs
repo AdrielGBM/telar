@@ -894,6 +894,67 @@ fn bound_widths_lay_the_columns_out_and_hear_every_resize() {
     );
 }
 
+#[test]
+fn on_resize_hears_the_widths_the_person_gives_and_not_the_app_s() {
+    let widths = signal(ColumnWidths::new());
+    let heard = Rc::new(RefCell::new(Vec::<ColumnWidths>::new()));
+    let sink = heard.clone();
+    let mut grid = Grid::mount(
+        TableProps::props()
+            .children(content(resizable_columns(), files))
+            .selection(signal(None))
+            .widths(widths)
+            .on_resize(move |widths| sink.borrow_mut().push(widths))
+            .label("Files")
+            .build(),
+    );
+    grid.drag("Resize Size column", 40.0);
+    assert_eq!(
+        heard
+            .borrow()
+            .last()
+            .and_then(|widths| widths.get("size").copied()),
+        Some(120.0)
+    );
+    let (x, y) = center(grid.find(Role::Splitter, "Resize Size column").rect);
+    grid.send(press(x, y));
+    grid.send(telar::testing::moved(x + 20.0, y));
+    assert_eq!(
+        heard
+            .borrow()
+            .last()
+            .and_then(|widths| widths.get("size").copied()),
+        Some(140.0),
+        "each step of a drag is heard"
+    );
+    grid.send(named(NamedKey::Escape));
+    assert_eq!(
+        heard
+            .borrow()
+            .last()
+            .and_then(|widths| widths.get("size").copied()),
+        Some(120.0),
+        "Escape tells the widths put back"
+    );
+    let told = heard.borrow().len();
+    widths.set(ColumnWidths::from([(Arc::from("size"), 90.0)]));
+    grid.settle();
+    assert_eq!(
+        heard.borrow().len(),
+        told,
+        "the app's own write is not heard"
+    );
+    grid.focus(Role::Grid);
+    telar::focus::focus_next();
+    telar::focus::focus_next();
+    grid.settle();
+    grid.key(Key::Named(NamedKey::ArrowRight), plain());
+    assert_eq!(
+        *heard.borrow().last().expect("a key step is heard"),
+        ColumnWidths::from([(Arc::from("size"), 106.0)])
+    );
+}
+
 /// A table choosing many rows, bound to `rows` and `active`, writing down each row activated in `activated`.
 struct Chosen {
     grid: Grid,

@@ -281,6 +281,7 @@ box radius:$tokens.radius() { … }
 | `CardTokens` | `radius` → `radius_surface`; `pad` → `gap_lg`; `border_width` → `border_width`. A `control_card` is drawn from them too, its frame at `border_width_strong` while its control is chosen |
 | `CheckboxTokens` | `size` → `icon_size`; `radius` → `radius_item`; `border_width` → `border_width_strong` |
 | `CodeViewTokens` | `radius` → `radius_surface`; `pad` → `gap_md` |
+| `CopyTokens` | every control that copies words to the clipboard: `code_view`'s Copy, the devtools failure panel's, and a plugin's own. `feedback` (how long it says it has copied, by its label and its tick, before it goes back) → 1.5 s |
 | `ColorPickerTokens` | `width` → `measure(16)`; `radius` → `radius_control`; `ring` → `border_width_strong` |
 | `CommandMenuTokens` | `width` → `measure(40)`; `radius` → `radius_dialog`; `inset_top` → six `gap_xl`; its rows are a menu's, drawn with `MenuTokens` |
 | `TableTokens` | `row_height` (the header's too) → `row_height`; `pad_x` → `gap_md`; `radius` (a row's wash and the cursor's ring) → `radius_item` |

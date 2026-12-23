@@ -181,7 +181,7 @@ fn typing_narrows_the_list_and_enter_takes_the_first_match() {
     key(&mut tree, NamedKey::ArrowUp);
     key(&mut tree, NamedKey::Enter);
     assert_eq!(held.get(), Some("ledger"));
-    assert_eq!(*picked.borrow(), ["ledger"]);
+    assert_eq!(*picked.borrow(), [vec!["ledger"]]);
     assert_eq!(typed(&tree), "Ledger Mono");
     assert!(!is_open(&tree));
 }
@@ -449,6 +449,68 @@ fn a_combobox_of_several_keeps_its_choices_as_tags_each_removed_by_its_button() 
     tap_button(&mut tree, "Remove Atlas Sans");
     assert!(rows.get().is_empty());
     assert!(button(&tree, "Remove Atlas Sans").is_none());
+}
+
+#[test]
+fn a_combobox_of_several_reports_every_change_the_person_makes_as_the_choices_held() {
+    let (rows, selection) = several();
+    let heard = Rc::new(RefCell::new(Vec::<Vec<&'static str>>::new()));
+    let sink = Rc::clone(&heard);
+    let mut tree = mounted(
+        ComboboxProps::props()
+            .label("Typefaces")
+            .selection(selection)
+            .on_change(move |rows| sink.borrow_mut().push(rows))
+            .on_clear(|| {})
+            .children(typefaces())
+            .build(),
+    );
+    focus_field();
+    type_in(&mut tree, "mono");
+    key(&mut tree, NamedKey::Enter);
+    type_in(&mut tree, "atl");
+    key(&mut tree, NamedKey::Enter);
+    type_in(&mut tree, "harb");
+    key(&mut tree, NamedKey::Enter);
+    key(&mut tree, NamedKey::Backspace);
+    tap_button(&mut tree, "Remove Atlas Sans");
+    rows.set(vec!["tally", "atlas"]);
+    settle(&tree);
+    tap_button(&mut tree, "Clear");
+    assert_eq!(
+        *heard.borrow(),
+        [
+            vec!["ledger"],
+            vec!["ledger", "atlas"],
+            vec!["ledger", "atlas", "harbor"],
+            vec!["atlas", "harbor"],
+            vec!["harbor"],
+            vec![],
+        ],
+        "picks, Backspace, a tag's button and Clear, in the order chosen; the app's own write runs nothing"
+    );
+}
+
+#[test]
+fn a_combobox_of_one_reports_the_choice_it_lets_go_as_none_held() {
+    let (_, selection) = one(Some("atlas"));
+    let heard = Rc::new(RefCell::new(Vec::<Vec<&'static str>>::new()));
+    let sink = Rc::clone(&heard);
+    let mut tree = mounted(
+        ComboboxProps::props()
+            .label("Typeface")
+            .selection(selection)
+            .on_change(move |held| sink.borrow_mut().push(held))
+            .children(typefaces())
+            .build(),
+    );
+    focus_field();
+    key(&mut tree, NamedKey::End);
+    for _ in "Atlas Sans".chars() {
+        key(&mut tree, NamedKey::Backspace);
+    }
+    key(&mut tree, NamedKey::Tab);
+    assert_eq!(*heard.borrow(), [Vec::<&'static str>::new()]);
 }
 
 #[test]

@@ -3,6 +3,7 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use crate::shared;
+use crate::shared::copy::CopyTokens;
 use crate::strings;
 use crate::workbench::code_view::listing::{
     self, CodeLanguage, CodeMark, CodeSpan, LineMark, TokenKind, TokenStyler,
@@ -208,6 +209,7 @@ let headed = props.title.is_some() || props.action.is_handed();
 let copied = signal(false);
 let said = signal(Announcement::default());
 let reset: Rc<RefCell<Option<Timer>>> = Rc::default();
+let copy_tokens = memo(CopyTokens::current);
 let copy = {
     let (code, on_copy) = (props.code.clone(), props.on_copy.clone());
     move || {
@@ -218,7 +220,8 @@ let copy = {
         }
         copied.set(true);
         said.update(|said| said.say(strings::text(strings::COPIED)));
-        *reset.borrow_mut() = Some(run_after(shared::COPY_FEEDBACK, move || copied.set(false)));
+        let feedback = untrack(|| copy_tokens.get()).feedback();
+        *reset.borrow_mut() = Some(run_after(feedback, move || copied.set(false)));
     }
 };
 let copy_label = move || strings::text(if copied.get() { strings::COPIED } else { strings::COPY });

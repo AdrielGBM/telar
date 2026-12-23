@@ -292,6 +292,7 @@ pub use overlays::popover::popover::{PopoverProps, PopoverTokens, popover};
 pub use overlays::toast::toast::{Toast, ToastEnd, ToastId, Toasts, show_toast, toasts};
 pub use overlays::toast::toaster::{ToastPlacement, ToastTokens, ToasterProps, toaster};
 pub use overlays::tooltip::tooltip::{TooltipProps, TooltipTokens, tooltip};
+pub use shared::copy::CopyTokens;
 pub use shared::declared_rows::{
     BranchRows, DeclaredRow, ListOnly, NamedRow, NoKey, RowDecl, RowEntry, RowId, RowKind, RowMade,
     Rows, RowsSink, Unkeyed,
@@ -303,7 +304,7 @@ pub use shared::hover::{HoverGroup, HoverIntent, HoverNeighbours, HoverTokens};
 pub use shared::rows::RowKey;
 pub use shared::selection::Selection;
 pub use shared::trigger::TriggerMember;
-pub use shared::{COPY_FEEDBACK, GlyphProps, Mark, MarkBeside, MarkTokens, Picture, glyph};
+pub use shared::{GlyphProps, Mark, MarkBeside, MarkTokens, Picture, glyph};
 pub use workbench::code_view::code_view::{CodeViewProps, CodeViewTokens, code_view};
 pub use workbench::code_view::listing::{
     CodeLanguage, CodeMark, CodeSpan, LineMark, TokenKind, TokenStyler,

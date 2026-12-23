@@ -571,6 +571,51 @@ fn shutting_a_branch_shuts_the_branches_beneath_it() {
 }
 
 #[test]
+fn on_expand_hears_the_branches_the_person_opens_and_shuts_and_not_the_app_s() {
+    let heard = Rc::new(RefCell::new(Vec::<Vec<String>>::new()));
+    let sink = heard.clone();
+    let mut tree = Mounted::focused(catalog(), |props| {
+        props.on_expand(move |open: HashSet<Arc<str>>| sink.borrow_mut().push(sorted(&open)))
+    });
+    tree.expanded.set(set(&["inputs", "button"]));
+    assert!(
+        heard.borrow().is_empty(),
+        "the app's own write is not heard"
+    );
+    tree.key(NamedKey::ArrowLeft);
+    tree.key(NamedKey::ArrowRight);
+    assert_eq!(
+        *heard.borrow(),
+        [Vec::<String>::new(), vec!["inputs".to_string()]],
+        "shutting a branch tells every branch beneath it shut too"
+    );
+}
+
+#[test]
+fn on_check_hears_the_rows_the_person_checks_and_draws_checks_of_its_own() {
+    let heard = Rc::new(RefCell::new(Vec::<Vec<String>>::new()));
+    let sink = heard.clone();
+    let mut tree = Mounted::focused(catalog(), |props| {
+        props.on_check(move |checked: HashSet<Arc<str>>| sink.borrow_mut().push(sorted(&checked)))
+    });
+    tree.expanded.set(set(&["inputs", "button"]));
+    assert_eq!(
+        tree.row("Button").checked,
+        Some(Toggle::Off),
+        "handed only on_check, the tree draws its checkboxes"
+    );
+    tree.key(NamedKey::ArrowDown);
+    tree.key(NamedKey::Space);
+    tree.key(NamedKey::Space);
+    assert_eq!(
+        *heard.borrow(),
+        [vec!["button", "button/ghost", "button/primary"], vec![]],
+        "each change told as the whole set checked after it"
+    );
+    assert_eq!(tree.row("Button").checked, Some(Toggle::Off));
+}
+
+#[test]
 fn shutting_a_branch_around_the_cursor_by_its_chevron_brings_the_cursor_out() {
     let mut tree = Mounted::focused(catalog(), |props| props);
     tree.expanded.set(set(&["inputs", "button"]));
