@@ -529,6 +529,58 @@ fn scroll_padding(margin: Insets) -> String {
         .join(" ")
 }
 
+/// Declares the mask a box that scrolls fades its edges through, placed by the box's own `size`, which stays put while the browser scrolls the content under it: a ramp along each axis that fades, the two crossed where both do, and a layer over each thing drawn over the content that leaves what is under it as whole as the fade says.
+fn declare_edge_fade(style: &mut String, fade: &renderer_core::EdgeFade, size: Rect) {
+    struct Layer {
+        image: String,
+        size: String,
+        position: String,
+        composite: &'static str,
+    }
+    let ramp = |angle: u16, length: f32, near: f32, far: f32| {
+        (near > 0.0 || far > 0.0).then(|| {
+            format!(
+                "linear-gradient({angle}deg,transparent 0px,#000 {},#000 {},transparent {})",
+                paint::px(near),
+                paint::px(length - far),
+                paint::px(length)
+            )
+        })
+    };
+    let edge = |image: String, composite| Layer {
+        image,
+        size: "100% 100%".into(),
+        position: "0 0".into(),
+        composite,
+    };
+    let depth = fade.depth;
+    let across = ramp(90, size.width, depth.left, depth.right);
+    let down = ramp(180, size.height, depth.top, depth.bottom);
+    let across_composite = if down.is_some() { "intersect" } else { "add" };
+    let layers: Vec<Layer> = fade
+        .whole
+        .iter()
+        .filter(|(_, kept)| *kept > 0.0)
+        .map(|(at, kept)| Layer {
+            image: format!(
+                "linear-gradient(rgba(0,0,0,{kept}),rgba(0,0,0,{kept}))",
+                kept = paint::round(*kept)
+            ),
+            size: format!("{} {}", paint::px(at.width), paint::px(at.height)),
+            position: format!("{} {}", paint::px(at.x), paint::px(at.y)),
+            composite: "add",
+        })
+        .chain(across.map(|image| edge(image, across_composite)))
+        .chain(down.map(|image| edge(image, "add")))
+        .collect();
+    let list = |part: fn(&Layer) -> &str| layers.iter().map(part).collect::<Vec<_>>().join(",");
+    paint::declare(style, "mask-image", &list(|layer| &layer.image));
+    paint::declare(style, "mask-size", &list(|layer| &layer.size));
+    paint::declare(style, "mask-position", &list(|layer| &layer.position));
+    paint::declare(style, "mask-repeat", "no-repeat");
+    paint::declare(style, "mask-composite", &list(|layer| layer.composite));
+}
+
 /// The `scroll-snap-type` of a box that comes to rest at its items as `snap` says.
 fn snap_type(snap: &renderer_core::ScrollSnap) -> String {
     let axis = match snap.axis {
@@ -1372,6 +1424,9 @@ impl Walk<'_> {
             }
             if let Some(snap) = &element.snap {
                 paint::declare(&mut style, "scroll-snap-type", &snap_type(snap));
+            }
+            if let Some(fade) = &element.edge_fade {
+                declare_edge_fade(&mut style, fade, element.rect);
             }
         }
         if let Some(snap) = self.snapping_at(element.id) {

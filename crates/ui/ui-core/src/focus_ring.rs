@@ -110,6 +110,14 @@ impl FocusRing {
         (edge, inside)
     }
 
+    /// How far in from the box's edge [`nodes`](Self::nodes) paints, drawn `offset` inside it.
+    pub(crate) fn reach(self, offset: f32) -> f32 {
+        self.bands(None)
+            .iter()
+            .map(|(border, inset)| offset + inset + border.widths[0])
+            .fold(0.0, f32::max)
+    }
+
     /// The ring as rects of its own, for a widget that draws it over its content rather than as its own frame.
     pub(crate) fn nodes(self, rect: Rect, radius: BorderRadius, offset: f32) -> Vec<RenderNode> {
         let (edge, inside) = self.place(rect, radius, offset, None);

@@ -77,6 +77,7 @@ mod roster;
 mod roving;
 mod row_keys;
 mod scroll_area;
+mod scroll_fade;
 mod scroll_page;
 mod scroll_snap;
 mod scroll_timeline;

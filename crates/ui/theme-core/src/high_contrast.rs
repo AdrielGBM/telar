@@ -194,6 +194,9 @@ impl ThemeTokens for HighContrast {
     fn scrollbar_radius(&self) -> f32 {
         self.0.scrollbar_radius()
     }
+    fn scroll_fade(&self) -> f32 {
+        self.0.scroll_fade()
+    }
     fn ink(&self) -> Color {
         self.text_on_surfaces(self.0.ink())
     }

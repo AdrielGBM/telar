@@ -22,7 +22,11 @@ impl ViewGen<'_> {
         let arrival = crate::edges::insets(&el.attributes, "arrival_margin", self.theme_access)
             .map(|margin| format!(".arrival_margin(move || {margin})"))
             .unwrap_or_default();
-        let tail = format!("{arrival}{}", snap_calls(el));
+        let fade = match el.attributes.iter().any(|attr| attr.key == "fade_edges") {
+            true => ".fade_edges()",
+            false => "",
+        };
+        let tail = format!("{arrival}{fade}{}", snap_calls(el));
         let bind = viewport.as_deref().unwrap_or("_");
         let build = |content: &str| match (&keep, &viewport) {
             (Some(key), _) => format!(

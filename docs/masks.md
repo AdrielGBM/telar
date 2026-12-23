@@ -38,3 +38,7 @@ entirely. Nested masks work: each applied layer keeps the source it was opened w
 - In a document a mask is a picture: its content is not selectable text, its boxes are not focusable, and a
   reader hears the `a11y_label:` the mask was given.
 - A text in a mask source is one line on the web, so a source meant to wrap belongs in two texts.
+- A scroll that fades its edges (`fade_edges`, see [docs/primary-scroll.md](primary-scroll.md#fading-edges))
+  draws its content through the same pair of layers, its source a ramp along each axis that fades. In a
+  document the scroller stays an element the browser scrolls, so there the fade is the element's own
+  `mask-image` rather than an SVG, and its content stays text, focusable boxes and a reader's elements.

@@ -171,6 +171,32 @@ In a view: `scroll snap_x:start snapped:page snap_count:pages`, `snap_y:` down, 
 On web-dom a scroll inside the page snaps as the browser does: its element declares `scroll-snap-type` and
 each item `scroll-snap-align`, with `scroll-snap-stop: always` while a fling moves one point at a time.
 
+## Fading edges
+
+A scroll inside the page can fade its content toward each edge past which there is more of it, so a row of
+suggestions, tags or tabs, or a column that runs on, shows that it does:
+
+```rust
+let area = LayoutScrollArea::new(style, content)?.fade_edges();
+```
+
+In a view: `scroll fade_edges`.
+
+- **Where there is more.** An edge fades only while the content runs on past it: a row opened at its start
+  fades its end edge alone, both edges once the view has left the start, and only the start edge at the end.
+  Right to left the row starts at the right edge, so it opens with its left edge faded. Content that fits
+  fades nothing, and nothing is drawn for it.
+- **How deep.** From unseen at the edge to whole the theme's `scroll_fade` in (24 px by default), and never
+  deeper than the content still runs past that edge, so a fade grows over the first pixels the view moves
+  away from an end and shrinks to nothing as it comes back. No fade runs deeper than half the view. A scroll
+  that runs on both ways fades a corner by both of its edges.
+- **What stays whole.** The fade is the content's: the bars and the keyboard's ring are drawn whole over it.
+- **Every target alike.** The content is drawn through a mask (see [docs/masks.md](masks.md)) that follows the
+  offset. On web-dom, where the browser scrolls the content, the scroller's element takes the same fade as
+  its own `mask-image`, which stays put while the content moves under it, with a layer left whole over each
+  bar and the ring; it follows the offset the page hears with `BoxScrolled`, one frame after the browser
+  moved it. A terminal has no alpha to fade by and draws the content whole.
+
 ## Targets
 
 | Target | The primary scroll is |

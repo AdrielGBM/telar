@@ -44,6 +44,8 @@ pub struct Element {
     pub arrival_margin: Insets,
     /// Where a box that scrolls its own content comes to rest, when it comes to rest at its items. A document says it as the scroller's and its items' own snapping, so the browser's scrolling comes to rest where Telar's does; a target that scrolls by drawing has already put the content there.
     pub snap: Option<ScrollSnap>,
+    /// How a box that scrolls its own content fades toward the edges past which there is more of it. A document says it as the scroller's own mask, which stays put while the browser scrolls the content under it; a target that scrolls by drawing has already drawn the content through the same fade.
+    pub edge_fade: Option<EdgeFade>,
     /// Set when the box is a picture at an address and nothing more: a document shows it as an `<img>`, which fetches, decodes and chooses a size by itself. See [`Picture`].
     pub picture: Option<std::sync::Arc<Picture>>,
     /// Set on the box a layer fixed over the surface is made of, naming the box that holds its place where it was declared.
@@ -192,6 +194,15 @@ pub enum SnapAlign {
     End,
 }
 
+/// How a box that scrolls fades toward its edges, as a document is told about it. See [`Element::edge_fade`].
+#[derive(Clone, PartialEq, Debug)]
+pub struct EdgeFade {
+    /// How far in from each edge the content fades, in logical px, from unseen at the edge to whole that far in: zero along an edge with nothing more past it.
+    pub depth: Insets,
+    /// What the box draws over its content, placed from its top-left corner, each with how much of what lies under it the fade leaves whole, from `0.0` to `1.0`: its bars as far as they show, and the keyboard's ring while it shows, so neither fades with the content.
+    pub whole: Arc<[(Rect, f32)]>,
+}
+
 /// A box that is a linked picture, as a document is told about it.
 #[derive(Clone, PartialEq, Debug)]
 pub struct Picture {
@@ -250,6 +261,7 @@ impl Element {
             primary_scroll: false,
             arrival_margin: Insets::default(),
             snap: None,
+            edge_fade: None,
             picture: None,
             fixed_in_place_of: None,
             editing: None,
@@ -311,6 +323,12 @@ impl Element {
     /// Says where this box's scroll comes to rest. See [`Element::snap`].
     pub fn snapping(mut self, snap: Option<ScrollSnap>) -> Self {
         self.snap = snap;
+        self
+    }
+
+    /// Says how this box's scroll fades toward its edges. See [`Element::edge_fade`].
+    pub fn fading(mut self, fade: Option<EdgeFade>) -> Self {
+        self.edge_fade = fade;
         self
     }
 

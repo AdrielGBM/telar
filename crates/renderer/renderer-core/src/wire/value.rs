@@ -8,11 +8,11 @@ use wire_core::{
 
 use crate::{
     BackdropBlur, BlendMode, Border, BorderKind, Clamp, Color, Dash, Declared, DecorationLength,
-    DecorationLine, DecorationMetric, DecorationStyle, Editing, Element, FillRule, FontFamily,
-    FontFeatures, FontStyle, FontTag, FontVariations, Gradient, GradientKind, GradientStops,
-    ImageFill, ImageSlice, LayerMask, LineCap, LineHeight, LineJoin, Linked, Paint, PathData,
-    PathStyle, PathVerb, Picture, PictureFit, Raster, RectStyle, RubyStyle, ScrollSnap, Shadow,
-    SnapAlign, Span, Stroke, SurfaceLinks, TextAlign, TextCase, TextDecoration, TextLength,
+    DecorationLine, DecorationMetric, DecorationStyle, EdgeFade, Editing, Element, FillRule,
+    FontFamily, FontFeatures, FontStyle, FontTag, FontVariations, Gradient, GradientKind,
+    GradientStops, ImageFill, ImageSlice, LayerMask, LineCap, LineHeight, LineJoin, Linked, Paint,
+    PathData, PathStyle, PathVerb, Picture, PictureFit, Raster, RectStyle, RubyStyle, ScrollSnap,
+    Shadow, SnapAlign, Span, Stroke, SurfaceLinks, TextAlign, TextCase, TextDecoration, TextLength,
     TextShadow, TextStyle, TextWrap, UnpaintedFrame,
 };
 
@@ -431,6 +431,7 @@ wire_struct!(Element {
     primary_scroll,
     arrival_margin,
     snap,
+    edge_fade,
     picture,
     fixed_in_place_of,
     editing,
@@ -493,6 +494,8 @@ wire_struct!(ScrollSnap {
     one_at_a_time,
     items,
 });
+
+wire_struct!(EdgeFade { depth, whole });
 
 wire_enum!(PictureFit {
     Fill = 0,

@@ -330,6 +330,66 @@ fn a_scroll_that_comes_to_rest_at_its_items_snaps_to_them_in_the_document() {
     assert!(!loose.contains("scroll-snap-stop"), "{loose}");
 }
 
+/// A scroll of 300 by 200 that fades as `fade` says.
+fn fading_scroll(fade: renderer_core::EdgeFade) -> Vec<DrawCommand> {
+    let element = Element::new(
+        ElementId(5),
+        Semantics::of(Role::ScrollArea),
+        "",
+        Rect::new(0.0, 0.0, 300.0, 200.0),
+    )
+    .fading(Some(fade));
+    vec![
+        DrawCommand::PushElement {
+            element: Arc::new(element),
+        },
+        DrawCommand::PopElement,
+    ]
+}
+
+#[test]
+fn a_scroll_that_fades_its_edges_masks_its_own_box_in_the_document() {
+    let across = prerender(
+        &fading_scroll(renderer_core::EdgeFade {
+            depth: geometry_core::Insets::new(0.0, 24.0, 0.0, 12.0),
+            whole: Arc::from([]),
+        }),
+        None,
+    )
+    .markup;
+    assert!(
+        across.contains(
+            "mask-image:linear-gradient(90deg,transparent 0px,#000 12px,#000 276px,transparent 300px);"
+        ),
+        "a ramp across, as deep as each side says: {across}"
+    );
+    assert!(across.contains("mask-composite:add;"), "{across}");
+
+    let both = prerender(
+        &fading_scroll(renderer_core::EdgeFade {
+            depth: geometry_core::Insets::new(24.0, 24.0, 0.0, 0.0),
+            whole: Arc::from([(Rect::new(292.0, 40.0, 6.0, 80.0), 0.5)]),
+        }),
+        None,
+    )
+    .markup;
+    assert!(
+        both.contains(
+            "mask-image:linear-gradient(rgba(0,0,0,0.5),rgba(0,0,0,0.5)),linear-gradient(90deg,"
+        ),
+        "the bar's layer first, over the ramps: {both}"
+    );
+    assert!(
+        both.contains("mask-composite:add,intersect,add;"),
+        "the ramps crossed, the bar added over them: {both}"
+    );
+    assert!(
+        both.contains("mask-size:6px 80px,100% 100%,100% 100%;"),
+        "{both}"
+    );
+    assert!(both.contains("mask-position:292px 40px,0 0,0 0;"), "{both}");
+}
+
 #[test]
 fn paint_inside_a_box_is_a_positioned_piece_out_of_the_accessibility_tree() {
     let commands = [

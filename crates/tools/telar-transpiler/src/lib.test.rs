@@ -299,6 +299,24 @@ fn a_scroll_comes_to_rest_at_snap_points_along_the_axis_it_names() {
     );
 }
 
+/// `fade_edges` makes the scroll fade its edges where there is more past them; a scroll that names it not is emitted as before.
+#[test]
+fn a_scroll_fades_its_edges_only_when_it_is_asked_to() {
+    let emitted = |source: &str| {
+        transpile_source(source, "demo", None, None)
+            .unwrap()
+            .rust_code
+    };
+    let plain = emitted("[view]\nscroll\n    text \"x\"\n");
+    assert!(!plain.contains(".fade_edges()"), "{plain}");
+
+    let faded = emitted("[view]\nscroll fade_edges snap_x:start\n    text \"x\"\n");
+    assert!(
+        faded.contains(".fade_edges().snap(::telar::Snap::new("),
+        "{faded}"
+    );
+}
+
 /// A scroll snaps along one axis, a `$` on `snapped:` reads the signal it should be handed, and what says how a scroll snaps needs an axis to snap along: each is refused where it is written.
 #[test]
 fn a_scroll_refuses_snapping_it_cannot_do() {

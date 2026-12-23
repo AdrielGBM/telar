@@ -217,6 +217,10 @@ pub trait ThemeTokens: 'static {
     fn scrollbar_radius(&self) -> f32 {
         (self.scrollbar_width() - self.scrollbar_inset()) / 2.0
     }
+    /// How far in from its edge a scroll that fades its edges fades its content where there is more past that edge, in px: three steps of [`spacing`](Self::spacing) unless a theme says otherwise.
+    fn scroll_fade(&self) -> f32 {
+        self.spacing() * 3.0
+    }
 
     /// Primary text ink for component labels/titles/values. A theme should override it, but the default follows the active light/dark mode rather than assuming light, so a dark-mode theme that overrides `surface` and forgets `ink` does not paint near-black text on its own panel.
     fn ink(&self) -> Color {

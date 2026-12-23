@@ -84,6 +84,7 @@ pub(crate) fn with_semantics_scrolled(
     primary: bool,
     arrival_margin: geometry_core::Insets,
     snap: Option<renderer_core::ScrollSnap>,
+    fade: Option<renderer_core::EdgeFade>,
 ) -> Arc<Element> {
     Arc::new(
         element_of(node, semantics)
@@ -91,7 +92,8 @@ pub(crate) fn with_semantics_scrolled(
             .asking_to_scroll(scroll_to)
             .as_primary_scroll(primary)
             .arriving_within(arrival_margin)
-            .snapping(snap),
+            .snapping(snap)
+            .fading(fade),
     )
 }
 

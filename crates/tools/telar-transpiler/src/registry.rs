@@ -1192,6 +1192,9 @@ pub fn tag_attr_specs(tag: &str) -> Vec<AttrSpec> {
                 AttrSpec::edges("arrival_margin_left"),
                 AttrSpec::edges("arrival_margin_x"),
                 AttrSpec::edges("arrival_margin_y"),
+                AttrSpec::flag("fade_edges").doc(
+                    "Fades the content toward each edge of the view past which there is more of it, so a row or a column that runs on shows that it does: from unseen at the edge to whole the theme's `scroll_fade` in, and never deeper than the content still runs past that edge, so the fade grows as the view leaves an end and is gone at it. Right to left a row opens at its right end with only its left edge faded. Nothing fades while the content fits, and the bars and the keyboard's ring stay whole over it.",
+                ),
                 AttrSpec::keywords("snap_x", SNAP_VALUES).doc(
                     "Makes the view come to rest at snap points across: one for each box the scroll holds directly, with its `start`, `center` or `end` at that part of the view the `arrival_margin` leaves, the start and the end of a line read in its direction. A finger, a touchpad or a dragged bar let go of, and a wheel once it stops, take it to the point it lands on: thrown as fast as the theme's `motion_swipe_speed`, on to the next point the way it went, and slower, to the nearest; a notch of the wheel and an arrow key go to the next point that way. It gets there over the theme's `motion_long`, at once under reduced motion. An item longer than the view lets it rest anywhere it fills the view. One of `snap_x` and `snap_y`.",
                 ),

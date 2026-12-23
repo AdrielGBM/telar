@@ -396,7 +396,7 @@ fn reserving(rows: usize) -> (LayoutScrollArea, ReadSignal<Rect>, OwnedBuild) {
 }
 
 fn reserving_bars_drawn(sa: &LayoutScrollArea) -> bool {
-    let RenderNode::Group { children, .. } = sa.core.view(sa.leaf.rect.get()) else {
+    let RenderNode::Group { children, .. } = sa.core.drawn(sa.leaf.rect.get(), None).0 else {
         panic!("expected Group");
     };
     !matches!(&children[1], RenderNode::Empty)

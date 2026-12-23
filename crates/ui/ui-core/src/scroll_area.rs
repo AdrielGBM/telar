@@ -13,7 +13,7 @@ use platform_core::{
     ConsumedKeys, Delivery, Event, Key, ModifiersState, NamedKey, PointerButton, ScrollDelta,
 };
 use reactive_core::{ReadSignal, RwSignal, Timer, effect, run_after, signal};
-use renderer_core::{BorderRadius, Color, RectStyle, ShapeStyle};
+use renderer_core::{BorderRadius, Color, EdgeFade, RectStyle, ShapeStyle};
 use theme_core::use_theme_tokens;
 use ui_tree::{Component, EventResult, RenderNode, Segment};
 
@@ -284,7 +284,8 @@ struct Bars {
     direction: Direction,
 }
 
-fn draw_scrollbars(bars: &Bars, scrollbar_style: &ScrollbarStyle) -> (RenderNode, RenderNode) {
+/// Where the thumbs of `bars` are drawn, down and across, each `None` while the content fits along its axis.
+fn thumb_rects(bars: &Bars, scrollbar_style: &ScrollbarStyle) -> [Option<Rect>; 2] {
     let Bars {
         viewport,
         offset: (scroll_x, scroll_y),
@@ -292,12 +293,6 @@ fn draw_scrollbars(bars: &Bars, scrollbar_style: &ScrollbarStyle) -> (RenderNode
         travels: (across, down),
         direction,
     } = *bars;
-    let style = || {
-        RectStyle::default()
-            .with_fill(scrollbar_style.color)
-            .with_radius(BorderRadius::all(scrollbar_style.corner_radius))
-    };
-
     let (lane_from, _) = vertical_lane(viewport, scrollbar_style.width, direction);
     let bar_x = match direction {
         Direction::Ltr => lane_from,
@@ -313,18 +308,13 @@ fn draw_scrollbars(bars: &Bars, scrollbar_style: &ScrollbarStyle) -> (RenderNode
         scroll_y,
     )
     .map(|thumb| {
-        RenderNode::rect(
-            Rect::new(
-                bar_x,
-                thumb.start,
-                scrollbar_style.width - scrollbar_style.inset,
-                thumb.length,
-            ),
-            style(),
+        Rect::new(
+            bar_x,
+            thumb.start,
+            scrollbar_style.width - scrollbar_style.inset,
+            thumb.length,
         )
-    })
-    .unwrap_or(RenderNode::Empty);
-
+    });
     let hbar = Thumb::of(
         Axis::Horizontal,
         crate::layout_grid(),
@@ -335,19 +325,25 @@ fn draw_scrollbars(bars: &Bars, scrollbar_style: &ScrollbarStyle) -> (RenderNode
         scroll_x,
     )
     .map(|thumb| {
+        Rect::new(
+            thumb.start,
+            viewport.y + viewport.height - scrollbar_style.width,
+            thumb.length,
+            scrollbar_style.width - scrollbar_style.inset,
+        )
+    });
+    [vbar, hbar]
+}
+
+fn draw_thumb(thumb: Option<Rect>, scrollbar_style: &ScrollbarStyle) -> RenderNode {
+    thumb.map_or(RenderNode::Empty, |rect| {
         RenderNode::rect(
-            Rect::new(
-                thumb.start,
-                viewport.y + viewport.height - scrollbar_style.width,
-                thumb.length,
-                scrollbar_style.width - scrollbar_style.inset,
-            ),
-            style(),
+            rect,
+            RectStyle::default()
+                .with_fill(scrollbar_style.color)
+                .with_radius(BorderRadius::all(scrollbar_style.corner_radius)),
         )
     })
-    .unwrap_or(RenderNode::Empty);
-
-    (vbar, hbar)
 }
 
 const BARS_IDLE: Duration = Duration::from_millis(1000);
@@ -613,6 +609,8 @@ pub(crate) struct ScrollCore {
     primary: bool,
     /// Whether a vertical turn of the wheel moves the content sideways while it has nowhere to go vertically. See [`LayoutScrollArea::wheel_sideways`].
     wheel_sideways: bool,
+    /// Whether the view fades toward each edge past which there is more of the content. See [`LayoutScrollArea::fade_edges`].
+    fades: bool,
     bars: BarPresence,
     lane_hovered: bool,
     /// The direction the area is read in, which decides the side its vertical bar runs along and where its content starts across.
@@ -686,6 +684,7 @@ impl ScrollCore {
             commanded,
             primary: false,
             wheel_sideways: false,
+            fades: false,
             bars,
             lane_hovered: false,
             direction,
@@ -926,7 +925,8 @@ impl ScrollCore {
         }
     }
 
-    fn view(&self, viewport: Rect) -> RenderNode {
+    /// What the area draws over `viewport`, the keyboard's ring standing `ring` in from its edges while it shows, and how the area fades toward its edges: drawn into the content here, or, where the surface scrolls the content itself, left to the surface to apply.
+    fn drawn(&self, viewport: Rect, ring: Option<f32>) -> (RenderNode, Option<EdgeFade>) {
         let scroll_x = self.scroll_x.get();
         let scroll_y = self.scroll_y.get();
         let content_rect = self.content_rect_signal.get();
@@ -946,30 +946,78 @@ impl ScrollCore {
                 [self.content_segment.boundary()],
             )],
         );
-        if !self.draws_bars() {
-            return scrollable;
-        }
         // Telar's bar on every target: a native one takes width out of the box and layout never reserved it. Where the surface scrolls, the content moves under a bar that must not, so it is drawn at the content's offset and comes out standing still.
         let bar_viewport = if owns_scroll {
             Rect::new(scroll_x, scroll_y, viewport.width, viewport.height)
         } else {
             viewport
         };
-        let shown = self.bars.shown();
-        if shown <= 0.0 {
-            return RenderNode::group([scrollable, RenderNode::Empty, RenderNode::Empty]);
-        }
+        let shown = match self.draws_bars() {
+            true => self.bars.shown(),
+            false => 0.0,
+        };
         let mut style = self.scrollbar_style();
         style.color.a *= shown;
-        let bars = Bars {
-            viewport: bar_viewport,
-            offset: (scroll_x, scroll_y),
-            content: content_rect,
-            travels: self.travels(viewport, content_rect),
-            direction: self.direction(),
+        let thumbs = match shown > 0.0 {
+            true => {
+                let bars = Bars {
+                    viewport: bar_viewport,
+                    offset: (scroll_x, scroll_y),
+                    content: content_rect,
+                    travels: self.travels(viewport, content_rect),
+                    direction: self.direction(),
+                };
+                thumb_rects(&bars, &style)
+            }
+            false => [None, None],
         };
-        let (vbar, hbar) = draw_scrollbars(&bars, &style);
-        RenderNode::group([scrollable, vbar, hbar])
+        let fade = self
+            .fades
+            .then(|| {
+                let bars = thumbs.iter().flatten().map(|at| {
+                    let on_view = Rect::new(
+                        at.x - bar_viewport.x,
+                        at.y - bar_viewport.y,
+                        at.width,
+                        at.height,
+                    );
+                    (on_view, shown)
+                });
+                let ring = ring.into_iter().flat_map(|reach| {
+                    crate::scroll_fade::frame(viewport.width, viewport.height, reach)
+                        .map(|strip| (strip, 1.0))
+                });
+                self.edge_fade(viewport, content_rect, bars.chain(ring).collect())
+            })
+            .flatten();
+        let scrollable = match &fade {
+            Some(fade) if !owns_scroll => crate::scroll_fade::through(fade, viewport, scrollable),
+            _ => scrollable,
+        };
+        if !self.draws_bars() {
+            return (scrollable, fade);
+        }
+        let [vbar, hbar] = thumbs.map(|thumb| draw_thumb(thumb, &style));
+        (RenderNode::group([scrollable, vbar, hbar]), fade)
+    }
+
+    /// How the view fades toward its edges over `content`, with `whole` drawn over it, placed from its top-left corner with how much of what lies under each the fade leaves whole. `None` before it is laid out, and while nothing runs on past any edge.
+    fn edge_fade(
+        &self,
+        viewport: Rect,
+        content: Rect,
+        whole: Vec<(Rect, f32)>,
+    ) -> Option<EdgeFade> {
+        if viewport.height <= 0.0 || content.height <= 0.0 {
+            return None;
+        }
+        crate::scroll_fade::edge_fade(
+            viewport,
+            (self.scroll_x.get(), self.scroll_y.get()),
+            self.travels(viewport, content),
+            use_theme_tokens().scroll_fade(),
+            whole,
+        )
     }
 
     fn on_event(&mut self, event: &Event, viewport: Rect) -> EventResult {
@@ -1068,7 +1116,7 @@ impl ScrollArea {
 #[cfg(test)]
 impl Component for ScrollArea {
     fn view(&self) -> RenderNode {
-        self.core.view((self.viewport)())
+        self.core.drawn((self.viewport)(), None).0
     }
 
     fn on_event(&mut self, event: &Event) -> EventResult {
@@ -1730,6 +1778,12 @@ impl LayoutScrollArea {
         self
     }
 
+    /// Fades the content toward each edge of the view past which there is more of it, so a row or a column that runs on shows that it does: from unseen at the edge to whole the theme's `scroll_fade` in, and no deeper than the content still runs past that edge, so a fade grows as the view leaves an end and is gone once it reaches one. The edges follow the reading direction, as the content does: right to left a row opens at its right end with only its left edge faded. Nothing fades while the content fits, and the bars and the keyboard's ring stay whole over it. Off by default.
+    pub fn fade_edges(mut self) -> Self {
+        self.core.fades = true;
+        self
+    }
+
     /// Makes the view come to rest at snap points along `snap.axis`: one for each item of its content, the boxes it holds directly, with each one's `snap.align` part at that part of the view the [`arrival_margin`](Self::arrival_margin) leaves, never past either end of the content. Off by default, so the view rests wherever a gesture leaves it.
     ///
     /// A finger, a touchpad or a dragged bar let go of, and a wheel once it stops, take it to the point it lands on as a panel swiped toward its edge does: thrown as fast as the theme's `motion_swipe_speed`, on to the next point the way it went, or as far as its speed carries under [`SnapFling::Several`](crate::SnapFling::Several); slower, to the nearest. A notch of the wheel and a key that scrolls go to the next point the way they move. It gets there over the theme's `motion_long`, at once under reduced motion. Under [`SnapRest::Near`](crate::SnapRest::Near) it comes to rest at a point only when it would stop near one. An item longer than the view lets it rest anywhere it fills the view. A change of layout leaves a view resting at a point at that point. A document scrolls the content itself and comes to rest at the same points.
@@ -1855,8 +1909,21 @@ impl_leaf_widget!(LayoutScrollArea);
 
 impl Component for LayoutScrollArea {
     fn view(&self) -> RenderNode {
+        let rect = self.leaf.rect.get();
+        let ring = self
+            .focus
+            .filter(|id| focus::is_focus_visible(*id))
+            .and_then(
+                |_| match self.host.as_ref().and_then(|host| host.ring.as_ref()) {
+                    Some(ring) => ring(),
+                    None => Some(focus_ring()),
+                },
+            );
+        let ring_offset = use_theme_tokens().focus_ring_offset();
         // Its own box rather than `LayoutLeaf::at_layout_position`: the content is placed by the scroll offset, not by the leaf's placement, so the two must not both apply.
-        let content = self.core.view(self.leaf.rect.get());
+        let (content, fade) = self
+            .core
+            .drawn(rect, ring.map(|ring| ring.reach(ring_offset)));
         let role = self
             .host
             .as_ref()
@@ -1877,26 +1944,12 @@ impl Component for LayoutScrollArea {
                 self.core.primary,
                 self.arrival.get(),
                 self.core.snap.described(),
+                fade,
             )
         });
-        let rect = self.leaf.rect.get();
-        let ring = self
-            .focus
-            .filter(|id| focus::is_focus_visible(*id))
-            .and_then(
-                |_| match self.host.as_ref().and_then(|host| host.ring.as_ref()) {
-                    Some(ring) => ring(),
-                    None => Some(focus_ring()),
-                },
-            )
+        let ring = ring
             .into_iter()
-            .flat_map(|ring| {
-                ring.nodes(
-                    rect,
-                    BorderRadius::zero(),
-                    use_theme_tokens().focus_ring_offset(),
-                )
-            });
+            .flat_map(|ring| ring.nodes(rect, BorderRadius::zero(), ring_offset));
         crate::element::holding(element, std::iter::once(content).chain(ring))
     }
 
@@ -2051,3 +2104,7 @@ mod direction_tests;
 #[cfg(test)]
 #[path = "scroll_area.snap.test.rs"]
 mod snap_tests;
+
+#[cfg(test)]
+#[path = "scroll_area.fade.test.rs"]
+mod fade_tests;
