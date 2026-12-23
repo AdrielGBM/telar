@@ -1,0 +1,57 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#1c1f29ff
+  element group
+    element group
+      element group
+        element group
+          element group
+            rect 384,242 32x32 fill=#ebedf51a radius=10
+            element group
+              element drawing
+                matrix 1,0,0,1,392,250
+                  path M8.55,1.45 C8.2,1.29 7.8,1.29 7.45,1.45 L1.73,4.05 C1.49,4.16 1.34,4.4 1.34,4.66 C1.34,4.93 1.49,5.17 1.73,5.27 L7.45,7.88 C7.8,8.04 8.21,8.04 8.56,7.88 L14.28,5.28 C14.52,5.17 14.68,4.93 14.68,4.67 C14.68,4.41 14.52,4.17 14.28,4.06 Z stroke=1.33 stroke-color=#ebedf5ff cap=round join=round
+                  path M1.33,8 C1.33,8.26 1.48,8.5 1.72,8.61 L7.45,11.21 C7.8,11.37 8.2,11.37 8.55,11.21 L14.27,8.61 C14.51,8.5 14.67,8.26 14.67,8 stroke=1.33 stroke-color=#ebedf5ff cap=round join=round
+                  path M1.33,11.33 C1.33,11.59 1.48,11.83 1.72,11.94 L7.45,14.55 C7.8,14.7 8.2,14.7 8.55,14.55 L14.27,11.95 C14.51,11.84 14.67,11.6 14.67,11.33 stroke=1.33 stroke-color=#ebedf5ff cap=round join=round
+                end
+              end
+            end
+          end
+          element group
+            element group
+              element group
+                matrix 1,0,0,1,360,282
+                  text 0,0 80.66x16.8 "Empty state" size=14 family=sans-serif weight=600 color=#ebedf5ff align=center lang=en
+                end
+              end
+            end
+            element group
+              matrix 1,0,0,1,248,301
+                text 0,0 304x16.8 "Layers you draw on the canvas show up here." size=14 family=sans-serif weight=400 color=#99a1b8ff align=center lang=en
+              end
+            end
+          end
+          element group
+            element button
+              rect 308,326 113x32 fill=#7394ffff border=1.5 border-color=#00000000 radius=10
+              element group
+                matrix 1,0,0,1,320,326
+                  text 0,8 89.17x16.8 "Draw a frame" size=14 family=sans-serif weight=400 color=#0d0f1fff align=center wrap=none lang=en
+                end
+              end
+            end
+            element button
+              rect 425,326 67x32 fill=#00000000 border=2 border-color=#ebedf5ff radius=10
+              rect 427,328 63x28 border=1 border-color=#1c1f29ff radius=8
+              element group
+                matrix 1,0,0,1,437,326
+                  text 0,8 43.06x16.8 "Import" size=14 family=sans-serif weight=400 color=#7e9dffff align=center wrap=none lang=en
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end

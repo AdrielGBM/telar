@@ -223,7 +223,7 @@ fn lined_up(size: ControlSize, lead: f32, row: LayoutStyle) -> LayoutStyle {
         .padding_end(pad)
 }
 
-/// What a list searched by typing says among its rows, as a row of its own: that its query finds none of them, or that more are on their way. `label`, quiet, after what `marker` builds, `height` px tall and lined up with the labels the rows would show, `lead` px past a row's padding, and announced as a status as it appears.
+/// What a list searched by typing says among its rows, as a row of its own, while more of them are on their way: `label`, quiet, after what `marker` builds, `height` px tall and lined up with the labels the rows would show, `lead` px past a row's padding, and announced as a status as it appears.
 pub(crate) fn status_row(
     size: ControlSize,
     label: Reactive<String>,

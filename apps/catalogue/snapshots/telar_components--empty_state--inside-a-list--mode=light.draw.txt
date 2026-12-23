@@ -1,0 +1,70 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#ffffffff
+  element group
+    element group
+      element group
+        element group
+          element group
+            element group
+              element listbox
+                clip 260,170 280x36
+                  matrix 1,0,0,1,260,170
+                    element group
+                    end
+                  end
+                end
+              end
+            end
+            element group
+              element status
+              end
+              element group
+                element group
+                  element group
+                    element group
+                      rect 388,273 24x24 fill=#171a2e14 radius=10
+                      element group
+                        element drawing
+                          matrix 1,0,0,1,394,279
+                            path M3,11 C2.45,11 2,10.55 2,10 L2,2 C2,1.45 2.45,1 3,1 L7,1 C7.32,1 7.63,1.13 7.85,1.35 L9.65,3.15 C9.87,3.37 10,3.68 10,4 L10,10 C10,10.55 9.55,11 9,11 Z stroke=1 stroke-color=#171a2eff cap=round join=round
+                            path M7,1 L7,3.5 C7,3.78 7.22,4 7.5,4 L10,4 M5,4.5 L4,4.5 M8,6.5 L4,6.5 M8,8.5 L4,8.5 stroke=1 stroke-color=#171a2eff cap=round join=round
+                          end
+                        end
+                      end
+                    end
+                    element group
+                      element group
+                        element group
+                          matrix 1,0,0,1,348,303
+                            text 0,0 104x14.7 "No comments yet" size=12.25 family=sans-serif weight=600 color=#171a2eff align=center lang=en
+                          end
+                        end
+                      end
+                      element group
+                        matrix 1,0,0,1,286,319
+                          text 0,0 228x14.7 "Comments on this frame show up here." size=12.25 family=sans-serif weight=400 color=#616680ff align=center lang=en
+                        end
+                      end
+                    end
+                    element group
+                      element button
+                        rect 351,339 98x24 fill=#4261edff border=2 border-color=#171a2eff radius=10
+                        rect 353,341 94x20 border=1 border-color=#ffffffff radius=8
+                        element group
+                          matrix 1,0,0,1,360,339
+                            text 0,6 80x12.86 "Add a comment" size=10.72 family=sans-serif weight=400 color=#ffffffff align=center wrap=none lang=en
+                          end
+                        end
+                      end
+                    end
+                  end
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end

@@ -371,15 +371,15 @@ mod empty {
 
     use telar::{
         AlignItems, Children, Container, JustifyContent, LayoutError, LayoutItem, LayoutStyle,
-        Reactive, Text, box_item, focus::Role,
+        Reactive, box_item,
     };
 
-    use crate::{shared, strings};
+    use crate::feedback::empty_state::host::hosted;
     use telar::ControlSize;
 
-    /// What a list or a table of `size` that has no rows is wrapped in to say so: `scroll`, the list itself, and under it a status that holds, while `no_rows` answers `true`, what `empty` builds where it builds anything, else `label`, else the localized `telar_components.nothing_to_show`.
+    /// What a list or a table of `size` that has no rows is wrapped in to say so: `scroll`, the list itself, and under it, while `no_rows` answers `true`, what `empty` builds where it builds anything, else an [`empty_state`](crate::empty_state) titled `label`, else the localized `telar_components.nothing_to_show`, beside the status that says its title.
     ///
-    /// While empty, the list keeps only `kept` px, its header row or for a list without one a row's height, so it still has a box to hold focus in, and the message takes the rest, centered. Beside the list rather than over it, since a list box or a grid holds nothing but its rows, and a reader hears the message as its own; and a status that is there all along, so a reader hears it when the last row goes.
+    /// While empty, the list keeps only `kept` px, its header row or for a list without one a row's height, so it still has a box to hold focus in, and the empty state takes the rest, centered. Beside the list rather than over it, since a list box or a grid holds nothing but its rows; and the status is there all along, so a reader hears the title when the last row goes.
     pub(crate) fn with_empty_state(
         size: ControlSize,
         scroll: Box<dyn LayoutItem>,
@@ -398,46 +398,18 @@ mod empty {
         };
         let rows = Container::new(frame(), vec![scroll])?.styled_by(frame);
         let shown = no_rows.clone();
-        let message = shared::shown_while(
-            move || shown(),
-            LayoutStyle::column(),
-            move || {
-                let mut content = empty.build()?;
-                if content.is_empty() {
-                    let label = label.clone();
-                    let text = Text::declaring(
-                        move || match &label {
-                            Some(label) => label.get(),
-                            None => strings::text(strings::NOTHING_TO_SHOW),
-                        },
-                        LayoutStyle::new(),
-                        move |t| shared::quiet(size, t, 1.0),
-                    )?;
-                    content.push(box_item(text));
-                }
-                let message = Container::new(
-                    LayoutStyle::column()
-                        .align_items(AlignItems::CENTER)
-                        .gap(shared::gap_md(size)),
-                    content,
-                )?;
-                Ok(box_item(message))
-            },
-        )?;
-        let status_box = move || match no_rows() {
+        let (status, message) = hosted(size, move || shown(), label, empty)?;
+        let place = move || match no_rows() {
             true => LayoutStyle::column()
                 .flex_grow(1.0)
                 .align_items(AlignItems::CENTER)
-                .justify_content(JustifyContent::CENTER)
-                .padding_all(shared::gap_md(size)),
+                .justify_content(JustifyContent::CENTER),
             false => LayoutStyle::column(),
         };
-        let status = Container::new(status_box(), vec![message])?
-            .styled_by(status_box)
-            .role(Role::Status);
+        let place = Container::new(place(), vec![status, message])?.styled_by(place);
         let root = Container::new(
             LayoutStyle::column().flex_grow(1.0).min_height(0.0),
-            vec![box_item(rows), box_item(status)],
+            vec![box_item(rows), box_item(place)],
         )?;
         Ok(box_item(root))
     }

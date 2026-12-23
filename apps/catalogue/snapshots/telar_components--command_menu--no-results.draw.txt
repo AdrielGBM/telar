@@ -26,7 +26,7 @@ element group
       rect 0,0 800x600 fill=#00000080
     end
     element dialog
-      rect 120,96 560x92 fill=#ffffffff border=1 border-color=#dbdeedff radius=16
+      rect 120,96 560x105 fill=#ffffffff border=1 border-color=#dbdeedff radius=16
       element group
         element group
           rect 128,104 544x32 fill=#f5f7fcff border=2 border-color=#171a2eff radius=10
@@ -46,10 +46,14 @@ element group
         end
         element group
           element group
-            element status
+            element group
               element group
-                matrix 1,0,0,1,136,144
-                  text 0,10 67.19x16.8 "No results" size=14 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
+                element status
+                  element group
+                    matrix 1,0,0,1,366,160
+                      text 0,0 68.86x16.8 "No results" size=14 family=sans-serif weight=600 color=#171a2eff align=center lang=en
+                    end
+                  end
                 end
               end
             end

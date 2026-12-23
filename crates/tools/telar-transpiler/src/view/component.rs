@@ -339,6 +339,7 @@ impl ViewGen<'_> {
                 .iter()
                 .find(|attr| attr.key == key)
                 .map(|attr| attr.value.text())
+                .filter(|value| crate::gradient::split_call(value).is_none())
         };
 
         let mut chain = String::new();

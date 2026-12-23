@@ -1,0 +1,117 @@
+use telar::focus::Role;
+use telar::testing::lay_out;
+use telar::{AccessNode, Children, ComponentList, HeadingLevel};
+
+use crate::{EmptyStateProps, ListProps, empty_state, list};
+
+/// What a reader is told of `built`, laid out in a 360×240 box, in reading order.
+fn read(built: Box<dyn telar::LayoutItem>) -> Vec<AccessNode> {
+    lay_out(built.layout_node(), 360.0, 240.0);
+    telar::inspect::snapshot(&ComponentList::new(built).commands())
+}
+
+fn named<'a>(nodes: &'a [AccessNode], name: &str) -> Vec<&'a AccessNode> {
+    nodes.iter().filter(|node| node.name == name).collect()
+}
+
+fn words() -> EmptyStateProps {
+    EmptyStateProps::props()
+        .title("No layers yet")
+        .description("Draw a shape to add one.")
+        .heading_level(HeadingLevel::Two)
+        .build()
+}
+
+/// One in the page is read in place, its title a heading of the level it is given, and nothing of it is live.
+#[test]
+fn a_note_is_read_in_place_with_its_title_a_heading() {
+    crate::test_support::fresh_layout_runtime();
+    let nodes = read(empty_state(words()).unwrap());
+    let title = named(&nodes, "No layers yet");
+    assert_eq!(title.len(), 1, "{nodes:?}");
+    assert_eq!(title[0].role, Role::Heading(HeadingLevel::Two));
+    assert!(
+        nodes.iter().all(|node| node.role.live().is_none()),
+        "{nodes:?}"
+    );
+}
+
+/// Announced, its title is a status and nothing else, heard once, and what it describes is read after it, outside the region.
+#[test]
+fn an_announced_one_says_its_title_alone_as_a_status() {
+    crate::test_support::fresh_layout_runtime();
+    let mut props = words();
+    props.announced = true;
+    let nodes = read(empty_state(props).unwrap());
+    let title = named(&nodes, "No layers yet");
+    assert_eq!(title.len(), 1, "heard once: {nodes:?}");
+    assert_eq!(title[0].role, Role::Status);
+    let status = nodes
+        .iter()
+        .position(|node| node.role == Role::Status)
+        .unwrap();
+    let described = nodes
+        .iter()
+        .position(|node| node.name == "Draw a shape to add one.")
+        .unwrap();
+    assert!(described > status, "{nodes:?}");
+    assert_ne!(nodes[described].parent, Some(status), "{nodes:?}");
+}
+
+/// Handed to a collection, it is the collection's status that says its title, once, and the empty state holds no region of its own.
+#[test]
+fn in_a_collection_its_title_is_said_by_the_collection_s_status_alone() {
+    crate::test_support::fresh_layout_runtime();
+    let built = list(
+        ListProps::<&str>::props()
+            .label("Layers")
+            .empty(Children::one(|| empty_state(words())))
+            .build(),
+    )
+    .unwrap();
+    let nodes = read(built);
+    let title = named(&nodes, "No layers yet");
+    assert_eq!(title.len(), 1, "heard once: {nodes:?}");
+    assert_eq!(title[0].role, Role::Status);
+    assert_eq!(
+        nodes
+            .iter()
+            .filter(|node| node.role == Role::Status)
+            .count(),
+        1,
+        "{nodes:?}"
+    );
+    assert!(
+        !named(&nodes, "Draw a shape to add one.").is_empty(),
+        "{nodes:?}"
+    );
+}
+
+/// What its actions hold is no part of the collection it stands in: an empty state built there stands for itself, so the collection still says the title of its own.
+#[test]
+fn an_empty_state_inside_its_actions_does_not_take_the_collection_s_status() {
+    crate::test_support::fresh_layout_runtime();
+    let inner =
+        Children::one(|| empty_state(EmptyStateProps::props().title("Nothing imported").build()));
+    let built = list(
+        ListProps::<&str>::props()
+            .label("Layers")
+            .empty(Children::one(move || {
+                empty_state(
+                    EmptyStateProps::props()
+                        .title("No layers yet")
+                        .children(inner.clone())
+                        .build(),
+                )
+            }))
+            .build(),
+    )
+    .unwrap();
+    let nodes = read(built);
+    let statuses: Vec<&str> = nodes
+        .iter()
+        .filter(|node| node.role == Role::Status)
+        .map(|node| node.name.as_str())
+        .collect();
+    assert_eq!(statuses, ["No layers yet"], "{nodes:?}");
+}

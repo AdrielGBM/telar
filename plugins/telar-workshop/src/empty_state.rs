@@ -1,16 +1,15 @@
 //! What a panel shows while it has nothing to: what is missing, what the panel is for, and how a preview gives it something, in Rust and in `.rsx`.
 
 use telar::{
-    AlignItems, Container, Handler, JustifyContent, LayoutError, LayoutItem, LayoutScrollArea,
-    LayoutStyle, Reactive, Role, SizeDimension, Text, TextAlign, box_item, children, place_item,
+    Children, Container, Handler, JustifyContent, LayoutError, LayoutItem, LayoutScrollArea,
+    LayoutStyle, Reactive, SizeDimension, Text, box_item, children, place_item,
 };
-use telar_components::{ButtonProps, CodeLanguage, CodeViewProps, button, code_view};
+use telar_components::{
+    ButtonProps, CodeLanguage, CodeViewProps, EmptyStateProps, button, code_view, empty_state,
+};
 use telar_devtools::{WORKBENCH_GRID, workbench_fill, workbench_muted};
 
 use crate::strings;
-
-const ABOUT_MAX_WIDTH: f32 = WORKBENCH_GRID * 60.0;
-const TITLE_WEIGHT: u16 = 600;
 
 /// A snippet showing how a preview fills the panel, captioned with the language it is written in.
 #[derive(Clone, Copy)]
@@ -83,7 +82,7 @@ impl EmptyState {
         self
     }
 
-    /// Centered in the panel while it fits, and scrolled from the top once it does not.
+    /// Centered in the panel while it fits, and scrolled from the top once it does not, its title heard as a status as it appears.
     pub(crate) fn build(self) -> Result<Box<dyn LayoutItem>, LayoutError> {
         let Self {
             title,
@@ -91,58 +90,43 @@ impl EmptyState {
             examples,
             action,
         } = self;
-        let mut items = children![Text::declaring(
-            move || strings::text(title),
-            LayoutStyle::new(),
-            |text| text
-                .with_font_weight(TITLE_WEIGHT)
-                .with_text_align(TextAlign::Center),
-        )?];
-        if let Some(about) = about {
-            let text = Text::declaring(
-                move || strings::text(about),
-                LayoutStyle::new(),
-                |text| workbench_muted(text).with_text_align(TextAlign::Center),
-            )?;
-            // A text always stretches across its parent, so the measure it keeps to is a box of its own, which the column centers.
-            let measure = Container::new(
-                LayoutStyle::column().max_width(ABOUT_MAX_WIDTH),
-                children![text],
-            )?;
-            items.push(box_item(measure));
-        }
-        if !examples.is_empty() {
-            items.push(snippets(examples)?);
-        }
-        if let Some(Action { label, on_press }) = action {
-            items.push(button(
-                ButtonProps::props()
-                    .label(Reactive::of(move || strings::text(label)))
-                    .maybe_on_press(Some(on_press))
-                    .build(),
-            )?);
-        }
-        let content = Container::new(
-            LayoutStyle::column()
-                .align_items(AlignItems::CENTER)
-                .gap(WORKBENCH_GRID)
-                .padding_all(WORKBENCH_GRID * 2.0),
-            items,
-        )?;
-        let scroll = LayoutScrollArea::new(
-            LayoutStyle::new().flex_shrink(1.0).min_height(0.0),
-            box_item(content),
-        )?;
+        let offers_something = !examples.is_empty() || action.is_some();
+        let offers = Children::new(move || {
+            let mut items = Vec::new();
+            if !examples.is_empty() {
+                items.push(snippets(examples)?);
+            }
+            if let Some(Action { label, on_press }) = &action {
+                let label = *label;
+                items.push(button(
+                    ButtonProps::props()
+                        .label(Reactive::of(move || strings::text(label)))
+                        .maybe_on_press(Some(on_press.clone()))
+                        .build(),
+                )?);
+            }
+            Ok(items)
+        });
+        let state = EmptyStateProps::props()
+            .title(Reactive::of(move || strings::text(title)))
+            .description(Reactive::of(move || about.map(strings::text)))
+            .announced(true);
+        let state = match offers_something {
+            true => state.children(offers).build(),
+            false => state.build(),
+        };
+        let content = empty_state(state)?;
+        let scroll =
+            LayoutScrollArea::new(LayoutStyle::new().flex_shrink(1.0).min_height(0.0), content)?;
         let centered = Container::new(
             workbench_fill().justify_content(JustifyContent::CENTER),
             children![scroll],
-        )?
-        .role(Role::Status);
+        )?;
         Ok(box_item(centered))
     }
 }
 
-/// Side by side as tall as each other where they fit, and else one under the other as wide as each other: the row stretches its snippets across, and each grows along the line it is on.
+/// Side by side as tall as each other where they fit, and else one under the other as wide as each other: the row stretches its snippets across a line of their own, the action under them, and each grows along the line it is on.
 fn snippets(examples: &'static [Example]) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let snippets = examples
         .iter()
@@ -150,11 +134,10 @@ fn snippets(examples: &'static [Example]) -> Result<Box<dyn LayoutItem>, LayoutE
         .collect::<Result<Vec<_>, _>>()?;
     let row = Container::new(
         LayoutStyle::row()
-            .max_width(SizeDimension::Percent(1.0))
+            .width(SizeDimension::Percent(1.0))
             .flex_wrap()
             .justify_content(JustifyContent::CENTER)
-            .gap(WORKBENCH_GRID * 2.0)
-            .padding_top(WORKBENCH_GRID),
+            .gap(WORKBENCH_GRID * 2.0),
         snippets,
     )?;
     Ok(box_item(row))

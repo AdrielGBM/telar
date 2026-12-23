@@ -1,0 +1,104 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#1c1f29ff
+  element group
+    element group
+      element group
+        element group
+          element group
+            element group
+              element drawing
+                element group
+                  clip 348,242 32x32 radius=16
+                    rect 348,242 32x32 fill=#00806cff radius=16
+                    element group
+                      element drawing
+                        matrix 1,0,0,1,348,242
+                          clip 0,0 32x32
+                            image 0,0 32x32 source=64x64
+                          end
+                        end
+                      end
+                    end
+                  end
+                end
+                element group
+                  rect 348,242 32x32 border=1.5 border-color=#1c1f29ff radius=16
+                end
+              end
+              element drawing
+                element group
+                  clip 372,242 32x32 radius=16
+                    rect 372,242 32x32 fill=#a74639ff radius=16
+                    element group
+                      matrix 1,0,0,1,380,242
+                        text 0,8 16.81x15.36 "TR" size=12.8 family=sans-serif weight=600 color=#ebedf5ff align=center wrap=none lang=en
+                      end
+                    end
+                  end
+                end
+                element group
+                  rect 372,242 32x32 border=1.5 border-color=#1c1f29ff radius=16
+                end
+              end
+              element drawing
+                element group
+                  clip 396,242 32x32 radius=16
+                    rect 396,242 32x32 fill=#607300ff radius=16
+                    element group
+                      element drawing
+                        matrix 1,0,0,1,396,242
+                          clip 0,0 32x32
+                            image 0,0 32x32 source=64x64
+                          end
+                        end
+                      end
+                    end
+                  end
+                end
+                element group
+                  rect 396,242 32x32 border=1.5 border-color=#1c1f29ff radius=16
+                end
+              end
+              element group
+                rect 420,242 32x32 fill=#99a1b81a radius=16
+                element group
+                  matrix 1,0,0,1,428,242
+                    text 0,9 16x14.28 "+2" size=11.9 family=sans-serif weight=600 color=#99a1b8ff align=center wrap=none lang=en
+                  end
+                end
+                element group
+                  rect 420,242 32x32 border=1.5 border-color=#1c1f29ff radius=16
+                end
+              end
+            end
+          end
+          element group
+            element group
+              element group
+                matrix 1,0,0,1,307,282
+                  text 0,0 186.3x16.8 "No comments on this frame" size=14 family=sans-serif weight=600 color=#ebedf5ff align=center lang=en
+                end
+              end
+            end
+            element group
+              matrix 1,0,0,1,280,301
+                text 0,0 240.95x16.8 "Your team sees what you write here." size=14 family=sans-serif weight=400 color=#99a1b8ff align=center lang=en
+              end
+            end
+          end
+          element group
+            element button
+              rect 332,326 136x32 fill=#7394ffff border=1.5 border-color=#00000000 radius=10
+              element group
+                matrix 1,0,0,1,344,326
+                  text 0,8 112.39x16.8 "Write a comment" size=14 family=sans-serif weight=400 color=#0d0f1fff align=center wrap=none lang=en
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end

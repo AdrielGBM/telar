@@ -15,7 +15,10 @@ use telar::{
     RwSignal, ShapeStyle, StyledContainer, Text, TextWrap, batch, box_item, children, markup,
     signal, use_resolved_scheme, use_theme_tokens,
 };
-use telar_components::{ButtonProps, ItemProps, NoKey, Rows, SeparatorProps, item, separator};
+use telar_components::{
+    ButtonProps, EmptyStateProps, ItemProps, NoKey, Rows, SeparatorProps, empty_state, item,
+    separator,
+};
 use telar_devtools::{WORKBENCH_GRID, workbench_fill, workbench_muted};
 use telar_icons::icon;
 
@@ -506,25 +509,26 @@ fn heading(text: Option<String>, width: f32) -> Result<Box<dyn LayoutItem>, Layo
     Ok(box_item(heading))
 }
 
+/// What the matrix shows in place of its cells while `problem` leaves it none: an empty state titled by what is missing, heard as it appears.
 fn notice(problem: Problem) -> Result<Box<dyn LayoutItem>, LayoutError> {
-    let text = Text::declaring(
-        move || match &problem {
-            Problem::NoMatrix => strings::text(MATRIX_NONE),
-            Problem::NoAxes => strings::text(MATRIX_PICK),
-            Problem::Invalid(error) => strings::text_with(MATRIX_INVALID, error),
-            Problem::Empty => strings::text(MATRIX_EMPTY),
-        },
-        LayoutStyle::new(),
-        workbench_muted,
+    let title = Reactive::of(move || match &problem {
+        Problem::NoMatrix => strings::text(MATRIX_NONE),
+        Problem::NoAxes => strings::text(MATRIX_PICK),
+        Problem::Invalid(error) => strings::text_with(MATRIX_INVALID, error),
+        Problem::Empty => strings::text(MATRIX_EMPTY),
+    });
+    let state = empty_state(
+        EmptyStateProps::props()
+            .title(title)
+            .announced(true)
+            .build(),
     )?;
     let centered = Container::new(
         workbench_fill()
-            .padding_all(GAP)
             .align_items(AlignItems::CENTER)
             .justify_content(JustifyContent::CENTER),
-        children![text],
-    )?
-    .role(Role::Status);
+        vec![state],
+    )?;
     Ok(box_item(centered))
 }
 

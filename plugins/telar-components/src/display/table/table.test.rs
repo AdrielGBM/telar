@@ -1112,7 +1112,7 @@ fn an_empty_table_keeps_its_header_and_says_so_under_it_until_rows_arrive() {
     );
     assert_eq!(grid.names(Role::ColumnHeader), ["Name", "Size", "Kind"]);
     let header = grid.find(Role::ColumnHeader, "Name").rect;
-    let message = grid.find(Role::Label, "Nothing to show");
+    let message = grid.find(Role::Status, "Nothing to show");
     assert!(
         message.rect.y >= header.y + header.height,
         "under the header"
@@ -1122,11 +1122,7 @@ fn an_empty_table_keeps_its_header_and_says_so_under_it_until_rows_arrive() {
     grid.key(Key::Named(NamedKey::Space), plain());
     rows.set(files());
     grid.settle();
-    assert!(
-        grid.names(Role::Label).is_empty(),
-        "{:?}",
-        grid.names(Role::Label)
-    );
+    assert!(said(&grid).is_empty(), "{:?}", said(&grid));
     assert_eq!(grid.names(Role::Row).len(), 4);
 }
 
@@ -1139,20 +1135,32 @@ fn an_empty_table_shows_its_own_words_or_its_empty_state() {
             .empty_label("No files yet")
             .build(),
     );
-    assert_eq!(grid.names(Role::Label), ["No files yet"]);
+    assert_eq!(said(&grid), ["No files yet"]);
     drop(grid);
     let grid = Grid::mount(
         TableProps::props()
             .label("Files")
             .children(content(columns(), Vec::new))
             .empty(Children::one(|| {
-                let text =
-                    Text::declaring(|| "Drop files here".to_string(), LayoutStyle::new(), |t| t)?;
-                Ok(box_item(text))
+                crate::empty_state(
+                    crate::EmptyStateProps::props()
+                        .title("No files yet")
+                        .description("Drop files here")
+                        .build(),
+                )
             }))
             .build(),
     );
+    assert_eq!(said(&grid), ["No files yet"]);
     assert_eq!(grid.names(Role::Label), ["Drop files here"]);
+}
+
+/// What the table's statuses say now: nothing from one that is silent.
+fn said(grid: &Grid) -> Vec<String> {
+    grid.names(Role::Status)
+        .into_iter()
+        .filter(|name| !name.is_empty())
+        .collect()
 }
 
 fn wordy(count: usize) -> Vec<Row> {

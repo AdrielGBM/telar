@@ -1,0 +1,37 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#ffffffff
+  element group
+    element group
+      element group
+        element group
+          element button
+            rect 308,253 184x32 fill=#4261ed0a border=1.5 border-color=#4261edff radius=10
+            element group
+              matrix 1,0,0,1,320,253
+                text 0,8 160.02x16.8 "Show only locked layers" size=14 family=sans-serif weight=400 color=#4059d8ff wrap=none lang=en
+              end
+            end
+          end
+          element group
+            rect 285,293 230x54 fill=#f5f7fcff border=0 border-color=#dbdeedff radius=12
+            element group
+              element status
+                element group
+                  matrix 1,0,0,1,351,305
+                    text 0,0 98.19x14.7 "No locked layers" size=12.25 family=sans-serif weight=600 color=#171a2eff align=center lang=en
+                  end
+                end
+              end
+              element group
+                matrix 1,0,0,1,297,321
+                  text 0,0 206.48x14.7 "Lock a layer to keep it from moving." size=12.25 family=sans-serif weight=400 color=#616680ff align=center lang=en
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end

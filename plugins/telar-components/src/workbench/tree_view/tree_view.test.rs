@@ -436,16 +436,12 @@ fn enter_and_a_double_press_activate_a_node_and_one_press_only_chooses_it() {
     assert_eq!(tree.selected().as_deref(), Some("inputs"));
 }
 
-/// The words read inside a status.
+/// What the statuses say now: nothing from one that is silent.
 fn statuses(tree: &ComponentList) -> Vec<String> {
-    let nodes = telar::inspect::snapshot(&tree.commands());
-    nodes
-        .iter()
-        .filter(|node| {
-            node.parent
-                .is_some_and(|parent| nodes[parent].role == Role::Status)
-        })
-        .map(|node| node.name.clone())
+    telar::inspect::snapshot(&tree.commands())
+        .into_iter()
+        .filter(|node| node.role == Role::Status && !node.name.is_empty())
+        .map(|node| node.name)
         .collect()
 }
 

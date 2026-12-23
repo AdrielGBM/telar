@@ -1,0 +1,57 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#1c1f29ff
+  element group
+    element group
+      element group
+        element group
+          element group
+            element group
+              rect 380,211 40x40 fill=#ebedf51a radius=10
+              element group
+                element drawing
+                  matrix 1,0,0,1,390,221
+                    path M16.67,16.67 C17.59,16.67 18.33,15.92 18.33,15 L18.33,6.67 C18.33,5.75 17.59,5 16.67,5 L10.08,5 C9.52,5.01 8.99,4.72 8.67,4.25 L8,3.25 C7.69,2.78 7.17,2.5 6.61,2.5 L3.33,2.5 C2.41,2.5 1.67,3.25 1.67,4.17 L1.67,15 C1.67,15.92 2.41,16.67 3.33,16.67 Z stroke=1.67 stroke-color=#ebedf5ff cap=round join=round
+                  end
+                end
+              end
+            end
+            element group
+              element group
+                element group
+                  matrix 1,0,0,1,183,261
+                    text 0,0 434x37.8 "Welcome to your workspace" size=31.5 family=sans-serif weight=600 color=#ebedf5ff align=center lang=en
+                  end
+                end
+              end
+              element group
+                matrix 1,0,0,1,183,301
+                  text 0,0 434x37.8 "Designs you create, and files your team shares with you, are kept here." size=15.75 family=sans-serif weight=400 color=#99a1b8ff align=center lang=en
+                end
+              end
+            end
+            element group
+              element button
+                rect 268,349 129x40 fill=#7394ffff border=2 border-color=#ebedf5ff radius=10
+                rect 270,351 125x36 border=1 border-color=#1c1f29ff radius=8
+                element group
+                  matrix 1,0,0,1,283,349
+                    text 0,9 99.02x21.26 "New design" size=17.72 family=sans-serif weight=400 color=#0d0f1fff align=center wrap=none lang=en
+                  end
+                end
+              end
+              element button
+                rect 402,349 130x40 fill=#00000000 border=1.5 border-color=#7394ffff radius=10
+                element group
+                  matrix 1,0,0,1,417,349
+                    text 0,9 100x21.26 "Import a file" size=17.72 family=sans-serif weight=400 color=#7e9dffff align=center wrap=none lang=en
+                  end
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end

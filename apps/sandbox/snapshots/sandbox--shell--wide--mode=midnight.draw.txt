@@ -400,7 +400,9 @@ element group
                       rect 260,120 6x192.26 fill=#8b93a78c radius=3
                     end
                   end
-                  element status
+                  element group
+                    element status
+                    end
                     element group
                     end
                   end

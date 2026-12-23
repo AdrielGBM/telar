@@ -3507,3 +3507,21 @@ fn a_box_with_contents_refuses_a_key_only_a_laid_out_box_reads() {
         kept.rust_code
     );
 }
+
+/// A class on a component call amends the component's surface with one color, so a gradient there is refused on the call's line rather than left to rustc as a call to nothing.
+#[test]
+fn a_gradient_in_a_class_on_a_component_is_refused_where_it_is_written() {
+    let code = crate::transpile_source(
+        "[style]\n@welcome\n    fill: linear(#ff0000, #0000ff)\n\n[view]\ncard @welcome title:\"x\"\n",
+        "demo",
+        None,
+        None,
+    )
+    .unwrap()
+    .rust_code;
+    assert!(
+        code.contains("in `@welcome`: `fill:linear(#ff0000, #0000ff)` on `card`: a class on a component amends its surface with one color"),
+        "{code}"
+    );
+    assert!(!code.contains("with_fill(linear("), "{code}");
+}

@@ -233,7 +233,7 @@ impl<K: RowKey + Send + Sync> TreeLoader<K> {
 ///
 /// The keyboard walks a cursor over the rows, passing over disabled ones: Up and Down, Home and End, Page Up and Page Down, type-ahead on the labels, Right to open a branch or enter it and Left to shut it or climb out, the two swapped in right-to-left text. Enter, or a press, chooses the row the cursor is on, telling [`on_change`](Self::on_change) when that changes which rows are chosen, or opens or shuts it where branches are not chosen. Space toggles the row's check while the tree has checkboxes, and otherwise chooses as a press does. Bound to a [`Selection::Many`], the tree says it takes several rows, Space adds or takes away the row, and Shift, Ctrl (Command on a Mac) and Ctrl+A choose rows as [`Selection::Many`] says, Shift with Up, Down, Home, End, Page Up or Page Down choosing every row from the active one. Enter, or a second press on a row soon after the first, activates a row it chooses as well, telling [`on_activate`](Self::on_activate). In a tree grid the cursor keeps its cell from row to row: Right on a node's cell opens a shut branch and otherwise goes on to the action, Left comes back from the action and on a node's cell shuts or climbs as in a tree, Home and End go to the node's cell and the action, and Ctrl or Command with them to the first and the last row.
 ///
-/// While it has no nodes, the tree says so in a status beside it, as [`empty_label`](Self::empty_label) and [`empty`](Self::empty) say.
+/// While it has no nodes, the tree shows an [`empty_state`](crate::empty_state) beside it, whose title a reader hears as a status, as [`empty_label`](Self::empty_label) and [`empty`](Self::empty) say.
 #[derive(Props)]
 pub struct TreeViewProps<K: RowKey> {
     /// The nodes at the top level, each holding what is under it.
@@ -293,10 +293,10 @@ pub struct TreeViewProps<K: RowKey> {
     /// What a reader calls the tree: "Layers", "Files".
     #[props(into)]
     pub label: Reactive<String>,
-    /// What the tree says while it has no nodes and [`empty`](Self::empty) builds nothing, and a reader hears as a status. `None` (the default) uses the localized `telar_components.nothing_to_show` message.
+    /// The title of the [`empty_state`](crate::empty_state) the tree draws while it has no nodes and [`empty`](Self::empty) builds nothing, which a reader hears as a status. `None` (the default) uses the localized `telar_components.nothing_to_show` message.
     #[props(some, into, default)]
     pub empty_label: Option<Reactive<String>>,
-    /// What the tree shows while it has no nodes, in place of [`empty_label`](Self::empty_label); when it builds nothing, the label shows instead.
+    /// What the tree shows while it has no nodes, in place of [`empty_label`](Self::empty_label): an [`empty_state`](crate::empty_state), whose title a reader hears as a status as the last node goes. When it builds nothing, the label shows instead.
     #[props(default)]
     pub empty: Children,
 }

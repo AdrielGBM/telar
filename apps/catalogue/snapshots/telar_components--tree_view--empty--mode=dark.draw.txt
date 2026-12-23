@@ -17,12 +17,20 @@ element group
               end
             end
           end
-          element status
+          element group
+            element status
+            end
             element group
               element group
                 element group
-                  matrix 1,0,0,1,357,310
-                    text 0,0 86.63x16.8 "No layers yet" size=14 family=sans-serif weight=400 color=#ebedf5b3 lang=en
+                  element group
+                    element group
+                      element group
+                        matrix 1,0,0,1,356,310
+                          text 0,0 88.39x16.8 "No layers yet" size=14 family=sans-serif weight=600 color=#ebedf5ff align=center lang=en
+                        end
+                      end
+                    end
                   end
                 end
               end

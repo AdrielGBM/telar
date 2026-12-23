@@ -244,7 +244,9 @@ that names one, brings it to the top of the view as [`anchor:`](links.md#anchors
 `@class` on a component call restyles the component's **principal surface**, the one a caller means when they
 point at it: a button's box, a select's frame, a tooltip's bubble. The transpiler compiles the properties the
 class names (`fill`, `stroke`, `stroke_width`, `radius`) into a closure over the style the component worked out
-and passes it as the `style` prop. A component accepts it by
+and passes it as the `style` prop. The amendment knows the style and not the box it paints, so its `fill` and
+`stroke` are one color each: a gradient there is refused on the call's line, and is the `fill` of a box set round
+the component instead. A component accepts it by
 
 1. declaring a `style` prop of type `Option<SurfaceAmendment>` with `#[props(some, default)]` (spelled with the
    `Option`, not as `SurfaceStyle`, so the setter takes the amendment `@class` hands it), and

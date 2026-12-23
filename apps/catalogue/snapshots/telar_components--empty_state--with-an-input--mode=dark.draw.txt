@@ -1,0 +1,51 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#1c1f29ff
+  element group
+    element group
+      element group
+        element group
+          element group
+            element group
+              element group
+                matrix 1,0,0,1,318,262
+                  text 0,0 164x16.8 "No one else is in this file" size=14 family=sans-serif weight=600 color=#ebedf5ff align=center lang=en
+                end
+              end
+            end
+            element group
+              matrix 1,0,0,1,267,281
+                text 0,0 266x16.8 "Invite people by email to edit it with you." size=14 family=sans-serif weight=400 color=#99a1b8ff align=center lang=en
+              end
+            end
+          end
+          element group
+            element group
+              element group
+                rect 236,306 268x32 fill=#12141cff border=1 border-color=#63697aff radius=10
+                element group
+                  element textbox
+                    matrix 1,0,0,1,248,306
+                      clip 0,0 244x32
+                        text 0,8 244.19x16.8 "ada@example.com" size=14 family=sans-serif weight=400 color=#ebedf5ff align=center line-height=1.2 wrap=none
+                      end
+                    end
+                  end
+                end
+              end
+              element button
+                rect 508,306 56x32 fill=#7394ffff border=2 border-color=#ebedf5ff radius=10
+                rect 510,308 52x28 border=1 border-color=#1c1f29ff radius=8
+                element group
+                  matrix 1,0,0,1,518,306
+                    text 0,8 36x16.8 "Invite" size=14 family=sans-serif weight=400 color=#0d0f1fff align=center wrap=none lang=en
+                  end
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end

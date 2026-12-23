@@ -778,7 +778,9 @@ element group
                           rect 204,68 6x160.75 fill=#686d828c radius=3
                         end
                       end
-                      element status
+                      element group
+                        element status
+                        end
                         element group
                         end
                       end

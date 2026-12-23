@@ -227,9 +227,7 @@ let caller_trailing = FieldMember::slot(&props.trailing);
 let disabled = props.disabled;
 let loading = props.loading;
 let style = props.style;
-let empty = props
-    .empty_label
-    .unwrap_or_else(|| Reactive::of(|| strings::text(strings::NO_RESULTS)));
+let empty = props.empty_label;
 let selection = Selection::heard(props.selection, props.on_change);
 let several = matches!(selection, Selection::Many { .. });
 let line_height = match several {

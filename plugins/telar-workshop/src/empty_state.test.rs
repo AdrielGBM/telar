@@ -88,7 +88,9 @@ fn it_stands_in_the_middle_of_a_panel_with_room_and_at_the_top_of_one_without() 
 #[test]
 fn the_about_text_is_centered_under_the_title() {
     let about = drawn_at(800.0, "An arg is a value");
-    assert!(about.width <= ABOUT_MAX_WIDTH);
+    let measure =
+        telar_components::EmptyStateTokens::default().measure(telar::ControlSize::Regular);
+    assert!(about.width <= measure);
     let middle = about.x + about.width / 2.0;
     assert!((middle - 400.0).abs() < 1.0, "{about:?}");
 }
@@ -163,5 +165,31 @@ fn code_wider_than_the_panel_keeps_its_block_inside_it() {
     assert!(
         block.x >= 0.0 && block.x + block.width <= 240.0,
         "{block:?} in a panel 240 wide"
+    );
+}
+
+/// A reader hears what is missing as a status as the panel shows it, and reads what the panel is for in place after it.
+#[test]
+fn a_reader_hears_what_is_missing_as_a_status() {
+    let tree = in_panel(
+        EmptyState::new(crate::strings::NO_ACTIONS).about(crate::strings::NO_ACTIONS_HINT),
+        800.0,
+        600.0,
+    );
+    let read: Vec<(telar::Role, String)> = telar::inspect::snapshot(&tree.commands())
+        .into_iter()
+        .map(|node| (node.role, node.name))
+        .collect();
+    let status = read
+        .iter()
+        .position(|(role, name)| {
+            *role == telar::Role::Status
+                && name == &crate::strings::text(crate::strings::NO_ACTIONS)
+        })
+        .unwrap_or_else(|| panic!("no status says what is missing: {read:?}"));
+    let about = crate::strings::text(crate::strings::NO_ACTIONS_HINT);
+    assert!(
+        read[status + 1..].iter().any(|(_, name)| name == &about),
+        "what the panel is for is read after it: {read:?}"
     );
 }

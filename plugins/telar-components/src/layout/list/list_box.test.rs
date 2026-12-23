@@ -814,6 +814,7 @@ fn an_empty_list_says_so_until_its_rows_arrive() {
     assert_eq!(mounted.statuses(), ["Nothing to show"]);
 }
 
+/// An empty state handed to an empty list stands in place of its rows: its title said by the list's status in place of the label, what it describes read where it stands.
 #[test]
 fn an_empty_list_shows_what_its_empty_state_builds() {
     crate::test_support::fresh_layout_runtime();
@@ -822,14 +823,29 @@ fn an_empty_list_shows_what_its_empty_state_builds() {
             .label("Fonts")
             .empty_label("Unused")
             .empty(Children::one(|| {
-                let text = Text::declaring(|| "Add a font".to_string(), LayoutStyle::new(), |t| t)?;
-                Ok(box_item(text))
+                crate::empty_state(
+                    crate::EmptyStateProps::props()
+                        .title("No fonts yet")
+                        .description("Add a font to use it in any frame.")
+                        .build(),
+                )
             }))
             .build(),
     )
     .expect("a list with no rows builds");
     lay_out(built.layout_node(), 240.0, 200.0);
-    assert_eq!(statuses(&ComponentList::new(built)), ["Add a font"]);
+    let tree = ComponentList::new(built);
+    assert_eq!(statuses(&tree), ["No fonts yet"]);
+    let read: Vec<String> = telar::inspect::snapshot(&tree.commands())
+        .into_iter()
+        .map(|node| node.name)
+        .collect();
+    assert!(
+        read.iter()
+            .any(|name| name == "Add a font to use it in any frame."),
+        "{read:?}"
+    );
+    assert!(!read.iter().any(|name| name == "Unused"), "{read:?}");
 }
 
 #[test]
@@ -867,16 +883,12 @@ fn an_item_with_no_key_and_two_rows_sharing_one_are_refused_where_they_are_writt
     );
 }
 
-/// The words read inside a status.
+/// What the statuses say now: nothing from one that is silent.
 fn statuses(tree: &ComponentList) -> Vec<String> {
-    let nodes = telar::inspect::snapshot(&tree.commands());
-    nodes
-        .iter()
-        .filter(|node| {
-            node.parent
-                .is_some_and(|parent| nodes[parent].role == Role::Status)
-        })
-        .map(|node| node.name.clone())
+    telar::inspect::snapshot(&tree.commands())
+        .into_iter()
+        .filter(|node| node.role == Role::Status && !node.name.is_empty())
+        .map(|node| node.name)
         .collect()
 }
 

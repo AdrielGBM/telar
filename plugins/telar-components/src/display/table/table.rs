@@ -109,10 +109,10 @@ pub struct TableProps<K: RowKey> {
     /// What a reader calls the table: "Assets", "Version history".
     #[props(into)]
     pub label: Reactive<String>,
-    /// What the table says under its header while it has no rows and [`empty`](Self::empty) builds nothing, and a reader hears as a status. `None` (the default) uses the localized `telar_components.nothing_to_show` message.
+    /// The title of the [`empty_state`](crate::empty_state) the table draws under its header while it has no rows and [`empty`](Self::empty) builds nothing, which a reader hears as a status. `None` (the default) uses the localized `telar_components.nothing_to_show` message.
     #[props(some, into, default)]
     pub empty_label: Option<Reactive<String>>,
-    /// What the table shows under its header while it has no rows, in place of [`empty_label`](Self::empty_label); when it builds nothing, the label shows instead.
+    /// What the table shows under its header while it has no rows, in place of [`empty_label`](Self::empty_label): an [`empty_state`](crate::empty_state), whose title a reader hears as a status as the last row goes. When it builds nothing, the label shows instead.
     #[props(default)]
     pub empty: Children,
 }

@@ -651,6 +651,13 @@ interrupts a reader as a new alert would. Its `action` and its Close are control
 the region, so what is announced is the words alone; the Close is named by the localized `Close`, and the notice stays
 until the page takes it away in `on_close`.
 
+A `telar-components` `empty_state`, what stands where there is nothing yet, is read in place: its title as a
+heading of its `heading_level` where it is a whole page, and as words otherwise, then what it describes and the
+controls that fill it. One that appears in answer to something the person did, a filter that left nothing, sets
+`announced`: its title alone is a `status` from the moment it appears, so what is announced is the title and never
+its controls. A list, a tree or a table says the title of the one it shows in a status of its own that is there all
+along instead, and a search that finds nothing shows one announced, so the title is heard once either way.
+
 ## Where an item sits
 
 A list or a tree that builds only the rows on screen leaves a reader counting a screenful, so each row it builds
@@ -716,9 +723,11 @@ choose. A disabled row, a table's header and a branch of a tree that does not ch
 press or Enter opens or shuts such a branch instead. A row's `detail`, the quiet text at its end, is read as its
 description, after its name.
 
-A list, a tree or a table with no rows says so in a `status` beside the list box, the tree or the grid rather than
-inside it, which holds nothing but its rows: its `empty_label`, or the children it was given, else the localized
-"Nothing to show". The status is there all along, so a reader hears the message as the last row goes; the list and
+A list, a tree or a table with no rows shows a `telar-components` `empty_state` beside the list box, the tree or the
+grid rather than inside it, which holds nothing but its rows: the one handed to its `empty`, else one titled by its
+`empty_label`, else by the localized "Nothing to show". It says that title in a `status` of its own that is there all
+along, holding nothing but those words, so a reader hears it as the last row goes, and reads what the empty state
+describes and offers in place after it; the list and
 the tree keep a row's height, the table its header, so the control still has a box to hold focus in. With no row for the keyboard's cursor to rest
 on, a list or a tree wears the ring on its own box, and a table on its header, so the keyboard still shows where it is.
 A menu marks the row its cursor is on with the keyboard's ring as well as the pointer's wash while the keyboard shows

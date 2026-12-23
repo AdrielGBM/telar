@@ -196,6 +196,10 @@ impl AssetKind {
                         prop: "icon",
                     },
                     IdProp {
+                        tag: "empty_state",
+                        prop: "icon",
+                    },
+                    IdProp {
                         tag: "link",
                         prop: "icon",
                     },

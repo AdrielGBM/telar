@@ -65,7 +65,9 @@ element group
                 end
               end
             end
-            element status
+            element group
+              element status
+              end
               element group
               end
             end

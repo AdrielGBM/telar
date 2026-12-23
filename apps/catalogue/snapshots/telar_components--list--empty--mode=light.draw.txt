@@ -16,12 +16,20 @@ element group
                 end
               end
             end
-            element status
+            element group
+              element status
+              end
               element group
                 element group
                   element group
-                    matrix 1,0,0,1,296,310
-                      text 0,0 208x16.8 "No comments on this frame yet" size=14 family=sans-serif weight=400 color=#171a2eb3 lang=en
+                    element group
+                      element group
+                        element group
+                          matrix 1,0,0,1,294,310
+                            text 0,0 212x16.8 "No comments on this frame yet" size=14 family=sans-serif weight=600 color=#171a2eff align=center lang=en
+                          end
+                        end
+                      end
                     end
                   end
                 end

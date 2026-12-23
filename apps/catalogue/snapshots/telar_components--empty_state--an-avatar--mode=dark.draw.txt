@@ -1,0 +1,55 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#1c1f29ff
+  element group
+    element group
+      element group
+        element group
+          element group
+            element drawing
+              element group
+                clip 380,238 40x40 radius=20
+                  rect 380,238 40x40 fill=#00806cff radius=20
+                  element group
+                    element drawing
+                      matrix 1,0,0,1,380,238
+                        clip 0,0 40x40
+                          image 0,0 40x40 source=64x64
+                        end
+                      end
+                    end
+                  end
+                end
+              end
+            end
+          end
+          element group
+            element group
+              element group
+                matrix 1,0,0,1,289,286
+                  text 0,0 222x16.8 "Mira has not shared anything yet" size=14 family=sans-serif weight=600 color=#ebedf5ff align=center lang=en
+                end
+              end
+            end
+            element group
+              matrix 1,0,0,1,268,305
+                text 0,0 264x16.8 "Files she shares with you show up here." size=14 family=sans-serif weight=400 color=#99a1b8ff align=center lang=en
+              end
+            end
+          end
+          element group
+            element button
+              rect 330,330 140x32 fill=#00000000 border=2 border-color=#ebedf5ff radius=10
+              rect 332,332 136x28 border=1 border-color=#1c1f29ff radius=8
+              element group
+                matrix 1,0,0,1,342,330
+                  text 0,8 116x16.8 "Ask Mira to share" size=14 family=sans-serif weight=400 color=#7e9dffff align=center wrap=none lang=en
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end

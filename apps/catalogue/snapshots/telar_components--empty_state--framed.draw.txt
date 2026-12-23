@@ -1,0 +1,63 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#ffffffff
+  element group
+    element group
+      element group
+        element group
+          element group
+            rect 58,258 220x84 fill=#00000000 border=1 border-color=#dbdeedff radius=12
+            element group
+              element group
+                element group
+                  matrix 1,0,0,1,136,274
+                    text 0,0 64x16.8 "No styles" size=14 family=sans-serif weight=600 color=#171a2eff align=center lang=en
+                  end
+                end
+              end
+              element group
+                matrix 1,0,0,1,74,293
+                  text 0,0 188x33.6 "Save a fill as a style to reuse it." size=14 family=sans-serif weight=400 color=#616680ff align=center lang=en
+                end
+              end
+            end
+          end
+          element group
+            rect 290,258 220x84 fill=#f5f7fcff border=0 border-color=#dbdeedff radius=12
+            element group
+              element group
+                element group
+                  matrix 1,0,0,1,368,274
+                    text 0,0 64x16.8 "No styles" size=14 family=sans-serif weight=600 color=#171a2eff align=center lang=en
+                  end
+                end
+              end
+              element group
+                matrix 1,0,0,1,306,293
+                  text 0,0 188x33.6 "Save a fill as a style to reuse it." size=14 family=sans-serif weight=400 color=#616680ff align=center lang=en
+                end
+              end
+            end
+          end
+          element group
+            rect 522,258 220x84 fill=#f5f7fcff border=1 border-color=#dbdeedff radius=12
+            element group
+              element group
+                element group
+                  matrix 1,0,0,1,600,274
+                    text 0,0 64x16.8 "No styles" size=14 family=sans-serif weight=600 color=#171a2eff align=center lang=en
+                  end
+                end
+              end
+              element group
+                matrix 1,0,0,1,538,293
+                  text 0,0 188x33.6 "Save a fill as a style to reuse it." size=14 family=sans-serif weight=400 color=#616680ff align=center lang=en
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end
