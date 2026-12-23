@@ -3000,3 +3000,26 @@ fn a_status_saying_its_words_again_is_read_at_a_new_saying() {
     );
     assert_eq!(read().1, second, "a frame drawn again says nothing anew");
 }
+
+/// A control named by what it holds says its words and the named boxes among them in the order they are drawn, so a mark named after the words is said after them.
+#[test]
+fn a_control_says_a_named_box_drawn_after_its_words_after_them() {
+    reset_layout_runtime();
+    focus::clear();
+    let mark = named_box("(external link)", Vec::new());
+    let link = StyledContainer::new(
+        LayoutStyle::new().flex_column(),
+        |_r| RectStyle::default(),
+        vec![box_item(words("Color guidelines")), box_item(mark)],
+    )
+    .unwrap()
+    .stop(Role::Button)
+    .on_press(|| {});
+    let root = Container::new(LayoutStyle::new().flex_column(), vec![box_item(link)]).unwrap();
+
+    let nodes = snapshot_of(root);
+    assert_eq!(
+        names_of(&nodes, Role::Button),
+        ["Color guidelines (external link)"]
+    );
+}

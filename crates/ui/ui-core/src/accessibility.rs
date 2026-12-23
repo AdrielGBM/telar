@@ -227,6 +227,9 @@ pub fn surface_tree(commands: &[DrawCommand]) -> SurfaceTree {
                 .map(|(_, piece)| piece.clone()),
         )
         .filter(|piece| !piece.drawn_in.is_some_and(shut_out));
+    // A control named by what it holds says its words and its named boxes in the order they are drawn, as a document reads its element.
+    let mut pieces: Vec<Piece> = pieces.collect();
+    pieces.sort_by_key(|piece| piece.drawn_at);
 
     let bands = Bands::new(controls.iter().map(|(_, bounds)| *bounds));
     let mut drawn_values = vec![String::new(); controls.len()];
