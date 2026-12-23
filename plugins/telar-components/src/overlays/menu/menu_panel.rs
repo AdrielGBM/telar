@@ -139,7 +139,7 @@ struct Panel<K: RowKey> {
     led: Memo<bool>,
     /// The panel itself, once it is built: what a submenu it opens is placed against.
     host: RefCell<Option<Host>>,
-    /// Its rows, each a neighbour of the others: a row takes the cursor the moment the pointer reaches it, and no row takes over from a submenu while the pointer heads into it.
+    /// Its rows, each a neighbor of the others: a row takes the cursor the moment the pointer reaches it, and no row takes over from a submenu while the pointer heads into it.
     hover: Rc<HoverGroup>,
 }
 

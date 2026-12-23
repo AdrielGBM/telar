@@ -4,7 +4,7 @@ use std::time::Duration;
 
 use crate::layout::control_part::control_part::PartMember;
 use crate::shared;
-use crate::shared::hover::{HoverGroup, HoverIntent, HoverNeighbours, HoverTokens};
+use crate::shared::hover::{HoverGroup, HoverIntent, HoverNeighbors, HoverTokens};
 use crate::shared::sheet::{OnPanel, Presentation, Scrim, Sheet, standing};
 use telar::{
     AlignItems, AnchorAlign, Anchored, Border, BorderRadius, ControlSize, Movable, NodeId,
@@ -55,7 +55,7 @@ pub struct Props {
     /// What the card is called: what a reader hears the card by, usually whom or what the trigger names.
     #[props(into)]
     pub label: Reactive<String>,
-    /// How long the pointer, or the keyboard, rests on the trigger before the card shows, for a card that should come sooner or later than every other. `None` (the default) is the theme's [`HoverTokens::open_delay`]; the pointer coming from a neighbouring card's trigger shows it at once either way.
+    /// How long the pointer, or the keyboard, rests on the trigger before the card shows, for a card that should come sooner or later than every other. `None` (the default) is the theme's [`HoverTokens::open_delay`]; the pointer coming from a neighboring card's trigger shows it at once either way.
     #[props(some, default)]
     pub open_delay: Option<Duration>,
     /// Which side of the trigger the card takes, [`Side::Below`] by default; [`Side::Start`] and [`Side::End`] follow the way the surface reads. It still flips when that side has no room.
@@ -86,7 +86,7 @@ let panel: RwSignal<Option<NodeId>> = signal(None);
 let own_wait = props.open_delay;
 let wait = move |tokens: &HoverTokens| own_wait.unwrap_or_else(|| tokens.open_delay());
 let pointer = HoverIntent::new(
-    HoverGroup::on_surface(HoverNeighbours::Cards),
+    HoverGroup::on_surface(HoverNeighbors::Cards),
     wait,
     move || trigger.peek(),
     move || panel.peek(),

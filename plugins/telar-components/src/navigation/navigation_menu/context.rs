@@ -63,7 +63,7 @@ pub(crate) struct Bar {
     pub(crate) size: ControlSize,
     /// How long the pointer rests on an item before its panel opens, `None` for the theme's [`HoverTokens::panel_delay`](crate::HoverTokens::panel_delay).
     pub(crate) open_delay: Option<Duration>,
-    /// The items' hovers, neighbours of each other: one shows at a time, and the next opens at once while one shows.
+    /// The items' hovers, neighbors of each other: one shows at a time, and the next opens at once while one shows.
     pub(crate) hover: Rc<HoverGroup>,
     /// The items, walked with the arrows of the bar's orientation, each a stop in the tab order.
     pub(crate) items: RovingGroup<Entry>,

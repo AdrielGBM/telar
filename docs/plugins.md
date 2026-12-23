@@ -533,7 +533,7 @@ lingers and passes on as the catalog's do. It is made once as the component buil
 let trigger: RwSignal<Option<NodeId>> = signal(None);
 let panel: RwSignal<Option<NodeId>> = signal(None);
 let pointer = HoverIntent::new(
-    HoverGroup::on_surface(HoverNeighbours::Hints),
+    HoverGroup::on_surface(HoverNeighbors::Hints),
     HoverTokens::open_delay,
     move || trigger.peek(),
     move || panel.peek(),
@@ -556,18 +556,18 @@ pointer means the trigger and answers whether what it opens shows, the keyboard 
 added there, once; `near` says whether the pointer is over either or on its way from one to the other, for a
 component that follows something only while the pointer is close.
 
-The group says when its members wait. `HoverGroup::on_surface(HoverNeighbours::Hints)` is every hint on the surface,
+The group says when its members wait. `HoverGroup::on_surface(HoverNeighbors::Hints)` is every hint on the surface,
 the catalog's tooltips and a plugin's own alike: one shows at a time, the next opens at once while one shows or for
-`pass_on` after; `HoverNeighbours::Cards` is every `hover_card`'s trigger, a group of its own, so a hint read on the way never shows a card at once. `HoverGroup::neighbours()` is a new group of that kind for triggers of a plugin's own, kept on the
+`pass_on` after; `HoverNeighbors::Cards` is every `hover_card`'s trigger, a group of its own, so a hint read on the way never shows a card at once. `HoverGroup::neighbors()` is a new group of that kind for triggers of a plugin's own, kept on the
 surface with `telar::kept` under a key of the plugin's. `HoverGroup::inside_open()` is the rows of something already
 open, a menu's, each meant the moment the pointer reaches it, and `HoverGroup::alone()` a trigger with no
-neighbours, which waits every time. In every group, a member does not take over while the pointer, off another
+neighbors, which waits every time. In every group, a member does not take over while the pointer, off another
 member, heads into what that one opened, for as long as `close_delay` lets it: "heading into" is the pointer inside
 the shape spanned by the point it left the trigger from and what it opened. What opens only once a trigger has been
 meant for a while longer, as a menu's branch takes the cursor at once and opens its submenu `submenu_delay` later,
 reads `held_for(shown, HoverTokens::submenu_delay)`. What should stay a moment after the pointer leaves it and its
 trigger for anywhere else, as a `navigation_menu`'s panel does for a pointer that overshoots its edge, says so once
-with `lingers(HoverTokens::leave_delay)`: the pointer is still near for that long, unless a neighbour shows first.
+with `lingers(HoverTokens::leave_delay)`: the pointer is still near for that long, unless a neighbor shows first.
 
 ### Controls in a field or a field group
 

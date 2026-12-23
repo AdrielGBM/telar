@@ -89,7 +89,7 @@ enum Face {
 
 /// How much of the avatar's side its initials stand: two letters fit inside the disc with room round them.
 const INITIALS_SHARE: f32 = 0.4;
-/// How many hues the labels are spread over: few enough that neighbours stay apart, enough that a list of people rarely repeats one.
+/// How many hues the labels are spread over: few enough that neighbors stay apart, enough that a list of people rarely repeats one.
 const HUES: u32 = 12;
 
 /// The initials of `label`: the first letter of its first word and of its last, upper-cased, read from the first letter or digit of each word so "(Ada)" is "A".

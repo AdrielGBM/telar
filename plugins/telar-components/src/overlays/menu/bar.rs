@@ -47,7 +47,7 @@ impl MenubarContext {
         self.0.cursor.clone()
     }
 
-    /// The triggers' hovers, the neighbours of something already open: the pointer means each the moment it reaches it, unless it is on its way into the menu another opened.
+    /// The triggers' hovers, the neighbors of something already open: the pointer means each the moment it reaches it, unless it is on its way into the menu another opened.
     pub(crate) fn hover(&self) -> Rc<HoverGroup> {
         self.0.hover.clone()
     }

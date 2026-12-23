@@ -5,7 +5,7 @@ use std::time::Duration;
 
 use crate::layout::control_part::control_part::PartMember;
 use crate::shared;
-use crate::shared::hover::{HoverGroup, HoverIntent, HoverNeighbours, HoverTokens};
+use crate::shared::hover::{HoverGroup, HoverIntent, HoverNeighbors, HoverTokens};
 use telar::{
     AnchorAlign, Anchored, Axis, Color, ControlSize, DismissRegistration, KeySequence, NodeId, Side,
     focus, on_cleanup, use_theme_tokens,
@@ -74,7 +74,7 @@ pub struct Props {
     pub side: Side = Side::Below,
     /// Which part of that side's edge the bubble lines up with: the trigger's middle, by default, its start or its end, following the way the surface reads.
     pub align: AnchorAlign = AnchorAlign::Center,
-    /// How long the pointer rests on the trigger before the bubble shows, for a hint that should come sooner or later than every other. `None` (the default) is the theme's [`HoverTokens::open_delay`](crate::HoverTokens::open_delay); the keyboard, and the pointer coming from a neighbouring hint, show it at once either way.
+    /// How long the pointer rests on the trigger before the bubble shows, for a hint that should come sooner or later than every other. `None` (the default) is the theme's [`HoverTokens::open_delay`](crate::HoverTokens::open_delay); the keyboard, and the pointer coming from a neighboring hint, show it at once either way.
     #[props(some, default)]
     pub open_delay: Option<Duration>,
     /// How large the bubble is drawn: its padding, its text, its keycaps, the width it wraps at and its distance from the trigger, as [`ControlSize`] works them out. The trigger is the caller's, sized where it is written.
@@ -134,7 +134,7 @@ let trigger: RwSignal<Option<NodeId>> = signal(None);
 let bubble: RwSignal<Option<NodeId>> = signal(None);
 let own_wait = props.open_delay;
 let pointer = HoverIntent::new(
-    HoverGroup::on_surface(HoverNeighbours::Hints),
+    HoverGroup::on_surface(HoverNeighbors::Hints),
     move |tokens: &HoverTokens| own_wait.unwrap_or_else(|| tokens.open_delay()),
     move || trigger.peek(),
     move || bubble.peek(),

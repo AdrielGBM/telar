@@ -269,7 +269,7 @@ fn a_reader_does_not_hear_the_card_as_part_of_its_trigger() {
     );
 }
 
-/// The pointer resting on a neighbouring hint shows no card at once: a hint and a card are not neighbours, so the card waits its delay.
+/// The pointer resting on a neighboring hint shows no card at once: a hint and a card are not neighbors, so the card waits its delay.
 #[test]
 fn a_hint_shown_does_not_hand_the_pointer_to_a_card_at_once() {
     let mut mounted = Mounted::beside(WIDE, signal(false), Side::Below, true);

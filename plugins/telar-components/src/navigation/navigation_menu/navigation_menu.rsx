@@ -99,7 +99,7 @@ let menu = NavigationMenuContext(Rc::new(Bar {
     orientation,
     size,
     open_delay: props.open_delay,
-    hover: HoverGroup::neighbours(),
+    hover: HoverGroup::neighbors(),
     items: RovingGroup::each_a_stop(
         match orientation {
             Axis::Horizontal => RovingAxis::Horizontal,
