@@ -288,9 +288,14 @@ pub(crate) struct ViewReads {
 }
 
 impl ViewReads {
-    fn of(nodes: &[ViewNode], locals: &[String], theme: ThemeAccess) -> Self {
+    fn of(
+        nodes: &[ViewNode],
+        locals: &[String],
+        theme: ThemeAccess,
+        classes: &[StyleClass],
+    ) -> Self {
         let mut reads = Self::default();
-        for snippet in signals::subtree_snippets(nodes) {
+        for snippet in signals::subtree_snippets(nodes, classes) {
             let free = crate::rust::free_idents(&substitute_reads(&snippet, theme));
             for local in locals {
                 let named = match &free {
@@ -562,7 +567,7 @@ impl<'a> ViewGen<'a> {
     pub fn generate_root(&mut self, nodes: &[ViewNode]) -> String {
         let looks_written = look::written_out(nodes);
         let nodes = looks_written.as_deref().unwrap_or(nodes);
-        self.reads = ViewReads::of(nodes, &self.locals, self.theme_access);
+        self.reads = ViewReads::of(nodes, &self.locals, self.theme_access, self.classes);
         // Returned directly so the branch is the component root: an injected column would trap a `row align:stretch` at content height.
         if let [ViewNode::IfBlock(block)] = nodes {
             let src0 = block.line.saturating_sub(1);

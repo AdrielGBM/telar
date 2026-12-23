@@ -56,7 +56,7 @@ impl ViewGen<'_> {
         let _ = writeln!(body, "{inner_pad}Ok({children})");
         let _ = write!(body, "{pad}    }}");
 
-        let snippets = scoped_snippets(&el.children, &[]);
+        let snippets = scoped_snippets(&el.children, &[], self.classes);
         let build = self.owning_subtree(&snippets, body, &format!("{pad}        "));
 
         let _ = writeln!(code, "{pad}    Lazy::new(");

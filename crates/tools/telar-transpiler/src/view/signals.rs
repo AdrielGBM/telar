@@ -2,7 +2,7 @@
 
 use std::fmt::Write;
 
-use telar_parser::{Attr, ViewNode};
+use telar_parser::{Attr, StyleClass, ViewNode};
 
 use crate::lexer::contains_ident;
 use crate::theme_access::{ThemeAccess, TokensRead};
@@ -616,21 +616,30 @@ impl ScopedSnippet {
 /// Every raw source snippet a subtree contains, still carrying its `$` sigils — attribute values, text content, control-flow conditions and verbatim `let`s.
 ///
 /// Collected so a `move` closure wrapping that subtree ([`ViewGen::owning_subtree`]) takes what it reads without moving it out of the surrounding view, and so [`ViewReads`](super::ViewReads) can count who reads what. Every emitter that puts view markup inside a `move` closure needs this: a reactive `if`/`for` branch, a `lazy` block and a component's `Children` recipe alike.
-pub(super) fn subtree_snippets(nodes: &[ViewNode]) -> Vec<String> {
-    scoped_snippets(nodes, &[])
+pub(super) fn subtree_snippets(nodes: &[ViewNode], classes: &[StyleClass]) -> Vec<String> {
+    scoped_snippets(nodes, &[], classes)
         .into_iter()
         .map(|s| s.text)
         .collect()
 }
 
 /// The same walk, keeping what each snippet is read against. `bound` seeds the scope with the names the wrapping closure's parameters introduce — a `for`'s pattern, a `match` arm's — which sit inside it exactly as a view `let` does.
-pub(super) fn scoped_snippets(nodes: &[ViewNode], bound: &[String]) -> Vec<ScopedSnippet> {
+pub(super) fn scoped_snippets(
+    nodes: &[ViewNode],
+    bound: &[String],
+    classes: &[StyleClass],
+) -> Vec<ScopedSnippet> {
     let mut out = Vec::new();
-    collect_snippets(nodes, &mut bound.to_vec(), &mut out);
+    collect_snippets(nodes, &mut bound.to_vec(), &mut out, classes);
     out
 }
 
-fn collect_snippets(nodes: &[ViewNode], scope: &mut Vec<String>, out: &mut Vec<ScopedSnippet>) {
+fn collect_snippets(
+    nodes: &[ViewNode],
+    scope: &mut Vec<String>,
+    out: &mut Vec<ScopedSnippet>,
+    classes: &[StyleClass],
+) {
     for node in nodes {
         let depth = scope.len();
         match node {
@@ -656,6 +665,19 @@ fn collect_snippets(nodes: &[ViewNode], scope: &mut Vec<String>, out: &mut Vec<S
                         out.push(ScopedSnippet::new(attr.value.text().to_string(), scope));
                     }
                 }
+                // A class's properties are written into the element where it is built, so what they read is read there as an attribute is.
+                let from_classes: Vec<(&str, &str)> = el
+                    .classes
+                    .iter()
+                    .filter_map(|name| classes.iter().find(|class| class.name == *name))
+                    .flat_map(|class| &class.props)
+                    .filter(|prop| !el.attributes.iter().any(|attr| attr.key == prop.key))
+                    .filter(|prop| !prop.value.starts_with('"'))
+                    .map(|prop| (prop.key.as_str(), prop.value.as_str()))
+                    .collect();
+                for (_, value) in &from_classes {
+                    out.push(ScopedSnippet::new(value.to_string(), scope));
+                }
                 // Each state of a box is a paint closure of its own laid over the base paint, so the base paint has a reader more per state.
                 for _ in 0..box_states(el) {
                     for attr in el
@@ -665,6 +687,9 @@ fn collect_snippets(nodes: &[ViewNode], scope: &mut Vec<String>, out: &mut Vec<S
                     {
                         out.push(ScopedSnippet::new(attr.value.text().to_string(), scope));
                     }
+                    for (_, value) in from_classes.iter().filter(|(key, _)| is_paint_key(key)) {
+                        out.push(ScopedSnippet::new(value.to_string(), scope));
+                    }
                 }
                 // A placeholder's positional expression parses as a flag, whose key is the source a rebuilding closure around it has to clone in.
                 if el.tag == "children" {
@@ -672,16 +697,16 @@ fn collect_snippets(nodes: &[ViewNode], scope: &mut Vec<String>, out: &mut Vec<S
                         out.push(ScopedSnippet::new(operand.key.clone(), scope));
                     }
                 }
-                collect_snippets(&el.children, scope, out);
+                collect_snippets(&el.children, scope, out, classes);
             }
             ViewNode::IfBlock(block) => {
                 out.push(ScopedSnippet::new(block.condition.clone(), scope));
                 scope.extend(if_let_bindings(&block.condition));
-                collect_snippets(&block.then_branch, scope, out);
+                collect_snippets(&block.then_branch, scope, out, classes);
                 // The branches are separate blocks: a `let` in one is not in scope in the other.
                 scope.truncate(depth);
                 if let Some(else_branch) = &block.else_branch {
-                    collect_snippets(else_branch, scope, out);
+                    collect_snippets(else_branch, scope, out, classes);
                 }
             }
             ViewNode::ForBlock(block) => {
@@ -696,7 +721,7 @@ fn collect_snippets(nodes: &[ViewNode], scope: &mut Vec<String>, out: &mut Vec<S
                     out.push(ScopedSnippet::new(gap.clone(), scope));
                 }
                 scope.extend(pattern);
-                collect_snippets(&block.body, scope, out);
+                collect_snippets(&block.body, scope, out, classes);
             }
             ViewNode::MatchBlock(block) => {
                 out.push(ScopedSnippet::new(block.scrutinee.clone(), scope));
@@ -707,7 +732,7 @@ fn collect_snippets(nodes: &[ViewNode], scope: &mut Vec<String>, out: &mut Vec<S
                 }
                 for arm in &block.arms {
                     scope.extend(pattern_idents(&arm.pattern));
-                    collect_snippets(&arm.body, scope, out);
+                    collect_snippets(&arm.body, scope, out, classes);
                     scope.truncate(depth);
                 }
             }

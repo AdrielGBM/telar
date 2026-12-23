@@ -166,7 +166,7 @@ impl ViewGen<'_> {
         let _ = writeln!(built, "{ipad}Ok({sink})");
         self.indent -= 2;
         let _ = write!(built, "{pad}    }}");
-        let snippets = scoped_snippets(std::slice::from_ref(node), &[]);
+        let snippets = scoped_snippets(std::slice::from_ref(node), &[], self.classes);
         let build = self.owning_rerun(&snippets, built, &format!("{pad}    "));
         let (source, key) = self.region_source(source, |value| format!("vec![{value}]"), &pad);
         let _ = writeln!(code, "{pad}let {id}_build =\n{build};");
@@ -235,7 +235,7 @@ impl ViewGen<'_> {
             let _ = writeln!(built, "{ipad}Ok(())");
             g.indent -= 2;
             let _ = write!(built, "{pad}    }}");
-            let snippets = scoped_snippets(std::slice::from_ref(&node), &[]);
+            let snippets = scoped_snippets(std::slice::from_ref(&node), &[], self.classes);
             let body = g.owning_rerun(&snippets, built, &format!("{pad}    "));
             let (source, _) = g.region_source(source, str::to_string, &pad);
             let method = region.method();
@@ -390,7 +390,7 @@ impl ViewGen<'_> {
         let arm_snippets: Vec<ScopedSnippet> = block
             .arms
             .iter()
-            .flat_map(|arm| scoped_snippets(&arm.body, &pattern_idents(&arm.pattern)))
+            .flat_map(|arm| scoped_snippets(&arm.body, &pattern_idents(&arm.pattern), self.classes))
             .collect();
         let branches = self.owning_subtree(&arm_snippets, body, &format!("{pad}    "));
 
@@ -447,7 +447,7 @@ impl ViewGen<'_> {
         let arm_snippets: Vec<ScopedSnippet> = block
             .arms
             .iter()
-            .flat_map(|arm| scoped_snippets(&arm.body, &pattern_idents(&arm.pattern)))
+            .flat_map(|arm| scoped_snippets(&arm.body, &pattern_idents(&arm.pattern), self.classes))
             .collect();
         let arms = self.owning_subtree(&arm_snippets, body, &format!("{pad}    "));
         let code = format!(
@@ -627,7 +627,7 @@ impl ViewGen<'_> {
         self.indent += 2;
         let ipad = self.indent_str();
         let idents = pattern_idents(pattern);
-        let snippets = scoped_snippets(&block.body, &idents);
+        let snippets = scoped_snippets(&block.body, &idents, self.classes);
         let row_signals = match block.item() {
             LoopItem::Signal => idents.clone(),
             LoopItem::Value => Vec::new(),
@@ -654,7 +654,7 @@ impl ViewGen<'_> {
         );
         self.indent += 2;
         let idents = pattern_idents(block.pattern.trim());
-        let snippets = scoped_snippets(&block.body, &idents);
+        let snippets = scoped_snippets(&block.body, &idents, self.classes);
         let row_signals = match block.item() {
             LoopItem::Signal => idents.clone(),
             LoopItem::Value => Vec::new(),

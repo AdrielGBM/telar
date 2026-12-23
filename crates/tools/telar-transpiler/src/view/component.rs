@@ -206,7 +206,7 @@ impl ViewGen<'_> {
         };
         let closure =
             format!("{pad}    move |{parameter}| {{\n{body}{inner_pad}{returned}\n{pad}    }}");
-        let snippets = super::signals::scoped_snippets(nodes, &bound);
+        let snippets = super::signals::scoped_snippets(nodes, &bound, self.classes);
         self.owning_subtree(&snippets, closure, &format!("{pad}    "))
     }
 

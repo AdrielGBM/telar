@@ -1701,6 +1701,17 @@ fn a_reactive_if_clones_the_signals_its_branches_read() {
 }
 
 #[test]
+fn a_branch_clones_what_a_class_it_names_reads() {
+    let src = "[logic]\nlet start = true;\nlet corner = std::rc::Rc::new(|| 4.0f32);\n[style]\n@rounded\n    radius: (corner())\n[view]\nif start\n    col @rounded\nelse\n    row @rounded\n";
+    let code = transpile_source(src, "demo", None, None).unwrap().rust_code;
+    assert!(!code.contains("compile_error!"), "{code}");
+    assert!(
+        code.contains("let corner = ::core::clone::Clone::clone(&corner);"),
+        "the branch closure must clone what the class reads, not move it:\n{code}"
+    );
+}
+
+#[test]
 fn a_reactive_for_clones_the_signals_its_body_reads() {
     let src = "[logic]\nlet items = signal(vec![1i32, 2]);\nlet scale = signal(2i32);\n[view]\ncol\n    for n in $items\n        text \"{$scale}\"\n    text \"outside {$scale}\"\n";
     let code = transpile_source(src, "demo", None, None).unwrap().rust_code;
