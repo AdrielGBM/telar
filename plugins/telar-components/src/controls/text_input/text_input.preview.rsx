@@ -47,20 +47,20 @@ fn note_error(note: &str) -> Option<String> {
 [previews "Controls/Text input" layout:centered]
 A line or a few typed in place. A reader hears its label as its name and what it holds as its value; inside a `field`, the field's description and errors describe it.
 
-[preview "Default" args(value:String::new()) matrix:(mode size)]
-text_input label:"Name" placeholder:"Type here" value:value size:regular tone:accent label_placement:LabelPlacement::Above multiline:false counter:false disabled:false width:300 on_submit:(|| {})
+[preview "Default" args(value:String::new()) matrix:[(mode size) (mode dir)]]
+text_input label:"Text input" placeholder:"Type here" value:value size:regular tone:accent label_placement:LabelPlacement::Above multiline:false counter:false disabled:false width:300 on_submit:(|| {})
 
 [play]
-let name = by_role(Role::TextInput).named("Name");
+let input = by_role(Role::TextInput).named("Text input");
 canvas.expect_text("Type here")?;
-canvas.type_text(name.clone(), "Ada")?;
+canvas.type_text(input.clone(), "Ada")?;
 canvas.expect_text("Ada")?;
 canvas.expect_no_text("Type here")?;
 canvas.press(Key::Named(NamedKey::Enter))?;
 canvas.expect_action("on_submit", 1)?;
 canvas.press(Key::Named(NamedKey::Backspace))?;
 canvas.expect_text("Ad")?;
-canvas.click_outside(name)?;
+canvas.click_outside(input)?;
 
 [preview "Disabled" matrix:themes]
 text_input label:"Name" value:(signal(String::from("Logo"))) disabled:true width:300

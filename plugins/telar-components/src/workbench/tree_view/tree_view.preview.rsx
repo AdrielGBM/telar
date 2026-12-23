@@ -5,7 +5,7 @@ use std::rc::Rc;
 use crate::previews::sample::expect_names;
 use crate::shared::{PictureProps, picture};
 use telar::preview::{Play, PlayResult, Query, by_role};
-use telar::{ConsumedKeys, ControlSize, DragSession, Key, NamedKey, Role, Toggle};
+use telar::{ConsumedKeys, DragSession, Key, NamedKey, Role, Toggle, current_direction};
 
 /// The layers of the file open in the editor, a frame's groups holding what is drawn in them.
 fn layers() -> Vec<TreeNode<&'static str>> {
@@ -211,15 +211,20 @@ fn drag_row(canvas: &mut Play, from: Query, to: Query, down: f32) -> PlayResult 
 [previews "Workbench/Tree view" layout:centered props:(TreeViewProps<&'static str>)]
 A hierarchy of rows given as data, walked from the keyboard and opened and shut a branch at a time, with only the rows on screen built. A row draws its indent, a faint guide under each open branch above it, a chevron on a branch, a checkbox while the tree is handed a checked set, then its label and its detail, or what a `row` template builds of its node. It chooses one row or, bound to a selection of many, several, with Ctrl or Command, Shift and Shift with the arrows, and Enter or a double press activates the row. A branch can fetch its children the first time it opens, a spinner standing in its chevron meanwhile. A reader hears each row by its label, told its detail as a description, selected, open and checked or not. With no nodes, the tree says so.
 
-[preview "Default" values(size:ControlSize::Regular) tags:[stateful] matrix:(mode size)]
-tree_view items:(layers()) selection:(signal(Some("logo"))) expanded:(open(&["frame-1", "header"])) label:"Layers" size:size select_branches:true wrap:false on_activate:(|_| {}) on_change:(|_| {}) on_expand:(|_| {}) width:260 height:300
+[preview "Default" tags:[stateful] matrix:[(mode size) (mode dir)]]
+tree_view items:(layers()) selection:(signal(Some("logo"))) expanded:(open(&["frame-1", "header"])) label:"Tree view" size:regular select_branches:true wrap:false on_activate:(|_| {}) on_change:(|_| {}) on_expand:(|_| {}) width:260 height:300
 
 [play]
 let logo = by_role(Role::TreeItem).named("Logo");
 let title = by_role(Role::TreeItem).named("Title");
 let frame_2 = by_role(Role::TreeItem).named("Frame 2");
 let background = by_role(Role::TreeItem).named("Background");
-canvas.expect(by_role(Role::Tree).named("Layers"))?;
+let (expand, collapse) = if canvas.canvas().with_entered(current_direction).is_rtl() {
+    (NamedKey::ArrowLeft, NamedKey::ArrowRight)
+} else {
+    (NamedKey::ArrowRight, NamedKey::ArrowLeft)
+};
+canvas.expect(by_role(Role::Tree).named("Tree view"))?;
 canvas.expect_toggled(logo.clone(), true)?;
 canvas.expect_described(logo.clone(), "Locked")?;
 canvas.expect_expanded(by_role(Role::TreeItem).named("Header"), true)?;
@@ -233,11 +238,11 @@ canvas.expect_action("on_activate", 1)?;
 canvas.expect_action("on_change", 1)?;
 canvas.press(Key::Named(NamedKey::ArrowDown))?;
 canvas.expect_cursor(frame_2.clone())?;
-canvas.press(Key::Named(NamedKey::ArrowRight))?;
+canvas.press(Key::Named(expand))?;
 canvas.expect_expanded(frame_2.clone(), true)?;
 canvas.expect_action("on_expand", 1)?;
 canvas.expect(by_role(Role::TreeItem).named("Card"))?;
-canvas.press(Key::Named(NamedKey::ArrowLeft))?;
+canvas.press(Key::Named(collapse))?;
 canvas.expect_expanded(frame_2, false)?;
 canvas.expect_action("on_expand", 2)?;
 canvas.expect_absent(by_role(Role::TreeItem).named("Card"))?;

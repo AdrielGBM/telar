@@ -8,7 +8,7 @@ element group
           element group
             element group
               matrix 1,0,0,1,269,278
-                text 0,1 49.38x12.5 "Departure" size=10.41 family=sans-serif weight=400 color=#99a1b8ff lang=en
+                text 0,1 51.98x12.5 "Time input" size=10.41 family=sans-serif weight=400 color=#99a1b8ff lang=en
               end
             end
           end

@@ -16,7 +16,7 @@ fn some_but_not_all(layers: &[bool; 3]) -> bool {
 [previews "Controls/Checkbox" layout:centered]
 A checkbox turns one choice on or off among others confirmed together; use a `switch` for a setting that applies at once.
 
-[preview "Default" args(selected:false) matrix:[(mode size) (mode tone)]]
+[preview "Default" args(selected:false) matrix:[(mode size) (mode tone) (mode dir)]]
 checkbox label:"Checkbox" selected:selected tone:accent size:regular label_hidden:false indeterminate:false disabled:false on_toggle:(|_| {})
 
 [play]

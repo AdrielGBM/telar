@@ -8,7 +8,7 @@ element group
           element group
             element group
               matrix 1,0,0,1,16,16
-                text 0,2 49x14.28 "Contract" size=11.9 family=sans-serif weight=400 color=#99a1b8ff lang=en
+                text 0,2 51.2x14.28 "File input" size=11.9 family=sans-serif weight=400 color=#99a1b8ff lang=en
               end
             end
           end

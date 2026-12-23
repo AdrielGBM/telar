@@ -8,37 +8,37 @@ const FORMAT_ERROR: &str = "Choose a format to export";
 [previews "Controls/Select" layout:centered props:(SelectProps<&'static str>)]
 A field that opens a list of choices and keeps the one picked. Its choices are `option`s, each named by the `value:` it stands for, in `group`s under a heading where they belong together and with `separator`s between them; an `if` around one leaves it out. A reader hears its label as its name and the choice it holds as its value; the keyboard opens the list and walks it while focus stays on the field.
 
-[preview "Default" args(value:Some("png")) matrix:(mode size)]
-select label:"Format" value:value size:regular label_placement:LabelPlacement::Above disabled:false loading:false on_change:(|_| {})
+[preview "Default" args(value:Some("png")) matrix:[(mode size) (mode dir)]]
+select label:"Select" value:value size:regular label_placement:LabelPlacement::Above disabled:false loading:false on_change:(|_| {})
     option value:"png" label:"PNG"
     option value:"jpg" label:"JPG"
     option value:"svg" label:"SVG"
     option value:"pdf" label:"PDF"
 
 [play]
-let format = by_role(Role::ComboBox).named("Format");
-canvas.expect_value(format.clone(), "PNG")?;
-canvas.expect_expanded(format.clone(), false)?;
-canvas.click(format.clone())?;
-canvas.expect_expanded(format.clone(), true)?;
+let select = by_role(Role::ComboBox).named("Select");
+canvas.expect_value(select.clone(), "PNG")?;
+canvas.expect_expanded(select.clone(), false)?;
+canvas.click(select.clone())?;
+canvas.expect_expanded(select.clone(), true)?;
 canvas.expect_toggled(by_role(Role::Option).named("PNG"), true)?;
 canvas.click(by_role(Role::Option).named("SVG"))?;
-canvas.expect_expanded(format.clone(), false)?;
-canvas.expect_value(format.clone(), "SVG")?;
+canvas.expect_expanded(select.clone(), false)?;
+canvas.expect_value(select.clone(), "SVG")?;
 canvas.expect_action("on_change", 1)?;
-canvas.expect_focused(format.clone())?;
+canvas.expect_focused(select.clone())?;
 canvas.press(Key::Char('j'))?;
-canvas.expect_expanded(format.clone(), true)?;
+canvas.expect_expanded(select.clone(), true)?;
 canvas.press(Key::Named(NamedKey::Enter))?;
-canvas.expect_value(format.clone(), "JPG")?;
+canvas.expect_value(select.clone(), "JPG")?;
 canvas.press(Key::Named(NamedKey::End))?;
 canvas.press(Key::Named(NamedKey::ArrowUp))?;
 canvas.press(Key::Named(NamedKey::Escape))?;
-canvas.expect_value(format.clone(), "JPG")?;
+canvas.expect_value(select.clone(), "JPG")?;
 canvas.press(Key::Named(NamedKey::Home))?;
 canvas.press(Key::Named(NamedKey::Enter))?;
-canvas.expect_value(format.clone(), "PNG")?;
-canvas.click_outside(format)?;
+canvas.expect_value(select.clone(), "PNG")?;
+canvas.click_outside(select)?;
 
 [preview "Disabled" matrix:themes]
 select label:"Format" value:(signal(Some("pdf"))) disabled:true

@@ -1,12 +1,12 @@
 [logic]
+use telar::Role;
 use telar::preview::by_role;
-use telar::{ControlSize, Role};
 
 [previews "Chrome/Window controls" layout:centered]
 The minimize, maximize and close buttons of a title bar an application draws itself, as one group named for the window: ghost buttons in the ink of the bar, each drawn as its mark and named in its tooltip. Maximize is named Restore and draws two squares while the window is maximized; close runs `on_close`, which closes the window unless the caller says otherwise.
 
-[preview "Default" values(size:ControlSize::Regular) matrix:(mode size)]
-window_controls size:size on_close:(|| {})
+[preview "Default" matrix:[(mode size) (mode dir)]]
+window_controls size:regular on_close:(|| {})
 
 [play]
 canvas.expect(by_role(Role::Button).named("Minimize"))?;

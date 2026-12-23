@@ -8,38 +8,38 @@ const WIDTH_NOTE: &str = "In pixels, from 1 to 4096.";
 [previews "Controls/Number input" layout:centered]
 A number typed in place, stepped from the keyboard, by its buttons or by dragging it. A reader hears one spin button, and finds its buttons by name without stopping at them on Tab.
 
-[preview "Default" args(value:1.0f32) matrix:(mode size)]
-number_input label:"Quantity" range:(0.0..=99.0) value:value unit:"" size:regular tone:accent buttons:NumberButtons::Sides label_placement:LabelPlacement::Above disabled:false on_change:(|_| {})
+[preview "Default" args(value:1.0f32) matrix:[(mode size) (mode dir)]]
+number_input label:"Number input" range:(0.0..=99.0) value:value unit:"" size:regular tone:accent buttons:NumberButtons::Sides label_placement:LabelPlacement::Above disabled:false on_change:(|_| {})
 
 [play]
-let quantity = by_role(Role::SpinButton).named("Quantity");
-canvas.expect_value(quantity.clone(), 1.0)?;
+let input = by_role(Role::SpinButton).named("Number input");
+canvas.expect_value(input.clone(), 1.0)?;
 canvas.click(by_role(Role::Button).named("Increase"))?;
-canvas.expect_value(quantity.clone(), 2.0)?;
+canvas.expect_value(input.clone(), 2.0)?;
 canvas.expect_action("on_change", 1)?;
 canvas.click(by_role(Role::Button).named("Decrease"))?;
-canvas.expect_value(quantity.clone(), 1.0)?;
+canvas.expect_value(input.clone(), 1.0)?;
 canvas.expect_action("on_change", 2)?;
-canvas.click(quantity.clone())?;
-canvas.expect_focused(quantity.clone())?;
+canvas.click(input.clone())?;
+canvas.expect_focused(input.clone())?;
 canvas.press(Key::Char('1'))?;
 canvas.press(Key::Char('2'))?;
 canvas.press(Key::Named(NamedKey::Enter))?;
-canvas.expect_value(quantity.clone(), 12.0)?;
+canvas.expect_value(input.clone(), 12.0)?;
 canvas.press(Key::Named(NamedKey::ArrowUp))?;
-canvas.expect_value(quantity.clone(), 13.0)?;
+canvas.expect_value(input.clone(), 13.0)?;
 canvas.press(Key::Named(NamedKey::PageUp))?;
-canvas.expect_value(quantity.clone(), 23.0)?;
+canvas.expect_value(input.clone(), 23.0)?;
 canvas.press(Key::Named(NamedKey::Home))?;
-canvas.expect_value(quantity.clone(), 0.0)?;
-canvas.click_outside(quantity.clone())?;
-canvas.drag(quantity.clone(), 40.0, 0.0)?;
-canvas.expect_value(quantity.clone(), 10.0)?;
-canvas.drag(quantity.clone(), 0.0, -20.0)?;
-canvas.expect_value(quantity.clone(), 15.0)?;
-canvas.click(quantity.clone())?;
+canvas.expect_value(input.clone(), 0.0)?;
+canvas.click_outside(input.clone())?;
+canvas.drag(input.clone(), 40.0, 0.0)?;
+canvas.expect_value(input.clone(), 10.0)?;
+canvas.drag(input.clone(), 0.0, -20.0)?;
+canvas.expect_value(input.clone(), 15.0)?;
+canvas.click(input.clone())?;
 canvas.press(Key::Named(NamedKey::End))?;
-canvas.expect_value(quantity.clone(), 99.0)?;
+canvas.expect_value(input.clone(), 99.0)?;
 
 [preview "Disabled" matrix:themes]
 number_input label:"Quantity" value:(signal(12.0)) disabled:true

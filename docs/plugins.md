@@ -688,11 +688,12 @@ use telar::i18n::{Catalog, Entry, Message, locale_tag, translate_with_override};
 const NAMESPACE: &str = "telar_components";
 
 static CATALOG: Catalog = Catalog {
-    locales: &[locale_tag!("en"), locale_tag!("es")],
+    locales: &[locale_tag!("ar"), locale_tag!("en"), locale_tag!("es")],
     default_locale: locale_tag!("en"),
     entries: &[Entry {
         key: "close",
         messages: &[
+            (locale_tag!("ar"), Message::Plain("إغلاق")),
             (locale_tag!("en"), Message::Plain("Close")),
             (locale_tag!("es"), Message::Plain("Cerrar")),
         ],

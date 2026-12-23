@@ -5,7 +5,7 @@ use telar::{Color, ControlSize, Key, NamedKey, Role};
 
 [previews "Display/Tag" layout:centered]
 
-[preview "Default" matrix:[(mode size) (mode variant tone)]]
+[preview "Default" matrix:[(mode size) (mode variant tone) (mode dir)]]
 tag label:"Tag" tone:accent variant:solid size:regular disabled:false
 
 [preview "Statuses" values(variant:Variant::Solid) matrix:themes]

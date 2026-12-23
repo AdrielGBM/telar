@@ -7,16 +7,16 @@ const DIGEST_ERROR: &str = "Turn on the daily digest to stay on the team channel
 [previews "Controls/Switch" layout:centered]
 A switch turns a setting on or off, applying at once; use a `checkbox` for a choice confirmed with others. The track and its words are one control: a press on its label or its description flips it too.
 
-[preview "Default" args(selected:true) matrix:[(mode size) (mode tone)]]
-switch label:"Notifications" selected:selected tone:accent size:regular label_hidden:false disabled:false on_toggle:(|_| {})
+[preview "Default" args(selected:true) matrix:[(mode size) (mode tone) (mode dir)]]
+switch label:"Switch" selected:selected tone:accent size:regular label_hidden:false disabled:false on_toggle:(|_| {})
 
 [play]
-let notifications = by_role(Role::Switch).named("Notifications");
-canvas.expect_toggled(notifications.clone(), true)?;
-canvas.click(notifications.clone())?;
-canvas.expect_toggled(notifications.clone(), false)?;
+let switch = by_role(Role::Switch).named("Switch");
+canvas.expect_toggled(switch.clone(), true)?;
+canvas.click(switch.clone())?;
+canvas.expect_toggled(switch.clone(), false)?;
 canvas.expect_action("on_toggle", 1)?;
-canvas.click_outside(notifications)?;
+canvas.click_outside(switch)?;
 
 [preview "Disabled" matrix:themes]
 switch label:"Notifications" selected:(signal(true)) disabled:true on_toggle:(|_| {})

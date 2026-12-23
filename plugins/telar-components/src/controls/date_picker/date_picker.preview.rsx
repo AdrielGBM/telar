@@ -27,8 +27,8 @@ fn presets() -> Vec<DatePreset> {
 [previews "Controls/Date picker" layout:centered]
 The days of a month laid out in weeks, counted, named and laid out the way the active locale does, picked a day at a time or as a range. The arrows walk the days, Page Up and Page Down turn the months, with Shift the years, and a press, Enter or Space picks a day.
 
-[preview "Default" args(picked:Some(day(3, 15))) values(size:ControlSize::Regular) tags:[stateful] matrix:[(mode size) (mode dir)]]
-date_picker label:"Delivery date" value:picked size:size on_change:(|_| {})
+[preview "Default" args(picked:Some(day(3, 15))) tags:[stateful] matrix:[(mode size) (mode dir)]]
+date_picker label:"Date picker" value:picked size:regular on_change:(|_| {})
 
 [play]
 let friday = by_role(Role::GridCell).named("Friday, March 15, 2024");

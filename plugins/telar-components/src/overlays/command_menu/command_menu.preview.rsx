@@ -20,9 +20,9 @@ enum Command {
 [previews "Overlays/Command menu" layout:centered]
 A menu searched by typing, in a dialog near the top of the window, opened from the control in its trigger slot or from its control. Its rows are a menu's rows. The keyboard goes into its search field and stays there: typing narrows the rows to the ones that match, the arrows walk them, Enter closes the command menu and runs the row the cursor is on, and Escape or a press on the scrim closes it without running anything, giving the keyboard back to where it was. What was typed is cleared each time it opens.
 
-[preview "Default" values(open:signal(false), size:ControlSize::Regular, grid:signal(false)) tags:[stateful] matrix:themes]
+[preview "Default" values(open:signal(false), size:ControlSize::Regular, grid:signal(false)) tags:[stateful] matrix:(mode dir)]
 command_menu label:"Command menu" control:open size:size on_activate:(|_| {}) on_open:(|| {}) on_close:(|| {})
-    button slot:"trigger" label:"Search commands…" size:size
+    button slot:"trigger" label:"Command menu" size:size
     group label:"Edit"
         item key:Command::Duplicate label:"Duplicate" shortcut:"Mod+D"
             picture slot:"leading" icon:"lucide:copy"
@@ -48,7 +48,7 @@ command_menu label:"Command menu" control:open size:size on_activate:(|_| {}) on
             picture slot:"leading" icon:"lucide:printer"
 
 [play]
-let opener = by_role(Role::Button).named("Search commands…");
+let opener = by_role(Role::Button).named("Command menu");
 let menu = by_role(Role::Dialog).named("Command menu");
 let field = by_role(Role::TextInput);
 let duplicate = by_role(Role::MenuItem).containing("Duplicate");

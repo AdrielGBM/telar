@@ -43,25 +43,25 @@ enum Layer {
 [previews "Overlays/Menu" layout:centered]
 A menu of rows dropped under the control in its `trigger` slot, a button, a tag or the rows of a list: a press, Enter, Space or the downward arrow opens it, committing a row runs it, tells `on_activate` its key and closes the menu, and the keyboard goes back to the control. Its rows are `item`s, `separator`s, `group`s and `submenu`s, declared rather than built: a row needs no key except under an `if` or a `match`, where its place can change and its `key:` names it, and a loop over any value can take a `key` naming the rows it writes. A key is what `on_activate` is told, a value of the type its closure takes, such as an enum of the menu's commands, so a misspelled command does not compile, and a menu without one keys no row. A row is left out by an `if` around it rather than hidden with `shown:`, and the menu builds only the rows it shows, so a loop in it is never `virtual`.
 
-[preview "Default" matrix:themes]
+[preview "Default" matrix:(mode dir)]
 menu on_activate:(|_| {}) size:regular
-    button slot:"trigger" label:"File" variant:ghost
+    button slot:"trigger" label:"Menu" variant:ghost
     item key:FileCommand::New label:"New file" shortcut:"Mod+N"
     item key:FileCommand::Open label:"Open…" shortcut:"Mod+O"
     separator
     item key:FileCommand::Close label:"Close" disabled
 
 [play]
-let file = by_role(Role::Button).named("File");
-canvas.expect_expanded(file.clone(), false)?;
-canvas.click(file.clone())?;
-canvas.expect_expanded(file.clone(), true)?;
+let menu = by_role(Role::Button).named("Menu");
+canvas.expect_expanded(menu.clone(), false)?;
+canvas.click(menu.clone())?;
+canvas.expect_expanded(menu.clone(), true)?;
 canvas.expect(by_role(Role::MenuItem).containing("New file"))?;
 canvas.click(by_role(Role::MenuItem).containing("Open"))?;
 canvas.expect_absent(by_role(Role::MenuItem))?;
-canvas.expect_expanded(file.clone(), false)?;
+canvas.expect_expanded(menu.clone(), false)?;
 canvas.expect_action("on_activate", 1)?;
-canvas.click(file)?;
+canvas.click(menu)?;
 canvas.expect(by_role(Role::MenuItem).containing("New file"))?;
 
 [preview "Drawn as an icon" matrix:themes]

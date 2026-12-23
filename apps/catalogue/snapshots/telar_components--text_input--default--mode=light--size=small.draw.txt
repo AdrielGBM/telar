@@ -8,7 +8,7 @@ element group
           element group
             element group
               matrix 1,0,0,1,250,278
-                text 0,1 29x12.5 "Name" size=10.41 family=sans-serif weight=400 color=#616680ff lang=en
+                text 0,1 49x12.5 "Text input" size=10.41 family=sans-serif weight=400 color=#616680ff lang=en
               end
             end
           end

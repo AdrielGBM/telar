@@ -13,10 +13,10 @@ enum Edit {
 [previews "Overlays/Context menu" layout:padded]
 A menu of rows about what its `target` holds, opened where it was asked for: where it was pressed for a secondary press or a long press on the target, or under the control the keyboard is on for the context-menu key or Shift+F10, its cursor then on its first row. Committing a row, Escape or a press away closes it, and the keyboard goes back to what held it.
 
-[preview "Default" matrix:themes]
+[preview "Default" matrix:(mode dir)]
 context_menu on_activate:(|_| {})
     col slot:"target" width:280 height:120 pad:16 gap:8 fill:$theme.surface_alt radius:8
-        text "Frame 1"
+        text "Context menu"
         button label:"Logo" variant:ghost
     item key:Edit::Cut label:"Cut" shortcut:"Mod+X"
     item key:Edit::Copy label:"Copy" shortcut:"Mod+C"
@@ -27,14 +27,14 @@ context_menu on_activate:(|_| {})
         item label:"Email"
 
 [play]
-let frame = by_text("Frame 1");
-canvas.secondary_click(frame.clone())?;
+let target = by_text("Context menu");
+canvas.secondary_click(target.clone())?;
 canvas.expect(by_role(Role::MenuItem).containing("Cut"))?;
 canvas.expect_expanded(by_role(Role::MenuItem).containing("Share"), false)?;
 canvas.click(by_role(Role::MenuItem).containing("Copy"))?;
 canvas.expect_action("on_activate", 1)?;
 canvas.expect_absent(by_role(Role::MenuItem))?;
-canvas.long_press(frame)?;
+canvas.long_press(target)?;
 canvas.expect(by_role(Role::MenuItem).containing("Cut"))?;
 canvas.expect_accessible()?;
 

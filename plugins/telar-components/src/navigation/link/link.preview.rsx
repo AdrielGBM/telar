@@ -6,7 +6,7 @@ use telar::{ControlSize, Link, Location, Role, external};
 [previews "Navigation/Link" layout:centered]
 A link goes somewhere: a page of the application, a place on this one, or an address outside it. Use a `button` for what acts here instead.
 
-[preview "Default" matrix:(mode tone)]
+[preview "Default" matrix:[(mode tone) (mode dir)]]
 link label:"Link" to:(Location::root().segment("guide")) current:false tone:accent
 
 [play]

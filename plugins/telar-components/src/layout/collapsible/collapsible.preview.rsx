@@ -8,24 +8,24 @@ const GRID: &str =
 [previews "Layout/Collapsible" layout:centered]
 A control that shows and hides what it holds, under it and in the flow, pushing what follows. The control is the caller's, put in its `trigger` slot: a `button`, which a press, Enter or Space opens and shuts it with, and which a reader hears expanded or collapsed and pointing at what it shows. The collapsible draws nothing of its own, no frame: the button in its trigger draws the shared disclosure chevron after its label, down while it is shut and up while it is open, as every control there does. What it holds is built once and keeps its state while it is shut. While it is `disabled` its trigger takes no press and Tab passes over it, and what it holds stays shown or hidden as it was. Nested in each other, as in “A small tree”, collapsibles are still buttons over what they show and nothing more: a reader meets no tree, the arrows do not walk them and nothing in them is selected. `tree_view` is the tree a reader navigates.
 
-[preview "Default" args(open:false) tags:[stateful] matrix:themes]
+[preview "Default" args(open:false) tags:[stateful] matrix:(mode dir)]
 collapsible open:open width:280
-    button slot:"trigger" label:"Layout grid" variant:ghost tone:ink self:start
+    button slot:"trigger" label:"Collapsible" variant:ghost tone:ink self:start
     col pad_top:8
         text "{GRID}"
 
 [play]
-let grid = by_role(Role::Button).named("Layout grid");
-canvas.expect_expanded(grid.clone(), false)?;
+let collapsible = by_role(Role::Button).named("Collapsible");
+canvas.expect_expanded(collapsible.clone(), false)?;
 canvas.expect_no_text(GRID)?;
-canvas.click(grid.clone())?;
-canvas.expect_expanded(grid.clone(), true)?;
+canvas.click(collapsible.clone())?;
+canvas.expect_expanded(collapsible.clone(), true)?;
 canvas.expect_text(GRID)?;
 canvas.press(Key::Named(NamedKey::Enter))?;
-canvas.expect_expanded(grid.clone(), false)?;
+canvas.expect_expanded(collapsible.clone(), false)?;
 canvas.expect_no_text(GRID)?;
 canvas.press(Key::Named(NamedKey::Space))?;
-canvas.expect_expanded(grid, true)?;
+canvas.expect_expanded(collapsible, true)?;
 canvas.expect_text(GRID)?;
 canvas.expect_accessible()?;
 

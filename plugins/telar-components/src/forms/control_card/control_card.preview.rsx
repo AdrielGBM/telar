@@ -5,7 +5,7 @@ use telar::preview::by_role;
 [previews "Forms/Control card" layout:centered]
 A card that is the frame of the radio, checkbox or switch it holds, for a choice that needs more than its name: the control's label is its title and the card's description stands under it. A press anywhere on the card is a press on the control, and the card draws its focus ring and, while it is chosen, its frame in the control's tone.
 
-[preview "Default" args(description:Some(String::from("Control card"))) matrix:themes]
+[preview "Default" args(description:Some(String::from("Control card"))) matrix:(mode dir)]
 control_card description:description width:320
     checkbox label:"Checkbox" selected:(signal(true))
 

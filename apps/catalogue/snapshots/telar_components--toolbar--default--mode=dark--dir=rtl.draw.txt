@@ -1,0 +1,121 @@
+frame 800x600 dir=rtl lang=en
+element group
+  rect 0,0 800x600 fill=#1c1f29ff
+  element group
+    element group
+      element group
+        element toolbar
+          element group
+            element group
+              element group
+                element button
+                  rect 442,284 32x32 fill=#ffffff0d border=1.5 border-color=#00000000 radius=10
+                  element group
+                    element drawing
+                      matrix 1,0,0,1,450,292
+                        path M2,8 C2,11.31 4.69,14 8,14 C11.31,14 14,11.31 14,8 C14,4.69 11.31,2 8,2 C6.32,2.01 4.71,2.66 3.51,3.83 L2,5.33 stroke=1.33 stroke-color=#ebedf5ff cap=round join=round
+                        path M2,2 L2,5.33 L5.33,5.33 stroke=1.33 stroke-color=#ebedf5ff cap=round join=round
+                      end
+                    end
+                  end
+                end
+              end
+            end
+            element group
+              element group
+                element button
+                  element group
+                    element drawing
+                      matrix 1,0,0,1,416,292
+                        path M14,8 C14,11.31 11.31,14 8,14 C4.69,14 2,11.31 2,8 C2,4.69 4.69,2 8,2 C9.68,2 11.29,2.67 12.49,3.83 L14,5.33 stroke=1.33 stroke-color=#99a1b8ff cap=round join=round
+                        path M14,2 L14,5.33 L10.67,5.33 stroke=1.33 stroke-color=#99a1b8ff cap=round join=round
+                      end
+                    end
+                  end
+                end
+              end
+            end
+            element separator
+              rect 403,284 1x32 fill=#3d4252ff
+            end
+            element group
+              element group
+                element button
+                  element group
+                    element drawing
+                      matrix 1,0,0,1,375,292
+                        path M3.33,2 L12.67,2 C13.4,2 14,2.6 14,3.33 L14,12.67 C14,13.4 13.4,14 12.67,14 L3.33,14 C2.6,14 2,13.4 2,12.67 L2,3.33 C2,2.6 2.6,2 3.33,2 Z stroke=1.33 stroke-color=#ebedf5ff cap=round join=round
+                        path M2,6 L14,6 M2,10 L14,10 M6,2 L6,14 M10,2 L10,14 stroke=1.33 stroke-color=#ebedf5ff cap=round join=round
+                      end
+                    end
+                  end
+                end
+              end
+            end
+            element separator
+              rect 362,284 1x32 fill=#3d4252ff
+            end
+            element group
+              element group
+                element button
+                  rect 326,284 32x32 fill=#00000000 border=2 border-color=#ebedf5ff radius=10
+                  rect 328,286 28x28 border=1 border-color=#1c1f29ff radius=8
+                  element group
+                    element drawing
+                      matrix 1,0,0,1,334,292
+                        path M8,10 L8,2 M14,10 L14,12.67 C14,13.4 13.4,14 12.67,14 L3.33,14 C2.6,14 2,13.4 2,12.67 L2,10 stroke=1.33 stroke-color=#ebedf5ff cap=round join=round
+                        path M4.67,6.67 L8,10 L11.33,6.67 stroke=1.33 stroke-color=#ebedf5ff cap=round join=round
+                      end
+                    end
+                  end
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end
+element group
+  matrix 1,0,0,1,-382,324
+    rect 649,0 151x26 fill=#ebedf5ff radius=12
+    element group
+      element group
+        matrix 1,0,0,1,755,4
+          text 0,2 37x14.28 "Export" size=11.9 family=sans-serif weight=400 color=#1c1f29ff wrap=none lang=en
+        end
+      end
+      element keyboardinput
+        element group
+          element group
+            element group
+              rect 715,4 28x18 fill=#1c1f291a border=1 border-color=#00000000 radius=6
+              element group
+                matrix 1,0,0,1,719,6
+                  text 0,0 20.14x14.28 "Ctrl" size=11.9 family=sans-serif weight=400 color=#1c1f29ff wrap=none lang=en
+                end
+              end
+            end
+            element group
+              rect 680,4 33x18 fill=#1c1f291a border=1 border-color=#00000000 radius=6
+              element group
+                matrix 1,0,0,1,684,6
+                  text 0,0 25.45x14.28 "Shift" size=11.9 family=sans-serif weight=400 color=#1c1f29ff wrap=none lang=en
+                end
+              end
+            end
+            element group
+              rect 657,4 21x18 fill=#1c1f291a border=1 border-color=#00000000 radius=6
+              element group
+                matrix 1,0,0,1,664,6
+                  text 0,0 7.16x14.28 "E" size=11.9 family=sans-serif weight=400 color=#1c1f29ff wrap=none lang=en
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end

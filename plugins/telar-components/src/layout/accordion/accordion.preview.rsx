@@ -1,13 +1,13 @@
 [logic]
 use crate::shared::{PictureProps, picture};
 use telar::preview::{by_role, by_text};
-use telar::{ControlSize, HeadingLevel, Key, NamedKey, Role};
+use telar::{HeadingLevel, Key, NamedKey, Role};
 
 [previews "Layout/Accordion" layout:centered]
 A stack of items, each a title that opens what it holds beneath it, with a rule between one and the next. One item is open at a time unless the accordion is `multiple`. Every header is a stop in the tab order, and Up and Down move between headers too. A reader meets each title as a heading holding the disclosure that opens its item.
 
-[preview "Default" values(size:ControlSize::Regular) tags:[stateful] matrix:(mode size)]
-accordion heading_level:HeadingLevel::Three multiple:false size:size width:320
+[preview "Default" tags:[stateful] matrix:[(mode size) (mode dir)]]
+accordion heading_level:HeadingLevel::Three multiple:false size:regular width:320
     accordion_item title:"Fill" open:(signal(true))
         text "Solid, #2F6FEB at 100%."
     accordion_item title:"Stroke"

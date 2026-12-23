@@ -8,7 +8,7 @@ element group
           element group
             element group
               matrix 1,0,0,1,316,273
-                text 0,1 47.44x14.28 "Quantity" size=11.9 family=sans-serif weight=400 color=#99a1b8ff lang=en
+                text 0,1 77x14.28 "Number input" size=11.9 family=sans-serif weight=400 color=#99a1b8ff lang=en
               end
             end
           end

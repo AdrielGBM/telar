@@ -6,7 +6,7 @@ use telar::{Color, ControlSize, Key, Link, Location, NamedKey, Role, external};
 [previews "Controls/Button" layout:centered]
 A button acts here: it saves, duplicates, opens a dialog. One handed `to` goes somewhere instead, a call to action drawn as a button; words that go somewhere are a `link`.
 
-[preview "Default" matrix:[(mode size) (mode variant tone)]]
+[preview "Default" matrix:[(mode size) (mode variant tone) (mode dir)]]
 button label:"Button" tone:accent variant:solid size:regular loading:false disabled:false on_press:(|| {})
 
 [play]

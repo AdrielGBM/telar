@@ -1,13 +1,13 @@
 [logic]
 use crate::shared::{PictureProps, picture};
 use telar::preview::by_role;
-use telar::{ControlSize, Key, NamedKey, Role, current_direction};
+use telar::{Key, NamedKey, Role, current_direction};
 
 [previews "Navigation/Tabs" layout:centered props:(TabsProps<&'static str>)]
 A bar of tabs choosing one value, and after it the panel of the tab chosen. The bar is one stop in the tab order: the arrows move from tab to tab and choose the one they reach, passing over a disabled one. A panel is built the first time its tab is chosen and kept from then on, so what it holds keeps its state.
 
-[preview "Default" values(size:ControlSize::Regular) tags:[stateful] matrix:[(mode size) (mode dir)]]
-tabs value:(signal("design")) label:"Mode" size:size width:320
+[preview "Default" tags:[stateful] matrix:[(mode size) (mode dir)]]
+tabs value:(signal("design")) label:"Tabs" size:regular width:320
     tab value:"design" label:"Design"
         text "Fill, stroke and effects of the selected layer."
     tab value:"prototype" label:"Prototype"
@@ -24,7 +24,7 @@ let (forward, backward) = if canvas.canvas().with_entered(current_direction).is_
 } else {
     (NamedKey::ArrowRight, NamedKey::ArrowLeft)
 };
-canvas.expect(by_role(Role::TabList).named("Mode"))?;
+canvas.expect(by_role(Role::TabList).named("Tabs"))?;
 canvas.expect_toggled(design.clone(), true)?;
 canvas.expect(by_role(Role::TabPanel).named("Design"))?;
 canvas.expect_text("Fill, stroke and effects of the selected layer.")?;

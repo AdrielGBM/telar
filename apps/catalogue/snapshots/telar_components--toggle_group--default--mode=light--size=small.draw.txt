@@ -8,7 +8,7 @@ element group
           element group
             element group
               matrix 1,0,0,1,329,278
-                text 0,1 25x12.5 "Align" size=10.41 family=sans-serif weight=400 color=#616680ff lang=en
+                text 0,1 65.36x12.5 "Toggle group" size=10.41 family=sans-serif weight=400 color=#616680ff lang=en
               end
             end
           end

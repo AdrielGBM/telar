@@ -7,8 +7,8 @@ element group
         element group
           element group
             element group
-              matrix 1,0,0,1,476,273
-                text 0,1 75x14.28 "Delivery date" size=11.9 family=sans-serif weight=400 color=#616680ff lang=en
+              matrix 1,0,0,1,493,273
+                text 0,1 58x14.28 "Date input" size=11.9 family=sans-serif weight=400 color=#616680ff lang=en
               end
             end
           end

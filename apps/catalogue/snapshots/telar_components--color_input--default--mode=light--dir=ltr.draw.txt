@@ -1,0 +1,84 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#ffffffff
+  element group
+    element group
+      element group
+        element group
+          element group
+            element group
+              matrix 1,0,0,1,16,16
+                text 0,2 62x14.28 "Color input" size=11.9 family=sans-serif weight=400 color=#616680ff lang=en
+              end
+            end
+          end
+          element group
+            element group
+              rect 16,39 301x32 fill=#f5f7fcff border=2 border-color=#171a2eff radius=10
+              rect 18,41 297x28 border=1 border-color=#ffffffff radius=8
+              element group
+                element group
+                  element group
+                    element group
+                      element drawing
+                        clip 25,48 14x14 radius=7
+                          matrix 1,0,0,1,25,48
+                            rect 0,0 14x14 fill=#ffffffff
+                            rect 0,0 4x4 fill=#dbdeedff
+                            rect 8,0 4x4 fill=#dbdeedff
+                            rect 4,4 4x4 fill=#dbdeedff
+                            rect 12,4 2x4 fill=#dbdeedff
+                            rect 0,8 4x4 fill=#dbdeedff
+                            rect 8,8 4x4 fill=#dbdeedff
+                            rect 4,12 4x2 fill=#dbdeedff
+                            rect 12,12 2x2 fill=#dbdeedff
+                          end
+                        end
+                      end
+                      element group
+                        rect 24,47 16x16 fill=#d93340ff border=1 border-color=#7e8398ff radius=8
+                      end
+                    end
+                  end
+                end
+                element group
+                  element group
+                    matrix 1,0,0,1,44,39
+                      text 0,8 9x16.8 "#" size=14 family=sans-serif weight=400 color=#616680ff lang=en
+                    end
+                  end
+                  element textbox
+                    matrix 1,0,0,1,53,39
+                      clip 0,0 228x32
+                        rect 0,8 52.42x16.8 fill=#4261ed40
+                        text 0,8 228.13x16.8 "d93340" size=14 family=sans-serif weight=400 color=#171a2eff line-height=1.2 wrap=none
+                        rect 52.42,8 1.5x16.8 fill=#4261edff
+                      end
+                    end
+                  end
+                end
+                element group
+                  element group
+                    element group
+                      element group
+                        element group
+                          element button
+                            element drawing
+                              matrix 1,0,0,1,295,52
+                                path M0,0 L6,6 L12,0 stroke=1.5 stroke-color=#171a2eff
+                              end
+                            end
+                          end
+                        end
+                      end
+                    end
+                  end
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end

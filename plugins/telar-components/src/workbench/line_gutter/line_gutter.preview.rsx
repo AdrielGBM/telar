@@ -9,7 +9,7 @@ fn lines_in(code: RwSignal<String>) -> Reactive<u32> {
 
 [previews "Workbench/Line gutter" layout:padded]
 
-[preview "Default" matrix:themes]
+[preview "Default" matrix:(mode dir)]
 line_gutter line_count:12 first_line:1 size:regular
 
 [preview "An excerpt"]

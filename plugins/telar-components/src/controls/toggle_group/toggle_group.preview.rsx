@@ -18,8 +18,8 @@ fn round(size: ControlSize) -> SurfaceAmendment {
 [previews "Controls/Toggle group" layout:centered props:(ToggleGroupProps<&'static str>)]
 A set of buttons that stay pressed, one at a time or several: each item is a button standing for a value, its words, an icon or what it holds drawn as a button's are. The group is one Tab stop: the arrows move along its items without pressing them, and Enter or Space presses the one they rest on.
 
-[preview "Default" args(value:Some("left")) matrix:[(mode size) (mode variant tone)]]
-toggle_group label:"Align" value:value size:regular tone:accent variant:outline orientation:horizontal spacing:0.0 label_placement:LabelPlacement::Above label_hidden:false disabled:false on_toggle:(|_, _| {})
+[preview "Default" args(value:Some("left")) matrix:[(mode size) (mode variant tone) (mode dir)]]
+toggle_group label:"Toggle group" value:value size:regular tone:accent variant:outline orientation:horizontal spacing:0.0 label_placement:LabelPlacement::Above label_hidden:false disabled:false on_toggle:(|_, _| {})
     toggle_item value:"left" label:"Left"
     toggle_item value:"center" label:"Center"
     toggle_item value:"right" label:"Right"

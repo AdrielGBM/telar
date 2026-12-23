@@ -9,8 +9,8 @@ element group
             element group
               element group
                 element group
-                  matrix 1,0,0,1,468,281
-                    text 0,1 44x14.28 "Opacity" size=11.9 family=sans-serif weight=400 color=#616680ff lang=en
+                  matrix 1,0,0,1,480,281
+                    text 0,1 32.11x14.28 "Slider" size=11.9 family=sans-serif weight=400 color=#616680ff lang=en
                   end
                 end
               end

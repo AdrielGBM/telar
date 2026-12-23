@@ -39,35 +39,35 @@ fn zoom_marks() -> Vec<SliderMark> {
 One thumb or several dragged along a track over a range, or stepped with the arrow keys. Each thumb is a slider to a reader, called by the label and heard at its value, in the words `format` writes it in when there is one.
 
 [preview "Default" args(value:0.4f32) controls(value:range(0, 1).step(0.01).slider) matrix:[(mode size) (mode tone) (mode dir)]]
-slider label:"Opacity" value:value readout:true format:(percent()) size:regular tone:accent orientation:horizontal label_placement:LabelPlacement::Above label_hidden:false disabled:false on_change:(|_| {})
+slider label:"Slider" value:value readout:true format:(percent()) size:regular tone:accent orientation:horizontal label_placement:LabelPlacement::Above label_hidden:false disabled:false on_change:(|_| {})
 
 [play]
-let opacity = by_role(Role::Slider).named("Opacity");
+let slider = by_role(Role::Slider).named("Slider");
 let (forward, toward_end) = if canvas.canvas().with_entered(current_direction).is_rtl() {
     (NamedKey::ArrowLeft, -400.0)
 } else {
     (NamedKey::ArrowRight, 400.0)
 };
-canvas.expect_value(opacity.clone(), "40%")?;
+canvas.expect_value(slider.clone(), "40%")?;
 canvas.tab()?;
-canvas.expect_focused(opacity.clone())?;
+canvas.expect_focused(slider.clone())?;
 canvas.press(Key::Named(forward))?;
-canvas.expect_value(opacity.clone(), 0.45)?;
+canvas.expect_value(slider.clone(), 0.45)?;
 canvas.expect_text("45%")?;
 canvas.expect_action("on_change", 1)?;
-canvas.drag(opacity.clone(), toward_end, 0.0)?;
-canvas.expect_value(opacity.clone(), "100%")?;
+canvas.drag(slider.clone(), toward_end, 0.0)?;
+canvas.expect_value(slider.clone(), "100%")?;
 canvas.expect_text("100%")?;
 canvas.press(Key::Named(NamedKey::Home))?;
-canvas.expect_value(opacity.clone(), 0.0)?;
+canvas.expect_value(slider.clone(), 0.0)?;
 canvas.press(Key::Named(NamedKey::PageDown))?;
-canvas.expect_value(opacity.clone(), "0%")?;
+canvas.expect_value(slider.clone(), "0%")?;
 canvas.press(Key::Named(NamedKey::End))?;
-canvas.expect_value(opacity.clone(), 1.0)?;
+canvas.expect_value(slider.clone(), 1.0)?;
 canvas.press(Key::Named(NamedKey::Home))?;
 canvas.press(Key::Named(NamedKey::PageUp))?;
-canvas.expect_value(opacity.clone(), "10%")?;
-canvas.click_outside(opacity)?;
+canvas.expect_value(slider.clone(), "10%")?;
+canvas.click_outside(slider)?;
 
 [preview "Disabled" matrix:themes]
 slider label:"Opacity" value:(signal(0.4f32)) readout format:(percent()) disabled:true

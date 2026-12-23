@@ -5,7 +5,7 @@ use telar::{ControlSize, KeySequence, Role};
 
 [previews "Display/Kbd" layout:centered]
 
-[preview "Default" matrix:[(mode size) (mode variant tone)]]
+[preview "Default" matrix:[(mode size) (mode variant tone) (mode dir)]]
 kbd shortcut:"Mod+Shift+P" size:regular caps:KbdCaps::Each tone:ink variant:soft
 
 [preview "A sequence" matrix:themes]

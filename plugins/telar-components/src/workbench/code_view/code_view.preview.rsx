@@ -57,7 +57,7 @@ fn tall_log() -> String {
 [previews "Workbench/Code view" layout:padded]
 Source shown as it is written: token colors its language or its caller worked out, line numbers, lines a change added or removed, and what a checker said about a stretch of a line, under it.
 
-[preview "Default" matrix:themes]
+[preview "Default" matrix:(mode dir)]
 code_view label:"Code view" code:EXPORT spans:(export_spans()) size:regular on_copy:(|_| {}) line_marks:(vec![(3, LineMark::Highlight(Tone::Accent))])
 
 [play]

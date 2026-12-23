@@ -1,7 +1,7 @@
 [logic]
 use crate::shared::{Mark, PictureProps, picture};
 use telar::preview::by_role;
-use telar::{ControlSize, Key, Link, Location, NamedKey, Role, external};
+use telar::{Key, Link, Location, NamedKey, Role, external};
 
 /// A font the file uses, by its id and the name it shows.
 #[derive(Clone)]
@@ -78,8 +78,8 @@ fn notes() -> Vec<Version> {
 [previews "Layout/List" layout:centered props:(ListProps<&'static str>)]
 Rows to choose one or several from, written as its children: `item`s, each named by its `key:` or by the `key` of the loop it is in, over a reading or any other value, `group`s of them under a heading, and `separator`s between them. Only the rows on screen are built, so a list of thousands costs what a screenful does. A row under an `if` or a `match` names itself with `key:`, a row is left out by an `if` around it rather than hidden with `shown:`, and a loop in a list is never `virtual`, since the list windows its rows itself. The keyboard walks a cursor over the rows, passing over rules and disabled rows, with the arrows, Home and End, Page Up and Page Down and type-ahead on the labels; Enter, Space or a press chooses a row, and Enter or a double press activates it. Bound to a selection of many, it takes several rows with Ctrl or Command, Shift and Shift with the arrows. A reader hears a list box of options, each by its label, described by its group's heading and its detail, chosen, disabled and where it sits among the rows of its group. With no rows, the list says so.
 
-[preview "Default" values(size:ControlSize::Regular) tags:[stateful] matrix:(mode size)]
-list selection:(signal(Some("logo"))) label:"Layers" size:size on_activate:(|_| {}) on_change:(|_| {}) width:260 height:280
+[preview "Default" tags:[stateful] matrix:[(mode size) (mode dir)]]
+list selection:(signal(Some("logo"))) label:"List" size:regular on_activate:(|_| {}) on_change:(|_| {}) width:260 height:280
     item key:"frame-1" label:"Frame 1"
         picture slot:"leading" icon:"lucide:layout-grid"
     item key:"header" label:"Header"
@@ -96,7 +96,7 @@ list selection:(signal(Some("logo"))) label:"Layers" size:size on_activate:(|_| 
 
 [play]
 let layer = |name| by_role(Role::Option).named(name);
-canvas.expect(by_role(Role::ListBox).named("Layers"))?;
+canvas.expect(by_role(Role::ListBox).named("List"))?;
 canvas.expect_toggled(layer("Logo"), true)?;
 canvas.click(layer("Title"))?;
 canvas.expect_toggled(layer("Title"), true)?;

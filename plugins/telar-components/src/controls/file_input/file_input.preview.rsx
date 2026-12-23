@@ -32,8 +32,8 @@ fn gallery() -> Vec<PickedFile> {
 [previews "Controls/File input" layout:padded]
 A field files are picked into through the platform's file picker, naming what was picked in its frame and, for several, listing each with its size and a button that removes it.
 
-[preview "Default" tags:[stateful] matrix:[(mode size)]]
-file_input label:"Contract" filters:(vec![FileFilter::new("PDF", &["pdf"])]) size:regular tone:ink disabled:false width:300
+[preview "Default" tags:[stateful] matrix:[(mode size) (mode dir)]]
+file_input label:"File input" filters:(vec![FileFilter::new("PDF", &["pdf"])]) size:regular tone:ink disabled:false width:300
 
 [play]
 canvas.expect_text("No file chosen")?;

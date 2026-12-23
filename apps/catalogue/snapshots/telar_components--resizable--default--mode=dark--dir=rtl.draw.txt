@@ -1,0 +1,34 @@
+frame 800x600 dir=rtl lang=en
+element group
+  rect 0,0 800x600 fill=#1c1f29ff
+  element group
+    element group
+      element group
+        element group
+          element group
+            element group
+              clip 624,16 160x176
+                element group
+                  rect 624,16 160x176 fill=#12141cff border=1 border-color=#3d4252ff
+                  element group
+                    matrix 1,0,0,1,636,28
+                      text 0,0 136x16.8 "Resizable" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+                    end
+                  end
+                end
+              end
+            end
+            element splitter
+              element group
+              end
+            end
+          end
+          element splitter
+            element group
+            end
+          end
+        end
+      end
+    end
+  end
+end

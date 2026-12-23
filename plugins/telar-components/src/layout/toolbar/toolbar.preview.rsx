@@ -7,7 +7,7 @@ use telar::{Key, KeySequence, NamedKey, Role};
 [previews "Layout/Toolbar" layout:centered]
 A row of controls that is one stop in the tab order: Tab enters and leaves it, the arrows walk its items past those disabled, Enter and Space press the one the cursor is on, and a `separator` among them parts the tools across the way they run.
 
-[preview "Default" values(snap:signal(false)) tags:[stateful] matrix:themes]
+[preview "Default" values(snap:signal(false)) tags:[stateful] matrix:(mode dir)]
 toolbar label:"Toolbar"
     button label:"Undo" icon:"lucide:rotate-ccw" shortcut:"Mod+Z" variant:ghost tone:ink
     button label:"Redo" icon:"lucide:rotate-cw" shortcut:"Mod+Shift+Z" variant:ghost tone:ink disabled:true

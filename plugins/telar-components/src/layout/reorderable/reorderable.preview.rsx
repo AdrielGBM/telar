@@ -1,7 +1,7 @@
 [logic]
 use crate::DropPreview;
 use telar::preview::by_role;
-use telar::{ControlSize, Key, NamedKey, Role, apply_move};
+use telar::{Key, NamedKey, Role, apply_move, current_direction};
 
 /// That the items are named `names`, in the order a reader meets them.
 fn reads(canvas: &mut telar::preview::Play, names: &[&str]) -> telar::preview::PlayResult {
@@ -36,20 +36,22 @@ fn says_anew(
 [previews "Layout/Reorderable" layout:centered props:(ReorderableProps<&'static str>)]
 A list whose items are dragged into a different order, along its axis and never past its ends, Escape putting a drag back. The items are the rows of a `for … key` loop, each kept under its key while it moves. From the keyboard, Alt with an arrow along the list moves the focused item one place earlier or later, and Alt+Home and Alt+End to the first or last place; a reader is told the place it lands in, and a step at an end of the list, with nowhere to go, says the place it still stands in again. The list writes nothing itself: `on_move` is told the two places, which `apply_move` reads.
 
-[preview "Strip" values(folders:signal(vec!["Inbox", "Drafts", "Sent", "Archive"]), size:ControlSize::Regular) tags:[stateful] matrix:(mode size)]
-reorderable label:"Folders" orientation:horizontal gap:8 size:size drop_preview:(DropPreview::Gap) on_move:(move |from, to| folders.update(|folders| { apply_move(folders, from, to); }))
+[preview "Default" values(folders:signal(vec!["Inbox", "Drafts", "Sent", "Archive"])) tags:[stateful] matrix:[(mode size) (mode dir)]]
+reorderable label:"Reorderable" orientation:horizontal gap:8 size:regular drop_preview:(DropPreview::Gap) on_move:(move |from, to| folders.update(|folders| { apply_move(folders, from, to); }))
     for folder in folders.get() key *folder
         text "{folder}"
 
 [play]
 let item = |name: &str| by_role(Role::ListItem).named(name);
-canvas.expect(by_role(Role::List).named("Folders"))?;
-canvas.drag(item("Inbox"), 90.0, 0.0)?;
+let rtl = canvas.canvas().with_entered(current_direction).is_rtl();
+let (along, before) = if rtl { (-1.0, 0.75) } else { (1.0, 0.25) };
+canvas.expect(by_role(Role::List).named("Reorderable"))?;
+canvas.drag(item("Inbox"), 90.0 * along, 0.0)?;
 reads(canvas, &["Drafts", "Inbox", "Sent", "Archive"])?;
 canvas.expect_action("on_move", 1)?;
 let archive = canvas.find(&item("Archive"))?.rect;
 let sent = canvas.find(&item("Sent"))?.rect;
-let before_sent = sent.x + sent.width / 4.0 - (archive.x + archive.width / 2.0);
+let before_sent = sent.x + sent.width * before - (archive.x + archive.width / 2.0);
 canvas.drag(item("Archive"), before_sent, 0.0)?;
 reads(canvas, &["Drafts", "Inbox", "Archive", "Sent"])?;
 canvas.expect_action("on_move", 2)?;
@@ -65,14 +67,19 @@ let item = |name: &str| by_role(Role::ListItem).named(name);
 let design = canvas.find(&item("Design"))?.rect;
 let ship = canvas.find(&item("Ship"))?.rect;
 if (ship.y - design.y).abs() < design.height {
-    return Err(telar::preview::PlayError::new("expected Ship on a line below Design"));
+    return Err(telar::preview::PlayError::new(
+        "expected Ship on a line below Design",
+    ));
 }
 let before_ship = (
     ship.x + ship.width / 4.0 - (design.x + design.width / 2.0),
     ship.y + ship.height / 2.0 - (design.y + design.height / 2.0),
 );
 canvas.drag(item("Design"), before_ship.0, before_ship.1)?;
-reads(canvas, &["Review", "Build", "Test", "Design", "Ship", "Launch"])?;
+reads(
+    canvas,
+    &["Review", "Build", "Test", "Design", "Ship", "Launch"],
+)?;
 canvas.expect_action("on_move", 1)?;
 canvas.expect_accessible()?;
 

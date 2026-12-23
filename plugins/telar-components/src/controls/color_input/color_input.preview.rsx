@@ -9,8 +9,8 @@ const FILL_ERROR: &str = "Pick a fill that stands out from the page";
 [previews "Controls/Color input" layout:padded]
 A field a color is typed into as hex, that opens a color picker under it to pick one instead: the picker for a form, where one standing open would take the room of the fields around it.
 
-[preview "Default" args(value:Color::rgba(0.15, 0.39, 0.92, 1.0)) tags:[stateful] matrix:[(mode size)]]
-color_input label:"Accent" value:value alpha:true size:regular tone:accent label_placement:LabelPlacement::Above label_hidden:false disabled:false on_change:(|_| {})
+[preview "Default" args(value:Color::rgba(0.15, 0.39, 0.92, 1.0)) tags:[stateful] matrix:[(mode size) (mode dir)]]
+color_input label:"Color input" value:value alpha:true size:regular tone:accent label_placement:LabelPlacement::Above label_hidden:false disabled:false on_change:(|_| {})
     toggle_item value:(Color::rgb(0.15, 0.39, 0.92)) label:"Blue"
         box width:24 height:24 radius:12 fill:#2663eb stroke:(shared::control_border()) stroke_width:1
     toggle_item value:(Color::rgb(0.13, 0.6, 0.3)) label:"Green"
@@ -19,19 +19,19 @@ color_input label:"Accent" value:value alpha:true size:regular tone:accent label
         box width:24 height:24 radius:12 fill:#d93340 stroke:(shared::control_border()) stroke_width:1
 
 [play]
-let accent = by_role(Role::TextInput).named("Accent");
+let input = by_role(Role::TextInput).named("Color input");
 let choose = by_role(Role::Button).named("Choose color");
-canvas.expect_value(accent.clone(), "2663eb")?;
+canvas.expect_value(input.clone(), "2663eb")?;
 canvas.expect_expanded(choose.clone(), false)?;
 canvas.click(choose.clone())?;
 canvas.expect_expanded(choose.clone(), true)?;
 canvas.click(by_role(Role::Button).named("Green"))?;
 canvas.expect_action("on_change", 1)?;
-canvas.click_outside(by_role(Role::Dialog).named("Accent"))?;
+canvas.click_outside(by_role(Role::Dialog).named("Color input"))?;
 canvas.expect_expanded(choose.clone(), false)?;
-canvas.expect_value(accent.clone(), "21994d")?;
+canvas.expect_value(input.clone(), "21994d")?;
 canvas.expect_focused(choose.clone())?;
-canvas.type_text(accent.clone(), "D93340")?;
+canvas.type_text(input.clone(), "D93340")?;
 canvas.expect_action("on_change", 2)?;
 canvas.press(Key::Named(NamedKey::ArrowDown))?;
 canvas.expect_expanded(choose.clone(), true)?;

@@ -8,17 +8,17 @@ use telar::{AnchorAlign, Role, Side};
 [previews "Overlays/Tooltip" layout:centered]
 A hint beside a control: its name, the keys that do the same and a sentence on what it does, shown once the pointer rests on the control and at once while the keyboard is on it.
 
-[preview "Default" matrix:themes]
-tooltip text:"Duplicate" shortcut:"Mod+D" description:"Makes a copy of the selected layers." side:Side::Below align:AnchorAlign::Center size:regular
-    button label:"Duplicate"
+[preview "Default" matrix:(mode dir)]
+tooltip text:"Tooltip" shortcut:"Mod+D" description:"A sentence on what the control does." side:Side::Below align:AnchorAlign::Center size:regular
+    button label:"Button"
 
 [play]
-let sentence = by_text("Makes a copy of the selected layers.");
+let sentence = by_text("A sentence on what the control does.");
 let open_delay = canvas
     .canvas()
     .with_entered(HoverTokens::current)
     .open_delay();
-canvas.hover(by_role(Role::Button).named("Duplicate"))?;
+canvas.hover(by_role(Role::Button).named("Button"))?;
 canvas.expect_absent(sentence.clone())?;
 canvas.advance(open_delay)?;
 canvas.expect(sentence)?;

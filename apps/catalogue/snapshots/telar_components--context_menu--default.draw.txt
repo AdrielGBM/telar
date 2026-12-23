@@ -10,7 +10,7 @@ element group
               rect 16,16 280x120 fill=#f5f7fcff radius=8
               element group
                 matrix 1,0,0,1,32,32
-                  text 0,0 248x16.8 "Frame 1" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                  text 0,0 248x16.8 "Context menu" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
                 end
               end
               element button

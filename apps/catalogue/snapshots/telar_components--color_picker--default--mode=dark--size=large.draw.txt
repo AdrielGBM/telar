@@ -8,7 +8,7 @@ element group
           element group
             element group
               matrix 1,0,0,1,235,98
-                text 0,2 44.64x16.07 "Accent" size=13.39 family=sans-serif weight=400 color=#99a1b8ff lang=en
+                text 0,2 76.88x16.07 "Color picker" size=13.39 family=sans-serif weight=400 color=#99a1b8ff lang=en
               end
             end
           end

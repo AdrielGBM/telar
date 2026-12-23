@@ -5,28 +5,28 @@ use telar::{AnchorAlign, Key, NamedKey, Role, Side};
 [previews "Overlays/Popover" layout:centered]
 A panel of controls that opens beside its trigger and takes the keyboard while it is open: Escape or a press away closes it, and the keyboard goes back to the trigger.
 
-[preview "Default" values(open:signal(false)) tags:[stateful] matrix:themes]
-popover control:open label:"Filters" side:Side::Below size:regular on_open:(|| {}) on_close:(|| {})
-    button slot:"trigger" label:"Filters"
+[preview "Default" values(open:signal(false)) tags:[stateful] matrix:(mode dir)]
+popover control:open label:"Popover" side:Side::Below size:regular on_open:(|| {}) on_close:(|| {})
+    button slot:"trigger" label:"Popover"
     text_input label:"Name"
     switch label:"Only mine"
 
 [play]
-let filters = by_role(Role::Button).named("Filters");
-let panel = by_role(Role::Dialog).named("Filters");
-canvas.expect_expanded(filters.clone(), false)?;
-canvas.click(filters.clone())?;
-canvas.expect_expanded(filters.clone(), true)?;
+let popover = by_role(Role::Button).named("Popover");
+let panel = by_role(Role::Dialog).named("Popover");
+canvas.expect_expanded(popover.clone(), false)?;
+canvas.click(popover.clone())?;
+canvas.expect_expanded(popover.clone(), true)?;
 canvas.expect_action("on_open", 1)?;
 canvas.expect_focused(by_role(Role::TextInput).named("Name"))?;
 canvas.press(Key::Named(NamedKey::Escape))?;
-canvas.expect_expanded(filters.clone(), true)?;
+canvas.expect_expanded(popover.clone(), true)?;
 canvas.press(Key::Named(NamedKey::Escape))?;
 canvas.expect_absent(panel.clone())?;
 canvas.expect_action("on_close", 1)?;
-canvas.expect_expanded(filters.clone(), false)?;
-canvas.expect_focused(filters.clone())?;
-canvas.click(filters.clone())?;
+canvas.expect_expanded(popover.clone(), false)?;
+canvas.expect_focused(popover.clone())?;
+canvas.click(popover.clone())?;
 canvas.expect(panel.clone())?;
 canvas.expect_action("on_open", 2)?;
 canvas.click_outside(panel.clone())?;

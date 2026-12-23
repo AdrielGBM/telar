@@ -8,7 +8,7 @@ element group
           element group
             element group
               matrix 1,0,0,1,321,278
-                text 0,1 45.94x12.5 "Typeface" size=10.41 family=sans-serif weight=400 color=#616680ff lang=en
+                text 0,1 53.67x12.5 "Combobox" size=10.41 family=sans-serif weight=400 color=#616680ff lang=en
               end
             end
           end

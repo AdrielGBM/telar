@@ -10,9 +10,9 @@ fn panel() -> Size {
 [previews "Chrome/Window frame" layout:centered]
 A titled, closable frame round what a surface drawn without the window system's decorations holds: a title strip in the theme's quiet surface, with the window's controls at its end, over the body. A frame that is its window's own moves it from the strip and is resized by the window system from its edges; a surface the application sizes itself, such as a panel, binds its size to `surface_size`, which handles on the body's inline-end and bottom edges write, the two meeting at the corner; Escape puts it back mid-drag. The card is square, as a window is, unless its `style` rounds it.
 
-[preview "Resizable panel" values(size:ControlSize::Regular, surface:signal(panel())) tags:[stateful] matrix:(mode size)]
+[preview "Default" values(size:ControlSize::Regular, surface:signal(panel())) tags:[stateful] matrix:[(mode size) (mode dir)]]
 col width:(surface.get().width) height:(surface.get().height)
-    window_frame title:"Settings" size:size on_close:(|| {}) surface_size:surface
+    window_frame title:"Window frame" size:size on_close:(|| {}) surface_size:surface
         col gap:8
             text "Drag an edge or the corner to resize the panel."
             text "It never gets smaller than 180 by 120."

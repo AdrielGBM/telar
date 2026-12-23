@@ -9,8 +9,8 @@ const FILL_ERROR: &str = "Pick a fill that stands out from the page";
 [previews "Controls/Color picker" layout:centered]
 A color picked on a saturation and brightness area, hue and opacity sliders, fields in hex, RGB or HSL, or from the swatches it holds, `toggle_item`s each holding a disc of its color.
 
-[preview "Default" args(value:Color::rgba(0.15, 0.39, 0.92, 1.0)) tags:[stateful] matrix:[(mode size)]]
-color_picker label:"Accent" value:value alpha:true size:regular label_placement:LabelPlacement::Above label_hidden:false disabled:false on_change:(|_| {})
+[preview "Default" args(value:Color::rgba(0.15, 0.39, 0.92, 1.0)) tags:[stateful] matrix:[(mode size) (mode dir)]]
+color_picker label:"Color picker" value:value alpha:true size:regular label_placement:LabelPlacement::Above label_hidden:false disabled:false on_change:(|_| {})
     toggle_item value:(Color::rgb(0.15, 0.39, 0.92)) label:"Blue"
         box width:24 height:24 radius:12 fill:#2663eb stroke:(shared::control_border()) stroke_width:1
     toggle_item value:(Color::rgb(0.05, 0.6, 0.6)) label:"Teal"

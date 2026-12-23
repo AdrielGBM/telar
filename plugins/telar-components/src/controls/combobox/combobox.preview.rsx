@@ -8,8 +8,8 @@ const PRESET_ERROR: &str = "Choose a preset to export with";
 [previews "Controls/Combobox" layout:centered props:(ComboboxProps<&'static str>)]
 A field typed into that narrows a list of choices as it is typed, the keyboard staying in the field while the arrows walk the list. Its choices are `option`s, as a `select`'s are, in `group`s under a heading and with `separator`s between them; what it holds is always one of them, unless `on_create` lets what was typed become one. Bound to a `Selection::Many`, it keeps several, drawn as tags before the text. A reader hears a combobox typed into that opens a list box, and the row the cursor rests on.
 
-[preview "Default" values(font:signal(Some("atlas"))) tags:[stateful] matrix:(mode size)]
-combobox label:"Typeface" selection:font placeholder:"Search typefaces" size:regular on_change:(|_| {})
+[preview "Default" values(font:signal(Some("atlas"))) tags:[stateful] matrix:[(mode size) (mode dir)]]
+combobox label:"Combobox" selection:font placeholder:"Search typefaces" size:regular on_change:(|_| {})
     option value:"atlas" label:"Atlas Sans"
     option value:"harbor" label:"Harbor Grotesk"
     option value:"calder" label:"Calder Display"
@@ -18,29 +18,29 @@ combobox label:"Typeface" selection:font placeholder:"Search typefaces" size:reg
     option value:"tally" label:"Tally Mono"
 
 [play]
-let typeface = by_role(Role::EditableComboBox).named("Typeface");
-canvas.expect_value(typeface.clone(), "Atlas Sans")?;
-canvas.expect_expanded(typeface.clone(), false)?;
-canvas.click(typeface.clone())?;
-canvas.expect_expanded(typeface.clone(), true)?;
+let combobox = by_role(Role::EditableComboBox).named("Combobox");
+canvas.expect_value(combobox.clone(), "Atlas Sans")?;
+canvas.expect_expanded(combobox.clone(), false)?;
+canvas.click(combobox.clone())?;
+canvas.expect_expanded(combobox.clone(), true)?;
 canvas.expect_cursor(by_role(Role::Option).named("Atlas Sans"))?;
 canvas.press(Key::Named(NamedKey::Escape))?;
-canvas.expect_expanded(typeface.clone(), false)?;
+canvas.expect_expanded(combobox.clone(), false)?;
 canvas.press(Key::Named(NamedKey::End))?;
 for _ in "Atlas Sans".chars() {
     canvas.press(Key::Named(NamedKey::Backspace))?;
 }
-canvas.type_text(typeface.clone(), "mono")?;
-canvas.expect_expanded(typeface.clone(), true)?;
+canvas.type_text(combobox.clone(), "mono")?;
+canvas.expect_expanded(combobox.clone(), true)?;
 canvas.expect_cursor(by_role(Role::Option).named("Ledger Mono"))?;
 canvas.expect_absent(by_role(Role::Option).named("Marlow"))?;
 canvas.press(Key::Named(NamedKey::ArrowDown))?;
 canvas.expect_cursor(by_role(Role::Option).named("Tally Mono"))?;
 canvas.press(Key::Named(NamedKey::Enter))?;
-canvas.expect_value(typeface.clone(), "Tally Mono")?;
-canvas.expect_expanded(typeface.clone(), false)?;
+canvas.expect_value(combobox.clone(), "Tally Mono")?;
+canvas.expect_expanded(combobox.clone(), false)?;
 canvas.expect_action("on_change", 1)?;
-canvas.expect_focused(typeface.clone())?;
+canvas.expect_focused(combobox.clone())?;
 canvas.press(Key::Named(NamedKey::ArrowDown))?;
 canvas.expect_toggled(by_role(Role::Option).named("Tally Mono"), true)?;
 canvas.expect_accessible()?;
