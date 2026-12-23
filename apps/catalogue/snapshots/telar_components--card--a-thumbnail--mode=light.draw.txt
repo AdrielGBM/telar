@@ -12,10 +12,12 @@ element group
                 element group
                   element group
                     element group
-                      element drawing
-                        matrix 1,0,0,1,242,279
-                          clip 0,0 56x40 radius=6
-                            image -2,0 60x40 source=96x64
+                      element group
+                        element drawing
+                          matrix 1,0,0,1,242,279
+                            clip 0,0 56x40 radius=6
+                              image -2,0 60x40 source=96x64
+                            end
                           end
                         end
                       end

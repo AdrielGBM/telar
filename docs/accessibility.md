@@ -849,8 +849,9 @@ It is no section and its title no heading, since a control does not hold the par
 other controls is no structure any target can say, so the card's title is the control, and the card rings it and
 passes it every press that nothing inside the card takes; the controls in its `action`, its body and its footer
 are pressed on their own and are Tab stops of their own after it. A card pressed whole cannot be built without a
-`title`, the only name it has. A call's `role:listitem` sets such cards in a list of the caller's, each the item it
-is.
+`title`, the only name it has. `disabled` makes the title control unavailable, heard so and passed by Tab, and no
+press anywhere on the card reaches it; `loading` keeps it a Tab stop that is heard busy and takes no press, a spinner
+in place of its icon. A call's `role:listitem` sets such cards in a list of the caller's, each the item it is.
 
 ```text
 card title:"Summer fair poster" description:"Edited 2 hours ago." to:poster

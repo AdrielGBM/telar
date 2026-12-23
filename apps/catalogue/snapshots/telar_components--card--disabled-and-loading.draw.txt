@@ -1,0 +1,103 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#ffffffff
+  element group
+    element group
+      element group
+        element group
+          element group
+            element group
+              rect 230,203 340x87 fill=#00000000 border=1 border-color=#dbdeedff radius=12
+              element group
+                clip 231,204 338x85 radius=11
+                  element group
+                    element group
+                      element group
+                        rect 242,215 32x32 fill=#171a2e14 radius=10
+                        element group
+                          element drawing
+                            matrix 1,0,0,1,250,223
+                              path M13.33,13.33 C14.07,13.33 14.67,12.74 14.67,12 L14.67,5.33 C14.67,4.6 14.07,4 13.33,4 L8.07,4 C7.61,4 7.19,3.78 6.94,3.4 L6.4,2.6 C6.15,2.23 5.74,2 5.29,2 L2.67,2 C1.93,2 1.33,2.6 1.33,3.33 L1.33,12 C1.33,12.74 1.93,13.33 2.67,13.33 Z stroke=1.33 stroke-color=#171a2eff cap=round join=round
+                            end
+                          end
+                        end
+                      end
+                      element group
+                        element button
+                          element group
+                            matrix 1,0,0,1,282,215
+                              text 0,0 140x21 "Archived project" size=17.5 family=sans-serif weight=600 color=#616680ff lang=en
+                            end
+                          end
+                        end
+                        element group
+                          matrix 1,0,0,1,282,240
+                            text 0,0 276x16.8 "Restore it from the trash to open it." size=14 family=sans-serif weight=400 color=#616680ff lang=en
+                          end
+                        end
+                      end
+                    end
+                    element group
+                      element group
+                        matrix 1,0,0,1,242,261
+                          text 0,0 316x16.8 "Archived on 3 May." size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                        end
+                      end
+                    end
+                  end
+                end
+              end
+            end
+          end
+          element group
+            rect 230,302 340x66 border=2 border-color=#171a2eff radius=12
+            rect 232,304 336x62 border=1 border-color=#ffffffff radius=10
+            element group
+              rect 230,302 340x66 fill=#00000000 border=1 border-color=#dbdeedff radius=12
+              element group
+                clip 231,303 338x64 radius=11
+                  element group
+                    element group
+                      element group
+                        element progressbar
+                          element group
+                            matrix 1,0,0,1,0,0
+                              element drawing
+                                matrix 1,0,0,1,251,323
+                                  path M7,0 C10.87,0 14,3.13 14,7 C14,10.87 10.87,14 7,14 C3.13,14 0,10.87 0,7 stroke=1.5 stroke-color=#171a2eff
+                                end
+                              end
+                            end
+                          end
+                        end
+                      end
+                      element group
+                        element button
+                          element group
+                            matrix 1,0,0,1,282,314
+                              text 0,0 107.06x21 "Brand colors" size=17.5 family=sans-serif weight=600 color=#171a2eff lang=en
+                            end
+                          end
+                        end
+                        element group
+                          matrix 1,0,0,1,282,339
+                            text 0,0 276x16.8 "Used by 4 files in this team." size=14 family=sans-serif weight=400 color=#616680ff lang=en
+                          end
+                        end
+                      end
+                    end
+                  end
+                end
+              end
+            end
+          end
+          element group
+            matrix 1,0,0,1,230,380
+              text 0,0 340x16.8 "Opened 0 times" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+            end
+          end
+        end
+      end
+    end
+  end
+end

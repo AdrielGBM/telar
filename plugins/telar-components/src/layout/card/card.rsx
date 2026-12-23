@@ -6,6 +6,7 @@ use crate::shared::disclosure_chevron::{DisclosureChevronProps, disclosure_chevr
 use crate::shared::icon_tile::{IconTileProps, icon_tile};
 use crate::shared::trigger::TriggerMember;
 use crate::shared::{self, GlyphProps, Mark, Picture, glyph};
+use crate::strings;
 use telar::focus::FocusId;
 use telar::{Clip, Color, ControlSize, Handler, LinkTarget, Role, Tone, Variant, amend_surface};
 
@@ -65,11 +66,17 @@ pub struct Props {
     #[props(default)]
     pub footer: Children,
     /// Makes the whole card a link to where it goes, followed on a press anywhere on it or on Enter once `on_press` has run: heard as a link named by the title, and named an external link, with an arrow after its title, where it leaves the application, as a [`link`](crate::link) is.
-    #[props(some, into, default)]
+    #[props(some, into, default, excludes(loading))]
     pub to: Option<LinkTarget>,
     /// Makes the whole card a button named by its title, run on a press anywhere on it, Enter or Space.
     #[props(some, default)]
     pub on_press: Option<Handler>,
+    /// Whether a card pressed as a whole cannot be pressed now: no press anywhere on it is taken, Tab passes it, a reader hears it disabled and its title is drawn muted. The controls it holds keep their own state. A card not pressed as a whole has nothing to disable.
+    #[props(into, default)]
+    pub disabled: Reactive<bool>,
+    /// Whether a card pressed as a whole is at work on its last press: a spinner in place of its icon or media, or before its title where it has neither, no press taken, and a reader told it is busy; it keeps its focus. Cannot be set with `to`: a link goes where it points rather than waiting on its press.
+    #[props(into, default)]
+    pub loading: Reactive<bool>,
     /// How large the card is drawn: its padding, the space between what it holds and its icon's tile, as [`ControlSize`] works them out. Its title is a heading, whose size is the text's, and what it holds is sized where it is written.
     #[props(default)]
     pub size: ControlSize,
@@ -89,14 +96,17 @@ if pressed && props.title.is_none() {
         "card: a card pressed as a whole is a control a reader hears by its title, so it needs a `title`".into(),
     ));
 }
-let unavailable = opener.disabled(Reactive::default());
+let unavailable = opener.disabled(props.disabled.clone());
 let answer = opener.on_key();
 let kept = opener.consumes();
 let caret = opener.caret();
 let chevron = opener.discloses();
 let press = {
-    let (opener, on_press) = (opener.clone(), props.on_press.clone());
+    let (opener, on_press, loading) = (opener.clone(), props.on_press.clone(), props.loading.clone());
     move || {
+        if loading.get() {
+            return;
+        }
         opener.press();
         if let Some(on_press) = &on_press {
             on_press.run();
@@ -175,15 +185,27 @@ col grow:(if pressed { 1.0 } else { 0.0 }) radius:($tokens.radius()) fill:(fill(
                 if headed
                     row align:start gap:(shared::gap_md(size))
                         if let Some(icon) = props.icon.clone()
-                            icon_tile icon:icon tone:(props.tone.clone()) size:size side:(shared::control_height(size))
+                            if $props.loading
+                                row shrink:0 width:(shared::control_height(size)) height:(shared::control_height(size)) align:center justify:center
+                                    spinner label:(strings::text(strings::LOADING)) label_hidden size:size a11y:hidden
+                            else
+                                icon_tile icon:icon tone:(props.tone.clone()) size:size side:(shared::control_height(size))
                         else if props.media.is_handed()
                             row shrink:0
-                                children media
+                                row opacity:(if $props.loading { 0.0 } else { 1.0 })
+                                    children media
+                                if $props.loading
+                                    row absolute:fill align:center justify:center
+                                        spinner label:(strings::text(strings::LOADING)) label_hidden size:size a11y:hidden
+                        else if $props.loading
+                            row shrink:0 height:(shared::control_height(size)) align:center
+                                spinner label:(strings::text(strings::LOADING)) label_hidden size:size a11y:hidden
                         col grow:1 shrink:1 min_width:0 gap:(shared::gap_sm(size))
                             if let Some(title) = props.title.clone()
                                 if pressed
                                     row align:center gap:(shared::gap_sm(size)) role:button to:props.to focus_id:held ringed_by_frame:true
-                                            a11y_label:(shared::link_name($title, leaves())) described:($props.description)
+                                            a11y_label:(shared::link_name($title, leaves())) described:($props.description) busy:$props.loading
+                                            color:(if unavailable() { shared::muted() } else { $text.ink })
                                             on_press:press on_key:answer consumes_keys:(kept()) disabled:(unavailable())
                                         text "{$title}" font_size:(shared::heading_scale(heading_level))em font_weight:$theme.font_weight_strong
                                         if leaves()

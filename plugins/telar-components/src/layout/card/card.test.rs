@@ -207,3 +207,41 @@ fn the_hover_wash_is_laid_over_a_card_s_fill_and_stands_alone_where_it_has_none(
     let resting = washed(RectStyle::default().with_fill(quiet), false);
     assert_eq!(resting.fill, Some(Paint::Solid(quiet)));
 }
+
+fn read_title(props: CardProps) -> telar::AccessNode {
+    crate::test_support::fresh_layout_runtime();
+    let item = card(props).unwrap();
+    telar::testing::lay_out(item.layout_node(), 320.0, 240.0);
+    let tree = ComponentList::new(item);
+    telar::inspect::snapshot(&tree.commands())
+        .into_iter()
+        .find(|node| node.role == Role::Button)
+        .expect("the card is a button")
+}
+
+#[test]
+fn a_disabled_card_pressed_as_a_whole_is_heard_disabled() {
+    let title = read_title(
+        CardProps::props()
+            .title("Archived project")
+            .disabled(true)
+            .on_press(|| {})
+            .build(),
+    );
+    assert!(!title.enabled, "{title:?}");
+    assert!(!title.busy, "{title:?}");
+}
+
+#[test]
+fn a_loading_card_pressed_as_a_whole_is_heard_busy_and_stays_available() {
+    let title = read_title(
+        CardProps::props()
+            .title("Brand colors")
+            .icon("lucide:layers")
+            .loading(true)
+            .on_press(|| {})
+            .build(),
+    );
+    assert!(title.busy, "{title:?}");
+    assert!(title.enabled, "{title:?}");
+}

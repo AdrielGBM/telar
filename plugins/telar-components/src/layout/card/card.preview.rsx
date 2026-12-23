@@ -133,6 +133,28 @@ canvas.press(Key::Named(NamedKey::Space))?;
 canvas.expect_text("Opened 3 times")?;
 canvas.expect_accessible()?;
 
+[preview "Disabled and loading" args(opened:0 syncing:false) tags:[stateful] matrix:themes]
+col gap:12 width:340
+    card title:"Archived project" description:"Restore it from the trash to open it." icon:"lucide:folder" disabled on_press:(move || opened.set(opened.get() + 1))
+        text "Archived on 3 May."
+    card title:"Brand colors" description:"Used by 4 files in this team." icon:"lucide:layers" loading:$syncing on_press:(move || syncing.set(true))
+    text "Opened {$opened} times"
+
+[play]
+let archived = by_role(Role::Button).named("Archived project");
+let colors = by_role(Role::Button).named("Brand colors");
+canvas.expect_disabled(archived.clone(), true)?;
+canvas.click(by_text("Archived on 3 May."))?;
+canvas.expect_text("Opened 0 times")?;
+canvas.tab()?;
+canvas.expect_focused(colors.clone())?;
+canvas.expect_busy(colors.clone(), false)?;
+canvas.press(Key::Named(NamedKey::Enter))?;
+canvas.expect_busy(colors.clone(), true)?;
+canvas.expect_focused(colors.clone())?;
+canvas.expect_absent(by_role(Role::ProgressBar))?;
+canvas.expect_accessible()?;
+
 [preview "As a menu's trigger" matrix:themes]
 menu
     card slot:"trigger" title:"Brand refresh" description:"Team workspace, 14 members." icon:"lucide:layers" width:300

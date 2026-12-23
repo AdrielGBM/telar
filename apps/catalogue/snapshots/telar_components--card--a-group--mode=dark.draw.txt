@@ -13,10 +13,12 @@ element group
                     element group
                       element group
                         element group
-                          element drawing
-                            matrix 1,0,0,1,232,208
-                              clip 0,0 56x40 radius=6
-                                image -2,0 60x40 source=96x64
+                          element group
+                            element drawing
+                              matrix 1,0,0,1,232,208
+                                clip 0,0 56x40 radius=6
+                                  image -2,0 60x40 source=96x64
+                                end
                               end
                             end
                           end
@@ -55,10 +57,12 @@ element group
                     element group
                       element group
                         element group
-                          element drawing
-                            matrix 1,0,0,1,232,279
-                              clip 0,0 56x40 radius=6
-                                image 0,-8 56x56 source=64x64
+                          element group
+                            element drawing
+                              matrix 1,0,0,1,232,279
+                                clip 0,0 56x40 radius=6
+                                  image 0,-8 56x56 source=64x64
+                                end
                               end
                             end
                           end
@@ -95,10 +99,12 @@ element group
                     element group
                       element group
                         element group
-                          element drawing
-                            matrix 1,0,0,1,232,350
-                              clip 0,0 56x40 radius=6
-                                image 0,-8 56x56 source=64x64
+                          element group
+                            element drawing
+                              matrix 1,0,0,1,232,350
+                                clip 0,0 56x40 radius=6
+                                  image 0,-8 56x56 source=64x64
+                                end
                               end
                             end
                           end
