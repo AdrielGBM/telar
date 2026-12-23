@@ -2,7 +2,7 @@
 use crate::shared::shown_chord;
 use std::time::Duration;
 use telar::preview::by_role;
-use telar::{KeySequence, Role};
+use telar::{Key, KeySequence, NamedKey, Role};
 
 [previews "Layout/Toolbar" layout:centered]
 A row of controls that is one stop in the tab order: Tab enters and leaves it, the arrows walk its items past those disabled, Enter and Space press the one the cursor is on, and a `separator` among them parts the tools across the way they run.
@@ -27,6 +27,14 @@ canvas.expect_toggled(snap, false)?;
 canvas.hover(by_role(Role::Button).named("Undo"))?;
 canvas.advance(Duration::from_secs(1))?;
 canvas.expect(by_role(Role::KeyboardInput).named(shown_chord(&KeySequence::from("Mod+Z"))))?;
+canvas.press(Key::Named(NamedKey::End))?;
+canvas.advance(Duration::from_secs(1))?;
+canvas.expect(
+    by_role(Role::KeyboardInput).named(shown_chord(&KeySequence::from("Mod+Shift+E"))),
+)?;
+canvas.expect_absent(
+    by_role(Role::KeyboardInput).named(shown_chord(&KeySequence::from("Mod+Z"))),
+)?;
 canvas.expect_accessible()?;
 
 [preview "Vertical" matrix:themes]

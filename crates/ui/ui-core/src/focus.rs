@@ -252,6 +252,8 @@ struct FocusState {
     // A set rather than a field on each entry, because it is the minority and the only kind anyone asks about.
     text_entries: FxHashSet<FocusId>,
     starts: FxHashSet<NodeId>,
+    // The boxes entered from the control around them, each with what hands the keyboard back to it. See [`mark_entered`].
+    entered: FxHashMap<NodeId, Handler>,
     // Bumped when a gate or an ownership link is registered, so the guard re-reads an ancestry it could not have subscribed to yet.
     reach: RwSignal<u64>,
     // Bumped when an entry joins or leaves the order, so a scroll area re-reads whether a stop inside it takes its own away.
@@ -300,6 +302,7 @@ impl FocusState {
             within_sweep_at: WITHIN_SWEEP_FLOOR,
             text_entries: FxHashSet::default(),
             starts: FxHashSet::default(),
+            entered: FxHashMap::default(),
             reach: signal(0),
             roster: signal(0),
             layers: signal(0),
@@ -703,6 +706,11 @@ fn holds_focus(id: FocusId) -> bool {
     with_focus_ref(|s| s.entry(id).is_none_or(|e| e.stop.holds_focus()))
 }
 
+/// Whether the registered control `id` takes the keyboard itself when it is given it, as a field, a slider or a select does, disabled or not: no [presented](register_presented) control, which an owner's cursor or the control it is a part of drives. What tells a box around controls it did not build whether one of them keeps the keyboard of its own.
+pub fn takes_focus(id: FocusId) -> bool {
+    with_focus_ref(|s| s.entry(id).is_some_and(|e| e.stop.holds_focus()))
+}
+
 fn give(id: FocusId, from_pointer: bool) {
     if !holds_focus(id) {
         return;
@@ -815,25 +823,36 @@ pub fn release(id: FocusId) {
     drop_focus(id);
 }
 
-/// Hands the keyboard from `id`, if it holds it, to the nearest box around it [registered as given](register_given), such as the dialog it sits in, as [`pass_to`] does, or [releases](release) it where no such box is in reach: what a field does on Escape, so the next Escape reaches the layer the field is in however that layer hears it.
+/// Hands the keyboard from `id`, if it holds it, to the nearest box around it that takes it back: a box [entered](mark_entered) from the control around it, which hands it to that control, or one [registered as given](register_given), such as the dialog it sits in, as [`pass_to`] does; it [releases](release) it where no such box is in reach. What a field does on Escape, so the next Escape reaches the grid whose cell the field stands in, or the layer it is in however that layer hears it.
 pub fn hand_back(id: FocusId) {
     let around = node_of(id)
         .filter(|_| focused_signal().peek() == Some(id))
-        .and_then(given_around);
+        .and_then(taken_back_around);
     match around {
-        Some(given) => pass_to(given),
+        Some(TakenBack::Entered(leave)) => leave.run(),
+        Some(TakenBack::Given(given)) => pass_to(given),
         None => release(id),
     }
 }
 
-/// The innermost box around `node`, itself left out, [registered as given](register_given) and in reach.
-fn given_around(node: NodeId) -> Option<FocusId> {
+/// What takes the keyboard back from a field that hands it back.
+enum TakenBack {
+    Entered(Handler),
+    Given(FocusId),
+}
+
+/// The innermost box around `node`, itself left out, that takes the keyboard back: one [entered](mark_entered) from the control around it, or one [registered as given](register_given) and in reach.
+fn taken_back_around(node: NodeId) -> Option<TakenBack> {
     let given = given_in_reach();
+    let entered = with_focus_ref(|s| s.entered.clone());
     crate::input_region::lineage(node).skip(1).find_map(|at| {
+        if let Some(leave) = entered.get(&at) {
+            return Some(TakenBack::Entered(leave.clone()));
+        }
         given
             .iter()
             .find(|candidate| candidate.node == Some(at))
-            .map(|candidate| candidate.id)
+            .map(|candidate| TakenBack::Given(candidate.id))
     })
 }
 
@@ -1234,11 +1253,15 @@ pub fn unregister_scope(id: ScopeId) {
 
 /// Removes `id` from the tab order and drops its focus if it held it. A focusable widget calls this on drop, so a destroyed widget never lingers in traversal or as the focused id.
 pub fn unregister(id: FocusId) {
+    let held = focused_signal().peek() == Some(id);
     let left = with_focus(|s| {
         let left = s.order.remove(id);
         s.text_entries.remove(&id);
         left
     });
+    if let Some(leave) = held.then(entered_holding).flatten() {
+        leave_once_settled(leave);
+    }
     release(id);
     forget_holding(id);
     forget_placed(id);
@@ -1629,7 +1652,7 @@ pub struct TabStop {
 
 /// The stops Tab walks right now, in the order it walks them.
 ///
-/// The document's order, not the order the frame draws in: a layer fixed over the page or an overlay is drawn after everything under it and read where it was declared, but for a scope walked [after the page](Walked::AfterPage). Only what Tab can reach is in it — nothing inside a closed region or a disabled one, and only the open modal's own stops while one holds focus.
+/// The document's order, not the order the frame draws in: a layer fixed over the page or an overlay is drawn after everything under it and read where it was declared, but for a scope walked [after the page](Walked::AfterPage). Only what Tab can reach is in it — nothing inside a closed region or a disabled one, nothing inside a box [entered](mark_entered) from around it while the keyboard is outside that box, and only the open modal's own stops while one holds focus.
 pub fn tab_order() -> Vec<TabStop> {
     let order: Vec<(TabStop, Stop)> = with_focus_ref(|s| {
         s.order
@@ -1650,7 +1673,9 @@ pub fn tab_order() -> Vec<TabStop> {
     let idle = idle_scrollers(&reach);
     let order = order
         .into_iter()
-        .filter(|(stop, kind)| !idle.contains(&stop.id) && kind.is_stop())
+        .filter(|(stop, kind)| {
+            !idle.contains(&stop.id) && kind.is_stop() && !kept_out(stop.node, None)
+        })
         .map(|(stop, _)| stop)
         .collect();
     in_document_order(order)
@@ -2391,6 +2416,101 @@ pub fn unmark_start(node: NodeId) {
     with_focus(|s| s.starts.remove(&node));
 }
 
+/// Marks `node` as a box entered from the control around it that keeps the keyboard, as a grid's cell holding a field is entered from the grid, and `leave` as what hands the keyboard back to that control. Withdrawn with [`unmark_entered`].
+///
+/// While the keyboard is outside the box, the controls inside it are no Tab stops: that control reaches the box, and [`enter`] hands the keyboard in. Once the keyboard is inside, Tab walks them in place, going on from the last to the stop after them and back from the first to the stop before, and a field inside that [hands the keyboard back](hand_back) on Escape runs `leave`.
+pub fn mark_entered(node: NodeId, leave: impl Into<Handler>) {
+    let leave = leave.into();
+    with_focus(|s| s.entered.insert(node, leave));
+    layers_changed();
+}
+
+/// Withdraws a mark made with [`mark_entered`], as the box goes. Should the keyboard be inside it then, its `leave` runs once the batch settles, unless the keyboard went somewhere else meanwhile: the controls going with the box would otherwise leave it nowhere. A control inside such a box going while it holds the keyboard does the same.
+pub fn unmark_entered(node: NodeId) {
+    let (withdrawn, inside) = with_focus(|s| (s.entered.remove(&node), s.inside.contains(&node)));
+    layers_changed();
+    if let Some(leave) = withdrawn.filter(|_| inside) {
+        leave_once_settled(leave);
+    }
+}
+
+/// What hands the keyboard back to the control around a box [entered](mark_entered) from it that the keyboard is inside now, as it was when the keyboard arrived, if any.
+fn entered_holding() -> Option<Handler> {
+    with_focus_ref(|s| s.inside.iter().find_map(|at| s.entered.get(at).cloned()))
+}
+
+/// Runs `leave` once the batch settles, should the keyboard be nowhere then: what hands it back to the control around a box entered from it once the box, or the control inside holding the keyboard, goes.
+fn leave_once_settled(leave: Handler) {
+    let surface = reactive_core::current_surface();
+    reactive_core::after_settle(move || {
+        if reactive_core::current_surface() == surface && current().is_none() {
+            leave.run();
+        }
+    });
+}
+
+/// The control the keyboard enters the box `node` at: of the stops inside it, the first in reading order, as Tab would reach it were the keyboard already inside, should `node` be [entered](mark_entered) from around it; a group of one stop answers by its stop now, and a control out of reach is left out. `None` while none is in reach. Reactive, as the gates and the groups it reads are, but not to controls joining or leaving the order, which [`track_node_of`] the answer follows.
+pub fn entry_of(node: NodeId) -> Option<FocusId> {
+    let placed: Vec<(TabStop, Stop, bool)> = with_focus_ref(|s| {
+        s.order
+            .iter()
+            .filter(|e| e.stop.holds_focus())
+            .filter_map(|e| {
+                let stop = TabStop {
+                    id: e.id,
+                    node: Some(e.node?),
+                    role: e.role.clone(),
+                };
+                Some((stop, e.stop.clone(), e.scrolls.is_some()))
+            })
+            .collect()
+    });
+    let inside: Vec<TabStop> = placed
+        .into_iter()
+        .filter(|(stop, _, _)| {
+            stop.node
+                .is_some_and(|at| crate::input_region::is_inside(at, node))
+        })
+        .filter(|(stop, kind, scroller)| {
+            kind.is_stop()
+                && (!scroller || is_scroll_stop(stop.id))
+                && !kept_out(stop.node, Some(node))
+                && reachable(stop.node)
+        })
+        .map(|(stop, _, _)| stop)
+        .collect();
+    in_document_order(inside)
+        .into_iter()
+        .next()
+        .map(|stop| stop.id)
+}
+
+/// Hands the keyboard into the box `node` at its [entry](entry_of), as [`pass_to`] does, reporting whether there was a control to take it: what Enter on a grid's cell holding a field does.
+pub fn enter(node: NodeId) -> bool {
+    match reactive_core::untrack(|| entry_of(node)) {
+        Some(id) => {
+            pass_to(id);
+            true
+        }
+        None => false,
+    }
+}
+
+/// Whether a box at or around `node`, other than `entering`, is [entered](mark_entered) from around it while the keyboard is not inside it, so a control at `node` is no stop now. Reactive: the caller runs again when such a box is marked or withdrawn, and when the keyboard enters or leaves one around `node`.
+fn kept_out(node: Option<NodeId>, entering: Option<NodeId>) -> bool {
+    with_focus_ref(|s| s.layers).get();
+    let Some(node) = node.filter(|_| with_focus_ref(|s| !s.entered.is_empty())) else {
+        return false;
+    };
+    let line: Vec<NodeId> = crate::input_region::lineage(node).collect();
+    let marked: Vec<NodeId> = with_focus_ref(|s| {
+        line.into_iter()
+            .filter(|at| entering != Some(*at) && s.entered.contains_key(at))
+            .collect()
+    });
+    marked.into_iter().any(|at| !within(at).get())
+}
+
 /// Whether the keyboard is on a control inside `node`, read without subscribing.
 pub fn holds_within(node: NodeId) -> bool {
     focused_signal()
@@ -2464,7 +2584,7 @@ pub(crate) fn describe(id: FocusId, semantics: &mut renderer_core::Semantics) {
     semantics.focusable = Some(focusable(id));
 }
 
-/// How the keyboard reaches `id` right now: whether Tab stops there, and which keys it keeps.
+/// How the keyboard reaches `id` right now: whether Tab stops there, and which keys it keeps. A control inside a box [entered](mark_entered) from around it is a stop only while the keyboard is inside that box.
 ///
 /// `declared` is the widget's own set for the state it is in; `None` takes `role`'s. A control out of reach keeps nothing, but the one a list or a menu that holds focus was opened from, which keeps the keyboard while it is open (a select's trigger), and one inside a modal that holds focus keeps Tab as well, because stepping inside the trap is Telar's and a host walking its own order would leave it. Reactive, like [`current`]: the box re-emits when a scope it sits in opens or closes.
 pub fn focusable_of(id: FocusId, role: Role, declared: Option<ConsumedKeys>) -> Focusable {
@@ -2482,7 +2602,7 @@ pub fn focusable_of(id: FocusId, role: Role, declared: Option<ConsumedKeys>) -> 
     let consumes = declared.unwrap_or_else(|| role.consumed_keys());
     let trapped = reach.is_trapped();
     Focusable {
-        tab_stop: stop.is_stop() && (!scroller || tracks_scroll_stop(id)),
+        tab_stop: stop.is_stop() && (!scroller || tracks_scroll_stop(id)) && !kept_out(node, None),
         consumes: if trapped {
             consumes | ConsumedKeys::TAB
         } else {

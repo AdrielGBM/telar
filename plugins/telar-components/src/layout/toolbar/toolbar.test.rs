@@ -254,6 +254,28 @@ fn a_reader_is_pointed_at_the_item_the_cursor_is_on() {
     assert_eq!(bar.pointed().as_deref(), Some("Item 0"));
 }
 
+/// An item's hint shows while the toolbar's cursor rests on it, as it shows for a focused control, and goes once the cursor moves on.
+#[test]
+fn an_item_s_hint_shows_while_the_toolbar_s_cursor_rests_on_it() {
+    let mut bar = counting_bar([false; 3]);
+    let shows = |bar: &Bar, name: &str| {
+        for _ in 0..4 {
+            telar::relayout_if_dirty();
+            let _ = bar.tree.commands();
+        }
+        crate::test_support::find_text(&bar.tree.commands(), name)
+    };
+    assert!(!shows(&bar, "Item 0"));
+    focus::focus_next();
+    assert!(
+        shows(&bar, "Item 0"),
+        "the cursor resting on it shows its hint"
+    );
+    bar.press(NamedKey::ArrowRight);
+    assert!(!shows(&bar, "Item 0"), "the cursor moving on hides it");
+    assert!(shows(&bar, "Item 1"), "and shows the next item's");
+}
+
 #[test]
 fn an_item_is_announced_as_a_button_and_is_no_tab_stop_of_its_own() {
     let _bar = counting_bar([false; 3]);

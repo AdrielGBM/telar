@@ -83,6 +83,15 @@ impl ItemCursor {
             && self.0.focus_id.get().is_some_and(focus::is_focus_visible)
     }
 
+    /// Whether the cursor shows on a control at or inside `node`: it rests on that control, the walking box holds the keyboard, and the keyboard brought it. Reactive: what a hint around an item shows for, as it shows for a control holding focus.
+    pub fn shows_cursor_within(&self, node: NodeId) -> bool {
+        self.0.focused.get()
+            && self.0.focus_id.get().is_some_and(focus::is_focus_visible)
+            && self
+                .cursor_item()
+                .is_some_and(|item| focus::controls_within(node).contains(&item))
+    }
+
     /// Puts the cursor on `item` for a press on it, bringing the keyboard to the walking box without a ring.
     pub fn select(&self, item: MemberId) {
         self.move_cursor(item, focus::request_from_pointer);

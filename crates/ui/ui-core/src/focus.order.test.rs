@@ -290,3 +290,59 @@ fn the_control_a_modal_was_opened_from_is_still_exposed_but_is_not_a_tab_stop() 
     unregister_scope(scope);
     clear();
 }
+
+/// A box entered from the control around it, as a grid's cell holding a field is, keeps its controls out of the tab order while the keyboard is outside it; entering hands the keyboard to its first control, Tab then walks them in place and goes on past the last, and a field handing the keyboard back runs what leaves the box.
+#[test]
+fn the_controls_of_a_box_entered_from_around_it_are_stops_only_once_the_keyboard_is_inside() {
+    reset_layout_runtime();
+    clear();
+    let (before, first, second, after) =
+        (control(30.0), control(30.0), control(30.0), control(30.0));
+    let [before_id, first_id, second_id, after_id] =
+        [&before, &first, &second, &after].map(|control| control.focus_id().expect("a control"));
+    let left = Rc::new(std::cell::Cell::new(0));
+    let cell = StyledContainer::new(
+        LayoutStyle::new().flex_column(),
+        |_| RectStyle::default(),
+        vec![box_item(first), box_item(second)],
+    )
+    .unwrap()
+    .entered({
+        let left = Rc::clone(&left);
+        move || {
+            left.set(left.get() + 1);
+            request(before_id);
+        }
+    });
+    let cell_node = cell.layout_node();
+    let _page = page(vec![box_item(before), box_item(cell), box_item(after)]);
+
+    assert_eq!(
+        walk(3),
+        vec![Some(before_id), Some(after_id), Some(before_id)],
+        "Tab passes the box by"
+    );
+    assert!(!focusable(first_id).tab_stop);
+    assert_eq!(entry_of(cell_node), Some(first_id));
+
+    assert!(enter(cell_node));
+    assert_eq!(
+        current(),
+        Some(first_id),
+        "entering reaches its first control"
+    );
+    assert!(
+        focusable(second_id).tab_stop,
+        "inside, its controls are stops"
+    );
+    focus_next();
+    assert_eq!(current(), Some(second_id));
+    focus_next();
+    assert_eq!(current(), Some(after_id), "Tab goes on past the last");
+
+    assert!(enter(cell_node));
+    hand_back(first_id);
+    assert_eq!(left.get(), 1, "handing the keyboard back leaves the box");
+    assert_eq!(current(), Some(before_id));
+    clear();
+}

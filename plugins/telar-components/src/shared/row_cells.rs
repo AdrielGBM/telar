@@ -1,12 +1,13 @@
-//! What a list or a tree walked as a grid, once a row holds an action, shares with a table walked as one: the cells at a row's end, one for each control the caller set there, pressed from the grid's keyboard and reached through its cursor, the cells of each row the cursor may rest on, and the keys a grid keeps beyond its role's.
+//! What a list or a tree walked as a grid, once a row holds an action, shares with a table walked as one: the cells at a row's end, one for each control the caller set there, pressed from the grid's keyboard and reached through its cursor or entered to work a control that keeps the keyboard, the cells of each row the cursor may rest on, and the keys a grid keeps beyond its role's.
 
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::rc::Rc;
 
 use telar::{
-    AlignItems, ChordModifiers, ConsumedKeys, Container, FocusRing, LayoutError, LayoutItem,
-    LayoutStyle, Membership, RectStyle, RwSignal, StyledContainer, box_item, effect,
+    AlignItems, ChordModifiers, ConsumedKeys, Container, FocusRing, Key, LayoutError, LayoutItem,
+    LayoutStyle, Membership, NamedKey, NodeId, RectStyle, RwSignal, StyledContainer, box_item,
+    effect,
     focus::{self, AccessAction, FocusId, ReachedBy, Role},
     on_cleanup, signal, untrack,
 };
@@ -22,10 +23,30 @@ pub(crate) trait CellRows<E: Entry>: 'static {
     fn actions(&self) -> &ActionColumns<E>;
 }
 
-/// The controls of each row built of a grid of rows, by the row's key, in the order drawn: what tells which cells of a row the cursor may rest on, its content's while the row is not disabled and each of its action's controls while that is not.
+/// A cell of a row's action the cursor rests on: the control a reader is pointed at while it does, and, for a cell holding controls that keep the keyboard of their own, the box entered to work them.
+#[derive(Clone, Copy)]
+struct ActionCell {
+    control: RwSignal<Option<FocusId>>,
+    entered: Option<NodeId>,
+}
+
+impl ActionCell {
+    /// Whether the cursor may rest on the cell now: its control is not disabled, or, for a cell entered, one of the controls inside it is in reach.
+    fn available(&self) -> bool {
+        match self.entered {
+            Some(node) => focus::entry_of(node).is_some(),
+            None => self
+                .control
+                .peek()
+                .is_some_and(|id| !focus::is_disabled(id)),
+        }
+    }
+}
+
+/// The cells of each row built of a grid of rows, by the row's key, in the order drawn: what tells which cells of a row the cursor may rest on, its content's while the row is not disabled and each of its action's while that is available, and what Enter does on each.
 pub(crate) struct ActionColumns<E: Entry> {
     acts: Box<dyn Fn(&E) -> bool>,
-    built: RefCell<HashMap<E::Key, Rc<Vec<RwSignal<Option<FocusId>>>>>>,
+    built: RefCell<HashMap<E::Key, Rc<Vec<ActionCell>>>>,
 }
 
 impl<E: Entry + 'static> ActionColumns<E> {
@@ -37,7 +58,7 @@ impl<E: Entry + 'static> ActionColumns<E> {
         })
     }
 
-    /// The cells of `entry` the cursor may rest on, in reading order: its content's while it is not disabled, then each control of its action that is not. A row not built yet is taken to hold as many controls as the widest row built, all of them available, until it is.
+    /// The cells of `entry` the cursor may rest on, in reading order: its content's while it is not disabled, then each cell of its action that is available. A row not built yet is taken to hold as many cells as the widest row built, all of them available, until it is.
     pub(crate) fn stops(&self, entry: &E) -> Vec<RowPart> {
         if !entry.kind().is_stop() {
             return Vec::new();
@@ -46,12 +67,13 @@ impl<E: Entry + 'static> ActionColumns<E> {
         if !(self.acts)(entry) {
             return content.into_iter().collect();
         }
-        let actions: Vec<RowPart> = match self.built.borrow().get(entry.key()) {
-            Some(controls) => untrack(|| {
-                controls
+        let built = self.built.borrow().get(entry.key()).cloned();
+        let actions: Vec<RowPart> = match built {
+            Some(cells) => untrack(|| {
+                cells
                     .iter()
                     .enumerate()
-                    .filter(|(_, held)| held.peek().is_some_and(|id| !focus::is_disabled(id)))
+                    .filter(|(_, cell)| cell.available())
                     .map(|(at, _)| RowPart::Action(at))
                     .collect()
             }),
@@ -173,18 +195,71 @@ impl<E: Entry + 'static> ActionColumns<E> {
         Some((to, self.edge(&entries[to], !forward)?))
     }
 
-    /// Records `controls` as those the row `key` built at its end, until the row is dropped, and moves the cursor resting there onto the nearest of them, for a row it reached before it was built.
+    /// The cell of a row's action the cursor rests on in `state`, while its row is built.
+    fn cursor_cell(&self, state: &CollectionState<E, RowCell<E::Key>>) -> Option<ActionCell> {
+        let stop = state.cursor()?;
+        let RowPart::Action(at) = stop.part else {
+            return None;
+        };
+        self.built.borrow().get(&stop.row)?.get(at).copied()
+    }
+
+    /// What a key does on the cell of a row's action the cursor rests on in `state`, answering whether the cell took it: Enter and Space press the control of a cell the grid presses, Space only while no search typed takes it (`searching`); Enter and F2 hand the keyboard into a cell entered to work the controls inside it, which Space leaves alone.
+    pub(crate) fn act(
+        &self,
+        state: &CollectionState<E, RowCell<E::Key>>,
+        key: &Key,
+        searching: bool,
+    ) -> bool {
+        let Some(cell) = self.cursor_cell(state) else {
+            return false;
+        };
+        let Key::Named(named) = key else {
+            return false;
+        };
+        match (cell.entered, named) {
+            (Some(node), NamedKey::Enter | NamedKey::F2) => {
+                focus::enter(node);
+                true
+            }
+            (Some(_), NamedKey::Space) => !searching,
+            (None, NamedKey::Enter | NamedKey::Space) => {
+                if *named == NamedKey::Space && searching {
+                    return false;
+                }
+                let pressing = match named {
+                    NamedKey::Enter => ConsumedKeys::ENTER,
+                    _ => ConsumedKeys::SPACE,
+                };
+                if let Some(control) = cell.control.peek() {
+                    focus::press_with_key(control, pressing);
+                }
+                true
+            }
+            _ => false,
+        }
+    }
+
+    /// The keys the cell the cursor rests on in `state` keeps on top of the grid's: F2, on a cell entered to work its controls.
+    pub(crate) fn kept(&self, state: &CollectionState<E, RowCell<E::Key>>) -> ConsumedKeys {
+        match self.cursor_cell(state).and_then(|cell| cell.entered) {
+            Some(_) => ConsumedKeys::function_key(2),
+            None => ConsumedKeys::EMPTY,
+        }
+    }
+
+    /// Records `cells` as those the row `key` built at its end, until the row is dropped, and moves the cursor resting there onto the nearest of them, for a row it reached before it was built.
     fn record(
         &self,
         state: &CollectionState<E, RowCell<E::Key>>,
         key: &E::Key,
-        controls: Rc<Vec<RwSignal<Option<FocusId>>>>,
+        cells: Rc<Vec<ActionCell>>,
     ) where
         E::Key: Clone,
     {
         self.built
             .borrow_mut()
-            .insert(key.clone(), Rc::clone(&controls));
+            .insert(key.clone(), Rc::clone(&cells));
         let Some(stop) = state.cursor().filter(|stop| stop.row == *key) else {
             return;
         };
@@ -200,9 +275,9 @@ impl<E: Entry + 'static> ActionColumns<E> {
         }
     }
 
-    fn dropped(&self, key: &E::Key, controls: &Rc<Vec<RwSignal<Option<FocusId>>>>) {
+    fn dropped(&self, key: &E::Key, cells: &Rc<Vec<ActionCell>>) {
         let mut built = self.built.borrow_mut();
-        if built.get(key).is_some_and(|now| Rc::ptr_eq(now, controls)) {
+        if built.get(key).is_some_and(|now| Rc::ptr_eq(now, cells)) {
             built.remove(key);
         }
     }
@@ -231,8 +306,8 @@ trait ActionHost {
     /// Puts the grid's cursor on the cell of the control of claim `claim`, and the keyboard on the grid.
     fn reach(&self, claim: usize);
 
-    /// The control of the row's action the grid's cursor rests on while it shows, as a focused control shows its ring.
-    fn shown(&self) -> Option<FocusId>;
+    /// The cell of the row's action the grid's cursor rests on while it shows, as a focused control shows its ring.
+    fn shown(&self) -> Option<NodeId>;
 }
 
 impl ActionCellContext {
@@ -243,20 +318,24 @@ impl ActionCellContext {
         ReachedBy::from(move || host.reach(claim))
     }
 
-    /// Whether the grid's cursor rests on a control at or inside `node` while the keyboard is on the grid and shows: what a hint around that control shows for, as for a focused one.
-    pub(crate) fn shows_cursor_within(&self, node: telar::NodeId) -> bool {
-        self.0
-            .shown()
-            .is_some_and(|control| focus::controls_within(node).contains(&control))
+    /// Whether the grid's cursor rests on the cell of a control at or inside `node` while the keyboard is on the grid and shows: what a hint around that control shows for, as for a focused one.
+    pub(crate) fn shows_cursor_within(&self, node: NodeId) -> bool {
+        self.0.shown().is_some_and(|cell| {
+            let inside = focus::controls_within(node);
+            focus::controls_within(cell)
+                .iter()
+                .any(|control| inside.contains(control))
+        })
     }
 }
 
-/// The action of the row `row` of `rows` while it is built: the controls that joined it, in the order they claimed, and each one's place among the cells once those are made.
+/// The action of the row `row` of `rows` while it is built: the controls that joined it, in the order they claimed, each one's place among the cells once those are made, and the box of each cell.
 struct RowActions<E: Entry, H> {
     rows: Rc<H>,
     row: E::Key,
     claimed: RefCell<Vec<RwSignal<Option<FocusId>>>>,
     placed: RwSignal<Vec<Option<usize>>>,
+    cells: RwSignal<Vec<NodeId>>,
 }
 
 impl<E: Entry + 'static, H: CellRows<E>> RowActions<E, H> {
@@ -281,19 +360,35 @@ impl<E: Entry + 'static, H: CellRows<E>> ActionHost for RowActions<E, H> {
         }
     }
 
-    fn shown(&self) -> Option<FocusId> {
-        let placed = self.placed.get();
-        let claimed = self.claimed.borrow();
-        placed.iter().zip(claimed.iter()).find_map(|(at, held)| {
-            at.filter(|&at| self.rows.cells().shows_cursor(&self.stop(at)))
-                .and_then(|_| held.get())
-        })
+    fn shown(&self) -> Option<NodeId> {
+        self.cells
+            .get()
+            .into_iter()
+            .enumerate()
+            .find_map(|(at, cell)| {
+                self.rows
+                    .cells()
+                    .shows_cursor(&self.stop(at))
+                    .then_some(cell)
+            })
     }
 }
 
-/// The cells at the end of the row `row` of `rows`: what `build` makes of the caller's action as members of the grid ([`ActionCellContext`]), each thing it builds a cell of its own laid out in a box `shape` says, and each control that joined a cell the cursor rests on in the order drawn. The cursor rests on that control, as a reader hears it by its own role and name, the cell named by it; `ring` is drawn round the cell while it does, and a press anywhere on the cell presses the control.
+/// What one thing the caller's action built holds, which says what cell it makes.
+enum Held {
+    /// No control: a cell the cursor passes over.
+    Nothing,
+    /// One control that joined the grid, pressed from its keyboard: the claim it made.
+    Pressed(usize),
+    /// Controls that keep the keyboard of their own, worked once the cell is entered.
+    Kept,
+}
+
+/// The cells at the end of the row `row` of `rows`: what `build` makes of the caller's action as members of the grid ([`ActionCellContext`]), each thing it builds a cell of its own laid out in a box `shape` says, the cursor resting on each cell holding a control in the order drawn, `ring` drawn round the cell while it does.
 ///
-/// A thing built holding several controls is refused, since a cell gives the cursor one control to rest on.
+/// A cell holding a control that joined the grid is pressed from its keyboard: the cursor rests on that control, as a reader hears it by its own role and name, the cell named by it, and a press anywhere on the cell presses the control. A cell holding controls that keep the keyboard of their own, a field, a slider, a select, is entered: the cursor points a reader at the control the keyboard would enter at, Enter and F2 hand it the keyboard, as a press on the cell does, Escape hands it back to the grid with the cursor on the cell, and the cell's controls are no Tab stops while the keyboard is outside it.
+///
+/// A thing built holding several controls that joined the grid is refused, as is one holding such a control beside one that keeps the keyboard, since a cell gives the cursor one control to rest on.
 pub(crate) fn action_cells<E: Entry + 'static, H: CellRows<E>>(
     rows: &Rc<H>,
     row: &E::Key,
@@ -306,51 +401,82 @@ pub(crate) fn action_cells<E: Entry + 'static, H: CellRows<E>>(
         row: row.clone(),
         claimed: RefCell::default(),
         placed: signal(Vec::new()),
+        cells: signal(Vec::new()),
     });
     let built = build(ActionCellContext(host.clone()))?;
     let claimed = host.claimed.borrow().clone();
     let mut placed = vec![None; claimed.len()];
-    let mut controls = Vec::new();
+    let mut stops = Vec::new();
+    let mut nodes = Vec::new();
     let mut cells = Vec::with_capacity(built.len());
     for item in built {
-        let inside = focus::controls_within(item.layout_node());
-        let joined: Vec<usize> = (0..claimed.len())
-            .filter(|&claim| claimed[claim].peek().is_some_and(|id| inside.contains(&id)))
-            .collect();
-        if joined.len() > 1 {
-            return Err(LayoutError::Engine(format!(
-                "a row's `action` holds {} controls in one box, and each control of an action is a cell of its own the grid's cursor rests on: write each control straight in the `action` slot, side by side, rather than inside one box",
-                joined.len()
-            )));
-        }
+        let held = held_by(&*item, &claimed)?;
         let cell = StyledContainer::new(
             LayoutStyle::row().align_items(AlignItems::CENTER),
             |_| RectStyle::default(),
             vec![item],
         )?
         .role(Role::GridCell);
-        let cell = match joined.first() {
-            Some(&claim) => {
-                let at = controls.len();
+        let at = stops.len();
+        let cell = match held {
+            Held::Nothing => cell,
+            Held::Pressed(claim) => {
                 placed[claim] = Some(at);
-                let held = claimed[claim];
-                controls.push(held);
-                pressed_cell(rows, host.stop(at), held, cell, ring.clone())
+                let control = claimed[claim];
+                stops.push(ActionCell {
+                    control,
+                    entered: None,
+                });
+                nodes.push(cell.layout_node());
+                pressed_cell(rows, host.stop(at), control, cell, ring.clone())
             }
-            None => cell,
+            Held::Kept => {
+                let control = signal(None);
+                stops.push(ActionCell {
+                    control,
+                    entered: Some(cell.layout_node()),
+                });
+                nodes.push(cell.layout_node());
+                entered_cell(rows, host.stop(at), control, cell, ring.clone())
+            }
         };
         cells.push(box_item(cell));
     }
     host.placed.set(placed);
-    let controls = Rc::new(controls);
+    host.cells.set(nodes);
+    let stops = Rc::new(stops);
     let actions = Rc::clone(rows);
     actions
         .actions()
-        .record(rows.cells(), row, Rc::clone(&controls));
+        .record(rows.cells(), row, Rc::clone(&stops));
     let key = row.clone();
-    on_cleanup(move || actions.actions().dropped(&key, &controls));
+    on_cleanup(move || actions.actions().dropped(&key, &stops));
     let region = Container::new(shape(), cells)?.styled_by(shape);
     Ok(box_item(region))
+}
+
+/// What `item`, one thing the caller's action built, holds of the controls the row's action `claimed` and of controls that keep the keyboard of their own, refused where it holds more than a cell can give the cursor to rest on.
+fn held_by(
+    item: &dyn LayoutItem,
+    claimed: &[RwSignal<Option<FocusId>>],
+) -> Result<Held, LayoutError> {
+    let inside = focus::controls_within(item.layout_node());
+    let joined: Vec<usize> = (0..claimed.len())
+        .filter(|&claim| claimed[claim].peek().is_some_and(|id| inside.contains(&id)))
+        .collect();
+    let keeps = inside.iter().any(|&id| focus::takes_focus(id));
+    match (joined.as_slice(), keeps) {
+        ([], false) => Ok(Held::Nothing),
+        ([], true) => Ok(Held::Kept),
+        ([claim], false) => Ok(Held::Pressed(*claim)),
+        ([_], true) => Err(LayoutError::Engine(
+            "a row's `action` holds a control the grid presses and one that keeps the keyboard in one box, and each control of an action is a cell of its own the grid's cursor rests on: write each control straight in the `action` slot, side by side, rather than inside one box".to_string(),
+        )),
+        (joined, _) => Err(LayoutError::Engine(format!(
+            "a row's `action` holds {} controls in one box, and each control of an action is a cell of its own the grid's cursor rests on: write each control straight in the `action` slot, side by side, rather than inside one box",
+            joined.len()
+        ))),
+    }
 }
 
 /// `cell` as the cell `stop` of the control whose focus id `held` holds: the control the cursor resting there points a reader at, followed to a new id when it is built again, with `ring` drawn round the cell while the cursor shows there and a press anywhere on it pressing the control.
@@ -377,4 +503,49 @@ fn pressed_cell<E: Entry + 'static, H: CellRows<E>>(
             focus::perform(control, AccessAction::Activate);
         }
     })
+}
+
+/// `cell` as the cell `stop` entered to work the controls inside it ([`StyledContainer::entered`]): the control the keyboard would enter it at, which `entry` follows, is what the cursor resting there points a reader at; `ring` is drawn round the cell while the cursor shows there, a press on the cell that no control inside takes hands that control the keyboard, the keyboard arriving inside by any way puts the cursor on the cell, and leaving hands the keyboard back to the grid with the cursor there.
+fn entered_cell<E: Entry + 'static, H: CellRows<E>>(
+    rows: &Rc<H>,
+    stop: RowCell<E::Key>,
+    entry: RwSignal<Option<FocusId>>,
+    cell: StyledContainer,
+    ring: impl Fn() -> FocusRing + 'static,
+) -> StyledContainer {
+    let node = cell.layout_node();
+    let built = rows.cells().built();
+    let tracked = stop.clone();
+    effect(move || {
+        let now = focus::entry_of(node);
+        if let Some(control) = now {
+            focus::track_node_of(control);
+            built.track(tracked.clone(), control);
+        }
+        if entry.peek() != now {
+            entry.set(now);
+        }
+    });
+    let arrived = {
+        let (rows, stop) = (Rc::clone(rows), stop.clone());
+        move || {
+            if focus::holds_focus_within(node) && !untrack(|| rows.cells().is_cursor(&stop)) {
+                rows.cells().put_cursor(&stop);
+            }
+        }
+    };
+    effect(arrived);
+    let leave = {
+        let (rows, stop) = (Rc::clone(rows), stop.clone());
+        move || rows.cells().reach(&stop)
+    };
+    let cursor = {
+        let rows = Rc::clone(rows);
+        move || rows.cells().shows_cursor(&stop).then(&ring)
+    };
+    cell.keyboard_cursor(cursor)
+        .entered(leave)
+        .on_press(move || {
+            focus::enter(node);
+        })
 }

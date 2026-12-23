@@ -441,14 +441,22 @@ pub fn tree_view<K: RowKey>(props: TreeViewProps<K>) -> Result<Box<dyn LayoutIte
 
     let multiple = tree.state.selection().is_multiple();
     let grid = tree.is_grid();
-    let (seeding, keys, cursor, ringed) = (tree.clone(), tree.clone(), tree.clone(), tree.clone());
+    let (seeding, keys, cursor, ringed, kept) = (
+        tree.clone(),
+        tree.clone(),
+        tree.clone(),
+        tree.clone(),
+        tree.clone(),
+    );
     let host = scroll.layout_node();
     let scroll = scroll
         .stop(match grid {
             true => Role::TreeGrid,
             false => Role::Tree,
         })
-        .consumes_keys(move || tree_keys(multiple, grid) | consumes_keys)
+        .consumes_keys(move || {
+            tree_keys(multiple, grid) | kept.columns.kept(&kept.state) | consumes_keys
+        })
         .reserve_bar()
         .focus_ring(move || ringed.state.own_ring())
         .on_focus(move |now| {
@@ -1007,21 +1015,11 @@ impl<K: RowKey> Tree<K> {
             .state
             .cursor()
             .map_or(RowPart::Content, |stop| stop.part);
-        let pressing = match key {
-            Key::Named(NamedKey::Enter) => Some(ConsumedKeys::ENTER),
-            Key::Named(NamedKey::Space) if !self.state.is_searching() => Some(ConsumedKeys::SPACE),
-            _ => None,
-        };
         if matches!(part, RowPart::Action(_))
-            && let Some(pressing) = pressing
+            && self
+                .columns
+                .act(&self.state, key, self.state.is_searching())
         {
-            if let Some(control) = self
-                .state
-                .cursor()
-                .and_then(|stop| self.state.built().get(&stop))
-            {
-                focus::press_with_key(control, pressing);
-            }
             return true;
         }
         let corner = !modifiers.is_alt

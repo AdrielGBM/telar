@@ -372,6 +372,8 @@ struct Focusable {
     presented: bool,
     roving: Option<(Rc<dyn crate::roving::Roving>, crate::MemberId)>,
     start: bool,
+    // Set by `entered`: what hands the keyboard back to the control around the box, which a box going while the keyboard is inside it runs too.
+    entered: Option<Handler>,
     // What was declared about the control before the box was registered as one, run with its id once it is, so a declaration does not depend on coming after the role.
     pending: Vec<Box<dyn FnOnce(FocusId)>>,
 }
@@ -1518,6 +1520,24 @@ impl StyledContainer {
         self
     }
 
+    /// Makes the box one entered from the control around it that keeps the keyboard, as a grid's cell holding a field is entered from the grid ([`focus::mark_entered`]): the controls inside are no Tab stops while the keyboard is outside, [`focus::enter`] hands it in, and `leave` hands it back to that control. Escape does, once a field inside has left it (a field hands the keyboard back to the nearest box that takes it, this one) and once whatever layer was opened since the keyboard came in is put away; so does the box going while the keyboard is inside, as a row taken away under the keyboard is.
+    pub fn entered(mut self, leave: impl Into<Handler>) -> Self {
+        let leave: Handler = leave.into();
+        let node = self.node;
+        focus::mark_entered(node, leave.clone());
+        let escape: Rc<Cell<Option<crate::DismissRegistration>>> = Rc::default();
+        effect({
+            let (escape, leave) = (Rc::clone(&escape), leave.clone());
+            move || {
+                let inside = focus::track_holds_within(node);
+                escape.set(inside.then(|| crate::DismissRegistration::within(node, leave.clone())));
+            }
+        });
+        reactive_core::on_cleanup(move || drop(escape.take()));
+        self.focusable.entered = Some(leave);
+        self
+    }
+
     /// Declares what this box is, as [`role`](Self::role) does, and lets it hold the keyboard when it is given it without ever being a Tab stop: a dialog holding nothing to start on, which takes the keyboard itself as it opens, so the first Escape closes it rather than a tooltip of the first control inside (see [`focus::pass_to_first_in`]).
     ///
     /// It draws no focus ring, joins nothing in the tab order, and is announced as `role` holding focus while it does, with what it holds read inside it. Tab from it goes on to the next stop in reading order, the first one inside it, and Shift+Tab to the one before it, wrapping inside a modal as Tab always does there. A press on it that nothing inside takes gives it the keyboard, as a press on a control gives that control the keyboard. For a box that is no control: a control is a stop already.
@@ -2361,6 +2381,9 @@ impl Drop for StyledContainer {
             }
             if self.focusable.start {
                 focus::unmark_start(self.node);
+            }
+            if self.focusable.entered.take().is_some() {
+                focus::unmark_entered(self.node);
             }
         });
     }

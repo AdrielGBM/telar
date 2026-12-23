@@ -203,7 +203,13 @@ fn built<K: RowKey>(
     let list = made.expect("a scroll area builds its content before it returns");
 
     let multiple = list.state.selection().is_multiple();
-    let (seeding, keys, cursor, ringed) = (list.clone(), list.clone(), list.clone(), list.clone());
+    let (seeding, keys, cursor, ringed, kept) = (
+        list.clone(),
+        list.clone(),
+        list.clone(),
+        list.clone(),
+        list.clone(),
+    );
     let host = scroll.layout_node();
     let scroll = scroll
         .stop(match shape {
@@ -212,7 +218,7 @@ fn built<K: RowKey>(
             Shape::Cells => Role::Grid,
         })
         .reserve_bar()
-        .consumes_keys(move || list_keys(multiple, shape))
+        .consumes_keys(move || list_keys(multiple, shape) | kept.columns.kept(&kept.state))
         .focus_ring(move || ringed.state.own_ring())
         .on_focus(move |now| {
             if now {
@@ -461,21 +467,11 @@ impl<K: RowKey> Options<K> {
         let multiple = self.state.selection().is_multiple();
         let corner = !modifiers.is_alt && (modifiers.is_ctrl || modifiers.is_meta);
         let plain = modifiers.is_plain();
-        let pressing = match key {
-            Key::Named(NamedKey::Enter) => Some(ConsumedKeys::ENTER),
-            Key::Named(NamedKey::Space) if !self.state.is_searching() => Some(ConsumedKeys::SPACE),
-            _ => None,
-        };
         if matches!(part, RowPart::Action(_))
-            && let Some(pressing) = pressing
+            && self
+                .columns
+                .act(&self.state, key, self.state.is_searching())
         {
-            if let Some(control) = self
-                .state
-                .cursor()
-                .and_then(|stop| self.state.built().get(&stop))
-            {
-                focus::press_with_key(control, pressing);
-            }
             return true;
         }
         let columns = &self.columns;

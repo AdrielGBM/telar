@@ -1529,6 +1529,8 @@ enum Control {
     Checkbox(&'static str),
     Link(&'static str),
     Filter(&'static str),
+    Field(&'static str),
+    Slider(&'static str),
 }
 
 impl Control {
@@ -1569,6 +1571,20 @@ impl Control {
                 crate::LinkProps::props()
                     .label(name)
                     .to(crate::test_support::docs())
+                    .build(),
+            ),
+            Self::Field(name) => crate::text_input(
+                crate::TextInputProps::props()
+                    .label(name)
+                    .label_hidden(true)
+                    .value(signal("Draft".to_string()))
+                    .build(),
+            ),
+            Self::Slider(name) => crate::slider(
+                crate::SliderProps::props()
+                    .label(name)
+                    .label_hidden(true)
+                    .value(signal(0.5))
                     .build(),
             ),
         }
@@ -1833,15 +1849,14 @@ fn an_action_s_hint_shows_while_the_grid_s_cursor_rests_on_it() {
     assert!(!shows(&mounted), "the cursor moving on hides it");
 }
 
-/// Two controls written in one box of an action are refused as the row builds, the error naming the fix: each control is a cell of its own.
-#[test]
-fn two_controls_in_one_box_of_an_action_are_refused() {
-    let boxed: Rows<String> = telar::markup(|rows| {
-        let action = telar::Children::one(|| {
-            let held = vec![
-                Control::Button("Edit Brushes").build()?,
-                Control::Button("Remove Brushes").build()?,
-            ];
+/// Why a list whose row's action holds `held` in one box is refused as the row builds.
+fn refused_in_one_box(held: [Control; 2]) -> String {
+    let boxed: Rows<String> = telar::markup(move |rows| {
+        let action = telar::Children::one(move || {
+            let held = held
+                .iter()
+                .map(|control| control.build())
+                .collect::<Result<Vec<_>, _>>()?;
             Ok(box_item(Container::new(LayoutStyle::row(), held)?))
         });
         let row = ItemProps::props()
@@ -1861,14 +1876,330 @@ fn two_controls_in_one_box_of_an_action_are_refused() {
             })
         });
     }));
-    let why = match refused {
+    match refused {
         Err(panic) => panic.downcast_ref::<String>().cloned().unwrap_or_default(),
         Ok(()) => String::new(),
-    };
+    }
+}
+
+/// Two controls written in one box of an action are refused as the row builds, as is a control the grid presses beside one that keeps the keyboard, the error naming the fix: each control is a cell of its own.
+#[test]
+fn two_controls_in_one_box_of_an_action_are_refused() {
+    let fix = "write each control straight in the `action` slot";
+    let two = refused_in_one_box([
+        Control::Button("Edit Brushes"),
+        Control::Button("Remove Brushes"),
+    ]);
+    assert!(two.contains(fix), "{two}");
+    let mixed = refused_in_one_box([
+        Control::Field("Rename Brushes"),
+        Control::Button("Remove Brushes"),
+    ]);
     assert!(
-        why.contains("write each control straight in the `action` slot"),
-        "{why}"
+        mixed.contains("one that keeps the keyboard") && mixed.contains(fix),
+        "{mixed}"
     );
+}
+
+const DESK: &[Shelved] = &[
+    (
+        "brushes",
+        "Brushes",
+        false,
+        &[
+            Control::Field("Rename Brushes"),
+            Control::Button("Remove Brushes"),
+        ],
+    ),
+    ("fonts", "Fonts", false, &[Control::Slider("Size Fonts")]),
+];
+
+fn desked(_: RwSignal<Vec<Declared>>) -> Rows<String> {
+    shelf(DESK)
+}
+
+fn at_the_desk() -> Mounted {
+    Mounted::declared(Vec::new(), 300.0, Selection::from(signal(None)), desked).focus()
+}
+
+impl Mounted {
+    /// The control named `name` a reader finds, of `role`.
+    fn control(&self, role: Role, name: &str) -> AccessNode {
+        self.read()
+            .into_iter()
+            .find(|node| node.role == role && node.name == name)
+            .unwrap_or_else(|| panic!("a {role:?} named `{name}`"))
+    }
+
+    /// The name of the control holding the keyboard, as a reader hears it.
+    fn focused(&self) -> Option<String> {
+        self.read()
+            .into_iter()
+            .find(|node| node.focused)
+            .map(|node| node.name)
+    }
+}
+
+/// A control that keeps the keyboard of its own, a field or a slider, is a cell of its own too and no Tab stop: the cursor resting on its cell points a reader at it, Enter or F2 hand it the keyboard, the grid's keys going to it then, and Escape hands the keyboard back to the grid with the cursor on that cell.
+#[test]
+fn a_control_that_keeps_the_keyboard_is_a_cell_the_grid_enters() {
+    let mut mounted = at_the_desk();
+    let stops: Vec<Role> = telar::focus::tab_order()
+        .into_iter()
+        .map(|stop| stop.role)
+        .collect();
+    assert_eq!(stops, [Role::Grid], "neither is a Tab stop beside the grid");
+    mounted.key(NamedKey::ArrowRight);
+    assert_eq!(mounted.pointed().as_deref(), Some("Rename Brushes"));
+    assert_eq!(mounted.focused().as_deref(), Some("Fruit"));
+    mounted.key(NamedKey::Enter);
+    assert_eq!(
+        mounted.focused().as_deref(),
+        Some("Rename Brushes"),
+        "Enter hands the field the keyboard"
+    );
+    assert!(mounted.chosen().is_empty(), "and chooses no row");
+    mounted.key(NamedKey::Escape);
+    assert_eq!(mounted.focused().as_deref(), Some("Fruit"));
+    assert_eq!(mounted.pointed().as_deref(), Some("Rename Brushes"));
+    mounted.key(NamedKey::ArrowDown);
+    assert_eq!(mounted.pointed().as_deref(), Some("Size Fonts"));
+    mounted.key(NamedKey::F2);
+    assert_eq!(mounted.focused().as_deref(), Some("Size Fonts"));
+    let before = mounted.control(Role::Slider, "Size Fonts").value;
+    mounted.key(NamedKey::ArrowRight);
+    assert_ne!(
+        mounted.control(Role::Slider, "Size Fonts").value,
+        before,
+        "inside, the arrows step the slider"
+    );
+    mounted.key(NamedKey::Escape);
+    assert_eq!(mounted.focused().as_deref(), Some("Fruit"));
+    assert_eq!(mounted.pointed().as_deref(), Some("Size Fonts"));
+}
+
+/// Inside an entered cell its controls are Tab stops in place: Tab goes on past them, out of the grid, and Shift+Tab back to the grid, whose cursor stays on the cell.
+#[test]
+fn tab_walks_out_of_an_entered_cell_and_shift_tab_comes_back_to_the_grid() {
+    let mut mounted = at_the_desk();
+    mounted.key(NamedKey::ArrowRight);
+    mounted.key(NamedKey::Enter);
+    let stops: Vec<Role> = telar::focus::tab_order()
+        .into_iter()
+        .map(|stop| stop.role)
+        .collect();
+    assert_eq!(stops, [Role::Grid, Role::TextInput]);
+    telar::focus::focus_prev();
+    mounted.settle();
+    assert_eq!(mounted.focused().as_deref(), Some("Fruit"));
+    assert_eq!(mounted.pointed().as_deref(), Some("Rename Brushes"));
+}
+
+/// The keyboard arriving inside a cell by a press on its control or by a reader moving to it enters the cell, putting the grid's cursor on it, so Escape comes back there.
+#[test]
+fn a_press_or_a_reader_inside_a_cell_enters_it() {
+    let mut mounted = at_the_desk();
+    let field = mounted.control(Role::TextInput, "Rename Brushes");
+    let (x, y) = telar::testing::center(field.rect);
+    mounted.send(telar::testing::press(x, y));
+    mounted.send(telar::testing::release(x, y));
+    assert_eq!(mounted.focused().as_deref(), Some("Rename Brushes"));
+    mounted.key(NamedKey::Escape);
+    assert_eq!(mounted.pointed().as_deref(), Some("Rename Brushes"));
+    let slider = mounted
+        .control(Role::Slider, "Size Fonts")
+        .id
+        .expect("the slider's id");
+    telar::focus::perform(slider.id, telar::focus::AccessAction::Focus);
+    mounted.settle();
+    assert_eq!(mounted.focused().as_deref(), Some("Size Fonts"));
+    mounted.key(NamedKey::Escape);
+    assert_eq!(mounted.focused().as_deref(), Some("Fruit"));
+    assert_eq!(mounted.pointed().as_deref(), Some("Size Fonts"));
+}
+
+/// The rows `source` reads, each holding a field naming it.
+fn renamed(source: RwSignal<Vec<Declared>>) -> Rows<String> {
+    telar::markup(move |rows| {
+        MarkupEach::each(
+            rows,
+            move || source.get(),
+            |(key, _, _)| key.clone(),
+            move |rows, (_, label, _)| {
+                let name = format!("Rename {label}");
+                let field = telar::Children::one(move || {
+                    crate::text_input(
+                        crate::TextInputProps::props()
+                            .label(name.clone())
+                            .label_hidden(true)
+                            .build(),
+                    )
+                });
+                let row = ItemProps::props().label(label).action(field).build();
+                MarkupCall::call(rows, row, item)
+            },
+            0.0,
+        )
+    })
+}
+
+/// A row taken away while its cell holds the keyboard leaves the keyboard with the grid, its cursor on the row that took the removed one's place.
+#[test]
+fn a_row_taken_away_while_its_cell_is_entered_leaves_the_keyboard_with_the_grid() {
+    let mut mounted =
+        Mounted::declared(fruit(), 300.0, Selection::from(signal(None)), renamed).focus();
+    mounted.key(NamedKey::ArrowRight);
+    mounted.key(NamedKey::Enter);
+    assert_eq!(mounted.focused().as_deref(), Some("Rename Apple"));
+    mounted
+        .rows
+        .update(|rows| rows.retain(|(key, _, _)| key != "apple"));
+    mounted.settle();
+    assert_eq!(mounted.focused().as_deref(), Some("Fruit"));
+    assert!(mounted.pointed().is_some_and(|name| name != "Rename Apple"));
+}
+
+/// How a control builds, alone.
+type Builds = fn() -> Result<Box<dyn LayoutItem>, LayoutError>;
+
+/// Each control of the catalog that keeps the keyboard, by the name it is known by here and how it builds.
+fn keeping_the_keyboard() -> Vec<(&'static str, Builds)> {
+    vec![
+        ("text input", || Control::Field("Rename").build()),
+        ("slider", || Control::Slider("Size").build()),
+        ("number input", || {
+            crate::number_input(crate::NumberInputProps::props().label("Count").build())
+        }),
+        ("select", || {
+            crate::select(
+                crate::SelectProps::<i32>::props()
+                    .label("Choice")
+                    .label_hidden(true)
+                    .children(crate::test_support::options([(0, "Zero")]))
+                    .build(),
+            )
+        }),
+        ("combobox", || {
+            crate::combobox(
+                crate::ComboboxProps::<i32>::props()
+                    .label("Zero")
+                    .children(crate::test_support::options([(0, "Zero")]))
+                    .build(),
+            )
+        }),
+        ("radio group", || {
+            crate::radio_group(
+                crate::RadioGroupProps::props()
+                    .label("Size")
+                    .value(signal(Some(1)))
+                    .children(telar::Children::new(|| {
+                        Ok(vec![
+                            crate::radio(
+                                crate::RadioProps::props().value(0).label("Small").build(),
+                            )?,
+                            crate::radio(
+                                crate::RadioProps::props().value(1).label("Large").build(),
+                            )?,
+                        ])
+                    }))
+                    .build(),
+            )
+        }),
+        ("toggle group", || {
+            crate::toggle_group(
+                crate::ToggleGroupProps::props()
+                    .label("Align")
+                    .value(signal(None::<i32>))
+                    .children(telar::Children::new(|| {
+                        Ok(vec![
+                            crate::toggle_item(
+                                crate::ToggleItemProps::props()
+                                    .value(0)
+                                    .label("Left")
+                                    .build(),
+                            )?,
+                            crate::toggle_item(
+                                crate::ToggleItemProps::props()
+                                    .value(1)
+                                    .label("Right")
+                                    .build(),
+                            )?,
+                        ])
+                    }))
+                    .build(),
+            )
+        }),
+        ("date input", || {
+            crate::date_input(crate::DateInputProps::props().label("Due").build())
+        }),
+        ("time input", || {
+            crate::time_input(crate::TimeInputProps::props().label("At").build())
+        }),
+        ("code input", || {
+            crate::code_input(crate::CodeInputProps::props().label("Code").build())
+        }),
+        ("color picker", || {
+            crate::color_picker(crate::ColorPickerProps::props().label("Paint").build())
+        }),
+        ("color input", || {
+            crate::color_input(crate::ColorInputProps::props().label("Tint").build())
+        }),
+    ]
+}
+
+/// Every control of the catalog that keeps the keyboard is, in a row's action, a cell of its own and no Tab stop, which Enter enters and Escape leaves, the keyboard back with the grid.
+#[test]
+fn every_control_that_keeps_the_keyboard_is_entered_and_left_from_the_grid() {
+    let mut wrong = Vec::new();
+    for (name, build) in keeping_the_keyboard() {
+        let rows: Rows<String> = telar::markup(move |rows| {
+            let row = ItemProps::props()
+                .key("brushes".to_string())
+                .label("Brushes")
+                .action(telar::Children::one(build))
+                .build();
+            MarkupCall::call(rows, row, item)
+        });
+        crate::test_support::fresh_layout_runtime();
+        telar::focus::clear();
+        let tree = telar::testing::scoped(|| {
+            let built = list(ListProps::props().children(rows).label("Kit").build())
+                .expect("the rows are declared");
+            lay_out(built.layout_node(), 400.0, 200.0);
+            ComponentList::new(built)
+        });
+        let mut mounted = Mounted {
+            tree,
+            rows: signal(Vec::new()),
+            selection: Selection::from(signal(None)),
+            heard: Rc::default(),
+        }
+        .focus();
+        let stops: Vec<Role> = telar::focus::tab_order()
+            .into_iter()
+            .map(|stop| stop.role)
+            .collect();
+        mounted.key(NamedKey::ArrowRight);
+        let pointed = mounted.pointed();
+        mounted.key(NamedKey::Enter);
+        let entered = mounted.focused();
+        mounted.key(NamedKey::Escape);
+        let left = mounted.focused();
+        let back = mounted.pointed();
+        if stops != [Role::Grid]
+            || pointed
+                .as_deref()
+                .is_none_or(|pointed| pointed == "Brushes")
+            || entered.as_deref().is_none_or(|entered| entered == "Kit")
+            || left.as_deref() != Some("Kit")
+            || back != pointed
+        {
+            wrong.push(format!(
+                "{name}: stops {stops:?}, pointed {pointed:?}, entered {entered:?}, left to {left:?} pointing {back:?}"
+            ));
+        }
+    }
+    assert!(wrong.is_empty(), "{wrong:#?}");
 }
 
 /// A grid of rows under headings hears each group as a group of its rows named by its heading, the rows inside it keeping their places among all the grid's.

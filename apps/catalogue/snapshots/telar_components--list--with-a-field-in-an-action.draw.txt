@@ -1,0 +1,123 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#ffffffff
+  element group
+    element group
+      element group
+        element group
+          element group
+            element group
+              element grid
+                clip 240,246 320x108
+                  matrix 1,0,0,1,240,246
+                    element group
+                      element row
+                        element gridcell
+                          element group
+                            element group
+                            end
+                            element group
+                              clip 8,10 156x16
+                                matrix 1,0,0,1,8,10
+                                  text 0,0 156x16.8 "Background" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                                end
+                              end
+                            end
+                          end
+                        end
+                        element group
+                          element gridcell
+                            element group
+                              rect 172,6 140x24 fill=#f5f7fcff border=1 border-color=#7e8398ff radius=10
+                              element group
+                                element textbox
+                                  matrix 1,0,0,1,181,6
+                                    clip 0,0 122x24
+                                      text 0,5 122x14.7 "New name" size=12.25 family=sans-serif weight=400 color=#171a2eb3 line-height=1.2 wrap=none
+                                    end
+                                  end
+                                end
+                              end
+                            end
+                          end
+                        end
+                      end
+                      element row
+                        element gridcell
+                          element group
+                            element group
+                            end
+                            element group
+                              clip 8,46 156x16
+                                matrix 1,0,0,1,8,46
+                                  text 0,0 156x16.8 "Shapes" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                                end
+                              end
+                            end
+                          end
+                        end
+                        element group
+                          element gridcell
+                            element group
+                              rect 172,42 140x24 fill=#f5f7fcff border=1 border-color=#7e8398ff radius=10
+                              element group
+                                element textbox
+                                  matrix 1,0,0,1,181,42
+                                    clip 0,0 122x24
+                                      text 0,5 122x14.7 "New name" size=12.25 family=sans-serif weight=400 color=#171a2eb3 line-height=1.2 wrap=none
+                                    end
+                                  end
+                                end
+                              end
+                            end
+                          end
+                        end
+                      end
+                      element row
+                        element gridcell
+                          element group
+                            element group
+                            end
+                            element group
+                              clip 8,82 156x16
+                                matrix 1,0,0,1,8,82
+                                  text 0,0 156x16.8 "Title" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                                end
+                              end
+                            end
+                          end
+                        end
+                        element group
+                          element gridcell
+                            rect 172,72 140x36 border=2 border-color=#171a2eff
+                            rect 174,74 136x32 border=1 border-color=#ffffffff
+                            element group
+                              rect 172,78 140x24 fill=#f5f7fcff border=1 border-color=#7e8398ff radius=10
+                              element group
+                                element textbox
+                                  matrix 1,0,0,1,181,78
+                                    clip 0,0 122x24
+                                      text 0,5 122x14.7 "Logo" size=12.25 family=sans-serif weight=400 color=#171a2eff line-height=1.2 wrap=none
+                                    end
+                                  end
+                                end
+                              end
+                            end
+                          end
+                        end
+                      end
+                    end
+                  end
+                end
+              end
+            end
+            element status
+              element group
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end

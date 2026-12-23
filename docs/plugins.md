@@ -432,9 +432,20 @@ control, by that control (`ReachedBy::Control`), so it is no Tab stop, and a rea
 it while the keyboard stays with the control; set in a row's `action`, by the grid's cursor, so it is a cell the
 arrows reach and Enter or Space press, and a reader moving to it moves the cursor onto its cell; anywhere else
 `None`, a Tab stop of its own. A box that holds two such controls in one `action` slot is refused as the row builds,
-since each is a cell of its own. A hint the control draws around itself shows while the grid's cursor rests on it as
-it does for focus, which the catalog's `tooltip` reads through `shows_cursor_within(node)`. A control that holds the
-keyboard to type or to walk keys of its own does not read it, and stays a Tab stop beside the grid.
+since each is a cell of its own. A `button` in a `toolbar` claims its item there through the toolbar's
+`ItemCursor` before reading `PartMember`. A hint the control draws around itself shows while the grid's or the
+toolbar's cursor rests on it as it does for focus, which the catalog's `tooltip` reads through
+`shows_cursor_within(node)` (`ItemCursor::shows_cursor_within` for a box of a plugin's own that walks items).
+
+A control that holds the keyboard to type or to walk keys of its own does not read `PartMember`, and needs nothing
+of its own to be a cell either: written in a row's `action`, the box the grid builds around it is marked
+`entered(leave)`, a `StyledContainer` builder over the kernel's `focus::mark_entered`. Its controls are then no Tab
+stops while the keyboard is outside it; `focus::enter(node)` hands the keyboard to the first of them in reading
+order that is a stop, as Enter and F2 on the cell do; and Escape runs `leave`, through the field's own Escape
+(`focus::hand_back`) or a dismiss registration held while the keyboard is inside, so a list the control opened
+closes first. So a plugin's field joins a grid as the catalog's do, and its own buttons built in an `input_frame`
+slot stay parts of the field, cut from the row's membership, rather than cells beside it. One box holding a control
+the grid presses beside one that keeps the keyboard is refused as the row builds.
 
 ### Controls that open what a component shows
 

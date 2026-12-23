@@ -1750,3 +1750,49 @@ fn a_reader_reaching_a_node_s_action_moves_the_cursor_there() {
     mounted.key(NamedKey::ArrowLeft);
     assert_eq!(pointed(&mounted).as_deref(), Some("Hide Inputs"));
 }
+
+/// The name of the control holding the keyboard, as a reader hears it.
+fn focused(tree: &Mounted) -> Option<String> {
+    telar::inspect::snapshot(&tree.tree.commands())
+        .into_iter()
+        .find(|node| node.focused)
+        .map(|node| node.name)
+}
+
+/// A field in a node's action is a cell of its own and no Tab stop: Enter hands it the keyboard, the arrows then moving through its text rather than the tree, and Escape hands the keyboard back to the tree with the cursor on that cell.
+#[test]
+fn a_field_in_a_node_s_action_is_a_cell_enter_enters_and_escape_leaves() {
+    let action = Template::one(move |node: Node| {
+        crate::text_input(
+            crate::TextInputProps::props()
+                .label(format!("Rename {}", node.label))
+                .label_hidden(true)
+                .value(signal(node.label.to_string()))
+                .build(),
+        )
+    });
+    let mut mounted = Mounted::focused(catalog(), |props| props.action(action));
+    let stops: Vec<Role> = focus::tab_order()
+        .into_iter()
+        .map(|stop| stop.role)
+        .collect();
+    assert_eq!(
+        stops,
+        [Role::TreeGrid],
+        "the field is no Tab stop of its own"
+    );
+    mounted.key(NamedKey::End);
+    assert_eq!(pointed(&mounted).as_deref(), Some("Rename Inputs"));
+    mounted.key(NamedKey::Enter);
+    assert_eq!(focused(&mounted).as_deref(), Some("Rename Inputs"));
+    mounted.key(NamedKey::ArrowRight);
+    assert!(
+        mounted.open().is_empty(),
+        "inside, the arrows are the field's"
+    );
+    mounted.key(NamedKey::Escape);
+    assert_eq!(focused(&mounted).as_deref(), Some("Components"));
+    assert_eq!(pointed(&mounted).as_deref(), Some("Rename Inputs"));
+    mounted.key(NamedKey::Home);
+    assert_eq!(pointed(&mounted).as_deref(), Some("Inputs"));
+}

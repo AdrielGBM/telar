@@ -718,13 +718,17 @@ impl<E: Entry + 'static, C: Stop<E::Key>> CollectionState<E, C> {
         }
     }
 
-    /// Puts the cursor on `stop` and the keyboard on the component, as a reader moving to that stop asks.
+    /// Puts the cursor on `stop` and the keyboard on the component, as a reader moving to that stop asks and as leaving a cell entered to work a control inside it does; nothing once the component is gone.
     pub(crate) fn reach(&self, stop: &C) {
+        let keyboard = self.keyboard.get();
+        if keyboard.is_some_and(|keyboard| !focus::is_registered(keyboard.control())) {
+            return;
+        }
         let entries = self.entries();
         if let Some(line) = entries.line_of(stop) {
             self.walk_line(&entries, line, stop.across(), None, false);
         }
-        if let Some(keyboard) = self.keyboard.get() {
+        if let Some(keyboard) = keyboard {
             focus::request(keyboard.control());
         }
     }

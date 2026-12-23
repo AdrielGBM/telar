@@ -2,6 +2,7 @@
 use crate::TextInputTokens;
 use crate::layout::framed::framed::FramedContext;
 use crate::shared;
+use crate::shared::row_cells::ActionCellContext;
 use telar::{BoxText, ControlSize, FocusId, Rect, SizeDimension};
 
 /// The framed box an input is typed into, with what sits at its edges: the frame of a [`text_input`](crate::text_input), and of any field an application builds from an `input` the same way, a currency or a color typed in.
@@ -114,6 +115,10 @@ let width = move || match (&preferred, filling()) {
     _ => SizeDimension::Auto,
 };
 let tokens = memo(TextInputTokens::current);
+// What the frame holds is worked once the field's cell of a grid is entered, as the field is, so none of it is a cell of the grid's own.
+let apart = |content: &Children| content.without_membership::<ActionCellContext>();
+let (leading, trailing) = (apart(&props.leading), apart(&props.trailing));
+let (header, footer) = (apart(&props.header), apart(&props.footer));
 
 [view]
 col align:stretch
@@ -126,7 +131,7 @@ col align:stretch
     if heads
         col align:stretch pad_x:(side(&header_edge)) pad_top:(across_inset(&header_edge, header_held))
             col align:stretch track_rect:header_held
-                children props.header member_of:header_edge
+                children header member_of:header_edge
     row axis:(if slotted { Axis::Horizontal } else { Axis::Vertical })
             align:(match (slotted, multiline) { (false, _) => AlignItems::STRETCH, (true, true) => AlignItems::START, (true, false) => AlignItems::CENTER })
             gap:(shared::gap_sm(size)) pad_x:($tokens.pad_x(size))
@@ -135,13 +140,13 @@ col align:stretch
             pad_y:(line_height().map_or(0.0, |line| pad_y(size, line)))
         if leads
             row min_width:(shared::icon_size(size)) min_height:(shared::icon_size(size)) shrink:0 align:center justify:center
-                children props.leading member_of:leading_edge
+                children leading member_of:leading_edge
         children props.children
         if trails
             row min_width:(shared::icon_size(size)) min_height:(shared::icon_size(size)) shrink:0 align:center justify:center
                     margin_start:(room_before_trailing(size, standing(&trailing_edge)))
-                children props.trailing member_of:trailing_edge
+                children trailing member_of:trailing_edge
     if foots
         col align:stretch pad_x:(side(&footer_edge)) pad_bottom:(across_inset(&footer_edge, footer_held))
             col align:stretch track_rect:footer_held
-                children props.footer member_of:footer_edge
+                children footer member_of:footer_edge

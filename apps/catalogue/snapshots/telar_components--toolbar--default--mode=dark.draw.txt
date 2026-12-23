@@ -58,6 +58,8 @@ element group
             element group
               element group
                 element button
+                  rect 442,284 32x32 fill=#00000000 border=2 border-color=#ebedf5ff radius=10
+                  rect 444,286 28x28 border=1 border-color=#1c1f29ff radius=8
                   element group
                     element drawing
                       matrix 1,0,0,1,450,292
@@ -76,30 +78,38 @@ element group
   end
 end
 element group
-  matrix 1,0,0,1,288,324
-    rect 0,0 109x26 fill=#ebedf5ff radius=12
+  matrix 1,0,0,1,383,324
+    rect 0,0 151x26 fill=#ebedf5ff radius=12
     element group
       element group
         matrix 1,0,0,1,8,4
-          text 0,2 30.31x14.28 "Undo" size=11.9 family=sans-serif weight=400 color=#1c1f29ff wrap=none lang=en
+          text 0,2 37x14.28 "Export" size=11.9 family=sans-serif weight=400 color=#1c1f29ff wrap=none lang=en
         end
       end
       element keyboardinput
         element group
           element group
             element group
-              rect 50,4 28x18 fill=#1c1f291a border=1 border-color=#00000000 radius=6
+              rect 57,4 28x18 fill=#1c1f291a border=1 border-color=#00000000 radius=6
               element group
-                matrix 1,0,0,1,54,6
+                matrix 1,0,0,1,61,6
                   text 0,0 20.14x14.28 "Ctrl" size=11.9 family=sans-serif weight=400 color=#1c1f29ff wrap=none lang=en
                 end
               end
             end
             element group
-              rect 80,4 21x18 fill=#1c1f291a border=1 border-color=#00000000 radius=6
+              rect 87,4 33x18 fill=#1c1f291a border=1 border-color=#00000000 radius=6
               element group
-                matrix 1,0,0,1,87,6
-                  text 0,0 8x14.28 "Z" size=11.9 family=sans-serif weight=400 color=#1c1f29ff wrap=none lang=en
+                matrix 1,0,0,1,91,6
+                  text 0,0 25.45x14.28 "Shift" size=11.9 family=sans-serif weight=400 color=#1c1f29ff wrap=none lang=en
+                end
+              end
+            end
+            element group
+              rect 122,4 21x18 fill=#1c1f291a border=1 border-color=#00000000 radius=6
+              element group
+                matrix 1,0,0,1,129,6
+                  text 0,0 7.16x14.28 "E" size=11.9 family=sans-serif weight=400 color=#1c1f29ff wrap=none lang=en
                 end
               end
             end

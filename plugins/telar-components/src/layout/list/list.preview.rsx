@@ -363,6 +363,39 @@ canvas.expect_toggled(library("Brand kit"), true)?;
 canvas.expect_action("on_change", 1)?;
 canvas.expect_accessible()?;
 
+[preview "With a field in an action" values(layers:signal(vec!["Background", "Shapes", "Title"])) matrix:themes]
+list label:"Layers" width:320 height:content
+    for layer in layers.get() key *layer
+        item label:layer
+            text_input slot:"action" label:(format!("Rename {layer}")) label_hidden placeholder:"New name" size:small width:140
+
+[play]
+let layers = by_role(Role::Grid).named("Layers");
+let rename = |name| by_role(Role::TextInput).named(name);
+canvas.tab()?;
+canvas.expect_focused(layers.clone())?;
+canvas.press(Key::Named(NamedKey::ArrowRight))?;
+canvas.expect_cursor(rename("Rename Background"))?;
+canvas.press(Key::Named(NamedKey::Enter))?;
+canvas.expect_focused(rename("Rename Background"))?;
+canvas.press(Key::Named(NamedKey::Escape))?;
+canvas.expect_focused(layers.clone())?;
+canvas.expect_cursor(rename("Rename Background"))?;
+canvas.press(Key::Named(NamedKey::ArrowDown))?;
+canvas.press(Key::Named(NamedKey::F2))?;
+canvas.expect_focused(rename("Rename Shapes"))?;
+canvas.press(Key::Named(NamedKey::Escape))?;
+canvas.press(Key::Named(NamedKey::ArrowDown))?;
+canvas.press(Key::Named(NamedKey::Enter))?;
+for typed in "Logo".chars() {
+    canvas.press(Key::Char(typed))?;
+}
+canvas.expect_value(rename("Rename Title"), "Logo")?;
+canvas.press(Key::Named(NamedKey::Escape))?;
+canvas.expect_focused(layers)?;
+canvas.expect_cursor(rename("Rename Title"))?;
+canvas.expect_accessible()?;
+
 [preview "Opening a menu" matrix:themes]
 menu
     list slot:"trigger" label:"Project" width:240 height:content

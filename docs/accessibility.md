@@ -740,8 +740,9 @@ checkbox, a `checkbox` there since a grid's row carries no check), then a `gridc
 named by it as a `<td>` is by what it holds: each control written in the `action` slot is a cell of its own, and one
 box holding two controls is refused as the row builds, the error naming the fix. Every control a person presses
 joins the grid this way, a `button`, a `switch`, a `checkbox`, a `link` or a filter `tag` alike (`PartMember`, see
-docs/plugins.md), so none is a Tab stop beside it; a control that types or walks keys of its own, a text field, a
-slider or a select, stays a Tab stop of its own.
+docs/plugins.md), and so does a control that types or walks keys of its own, a text field, a number input, a slider,
+a select, a combobox, a radio group, a toggle group or a date, time or color input: none is a Tab stop beside the
+grid.
 
 The grid stays the one Tab stop: the cursor walks onto each control itself, so a reader hears it by its own role and
 name, and Enter or Space presses it without choosing the row, as a press anywhere on its cell does. Left and Right
@@ -754,6 +755,21 @@ passed over wherever it stands. A reader that moves to a control itself, as a de
 moves the grid's cursor onto its cell and the keyboard onto the grid, as a toolbar's item does, and a hint around a
 control shows while the cursor rests on it, as it shows for a focused control. A list's groups are `rowgroup`s
 named by their headings, the rows inside them keeping their places among all the grid's.
+
+A control that keeps the keyboard is a cell the grid enters, as an editable cell of a grid is. While the cursor rests
+on it a reader hears the control it would enter, by its role, name and value: a radio group's checked radio, a
+field's text. Enter or F2 hands that control the keyboard (Space does nothing there), and so does a press anywhere on
+the cell or on the control, and a reader moving to it; the cursor stays on the cell while the control has the
+keyboard, which then works the control's own keys, the arrows included. Escape hands the keyboard back to the grid
+with the cursor on that cell, once whatever the control opened, a select's list or a date's calendar, has closed
+first. Tab walks the cell's controls in place and goes on past the last to whatever follows the grid, and Shift+Tab
+before the first comes back to the grid, so nothing traps the keyboard there; outside, those controls are no Tab
+stops (`tabindex="-1"` in a document). A row rebuilt or taken away while its cell has the keyboard leaves the
+keyboard with the grid, its cursor on the row that took that one's place. One box of an action holding a control
+the grid presses beside one that keeps the keyboard is refused as the row builds, as two pressed controls are.
+
+A toolbar walks its items with a cursor the same way, and a hint around an item shows while that cursor rests on it,
+as in a grid; the cursor moving on hides a hint the pointer raised on another item, as focus moving does.
 
 | Target | A list holding an action, a tree handed one |
 | --- | --- |
