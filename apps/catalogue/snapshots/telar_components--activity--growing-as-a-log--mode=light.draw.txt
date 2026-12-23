@@ -11,18 +11,16 @@ element group
                 element group
                   element group
                     element group
-                      element group
-                        element drawing
-                          matrix 1,0,0,1,261,222
-                            path M0,5.5 L3.8,9.5 L10,1 stroke=1.5 stroke-color=#171a2eff
-                          end
+                      element drawing
+                        matrix 1,0,0,1,261,222
+                          path M0,5.5 L3.8,9.5 L10,1 stroke=1.5 stroke-color=#171a2eff
                         end
                       end
+                    end
+                    element group
                       element group
-                        element group
-                          matrix 1,0,0,1,282,219
-                            text 0,0 93.16x16.8 "Read the brief" size=14 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true wrap=none lang=en
-                          end
+                        matrix 1,0,0,1,282,219
+                          text 0,0 93.16x16.8 "Read the brief" size=14 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true wrap=none lang=en
                         end
                       end
                     end
@@ -33,18 +31,16 @@ element group
                 element group
                   element group
                     element group
-                      element group
-                        element drawing
-                          matrix 1,0,0,1,261,256
-                            path M0,5.5 L3.8,9.5 L10,1 stroke=1.5 stroke-color=#171a2eff
-                          end
+                      element drawing
+                        matrix 1,0,0,1,261,256
+                          path M0,5.5 L3.8,9.5 L10,1 stroke=1.5 stroke-color=#171a2eff
                         end
                       end
+                    end
+                    element group
                       element group
-                        element group
-                          matrix 1,0,0,1,282,253
-                            text 0,0 126x16.8 "Grouped the layers" size=14 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true wrap=none lang=en
-                          end
+                        matrix 1,0,0,1,282,253
+                          text 0,0 126x16.8 "Grouped the layers" size=14 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true wrap=none lang=en
                         end
                       end
                     end
@@ -55,18 +51,16 @@ element group
                 element group
                   element group
                     element group
-                      element group
-                        element drawing
-                          matrix 1,0,0,1,261,290
-                            path M0,5.5 L3.8,9.5 L10,1 stroke=1.5 stroke-color=#171a2eff
-                          end
+                      element drawing
+                        matrix 1,0,0,1,261,290
+                          path M0,5.5 L3.8,9.5 L10,1 stroke=1.5 stroke-color=#171a2eff
                         end
                       end
+                    end
+                    element group
                       element group
-                        element group
-                          matrix 1,0,0,1,282,287
-                            text 0,0 119x16.8 "Exported “Poster”" size=14 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true wrap=none lang=en
-                          end
+                        matrix 1,0,0,1,282,287
+                          text 0,0 119x16.8 "Exported “Poster”" size=14 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true wrap=none lang=en
                         end
                       end
                     end
@@ -77,18 +71,16 @@ element group
                 element group
                   element group
                     element group
-                      element group
-                        element drawing
-                          matrix 1,0,0,1,261,324
-                            path M0,5.5 L3.8,9.5 L10,1 stroke=1.5 stroke-color=#171a2eff
-                          end
+                      element drawing
+                        matrix 1,0,0,1,261,324
+                          path M0,5.5 L3.8,9.5 L10,1 stroke=1.5 stroke-color=#171a2eff
                         end
                       end
+                    end
+                    element group
                       element group
-                        element group
-                          matrix 1,0,0,1,282,321
-                            text 0,0 186.38x16.8 "Shared it with the print team" size=14 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true wrap=none lang=en
-                          end
+                        matrix 1,0,0,1,282,321
+                          text 0,0 186.38x16.8 "Shared it with the print team" size=14 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true wrap=none lang=en
                         end
                       end
                     end

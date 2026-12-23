@@ -193,7 +193,7 @@ fn with_slider(
             .label(strings::reactive(label))
             .build(),
     )?;
-    telar::place_item(slider.layout_node(), |style| style.width(SLIDER_WIDTH));
+    telar::place_item(slider.layout_node(), |style| style.width(SLIDER_WIDTH))?;
     let column = Container::new(fill().gap(WORKBENCH_GRID), vec![pictures, slider])?;
     Ok(box_item(column))
 }

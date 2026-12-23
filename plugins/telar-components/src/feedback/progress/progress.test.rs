@@ -74,7 +74,8 @@ fn full_width_bar(props: ProgressProps) -> telar::testing::Scoped<telar::Compone
         let widget = progress(props).unwrap();
         telar::place_item(widget.layout_node(), |style| {
             style.width(telar::SizeDimension::Percent(1.0))
-        });
+        })
+        .unwrap();
         lay_out(widget.layout_node());
         telar::ComponentList::new(widget)
     })

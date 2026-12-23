@@ -225,7 +225,7 @@ let panel = {
                 let card = dialog_card(card)?;
                 place_item(card.layout_node(), |style| {
                     style.flex_shrink(1.0).min_width(0.0).min_height(0.0)
-                });
+                })?;
                 Ok(card)
             }
         })?;

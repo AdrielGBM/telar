@@ -3084,7 +3084,7 @@ fn width_in_a_row(node: layout_core::NodeId) -> f32 {
 fn a_placement_wins_over_the_style_the_item_declares() {
     reset_layout_runtime();
     let item = crate::container::Container::new(LayoutStyle::new().width(50.0), vec![]).unwrap();
-    place_item(item.layout_node(), |style| style.width(80.0));
+    place_item(item.layout_node(), |style| style.width(80.0)).unwrap();
     assert_eq!(width_in_a_row(item.layout_node()), 80.0);
 }
 
@@ -3098,7 +3098,7 @@ fn a_placement_outlives_the_item_declaring_another_style() {
     style_follows(node, move || {
         LayoutStyle::new().width(wide.get()).height(10.0)
     });
-    place_item(node, |style| style.width(80.0));
+    place_item(node, |style| style.width(80.0)).unwrap();
     wide.set(60.0);
     assert_eq!(width_in_a_row(node), 80.0);
 }
@@ -3109,7 +3109,7 @@ fn a_placement_follows_what_it_reads() {
     let wide = reactive_core::signal(80.0f32);
     let item = crate::container::Container::new(LayoutStyle::new().width(50.0), vec![]).unwrap();
     let node = item.layout_node();
-    place_item(node, move |style| style.width(wide.get()));
+    place_item(node, move |style| style.width(wide.get())).unwrap();
     wide.set(120.0);
     assert_eq!(width_in_a_row(node), 120.0);
 }
@@ -3123,7 +3123,7 @@ fn a_box_is_hidden_while_either_it_or_its_caller_hides_it() {
     let item = crate::container::Container::new(LayoutStyle::new(), vec![]).unwrap();
     let node = item.layout_node();
     style_follows(node, move || LayoutStyle::new().shown(!hides_itself.get()));
-    place_item(node, move |style| style.shown(caller_shows.get()));
+    place_item(node, move |style| style.shown(caller_shows.get())).unwrap();
     assert!(crate::is_hidden(node), "hidden by the component");
 
     hides_itself.set(false);

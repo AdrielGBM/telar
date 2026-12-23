@@ -44,7 +44,7 @@ pub fn navigation(props: NavigationProps) -> Result<Box<dyn LayoutItem>, LayoutE
             );
             text_input(::telar::in_flow(TextInputProps::props().__follow_label(move || t!("shell.search")).label_hidden(true).__forward_value(::core::clone::Clone::clone(&query)).__follow_placeholder(move || t!("shell.search")).on_clear({ let query = query.clone(); move || query.set(String::new()) }).leading(__recipe_leading).build()))?
         };
-        place_item(__node_0.layout_node(), move |__style: LayoutStyle| __style.width(SizeDimension::Percent(1.0)));
+        place_item(__node_0.layout_node(), move |__style: LayoutStyle| __style.width(SizeDimension::Percent(1.0)))?;
         let __node_2 = {
             let __recipe_children = markup(
                 {
@@ -100,7 +100,7 @@ pub fn navigation(props: NavigationProps) -> Result<Box<dyn LayoutItem>, LayoutE
             );
             list(::telar::in_flow(ListProps::props().__forward_selection(props.chosen).__follow_label(move || t!("shell.contents")).children(__recipe_children).empty(__recipe_empty).build()))?
         };
-        place_item(__node_2.layout_node(), move |__style: LayoutStyle| __style.flex_grow(1.0).min_height(0.0).width(SizeDimension::Percent(1.0)));
+        place_item(__node_2.layout_node(), move |__style: LayoutStyle| __style.flex_grow(1.0).min_height(0.0).width(SizeDimension::Percent(1.0)))?;
         Container::new(LayoutStyle::new().flex_column().width(SizeDimension::Percent(1.0)).height(SizeDimension::Percent(1.0)).gap(12.0).padding_all(12.0), children![__node_0, __node_2])?.role(::telar::Role::Navigation)
     };
     let __col_0 = __col_0.a11y_label(move || ::std::string::ToString::to_string(&(t!("shell.contents"))));

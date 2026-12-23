@@ -220,7 +220,7 @@ impl Mounted {
             let item = code_view(props).unwrap();
             let node = item.layout_node();
             made = Some(node);
-            telar::place_item(node, place);
+            telar::place_item(node, place).unwrap();
             let surface = Container::new(frame.width(600.0).height(400.0), vec![item]).unwrap();
             compute_layout(
                 surface.layout_node(),

@@ -39,18 +39,16 @@ element group
                   element group
                     element group
                       element group
-                        element group
-                          element drawing
-                            matrix 1,0,0,1,275,261
-                              path M0,5.5 L3.8,9.5 L10,1 stroke=1.5 stroke-color=#ebedf5ff
-                            end
+                        element drawing
+                          matrix 1,0,0,1,275,261
+                            path M0,5.5 L3.8,9.5 L10,1 stroke=1.5 stroke-color=#ebedf5ff
                           end
                         end
+                      end
+                      element group
                         element group
-                          element group
-                            matrix 1,0,0,1,296,258
-                              text 0,0 113x16.8 "Read “Poster.fig”" size=14 family=sans-serif weight=400 color=#ebedf5ff clamp=1 ellipsis=true wrap=none lang=en
-                            end
+                          matrix 1,0,0,1,296,258
+                            text 0,0 113x16.8 "Read “Poster.fig”" size=14 family=sans-serif weight=400 color=#ebedf5ff clamp=1 ellipsis=true wrap=none lang=en
                           end
                         end
                       end
@@ -97,13 +95,11 @@ element group
                         element group
                           element group
                             element group
+                            end
+                            element group
                               element group
-                              end
-                              element group
-                                element group
-                                  matrix 1,0,0,1,296,324
-                                    text 0,0 206x16.8 "Exported 3 frames to “Exports”" size=14 family=sans-serif weight=400 color=#99a1b8ff clamp=1 ellipsis=true wrap=none lang=en
-                                  end
+                                matrix 1,0,0,1,296,324
+                                  text 0,0 206x16.8 "Exported 3 frames to “Exports”" size=14 family=sans-serif weight=400 color=#99a1b8ff clamp=1 ellipsis=true wrap=none lang=en
                                 end
                               end
                             end
@@ -117,18 +113,16 @@ element group
                   element group
                     element group
                       element group
-                        element group
-                          element drawing
-                            matrix 1,0,0,1,275,361
-                              path M0,5.5 L3.8,9.5 L10,1 stroke=1.5 stroke-color=#ebedf5ff
-                            end
+                        element drawing
+                          matrix 1,0,0,1,275,361
+                            path M0,5.5 L3.8,9.5 L10,1 stroke=1.5 stroke-color=#ebedf5ff
                           end
                         end
+                      end
+                      element group
                         element group
-                          element group
-                            matrix 1,0,0,1,296,358
-                              text 0,0 186.38x16.8 "Shared it with the print team" size=14 family=sans-serif weight=400 color=#ebedf5ff clamp=1 ellipsis=true wrap=none lang=en
-                            end
+                          matrix 1,0,0,1,296,358
+                            text 0,0 186.38x16.8 "Shared it with the print team" size=14 family=sans-serif weight=400 color=#ebedf5ff clamp=1 ellipsis=true wrap=none lang=en
                           end
                         end
                       end

@@ -201,11 +201,21 @@ impl IntoLinkTarget for Option<LinkTarget> {
 }
 
 /// Lays `place` over the style `node` declares, now, whenever the node declares another, and whenever what `place` reads changes: how a caller sizes and positions an item it places (`width:`, `grow:`, `self:` on a component call), over what the item says about itself, the caller's winning.
-pub fn place_item(node: NodeId, place: impl Fn(LayoutStyle) -> LayoutStyle + 'static) {
-    let place: std::rc::Rc<dyn Fn(LayoutStyle) -> LayoutStyle> = std::rc::Rc::new(place);
+///
+/// Refused when the item is a box with `contents`, which takes no part in layout, and `place` changes more than whether it is shown: a loop or a reading `if` or `match` among the items a component places is one, and so is a component whose root is one of them.
+pub fn place_item(
+    node: NodeId,
+    place: impl Fn(LayoutStyle) -> LayoutStyle + 'static,
+) -> Result<(), LayoutError> {
+    let place: Rc<dyn Fn(LayoutStyle) -> LayoutStyle> = Rc::new(place);
+    let refused = Rc::new(Cell::new(None));
+    let first = Rc::clone(&refused);
     effect(move || {
-        let _ = layout_reactive::place_layout(node, std::rc::Rc::clone(&place));
+        if let Err(error) = layout_reactive::place_layout(node, Rc::clone(&place)) {
+            first.set(Some(error));
+        }
     });
+    refused.take().map_or(Ok(()), Err)
 }
 
 /// The states a box paints differently in, **in precedence order**: the first one engaged wins.
@@ -1021,7 +1031,12 @@ impl StyledContainer {
     /// Sets the box beside what `anchored` reads, an [`Anchored`](crate::Anchored): laid out at the top-left of the overlay it is drawn in, as large as what it holds up to the room it has beside its target or the max size it declares, whichever is smaller, and moved beside it as it is drawn, on the other side where the asked-for one is too small for it. Re-read as the box is laid out and drawn, so it follows its target, the surface and the theme. A stroke that starts on it is its own, not one away from it.
     ///
     /// Placed by a transform rather than by layout, so it is drawn on the right side in the frame it is first laid out in: which side that is depends on how large it turns out to be, and a layout placed from that would be a frame late.
-    pub fn anchored(mut self, anchored: impl Fn() -> crate::Anchored + 'static) -> Self {
+    ///
+    /// Refused on a box with `contents`, which its holder lays out and no target can set beside.
+    pub fn anchored(
+        mut self,
+        anchored: impl Fn() -> crate::Anchored + 'static,
+    ) -> Result<Self, LayoutError> {
         let anchored: Rc<AnchoredFn> = Rc::new(anchored);
         self.anchored = Some(Rc::clone(&anchored));
         let sized = Rc::clone(&anchored);
@@ -1032,14 +1047,15 @@ impl StyledContainer {
                 Some(anchoring) => style.max_size_within(anchoring.room()),
                 None => style,
             }
-        });
-        self.with_transform(move |laid| {
-            let spot = anchored()
-                .anchoring(node)?
-                .place(geometry_core::Size::new(laid.width, laid.height));
-            Some(Transform::translate(spot.x - laid.x, spot.y - laid.y))
-        })
-        .holds_stroke()
+        })?;
+        Ok(self
+            .with_transform(move |laid| {
+                let spot = anchored()
+                    .anchoring(node)?
+                    .place(geometry_core::Size::new(laid.width, laid.height));
+                Some(Transform::translate(spot.x - laid.x, spot.y - laid.y))
+            })
+            .holds_stroke())
     }
 
     /// Paint the box with `f` while the mouse hovers it (a declarative style swap, like `Button`). Hover is mouse-only; touch never sets it, so a tap leaves no stuck hover state.

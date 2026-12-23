@@ -8,19 +8,17 @@ element group
           element group
             element group
               element group
+              end
+              element group
                 element group
-                end
-                element group
-                  element group
-                    matrix 1,0,0,1,270,291
-                      text 0,0 92.05x18.9 "Activity item" size=15.75 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true wrap=none lang=en
-                    end
+                  matrix 1,0,0,1,270,291
+                    text 0,0 92.05x18.9 "Activity item" size=15.75 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true wrap=none lang=en
                   end
                 end
-                element group
-                  matrix 1,0,0,1,372,291
-                    text 0,1 19x16.07 "2 s" size=13.39 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
-                  end
+              end
+              element group
+                matrix 1,0,0,1,372,291
+                  text 0,1 19x16.07 "2 s" size=13.39 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
                 end
               end
             end

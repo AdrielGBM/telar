@@ -157,7 +157,7 @@ fn snippet(example: Example) -> Result<Box<dyn LayoutItem>, LayoutError> {
             .label(example.language.caption().to_string())
             .build(),
     )?;
-    place_item(code.layout_node(), |style| style.flex_grow(1.0));
+    place_item(code.layout_node(), |style| style.flex_grow(1.0))?;
     let column = Container::new(
         LayoutStyle::column()
             .flex_grow(1.0)

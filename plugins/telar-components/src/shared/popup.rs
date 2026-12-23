@@ -256,7 +256,7 @@ pub(crate) fn popup(
             placed.set(Some(body));
             let panel = held(panel)
                 .styled_by(panel_box)
-                .anchored(move || anchored())
+                .anchored(move || anchored())?
                 .presence(shared::motion::emerging())
                 .on_press(|| {})
                 .role(Role::Group);
@@ -358,7 +358,7 @@ fn floating(
     Ok(box_item(
         panel
             .styled_by(frame)
-            .anchored(move || anchored())
+            .anchored(move || anchored())?
             .presence(shared::motion::emerging()),
     ))
 }

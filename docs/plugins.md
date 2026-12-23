@@ -362,7 +362,7 @@ where it should fill. A box sized by what it holds is `width:content height:cont
 nothing wrapped, which a parent that stretches what it holds leaves alone, and with `aspect` set a call placing one
 side alone has the other worked out through the ratio, as an `image` does. A component drawn on a layer of its own, a
 dialog or a notice, says `#[props(layer)]` on its props struct, and a call that places it is a compile error. From
-Rust, `telar::place_item(item.layout_node(), |s| …)` places an item the same way.
+Rust, `telar::place_item(item.layout_node(), |s| …)?` places an item the same way. A component that passes on children it was handed can have for its root a loop or a reading `if` or `match` written among them, a box that takes no part in layout: a call placing it with anything but `shown:` is an error when it is built.
 
 ### Controls joined into one shape
 

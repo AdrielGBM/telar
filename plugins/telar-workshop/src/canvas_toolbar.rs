@@ -583,7 +583,7 @@ impl<T: RowKey> Setting for Choice<T> {
         let width = self.width;
         telar::place_item(field.layout_node(), move |style| {
             style.width(width).flex_shrink(0.0)
-        });
+        })?;
         Ok(field)
     }
 

@@ -58,7 +58,7 @@ pub(crate) fn sidebar(state: &WorkshopState) -> Result<Box<dyn LayoutItem>, Layo
     )?;
     telar::place_item(body.layout_node(), |style| {
         style.flex_grow(1.0).min_height(0.0)
-    });
+    })?;
     let sidebar = Container::new(
         LayoutStyle::column().flex_grow(1.0).min_height(0.0),
         vec![search_field_item(&panel)?, body],
@@ -186,7 +186,7 @@ fn search_field_item(panel: &Rc<Panel>) -> Result<Box<dyn LayoutItem>, LayoutErr
     )?;
     telar::place_item(field.layout_node(), |style| {
         style.width(telar::SizeDimension::Percent(1.0))
-    });
+    })?;
     if let Some(id) = focus.peek() {
         panel.state.set_search_field(id);
     }

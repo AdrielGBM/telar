@@ -158,7 +158,7 @@ let panel = {
                     Anchored::new(anchor, side)
                         .align(align)
                         .gap(tokens.get().offset(size))
-                })
+                })?
                 .presence(shared::motion::emerging());
                 Ok(box_item(panel))
             }

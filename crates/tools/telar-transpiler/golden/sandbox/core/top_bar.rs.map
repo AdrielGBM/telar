@@ -237,10 +237,10 @@
 2109..2121	10408	`theme_choice`
 2127..2132	10440	`small`
 2154..2184	10462	`|mode: ModeId| set_mode(&mode)`
-2490..2507	10881	`locale_tag!("en")`
-2547..2564	11022	`locale_tag!("es")`
-2605..2622	11164	`locale_tag!("ar")`
-2347..2367	11366	`t!("shell.language")`
-2387..2395	11423	`language`
-2401..2406	11451	`small`
-2428..2466	11473	`|locale: LocaleTag| set_locale(locale)`
+2490..2507	10882	`locale_tag!("en")`
+2547..2564	11023	`locale_tag!("es")`
+2605..2622	11165	`locale_tag!("ar")`
+2347..2367	11367	`t!("shell.language")`
+2387..2395	11424	`language`
+2401..2406	11452	`small`
+2428..2466	11474	`|locale: LocaleTag| set_locale(locale)`

@@ -250,7 +250,7 @@ fn arg_cell(column: Column, binding: Binding) -> Result<Box<dyn LayoutItem>, Lay
                 style
                     .width(telar::SizeDimension::Percent(1.0))
                     .min_width(editors::FIELD_WIDTH)
-            });
+            })?;
             editor
         }
         Column::Default => box_item(Text::declaring(
@@ -288,7 +288,7 @@ fn doc(name: &'static str, doc: &'static str) -> Result<Box<dyn LayoutItem>, Lay
     )?;
     place_item(hinted.layout_node(), |style| {
         style.flex_grow(1.0).align_self_stretch()
-    });
+    })?;
     Ok(hinted)
 }
 

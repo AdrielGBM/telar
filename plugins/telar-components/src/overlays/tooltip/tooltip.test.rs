@@ -516,7 +516,7 @@ fn placed_button(
             false => crate::button(crate::ButtonProps::props().label("Save").build()),
         }
         .unwrap();
-        telar::place_item(item.layout_node(), place);
+        telar::place_item(item.layout_node(), place).unwrap();
         let root = new_container(parent.width(300.0).height(100.0), &[item.layout_node()]).unwrap();
         compute_layout(
             root,

@@ -481,3 +481,78 @@ fn a_reading_match_among_the_items_a_component_places_is_laid_out_by_the_box_hol
         )
     }));
 }
+
+/// What placing the one item `described` builds with `place` answers, as a call placing a component that passes `described` on as its root does.
+fn placing(
+    described: &Children,
+    place: impl Fn(LayoutStyle) -> LayoutStyle + 'static,
+) -> Result<(), LayoutError> {
+    let mut built = described.build().unwrap();
+    assert_eq!(built.len(), 1, "the region is the one item built");
+    let root = built.pop().unwrap();
+    crate::place_item(root.layout_node(), place)
+}
+
+/// Sizing or growing a region among the items a component places would say nothing, as it takes no part in layout: the build fails naming the region, and only whether it is shown is taken.
+fn assert_placing_refused_naming(described: Children, name: &str) {
+    let refused = placing(&described, |style| style.flex_grow(1.0))
+        .expect_err("a placement the region would ignore is refused");
+    assert!(
+        refused.to_string().contains(name),
+        "the error names {name}: {refused}"
+    );
+    placing(&described, |style| style.shown(false)).expect("whether it is shown is taken");
+}
+
+#[test]
+fn placing_a_loop_among_the_items_a_component_places_is_refused_naming_it() {
+    reset();
+    let items = signal(vec![0u8, 1]);
+    assert_placing_refused_naming(
+        markup(move |sink| {
+            MarkupEach::each(
+                sink,
+                move || items.get(),
+                |at: &u8| *at,
+                |sink, _| square(sink),
+                0.0,
+            )
+        }),
+        "a loop",
+    );
+}
+
+#[test]
+fn placing_a_reading_branch_among_the_items_a_component_places_is_refused_naming_it() {
+    reset();
+    let shown = signal(true);
+    assert_placing_refused_naming(
+        markup(move |sink| MarkupFlow::branch(sink, move || shown.get(), square)),
+        "a reading `if` or `match`",
+    );
+}
+
+#[test]
+fn placing_a_reading_match_among_the_items_a_component_places_is_refused_naming_it() {
+    reset();
+    let mode = signal(0u8);
+    assert_placing_refused_naming(
+        markup(move |sink| {
+            MarkupFlow::choose(
+                sink,
+                move || mode.get(),
+                |at: &u8| *at,
+                |sink, _| square(sink),
+            )
+        }),
+        "a reading `match`",
+    );
+}
+
+/// A branch that reads nothing builds what it holds where it stands, so the item a caller places is that item, laid out as any other.
+#[test]
+fn placing_what_a_branch_reading_nothing_builds_is_taken() {
+    reset();
+    let described: Children = markup(|sink| MarkupFlow::branch(sink, || true, square));
+    placing(&described, |style| style.flex_grow(1.0)).expect("a box laid out takes a placement");
+}

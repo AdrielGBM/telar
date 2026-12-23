@@ -1063,7 +1063,9 @@ fn a_rotated_box_claims_the_shape_it_draws_and_not_the_corners_around_it() {
 
 /// `content` set below `trigger`, four pixels away.
 fn beside(trigger: layout_core::NodeId, content: StyledContainer) -> StyledContainer {
-    content.anchored(move || crate::Anchored::new(trigger, crate::overlay::Side::Below).gap(4.0))
+    content
+        .anchored(move || crate::Anchored::new(trigger, crate::overlay::Side::Below).gap(4.0))
+        .expect("a box laid out can be set beside a target")
 }
 
 #[test]

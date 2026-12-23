@@ -200,7 +200,7 @@ fn number_editor(binding: &Binding, number: NumberControl) -> Result<Editor, Lay
                 .map(|step| step as f32)
                 .or(number.integer.then_some(1.0));
             let slider = slider(props)?;
-            telar::place_item(slider.layout_node(), |style| style.width(SLIDER_WIDTH));
+            telar::place_item(slider.layout_node(), |style| style.width(SLIDER_WIDTH))?;
             let shown = binding.clone();
             let value = Text::declaring(
                 move || shown.value_text(),
@@ -320,7 +320,7 @@ fn color_editor(binding: &Binding) -> Result<Editor, LayoutError> {
             .placeholder(name)
             .build(),
     )?;
-    telar::place_item(field.layout_node(), grows);
+    telar::place_item(field.layout_node(), grows)?;
     Ok(Editor {
         item: inline(vec![box_item(swatch), field])?,
         current: bound.current,
@@ -412,7 +412,7 @@ fn choice_editor(
 /// The inner control, beside a switch that leaves the arg unset. Turning the switch off sets what the inner control shows.
 fn optional_editor(binding: &Binding, inner: ControlKind) -> Result<Editor, LayoutError> {
     let inner = editor(binding, inner)?;
-    telar::place_item(inner.item.layout_node(), grows);
+    telar::place_item(inner.item.layout_node(), grows)?;
     let set = Rc::clone(&inner.current);
     let unset = binding.bind(
         false,

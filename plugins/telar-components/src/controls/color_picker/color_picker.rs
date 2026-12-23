@@ -733,7 +733,7 @@ fn channel(picker: &Picker, channel: Channel) -> Result<Box<dyn LayoutItem>, Lay
     )?;
     telar::place_item(item.layout_node(), |style| {
         style.width(telar::SizeDimension::Percent(1.0))
-    });
+    })?;
     Ok(item)
 }
 
@@ -872,7 +872,7 @@ fn hex_field(picker: &Picker, alpha: bool) -> Result<Box<dyn LayoutItem>, Layout
             .width(telar::SizeDimension::Auto)
             .flex_grow(1.0)
             .min_width(shared::measure(size, HEX_EMS))
-    });
+    })?;
     Ok(field)
 }
 
@@ -944,7 +944,7 @@ fn channel_field(
     )?;
     telar::place_item(field.layout_node(), |style| {
         style.width(telar::SizeDimension::Percent(1.0))
-    });
+    })?;
     // The channel's letter stands under its field rather than inside it, where four fields in the picker's width leave no room beside a number.
     let mark = Text::declaring(
         move || short.to_string(),
@@ -1060,7 +1060,7 @@ fn fields(picker: &Picker, alpha: bool) -> Result<Box<dyn LayoutItem>, LayoutErr
             .flex_basis(shared::measure(size, FORMAT_EMS))
             .flex_grow(1.0)
             .flex_shrink(0.0)
-    });
+    })?;
     let written = {
         let picker = picker.clone();
         telar::ReactiveList::with_style(

@@ -298,6 +298,27 @@ pub struct ChildrenSink {
     written: Written,
 }
 
+/// What a reading region among the items a component places is written as.
+#[derive(Clone, Copy)]
+enum Region {
+    /// A `for`.
+    Loop,
+    /// An `if`, or a `match` written without `$`.
+    Branch,
+    /// A `match` over a reading.
+    Match,
+}
+
+impl Region {
+    fn name(self) -> &'static str {
+        match self {
+            Self::Loop => "a loop",
+            Self::Branch => "a reading `if` or `match`",
+            Self::Match => "a reading `match`",
+        }
+    }
+}
+
 enum Held {
     /// Content a component places itself, wherever it chooses.
     Placed(Vec<Box<dyn LayoutItem>>),
@@ -385,16 +406,44 @@ impl ChildrenSink {
         Ok(box_item(Container::new(column, fixed)?))
     }
 
-    /// Holds the reading `region` where what it builds lands: straight in the box made for it, or in a box of its own taken out of layout among items a component places.
-    fn region(&mut self, region: ChildSlot) -> Result<(), LayoutError> {
+    /// Holds the reading `region`, written as `written`, where what it builds lands: straight in the box made for it, or in a box of its own taken out of layout among items a component places, which the error refusing a placement of that box names.
+    fn region(&mut self, written: Region, region: ChildSlot) -> Result<(), LayoutError> {
         match &mut self.held {
-            Held::Placed(items) => items.push(box_item(Container::from_slots(
-                LayoutStyle::new().contents(),
-                vec![region],
-            )?)),
+            Held::Placed(items) => {
+                let held = Container::from_slots(LayoutStyle::new().contents(), vec![region])?;
+                layout_reactive::name_contents(held.layout_node(), written.name());
+                items.push(box_item(held));
+            }
             Held::Cell(slots) => slots.push(region),
         }
         Ok(())
+    }
+
+    /// What `body` describes as `source` reads now, and again whenever what it works out changes, or only once where it reads no state at all: the branch an `if` takes or the rows of a `for`, as `written` says.
+    fn rebuilding<Key: Hash + Clone + 'static>(
+        &mut self,
+        written: Region,
+        source: impl Fn() -> Key + 'static,
+        body: impl Fn(&mut Self) -> Result<(), LayoutError> + 'static,
+    ) -> Result<(), LayoutError> {
+        self.written.regions = true;
+        let reads = reads_state(&source).1;
+        let source = move || vec![source()];
+        let key = |value: &Key| value.clone();
+        if !reads {
+            match &mut self.held {
+                Held::Placed(items) => items.extend(Self::placed(&body)?),
+                Held::Cell(slots) => slots.extend(Self::spliced(&body)?),
+            }
+            return Ok(());
+        }
+        let branches = match self.held {
+            Held::Placed(_) => {
+                fragment_branches(source, key, move |_| Self::placed_slots(&body), 0.0)
+            }
+            Held::Cell(_) => fragment_branches(source, key, move |_| Self::spliced(&body), 0.0),
+        };
+        self.region(written, branches)
     }
 
     fn into_slots(self) -> Vec<ChildSlot> {
@@ -540,7 +589,7 @@ impl<Key: Hash + 'static> MarkupEach<Key> for ChildrenSink {
     ) -> Result<(), LayoutError> {
         self.written.regions = true;
         let row = move |item: T| Self::row_item(|sink| row(sink, item));
-        self.region(fragment(source, key, row, gap))
+        self.region(Region::Loop, fragment(source, key, row, gap))
     }
 }
 
@@ -553,7 +602,7 @@ impl MarkupPositional for ChildrenSink {
     ) -> Result<(), LayoutError> {
         self.written.regions = true;
         let row = move |item: ReadSignal<T>| Self::row_item(|sink| row(sink, item));
-        self.region(fragment_positional(source, row, gap))
+        self.region(Region::Loop, fragment_positional(source, row, gap))
     }
 }
 
@@ -565,7 +614,7 @@ impl MarkupFlow for ChildrenSink {
         source: impl Fn() -> Key + 'static,
         body: impl Fn(&mut Self) -> Result<(), LayoutError> + 'static,
     ) -> Result<(), LayoutError> {
-        self.repeat(source, body)
+        self.rebuilding(Region::Branch, source, body)
     }
 
     fn repeat<Key: Hash + Clone + 'static>(
@@ -573,24 +622,7 @@ impl MarkupFlow for ChildrenSink {
         source: impl Fn() -> Key + 'static,
         body: impl Fn(&mut Self) -> Result<(), LayoutError> + 'static,
     ) -> Result<(), LayoutError> {
-        self.written.regions = true;
-        let reads = reads_state(&source).1;
-        let source = move || vec![source()];
-        let key = |value: &Key| value.clone();
-        if !reads {
-            match &mut self.held {
-                Held::Placed(items) => items.extend(Self::placed(&body)?),
-                Held::Cell(slots) => slots.extend(Self::spliced(&body)?),
-            }
-            return Ok(());
-        }
-        let branches = match self.held {
-            Held::Placed(_) => {
-                fragment_branches(source, key, move |_| Self::placed_slots(&body), 0.0)
-            }
-            Held::Cell(_) => fragment_branches(source, key, move |_| Self::spliced(&body), 0.0),
-        };
-        self.region(branches)
+        self.rebuilding(Region::Loop, source, body)
     }
 
     fn choose<T: 'static, Key: Hash + 'static>(
@@ -615,7 +647,7 @@ impl MarkupFlow for ChildrenSink {
                 0.0,
             ),
         };
-        self.region(arms)
+        self.region(Region::Match, arms)
     }
 }
 

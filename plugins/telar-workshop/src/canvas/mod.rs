@@ -283,7 +283,7 @@ fn acting_on(
     )?;
     telar::place_item(menu.layout_node(), |style| {
         style.flex_grow(1.0).min_width(0.0).min_height(0.0)
-    });
+    })?;
     Ok(box_item(Container::new(fill(), vec![menu])?))
 }
 

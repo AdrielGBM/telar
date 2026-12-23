@@ -481,7 +481,9 @@ fn click_through_overlay_lets_background_tap_through() {
 
 /// `content` set below `trigger`, a gap away.
 fn anchored_below(trigger: NodeId, content: crate::StyledContainer) -> crate::StyledContainer {
-    content.anchored(move || Anchored::new(trigger, Side::Below).gap(GAP))
+    content
+        .anchored(move || Anchored::new(trigger, Side::Below).gap(GAP))
+        .expect("a box laid out can be set beside a target")
 }
 
 #[test]

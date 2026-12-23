@@ -489,7 +489,8 @@ fn a_call_placing_a_field_wider_widens_its_frame() {
             let field = text_input(props).unwrap();
             telar::place_item(field.layout_node(), |style| {
                 style.width(telar::SizeDimension::Percent(1.0))
-            });
+            })
+            .unwrap();
             let rect = telar::testing::lay_out(field.layout_node(), 600.0, 200.0);
             (rect, ComponentList::new(field))
         });

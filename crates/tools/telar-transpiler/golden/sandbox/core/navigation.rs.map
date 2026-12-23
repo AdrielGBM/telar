@@ -158,10 +158,10 @@
 626..644	2060	`t!("shell.search")`
 664..669	2144	`query`
 682..700	2181	`t!("shell.search")`
-1173..1210	4017	`Reactive::of(move || section.title())`
-977..1011	4588	`Reactive::of(move || area.title())`
-851..863	5395	`props.chosen`
-870..890	5432	`t!("shell.contents")`
-547..567	5982	`t!("shell.contents")`
-1472..1504	6475	`signal(Some(Section::Gradients))`
-1573..1579	6582	`chosen`
+1173..1210	4018	`Reactive::of(move || section.title())`
+977..1011	4589	`Reactive::of(move || area.title())`
+851..863	5396	`props.chosen`
+870..890	5433	`t!("shell.contents")`
+547..567	5984	`t!("shell.contents")`
+1472..1504	6477	`signal(Some(Section::Gradients))`
+1573..1579	6584	`chosen`

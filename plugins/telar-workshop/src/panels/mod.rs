@@ -73,7 +73,7 @@ pub(crate) fn panels(state: &WorkshopState) -> Result<Box<dyn LayoutItem>, Layou
     )?;
     telar::place_item(bar.layout_node(), |style| {
         style.flex_grow(1.0).min_width(0.0).min_height(0.0)
-    });
+    })?;
     unfold_on_a_tab(state);
     Ok(bar)
 }

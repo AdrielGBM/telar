@@ -80,7 +80,7 @@ fn card(
     let panel = failure_panel(props.build())?;
     telar::place_item(panel.layout_node(), |style| {
         style.max_width(PANEL_MAX_WIDTH)
-    });
+    })?;
     Ok(panel)
 }
 

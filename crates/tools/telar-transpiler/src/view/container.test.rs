@@ -1546,3 +1546,12 @@ fn an_overlay_takes_no_presence_of_its_own() {
         "{code}"
     );
 }
+
+#[test]
+fn an_anchored_box_with_contents_is_refused() {
+    let refused = transpiled("col anchored:(Anchored::below(anchor)) contents\n    text \"x\"\n");
+    assert!(
+        refused.contains("`anchored` says nothing on a box with `contents`"),
+        "{refused}"
+    );
+}

@@ -128,7 +128,7 @@ pub(crate) fn head(
     )?;
     place_item(input.layout_node(), |style| {
         style.width(SizeDimension::Percent(1.0))
-    });
+    })?;
     let says = {
         let (matches, loading) = (Rc::clone(&matches), loading.clone());
         Rc::new(move || loading.get() || !matches())

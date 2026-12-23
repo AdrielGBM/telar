@@ -636,7 +636,7 @@ fn placed(
     item: Box<dyn LayoutItem>,
     place: impl Fn(LayoutStyle) -> LayoutStyle + 'static,
 ) -> Box<dyn LayoutItem> {
-    telar::place_item(item.layout_node(), place);
+    telar::place_item(item.layout_node(), place).unwrap();
     item
 }
 

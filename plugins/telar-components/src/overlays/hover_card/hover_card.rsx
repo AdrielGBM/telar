@@ -192,7 +192,7 @@ let card = {
                     Anchored::new(trigger, side)
                         .align(align)
                         .gap(tokens.get().offset(size))
-                })
+                })?
                 .input_opaque()
                 .presence(shared::motion::emerging());
                 Ok(box_item(card))

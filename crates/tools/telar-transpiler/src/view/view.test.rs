@@ -3043,6 +3043,11 @@ fn a_component_call_places_the_item_it_returns() {
             && code.contains(".flex_grow("),
         "the call places the item over what it declares:\n{code}"
     );
+    let placed = &code[code.find("place_item(").unwrap()..];
+    assert!(
+        placed[..placed.find(';').unwrap()].ends_with(")?"),
+        "a placement the item refuses fails the build:\n{code}"
+    );
 }
 
 /// A class on a call places the item with the placement its properties name, before what the call writes inline.

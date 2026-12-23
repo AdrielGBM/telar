@@ -6,27 +6,25 @@ element group
       element group
         element group
           element group
-            element group
-              element status
+            element status
+              element group
                 element group
-                  element group
-                    element progressbar
-                      element group
-                        matrix 1,0,0,1,0,0
-                          element drawing
-                            matrix 1,0,0,1,239,202
-                              path M7,0 C10.87,0 14,3.13 14,7 C14,10.87 10.87,14 7,14 C3.13,14 0,10.87 0,7 stroke=1.5 stroke-color=#ebedf5ff
-                            end
+                  element progressbar
+                    element group
+                      matrix 1,0,0,1,0,0
+                        element drawing
+                          matrix 1,0,0,1,239,202
+                            path M7,0 C10.87,0 14,3.13 14,7 C14,10.87 10.87,14 7,14 C3.13,14 0,10.87 0,7 stroke=1.5 stroke-color=#ebedf5ff
                           end
                         end
                       end
                     end
                   end
+                end
+                element group
                   element group
-                    element group
-                      matrix 1,0,0,1,262,201
-                        text 0,0 207x16.8 "Compacting the conversation…" size=14 family=sans-serif weight=400 color=#ebedf5ff clamp=1 ellipsis=true wrap=none lang=en
-                      end
+                    matrix 1,0,0,1,262,201
+                      text 0,0 207x16.8 "Compacting the conversation…" size=14 family=sans-serif weight=400 color=#ebedf5ff clamp=1 ellipsis=true wrap=none lang=en
                     end
                   end
                 end
@@ -35,22 +33,20 @@ element group
           end
           element group
             element group
+              rect 230,241 340x32 border=1 border-color=#3d4252ff radius=6
               element group
-                rect 230,241 340x32 border=1 border-color=#3d4252ff radius=6
+                element group
+                end
                 element group
                   element group
-                  end
-                  element group
-                    element group
-                      matrix 1,0,0,1,238,249
-                        text 0,0 209x16.8 "Switched to the “Brand” branch" size=14 family=sans-serif weight=400 color=#ebedf5ff clamp=1 ellipsis=true wrap=none lang=en
-                      end
+                    matrix 1,0,0,1,238,249
+                      text 0,0 209x16.8 "Switched to the “Brand” branch" size=14 family=sans-serif weight=400 color=#ebedf5ff clamp=1 ellipsis=true wrap=none lang=en
                     end
                   end
-                  element group
-                    matrix 1,0,0,1,455,249
-                      text 0,2 77.84x14.28 "main → brand" size=11.9 family=sans-serif weight=400 color=#ebedf5b3 wrap=none lang=en
-                    end
+                end
+                element group
+                  matrix 1,0,0,1,455,249
+                    text 0,2 77.84x14.28 "main → brand" size=11.9 family=sans-serif weight=400 color=#ebedf5b3 wrap=none lang=en
                   end
                 end
               end

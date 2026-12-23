@@ -17,7 +17,7 @@ fn lay_out(node: NodeId) -> Rect {
 /// A slider its call places `width` wide.
 fn placed<T: SliderValue>(props: SliderProps<T>, width: f32) -> Box<dyn LayoutItem> {
     let item = slider(props).unwrap();
-    telar::place_item(item.layout_node(), move |style| style.width(width));
+    telar::place_item(item.layout_node(), move |style| style.width(width)).unwrap();
     item
 }
 

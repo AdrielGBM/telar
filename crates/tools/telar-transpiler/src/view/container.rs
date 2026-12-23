@@ -330,10 +330,11 @@ impl ViewGen<'_> {
             .then_some(())?;
         let key = el.attributes.iter().map(|a| a.key.as_str()).find(|&key| {
             !matches!(key, "contents" | "shown")
-                && !matches!(
-                    crate::style::layout_prop_call(key, "0", self.theme_access),
-                    crate::style::PropCall::Other
-                )
+                && (key == "anchored"
+                    || !matches!(
+                        crate::style::layout_prop_call(key, "0", self.theme_access),
+                        crate::style::PropCall::Other
+                    ))
         })?;
         Some(format!(
             "`{key}` says nothing on a box with `contents`: it takes no part in layout, and what it holds is laid out by the box holding it"
@@ -694,6 +695,10 @@ impl ViewGen<'_> {
             "where the box is set: an expression yielding an `Anchored`",
             &mut errors,
         );
+        let anchored = match anchored.is_empty() {
+            true => anchored,
+            false => format!("{anchored}?"),
+        };
         let transitions: HashMap<String, String> = specs.into_iter().collect();
         let mut hoists: Vec<String> = Vec::new();
         let transform_call = self.transform_call(el, &transitions, &mut hoists);

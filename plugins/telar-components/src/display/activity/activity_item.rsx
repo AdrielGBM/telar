@@ -136,7 +136,10 @@ let described = {
 
 [view]
 row min_width:0 role:(around_control)
-    tooltip text:hint names_trigger size:size grow:1 shrink:1 min_width:0
+    if hint.is_some()
+        tooltip text:hint names_trigger size:size grow:1 shrink:1 min_width:0
+            view face
+    else
         view face
 
 [view "face"]

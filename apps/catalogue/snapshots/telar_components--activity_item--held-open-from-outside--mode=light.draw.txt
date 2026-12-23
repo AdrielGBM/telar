@@ -35,13 +35,11 @@ element group
                     element group
                       element group
                         element group
+                        end
+                        element group
                           element group
-                          end
-                          element group
-                            element group
-                              matrix 1,0,0,1,282,269
-                                text 0,0 196.08x16.8 "The logo reads small at 16 px." size=14 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true wrap=none lang=en
-                              end
+                            matrix 1,0,0,1,282,269
+                              text 0,0 196.08x16.8 "The logo reads small at 16 px." size=14 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true wrap=none lang=en
                             end
                           end
                         end
@@ -52,13 +50,11 @@ element group
                     element group
                       element group
                         element group
+                        end
+                        element group
                           element group
-                          end
-                          element group
-                            element group
-                              matrix 1,0,0,1,282,303
-                                text 0,0 212x16.8 "A heavier weight would hold up." size=14 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true wrap=none lang=en
-                              end
+                            matrix 1,0,0,1,282,303
+                              text 0,0 212x16.8 "A heavier weight would hold up." size=14 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true wrap=none lang=en
                             end
                           end
                         end

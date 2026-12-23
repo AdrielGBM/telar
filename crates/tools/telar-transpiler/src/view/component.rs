@@ -153,7 +153,7 @@ impl ViewGen<'_> {
             return String::new();
         }
         let place = self.owning(&raw, &format!("move |__style: LayoutStyle| __style{calls}"));
-        format!("\n{pad}place_item({var}.layout_node(), {place});")
+        format!("\n{pad}place_item({var}.layout_node(), {place})?;")
     }
 
     /// The closure is `Fn` rather than `FnOnce` — a dropdown remakes its rows on every open — so its body is a rebuilding region, which copies what it reads rather than moving it, exactly as a reactive `if`/`for` branch does.

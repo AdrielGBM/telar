@@ -100,7 +100,8 @@ fn a_narrow_filled_trigger_still_opens_a_readable_panel() {
     .unwrap();
     telar::place_item(item.layout_node(), |style| {
         style.width(telar::SizeDimension::Percent(1.0))
-    });
+    })
+    .unwrap();
     let root_node = item.layout_node();
     let row = telar::new_container(
         LayoutStyle::new().flex_row().width(44.0).height(400.0),
@@ -161,7 +162,7 @@ fn a_width_the_call_places_is_the_triggers_and_the_panel_opens_as_wide() {
             .build(),
     )
     .unwrap();
-    telar::place_item(item.layout_node(), |style| style.width(300.0));
+    telar::place_item(item.layout_node(), |style| style.width(300.0)).unwrap();
     let root_node = item.layout_node();
     let window = telar::new_container(
         LayoutStyle::new().flex_column().width(400.0).height(400.0),

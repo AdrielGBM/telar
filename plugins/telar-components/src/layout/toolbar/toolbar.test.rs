@@ -581,7 +581,7 @@ fn a_hidden_item_is_skipped_by_the_arrows() {
     let shown = signal(false);
     let children = Children::new(move || {
         let hidden = button(labeled("Strike", || {}))?;
-        telar::place_item(hidden.layout_node(), move |style| style.shown(shown.get()));
+        telar::place_item(hidden.layout_node(), move |style| style.shown(shown.get())).unwrap();
         Ok(vec![
             button(labeled("Bold", || {}))?,
             hidden,
