@@ -10,7 +10,7 @@ use crate::shared::trigger::TriggerMember;
 use crate::shared::{self, GlyphProps, Mark, Picture, PictureProps, glyph, picture};
 use crate::strings;
 use crate::{TooltipProps, tooltip};
-use telar::focus::{FocusId, ReachedBy};
+use telar::focus::{FocusId, ReachedBy, Role};
 use telar::{
     Axis, Binding, ControlSize, Handler, ItemCursor, KeySequence, LinkTarget, Tone, Variant,
     use_membership,
@@ -42,9 +42,9 @@ pub struct ButtonTokens {
 ///
 /// While `loading`, a spinner takes the place of what `leading` holds, a press does nothing, and a reader hears it busy; it keeps its focus, so the person who pressed it is not moved.
 ///
-/// Inside a [`toolbar`](crate::toolbar) it is one of the toolbar's items, reached with its arrows, rather than a Tab stop of its own, and in one running down its tooltip stands beside it rather than below. Built by a control as a part of it ([`ControlPartContext`](crate::ControlPartContext)), as a text input's clear button is, it is no Tab stop either: a reader finds it by its name and presses it, and the keyboard stays with the control. In the `action` of a list's or a tree's row it is a cell of the grid the rows make, reached with its arrows ([`PartMember`](crate::PartMember)).
+/// Inside a [`toolbar`](crate::toolbar) it is one of the toolbar's items, reached with its arrows, rather than a Tab stop of its own, and in one running down its tooltip stands beside it rather than below. One in a menu's trigger there opens the menu on the downward arrow while the toolbar's cursor rests on it, as it does holding focus of its own. Built by a control as a part of it ([`ControlPartContext`](crate::ControlPartContext)), as a text input's clear button is, it is no Tab stop either: a reader finds it by its name and presses it, and the keyboard stays with the control. In the `action` of a list's or a tree's row it is a cell of the grid the rows make, reached with its arrows ([`PartMember`](crate::PartMember)).
 ///
-/// In the `trigger` slot of a component, a [`menu`](crate::menu), a [`popover`](crate::popover), a [`dialog`](crate::dialog) or a [`collapsible`](crate::collapsible) among them, it joins it as every control there does ([`TriggerMember`]): a press opens and shuts what the component shows, before its own `on_press` runs, and a reader hears it expanded while that is open and pointing at it; under an overlay, as a button that opens a menu or a dialog. Under a menu it also opens on the downward arrow and draws the mark that says it drops something, unless it is drawn as an icon. Under a collapsible it draws the [`disclosure_chevron`](crate::disclosure_chevron) after what it holds, down while what it shows is shut and up while it is open, unless it is drawn as an icon, and it is disabled while the collapsible is, in addition to while it is itself. What its `leading` and `trailing` hold is no part of the trigger ([`TriggerMember::slot`]): a control there opens nothing.
+/// In the `trigger` slot of a component, a [`menu`](crate::menu), a [`popover`](crate::popover), a [`dialog`](crate::dialog) or a [`collapsible`](crate::collapsible) among them, it joins it as every control there does ([`TriggerMember`]): a press opens and shuts what the component shows, before its own `on_press` runs, and a reader hears it expanded while that is open and pointing at it; under an overlay, as a button that opens a menu or a dialog. Under a menu it also opens on the downward arrow and draws the mark that says it drops something, unless it is drawn as an icon. In the trigger of a [`menubar`](crate::menubar)'s menu it is one of the bar's items: heard as a menu item that opens a menu, drawing no mark, and held in the theme's wash while its menu shows when it is a ghost. Under a collapsible it draws the [`disclosure_chevron`](crate::disclosure_chevron) after what it holds, down while what it shows is shut and up while it is open, unless it is drawn as an icon, and it is disabled while the collapsible is, in addition to while it is itself. What its `leading` and `trailing` hold is no part of the trigger ([`TriggerMember::slot`]): a control there opens nothing.
 ///
 /// Set at the edge of a framed box, one that makes it a member through a [`FramedContext`] as a text input's `leading` and `trailing` do, its corners are concentric with the frame's: rounded to the frame's radius less the space between them, in place of its own.
 pub struct Props {
@@ -123,6 +123,11 @@ let caret = !square && opener.caret();
 let chevron = !square && opener.discloses();
 let answer = opener.on_key();
 let kept = opener.consumes();
+if let (Some((toolbar, member)), Some(answer)) = (&item, answer.clone()) {
+    let kept = kept.clone();
+    toolbar.hears(*member, answer, move || kept().unwrap_or_default());
+}
+let role = opener.role(Role::Button);
 let framed = use_membership::<FramedContext>();
 if let Some(frame) = &framed {
     frame.stands(move || shared::control_height(size));
@@ -174,6 +179,10 @@ let look = ToneLook {
     tone: props.tone.clone(),
     variant,
     selected: toggle.clone(),
+    held: {
+        let opener = opener.clone();
+        Reactive::of(move || opener.held())
+    },
     interactive: true,
 };
 let leaves = {
@@ -211,7 +220,7 @@ tooltip text:hint shortcut:props.shortcut names_trigger size:size side:hint_side
             look:look radius:(corner()) stroke_width:($tokens.border_width())
             color:(if unavailable() { shared::muted() } else { look.ink($text.ink) })
             disabled_style(fill:(look.disabled_fill()) stroke:(look.disabled_frame()))
-            role:button disabled:(unavailable()) busy:$props.loading toggled:toggle surface:(props.style.clone())
+            role:(role.clone()) disabled:(unavailable()) busy:$props.loading toggled:toggle surface:(props.style.clone())
             reached_by:reach
             keyboard_shortcut:(chord.clone()) focus_id:held a11y_label:(shared::link_name($props.label, leaves()))
             to:props.to on_key:answer consumes_keys:(kept()) on_press:press

@@ -13,6 +13,8 @@ pub(crate) struct ToneLook {
     pub variant: Variant,
     /// A toggle's state. Off draws a neutral frame instead of the tone, except for a ghost, which is then plain; a soft one that is on is framed in its tone as well as washed in it, and a ghost that is on is held in the theme's wash instead of the tone's. `None` is always on, with no toggle to hold.
     pub selected: Option<Binding<bool>>,
+    /// Whether it is drawn held whatever `selected` says, as a menu bar's item while its menu shows: a ghost one in the theme's wash, as a ghost toggle that is on; any other variant as it is.
+    pub held: Reactive<bool>,
     /// Whether a part answers the pointer: only then does the pointer change its paint, and the ink has to read on its hover and press washes too.
     pub interactive: bool,
 }
@@ -24,6 +26,7 @@ impl ToneLook {
             tone,
             variant,
             selected: None,
+            held: Reactive::default(),
             interactive: false,
         }
     }
@@ -36,8 +39,9 @@ impl ToneLook {
         self.selected.as_ref().is_none_or(|on| on.get())
     }
 
-    fn held(&self) -> bool {
-        self.variant == Variant::Ghost && self.selected.is_some() && self.lit()
+    fn washed(&self) -> bool {
+        self.variant == Variant::Ghost
+            && ((self.selected.is_some() && self.lit()) || self.held.get())
     }
 
     /// What a part the pointer operates lays over the component while the pointer rests on it, or while it is pressed: a filled one's fill stepped away from its ink, a wash of the color over a soft or outline one, and the theme's own wash where it has no surface of its own, which is how a ghost's surface appears, laid over its held wash where a ghost toggle is on.
@@ -56,7 +60,7 @@ impl ToneLook {
                 }
             }
             (true, Variant::Soft | Variant::Outline) => hue.with_alpha(hue.a * wash.a),
-            (true, Variant::Ghost) if self.held() => wash.over(shared::held_wash()),
+            (_, Variant::Ghost) if self.washed() => wash.over(shared::held_wash()),
             _ => wash,
         }
     }
@@ -94,7 +98,7 @@ impl Look for ToneLook {
             (true, Variant::Solid) => hue,
             // Scaled by the color's own alpha, so a transparent color washes nothing in.
             (true, Variant::Soft) => hue.with_alpha(hue.a * shared::held_wash().a),
-            _ if self.held() => shared::held_wash(),
+            _ if self.washed() => shared::held_wash(),
             _ => Color::TRANSPARENT,
         }
     }

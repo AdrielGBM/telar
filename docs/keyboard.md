@@ -50,7 +50,7 @@ Each role has a default, `Role::consumed_keys()`:
 | combobox | Space, Enter, Up/Down, Home/End, Alt+Up/Down (open and shut its list) |
 | slider | the arrows, Home/End, PageUp/PageDown (a tenth of the range); Alt and Shift+Alt with the arrows (a finer step) |
 | splitter | the arrows, Home/End, Enter; Alt and Shift+Alt with the arrows (a finer step) |
-| toolbar | the arrows |
+| toolbar, menu bar | the arrows |
 | tree, tree item | the arrows (Up/Down walk the rows, Right/Left expand, collapse or step between parent and child), Home/End, Space, Enter. Typeahead is characters, which are never in the set |
 | status, log, alert | nothing |
 | spin button | the arrows, Enter |
@@ -72,6 +72,10 @@ State adjusts it (`ui_core::focus::focusable_of`):
   Its trigger keeps those while the open list holds the keyboard in a trap, since the trap was opened from it.
   The toolbar keeps Enter for every item and Space only while its cursor
   rests on an item whose role keeps it (`focus::keeps`), so on an item that is a link Space scrolls the page.
+  An item also keeps the keys it answers itself while the cursor rests on it (`ItemCursor::hears`): a menu
+  button keeps Down, which opens its menu. A `menubar` is walked the same way, its items the buttons its menus drop
+  from, Down, Enter and Space opening the menu under the cursor; F10, pressed anywhere on the surface, brings the
+  keyboard to its first item, while Shift+F10 stays a context menu's.
   It presses the item with `focus::press_with_key`, through the item's own activation, as a tap and a reader
   press it; a list, a tree, a table, a menu, a select and a combobox press the row under their cursor the same
   way, Enter in a list, a tree or a table then activating a row that press chose alone. A `toggle_group` is walked the same way: one stop, the arrows of its orientation and Home and End moving its cursor without pressing, Enter and Space pressing the option it rests on.

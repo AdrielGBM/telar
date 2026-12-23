@@ -771,7 +771,7 @@ fn a_role_is_worked_out_by_what_the_value_spells_not_by_its_characters() {
 /// What the runtime makes a control or a link whatever the role turns out to be cannot be said with a role worked out.
 #[test]
 fn a_role_worked_out_cannot_be_combined_with_what_decides_the_box_without_it() {
-    for attribute in ["to:anchor(\"top\")", "to:props.to", "input_transparent"] {
+    for attribute in ["to:anchor(\"top\")", "input_transparent"] {
         let code = transpiled(&format!(
             "box role:(props.role()) {attribute}\n    text \"x\"\n"
         ));
@@ -782,6 +782,17 @@ fn a_role_worked_out_cannot_be_combined_with_what_decides_the_box_without_it() {
             )),
             "{attribute}: {code}"
         );
+    }
+}
+
+/// A target handed bare makes the box a link once it is handed one, whichever role is worked out, as it does a box whose role is named.
+#[test]
+fn a_role_worked_out_takes_a_target_handed_bare_in_either_case() {
+    let code = transpiled("box role:(props.role()) to:props.to\n    text \"x\"\n");
+    assert!(!code.contains("compile_error!"), "{code}");
+    let (controlled, uncontrolled) = role_arms(&code);
+    for arm in [controlled, uncontrolled] {
+        assert!(arm.contains(".maybe_to(props.to"), "{code}");
     }
 }
 

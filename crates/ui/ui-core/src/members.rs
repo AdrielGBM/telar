@@ -133,6 +133,15 @@ impl<T: Clone + 'static> Members<T> {
             .map(|claim| claim.value.clone())
     }
 
+    /// The member standing where the control `focus_id` stands, read without subscribing; `None` where no member does.
+    pub fn holding(&self, focus_id: FocusId) -> Option<MemberId> {
+        self.claimed
+            .borrow()
+            .iter()
+            .find(|claim| matches!(claim.at, Standing::Control(id) if id.peek() == Some(focus_id)))
+            .map(|claim| claim.id)
+    }
+
     fn bump(&self) {
         self.changed
             .update(|generation| *generation = generation.wrapping_add(1));

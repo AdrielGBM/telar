@@ -153,6 +153,7 @@ let look = ToneLook {
     tone: props.tone.clone(),
     variant: props.variant,
     selected: None,
+    held: Reactive::default(),
     interactive: pressable,
 };
 let me: RwSignal<Option<NodeId>> = signal(None);

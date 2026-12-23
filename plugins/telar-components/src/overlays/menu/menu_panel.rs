@@ -63,6 +63,8 @@ pub(crate) struct Config {
     pub(crate) tone: Reactive<Tone>,
     /// Closes the whole menu: a row committed, Escape on its first panel, a press away.
     pub(crate) close: Handler,
+    /// Moves to the menu beside this one in a bar of menus, toward where a line reads on when told `true` and back when told `false`, answering whether there was one: what the arrows along the line do where no submenu opens or shuts. `None` for a menu that stands alone.
+    pub(crate) across: Option<Rc<dyn Fn(bool) -> bool>>,
 }
 
 impl Config {
@@ -96,6 +98,8 @@ pub(crate) struct Built {
     pub(crate) layers: Box<dyn LayoutItem>,
     /// The first panel's list.
     pub(crate) list: FocusId,
+    /// The box the first panel holds its rows in: what the pointer heads into from what opened the menu.
+    pub(crate) body: NodeId,
     /// What holds the keyboard while the first panel is the deepest open: its search field, else its list.
     keyboard: FocusId,
     deepest: Deepest,
@@ -291,7 +295,8 @@ pub(crate) fn panel<K: RowKey>(spec: Spec<K>, config: Rc<Config>) -> Result<Buil
     )?;
     let (menu, root) = made.expect("a panel builds its content before it returns");
     let panel = opened.panel;
-    root.stand(opened.body, opened.view);
+    let body = opened.body;
+    root.stand(body, opened.view);
 
     let list = opened.list;
     controlled.set(Some(list));
@@ -316,6 +321,7 @@ pub(crate) fn panel<K: RowKey>(spec: Spec<K>, config: Rc<Config>) -> Result<Buil
         panel,
         layers,
         list,
+        body,
         keyboard,
         deepest,
         from_keyboard: seed,
@@ -411,10 +417,12 @@ impl<K: RowKey> Menu<K> {
                         self.open_from_keyboard(level, &row.id);
                         true
                     }
-                    _ => false,
+                    _ => self.across(true),
                 };
             }
-            key if *key == arrows.back => return self.state.close_branch().is_some(),
+            key if *key == arrows.back => {
+                return self.state.close_branch().is_some() || self.across(false);
+            }
             Key::Named(NamedKey::Escape) => {
                 if self.state.close_branch().is_none() {
                     self.config.close.run();
@@ -443,6 +451,14 @@ impl<K: RowKey> Menu<K> {
             self.state.put_cursor(&rows[i].id);
         }
         true
+    }
+
+    /// Moves to the menu beside this one in its bar, as [`Config::across`] says.
+    fn across(&self, forward: bool) -> bool {
+        self.config
+            .across
+            .as_ref()
+            .is_some_and(|across| across(forward))
     }
 
     /// Puts the cursor on the first row of `panel` it can take.
@@ -1256,9 +1272,19 @@ impl Arrows {
     }
 }
 
-/// A menu's panels as the overlay it opens in holds them, built by `build`: the keyboard taken onto its first panel, with its ring when the keyboard opened the menu, and kept on the deepest panel open, whose list answers the keys.
+/// How much of the surface the layer a menu's panels stand in spreads over.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Spread {
+    /// All of it, as a modal overlay's content does.
+    Surface,
+    /// Only the panels, the layer letting the pointer through around them: a modeless overlay takes a press on its own boxes, and a layer over the whole surface would take every one, the page's included.
+    Panels,
+}
+
+/// A menu's panels as the overlay it opens in holds them, built by `build`, in a layer spread as `spread` says: the keyboard taken onto its first panel, with its ring when the keyboard opened the menu, and kept on the deepest panel open, whose list answers the keys.
 pub(crate) fn content(
     build: impl FnOnce() -> Result<Built, LayoutError>,
+    spread: Spread,
 ) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let Built {
         panel,
@@ -1269,6 +1295,10 @@ pub(crate) fn content(
         ..
     } = build()?;
     let held = layer(LayoutStyle::new().absolute_fill(), vec![panel, layers])?;
+    let held = match spread {
+        Spread::Surface => held,
+        Spread::Panels => held.input_transparent(),
+    };
     take_keyboard(vec![held.layout_node()], keyboard, deepest, from_keyboard);
     Ok(box_item(held))
 }

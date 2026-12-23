@@ -142,6 +142,9 @@ mod menu_motion_test;
 #[path = "overlays/menu/menu.test.rs"]
 mod menu_test;
 #[cfg(test)]
+#[path = "overlays/menu/menubar.test.rs"]
+mod menubar_test;
+#[cfg(test)]
 #[path = "navigation/navigation_menu/navigation_menu.test.rs"]
 mod navigation_menu_test;
 #[cfg(test)]
@@ -333,6 +336,7 @@ pub use overlays::menu::context_menu::{
 };
 pub use overlays::menu::menu::{MenuProps, MenuTokens, menu};
 pub use overlays::menu::menu_panel::{SubmenuProps, submenu};
+pub use overlays::menu::menubar::{MenubarProps, menubar};
 pub use overlays::popover::popover::{PopoverProps, PopoverTokens, popover};
 pub use overlays::toast::toast::{Toast, ToastEnd, ToastId, Toasts, show_toast, toasts};
 pub use overlays::toast::toaster::{ToastPlacement, ToastTokens, ToasterProps, toaster};

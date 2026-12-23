@@ -102,6 +102,7 @@ let look = ToneLook {
     tone: props.tone.clone(),
     variant: props.variant,
     selected: filter.clone(),
+    held: Reactive::default(),
     interactive: pressable,
 };
 let tokens = memo(TagTokens::current);

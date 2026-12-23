@@ -492,6 +492,7 @@ impl Drawn {
             | Role::Table
             | Role::Menu
             | Role::Toolbar
+            | Role::MenuBar
             | Role::TabList
             | Role::RadioGroup
             | Role::Dialog
@@ -535,6 +536,7 @@ fn holds_structure(role: &Role) -> bool {
             | Role::TreeRow
             | Role::RowGroup
             | Role::Toolbar
+            | Role::MenuBar
             | Role::List
             | Role::Dialog
             | Role::AlertDialog
@@ -599,6 +601,7 @@ fn closes_a_name(role: &Role) -> bool {
             | Role::TreeRow
             | Role::RowGroup
             | Role::Toolbar
+            | Role::MenuBar
             | Role::Status
             | Role::Log
             | Role::Alert

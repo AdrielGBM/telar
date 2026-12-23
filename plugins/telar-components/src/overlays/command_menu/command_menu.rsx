@@ -148,6 +148,7 @@ let body = {
             style: None,
             tone: tone.clone(),
             close: dismiss.clone(),
+            across: None,
         });
         let spec = Spec {
             rows: rows.clone(),

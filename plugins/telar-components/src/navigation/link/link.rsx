@@ -68,6 +68,7 @@ let look = ToneLook {
     tone: props.tone.clone(),
     variant: Variant::Ghost,
     selected: None,
+    held: Reactive::default(),
     interactive: true,
 };
 let tokens = memo(LinkTokens::current);

@@ -1,6 +1,6 @@
 //! [`ItemCursor`]: a cursor a box walks over the controls it holds while it keeps the keyboard itself, one stop in the tab order however many items it has, as a toolbar's items are walked.
 
-use std::cell::Cell;
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use i18n_core::Direction;
@@ -40,6 +40,14 @@ struct State {
 struct Item {
     enabled: Rc<dyn Fn() -> bool>,
     focus_id: RwSignal<Option<FocusId>>,
+    keys: Rc<RefCell<Option<ItemKeys>>>,
+}
+
+/// The keys an item answers of its own while the cursor rests on it.
+#[derive(Clone)]
+struct ItemKeys {
+    answer: Rc<dyn Fn(&Key) -> bool>,
+    keeps: Rc<dyn Fn() -> ConsumedKeys>,
 }
 
 impl ItemCursor {
@@ -72,11 +80,32 @@ impl ItemCursor {
             Item {
                 enabled: Rc::new(enabled),
                 focus_id,
+                keys: Rc::default(),
             },
         );
         let cursor = self.clone();
         focus::show_cursor_on(focus_id, move || cursor.shows_cursor_at(member));
         member
+    }
+
+    /// Lets `item` answer the keys `keeps` reads while the cursor rests on it, through `answer`, after the cursor's own keys: a button that opens a menu opens it on the downward arrow along a bar walked across, as it does where it holds focus of its own. `answer` says whether it took the key.
+    pub fn hears(
+        &self,
+        item: MemberId,
+        answer: impl Fn(&Key) -> bool + 'static,
+        keeps: impl Fn() -> ConsumedKeys + 'static,
+    ) {
+        if let Some(claimed) = self.0.items.get(item) {
+            claimed.keys.replace(Some(ItemKeys {
+                answer: Rc::new(answer),
+                keeps: Rc::new(keeps),
+            }));
+        }
+    }
+
+    /// The item whose control holds the focus id `control`, while it is one of the cursor's.
+    pub fn item_of(&self, control: FocusId) -> Option<MemberId> {
+        self.0.items.holding(control)
     }
 
     /// Whether `item` draws the cursor now: it rests there, the walking box holds the keyboard, and the keyboard brought it.
@@ -170,7 +199,24 @@ impl ItemCursor {
             .is_some_and(|id| focus::press_with_key(id, key))
     }
 
+    /// What the item under the cursor answers of its own, where it said ([`hears`](Self::hears)).
+    fn cursor_keys(&self) -> Option<ItemKeys> {
+        let at = self.resolved_cursor()?;
+        self.0.items.get(at)?.keys.borrow().clone()
+    }
+
+    fn kept_keys(&self) -> ConsumedKeys {
+        let own = self
+            .cursor_keys()
+            .map_or(ConsumedKeys::EMPTY, |keys| (keys.keeps)());
+        own.with(self.pressing_keys())
+    }
+
     fn on_key(&self, key: &Key) -> bool {
+        self.walk_key(key) || self.cursor_keys().is_some_and(|keys| (keys.answer)(key))
+    }
+
+    fn walk_key(&self, key: &Key) -> bool {
         let direction = self
             .0
             .node
@@ -197,7 +243,7 @@ impl ItemCursor {
 }
 
 impl StyledContainer {
-    /// Makes this control, which keeps the keyboard, walk `cursor` over the items it holds: the arrows of the cursor's axis, Home, End, Enter and Space go to the cursor, a reader is pointed at the item it rests on, and the box draws no ring of its own, its items drawing the cursor. Written before or after the box is made a control alike.
+    /// Makes this control, which keeps the keyboard, walk `cursor` over the items it holds: the arrows of the cursor's axis, Home, End, Enter and Space go to the cursor, the keys an item [hears](ItemCursor::hears) go to the item under it after those, a reader is pointed at the item it rests on, and the box draws no ring of its own, its items drawing the cursor. Written before or after the box is made a control alike.
     pub fn walks(self, cursor: ItemCursor) -> Self {
         let keys = match cursor.0.axis {
             Axis::Vertical => ConsumedKeys::VERTICAL_ARROWS,
@@ -214,7 +260,7 @@ impl StyledContainer {
         );
         self.oriented(cursor.0.axis)
             .focus_style(|_| RectStyle::default())
-            .consumes_keys(move || keys.with(keys_cursor.pressing_keys()))
+            .consumes_keys(move || keys.with(keys_cursor.kept_keys()))
             .active_descendant(move || read_cursor.cursor_item())
             .on_key(move |key| key_cursor.on_key(key))
             .on_focus(move |focused| {

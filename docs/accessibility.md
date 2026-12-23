@@ -66,7 +66,7 @@ card role:article a11y_label:"Release notes"
 
 Every other role is a build error on the call's line. A role a person operates (`button`, `switch`, `tab`,
 `option`, `slider`, …) decides how the keyboard reaches the box and what pressing it does, which only the component
-that wires the press can keep true. A `list`, `grid`, `tree`, `menu`, `listbox`, `tablist`, `radiogroup` or `toolbar` promises what
+that wires the press can keep true. A `list`, `grid`, `tree`, `menu`, `menubar`, `listbox`, `tablist`, `radiogroup` or `toolbar` promises what
 the boxes inside it are, and a `dialog`, `alertdialog`, `scrollarea` or `drawing` changes how the box is reached or drawn; the
 component's insides are not the call's to see. Those stay the component's to say from its own root —
 `split_pane`'s `region` takes the landmark its pane is.
@@ -567,10 +567,33 @@ content follows its button (see [keyboard.md](keyboard.md#where-tab-goes-at-the-
 Tab from its last control goes on to the next item, Down hands the keyboard to its first control while it shows,
 and Escape gives the keyboard back to the item.
 
+## Menu bars
+
+A `menubar` is a bar of `menu`s, an application's File, Edit and View: a `menubar` named by its `label`, one Tab
+stop, whose items are the menus' triggers, each a `menuitem` that has a menu and is `expanded` while it shows it,
+rather than a button. The bar keeps focus and points a reader at the item its cursor rests on, as a toolbar does:
+the arrows along the bar (Left and Right, swapped in a right-to-left surface, where the bar is laid out from the
+right) move the cursor and wrap at the ends, Home and End go to the first and last, passing over a disabled item.
+Down, Enter or Space open the item's menu, Down with its cursor on the first row, and Escape shuts it and hands
+the keyboard back to the bar, its cursor on that item. Inside an open menu the arrows along the line open and shut
+a submenu where a row has one, and otherwise shut the menu and open the one beside it, taking the keyboard there.
+F10, from anywhere on the surface, brings the keyboard to the bar's first item and shuts a menu open. With one
+menu open, the pointer reaching another item opens that one at once in its place; one menu shows at a time.
+
+A bar's menu is the one menu that shuts nothing out: the bar beside it has to stay reachable for the arrows and
+the pointer to move between menus, so the page stays heard and reached by the pointer while it shows, and Tab goes
+on from it past the bar, shutting it as the keyboard leaves. A press anywhere but on the menu or its item shuts it.
+
+| Target | A menu bar |
+| --- | --- |
+| Browser, document (`web-dom`) | `role="menubar"` with `aria-label` and `aria-activedescendant` on the item its cursor rests on, each item `role="menuitem"` with `aria-haspopup="menu"` and `aria-expanded`. |
+| Desktop | AccessKit `MenuBar`, holding `MenuItem`s that have a menu popup. |
+| Terminal | `Editor, menubar`, holding `File, menuitem, has menu, collapsed`. |
+
 ## What a modal layer shuts out
 
 A layer that holds the keyboard inside itself shuts the rest of its surface out for a reader as it does for Tab:
-the catalog's `dialog`, `drawer` (but for a modeless one, below) and `command_menu`, and also a `menu`, a `context_menu`, a submenu and the list a
+the catalog's `dialog`, `drawer` (but for a modeless one, below) and `command_menu`, and also a `menu` (but for one in a `menubar`, above), a `context_menu`, a submenu and the list a
 `select` opens. From Rust it is an `Overlay::new`, or an `Overlay::dismissable` of `Modality::Modal`, and its rule
 is the one `focus` already walks Tab by: only the topmost layer that is up is reachable, and a layer opened from a field inside a
 dialog shuts the dialog out too.
@@ -1101,7 +1124,7 @@ tree listed in reading order: each `AccessNode` names the node it sits in by `pa
 before that node's next sibling, so reading the list in order is reading the tree depth first. A node sits in the
 nearest box around it, along the frame's element nesting, that is a node itself: a control, a box the application
 named, a box that says where it sits, or a box given no name whose role is a structure — a `tablist`, `tabpanel`, `radiogroup`,
-`menu`, `listbox`, `tree`, `grid`, `treegrid`, `table`, `row`, `rowgroup`, `toolbar`, `list`, `dialog`, `alertdialog`, `status`, `log`, `alert`, `article` or a landmark
+`menu`, `listbox`, `tree`, `grid`, `treegrid`, `table`, `row`, `rowgroup`, `toolbar`, `menubar`, `list`, `dialog`, `alertdialog`, `status`, `log`, `alert`, `article` or a landmark
 (`banner`, `navigation`, `main`, `complementary`, `contentinfo`, `search`) — as long as it holds a node; holding
 none, it is left out. A box whose role an application said with `role:` on a call (`a11y_role`) is such a node for any role a call may say but `group` — a `listitem`, an unnamed `section` or `form` included — since a role said on purpose is never scaffolding; one a widget gave its own wrapper is a node only as above. The boxes between them, plain groups and scroll areas, are not nodes. AccessKit gets each landmark as its own role (`search` as `Search`), `status` and `log` as polite live regions and `alert` as an assertive one. A box named as a group
 reads as a label beside what it groups rather than around it. A heading given no name is a node too, as the
@@ -1114,7 +1137,7 @@ words, though, and the controls and named boxes inside it still count after its 
 as text there and keeps the controls. A box given no name that a browser does not look into while naming a heading
 adds nothing of what it holds: a `banner`, `navigation`, `main`, `complementary`, `search`, `form`, `article`,
 `namedgroup`, `dialog`, `alertdialog`, `tablist`, `tabpanel`, `radiogroup`, `menu`, `listbox`, `tree`, `grid`, `treegrid`,
-`table`, `row`, `rowgroup`, `toolbar`, `status`, `log`, `alert`, `progressbar` or `separator` (a progress bar with a reading still
+`table`, `row`, `rowgroup`, `toolbar`, `menubar`, `status`, `log`, `alert`, `progressbar` or `separator` (a progress bar with a reading still
 says it), while a `contentinfo`, which a document writes as `<footer>`, an unnamed `section`, a `list` and its items
 are looked into. Such a box is still a node inside the heading, with what it holds. The heading holds the link runs,
 the controls and the named boxes with a role among them, each under its own name and role; its words, and the names
@@ -1127,7 +1150,7 @@ where the control holds them as content: a heading inside it stays a heading at 
 node of its own, and the controls inside it keep their own names. A list item a person focuses, such as an item
 of a `ReorderGroup`, does both: it holds what it draws and is named by the words drawn outside the controls
 inside it, which is what a reader hears as it takes focus, unless `a11y_label:` names it. A structure a person
-operates (`listbox`, `tree`, `grid`, `treegrid`, `menu`, `toolbar`, `tablist`, `radiogroup`, `list`, `dialog`, `alertdialog`), a `table` and a
+operates (`listbox`, `tree`, `grid`, `treegrid`, `menu`, `toolbar`, `menubar`, `tablist`, `radiogroup`, `list`, `dialog`, `alertdialog`), a `table` and a
 `tabpanel` hold what they draw and are never named by it, and so does a scroll area that is a stop and was
 given a name.
 

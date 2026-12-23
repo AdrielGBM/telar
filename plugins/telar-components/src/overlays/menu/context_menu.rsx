@@ -170,6 +170,7 @@ let panel = {
             style: style.clone(),
             tone: Reactive::Const(Tone::Ink),
             close: close.clone(),
+            across: None,
         });
         let offset = memo(move || MenuTokens::current().offset(size));
         let anchored: menu_panel::Placed = Rc::new(move || {
@@ -204,7 +205,7 @@ let panel = {
                 config,
             )
         };
-        menu_panel::content(build)
+        menu_panel::content(build, menu_panel::Spread::Surface)
     })
 };
 

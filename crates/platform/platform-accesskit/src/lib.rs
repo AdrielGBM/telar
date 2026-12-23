@@ -494,6 +494,7 @@ fn role_of(role: &Role) -> AkRole {
         Role::Cell => AkRole::Cell,
         Role::ColumnHeader => AkRole::ColumnHeader,
         Role::Toolbar => AkRole::Toolbar,
+        Role::MenuBar => AkRole::MenuBar,
         Role::Splitter => AkRole::Splitter,
         Role::Status => AkRole::Status,
         Role::Log => AkRole::Log,

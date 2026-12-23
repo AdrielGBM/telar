@@ -109,14 +109,14 @@ fn role_contradictions(
         for (key, why) in [
             (
                 "to",
-                "a box with a destination is a link whatever the role says",
+                "a box with a destination it always reads is a link whatever the role says. A target handed bare, `to:target`, makes it a link only when it is handed one",
             ),
             (
                 "input_transparent",
                 "the role may be one a person operates, which answers the pointer and claims its rect",
             ),
         ] {
-            if has(key) {
+            if has(key) && !(key == "to" && hands_target) {
                 errors.push(format!(
                     "`role:` worked out when the box is built cannot be combined with `{key}:`: {why}"
                 ));
@@ -804,6 +804,7 @@ impl ViewGen<'_> {
                             &valued,
                             &help,
                             &joins,
+                            &to,
                         ]
                         .iter()
                         .any(|call| !call.is_empty());
@@ -825,7 +826,7 @@ impl ViewGen<'_> {
                              {tail}{inner_pad}        box_item(__built)\n\
                              {inner_pad}    }}\n\
                              {inner_pad}    __role => {{\n\
-                             {inner_pad}        let __built = {uncontrolled}{valued}{help}{styled_by}{declaring};\n\
+                             {inner_pad}        let __built = {uncontrolled}{valued}{help}{to}{styled_by}{declaring};\n\
                              {rect_tail}{inner_pad}        box_item(__built)\n\
                              {inner_pad}    }}\n\
                              {inner_pad}}}"

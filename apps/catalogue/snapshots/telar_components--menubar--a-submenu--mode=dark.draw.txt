@@ -1,0 +1,191 @@
+frame 720x320 lang=en
+element group
+  rect 0,0 720x320 fill=#1c1f29ff
+  element group
+    element group
+      element group
+        element group
+          element menubar
+            element group
+              element group
+                element group
+                  element menuitem
+                    rect 16,16 47x32 fill=#ffffff1a border=1.5 border-color=#00000000 radius=10
+                    element group
+                      matrix 1,0,0,1,28,16
+                        text 0,8 23.22x16.8 "File" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
+                      end
+                    end
+                  end
+                end
+              end
+              element group
+                element group
+                  element menuitem
+                    element group
+                      matrix 1,0,0,1,77,16
+                        text 0,8 25x16.8 "Edit" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
+                      end
+                    end
+                  end
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end
+element group
+  element group
+    element group
+      element group
+      end
+      element group
+        element group
+          element group
+            matrix 1,0,0,1,16,56
+              rect 0,0 182x116 fill=#1c1f29ff border=1 border-color=#3d4252ff radius=12
+              element group
+                element group
+                  element group
+                    element menu
+                      clip 4,4 174x108
+                        matrix 1,0,0,1,4,4
+                          element group
+                            element menuitem
+                              element group
+                              end
+                              element group
+                              end
+                              element group
+                                matrix 1,0,0,1,8,0
+                                  text 0,10 111x16.8 "New file" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
+                                end
+                              end
+                              element group
+                                matrix 1,0,0,1,127,0
+                                  text 0,10 39.16x15.12 "Ctrl+N" size=12.6 family=sans-serif weight=400 color=#99a1b8ff wrap=none lang=en
+                                end
+                              end
+                            end
+                            element menuitem
+                              rect 0,36 174x36 fill=#ffffff0d radius=6
+                              element group
+                              end
+                              element group
+                              end
+                              element group
+                                matrix 1,0,0,1,8,36
+                                  text 0,10 144x16.8 "Export as" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
+                                end
+                              end
+                              element drawing
+                                matrix 1,0,0,1,160,48
+                                  path M0,0 L6,6 L0,12 stroke=1.5 stroke-color=#99a1b8ff
+                                end
+                              end
+                            end
+                            element menuitem
+                              element group
+                              end
+                              element group
+                              end
+                              element group
+                                matrix 1,0,0,1,8,72
+                                  text 0,10 109x16.8 "Close" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
+                                end
+                              end
+                              element group
+                                matrix 1,0,0,1,125,72
+                                  text 0,10 41.44x15.12 "Ctrl+W" size=12.6 family=sans-serif weight=400 color=#99a1b8ff wrap=none lang=en
+                                end
+                              end
+                            end
+                          end
+                        end
+                      end
+                    end
+                    element group
+                    end
+                    element group
+                    end
+                  end
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+    element group
+      element group
+        element group
+          element group
+          end
+          element group
+            element group
+              element group
+                matrix 1,0,0,1,198,92
+                  rect 0,0 182x116 fill=#1c1f29ff border=1 border-color=#3d4252ff radius=12
+                  element group
+                    element group
+                      element group
+                        element menu
+                          clip 4,4 174x108
+                            matrix 1,0,0,1,4,4
+                              element group
+                                element menuitem
+                                  element group
+                                  end
+                                  element group
+                                  end
+                                  element group
+                                    matrix 1,0,0,1,8,0
+                                      text 0,10 158x16.8 "PNG" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
+                                    end
+                                  end
+                                end
+                                element menuitem
+                                  element group
+                                  end
+                                  element group
+                                  end
+                                  element group
+                                    matrix 1,0,0,1,8,36
+                                      text 0,10 158x16.8 "SVG" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
+                                    end
+                                  end
+                                end
+                                element menuitem
+                                  element group
+                                  end
+                                  element group
+                                  end
+                                  element group
+                                    matrix 1,0,0,1,8,72
+                                      text 0,10 158x16.8 "PDF" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
+                                    end
+                                  end
+                                end
+                              end
+                            end
+                          end
+                        end
+                        element group
+                        end
+                        element group
+                        end
+                      end
+                    end
+                  end
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end

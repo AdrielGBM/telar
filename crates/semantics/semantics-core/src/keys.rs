@@ -431,7 +431,7 @@ impl Role {
             Self::ComboBox => {
                 K::ACTIVATION | K::VERTICAL_ARROWS | K::EDGES | K::VERTICAL_ARROWS.chord(M::ALT)
             }
-            Self::Toolbar => K::ARROWS,
+            Self::Toolbar | Self::MenuBar => K::ARROWS,
             Self::Slider => K::ARROWS | K::PAGING | K::EDGES | finer,
             Self::Splitter => K::ARROWS | K::EDGES | K::ENTER | finer,
             Self::Tree | Self::TreeItem => K::ARROWS | K::EDGES | K::ENTER | K::SPACE,

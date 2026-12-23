@@ -486,6 +486,10 @@ shares (an accordion item's header, `button`, `tag`, a `list`'s rows), pointing 
 up while it is open; `beside:MarkBeside::Caption` draws it, as it draws a `glyph`, at a caption's scale beside words
 drawn as one, as a tag's are. `opens()` says whether it stands in a trigger at
 all, for a control that is words alone elsewhere and becomes a control there, as a `tag` becomes a button.
+In the trigger of a `menubar`'s menu the control is one of the bar's items: `role(own)` answers the `menuitem` a reader
+hears there in place of `own`, and `held()` whether its menu shows, which `button` draws as a ghost in the theme's
+wash. It joins the bar's walk as an item of a toolbar does, through the bar's `ItemCursor`, and hands that cursor
+the keys it answers with `ItemCursor::hears`, so Down opens its menu while the cursor rests on it.
 Outside a `trigger` slot the member reads as a control standing alone: a claim and a press do nothing, it is never
 open, disabled only by itself, with no keys, caret or chevron of a trigger, so a control writes one path for both. Several
 controls may claim one trigger, as each row of a `list` set there does, and each opens the same thing; a claimed control

@@ -561,6 +561,7 @@ fn looked_into(element: &web_sys::Element) -> bool {
                 | "grid"
                 | "row"
                 | "toolbar"
+                | "menubar"
                 | "status"
                 | "log"
                 | "alert"

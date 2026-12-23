@@ -2,7 +2,7 @@
 
 use std::rc::Rc;
 
-use telar::focus::{self, FocusId};
+use telar::focus::{self, FocusId, Role};
 use telar::{
     Binding, Children, ConsumedKeys, HasPopup, Key, Membership, Reactive, RwSignal, effect, signal,
     use_membership,
@@ -23,6 +23,8 @@ struct Opener {
     keys: Option<Keys>,
     consumes: Option<Rc<dyn Fn() -> ConsumedKeys>>,
     mark: Marked,
+    in_bar: bool,
+    claimed: RwSignal<Option<FocusId>>,
 }
 
 /// The mark a control in the trigger draws to say what it opens.
@@ -54,6 +56,8 @@ impl Opener {
             keys: None,
             consumes: None,
             mark,
+            in_bar: false,
+            claimed: signal(None),
         }
     }
 }
@@ -87,6 +91,25 @@ impl TriggerContext {
         }))
     }
 
+    /// The membership for a menu of a [`menubar`](crate::menubar), as [`menu`](Self::menu) holds one: the control is heard as one of the bar's menu items rather than as what it is, draws no caret, since every item of a bar opens a menu, and is drawn held while the menu shows, so the bar says whose menu is open.
+    pub(crate) fn bar_menu(
+        open: impl Into<Binding<bool>>,
+        keys: impl Fn(&Key) -> bool + 'static,
+        consumes: impl Fn() -> ConsumedKeys + 'static,
+    ) -> Self {
+        Self(Rc::new(Opener {
+            keys: Some(Rc::new(keys)),
+            consumes: Some(Rc::new(consumes)),
+            in_bar: true,
+            ..Opener::plain(
+                open.into(),
+                Some(HasPopup::Menu),
+                Reactive::default(),
+                Marked::Nothing,
+            )
+        }))
+    }
+
     /// The membership for content shown in place while `open` holds, which pushes what follows it: a press shows and hides it, and the control is unavailable while `disabled` reads true.
     pub(crate) fn disclosure(open: Binding<bool>, disabled: Reactive<bool>) -> Self {
         Self(Rc::new(Opener::plain(
@@ -114,6 +137,8 @@ impl TriggerContext {
             keys: Some(Rc::new(keys)),
             consumes: Some(Rc::new(consumes)),
             mark: Marked::Chevron,
+            in_bar: false,
+            claimed: signal(None),
         }))
     }
 
@@ -121,13 +146,18 @@ impl TriggerContext {
     pub(crate) fn controls(&self) -> RwSignal<Option<FocusId>> {
         self.0.controls
     }
+
+    /// The focus id of the control that claimed the slot, once it is built, the last one built where several claim it: what a bar of menus moves its cursor to.
+    pub(crate) fn claimed(&self) -> RwSignal<Option<FocusId>> {
+        self.0.claimed
+    }
 }
 
 /// What a control reads of the component whose `trigger` slot it stands in, found once with [`find`](Self::find) as it builds: every control that can open what a component shows, first-party or a plugin's own, joins it through this alone.
 ///
 /// - **Claimed.** The control whose focus id is written into the signal handed to [`claim`](Self::claim) becomes one that opens what the component shows, followed to a new id when it is built again; every control that claims it opens the same thing, as each row of a list in the slot does.
 /// - **Opens.** A press on the control opens what the component shows, a menu, a panel, a dialog or what a collapsible holds, and another shuts it ([`press`](Self::press)); [`is_open`](Self::is_open) says which way a mark it draws points.
-/// - **Heard.** A reader hears the control as expanded while it is open and pointing at what it shows; one that opens an overlay also says what the overlay is.
+/// - **Heard.** A reader hears the control as expanded while it is open and pointing at what it shows; one that opens an overlay also says what the overlay is. In a menu bar the control is heard as one of its menu items ([`role`](Self::role)) and drawn held while its menu shows ([`held`](Self::held)).
 /// - **Disabled.** The control is unavailable while the component says so, in addition to while it says so itself ([`disabled`](Self::disabled)).
 /// - **Keys.** A control that holds focus of its own hands what the component shows the keys it is sent ([`on_key`](Self::on_key)) and keeps the ones it asks for ([`consumes`](Self::consumes)), so a menu opens on the downward arrow.
 /// - **Marked.** [`caret`](Self::caret) says whether the control draws the mark that says it drops something under it, and [`discloses`](Self::discloses) whether it draws the disclosure chevron that says it shows something in place.
@@ -153,11 +183,19 @@ impl TriggerMember {
         let Some(TriggerContext(opener)) = &self.0 else {
             return;
         };
-        let (popup, open, controls) = (opener.popup, opener.open.clone(), opener.controls);
+        let (popup, open, controls, claimed) = (
+            opener.popup,
+            opener.open.clone(),
+            opener.controls,
+            opener.claimed,
+        );
         effect(move || {
             let Some(id) = held.get() else {
                 return;
             };
+            if claimed.peek() != Some(id) {
+                claimed.set(Some(id));
+            }
             if let Some(popup) = popup {
                 focus::set_has_popup(id, popup);
             }
@@ -207,6 +245,25 @@ impl TriggerMember {
             .as_ref()
             .and_then(|TriggerContext(opener)| opener.consumes.clone());
         move || consumes.as_ref().map(|keys| keys())
+    }
+
+    /// What the control is announced as, `own` being what it is otherwise: a menu item where it opens a menu of a [`menubar`](crate::menubar), whose items are the menu items of the bar, and `own` everywhere else.
+    pub fn role(&self, own: Role) -> Role {
+        match self
+            .0
+            .as_ref()
+            .is_some_and(|TriggerContext(opener)| opener.in_bar)
+        {
+            true => Role::MenuItem,
+            false => own,
+        }
+    }
+
+    /// Whether the control is drawn held now, as a ghost toggle that is on: while the menu it opens from a [`menubar`](crate::menubar) shows, so the bar marks whose menu is open; never elsewhere. Read reactively.
+    pub fn held(&self) -> bool {
+        self.0
+            .as_ref()
+            .is_some_and(|TriggerContext(opener)| opener.in_bar && opener.open.get())
     }
 
     /// Whether the control draws the mark that says it drops something under it, as it does in a menu's trigger.

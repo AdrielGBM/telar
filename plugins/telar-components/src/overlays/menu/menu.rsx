@@ -1,9 +1,12 @@
 [logic]
 use std::cell::Cell;
 use std::rc::Rc;
+use std::time::Duration;
 
 use crate::EmptyContent;
+use crate::overlays::menu::bar::{BarMenu, MenubarContext};
 use crate::overlays::menu::menu_panel::{self, Config, Spec};
+use crate::shared::hover::{HoverIntent, HoverTokens};
 use crate::shared;
 use crate::shared::collection::Mode;
 use crate::shared::declared_rows::{NoKey, Rows};
@@ -16,7 +19,7 @@ use crate::shared::trigger::TriggerContext;
 use crate::strings;
 use telar::{
     AnchorAlign, Anchored, ConsumedKeys, ControlSize, Handler, Key, NamedKey, NodeId,
-    OverlayControl, Rect, Side, effect, memo, track_layout, untrack,
+    OverlayControl, Rect, Side, effect, focus, memo, track_layout, untrack, use_membership,
 };
 
 /// A menu's own tokens — the geometry of its panels, whether a `menu` dropped them or a `context_menu` opened them, and of the rows a `command_menu` holds — which an application's theme supplies through a `#[theme(extension)]` field. The control a `menu` drops from, a [`button`](crate::button) or a [`tag`](crate::tag), is drawn with its own.
@@ -61,6 +64,8 @@ impl MenuTokens {
 /// A menu of rows dropped under the control in its `trigger` slot, any control that joins it ([`TriggerMember`](crate::TriggerMember)): a [`button`](crate::button), a [`tag`](crate::tag) or the rows of a [`list`](crate::list), which a press opens and shuts it with, as Enter and Space do, and the downward arrow on a control that holds focus of its own, landing on the first row. The control draws the mark that says it drops something, unless it is drawn as an icon, and a reader hears it as one that opens a menu.
 ///
 /// Committing a row, with a press, Enter or Space, closes the menu, tells `on_activate` the row's key where it has one, and runs the row's own `on_press`; Escape or a press away closes it too, and the keyboard goes back to the button. Its `control` opens and closes it from elsewhere as well, as a bar of menus moves from one to the next. Unlike `select`, a menu holds no bound selection: its rows are one-shot actions, or toggles that carry their own state. Its rows are declared rather than built: each panel builds its rows as it opens, and only those on screen.
+///
+/// In a [`menubar`](crate::menubar) it is one of the bar's menus: its trigger is one of the bar's items, heard as a menu item and drawn held while the menu shows, Left and Right go on to the menu beside it where no submenu opens or shuts, the pointer reaching its trigger while another menu of the bar shows opens it at once, and it stands beside the page rather than over it, the page still heard and reached by the pointer, a press elsewhere or the keyboard leaving it for anywhere but the bar shutting it.
 pub struct Props<K: RowKey = NoKey> {
     /// Whether it is open: an [`OverlayName`](telar::OverlayName) anything on the same surface opens with [`open_overlay`](telar::open_overlay), each surface keeping its own, or a signal the caller holds, which a press on the trigger writes as well. `None` (the default) keeps its own, which only the trigger and the menu itself change.
     #[props(some, into, default)]
@@ -115,25 +120,92 @@ let (side, align) = (props.side, props.align);
 let tone = props.tone.clone();
 // Opening with the down arrow lands on the first row, as a native menu button does; opening with a press highlights nothing.
 let seed: Rc<Cell<bool>> = Rc::default();
+let bar = use_membership::<MenubarContext>();
 let opener = {
     let seed = Rc::clone(&seed);
-    TriggerContext::menu(
-        open,
-        move |key: &Key| match key {
-            Key::Named(NamedKey::ArrowDown)
-                if !open.peek() && telar::modifiers().is_plain() =>
-            {
-                seed.set(true);
-                open.set(true);
-                true
-            }
-            _ => false,
-        },
-        || ConsumedKeys::ARROW_DOWN | ConsumedKeys::ACTIVATION,
-    )
+    let keys = move |key: &Key| match key {
+        Key::Named(NamedKey::ArrowDown) if !open.peek() && telar::modifiers().is_plain() => {
+            seed.set(true);
+            open.set(true);
+            true
+        }
+        _ => false,
+    };
+    let consumes = || ConsumedKeys::ARROW_DOWN | ConsumedKeys::ACTIVATION;
+    match bar.is_some() {
+        true => TriggerContext::bar_menu(open, keys, consumes),
+        false => TriggerContext::menu(open, keys, consumes),
+    }
 };
 let open_list = opener.controls();
 let anchor: RwSignal<Option<NodeId>> = signal(None);
+let body: RwSignal<Option<NodeId>> = signal(None);
+let panels: RwSignal<Option<NodeId>> = signal(None);
+let in_bar = bar.map(|bar| {
+    let me = bar.join(Rc::new(BarMenu {
+        open,
+        seed: Rc::clone(&seed),
+        trigger: opener.claimed(),
+    }));
+    let pointer = HoverIntent::new(
+        bar.hover(),
+        |_: &HoverTokens| Duration::ZERO,
+        move || anchor.peek(),
+        move || body.peek(),
+    );
+    let meant = pointer.shown_when(|means| means);
+    // Only the pointer coming to mean the trigger opens it, never another menu shutting while it rests there, which would bring this one straight back.
+    effect({
+        let bar = bar.clone();
+        move || {
+            let means = meant.get();
+            untrack(|| {
+                if means && !open.peek() && bar.other_open(me) {
+                    bar.open(me, false);
+                }
+            });
+        }
+    });
+    effect({
+        let bar = bar.clone();
+        move || {
+            if open.get() {
+                untrack(|| bar.opened(me));
+            }
+        }
+    });
+    (bar, me, pointer)
+});
+let hovered = {
+    let pointer = in_bar.as_ref().map(|(_, _, pointer)| pointer.clone());
+    move |over: bool| {
+        if let Some(pointer) = &pointer {
+            pointer.over_trigger(over);
+        }
+    }
+};
+let moved = {
+    let pointer = in_bar.as_ref().map(|(_, _, pointer)| pointer.clone());
+    move |_x: f32, _y: f32| {
+        if let Some(pointer) = &pointer {
+            pointer.moved();
+        }
+    }
+};
+let trigger = match &in_bar {
+    Some((bar, _, _)) => {
+        let (cursor, trigger) = (
+            bar.cursor(),
+            props.trigger.without_membership::<MenubarContext>(),
+        );
+        Children::new(move || trigger.build_with_membership(cursor.clone()))
+    }
+    None => props.trigger.clone(),
+};
+let across = in_bar.as_ref().map(|(bar, me, _)| {
+    let (bar, me) = (bar.clone(), *me);
+    Rc::new(move |forward: bool| bar.across(me, forward)) as Rc<dyn Fn(bool) -> bool>
+});
 let search = Searching::when(
     props.search,
     "menu",
@@ -151,6 +223,26 @@ let close = {
         open.set(false);
         openings.end();
     })
+};
+// A bar's menu leaves Tab free to walk out of it, so it shuts as the keyboard leaves it for anywhere but the bar; focus resting nowhere, as it does for a moment while a submenu shuts, is not leaving.
+if let Some((bar, _, _)) = &in_bar {
+    let (bar, close) = (bar.clone(), close.clone());
+    let held = Cell::new(false);
+    effect(move || {
+        let Some(panels) = panels.get() else {
+            held.set(false);
+            return;
+        };
+        let inside = focus::holds_focus_within(panels) || focus::current().is_none();
+        if !held.replace(inside) || inside || bar.holds_keyboard() || !open.peek() {
+            return;
+        }
+        untrack(|| close.run());
+    });
+}
+let spread = match in_bar.is_some() {
+    true => menu_panel::Spread::Panels,
+    false => menu_panel::Spread::Surface,
 };
 let panel = {
     let (rows, on_activate, style, close) = (
@@ -171,6 +263,7 @@ let panel = {
             style: style.clone(),
             tone: tone.clone(),
             close: close.clone(),
+            across: across.clone(),
         });
         let least = MenuTokens::current().width(size);
         let offset = memo(move || MenuTokens::current().offset(size));
@@ -203,9 +296,12 @@ let panel = {
                 config,
             )?;
             open_list.set(Some(built.list));
+            body.set(Some(built.body));
             Ok(built)
         };
-        menu_panel::content(build)
+        let content = menu_panel::content(build, spread)?;
+        panels.set(Some(content.layout_node()));
+        Ok(content)
     })
 };
 effect(move || {
@@ -213,13 +309,23 @@ effect(move || {
         if open_list.peek().is_some() {
             open_list.set(None);
         }
+        if body.peek().is_some() {
+            body.set(None);
+        }
+        if panels.peek().is_some() {
+            panels.set(None);
+        }
     }
 });
 
 [view]
 col
-    col node_id:anchor
-        children props.trigger member_of:opener
+    col node_id:anchor on_hover:hovered on_pointer_move:moved
+        children trigger member_of:opener
     if $open
-        overlay on_dismiss:(close.clone()) owned_by:anchor
-            children panel
+        if in_bar.is_some()
+            overlay disclosed on_dismiss:(close.clone()) owned_by:anchor
+                children panel
+        else
+            overlay on_dismiss:(close.clone()) owned_by:anchor
+                children panel

@@ -703,3 +703,31 @@ fn a_separator_parts_the_tools_across_the_toolbar_and_the_arrows_pass_it() {
         "as tall as the controls beside it"
     );
 }
+
+/// An item that opens a menu opens it on the downward arrow while the cursor rests on it, as it does holding focus of its own; the cursor on any other item leaves the arrow alone.
+#[test]
+fn an_item_that_opens_a_menu_opens_it_on_the_downward_arrow() {
+    let open = signal(false);
+    let children = Children::new(move || {
+        let more = crate::menu(
+            crate::MenuProps::props()
+                .control(telar::OverlayControl::from(open))
+                .trigger(crate::test_support::menu_trigger("More"))
+                .children(crate::test_support::menu_items(&["Duplicate"]))
+                .build(),
+        )?;
+        Ok(vec![button(labeled("Bold", || {}))?, more])
+    });
+    let mut bar = bar(Rc::new([]), children);
+    focus::focus_next();
+
+    bar.press(NamedKey::ArrowDown);
+    assert!(!open.get(), "Bold opens nothing");
+    bar.press(NamedKey::ArrowRight);
+    assert_eq!(bar.pointed().as_deref(), Some("More"));
+    bar.press(NamedKey::ArrowDown);
+    assert!(
+        open.get(),
+        "the arrow opens the menu of the item under the cursor"
+    );
+}

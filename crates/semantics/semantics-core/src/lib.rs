@@ -115,6 +115,8 @@ pub enum Role {
     TabPanel,
     /// The panel [`MenuItem`](Self::MenuItem)s are chosen from: a context menu, the list a menu button drops.
     Menu,
+    /// A bar of menus, File, Edit and View: one Tab stop whose items are [`MenuItem`](Self::MenuItem)s that each open a [`Menu`](Self::Menu), walked with the arrows along the bar.
+    MenuBar,
     /// A row of a menu: an action, run when it is chosen.
     MenuItem,
     /// A row of a menu that carries a tick of its own, toggled when it is chosen.
@@ -344,6 +346,7 @@ impl Role {
             Self::Tab => "tab",
             Self::TabPanel => "tabpanel",
             Self::Menu => "menu",
+            Self::MenuBar => "menubar",
             Self::MenuItem => "menuitem",
             Self::MenuItemCheckBox => "menuitemcheckbox",
             Self::MenuItemRadio => "menuitemradio",
@@ -486,6 +489,7 @@ impl Role {
             "tab" => Self::Tab,
             "tabpanel" => Self::TabPanel,
             "menu" => Self::Menu,
+            "menubar" => Self::MenuBar,
             "menuitem" => Self::MenuItem,
             "menuitemcheckbox" => Self::MenuItemCheckBox,
             "menuitemradio" => Self::MenuItemRadio,
