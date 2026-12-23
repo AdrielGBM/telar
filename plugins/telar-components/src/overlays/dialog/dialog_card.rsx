@@ -80,14 +80,20 @@ pub(crate) struct Props {
     /// Kept at how tall the card would be laid out to hold everything it holds with its body unscrolled, whatever height it is laid out at now: for a drawer resting short of its whole panel. `None` (the default) keeps nothing.
     #[props(some, default)]
     pub whole: Option<RwSignal<f32>>,
-    /// How the card arrives as its dialog opens and leaves as it closes.
-    pub presence: Transition,
+    /// How the card arrives as its dialog opens and leaves as it closes. `None` (the default) plays nothing of its own, for a card shown on a frame that arrives and leaves for it.
+    #[props(some, default)]
+    pub presence: Option<Transition>,
+    /// Draw no surface of its own, neither fill nor edge nor `style`, for a card shown on a frame that paints it: a dialog's, floating or on its sheet.
+    #[props(default)]
+    pub bare: bool,
 }
 
 let size = props.size;
 let kind = props.kind;
 let panel_first = props.initial_focus == InitialFocus::Panel;
 let presence = props.presence;
+let painted = !props.bare;
+let style = props.style.clone().filter(|_| painted);
 let heading_level = props.heading_level;
 let tokens = memo(DialogTokens::current);
 let corners = props.corners.clone();
@@ -124,11 +130,11 @@ if let Some(whole) = props.whole {
 [view]
 col gap:(shared::gap_lg(size)) pad_top:($props.pad + $props.clear.top) pad_bottom:($props.pad + $props.clear.bottom)
         pad_start:($props.pad + $props.clear.start) pad_end:($props.pad + $props.clear.end)
-        fill:(shared::surface()) stroke:(shared::border())
+        fill:(painted.then(shared::surface)) stroke:(painted.then(shared::border))
         stroke_width:(shared::border_width()) radius_top_left:(corners.get().top_left)
         radius_top_right:(corners.get().top_right) radius_bottom_right:(corners.get().bottom_right)
         radius_bottom_left:(corners.get().bottom_left)
-        surface:(props.style.clone()) role:(kind.role()) takes_focus a11y_label:$props.title described:($props.description) input_opaque
+        surface:(style.clone()) role:(kind.role()) takes_focus a11y_label:$props.title described:($props.description)
         translate_x:($props.shift.x) translate_y:($props.shift.y)
         drag_threshold:(telar::DRAG_THRESHOLD) on_drag:props.on_drag on_drag_end:props.on_drag_end
         presence:(presence) on_arrived:props.on_arrived autofocus:(panel_first) track_rect:card

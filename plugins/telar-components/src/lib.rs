@@ -84,6 +84,9 @@ mod date_picker_test;
 #[path = "overlays/dialog/dialog.motion.test.rs"]
 mod dialog_motion_test;
 #[cfg(test)]
+#[path = "overlays/dialog/dialog.narrow.test.rs"]
+mod dialog_narrow_test;
+#[cfg(test)]
 #[path = "overlays/dialog/dialog.opening.test.rs"]
 mod dialog_opening_test;
 #[cfg(test)]
@@ -335,7 +338,9 @@ pub use navigation::navigation_menu::navigation_menu_link::{
 pub use navigation::tabs::tab::{TabProps, tab};
 pub use navigation::tabs::tabs::{TabsAppearance, TabsProps, TabsTokens, tabs};
 pub use overlays::command_menu::command_menu::{CommandMenuProps, CommandMenuTokens, command_menu};
-pub use overlays::dialog::dialog::{DialogKind, DialogProps, DialogTokens, InitialFocus, dialog};
+pub use overlays::dialog::dialog::{
+    DialogForm, DialogKind, DialogProps, DialogTokens, InitialFocus, dialog,
+};
 pub use overlays::drawer::drawer::{DrawerProps, DrawerSnap, DrawerTokens, drawer};
 pub use overlays::menu::context_menu::{
     ContextMenuContext, ContextMenuProps, MenuPlace, context_menu,

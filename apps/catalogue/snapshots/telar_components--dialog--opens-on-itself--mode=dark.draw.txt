@@ -25,74 +25,84 @@ element group
     element group
       rect 0,0 800x600 fill=#00000080
     end
-    element dialog
-      rect 177,190 446x220 fill=#1c1f29ff border=1 border-color=#3d4252ff radius=16
+    element group
       element group
         element group
           element group
+            rect 177,190 446x220 fill=#1c1f29ff border=1 border-color=#3d4252ff radius=16
             element group
-              element group
-                matrix 1,0,0,1,193,206
-                  text 0,4 120x25.2 "What's new" size=21 family=sans-serif weight=600 color=#ebedf5ff lang=en
-                end
-              end
-              element group
-                element group
-                  element button
-                    element drawing
-                      matrix 1,0,0,1,586,217
-                        path M0,0 L10,10 M10,0 L0,10 stroke=1.5 stroke-color=#ebedf5ff
-                      end
-                    end
-                  end
-                end
-              end
-            end
-          end
-        end
-      end
-      element scrollarea
-        clip 193,250 414x100
-          matrix 1,0,0,1,193,250
-            element group
-              element group
-                matrix 1,0,0,1,0,0
-                  text 0,0 414x33.6 "Frames can now be nested inside one another, and their layers move with them." size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
-                end
-              end
-              element group
+              element dialog
                 element group
                   element group
-                    matrix 1,0,0,1,0,45
-                      text 0,2 55.14x14.28 "Feedback" size=11.9 family=sans-serif weight=400 color=#99a1b8ff lang=en
-                    end
-                  end
-                end
-                element group
-                  rect 0,68 414x32 fill=#12141cff border=2 border-color=#ebedf5ff radius=10
-                  rect 2,70 410x28 border=1 border-color=#1c1f29ff radius=8
-                  element group
-                    element textbox
-                      matrix 1,0,0,1,12,68
-                        clip 0,0 390x32
-                          text 0,8 390x16.8 "" size=14 family=sans-serif weight=400 color=#ebedf5ff line-height=1.2 wrap=none
-                          rect 0,8 1.5x16.8 fill=#ebedf5ff
+                    element group
+                      element group
+                        element group
+                          matrix 1,0,0,1,193,206
+                            text 0,4 120x25.2 "What's new" size=21 family=sans-serif weight=600 color=#ebedf5ff lang=en
+                          end
+                        end
+                        element group
+                          element group
+                            element button
+                              element drawing
+                                matrix 1,0,0,1,586,217
+                                  path M0,0 L10,10 M10,0 L0,10 stroke=1.5 stroke-color=#ebedf5ff
+                                end
+                              end
+                            end
+                          end
                         end
                       end
                     end
                   end
                 end
+                element scrollarea
+                  clip 193,250 414x100
+                    matrix 1,0,0,1,193,250
+                      element group
+                        element group
+                          matrix 1,0,0,1,0,0
+                            text 0,0 414x33.6 "Frames can now be nested inside one another, and their layers move with them." size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+                          end
+                        end
+                        element group
+                          element group
+                            element group
+                              matrix 1,0,0,1,0,45
+                                text 0,2 55.14x14.28 "Feedback" size=11.9 family=sans-serif weight=400 color=#99a1b8ff lang=en
+                              end
+                            end
+                          end
+                          element group
+                            rect 0,68 414x32 fill=#12141cff border=2 border-color=#ebedf5ff radius=10
+                            rect 2,70 410x28 border=1 border-color=#1c1f29ff radius=8
+                            element group
+                              element textbox
+                                matrix 1,0,0,1,12,68
+                                  clip 0,0 390x32
+                                    text 0,8 390x16.8 "" size=14 family=sans-serif weight=400 color=#ebedf5ff line-height=1.2 wrap=none
+                                    rect 0,8 1.5x16.8 fill=#ebedf5ff
+                                  end
+                                end
+                              end
+                            end
+                          end
+                        end
+                      end
+                    end
+                  end
+                end
+                element group
+                  element button
+                    rect 548,362 59x32 fill=#7394ffff border=1.5 border-color=#00000000 radius=10
+                    element group
+                      matrix 1,0,0,1,560,362
+                        text 0,8 35.33x16.8 "Got it" size=14 family=sans-serif weight=400 color=#0d0f1fff wrap=none lang=en
+                      end
+                    end
+                  end
+                end
               end
-            end
-          end
-        end
-      end
-      element group
-        element button
-          rect 548,362 59x32 fill=#7394ffff border=1.5 border-color=#00000000 radius=10
-          element group
-            matrix 1,0,0,1,560,362
-              text 0,8 35.33x16.8 "Got it" size=14 family=sans-serif weight=400 color=#0d0f1fff wrap=none lang=en
             end
           end
         end

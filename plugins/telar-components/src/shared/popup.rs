@@ -1,14 +1,14 @@
 //! The panel a list opens in beside what it belongs to — a dropdown's under its trigger, a context menu's at a point, a submenu's beside its row — kept inside the surface, and scrolling when it holds more than fits there; on a sheet pinned to the bottom of the window instead while the surface is narrow, moved between the two as the surface is resized while it is open; or the same list standing on a card of its own, as a command menu's.
 
 use crate::shared;
-use crate::shared::sheet::{Sheet, standing};
+use crate::shared::sheet::{Presentation, Scrim, Sheet, standing};
 use std::cell::{OnceCell, RefCell};
 use std::rc::Rc;
 use std::time::Duration;
 use telar::{
     AlignItems, Anchored, ConsumedKeys, Container, ControlSize, Handler, JustifyContent, Key,
-    LayoutError, LayoutItem, LayoutScrollArea, LayoutStyle, Movable, NodeId, Paint, Rect,
-    RectStyle, RwSignal, ScrollViewport, StyledContainer, Timer, box_item, children, effect,
+    LayoutError, LayoutItem, LayoutScrollArea, LayoutStyle, Movable, NodeId, Paint, PressAway,
+    Rect, RectStyle, RwSignal, ScrollViewport, StyledContainer, Timer, box_item, children, effect,
     focus::{FocusId, Role},
     memo, signal, track_layout,
 };
@@ -284,8 +284,16 @@ pub(crate) fn popup(
                 let paint = Rc::clone(&paint);
                 move |outlet| floating(Rc::clone(&anchored), width, outlet, Rc::clone(&paint))
             };
-            let sheet = Sheet { size, dismiss };
-            let standing = standing(body, beside, sheet, move |rect| paint(rect))?;
+            let sheet = Sheet {
+                size,
+                dismiss,
+                press_away: PressAway::Dismisses,
+                scrim: Scrim::OnSheet,
+                on_arrived: None,
+            };
+            let standing = standing(body, Presentation::now, beside, sheet, move |rect| {
+                paint(rect)
+            })?;
             let shown = standing.painted;
             (standing.item, node, Rc::new(move || shown.get()) as Painted)
         }

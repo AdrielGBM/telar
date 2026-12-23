@@ -368,7 +368,7 @@ impl<K: RowKey> Menu<K> {
     fn presentation(&self) -> Presentation {
         match self.follows_width {
             true => Presentation::now(),
-            false => Presentation::Beside,
+            false => Presentation::Floating,
         }
     }
 
@@ -823,7 +823,7 @@ impl<K: RowKey> Menu<K> {
                     focus::pointer_took_over();
                     menu.state.put_cursor(&id);
                     // A submenu on a sheet would cover the row the pointer rests on, so there a branch opens only as it is pressed.
-                    if menu.presentation() != Presentation::Beside {
+                    if menu.presentation() != Presentation::Floating {
                         return;
                     }
                     match branch {
@@ -841,7 +841,7 @@ impl<K: RowKey> Menu<K> {
                     return;
                 }
                 untrack(|| {
-                    if menu.state.is_cursor(&id) && menu.presentation() == Presentation::Beside {
+                    if menu.state.is_cursor(&id) && menu.presentation() == Presentation::Floating {
                         menu.state.open_branch(level, &id);
                     }
                 });

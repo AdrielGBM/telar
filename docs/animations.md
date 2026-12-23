@@ -256,7 +256,7 @@ Two consequences worth knowing:
 
 `presence:` says how a box arrives and leaves as the `if`, `match` or `for` branch it is built in is shown and
 taken out, and as a `shown:` on the same box shows and hides it: `presence:fade`, or an expression yielding a
-`Transition`. The code-level form is `StyledContainer::presence`. Every transition plays one tween, in on arrival
+`Transition`, or an `Option` of one whose `None` declares none, for a component that only sometimes plays its own. The code-level form is `StyledContainer::presence`, and `maybe_presence` for an `Option`. Every transition plays one tween, in on arrival
 and back out on departure:
 
 | Transition | Besides fading |
@@ -291,7 +291,7 @@ holds it on its way down. Under reduced motion it stands in place the moment it 
 breakpoint while the panel is open moves it in place: the form it moves into plays its entrance, the sheet crossing
 in from the bottom edge as its scrim fades in, or the panel emerging out of its control as the scrim fades out, while
 the form it leaves is gone at once, so the panel is never drawn twice. Under reduced motion it stands in its new form
-at once.
+at once. A `dialog` told `narrow_form:DialogForm::Drawer` moves the same way between its centered card, which grows out of the middle of the window as it fades in, and its sheet, its scrim staying drawn across the move.
 
 ```rsx
 if $open
@@ -321,7 +321,7 @@ An overlay is drawn apart from where it is declared, above every layer and trans
 goes on the boxes it holds (a scrim, a panel) rather than on `overlay`. A branch built as its host is first
 built does not play its entrance; one shown later does.
 
-`on_arrived:` on a box with a `presence:` runs once its entrance has played to the end, and again each time it is shown and arrives anew; an entrance cut short by its exit runs nothing, and a box that arrives without playing one, built with its host or under reduced motion, runs it at once. A dialog's and a drawer's `on_opened` is the `on_arrived:` of their panel. A box with no `presence:` has no entrance to finish, so `on_arrived:` without one is refused.
+`on_arrived:` on a box with a `presence:` runs once its entrance has played to the end, and again each time it is shown and arrives anew; an entrance cut short by its exit runs nothing, and a box that arrives without playing one, built with its host or under reduced motion, runs it at once. A dialog's and a drawer's `on_opened` is the `on_arrived:` of their panel, once an opening for a dialog that moves between its centered card and its sheet. A box with no `presence:` has no entrance to finish, so `on_arrived:` without one is refused.
 
 Reduced motion, or a time scale of zero, plays both halves at once: an exit then takes the branch out in the
 same frame, exactly as if no presence had been declared.

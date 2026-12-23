@@ -1516,7 +1516,7 @@ fn a_box_moves_the_window_as_an_expression_decides_when_it_is_built() {
     );
 }
 
-/// `presence:` makes a box a styled one, whatever else it says, since only a styled box plays an exit.
+/// `presence:` makes a box a styled one, whatever else it says, since only a styled box plays an exit; an expression may yield an `Option`, whose `None` declares none.
 #[test]
 fn a_box_declares_how_it_comes_and_goes_with_presence() {
     let faded =
@@ -1530,7 +1530,10 @@ fn a_box_declares_how_it_comes_and_goes_with_presence() {
 
     let slid =
         transpiled("col\n    if $open\n        row presence:(slide())\n            text \"x\"\n");
-    assert!(slid.contains(".presence(slide())"), "{slid}");
+    assert!(
+        slid.contains(".maybe_presence((&::telar::Handed(slide())).declared())"),
+        "{slid}"
+    );
 }
 
 /// An overlay is drawn apart from where it is declared, so the boxes it holds declare how they come and go rather than the overlay itself.

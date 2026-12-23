@@ -623,7 +623,7 @@ on a sheet of its own stacked over its menu's, and closing it leaves the menu's 
 A window resized across the breakpoint while a panel is open moves the panel between the sheet and its place beside
 the control without building it again: its controls keep their identities, the keyboard stays on the control that
 held it, a select's search and cursor and a submenu open stay as they were, and a reader is told of no new dialog or
-menu, only of the panel's new place.
+menu, only of the panel's new place. A `dialog` told `narrow_form:DialogForm::Drawer` does the same between its centered card and its sheet: the same dialog by the same name, the keyboard where it was.
 
 A live region stays too: a box whose role is `status`, `log` or `alert`, and what it says, are read whatever layer
 is up, so a notice arriving while a dialog is open is still announced. Only what it says stays: the controls

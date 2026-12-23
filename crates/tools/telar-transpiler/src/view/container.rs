@@ -1094,7 +1094,7 @@ impl ViewGen<'_> {
         }
     }
 
-    /// `presence:` as `.presence(…)`: `fade`, the default fade, or an expression yielding a `Transition`.
+    /// `presence:` as `.presence(…)`: `fade`, the default fade, or an expression yielding a `Transition`, or an `Option` of one whose `None` declares none.
     fn presence_call(&self, el: &Element, errors: &mut Vec<String>) -> String {
         let Some(attr) = el.attributes.iter().find(|a| a.key == "presence") else {
             return String::new();
@@ -1107,7 +1107,7 @@ impl ViewGen<'_> {
         ) {
             Ok(crate::style::Spelled::Keyword(transition)) => format!(".presence({transition})"),
             Ok(crate::style::Spelled::Expression(transition)) => {
-                format!(".presence({transition})")
+                format!(".maybe_presence((&::telar::Handed({transition})).declared())")
             }
             Err(message) => {
                 errors.push(message);

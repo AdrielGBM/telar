@@ -25,11 +25,12 @@ const PANEL: f32 = 40.0;
 const INK: Color = Color::BLACK;
 const AFTER: f32 = 20.0;
 
-/// Which of its `presence` and its `shown:` a box declares first.
+/// Which of its `presence` and its `shown:` a box declares first, or that it is handed no presence at all.
 #[derive(Clone, Copy)]
 enum Declared {
     PresenceFirst,
     ShownFirst,
+    HandedNone,
 }
 
 /// A column holding a pressable panel `open` shows and hides, which comes and goes as `transition` says, above a button that stands wherever the panel leaves room for it.
@@ -73,6 +74,7 @@ impl Page {
             match declared {
                 Declared::PresenceFirst => panel.presence(transition).styled_by(panel_style),
                 Declared::ShownFirst => panel.styled_by(panel_style).presence(transition),
+                Declared::HandedNone => panel.maybe_presence(None).styled_by(panel_style),
             }
         };
         let after = Container::new(
@@ -210,6 +212,16 @@ fn a_box_hidden_in_place_plays_its_exit_inert_and_then_gives_up_its_room() {
     page.play(MS);
     assert_eq!(page.panel_opacity(), 0.0, "gone once its exit has played");
     assert_eq!(page.after_top(), 0.0, "and what follows moves up");
+}
+
+/// Handed no presence, a box hidden in place is gone at once, as one that declares none.
+#[test]
+fn a_box_handed_no_presence_is_gone_the_moment_it_is_hidden() {
+    let mut page = Page::declared(Declared::HandedNone, fade(), true);
+    assert_eq!(page.panel_opacity(), 1.0);
+    page.set_open(false);
+    assert_eq!(page.panel_opacity(), 0.0);
+    assert_eq!(page.after_top(), 0.0);
 }
 
 /// Shown again partway through its exit, the box turns back from where it had got to and takes presses again.

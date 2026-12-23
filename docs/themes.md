@@ -106,7 +106,7 @@ defaults to a primitive or a convention, so a theme that names none of them stil
 | `overlay` | the scrim behind a dialog, a drawer or a sheet | black at 50% |
 | `loading_motion` | how a placeholder standing where content is still coming moves: `LoadingMotion::Pulse`, `Shimmer` or `Still` | `Pulse` |
 | `loading_period`, `loading_fill`, `loading_highlight` | how long one pulse or one crossing of the shimmer takes; the placeholder's fill; the color it swells toward or the band that crosses it carries | `motion_long × 6`, `ink` at a tenth of its strength, a wash that reads over any surface, `highlight_high` |
-| `breakpoint_narrow` | the surface width, in logical px, below which a popover, a color input's picker, a menu, a context menu, a submenu and a select's list open on a sheet from the bottom edge instead of beside their control | `640` |
+| `breakpoint_narrow` | the surface width, in logical px, below which a popover, a color input's picker, a menu, a context menu, a submenu and a select's list open on a sheet from the bottom edge instead of beside their control, and a dialog told `narrow_form:DialogForm::Drawer` instead of centered | `640` |
 | `thumb` | a toggle's knob, a slider's thumb | `surface` in light, `ink` in dark |
 | `selection` | the band behind text a person selected in a block marked `selectable`, and in a field that has no `tone` | `ink` at a quarter of its strength |
 | `font_weight_strong` | titles, headings, matched runs | `600` |

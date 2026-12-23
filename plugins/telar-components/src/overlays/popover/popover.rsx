@@ -2,11 +2,11 @@
 use crate::overlays::popover::popover_body::{PopoverBodyProps, popover_body};
 use crate::shared;
 use crate::shared::openings::Openings;
-use crate::shared::sheet::{OnPanel, Sheet, standing};
+use crate::shared::sheet::{OnPanel, Presentation, Scrim, Sheet, standing};
 use crate::shared::trigger::TriggerContext;
 use telar::{
     AlignItems, AnchorAlign, Anchored, Border, BorderRadius, ControlSize, Movable, NodeId,
-    OverlayControl, Role, Side,
+    OverlayControl, PressAway, Role, Side,
 };
 
 /// A popover's own tokens, which an application's theme supplies through a `#[theme(extension)]` field.
@@ -165,10 +165,14 @@ let panel = {
         };
         standing(
             dialog,
+            Presentation::now,
             beside,
             Sheet {
                 size,
                 dismiss: dismiss.clone(),
+                press_away: PressAway::Dismisses,
+                scrim: Scrim::OnSheet,
+                on_arrived: None,
             },
             move |rect| paint(BorderRadius::default(), rect),
         )

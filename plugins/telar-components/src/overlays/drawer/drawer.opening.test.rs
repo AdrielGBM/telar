@@ -50,7 +50,10 @@ fn a_drawer_without_its_close_still_closes_from_escape_and_the_scrim() {
     let open = signal(true);
     let closed = Rc::new(Cell::new(0));
     let mut tree = opened(
-        DrawerProps::props().title("Filters").close_button(false).build(),
+        DrawerProps::props()
+            .title("Filters")
+            .close_button(false)
+            .build(),
         text_body("Drawer body"),
         open,
         Rc::clone(&closed),

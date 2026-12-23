@@ -962,6 +962,14 @@ impl StyledContainer {
         self
     }
 
+    /// [`presence`](Self::presence) for a transition the caller may not have supplied: `None` declares none, so the box arrives and leaves with what holds it.
+    pub fn maybe_presence(self, transition: Option<Transition>) -> Self {
+        match transition {
+            Some(transition) => self.presence(transition),
+            None => self,
+        }
+    }
+
     /// Runs `arrived` each time the box has finished arriving through its [`presence`](Self::presence), declared before or after this: once its entrance has played, or as it is built where nothing plays, as under reduced motion or for a box drawn with the view itself. A box that leaves before it gets there has not arrived, and one shown again arrives again. A box that declares no presence never runs it.
     pub fn on_arrived(self, arrived: impl Fn() + 'static) -> Self {
         self.maybe_on_arrived(Some(Handler::from(arrived)))

@@ -1,10 +1,17 @@
 [logic]
+use std::cell::Cell;
+use std::rc::Rc;
+
 use crate::overlays::dialog::dialog_card::{DialogCardProps, dialog_card};
 use crate::shared::trigger::TriggerContext;
 use crate::shared::openings::Openings;
 use crate::shared::{self, Picture};
 use crate::shared::scrim::{Clear, Room};
-use telar::{BorderRadius, ControlSize, NodeId, OverlayControl, PressAway, Role, Tone};
+use crate::shared::sheet::{Presentation, Scrim, Sheet, standing};
+use telar::{
+    AlignItems, Border, BorderRadius, ControlSize, JustifyContent, Movable, NodeId, OverlayControl,
+    PressAway, Rect, Role, Tone,
+};
 
 /// A dialog's own tokens, which an application's theme supplies through a `#[theme(extension)]` field.
 ///
@@ -45,6 +52,16 @@ pub enum DialogKind {
     Alert,
 }
 
+/// What a dialog stands as on a surface narrower than the theme's `breakpoint_narrow`.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, telar::PreviewArg)]
+pub enum DialogForm {
+    /// A card centered over the page, as on any other surface.
+    #[default]
+    Centered,
+    /// A drawer below, pinned to the bottom of the window across its width.
+    Drawer,
+}
+
 impl DialogKind {
     pub(crate) fn role(self) -> Role {
         match self {
@@ -79,6 +96,8 @@ pub enum InitialFocus {
 ///
 /// It is built each time it opens, growing a little as it fades in over its scrim, and shrinks back as it fades out as it closes, already out of reach of the pointer, Tab and a reader, and is taken out once it has faded, so what it holds starts over on every open unless it is opened again while still fading; what has to last from one opening to the next is held by the caller. Close, Escape, Back or a press on the scrim closes it and runs `on_close`, while a press on the dialog stays there; `close` can leave the Close out and `press_away` keep a press on the scrim from closing it. Once it has finished opening it runs `on_opened`. Its `kind` can make it an [alert](DialogKind::Alert), which asks for an answer: it has no Close, and a press on the scrim leaves it up. It takes the keyboard as it opens where its `initial_focus` says: onto the first control of its body, else of its footer, else onto the dialog itself, which shows no ring and which Tab leaves for the first control inside it, or onto the dialog at once; a control inside marked `autofocus` takes it over either. It keeps Tab inside it, and as it closes gives the keyboard back to where it was.
 ///
+/// With `narrow_form:DialogForm::Drawer`, on a surface narrower than the theme's `breakpoint_narrow` it stands instead as a drawer below, pinned to the bottom of the window across its width over the same scrim, as a `popover` does on a narrow surface: it crosses in from the edge, rounded on its top corners, with a grab handle over its top edge, and a swipe down puts it away as Escape does, running `on_close`, while a press on the scrim does what `press_away` says. A surface resized across the breakpoint while it is open moves the dialog from one to the other in place, its scrim staying, and keeping what it holds, the keyboard inside it and what a reader knows of it; the keyboard and a reader meet it the same either way, and `on_opened` runs once for the opening, however often it moves.
+///
 /// It opens from the control in its `trigger` slot, when it has one, any control that joins it ([`TriggerMember`](crate::TriggerMember)), which it makes the control that opens it and gives the keyboard back to as it closes, or from its `control` alone.
 ///
 /// A reader hears it as a dialog, or an alert dialog, named by its `title` and described by its `description`, the Close as a button named by `close_label`, and the control in its trigger as one that opens a dialog, expanded while it is open.
@@ -100,19 +119,22 @@ pub struct Props {
     /// Run as the dialog opens, however it was opened, before what it holds is built.
     #[props(some, default)]
     pub on_open: Option<Handler>,
-    /// Run each time the dialog has finished opening: once it has grown and faded in, or as it is built where motion plays instantly. A dialog closed before it got there has not opened.
+    /// Run each time the dialog has finished opening: once it has grown and faded in, or crossed in as a drawer, or as it is built where motion plays instantly; once an opening, however often it moves between the two. A dialog closed before it got there has not opened.
     #[props(some, default)]
     pub on_opened: Option<Handler>,
-    /// Run when the dialog closes, however it closes: its Close, Escape, Back, a press on the scrim, or its `control` set false.
+    /// Run when the dialog closes, however it closes: its Close, Escape, Back, a press on the scrim, a swipe down its drawer, or its `control` set false.
     #[props(some, default)]
     pub on_close: Option<Handler>,
     /// Draw a Close beside the title. On by default; turned off, Escape, Back and a press on the scrim still close it, for a dialog closed from its own `footer`. An [alert](DialogKind::Alert) never draws one.
     pub close_button: bool = true,
-    /// What a press on the scrim does: [`PressAway::Dismisses`], the default, closes the dialog and runs `on_close`; [`PressAway::Holds`] leaves it up, for what a stray press must not throw away, closed from its `footer`, its Close, Escape or Back. An [alert](DialogKind::Alert) always holds.
+    /// What a press on the scrim does: [`PressAway::Dismisses`], the default, closes the dialog and runs `on_close`; [`PressAway::Holds`] leaves it up, for what a stray press must not throw away, closed from its `footer`, its Close, Escape, Back or a swipe down its drawer. An [alert](DialogKind::Alert) always holds.
     pub press_away: PressAway = PressAway::Dismisses,
     /// Where the keyboard lands as the dialog opens: its first control, the default, or the dialog itself. A control inside marked `autofocus` takes it over either, as a deletion's Cancel does.
     #[props(default)]
     pub initial_focus: InitialFocus,
+    /// What it stands as while the surface is narrower than the theme's `breakpoint_narrow`: [`DialogForm::Drawer`], a drawer below, or [`DialogForm::Centered`], the default, a card centered over the page as on any surface; it moves from one to the other as the surface is resized while it is open.
+    #[props(default)]
+    pub narrow_form: DialogForm,
     /// The name of the Close, drawn as a mark and named by these words to a reader and in its tooltip. `None` (the default) uses the localized `telar_components.close` message, which an application can override in its catalog.
     #[props(some, into, default)]
     pub close_label: Option<Reactive<String>>,
@@ -143,8 +165,9 @@ let open = props.control.map_or_else(|| signal(false), OverlayControl::state);
 let opener = TriggerContext::dialog(open);
 let anchor: RwSignal<Option<NodeId>> = signal(None);
 let size = props.size;
-let heading_level = props.heading_level;
 let kind = props.kind;
+let press_away = kind.press_away(props.press_away);
+let narrow = props.narrow_form == DialogForm::Drawer;
 let tokens = memo(DialogTokens::current);
 let openings = Openings::new(
     move || open.get(),
@@ -158,10 +181,124 @@ let dismiss = {
         openings.end();
     })
 };
-let room = Room::new();
-let backdrop = room.backdrop();
-let fits = move || room.inside(tokens.get().pad(size));
-let pad = memo(move || Clear::kept(backdrop.get()).plus(tokens.get().pad(size)));
+let stands = move || match narrow {
+    true => Presentation::now(),
+    false => Presentation::Floating,
+};
+let card = DialogCardProps::props()
+    .title(props.title.clone())
+    .heading_level(props.heading_level)
+    .description(props.description.clone())
+    .kind(kind)
+    .size(size)
+    .close_button(props.close_button)
+    .initial_focus(props.initial_focus)
+    .pad(Reactive::of(move || tokens.get().pad(size)))
+    .corners(BorderRadius::default())
+    .on_close({
+        let dismiss = dismiss.clone();
+        move || dismiss.run()
+    })
+    .maybe_close_label(props.close_label.clone())
+    .maybe_icon(props.icon.clone())
+    .tone(props.tone.clone())
+    .children(props.children.clone())
+    .footer(props.footer.clone())
+    .bare(true)
+    .build();
+let paint = {
+    let style = props.style.clone();
+    Rc::new(move |radius: BorderRadius, rect: Rect| {
+        let card = RectStyle::default()
+            .with_fill(shared::surface())
+            .with_border(Border::uniform(shared::border(), shared::border_width()))
+            .with_radius(radius);
+        amend_surface(card, rect, &style)
+    })
+};
+let panel = {
+    let (on_opened, dismiss) = (props.on_opened.clone(), dismiss.clone());
+    Children::one(move || {
+        let card = Movable::new({
+            let card = card.clone();
+            move || {
+                let card = dialog_card(card)?;
+                place_item(card.layout_node(), |style| {
+                    style.flex_shrink(1.0).min_width(0.0).min_height(0.0)
+                });
+                Ok(card)
+            }
+        })?;
+        let told = Rc::new(Cell::new(false));
+        let arrived = on_opened.clone().map(|on_opened| {
+            Handler::from(move || {
+                if !told.replace(true) {
+                    on_opened.run();
+                }
+            })
+        });
+        let room = Room::new();
+        let backdrop = room.backdrop();
+        let floating = {
+            let (paint, arrived) = (Rc::clone(&paint), arrived.clone());
+            move |outlet| {
+                let fits = move || room.inside(tokens.get().pad(size));
+                let frame_box = move || {
+                    LayoutStyle::column()
+                        .align_items(AlignItems::STRETCH)
+                        .min_width(tokens.get().min_width(size).min(fits().width))
+                        .max_width(tokens.get().max_width(size).min(fits().width))
+                        .max_height(fits().height)
+                };
+                let paint = Rc::clone(&paint);
+                // Not `bordered`: the card inside keeps the stroke's room on a surface of whole cells.
+                let frame = StyledContainer::new(
+                    frame_box(),
+                    move |rect| paint(BorderRadius::all(tokens.get().radius()), rect),
+                    vec![outlet],
+                )?
+                .styled_by(frame_box)
+                .input_opaque()
+                .presence(shared::motion::zooming())
+                .maybe_on_arrived(arrived.clone());
+                let centered_box = move || {
+                    let pad = Clear::kept(backdrop.get()).plus(tokens.get().pad(size));
+                    LayoutStyle::column()
+                        .flex_grow(1.0)
+                        .min_height(0.0)
+                        .align_items(AlignItems::CENTER)
+                        .justify_content(JustifyContent::CENTER)
+                        .padding_top(pad.top)
+                        .padding_bottom(pad.bottom)
+                        .padding_start(pad.start)
+                        .padding_end(pad.end)
+                };
+                let centered =
+                    Container::new(centered_box(), vec![box_item(frame)])?.styled_by(centered_box);
+                let placed = Some(centered.layout_node());
+                backdrop.set(placed);
+                on_cleanup(move || {
+                    if backdrop.peek() == placed {
+                        backdrop.set(None);
+                    }
+                });
+                Ok(box_item(centered))
+            }
+        };
+        let sheet = Sheet {
+            size,
+            dismiss: dismiss.clone(),
+            press_away,
+            scrim: Scrim::Always,
+            on_arrived: arrived,
+        };
+        let paint = Rc::clone(&paint);
+        let standing = standing(card, stands, floating, sheet, move |rect| {
+            paint(BorderRadius::default(), rect)
+        })?;
+        Ok(standing.item)
+    })
+};
 
 [view]
 col
@@ -169,15 +306,5 @@ col
         col node_id:anchor
             children props.trigger member_of:opener
     if openings.opened()
-        overlay on_dismiss:(dismiss.clone()) press_away:(kind.press_away(props.press_away)) owned_by:anchor
-            col grow:1 min_height:0 align:center justify:center node_id:backdrop
-                    pad_top:($pad.top) pad_bottom:($pad.bottom) pad_start:($pad.start) pad_end:($pad.end)
-                col absolute:fill fill:(shared::overlay()) input_transparent presence:fade
-                dialog_card title:props.title heading_level:heading_level description:props.description kind:kind size:size
-                        close:props.close initial_focus:props.initial_focus on_arrived:props.on_opened
-                        pad:($tokens.pad(size)) corners:(BorderRadius::all($tokens.radius()))
-                        on_close:dismiss close_label:props.close_label style:props.style
-                        icon:props.icon tone:props.tone children:props.children footer:props.footer
-                        min_width:($tokens.min_width(size).min(fits().width))
-                        max_width:($tokens.max_width(size).min(fits().width)) max_height:(fits().height)
-                        presence:(shared::motion::zooming())
+        overlay on_dismiss:(dismiss.clone()) press_away:(press_away) owned_by:anchor
+            children panel

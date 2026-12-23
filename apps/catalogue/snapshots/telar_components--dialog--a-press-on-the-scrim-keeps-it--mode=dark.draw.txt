@@ -25,77 +25,87 @@ element group
     element group
       rect 0,0 800x600 fill=#00000080
     end
-    element dialog
-      rect 232,213 336x174 fill=#1c1f29ff border=1 border-color=#3d4252ff radius=16
+    element group
       element group
         element group
           element group
+            rect 232,213 336x174 fill=#1c1f29ff border=1 border-color=#3d4252ff radius=16
             element group
-              element group
-                matrix 1,0,0,1,248,229
-                  text 0,4 197x25.2 "Edit the description" size=21 family=sans-serif weight=600 color=#ebedf5ff lang=en
-                end
-              end
-              element group
-                element group
-                  element button
-                    element drawing
-                      matrix 1,0,0,1,531,240
-                        path M0,0 L10,10 M10,0 L0,10 stroke=1.5 stroke-color=#ebedf5ff
-                      end
-                    end
-                  end
-                end
-              end
-            end
-          end
-        end
-      end
-      element scrollarea
-        clip 248,273 304x54
-          matrix 1,0,0,1,248,273
-            element group
-              element group
+              element dialog
                 element group
                   element group
-                    matrix 1,0,0,1,0,0
-                      text 0,1 64.31x14.28 "Description" size=11.9 family=sans-serif weight=400 color=#99a1b8ff lang=en
-                    end
-                  end
-                end
-                element group
-                  rect 0,22 304x32 fill=#12141cff border=2 border-color=#ebedf5ff radius=10
-                  rect 2,24 300x28 border=1 border-color=#1c1f29ff radius=8
-                  element group
-                    element textbox
-                      matrix 1,0,0,1,12,22
-                        clip 0,0 280x32
-                          text 0,8 280x16.8 "Logo for the spring campaign" size=14 family=sans-serif weight=400 color=#ebedf5ff line-height=1.2 wrap=none
-                          rect 195.19,8 1.5x16.8 fill=#ebedf5ff
+                    element group
+                      element group
+                        element group
+                          matrix 1,0,0,1,248,229
+                            text 0,4 197x25.2 "Edit the description" size=21 family=sans-serif weight=600 color=#ebedf5ff lang=en
+                          end
+                        end
+                        element group
+                          element group
+                            element button
+                              element drawing
+                                matrix 1,0,0,1,531,240
+                                  path M0,0 L10,10 M10,0 L0,10 stroke=1.5 stroke-color=#ebedf5ff
+                                end
+                              end
+                            end
+                          end
                         end
                       end
                     end
                   end
                 end
+                element scrollarea
+                  clip 248,273 304x54
+                    matrix 1,0,0,1,248,273
+                      element group
+                        element group
+                          element group
+                            element group
+                              matrix 1,0,0,1,0,0
+                                text 0,1 64.31x14.28 "Description" size=11.9 family=sans-serif weight=400 color=#99a1b8ff lang=en
+                              end
+                            end
+                          end
+                          element group
+                            rect 0,22 304x32 fill=#12141cff border=2 border-color=#ebedf5ff radius=10
+                            rect 2,24 300x28 border=1 border-color=#1c1f29ff radius=8
+                            element group
+                              element textbox
+                                matrix 1,0,0,1,12,22
+                                  clip 0,0 280x32
+                                    text 0,8 280x16.8 "Logo for the spring campaign" size=14 family=sans-serif weight=400 color=#ebedf5ff line-height=1.2 wrap=none
+                                    rect 195.19,8 1.5x16.8 fill=#ebedf5ff
+                                  end
+                                end
+                              end
+                            end
+                          end
+                        end
+                      end
+                    end
+                  end
+                end
+                element group
+                  element button
+                    rect 418,339 70x32 fill=#00000000 border=1.5 border-color=#7394ffff radius=10
+                    element group
+                      matrix 1,0,0,1,430,339
+                        text 0,8 46x16.8 "Cancel" size=14 family=sans-serif weight=400 color=#7e9dffff wrap=none lang=en
+                      end
+                    end
+                  end
+                  element button
+                    rect 496,339 56x32 fill=#7394ffff border=1.5 border-color=#00000000 radius=10
+                    element group
+                      matrix 1,0,0,1,508,339
+                        text 0,8 32.41x16.8 "Save" size=14 family=sans-serif weight=400 color=#0d0f1fff wrap=none lang=en
+                      end
+                    end
+                  end
+                end
               end
-            end
-          end
-        end
-      end
-      element group
-        element button
-          rect 418,339 70x32 fill=#00000000 border=1.5 border-color=#7394ffff radius=10
-          element group
-            matrix 1,0,0,1,430,339
-              text 0,8 46x16.8 "Cancel" size=14 family=sans-serif weight=400 color=#7e9dffff wrap=none lang=en
-            end
-          end
-        end
-        element button
-          rect 496,339 56x32 fill=#7394ffff border=1.5 border-color=#00000000 radius=10
-          element group
-            matrix 1,0,0,1,508,339
-              text 0,8 32.41x16.8 "Save" size=14 family=sans-serif weight=400 color=#0d0f1fff wrap=none lang=en
             end
           end
         end

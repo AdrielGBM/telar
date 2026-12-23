@@ -8,10 +8,10 @@ use telar::{
 const SHORTCUTS: OverlayName = OverlayName::new("shortcuts");
 
 [previews "Overlays/Dialog" layout:centered]
-A dialog centered over a scrim that dims the page, for what has to be answered before going on, opened from the control in its trigger slot or from its control. It takes the keyboard onto the first control of its body or else of its footer, or else onto the dialog itself, keeps Tab inside it, and closes with that Close, Escape or a press on the scrim, giving the keyboard back to where it was. What it holds starts over each time it opens. An alert asks for an answer instead: it has no Close, a press on the scrim leaves it up, and it is answered from its footer or turned down with Escape.
+A dialog centered over a scrim that dims the page, for what has to be answered before going on, opened from the control in its trigger slot or from its control. It takes the keyboard onto the first control of its body or else of its footer, or else onto the dialog itself, keeps Tab inside it, and closes with that Close, Escape or a press on the scrim, giving the keyboard back to where it was. What it holds starts over each time it opens. An alert asks for an answer instead: it has no Close, a press on the scrim leaves it up, and it is answered from its footer or turned down with Escape. Told to, a dialog stands as a drawer below on a narrow window, which a swipe down puts away, and moves between the two as the window is resized.
 
 [preview "Default" values(open:signal(false), size:ControlSize::Regular) tags:[stateful] matrix:(mode (dir locale):[(ltr en) (rtl ar)])]
-dialog control:open title:"Dialog" heading_level:HeadingLevel::Two description:"Give the file a new name." kind:DialogKind::Standard size:size on_open:(|| {}) on_opened:(|| {}) on_close:(|| {})
+dialog control:open title:"Dialog" heading_level:HeadingLevel::Two description:"Give the file a new name." kind:DialogKind::Standard narrow_form:DialogForm::Centered size:size on_open:(|| {}) on_opened:(|| {}) on_close:(|| {})
     button slot:"trigger" label:"Dialog" size:size
     text_input label:"Name" size:size width:100%
     button slot:"footer" label:"Save" size:size on_press:(move || open.set(false))
@@ -243,6 +243,46 @@ dialog control:open title:"Confirm"
 
 [play]
 canvas.expect_focused(by_role(Role::Dialog).named("Confirm"))?;
+canvas.expect_accessible()?;
+
+[preview "A drawer on a narrow window" values(open:signal(true)) viewport:360x640 tags:[stateful] matrix:themes]
+dialog control:open title:"Export" description:"Frame 1 as a PNG, at twice its size." narrow_form:DialogForm::Drawer on_close:(|| {})
+    button slot:"trigger" label:"Export…"
+    checkbox label:"Transparent background"
+    button slot:"footer" label:"Cancel" variant:outline on_press:(move || open.set(false))
+    button slot:"footer" label:"Export" on_press:(move || open.set(false))
+
+[play]
+let dialog = by_role(Role::Dialog).named("Export");
+canvas.expect(dialog.clone())?;
+canvas.expect_focused(by_role(Role::CheckBox).named("Transparent background"))?;
+canvas.expect_accessible()?;
+canvas.drag(
+    by_role(Role::Heading(HeadingLevel::Two)).named("Export"),
+    0.0,
+    400.0,
+)?;
+canvas.expect_absent(dialog.clone())?;
+canvas.expect_action("on_close", 1)?;
+canvas.click(by_role(Role::Button).named("Export…"))?;
+canvas.expect(dialog.clone())?;
+canvas.click_outside(dialog.clone())?;
+canvas.expect_absent(dialog.clone())?;
+canvas.expect_action("on_close", 2)?;
+canvas.click(by_role(Role::Button).named("Export…"))?;
+canvas.expect(dialog)?;
+canvas.expect_focused(by_role(Role::CheckBox).named("Transparent background"))?;
+
+[preview "Centered on a wide window" values(open:signal(true)) viewport:800x600 tags:[stateful] matrix:themes]
+dialog control:open title:"Export" description:"Frame 1 as a PNG, at twice its size." narrow_form:DialogForm::Drawer
+    button slot:"trigger" label:"Export…"
+    checkbox label:"Transparent background"
+    button slot:"footer" label:"Cancel" variant:outline on_press:(move || open.set(false))
+    button slot:"footer" label:"Export" on_press:(move || open.set(false))
+
+[play]
+canvas.expect(by_role(Role::Dialog).named("Export"))?;
+canvas.expect_focused(by_role(Role::CheckBox).named("Transparent background"))?;
 canvas.expect_accessible()?;
 
 [preview "Opened by its name" tags:[stateful] matrix:themes]

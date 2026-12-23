@@ -176,7 +176,7 @@ Every control that holds a value takes it, and reports a change of it, in one sh
   stays shut. A component built in Rust or `.rsx` of the project's own takes the pairing from the crate-private
   `Openings` helper of `telar-components`, or writes the same two guarantees. A dialog and a drawer also run `on_opened` once an
   opening has finished playing its entrance, from the `on_arrived:` of their panel; an opening closed before then runs
-  none.
+  none, and a dialog that moves between its centered card and its sheet runs it once for the opening.
 - **A handle** is no bound value: a place one side publishes into and the other only reads, such as the focus id a
   control holds (`focus_id`), the node of a box (`note_id`, `anchor`) or what a box measures (`lines`), is an
   `RwSignal<T>`, or an `Option` of one, the signal the kernel's `focus_id:`, `node_id:`, `track_rect:` and
