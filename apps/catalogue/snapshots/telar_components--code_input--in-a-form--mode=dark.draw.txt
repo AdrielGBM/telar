@@ -9,72 +9,85 @@ element group
             element group
               element group
                 element group
-                  matrix 1,0,0,1,299,228
+                  matrix 1,0,0,1,294,228
                     text 0,2 95.36x14.28 "Verification code" size=11.9 family=sans-serif weight=400 color=#99a1b8ff lang=en
                   end
                 end
                 element group
-                  matrix 1,0,0,1,396,228
+                  matrix 1,0,0,1,391,228
                     text 0,2 6x14.28 "*" size=11.9 family=sans-serif weight=400 color=#f06b70ff lang=en
                   end
                 end
               end
               element group
                 element textbox
-                  matrix 1,0,0,1,299,251
-                    clip 0,0 202x32
+                  matrix 1,0,0,1,294,251
+                    clip 0,0 212x32
                     end
                   end
                 end
                 element button
                   element group
                     element button
-                      rect 299,251 32x32 fill=#12141cff border=1 border-color=#63697aff radius=10
+                      rect 294,251 32x32 fill=#12141cff border=1 border-color=#63697aff radius=10
                       element group
-                        matrix 1,0,0,1,299,251
+                        matrix 1,0,0,1,294,251
                           text 0,6 32x21 "1" size=17.5 family=sans-serif weight=400 color=#ebedf5ff align=center lang=en
                         end
                       end
+                      element group
+                      end
                     end
                     element button
-                      rect 333,251 32x32 fill=#12141cff border=1 border-color=#63697aff radius=10
+                      rect 330,251 32x32 fill=#12141cff border=1 border-color=#63697aff radius=10
                       element group
-                        matrix 1,0,0,1,333,251
+                        matrix 1,0,0,1,330,251
                           text 0,6 32x21 "2" size=17.5 family=sans-serif weight=400 color=#ebedf5ff align=center lang=en
                         end
                       end
+                      element group
+                      end
                     end
                     element button
-                      rect 367,251 32x32 fill=#12141cff border=1 border-color=#63697aff radius=10
+                      rect 366,251 32x32 fill=#12141cff border=1 border-color=#63697aff radius=10
                       element group
-                        matrix 1,0,0,1,367,251
+                        matrix 1,0,0,1,366,251
                           text 0,6 32x21 "3" size=17.5 family=sans-serif weight=400 color=#ebedf5ff align=center lang=en
                         end
                       end
+                      element group
+                      end
                     end
                     element button
-                      rect 401,251 32x32 fill=#12141cff border=1 border-color=#63697aff radius=10
+                      rect 402,251 32x32 fill=#12141cff border=1 border-color=#63697aff radius=10
                       element group
-                        matrix 1,0,0,1,401,251
+                        matrix 1,0,0,1,402,251
                           text 0,6 32x21 "4" size=17.5 family=sans-serif weight=400 color=#ebedf5ff align=center lang=en
                         end
                       end
-                    end
-                    element button
-                      rect 435,251 32x32 fill=#12141cff border=1 border-color=#63697aff radius=10
                       element group
-                        matrix 1,0,0,1,435,251
-                          text 0,6 32x21 "5" size=17.5 family=sans-serif weight=400 color=#ebedf5ff align=center lang=en
-                        end
                       end
                     end
                     element button
-                      rect 469,251 32x32 fill=#12141cff border=2 border-color=#ebedf5ff radius=10
-                      rect 471,253 28x28 border=1 border-color=#1c1f29ff radius=8
+                      rect 438,251 32x32 fill=#12141cff border=1 border-color=#63697aff radius=10
                       element group
-                        matrix 1,0,0,1,469,251
+                        matrix 1,0,0,1,438,251
+                          text 0,6 32x21 "5" size=17.5 family=sans-serif weight=400 color=#ebedf5ff align=center lang=en
+                        end
+                      end
+                      element group
+                      end
+                    end
+                    element button
+                      rect 474,251 32x32 fill=#12141cff border=1 border-color=#7394ffff radius=10
+                      element group
+                        matrix 1,0,0,1,474,251
                           text 0,6 32x21 "6" size=17.5 family=sans-serif weight=400 color=#ebedf5ff align=center lang=en
                         end
+                      end
+                      element group
+                        rect 471,248 38x38 border=2 border-color=#ebedf5ff radius=13
+                        rect 473,250 34x34 border=1 border-color=#1c1f29ff radius=11
                       end
                     end
                   end
@@ -83,8 +96,8 @@ element group
             end
             element group
               element group
-                matrix 1,0,0,1,299,285
-                  text 0,0 202x14.28 "Sent to the phone ending in 42" size=11.9 family=sans-serif weight=400 color=#ebedf5b3 lang=en
+                matrix 1,0,0,1,294,285
+                  text 0,0 212x14.28 "Sent to the phone ending in 42" size=11.9 family=sans-serif weight=400 color=#ebedf5b3 lang=en
                 end
               end
               element status
@@ -92,7 +105,7 @@ element group
             end
           end
           element button
-            rect 299,311 202x32 fill=#7394ffff border=1.5 border-color=#00000000 radius=10
+            rect 294,311 212x32 fill=#7394ffff border=1.5 border-color=#00000000 radius=10
             element group
               matrix 1,0,0,1,381,311
                 text 0,8 38.97x16.8 "Verify" size=14 family=sans-serif weight=400 color=#0d0f1fff wrap=none lang=en
@@ -101,8 +114,8 @@ element group
           end
           element group
             element group
-              matrix 1,0,0,1,299,355
-                text 0,0 202x16.8 "Verified" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+              matrix 1,0,0,1,294,355
+                text 0,0 212x16.8 "Verified" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
               end
             end
           end

@@ -8,7 +8,8 @@ use crate::{LabelPlacement, TextInputTokens, captioned};
 use std::rc::Rc;
 use telar::focus::{AccessAction, TextSelection};
 use telar::{
-    Autofill, Characters, ControlSize, FocusId, LetterCase, Tone, focus, use_membership,
+    Autofill, BorderRadius, Characters, ControlSize, FocusId, LetterCase, RectStyle, Tone,
+    focus, use_membership,
 };
 
 /// The bullet a masked cell draws in place of what was typed.
@@ -18,7 +19,7 @@ const BULLET: char = '•';
 ///
 /// It is one field underneath: typing fills the cell the caret is on and moves to the next, over what that cell held, Backspace takes away the character before the caret, the arrows walk the cells, and a paste, an input method or the platform's offer of a code it received fills them all at once; only the [`characters`](Self::characters) it takes go in, and never more than it has cells. A reader hears one text field named by its `label`, holding what was typed; on the web it asks for a numeric keyboard for digits and lets the browser offer a code received by text message.
 ///
-/// The cell the next character goes into is drawn in the accent while the field holds the keyboard, with the focus ring round it when the keyboard brought focus there. A press on a filled cell puts the caret on it, so the next character typed replaces it; a press anywhere else on the code goes to the first empty cell. Filling the last cell runs [`on_complete`](Self::on_complete) with the whole code; nothing is submitted by itself, and Enter inside a [`form`](crate::form) submits it.
+/// The cell the next character goes into is drawn in the accent while the field holds the keyboard, with the focus ring round it, outside its frame so the frame's color still shows, when the keyboard brought focus there. A press on a filled cell puts the caret on it, so the next character typed replaces it; a press anywhere else on the code goes to the first empty cell. Filling the last cell runs [`on_complete`](Self::on_complete) with the whole code; nothing is submitted by itself, and Enter inside a [`form`](crate::form) submits it.
 ///
 /// Inside a [`field`](crate::field), it is described by the field's description and errors, announced invalid while the field shows an error and required while it is, and its cells are framed in the danger tone while invalid. Inside a form, a code with cells left empty is wrong ("Enter all 6 digits."), as an empty one is while required. Inside a [`field_group`](crate::field_group), it is disabled while the group is.
 pub struct Props {
@@ -191,6 +192,30 @@ let edge_ink = {
     }
 };
 let caption_mark = member.caption_mark();
+let ring_depth = move || {
+    let ring = shared::focus_ring();
+    ring.width + ring.hairline_width()
+};
+let ring_corner = {
+    let style = props.style.clone();
+    move |radius: f32| {
+        let cell = telar::amend_surface(
+            RectStyle::default().with_radius(BorderRadius::all(radius)),
+            &style,
+        )
+        .radius;
+        let around = |corner: f32| match corner > 0.0 {
+            true => corner + ring_depth(),
+            false => 0.0,
+        };
+        BorderRadius {
+            top_left: around(cell.top_left),
+            top_right: around(cell.top_right),
+            bottom_right: around(cell.bottom_right),
+            bottom_left: around(cell.bottom_left),
+        }
+    }
+};
 let tokens = memo(TextInputTokens::current);
 let caption = match props.label_hidden {
     true => Reactive::default(),
@@ -209,15 +234,18 @@ captioned size:size label:caption placement:(props.label_placement) note:(props.
             for (at, group) in cells.clone().into_iter().enumerate()
                 if at > 0
                     text "–" color:(shared::muted())
-                row gap:(shared::gap_xs(size))
+                row gap:(shared::gap_sm(size))
                     for cell in group
                         col width:(shared::control_height(size)) height:(shared::control_height(size))
                                 font_size:(size.text_scale() * 1.25)em
                                 fill:(shared::surface_alt()) stroke:(edge_ink(cell))
                                 surface:props.style
                                 stroke_width:($tokens.border_width()) radius:($tokens.radius())
-                                frames_focus_of:(if active(cell) { line.get() } else { None })
                                 color:(if disabled() { shared::muted() } else { $text.ink })
                                 on_press:({ let (disabled, pick) = (Rc::clone(&disabled), Rc::clone(&pick)); move || if !disabled() { pick(cell) } })
                             if let Some(c) = shown(cell)
                                 text "{c}" grow:1 text_align:center
+                            box absolute inset_top:(-ring_depth()) inset_bottom:(-ring_depth()) inset_start:(-ring_depth()) inset_end:(-ring_depth())
+                                    radius_top_left:(ring_corner($tokens.radius()).top_left) radius_top_right:(ring_corner($tokens.radius()).top_right)
+                                    radius_bottom_right:(ring_corner($tokens.radius()).bottom_right) radius_bottom_left:(ring_corner($tokens.radius()).bottom_left)
+                                    frames_focus_of:(if active(cell) { line.get() } else { None }) input_transparent

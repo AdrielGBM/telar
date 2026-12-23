@@ -7,67 +7,80 @@ element group
         element group
           element group
             element group
-              matrix 1,0,0,1,274,267
+              matrix 1,0,0,1,268,267
                 text 0,2 69.23x16.07 "Code input" size=13.39 family=sans-serif weight=400 color=#99a1b8ff lang=en
               end
             end
           end
           element group
             element textbox
-              matrix 1,0,0,1,274,293
-                clip 0,0 252x40
+              matrix 1,0,0,1,268,293
+                clip 0,0 265x40
                 end
               end
             end
             element button
               element group
                 element button
-                  rect 274,293 40x40 fill=#12141cff border=1 border-color=#63697aff radius=10
+                  rect 268,293 40x40 fill=#12141cff border=1 border-color=#63697aff radius=10
                   element group
-                    matrix 1,0,0,1,274,293
+                    matrix 1,0,0,1,268,293
                       text 0,9 40x23.63 "1" size=19.69 family=sans-serif weight=400 color=#ebedf5ff align=center lang=en
                     end
                   end
+                  element group
+                  end
                 end
                 element button
-                  rect 316,293 40x40 fill=#12141cff border=1 border-color=#63697aff radius=10
+                  rect 313,293 40x40 fill=#12141cff border=1 border-color=#63697aff radius=10
                   element group
-                    matrix 1,0,0,1,316,293
+                    matrix 1,0,0,1,313,293
                       text 0,9 40x23.63 "2" size=19.69 family=sans-serif weight=400 color=#ebedf5ff align=center lang=en
                     end
                   end
+                  element group
+                  end
                 end
                 element button
-                  rect 359,293 40x40 fill=#12141cff border=1 border-color=#63697aff radius=10
+                  rect 358,293 40x40 fill=#12141cff border=1 border-color=#63697aff radius=10
                   element group
-                    matrix 1,0,0,1,359,293
+                    matrix 1,0,0,1,358,293
                       text 0,9 40x23.63 "3" size=19.69 family=sans-serif weight=400 color=#ebedf5ff align=center lang=en
                     end
                   end
+                  element group
+                  end
                 end
                 element button
-                  rect 401,293 40x40 fill=#12141cff border=1 border-color=#63697aff radius=10
+                  rect 403,293 40x40 fill=#12141cff border=1 border-color=#63697aff radius=10
                   element group
-                    matrix 1,0,0,1,401,293
+                    matrix 1,0,0,1,403,293
                       text 0,9 40x23.63 "4" size=19.69 family=sans-serif weight=400 color=#ebedf5ff align=center lang=en
                     end
                   end
-                end
-                element button
-                  rect 444,293 40x40 fill=#12141cff border=1 border-color=#63697aff radius=10
                   element group
-                    matrix 1,0,0,1,444,293
-                      text 0,9 40x23.63 "5" size=19.69 family=sans-serif weight=400 color=#ebedf5ff align=center lang=en
-                    end
                   end
                 end
                 element button
-                  rect 486,293 40x40 fill=#12141cff border=2 border-color=#ebedf5ff radius=10
-                  rect 488,295 36x36 border=1 border-color=#1c1f29ff radius=8
+                  rect 448,293 40x40 fill=#12141cff border=1 border-color=#63697aff radius=10
                   element group
-                    matrix 1,0,0,1,486,293
+                    matrix 1,0,0,1,448,293
+                      text 0,9 40x23.63 "5" size=19.69 family=sans-serif weight=400 color=#ebedf5ff align=center lang=en
+                    end
+                  end
+                  element group
+                  end
+                end
+                element button
+                  rect 493,293 40x40 fill=#12141cff border=1 border-color=#7394ffff radius=10
+                  element group
+                    matrix 1,0,0,1,493,293
                       text 0,9 40x23.63 "0" size=19.69 family=sans-serif weight=400 color=#ebedf5ff align=center lang=en
                     end
+                  end
+                  element group
+                    rect 490,290 46x46 border=2 border-color=#ebedf5ff radius=13
+                    rect 492,292 42x42 border=1 border-color=#1c1f29ff radius=11
                   end
                 end
               end

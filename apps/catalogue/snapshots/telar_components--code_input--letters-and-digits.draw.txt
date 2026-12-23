@@ -7,69 +7,86 @@ element group
         element group
           element group
             element group
-              matrix 1,0,0,1,265,273
+              matrix 1,0,0,1,258,273
                 text 0,1 84.38x14.28 "Recovery code" size=11.9 family=sans-serif weight=400 color=#616680ff lang=en
               end
             end
           end
           element group
             element textbox
-              matrix 1,0,0,1,265,295
-                clip 0,0 270x32
+              matrix 1,0,0,1,258,295
+                clip 0,0 284x32
                 end
               end
             end
             element button
               element group
                 element button
-                  rect 265,295 32x32 fill=#f5f7fcff border=1 border-color=#7e8398ff radius=10
+                  rect 258,295 32x32 fill=#f5f7fcff border=1 border-color=#7e8398ff radius=10
                   element group
-                    matrix 1,0,0,1,265,295
+                    matrix 1,0,0,1,258,295
                       text 0,6 32x21 "K" size=17.5 family=sans-serif weight=400 color=#171a2eff align=center lang=en
                     end
                   end
+                  element group
+                  end
                 end
                 element button
-                  rect 299,295 32x32 fill=#f5f7fcff border=1 border-color=#7e8398ff radius=10
+                  rect 294,295 32x32 fill=#f5f7fcff border=1 border-color=#7e8398ff radius=10
                   element group
-                    matrix 1,0,0,1,299,295
+                    matrix 1,0,0,1,294,295
                       text 0,6 32x21 "7" size=17.5 family=sans-serif weight=400 color=#171a2eff align=center lang=en
                     end
                   end
+                  element group
+                  end
                 end
                 element button
-                  rect 333,295 32x32 fill=#f5f7fcff border=1 border-color=#7e8398ff radius=10
+                  rect 330,295 32x32 fill=#f5f7fcff border=1 border-color=#7e8398ff radius=10
                   element group
-                    matrix 1,0,0,1,333,295
+                    matrix 1,0,0,1,330,295
                       text 0,6 32x21 "Q" size=17.5 family=sans-serif weight=400 color=#171a2eff align=center lang=en
                     end
                   end
+                  element group
+                  end
                 end
                 element button
-                  rect 367,295 32x32 fill=#f5f7fcff border=1 border-color=#7e8398ff radius=10
+                  rect 366,295 32x32 fill=#f5f7fcff border=1 border-color=#7e8398ff radius=10
                   element group
-                    matrix 1,0,0,1,367,295
+                    matrix 1,0,0,1,366,295
                       text 0,6 32x21 "X" size=17.5 family=sans-serif weight=400 color=#171a2eff align=center lang=en
                     end
                   end
-                end
-                element button
-                  rect 401,295 32x32 fill=#f5f7fcff border=1 border-color=#7e8398ff radius=10
                   element group
-                    matrix 1,0,0,1,401,295
-                      text 0,6 32x21 "9" size=17.5 family=sans-serif weight=400 color=#171a2eff align=center lang=en
-                    end
                   end
                 end
                 element button
-                  rect 435,295 32x32 fill=#f5f7fcff border=2 border-color=#171a2eff radius=10
-                  rect 437,297 28x28 border=1 border-color=#ffffffff radius=8
+                  rect 402,295 32x32 fill=#f5f7fcff border=1 border-color=#7e8398ff radius=10
+                  element group
+                    matrix 1,0,0,1,402,295
+                      text 0,6 32x21 "9" size=17.5 family=sans-serif weight=400 color=#171a2eff align=center lang=en
+                    end
+                  end
+                  element group
+                  end
                 end
                 element button
-                  rect 469,295 32x32 fill=#f5f7fcff border=1 border-color=#7e8398ff radius=10
+                  rect 438,295 32x32 fill=#f5f7fcff border=1 border-color=#4261edff radius=10
+                  element group
+                    rect 435,292 38x38 border=2 border-color=#171a2eff radius=13
+                    rect 437,294 34x34 border=1 border-color=#ffffffff radius=11
+                  end
                 end
                 element button
-                  rect 503,295 32x32 fill=#f5f7fcff border=1 border-color=#7e8398ff radius=10
+                  rect 474,295 32x32 fill=#f5f7fcff border=1 border-color=#7e8398ff radius=10
+                  element group
+                  end
+                end
+                element button
+                  rect 510,295 32x32 fill=#f5f7fcff border=1 border-color=#7e8398ff radius=10
+                  element group
+                  end
                 end
               end
             end

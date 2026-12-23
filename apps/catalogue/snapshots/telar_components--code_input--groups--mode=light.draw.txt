@@ -7,34 +7,38 @@ element group
         element group
           element group
             element group
-              matrix 1,0,0,1,293,273
+              matrix 1,0,0,1,289,273
                 text 0,1 95.36x14.28 "Verification code" size=11.9 family=sans-serif weight=400 color=#616680ff lang=en
               end
             end
           end
           element group
             element textbox
-              matrix 1,0,0,1,293,295
-                clip 0,0 215x32
+              matrix 1,0,0,1,289,295
+                clip 0,0 223x32
                 end
               end
             end
             element button
               element group
                 element button
-                  rect 293,295 32x32 fill=#f5f7fcff border=1 border-color=#7e8398ff radius=10
+                  rect 289,295 32x32 fill=#f5f7fcff border=1 border-color=#7e8398ff radius=10
                   element group
-                    matrix 1,0,0,1,293,295
+                    matrix 1,0,0,1,289,295
                       text 0,6 32x21 "4" size=17.5 family=sans-serif weight=400 color=#171a2eff align=center lang=en
                     end
                   end
+                  element group
+                  end
                 end
                 element button
-                  rect 327,295 32x32 fill=#f5f7fcff border=1 border-color=#7e8398ff radius=10
+                  rect 325,295 32x32 fill=#f5f7fcff border=1 border-color=#7e8398ff radius=10
                   element group
-                    matrix 1,0,0,1,327,295
+                    matrix 1,0,0,1,325,295
                       text 0,6 32x21 "8" size=17.5 family=sans-serif weight=400 color=#171a2eff align=center lang=en
                     end
+                  end
+                  element group
                   end
                 end
                 element button
@@ -43,6 +47,8 @@ element group
                     matrix 1,0,0,1,361,295
                       text 0,6 32x21 "2" size=17.5 family=sans-serif weight=400 color=#171a2eff align=center lang=en
                     end
+                  end
+                  element group
                   end
                 end
               end
@@ -59,22 +65,29 @@ element group
                       text 0,6 32x21 "9" size=17.5 family=sans-serif weight=400 color=#171a2eff align=center lang=en
                     end
                   end
-                end
-                element button
-                  rect 442,295 32x32 fill=#f5f7fcff border=1 border-color=#7e8398ff radius=10
                   element group
-                    matrix 1,0,0,1,442,295
-                      text 0,6 32x21 "1" size=17.5 family=sans-serif weight=400 color=#171a2eff align=center lang=en
-                    end
                   end
                 end
                 element button
-                  rect 476,295 32x32 fill=#f5f7fcff border=2 border-color=#171a2eff radius=10
-                  rect 478,297 28x28 border=1 border-color=#ffffffff radius=8
+                  rect 444,295 32x32 fill=#f5f7fcff border=1 border-color=#7e8398ff radius=10
                   element group
-                    matrix 1,0,0,1,476,295
+                    matrix 1,0,0,1,444,295
+                      text 0,6 32x21 "1" size=17.5 family=sans-serif weight=400 color=#171a2eff align=center lang=en
+                    end
+                  end
+                  element group
+                  end
+                end
+                element button
+                  rect 480,295 32x32 fill=#f5f7fcff border=1 border-color=#4261edff radius=10
+                  element group
+                    matrix 1,0,0,1,480,295
                       text 0,6 32x21 "3" size=17.5 family=sans-serif weight=400 color=#171a2eff align=center lang=en
                     end
+                  end
+                  element group
+                    rect 477,292 38x38 border=2 border-color=#171a2eff radius=13
+                    rect 479,294 34x34 border=1 border-color=#ffffffff radius=11
                   end
                 end
               end

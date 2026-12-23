@@ -84,3 +84,26 @@ fn a_full_code_is_typed_over_cell_by_cell_from_a_pressed_cell() {
     }
     assert_eq!(code.value.get(), "987656");
 }
+
+#[test]
+fn the_ring_the_keyboard_brings_stands_outside_the_cell_whose_frame_keeps_its_tone() {
+    let mut mounted = Mounted::holding("12");
+    focus::focus_next();
+    mounted.settle();
+    let accent = crate::shared::accent();
+    let mut framed = None;
+    telar::for_each_with_matrix(&mounted.tree.commands(), |command, matrix| {
+        if let telar::DrawCommand::Rect { rect, style, .. } = command
+            && style
+                .border
+                .is_some_and(|border| border.paint.solid_color() == accent)
+        {
+            framed = Some(telar::transform_clip_rect(matrix, *rect));
+        }
+    });
+    let cell = framed.expect("the cell the next character goes into is framed in the accent");
+    assert!(
+        crate::test_support::ringed_around(&mounted.tree, cell),
+        "and ringed round"
+    );
+}
