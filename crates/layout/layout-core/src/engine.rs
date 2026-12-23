@@ -91,7 +91,7 @@ pub struct LayoutEngine {
     live: FxHashSet<NodeId>,
     /// The nodes that say a direction of their own, read on every climb [`direction_at`](Self::direction_at) makes, which is how a tree with none skips the climb.
     directed: FxHashMap<NodeId, Direction>,
-    /// The nodes whose CSS a change of the direction above them, or of their own, rewrote since [`take_redirected`](Self::take_redirected) last emptied it.
+    /// The nodes whose CSS a change of the direction above them, or of their own, or of the engine's, rewrote since [`take_redirected`](Self::take_redirected) last emptied it.
     redirected: FxHashSet<NodeId>,
     /// The insets of every sticky node as last resolved, which taffy never sees.
     sticky: FxHashMap<NodeId, StickyInsets>,
@@ -262,12 +262,25 @@ impl LayoutEngine {
     /// Re-resolves every direction-dependent node against `direction`, returning whether anything changed. The caller still has to mark the tree dirty and recompute — this only rewrites styles.
     ///
     /// This is what lets one build serve both directions: rather than rebuilding the widget tree, each node that was authored logically is resolved again from the intent recorded when it was created.
+    ///
+    /// Every node whose CSS that rewrote is [redirected](Self::take_redirected), as a document told the box's CSS rather than its rect holds what it was told until asked again.
     pub fn set_direction(&mut self, direction: Direction) -> bool {
         if self.direction == direction {
             return false;
         }
+        let before: Vec<_> = self
+            .styles
+            .keys()
+            .map(|&node| (node, self.css(node)))
+            .collect();
         self.direction = direction;
         self.push_every_style();
+        let rewritten: Vec<_> = before
+            .into_iter()
+            .filter(|(node, css)| self.css(*node) != *css)
+            .map(|(node, _)| node)
+            .collect();
+        self.redirected.extend(rewritten);
         true
     }
 

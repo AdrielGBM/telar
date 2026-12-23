@@ -406,3 +406,37 @@ fn a_boxs_start_padding_sits_on_the_start_of_its_own_direction() {
     lay_out(&mut engine, padded);
     assert_eq!(engine.layout(child).unwrap().x, 12.0);
 }
+
+#[test]
+fn flipping_the_direction_redirects_every_box_whose_css_it_rewrote() {
+    let mut engine = LayoutEngine::new();
+    let item = sized(&mut engine, 50.0);
+    let row = engine
+        .new_container(LayoutStyle::row().width(WIDTH), &[item])
+        .unwrap();
+    let ltr = engine.new_leaf(LayoutStyle::new().width(10.0)).unwrap();
+    engine.set_own_direction(ltr, Some(Direction::Ltr));
+    let root = engine
+        .new_container(LayoutStyle::column(), &[row, ltr])
+        .unwrap();
+    lay_out(&mut engine, root);
+    let _ = engine.take_redirected();
+
+    engine.set_direction(Direction::Rtl);
+    let redirected = engine.take_redirected();
+    assert!(
+        [root, row, item]
+            .iter()
+            .all(|node| redirected.contains(node)),
+        "every box now said right to left is redirected: {redirected:?}"
+    );
+    assert!(
+        !redirected.contains(&ltr),
+        "a box keeping a direction of its own is not"
+    );
+    engine.set_direction(Direction::Rtl);
+    assert!(
+        engine.take_redirected().is_empty(),
+        "the same direction again rewrites nothing"
+    );
+}
