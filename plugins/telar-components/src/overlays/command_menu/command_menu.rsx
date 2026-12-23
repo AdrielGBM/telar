@@ -2,6 +2,7 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
+use crate::EmptyContent;
 use crate::overlays::menu::menu::MenuTokens;
 use crate::overlays::menu::menu_panel::{self, Config, Spec};
 use crate::shared;
@@ -47,7 +48,7 @@ impl CommandMenuTokens {
 
 /// A [`menu`](crate::menu) searched by typing, standing in a dialog near the top of the window over a scrim that dims the page: a search field, and under it the rows that match what was typed, for finding a command by part of its name and running it. Its rows are its children, exactly as a menu's are — `item`, `separator`, `group` and `submenu` — each with its shortcut, its icon, its tick or its tone, and an `item`'s `keywords` find it by words its label does not say.
 ///
-/// It is built each time it opens and taken out as it closes, so what was typed is gone the next time it opens, which shows every row. It takes the keyboard into its field as it opens, and the keyboard stays there while the rows are walked: the cursor starts on the first row, the arrows move it down and up the rows shown, wrapping at the ends and passing over disabled rows, Home and End take it to either end, and typing narrows the rows to every one that matches at any depth, in the order they are written, a row found inside a submenu led by the labels of the submenus it is in and a group showing its heading only while it holds a match, and puts the cursor back on the first of them. Enter, or a press on a row, runs the row as a menu runs it: the command menu closes, `on_activate` fires with the row's key where it has one, then the row's own `on_press` runs, so what the row does happens with the command menu gone. Escape, Back or a press on the scrim closes it without running anything. Every way it closes runs `on_close` and gives the keyboard back to where it was. While nothing matches there is no list, only `empty_label` under the field.
+/// It is built each time it opens and taken out as it closes, so what was typed is gone the next time it opens, which shows every row. It takes the keyboard into its field as it opens, and the keyboard stays there while the rows are walked: the cursor starts on the first row, the arrows move it down and up the rows shown, wrapping at the ends and passing over disabled rows, Home and End take it to either end, and typing narrows the rows to every one that matches at any depth, in the order they are written, a row found inside a submenu led by the labels of the submenus it is in and a group showing its heading only while it holds a match, and puts the cursor back on the first of them. Enter, or a press on a row, runs the row as a menu runs it: the command menu closes, `on_activate` fires with the row's key where it has one, then the row's own `on_press` runs, so what the row does happens with the command menu gone. Escape, Back or a press on the scrim closes it without running anything. Every way it closes runs `on_close` and gives the keyboard back to where it was. While nothing matches there is no list, only what `empty` shows under the field.
 ///
 /// It opens from the control in its `trigger` slot, when it has one, any control that joins it ([`TriggerMember`](crate::TriggerMember)), which it makes the control that opens it and gives the keyboard back to as it closes, or from its `control` alone, as an application's shortcut opens it.
 ///
@@ -62,9 +63,9 @@ pub struct Props<K: RowKey = NoKey> {
     /// The search field's hint. `None` (the default) uses the localized `telar_components.search_commands` message.
     #[props(some, into, default)]
     pub placeholder: Option<Reactive<String>>,
-    /// What shows in place of the rows while nothing matches. `None` (the default) uses the localized `telar_components.no_results` message.
-    #[props(some, into, default)]
-    pub empty_label: Option<Reactive<String>>,
+    /// What shows in place of the rows while the search finds none of them: the one [`empty_state`](crate::empty_state) written here, whose title a reader hears as a status as it appears. Nothing written (the default) shows one titled by the localized `telar_components.no_results` message.
+    #[props(default)]
+    pub empty: EmptyContent,
     /// Fired with the key of a row run, at any depth, that its `key:`, or the `key` of the loop it is written in, names: after the command menu has closed and before the row's own `on_press`. A row given no key runs its `on_press` alone. The key is a `K`, which the closure handed here says, so in Rust it is set before the rows, as a `.rsx` call hands its rows last; with none, the rows are keyed by [`NoKey`](crate::NoKey), which has no value, so none takes a `key:`.
     #[props(some, default, retypes)]
     pub on_activate: Option<Handler<fn(K)>>,
@@ -127,9 +128,9 @@ let width = move || {
 };
 let searching = Searching::new(
     props.placeholder.clone(),
-    props.empty_label.clone(),
+    props.empty.clone(),
     strings::SEARCH_COMMANDS,
-);
+)?;
 let tone = props.tone.clone();
 // The layer the submenus open in, which the body hands over as it is built, since it stands over everything rather than on the card.
 let layer: Rc<RefCell<Option<Box<dyn LayoutItem>>>> = Rc::default();

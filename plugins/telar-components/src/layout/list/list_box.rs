@@ -6,15 +6,15 @@ use std::ops::Range;
 use std::rc::Rc;
 
 use telar::{
-    Accessible, AlignItems, Children, Clip, ClippedItem, Color, ConsumedKeys, Container,
-    ControlSize, Declared, Direction, FocusRing, Handler, Key, KeyNav, KeyNavMove, LayoutError,
-    LayoutItem, LayoutScrollArea, LayoutStyle, LinkTarget, Memo, NamedKey, Props, Reactive,
-    ReactiveList, Rect, RectStyle, RowGroup, Span, StyledContainer, Text, Tone, VirtualList,
-    box_item, direction_at,
+    Accessible, AlignItems, Clip, ClippedItem, Color, ConsumedKeys, Container, ControlSize,
+    Declared, Direction, FocusRing, Handler, Key, KeyNav, KeyNavMove, LayoutError, LayoutItem,
+    LayoutScrollArea, LayoutStyle, LinkTarget, Memo, NamedKey, Props, Reactive, ReactiveList, Rect,
+    RectStyle, RowGroup, Span, StyledContainer, Text, Tone, VirtualList, box_item, direction_at,
     focus::{self, AccessAction, ReachedBy, Role, SetPosition},
     memo, signal, untrack,
 };
 
+use crate::EmptyContent;
 use crate::layout::list::list::{ItemProps, ListTokens, heading, lead_of, row_tone, tint};
 use crate::shared::collection::{CollectionState, Ends, KeyboardOn, Mode, RowCell, RowPart};
 use crate::shared::declared_rows::{Row, RowCollection, RowId, RowKind, Rows, ShownRow};
@@ -67,12 +67,9 @@ pub struct ListProps<K: RowKey> {
     /// What a reader calls the list: "Layers", "Recent files".
     #[props(into)]
     pub label: Reactive<String>,
-    /// The title of the [`empty_state`](crate::empty_state) the list draws while it has no rows and [`empty`](Self::empty) builds nothing, which a reader hears as a status. `None` (the default) uses the localized `telar_components.nothing_to_show` message.
-    #[props(some, into, default)]
-    pub empty_label: Option<Reactive<String>>,
-    /// What the list shows while it has no rows, in place of [`empty_label`](Self::empty_label): an [`empty_state`](crate::empty_state), whose title a reader hears as a status as the last row goes. When it builds nothing, the label shows instead.
+    /// What the list shows while it has no rows: the one [`empty_state`](crate::empty_state) written here, whose title a reader hears as a status as the last row goes. Nothing written (the default) shows one titled by the localized `telar_components.nothing_to_show` message.
     #[props(default)]
-    pub empty: Children,
+    pub empty: EmptyContent,
 }
 
 /// Rows of any number to choose one or several from, declared in markup, with only the rows on screen built.
@@ -87,9 +84,9 @@ pub fn list<K: RowKey>(props: ListProps<K>) -> Result<Box<dyn LayoutItem>, Layou
         size,
         wrap,
         label,
-        empty_label,
         empty,
     } = props;
+    empty.check()?;
     let opener = TriggerMember::find();
     let opens = opener.opens();
     let declared = children.declared(match opens {
@@ -115,7 +112,6 @@ pub fn list<K: RowKey>(props: ListProps<K>) -> Result<Box<dyn LayoutItem>, Layou
         size,
         wrap,
         label,
-        empty_label,
         empty,
     });
     let shape = shaped(rows, opens);
@@ -136,8 +132,7 @@ struct Setup<K: RowKey> {
     size: ControlSize,
     wrap: bool,
     label: Reactive<String>,
-    empty_label: Option<Reactive<String>>,
-    empty: Children,
+    empty: EmptyContent,
 }
 
 /// What a list is to a reader, which what its rows hold decides.
@@ -241,7 +236,6 @@ fn built<K: RowKey>(
         scroll,
         move || !rows().iter().any(|row| row.kind.is_stop()),
         row_height,
-        setup.empty_label.clone(),
         setup.empty.clone(),
     )
 }

@@ -299,7 +299,7 @@ canvas.expect_absent(team_yearly)?;
 canvas.expect(by_role(Role::Cell).named("Team"))?;
 
 [preview "Empty" matrix:themes]
-table label:"Files" empty_label:"No files match" width:420 height:320
+table label:"Files" width:420 height:320
     table_column id:"name" label:"Name"
     table_column id:"kind" label:"Kind"
     table_column id:"size" label:"Size" fixed:88.0 align:(CellAlign::End)
@@ -308,6 +308,7 @@ table label:"Files" empty_label:"No files match" width:420 height:320
             cell text:(file.name.clone())
             cell text:(file.kind)
             cell text:(size_text(file.bytes)) sort:(file.bytes)
+    empty_state slot:"empty" title:"No files match"
 
 [play]
 canvas.expect(by_role(Role::ColumnHeader).named("Name"))?;

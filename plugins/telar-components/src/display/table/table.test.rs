@@ -9,8 +9,8 @@ use crate::display::table::content::{
 };
 use crate::shared::selection::Selection;
 use telar::{
-    AccessNode, ComponentList, Delivery, Event, MarkupCall, MarkupEach, MarkupFlow, PressCount,
-    Rect, markup, relayout_if_dirty,
+    AccessNode, Children, ComponentList, Delivery, Event, MarkupCall, MarkupEach, MarkupFlow,
+    PressCount, Rect, markup, relayout_if_dirty,
 };
 
 use super::*;
@@ -1127,27 +1127,24 @@ fn an_empty_table_keeps_its_header_and_says_so_under_it_until_rows_arrive() {
 }
 
 #[test]
-fn an_empty_table_shows_its_own_words_or_its_empty_state() {
+fn an_empty_table_says_nothing_is_there_or_shows_its_empty_state() {
     let grid = Grid::mount(
         TableProps::props()
             .label("Files")
             .children(content(columns(), Vec::new))
-            .empty_label("No files yet")
             .build(),
     );
-    assert_eq!(said(&grid), ["No files yet"]);
+    assert_eq!(said(&grid), ["Nothing to show"]);
     drop(grid);
     let grid = Grid::mount(
         TableProps::props()
             .label("Files")
             .children(content(columns(), Vec::new))
-            .empty(Children::one(|| {
-                crate::empty_state(
-                    crate::EmptyStateProps::props()
-                        .title("No files yet")
-                        .description("Drop files here")
-                        .build(),
-                )
+            .empty(crate::EmptyContent::new(|| {
+                crate::EmptyStateProps::props()
+                    .title("No files yet")
+                    .description("Drop files here")
+                    .build()
             }))
             .build(),
     );

@@ -341,7 +341,11 @@ fn nothing_found_says_so_in_place_of_the_rows() {
     let mut tree = mounted(
         ComboboxProps::props()
             .label("Typeface")
-            .empty_label("No typeface by that name")
+            .empty(crate::EmptyContent::new(|| {
+                crate::EmptyStateProps::props()
+                    .title("No typeface by that name")
+                    .build()
+            }))
             .children(typefaces())
             .build(),
     );

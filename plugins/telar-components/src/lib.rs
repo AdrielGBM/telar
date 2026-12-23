@@ -276,6 +276,7 @@ pub use display::table::content::{
 pub use display::table::table::{ColumnWidths, TableProps, TableSort, TableTokens, table};
 pub use display::tag::tag::{TagProps, TagTokens, tag};
 pub use feedback::empty_state::empty_state::{EmptyStateProps, EmptyStateTokens, empty_state};
+pub use feedback::empty_state::host::{EmptyContent, EmptySink};
 pub use feedback::notice::notice::{NoticeProps, NoticeTokens, notice};
 pub use feedback::progress::progress::{ProgressProps, ProgressTokens, progress};
 pub use feedback::skeleton::skeleton::{SkeletonProps, SkeletonShape, skeleton};

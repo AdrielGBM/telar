@@ -454,7 +454,11 @@ fn a_tree_with_no_nodes_says_so_until_its_nodes_arrive() {
         TreeViewProps::props()
             .items(Reactive::of(move || items.get()))
             .label("Components")
-            .empty_label("No components yet")
+            .empty(crate::EmptyContent::new(|| {
+                crate::EmptyStateProps::props()
+                    .title("No components yet")
+                    .build()
+            }))
             .build(),
     )
     .unwrap();

@@ -814,21 +814,18 @@ fn an_empty_list_says_so_until_its_rows_arrive() {
     assert_eq!(mounted.statuses(), ["Nothing to show"]);
 }
 
-/// An empty state handed to an empty list stands in place of its rows: its title said by the list's status in place of the label, what it describes read where it stands.
+/// An empty state handed to an empty list stands in place of its rows: its title said by the list's status, what it describes read where it stands.
 #[test]
 fn an_empty_list_shows_what_its_empty_state_builds() {
     crate::test_support::fresh_layout_runtime();
     let built = list(
         ListProps::<&str>::props()
             .label("Fonts")
-            .empty_label("Unused")
-            .empty(Children::one(|| {
-                crate::empty_state(
-                    crate::EmptyStateProps::props()
-                        .title("No fonts yet")
-                        .description("Add a font to use it in any frame.")
-                        .build(),
-                )
+            .empty(crate::EmptyContent::new(|| {
+                crate::EmptyStateProps::props()
+                    .title("No fonts yet")
+                    .description("Add a font to use it in any frame.")
+                    .build()
             }))
             .build(),
     )
@@ -845,7 +842,6 @@ fn an_empty_list_shows_what_its_empty_state_builds() {
             .any(|name| name == "Add a font to use it in any frame."),
         "{read:?}"
     );
-    assert!(!read.iter().any(|name| name == "Unused"), "{read:?}");
 }
 
 #[test]

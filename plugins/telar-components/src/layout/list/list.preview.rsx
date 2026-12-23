@@ -293,7 +293,8 @@ canvas.expect_toggled(
 canvas.expect_accessible()?;
 
 [preview "Empty" matrix:themes]
-list selection:(signal(None::<&'static str>)) label:"Comments" empty_label:"No comments on this frame yet" width:260 height:200
+list selection:(signal(None::<&'static str>)) label:"Comments" width:260 height:200
+    empty_state slot:"empty" title:"No comments on this frame yet"
 
 [play]
 canvas.expect(by_role(Role::ListBox).named("Comments"))?;

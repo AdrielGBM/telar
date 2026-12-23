@@ -6,6 +6,7 @@ use telar::{
     Variant, untrack,
 };
 
+use crate::EmptyContent;
 use crate::display::tag::tag;
 use crate::forms::field::context::MissingValue;
 use crate::layout::control_part::control_part::ControlPartContext;
@@ -108,9 +109,9 @@ pub struct Props<T: RowKey> {
     /// Gives the combobox a way to be emptied: while it holds a choice or text, a small `button` with the Close mark named "Clear" at the end of the frame, which lets every choice go, empties the field, runs this, and leaves the keyboard in the field. A part of the combobox rather than a Tab stop, as a text input's is. `None` (the default) draws none.
     #[props(some, default)]
     pub on_clear: Option<Handler>,
-    /// What the list says in place of its rows while what was typed finds none of them. `None` (the default) uses the localized `telar_components.no_results` message.
-    #[props(some, into, default)]
-    pub empty_label: Option<Reactive<String>>,
+    /// What shows in place of the rows while the search finds none of them: the one [`empty_state`](crate::empty_state) written here, whose title a reader hears as a status as it appears. Nothing written (the default) shows one titled by the localized `telar_components.no_results` message.
+    #[props(default)]
+    pub empty: EmptyContent,
     /// Amends the paint of the frame, the combobox's **principal surface**. See [`telar::SurfaceStyle`] for when a theme token or [`TextInputTokens`](crate::TextInputTokens) is the right instrument instead.
     #[props(some, default)]
     pub style: Option<SurfaceAmendment>,
@@ -227,7 +228,8 @@ let caller_trailing = FieldMember::slot(&props.trailing);
 let disabled = props.disabled;
 let loading = props.loading;
 let style = props.style;
-let empty = props.empty_label;
+let empty = props.empty;
+empty.check()?;
 let selection = Selection::heard(props.selection, props.on_change);
 let several = matches!(selection, Selection::Many { .. });
 let line_height = match several {

@@ -747,8 +747,10 @@ press or Enter opens or shuts such a branch instead. A row's `detail`, the quiet
 description, after its name.
 
 A list, a tree or a table with no rows shows a `telar-components` `empty_state` beside the list box, the tree or the
-grid rather than inside it, which holds nothing but its rows: the one handed to its `empty`, else one titled by its
-`empty_label`, else by the localized "Nothing to show". It says that title in a `status` of its own that is there all
+grid rather than inside it, which holds nothing but its rows: the one written in its `empty` slot, which holds an
+`empty_state` and nothing else, else one titled by the localized "Nothing to show". A search that finds nothing, in a
+menu, a select, a combobox or the command menu, likewise shows the one written in its `empty` slot, else one titled by
+the localized "No results". It says that title in a `status` of its own that is there all
 along, holding nothing but those words, so a reader hears it as the last row goes, and reads what the empty state
 describes and offers in place after it; the list and
 the tree keep a row's height, the table its header, so the control still has a box to hold focus in. With no row for the keyboard's cursor to rest

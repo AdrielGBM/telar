@@ -6,16 +6,17 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use telar::{
-    Accessible, AlignItems, Border, BorderRadius, BoxText, Children, Clip, ClippedItem,
-    ConsumedKeys, Container, Declared, Direction, DropPlace, FocusRing, Handler, Identified,
-    JustifyContent, Key, LayoutError, LayoutItem, LayoutScrollArea, LayoutStyle, Memo, NamedKey,
-    Props, Reactive, Rect, RectStyle, RwSignal, ShapeStyle, StyledContainer, Template, Text,
-    TextLength, TextWrap, Toggle, Tone, Transform, box_item, direction_at, effect,
+    Accessible, AlignItems, Border, BorderRadius, BoxText, Clip, ClippedItem, ConsumedKeys,
+    Container, Declared, Direction, DropPlace, FocusRing, Handler, Identified, JustifyContent, Key,
+    LayoutError, LayoutItem, LayoutScrollArea, LayoutStyle, Memo, NamedKey, Props, Reactive, Rect,
+    RectStyle, RwSignal, ShapeStyle, StyledContainer, Template, Text, TextLength, TextWrap, Toggle,
+    Tone, Transform, box_item, direction_at, effect,
     focus::{self, ReachedBy, Role, SetPosition},
     memo, signal, spawn_task, track_layout,
 };
 
 use super::tree_drag::{Dragging, TreeDrag, TreeRows};
+use crate::EmptyContent;
 use crate::controls::checkbox::checkbox_box::{CheckboxBoxProps, checkbox_box};
 use crate::feedback::spinner::spinner::{SpinnerProps, spinner};
 use crate::overlays::menu::context_menu::{ContextMenuContext, MenuPlace, focused_rect};
@@ -233,7 +234,7 @@ impl<K: RowKey + Send + Sync> TreeLoader<K> {
 ///
 /// The keyboard walks a cursor over the rows, passing over disabled ones: Up and Down, Home and End, Page Up and Page Down, type-ahead on the labels, Right to open a branch or enter it and Left to shut it or climb out, the two swapped in right-to-left text. Enter, or a press, chooses the row the cursor is on, telling [`on_change`](Self::on_change) when that changes which rows are chosen, or opens or shuts it where branches are not chosen. Space toggles the row's check while the tree has checkboxes, and otherwise chooses as a press does. Bound to a [`Selection::Many`], the tree says it takes several rows, Space adds or takes away the row, and Shift, Ctrl (Command on a Mac) and Ctrl+A choose rows as [`Selection::Many`] says, Shift with Up, Down, Home, End, Page Up or Page Down choosing every row from the active one. Enter, or a second press on a row soon after the first, activates a row it chooses as well, telling [`on_activate`](Self::on_activate). In a tree grid the cursor keeps its cell from row to row: Right on a node's cell opens a shut branch and otherwise goes on to the action, Left comes back from the action and on a node's cell shuts or climbs as in a tree, Home and End go to the node's cell and the action, and Ctrl or Command with them to the first and the last row.
 ///
-/// While it has no nodes, the tree shows an [`empty_state`](crate::empty_state) beside it, whose title a reader hears as a status, as [`empty_label`](Self::empty_label) and [`empty`](Self::empty) say.
+/// While it has no nodes, the tree shows an [`empty_state`](crate::empty_state) beside it, whose title a reader hears as a status, as [`empty`](Self::empty) says.
 #[derive(Props)]
 pub struct TreeViewProps<K: RowKey> {
     /// The nodes at the top level, each holding what is under it.
@@ -293,12 +294,9 @@ pub struct TreeViewProps<K: RowKey> {
     /// What a reader calls the tree: "Layers", "Files".
     #[props(into)]
     pub label: Reactive<String>,
-    /// The title of the [`empty_state`](crate::empty_state) the tree draws while it has no nodes and [`empty`](Self::empty) builds nothing, which a reader hears as a status. `None` (the default) uses the localized `telar_components.nothing_to_show` message.
-    #[props(some, into, default)]
-    pub empty_label: Option<Reactive<String>>,
-    /// What the tree shows while it has no nodes, in place of [`empty_label`](Self::empty_label): an [`empty_state`](crate::empty_state), whose title a reader hears as a status as the last node goes. When it builds nothing, the label shows instead.
+    /// What the tree shows while it has no nodes: the one [`empty_state`](crate::empty_state) written here, whose title a reader hears as a status as the last node goes. Nothing written (the default) shows one titled by the localized `telar_components.nothing_to_show` message.
     #[props(default)]
-    pub empty: Children,
+    pub empty: EmptyContent,
 }
 
 /// What [`TreeViewProps::on_key`] is: told a key and the node the keyboard is on, if any, and answering whether it took the key.
@@ -326,9 +324,9 @@ pub fn tree_view<K: RowKey>(props: TreeViewProps<K>) -> Result<Box<dyn LayoutIte
         drag,
         wrap,
         label,
-        empty_label,
         empty,
     } = props;
+    empty.check()?;
     let selection = RowSelection::new(Selection::heard(selection, on_change));
     let expanded = shared::heard(
         expanded.unwrap_or_else(|| signal(HashSet::new()).into()),
@@ -496,7 +494,6 @@ pub fn tree_view<K: RowKey>(props: TreeViewProps<K>) -> Result<Box<dyn LayoutIte
         scroll,
         move || nodes.with(|nodes| nodes.0.is_empty()),
         row_height,
-        empty_label,
         empty,
     )
 }

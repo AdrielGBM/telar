@@ -6,15 +6,16 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use telar::{
-    Accessible, AlignItems, Border, BorderRadius, Children, Clip, ClippedItem, ConsumedKeys,
-    Container, Direction, Handler, JustifyContent, Key, KeyNav, KeyNavMove, LayoutError,
-    LayoutItem, LayoutScrollArea, LayoutStyle, Memo, NamedKey, Props, Reactive, ReactiveList, Rect,
-    RectStyle, RwSignal, ScrollbarStyle, ShapeStyle, Size, SortDirection, StyledContainer, Text,
-    TextAlign, TextWrap, Tone, box_item, children, direction_at,
+    Accessible, AlignItems, Border, BorderRadius, Clip, ClippedItem, ConsumedKeys, Container,
+    Direction, Handler, JustifyContent, Key, KeyNav, KeyNavMove, LayoutError, LayoutItem,
+    LayoutScrollArea, LayoutStyle, Memo, NamedKey, Props, Reactive, ReactiveList, Rect, RectStyle,
+    RwSignal, ScrollbarStyle, ShapeStyle, Size, SortDirection, StyledContainer, Text, TextAlign,
+    TextWrap, Tone, box_item, children, direction_at,
     focus::{self, Role, SetPosition},
     memo, signal, track_layout, untrack,
 };
 
+use crate::EmptyContent;
 use crate::display::table::content::{
     CellAlign, ColumnDecl, ColumnWidth, Declared, SortKey, TableContent, TableLine,
 };
@@ -109,12 +110,9 @@ pub struct TableProps<K: RowKey> {
     /// What a reader calls the table: "Assets", "Version history".
     #[props(into)]
     pub label: Reactive<String>,
-    /// The title of the [`empty_state`](crate::empty_state) the table draws under its header while it has no rows and [`empty`](Self::empty) builds nothing, which a reader hears as a status. `None` (the default) uses the localized `telar_components.nothing_to_show` message.
-    #[props(some, into, default)]
-    pub empty_label: Option<Reactive<String>>,
-    /// What the table shows under its header while it has no rows, in place of [`empty_label`](Self::empty_label): an [`empty_state`](crate::empty_state), whose title a reader hears as a status as the last row goes. When it builds nothing, the label shows instead.
+    /// What the table shows under its header while it has no rows: the one [`empty_state`](crate::empty_state) written here, whose title a reader hears as a status as the last row goes. Nothing written (the default) shows one titled by the localized `telar_components.nothing_to_show` message.
     #[props(default)]
-    pub empty: Children,
+    pub empty: EmptyContent,
 }
 
 /// What a column is laid out and operated by, apart from its label: the table is built again when it changes.
@@ -161,8 +159,7 @@ struct Setup<K: RowKey> {
     widths: Binding<ColumnWidths>,
     grid: Option<Walked<K>>,
     label: Reactive<String>,
-    empty_label: Option<Reactive<String>>,
-    empty: Children,
+    empty: EmptyContent,
 }
 
 /// Rows of data under a header of sortable, resizable columns, read as a table, or walked cell by cell as a grid where its rows are chosen or acted on.
@@ -181,9 +178,9 @@ pub fn table<K: RowKey>(props: TableProps<K>) -> Result<Box<dyn LayoutItem>, Lay
         on_change,
         on_activate,
         label,
-        empty_label,
         empty,
     } = props;
+    empty.check()?;
     let declared = children.declared();
     untrack(|| declared.get()).map_err(|refused| LayoutError::Engine(refused.to_string()))?;
     let listed = move || declared.get().unwrap_or_else(|refused| panic!("{refused}"));
@@ -203,7 +200,6 @@ pub fn table<K: RowKey>(props: TableProps<K>) -> Result<Box<dyn LayoutItem>, Lay
             }
         }),
         label,
-        empty_label,
         empty,
     });
     let shape = move || {
@@ -322,7 +318,6 @@ fn built<K: RowKey>(
         scroll,
         move || ordered.with(|rows| rows.is_empty()),
         row_height,
-        setup.empty_label.clone(),
         setup.empty.clone(),
     )
 }

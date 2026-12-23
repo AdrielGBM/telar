@@ -65,7 +65,7 @@ fn in_a_collection_its_title_is_said_by_the_collection_s_status_alone() {
     let built = list(
         ListProps::<&str>::props()
             .label("Layers")
-            .empty(Children::one(|| empty_state(words())))
+            .empty(crate::EmptyContent::new(words))
             .build(),
     )
     .unwrap();
@@ -96,13 +96,11 @@ fn an_empty_state_inside_its_actions_does_not_take_the_collection_s_status() {
     let built = list(
         ListProps::<&str>::props()
             .label("Layers")
-            .empty(Children::one(move || {
-                empty_state(
-                    EmptyStateProps::props()
-                        .title("No layers yet")
-                        .children(inner.clone())
-                        .build(),
-                )
+            .empty(crate::EmptyContent::new(move || {
+                EmptyStateProps::props()
+                    .title("No layers yet")
+                    .children(inner.clone())
+                    .build()
             }))
             .build(),
     )
@@ -114,4 +112,48 @@ fn an_empty_state_inside_its_actions_does_not_take_the_collection_s_status() {
         .map(|node| node.name.as_str())
         .collect();
     assert_eq!(statuses, ["No layers yet"], "{nodes:?}");
+}
+
+/// The empty state written in a collection's `empty` slot is the one it shows while it has nothing.
+#[test]
+fn the_empty_state_written_in_a_collection_s_slot_is_the_one_it_shows() {
+    crate::test_support::fresh_layout_runtime();
+    let empty = telar::markup(|sink: &mut crate::EmptySink| {
+        telar::MarkupCall::call(sink, words(), empty_state)
+    });
+    let built = list(
+        ListProps::<&str>::props()
+            .label("Layers")
+            .empty(empty)
+            .build(),
+    )
+    .unwrap();
+    let nodes = read(built);
+    assert_eq!(named(&nodes, "No layers yet")[0].role, Role::Status);
+    assert!(named(&nodes, "Nothing to show").is_empty(), "{nodes:?}");
+}
+
+/// What stands where a collection has nothing is one empty state, so a second written in its `empty` slot is refused.
+#[test]
+fn a_second_empty_state_in_a_collection_s_slot_is_refused() {
+    crate::test_support::fresh_layout_runtime();
+    let empty = telar::markup(|sink: &mut crate::EmptySink| {
+        telar::MarkupCall::call(sink, words(), empty_state)?;
+        telar::MarkupCall::call(
+            sink,
+            EmptyStateProps::props().title("Nothing here").build(),
+            empty_state,
+        )
+    });
+    let built = list(
+        ListProps::<&str>::props()
+            .label("Layers")
+            .empty(empty)
+            .build(),
+    );
+    let refused = built.err().expect("a second empty state is refused");
+    assert!(
+        refused.to_string().contains("one `empty_state`"),
+        "{refused}"
+    );
 }

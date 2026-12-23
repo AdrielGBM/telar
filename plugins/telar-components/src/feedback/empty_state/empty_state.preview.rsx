@@ -154,10 +154,11 @@ canvas.expect_absent(by_role(Role::TreeItem))?;
 canvas.expect_accessible()?;
 
 [preview "Inside a searched select" values(font:signal(Some("atlas"))) tags:[stateful] matrix:themes]
-select label:"Font" value:font search empty_label:"No fonts by that name" on_change:(|_| {})
+select label:"Font" value:font search on_change:(|_| {})
     option value:"atlas" label:"Atlas Sans"
     option value:"marlow" label:"Marlow"
     option value:"ledger" label:"Ledger Mono"
+    empty_state slot:"empty" title:"No fonts by that name"
 
 [play]
 let font = by_role(Role::ComboBox).named("Font");

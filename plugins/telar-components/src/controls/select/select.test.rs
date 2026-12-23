@@ -1121,3 +1121,28 @@ fn a_small_select_s_choices_are_drawn_at_its_size_once() {
         telar::Inherited::initial().text_style().font_size * ControlSize::Small.text_scale()
     );
 }
+
+/// What stands where a search finds nothing has no place on a select that is not searched, so it is refused there.
+#[test]
+fn an_empty_state_on_a_select_without_search_is_refused() {
+    fresh_layout_runtime();
+    let refused = telar::testing::scoped(|| {
+        select(
+            SelectProps::<Size>::props()
+                .label("Size")
+                .children(sizes())
+                .empty(crate::EmptyContent::new(|| {
+                    crate::EmptyStateProps::props()
+                        .title("No size by that name")
+                        .build()
+                }))
+                .build(),
+        )
+        .err()
+        .map(|refused| refused.to_string())
+    });
+    let refused = refused
+        .clone()
+        .expect("an empty state without search is refused");
+    assert!(refused.contains("goes with `search`"), "{refused}");
+}

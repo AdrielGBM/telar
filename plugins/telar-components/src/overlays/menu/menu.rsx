@@ -2,6 +2,7 @@
 use std::cell::Cell;
 use std::rc::Rc;
 
+use crate::EmptyContent;
 use crate::overlays::menu::menu_panel::{self, Config, Spec};
 use crate::shared;
 use crate::shared::collection::Mode;
@@ -88,15 +89,15 @@ pub struct Props<K: RowKey = NoKey> {
     /// Amends the paint of every panel, its submenus' included — this component's **principal surface**. See [`telar::SurfaceStyle`] for when a theme token or [`MenuTokens`] is the right instrument instead.
     #[props(some, default)]
     pub style: Option<SurfaceAmendment>,
-    /// Puts a search field over the rows of its first panel, which takes the keyboard as the menu opens and finds rows by typing: while it holds something, the panel shows every row at any depth that fuzzily matches by its label, the matched characters drawn in its `tone` or the theme's accent, by one of its `keywords`, or by the label of a `group` it is in, each row found inside a `submenu` led by the labels of the submenus it is in, and the heading of each group holding one; a `submenu` is found by its own label and opens as it does unsearched. Rows keep the order they are written in, and a `separator` stands only between rows that show. The cursor goes to the first row shown as the query changes, the arrows, Home and End walk only the rows shown, Enter runs the row under the cursor or opens its submenu, and Escape closes the menu. While nothing matches, there is no list, only `empty_label` under the field. What was typed is gone the next time it opens. Off by default: the rows are walked with their keys and found by type-ahead.
+    /// Puts a search field over the rows of its first panel, which takes the keyboard as the menu opens and finds rows by typing: while it holds something, the panel shows every row at any depth that fuzzily matches by its label, the matched characters drawn in its `tone` or the theme's accent, by one of its `keywords`, or by the label of a `group` it is in, each row found inside a `submenu` led by the labels of the submenus it is in, and the heading of each group holding one; a `submenu` is found by its own label and opens as it does unsearched. Rows keep the order they are written in, and a `separator` stands only between rows that show. The cursor goes to the first row shown as the query changes, the arrows, Home and End walk only the rows shown, Enter runs the row under the cursor or opens its submenu, and Escape closes the menu. While nothing matches, there is no list, only what `empty` shows under the field. What was typed is gone the next time it opens. Off by default: the rows are walked with their keys and found by type-ahead.
     #[props(default)]
     pub search: bool,
     /// The search field's hint. `None` (the default) uses the localized `telar_components.search_list` message, "Search…".
     #[props(some, into, default)]
     pub search_placeholder: Option<Reactive<String>>,
-    /// What shows in place of the rows while the search finds none of them. `None` (the default) uses the localized `telar_components.no_results` message.
-    #[props(some, into, default)]
-    pub empty_label: Option<Reactive<String>>,
+    /// What shows in place of the rows while the search finds none of them: the one [`empty_state`](crate::empty_state) written here, whose title a reader hears as a status as it appears. Nothing written (the default) shows one titled by the localized `telar_components.no_results` message. It goes with [`search`](Self::search), and is refused without it.
+    #[props(default)]
+    pub empty: EmptyContent,
     /// What the menu drops from: a control that joins it ([`TriggerMember`](crate::TriggerMember)), a [`button`](crate::button) or a [`tag`](crate::tag) among them, which the menu makes the one that opens it.
     pub trigger: Children,
     /// The rows: [`item`](crate::item), [`separator`](crate::separator), [`group`](crate::group) and [`submenu`](crate::submenu), keyed by the `K` its `on_activate` takes where a row's `key:` names it.
@@ -133,13 +134,12 @@ let opener = {
 };
 let open_list = opener.controls();
 let anchor: RwSignal<Option<NodeId>> = signal(None);
-let search = props.search.then(|| {
-    Searching::new(
-        props.search_placeholder.clone(),
-        props.empty_label.clone(),
-        strings::SEARCH_LIST,
-    )
-});
+let search = Searching::when(
+    props.search,
+    "menu",
+    props.search_placeholder.clone(),
+    props.empty.clone(),
+)?;
 let openings = Openings::new(
     move || open.get(),
     props.on_open.clone(),

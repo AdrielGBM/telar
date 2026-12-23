@@ -448,7 +448,8 @@ expect_names(
 canvas.expect_accessible()?;
 
 [preview "Empty" matrix:themes]
-tree_view items:(Vec::<TreeNode<&'static str>>::new()) label:"Layers" empty_label:"No layers yet" width:260 height:300
+tree_view items:(Vec::<TreeNode<&'static str>>::new()) label:"Layers" width:260 height:300
+    empty_state slot:"empty" title:"No layers yet"
 
 [play]
 canvas.expect(by_role(Role::Tree).named("Layers"))?;

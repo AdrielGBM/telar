@@ -4,6 +4,7 @@ use telar::{
     AlignItems, Clip, ClippedItem, StyledContainer, TextWrap, untrack,
 };
 
+use crate::EmptyContent;
 use crate::forms::field::context::MissingValue;
 use crate::shared;
 use crate::shared::collection::Mode;
@@ -89,15 +90,15 @@ pub struct Props<T: RowKey> {
     /// Runs with the value of the choice picked, whenever one is.
     #[props(some, default)]
     pub on_change: Option<Handler<fn(T)>>,
-    /// Puts a search field over the list, which takes the keyboard as the list opens and finds choices by typing: a choice shows while what was typed fuzzily matches its label, the matched characters drawn in its `tone` or the theme's accent, one of its `keywords`, or the label of a `group` it is in. Choices keep their order, a group's heading shows only while the group holds a choice shown, and a separator only between choices shown. The cursor goes to the first choice shown as the query changes; the arrows, Home and End walk only the choices shown, Enter and Tab choose, and Escape shuts the list with nothing changed. A character typed on the shut select opens it with the search started. While nothing matches, there is no list, only `empty_label` under the field. What was typed is gone the next time it opens. Off by default: the choices are found by type-ahead, the keyboard staying on the select.
+    /// Puts a search field over the list, which takes the keyboard as the list opens and finds choices by typing: a choice shows while what was typed fuzzily matches its label, the matched characters drawn in its `tone` or the theme's accent, one of its `keywords`, or the label of a `group` it is in. Choices keep their order, a group's heading shows only while the group holds a choice shown, and a separator only between choices shown. The cursor goes to the first choice shown as the query changes; the arrows, Home and End walk only the choices shown, Enter and Tab choose, and Escape shuts the list with nothing changed. A character typed on the shut select opens it with the search started. While nothing matches, there is no list, only what `empty` shows under the field. What was typed is gone the next time it opens. Off by default: the choices are found by type-ahead, the keyboard staying on the select.
     #[props(default)]
     pub search: bool,
     /// The search field's hint. `None` (the default) uses the localized `telar_components.search_list` message, "Search…".
     #[props(some, into, default)]
     pub search_placeholder: Option<Reactive<String>>,
-    /// What shows in place of the list while the search finds none of its choices. `None` (the default) uses the localized `telar_components.no_results` message.
-    #[props(some, into, default)]
-    pub empty_label: Option<Reactive<String>>,
+    /// What shows in place of the rows while the search finds none of them: the one [`empty_state`](crate::empty_state) written here, whose title a reader hears as a status as it appears. Nothing written (the default) shows one titled by the localized `telar_components.no_results` message. It goes with [`search`](Self::search), and is refused without it.
+    #[props(default)]
+    pub empty: EmptyContent,
     /// Amends the paint of the frame, the select's **principal surface**. See [`telar::SurfaceStyle`] for when a theme token or [`TextInputTokens`](crate::TextInputTokens) is the right instrument instead.
     #[props(some, default)]
     pub style: Option<SurfaceAmendment>,
@@ -119,13 +120,7 @@ let trailing = FieldMember::slot(&props.trailing);
 let loading = props.loading;
 let on_change = props.on_change;
 let style = props.style;
-let search = props.search.then(|| {
-    Searching::new(
-        props.search_placeholder,
-        props.empty_label,
-        strings::SEARCH_LIST,
-    )
-});
+let search = Searching::when(props.search, "select", props.search_placeholder, props.empty)?;
 let value = props.value.unwrap_or_else(|| signal(None).into());
 let note: RwSignal<Option<telar::NodeId>> = signal(None);
 let declared = props.children.declared(Mode::Picking);
