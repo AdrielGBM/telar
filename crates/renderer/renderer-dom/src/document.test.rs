@@ -1976,6 +1976,35 @@ fn a_controlled_box_before_its_control_or_with_an_anchor_is_named_too() {
     );
 }
 
+/// A button that opens a menu names the menu it controls, as the menu button pattern labels its menu by its button.
+#[test]
+fn a_menu_with_no_name_of_its_own_is_called_what_its_menu_button_is() {
+    let frame = describe_frame(
+        &[
+            open(
+                2,
+                Semantics {
+                    controls: Some(ElementId(3)),
+                    has_popup: Some(HasPopup::Menu),
+                    ..Semantics::of(Role::Button)
+                },
+            ),
+            DrawCommand::PopElement,
+            open(3, Semantics::of(Role::Menu)),
+            DrawCommand::PopElement,
+        ],
+        None,
+        &mut Fixed,
+        false,
+    );
+    let roots = roots(&frame);
+    assert_eq!(attribute(roots[0], "id").as_deref(), Some("telar-box-2"));
+    assert_eq!(
+        attribute(roots[1], "aria-labelledby").as_deref(),
+        Some("telar-box-2")
+    );
+}
+
 /// A box that controls one the frame did not draw names nothing, and a cursor it names outside both itself and what it controls points at nothing.
 #[test]
 fn a_control_naming_a_box_the_frame_did_not_draw_names_nothing() {

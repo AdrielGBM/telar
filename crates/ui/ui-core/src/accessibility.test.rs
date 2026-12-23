@@ -641,6 +641,54 @@ fn a_list_with_no_name_of_its_own_is_called_what_the_combobox_controlling_it_is(
     focus::clear();
 }
 
+/// The menu a menu button opens is that button's, as the menu a submenu row opens is that row's: with no name of its own, it is called what the control opening it is, a control that opens no menu naming nothing.
+#[test]
+fn a_menu_with_no_name_of_its_own_is_called_what_the_control_opening_it_is() {
+    reset_layout_runtime();
+    focus::clear();
+    let menu = || {
+        let menu = StyledContainer::new(
+            LayoutStyle::new().width(100.0).height(40.0),
+            |_r| RectStyle::default(),
+            vec![],
+        )
+        .unwrap()
+        .stop(Role::Menu);
+        let id = menu.focus_id().unwrap();
+        (menu, id)
+    };
+    let opener = |controlled: focus::FocusId, popup: Option<focus::HasPopup>| {
+        let button = StyledContainer::new(
+            LayoutStyle::new().flex_row(),
+            |_r| RectStyle::default(),
+            vec![box_item(words("File"))],
+        )
+        .unwrap()
+        .stop(Role::Button)
+        .on_press(|| {})
+        .controls(move || Some(controlled));
+        match popup {
+            Some(popup) => button.has_popup(popup),
+            None => button,
+        }
+    };
+    let (opened, opened_id) = menu();
+    let (beside, beside_id) = menu();
+    let root = Container::new(
+        LayoutStyle::new().flex_column(),
+        vec![
+            box_item(opener(opened_id, Some(focus::HasPopup::Menu))),
+            box_item(opened),
+            box_item(opener(beside_id, None)),
+            box_item(beside),
+        ],
+    )
+    .unwrap();
+    let nodes = snapshot_of(root);
+    assert_eq!(names_of(&nodes, Role::Menu), ["File", ""]);
+    focus::clear();
+}
+
 /// A scroll area places its content in a space of its own and moves it by the scroll offset, so a control inside one is reported where it is drawn: in window space, the same space its label is read in.
 #[test]
 fn a_control_inside_a_scrolled_area_is_named_where_it_is_drawn() {

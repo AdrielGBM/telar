@@ -61,7 +61,7 @@ impl MenuTokens {
     }
 }
 
-/// A menu of rows dropped under the control in its `trigger` slot, any control that joins it ([`TriggerMember`](crate::TriggerMember)): a [`button`](crate::button), a [`tag`](crate::tag) or the rows of a [`list`](crate::list), which a press opens and shuts it with, as Enter and Space do, and the downward arrow on a control that holds focus of its own, landing on the first row. The control draws the mark that says it drops something, unless it is drawn as an icon, and a reader hears it as one that opens a menu.
+/// A menu of rows dropped under the control in its `trigger` slot, any control that joins it ([`TriggerMember`](crate::TriggerMember)): a [`button`](crate::button), a [`tag`](crate::tag) or the rows of a [`list`](crate::list), which a press opens and shuts it with, as Enter and Space do, and the downward arrow on a control that holds focus of its own, landing on the first row. The control draws the mark that says it drops something, unless it is drawn as an icon, and a reader hears it as one that opens a menu, and the menu called what it is.
 ///
 /// Committing a row, with a press, Enter or Space, closes the menu, tells `on_activate` the row's key where it has one, and runs the row's own `on_press`; Escape or a press away closes it too, and the keyboard goes back to the button. Its `control` opens and closes it from elsewhere as well, as a bar of menus moves from one to the next. Unlike `select`, a menu holds no bound selection: its rows are one-shot actions, or toggles that carry their own state. Its rows are declared rather than built: each panel builds its rows as it opens, and only those on screen.
 ///

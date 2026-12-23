@@ -480,9 +480,9 @@ actions a code view with no header sets in its corner are drawn this way.
 
 A list that drops from a control is one of two things, and the catalog says which. A `menu` and a
 `context_menu` open one panel, a `menu` of `menuitem`s: actions, run when chosen, and the list takes the keyboard
-as it opens. A row with a tick is a `menuitemcheckbox`, one of a set of choices (`radio`) a `menuitemradio`, each
+as it opens. A `menu` is called what the control opening it is, its button or a menu bar's item; a `context_menu`, opened by no control, is unnamed. A row with a tick is a `menuitemcheckbox`, one of a set of choices (`radio`) a `menuitemradio`, each
 `checked` while the state it is `selected` by is on. A row for a setting that is on or off is given a `switch` instead of a tick: the same `menuitemcheckbox` with the same state, the switch drawn at its end hidden from readers, and no tick column reserved for the other rows. Committing it leaves the menu open. A `group` with a label is a `group` named by it around its rows, its heading not read a second time. A `submenu` row is a `menuitem` that has a menu and is `expanded` while it shows it, and
-the submenu is a `menu` of its own, named by that row; the deepest panel open holds the keyboard and is the menu's one Tab stop, so Tab never leaves it for a panel the arrows do not walk. The arrow toward where a line reads on (rightward, leftward in a right-to-left surface, whichever side the submenu opened on for room), Enter or Space
+the submenu is a `menu` of its own, called what that row is; the deepest panel open holds the keyboard and is the menu's one Tab stop, so Tab never leaves it for a panel the arrows do not walk. The arrow toward where a line reads on (rightward, leftward in a right-to-left surface, whichever side the submenu opened on for room), Enter or Space
 open a submenu with its cursor on its first row; the arrow back or Escape shut it and hand the keyboard back to
 the panel it opened from; Escape on the first panel closes the menu and gives the keyboard back to what held it
 before, the menu's button or, for a context menu, whatever had it. A context menu asked for from the keyboard —
@@ -519,6 +519,8 @@ focus stays where it is. The row may sit inside the control or inside the list i
 | Terminal | Not in the reading. | The reading says `, focused` on the row rather than on the control (`Large, option, selected, focused`). |
 
 Either names nothing when the box it names is not drawn: a shut select controls no list.
+
+A box with no name of its own is called what the control controlling it is when that control is a `combobox` or opens a menu (`HasPopup::Menu`, below): the list a select opens is the select's choices, the menu a menu button or a submenu row opens is that control's. It is `aria-labelledby` naming the control in a document, and the control's name on the desktop and in the terminal's reading.
 
 A control that opens a list also says which kind, so a reader names it before it is pressed: from Rust
 `StyledContainer::has_popup(HasPopup::Menu)` on a menu button or a submenu row, `HasPopup::ListBox` on a

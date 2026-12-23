@@ -598,9 +598,9 @@ fn an_open_menu_takes_the_keyboard_into_its_list() {
     );
 }
 
-/// A submenu is named by the row that opens it, and while it shows it holds the menu's keyboard and is its one Tab stop, so Tab keeps the keyboard where the arrows walk.
+/// A menu is called what the button opening it is and a submenu what its row is, and while a submenu shows it holds the menu's keyboard and is its one Tab stop, so Tab keeps the keyboard where the arrows walk.
 #[test]
-fn a_submenu_is_named_by_its_row_and_is_the_menu_s_one_stop_while_it_shows() {
+fn a_menu_is_named_by_its_button_a_submenu_by_its_row_the_deepest_the_one_stop() {
     use telar::focus::Role;
 
     crate::test_support::fresh_layout_runtime();
@@ -643,7 +643,7 @@ fn a_submenu_is_named_by_its_row_and_is_the_menu_s_one_stop_while_it_shows() {
     settle(&tree);
     assert_eq!(
         held(&tree),
-        Some((Role::Menu, String::new(), "Export as".to_string()))
+        Some((Role::Menu, "File".to_string(), "Export as".to_string()))
     );
     route(&mut tree, &named(NamedKey::ArrowRight));
     settle(&tree);
@@ -662,7 +662,7 @@ fn a_submenu_is_named_by_its_row_and_is_the_menu_s_one_stop_while_it_shows() {
     settle(&tree);
     assert_eq!(
         held(&tree),
-        Some((Role::Menu, String::new(), "Export as".to_string())),
+        Some((Role::Menu, "File".to_string(), "Export as".to_string())),
         "with the submenu shut, the menu is the stop again"
     );
 }
@@ -863,6 +863,21 @@ fn context_menu_opened_from_the_key() -> (ComponentList, telar::focus::FocusId) 
         "opened from the keyboard"
     );
     (tree, holder)
+}
+
+/// A context menu is opened by no control, so a reader hears it unnamed rather than called what its target is.
+#[test]
+fn a_context_menu_is_not_named_by_its_target() {
+    let (tree, _) = context_menu_opened_from_the_key();
+    let nodes = telar::inspect::snapshot(&tree.commands());
+    let held = nodes
+        .iter()
+        .find(|node| node.focused)
+        .expect("the menu holds the keyboard");
+    assert_eq!(
+        (&held.role, held.name.as_str()),
+        (&telar::focus::Role::Menu, "")
+    );
 }
 
 /// A row picked with the pointer from a menu the keyboard opened gives the keyboard back as the press left it: the press is the last word on focus, though the menu's layer took it, so no ring.

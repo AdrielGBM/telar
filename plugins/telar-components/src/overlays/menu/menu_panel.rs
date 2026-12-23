@@ -285,7 +285,6 @@ pub(crate) fn panel<K: RowKey>(spec: Spec<K>, config: Rc<Config>) -> Result<Buil
                 keyboard: popup::Keyboard::Held {
                     pointed: menu.pointed(&root),
                     keys: menu.keys(),
-                    name: None,
                     stop: menu.deepest_open(0),
                 },
                 search,
@@ -890,9 +889,11 @@ impl<K: RowKey> Menu<K> {
         let built = match branch {
             true => {
                 let (menu, id) = (self.clone(), id.clone());
+                let (submenus, row, level) = (self.clone(), id.clone(), panel.level);
                 built
                     .expanded(move || menu.state.open_path().contains(&id))
                     .has_popup(HasPopup::Menu)
+                    .controls(move || submenus.submenu_list(level, &row))
             }
             false => built,
         };
@@ -1053,16 +1054,13 @@ impl<K: RowKey> Menu<K> {
         level: usize,
         branch: RowId<K>,
     ) -> Result<Box<dyn LayoutItem>, LayoutError> {
-        let (size, name) = untrack(|| {
+        let size = untrack(|| {
             self.state
                 .entries()
                 .iter()
                 .find(|row| row.id == branch)
                 .and_then(|row| row.item())
-                .map_or_else(
-                    || (ControlSize::default(), Reactive::Const(String::new())),
-                    |item| (item.size, item.label),
-                )
+                .map_or_else(ControlSize::default, |item| item.size)
         });
         let parent = self
             .panels
@@ -1115,7 +1113,6 @@ impl<K: RowKey> Menu<K> {
                     keyboard: popup::Keyboard::Held {
                         pointed: self.pointed(&panel),
                         keys: self.keys(),
-                        name: Some(name.clone()),
                         stop: self.deepest_open(level),
                     },
                     search: None,
@@ -1140,6 +1137,16 @@ impl<K: RowKey> Menu<K> {
         let panels = self.panels.borrow();
         let host = panels.get(level + 1)?.host.borrow();
         host.as_ref().map(|host| host.panel)
+    }
+
+    /// The list of the submenu the branch `branch` of the panel at `level` has open, read reactively: what the branch controls, and so what names it; `None` while it opens none.
+    fn submenu_list(&self, level: usize, branch: &RowId<K>) -> Option<FocusId> {
+        if self.state.open_path().get(level) != Some(branch) {
+            return None;
+        }
+        // A submenu holds no search field, so what holds its keyboard is its list.
+        self.keyboards
+            .with(|keyboards| keyboards.get(level + 1).copied())
     }
 
     /// Whether the panel at `level` is the deepest open, read reactively: the one the keys move the cursor in, and so the menu's one Tab stop.

@@ -149,9 +149,15 @@ fn the_arrows_pass_over_a_disabled_menu() {
     press(&mut tree, NamedKey::ArrowRight);
     press(&mut tree, NamedKey::ArrowDown);
     assert!(open[0].get());
+    assert_eq!(
+        focused(&tree),
+        Some((Role::Menu, "File".to_string())),
+        "a bar's menu is called what its item is"
+    );
     press(&mut tree, NamedKey::ArrowRight);
     assert!(!open[0].get() && !open[1].get(), "Edit is passed over");
     assert!(open[2].get(), "View opens in File's place");
+    assert_eq!(focused(&tree), Some((Role::Menu, "View".to_string())));
 }
 
 /// A menu of the bar opened from outside, through its `control`, shuts the one showing: one shows at a time however each was opened.

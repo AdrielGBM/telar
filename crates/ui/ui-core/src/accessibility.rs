@@ -415,7 +415,7 @@ pub fn surface_tree(commands: &[DrawCommand]) -> SurfaceTree {
 fn name_what_is_controlled(found: &mut [Found]) {
     let namers: Vec<(AccessId, String)> = found
         .iter()
-        .filter(|f| f.node.role.names_what_it_controls() && !f.node.name.is_empty())
+        .filter(|f| f.node.role.names_what_it_controls(f.node.has_popup) && !f.node.name.is_empty())
         .filter_map(|f| Some((f.node.controls?, f.node.name.clone())))
         .collect();
     for f in found.iter_mut().filter(|f| f.node.name.is_empty()) {

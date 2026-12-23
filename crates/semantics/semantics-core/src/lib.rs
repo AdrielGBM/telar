@@ -292,9 +292,9 @@ impl Role {
         )
     }
 
-    /// Whether a control of this role names the box it [controls](Semantics::controls) when that box has no name of its own: the list a select opens is that select's choices, and a reader entering it hears whose. Every target applies this one rule, so the list is called the same wherever it is read.
-    pub fn names_what_it_controls(&self) -> bool {
-        matches!(self, Self::ComboBox | Self::EditableComboBox)
+    /// Whether a control of this role, opening `popup`, names the box it [controls](Semantics::controls) when that box has no name of its own: the list a select opens is that select's choices and the menu a menu button or a submenu row opens is that control's, so a reader entering either hears whose. Every target applies this one rule, so the box is called the same wherever it is read.
+    pub fn names_what_it_controls(&self, popup: Option<HasPopup>) -> bool {
+        matches!(self, Self::ComboBox | Self::EditableComboBox) || popup == Some(HasPopup::Menu)
     }
 
     /// Whether what a control of this role draws is the text typed into it, which is its value and never its name: a field nobody named stays unnamed on every target, as a document leaves an `<input>` with no label unnamed.

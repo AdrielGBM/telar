@@ -7,7 +7,7 @@ use telar::{Axis, ControlSize, Key, NamedKey, NodeId};
 ///
 /// The bar is one stop in the tab order, and the cursor walks its items as a [`toolbar`](crate::toolbar)'s: the arrows along the bar, following the way it reads, Home and End to the first and the last, past a disabled one. Down, Enter or Space open the menu under the cursor, Down with the cursor on its first row, and Escape shuts it, the keyboard going back to its item. With a menu open, Left and Right move to the menu beside it, wrapping at either end, except on a row that opens a submenu, which they open and shut as in a lone menu; and the pointer reaching another item opens that one's menu at once, unless it is on its way into the menu open. One menu shows at a time. F10 brings the keyboard to the bar's first item from anywhere on the surface, shutting the menu open.
 ///
-/// A reader hears a menu bar called by its `label`, its items as menu items that open a menu, each expanded while its menu shows; the item whose menu shows is drawn held, as a ghost toggle that is on.
+/// A reader hears a menu bar called by its `label`, its items as menu items that open a menu, each expanded while its menu shows and that menu called what it is; the item whose menu shows is drawn held, as a ghost toggle that is on.
 pub struct Props {
     /// What the bar is for, the name a reader hears it by: "Editor", "Main".
     #[props(into)]
