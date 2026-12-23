@@ -33,7 +33,7 @@ pub struct Props {
     /// How many more there are than the group shows, drawn at its end as "+3" and heard as "3 more". `0` (the default) draws nothing there.
     #[props(into, default)]
     pub more: Reactive<usize>,
-    /// Drawn in place of the count, which a reader still hears: an icon, `set:name` (`more_icon:"lucide:plus"`), or one of the catalog's marks.
+    /// Drawn in place of the count, which a reader still hears: an icon, `set:name` (`more_icon:"lucide:ellipsis"`), or one of the catalog's marks.
     #[props(some, into, default)]
     pub more_icon: Option<Picture>,
     /// The avatars, in the order they are read.

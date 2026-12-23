@@ -37,7 +37,7 @@ row gap:(metrics::gap_md(ControlSize::Regular))
     avatar label:"Tomás Rivera" src:(ImageSource::Failed)
     avatar label:"Leila Haddad"
     avatar label:"Dr. Ada Lovelace" initials:"AL"
-    avatar label:"Brand assets" icon:"lucide:folder"
+    avatar label:"Design team" icon:"lucide:users"
 
 [play]
 canvas.expect(by_role(Role::Drawing).named("Tomás Rivera"))?;
@@ -45,8 +45,8 @@ canvas.expect_text("TR")?;
 canvas.expect_text("LH")?;
 canvas.expect(by_role(Role::Drawing).named("Dr. Ada Lovelace"))?;
 canvas.expect_text("AL")?;
-canvas.expect(by_role(Role::Drawing).named("Brand assets"))?;
-canvas.expect_no_text("BA")?;
+canvas.expect(by_role(Role::Drawing).named("Design team"))?;
+canvas.expect_no_text("DT")?;
 canvas.expect_absent(by_text("TR"))?;
 
 [preview "Still loading" matrix:themes]

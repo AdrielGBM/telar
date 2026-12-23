@@ -31,7 +31,7 @@ canvas.expect(by_role(Role::Label).named("3 more"))?;
 canvas.expect_absent(by_text("+3"))?;
 
 [preview "An icon for the count" matrix:themes]
-avatar_group label:"Authors of this version" more:12 more_icon:"lucide:plus"
+avatar_group label:"Authors of this version" more:12 more_icon:"lucide:ellipsis"
     avatar label:"Mira Okafor" src:(portrait(0))
     avatar label:"Jun Park"
 

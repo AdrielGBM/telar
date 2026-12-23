@@ -44,11 +44,12 @@ element group
           element drawing
             element group
               clip 444,284 32x32 radius=16
-                rect 444,284 32x32 fill=#866300ff radius=16
+                rect 444,284 32x32 fill=#a24466ff radius=16
                 element group
                   element drawing
                     matrix 1,0,0,1,452,292
-                      path M13.33,13.33 C14.07,13.33 14.67,12.74 14.67,12 L14.67,5.33 C14.67,4.6 14.07,4 13.33,4 L8.07,4 C7.61,4 7.19,3.78 6.94,3.4 L6.4,2.6 C6.15,2.23 5.74,2 5.29,2 L2.67,2 C1.93,2 1.33,2.6 1.33,3.33 L1.33,12 C1.33,12.74 1.93,13.33 2.67,13.33 Z stroke=1.33 stroke-color=#ffffffff cap=round join=round
+                      path M10.67,14 L10.67,12.67 C10.67,11.19 9.47,10 8,10 L4,10 C2.53,10 1.33,11.19 1.33,12.67 L1.33,14 M10.67,2.09 C11.84,2.39 12.66,3.45 12.66,4.67 C12.66,5.88 11.84,6.94 10.67,7.25 M14.67,14 L14.67,12.67 C14.67,11.45 13.84,10.39 12.67,10.09 stroke=1.33 stroke-color=#ffffffff cap=round join=round
+                      path M8.67,4.67 C8.67,6.14 7.47,7.33 6,7.33 C4.53,7.33 3.33,6.14 3.33,4.67 C3.33,3.19 4.53,2 6,2 C7.47,2 8.67,3.19 8.67,4.67 Z stroke=1.33 stroke-color=#ffffffff cap=round join=round
                     end
                   end
                 end

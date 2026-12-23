@@ -56,7 +56,7 @@ pub struct Props {
     /// The letters drawn where there is no picture, in place of the ones worked out from the label: "AL" for "Dr. Ada Lovelace", whose first word is a title. Drawn as given and, like the worked-out ones, heard by no reader, who hears the label. `None` (the default) works them out.
     #[props(some, into, default)]
     pub initials: Option<Reactive<String>>,
-    /// Drawn in place of the initials where there is no picture: an icon, `set:name` (`icon:"lucide:folder"`), or one of the catalog's marks, as a [`button`](crate::button)'s icon is.
+    /// Drawn in place of the initials where there is no picture: an icon, `set:name` (`icon:"lucide:users"`), or one of the catalog's marks, as a [`button`](crate::button)'s icon is.
     #[props(some, into, default)]
     pub icon: Option<Picture>,
     /// How large the avatar is drawn, a control's height square, and its initials, icon and indicator with it, as [`ControlSize`] works them out. `None` (the default) is the regular size, or in an [`avatar_group`](crate::avatar_group) the group's, which an avatar there takes alone: one given a size of its own in a group is refused.
