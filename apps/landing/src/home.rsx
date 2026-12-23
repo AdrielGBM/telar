@@ -54,7 +54,7 @@ const PRIMARY: Color = Color::rgba(0.263, 0.380, 0.933, 1.0);
     gap: 32
 
 [view]
-col @page
+col @page selectable
     box @navband fill:$theme.surface
         row @navwrap wrap gap:12
             row gap:8 align:center

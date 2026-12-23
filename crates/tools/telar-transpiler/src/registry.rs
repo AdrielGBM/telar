@@ -161,6 +161,13 @@ const DIR: AttrSpec = AttrSpec::keywords_or_expression("dir", DIR_VALUES).doc(
     "The direction the box and everything under it is laid out and read in, in place of the surface's: `ltr` or `rtl`, or an expression yielding a `Direction`, read once as the box is built, as a date laid out the way its locale writes one in numbers is. Code, a number or a phone field keeps `dir:ltr` inside a right-to-left page: its rows run left to right, `start` and `end` name its left and right, the arrow keys walk it that way and a reader is told it reads left to right, while everything around it keeps the surface's direction. The nearest one wins.",
 );
 
+/// The flag that makes the text of a `text`, `box`, `row`, `col`, `grid` or `scroll` and of everything inside it one block a person selects and copies.
+pub const SELECTABLE_ATTR: &str = "selectable";
+
+const SELECTABLE: AttrSpec = AttrSpec::flag(SELECTABLE_ATTR).doc(
+    "Makes the text of the box and of everything inside it one block a person selects and copies: dragged across with the mouse from one paragraph to the next, a word taken by a double-click and a paragraph by a triple-click, a word by a finger held on it, stretched with Shift and the caret keys once something is selected, all of the block taken with the primary modifier and A and copied with the primary modifier and C, drawn behind in the theme's `selection`. A document uses its own selection there. Text outside every block is not selected, a block inside another is part of it, and the text of a control inside one stays the control's.",
+);
+
 /// `presence:` on a `box`, `row`, `col` or `grid`.
 const PRESENCE: AttrSpec = AttrSpec::keywords_or_expression("presence", PRESENCE_VALUES).doc(
     "How the box arrives and leaves as the `if`, `match` or `for` branch it is built in is shown and taken out, and as a `shown:` on the same box shows and hides it: `fade`, or an expression yielding a `Transition`, `presence:(Transition::slide(Edge::Bottom, 8.0, tween(Duration::from_millis(150), Easing::EaseOut)))`. Taken out or hidden, the box stays drawn, and in flow, until it has played its exit, taking no pointer, passed by Tab and told to no reader, and an `overlay` in it gives the keyboard back and lets go of the page at once; shown again before that, it turns back. A box drawn with the view itself starts settled, and reduced motion plays both halves at once.",
@@ -1040,17 +1047,20 @@ const INHERITABLE_TEXT_ATTRS: &[AttrSpec] = &[
     AttrSpec::boolean("underline").doc(
         "Draws a line under the glyphs: bare, `true`/`false`, or a `$`-reading expression, so `underline:$hovered` follows the pointer. Its offset, thickness and color are the font's own and the text's unless `underline_offset`, `underline_thickness` and `underline_color` say otherwise.",
     ),
+    AttrSpec::boolean("strikethrough").doc(
+        "Draws a line through the glyphs, where the face says a strike-through lies: bare, `true`/`false`, or a `$`-reading expression, so `strikethrough:$done` follows state. It takes the underline's style, thickness and color, as a document draws both lines alike, and may be drawn with an underline.",
+    ),
     AttrSpec::keywords("underline_style", UNDERLINE_STYLE_VALUES).doc(
-        "How the underline is drawn: `solid`, the default, or `wavy`, the mark a checker leaves under what it says is wrong. A terminal draws its one underline for either.",
+        "How the underline and the strike-through are drawn: `solid`, the default, or `wavy`, the mark a checker leaves under what it says is wrong. A terminal draws its one underline for either.",
     ),
     AttrSpec::num("underline_offset").doc(
         "How far below the baseline the underline's top edge sits, as CSS `text-underline-offset`: pixels, `em` of the text's size (`0.18em`) or a fraction of the surface.",
     ),
     AttrSpec::num("underline_thickness").doc(
-        "How thick the underline is: pixels, `em` of the text's size or a fraction of the surface; never thinner than a device pixel.",
+        "How thick the underline and the strike-through are: pixels, `em` of the text's size or a fraction of the surface; never thinner than a device pixel.",
     ),
     AttrSpec::color("underline_color")
-        .doc("The underline's color; the text's own when it names none."),
+        .doc("The color of the underline and the strike-through; the text's own when it names none."),
 ];
 
 /// The transform attributes, appended to every container's key set. See [`is_transform_attr`].
@@ -1109,6 +1119,7 @@ pub fn tag_attr_specs(tag: &str) -> Vec<AttrSpec> {
         "text" => {
             let mut specs = with(INHERITABLE_TEXT_ATTRS);
             specs.extend_from_slice(TEXT_ONLY_ATTRS);
+            specs.push(SELECTABLE);
             specs
         }
         // A run of a paragraph: the text properties it restyles itself with, where it links and the reading set above it. It is laid out as part of its `text`, so it takes no layout keys.
@@ -1145,6 +1156,7 @@ pub fn tag_attr_specs(tag: &str) -> Vec<AttrSpec> {
             ));
             specs.extend_from_slice(GRID_ITEM_ATTRS);
             specs.push(PRESENCE);
+            specs.push(SELECTABLE);
             specs
         }
         "col" | "row" | "box" => {
@@ -1161,6 +1173,7 @@ pub fn tag_attr_specs(tag: &str) -> Vec<AttrSpec> {
                 "Sets the box beside a target inside an `overlay`, re-read as the box is laid out and drawn: an expression yielding an `Anchored`, `anchored:(Anchored::below(anchor).gap(4))` under the box whose `node_id:` writes `anchor`, `Anchored::at(point)` under a point. The box is laid out at the overlay's top-left, as large as what it holds up to the room it has beside its target, and drawn beside it, on the other side where the asked-for one is too small. A stroke that starts on it is its own. Takes no `rotate`, `scale` or `translate`.",
             ));
             specs.push(PRESENCE);
+            specs.push(SELECTABLE);
             specs
         }
         // `radius` rounds the picture itself; a leaf takes no other paint key. Its `alt` names it, in place of `a11y_label`.
@@ -1237,6 +1250,7 @@ pub fn tag_attr_specs(tag: &str) -> Vec<AttrSpec> {
                     "The name a reader hears for the scroll while it is a Tab stop of its own: while its content overflows and nothing inside it is a stop. A scroll that fits, or is scrolled by moving through the controls in it, stays nameless, so the box around it is not announced twice. A quoted string, `t!(…)`, or an expression reading `$state`.",
                 );
             }
+            specs.push(SELECTABLE);
             specs
         }
         "canvas" => with(&[AttrSpec::free("paint")]),

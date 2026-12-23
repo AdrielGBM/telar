@@ -109,6 +109,7 @@ mod text_fit;
 mod text_input;
 mod text_metrics;
 mod text_place;
+mod text_selection;
 mod theme_provider;
 mod transform_origin;
 pub use text_metrics::{
@@ -257,6 +258,7 @@ pub use svg::Svg;
 pub use text::{IntoRubyReading, Text, TextRun};
 pub use text_editor::{Caret, Lines, PasteAnswer, PasteRequest, Scrub, TabKey, Underline};
 pub use text_input::text_input;
+pub use text_selection::Selectable;
 pub use theme_core::follow_theme;
 pub use theme_provider::{ScopeProvider, provide_theme};
 pub use transform_origin::{TransformOrigin, box_transform_about};

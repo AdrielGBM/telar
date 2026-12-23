@@ -67,7 +67,7 @@ pub fn hash_text_style(s: &TextStyle) -> u64 {
 }
 
 fn hash_decoration(d: &TextDecoration, h: &mut FxHasher) {
-    h.write_u8(d.line as u8);
+    h.write_u8(u8::from(d.underline) | u8::from(d.strikethrough) << 1 | (d.style as u8) << 2);
     hash_metric(d.offset, h);
     hash_metric(d.thickness, h);
     hash_opt_paint(d.color.as_ref(), h);
@@ -186,7 +186,8 @@ pub fn hash_declared(d: &Declared) -> u64 {
     h.write_u64(d.font_variations.as_ref().map_or(0, |v| v.key() ^ 1));
     h.write_u64(d.font_features.as_ref().map_or(0, |f| f.key() ^ 1));
     h.write_u8(d.text_case.map_or(0, |case| 1 + case as u8));
-    h.write_u8(d.decoration_line.map_or(0, |line| 1 + line as u8));
+    h.write_u8(d.underline.map_or(0, |drawn| 1 + u8::from(drawn)));
+    h.write_u8(d.strikethrough.map_or(0, |drawn| 1 + u8::from(drawn)));
     h.write_u8(d.decoration_style.map_or(0, |style| 1 + style as u8));
     hash_opt_decoration_length(d.decoration_offset, &mut h);
     hash_opt_decoration_length(d.decoration_thickness, &mut h);

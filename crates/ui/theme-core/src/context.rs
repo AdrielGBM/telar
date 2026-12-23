@@ -317,6 +317,12 @@ pub trait ThemeTokens: 'static {
         Color::rgba(0.5, 0.5, 0.55, 0.20)
     }
 
+    /// The band drawn behind text a person selected to copy: [`ink`](Self::ink) at a quarter of its strength, the band a field draws behind what is selected in it when nothing tones it.
+    fn selection(&self) -> Color {
+        let ink = self.ink();
+        ink.with_alpha(ink.a * 0.25)
+    }
+
     /// The color a placeholder standing where content is still coming is filled with, and where its motion rests: [`surface_alt`](Self::surface_alt) by default.
     fn loading_fill(&self) -> Color {
         self.surface_alt()

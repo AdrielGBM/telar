@@ -519,6 +519,7 @@ pub fn home(props: HomeProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
         };
         Container::new(LayoutStyle::new().flex_column().flex_column(), children![__sbox_0, __sbox_1, __sbox_2, __sbox_7, __sbox_8, __sbox_9, __sbox_10, __sbox_11])?
     };
+    let __col_0 = __col_0.selectable();
     Ok(Box::new(__col_0))
 }
 

@@ -24,8 +24,7 @@ pub use css_string::css_string;
 pub use dash::Dash;
 pub use declared::{Declared, Span, link_at};
 pub use decoration::{
-    DecorationLength, DecorationLine, DecorationMetric, DecorationStyle, TextDecoration,
-    WAVY_UNDERLINE_DEPTH,
+    DecorationLength, DecorationMetric, DecorationStyle, TextDecoration, WAVY_UNDERLINE_DEPTH,
 };
 pub use font_fit::{FitWidth, FontFit};
 pub use font_settings::{FontFeatures, FontTag, FontVariations};
@@ -370,7 +369,7 @@ impl TextStyle {
         self
     }
 
-    /// Sets the whole line drawn along the glyphs. See [`TextDecoration`].
+    /// Sets the whole decoration drawn along the glyphs. See [`TextDecoration`].
     pub fn with_decoration(mut self, decoration: TextDecoration) -> Self {
         self.decoration = decoration;
         self
@@ -378,15 +377,17 @@ impl TextStyle {
 
     /// Draws a line under the glyphs, or takes it away. See [`TextDecoration`].
     pub fn with_underline(mut self, underline: bool) -> Self {
-        self.decoration.line = if underline {
-            DecorationLine::Underline
-        } else {
-            DecorationLine::None
-        };
+        self.decoration.underline = underline;
         self
     }
 
-    /// Draws the underline straight or as a wave. See [`DecorationStyle`].
+    /// Draws a line through the glyphs, or takes it away. See [`TextDecoration`].
+    pub fn with_strikethrough(mut self, strikethrough: bool) -> Self {
+        self.decoration.strikethrough = strikethrough;
+        self
+    }
+
+    /// Draws the underline and the strike-through straight or as a wave. See [`DecorationStyle`].
     pub fn with_underline_style(mut self, style: DecorationStyle) -> Self {
         self.decoration.style = style;
         self
@@ -408,7 +409,7 @@ impl TextStyle {
         self
     }
 
-    /// Sets the underline's thickness in logical pixels.
+    /// Sets the thickness of the underline and the strike-through in logical pixels.
     pub fn with_underline_thickness(mut self, px: f32) -> Self {
         self.decoration.thickness = DecorationMetric::Px(px);
         self
@@ -425,7 +426,7 @@ impl TextStyle {
         self
     }
 
-    /// Paints the underline in `color` instead of the text's own.
+    /// Paints the underline and the strike-through in `color` instead of the text's own.
     pub fn with_underline_color(mut self, color: impl Into<Paint>) -> Self {
         self.decoration.color = Some(color.into());
         self

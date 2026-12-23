@@ -512,7 +512,10 @@ impl ViewGen<'_> {
         {
             modifiers.push_str(&format!(".with_text_case({variant})"));
         }
-        if let Some(attr) = attrs.iter().find(|a| a.key == "underline") {
+        for line in ["underline", "strikethrough"] {
+            let Some(attr) = attrs.iter().find(|a| a.key == line) else {
+                continue;
+            };
             let value = attr.value.text().trim();
             let drawn = if value.is_empty() {
                 "true".to_string()
@@ -520,7 +523,7 @@ impl ViewGen<'_> {
                 super::signals::substitute_reads(value, self.theme_access)
             };
             modifiers.push_str(&crate::style::declared_when_handed(format!(
-                ".with_underline({drawn})"
+                ".with_{line}({drawn})"
             )));
         }
         if let Some(style) = attrs
@@ -595,6 +598,7 @@ pub(super) fn raw_reactive_values(attrs: &[Attr]) -> Vec<&str> {
         "font_variation",
         "font_features",
         "underline",
+        "strikethrough",
         "underline_offset",
         "underline_thickness",
         "underline_color",

@@ -114,8 +114,11 @@ fn attrs_of(style: &TextStyle) -> Attrs {
     if style.font_weight <= 300 {
         attrs = attrs.with(Attrs::DIM);
     }
-    if style.decoration.is_drawn() {
+    if style.decoration.underline {
         attrs = attrs.with(Attrs::UNDERLINE);
+    }
+    if style.decoration.strikethrough {
+        attrs = attrs.with(Attrs::STRIKETHROUGH);
     }
     attrs
 }

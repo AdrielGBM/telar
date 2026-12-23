@@ -1,22 +1,24 @@
 //! [`Text`]: the measured text leaf, optically centered in the box its parent gave it.
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use std::sync::Arc;
 
 use geometry_core::Rect;
 use layout_core::{LayoutError, LayoutStyle};
-use platform_core::{Delivery, Event};
-use reactive_core::effect;
-use renderer_core::{Gradient, Paint, Span, TextStyle};
+use platform_core::{Delivery, Event, PointerButton, PointerSource};
+use reactive_core::{Timer, effect, run_after};
+use renderer_core::{Gradient, Paint, RectStyle, ShapeStyle, Span, TextStyle};
 use ui_tree::{Component, EventResult, RenderNode};
 
-use crate::cap_band::CapBandCache;
 use crate::context::mark_dirty;
 use crate::impl_leaf_widget;
 use crate::layout_leaf::LayoutLeaf;
+use crate::press_count::PressRun;
 use crate::surface_context::HomeSurface;
+use crate::text_edit::Granularity;
 use crate::text_fit::Fitting;
+use crate::text_selection::Paragraph;
 
 /// What a text was last measured from: its string, its declared style, what of its spans changes its extent, and the fit it asked for with the surface that fit read.
 type Measured = (
@@ -41,17 +43,14 @@ fn extent_of(span: Span) -> Span {
 
 /// The measured text leaf, optically centered in the box its parent gave it.
 pub struct Text {
-    content: Rc<dyn Fn() -> String>,
+    paragraph: Rc<Paragraph>,
     home: HomeSurface,
-    // The byte ranges that restyle themselves, or `None` for a paragraph without any.
-    spans: Option<Rc<dyn Fn() -> Vec<Span>>>,
     runs_token: Option<u64>,
     cached_content: RefCell<(String, Arc<str>)>,
-    cap_band: CapBandCache,
-    style: Rc<dyn Fn() -> TextStyle>,
     leaf: LayoutLeaf,
     pressed_run: Option<(usize, platform_core::PointerButton, (f32, f32))>,
     link_cursor: Option<crate::cursor::CursorClaim>,
+    selecting: Selecting,
     gradient: Option<Rc<dyn Fn(Rect) -> Gradient>>,
     shimmer: Option<crate::loading::Loading>,
 }
@@ -413,17 +412,17 @@ impl Text {
                 Rc::new(move |run| spans().get(run).and_then(|span| span.link.clone())),
             )
         });
+        let paragraph = Paragraph::new(node, rect, content_fn, spans_fn, style);
+        crate::text_selection::register(&paragraph);
         Ok(Self {
-            content: content_fn,
+            paragraph,
             home: HomeSurface::here(),
-            spans: spans_fn,
             runs_token,
             cached_content: RefCell::new((String::new(), Arc::from(""))),
-            cap_band: CapBandCache::default(),
-            style,
             leaf: LayoutLeaf { node, rect },
             pressed_run: None,
             link_cursor: None,
+            selecting: Selecting::default(),
             gradient: None,
             shimmer: None,
         })
@@ -463,42 +462,37 @@ fn leaf_layout(style: LayoutStyle) -> LayoutStyle {
     style.align_self_stretch_unless_set()
 }
 
+/// What a text does toward the selection of the block it is in: the run of presses on it, the drag a press started, the finger held on it, and the text cursor the mouse shows over it.
+#[derive(Default)]
+struct Selecting {
+    presses: PressRun,
+    drag: Option<crate::text_selection::Drag>,
+    held: Option<Held>,
+    cursor: Option<crate::cursor::CursorClaim>,
+}
+
+/// A finger held on the text, from its press until it lifts: waiting on the clock, then fired.
+struct Held {
+    origin: (f32, f32),
+    fired: Rc<Cell<bool>>,
+    // Dropping it is what cancels a hold still waiting.
+    _timer: Timer,
+}
+
 impl Text {
-    /// The leaf's box, as wide as layout made it before rounding its edges to whole pixels wherever that took some off: a line measured to fit is drawn unbroken, overhanging the rounded box by less than a pixel.
-    fn set_in(&self) -> Rect {
-        let r = self.leaf.rect.get();
-        if r.width <= 0.0 {
-            return r;
-        }
-        let unrounded = layout_reactive::unrounded_width(self.leaf.node).unwrap_or(r.width);
-        Rect {
-            width: r.width.max(unrounded),
-            ..r
-        }
-    }
-
-    /// Where the text sits inside a box `r`, as `(top, height)`: its whole line box drawn, its spans and the room their readings take included, with the cap band of its style centered in the box (see [`CapBandCache::top_in`]).
-    fn placed(&self, r: Rect, text: &str, spans: Option<&[Span]>, style: &TextStyle) -> (f32, f32) {
-        let (_, text_height) = crate::text_metrics::measure_text(text, spans, r.width, style);
-        (
-            self.cap_band.top_in(r.height, text_height, style),
-            text_height,
-        )
-    }
-
     /// The link span under `(x, y)`, with its position among the spans, found where the text is drawn.
     fn link_under(&self, x: f32, y: f32) -> Option<(usize, platform_core::Destination)> {
-        let spans = (self.spans.as_ref()?)();
+        let spans = self.paragraph.spans()?;
         if spans.iter().all(|span| span.link.is_none()) {
             return None;
         }
-        let r = self.set_in();
+        let r = self.paragraph.set_in();
         if !r.contains(x, y) {
             return None;
         }
-        let text = (self.content)();
-        let style = (self.style)();
-        let (top, _) = self.placed(r, &text, Some(&spans), &style);
+        let text = self.paragraph.text();
+        let style = self.paragraph.style();
+        let (top, _) = self.paragraph.placed(r, &text, Some(&spans), &style);
         let index = crate::text_metrics::text_index_at(
             &text,
             Some(&spans),
@@ -511,7 +505,7 @@ impl Text {
 
     /// A press, a drag and a release over the link spans: a tap on one follows it, and the pointer takes the link shape over one. Over a span something else is drawn in front of — a sibling on top, or a part a viewport has scrolled out of view — neither happens ([`crate::pointer::pointer_occluded`]). A tap a document delivered ([`Delivery::Document`]) is the run's `<a>`'s, which the document reports back (see [`Event::RunActivated`]), so it is taken here and not followed a second time.
     fn follow_runs(&mut self, event: &Event) -> EventResult {
-        if self.spans.is_none() {
+        if !self.paragraph.has_spans() {
             return EventResult::Ignored;
         }
         match event {
@@ -522,7 +516,7 @@ impl Text {
                 {
                     self.pressed_run = None;
                 }
-                if matches!(source, platform_core::PointerSource::Mouse) {
+                if matches!(source, PointerSource::Mouse) {
                     let over =
                         !crate::pointer::pointer_occluded() && self.link_under(x, y).is_some();
                     if over || self.link_cursor.is_some() {
@@ -570,14 +564,135 @@ impl Text {
             _ => EventResult::Ignored,
         }
     }
+
+    /// The pointer and a finger selecting the text of the block it is in (see [`crate::text_selection`]): a mouse press selects from where it lands, a run of them a word or the paragraph, Shift stretches what is selected, and dragging stretches it on, into the paragraphs around; a finger held still selects the word under it. A press is left to the boxes around, so a tap on a card of selectable text is still the card's, but the lift of a finger whose hold selected taps nothing. Nothing of this runs on a link's press, which follows it.
+    fn select(&mut self, event: &Event) -> EventResult {
+        match event {
+            Event::PointerPressed {
+                x,
+                y,
+                button: PointerButton::Primary,
+                source,
+                count,
+            } => {
+                let (x, y) = (*x as f32, *y as f32);
+                self.selecting.drag = None;
+                self.selecting.held = None;
+                if !self.paragraph.set_in().contains(x, y) {
+                    return EventResult::Ignored;
+                }
+                let presses = self.selecting.presses.take(*count);
+                match source {
+                    PointerSource::Mouse => {
+                        let granularity = Granularity::of_presses(presses);
+                        let extending = crate::keyboard::modifiers().is_shift;
+                        self.selecting.drag = crate::text_selection::press(
+                            &self.paragraph,
+                            x,
+                            y,
+                            granularity,
+                            extending,
+                        );
+                    }
+                    PointerSource::Touch { .. } => self.hold(x, y),
+                }
+                EventResult::Ignored
+            }
+            Event::PointerMoved { x, y, source } => {
+                let (x, y) = (*x as f32, *y as f32);
+                if let Some(drag) = self.selecting.drag {
+                    crate::text_selection::drag_to(drag);
+                }
+                if let Some(held) = &self.selecting.held
+                    && !held.fired.get()
+                    && (x - held.origin.0).hypot(y - held.origin.1) > platform_core::TAP_SLOP
+                {
+                    self.selecting.held = None;
+                }
+                if matches!(source, PointerSource::Mouse) {
+                    self.show_text_cursor(x, y);
+                }
+                EventResult::Ignored
+            }
+            Event::PointerReleased {
+                button: PointerButton::Primary,
+                ..
+            } => {
+                self.selecting.drag = None;
+                match self.selecting.held.take() {
+                    Some(held) if held.fired.get() => EventResult::Handled,
+                    _ => EventResult::Ignored,
+                }
+            }
+            _ => EventResult::Ignored,
+        }
+    }
+
+    /// Times a finger held at `(x, y)` on text a block selects: still there after the theme's [`motion_long_press`](theme_core::ThemeTokens::motion_long_press), it selects the word under it. Claims the press for that, so no box around starts timing a long press of its own.
+    fn hold(&mut self, x: f32, y: f32) {
+        if !crate::text_selection::takes_long_press(&self.paragraph) {
+            return;
+        }
+        let fired = Rc::new(Cell::new(false));
+        let timer = run_after(theme_core::use_theme_tokens().motion_long_press(), {
+            let fired = Rc::clone(&fired);
+            let paragraph = Rc::clone(&self.paragraph);
+            move || {
+                fired.set(true);
+                crate::text_selection::press(&paragraph, x, y, Granularity::Word, false);
+            }
+        });
+        self.selecting.held = Some(Held {
+            origin: (x, y),
+            fired,
+            _timer: timer,
+        });
+        crate::press::claim_long_press();
+    }
+
+    /// Shows the text cursor while the mouse is over text a block selects, and nothing in front of it or a link under it.
+    fn show_text_cursor(&mut self, x: f32, y: f32) {
+        let over = self.paragraph.set_in().contains(x, y)
+            && !crate::pointer::pointer_occluded()
+            && self.link_under(x, y).is_none()
+            && crate::text_selection::selects(&self.paragraph);
+        if over || self.selecting.cursor.is_some() {
+            self.selecting
+                .cursor
+                .get_or_insert_with(|| crate::cursor::CursorClaim::new(platform_core::Cursor::Text))
+                .hover(crate::cursor::depth(), over);
+        }
+    }
+
+    /// The band behind what of the text is selected, laid out as `text` is drawn in `drawn_in`.
+    fn selection_band(
+        &self,
+        text: &str,
+        spans: Option<&[Span]>,
+        style: &TextStyle,
+        drawn_in: Rect,
+    ) -> Option<RenderNode> {
+        let range = self.paragraph.band()?;
+        let laid = crate::text_selection::Laid::new(
+            text.to_string(),
+            spans.map(<[Span]>::to_vec),
+            style.clone(),
+            drawn_in.width,
+            (drawn_in.x, drawn_in.y),
+            drawn_in.height,
+        );
+        let fill = RectStyle::default().with_fill(theme_core::use_theme_tokens().selection());
+        Some(RenderNode::group(
+            laid.bands(range)
+                .into_iter()
+                .map(|band| RenderNode::rect(band, fill)),
+        ))
+    }
 }
 
 /// The buttons a tap on a link inside a text follows it by: the primary one, and the middle one, which asks for a view beside this one.
-fn follows_runs(button: &platform_core::PointerButton) -> bool {
-    matches!(
-        button,
-        platform_core::PointerButton::Primary | platform_core::PointerButton::Auxiliary
-    )
+fn follows_runs(button: &PointerButton) -> bool {
+    matches!(button, PointerButton::Primary | PointerButton::Auxiliary)
 }
 
 impl Drop for Text {
@@ -590,9 +705,9 @@ impl Drop for Text {
 
 impl Component for Text {
     fn view(&self) -> RenderNode {
-        let r = self.set_in();
+        let r = self.paragraph.set_in();
         let text: Arc<str> = {
-            let new_str = (self.content)();
+            let new_str = self.paragraph.text();
             let mut cache = self.cached_content.borrow_mut();
             if cache.0 != new_str {
                 let rc = Arc::from(new_str.as_str());
@@ -602,16 +717,16 @@ impl Component for Text {
                 Arc::clone(&cache.1)
             }
         };
-        let style = (self.style)();
-        let spans: Option<std::sync::Arc<[Span]>> =
-            self.spans.as_ref().map(|f| std::sync::Arc::from(f()));
-        let (y, line_height) = self.placed(r, &text, spans.as_deref(), &style);
+        let style = self.paragraph.style();
+        let spans: Option<std::sync::Arc<[Span]>> = self.paragraph.spans().map(Arc::from);
+        let (y, line_height) = self.paragraph.placed(r, &text, spans.as_deref(), &style);
         let drawn_in = Rect {
             x: 0.0,
             y,
             width: r.width,
             height: line_height,
         };
+        let band = self.selection_band(&text, spans.as_deref(), &style, drawn_in);
         let style = match &self.gradient {
             Some(across) => style.with_color(Paint::Gradient(across(drawn_in))),
             None => style,
@@ -620,16 +735,28 @@ impl Component for Text {
             Some(shimmer) => shimmer.text_style(style, drawn_in, self.leaf.node),
             None => style,
         };
-        self.leaf.at_layout_position(RenderNode::spanned_text(
+        let text = RenderNode::spanned_text(
             text,
             spans.unwrap_or_else(|| std::sync::Arc::from([].as_slice())),
             drawn_in,
             style,
-        ))
+        );
+        self.leaf.at_layout_position(match band {
+            Some(band) => RenderNode::group([band, text]),
+            None => text,
+        })
     }
 
     fn on_event(&mut self, event: &Event) -> EventResult {
-        self.follow_runs(event)
+        let links = self.follow_runs(event);
+        if links == EventResult::Handled && matches!(event, Event::PointerPressed { .. }) {
+            self.selecting.drag = None;
+            return links;
+        }
+        match self.select(event) {
+            EventResult::Handled => EventResult::Handled,
+            EventResult::Ignored => links,
+        }
     }
 
     fn debug_name(&self) -> &'static str {

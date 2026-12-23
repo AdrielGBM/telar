@@ -2,9 +2,7 @@
 
 use cosmic_text::{LayoutGlyph, fontdb};
 use geometry_core::Rect;
-use renderer_core::{
-    DecorationLine, DecorationStyle, Paint, Span, TextStyle, WAVY_UNDERLINE_DEPTH,
-};
+use renderer_core::{DecorationStyle, Paint, Span, TextStyle, WAVY_UNDERLINE_DEPTH};
 
 use super::{TextShaper, make_cased_buffer, shown, styled_runs};
 
@@ -17,21 +15,25 @@ pub struct DecorationStroke {
     pub paint: Paint,
 }
 
-/// A face's own underline, as fractions of its em: how far below the baseline its top edge sits, and how thick it is.
+/// A face's own decoration lines, as fractions of its em: how far below the baseline its underline's top edge sits, how far above it its strike-through's top edge sits, and how thick each is.
 #[derive(Debug, Clone, Copy, PartialEq)]
-pub(super) struct UnderlineMetrics {
-    offset: f32,
-    thickness: f32,
+pub(super) struct LineMetrics {
+    underline_offset: f32,
+    underline_thickness: f32,
+    strikeout_offset: f32,
+    strikeout_thickness: f32,
 }
 
-/// Faces that carry no `post` metrics still get an underline that reads as one.
-const FALLBACK_UNDERLINE: UnderlineMetrics = UnderlineMetrics {
-    offset: 0.1,
-    thickness: 0.06,
+/// Faces that carry no `post` or `OS/2` metrics still get lines that read as an underline and a strike-through.
+const FALLBACK_LINES: LineMetrics = LineMetrics {
+    underline_offset: 0.1,
+    underline_thickness: 0.06,
+    strikeout_offset: 0.3,
+    strikeout_thickness: 0.06,
 };
 
 impl TextShaper {
-    /// The underlines `text` laid into `rect` draws: one per line per stretch of glyphs whose style asks for one, placed from the baseline the glyphs sit on and snapped to the pixel grid `scale_factor` makes, as a document snaps them. Empty, without shaping anything, when nothing in the paragraph is underlined.
+    /// The underlines and strike-throughs `text` laid into `rect` draws: one of each per line per stretch of glyphs whose style asks for it, placed from the baseline the glyphs sit on and snapped to the pixel grid `scale_factor` makes, as a document snaps them. Empty, without shaping anything, when nothing in the paragraph is decorated.
     pub fn decorations(
         &mut self,
         text: &str,
@@ -41,12 +43,12 @@ impl TextShaper {
         scale_factor: f32,
     ) -> Vec<DecorationStroke> {
         let spans = spans.filter(|spans| !spans.is_empty());
-        let span_underlines = spans.is_some_and(|spans| {
-            spans
-                .iter()
-                .any(|span| span.over.decoration_line == Some(DecorationLine::Underline))
+        let spans_decorate = spans.is_some_and(|spans| {
+            spans.iter().any(|span| {
+                span.over.underline == Some(true) || span.over.strikethrough == Some(true)
+            })
         });
-        if (!style.decoration.is_drawn() && !span_underlines)
+        if (!style.decoration.is_drawn() && !spans_decorate)
             || text.is_empty()
             || rect.width <= 0.0
             || rect.height <= 0.0
@@ -91,13 +93,11 @@ impl TextShaper {
                 },
             };
             let decoration = run_style.decoration;
-            if decoration.line != DecorationLine::Underline {
+            if !decoration.is_drawn() {
                 continue;
             }
-            let font = self.underline_metrics(glyphs[0].font_id, glyphs[0].font_weight);
+            let font = self.line_metrics(glyphs[0].font_id, glyphs[0].font_weight);
             let em = glyphs[0].font_size;
-            let offset = decoration.offset.or_font(font.offset * em);
-            let thickness = decoration.thickness.or_font(font.thickness * em);
             let left = glyphs.iter().map(|g| g.x).fold(f32::INFINITY, f32::min);
             let right = glyphs
                 .iter()
@@ -107,24 +107,34 @@ impl TextShaper {
                 continue;
             }
             let device = |logical: f32| (logical * scale_factor).round() / scale_factor;
-            let top = device(rect.y + baseline + offset);
-            let thickness = device(thickness).max(1.0 / scale_factor);
             let paint = decoration.color.unwrap_or(run_style.color);
-            let along = Rect::new(rect.x + left, top, right - left, thickness);
-            match decoration.style {
-                DecorationStyle::Solid => strokes.push(DecorationStroke { rect: along, paint }),
-                DecorationStyle::Wavy => strokes.extend(
-                    wave(along, scale_factor)
-                        .into_iter()
-                        .map(|rect| DecorationStroke { rect, paint }),
-                ),
+            let underline = decoration.underline.then(|| {
+                let offset = decoration.offset.or_font(font.underline_offset * em);
+                let thickness = decoration.thickness.or_font(font.underline_thickness * em);
+                (baseline + offset, thickness)
+            });
+            let strikethrough = decoration.strikethrough.then(|| {
+                let thickness = decoration.thickness.or_font(font.strikeout_thickness * em);
+                (baseline - font.strikeout_offset * em, thickness)
+            });
+            for (top, thickness) in underline.into_iter().chain(strikethrough) {
+                let thickness = device(thickness).max(1.0 / scale_factor);
+                let along = Rect::new(rect.x + left, device(rect.y + top), right - left, thickness);
+                match decoration.style {
+                    DecorationStyle::Solid => strokes.push(DecorationStroke { rect: along, paint }),
+                    DecorationStyle::Wavy => strokes.extend(
+                        wave(along, scale_factor)
+                            .into_iter()
+                            .map(|rect| DecorationStroke { rect, paint }),
+                    ),
+                }
             }
         }
         strokes
     }
 
-    fn underline_metrics(&mut self, id: fontdb::ID, weight: fontdb::Weight) -> UnderlineMetrics {
-        if let Some(known) = self.underline_metrics.get(&id) {
+    fn line_metrics(&mut self, id: fontdb::ID, weight: fontdb::Weight) -> LineMetrics {
+        if let Some(known) = self.line_metrics.get(&id) {
             return *known;
         }
         let measured = self
@@ -133,13 +143,18 @@ impl TextShaper {
             .and_then(|font| {
                 let metrics = font.as_swash().metrics(&[]);
                 let em = f32::from(metrics.units_per_em);
-                (em > 0.0 && metrics.stroke_size > 0.0).then(|| UnderlineMetrics {
-                    offset: -metrics.underline_offset / em,
-                    thickness: metrics.stroke_size / em,
+                (em > 0.0 && metrics.stroke_size > 0.0).then(|| LineMetrics {
+                    underline_offset: -metrics.underline_offset / em,
+                    underline_thickness: metrics.stroke_size / em,
+                    strikeout_offset: match metrics.strikeout_offset > 0.0 {
+                        true => metrics.strikeout_offset / em,
+                        false => FALLBACK_LINES.strikeout_offset,
+                    },
+                    strikeout_thickness: metrics.stroke_size / em,
                 })
             })
-            .unwrap_or(FALLBACK_UNDERLINE);
-        self.underline_metrics.insert(id, measured);
+            .unwrap_or(FALLBACK_LINES);
+        self.line_metrics.insert(id, measured);
         measured
     }
 }

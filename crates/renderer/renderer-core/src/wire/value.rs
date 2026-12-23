@@ -8,11 +8,11 @@ use wire_core::{
 
 use crate::{
     BackdropBlur, BlendMode, Border, BorderKind, Clamp, Color, Dash, Declared, DecorationLength,
-    DecorationLine, DecorationMetric, DecorationStyle, EdgeFade, Editing, Element, FillRule,
-    FontFamily, FontFeatures, FontStyle, FontTag, FontVariations, Gradient, GradientKind,
-    GradientStops, ImageFill, ImageSlice, LayerMask, LineCap, LineHeight, LineJoin, Linked, Paint,
-    PathData, PathStyle, PathVerb, Picture, PictureFit, Raster, RectStyle, RubyStyle, ScrollSnap,
-    Shadow, SnapAlign, Span, Stroke, SurfaceLinks, TextAlign, TextCase, TextDecoration, TextLength,
+    DecorationMetric, DecorationStyle, EdgeFade, Editing, Element, FillRule, FontFamily,
+    FontFeatures, FontStyle, FontTag, FontVariations, Gradient, GradientKind, GradientStops,
+    ImageFill, ImageSlice, LayerMask, LineCap, LineHeight, LineJoin, Linked, Paint, PathData,
+    PathStyle, PathVerb, Picture, PictureFit, Raster, RectStyle, RubyStyle, ScrollSnap, Shadow,
+    SnapAlign, Span, Stroke, SurfaceLinks, TextAlign, TextCase, TextDecoration, TextLength,
     TextShadow, TextStyle, TextWrap, UnpaintedFrame,
 };
 
@@ -56,10 +56,6 @@ wire_enum!(TextLength {
     SurfaceHeight(value) = 3,
     SurfaceMin(value) = 4,
     SurfaceMax(value) = 5,
-});
-wire_enum!(DecorationLine {
-    None = 0,
-    Underline = 1
 });
 wire_enum!(DecorationStyle {
     Solid = 0,
@@ -170,7 +166,8 @@ wire_struct!(PathStyle {
     fill_rule
 });
 wire_struct!(TextDecoration {
-    line,
+    underline,
+    strikethrough,
     style,
     offset,
     thickness,
@@ -212,7 +209,8 @@ wire_struct!(Declared {
     font_variations,
     font_features,
     text_case,
-    decoration_line,
+    underline,
+    strikethrough,
     decoration_style,
     decoration_offset,
     decoration_thickness,
@@ -439,6 +437,7 @@ wire_struct!(Element {
     unpainted_frame,
     owns_context_menu,
     raised,
+    selectable,
 });
 
 impl Shaped for Editing {

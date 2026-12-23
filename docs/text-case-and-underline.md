@@ -1,28 +1,35 @@
-# Text case and underline
+# Text case, underline and strike-through
 
-Two text properties that change how a text is shown without changing what it says: the case its glyphs take,
-and a line drawn under them. Both flow down the tree like `font_weight`, so a container names them for every
-text beneath it and a `span` for its own run.
+Text properties that change how a text is shown without changing what it says: the case its glyphs take, a
+line drawn under them and a line drawn through them. They flow down the tree like `font_weight`, so a
+container names them for every text beneath it and a `span` for its own run.
 
 ```rsx
 col text_case:upper letter_spacing:0.08em          // every label below in capitals
     text t!("nav.work")                            // written "Work" in the catalog, shown "WORK"
     text t!("nav.contact") underline:$hovered underline_offset:4
 text "Write to me" underline underline_offset:0.18em underline_thickness:2 underline_color:$theme.accent
+text
+    span "was 40" strikethrough underline_color:$theme.muted      // a price taken back, struck in a quieter color
+    span " now 32"
 ```
 
 | Attribute | Takes | What it does |
 | --- | --- | --- |
 | `text_case:` | `upper` · `lower` · `capitalize` · `none` (`uppercase`/`lowercase` too) | The case the glyphs show. `capitalize` puts the first letter of each word in title case and leaves the rest as written, as CSS does. |
 | `underline` | bare, `true`/`false`, or a `$`-reading expression | Draws the line. Reading state, it follows a hover or a selection. |
+| `strikethrough` | the same | Draws a line through the glyphs, beside the underline or alone: a price taken back, a task done. |
 | `underline_offset:` | pixels, `em` of the text's size, or a fraction of the surface | From the baseline down to the line's top edge, as CSS `text-underline-offset`. |
-| `underline_thickness:` | the same lengths | How thick the line is; never thinner than a device pixel. |
-| `underline_color:` | a color | The line's color; the text's own when unset. |
+| `underline_thickness:` | the same lengths | How thick the lines are, the underline and the strike-through alike; never thinner than a device pixel. |
+| `underline_style:` | `solid` · `wavy` | How both lines are drawn. |
+| `underline_color:` | a color | Both lines' color; the text's own when unset. |
 
-Without `underline_offset` or `underline_thickness` the line takes the face's own metrics (its `post` table),
-as a browser does for `auto`. In Rust they are `TextCase` and `TextDecoration` on `TextStyle`
-(`.with_text_case(…)`, `.with_underline(true)`, `.with_underline_offset(4.0)`, …) and the same builders on
-`Declared`.
+Without `underline_offset` or `underline_thickness` a line takes the face's own metrics (the underline's from its
+`post` table, the strike-through's height and thickness from its `OS/2` table), as a browser does for `auto`.
+The two lines share their style, thickness and color, as a document's `text-decoration` does, so a text both
+underlined and struck is drawn the same everywhere. In Rust they are `TextCase` and `TextDecoration` on
+`TextStyle` (`.with_text_case(…)`, `.with_underline(true)`, `.with_strikethrough(true)`,
+`.with_underline_offset(4.0)`, …) and the same builders on `Declared`.
 
 ## The case is applied where the text is measured
 
@@ -43,14 +50,14 @@ the value.
 
 ## On each target
 
-| Target | Case | Underline |
+| Target | Case | Underline and strike-through |
 | --- | --- | --- |
-| web-dom | `text-transform`, under the element's `lang`. The text is measured cased by the canvas measurer, which is what `layout_parity.test.rs` holds against the browser. | The `text-decoration` longhands, with `text-decoration-skip-ink: none` because no other target lifts the line around a descender. A gradient-filled text's line takes the gradient's first stop: CSS paints a decoration in a color only. |
-| web canvas, desktop, Android, headless (GPU and software) | The shaper cases the string before shaping it. | Drawn beneath the glyphs from the shaped lines, one stroke per line per run that asks for it, its edges snapped to device pixels. |
-| TUI | The cells show the cased string, measured in the same cells. | The SGR underline attribute on the run's cells. A cell has no offset, thickness or color of its own to give the line, so those are ignored. |
+| web-dom | `text-transform`, under the element's `lang`. The text is measured cased by the canvas measurer, which is what `layout_parity.test.rs` holds against the browser. | The `text-decoration` longhands, `underline`, `line-through` or both, with `text-decoration-skip-ink: none` because no other target lifts the line around a descender. A gradient-filled text's line takes the gradient's first stop: CSS paints a decoration in a color only. |
+| web canvas, desktop, Android, headless (GPU and software) | The shaper cases the string before shaping it. | Drawn from the shaped lines, one stroke per line per run and per line it asks for, beneath the glyphs or through them, its edges snapped to device pixels. |
+| TUI | The cells show the cased string, measured in the same cells. | The SGR underline and crossed-out attributes on the run's cells. A cell has no offset, thickness or color of its own to give a line, so those are ignored. |
 
 ## Limits
 
-- A `span` cannot take away an underline its paragraph draws on web-dom: CSS draws a decoration across a box's
+- A `span` cannot take away an underline or a strike-through its paragraph draws on web-dom: CSS draws a decoration across a box's
   inline children and none of them can remove it. On the other targets it can.
-- A text shadow casts no shadow of the underline.
+- A text shadow casts no shadow of either line.

@@ -463,6 +463,24 @@ fn an_underline_marks_its_cells_and_nothing_else() {
 }
 
 #[test]
+fn a_strike_through_marks_its_cells_beside_an_underline_and_nothing_else() {
+    let mut buf = grid(12, 2);
+    let both = TextStyle::new(14.0, Paint::Solid(Color::WHITE))
+        .with_underline(true)
+        .with_strikethrough(true);
+    paint(
+        &mut buf,
+        &[
+            styled_text_cmd("gone", Rect::new(0.0, 0.0, 8.0 * 12.0, 16.0), both),
+            text_cmd("kept", Rect::new(0.0, 16.0, 8.0 * 12.0, 16.0)),
+        ],
+    );
+    let struck = buf.get(2, 0).unwrap().attrs;
+    assert!(struck.contains(Attrs::STRIKETHROUGH) && struck.contains(Attrs::UNDERLINE));
+    assert!(!buf.get(2, 1).unwrap().attrs.contains(Attrs::STRIKETHROUGH));
+}
+
+#[test]
 fn a_reading_is_written_after_its_base_in_parentheses() {
     let mut buf = grid(20, 1);
     let spans: Arc<[renderer_core::Span]> = Arc::from(vec![

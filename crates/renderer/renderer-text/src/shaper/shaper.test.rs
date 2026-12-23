@@ -1066,6 +1066,97 @@ fn a_span_underlines_only_its_own_glyphs_in_its_own_color() {
     assert_eq!(strokes[0].paint, renderer_core::Paint::Solid(accent));
 }
 
+/// A strike-through runs along the glyphs an underline runs along, but above the baseline, through the letters rather than under them.
+#[test]
+fn a_strike_through_crosses_the_letters_along_the_glyphs_an_underline_spans() {
+    let mut sh = TextShaper::new();
+    let rect = Rect::new(0.0, 0.0, 400.0, 40.0);
+    let underlined = sh.decorations("struck", None, rect, &plain(16.0).with_underline(true), 1.0);
+    let struck = sh.decorations(
+        "struck",
+        None,
+        rect,
+        &plain(16.0).with_strikethrough(true),
+        1.0,
+    );
+    let ([under], [through]) = (underlined.as_slice(), struck.as_slice()) else {
+        panic!("each is one stroke: {underlined:?} {struck:?}");
+    };
+    assert_eq!(
+        (through.rect.x, through.rect.width),
+        (under.rect.x, under.rect.width)
+    );
+    let buffer = make_buffer(
+        &mut sh.font_system,
+        &mut sh.family_availability,
+        "struck",
+        None,
+        rect,
+        &plain(16.0),
+    )
+    .buffer;
+    let run = buffer.layout_runs().next().expect("one line");
+    let baseline = run.line_y + sh.baseline_shift(&plain(16.0)) as f32;
+    assert!(
+        through.rect.y + through.rect.height < baseline && through.rect.y > run.line_top,
+        "{through:?} within the letters above {baseline}"
+    );
+    assert_eq!(through.paint, plain(16.0).color);
+}
+
+#[test]
+fn a_text_both_underlined_and_struck_draws_both_lines_in_one_paint() {
+    let mut sh = TextShaper::new();
+    let rect = Rect::new(0.0, 0.0, 400.0, 40.0);
+    let accent = Color::rgb(0.9, 0.2, 0.1);
+    let style = plain(16.0)
+        .with_underline(true)
+        .with_strikethrough(true)
+        .with_underline_color(accent);
+    let strokes = sh.decorations("both", None, rect, &style, 1.0);
+    assert_eq!(strokes.len(), 2, "{strokes:?}");
+    let struck = sh.decorations(
+        "both",
+        None,
+        rect,
+        &plain(16.0).with_strikethrough(true),
+        1.0,
+    );
+    let underlined = sh.decorations("both", None, rect, &plain(16.0).with_underline(true), 1.0);
+    for line in [&struck[0], &underlined[0]] {
+        assert!(
+            strokes.iter().any(|stroke| stroke.rect == line.rect),
+            "{line:?} among {strokes:?}"
+        );
+    }
+    assert!(
+        strokes
+            .iter()
+            .all(|stroke| stroke.paint == renderer_core::Paint::Solid(accent))
+    );
+}
+
+#[test]
+fn a_span_strikes_only_its_own_glyphs() {
+    let mut sh = TextShaper::new();
+    let text = "was now";
+    let spans = [Span::new(
+        0..3,
+        Declared::default().with_strikethrough(true),
+    )];
+    let rect = Rect::new(0.0, 0.0, 400.0, 40.0);
+    let strokes = sh.decorations(text, Some(&spans), rect, &plain(16.0), 1.0);
+    let [stroke] = strokes.as_slice() else {
+        panic!("one stroke: {strokes:?}");
+    };
+    let (struck, _) = sh.measure_text("was", None, 400.0, &plain(16.0));
+    assert!(
+        (stroke.rect.width - struck).abs() <= 1.0,
+        "{} vs {struck}",
+        stroke.rect.width
+    );
+}
+
 /// A label read `[ Settings   ]` in a button sized by it: the measure rounded the line up to a whole pixel, so the box was up to a pixel wider than the run drawn in it and every bit of that fell after the last glyph.
 #[test]
 fn a_measured_line_is_as_wide_as_the_run_drawn_from_it() {

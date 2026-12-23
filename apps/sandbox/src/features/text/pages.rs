@@ -15,6 +15,8 @@ pub const TYPOGRAPHY: Page = Page {
             "A paragraph wraps at the width it is given and grows to hold its lines; text_wrap:nowrap keeps it on one line, and a clip on its box cuts it there.";
         text/typography/clamp_and_ellipsis(ClampAndEllipsisProps) "Line clamp and ellipsis" =>
             "lines keeps a paragraph to at most that many lines, and ellipsis ends the cut line with a … so it reads as shortened.";
+        text/typography/selectable(SelectableProps) "Selectable text" =>
+            "selectable makes the text of a box one block a person selects and copies, from one paragraph to the next; text outside every block is not selected.";
     ],
 };
 
@@ -47,7 +49,7 @@ pub const FITTED_TEXT: Page = Page {
 };
 
 pub const CASE_AND_UNDERLINE: Page = Page {
-    intro: "text_case shows a text in capitals, small letters or capitalized words without rewriting it, so a reader still reads what was written; underline draws a line under the glyphs, placed from the font unless told otherwise.",
+    intro: "text_case shows a text in capitals, small letters or capitalized words without rewriting it, so a reader still reads what was written; underline draws a line under the glyphs and strikethrough one through them, placed from the font unless told otherwise.",
     concepts: concepts![
         text/case_and_underline/letter_case(LetterCaseProps) "Case" =>
             "text_case:upper, lower or capitalize changes only what is drawn, and lang decides how a letter is cased: Turkish dots its capital i.";
@@ -55,6 +57,8 @@ pub const CASE_AND_UNDERLINE: Page = Page {
             "underline draws the line the font places; underline_offset, underline_thickness and underline_color move, thicken and color it, and a value read from state switches it, as on hover here.";
         text/case_and_underline/underlined_run(UnderlinedRunProps) "An underlined run" =>
             "A span inside a text carries an underline of its own, in a color of its own.";
+        text/case_and_underline/strikethrough(StrikethroughProps) "Strike-through" =>
+            "strikethrough draws a line through the glyphs, alone or beside the underline, in the underline's color and thickness; a span strikes its own run, and a value read from state switches it.";
     ],
 };
 

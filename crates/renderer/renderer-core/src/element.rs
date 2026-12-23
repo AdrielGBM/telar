@@ -62,6 +62,8 @@ pub struct Element {
     pub owns_context_menu: bool,
     /// Whether the box is drawn over the boxes beside it that it overlaps: a control joined to its neighbors while it is hovered, holds focus or is turned on, so its whole frame and its ring show. A document stacks it above them; every other target ignores it, since the frame already draws it after them.
     pub raised: bool,
+    /// Whether the text of this box and of everything inside it is one block a person selects and copies, as a box marked `selectable` is: a document lets its own selection into it, where it keeps it off every other box. Every other target ignores it, since the kernel selects the text it draws itself.
+    pub selectable: bool,
 }
 
 /// A field that holds the keyboard, as a document mirrors it in the element a browser types into.
@@ -269,12 +271,19 @@ impl Element {
             unpainted_frame: None,
             owns_context_menu: false,
             raised: false,
+            selectable: false,
         }
     }
 
     /// Says whether the app answers a long press or a context menu request on the box itself; see [`Element::owns_context_menu`].
     pub fn with_context_menu(mut self, owns: bool) -> Self {
         self.owns_context_menu = owns;
+        self
+    }
+
+    /// Says whether the text of the box is one block a person selects; see [`Element::selectable`].
+    pub fn with_selectable(mut self, selectable: bool) -> Self {
+        self.selectable = selectable;
         self
     }
 

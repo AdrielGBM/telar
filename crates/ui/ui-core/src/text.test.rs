@@ -466,7 +466,7 @@ fn a_squeezed_row_never_narrows_a_label_below_its_longest_word() {
     .unwrap();
     for (label, text) in labels.iter().zip(&texts) {
         let (word, _) = crate::text_metrics::measure_text(label, None, f32::MAX, &style());
-        let set_in = text.set_in().width;
+        let set_in = text.paragraph.set_in().width;
         assert!(
             set_in >= word,
             "{label:?} needs {word}px unbroken and is set in {set_in}px"
@@ -784,13 +784,19 @@ fn a_text_is_written_in_the_language_said_nearest_above_it_or_the_locale() {
         )
         .unwrap();
         let outer = new_container(LayoutStyle::new(), &[text.layout_node()]).unwrap();
-        assert_eq!((text.style)().lang, Some(i18n_core::locale_tag!("en")));
+        assert_eq!(
+            text.paragraph.style().lang,
+            Some(i18n_core::locale_tag!("en"))
+        );
 
         let slot = crate::annotation::slot(outer);
         let mut said = slot.peek();
         said.lang = Some(i18n_core::locale_tag!("tr"));
         slot.set(said);
-        assert_eq!((text.style)().lang, Some(i18n_core::locale_tag!("tr")));
+        assert_eq!(
+            text.paragraph.style().lang,
+            Some(i18n_core::locale_tag!("tr"))
+        );
     })
     .join()
     .unwrap();
@@ -820,7 +826,7 @@ fn spans_scanned_from_an_inheriting_paragraph_follow_both() {
     .unwrap();
     let root = new_container(LayoutStyle::new().flex_row(), &[text.layout_node()]).unwrap();
     crate::inherit::declare(root, Declared::default().with_font_size(20.0));
-    assert_eq!((text.style)().font_size, 20.0);
+    assert_eq!(text.paragraph.style().font_size, 20.0);
     let width = || {
         relayout_if_dirty();
         compute_layout(root, AvailableSpace::MaxContent, AvailableSpace::MaxContent).unwrap();
@@ -828,7 +834,7 @@ fn spans_scanned_from_an_inheriting_paragraph_follow_both() {
     };
     let one = width();
     content.set("one two two".to_string());
-    assert_eq!(text.spans.as_ref().unwrap()().len(), 2);
+    assert_eq!(text.paragraph.spans().unwrap().len(), 2);
     let two = width();
     assert!(two > one, "one={one} two={two}");
     crate::inherit::declare(root, Declared::default().with_font_size(10.0));
@@ -1021,7 +1027,7 @@ fn a_text_scale_of_two_doubles_a_labels_font_size_wherever_the_size_comes_from()
                 |inherited| inherited,
             )
             .unwrap();
-            let span = spanned.spans.as_ref().unwrap()()[0]
+            let span = spanned.paragraph.spans().unwrap()[0]
                 .over
                 .font_size
                 .map_or(0.0, |size| size.resolve(0.0, geometry_core::Size::ZERO));
@@ -1042,9 +1048,9 @@ fn a_label_follows_the_text_scale_as_it_changes() {
     at_text_scale(1.0);
     reset_layout_runtime();
     let label = label();
-    let before = (label.style)().font_size;
+    let before = label.paragraph.style().font_size;
     at_text_scale(1.5);
-    assert_eq!((label.style)().font_size, before * 1.5);
+    assert_eq!(label.paragraph.style().font_size, before * 1.5);
 }
 
 /// A text that says where it stands across its row keeps it, as any other box does; one that says nothing fills the row's cross axis.

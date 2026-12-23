@@ -363,7 +363,7 @@ impl<'a> Placed<'a> {
 /// The lines `text` is drawn in at `width`, each grapheme cluster shown as `mask` where there is one, in the bytes of `text`.
 fn lay_out(text: &str, style: &TextStyle, mask: Option<char>, width: f32) -> Vec<TextLine> {
     let Some(bullet) = mask else {
-        return crate::text_metrics::laid_lines(text, width, style);
+        return crate::text_metrics::laid_lines(text, None, width, style);
     };
     let bounds: Vec<usize> = text
         .grapheme_indices(true)
@@ -372,7 +372,7 @@ fn lay_out(text: &str, style: &TextStyle, mask: Option<char>, width: f32) -> Vec
         .collect();
     let step = bullet.len_utf8();
     let written = |shown: usize| bounds[(shown / step).min(bounds.len() - 1)];
-    crate::text_metrics::laid_lines(&masked(text, bullet), width, style)
+    crate::text_metrics::laid_lines(&masked(text, bullet), None, width, style)
         .into_iter()
         .map(|mut line| {
             line.range = written(line.range.start)..written(line.range.end);

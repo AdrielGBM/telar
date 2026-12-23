@@ -1735,6 +1735,7 @@ impl StyledContainer {
     pub fn maybe_on_context_menu(mut self, f: Option<Handler<fn(f32, f32)>>) -> Self {
         let Some(f) = f else { return self };
         self.press.set_context_menu(f);
+        crate::text_selection::answers_long_press(self.node);
         self.mark_interactive(Answering::Operated);
         self
     }
@@ -1767,6 +1768,7 @@ impl StyledContainer {
             return self;
         };
         self.press.set_long_press(on_long_press);
+        crate::text_selection::answers_long_press(self.node);
         self.mark_interactive(Answering::Operated);
         self
     }

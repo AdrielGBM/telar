@@ -721,7 +721,7 @@ fn an_underline_runs_under_the_letters_it_is_about() {
     assert_eq!(drawn.len(), 2);
     let (run, mark) = (drawn[0], drawn[1]);
     let laid =
-        crate::text_metrics::laid_lines("abcdef", 1.0e6, &TextStyle::new(14.0, Color::BLACK));
+        crate::text_metrics::laid_lines("abcdef", None, 1.0e6, &TextStyle::new(14.0, Color::BLACK));
     let clusters = &laid[0].clusters;
     let before = |byte: usize| {
         clusters

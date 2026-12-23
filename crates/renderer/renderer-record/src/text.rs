@@ -4,10 +4,10 @@ use std::fmt::Write as _;
 
 use geometry_core::{Point, Rect, Size};
 use renderer_core::{
-    Border, BorderRadius, Clamp, Color, DecorationLine, DecorationMetric, DecorationStyle,
-    DrawCommand, FillRule, FontFamily, FontStyle, Gradient, GradientKind, ImageFill, LayerMask,
-    LineCap, LineHeight, LineJoin, Paint, PathVerb, Raster, Shadow, Stroke, TextAlign, TextCase,
-    TextShadow, TextStyle, TextWrap,
+    Border, BorderRadius, Clamp, Color, DecorationMetric, DecorationStyle, DrawCommand, FillRule,
+    FontFamily, FontStyle, Gradient, GradientKind, ImageFill, LayerMask, LineCap, LineHeight,
+    LineJoin, Paint, PathVerb, Raster, Shadow, Stroke, TextAlign, TextCase, TextShadow, TextStyle,
+    TextWrap,
 };
 
 /// `commands` as text, one line per command, each a keyword and then `key=value` fields.
@@ -294,17 +294,25 @@ fn text_fields(style: &TextStyle) -> Vec<(&'static str, String)> {
         },
     );
     let decoration = &style.decoration;
-    if decoration.line == DecorationLine::Underline {
+    if decoration.underline {
         add("underline", Some(decoration_metric(decoration.thickness)));
-        add(
-            "underline-style",
-            (decoration.style == DecorationStyle::Wavy).then(|| "wavy".into()),
-        );
         add(
             "underline-offset",
             Some(decoration_metric(decoration.offset)),
         );
-        add("underline-color", decoration.color.as_ref().map(paint));
+    }
+    if decoration.strikethrough {
+        add(
+            "strikethrough",
+            Some(decoration_metric(decoration.thickness)),
+        );
+    }
+    if decoration.is_drawn() {
+        add(
+            "decoration-style",
+            (decoration.style == DecorationStyle::Wavy).then(|| "wavy".into()),
+        );
+        add("decoration-color", decoration.color.as_ref().map(paint));
     }
     add("lang", style.lang.as_ref().map(ToString::to_string));
     add(

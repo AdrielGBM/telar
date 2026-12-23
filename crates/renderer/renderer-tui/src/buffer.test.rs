@@ -76,6 +76,18 @@ fn turning_an_attribute_off_resets_the_pen() {
 }
 
 #[test]
+fn a_struck_cell_is_written_crossed_out() {
+    let previous = buffer(2, 1);
+    let mut next = buffer(2, 1);
+    next.put(0, 0, Grapheme::from('x'), Rgb::WHITE, Attrs::STRIKETHROUGH);
+    let mut out = Vec::new();
+    next.diff_into(&previous, ColorDepth::TrueColor, &mut out);
+    let s = String::from_utf8(out).unwrap();
+    let crossed = s.find("\x1b[9m").expect("crossed out set");
+    assert!(s[crossed..].contains('x'), "{s}");
+}
+
+#[test]
 fn a_hyperlink_uri_cannot_end_its_sequence_early_with_a_c1_control() {
     let mut buf = buffer(2, 1);
     let link = buf.link_id("https://a\u{9b}31m\u{9c}b\x07c");

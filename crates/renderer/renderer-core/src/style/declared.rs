@@ -3,9 +3,8 @@
 use geometry_core::Size;
 
 use super::{
-    DecorationLength, DecorationLine, DecorationStyle, FontFamily, FontFeatures, FontStyle,
-    FontVariations, LineHeight, Paint, Raster, TextAlign, TextCase, TextLength, TextShadow,
-    TextStyle, TextWrap,
+    DecorationLength, DecorationStyle, FontFamily, FontFeatures, FontStyle, FontVariations,
+    LineHeight, Paint, Raster, TextAlign, TextCase, TextLength, TextShadow, TextStyle, TextWrap,
 };
 
 /// What one place says about the text style around it, each field `None` where it says nothing.
@@ -43,8 +42,10 @@ pub struct Declared {
     pub font_features: Option<FontFeatures>,
     /// Overrides [`TextStyle::text_case`].
     pub text_case: Option<TextCase>,
-    /// Overrides [`TextDecoration::line`](super::TextDecoration::line).
-    pub decoration_line: Option<DecorationLine>,
+    /// Overrides [`TextDecoration::underline`](super::TextDecoration::underline).
+    pub underline: Option<bool>,
+    /// Overrides [`TextDecoration::strikethrough`](super::TextDecoration::strikethrough).
+    pub strikethrough: Option<bool>,
     /// Overrides [`TextDecoration::style`](super::TextDecoration::style).
     pub decoration_style: Option<DecorationStyle>,
     /// Overrides [`TextDecoration::offset`](super::TextDecoration::offset), as a length still to resolve.
@@ -113,8 +114,11 @@ impl Declared {
         if let Some(text_case) = self.text_case {
             out.text_case = text_case;
         }
-        if let Some(line) = self.decoration_line {
-            out.decoration.line = line;
+        if let Some(underline) = self.underline {
+            out.decoration.underline = underline;
+        }
+        if let Some(strikethrough) = self.strikethrough {
+            out.decoration.strikethrough = strikethrough;
         }
         if let Some(style) = self.decoration_style {
             out.decoration.style = style;
@@ -263,15 +267,17 @@ impl Declared {
 
     /// Declares whether a line is drawn under the glyphs.
     pub fn with_underline(mut self, underline: bool) -> Self {
-        self.decoration_line = Some(if underline {
-            DecorationLine::Underline
-        } else {
-            DecorationLine::None
-        });
+        self.underline = Some(underline);
         self
     }
 
-    /// Declares whether the underline is straight or wavy.
+    /// Declares whether a line is drawn through the glyphs.
+    pub fn with_strikethrough(mut self, strikethrough: bool) -> Self {
+        self.strikethrough = Some(strikethrough);
+        self
+    }
+
+    /// Declares whether the underline and the strike-through are straight or wavy.
     pub fn with_underline_style(mut self, style: DecorationStyle) -> Self {
         self.decoration_style = Some(style);
         self
@@ -283,13 +289,13 @@ impl Declared {
         self
     }
 
-    /// Declares the underline's thickness.
+    /// Declares the thickness of the underline and the strike-through.
     pub fn with_underline_thickness(mut self, thickness: impl Into<DecorationLength>) -> Self {
         self.decoration_thickness = Some(thickness.into());
         self
     }
 
-    /// Declares the paint of the underline.
+    /// Declares the paint of the underline and the strike-through.
     pub fn with_underline_color(mut self, color: impl Into<Paint>) -> Self {
         self.decoration_color = Some(color.into());
         self

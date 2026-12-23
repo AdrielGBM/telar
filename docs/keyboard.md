@@ -388,6 +388,32 @@ the box's edges and scrolls sideways under it to keep the caret in view, as a ho
 does too, and a field the keyboard leaves shows the start of its value again. A field of several lines in a scroll
 area brings the caret's row into view of it as the caret moves, rows typed past the bottom of the view included.
 
+### Selecting text outside a field
+
+Text a person reads is not selected unless the app says so: `selectable` on a `text`, `box`, `row`, `col`,
+`grid` or `scroll` (`.selectable()` in Rust, through `telar::Selectable`) makes the text of the box and of
+everything inside it one block, a block inside another being part of it. In a block a mouse press starts a
+selection where it lands and a drag stretches it, from one paragraph into the next and across every `span`
+of each; a double-click takes a word and a third click the whole paragraph, and a drag after either goes on
+by words or paragraphs; Shift with a press stretches what is selected. A finger held still on a word selects
+it, unless a box at or above it answers a long press or a context menu itself, and lifting that finger taps
+nothing around it; a finger dragged scrolls, as it does over any page. The pointer shows the text cursor over
+text a block selects. A press on a block is still the press of the box it lands in, so a card made of
+selectable text keeps its tap.
+
+Once something is selected, keys nothing focused took act on it: Shift with the arrows, the word chords,
+Home and End and the edge chords of the keyboard convention stretch it as they would a field's selection,
+from one paragraph into the next at their ends; `Mod+A` takes all of the block the selection is in, or the
+block the focused control is in when nothing is selected; `Mod+C` copies it, the paragraphs on lines of their
+own, each as it was written. A focused field answers its own copy and its own Shift with the arrows first.
+A block is no Tab stop. The surface holds one selection: a new one replaces it, and a primary press anywhere
+but on the text of a block lets it go. The text of a control inside a block (a button's label, a field's
+value) is the control's and takes no part.
+
+The band behind what is selected is the theme's `selection`. A document selects with its own selection
+instead, in the browser's colors: the host keeps the document's selection off everything but a block, and a
+block lets it in for all it holds but its controls, so a page selects exactly what every other target does.
+
 ### Moving and deleting by word
 
 The caret keys and the deletion keys follow the keyboard convention of the surface

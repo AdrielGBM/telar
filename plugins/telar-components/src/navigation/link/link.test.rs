@@ -63,7 +63,7 @@ fn a_link_is_a_link_named_by_its_words_and_told_apart_by_more_than_color() {
         "a reader is told where it goes"
     );
     let style = drawn_style(&tree, "Guide");
-    assert_eq!(style.decoration.line, telar::DecorationLine::Underline);
+    assert!(style.decoration.underline);
     let ink = style.color.solid_color();
     assert!(
         shared::surface().contrast_ratio(ink) >= 4.5,
@@ -199,7 +199,7 @@ fn a_named_tone_colors_the_words_and_ink_leaves_them_as_the_text_around() {
         plain.color.solid_color(),
         telar::Inherited::initial().text.color.solid_color()
     );
-    assert_eq!(plain.decoration.line, telar::DecorationLine::Underline);
+    assert!(plain.decoration.underline);
 }
 
 #[test]

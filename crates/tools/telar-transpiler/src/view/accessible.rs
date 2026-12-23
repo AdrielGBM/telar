@@ -51,6 +51,9 @@ impl ViewGen<'_> {
         if el.tag == "text" {
             calls.push_str(&self.role_annotation(find("role"), crate::registry::TEXT_ROLE_VALUES));
         }
+        if find(crate::registry::SELECTABLE_ATTR).is_some() {
+            calls.push_str(".selectable()");
+        }
         if let Some(anchor) = find("anchor") {
             calls.push_str(&format!(".page_anchor({})", self.annotation_text(anchor)));
         }

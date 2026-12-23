@@ -51,6 +51,9 @@ pub(crate) const CAUGHT_ATTRIBUTE: &str = "data-telar-caught";
 /// Marks a box the app answers a long press or a context menu request on itself ([`Element::owns_context_menu`]): the document keeps the browser's own context menu, long-press callout and long-press selection off it and everything inside it.
 pub(crate) const MENU_ATTRIBUTE: &str = "data-telar-menu";
 
+/// Marks a box whose text is one block a person selects and copies ([`Element::selectable`]): the document lets its own selection into it, where it keeps it off every other box.
+pub(crate) const SELECT_ATTRIBUTE: &str = "data-telar-select";
+
 /// Marks the text a box is read by in place of what it draws, which a reader finds and the page does not show: see [`speak_names_in_place`].
 pub(crate) const SPOKEN_ATTRIBUTE: &str = "data-telar-spoken";
 
@@ -72,8 +75,12 @@ pub(crate) const SPOKEN_ATTRIBUTE: &str = "data-telar-spoken";
 ///
 /// A name spoken in place of what a box draws ([`SPOKEN_ATTRIBUTE`]) is one clipped pixel taken out of the flow: still text to a reader, and nothing that moves a box.
 ///
+/// Text is selected only inside a block marked selectable ([`SELECT_ATTRIBUTE`]), as on every other target: the host keeps the document's selection off everything else, and the block lets it back in for all it holds but its controls.
+///
 /// A box that answers a long press itself ([`MENU_ATTRIBUTE`]) shows no callout of the browser's under a finger held on it, which would cover the app's menu; the menu and the selection a long press would bring up instead are kept off it by the host's listeners.
-pub(crate) const RESET: &str = "[data-telar]{font:400 16px sans-serif;color-scheme:light dark;color:CanvasText}\
+pub(crate) const RESET: &str = "[data-telar]{font:400 16px sans-serif;color-scheme:light dark;color:CanvasText;\
+-webkit-user-select:none;user-select:none}\
+[data-telar] [data-telar-select]{-webkit-user-select:text;user-select:text}\
 [data-telar] *{margin:0;border:0;padding:0;background:none;font:inherit;color:inherit;\
 text-align:inherit;text-decoration:none;box-sizing:border-box;appearance:none;scrollbar-width:none;\
 -webkit-appearance:none;outline:none;overflow-anchor:none}\
@@ -97,9 +104,9 @@ pub(crate) const DOCUMENT_SCROLL_OVERRIDES: [(&str, &str); 3] = [
     ("overflow-x", "clip"),
 ];
 
-/// Text a drag across this box must not select, because the drag means something else there.
+/// Text a drag across this box must not select, even inside a block marked selectable ([`SELECT_ATTRIBUTE`]), because the drag means something else there.
 ///
-/// A document starts a selection under any drag that begins on selectable content, and sweeping one out of a margin and across a page is exactly what a person expects — so this is not for boxes at large. It is for the two kinds where a drag is already spoken for: a control, which is what a browser's own stylesheet says this about (`<button>`, `<input>`); and paint that is not a box at all — a scrollbar's thumb, a caret, a panel a shell fills behind its rail — which has nothing to select in the first place.
+/// A block lets the document start a selection under any drag that begins on its text, and sweeping one out of a margin and across a page is exactly what a person expects — so this is not for boxes at large. It is for the two kinds where a drag is already spoken for: a control, which is what a browser's own stylesheet says this about (`<button>`, `<input>`); and paint that is not a box at all — a scrollbar's thumb, a caret, a panel a shell fills behind its rail — which has nothing to select in the first place.
 const UNSELECTABLE: &str = "-webkit-user-select:none;user-select:none;";
 
 /// What the walk has to ask of the document it is describing.
@@ -238,6 +245,8 @@ pub(crate) struct Described {
     pub caught: bool,
     /// Whether the app answers a long press or a context menu request on the box itself, which keeps the browser's own off it.
     pub owns_context_menu: bool,
+    /// Whether the text of the box is one block a person selects, which lets the document's selection into it.
+    pub selectable: bool,
     pub lang: Option<String>,
     pub direction: Option<Direction>,
     pub anchor: Option<String>,
@@ -340,6 +349,7 @@ impl Described {
             ("rel", self.external.then(|| "noopener".to_string())),
             (CAUGHT_ATTRIBUTE, self.caught.then(String::new)),
             (MENU_ATTRIBUTE, self.owns_context_menu.then(String::new)),
+            (SELECT_ATTRIBUTE, self.selectable.then(String::new)),
             ("lang", self.lang.clone()),
             (
                 "dir",
@@ -1859,6 +1869,7 @@ fn describe(element: &Element, tag: &'static str, links: SurfaceLinks) -> Descri
         opens_beside: matches!(destination, Some(Destination::External(uri)) if uri.is_web()),
         caught: destination.is_some() && links == SurfaceLinks::Caught,
         owns_context_menu: element.owns_context_menu,
+        selectable: element.selectable,
         lang: semantics.lang.as_ref().map(ToString::to_string),
         direction: semantics.direction,
         anchor: semantics.anchor.as_deref().map(str::to_string),
@@ -1934,6 +1945,7 @@ pub(crate) fn describe_access_node(node: &AccessNode, holds: bool) -> Described 
         opens_beside: false,
         caught: false,
         owns_context_menu: false,
+        selectable: false,
         lang: node.lang.as_ref().map(ToString::to_string),
         direction: node.direction,
         anchor: None,

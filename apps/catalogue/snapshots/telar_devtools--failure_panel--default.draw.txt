@@ -140,7 +140,7 @@ element group
                                       end
                                       element group
                                         matrix 1,0,0,1,34,22
-                                          text 0,0 519x14.35 "    let scale: f32 = settings.scale;" size=11.96 family=monospace weight=400 color=#1b1f24ff lang=en span=21..35[underline=font underline-style=wavy underline-offset=font underline-color=#c0262dff]
+                                          text 0,0 519x14.35 "    let scale: f32 = settings.scale;" size=11.96 family=monospace weight=400 color=#1b1f24ff lang=en span=21..35[underline=font underline-offset=font decoration-style=wavy decoration-color=#c0262dff]
                                         end
                                       end
                                     end

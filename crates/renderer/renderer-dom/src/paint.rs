@@ -466,13 +466,15 @@ pub fn span_style(over: &renderer_core::Declared, root_font_size: f32, out: &mut
     if let Some(case) = over.text_case {
         declare(out, "text-transform", case.css_name());
     }
-    match over.decoration_line {
-        Some(renderer_core::DecorationLine::Underline) => {
-            declare(out, "text-decoration-line", "underline");
+    if over.underline.is_some() || over.strikethrough.is_some() {
+        let lines = decoration_lines(
+            over.underline.unwrap_or(false),
+            over.strikethrough.unwrap_or(false),
+        );
+        declare(out, "text-decoration-line", lines);
+        if lines != "none" {
             declare(out, "text-decoration-skip-ink", "none");
         }
-        Some(renderer_core::DecorationLine::None) => declare(out, "text-decoration-line", "none"),
-        None => {}
     }
     if let Some(style) = over.decoration_style {
         declare(out, "text-decoration-style", decoration_style_css(style));
@@ -485,6 +487,15 @@ pub fn span_style(over: &renderer_core::Declared, root_font_size: f32, out: &mut
     }
     if let Some(paint) = over.decoration_color {
         declare(out, "text-decoration-color", &color(paint.solid_color()));
+    }
+}
+
+fn decoration_lines(underline: bool, strikethrough: bool) -> &'static str {
+    match (underline, strikethrough) {
+        (true, true) => "underline line-through",
+        (true, false) => "underline",
+        (false, true) => "line-through",
+        (false, false) => "none",
     }
 }
 
@@ -505,7 +516,11 @@ fn decoration_style(decoration: &renderer_core::TextDecoration, ink: &Paint, out
     if !decoration.is_drawn() {
         return;
     }
-    declare(out, "text-decoration-line", "underline");
+    declare(
+        out,
+        "text-decoration-line",
+        decoration_lines(decoration.underline, decoration.strikethrough),
+    );
     declare(out, "text-decoration-skip-ink", "none");
     if decoration.style != renderer_core::DecorationStyle::Solid {
         declare(

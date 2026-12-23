@@ -90,7 +90,7 @@ pub struct TextShaper {
     font_metrics_cache: Option<renderer_core::FontMetrics>,
     // Whether a `Named` family in a `Stack` has an installed face — a `fontdb::Database::query` per distinct name rather than per shape call. Unbounded like `blank_glyphs`, for the same reason: the set is bounded by the family names an application actually names, not by how often it shapes.
     family_availability: rustc_hash::FxHashMap<Arc<str>, bool>,
-    underline_metrics: rustc_hash::FxHashMap<fontdb::ID, decoration::UnderlineMetrics>,
+    line_metrics: rustc_hash::FxHashMap<fontdb::ID, decoration::LineMetrics>,
     /// The [`fonts::faces_generation`] this shaper's database was cloned at.
     faces: u64,
     /// The families its default face is routed to: its own configuration's, kept when it takes faces another configuration loaded.
@@ -637,7 +637,7 @@ impl TextShaper {
             blank_glyphs: FxHashSet::default(),
             font_metrics_cache: None,
             family_availability: rustc_hash::FxHashMap::default(),
-            underline_metrics: rustc_hash::FxHashMap::default(),
+            line_metrics: rustc_hash::FxHashMap::default(),
         }
     }
 
@@ -733,7 +733,7 @@ impl TextShaper {
         self.blank_glyphs.clear();
         self.font_metrics_cache = None;
         self.family_availability.clear();
-        self.underline_metrics.clear();
+        self.line_metrics.clear();
     }
 }
 

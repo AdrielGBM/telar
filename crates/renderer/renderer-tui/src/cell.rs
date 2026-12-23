@@ -87,6 +87,8 @@ impl Attrs {
     pub const WIDE_TAIL: Self = Self(1 << 3);
     /// A line under the glyph.
     pub const UNDERLINE: Self = Self(1 << 4);
+    /// A line through the glyph.
+    pub const STRIKETHROUGH: Self = Self(1 << 5);
 
     /// No attribute set.
     pub const NONE: Self = Self(0);

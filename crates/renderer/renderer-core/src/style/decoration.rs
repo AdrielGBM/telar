@@ -1,20 +1,10 @@
-//! [`TextDecoration`]: a line drawn along the glyphs, placed and sized from the font's own metrics unless the style says otherwise.
+//! [`TextDecoration`]: the lines drawn along the glyphs, under them and through them, placed and sized from the font's own metrics unless the style says otherwise.
 
 use geometry_core::Size;
 
 use super::{Paint, TextLength};
 
-/// Which line a decoration draws.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
-pub enum DecorationLine {
-    /// No line.
-    #[default]
-    None,
-    /// A line under the glyphs.
-    Underline,
-}
-
-/// How a decoration's line is drawn: straight, or as a wave, the mark a checker leaves under what it says is wrong.
+/// How a decoration's lines are drawn: straight, or as a wave, the mark a checker leaves under what it says is wrong.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
 pub enum DecorationStyle {
     /// A straight line.
@@ -90,54 +80,48 @@ impl<T: Into<TextLength>> From<T> for DecorationLength {
     }
 }
 
-/// The line drawn along a run of text, as CSS's `text-decoration` longhands describe one: which line, straight or wavy, how far below the baseline its top edge sits (`text-underline-offset`), how thick it is and in what paint, the text's own when `color` is `None`.
+/// The lines drawn along a run of text, as CSS's `text-decoration` longhands describe them: one under the glyphs, one through them or both, straight or wavy, how far below the baseline the underline's top edge sits (`text-underline-offset`), how thick the lines are and in what paint, the text's own when `color` is `None`. Both lines share the style, the thickness and the paint, as a document draws them.
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
 pub struct TextDecoration {
-    /// Which line is drawn.
-    pub line: DecorationLine,
-    /// Whether the line is straight or wavy.
+    /// Whether a line is drawn under the glyphs.
+    pub underline: bool,
+    /// Whether a line is drawn through the glyphs, where the face says a strike-through lies.
+    pub strikethrough: bool,
+    /// Whether the lines are straight or wavy.
     pub style: DecorationStyle,
-    /// How far below the baseline the line's top edge sits.
+    /// How far below the baseline the underline's top edge sits.
     pub offset: DecorationMetric,
-    /// How thick the line is.
+    /// How thick the lines are.
     pub thickness: DecorationMetric,
-    /// The paint of the line, or `None` for the text's own.
+    /// The paint of the lines, or `None` for the text's own.
     pub color: Option<Paint>,
 }
 
 impl TextDecoration {
-    /// An underline with every other property at its default.
-    pub fn underline() -> Self {
-        Self {
-            line: DecorationLine::Underline,
-            ..Self::default()
-        }
-    }
-
     /// Whether a line is drawn at all.
     pub fn is_drawn(&self) -> bool {
-        self.line != DecorationLine::None
+        self.underline || self.strikethrough
     }
 
-    /// Sets whether the line is straight or wavy.
+    /// Sets whether the lines are straight or wavy.
     pub fn with_style(mut self, style: DecorationStyle) -> Self {
         self.style = style;
         self
     }
 
-    /// Sets how far below the baseline the line's top edge sits, in pixels.
+    /// Sets how far below the baseline the underline's top edge sits, in pixels.
     pub fn with_offset(mut self, px: f32) -> Self {
         self.offset = DecorationMetric::Px(px);
         self
     }
 
-    /// Sets the line's thickness in pixels.
+    /// Sets the lines' thickness in pixels.
     pub fn with_thickness(mut self, px: f32) -> Self {
         self.thickness = DecorationMetric::Px(px);
         self
     }
 
-    /// Paints the line in `color` instead of the text's own.
+    /// Paints the lines in `color` instead of the text's own.
     pub fn with_color(mut self, color: impl Into<Paint>) -> Self {
         self.color = Some(color.into());
         self

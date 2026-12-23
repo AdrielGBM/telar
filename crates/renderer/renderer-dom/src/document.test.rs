@@ -222,6 +222,7 @@ fn every_attribute_is_named_in_the_order_it_is_written() {
             "rel",
             "data-telar-caught",
             "data-telar-menu",
+            "data-telar-select",
             "lang",
             "dir",
             "id",
@@ -259,6 +260,43 @@ fn every_attribute_is_named_in_the_order_it_is_written() {
             CONSUMED_KEYS_ATTRIBUTE,
             FOCUS_BOX_ATTRIBUTE,
         ]
+    );
+}
+
+/// The document keeps its own selection off text everywhere but inside a block marked selectable, which lets it back in.
+#[test]
+fn only_a_selectable_block_lets_the_documents_selection_in() {
+    let block = Element::new(
+        ElementId(1),
+        Semantics::group(),
+        "",
+        Rect::new(0.0, 0.0, 50.0, 20.0),
+    )
+    .with_selectable(true);
+    let frame = describe_frame(
+        &[
+            DrawCommand::PushElement {
+                element: Arc::new(block),
+            },
+            text("Copy me"),
+            DrawCommand::PopElement,
+        ],
+        None,
+        &mut Fixed,
+        false,
+    );
+    let attributes = only_box(&frame).described.attributes(BoxKey::from(1));
+    assert!(attributes.contains(&(SELECT_ATTRIBUTE, Some(String::new()))));
+    let plain = Described::default().attributes(BoxKey::from(5));
+    assert!(plain.contains(&(SELECT_ATTRIBUTE, None)));
+    assert!(RESET.contains(
+        "[data-telar]{font:400 16px sans-serif;color-scheme:light dark;color:CanvasText;\
+-webkit-user-select:none;user-select:none}"
+    ));
+    assert!(
+        RESET.contains(
+            "[data-telar] [data-telar-select]{-webkit-user-select:text;user-select:text}"
+        )
     );
 }
 

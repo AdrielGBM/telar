@@ -2250,6 +2250,48 @@ fn a_case_and_an_underline_cascade_and_follow_state() {
     );
 }
 
+/// A strike-through is a text property beside the underline: a container declares it for what lies beneath, a run strikes itself, and it may follow state.
+#[test]
+fn a_strike_through_cascades_beside_the_underline_and_follows_state() {
+    let src = "[logic]\nlet done = signal(false);\n[view]\ncol strikethrough\n    text \"Old\" underline\n    text \"Task\" strikethrough:$done\n    text\n        span \"was \" strikethrough\n        span \"now\"\n";
+    let code = crate::transpile_source(src, "demo", None, None)
+        .unwrap()
+        .rust_code;
+    assert!(!code.contains("compile_error!"), "{code}");
+    assert!(
+        code.contains("Declared::default().with_strikethrough(true)"),
+        "a container and a run declare it:\n{code}"
+    );
+    assert!(
+        code.contains(".declaring_if((&::telar::Handed(done.get())).declared(), |__s, __v| __s.with_strikethrough(__v))"),
+        "it reads state:\n{code}"
+    );
+}
+
+/// `selectable` makes a box or a text one block whose text a person selects and copies, on every built-in tag that holds text.
+#[test]
+fn a_selectable_box_or_text_is_marked_as_a_block() {
+    for tag in [
+        "col",
+        "row",
+        "box",
+        "grid cols:1",
+        "scroll",
+        "text \"Copy me\"",
+    ] {
+        let src = format!("[view]\n{tag} selectable\n");
+        let code = crate::transpile_source(&src, "demo", None, None)
+            .unwrap()
+            .rust_code;
+        assert!(!code.contains("compile_error!"), "{tag}: {code}");
+        assert!(code.contains(".selectable()"), "{tag}: {code}");
+    }
+    let plain = crate::transpile_source("[view]\ncol\n    text \"No\"\n", "demo", None, None)
+        .unwrap()
+        .rust_code;
+    assert!(!plain.contains(".selectable()"), "{plain}");
+}
+
 /// A text's runs may come from data: `spans:` hands an expression yielding them, re-read with what it reads, and cannot meet `span` children.
 #[test]
 fn a_text_takes_its_runs_from_an_expression() {

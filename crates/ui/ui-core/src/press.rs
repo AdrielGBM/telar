@@ -31,6 +31,11 @@ pub(crate) fn long_press_claimed<R>(dispatch: impl FnOnce() -> R) -> (R, bool) {
     raised_within(&LONG_PRESS_CLAIMED, dispatch)
 }
 
+/// Said by a text that times a finger held on it to select a word, so no box around it times a long press of its own.
+pub(crate) fn claim_long_press() {
+    LONG_PRESS_CLAIMED.with(|claimed| claimed.set(true));
+}
+
 /// Runs `dispatch` over the children and reports whether a scroll area among them took the stroke under way as a scroll: a stroke that scrolls is no tap and no long press of anything around it either.
 pub(crate) fn scrolled_within<R>(dispatch: impl FnOnce() -> R) -> (R, bool) {
     raised_within(&SCROLLED, dispatch)

@@ -222,6 +222,31 @@ fn a_span_says_its_own_case_and_underline_in_em_as_written() {
 }
 
 #[test]
+fn a_strike_through_is_a_line_through_beside_or_instead_of_the_underline() {
+    let struck = css_of(&TextStyle::new(12.0, Color::BLACK).with_strikethrough(true));
+    assert!(
+        struck.contains("text-decoration-line:line-through;"),
+        "{struck}"
+    );
+    let both = css_of(
+        &TextStyle::new(12.0, Color::BLACK)
+            .with_underline(true)
+            .with_strikethrough(true),
+    );
+    assert!(
+        both.contains("text-decoration-line:underline line-through;"),
+        "{both}"
+    );
+    let mut css = String::new();
+    span_style(
+        &renderer_core::Declared::default().with_strikethrough(true),
+        crate::document::DEFAULT_ROOT_FONT_SIZE,
+        &mut css,
+    );
+    assert!(css.contains("text-decoration-line:line-through;"), "{css}");
+}
+
+#[test]
 fn a_wavy_underline_is_the_documents_own_wavy_line() {
     let wavy = css_of(
         &TextStyle::new(12.0, Color::BLACK)

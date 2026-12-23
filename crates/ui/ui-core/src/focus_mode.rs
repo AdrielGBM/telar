@@ -8,6 +8,8 @@ use crate::focus;
 /// How a tree takes the keyboard and lets it go: a [`WindowRoot`](crate::WindowRoot) and a [`SurfaceCanvas`](crate::SurfaceCanvas) apply [`Standalone`](Self::Standalone), a [`NestedCanvas`](crate::NestedCanvas) [`Nested`](Self::Nested), to every event that reaches the tree past its overlays.
 ///
 /// Both modes let the keyboard go when a primary press lands on nothing focusable: focus is only ever *taken*, by a press on a focusable or by Tab, so without this a field clicked away from keeps the caret, eats the keys and tells an application asking [`text_entry_focused`](crate::focus::text_entry_focused) that somebody is still typing.
+///
+/// Both also hand the surface's text selection ([`crate::text_selection`]) what the tree leaves: a primary press that lands on no selectable text lets it go, and a key nothing took may copy, stretch or widen it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum FocusMode {
     /// The tree holds a keyboard of its own, as a window's does: Tab with nothing focused moves to the first focusable, or Shift+Tab to the last, unless the tree takes the key itself.
@@ -32,6 +34,7 @@ impl FocusMode {
         } = event
         {
             focus::blur_from_pointer(*x as f32, *y as f32);
+            return crate::text_selection::pressing(|| dispatch(event));
         }
         match event {
             // Tab is answered by the box that holds focus, which leaves the first one: with nothing focused the key reaches nobody. Asked last, so a control that wants Tab for itself has already taken it.
@@ -45,6 +48,11 @@ impl FocusMode {
                 }
                 EventResult::Handled
             }
+            // Asked last, so the focused control answers a copy or a Shift+arrow of its own first.
+            Event::KeyPressed { key, modifiers, .. } => match dispatch(event) {
+                EventResult::Ignored => crate::text_selection::key(key, modifiers),
+                handled => handled,
+            },
             _ => dispatch(event),
         }
     }

@@ -103,14 +103,15 @@ cargo telar build --target web
 Two ways to draw, and they are genuinely different rather than a fallback order:
 
 - **`web-dom`** builds the interface out of real elements laid out by CSS, measured with the browser's own
-  canvas. No GPU, no shaper, no font bytes in the module — text is the browser's own, selectable and
-  searchable, and screen readers see a document.
+  canvas. No GPU, no shaper, no font bytes in the module — text is the browser's own, searchable, selected
+  with the document's own selection inside a block marked `selectable`, and screen readers see a document.
 - **`web`** adds pixels on a canvas through WebGPU, which draws exactly what the desktop build draws. It
   carries a glyph shaper and needs a face, because a canvas has no fonts of its own. It is chosen only
   explicitly, with `--renderer canvas`. A screen reader reads the canvas through a document nobody sees
   beside it, built after each frame from the accessibility snapshot the desktop publishes and saying each
-  control in the document renderer's words; what is drawn is not itself text, so it cannot be selected or
-  found. See [docs/accessibility.md](accessibility.md#the-canvas-tree).
+  control in the document renderer's words; what is drawn is not itself text, so the browser cannot find it,
+  and a block marked `selectable` is selected and copied by the app, as on the desktop. See
+  [docs/accessibility.md](accessibility.md#the-canvas-tree) and [docs/keyboard.md](keyboard.md#selecting-text-outside-a-field).
 
 The two also share the keyboard differently. A document keeps the browser's own Tab walk and keyboard
 scrolling, and prevents only the keys the focused control declares. A canvas keeps Tab, Space, the arrows and

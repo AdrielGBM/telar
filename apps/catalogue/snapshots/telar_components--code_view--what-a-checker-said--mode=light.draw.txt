@@ -36,7 +36,7 @@ element group
                         end
                         element group
                           matrix 1,0,0,1,36,23
-                            text 0,0 465.27x15.46 "    layer.angle += turns * 360 " size=12.88 family="DejaVu Sans Mono",monospace weight=400 color=#171a2eff wrap=none lang=en span=18..30[underline=font underline-style=wavy underline-offset=font underline-color=#995c05ff] span=30..31[underline=font underline-style=wavy underline-offset=font underline-color=#cc3342ff]
+                            text 0,0 465.27x15.46 "    layer.angle += turns * 360 " size=12.88 family="DejaVu Sans Mono",monospace weight=400 color=#171a2eff wrap=none lang=en span=18..30[underline=font underline-offset=font decoration-style=wavy decoration-color=#995c05ff] span=30..31[underline=font underline-offset=font decoration-style=wavy decoration-color=#cc3342ff]
                           end
                         end
                       end

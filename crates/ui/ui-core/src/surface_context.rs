@@ -41,6 +41,7 @@ use crate::surface_links::SurfaceLinksContext;
 use crate::surface_title::SurfaceTitleContext;
 use crate::surface_uri_schemes::SurfaceUriSchemesContext;
 use crate::text_metrics::TextMetricsContext;
+use crate::text_selection::TextSelectionContext;
 
 macro_rules! surface_worlds {
     ($( $(#[$field_meta:meta])* $field:ident: $ty:ty, )*) => {
@@ -100,6 +101,7 @@ surface_worlds! {
     links: SurfaceLinksContext,
     font: SurfaceFontContext,
     text_metrics: TextMetricsContext,
+    text_selection: TextSelectionContext,
     window_commands: WindowCommandContext,
     direction: DirectionContext,
     locale: LocaleContext,

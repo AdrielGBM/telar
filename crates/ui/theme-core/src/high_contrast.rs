@@ -262,6 +262,9 @@ impl ThemeTokens for HighContrast {
     fn thumb(&self) -> Color {
         self.0.thumb()
     }
+    fn selection(&self) -> Color {
+        self.0.selection()
+    }
     fn register_extensions(&self, extensions: &mut ThemeExtensions) {
         self.0.register_extensions(extensions);
     }

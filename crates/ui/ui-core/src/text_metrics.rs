@@ -107,8 +107,13 @@ pub(crate) fn measure_in(
 /// Wide enough that nothing wraps, and finite, since a measurer turns the width into whole pixels or cells.
 const MAX_CONTENT_WIDTH: f32 = 1.0e6;
 
-pub(crate) fn laid_lines(text: &str, max_width: f32, style: &TextStyle) -> Vec<TextLine> {
-    metrics().laid_lines(text, None, max_width, style)
+pub(crate) fn laid_lines(
+    text: &str,
+    spans: Option<&[Span]>,
+    max_width: f32,
+    style: &TextStyle,
+) -> Vec<TextLine> {
+    metrics().laid_lines(text, spans, max_width, style)
 }
 
 pub(crate) fn text_index_at(
