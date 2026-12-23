@@ -16,8 +16,8 @@ element group
                 end
                 element group
                   element group
-                    matrix 1,0,0,1,228,292
-                      text 0,0 57.2x16.8 "Previous" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
+                    matrix 1,0,0,1,228,284
+                      text 0,8 57.2x16.8 "Previous" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
                     end
                   end
                 end
@@ -103,8 +103,8 @@ element group
               element link
                 element group
                   element group
-                    matrix 1,0,0,1,541,292
-                      text 0,0 31x16.8 "Next" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
+                    matrix 1,0,0,1,541,284
+                      text 0,8 31x16.8 "Next" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
                     end
                   end
                 end

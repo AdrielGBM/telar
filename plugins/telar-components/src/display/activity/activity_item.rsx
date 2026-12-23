@@ -128,6 +128,7 @@ let described = {
 @face
     align: center
     gap: (shared::gap_md(size))
+    grow: 1
     min_width: 0
     min_height: (shared::control_height(size))
     pad_x: ($tokens.pad_x(size))

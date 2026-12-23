@@ -29,7 +29,7 @@ element group
               element group
                 element group
                   matrix 1,0,0,1,68,469
-                    text 0,0 174.42x16.8 "A new version is available." size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                    text 0,0 232x16.8 "A new version is available." size=14 family=sans-serif weight=400 color=#171a2eff lang=en
                   end
                 end
               end
@@ -42,7 +42,7 @@ element group
               element group
                 element button
                   element drawing
-                    matrix 1,0,0,1,258,474
+                    matrix 1,0,0,1,316,474
                       path M0,0 L8,8 M8,0 L0,8 stroke=1.5 stroke-color=#171a2eff
                     end
                   end

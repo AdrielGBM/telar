@@ -1,10 +1,11 @@
 use std::cell::RefCell;
 
 use layout_core::{LayoutError, LayoutStyle};
-use reactive_core::{ReadSignal, reads_state, signal};
+use reactive_core::{ReadSignal, signal};
 
 use super::*;
 use crate::context::{NodeId, reset_layout_runtime};
+use crate::reactive_list::ReactiveList;
 
 thread_local! {
     static NAMES: RefCell<Vec<(NodeId, &'static str)>> = const { RefCell::new(Vec::new()) };
@@ -169,33 +170,8 @@ fn a_keyless_loop_follows_its_items_as_a_positional_list_would() {
     );
 }
 
-/// The `if` a view writes without `$`, in the shape the markup wrote it before it was a description: built in place, and a rebuilding box of its own once its condition reads state.
-fn branch_as_today(
-    source: impl Fn() -> Vec<bool> + 'static,
-    build: impl Fn() -> Result<Vec<Box<dyn LayoutItem>>, LayoutError> + 'static,
-) -> Children {
-    let source = std::rc::Rc::new(source);
-    let build = std::rc::Rc::new(build);
-    Children::new(move || {
-        let (source, build) = (source.clone(), build.clone());
-        let mut children = Vec::new();
-        if reads_state(&*source).1 {
-            let list = ReactiveList::new(
-                move || source(),
-                |truth: &bool| *truth,
-                move |_| branch_cell(LayoutStyle::new().flex_column(), build()?),
-                0.0,
-            )?;
-            children.push(box_item(list));
-        } else {
-            children.extend(build()?);
-        }
-        Ok(children)
-    })
-}
-
 #[test]
-fn a_branch_reading_state_rebuilds_as_the_branch_it_replaces_did() {
+fn a_branch_reading_state_among_placed_items_rebuilds_in_one_region_holding_what_it_built() {
     reset();
     let shown = signal(true);
     let described: Children = markup(move |sink| {
@@ -212,30 +188,11 @@ fn a_branch_reading_state_rebuilds_as_the_branch_it_replaces_did() {
             },
         )
     });
-    let branch = branch_as_today(
-        move || vec![shown.get()],
-        move || match shown.get() {
-            true => Ok(vec![box_item(named("b")?), box_item(named("c")?)]),
-            false => Ok(vec![box_item(named("d")?)]),
-        },
-    );
-    let today = Children::new(move || {
-        let mut children = vec![box_item(named("a")?)];
-        children.extend(branch.build()?);
-        Ok(children)
-    });
-
     let (described_host, shape) = placed(&described);
-    let (today_host, expected) = placed(&today);
-    assert_eq!(shape, "[a [[b c]]]");
-    assert_eq!(shape, expected);
+    assert_eq!(shape, "[a [b c]]");
 
     shown.set(false);
     assert_eq!(outline(described_host.layout_node()), "[a [d]]");
-    assert_eq!(
-        outline(described_host.layout_node()),
-        outline(today_host.layout_node())
-    );
 }
 
 #[test]
@@ -251,15 +208,8 @@ fn a_branch_reading_no_state_is_built_in_place() {
             },
         )
     });
-    let today = branch_as_today(
-        || vec![true],
-        || Ok(vec![box_item(named("a")?), box_item(named("b")?)]),
-    );
-
     let (_described, shape) = placed(&described);
-    let (_today, expected) = placed(&today);
     assert_eq!(shape, "[a b]");
-    assert_eq!(shape, expected);
 }
 
 /// Inside a loop's row a branch reconciles into the row's own box, as it does inside a `col`, rather than boxing itself.
@@ -325,7 +275,7 @@ fn a_branch_inside_a_row_is_spliced_into_the_row() {
 }
 
 #[test]
-fn a_match_over_a_reading_rebuilds_its_arm_as_a_reactive_list_would() {
+fn a_match_over_a_reading_among_placed_items_rebuilds_its_arm_in_one_region_holding_it() {
     reset();
     let mode = signal(0u8);
     let described: Children = markup(move |sink| {
@@ -342,33 +292,11 @@ fn a_match_over_a_reading_rebuilds_its_arm_as_a_reactive_list_would() {
             },
         )
     });
-    let today = Children::new(move || {
-        let list = ReactiveList::new(
-            move || vec![mode.get()],
-            |at: &u8| *at,
-            |at| match at {
-                0 => Ok(box_item(named("a")?)),
-                _ => Ok(box_item(Container::new(
-                    LayoutStyle::new().flex_column(),
-                    vec![box_item(named("b")?), box_item(named("c")?)],
-                )?)),
-            },
-            0.0,
-        )?;
-        Ok(vec![box_item(list)])
-    });
-
     let (described_host, shape) = placed(&described);
-    let (today_host, expected) = placed(&today);
     assert_eq!(shape, "[[a]]");
-    assert_eq!(shape, expected);
 
     mode.set(1);
-    assert_eq!(outline(described_host.layout_node()), "[[[b c]]]");
-    assert_eq!(
-        outline(described_host.layout_node()),
-        outline(today_host.layout_node())
-    );
+    assert_eq!(outline(described_host.layout_node()), "[[b c]]");
 }
 
 #[test]
@@ -473,26 +401,16 @@ fn a_virtual_loop_is_windowed_by_the_sink_where_it_stands() {
     }
 }
 
-/// A component lays out what a loop in its content builds as if the loop's rows were written there: side by side in a row, not stacked in a column of the loop's own.
-#[test]
-fn a_loop_among_the_items_a_component_places_is_laid_out_by_the_box_holding_them() {
-    reset();
-    let items = signal(vec![0u8, 1]);
-    let described: Children = markup(move |sink| {
-        MarkupEach::each(
-            sink,
-            move || items.get(),
-            |at: &u8| *at,
-            |sink, _| {
-                MarkupNode::node(
-                    sink,
-                    Container::new(LayoutStyle::new().width(10.0).height(10.0), Vec::new())?,
-                );
-                Ok(())
-            },
-            0.0,
-        )
-    });
+fn square(sink: &mut ChildrenSink) -> Result<(), LayoutError> {
+    MarkupNode::node(
+        sink,
+        Container::new(LayoutStyle::new().width(10.0).height(10.0), Vec::new())?,
+    );
+    Ok(())
+}
+
+/// Lays `described` out in a row as a component places it, and asserts the region it holds puts what it built side by side: on one line, the second after the first.
+fn assert_laid_out_by_the_row_holding_it(described: Children) {
     let host = Container::new(LayoutStyle::new().flex_row(), described.build().unwrap()).unwrap();
     crate::compute_layout(
         host.layout_node(),
@@ -501,14 +419,65 @@ fn a_loop_among_the_items_a_component_places_is_laid_out_by_the_box_holding_them
     )
     .unwrap();
     let region = layout_reactive::children(host.layout_node())[0];
-    let rows: Vec<_> = layout_reactive::children(region)
+    let built: Vec<_> = layout_reactive::children(region)
         .into_iter()
-        .map(|row| crate::track_layout(row).unwrap().get())
+        .map(|item| crate::track_layout(item).unwrap().get())
         .collect();
-    assert_eq!(rows.len(), 2);
-    assert_eq!(rows[0].y, rows[1].y, "the rows stand on one line");
+    assert_eq!(built.len(), 2);
+    assert_eq!(built[0].y, built[1].y, "what it built stands on one line");
     assert!(
-        rows[1].x >= rows[0].x + rows[0].width,
-        "the second row stands after the first"
+        built[1].x >= built[0].x + built[0].width,
+        "the second stands after the first"
     );
+}
+
+/// A component lays out what a loop in its content builds as if the loop's rows were written there: side by side in a row, not stacked in a column of the loop's own.
+#[test]
+fn a_loop_among_the_items_a_component_places_is_laid_out_by_the_box_holding_them() {
+    reset();
+    let items = signal(vec![0u8, 1]);
+    assert_laid_out_by_the_row_holding_it(markup(move |sink| {
+        MarkupEach::each(
+            sink,
+            move || items.get(),
+            |at: &u8| *at,
+            |sink, _| square(sink),
+            0.0,
+        )
+    }));
+}
+
+/// A reading `if` among a component's content is laid out as what it builds would be written there, as a loop is.
+#[test]
+fn a_reading_branch_among_the_items_a_component_places_is_laid_out_by_the_box_holding_them() {
+    reset();
+    let shown = signal(true);
+    assert_laid_out_by_the_row_holding_it(markup(move |sink| {
+        MarkupFlow::branch(
+            sink,
+            move || shown.get(),
+            |sink| {
+                square(sink)?;
+                square(sink)
+            },
+        )
+    }));
+}
+
+/// A reading `match` among a component's content is laid out as its arm would be written there, as a loop is.
+#[test]
+fn a_reading_match_among_the_items_a_component_places_is_laid_out_by_the_box_holding_them() {
+    reset();
+    let mode = signal(0u8);
+    assert_laid_out_by_the_row_holding_it(markup(move |sink| {
+        MarkupFlow::choose(
+            sink,
+            move || mode.get(),
+            |at: &u8| *at,
+            |sink, _| {
+                square(sink)?;
+                square(sink)
+            },
+        )
+    }));
 }

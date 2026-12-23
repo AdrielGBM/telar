@@ -49,7 +49,7 @@ element group
               element group
                 element group
                   matrix 1,0,0,1,472,484
-                    text 0,0 126.13x16.8 "3 images uploaded" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                    text 0,0 268x16.8 "3 images uploaded" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
                   end
                 end
               end
@@ -62,7 +62,7 @@ element group
               element group
                 element button
                   element drawing
-                    matrix 1,0,0,1,614,488
+                    matrix 1,0,0,1,756,488
                       path M0,0 L8,8 M8,0 L0,8 stroke=1.5 stroke-color=#171a2eff
                     end
                   end
@@ -95,7 +95,7 @@ element group
               element group
                 element group
                   matrix 1,0,0,1,472,548
-                    text 0,0 144x16.8 "Uploading 3 images…" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                    text 0,0 268x16.8 "Uploading 3 images…" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
                   end
                 end
               end
@@ -108,7 +108,7 @@ element group
               element group
                 element button
                   element drawing
-                    matrix 1,0,0,1,632,552
+                    matrix 1,0,0,1,756,552
                       path M0,0 L8,8 M8,0 L0,8 stroke=1.5 stroke-color=#171a2eff
                     end
                   end

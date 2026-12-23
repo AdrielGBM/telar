@@ -15,8 +15,8 @@ element group
                 end
                 element group
                   element group
-                    matrix 1,0,0,1,528,292
-                      text 0,0 51x16.8 "السابق" size=14 family=sans-serif weight=400 color=#ebedf5ff dir=rtl wrap=none lang=ar
+                    matrix 1,0,0,1,528,284
+                      text 0,8 51x16.8 "السابق" size=14 family=sans-serif weight=400 color=#ebedf5ff dir=rtl wrap=none lang=ar
                     end
                   end
                 end
@@ -103,8 +103,8 @@ element group
               element button
                 element group
                   element group
-                    matrix 1,0,0,1,221,292
-                      text 0,0 51x16.8 "التالي" size=14 family=sans-serif weight=400 color=#99a1b8ff dir=rtl wrap=none lang=ar
+                    matrix 1,0,0,1,221,284
+                      text 0,8 51x16.8 "التالي" size=14 family=sans-serif weight=400 color=#99a1b8ff dir=rtl wrap=none lang=ar
                     end
                   end
                 end

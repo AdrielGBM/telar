@@ -49,8 +49,8 @@ element group
                   end
                   element group
                     element group
-                      matrix 1,0,0,1,524,292
-                        text 0,0 57.2x16.8 "Previous" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
+                      matrix 1,0,0,1,524,284
+                        text 0,8 57.2x16.8 "Previous" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
                       end
                     end
                   end
@@ -60,8 +60,8 @@ element group
                 element button
                   element group
                     element group
-                      matrix 1,0,0,1,599,292
-                        text 0,0 31x16.8 "Next" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
+                      matrix 1,0,0,1,599,284
+                        text 0,8 31x16.8 "Next" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
                       end
                     end
                   end
