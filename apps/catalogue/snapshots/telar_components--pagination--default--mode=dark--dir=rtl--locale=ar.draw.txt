@@ -9,13 +9,13 @@ element group
             element listitem
               element button
                 element drawing
-                  matrix 1,0,0,1,579,294
+                  matrix 1,0,0,1,583,294
                     path M0,0 L6,6 L0,12 stroke=1.5 stroke-color=#ebedf5ff
                   end
                 end
                 element group
                   element group
-                    matrix 1,0,0,1,524,292
+                    matrix 1,0,0,1,528,292
                       text 0,0 51x16.8 "السابق" size=14 family=sans-serif weight=400 color=#ebedf5ff dir=rtl wrap=none lang=ar
                     end
                   end
@@ -103,13 +103,13 @@ element group
               element button
                 element group
                   element group
-                    matrix 1,0,0,1,225,292
+                    matrix 1,0,0,1,221,292
                       text 0,0 51x16.8 "التالي" size=14 family=sans-serif weight=400 color=#99a1b8ff dir=rtl wrap=none lang=ar
                     end
                   end
                 end
                 element drawing
-                  matrix 1,0,0,1,215,294
+                  matrix 1,0,0,1,211,294
                     path M6,0 L0,6 L6,12 stroke=1.5 stroke-color=#99a1b8ff
                   end
                 end

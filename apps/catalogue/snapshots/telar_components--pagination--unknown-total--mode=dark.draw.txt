@@ -6,8 +6,8 @@ element group
       element group
         element group
           element group
-            matrix 1,0,0,1,337,270
-              text 0,0 126.11x16.8 "Versions 41–60" size=14 family=sans-serif weight=400 color=#99a1b8ff lang=en
+            matrix 1,0,0,1,329,270
+              text 0,0 142.11x16.8 "Versions 41–60" size=14 family=sans-serif weight=400 color=#99a1b8ff align=center lang=en
             end
           end
           element navigation
@@ -15,14 +15,14 @@ element group
               element listitem
                 element button
                   element drawing
-                    matrix 1,0,0,1,341,308
+                    matrix 1,0,0,1,337,308
                       path M6,0 L0,6 L6,12 stroke=1.5 stroke-color=#ebedf5ff
                     end
                   end
                   element group
                     element group
-                      matrix 1,0,0,1,351,306
-                        text 0,0 57.2x16.8 "Previous" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
+                      matrix 1,0,0,1,347,306
+                        text 0,0 57.2x16.8 "Previous" size=14 family=sans-serif weight=400 color=#ebedf5ff align=center wrap=none lang=en
                       end
                     end
                   end
@@ -32,13 +32,13 @@ element group
                 element button
                   element group
                     element group
-                      matrix 1,0,0,1,418,306
-                        text 0,0 31x16.8 "Next" size=14 family=sans-serif weight=400 color=#99a1b8ff wrap=none lang=en
+                      matrix 1,0,0,1,422,306
+                        text 0,0 31x16.8 "Next" size=14 family=sans-serif weight=400 color=#99a1b8ff align=center wrap=none lang=en
                       end
                     end
                   end
                   element drawing
-                    matrix 1,0,0,1,453,308
+                    matrix 1,0,0,1,457,308
                       path M0,0 L6,6 L0,12 stroke=1.5 stroke-color=#99a1b8ff
                     end
                   end

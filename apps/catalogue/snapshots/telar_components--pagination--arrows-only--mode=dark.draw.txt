@@ -6,13 +6,13 @@ element group
       element group
         element group
           element group
-            rect 160,284 182x32 fill=#12141cff border=1 border-color=#7e8498ff radius=10
+            rect 152,284 182x32 fill=#12141cff border=1 border-color=#7e8498ff radius=10
             element group
               element group
                 element combobox
                   element group
-                    clip 172,-1000000 78x2000000
-                      matrix 1,0,0,1,172,284
+                    clip 164,-1000000 78x2000000
+                      matrix 1,0,0,1,164,284
                         text 0,8 78x16.8 "10 per page" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
                       end
                     end
@@ -25,7 +25,7 @@ element group
               end
               element group
                 element drawing
-                  matrix 1,0,0,1,320,297
+                  matrix 1,0,0,1,312,297
                     path M0,0 L6,6 L12,0 stroke=1.5 stroke-color=#ebedf5b3
                   end
                 end
@@ -33,7 +33,7 @@ element group
             end
           end
           element group
-            matrix 1,0,0,1,358,284
+            matrix 1,0,0,1,350,284
               text 0,8 140x16.8 "Versions 31–40 of 48" size=14 family=sans-serif weight=400 color=#99a1b8ff lang=en
             end
           end
@@ -41,15 +41,15 @@ element group
             element list
               element listitem
                 element button
-                  rect 514,284 75x32 fill=#ffffff0d border=1 border-color=#00000000 radius=10
+                  rect 506,284 83x32 fill=#ffffff0d border=1 border-color=#00000000 radius=10
                   element drawing
-                    matrix 1,0,0,1,518,294
+                    matrix 1,0,0,1,514,294
                       path M6,0 L0,6 L6,12 stroke=1.5 stroke-color=#ebedf5ff
                     end
                   end
                   element group
                     element group
-                      matrix 1,0,0,1,528,292
+                      matrix 1,0,0,1,524,292
                         text 0,0 57.2x16.8 "Previous" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
                       end
                     end
@@ -60,13 +60,13 @@ element group
                 element button
                   element group
                     element group
-                      matrix 1,0,0,1,595,292
+                      matrix 1,0,0,1,599,292
                         text 0,0 31x16.8 "Next" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
                       end
                     end
                   end
                   element drawing
-                    matrix 1,0,0,1,630,294
+                    matrix 1,0,0,1,634,294
                       path M0,0 L6,6 L0,12 stroke=1.5 stroke-color=#ebedf5ff
                     end
                   end

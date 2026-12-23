@@ -32,6 +32,9 @@ pub(crate) struct Props {
     /// Whether the keyboard rests on an arrow of its pagination that turned unavailable, which it takes while it is the page shown.
     #[props(some, default)]
     pub stranded: Option<Memo<bool>>,
+    /// Whether it draws words beside its arrow, which then stand as far from its edges as a button's of its size; a number or an arrow alone stands in a square.
+    #[props(into)]
+    pub words: Reactive<bool>,
     /// How large it is drawn.
     pub size: ControlSize,
     /// What it draws: a number, or an arrow and its words.
@@ -56,7 +59,8 @@ if let Some(stranded) = props.stranded {
 [view]
 row role:button to:props.to current:$props.current disabled:$props.disabled on_press:on_press on_press_in_place:on_press_in_place focus_id:held
         a11y_label:$props.name align:center justify:center gap:(shared::gap_sm(size))
-        min_width:(shared::control_height(size)) min_height:(shared::control_height(size)) pad_x:(shared::gap_sm(size))
+        min_width:(shared::control_height(size)) min_height:(shared::control_height(size))
+        pad_x:(if $props.words { shared::gap_md(size) } else { shared::gap_sm(size) })
         text_wrap:nowrap font_size:(size.text_scale())em radius:(shared::radius_control())
         font_weight:(if $props.current { Some($theme.font_weight_strong) } else { None })
         stroke:(if $props.current { shared::border() } else { Color::TRANSPARENT }) stroke_width:(shared::border_width())

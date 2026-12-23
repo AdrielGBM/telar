@@ -114,7 +114,7 @@ canvas.click_outside(link("Page 12"))?;
 canvas.expect_accessible()?;
 
 [preview "Unknown total" args(shown:1usize) matrix:themes]
-col align:center gap:12
+col align:center text_align:center gap:12
     text "Versions {($shown - 1) * 20 + 1}–{$shown * 20}" color:$theme.muted
     pagination value:shown has_more:($shown < 3) label:"Version history pages"
 

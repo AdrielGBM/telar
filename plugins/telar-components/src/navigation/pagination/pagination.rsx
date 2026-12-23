@@ -244,7 +244,7 @@ row role:navigation a11y_label:(label()) align:center surface:props.style
         if arrows
             box role:listitem
                 pagination_control name:(previous_name()) to:(step_target(false)) current:false
-                        disabled:(!can_back()) on_press:(stepping(false)) held:previous_held size:size
+                        disabled:(!can_back()) on_press:(stepping(false)) held:previous_held words:(!narrow()) size:size
                     glyph shape:Mark::ChevronBack size:size
                     if !narrow()
                         text "{previous_words()}"
@@ -254,7 +254,7 @@ row role:navigation a11y_label:(label()) align:center surface:props.style
                     Slot::Page(page)
                         box role:listitem
                             pagination_control name:(page_name(page)) to:(target(page)) on_press:(pressing(page)) size:size
-                                    current:(current() == page) disabled:false held:(signal(None)) stranded:stranded
+                                    current:(current() == page) disabled:false held:(signal(None)) stranded:stranded words:false
                                 text "{page}"
                     _
                         row a11y:hidden align:center justify:center min_width:(shared::control_height(size)) min_height:(shared::control_height(size))
@@ -263,7 +263,7 @@ row role:navigation a11y_label:(label()) align:center surface:props.style
         if arrows
             box role:listitem
                 pagination_control name:(next_name()) to:(step_target(true)) current:false
-                        disabled:(!can_forward()) on_press:(stepping(true)) held:next_held size:size
+                        disabled:(!can_forward()) on_press:(stepping(true)) held:next_held words:(!narrow()) size:size
                     if !narrow()
                         text "{next_words()}"
                     glyph shape:Mark::ChevronForward size:size

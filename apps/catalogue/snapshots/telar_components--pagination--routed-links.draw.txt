@@ -8,15 +8,15 @@ element group
           element list
             element listitem
               element link
-                rect 218,284 75x32 fill=#0000000a border=1 border-color=#00000000 radius=10
+                rect 210,284 83x32 fill=#0000000a border=1 border-color=#00000000 radius=10
                 element drawing
-                  matrix 1,0,0,1,222,294
+                  matrix 1,0,0,1,218,294
                     path M6,0 L0,6 L6,12 stroke=1.5 stroke-color=#171a2eff
                   end
                 end
                 element group
                   element group
-                    matrix 1,0,0,1,232,292
+                    matrix 1,0,0,1,228,292
                       text 0,0 57.2x16.8 "Previous" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
                     end
                   end
@@ -103,13 +103,13 @@ element group
               element link
                 element group
                   element group
-                    matrix 1,0,0,1,537,292
+                    matrix 1,0,0,1,541,292
                       text 0,0 31x16.8 "Next" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
                     end
                   end
                 end
                 element drawing
-                  matrix 1,0,0,1,572,294
+                  matrix 1,0,0,1,576,294
                     path M0,0 L6,6 L0,12 stroke=1.5 stroke-color=#171a2eff
                   end
                 end
