@@ -225,7 +225,7 @@ impl<T: Clone + PartialEq + 'static> TabsContext<T> {
 ///
 /// The bar is one stop in the tab order, landing on the chosen tab: the arrows of its orientation move focus from tab to tab and choose the one they reach, wrapping at either end, with Left and Right following the writing direction, and Home and End go to the first and the last, passing over a disabled tab. A press chooses a tab too. A reader hears the bar as a tab list called by its `label`, each tab as selected or not, and the panel shown as a tab panel called by its tab's name.
 ///
-/// A tab's panel is built the first time the tab is chosen and kept from then on, hidden while another is chosen, so what it holds keeps its state and a panel never visited costs nothing. Panels stand under the bar when it is horizontal, and beside it, at its inline end, when it is vertical. A horizontal bar too narrow for its tabs scrolls them sideways, the wheel too, keeping the chosen tab in view, with an arrow at either end that chooses the tab before or after it.
+/// A tab's panel is built the first time the tab is chosen and kept from then on, hidden while another is chosen, so what it holds keeps its state and a panel never visited costs nothing. Panels stand under the bar when it is horizontal, and beside it, at its inline end, when it is vertical. A horizontal bar too narrow for its tabs scrolls them sideways, the wheel too, keeping the chosen tab in view and fading them toward each edge past which more of them run, with an arrow at either end that chooses the tab before or after it.
 pub struct Props<T: Clone + PartialEq + 'static> {
     /// The value of the tab chosen, a signal or a part of a value one holds ([`RwSignal::bind`](telar::RwSignal::bind)), which choosing another sets. `None` (the default) is a bar that keeps its own, starting at the first tab built in it.
     #[props(some, into, default)]
@@ -245,6 +245,9 @@ pub struct Props<T: Clone + PartialEq + 'static> {
     /// How large the bar is drawn: each tab's height, padding and name, the gaps between them and the arrows that scroll them, as [`ControlSize`] works them out. What a panel holds is sized where it is written.
     #[props(default)]
     pub size: ControlSize,
+    /// Whether a horizontal bar too narrow for its tabs fades them toward each edge past which more of them run, as a scroll that [fades its edges](telar::LayoutScrollArea::fade_edges) does, so the bar shows it runs on. On by default.
+    #[props(default = true)]
+    pub fade_edges: bool,
     /// Amends the paint of the bar, its **principal surface**: the rule of a line bar, a band behind the whole bar. See [`telar::SurfaceStyle`] for when a theme token or [`TabsTokens`] is the right instrument instead.
     #[props(some, default)]
     pub style: Option<SurfaceAmendment>,
@@ -318,7 +321,7 @@ if orientation == Axis::Horizontal
         row shrink:0 align:(if line { AlignItems::END } else { AlignItems::CENTER }) gap:(shared::gap_md(size))
                 stroke:(shared::border()) stroke_bottom:(rule()) surface:props.style
             row role:tablist a11y_label:$props.label node_id:list shrink:1 min_width:0 fill:(track()) radius:($tokens.radius() + inset()) pad:(inset())
-                tab_strip size:size walked:(walked.clone())
+                tab_strip size:size fade_edges:props.fade_edges walked:(walked.clone())
                     row gap:tab_gap
                         children props.children member_of:in_bar
             if ends

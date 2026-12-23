@@ -186,6 +186,9 @@ let area = LayoutScrollArea::new(style, content)?.fade_edges();
 
 In a view: `scroll fade_edges`.
 
+A `tabs` bar fades its strip this way by default once its tabs run past it; `fade_edges:false` on the bar keeps
+them whole.
+
 - **Where there is more.** An edge fades only while the content runs on past it: a row opened at its start
   fades its end edge alone, both edges once the view has left the start, and only the start edge at the end.
   Right to left the row starts at the right edge, so it opens with its left edge faded. Content that fits

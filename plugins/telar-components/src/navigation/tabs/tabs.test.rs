@@ -249,3 +249,53 @@ fn a_narrow_bar_whose_direction_flips_while_shown_keeps_the_chosen_tab_where_it_
         "the chosen tab stays in the middle of the strip: {middles:?}"
     );
 }
+
+/// A bar of the eight tabs of [`narrow_bar`] laid out `width` wide, its tabs fading as `fade_edges` says, or as they do by default with `None`.
+fn bar_of_eight(width: f32, fade_edges: Option<bool>) -> ComponentList {
+    crate::test_support::fresh_layout_runtime();
+    telar::focus::clear();
+    telar::set_direction(telar::Direction::Ltr);
+    const NAMES: [&str; 8] = [
+        "Tab 1", "Tab 2", "Tab 3", "Tab 4", "Tab 5", "Tab 6", "Tab 7", "Tab 8",
+    ];
+    let props = TabsProps::props()
+        .value(signal("Tab 1"))
+        .label("Panels")
+        .children(tabs_named(&NAMES));
+    let props = match fade_edges {
+        Some(fade) => props.fade_edges(fade),
+        None => props,
+    };
+    let bar = tabs(props.build()).unwrap();
+    telar::testing::lay_out(bar.layout_node(), width, 100.0);
+    relayout_if_dirty();
+    ComponentList::new(bar)
+}
+
+/// Whether the tree draws anything through a mask, which is how a scroll fades its edges.
+fn masked(tree: &ComponentList) -> bool {
+    tree.commands().iter().any(|command| {
+        matches!(
+            command,
+            telar::DrawCommand::PushLayer {
+                mask: telar::LayerMask::Source,
+                ..
+            }
+        )
+    })
+}
+
+#[test]
+fn a_bar_too_narrow_for_its_tabs_fades_them_toward_the_edges_they_run_past() {
+    assert!(masked(&bar_of_eight(NARROW, None)));
+}
+
+#[test]
+fn a_bar_whose_tabs_fit_fades_nothing() {
+    assert!(!masked(&bar_of_eight(1200.0, None)));
+}
+
+#[test]
+fn a_bar_told_not_to_fade_shows_its_tabs_whole_where_they_run_on() {
+    assert!(!masked(&bar_of_eight(NARROW, Some(false))));
+}

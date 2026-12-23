@@ -27,6 +27,9 @@ pub(crate) struct TabStripProps {
     /// How large its arrows are drawn.
     #[props(default)]
     pub size: ControlSize,
+    /// Whether the tabs fade toward each edge past which more of them run.
+    #[props(default)]
+    pub fade_edges: bool,
     /// The tabs its arrows choose among and the one it keeps in view.
     pub walked: Rc<dyn Walked>,
     /// The tab list.
@@ -34,10 +37,11 @@ pub(crate) struct TabStripProps {
     pub children: Children,
 }
 
-/// What it holds, the tab list, in a strip that scrolls it sideways, by the wheel as well, once it is wider than the room it is given, with the tab chosen kept in its middle and an arrow at either end that chooses the tab before or after it. The arrows are no Tab stops and say nothing to a reader: the keys that walk the tabs already do what they do.
+/// What it holds, the tab list, in a strip that scrolls it sideways, by the wheel as well, once it is wider than the room it is given, with the tab chosen kept in its middle, fading toward each edge past which more tabs run where asked, and an arrow at either end that chooses the tab before or after it. The arrows are no Tab stops and say nothing to a reader: the keys that walk the tabs already do what they do.
 pub(crate) fn tab_strip(props: TabStripProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let TabStripProps {
         size,
+        fade_edges,
         walked,
         children,
     } = props;
@@ -52,6 +56,10 @@ pub(crate) fn tab_strip(props: TabStripProps) -> Result<Box<dyn LayoutItem>, Lay
         },
     )?
     .wheel_sideways();
+    let scroll = match fade_edges {
+        true => scroll.fade_edges(),
+        false => scroll,
+    };
     let viewport = held.expect("a scroll area builds its content before it returns");
     let view = viewport.rect();
     let centering = Rc::clone(&walked);
