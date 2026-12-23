@@ -215,6 +215,10 @@ Focused, it scrolls the way a page does, by a line for an arrow and by the view 
 | Space, Shift+Space | a page down or up |
 | Home, End | to the top or the bottom |
 
+A scroll that comes to rest at snap points (see [primary-scroll.md](primary-scroll.md#snap-points)) lands each
+of them on a point: an arrow on the next one the way it points, a page key on the one nearest a page on, and
+Home and End on the first and the last.
+
 It keeps only the keys for the axes its content overflows, so a block that only scrolls sideways leaves Up,
 Down, the paging keys and Space to the page around it, and a key held with Ctrl, Alt or Command is left to the
 app's shortcuts. A press inside it focuses it as a tap does, without a ring, which is also what a browser does

@@ -6,6 +6,7 @@
 
 use std::cell::Cell;
 use std::rc::Rc;
+use std::time::Duration;
 
 use reactive_core::RwSignal;
 use web_time::Instant;
@@ -151,19 +152,108 @@ impl motion_core::Tickable for Fling {
 }
 
 impl Fling {
-    /// Lands where the decay would have stopped it, for a zero time scale: the distance a velocity decaying by `RETAINED_PER_SECOND` covers before it falls to `STOP_VELOCITY`.
+    /// Lands where the decay would have stopped it, for a zero time scale.
     fn finish(&self) {
-        let velocity = self.velocity.get();
-        let travel = (velocity - STOP_VELOCITY.copysign(velocity)) / -RETAINED_PER_SECOND.ln();
-        let rest = (self.offset.peek() + travel).clamp(self.bounds.0, self.bounds.1);
+        let rest = (self.offset.peek() + decay_travel(self.velocity.get()))
+            .clamp(self.bounds.0, self.bounds.1);
         self.offset.set(rest);
         self.stopped.set(true);
+    }
+}
+
+/// The distance a velocity decaying by `RETAINED_PER_SECOND` covers before it falls to `STOP_VELOCITY`, signed as the velocity is.
+fn decay_travel(velocity: f32) -> f32 {
+    (velocity - STOP_VELOCITY.copysign(velocity)) / -RETAINED_PER_SECOND.ln()
+}
+
+/// How far a fling started at `velocity` logical pixels a second would carry an offset with nothing in its way, signed as the velocity is: nothing for a gesture too slow to be one.
+pub(crate) fn coast(velocity: f32) -> f32 {
+    match velocity.abs() < MIN_VELOCITY {
+        true => 0.0,
+        false => decay_travel(velocity),
     }
 }
 
 #[cfg(test)]
 #[path = "fling.test.rs"]
 mod tests;
+
+/// One scroll offset easing to the place it comes to rest at, over a set time: a snap point it was let go of near, thrown toward or asked for.
+///
+/// Unlike a [`Glide`], which closes a fraction of what is left every frame, it arrives when its time is up, so a scroll comes to rest at a snap point over the theme's pace as a panel settles at one.
+pub(crate) struct Settle {
+    offset: RwSignal<f32>,
+    from: f32,
+    to: f32,
+    seconds: f32,
+    elapsed: Cell<f32>,
+    last: Cell<Instant>,
+    stopped: Cell<bool>,
+}
+
+impl Settle {
+    /// Eases `offset` to `to` over `duration`. `None` when it is already there.
+    pub(crate) fn start(offset: RwSignal<f32>, to: f32, duration: Duration) -> Option<Rc<Self>> {
+        let from = offset.peek();
+        if (to - from).abs() < GLIDE_EPSILON {
+            return None;
+        }
+        let settle = Rc::new(Self {
+            offset,
+            from,
+            to,
+            seconds: duration.as_secs_f32(),
+            elapsed: Cell::new(0.0),
+            last: Cell::new(reactive_core::thread_clock_now()),
+            stopped: Cell::new(false),
+        });
+        motion_core::register(
+            motion_core::next_id(),
+            Rc::downgrade(&settle) as std::rc::Weak<dyn motion_core::Tickable>,
+        );
+        Some(settle)
+    }
+
+    /// Where it is taking the offset.
+    pub(crate) fn target(&self) -> f32 {
+        self.to
+    }
+
+    /// Whether it is still on its way.
+    pub(crate) fn moving(&self) -> bool {
+        !self.stopped.get()
+    }
+
+    /// Ends it where it stands, for a hand on the screen or a gesture that is now in charge of the offset.
+    pub(crate) fn stop(&self) {
+        self.stopped.set(true);
+    }
+}
+
+impl motion_core::Tickable for Settle {
+    fn tick(&self, now: Instant, scale: f32) {
+        if self.stopped.get() {
+            return;
+        }
+        let last = self.last.replace(now);
+        let elapsed = self.elapsed.get() + now.duration_since(last).as_secs_f32() * scale.max(0.0);
+        self.elapsed.set(elapsed);
+        let along = match scale <= 0.0 || self.seconds <= 0.0 {
+            true => 1.0,
+            false => (elapsed / self.seconds).min(1.0),
+        };
+        // Stopped before the last write, so whoever follows the offset sees it arrive rather than still moving.
+        if along >= 1.0 {
+            self.stopped.set(true);
+        }
+        let eased = motion_core::Easing::EaseOut.apply(along);
+        self.offset.set(self.from + (self.to - self.from) * eased);
+    }
+
+    fn is_settled(&self) -> bool {
+        self.stopped.get()
+    }
+}
 
 /// How much of the distance left is still uncovered after one second.
 ///

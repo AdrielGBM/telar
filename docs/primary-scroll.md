@@ -130,6 +130,47 @@ prerendered page is served with it, so the browser's own jump to `#name` lands b
 module has run, and the app's arrival lands in the same place. A scroll inside the page takes its margin as
 its element's own `scroll-padding`.
 
+## Snap points
+
+A scroll inside the page (a `LayoutScrollArea`, `scroll` in a view) can come to rest at **snap points** along one axis, for a carousel, a
+gallery, a picker or a run of onboarding screens: one point for each box it holds directly, at which that box's
+start, center or end lines up with that part of the view the arrival margin leaves. Start and end are read in
+the scroll's direction, so in a right-to-left layout an item's start is its right edge.
+
+```rust
+let area = LayoutScrollArea::new_with(style, content)?
+    .snap(Snap::new(Axis::Horizontal, SnapAlign::Start)) // always at a point, one at a time
+    .snapped(page)                                       // the point it rests at, both ways
+    .snap_count(pages);                                  // how many points it has
+viewport.snap_to(2);                                     // or asked for from the viewport
+```
+
+In a view: `scroll snap_x:start snapped:page snap_count:pages`, `snap_y:` down, with `snap_near` and
+`snap_several` for the modes below.
+
+- **Coming to rest.** A finger or a pen lifted, a touchpad's fingers lifted, and a dragged bar let go of take
+  the view to the point the release lands on: one thrown at least the theme's `motion_swipe_speed` goes on to
+  the next point the way it went however short the pull, as a drawer does, and a slower one to the nearest.
+  A wheel that reports no end of its own comes to rest at the nearest once it has been still for a tenth of a
+  second. A notch of the wheel and an arrow key go to the next point that way, Page Up and Page Down to the
+  point nearest a page on, and Home and End to the first and the last. It gets there over the theme's
+  `motion_long`, eased out, and at once under reduced motion.
+- **Strict or near.** By default the view always comes to rest at a point. `.near()` (`snap_near`) brings it
+  to one only when it would stop within a third of the view of it, and leaves it where it stops otherwise.
+- **One or several.** By default a fling moves one point. `.several()` (`snap_several`) lets it carry on as
+  far as its speed takes it and come to rest at the point nearest where it would have stopped.
+- **The points.** Items that come to rest at the same place, as the last ones that fit in the view together
+  do, are one point, so a row can have fewer points than items. An item longer than the view lets it rest
+  anywhere the item fills the view. A box hidden with `display: none` has no point.
+- **Reading and asking.** `ScrollViewport::snapped()` and `snap_count()` read the point it rests at and how
+  many there are, reactively, and `snap_to(index)` goes to one. A point bound with `snapped` before the
+  scroll is laid out is where it opens. When the layout changes, a view resting at an item stays at that
+  item, wherever the change moved it. `scroll_to` and `reveal` go exactly where they are asked, snapping or
+  not.
+
+On web-dom a scroll inside the page snaps as the browser does: its element declares `scroll-snap-type` and
+each item `scroll-snap-align`, with `scroll-snap-stop: always` while a fling moves one point at a time.
+
 ## Targets
 
 | Target | The primary scroll is |

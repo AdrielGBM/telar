@@ -22,16 +22,17 @@ impl ViewGen<'_> {
         let arrival = crate::edges::insets(&el.attributes, "arrival_margin", self.theme_access)
             .map(|margin| format!(".arrival_margin(move || {margin})"))
             .unwrap_or_default();
+        let tail = format!("{arrival}{}", snap_calls(el));
         let bind = viewport.as_deref().unwrap_or("_");
         let build = |content: &str| match (&keep, &viewport) {
             (Some(key), _) => format!(
-                "LayoutScrollArea::new_kept({key}, {style}, |{bind}| Ok(Box::new({content}) as Box<dyn LayoutItem>))?{arrival}"
+                "LayoutScrollArea::new_kept({key}, {style}, |{bind}| Ok(Box::new({content}) as Box<dyn LayoutItem>))?{tail}"
             ),
             (None, Some(_)) => format!(
-                "LayoutScrollArea::new_with({style}, |{bind}| Ok(Box::new({content}) as Box<dyn LayoutItem>))?{arrival}"
+                "LayoutScrollArea::new_with({style}, |{bind}| Ok(Box::new({content}) as Box<dyn LayoutItem>))?{tail}"
             ),
             (None, None) => {
-                format!("LayoutScrollArea::new({style}, Box::new({content}))?{arrival}")
+                format!("LayoutScrollArea::new({style}, Box::new({content}))?{tail}")
             }
         };
         let body_pad = format!("{pad}    ");
@@ -41,7 +42,7 @@ impl ViewGen<'_> {
                 None => format!("LayoutScrollArea::new_with({style}, |{bind}| {{"),
             };
             format!(
-                "{body_pad}{ctor}\n{body}{body_pad}    Ok(Box::new({content}) as Box<dyn LayoutItem>)\n{body_pad}}})?{arrival}\n"
+                "{body_pad}{ctor}\n{body}{body_pad}    Ok(Box::new({content}) as Box<dyn LayoutItem>)\n{body_pad}}})?{tail}\n"
             )
         };
 
@@ -113,4 +114,54 @@ fn wants_viewport(nodes: &[telar_parser::ViewNode]) -> bool {
         ViewNode::LetStmt(_) => true,
         ViewNode::Comment(_) => false,
     })
+}
+
+/// What a scroll's `snap_x:` or `snap_y:`, `snap_near`, `snap_several`, `snapped:` and `snap_count:` chain onto it: where its view comes to rest, and the signals that read and ask for the point it rests at. Nothing when it names no axis to snap along and nothing that reads one.
+fn snap_calls(el: &Element) -> String {
+    let find = |key: &str| el.attributes.iter().find(|attr| attr.key == key);
+    let refused = |message: &str| format!(".snap(compile_error!({message:?}))");
+    let along: Vec<(&str, &str)> = [("snap_x", "Horizontal"), ("snap_y", "Vertical")]
+        .into_iter()
+        .filter_map(|(key, axis)| find(key).map(|attr| (axis, attr.value.text().trim())))
+        .collect();
+    let snap = match along.as_slice() {
+        [] => {
+            return match ["snap_near", "snap_several", "snapped", "snap_count"]
+                .into_iter()
+                .find(|key| find(key).is_some())
+            {
+                Some(key) => refused(&format!(
+                    "`{key}` says how a scroll comes to rest at its snap points, and this one names none: give it `snap_x:` or `snap_y:`"
+                )),
+                None => String::new(),
+            };
+        }
+        [(axis, align)] => {
+            let align =
+                crate::registry::keyword(crate::registry::SNAP_VALUES, align).unwrap_or("Start");
+            let near = find("snap_near").map_or("", |_| ".near()");
+            let several = find("snap_several").map_or("", |_| ".several()");
+            format!(
+                ".snap(::telar::Snap::new(::telar::Axis::{axis}, ::telar::SnapAlign::{align}){near}{several})"
+            )
+        }
+        _ => {
+            return refused(
+                "a scroll comes to rest along one axis: give it `snap_x:` or `snap_y:`, not both",
+            );
+        }
+    };
+    let written = |key: &str, method: &str| {
+        find(key).map_or(String::new(), |attr| {
+            match super::signals::written_handle(key, attr.value.text()) {
+                Ok(target) => format!(".{method}({target}.clone())"),
+                Err(message) => format!(".{method}(compile_error!({message:?}))"),
+            }
+        })
+    };
+    format!(
+        "{snap}{}{}",
+        written("snapped", "snapped"),
+        written("snap_count", "snap_count")
+    )
 }

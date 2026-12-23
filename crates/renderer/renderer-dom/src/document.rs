@@ -529,6 +529,28 @@ fn scroll_padding(margin: Insets) -> String {
         .join(" ")
 }
 
+/// The `scroll-snap-type` of a box that comes to rest at its items as `snap` says.
+fn snap_type(snap: &renderer_core::ScrollSnap) -> String {
+    let axis = match snap.axis {
+        Axis::Horizontal => "x",
+        Axis::Vertical => "y",
+    };
+    let strictness = match snap.always {
+        true => "mandatory",
+        false => "proximity",
+    };
+    format!("{axis} {strictness}")
+}
+
+/// The `scroll-snap-align` of an item that comes to rest with `align` at that part of the view, which a document reads in the scroller's direction as the snapping is.
+fn snap_align(align: renderer_core::SnapAlign) -> &'static str {
+    match align {
+        renderer_core::SnapAlign::Start => "start",
+        renderer_core::SnapAlign::Center => "center",
+        renderer_core::SnapAlign::End => "end",
+    }
+}
+
 /// Works out the document `commands` describe. `audit` carries each box's computed rect along, for a page that compares the two.
 pub(crate) fn describe_frame(
     commands: &[DrawCommand],
@@ -953,6 +975,8 @@ struct Open {
     fixed_in_place_of: Option<BoxKey>,
     /// Whether a surface nested in the frame is drawn in this box, which is then what that surface's boxes are placed against.
     holds_surface: bool,
+    /// Set on a box that scrolls and comes to rest at its items: where each of them comes to rest, which the boxes it holds look up as they open.
+    snap: Option<renderer_core::ScrollSnap>,
 }
 
 impl Open {
@@ -973,6 +997,7 @@ impl Open {
             picture: false,
             fixed_in_place_of: None,
             holds_surface: false,
+            snap: None,
         }
     }
 }
@@ -1024,6 +1049,15 @@ impl Walk<'_> {
     /// The box `id` of the surface the walk is in.
     fn key(&self, id: u64) -> BoxKey {
         BoxKey::new(self.surfaces.last().map(|entered| entered.handle), id)
+    }
+
+    /// How the box `id` comes to rest, when it is one of the items a box it is in comes to rest at.
+    fn snapping_at(&self, id: ElementId) -> Option<&renderer_core::ScrollSnap> {
+        self.open
+            .iter()
+            .rev()
+            .filter_map(|open| open.snap.as_ref())
+            .find(|snap| snap.items.contains(&id))
     }
 
     /// Whether a box opened now is a layout root of the surface the walk is in: one its surface computed and placed itself, with no parent there expressing where it goes.
@@ -1336,6 +1370,15 @@ impl Walk<'_> {
                     &scroll_padding(element.arrival_margin),
                 );
             }
+            if let Some(snap) = &element.snap {
+                paint::declare(&mut style, "scroll-snap-type", &snap_type(snap));
+            }
+        }
+        if let Some(snap) = self.snapping_at(element.id) {
+            paint::declare(&mut style, "scroll-snap-align", snap_align(snap.align));
+            if snap.one_at_a_time {
+                paint::declare(&mut style, "scroll-snap-stop", "always");
+            }
         }
         if self
             .open
@@ -1397,6 +1440,7 @@ impl Walk<'_> {
             picture: element.picture.is_some(),
             fixed_in_place_of,
             holds_surface: false,
+            snap: element.snap.clone().filter(|_| scrolls),
         });
     }
 

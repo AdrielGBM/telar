@@ -78,10 +78,12 @@ mod roving;
 mod row_keys;
 mod scroll_area;
 mod scroll_page;
+mod scroll_snap;
 mod scroll_timeline;
 mod scroll_viewports;
 mod serial;
 mod shortcut_keys;
+mod snap;
 mod step;
 mod styled_container;
 mod surface;
@@ -226,6 +228,7 @@ pub use scroll_viewports::{
     enclosing_scroll_viewport, scroll_takes_stroke, scroll_viewports_of, use_primary_scroll,
 };
 pub use shortcut_keys::{kept_keys, shortcut_keys};
+pub use snap::{Landing, Snap, SnapAlign, SnapFling, SnapRest, snap_landing};
 pub use step::{COARSE_STEP, FINE_STEP, step_factor};
 pub use styled_container::{
     IntoLinkTarget, IntoReachedBy, IntoRole, IntoToggled, KeyAnswer, LinkTarget, StyledContainer,

@@ -76,20 +76,22 @@ pub(crate) fn identity_linking(
     ))
 }
 
-/// The element for a box that scrolls, asking the backend to put its own scroll at `scroll_to`, saying whether it is the surface's primary scroll and how far short of its edges it stops what it brings into view. See [`renderer_core::Element::scroll_to`], [`renderer_core::Element::primary_scroll`] and [`renderer_core::Element::arrival_margin`].
+/// The element for a box that scrolls, asking the backend to put its own scroll at `scroll_to`, saying whether it is the surface's primary scroll, how far short of its edges it stops what it brings into view and where it comes to rest. See [`renderer_core::Element::scroll_to`], [`renderer_core::Element::primary_scroll`], [`renderer_core::Element::arrival_margin`] and [`renderer_core::Element::snap`].
 pub(crate) fn with_semantics_scrolled(
     node: NodeId,
     semantics: Semantics,
     scroll_to: Option<(f32, f32)>,
     primary: bool,
     arrival_margin: geometry_core::Insets,
+    snap: Option<renderer_core::ScrollSnap>,
 ) -> Arc<Element> {
     Arc::new(
         element_of(node, semantics)
             .scrolling()
             .asking_to_scroll(scroll_to)
             .as_primary_scroll(primary)
-            .arriving_within(arrival_margin),
+            .arriving_within(arrival_margin)
+            .snapping(snap),
     )
 }
 

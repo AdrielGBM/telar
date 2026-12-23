@@ -135,7 +135,7 @@ pub trait ThemeTokens: 'static {
     fn motion_swipe_share(&self) -> f32 {
         0.4
     }
-    /// How fast in px a second a swipe has to be going as it is let go of to carry a panel on to its next place however far it was pulled: a drawer to its next snap point, or away over its edge.
+    /// How fast in px a second a swipe has to be going as it is let go of to carry what it moves on to its next place however far it was pulled: a drawer to its next snap point or away over its edge, and a scroll that snaps to its next snap point.
     fn motion_swipe_speed(&self) -> f32 {
         500.0
     }

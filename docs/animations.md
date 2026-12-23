@@ -273,7 +273,8 @@ and back out on departure:
 scale) are what the components' transitions are built from, so a theme retimes them all at once. Two more decide
 where a panel swiped toward its edge goes when it is let go of, as a drawer's is: `motion_swipe_share`, the share of
 what was shown it has to be pulled past where it rests to be put away rather than spring back, and
-`motion_swipe_speed`, the px a second that carry it on to its next snap point or away however short the pull. It
+`motion_swipe_speed`, the px a second that carry it on to its next snap point or away however short the pull, the
+same speed that carries a scroll on to its next snap point (see [primary-scroll.md](primary-scroll.md#snap-points)). It
 settles over `motion_long`, and at once under reduced motion, drawn toward its edge while it moves and laid out at
 the size of the place it rests in the frame it gets there, so its footer and the end of its body stay within reach.
 One more times a gesture rather than an animation: `motion_long_press`, how long a finger or a pen rests where it

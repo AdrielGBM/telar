@@ -269,6 +269,60 @@ fn a_scroll_declares_its_arrival_margin_in_the_shorthand_or_by_edge() {
     );
 }
 
+/// `snap_x:` or `snap_y:` makes the scroll come to rest at snap points along that axis, `snap_near` and `snap_several` say how, and `snapped:` and `snap_count:` hand it the signals that read the point it rests at; a scroll that names none is emitted as before.
+#[test]
+fn a_scroll_comes_to_rest_at_snap_points_along_the_axis_it_names() {
+    let emitted = |source: &str| {
+        transpile_source(source, "demo", None, None)
+            .unwrap()
+            .rust_code
+    };
+    let plain = emitted("[view]\nscroll\n    text \"x\"\n");
+    assert!(!plain.contains(".snap("), "{plain}");
+
+    let across = emitted("[view]\nscroll snap_x:center\n    text \"x\"\n");
+    assert!(
+        across.contains(
+            ".snap(::telar::Snap::new(::telar::Axis::Horizontal, ::telar::SnapAlign::Center))"
+        ),
+        "{across}"
+    );
+
+    let down = emitted(
+        "[view]\nscroll snap_y:start snap_near snap_several snapped:page snap_count:pages\n    text \"x\"\n",
+    );
+    assert!(
+        down.contains(
+            ".snap(::telar::Snap::new(::telar::Axis::Vertical, ::telar::SnapAlign::Start).near().several()).snapped(page.clone()).snap_count(pages.clone())"
+        ),
+        "{down}"
+    );
+}
+
+/// A scroll snaps along one axis, a `$` on `snapped:` reads the signal it should be handed, and what says how a scroll snaps needs an axis to snap along: each is refused where it is written.
+#[test]
+fn a_scroll_refuses_snapping_it_cannot_do() {
+    let emitted = |source: &str| {
+        transpile_source(source, "demo", None, None)
+            .unwrap()
+            .rust_code
+    };
+    let both = emitted("[view]\nscroll snap_x:start snap_y:start\n    text \"x\"\n");
+    assert!(
+        both.contains("compile_error!(\"a scroll comes to rest along one axis"),
+        "{both}"
+    );
+
+    let read = emitted("[view]\nscroll snap_x:start snapped:$page\n    text \"x\"\n");
+    assert!(read.contains(".snapped(compile_error!("), "{read}");
+
+    let axisless = emitted("[view]\nscroll snapped:page\n    text \"x\"\n");
+    assert!(
+        axisless.contains("compile_error!(\"`snapped` says how a scroll comes to rest"),
+        "{axisless}"
+    );
+}
+
 /// A bare name is the author's own binding, whatever a theme happens to call a field of its own — a theme used to make every bare lowercase name a candidate token, so a `let` three lines above was unreachable from the view and a binding named after a real token read the theme instead of itself.
 #[test]
 fn a_bare_name_is_the_binding_not_a_theme_token() {

@@ -4,7 +4,7 @@
 
 use std::sync::Arc;
 
-use geometry_core::{Insets, Rect};
+use geometry_core::{Axis, Insets, Rect};
 
 use crate::UnpaintedFrame;
 
@@ -42,6 +42,8 @@ pub struct Element {
     pub primary_scroll: bool,
     /// How far short of each edge of its view a box that scrolls stops what it brings into view, because something is drawn over that strip: a bar fixed over the page. A document says it as the scroller's `scroll-padding`, so the browser's own scrolling into view (a fragment, focus, paging with the keyboard) stops there too; a target that scrolls by drawing has already applied it to every reveal.
     pub arrival_margin: Insets,
+    /// Where a box that scrolls its own content comes to rest, when it comes to rest at its items. A document says it as the scroller's and its items' own snapping, so the browser's scrolling comes to rest where Telar's does; a target that scrolls by drawing has already put the content there.
+    pub snap: Option<ScrollSnap>,
     /// Set when the box is a picture at an address and nothing more: a document shows it as an `<img>`, which fetches, decodes and chooses a size by itself. See [`Picture`].
     pub picture: Option<std::sync::Arc<Picture>>,
     /// Set on the box a layer fixed over the surface is made of, naming the box that holds its place where it was declared.
@@ -164,6 +166,32 @@ fn floor_char_boundary(text: &str, at: usize) -> usize {
     at
 }
 
+/// Where a box that scrolls comes to rest, as a document is told about it. See [`Element::snap`].
+#[derive(Clone, PartialEq, Debug)]
+pub struct ScrollSnap {
+    /// The axis the box comes to rest along.
+    pub axis: Axis,
+    /// Which part of each item comes to rest at the same part of the view.
+    pub align: SnapAlign,
+    /// Whether the box always comes to rest at an item, rather than only when it stops near one.
+    pub always: bool,
+    /// Whether a fling stops at the next item, rather than carrying on past as many as its speed takes it.
+    pub one_at_a_time: bool,
+    /// The boxes the box comes to rest at.
+    pub items: Arc<[ElementId]>,
+}
+
+/// Which part of an item a scroll that snaps brings to the same part of its view, the start and the end of a line read in its direction.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum SnapAlign {
+    /// The item's start at the view's start.
+    Start,
+    /// The item's middle at the view's middle.
+    Center,
+    /// The item's end at the view's end.
+    End,
+}
+
 /// A box that is a linked picture, as a document is told about it.
 #[derive(Clone, PartialEq, Debug)]
 pub struct Picture {
@@ -221,6 +249,7 @@ impl Element {
             scroll_to: None,
             primary_scroll: false,
             arrival_margin: Insets::default(),
+            snap: None,
             picture: None,
             fixed_in_place_of: None,
             editing: None,
@@ -276,6 +305,12 @@ impl Element {
     /// Says how far short of its view's edges this box's scroll stops what it brings into view. See [`Element::arrival_margin`].
     pub fn arriving_within(mut self, margin: Insets) -> Self {
         self.arrival_margin = margin;
+        self
+    }
+
+    /// Says where this box's scroll comes to rest. See [`Element::snap`].
+    pub fn snapping(mut self, snap: Option<ScrollSnap>) -> Self {
+        self.snap = snap;
         self
     }
 

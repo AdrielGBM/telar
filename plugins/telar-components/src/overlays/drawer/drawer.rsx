@@ -10,10 +10,10 @@ use crate::shared::openings::Openings;
 use crate::shared::scrim::{Clear, Room};
 use telar::motion::{Animated, plays_instantly};
 use telar::{
-    Axis, BorderRadius, Color, ControlSize, Edge, GestureVelocity, JustifyContent, Key,
+    Axis, BorderRadius, Color, ControlSize, Edge, GestureVelocity, JustifyContent, Key, Landing,
     Modality, NamedKey, NodeId, NumericValue, OverlayControl, Point, Side, Size, batch,
-    current_direction, direction_at, drag_start, focus::Step, pointer_position, scroll_takes_stroke, untrack,
-    use_theme_tokens,
+    current_direction, direction_at, drag_start, focus::Step, pointer_position, scroll_takes_stroke,
+    snap_landing, untrack, use_theme_tokens,
 };
 
 /// A drawer's own tokens, which an application's theme supplies through a `#[theme(extension)]` field.
@@ -106,25 +106,18 @@ fn checked(snaps: &[DrawerSnap]) -> Result<Vec<DrawerSnap>, LayoutError> {
 /// Two places that close together are one: the arrows never step to a place that moves nothing.
 const SAME_PLACE: f32 = 0.5;
 
-/// Which of `rests`, the distances toward its edge a panel rests at from the most shown, it lands on when let go `pull` px toward its edge at `speed` px a second that way, or `None` where it goes away over the edge. A swipe as fast as the theme's [`motion_swipe_speed`](telar::ThemeTokens::motion_swipe_speed) carries it on to the next place the way it was going; a slower one settles it at the nearest, unless it was pulled past the last place by the theme's [`motion_swipe_share`](telar::ThemeTokens::motion_swipe_share) of what that place shows of its `extent`.
+/// Which of `rests`, the distances toward its edge a panel rests at from the most shown, it lands on when let go `pull` px toward its edge at `speed` px a second that way, or `None` where it goes away over the edge: where [`snap_landing`] lands it, as a scroll at its snap points lands, unless it was thrown on past the last place, or let go slower past the last place by the theme's [`motion_swipe_share`](telar::ThemeTokens::motion_swipe_share) of what that place shows of its `extent`.
 fn landing(rests: &[f32], pull: f32, speed: f32, extent: f32) -> Option<usize> {
-    let tokens = use_theme_tokens();
-    let fast = tokens.motion_swipe_speed();
-    if speed >= fast {
-        return rests.iter().position(|&rest| rest > pull + SAME_PLACE);
+    match snap_landing(rests, pull, speed)? {
+        Landing::Thrown(Some(at)) => Some(at),
+        Landing::Thrown(None) if speed > 0.0 => None,
+        Landing::Thrown(None) => Some(0),
+        Landing::Dropped(at) => {
+            let last = *rests.last()?;
+            let away = pull - last > use_theme_tokens().motion_swipe_share() * (extent - last);
+            (!away).then_some(at)
+        }
     }
-    if speed <= -fast {
-        return Some(rests.iter().rposition(|&rest| rest < pull - SAME_PLACE).unwrap_or(0));
-    }
-    let last = *rests.last()?;
-    if pull - last > tokens.motion_swipe_share() * (extent - last) {
-        return None;
-    }
-    rests
-        .iter()
-        .enumerate()
-        .min_by(|a, b| (a.1 - pull).abs().total_cmp(&(b.1 - pull).abs()))
-        .map(|(at, _)| at)
 }
 
 /// What the stroke in progress is to the panel.

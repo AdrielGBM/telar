@@ -165,6 +165,24 @@ impl Travel {
     pub(crate) fn has_room(self, at: f32, delta: f32) -> bool {
         (delta > 0.0 && at > self.lowest()) || (delta < 0.0 && at < self.highest())
     }
+
+    /// `1.0` where the offset grows toward the end, `-1.0` where it falls toward it, right to left across.
+    pub(crate) fn sign(self) -> f32 {
+        match self.start <= self.end {
+            true => 1.0,
+            false => -1.0,
+        }
+    }
+
+    /// How far from the start toward the end the offset `at` is.
+    pub(crate) fn along(self, at: f32) -> f32 {
+        (at - self.start) * self.sign()
+    }
+
+    /// The offset `along` from the start toward the end.
+    pub(crate) fn at_along(self, along: f32) -> f32 {
+        self.start + along * self.sign()
+    }
 }
 
 /// [`travels`] once `viewport` and `content` are laid out, and before then from where a view opens, as far as anything asks: a zero rect is not laid out yet, and bounding an offset by it would throw away one kept from before.
@@ -403,8 +421,19 @@ struct Motion {
     /// The wheel notches still being covered, one per axis.
     glide_x: Option<Rc<crate::fling::Glide>>,
     glide_y: Option<Rc<crate::fling::Glide>>,
-    /// What the gesture in progress is doing, so its end can carry it on.
-    velocity: crate::fling::GestureVelocity,
+    /// What the gesture in progress is doing across and down, so its end can carry it on.
+    velocity_x: crate::fling::GestureVelocity,
+    velocity_y: crate::fling::GestureVelocity,
+    /// Whether the gesture in progress has moved this area's content, so its end has a place to come to rest at.
+    moved: bool,
+}
+
+impl Motion {
+    fn forget_gesture(&mut self) {
+        self.velocity_x.clear();
+        self.velocity_y.clear();
+        self.moved = false;
+    }
 }
 
 impl Motion {
@@ -455,6 +484,8 @@ fn handle_scroll_event(core: &mut ScrollCore, event: &Event, viewport: Rect) -> 
     let (content_rect_signal, wheel_sideways) = (core.content_rect_signal, core.wheel_sideways);
     let content = &core.content;
     let commanded = &core.commanded;
+    let snap = &core.snap;
+    let held = core.press_active;
     let motion = &mut core.motion;
     if let Event::Scrolled {
         delta,
@@ -504,14 +535,42 @@ fn handle_scroll_event(core: &mut ScrollCore, event: &Event, viewport: Rect) -> 
             return EventResult::Handled;
         }
         // Here rather than where the event arrived: this is where the scroll is known to be this area's. Recorded earlier, an outer area built up the speed of a gesture its content had consumed.
-        motion.velocity.record(delta_y);
+        motion.velocity_x.record(delta_x);
+        motion.velocity_y.record(delta_y);
+        motion.moved = true;
+        let notch = matches!(delta, platform_core::ScrollDelta::Lines { .. });
         // A notch says how far, never how fast, so it is the one scroll worth easing across. A trackpad and a finger report pixels already traveled, and animating those would animate a movement that has happened.
-        if ui_tree::smooth_wheel() && matches!(delta, platform_core::ScrollDelta::Lines { .. }) {
-            glide_axis(&mut motion.glide_x, scroll_x, -delta_x, across);
-            glide_axis(&mut motion.glide_y, scroll_y, -delta_y, down);
-        } else {
-            scroll_x.set(to.0);
-            scroll_y.set(to.1);
+        let eased = ui_tree::smooth_wheel() && notch;
+        let snapping = snap.gestures_on();
+        let mut to = to;
+        if let Some(axis) = snapping {
+            let (offset, step, aim) = match axis {
+                crate::Axis::Horizontal => (scroll_x, -delta_x, &mut to.0),
+                crate::Axis::Vertical => (scroll_y, -delta_y, &mut to.1),
+            };
+            match (eased, notch) {
+                _ if step == 0.0 => {}
+                (true, _) => snap.notch(step),
+                (false, true) => *aim = snap.toward(offset.peek(), *aim),
+                (false, false) => snap.interrupt(),
+            }
+        }
+        let snaps_by_notch = |axis: crate::Axis| eased && snapping == Some(axis);
+        if !snaps_by_notch(crate::Axis::Horizontal) {
+            match eased {
+                true => glide_axis(&mut motion.glide_x, scroll_x, -delta_x, across),
+                false => scroll_x.set(to.0),
+            }
+        }
+        if !snaps_by_notch(crate::Axis::Vertical) {
+            match eased {
+                true => glide_axis(&mut motion.glide_y, scroll_y, -delta_y, down),
+                false => scroll_y.set(to.1),
+            }
+        }
+        // A wheel or a touchpad that never says its gesture ended still comes to rest, once it stops turning.
+        if snapping.is_some() && !notch && !held {
+            snap.rest_when_still();
         }
         return EventResult::Handled;
     }
@@ -537,8 +596,10 @@ pub(crate) struct ScrollCore {
     press_active: bool,
     gesture_scroll: f32,
     tap_canceled: bool,
-    /// The one carrying on right now, if any. Held so a hand on the screen can stop it.
-    fling: Option<std::rc::Rc<crate::fling::Fling>>,
+    /// The ones carrying on right now across and down, if any. Held so a hand on the screen can stop them.
+    flings: [Option<Rc<crate::fling::Fling>>; 2],
+    /// Where the content comes to rest, when it comes to rest at snap points.
+    snap: Rc<crate::scroll_snap::ScrollSnap>,
     motion: Motion,
     /// The bar a pointer has hold of, and where along the thumb it took hold.
     bar_drag: Option<(Axis, f32)>,
@@ -559,12 +620,12 @@ pub(crate) struct ScrollCore {
 }
 
 /// The offset a scroll area is asking a surface that holds its content for. See [`ScrollCore::commanded`].
-type Commanded = Rc<std::cell::Cell<Option<(f32, f32)>>>;
+pub(crate) type Commanded = Rc<std::cell::Cell<Option<(f32, f32)>>>;
 
 /// Puts an offset where a scroll area wants it, wherever the content actually is.
 ///
 /// The signals are the whole of it on a target that draws the content at the offset. Where the surface holds the content instead, the signals only *record* where the surface put it, so the surface has to be asked as well.
-fn command_offset(
+pub(crate) fn command_offset(
     scroll_x: RwSignal<f32>,
     scroll_y: RwSignal<f32>,
     commanded: &Commanded,
@@ -597,6 +658,7 @@ impl ScrollCore {
         scroll_y: RwSignal<f32>,
         commanded: Commanded,
         direction: Rc<dyn Fn() -> Direction>,
+        snap: Rc<crate::scroll_snap::ScrollSnap>,
     ) -> Self {
         let content = Rc::new(RefCell::new(content));
         let content_segment = mount_item_segment(Rc::clone(&content));
@@ -617,7 +679,8 @@ impl ScrollCore {
             press_active: false,
             gesture_scroll: 0.0,
             tap_canceled: false,
-            fling: None,
+            flings: [None, None],
+            snap,
             motion: Motion::default(),
             bar_drag: None,
             commanded,
@@ -690,7 +753,7 @@ impl ScrollCore {
 
     /// Ends any fling where it stands.
     fn catch_fling(&mut self) {
-        if let Some(fling) = self.fling.take() {
+        for fling in self.flings.iter_mut().filter_map(Option::take) {
             fling.stop();
         }
     }
@@ -699,6 +762,7 @@ impl ScrollCore {
     fn catch_all(&mut self) {
         self.catch_fling();
         self.motion.stop_glides();
+        self.snap.interrupt();
     }
 
     /// Takes hold of a bar under `(x, y)`, or pages toward a press on its track. `false` when the press landed somewhere else and belongs to the content.
@@ -822,13 +886,29 @@ impl ScrollCore {
         }
     }
 
-    /// Carries the gesture on, if it was still going when it ended. Only a wheel this area moved the content for has a speed to carry on at: one a document scrolled with its own physics, or one this area asked a surface holding the content for, records none.
+    /// Carries the gesture on, if it was still going when it ended. Only a wheel this area moved the content for has a speed to carry on at: one a document scrolled with its own physics, or one this area asked a surface holding the content for, records none. Along an axis it snaps on, the content comes to rest at a point instead, unless it comes to rest where its own motion stops it.
     fn launch_fling(&mut self, viewport: Rect) {
         // The offset grows as the content moves up, the opposite sign to the gesture.
-        let velocity = -self.motion.velocity.take();
-        let (_, down) = self.travels(viewport, self.content_rect_signal.peek());
-        self.fling =
-            crate::fling::Fling::start(self.scroll_y, velocity, (down.lowest(), down.highest()));
+        let velocity = (
+            -self.motion.velocity_x.take(),
+            -self.motion.velocity_y.take(),
+        );
+        let snapping = self
+            .snap
+            .gestures_on()
+            .filter(|_| std::mem::take(&mut self.motion.moved));
+        let (across, down) = self.travels(viewport, self.content_rect_signal.peek());
+        let snap = &self.snap;
+        let fling = |axis: crate::Axis, offset: RwSignal<f32>, velocity: f32, travel: Travel| {
+            if snapping == Some(axis) && snap.rest_after(velocity) {
+                return None;
+            }
+            crate::fling::Fling::start(offset, velocity, (travel.lowest(), travel.highest()))
+        };
+        self.flings = [
+            fling(crate::Axis::Horizontal, self.scroll_x, velocity.0, across),
+            fling(crate::Axis::Vertical, self.scroll_y, velocity.1, down),
+        ];
     }
 
     fn clamp_scroll(&mut self, viewport: Rect) {
@@ -906,6 +986,9 @@ impl ScrollCore {
             Event::PointerReleased { .. } if self.bar_drag.is_some() => {
                 self.bar_drag = None;
                 self.bars.hold(self.lane_hovered);
+                if self.snap.gestures_on().is_some() {
+                    self.snap.rest_after(0.0);
+                }
                 return EventResult::Handled;
             }
             // A new press starts a fresh tap candidate; forget the prior gesture's accumulated scroll.
@@ -915,11 +998,13 @@ impl ScrollCore {
                 self.tap_canceled = false;
                 // A hand on the screen stops whatever was still moving, and stops it where it stands.
                 self.catch_all();
-                self.motion.velocity.clear();
+                self.motion.forget_gesture();
+                self.snap.hold();
             }
             // A drag that ends while still moving does not stop where it was let go of.
             Event::PointerReleased { .. } => {
                 self.press_active = false;
+                self.snap.let_go();
                 self.launch_fling(viewport);
             }
             // Anything scrolling now owns the offset, so what was coasting does not. This also keeps a platform running its own inertia from having Telar's added on top.
@@ -954,17 +1039,27 @@ struct ScrollArea {
 #[cfg(test)]
 impl ScrollArea {
     fn new(viewport: impl Fn() -> Rect + 'static, content: Box<dyn LayoutItem>) -> Self {
-        let content_rect_signal =
-            track_layout(content.layout_node()).expect("content node not registered in ctx");
+        let node = content.layout_node();
+        let content_rect_signal = track_layout(node).expect("content node not registered in ctx");
+        let offsets = (signal(0.0), signal(0.0));
+        let commanded = Commanded::default();
+        let snap = crate::scroll_snap::ScrollSnap::new(
+            node,
+            offsets,
+            commanded.clone(),
+            content_rect_signal.read_only(),
+            signal(Insets::default()),
+        );
         Self {
             viewport: Box::new(viewport),
             core: ScrollCore::with_offsets(
                 content_rect_signal,
                 content,
-                signal(0.0),
-                signal(0.0),
-                Rc::default(),
+                offsets.0,
+                offsets.1,
+                commanded,
                 Rc::new(crate::context::use_direction),
+                snap,
             ),
         }
     }
@@ -995,6 +1090,7 @@ pub struct ScrollViewport {
     arrival: RwSignal<Insets>,
     /// The content's rect, known once the builder has returned it.
     content: Rc<std::cell::Cell<Option<ReadSignal<Rect>>>>,
+    snap: Rc<crate::scroll_snap::ScrollSnap>,
 }
 
 impl ScrollViewport {
@@ -1219,6 +1315,23 @@ impl ScrollViewport {
             down.not_before_start(y),
         );
     }
+
+    /// Which of its snap points the view rests at, read reactively: counted from the first one a reader comes to, the one it is taken to once a gesture ends, and the nearest while it rests between two. `0` on a scroll that does not [`snap`](LayoutScrollArea::snap).
+    pub fn snapped(&self) -> usize {
+        self.snap.index()
+    }
+
+    /// How many snap points the scroll has, read reactively: one for each item of its content, items that come to rest at the same place counting once, so a row whose last items all fit in the view has fewer than it has items. `0` on a scroll that does not [`snap`](LayoutScrollArea::snap).
+    pub fn snap_count(&self) -> usize {
+        self.snap.count()
+    }
+
+    /// Takes the view to snap point `index`, or to the last one past them, over the theme's `motion_long`, at once under reduced motion. Asked before the scroll is laid out, the view opens there. Does nothing on a scroll that does not [`snap`](LayoutScrollArea::snap).
+    pub fn snap_to(&self, index: usize) {
+        if self.snap.snap().is_some() {
+            self.snap.go_to(index, true);
+        }
+    }
 }
 
 /// The page as a platform sees it: what a location adapter reads and moves when it keeps a scroll position per history entry.
@@ -1317,6 +1430,13 @@ impl LayoutScrollArea {
         let (scroll_x, scroll_y) = offset;
         let commanded = Commanded::default();
         let arrival = signal(Insets::default());
+        let snap = crate::scroll_snap::ScrollSnap::new(
+            leaf.node,
+            (scroll_x, scroll_y),
+            commanded.clone(),
+            leaf.rect.read_only(),
+            arrival,
+        );
         let handed = ScrollViewport {
             area: leaf.node,
             offset_x: scroll_x.read_only(),
@@ -1327,6 +1447,7 @@ impl LayoutScrollArea {
             commanded: commanded.clone(),
             arrival,
             content: Rc::default(),
+            snap: Rc::clone(&snap),
         };
         let content = {
             let _scope = reactive_core::owner_scope();
@@ -1340,6 +1461,7 @@ impl LayoutScrollArea {
         let content_rect_signal =
             track_layout(content_node).expect("content node not registered in ctx");
         handed.content.set(Some(content_rect_signal.read_only()));
+        snap.hold_content(content_rect_signal.read_only());
         crate::scroll_viewports::register(content_node, handed);
 
         let (viewport, area) = (leaf.rect, leaf.node);
@@ -1419,6 +1541,7 @@ impl LayoutScrollArea {
                 scroll_y,
                 commanded,
                 Rc::new(move || crate::inherit::direction_at(area)),
+                snap,
             ),
             _input: input,
             arrival,
@@ -1607,6 +1730,71 @@ impl LayoutScrollArea {
         self
     }
 
+    /// Makes the view come to rest at snap points along `snap.axis`: one for each item of its content, the boxes it holds directly, with each one's `snap.align` part at that part of the view the [`arrival_margin`](Self::arrival_margin) leaves, never past either end of the content. Off by default, so the view rests wherever a gesture leaves it.
+    ///
+    /// A finger, a touchpad or a dragged bar let go of, and a wheel once it stops, take it to the point it lands on as a panel swiped toward its edge does: thrown as fast as the theme's `motion_swipe_speed`, on to the next point the way it went, or as far as its speed carries under [`SnapFling::Several`](crate::SnapFling::Several); slower, to the nearest. A notch of the wheel and a key that scrolls go to the next point the way they move. It gets there over the theme's `motion_long`, at once under reduced motion. Under [`SnapRest::Near`](crate::SnapRest::Near) it comes to rest at a point only when it would stop near one. An item longer than the view lets it rest anywhere it fills the view. A change of layout leaves a view resting at a point at that point. A document scrolls the content itself and comes to rest at the same points.
+    pub fn snap(self, snap: crate::Snap) -> Self {
+        let state = Rc::clone(&self.core.snap);
+        state.declare(snap);
+        let content_node = self.core.content.borrow().layout_node();
+        let laid_out = Rc::clone(&state);
+        effect(move || {
+            let Some((snap, viewport, content, margin, direction)) = laid_out.layout() else {
+                return;
+            };
+            let items: Vec<(NodeId, Rect)> = layout_reactive::track_children(content_node)
+                .into_iter()
+                .filter(|node| !layout_reactive::track_display_none(*node))
+                .filter_map(|node| Some((node, track_layout(node)?.get())))
+                .collect();
+            let points = crate::scroll_snap::Points::work_out(
+                snap, viewport, content, &items, margin, direction,
+            );
+            reactive_core::untrack(|| laid_out.relayout(points));
+        });
+        let offset = match snap.axis {
+            crate::Axis::Horizontal => self.core.scroll_x,
+            crate::Axis::Vertical => self.core.scroll_y,
+        };
+        effect(move || {
+            offset.get();
+            reactive_core::untrack(|| state.follow());
+        });
+        self
+    }
+
+    /// Binds the snap point the view rests at, counted from the first, to `at`: written as the view comes to rest at one, and the view taken to the one written there, as [`ScrollViewport::snap_to`] does. See [`snap`](Self::snap).
+    pub fn snapped(self, at: impl Into<reactive_core::Binding<usize>>) -> Self {
+        let at = at.into();
+        let state = Rc::clone(&self.core.snap);
+        let asked = at.clone();
+        let followed = Rc::clone(&state);
+        effect(move || {
+            let index = asked.get();
+            reactive_core::untrack(|| {
+                if index != followed.index_signal().peek() {
+                    followed.go_to(index, true);
+                }
+            });
+        });
+        let index = state.index_signal();
+        effect(move || {
+            let now = index.get();
+            reactive_core::untrack(|| at.set_if_changed(now));
+        });
+        self
+    }
+
+    /// Keeps `count` at how many snap points the view has. See [`ScrollViewport::snap_count`].
+    pub fn snap_count(self, count: RwSignal<usize>) -> Self {
+        let state = Rc::clone(&self.core.snap);
+        effect(move || {
+            let now = state.count();
+            reactive_core::untrack(|| count.set_if_changed(now));
+        });
+        self
+    }
+
     /// Makes this the surface's primary scroll: the one that stands for the whole page. [`ScrollPage`](crate::ScrollPage) is the way in; a document maps this scroll onto its own and shows its own bar for it, and every other target is unchanged.
     pub(crate) fn into_primary(mut self) -> Self {
         self.core.primary = true;
@@ -1648,7 +1836,13 @@ impl LayoutScrollArea {
             Key::Named(NamedKey::End) => (x, down.end()),
             _ => return None,
         };
-        Some((across.clamp(to_x), down.clamp(to_y)))
+        let (to_x, to_y) = (across.clamp(to_x), down.clamp(to_y));
+        let snap = &self.core.snap;
+        Some(match snap.gestures_on() {
+            Some(crate::Axis::Horizontal) => (snap.toward(x, to_x), to_y),
+            Some(crate::Axis::Vertical) => (to_x, snap.toward(y, to_y)),
+            None => (to_x, to_y),
+        })
     }
 
     #[cfg(test)]
@@ -1682,6 +1876,7 @@ impl Component for LayoutScrollArea {
                 self.core.pending_command(),
                 self.core.primary,
                 self.arrival.get(),
+                self.core.snap.described(),
             )
         });
         let rect = self.leaf.rect.get();
@@ -1852,3 +2047,7 @@ mod stop_tests;
 #[cfg(test)]
 #[path = "scroll_area.direction.test.rs"]
 mod direction_tests;
+
+#[cfg(test)]
+#[path = "scroll_area.snap.test.rs"]
+mod snap_tests;

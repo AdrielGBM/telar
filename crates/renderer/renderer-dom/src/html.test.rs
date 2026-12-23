@@ -268,6 +268,68 @@ fn a_scroll_inside_the_page_takes_its_arrival_margin_as_its_own_scroll_padding()
     );
 }
 
+/// The element a box of `id` laid out at `x` across is, inside a scroll's content.
+fn snap_item(id: u64, x: f32) -> DrawCommand {
+    open(id, Semantics::group(), "", Rect::new(x, 0.0, 120.0, 40.0))
+}
+
+/// A scroll across holding a row of three boxes, the first two of which it comes to rest at as `snap` says.
+fn snapping_row(always: bool, one_at_a_time: bool) -> Vec<DrawCommand> {
+    let element = Element::new(
+        ElementId(5),
+        Semantics::of(Role::ScrollArea),
+        "",
+        Rect::new(0.0, 0.0, 300.0, 200.0),
+    )
+    .snapping(Some(renderer_core::ScrollSnap {
+        axis: geometry_core::Axis::Horizontal,
+        align: renderer_core::SnapAlign::Center,
+        always,
+        one_at_a_time,
+        items: Arc::from([ElementId(7), ElementId(8)]),
+    }));
+    vec![
+        DrawCommand::PushElement {
+            element: Arc::new(element),
+        },
+        open(
+            6,
+            Semantics::group(),
+            "display:flex;",
+            Rect::new(0.0, 0.0, 360.0, 40.0),
+        ),
+        snap_item(7, 0.0),
+        DrawCommand::PopElement,
+        snap_item(8, 120.0),
+        DrawCommand::PopElement,
+        snap_item(9, 240.0),
+        DrawCommand::PopElement,
+        DrawCommand::PopElement,
+        DrawCommand::PopElement,
+    ]
+}
+
+#[test]
+fn a_scroll_that_comes_to_rest_at_its_items_snaps_to_them_in_the_document() {
+    let written = prerender(&snapping_row(true, true), None);
+    let markup = &written.markup;
+    assert!(markup.contains("scroll-snap-type:x mandatory;"), "{markup}");
+    assert_eq!(
+        markup.matches("scroll-snap-align:center;").count(),
+        2,
+        "the two items it rests at, and not the third: {markup}"
+    );
+    assert_eq!(
+        markup.matches("scroll-snap-stop:always;").count(),
+        2,
+        "a fling stops at each: {markup}"
+    );
+
+    let loose = prerender(&snapping_row(false, false), None).markup;
+    assert!(loose.contains("scroll-snap-type:x proximity;"), "{loose}");
+    assert!(!loose.contains("scroll-snap-stop"), "{loose}");
+}
+
 #[test]
 fn paint_inside_a_box_is_a_positioned_piece_out_of_the_accessibility_tree() {
     let commands = [

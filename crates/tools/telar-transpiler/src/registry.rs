@@ -166,6 +166,10 @@ const PRESENCE: AttrSpec = AttrSpec::keywords_or_expression("presence", PRESENCE
     "How the box arrives and leaves as the `if`, `match` or `for` branch it is built in is shown and taken out, and as a `shown:` on the same box shows and hides it: `fade`, or an expression yielding a `Transition`, `presence:(Transition::slide(Edge::Bottom, 8.0, tween(Duration::from_millis(150), Easing::EaseOut)))`. Taken out or hidden, the box stays drawn, and in flow, until it has played its exit, taking no pointer, passed by Tab and told to no reader, and an `overlay` in it gives the keyboard back and lets go of the page at once; shown again before that, it turns back. A box drawn with the view itself starts settled, and reduced motion plays both halves at once.",
 );
 
+/// `snap_x:` and `snap_y:` on a `scroll` — which part of each item comes to rest at that part of the view, paired with the `SnapAlign` variant it names.
+pub const SNAP_VALUES: &[(&str, &str)] =
+    &[("start", "Start"), ("center", "Center"), ("end", "End")];
+
 /// `view_range:` — the stretch of a box's passage through the view, paired with the `ViewRange` variant it names.
 pub const VIEW_RANGE_VALUES: &[(&str, &str)] = &[
     ("cover", "Cover"),
@@ -1188,6 +1192,24 @@ pub fn tag_attr_specs(tag: &str) -> Vec<AttrSpec> {
                 AttrSpec::edges("arrival_margin_left"),
                 AttrSpec::edges("arrival_margin_x"),
                 AttrSpec::edges("arrival_margin_y"),
+                AttrSpec::keywords("snap_x", SNAP_VALUES).doc(
+                    "Makes the view come to rest at snap points across: one for each box the scroll holds directly, with its `start`, `center` or `end` at that part of the view the `arrival_margin` leaves, the start and the end of a line read in its direction. A finger, a touchpad or a dragged bar let go of, and a wheel once it stops, take it to the point it lands on: thrown as fast as the theme's `motion_swipe_speed`, on to the next point the way it went, and slower, to the nearest; a notch of the wheel and an arrow key go to the next point that way. It gets there over the theme's `motion_long`, at once under reduced motion. An item longer than the view lets it rest anywhere it fills the view. One of `snap_x` and `snap_y`.",
+                ),
+                AttrSpec::keywords("snap_y", SNAP_VALUES).doc(
+                    "Makes the view come to rest at snap points down: `snap_x`, along the other axis.",
+                ),
+                AttrSpec::flag("snap_near").doc(
+                    "Comes to rest at a snap point only when the view would stop within a third of it, and where it stops otherwise, for a feed whose items line up when they are near to.",
+                ),
+                AttrSpec::flag("snap_several").doc(
+                    "Lets a fling carry the view past as many snap points as its speed takes it, coming to rest at the one nearest where it would have stopped, in place of one point at a time.",
+                ),
+                AttrSpec::free("snapped").doc(
+                    "Binds the snap point the view rests at, counted from the first, to a signal of `usize` named bare (`snapped:page`) or any `Binding<usize>`: written as the view comes to rest at one, and the view taken to the one written there. Before the scroll is laid out, it opens there.",
+                ),
+                AttrSpec::free("snap_count").doc(
+                    "Writes how many snap points the view has into a signal of `usize`, named bare: `snap_count:pages`. Items that come to rest at the same place count once, so a row whose last items fit in the view together has fewer points than items.",
+                ),
             ]);
             for spec in specs.iter_mut().filter(|spec| spec.key == A11Y_LABEL_ATTR) {
                 *spec = AttrSpec::free(A11Y_LABEL_ATTR).doc(
