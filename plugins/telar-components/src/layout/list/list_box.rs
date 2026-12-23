@@ -7,10 +7,10 @@ use std::rc::Rc;
 
 use telar::{
     Accessible, AlignItems, Children, Clip, ClippedItem, Color, ConsumedKeys, Container,
-    ControlSize, Declared, Direction, FocusRing, Handler, JustifyContent, Key, KeyNav, KeyNavMove,
-    LayoutError, LayoutItem, LayoutScrollArea, LayoutStyle, LinkTarget, Memo, NamedKey, Props,
-    Reactive, ReactiveList, Rect, RectStyle, RowGroup, Span, StyledContainer, Text, TextWrap, Tone,
-    VirtualList, box_item, direction_at,
+    ControlSize, Declared, Direction, FocusRing, Handler, Key, KeyNav, KeyNavMove, LayoutError,
+    LayoutItem, LayoutScrollArea, LayoutStyle, LinkTarget, Memo, NamedKey, Props, Reactive,
+    ReactiveList, Rect, RectStyle, RowGroup, Span, StyledContainer, Text, Tone, VirtualList,
+    box_item, direction_at,
     focus::{self, AccessAction, ReachedBy, Role, SetPosition},
     memo, signal, untrack,
 };
@@ -20,6 +20,7 @@ use crate::shared::collection::{CollectionState, Ends, KeyboardOn, Mode, RowCell
 use crate::shared::declared_rows::{Row, RowCollection, RowId, RowKind, Rows, ShownRow};
 use crate::shared::disclosure_chevron::{DisclosureChevronProps, disclosure_chevron};
 use crate::shared::row_cells::{ActionColumns, CellRows, action_cells, corner_keys};
+use crate::shared::row_parts::{RowDetailProps, RowLeadingProps, row_detail, row_leading};
 use crate::shared::rows::{
     Line, RowKey, RowPlaces, RowState, cursor_ring, row_wash, with_empty_state,
 };
@@ -908,16 +909,13 @@ impl<K: RowKey> Options<K> {
         let size = self.state.places().size();
         let wrap = self.state.places().text_wrap();
         let led = self.led;
-        let column = move || {
-            LayoutStyle::row()
-                .min_width(shared::icon_size(size))
-                .shown(led.get())
-                .flex_shrink(0.0)
-                .align_items(AlignItems::CENTER)
-                .justify_content(JustifyContent::CENTER)
-        };
-        let leading =
-            Container::new(column(), TriggerMember::slot(&leading).build()?)?.styled_by(column);
+        let leading = row_leading(
+            RowLeadingProps::props()
+                .kept(Reactive::of(move || led.get()))
+                .size(size)
+                .children(TriggerMember::slot(&leading))
+                .build(),
+        )?;
         let layout = LayoutStyle::new()
             .flex_grow(1.0)
             .flex_shrink(1.0)
@@ -951,17 +949,13 @@ impl<K: RowKey> Options<K> {
             None => Text::declaring(move || label.get(), layout, style)?,
         };
         let mut drawn: Vec<Box<dyn LayoutItem>> = vec![
-            box_item(leading),
+            leading,
             box_item(ClippedItem::new(box_item(text), Clip::both())),
         ];
         if let Some(detail) = detail {
-            drawn.push(box_item(Text::declaring(
-                move || detail.get(),
-                LayoutStyle::new().flex_shrink(0.0),
-                move |t| {
-                    shared::quiet(size, t, shared::CAPTION_RATIO).with_text_wrap(TextWrap::NoWrap)
-                },
-            )?));
+            drawn.push(row_detail(
+                RowDetailProps::props().text(detail).size(size).build(),
+            )?);
         }
         drawn.extend(TriggerMember::slot(&trailing).build()?);
         if let Host::List(opener) = &self.host

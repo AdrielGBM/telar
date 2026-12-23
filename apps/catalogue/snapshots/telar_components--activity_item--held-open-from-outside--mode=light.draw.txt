@@ -1,0 +1,86 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#ffffffff
+  element group
+    element group
+      element group
+        element group
+          element group
+            element group
+              element group
+                element button
+                  element group
+                    element group
+                    end
+                    element group
+                      element group
+                        matrix 1,0,0,1,258,237
+                          text 0,0 107.31x16.8 "Thought for 12 s" size=14 family=sans-serif weight=400 color=#616680ff clamp=1 ellipsis=true lang=en
+                        end
+                      end
+                    end
+                    element group
+                      element drawing
+                        matrix 1,0,0,1,373,242
+                          path M0,6 L6,0 L12,6 stroke=1.5 stroke-color=#171a2eb3
+                        end
+                      end
+                    end
+                  end
+                end
+                element status
+                end
+              end
+              element group
+                element group
+                  element group
+                    element group
+                      element group
+                        element group
+                          element group
+                          end
+                          element group
+                            element group
+                              matrix 1,0,0,1,282,269
+                                text 0,0 196.08x16.8 "The logo reads small at 16 px." size=14 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true lang=en
+                              end
+                            end
+                          end
+                        end
+                      end
+                    end
+                  end
+                  element group
+                    element group
+                      element group
+                        element group
+                          element group
+                          end
+                          element group
+                            element group
+                              matrix 1,0,0,1,282,303
+                                text 0,0 212x16.8 "A heavier weight would hold up." size=14 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true lang=en
+                              end
+                            end
+                          end
+                        end
+                      end
+                    end
+                  end
+                end
+              end
+            end
+          end
+          element button
+            rect 250,339 101x32 fill=#4261ed0a border=1.5 border-color=#4261edff radius=10
+            element group
+              matrix 1,0,0,1,262,339
+                text 0,8 77x16.8 "Think again" size=14 family=sans-serif weight=400 color=#4059d8ff wrap=none lang=en
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end

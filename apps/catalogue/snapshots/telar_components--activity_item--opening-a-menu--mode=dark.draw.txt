@@ -1,0 +1,103 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#1c1f29ff
+  element group
+    element group
+      element group
+        element group
+          element group
+            element group
+              element button
+                rect 250,284 300x32 fill=#ffffff0d radius=6
+                element group
+                  element group
+                  end
+                  element group
+                    element group
+                      matrix 1,0,0,1,258,292
+                        text 0,0 76x16.8 "Checkpoint" size=14 family=sans-serif weight=400 color=#ebedf5ff clamp=1 ellipsis=true lang=en
+                      end
+                    end
+                  end
+                  element group
+                    matrix 1,0,0,1,342,292
+                      text 0,1 55.5x14.28 "3 min ago" size=11.9 family=sans-serif weight=400 color=#ebedf5b3 wrap=none lang=en
+                    end
+                  end
+                  element drawing
+                    matrix 1,0,0,1,405,297
+                      path M0,0 L6,6 L12,0 stroke=1.5 stroke-color=#ebedf5ff
+                    end
+                  end
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end
+element group
+  element group
+    element group
+      element group
+      end
+      element group
+        element group
+          element group
+            matrix 1,0,0,1,250,324
+              rect 0,0 300x80 fill=#1c1f29ff border=1 border-color=#3d4252ff radius=12
+              element group
+                element group
+                  element group
+                    element menu
+                      clip 4,4 292x72
+                        matrix 1,0,0,1,4,4
+                          element group
+                            element menuitem
+                              rect 0,0 292x36 fill=#ffffff0d border=2 border-color=#ebedf5ff radius=6
+                              rect 2,2 288x32 border=1 border-color=#1c1f29ff radius=4
+                              element group
+                              end
+                              element group
+                              end
+                              element group
+                                matrix 1,0,0,1,8,0
+                                  text 0,10 276x16.8 "Restore to here" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
+                                end
+                              end
+                            end
+                            element menuitem
+                              element group
+                              end
+                              element group
+                              end
+                              element group
+                                matrix 1,0,0,1,8,36
+                                  text 0,10 276x16.8 "Copy the prompt" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
+                                end
+                              end
+                            end
+                          end
+                        end
+                      end
+                    end
+                    element group
+                    end
+                    element group
+                    end
+                  end
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+    element group
+      element group
+      end
+    end
+  end
+end

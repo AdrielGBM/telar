@@ -1,0 +1,37 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#1c1f29ff
+  element group
+    element group
+      element group
+        element group
+          element link
+            rect 250,284 300x32 border=2 border-color=#ebedf5ff radius=6
+            rect 252,286 296x28 border=1 border-color=#1c1f29ff radius=4
+            element group
+              element group
+              end
+              element group
+                element group
+                  matrix 1,0,0,1,258,292
+                    text 0,0 173x16.8 "Read the brand guidelines" size=14 family=sans-serif weight=400 color=#ebedf5ff clamp=1 ellipsis=true lang=en
+                  end
+                end
+              end
+              element group
+                matrix 1,0,0,1,439,292
+                  text 0,1 75.17x14.28 "example.com" size=11.9 family=sans-serif weight=400 color=#ebedf5b3 wrap=none lang=en
+                end
+              end
+              element drawing
+                matrix 1,0,0,1,522,295
+                  path M4,0 L10,0 L10,6 M10,0 L0,10 stroke=1.5 stroke-color=#ebedf5ff
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end

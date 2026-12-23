@@ -1,0 +1,78 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#ffffffff
+  element group
+    element group
+      element group
+        element group
+          element group
+            element group
+              element group
+                element group
+                  element group
+                  end
+                  element group
+                    element group
+                      matrix 1,0,0,1,288,260
+                        text 0,0 120.03x16.8 "Searched the web" size=14 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true lang=en
+                      end
+                    end
+                  end
+                  element group
+                    matrix 1,0,0,1,416,260
+                      text 0,1 48.38x14.28 "8 results" size=11.9 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
+                    end
+                  end
+                end
+              end
+            end
+          end
+          element group
+            element group
+              element group
+                element group
+                  element group
+                  end
+                  element group
+                    element group
+                      matrix 1,0,0,1,288,292
+                        text 0,0 55.44x16.8 "Thought" size=14 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true lang=en
+                      end
+                    end
+                  end
+                  element group
+                    matrix 1,0,0,1,351,292
+                      text 0,1 22x14.28 "12 s" size=11.9 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
+                    end
+                  end
+                end
+              end
+            end
+          end
+          element group
+            element group
+              element group
+                element group
+                  element group
+                  end
+                  element group
+                    element group
+                      matrix 1,0,0,1,288,324
+                        text 0,0 178x16.8 "Edited “components/poster/layout.tsx”" size=14 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true lang=en
+                      end
+                    end
+                  end
+                  element group
+                    matrix 1,0,0,1,474,324
+                      text 0,1 38.42x14.28 "+12 −3" size=11.9 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
+                    end
+                  end
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end

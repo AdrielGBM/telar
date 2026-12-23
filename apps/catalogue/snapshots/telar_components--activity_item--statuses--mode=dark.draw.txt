@@ -1,0 +1,116 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#1c1f29ff
+  element group
+    element group
+      element group
+        element group
+          element group
+            element group
+              element group
+                element group
+                  element group
+                    element drawing
+                      matrix 1,0,0,1,261,247
+                        path M0,5.5 L3.8,9.5 L10,1 stroke=1.5 stroke-color=#ebedf5ff
+                      end
+                    end
+                  end
+                  element group
+                    element group
+                      matrix 1,0,0,1,282,244
+                        text 0,0 119x16.8 "Exported “Poster”" size=14 family=sans-serif weight=400 color=#ebedf5ff clamp=1 ellipsis=true lang=en
+                      end
+                    end
+                  end
+                  element group
+                    matrix 1,0,0,1,409,244
+                      text 0,1 25.16x14.28 "1.2 s" size=11.9 family=sans-serif weight=400 color=#ebedf5b3 wrap=none lang=en
+                    end
+                  end
+                end
+              end
+            end
+          end
+          element group
+            element group
+              element status
+                element group
+                  element group
+                    element progressbar
+                      element group
+                        matrix 1,0,0,1,0,0
+                          element drawing
+                            matrix 1,0,0,1,259,277
+                              path M7,0 C10.87,0 14,3.13 14,7 C14,10.87 10.87,14 7,14 C3.13,14 0,10.87 0,7 stroke=1.5 stroke-color=#ebedf5ff
+                            end
+                          end
+                        end
+                      end
+                    end
+                  end
+                  element group
+                    element group
+                      matrix 1,0,0,1,282,276
+                        text 0,0 123.28x16.8 "Exporting “Logo”…" size=14 family=sans-serif weight=400 color=#ebedf5ff clamp=1 ellipsis=true lang=en
+                      end
+                    end
+                  end
+                end
+              end
+            end
+          end
+          element group
+            element group
+              element group
+                element group
+                  element group
+                    element drawing
+                      matrix 1,0,0,1,261,311
+                        path M10,5 C10,7.76 7.76,10 5,10 C2.24,10 0,7.76 0,5 C0,2.24 2.24,0 5,0 C7.76,0 10,2.24 10,5 Z stroke=1.5 stroke-color=#ebedf5ff
+                      end
+                    end
+                  end
+                  element group
+                    element group
+                      matrix 1,0,0,1,282,308
+                        text 0,0 120x16.8 "Upload to “Brand”" size=14 family=sans-serif weight=400 color=#99a1b8ff clamp=1 ellipsis=true lang=en
+                      end
+                    end
+                  end
+                end
+              end
+            end
+          end
+          element group
+            element group
+              element group
+                element group
+                  element group
+                    element drawing
+                      matrix 1,0,0,1,259,341
+                        path M14,7 C14,10.87 10.87,14 7,14 C3.13,14 0,10.87 0,7 C0,3.13 3.13,0 7,0 C10.87,0 14,3.13 14,7 Z M4.48,4.48 L9.52,9.52 M9.52,4.48 L4.48,9.52 stroke=1.5 stroke-color=#ebedf5ff cap=round join=round
+                      end
+                    end
+                  end
+                  element group
+                    element group
+                      matrix 1,0,0,1,282,340
+                        text 0,0 158.41x16.8 "Failed to export “Cover”" size=14 family=sans-serif weight=400 color=#f06b70ff clamp=1 ellipsis=true lang=en
+                      end
+                    end
+                  end
+                  element group
+                    matrix 1,0,0,1,448,340
+                      text 0,1 46x14.28 "no fonts" size=11.9 family=sans-serif weight=400 color=#ebedf5b3 wrap=none lang=en
+                    end
+                  end
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end

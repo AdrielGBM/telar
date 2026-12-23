@@ -164,6 +164,10 @@ impl AssetKind {
                 section: "icons",
                 carriers: &[
                     IdProp {
+                        tag: "activity_item",
+                        prop: "icon",
+                    },
+                    IdProp {
                         tag: "avatar",
                         prop: "icon",
                     },

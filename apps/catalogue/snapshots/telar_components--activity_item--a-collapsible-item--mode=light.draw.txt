@@ -1,0 +1,98 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#ffffffff
+  element group
+    element group
+      element group
+        element group
+          element group
+            element group
+              element button
+                rect 250,234 300x32 fill=#0000000a border=2 border-color=#171a2eff radius=6
+                rect 252,236 296x28 border=1 border-color=#ffffffff radius=4
+                element group
+                  element group
+                  end
+                  element group
+                    element group
+                      matrix 1,0,0,1,258,242
+                        text 0,0 102.23x16.8 "Explored 3 files" size=14 family=sans-serif weight=400 color=#616680ff clamp=1 ellipsis=true lang=en
+                      end
+                    end
+                  end
+                  element group
+                    matrix 1,0,0,1,368,240
+                      text 0,3 18x14.28 "4 s" size=11.9 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
+                    end
+                  end
+                  element group
+                    element drawing
+                      matrix 1,0,0,1,394,247
+                        path M0,6 L6,0 L12,6 stroke=1.5 stroke-color=#171a2eb3
+                      end
+                    end
+                  end
+                end
+              end
+            end
+            element group
+              element group
+                element group
+                  element group
+                    element group
+                      element group
+                        element group
+                        end
+                        element group
+                          element group
+                            matrix 1,0,0,1,282,274
+                              text 0,0 113x16.8 "Read “Poster.fig”" size=14 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true lang=en
+                            end
+                          end
+                        end
+                      end
+                    end
+                  end
+                end
+                element group
+                  element group
+                    element group
+                      element group
+                        element group
+                        end
+                        element group
+                          element group
+                            matrix 1,0,0,1,282,308
+                              text 0,0 111x16.8 "Read “Logo.svg”" size=14 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true lang=en
+                            end
+                          end
+                        end
+                      end
+                    end
+                  end
+                end
+                element group
+                  element group
+                    element group
+                      element group
+                        element group
+                        end
+                        element group
+                          element group
+                            matrix 1,0,0,1,282,342
+                              text 0,0 165x16.8 "Read “Brand colors.json”" size=14 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true lang=en
+                            end
+                          end
+                        end
+                      end
+                    end
+                  end
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end

@@ -452,7 +452,7 @@ the grid presses beside one that keeps the keyboard is refused as the row builds
 
 `telar-components`' `menu`, `popover`, `dialog`, `drawer`, `command_menu` and `collapsible` each take the control
 that opens them in a `trigger` slot, whose content they build as the members of that trigger. Every control that
-can stand there, the catalog's `button`, `tag`, `avatar`, `bubble`, `card` and `list` rows as much as a plugin's own, joins it through one
+can stand there, the catalog's `button`, `tag`, `avatar`, `bubble`, `card`, `activity_item` and `list` rows as much as a plugin's own, joins it through one
 `TriggerMember`, found once as it builds, as `tag` does:
 
 ```rsx

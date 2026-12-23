@@ -27,6 +27,9 @@ telar::library_previews!();
 #[path = "layout/accordion/accordion.test.rs"]
 mod accordion_test;
 #[cfg(test)]
+#[path = "display/activity/activity.test.rs"]
+mod activity_test;
+#[cfg(test)]
 #[path = "display/avatar/avatar.test.rs"]
 mod avatar_test;
 #[cfg(test)]
@@ -256,6 +259,8 @@ pub use controls::text_input::text_input::{
 pub use controls::time_input::time_input::{TimeInputProps, time_input};
 pub use controls::toggle_group::toggle_group::{ToggleGroupProps, toggle_group};
 pub use controls::toggle_group::toggle_item::{ToggleItemProps, toggle_item};
+pub use display::activity::activity::{ActivityProps, activity};
+pub use display::activity::activity_item::{ActivityItemProps, activity_item};
 pub use display::avatar::avatar::{AvatarProps, AvatarTokens, avatar};
 pub use display::avatar::avatar_group::{AvatarGroupProps, avatar_group};
 pub use display::bubble::bubble::{BubbleAlign, BubbleProps, BubbleTokens, ReactionsSide, bubble};
@@ -326,6 +331,7 @@ pub use shared::hover::{HoverGroup, HoverIntent, HoverNeighbours, HoverTokens};
 pub use shared::rows::RowKey;
 pub use shared::selection::Selection;
 pub use shared::trigger::TriggerMember;
+pub use shared::work_status::WorkStatus;
 pub use shared::{GlyphProps, Mark, MarkBeside, MarkTokens, Picture, glyph};
 pub use workbench::code_view::code_view::{CodeViewProps, CodeViewTokens, code_view};
 pub use workbench::code_view::listing::{

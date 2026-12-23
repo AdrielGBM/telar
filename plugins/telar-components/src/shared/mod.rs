@@ -21,6 +21,7 @@ pub(crate) mod openings;
 pub(crate) mod popup;
 pub(crate) mod resize;
 pub(crate) mod row_cells;
+pub(crate) mod row_parts;
 pub(crate) mod rows;
 pub(crate) mod scrim;
 pub(crate) mod search;
@@ -28,6 +29,7 @@ pub(crate) mod selection;
 pub(crate) mod sheet;
 pub(crate) mod trigger;
 pub(crate) mod type_ahead;
+pub(crate) mod work_status;
 
 use telar::{
     AlignItems, BODY_TEXT_CONTRAST, Binding, BorderRadius, BoxText, Color, Container, Handler,

@@ -1,0 +1,32 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#ffffffff
+  element group
+    element group
+      element group
+        element group
+          element group
+            element group
+              element group
+                element group
+                end
+                element group
+                  element group
+                    matrix 1,0,0,1,266,293
+                      text 0,0 72x14.7 "Activity item" size=12.25 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true lang=en
+                    end
+                  end
+                end
+                element group
+                  matrix 1,0,0,1,344,293
+                    text 0,1 14.78x12.5 "2 s" size=10.41 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
+                  end
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end
