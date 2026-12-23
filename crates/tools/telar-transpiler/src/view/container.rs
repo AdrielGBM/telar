@@ -915,10 +915,21 @@ impl ViewGen<'_> {
             })
             .unwrap_or_default();
         let mut errors = Vec::new();
+        let disclosed = el.attributes.iter().any(|a| a.key == "disclosed");
+        if disclosed && dismiss.is_none() {
+            errors.push(
+                "`disclosed` is an overlay something asks to close: it needs the `on_dismiss:` that closes it".to_string(),
+            );
+        }
         let mut bound_modality = None;
         let modality = match el.attributes.iter().find(|a| a.key == "modality") {
             None => "::telar::Modality::Modal".to_string(),
             Some(attr) => {
+                if disclosed {
+                    errors.push(
+                        "`disclosed` is always modeless, leaving the page usable around it: it takes no `modality:`".to_string(),
+                    );
+                }
                 if dismiss.is_none() {
                     errors.push(
                         "`modality:` says what an overlay something asks to close does to the page around it: it needs the `on_dismiss:` that closes it".to_string(),
@@ -945,6 +956,7 @@ impl ViewGen<'_> {
             }
         };
         let press_away = match el.attributes.iter().find(|a| a.key == "press_away") {
+            None if disclosed => "::telar::PressAway::Dismisses".to_string(),
             None => format!("{modality}.press_away()"),
             Some(attr) => {
                 if dismiss.is_none() {
@@ -978,8 +990,16 @@ impl ViewGen<'_> {
                 "`click_through` takes no pointer and holds no keyboard, so nothing closes it but the view taking it out: it cannot take `on_dismiss:`".to_string(),
             );
         }
+        if click_through && disclosed {
+            errors.push(
+                "`click_through` takes no pointer and `disclosed` takes the presses on its own boxes: an overlay is one or the other".to_string(),
+            );
+        }
         let constructor = match &dismiss {
             _ if click_through => format!("{ty}::click_through({style}, || {{"),
+            Some(dismiss) if disclosed => {
+                format!("{ty}::disclosed({style}, {dismiss}, {press_away}, || {{")
+            }
             Some(dismiss) => {
                 format!("{ty}::dismissable({style}, {dismiss}, {modality}, {press_away}, || {{")
             }

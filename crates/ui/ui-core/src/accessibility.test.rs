@@ -3023,3 +3023,37 @@ fn a_control_says_a_named_box_drawn_after_its_words_after_them() {
         ["Color guidelines (external link)"]
     );
 }
+
+/// A group a reader moves into and given a name, as a navigation menu's panel is, holds the heading and the words inside it, where a group named by what it draws would swallow them.
+#[test]
+fn a_named_group_a_reader_moves_into_holds_what_it_draws() {
+    use crate::annotation::Accessible;
+    reset_layout_runtime();
+    focus::clear();
+    let heading = Container::new(
+        LayoutStyle::new().flex_row(),
+        vec![box_item(words("Releases"))],
+    )
+    .unwrap()
+    .role(Role::Heading(HeadingLevel::Three));
+    let panel = StyledContainer::new(
+        LayoutStyle::new().flex_column(),
+        |_r| RectStyle::default(),
+        vec![box_item(heading), box_item(words("Notes"))],
+    )
+    .unwrap()
+    .presented(Role::Group, || {})
+    .a11y_label(|| "Product");
+    let root = Container::new(LayoutStyle::new().flex_column(), vec![box_item(panel)]).unwrap();
+
+    let nodes = snapshot_of(root);
+    let panel = at(&nodes, Role::Group, "Product");
+    assert_eq!(
+        held(&nodes, Some(panel)),
+        [
+            (Role::Heading(HeadingLevel::Three), "Releases"),
+            (Role::Label, "Notes")
+        ]
+    );
+    focus::clear();
+}

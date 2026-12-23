@@ -2,6 +2,7 @@
 use crate::layout::control_part::control_part::PartMember;
 use crate::layout::framed::framed::{FramedContext, corner_in};
 use crate::look::ToneLook;
+use crate::navigation::navigation_menu::context;
 use crate::shared::{self, Mark, Picture, PictureProps, PictureSize, picture};
 use crate::{TooltipProps, tooltip};
 use telar::focus::FocusId;
@@ -22,6 +23,8 @@ pub struct LinkTokens {
 /// Drawn in its tone, the theme's accent unless the call names one, made readable on the surface, at the size of the text around it and always underlined, so it is told from the words around it by more than its color. One that leaves the application says so twice: a drawn arrow after it, and a reader hears it named an external link. Ctrl, Cmd or Shift on the press ask for a view beside this one where there is one, as on a web page.
 ///
 /// With an `icon` it is drawn as the icon in place of its words, with no underline and no arrow, and a tooltip shows the label, which stays its name, an external link's included. The icon and the arrow scale with the text around the link, as an icon set in a line of text does.
+///
+/// In the panel of a [`navigation_menu`](crate::navigation_menu), following it puts the panel away.
 ///
 /// It is one box sized to its words: for a link inside a wrapping paragraph, write the paragraph as [`Text::runs`](telar::Text::runs) with a [`TextRun::to`](telar::TextRun::to) run instead.
 ///
@@ -74,6 +77,15 @@ let around = signal(BoxText::initial());
 let in_text = move || PictureSize::InText(Reactive::of(move || around.get().em));
 let held: RwSignal<Option<FocusId>> = signal(None);
 let reach = PartMember::find().reached_by(held);
+let pressed = {
+    let (on_press, followed) = (props.on_press.clone(), context::link_followed());
+    move || {
+        if let Some(on_press) = &on_press {
+            on_press.run();
+        }
+        followed();
+    }
+};
 if let Some(frame) = &framed {
     frame.stands(move || laid.get().height);
 }
@@ -82,7 +94,7 @@ if let Some(frame) = &framed {
 tooltip text:hint names_trigger
     row align:center text_wrap:nowrap radius:(corner_in(framed.as_ref(), $tokens.radius(), $text.lh)) surface:props.style track_rect:laid track_text:around
             color:(look.ink($text.ink)) hover_style(fill:(look.hovered($text.ink)))
-            role:link to:props.to current:$props.current on_press:props.on_press focus_id:held reached_by:reach
+            role:link to:props.to current:$props.current on_press:pressed focus_id:held reached_by:reach
             a11y_label:(shared::link_name($props.label, to.leaves()))
         row align:center gap:(shared::gap_sm(ControlSize::Regular))
             children props.leading

@@ -8,14 +8,15 @@ use telar::{
     use_membership,
 };
 
-/// The membership a [`menu`](crate::menu), a [`popover`](crate::popover), a [`dialog`](crate::dialog), a [`drawer`](crate::drawer), a [`command_menu`](crate::command_menu) or a [`collapsible`](crate::collapsible) builds its `trigger` slot with, which a control there joins through [`TriggerMember`] alone.
+/// The membership a [`menu`](crate::menu), a [`popover`](crate::popover), a [`dialog`](crate::dialog), a [`drawer`](crate::drawer), a [`command_menu`](crate::command_menu), a [`collapsible`](crate::collapsible) or a [`navigation_menu_item`](crate::navigation_menu_item) builds its `trigger` slot with, which a control there joins through [`TriggerMember`] alone.
 #[derive(Clone, Membership)]
 pub(crate) struct TriggerContext(Rc<Opener>);
 
 type Keys = Rc<dyn Fn(&Key) -> bool>;
 
 struct Opener {
-    open: Binding<bool>,
+    open: Reactive<bool>,
+    toggle: Rc<dyn Fn()>,
     popup: Option<HasPopup>,
     disabled: Reactive<bool>,
     controls: RwSignal<Option<FocusId>>,
@@ -36,15 +37,17 @@ enum Marked {
 }
 
 impl Opener {
-    /// What opens while `open` holds, said to a reader as `popup`, or as nothing but expanded or not where it is `None`: no keys of its own, drawing `mark`.
+    /// What opens while `open` holds, which a press flips, said to a reader as `popup`, or as nothing but expanded or not where it is `None`: no keys of its own, drawing `mark`.
     fn plain(
         open: Binding<bool>,
         popup: Option<HasPopup>,
         disabled: Reactive<bool>,
         mark: Marked,
     ) -> Self {
+        let shown = open.clone();
         Self {
-            open,
+            open: Reactive::of(move || shown.get()),
+            toggle: Rc::new(move || open.update(|open| *open = !*open)),
             popup,
             disabled,
             controls: signal(None),
@@ -92,6 +95,26 @@ impl TriggerContext {
             disabled,
             Marked::Chevron,
         )))
+    }
+
+    /// The membership for a panel shown apart from the control while `shown` reads true, which the pointer resting on the control opens too, as a navigation menu's item's: a press runs `press` rather than flipping a state, the control answers `keys` while it holds focus and keeps what `consumes` reads, draws the disclosure chevron, and is unavailable while `disabled` reads true; a reader hears it expanded or not, with no popup said.
+    pub(crate) fn panel(
+        shown: Reactive<bool>,
+        press: impl Fn() + 'static,
+        keys: impl Fn(&Key) -> bool + 'static,
+        consumes: impl Fn() -> ConsumedKeys + 'static,
+        disabled: Reactive<bool>,
+    ) -> Self {
+        Self(Rc::new(Opener {
+            open: shown,
+            toggle: Rc::new(press),
+            popup: None,
+            disabled,
+            controls: signal(None),
+            keys: Some(Rc::new(keys)),
+            consumes: Some(Rc::new(consumes)),
+            mark: Marked::Chevron,
+        }))
     }
 
     /// The signal the component writes the id of what it shows into, once it is built, which a reader is pointed at from the control while it is open.
@@ -148,7 +171,7 @@ impl TriggerMember {
     /// Opens what the component shows, or shuts it while it is open: what a press on the control does, beside what it does of its own. Nothing outside a `trigger` slot.
     pub fn press(&self) {
         if let Some(TriggerContext(opener)) = &self.0 {
-            opener.open.update(|open| *open = !*open);
+            (opener.toggle)();
         }
     }
 

@@ -557,7 +557,9 @@ neighbours, which waits every time. In every group, a member does not take over 
 member, heads into what that one opened, for as long as `close_delay` lets it: "heading into" is the pointer inside
 the shape spanned by the point it left the trigger from and what it opened. What opens only once a trigger has been
 meant for a while longer, as a menu's branch takes the cursor at once and opens its submenu `submenu_delay` later,
-reads `held_for(shown, HoverTokens::submenu_delay)`.
+reads `held_for(shown, HoverTokens::submenu_delay)`. What should stay a moment after the pointer leaves it and its
+trigger for anywhere else, as a `navigation_menu`'s panel does for a pointer that overshoots its edge, says so once
+with `lingers(HoverTokens::leave_delay)`: the pointer is still near for that long, unless a neighbour shows first.
 
 ### Controls in a field or a field group
 

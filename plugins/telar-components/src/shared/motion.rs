@@ -47,6 +47,11 @@ pub(crate) fn unfolding() -> Tween {
     eased(tokens().motion_medium())
 }
 
+/// A mark or a panel moving to stand by what the pointer or the keys reached: a navigation menu's indicator, its panel's frame and what slides into it.
+pub(crate) fn following() -> Tween {
+    eased(tokens().motion_medium())
+}
+
 /// A panel moved by a swipe or a key, which settles at the place it rests: a drawer at a snap point.
 pub(crate) fn settling() -> Tween {
     eased(tokens().motion_long())

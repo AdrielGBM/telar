@@ -3,6 +3,7 @@ use crate::forms::form::context::FormContext;
 use crate::layout::control_part::control_part::PartMember;
 use crate::layout::framed::framed::{FramedContext, corner_in};
 use crate::look::ToneLook;
+use crate::navigation::navigation_menu::context;
 use crate::overlays::tooltip::tooltip::side_beside_items;
 use crate::shared::disclosure_chevron::{DisclosureChevronProps, disclosure_chevron};
 use crate::shared::trigger::TriggerMember;
@@ -80,7 +81,7 @@ pub struct Props {
     /// Whether the button is at work on its last press: a spinner in place of `leading`, no press taken, and a reader told it is busy.
     #[props(into, default)]
     pub loading: Reactive<bool>,
-    /// Makes the button a link to where it goes, followed on a press or on Enter once `on_press` has run, and not on Space, which does not follow a link. Cannot be set with `selected`, `on_toggle` or `loading`: a link has no on/off state, and goes where it points rather than waiting on its press.
+    /// Makes the button a link to where it goes, followed on a press or on Enter once `on_press` has run, and not on Space, which does not follow a link; in the panel of a [`navigation_menu`](crate::navigation_menu), following it puts the panel away. Cannot be set with `selected`, `on_toggle` or `loading`: a link has no on/off state, and goes where it points rather than waiting on its press.
     #[props(some, into, default, excludes(selected, on_toggle, loading))]
     pub to: Option<LinkTarget>,
     /// Makes the button submit the [`form`](crate::form) around it on a press, once `on_press` has run: the form's `on_submit` runs while nothing in it is wrong. Outside a form it submits nothing. Cannot be set with `selected`, `on_toggle` or `to`: a submit has no on/off state and goes nowhere of its own.
@@ -140,6 +141,7 @@ let press = {
         opener.clone(),
         form,
     );
+    let followed = props.to.is_some().then(context::link_followed);
     move || {
         if let Some((toolbar, member)) = &item {
             toolbar.select(*member);
@@ -153,6 +155,9 @@ let press = {
         opener.press();
         if let Some(on_press) = &on_press {
             on_press.run();
+        }
+        if let Some(followed) = &followed {
+            followed();
         }
         if let Some(form) = &form {
             form.submit();

@@ -1,6 +1,6 @@
 //! [`HoverIntent`]: when the pointer means what it rests on, shared by everything that opens or lights as the pointer reaches it (a tooltip's hint, a menu's submenu, a handle's rule), the [`HoverGroup`] of neighbours it belongs to, and the [`HoverTokens`] it is timed by.
 //!
-//! **What it owns:** the wait before the pointer means a trigger, the grace that keeps what a trigger opened while the pointer crosses into it, switching at once between neighbouring triggers, and one open at a time among them. **What it does not own:** what opens, the keyboard, or anything else that shows or hides it; its user reads what the pointer says and tells it what is shown.
+//! **What it owns:** the wait before the pointer means a trigger, the grace that keeps what a trigger opened while the pointer crosses into it, the moment it stays after the pointer leaves where a member lingers, switching at once between neighbouring triggers, and one open at a time among them. **What it does not own:** what opens, the keyboard, or anything else that shows or hides it; its user reads what the pointer says and tells it what is shown.
 
 use std::cell::{Cell, RefCell};
 use std::rc::{Rc, Weak};
@@ -31,7 +31,15 @@ pub struct HoverTokens {
     /// How long the pointer rests on a menu's branch before its submenu opens, the menu being open already: the row takes the cursor at once, and a pointer moving down past it opens nothing on its way. `None` is 100 ms.
     #[token(or = || Duration::from_millis(100))]
     pub submenu_delay: Option<Duration>,
+    /// How long the pointer rests on an item of a navigation menu before its panel opens: shorter than [`open_delay`](Self::open_delay), since the panel is what the pointer went to the item for, long enough that a pointer crossing the bar on its way down the page opens none. A navigation menu's own `open_delay` wins over it. `None` is 200 ms.
+    #[token(or = || Duration::from_millis(200))]
+    pub panel_delay: Option<Duration>,
+    /// How long a panel the pointer opened stays once the pointer has left it and its trigger for anywhere else, as a navigation menu's panel does: a pointer that overshoots the panel's edge and comes straight back finds it still open. `None` is 300 ms.
+    #[token(or = || Duration::from_millis(300))]
+    pub leave_delay: Option<Duration>,
 }
+
+type Wait = Box<dyn Fn(&HoverTokens) -> Duration>;
 
 /// The triggers of one kind on a surface, which are each other's neighbours wherever they stand: kept on the surface, so two windows never share one.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -184,7 +192,7 @@ impl HoverGroup {
 pub struct HoverIntent {
     group: Rc<HoverGroup>,
     tokens: Memo<HoverTokens>,
-    wait: Box<dyn Fn(&HoverTokens) -> Duration>,
+    wait: Wait,
     trigger: Box<dyn Fn() -> Option<NodeId>>,
     panel: Box<dyn Fn() -> Option<NodeId>>,
     over_trigger: Cell<bool>,
@@ -195,6 +203,8 @@ pub struct HoverIntent {
     rested: RwSignal<bool>,
     resting: Cell<Option<Timer>>,
     grace: Cell<Option<Timer>>,
+    linger: RefCell<Option<Wait>>,
+    lingering: Cell<Option<Timer>>,
     shown: Cell<bool>,
     gone: Cell<bool>,
 }
@@ -221,6 +231,8 @@ impl HoverIntent {
             rested: signal(false),
             resting: Cell::new(None),
             grace: Cell::new(None),
+            linger: RefCell::new(None),
+            lingering: Cell::new(None),
             shown: Cell::new(false),
             gone: Cell::new(false),
         });
@@ -276,6 +288,11 @@ impl HoverIntent {
         memo(move || held.get())
     }
 
+    /// Keeps the pointer near for what `wait` reads of the theme's [`HoverTokens`] once it has left the trigger and what it opened for anywhere else, rather than letting go at once, as a navigation menu's panel waits [`HoverTokens::leave_delay`]: a pointer that comes back meanwhile finds it as it was, and a neighbour shown meanwhile puts it away at once.
+    pub fn lingers(&self, wait: impl Fn(&HoverTokens) -> Duration + 'static) {
+        self.linger.replace(Some(Box::new(wait)));
+    }
+
     /// The pointer came onto the trigger or left it.
     pub fn over_trigger(self: &Rc<Self>, over: bool) {
         self.over_trigger.set(over);
@@ -323,24 +340,54 @@ impl HoverIntent {
         }
         if over {
             self.grace.take();
+            self.lingering.take();
             self.group.uncross(self);
             self.set_near(!self.aside.get());
         } else if !self.near.peek() || !self.heading() {
             self.grace.take();
             self.group.uncross(self);
-            self.set_near(false);
+            self.linger_or_leave();
         } else if !self.in_grace() {
             let intent = Rc::downgrade(self);
             let grace = run_after(self.tokens().close_delay(), move || {
                 if let Some(intent) = intent.upgrade() {
                     intent.grace.take();
-                    intent.set_near(false);
+                    intent.linger_or_leave();
                     intent.group.uncross(&intent);
                 }
             });
             self.grace.set(Some(grace));
             self.group.cross(self);
         }
+    }
+
+    /// The pointer has left for somewhere other than what the trigger opened: near no longer, at once or once the member's [`lingers`](Self::lingers) wait is over.
+    fn linger_or_leave(self: &Rc<Self>) {
+        let wait = match self.near.peek() {
+            true => self
+                .linger
+                .borrow()
+                .as_ref()
+                .map(|wait| wait(&self.tokens())),
+            false => None,
+        };
+        let Some(wait) = wait else {
+            self.lingering.take();
+            self.set_near(false);
+            return;
+        };
+        let running = self.lingering.take();
+        if running.is_some() {
+            self.lingering.set(running);
+            return;
+        }
+        let intent = Rc::downgrade(self);
+        self.lingering.set(Some(run_after(wait, move || {
+            if let Some(intent) = intent.upgrade() {
+                intent.lingering.take();
+                intent.set_near(false);
+            }
+        })));
     }
 
     fn in_grace(&self) -> bool {
@@ -405,6 +452,7 @@ impl HoverIntent {
         self.aside
             .set(self.over_trigger.get() || self.over_panel.get());
         self.grace.take();
+        self.lingering.take();
         self.group.uncross(self);
         if !self.gone.get() {
             self.set_near(false);
@@ -427,6 +475,7 @@ impl HoverIntent {
         self.gone.set(true);
         self.resting.take();
         self.grace.take();
+        self.lingering.take();
         self.group.uncross(self);
         if self.shown.replace(false) {
             self.group.closed(self.tokens().pass_on());

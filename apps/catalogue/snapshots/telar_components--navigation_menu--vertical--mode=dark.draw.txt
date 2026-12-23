@@ -1,0 +1,96 @@
+frame 640x360 lang=en
+element group
+  rect 0,0 640x360 fill=#1c1f29ff
+  element group
+    element group
+      element group
+        element navigation
+          element list
+            element listitem
+              element button
+                rect 273,130 94x32 fill=#ffffff1a radius=10
+                element group
+                  matrix 1,0,0,1,285,130
+                    text 0,8 56x16.8 "Account" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
+                  end
+                end
+                element group
+                  element drawing
+                    matrix 1,0,0,1,343,143
+                      path M0,6 L6,0 L12,6 stroke=1.5 stroke-color=#ebedf5b3
+                    end
+                  end
+                end
+              end
+            end
+            element listitem
+              element button
+                element group
+                  matrix 1,0,0,1,285,164
+                    text 0,8 37x16.8 "Team" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
+                  end
+                end
+                element group
+                  element drawing
+                    matrix 1,0,0,1,324,177
+                      path M0,0 L6,6 L12,0 stroke=1.5 stroke-color=#ebedf5b3
+                    end
+                  end
+                end
+              end
+            end
+            element listitem
+              element link
+                element group
+                  matrix 1,0,0,1,285,198
+                    text 0,8 40x16.8 "Billing" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
+                  end
+                end
+              end
+            end
+          end
+          element group
+            matrix 1,0,0,0.32,0,88.4
+              rect 365,130 2x100 fill=#7394ffff
+            end
+          end
+        end
+      end
+    end
+  end
+end
+element group
+  matrix 1,0,0,1,375,130
+    element group
+      rect 0,0 224x94 fill=#1c1f29ff border=1 border-color=#3d4252ff radius=12
+    end
+    element group
+      element group
+        element link
+          rect 12,12 200x33 fill=#00000000 border=2 border-color=#ebedf5ff radius=6
+          rect 14,14 196x29 border=1 border-color=#1c1f29ff radius=4
+          element group
+            element group
+              element group
+                matrix 1,0,0,1,20,20
+                  text 0,0 44x16.8 "Profile" size=14 family=sans-serif weight=600 color=#ebedf5ff lang=en
+                end
+              end
+            end
+          end
+        end
+        element link
+          element group
+            element group
+              element group
+                matrix 1,0,0,1,20,57
+                  text 0,0 57x16.8 "Security" size=14 family=sans-serif weight=600 color=#ebedf5ff lang=en
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end

@@ -142,6 +142,9 @@ mod menu_motion_test;
 #[path = "overlays/menu/menu.test.rs"]
 mod menu_test;
 #[cfg(test)]
+#[path = "navigation/navigation_menu/navigation_menu.test.rs"]
+mod navigation_menu_test;
+#[cfg(test)]
 #[path = "feedback/notice/notice.test.rs"]
 mod notice_test;
 #[cfg(test)]
@@ -311,6 +314,15 @@ pub use layout::reorderable::reorderable::{ReorderableProps, reorderable};
 pub use layout::separator::separator::{SeparatorProps, separator};
 pub use layout::toolbar::toolbar::{ToolbarProps, toolbar};
 pub use navigation::link::link::{LinkProps, LinkTokens, link};
+pub use navigation::navigation_menu::navigation_menu::{
+    NavigationMenuProps, NavigationMenuTokens, navigation_menu,
+};
+pub use navigation::navigation_menu::navigation_menu_item::{
+    NavigationMenuItemProps, navigation_menu_item,
+};
+pub use navigation::navigation_menu::navigation_menu_link::{
+    NavigationMenuLinkProps, navigation_menu_link,
+};
 pub use navigation::tabs::tab::{TabProps, tab};
 pub use navigation::tabs::tabs::{TabsAppearance, TabsProps, TabsTokens, tabs};
 pub use overlays::command_menu::command_menu::{CommandMenuProps, CommandMenuTokens, command_menu};

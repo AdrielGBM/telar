@@ -552,6 +552,20 @@ inside it, and a reader asking to move to the panel takes the keyboard there too
 | Desktop | AccessKit `controls` on the chosen tab; the panel a `TabPanel` node holding its content. |
 | Terminal | The panel is read as `Pricing, tabpanel`, its content inside it; the relation is not in the reading. |
 
+## Navigation menus
+
+A `navigation_menu` is a site's links, not a menu of actions, so a reader meets a `navigation` region named by
+its `label` holding a `list` of its items, and nothing of a `menu`'s roles. An item with somewhere to go is a
+`link`, `current` while it is the page shown; an item that opens a panel is a `button` named by its label,
+`expanded` while its panel shows and then pointing at it (`controls`), with no popup said, as the button of a
+disclosure is. Every item is a Tab stop of its own, and the arrows of the bar move between them too.
+
+The panel is a `group` named by its item's label, holding what it shows: the links in it, each a
+`navigation_menu_link` called by its label and described by its description, and the headings and regions it holds.
+It is drawn over the page, after it in the tab order as every layer that does not take the keyboard is (see
+[keyboard.md](keyboard.md#where-tab-goes-at-the-ends)); the item it belongs to hands Tab and Down to its first
+control while it shows, and Escape gives the keyboard back to the item.
+
 ## What a modal layer shuts out
 
 A layer that holds the keyboard inside itself shuts the rest of its surface out for a reader as it does for Tab:

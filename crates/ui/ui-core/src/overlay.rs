@@ -607,6 +607,7 @@ fn sheet_style(style: LayoutStyle) -> LayoutStyle {
 /// Variants (all are hoisted the same way, they differ in how they route clicks and where the content sits):
 /// - [`Overlay::new`] — modal: blocks every click inside its content rect (a full-viewport scrim), holds the keyboard inside itself, and marks its top boxes [`Modal`](renderer_core::Modal), so a document makes the rest of the surface inert while it shows.
 /// - [`Overlay::dismissable`] — something asks it to close, and its [`Modality`] says whether it holds the surface as a modal does or takes only the presses on its own boxes and lets Tab out into the page.
+/// - [`Overlay::disclosed`] — a modeless one that leaves the keyboard where it is as it opens, for what a control shows over the page while the pointer rests on it or it is pressed.
 /// - [`Overlay::click_through`] — fills the viewport like a modal and takes no pointer, so whatever its content places anywhere on the surface leaves the tree behind it usable.
 pub struct Overlay {
     placeholder: NodeId,
@@ -702,7 +703,30 @@ impl Overlay {
             layout_style,
             content,
             holds,
-            Some((dismiss.into(), press_away)),
+            Some(Dismiss {
+                handler: dismiss.into(),
+                press_away,
+                arrival: Arrival::TakesKeyboard,
+            }),
+        )
+    }
+
+    /// A [modeless](Modality::Modeless) overlay holding what the control it was [opened from](Self::owned_by) discloses, as a navigation menu's panel under its item: it leaves the keyboard where it is as it opens, so a pointer resting on that control opens it without moving focus, and is otherwise the modeless one [`dismissable`](Self::dismissable) makes. Only a press on its own boxes is its, its stops come after the page's, Escape and Back run `dismiss` only while the keyboard is inside it or on that control, `press_away` says what a press anywhere else does, and as it goes it gives the keyboard back to where it was as it opened while the keyboard is still inside it.
+    pub fn disclosed(
+        layout_style: LayoutStyle,
+        dismiss: impl Into<Handler>,
+        press_away: PressAway,
+        content: impl FnOnce() -> Result<Vec<Box<dyn LayoutItem>>, LayoutError>,
+    ) -> Result<Self, LayoutError> {
+        Self::build(
+            layout_style,
+            content,
+            Holds::OwnBoxes,
+            Some(Dismiss {
+                handler: dismiss.into(),
+                press_away,
+                arrival: Arrival::LeavesKeyboard,
+            }),
         )
     }
 
@@ -718,17 +742,25 @@ impl Overlay {
         layout_style: LayoutStyle,
         content: impl FnOnce() -> Result<Vec<Box<dyn LayoutItem>>, LayoutError>,
         holds: Holds,
-        dismiss: Option<(Handler, PressAway)>,
+        dismiss: Option<Dismiss>,
     ) -> Result<Self, LayoutError> {
         let modal = holds == Holds::Surface;
         let on_sheet = modal && dismiss.is_some();
         let back = dismiss.as_ref().and(crate::focus::remember());
+        let takes_keyboard = dismiss
+            .as_ref()
+            .is_some_and(|dismiss| dismiss.arrival == Arrival::TakesKeyboard);
         let mut sheet = None;
         let children = crate::children::outside_memberships(|| {
             let children = crate::presence::on_own_layer(content)?;
             let children = match &dismiss {
-                Some((dismiss, press_away)) if on_sheet => {
-                    let backdrop = backdrop(&layout_style, dismiss.clone(), *press_away, children)?;
+                Some(dismiss) if on_sheet => {
+                    let backdrop = backdrop(
+                        &layout_style,
+                        dismiss.handler.clone(),
+                        dismiss.press_away,
+                        children,
+                    )?;
                     sheet = Some(backdrop.layout_node());
                     vec![backdrop]
                 }
@@ -751,12 +783,12 @@ impl Overlay {
         )?;
         let (placeholder, _rect) = crate::context::new_leaf(LayoutStyle::new())?;
         let mut input = crate::context::stand_against_surface(content, placeholder)?;
-        let press_away = dismiss.as_ref().map(|(_, press_away)| *press_away);
+        let press_away = dismiss.as_ref().map(|dismiss| dismiss.press_away);
         let heard = match holds {
             Holds::OwnBoxes => Heard::FromInside(content),
             Holds::Surface | Holds::Nothing => Heard::Anywhere,
         };
-        let dismissal = dismiss.map(|(dismiss, _)| Dismissal::new(dismiss, heard, content));
+        let dismissal = dismiss.map(|dismiss| Dismissal::new(dismiss.handler, heard, content));
         let departure = Departure::current();
         let leaving = {
             let departure = departure.clone();
@@ -787,7 +819,9 @@ impl Overlay {
 
         let back = Rc::new(Cell::new(back));
         if dismissal.is_some() {
-            take_keyboard(content);
+            if takes_keyboard {
+                take_keyboard(content);
+            }
             let back = Rc::clone(&back);
             reactive_core::on_cleanup(move || give_keyboard_back(content, back.get()));
         }
@@ -816,7 +850,9 @@ impl Overlay {
                     }
                     false => {
                         back.set(crate::focus::remember());
-                        take_keyboard(content);
+                        if takes_keyboard {
+                            take_keyboard(content);
+                        }
                         dismissal.restore();
                     }
                 });
@@ -834,6 +870,22 @@ impl Overlay {
             _input: input,
         })
     }
+}
+
+/// What closes a dismissable overlay, what a press away from it does, and whether it takes the keyboard as it opens.
+struct Dismiss {
+    handler: Handler,
+    press_away: PressAway,
+    arrival: Arrival,
+}
+
+/// Where the keyboard goes as a dismissable overlay opens.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Arrival {
+    /// Into what it holds: a dialog, a menu, a drawer.
+    TakesKeyboard,
+    /// Nowhere: it stays on the control that disclosed what the overlay holds, or wherever it was.
+    LeavesKeyboard,
 }
 
 /// Takes the keyboard into `content` as a dismissable overlay opens, unless what it holds took it already.
@@ -957,3 +1009,7 @@ mod overlaid_tests;
 #[cfg(test)]
 #[path = "overlay.styled.test.rs"]
 mod styled_tests;
+
+#[cfg(test)]
+#[path = "overlay.disclosed.test.rs"]
+mod disclosed_tests;

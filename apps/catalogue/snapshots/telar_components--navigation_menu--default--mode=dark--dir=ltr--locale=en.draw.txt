@@ -1,0 +1,105 @@
+frame 640x360 lang=en
+element group
+  rect 0,0 640x360 fill=#1c1f29ff
+  element group
+    element group
+      element group
+        element navigation
+          element list
+            element listitem
+              element button
+                rect 184,164 90x32 fill=#ffffff0d radius=10
+                element group
+                  matrix 1,0,0,1,196,164
+                    text 0,8 52x16.8 "Product" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
+                  end
+                end
+                element group
+                  element drawing
+                    matrix 1,0,0,1,250,177
+                      path M0,6 L6,0 L12,6 stroke=1.5 stroke-color=#ebedf5b3
+                    end
+                  end
+                end
+              end
+            end
+            element listitem
+              element button
+                element group
+                  matrix 1,0,0,1,288,164
+                    text 0,8 70x16.8 "Resources" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
+                  end
+                end
+                element group
+                  element drawing
+                    matrix 1,0,0,1,360,177
+                      path M0,0 L6,6 L12,0 stroke=1.5 stroke-color=#ebedf5b3
+                    end
+                  end
+                end
+              end
+            end
+            element listitem
+              element link
+                element group
+                  matrix 1,0,0,1,398,164
+                    text 0,8 46x16.8 "Pricing" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
+                  end
+                end
+              end
+            end
+          end
+          element group
+            matrix 0.33,0,0,1,123.12,0
+              rect 184,195 272x1 fill=#7394ffff
+            end
+          end
+        end
+      end
+    end
+  end
+end
+element group
+  matrix 1,0,0,1,184,204
+    element group
+      rect 0,0 264x130 fill=#1c1f29ff border=1 border-color=#3d4252ff radius=12
+    end
+    element group
+      element group
+        element link
+          element group
+            element group
+              element group
+                matrix 1,0,0,1,20,20
+                  text 0,0 47.08x16.8 "Design" size=14 family=sans-serif weight=600 color=#ebedf5ff lang=en
+                end
+              end
+            end
+          end
+        end
+        element link
+          element group
+            element group
+              element group
+                matrix 1,0,0,1,20,57
+                  text 0,0 67x16.8 "Prototype" size=14 family=sans-serif weight=600 color=#ebedf5ff lang=en
+                end
+              end
+            end
+          end
+        end
+        element link
+          element group
+            element group
+              element group
+                matrix 1,0,0,1,20,94
+                  text 0,0 55x16.8 "Handoff" size=14 family=sans-serif weight=600 color=#ebedf5ff lang=en
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end
