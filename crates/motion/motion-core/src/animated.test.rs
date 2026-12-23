@@ -159,6 +159,18 @@ fn scale_zero_jumps_straight_to_target() {
     set_scale(1.0);
 }
 
+#[test]
+fn scale_zero_is_at_the_target_before_the_next_frame() {
+    let _ = fresh();
+    set_scale(0.0);
+    let a = Animated::new(0.0f32, tween(Duration::from_millis(200), Easing::EaseOut));
+    a.retarget(1.0);
+    assert_eq!(a.get(), 1.0);
+    assert!(a.is_settled());
+    assert!(!has_active());
+    set_scale(1.0);
+}
+
 // The magnitude is the point: at these coordinates the settle epsilons are below one f32 ULP.
 #[test]
 fn spring_on_large_coordinates_stops_being_active() {

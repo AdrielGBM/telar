@@ -216,8 +216,12 @@ impl<T: Lerp + 'static> Animated<T> {
         reactive_core::detached(|| Self::new(initial, curve))
     }
 
-    /// Aim at a new `target` (a no-op if it's already the goal); a tween interrupted mid-flight takes only the share of its duration proportional to the remaining distance, so it doesn't restart from a full leg.
+    /// Aim at a new `target` (a no-op if it's already the goal); a tween interrupted mid-flight takes only the share of its duration proportional to the remaining distance, so it doesn't restart from a full leg. Where motion [plays instantly](ticker::plays_instantly) it is at the target at once, published before the next frame is drawn, as [`jump`](Self::jump) puts it.
     pub fn retarget(&self, target: T) {
+        if ticker::plays_instantly() {
+            self.jump(target);
+            return;
+        }
         {
             let shared = self.inner();
             let mut inner = shared.borrow_mut();
