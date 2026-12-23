@@ -7,6 +7,7 @@ const NAMESPACE: &str = "telar_components";
 pub(crate) const BLUE: &str = "blue";
 pub(crate) const BREADCRUMB: &str = "breadcrumb";
 pub(crate) const BRIGHTNESS: &str = "brightness";
+pub(crate) const CAROUSEL: &str = "carousel";
 pub(crate) const CHARACTERS: &str = "characters";
 pub(crate) const CHARACTERS_OF: &str = "characters_of";
 pub(crate) const CHECK_TO_CONTINUE: &str = "check_to_continue";
@@ -43,6 +44,7 @@ pub(crate) const ENTER_WHOLE_TIME: &str = "enter_whole_time";
 pub(crate) const ERROR: &str = "error";
 pub(crate) const EXTERNAL_LINK: &str = "external_link";
 pub(crate) const FILL_IN: &str = "fill_in";
+pub(crate) const GO_TO_SLIDE: &str = "go_to_slide";
 pub(crate) const GO_TO_NEXT_PAGE: &str = "go_to_next_page";
 pub(crate) const GO_TO_PREVIOUS_PAGE: &str = "go_to_previous_page";
 pub(crate) const GREEN: &str = "green";
@@ -67,10 +69,13 @@ pub(crate) const NO_RESULTS: &str = "no_results";
 pub(crate) const NOTHING_TO_SHOW: &str = "nothing_to_show";
 pub(crate) const NOTICE: &str = "notice";
 pub(crate) const NOTIFICATIONS: &str = "notifications";
+pub(crate) const ONE_OF: &str = "one_of";
 pub(crate) const OPACITY: &str = "opacity";
+pub(crate) const PAUSE: &str = "pause";
 pub(crate) const PAGE: &str = "page";
 pub(crate) const PAGINATION: &str = "pagination";
 pub(crate) const PERIOD: &str = "period";
+pub(crate) const PLAY: &str = "play";
 pub(crate) const POSITION_OF: &str = "position_of";
 pub(crate) const PRESETS: &str = "presets";
 pub(crate) const PREVIOUS: &str = "previous";
@@ -98,6 +103,9 @@ pub(crate) const SELECT: &str = "select";
 pub(crate) const SHOW_PASSWORD: &str = "show_password";
 pub(crate) const SHOW_PATH: &str = "show_path";
 pub(crate) const SKIP: &str = "skip";
+pub(crate) const SLIDE: &str = "slide";
+pub(crate) const SLIDE_OF: &str = "slide_of";
+pub(crate) const SLIDES_OF: &str = "slides_of";
 pub(crate) const START_DATE: &str = "start_date";
 pub(crate) const STEP_OF: &str = "step_of";
 pub(crate) const SUBMIT: &str = "submit";
@@ -149,6 +157,14 @@ static CATALOG: Catalog = Catalog {
                 (locale_tag!("ar"), Message::Plain("السطوع")),
                 (locale_tag!("en"), Message::Plain("Brightness")),
                 (locale_tag!("es"), Message::Plain("Brillo")),
+            ],
+        },
+        Entry {
+            key: CAROUSEL,
+            messages: &[
+                (locale_tag!("ar"), Message::Plain("عرض شرائح")),
+                (locale_tag!("en"), Message::Plain("carousel")),
+                (locale_tag!("es"), Message::Plain("carrusel")),
             ],
         },
         Entry {
@@ -540,6 +556,23 @@ static CATALOG: Catalog = Catalog {
             ],
         },
         Entry {
+            key: GO_TO_SLIDE,
+            messages: &[
+                (
+                    locale_tag!("ar"),
+                    Message::Format(&[Part::Lit("الانتقال إلى الشريحة "), Part::Arg("position")]),
+                ),
+                (
+                    locale_tag!("en"),
+                    Message::Format(&[Part::Lit("Go to slide "), Part::Arg("position")]),
+                ),
+                (
+                    locale_tag!("es"),
+                    Message::Format(&[Part::Lit("Ir a la diapositiva "), Part::Arg("position")]),
+                ),
+            ],
+        },
+        Entry {
             key: GREEN,
             messages: &[
                 (locale_tag!("ar"), Message::Plain("أخضر")),
@@ -776,6 +809,35 @@ static CATALOG: Catalog = Catalog {
             ],
         },
         Entry {
+            key: ONE_OF,
+            messages: &[
+                (
+                    locale_tag!("ar"),
+                    Message::Format(&[
+                        Part::Arg("position"),
+                        Part::Lit(" من "),
+                        Part::Arg("count"),
+                    ]),
+                ),
+                (
+                    locale_tag!("en"),
+                    Message::Format(&[
+                        Part::Arg("position"),
+                        Part::Lit(" of "),
+                        Part::Arg("count"),
+                    ]),
+                ),
+                (
+                    locale_tag!("es"),
+                    Message::Format(&[
+                        Part::Arg("position"),
+                        Part::Lit(" de "),
+                        Part::Arg("count"),
+                    ]),
+                ),
+            ],
+        },
+        Entry {
             key: OPACITY,
             messages: &[
                 (locale_tag!("ar"), Message::Plain("العتامة")),
@@ -809,11 +871,27 @@ static CATALOG: Catalog = Catalog {
             ],
         },
         Entry {
+            key: PAUSE,
+            messages: &[
+                (locale_tag!("ar"), Message::Plain("إيقاف مؤقت")),
+                (locale_tag!("en"), Message::Plain("Pause")),
+                (locale_tag!("es"), Message::Plain("Pausar")),
+            ],
+        },
+        Entry {
             key: PERIOD,
             messages: &[
                 (locale_tag!("ar"), Message::Plain("ص/م")),
                 (locale_tag!("en"), Message::Plain("AM/PM")),
                 (locale_tag!("es"), Message::Plain("a. m./p. m.")),
+            ],
+        },
+        Entry {
+            key: PLAY,
+            messages: &[
+                (locale_tag!("ar"), Message::Plain("تشغيل")),
+                (locale_tag!("en"), Message::Plain("Play")),
+                (locale_tag!("es"), Message::Plain("Reproducir")),
             ],
         },
         Entry {
@@ -1148,6 +1226,84 @@ static CATALOG: Catalog = Catalog {
                 (locale_tag!("ar"), Message::Plain("تخطي")),
                 (locale_tag!("en"), Message::Plain("Skip")),
                 (locale_tag!("es"), Message::Plain("Omitir")),
+            ],
+        },
+        Entry {
+            key: SLIDE,
+            messages: &[
+                (locale_tag!("ar"), Message::Plain("شريحة")),
+                (locale_tag!("en"), Message::Plain("slide")),
+                (locale_tag!("es"), Message::Plain("diapositiva")),
+            ],
+        },
+        Entry {
+            key: SLIDE_OF,
+            messages: &[
+                (
+                    locale_tag!("ar"),
+                    Message::Format(&[
+                        Part::Lit("الشريحة "),
+                        Part::Arg("position"),
+                        Part::Lit(" من "),
+                        Part::Arg("count"),
+                    ]),
+                ),
+                (
+                    locale_tag!("en"),
+                    Message::Format(&[
+                        Part::Lit("Slide "),
+                        Part::Arg("position"),
+                        Part::Lit(" of "),
+                        Part::Arg("count"),
+                    ]),
+                ),
+                (
+                    locale_tag!("es"),
+                    Message::Format(&[
+                        Part::Lit("Diapositiva "),
+                        Part::Arg("position"),
+                        Part::Lit(" de "),
+                        Part::Arg("count"),
+                    ]),
+                ),
+            ],
+        },
+        Entry {
+            key: SLIDES_OF,
+            messages: &[
+                (
+                    locale_tag!("ar"),
+                    Message::Format(&[
+                        Part::Lit("الشرائح "),
+                        Part::Arg("first"),
+                        Part::Lit(" إلى "),
+                        Part::Arg("last"),
+                        Part::Lit(" من "),
+                        Part::Arg("count"),
+                    ]),
+                ),
+                (
+                    locale_tag!("en"),
+                    Message::Format(&[
+                        Part::Lit("Slides "),
+                        Part::Arg("first"),
+                        Part::Lit(" to "),
+                        Part::Arg("last"),
+                        Part::Lit(" of "),
+                        Part::Arg("count"),
+                    ]),
+                ),
+                (
+                    locale_tag!("es"),
+                    Message::Format(&[
+                        Part::Lit("Diapositivas "),
+                        Part::Arg("first"),
+                        Part::Lit(" a "),
+                        Part::Arg("last"),
+                        Part::Lit(" de "),
+                        Part::Arg("count"),
+                    ]),
+                ),
             ],
         },
         Entry {

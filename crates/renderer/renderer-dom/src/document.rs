@@ -284,6 +284,8 @@ pub(crate) struct Described {
     pub has_popup: Option<HasPopup>,
     /// The chord that runs the same command as the box, in `aria-keyshortcuts` syntax.
     pub keyboard_shortcut: Option<String>,
+    /// What a reader calls the kind of box it is, in place of the word its role carries.
+    pub role_description: Option<String>,
     /// Where an item sits, and which of those numbers its role takes.
     pub position: Option<(Positioning, SetPosition)>,
     /// How many rows a grid has, its header's included, as the rows it holds say.
@@ -388,6 +390,7 @@ impl Described {
                     .map(|current| aria_current(current).to_string()),
             ),
             ("aria-keyshortcuts", self.keyboard_shortcut.clone()),
+            ("aria-roledescription", self.role_description.clone()),
             ("aria-sort", self.sort.map(|sort| sort.as_str().to_string())),
             ("aria-multiselectable", flag(self.multiselectable)),
             ("aria-controls", self.controls.clone()),
@@ -2070,6 +2073,7 @@ fn describe(element: &Element, tag: &'static str, links: SurfaceLinks) -> Descri
         checked: semantics.checked.filter(|_| semantics.role.checks_apart()),
         has_popup: semantics.has_popup,
         keyboard_shortcut: semantics.keyboard_shortcut.as_deref().map(str::to_string),
+        role_description: semantics.role_description.as_deref().map(str::to_string),
         position: semantics
             .position
             .and_then(|position| Some((semantics.role.positioning()?, position))),
@@ -2146,6 +2150,7 @@ pub(crate) fn describe_access_node(node: &AccessNode, holds: bool) -> Described 
         checked: node.checked.filter(|_| node.role.checks_apart()),
         has_popup: node.has_popup,
         keyboard_shortcut: node.keyboard_shortcut.clone(),
+        role_description: node.role_description.clone(),
         position: node
             .position
             .and_then(|position| Some((node.role.positioning()?, position))),

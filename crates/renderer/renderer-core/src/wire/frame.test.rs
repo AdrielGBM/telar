@@ -123,6 +123,7 @@ fn spans() -> Arc<[Span]> {
 
 fn semantics() -> Semantics {
     Semantics {
+        role_description: None,
         role: Role::Link(Link::to(Destination::anchor("settings"))),
         label: Some("Settings".into()),
         description: Some("Where the app is set up".into()),

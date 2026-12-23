@@ -200,6 +200,9 @@ pub fn tree_update(
         if let Some(keys) = &node.keyboard_shortcut {
             ak.set_keyboard_shortcut(keys.as_str());
         }
+        if let Some(described) = &node.role_description {
+            ak.set_role_description(described.as_str());
+        }
         if let Some(sort) = node.sort {
             ak.set_sort_direction(match sort {
                 SortDirection::Ascending => AkSortDirection::Ascending,

@@ -645,6 +645,8 @@ impl HasPopup {
 pub struct Semantics {
     /// What the box is.
     pub role: Role,
+    /// What a reader calls the kind of box it is, in place of the word its role carries, for a box the role says too little about: a region that is a carousel, a group that is one of its slides. `None` leaves the role's own word.
+    pub role_description: Option<Arc<str>>,
     /// The name assistive technology reads, when the box's own content is not it — an icon-only button.
     ///
     /// Left `None` wherever the drawn text already says it, which is the common case and the one that cannot fall out of step with what is on screen.
@@ -720,6 +722,8 @@ pub struct Annotation {
     pub label: Option<Arc<str>>,
     /// What the box is, laid over what the widget made it as [`Role::annotated`] allows.
     pub role: Option<Role>,
+    /// What a reader calls the kind of box it is, as [`Semantics::role_description`] says it. `None` leaves the role's own word.
+    pub role_description: Option<Arc<str>>,
     /// The language the box and everything under it is written in. `None` leaves the one around it.
     pub lang: Option<LocaleTag>,
     /// The direction the box and everything under it is laid out and read in. `None` leaves the one around it.
@@ -743,6 +747,7 @@ impl Annotation {
     pub fn is_empty(&self) -> bool {
         self.label.is_none()
             && self.role.is_none()
+            && self.role_description.is_none()
             && self.lang.is_none()
             && self.direction.is_none()
             && !self.hidden
@@ -834,13 +839,16 @@ impl Semantics {
         self
     }
 
-    /// What the widget derived, with what the application said on top: its label, language and direction win, hiding can only be added, its role is taken only where [`Role::annotated`] allows and the keyboard does not reach the box, which keeps the role the widget made it as, and its utterance only by a live region, as [`Annotation::utterance_of`] says.
+    /// What the widget derived, with what the application said on top: its label, role description, language and direction win, hiding can only be added, its role is taken only where [`Role::annotated`] allows and the keyboard does not reach the box, which keeps the role the widget made it as, and its utterance only by a live region, as [`Annotation::utterance_of`] says.
     pub fn annotated(mut self, annotation: &Annotation) -> Self {
         if let Some(label) = &annotation.label {
             self.label = Some(label.clone());
         }
         if self.focusable.is_none() {
             self.role = self.role.annotated(annotation.role.clone());
+        }
+        if let Some(described) = &annotation.role_description {
+            self.role_description = Some(described.clone());
         }
         if let Some(lang) = &annotation.lang {
             self.lang = Some(lang.clone());

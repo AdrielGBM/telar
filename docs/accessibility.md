@@ -1,8 +1,8 @@
 # Accessibility: names, languages, hiding and state
 
 Most of what a screen reader needs Telar derives on its own: the role of a control comes from what it
-does or from `role:`, its state from the widget, and its name from the text it draws. Three things only
-the application knows, and it says them with attributes that any built-in tag takes (`text`, `col`,
+does or from `role:`, its state from the widget, and its name from the text it draws. What only
+the application knows it says with attributes that any built-in tag takes (`text`, `col`,
 `row`, `grid`, `box`, `svg`, `path`, `canvas`, `scroll`, `input`; an `image` takes `alt:` in place of
 `a11y_label:`):
 
@@ -11,6 +11,7 @@ the application knows, and it says them with attributes that any built-in tag ta
 | `a11y_label:` | `"text"`, `t!("key")`, or an expression reading `$state` | The name assistive technology reads for the box. Re-read when what it reads changes, so a translated name follows the locale. |
 | `lang:` | a BCP 47 tag, `"ja"`, `"es-CL"`, checked when the `.rsx` is transpiled; or an expression that is a `LocaleTag` | The language of the box and everything under it. The nearest one wins. |
 | `a11y:hidden` | — | Assistive technology skips the box and its whole subtree. It is still drawn and still answers the pointer. |
+| `role_description:` | `"text"` or an expression | The word a reader says for the kind of box in place of its role's own ("carousel", "slide"), re-read when what it reads changes. Only for a box with a role, which still decides what the box does. |
 
 `label` is always text that is seen, never the name a reader hears, so `label:` on a built-in tag is a build
 error that points at `a11y_label:`. On a component tag (`button`, `tag`, …) `label` stays the component's own
@@ -388,6 +389,22 @@ reader hears its name and description, and Tab goes on to what it holds. Next th
 leaves it in view and moves the keyboard onto its first control in error instead, as a form's submit does; Submit
 that finds an earlier step still wrong, or an error the application found once it was sent, brings that step back
 into view the same way.
+
+## Carousels
+
+A `carousel` is a region named by its `label` that a reader calls a carousel (`role_description:`), and each
+`carousel_item` in it a group called a slide, named by its own `label` or by where it sits, "2 of 5". A slide out
+of view is `inert:`, which takes it out of input and out of what a reader hears, as a document's `inert` does, so
+Tab and a reader meet only the slides in view. Previous and Next are real buttons, unavailable at either end
+unless the carousel loops, their arrows turned with the line; the optional dots are buttons named "Go to slide
+3", the one in view current; autoplay adds a Pause and Play button drawn with its word. The arrow keys walk the
+carousel while the keyboard is on those controls, turned with the line as well, and leave the keys of what a
+slide holds to it.
+
+Each move the person makes is announced through a status, "Slide 2 of 5" or "Slides 3 to 4 of 5"; a move
+autoplay makes by itself is not, so a reader is not talked over. Autoplay holds while the pointer is over the
+carousel or the keyboard or a finger is on it, stops for good under Pause, and starts stopped under reduced
+motion. The words are the catalog's in the reader's locale unless the caller gives its own.
 
 ## Separators
 

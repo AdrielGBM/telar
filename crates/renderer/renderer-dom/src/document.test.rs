@@ -237,6 +237,7 @@ fn every_attribute_is_named_in_the_order_it_is_written() {
             "aria-haspopup",
             "aria-current",
             "aria-keyshortcuts",
+            "aria-roledescription",
             "aria-sort",
             "aria-multiselectable",
             "aria-controls",
@@ -2080,6 +2081,26 @@ fn a_control_writes_the_keys_that_run_its_command() {
     };
     assert_eq!(keys_of(bound), Some("Control+Shift+Z".to_string()));
     assert_eq!(keys_of(Semantics::of(Role::MenuItem)), None);
+}
+
+/// A box the application said a reader calls by a word of its own writes it as `aria-roledescription`; one that said none writes none.
+#[test]
+fn a_box_writes_the_word_a_reader_calls_its_kind_by() {
+    let described = |semantics: Semantics| {
+        let frame = describe_frame(
+            &[open(1, semantics), DrawCommand::PopElement],
+            None,
+            &mut Fixed,
+            false,
+        );
+        attribute(only_box(&frame), "aria-roledescription")
+    };
+    let carousel = Semantics {
+        role_description: Some("carousel".into()),
+        ..Semantics::of(Role::Section)
+    };
+    assert_eq!(described(carousel), Some("carousel".to_string()));
+    assert_eq!(described(Semantics::of(Role::Section)), None);
 }
 
 /// The numbers an item says about where it sits, written for a box of `role` that says `position`, leaving out the ones that are absent.

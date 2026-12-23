@@ -21,6 +21,7 @@ fn an_access_id_round_trips_through_the_integer_a_platform_names_it_by() {
 
 fn node(role: Role, name: &str) -> AccessNode {
     AccessNode {
+        role_description: None,
         id: None,
         parent: None,
         role,

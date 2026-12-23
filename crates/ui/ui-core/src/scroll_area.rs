@@ -10,7 +10,8 @@ use i18n_core::Direction;
 use layout_core::{LayoutError, LayoutStyle, NodeId};
 use motion_core::{Animated, Easing, tween};
 use platform_core::{
-    ConsumedKeys, Delivery, Event, Key, ModifiersState, NamedKey, PointerButton, ScrollDelta,
+    ConsumedKeys, Delivery, Event, Key, ModifiersState, NamedKey, PointerButton, PointerSource,
+    ScrollDelta,
 };
 use reactive_core::{ReadSignal, RwSignal, Timer, effect, run_after, signal};
 use renderer_core::{BorderRadius, Color, EdgeFade, RectStyle, ShapeStyle};
@@ -621,6 +622,12 @@ pub(crate) struct ScrollCore {
     wheel_sideways: bool,
     /// Whether the view fades toward each edge past which there is more of the content. See [`LayoutScrollArea::fade_edges`].
     fades: bool,
+    /// Whether a mouse dragging the content moves it as a finger does. See [`LayoutScrollArea::drag_scrolls`].
+    drag_scrolls: bool,
+    /// Whether the area draws no bars over its view. See [`LayoutScrollArea::bars_hidden`].
+    bars_hidden: bool,
+    /// The mouse press a drag of the content started from, and where it last moved it, while one is held.
+    mouse_drag: Option<MouseDrag>,
     bars: BarPresence,
     lane_hovered: bool,
     /// The direction the area is read in, which decides the side its vertical bar runs along and where its content starts across.
@@ -658,6 +665,14 @@ pub(crate) fn command_offset(
 
 /// Accumulated finger travel (logical px) within a gesture past which the scroll area treats it as a scroll and cancels any pending tap on its content.
 const SCROLL_TAP_SLOP: f32 = 8.0;
+
+/// A mouse press on the content of a scroll that [drag scrolls](LayoutScrollArea::drag_scrolls), for as long as the button is held.
+#[derive(Clone, Copy)]
+struct MouseDrag {
+    pressed: (f64, f64),
+    last: (f64, f64),
+    moving: bool,
+}
 
 impl ScrollCore {
     /// Adopts externally-created scroll offset signals, so a caller can hand those same signals to the content it builds (see [`LayoutScrollArea::new_with`]). Fresh signals give an independent scroll.
@@ -697,6 +712,9 @@ impl ScrollCore {
             primary: false,
             wheel_sideways: false,
             fades: false,
+            drag_scrolls: false,
+            mouse_drag: None,
+            bars_hidden: false,
             bars,
             lane_hovered: false,
             direction,
@@ -722,7 +740,7 @@ impl ScrollCore {
 
     /// Where the surface shows its own bar for this scroll, and Telar's would be a second one: the primary scroll on a surface that holds the content is the page's own scroll.
     fn draws_bars(&self) -> bool {
-        !(self.primary && ui_tree::element_capture())
+        !self.bars_hidden && !(self.primary && ui_tree::element_capture())
     }
 
     /// The offset this widget is asking the surface for, carried by every frame until the surface says where the box went.
@@ -1090,7 +1108,70 @@ impl ScrollCore {
             Event::ScrollEnded { .. } => self.launch_fling(viewport),
             _ => {}
         }
-        handle_scroll_event(self, event, viewport)
+        match self.drag_scrolls {
+            true => self.mouse_drag_event(event, viewport),
+            false => handle_scroll_event(self, event, viewport),
+        }
+    }
+
+    /// What the mouse does to a scroll that [drag scrolls](LayoutScrollArea::drag_scrolls): a press on its content that nothing inside drags is held, and once the pointer has moved past the drag threshold it moves the content as a finger does, through the same path, so the press is no longer the content's and the release comes to rest as a lifted finger does.
+    fn mouse_drag_event(&mut self, event: &Event, viewport: Rect) -> EventResult {
+        match *event {
+            Event::PointerPressed {
+                x,
+                y,
+                button: PointerButton::Primary,
+                source: PointerSource::Mouse,
+                ..
+            } if viewport.contains(x as f32, y as f32) && !ui_tree::element_capture() => {
+                let (result, claimed) =
+                    crate::drag::claimed(|| handle_scroll_event(self, event, viewport));
+                if !claimed {
+                    self.mouse_drag = Some(MouseDrag {
+                        pressed: (x, y),
+                        last: (x, y),
+                        moving: false,
+                    });
+                    crate::drag::claim();
+                }
+                result
+            }
+            Event::PointerMoved {
+                x,
+                y,
+                source: PointerSource::Mouse,
+            } => match self.mouse_drag {
+                Some(drag)
+                    if drag.moving
+                        || (x - drag.pressed.0).hypot(y - drag.pressed.1)
+                            >= f64::from(crate::input_region::DRAG_THRESHOLD) =>
+                {
+                    self.mouse_drag = Some(MouseDrag {
+                        last: (x, y),
+                        moving: true,
+                        ..drag
+                    });
+                    // At the press, where the content was taken hold of: the pointer may well have left the view since.
+                    let scrolled = Event::Scrolled {
+                        delta: ScrollDelta::Pixels {
+                            x: (x - drag.last.0) as f32,
+                            y: (y - drag.last.1) as f32,
+                        },
+                        x: drag.pressed.0,
+                        y: drag.pressed.1,
+                        delivery: Delivery::Direct,
+                    };
+                    self.on_event(&scrolled, viewport);
+                    EventResult::Handled
+                }
+                _ => handle_scroll_event(self, event, viewport),
+            },
+            Event::PointerReleased { .. } => {
+                self.mouse_drag = None;
+                handle_scroll_event(self, event, viewport)
+            }
+            _ => handle_scroll_event(self, event, viewport),
+        }
     }
 }
 
@@ -1894,6 +1975,18 @@ impl LayoutScrollArea {
         self
     }
 
+    /// Lets a mouse move the content by dragging it, as a finger does: once a press on the content has moved past the drag threshold, the content follows the pointer, the press is no longer what it landed on, and letting go carries the content on and comes to rest at a snap point as a lifted finger does. A press that something inside drags itself, a slider or a row being reordered, stays that one's. For a carousel or a gallery, whose items a mouse is expected to slide. Off by default, so a press dragged across the content selects text or does nothing. A document scrolls the content itself and takes no mouse drag.
+    pub fn drag_scrolls(mut self) -> Self {
+        self.core.drag_scrolls = true;
+        self
+    }
+
+    /// Draws no bars over the view, for a scroll moved by controls of its own: a carousel's slides, moved by its Previous, Next and dots and by dragging them. A press where a bar would stand reaches the content, and the wheel, the keys and a finger still scroll it.
+    pub fn bars_hidden(mut self) -> Self {
+        self.core.bars_hidden = true;
+        self
+    }
+
     /// Fades the content toward each edge of the view past which there is more of it, so a row or a column that runs on shows that it does: from unseen at the edge to whole the theme's `scroll_fade` in, and no deeper than the content still runs past that edge, so a fade grows as the view leaves an end and is gone once it reaches one. The edges follow the reading direction, as the content does: right to left a row opens at its right end with only its left edge faded. Nothing fades while the content fits, and the bars and the keyboard's ring stay whole over it. Off by default.
     pub fn fade_edges(mut self) -> Self {
         self.core.fades = true;
@@ -1962,7 +2055,7 @@ impl LayoutScrollArea {
         self
     }
 
-    /// Makes the view come to rest at snap points along `snap.axis`: one for each item of its content, the boxes it holds directly, with each one's `snap.align` part at that part of the view the [`arrival_margin`](Self::arrival_margin) leaves, never past either end of the content. Off by default, so the view rests wherever a gesture leaves it.
+    /// Makes the view come to rest at snap points along `snap.axis`: one for each item of its content, the boxes it holds directly, or for the first of each run of them [`snap_every`](Self::snap_every) asks for, an item with no length along the axis being no place to rest, with each one's `snap.align` part at that part of the view the [`arrival_margin`](Self::arrival_margin) leaves, never past either end of the content. Off by default, so the view rests wherever a gesture leaves it.
     ///
     /// A finger, a touchpad or a dragged bar let go of, and a wheel once it stops, take it to the point it lands on as a panel swiped toward its edge does: thrown as fast as the theme's `motion_swipe_speed`, on to the next point the way it went, or as far as its speed carries under [`SnapFling::Several`](crate::SnapFling::Several); slower, to the nearest. A notch of the wheel and a key that scrolls go to the next point the way they move. It gets there over the theme's `motion_long`, at once under reduced motion. Under [`SnapRest::Near`](crate::SnapRest::Near) it comes to rest at a point only when it would stop near one. An item longer than the view lets it rest anywhere it fills the view. A change of layout leaves a view resting at a point at that point. A document scrolls the content itself and comes to rest at the same points.
     pub fn snap(self, snap: crate::Snap) -> Self {
@@ -1977,7 +2070,12 @@ impl LayoutScrollArea {
             let items: Vec<(NodeId, Rect)> = layout_reactive::track_children(content_node)
                 .into_iter()
                 .filter(|node| !layout_reactive::track_display_none(*node))
+                .step_by(laid_out.every.get().get())
                 .filter_map(|node| Some((node, track_layout(node)?.get())))
+                .filter(|(_, rect)| match snap.axis {
+                    crate::Axis::Horizontal => rect.width > 0.0,
+                    crate::Axis::Vertical => rect.height > 0.0,
+                })
                 .collect();
             let points = crate::scroll_snap::Points::work_out(
                 snap, viewport, content, &items, margin, direction,
@@ -2013,6 +2111,17 @@ impl LayoutScrollArea {
         effect(move || {
             let now = index.get();
             reactive_core::untrack(|| at.set_if_changed(now));
+        });
+        self
+    }
+
+    /// Puts a snap point at the first item and at every `count` items after it, in the order they are written, in place of one at each, the items between coming to rest with the first of their run: a row moved a page at a time. Re-read when what `count` reads changes, so a page that shows fewer items on a narrow surface moves fewer at a time. Panics on a count of none. See [`snap`](Self::snap).
+    pub fn snap_every(self, count: impl Fn() -> usize + 'static) -> Self {
+        let every = self.core.snap.every;
+        effect(move || {
+            let count = std::num::NonZeroUsize::new(count())
+                .expect("a scroll that snaps comes to rest at one item in every one or more");
+            reactive_core::untrack(|| every.set_if_changed(count));
         });
         self
     }
@@ -2290,3 +2399,7 @@ mod fade_tests;
 #[cfg(test)]
 #[path = "scroll_area.place.test.rs"]
 mod place_tests;
+
+#[cfg(test)]
+#[path = "scroll_area.mouse_drag.test.rs"]
+mod mouse_drag_tests;

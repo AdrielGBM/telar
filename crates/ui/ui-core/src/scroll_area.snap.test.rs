@@ -470,6 +470,41 @@ fn a_change_of_layout_leaves_the_view_at_the_item_it_rested_at() {
 }
 
 #[test]
+fn a_change_of_layout_on_the_way_to_a_point_carries_the_view_on_to_its_item() {
+    fresh();
+    let (content, items) = row(8);
+    let (area, viewport) = area(content, across(SnapAlign::Start));
+    let _tree = mounted(area);
+    viewport.snap_to(3);
+    let start = reactive_core::thread_clock_now();
+    for frame in 1..=4 {
+        tick_at(start + Duration::from_millis(16 * frame));
+        relayout_if_dirty();
+    }
+    let before = start_of(items[3]);
+    assert!(before > 0.0 && before < 3.0 * ITEM, "on its way: {before}");
+
+    set_display(items[0], false);
+    relayout_if_dirty();
+    assert_eq!(
+        start_of(items[3]),
+        before,
+        "the fourth item stays where it was on the screen, the content moved under the view"
+    );
+    let shortly = reactive_core::thread_clock_now();
+    tick_at(shortly + Duration::from_millis(16));
+    relayout_if_dirty();
+    assert!(
+        start_of(items[3]) < before && start_of(items[3]) > 0.0,
+        "and carries on toward the start of the view rather than jumping there: {}",
+        start_of(items[3])
+    );
+    settle();
+    assert_eq!(start_of(items[3]), 0.0, "where it comes to rest");
+    assert_eq!(viewport.snapped(), 2, "now the third point");
+}
+
+#[test]
 fn the_point_it_rests_at_is_bound_both_ways() {
     fresh();
     let (content, items) = row(6);
@@ -559,4 +594,77 @@ fn down_a_column_the_paging_keys_home_and_end_land_on_points() {
     tree.on_event(&key(NamedKey::Home));
     relayout_if_dirty();
     assert_eq!(shown(nodes[0]).y, 0.0, "and Home at the first");
+}
+
+#[test]
+fn a_point_for_every_few_items_lets_the_view_rest_only_at_the_first_of_each_run() {
+    fresh();
+    let (content, items) = row(7);
+    let count = signal(0);
+    let (area, viewport) = area(content, across(SnapAlign::Start));
+    let every = signal(2);
+    let mut tree = mounted(area.snap_every(move || every.get()).snap_count(count));
+    assert_eq!(
+        count.get(),
+        4,
+        "at the first, the third, the fifth and the seventh item, which ends the row"
+    );
+
+    drag(&mut tree, 20.0, Pace::Quick);
+    settle();
+    assert_eq!(start_of(items[2]), 0.0, "a flick goes on a whole run");
+    assert_eq!(viewport.snapped(), 1);
+
+    drag(&mut tree, 100.0, Pace::Slow);
+    settle();
+    assert_eq!(
+        start_of(items[2]),
+        0.0,
+        "a slow drag nearer the next item than this one still comes back to this run's first"
+    );
+
+    every.set(3);
+    relayout_if_dirty();
+    assert_eq!(
+        count.get(),
+        3,
+        "a run of three items to each point once it asks for three"
+    );
+}
+
+#[test]
+fn an_item_with_no_length_is_no_place_to_rest_and_a_point_asked_for_waits_for_the_items_to_have_one()
+ {
+    fresh();
+    let (content, items) = row_of(&[0.0, 0.0, 0.0, 0.0]);
+    let count = signal(0);
+    let at = signal(2);
+    let (area, viewport) = area(content, across(SnapAlign::Start));
+    let _tree = mounted(area.snapped(at).snap_count(count));
+    assert_eq!(
+        count.get(),
+        0,
+        "items that are not laid out along the row yet show nothing to rest at"
+    );
+    assert_eq!(
+        at.get(),
+        2,
+        "and the point asked for is still the one asked for"
+    );
+
+    for item in &items {
+        layout_reactive::set_layout_style(
+            *item,
+            LayoutStyle::new().width(ITEM).height(40.0).flex_shrink(0.0),
+        )
+        .unwrap();
+    }
+    relayout_if_dirty();
+    assert_eq!(count.get(), 3);
+    assert_eq!(viewport.snapped(), 2);
+    assert_eq!(
+        start_of(items[2]),
+        60.0,
+        "the third item as far toward the start as the row's end lets it"
+    );
 }

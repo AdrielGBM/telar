@@ -1,0 +1,130 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#ffffffff
+  element group
+    element group
+      element group
+        element group
+          element section
+            element scrollarea
+              clip 220,178 360x160
+                matrix 1,0,0,1,-860,178
+                  element group
+                    element namedgroup
+                      element group
+                        rect 0,0 360x160 fill=#f5f7fcff radius=8
+                        element group
+                          matrix 1,0,0,1,16,127
+                            text 0,0 328x16.8 "Harbor" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                          end
+                        end
+                      end
+                    end
+                    element namedgroup
+                      element group
+                        rect 360,0 360x160 fill=#f5f7fcff radius=8
+                        element group
+                          matrix 1,0,0,1,376,127
+                            text 0,0 328x16.8 "Orchard" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                          end
+                        end
+                      end
+                    end
+                    element namedgroup
+                      element group
+                        rect 720,0 360x160 fill=#f5f7fcff radius=8
+                        element group
+                          matrix 1,0,0,1,736,127
+                            text 0,0 328x16.8 "Quarry" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                          end
+                        end
+                      end
+                    end
+                    element namedgroup
+                      element group
+                        rect 1080,0 360x160 fill=#f5f7fcff radius=8
+                        element group
+                          matrix 1,0,0,1,1096,127
+                            text 0,0 328x16.8 "Meadow" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                          end
+                        end
+                      end
+                    end
+                    element namedgroup
+                      element group
+                        rect 1440,0 360x160 fill=#f5f7fcff radius=8
+                        element group
+                          matrix 1,0,0,1,1456,127
+                            text 0,0 328x16.8 "Lighthouse" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                          end
+                        end
+                      end
+                    end
+                  end
+                end
+              end
+            end
+            element group
+              element group
+              end
+              element group
+                element group
+                  element group
+                    element button
+                      rect 514,346 32x32 fill=#0000000a border=1.5 border-color=#00000000 radius=10
+                      element drawing
+                        matrix 1,0,0,1,522,354
+                          matrix 1,0,0,1,5,2
+                            path M6,0 L0,6 L6,12 stroke=1.5 stroke-color=#171a2eff
+                          end
+                        end
+                      end
+                    end
+                  end
+                end
+                element group
+                  element group
+                    element button
+                      element drawing
+                        matrix 1,0,0,1,556,354
+                          matrix 1,0,0,1,5,2
+                            path M0,0 L6,6 L0,12 stroke=1.5 stroke-color=#171a2eff
+                          end
+                        end
+                      end
+                    end
+                  end
+                end
+              end
+            end
+            element status
+            end
+          end
+          element group
+            element button
+              rect 220,390 53x32 fill=#00000000 border=1.5 border-color=#4261edff radius=10
+              element group
+                matrix 1,0,0,1,232,390
+                  text 0,8 29x16.8 "First" size=14 family=sans-serif weight=400 color=#4059d8ff wrap=none lang=en
+                end
+              end
+            end
+            element button
+              rect 281,390 52x32 fill=#00000000 border=1.5 border-color=#4261edff radius=10
+              element group
+                matrix 1,0,0,1,293,390
+                  text 0,8 28x16.8 "Last" size=14 family=sans-serif weight=400 color=#4059d8ff wrap=none lang=en
+                end
+              end
+            end
+            element group
+              matrix 1,0,0,1,341,390
+                text 0,8 100x16.8 "Showing 4 of 5" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end

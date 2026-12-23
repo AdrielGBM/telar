@@ -1,0 +1,131 @@
+frame 320x480 lang=en
+element group
+  rect 0,0 320x480 fill=#1c1f29ff
+  element group
+    element group
+      element group
+        element section
+          element scrollarea
+            clip 0,140 320x160
+              matrix 1,0,0,1,0,140
+                element group
+                  element namedgroup
+                    element group
+                      rect 0,0 320x160 fill=#12141cff radius=8
+                      element group
+                        matrix 1,0,0,1,16,127
+                          text 0,0 288x16.8 "Harbor" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+                        end
+                      end
+                    end
+                  end
+                  element namedgroup
+                    element group
+                      rect 332,0 320x160 fill=#12141cff radius=8
+                      element group
+                        matrix 1,0,0,1,348,127
+                          text 0,0 288x16.8 "Orchard" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+                        end
+                      end
+                    end
+                  end
+                  element namedgroup
+                    element group
+                      rect 664,0 320x160 fill=#12141cff radius=8
+                      element group
+                        matrix 1,0,0,1,680,127
+                          text 0,0 288x16.8 "Quarry" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+                        end
+                      end
+                    end
+                  end
+                  element namedgroup
+                    element group
+                      rect 996,0 320x160 fill=#12141cff radius=8
+                      element group
+                        matrix 1,0,0,1,1012,127
+                          text 0,0 288x16.8 "Meadow" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+                        end
+                      end
+                    end
+                  end
+                  element namedgroup
+                    element group
+                      rect 1328,0 320x160 fill=#12141cff radius=8
+                      element group
+                        matrix 1,0,0,1,1344,127
+                          text 0,0 288x16.8 "Lighthouse" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+                        end
+                      end
+                    end
+                  end
+                end
+              end
+            end
+          end
+          element group
+            element group
+              element group
+                element button
+                  element group
+                    rect 2,320 20x8 fill=#ebedf5ff radius=4
+                  end
+                end
+                element button
+                  element group
+                    rect 32,320 8x8 fill=#ebedf5b3 radius=4
+                  end
+                end
+                element button
+                  element group
+                    rect 56,320 8x8 fill=#ebedf5b3 radius=4
+                  end
+                end
+                element button
+                  element group
+                    rect 80,320 8x8 fill=#ebedf5b3 radius=4
+                  end
+                end
+                element button
+                  element group
+                    rect 104,320 8x8 fill=#ebedf5b3 radius=4
+                  end
+                end
+              end
+            end
+            element group
+              element group
+                element group
+                  element button
+                    element drawing
+                      matrix 1,0,0,1,262,316
+                        matrix 1,0,0,1,5,2
+                          path M6,0 L0,6 L6,12 stroke=1.5 stroke-color=#99a1b8ff
+                        end
+                      end
+                    end
+                  end
+                end
+              end
+              element group
+                element group
+                  element button
+                    element drawing
+                      matrix 1,0,0,1,296,316
+                        matrix 1,0,0,1,5,2
+                          path M0,0 L6,6 L0,12 stroke=1.5 stroke-color=#ebedf5ff
+                        end
+                      end
+                    end
+                  end
+                end
+              end
+            end
+          end
+          element status
+          end
+        end
+      end
+    end
+  end
+end

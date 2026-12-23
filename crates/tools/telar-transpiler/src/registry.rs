@@ -139,6 +139,9 @@ const ACCESSIBILITY_ATTRS: &[AttrSpec] = &[
     AttrSpec::keywords("a11y", A11Y_VALUES).doc(
         "`a11y:hidden` takes the box and everything under it out of what assistive technology is told; it is still drawn and still answers the pointer.",
     ),
+    AttrSpec::free("role_description").doc(
+        "What a reader calls the kind of box it is, in place of the word its role carries, for a box whose role says too little of it: `role:section role_description:\"carousel\"`, a region heard as a carousel, or a group heard as one of its slides. A quoted string, `t!(…)`, or an expression reading `$state`, so the word follows the locale; it names no box, which its `a11y_label:` still does. `aria-roledescription` in a document.",
+    ),
     AttrSpec::free("anchor").doc(
         "Names the box as a place on the page that `to:anchor(\"name\")` reaches: a quoted string, `t!(…)`, or an expression reading `$state`. Following it reveals the box at the top of its scroll and adds a history entry; a document gives the element that `id`, so `#name` in the address opens there. `use_anchor_at(line)` reads which place is under a line across the page's view, for marking the `current:` link.",
     ),
@@ -584,7 +587,7 @@ const CONTAINER_PAINT: &[AttrSpec] = &[
         "Lets a box that is no control hold the keyboard when it is given it, without ever being a Tab stop: a dialog holding nothing to start on, which takes the keyboard itself as it opens, so its first Escape closes it. Needs a `role:` a person does not operate, such as `role:dialog`, which a reader hears as holding focus while it does, with what it holds read inside it, or a role worked out when the box is built, such as `role:(kind.role())`. It draws no focus ring; Tab from it goes on to the first stop inside it, and a press on it that nothing inside takes gives it the keyboard.",
     ),
     AttrSpec::free("inert").doc(
-        "Takes the subtree out of input while it reads true: no pointer, keys, focus or input region.",
+        "Takes the subtree out of input while it reads true, as a document's `inert` does: no pointer, keys, focus or input region, and nothing of it told to a reader. It is still drawn: a slide of a carousel scrolled out of view.",
     ),
     AttrSpec::edges("hit_outset").doc(
         "Grows the area the pointer finds the box in past its edges by this many pixels, without moving or drawing anything, re-read on every event and following what it reads: one number for every edge, or the CSS shorthand (`hit_outset:\"0 4\"`). `hit_outset_x` and its siblings name one edge or one axis, and an edge none names is not grown. For a grab area deliberately larger than the box, such as a splitter reaching over the panes beside it: every box a person operates is already found across at least 24 px each way without it, and an outset adds to that edge by edge. A grown area gives way to the laid-out rect of every box a person operates and of every `input_opaque` one; it takes a point only where no such rect holds it, the box drawn nearest the point winning, and a viewport around the box clips it. What the pointer reaches is the rect a reader and a target-size check are told.",
@@ -1226,6 +1229,12 @@ pub fn tag_attr_specs(tag: &str) -> Vec<AttrSpec> {
                 AttrSpec::flag("fade_edges").doc(
                     "Fades the content toward each edge of the view past which there is more of it, so a row or a column that runs on shows that it does: from unseen at the edge to whole the theme's `scroll_fade` in, and never deeper than the content still runs past that edge, so the fade grows as the view leaves an end and is gone at it. Right to left a row opens at its right end with only its left edge faded. Nothing fades while the content fits, and the bars and the keyboard's ring stay whole over it.",
                 ),
+                AttrSpec::flag("drag_scrolls").doc(
+                    "Lets a mouse move the content by dragging it, as a finger does: once a press on the content has moved past the drag threshold the content follows the pointer, the press is no longer what it landed on, and letting go carries it on and comes to rest at a snap point as a lifted finger does. A press that something inside drags itself, a slider or a row being reordered, stays that one's. For a row of cards or a gallery a mouse is expected to slide; off by default, so a press dragged across the content selects text. A document scrolls the content itself and takes no mouse drag.",
+                ),
+                AttrSpec::flag("bars_hidden").doc(
+                    "Draws no bars over the view, for a scroll moved by controls of its own, as a carousel's slides are by its Previous, Next and dots: a press where a bar would stand reaches the content, and the wheel, the keys and a finger still scroll it.",
+                ),
                 AttrSpec::keywords("snap_x", SNAP_VALUES).doc(
                     "Makes the view come to rest at snap points across: one for each box the scroll holds directly, with its `start`, `center` or `end` at that part of the view the `arrival_margin` leaves, the start and the end of a line read in its direction. A finger, a touchpad or a dragged bar let go of, and a wheel once it stops, take it to the point it lands on: thrown as fast as the theme's `motion_swipe_speed`, on to the next point the way it went, and slower, to the nearest; a notch of the wheel and an arrow key go to the next point that way. It gets there over the theme's `motion_long`, at once under reduced motion. An item longer than the view lets it rest anywhere it fills the view. One of `snap_x` and `snap_y`.",
                 ),
@@ -1237,6 +1246,9 @@ pub fn tag_attr_specs(tag: &str) -> Vec<AttrSpec> {
                 ),
                 AttrSpec::flag("snap_several").doc(
                     "Lets a fling carry the view past as many snap points as its speed takes it, coming to rest at the one nearest where it would have stopped, in place of one point at a time.",
+                ),
+                AttrSpec::free("snap_every").doc(
+                    "Comes to rest at the first of each run of this many boxes the scroll holds, in the order they are written, in place of at each one: `snap_every:3` for a row moved a page of three at a time, the boxes between coming to rest with the first of their run. A whole number, at least one, re-read when what it reads changes: `snap_every:(page())` for a page that holds fewer on a narrow surface.",
                 ),
                 AttrSpec::free("snapped").doc(
                     "Binds the snap point the view rests at, counted from the first, to a signal of `usize` named bare (`snapped:page`) or any `Binding<usize>`: written as the view comes to rest at one, and the view taken to the one written there. Before the scroll is laid out, it opens there.",

@@ -183,8 +183,8 @@ mod tests;
 /// Unlike a [`Glide`], which closes a fraction of what is left every frame, it arrives when its time is up, so a scroll comes to rest at a snap point over the theme's pace as a panel settles at one.
 pub(crate) struct Settle {
     offset: RwSignal<f32>,
-    from: f32,
-    to: f32,
+    from: Cell<f32>,
+    to: Cell<f32>,
     seconds: f32,
     elapsed: Cell<f32>,
     last: Cell<Instant>,
@@ -200,8 +200,8 @@ impl Settle {
         }
         let settle = Rc::new(Self {
             offset,
-            from,
-            to,
+            from: Cell::new(from),
+            to: Cell::new(to),
             seconds: duration.as_secs_f32(),
             elapsed: Cell::new(0.0),
             last: Cell::new(reactive_core::thread_clock_now()),
@@ -216,7 +216,14 @@ impl Settle {
 
     /// Where it is taking the offset.
     pub(crate) fn target(&self) -> f32 {
-        self.to
+        self.to.get()
+    }
+
+    /// Moves where it started and where it is taking the offset `by` px, and the offset with them, so it carries on at the same point of its way toward a place the layout moved: the content moved under it, and the view goes with it.
+    pub(crate) fn shift(&self, by: f32) {
+        self.from.set(self.from.get() + by);
+        self.to.set(self.to.get() + by);
+        self.offset.set(self.offset.peek() + by);
     }
 
     /// Whether it is still on its way.
@@ -247,7 +254,8 @@ impl motion_core::Tickable for Settle {
             self.stopped.set(true);
         }
         let eased = motion_core::Easing::EaseOut.apply(along);
-        self.offset.set(self.from + (self.to - self.from) * eased);
+        let (from, to) = (self.from.get(), self.to.get());
+        self.offset.set(from + (to - from) * eased);
     }
 
     fn is_settled(&self) -> bool {

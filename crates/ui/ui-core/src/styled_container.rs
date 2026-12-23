@@ -1662,9 +1662,12 @@ impl StyledContainer {
         self
     }
 
-    /// Read on every event and every region query, so a pane goes inert and comes back without being rebuilt.
+    /// Takes the box and everything in it out of input while `f` reads true, as a document's `inert` does: no pointer, keys, focus or input region, and nothing of it told to a reader, though it is still drawn. Read on every event and every region query, so a pane goes inert and comes back without being rebuilt.
     pub fn inert(mut self, f: impl Fn() -> bool + 'static) -> Self {
-        self.inert = Some(Rc::new(f));
+        let f: Rc<dyn Fn() -> bool> = Rc::new(f);
+        let gone = Rc::clone(&f);
+        crate::annotation::withdrawn_while(self.node, move || gone());
+        self.inert = Some(f);
         self.publish_gate();
         self
     }

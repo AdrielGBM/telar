@@ -20,6 +20,7 @@ impl EventHandler<TuiWindow> for Screen {
 
 fn label(name: &str) -> AccessNode {
     AccessNode {
+        role_description: None,
         id: None,
         parent: None,
         role: Role::Label,

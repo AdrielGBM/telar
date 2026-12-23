@@ -45,6 +45,9 @@ mod button_test;
 #[path = "layout/card/card.test.rs"]
 mod card_test;
 #[cfg(test)]
+#[path = "display/carousel/carousel.test.rs"]
+mod carousel_test;
+#[cfg(test)]
 #[path = "controls/checkbox/checkbox.test.rs"]
 mod checkbox_test;
 #[cfg(test)]
@@ -300,6 +303,8 @@ pub use display::bubble::bubble::{
     BubbleAlign, BubbleProps, BubbleTokens, ReactionsAlign, ReactionsSide, bubble,
 };
 pub use display::bubble::bubble_group::{BubbleGroupProps, bubble_group};
+pub use display::carousel::carousel::{CarouselProps, carousel};
+pub use display::carousel::carousel_item::{CarouselItemProps, carousel_item};
 pub use display::kbd::kbd::{KbdCaps, KbdProps, KbdTokens, kbd};
 pub use display::table::content::{
     CellAlign, CellProps, Cells, CellsSink, ColumnWidth, LoopBranch, LoopBranchPart, LoopPart,

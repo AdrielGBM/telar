@@ -16,6 +16,7 @@ impl ReportsSurface for Field {
     fn access_snapshot(&self) -> Vec<AccessNode> {
         assert!(!self.panics, "the guest's snapshot panicked");
         vec![AccessNode {
+            role_description: None,
             id: Some(AccessId::own(platform_core::FocusId(3))),
             parent: None,
             role: Role::TextInput,

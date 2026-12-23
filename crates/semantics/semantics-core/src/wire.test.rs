@@ -203,6 +203,7 @@ fn the_schemes_an_app_allows_cross_and_a_denied_one_is_refused() {
 
 fn every_field_set() -> Semantics {
     Semantics {
+        role_description: Some(Arc::from("slide")),
         role: Role::Heading(HeadingLevel::Three),
         label: Some(Arc::from("Title")),
         description: Some(Arc::from("The page's own title")),

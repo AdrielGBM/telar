@@ -299,6 +299,30 @@ fn a_scroll_comes_to_rest_at_snap_points_along_the_axis_it_names() {
     );
 }
 
+/// `snap_every:` gives a scroll one snap point for each run of that many boxes, `drag_scrolls` lets a mouse drag its content and `bars_hidden` draws no bars; a scroll that names none of them is emitted as before.
+#[test]
+fn a_scroll_snaps_at_every_few_boxes_and_takes_a_mouse_drag_only_when_asked_to() {
+    let emitted = |source: &str| {
+        transpile_source(source, "demo", None, None)
+            .unwrap()
+            .rust_code
+    };
+    let plain = emitted("[view]\nscroll snap_x:start\n    text \"x\"\n");
+    assert!(!plain.contains(".snap_every("), "{plain}");
+    assert!(!plain.contains(".drag_scrolls()"), "{plain}");
+    assert!(!plain.contains(".bars_hidden()"), "{plain}");
+
+    let paged = emitted(
+        "[view]\nscroll drag_scrolls bars_hidden snap_x:start snap_every:3\n    text \"x\"\n",
+    );
+    assert!(
+        paged.contains(
+            ".drag_scrolls().bars_hidden().snap(::telar::Snap::new(::telar::Axis::Horizontal, ::telar::SnapAlign::Start)).snap_every(move || 3)"
+        ),
+        "{paged}"
+    );
+}
+
 /// `fade_edges` makes the scroll fade its edges where there is more past them; a scroll that names it not is emitted as before.
 #[test]
 fn a_scroll_fades_its_edges_only_when_it_is_asked_to() {
@@ -2984,6 +3008,17 @@ fn a_reactive_inert_flag_is_re_read_rather_than_sampled() {
     let code = transpile_source(src, "demo", None, None).unwrap().rust_code;
     assert!(
         code.contains(".inert(") && code.contains("locked.get()"),
+        "{code}"
+    );
+}
+
+/// `role_description:` says what kind of box a reader calls it, re-read as what it reads changes, so a word from the locale follows it.
+#[test]
+fn a_role_description_is_said_of_the_box_and_follows_what_it_reads() {
+    let src = "[logic]\nlet word = signal(String::from(\"carousel\"));\n\n[view]\ncol role:section a11y_label:\"Templates\" role_description:$word\n    text \"Logo\"\n";
+    let code = transpile_source(src, "demo", None, None).unwrap().rust_code;
+    assert!(
+        code.contains(".a11y_role_description(") && code.contains("word.get()"),
         "{code}"
     );
 }

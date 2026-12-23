@@ -22,12 +22,19 @@ impl ViewGen<'_> {
         let arrival = crate::edges::insets(&el.attributes, "arrival_margin", self.theme_access)
             .map(|margin| format!(".arrival_margin(move || {margin})"))
             .unwrap_or_default();
-        let fade = match el.attributes.iter().any(|attr| attr.key == "fade_edges") {
-            true => ".fade_edges()",
+        let flag = |key: &str, call: &'static str| match el
+            .attributes
+            .iter()
+            .any(|attr| attr.key == key)
+        {
+            true => call,
             false => "",
         };
+        let fade = flag("fade_edges", ".fade_edges()");
+        let drags = flag("drag_scrolls", ".drag_scrolls()");
+        let bare = flag("bars_hidden", ".bars_hidden()");
         let tail = format!(
-            "{arrival}{fade}{}{}",
+            "{arrival}{fade}{drags}{bare}{}{}",
             snap_calls(el),
             place_calls(el, self.theme_access)
         );
@@ -124,7 +131,7 @@ fn wants_viewport(nodes: &[telar_parser::ViewNode]) -> bool {
     })
 }
 
-/// What a scroll's `snap_x:` or `snap_y:`, `snap_near`, `snap_several`, `snapped:` and `snap_count:` chain onto it: where its view comes to rest, and the signals that read and ask for the point it rests at. Nothing when it names no axis to snap along and nothing that reads one.
+/// What a scroll's `snap_x:` or `snap_y:`, `snap_near`, `snap_several`, `snap_every:`, `snapped:` and `snap_count:` chain onto it: where its view comes to rest, and the signals that read and ask for the point it rests at. Nothing when it names no axis to snap along and nothing that reads one.
 fn snap_calls(el: &Element) -> String {
     let find = |key: &str| el.attributes.iter().find(|attr| attr.key == key);
     let refused = |message: &str| format!(".snap(compile_error!({message:?}))");
@@ -134,9 +141,15 @@ fn snap_calls(el: &Element) -> String {
         .collect();
     let snap = match along.as_slice() {
         [] => {
-            return match ["snap_near", "snap_several", "snapped", "snap_count"]
-                .into_iter()
-                .find(|key| find(key).is_some())
+            return match [
+                "snap_near",
+                "snap_several",
+                "snap_every",
+                "snapped",
+                "snap_count",
+            ]
+            .into_iter()
+            .find(|key| find(key).is_some())
             {
                 Some(key) => refused(&format!(
                     "`{key}` says how a scroll comes to rest at its snap points, and this one names none: give it `snap_x:` or `snap_y:`"
@@ -149,8 +162,11 @@ fn snap_calls(el: &Element) -> String {
                 crate::registry::keyword(crate::registry::SNAP_VALUES, align).unwrap_or("Start");
             let near = find("snap_near").map_or("", |_| ".near()");
             let several = find("snap_several").map_or("", |_| ".several()");
+            let every = find("snap_every").map_or(String::new(), |attr| {
+                format!(".snap_every(move || {})", attr.value.text().trim())
+            });
             format!(
-                ".snap(::telar::Snap::new(::telar::Axis::{axis}, ::telar::SnapAlign::{align}){near}{several})"
+                ".snap(::telar::Snap::new(::telar::Axis::{axis}, ::telar::SnapAlign::{align}){near}{several}){every}"
             )
         }
         _ => {

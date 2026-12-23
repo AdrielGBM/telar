@@ -186,6 +186,7 @@ fn an_annotation_names_a_box_over_what_the_widget_derived() {
     let derived = Semantics::drawing();
     assert!(derived.label.is_none(), "a picture has no name of its own");
     let annotation = Annotation {
+        role_description: None,
         label: Some("Company logo".into()),
         role: None,
         lang: Some(crate::locale_tag!("es")),

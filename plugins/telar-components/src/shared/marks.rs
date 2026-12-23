@@ -58,6 +58,10 @@ pub enum Mark {
     Eye,
     /// An eye struck through: what hides again what was shown.
     EyeStruck,
+    /// A triangle pointing right: what starts what moves on its own, such as a carousel turning its slides. It points right in a right-to-left region too, as a player's does.
+    Play,
+    /// Two upright strokes side by side: what holds what moves on its own.
+    Pause,
     /// A ring round an i: what is worth knowing.
     Info,
     /// A ring round a check: what is done, or went well.
@@ -85,7 +89,9 @@ impl Mark {
             | Self::Search
             | Self::Calendar
             | Self::Clock
-            | Self::External => SQUARE_RATIO,
+            | Self::External
+            | Self::Play
+            | Self::Pause => SQUARE_RATIO,
             Self::Arc
             | Self::Ellipsis
             | Self::Eye
@@ -217,6 +223,9 @@ const CIRCLE_EDGE: f32 = 0.5 + std::f32::consts::FRAC_1_SQRT_2 / 2.0;
 
 /// How far above and below its middle an eye's lids are pulled, and its pupil's side, as shares of the mark's side: the lids meet at its two ends.
 const EYE_POINTS: (f32, f32) = (0.36, 0.34);
+
+/// Where a pause mark's two strokes stand across it, as shares of its side.
+const PAUSE_STROKES: [f32; 2] = [0.2, 0.8];
 
 /// How far an arrowhead's two strokes run back from its point, as a share of the mark's side.
 const EXTERNAL_HEAD: f32 = 0.6;
@@ -399,6 +408,13 @@ fn mark_path(shape: Mark, rect: Rect, direction: Direction) -> PathData {
         }
         (Mark::Eye, _) => eye(rect),
         (Mark::EyeStruck, _) => eye(rect).move_to(at((0.0, 0.0))).line_to(at((w, h))),
+        (Mark::Play, _) => stroke(&[(0.0, 0.0), (w, h / 2.0), (0.0, h)]).close(),
+        (Mark::Pause, _) => {
+            let [first, second] = PAUSE_STROKES.map(|x| x * w);
+            stroke(&[(first, 0.0), (first, h)])
+                .move_to(at((second, 0.0)))
+                .line_to(at((second, h)))
+        }
         (Mark::Info, _) => {
             let [top, foot, dot] = INFO_POINTS.map(|y| y * h);
             ring(rect)

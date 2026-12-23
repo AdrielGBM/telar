@@ -423,3 +423,40 @@ fn a_reserved_bar_stays_up_at_rest() {
     idle();
     assert!(reserving_bars_drawn(&sa));
 }
+
+#[test]
+fn an_area_with_bars_hidden_draws_none_and_a_press_on_their_lane_is_the_content_s() {
+    let bars_drawn = |sa: &ScrollArea| match sa.view() {
+        RenderNode::Group { children, .. } => children
+            .get(1)
+            .is_some_and(|bars| !matches!(bars, RenderNode::Empty)),
+        _ => false,
+    };
+    reactive_core::reset_timers();
+    let (mut sa, _built) = tall();
+    sa.core.bars_hidden = true;
+    settle_fade();
+    assert!(
+        !bars_drawn(&sa),
+        "nothing is drawn over the content as it opens"
+    );
+
+    sa.on_event(&Event::Scrolled {
+        delta: ScrollDelta::Pixels { x: 0.0, y: -40.0 },
+        x: 200.0,
+        y: 150.0,
+        delivery: Delivery::Direct,
+    });
+    settle_fade();
+    assert!(!bars_drawn(&sa), "nor as the content moves");
+    assert_eq!(sa.core.scroll_y.get(), 40.0, "which the wheel still moves");
+
+    sa.on_event(&moved(396.0, 45.0));
+    sa.on_event(&press(396.0, 45.0));
+    sa.on_event(&moved(396.0, 150.0));
+    assert_eq!(
+        sa.core.scroll_y.get(),
+        40.0,
+        "and a press where a bar would stand grabs nothing"
+    );
+}

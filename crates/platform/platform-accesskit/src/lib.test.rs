@@ -53,6 +53,7 @@ fn window(title: &str) -> WindowFrame<'_> {
 
 fn node(id: Option<u64>, role: Role, name: &str) -> AccessNode {
     AccessNode {
+        role_description: None,
         id: id.map(own),
         parent: None,
         role,
@@ -247,6 +248,20 @@ fn a_node_in_another_language_says_which() {
     );
     assert_eq!(update.nodes[0].1.language(), Some("fr"));
     assert_eq!(update.nodes[1].1.language(), None);
+}
+
+/// A node the application said a reader calls by a word of its own carries it as its role description, and one that said none carries none.
+#[test]
+fn a_node_with_a_word_for_its_kind_says_it() {
+    let mut carousel = node(None, Role::Section, "Templates");
+    carousel.role_description = Some(String::from("carousel"));
+    let update = tree_update(
+        &[carousel, node(None, Role::Section, "Assets")],
+        window("Editor"),
+        None,
+    );
+    assert_eq!(update.nodes[0].1.role_description(), Some("carousel"));
+    assert_eq!(update.nodes[1].1.role_description(), None);
 }
 
 /// A node in a box that said its own direction tells a reader which way it reads, and one that said nothing leaves it to the window.

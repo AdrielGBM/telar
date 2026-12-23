@@ -1188,6 +1188,7 @@ fn text_clipped_to_nothing_is_not_announced() {
 fn an_id_a_nested_surface_was_placed_under_names_its_control_there() {
     let key = |n: u64| SurfaceKey(std::num::NonZeroU64::new(n).unwrap());
     let node = AccessNode {
+        role_description: None,
         id: Some(AccessId::own(focus::FocusId(3))),
         parent: None,
         role: Role::Button,
@@ -3137,5 +3138,66 @@ fn a_named_group_that_takes_the_keyboard_holds_what_it_draws() {
             (Role::Label, "Notes")
         ]
     );
+    focus::clear();
+}
+
+/// A role description is what a reader calls the kind of box in place of its role's word, the box keeping its name and holding what it held.
+#[test]
+fn a_role_description_is_said_in_place_of_the_role_word() {
+    use crate::annotation::Accessible;
+    reset_layout_runtime();
+    focus::clear();
+    let slide = Container::new(
+        LayoutStyle::new().flex_row(),
+        vec![box_item(pressable("Edit"))],
+    )
+    .unwrap()
+    .role(Role::NamedGroup)
+    .a11y_label(|| "1 of 3")
+    .a11y_role_description(|| "slide");
+    let carousel = Container::new(LayoutStyle::new().flex_column(), vec![box_item(slide)])
+        .unwrap()
+        .role(Role::Section)
+        .a11y_label(|| "Templates")
+        .a11y_role_description(|| "carousel");
+    let root = Container::new(LayoutStyle::new().flex_column(), vec![box_item(carousel)]).unwrap();
+
+    let nodes = snapshot_of(root);
+    assert_eq!(
+        platform_core::accessibility::transcript(&nodes),
+        "Templates, carousel\n  1 of 3, slide\n    Edit, button"
+    );
+    focus::clear();
+}
+
+/// An inert box is told to no reader while it is inert, as a document's `inert` takes it out of the tree, and is heard again once it is not.
+#[test]
+fn an_inert_box_is_heard_only_once_it_is_not() {
+    reset_layout_runtime();
+    focus::clear();
+    let away = reactive_core::signal(true);
+    let pane = StyledContainer::new(
+        LayoutStyle::new().flex_column(),
+        |_r| RectStyle::default(),
+        vec![box_item(pressable("Duplicate")), box_item(words("Logo"))],
+    )
+    .unwrap()
+    .inert(move || away.get());
+    let root = Container::new(
+        LayoutStyle::new().flex_column(),
+        vec![box_item(pressable("Export")), box_item(pane)],
+    )
+    .unwrap();
+    compute_layout(
+        root.layout_node(),
+        AvailableSpace::Definite(400.0),
+        AvailableSpace::Definite(200.0),
+    )
+    .unwrap();
+    let tree = ui_tree::ComponentList::new(root);
+    let heard = || platform_core::accessibility::transcript(&snapshot(&tree.commands()));
+    assert_eq!(heard(), "Export, button");
+    away.set(false);
+    assert_eq!(heard(), "Export, button\nDuplicate, button\nLogo");
     focus::clear();
 }

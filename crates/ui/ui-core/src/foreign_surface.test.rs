@@ -94,6 +94,7 @@ fn own(id: u64) -> AccessId {
 
 fn button(id: AccessId, name: &str) -> AccessNode {
     AccessNode {
+        role_description: None,
         id: Some(id),
         parent: None,
         role: Role::Button,

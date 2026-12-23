@@ -5,6 +5,7 @@ use crate::{AccessId, ConsumedKeys, Delivery, FocusId, Key, ModifiersState, Name
 
 fn field_node(focused: bool) -> AccessNode {
     AccessNode {
+        role_description: None,
         id: Some(AccessId::own(crate::FocusId(7))),
         parent: None,
         role: Role::Button,

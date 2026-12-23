@@ -455,6 +455,7 @@ wire_struct!(AccessNode {
     id,
     parent,
     role,
+    role_description,
     name,
     rect,
     focused,

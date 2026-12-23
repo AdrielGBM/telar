@@ -149,8 +149,8 @@ let area = LayoutScrollArea::new_with(style, content)?
 viewport.snap_to(2);                                     // or asked for from the viewport
 ```
 
-In a view: `scroll snap_x:start snapped:page snap_count:pages`, `snap_y:` down, with `snap_near` and
-`snap_several` for the modes below.
+In a view: `scroll snap_x:start snapped:page snap_count:pages`, `snap_y:` down, with `snap_near`,
+`snap_several`, `snap_every:` and `drag_scrolls` for the modes below.
 
 - **Coming to rest.** A finger or a pen lifted, a touchpad's fingers lifted, and a dragged bar let go of take
   the view to the point the release lands on: one thrown at least the theme's `motion_swipe_speed` goes on to
@@ -165,12 +165,21 @@ In a view: `scroll snap_x:start snapped:page snap_count:pages`, `snap_y:` down, 
   far as its speed takes it and come to rest at the point nearest where it would have stopped.
 - **The points.** Items that come to rest at the same place, as the last ones that fit in the view together
   do, are one point, so a row can have fewer points than items. An item longer than the view lets it rest
-  anywhere the item fills the view. A box hidden with `display: none` has no point.
+  anywhere the item fills the view. A box hidden with `display: none` has no point, and neither has one with
+  no length along the axis, so items not laid out yet show no points and a point asked for waits for them.
+- **Every few items.** `.snap_every(|| n)` (`snap_every:n`) gives a point only to the first of each run of `n`
+  items, for a row that moves a page of several items at a time. It is read again when what it reads changes.
+- **Dragged by a mouse.** A mouse dragging the content does nothing by default, so a pointer can select the
+  text it holds. `.drag_scrolls()` (`drag_scrolls`) moves the content with a primary-button drag past the
+  drag threshold, as a finger does, and comes to rest the same way when it is let go. A press that something
+  inside takes up is that thing's, so a box that drags something of its own keeps its drag.
 - **Reading and asking.** `ScrollViewport::snapped()` and `snap_count()` read the point it rests at and how
   many there are, reactively, and `snap_to(index)` goes to one. A point bound with `snapped` before the
   scroll is laid out is where it opens. When the layout changes, a view resting at an item stays at that
-  item, wherever the change moved it. `scroll_to` and `reveal` go exactly where they are asked, snapping or
-  not.
+  item, wherever the change moved it, and one on its way to an item carries on to it where it now is.
+  `scroll_to` and `reveal` go exactly where they are asked, snapping or not.
+- **Moved by controls of its own.** `.bars_hidden()` (`bars_hidden`) draws no bars over a scroll that its
+  own controls say where it is, as a carousel's dots do; a press where a bar would stand is the content's.
 
 On web-dom a scroll inside the page snaps as the browser does: its element declares `scroll-snap-type` and
 each item `scroll-snap-align`, with `scroll-snap-stop: always` while a fling moves one point at a time.

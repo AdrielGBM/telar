@@ -1,4 +1,4 @@
-//! `a11y_label:`, `lang:`, `a11y:`, `anchor:` and `view_progress:` on any built-in tag, and `dir:` on a box: what the box is called, what language it is in, whether a reader skips it, the name a link reaches it by, how far it has scrolled through the view, and which direction it is laid out and read in.
+//! `a11y_label:`, `lang:`, `a11y:`, `role_description:`, `anchor:` and `view_progress:` on any built-in tag, and `dir:` on a box: what the box is called, what language it is in, whether a reader skips it, what kind of box a reader calls it, the name a link reaches it by, how far it has scrolled through the view, and which direction it is laid out and read in.
 
 use telar_parser::{Attr, Element, Value};
 
@@ -35,6 +35,12 @@ impl ViewGen<'_> {
             return self.chain_calls(emit, &calls);
         }
         calls.push_str(&self.a11y_keyword_call(find("a11y")));
+        if let Some(described) = find("role_description") {
+            calls.push_str(&format!(
+                ".a11y_role_description({})",
+                self.annotation_text(described)
+            ));
+        }
         match find("dir").map(|a| {
             crate::style::keyword_or_expression(
                 "dir",

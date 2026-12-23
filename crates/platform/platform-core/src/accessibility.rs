@@ -67,6 +67,8 @@ pub struct AccessNode {
     pub parent: Option<usize>,
     /// What kind of thing the node is, which decides how a reader announces it and what actions it takes.
     pub role: Role,
+    /// What a reader calls the kind of thing the node is, in place of the word its role carries: a region that is a carousel, a group that is one of its slides. `None` says the role's own word.
+    pub role_description: Option<String>,
     /// What a reader calls the node; empty when it has none.
     pub name: String,
     /// Window-absolute, which is the space every platform accessibility layer works in.
@@ -225,10 +227,11 @@ pub fn transcript(nodes: &[AccessNode]) -> String {
         }
         out.push_str(&node.name);
         if !matches!(node.role, Role::Label | Role::KeyboardInput) {
-            let role = match &node.role {
-                Role::Drawing => "image",
-                Role::NamedGroup => "group",
-                role => role.as_str(),
+            let role = match (&node.role_description, &node.role) {
+                (Some(described), _) => described.as_str(),
+                (None, Role::Drawing) => "image",
+                (None, Role::NamedGroup) => "group",
+                (None, role) => role.as_str(),
             };
             if !node.name.is_empty() {
                 out.push_str(", ");

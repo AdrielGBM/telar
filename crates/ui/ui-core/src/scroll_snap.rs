@@ -227,6 +227,8 @@ pub(crate) struct ScrollSnap {
     arrival: RwSignal<Insets>,
     points: RefCell<Option<Points>>,
     items: RwSignal<Vec<NodeId>>,
+    /// How many of the content's items each point stands for, the first of each run of them. See [`LayoutScrollArea::snap_every`](crate::LayoutScrollArea::snap_every).
+    pub(crate) every: RwSignal<std::num::NonZeroUsize>,
     index: RwSignal<usize>,
     count: RwSignal<usize>,
     /// Whether the view stands at the place [`index`](Self::index) names, which a change of layout keeps it at.
@@ -257,6 +259,7 @@ impl ScrollSnap {
             arrival,
             points: RefCell::new(None),
             items: reactive_core::signal(Vec::new()),
+            every: reactive_core::signal(std::num::NonZeroUsize::MIN),
             index: reactive_core::signal(0),
             count: reactive_core::signal(0),
             at_point: Cell::new(false),
@@ -550,12 +553,31 @@ impl ScrollSnap {
             return;
         };
         let moved = self.with_points(|points| {
-            points
+            let at = points
                 .places
                 .iter()
                 .position(|place| place.items.contains(&item))
-                .unwrap_or(index)
+                .unwrap_or(index);
+            (at, points.offset_of(at))
         });
-        self.go_to(moved.unwrap_or(index), false);
+        let Some((moved, to)) = moved else {
+            self.go_to(index, false);
+            return;
+        };
+        let settle = self
+            .settle
+            .borrow()
+            .clone()
+            .filter(|settle| settle.moving());
+        match settle {
+            Some(settle) => {
+                self.index.set_if_changed(moved);
+                let by = to - settle.target();
+                if by != 0.0 {
+                    settle.shift(by);
+                }
+            }
+            None => self.go_to(moved, false),
+        }
     }
 }

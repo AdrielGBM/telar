@@ -1,0 +1,98 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#1c1f29ff
+  element group
+    element group
+      element group
+        element section
+          element scrollarea
+            clip 220,195 360x160
+              matrix 1,0,0,1,-140,195
+                element group
+                  element namedgroup
+                    element group
+                      rect 0,0 360x160 fill=#12141cff radius=8
+                      element group
+                        matrix 1,0,0,1,16,127
+                          text 0,0 328x16.8 "Carousel" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+                        end
+                      end
+                    end
+                  end
+                  element namedgroup
+                    element group
+                      rect 360,0 360x160 fill=#12141cff radius=8
+                      element group
+                        matrix 1,0,0,1,376,127
+                          text 0,0 328x16.8 "Orchard" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+                        end
+                      end
+                    end
+                  end
+                  element namedgroup
+                    element group
+                      rect 720,0 360x160 fill=#12141cff radius=8
+                      element group
+                        matrix 1,0,0,1,736,127
+                          text 0,0 328x16.8 "Quarry" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+                        end
+                      end
+                    end
+                  end
+                end
+              end
+            end
+          end
+          element group
+            element group
+            end
+            element group
+              element group
+                element group
+                  element button
+                    rect 498,365 40x40 fill=#ffffff0d border=2 border-color=#ebedf5ff radius=10
+                    rect 500,367 36x36 border=1 border-color=#1c1f29ff radius=8
+                    element drawing
+                      matrix 1,0,0,1,508,375
+                        matrix 1,0,0,1,6,3
+                          path M7,0 L0,7 L7,14 stroke=1.5 stroke-color=#ebedf5ff
+                        end
+                      end
+                    end
+                  end
+                end
+              end
+              element group
+                element group
+                  element button
+                    element drawing
+                      matrix 1,0,0,1,550,375
+                        matrix 1,0,0,1,6,3
+                          path M0,0 L7,7 L0,14 stroke=1.5 stroke-color=#ebedf5ff
+                        end
+                      end
+                    end
+                  end
+                end
+              end
+            end
+          end
+          element status
+          end
+        end
+      end
+    end
+  end
+end
+element group
+  matrix 1,0,0,1,481,415
+    rect 0,0 75x28 fill=#ebedf5ff radius=12
+    element group
+      element group
+        matrix 1,0,0,1,10,5
+          text 0,0 55x18.41 "Previous" size=13.39 family=sans-serif weight=400 color=#1c1f29ff line-height=1.38 lang=en
+        end
+      end
+    end
+  end
+end

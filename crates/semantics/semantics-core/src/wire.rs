@@ -443,6 +443,7 @@ impl Wire for Link {
 
 wire_struct!(Semantics {
     role,
+    role_description,
     label,
     description,
     focused,

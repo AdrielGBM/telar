@@ -3,6 +3,7 @@ use crate::Rect;
 
 fn node(role: Role, name: &str) -> AccessNode {
     AccessNode {
+        role_description: None,
         id: Some(crate::AccessId::own(crate::FocusId(1))),
         parent: None,
         role,

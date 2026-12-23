@@ -49,6 +49,7 @@ fn node(role: Role, name: &str, parent: Option<usize>) -> AccessNode {
         id: None,
         parent,
         role,
+        role_description: None,
         name: name.to_string(),
         rect: Rect::new(10.0, 10.0, 100.0, 24.0),
         focused: false,

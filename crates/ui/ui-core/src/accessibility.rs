@@ -126,6 +126,7 @@ pub fn surface_tree(commands: &[DrawCommand]) -> SurfaceTree {
             let node = AccessNode {
                 id: Some(AccessId::own(e.id)),
                 parent: None,
+                role_description: None,
                 role: reading
                     .links
                     .get(&e.node)
@@ -403,6 +404,14 @@ pub fn surface_tree(commands: &[DrawCommand]) -> SurfaceTree {
             }),
     );
 
+    for f in &mut found {
+        if let Some(described) = f
+            .holds
+            .and_then(|node| reading.role_descriptions.get(&node))
+        {
+            f.node.role_description = Some(described.clone());
+        }
+    }
     let surfaces = nested_surfaces(commands);
     let (nodes, anchors) = arrange(found, &reading, &reading.surfaces_in);
     SurfaceTree {
@@ -436,6 +445,7 @@ fn unaddressed(role: Role, name: String, rect: Rect) -> AccessNode {
         role,
         name,
         rect,
+        role_description: None,
         focused: false,
         enabled: true,
         toggled: None,
@@ -1367,6 +1377,8 @@ struct Reading {
     links: FxHashMap<NodeId, Link>,
     /// What each box marked current is the current one of.
     currents: FxHashMap<NodeId, CurrentKind>,
+    /// What a reader calls the kind of box each box is, where the application said it in place of the word its role carries.
+    role_descriptions: FxHashMap<NodeId, String>,
     /// The element each element is drawn inside, where it is drawn inside one, or for what a control discloses over the page, the element that control is drawn inside, where it is read beside the control.
     parents: FxHashMap<NodeId, NodeId>,
     /// How far sticking moves each element that it moves, on screen, with the boxes around it: see [`Reading::in_flow`].
@@ -1450,6 +1462,11 @@ impl Reading {
                         reading.currents.insert(node, current);
                     }
                     let annotation = crate::annotation::peek(node).unwrap_or_default();
+                    if let Some(described) = &annotation.role_description {
+                        reading
+                            .role_descriptions
+                            .insert(node, described.to_string());
+                    }
                     let label = annotation.label.clone();
                     let role = match controls.contains(&node) {
                         true => element.semantics.role.clone(),

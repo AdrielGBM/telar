@@ -443,6 +443,7 @@ fn key(key: u64) -> SurfaceKey {
 
 fn node() -> AccessNode {
     AccessNode {
+        role_description: Some(String::from("carousel")),
         id: Some(own(4)),
         parent: Some(0),
         role: Role::TreeItem,
@@ -499,6 +500,7 @@ fn audit() -> AccessAudit {
     AccessAudit {
         nodes: vec![
             AccessNode {
+                role_description: None,
                 id: None,
                 parent: None,
                 role: Role::Label,
