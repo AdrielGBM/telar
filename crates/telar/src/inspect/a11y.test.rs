@@ -1,3 +1,5 @@
+use std::cell::Cell;
+use std::rc::Rc;
 use std::sync::Arc;
 
 use super::*;
@@ -964,6 +966,77 @@ fn a_stop_has_to_show_where_the_keyboard_is() {
     let dark = report(dark_ring);
     assert_eq!(found(&dark, Rule::FocusIndicator), 0, "{dark}");
     assert_eq!(found(&report(theme_ring), Rule::FocusIndicator), 0);
+}
+
+/// An option named `name` that wears the theme's ring while `ringed` holds a keyboard that shows.
+fn option(name: &'static str, ringed: Rc<Cell<Option<focus::FocusId>>>) -> StyledContainer {
+    StyledContainer::new(
+        LayoutStyle::new().width(80.0).height(32.0),
+        |_| RectStyle::default(),
+        vec![label(name, 12.0, INK)],
+    )
+    .unwrap()
+    .keyboard_cursor(move || {
+        ringed
+            .get()
+            .is_some_and(focus::is_focus_visible)
+            .then(crate::focus_ring)
+    })
+    .presented(Role::ListItem, || {})
+}
+
+/// A list box that draws no ring of its own, holding the keyboard with its cursor on its option "Shown", ringed or not, beside the option "Other", which is ringed instead.
+fn list_with_its_cursor_on(ringed: bool) -> Built {
+    let list: Rc<Cell<Option<focus::FocusId>>> = Rc::default();
+    let shown = option("Shown", if ringed { list.clone() } else { Rc::default() });
+    let other = option("Other", if ringed { Rc::default() } else { list.clone() });
+    let cursor = shown.focus_id();
+    let held = StyledContainer::new(
+        LayoutStyle::new().flex_column().gap(16.0),
+        |_| RectStyle::default(),
+        vec![box_item(shown), box_item(other)],
+    )?
+    .stop(Role::ListBox)
+    .focus_style(|_| RectStyle::default())
+    .active_descendant(move || cursor)
+    .a11y_label(|| "Fonts");
+    list.set(held.focus_id());
+    column(vec![box_item(held)])
+}
+
+#[test]
+fn a_stop_whose_cursor_rests_on_one_of_its_items_shows_the_keyboard_on_that_item() {
+    fn on_the_cursor(_: &PreviewCtx) -> Built {
+        list_with_its_cursor_on(true)
+    }
+    fn beside_the_cursor(_: &PreviewCtx) -> Built {
+        list_with_its_cursor_on(false)
+    }
+    let on = report(on_the_cursor);
+    assert_eq!(found(&on, Rule::FocusIndicator), 0, "{on}");
+    let beside = report(beside_the_cursor);
+    let violations: Vec<&Violation> = beside.of(Rule::FocusIndicator).collect();
+    assert_eq!(violations.len(), 1, "{beside}");
+    assert!(violations[0].message.contains("nothing marks"), "{beside}");
+}
+
+#[test]
+fn a_stop_pointing_into_a_list_beside_it_is_judged_by_its_own_ring() {
+    fn field_over_a_list(_: &PreviewCtx) -> Built {
+        let list = option("Suggestion", Rc::default());
+        let cursor = list.focus_id();
+        let field = StyledContainer::new(
+            LayoutStyle::new().width(120.0).height(32.0),
+            |_| RectStyle::default(),
+            vec![label("Find", 12.0, INK)],
+        )?
+        .stop(Role::Button)
+        .on_press(|| {})
+        .active_descendant(move || cursor);
+        column(vec![box_item(field), box_item(list)])
+    }
+    let report = report(field_over_a_list);
+    assert_eq!(found(&report, Rule::FocusIndicator), 0, "{report}");
 }
 
 /// A scroll with `ringed` stops one under another, further down than its view shows, so the play opens on the first and the rest are out of view.

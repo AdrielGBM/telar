@@ -151,7 +151,7 @@ pub struct DrawnNode {
 pub struct FocusedStop {
     /// The stop as a reader is told about it while it holds focus.
     pub stop: DrawnNode,
-    /// The item the stop's cursor rests on while it holds focus, as a menu's or a tree's does; `None` for a stop that keeps no cursor.
+    /// The item among its own that the stop's cursor rests on while it holds focus, as a menu's or a tree's does; `None` for a stop that keeps no cursor, or that points into a list beside it, as a field over its suggestions does, wearing the ring itself.
     pub cursor: Option<DrawnNode>,
     /// The canvas while the stop holds focus.
     pub focused: Frame,

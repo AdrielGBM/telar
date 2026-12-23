@@ -364,7 +364,7 @@ shows it: one a scroll or a clip keeps out of view is not judged, and one partly
 shows. For the focus indicator each Tab stop is given focus in turn, which brings it into view in every scroll it sits
 in as Tab does, and the canvas around it compared with the same view with nothing focused, so a control far down a long
 page is judged as it is drawn on screen: the ring has to stand 3:1 from the control's fill and from what is around it,
-in one of its two bands; a list or menu is judged by the cursor on its current item. A stop that a clip still keeps out
+in one of its two bands; a list or menu is judged by the cursor on its current item, and a field pointing into a list beside it, as one over its suggestions, by its own ring. A stop that a clip still keeps out
 of view with focus on it shows nothing where the keyboard is, and is reported for it. Each stop reads only its own
 neighborhood of the two frames, and what a reader is told about the canvas is read once for the walk rather than once
 a stop, so the check of a long page grows with the number of its stops times the frame it draws, not with the square

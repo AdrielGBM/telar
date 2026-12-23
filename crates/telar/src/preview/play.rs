@@ -374,13 +374,15 @@ impl Play {
         let order = canvas.with_entered(focus::tab_order);
         canvas.with_entered(focus::clear);
         self.settle_now();
-        let told: HashMap<platform_core::AccessId, AccessNode> = self
-            .snapshot()
-            .into_iter()
-            .filter_map(|node| Some((node.id?, node)))
+        let snapshot = self.snapshot();
+        let told: HashMap<platform_core::AccessId, usize> = snapshot
+            .iter()
+            .enumerate()
+            .filter_map(|(at, node)| Some((node.id?, at)))
             .collect();
+        let at = |id: focus::FocusId| told.get(&platform_core::AccessId::own(id)).copied();
         let placed = |id: focus::FocusId| {
-            let mut node = told.get(&platform_core::AccessId::own(id))?.clone();
+            let mut node = snapshot[at(id)?].clone();
             let (rect, drawn_as) = canvas
                 .with_entered(|| (ui_core::accessibility::control_rect(id), focus::node_of(id)));
             node.rect = rect?;
@@ -389,23 +391,32 @@ impl Play {
                 drawn_as: drawn_as?,
             })
         };
+        let among = |item: focus::FocusId, stop: focus::FocusId| {
+            let stop = at(stop);
+            std::iter::successors(at(item), |&node| snapshot[node].parent)
+                .any(|node| Some(node) == stop)
+        };
         let mut report = a11y::Report::default();
         for stop in order {
             canvas.with_entered(|| focus::request(stop.id));
             self.settle_now();
             let focused = Frame::drawn(canvas);
-            let holder = canvas.with_entered(focus::current);
-            let cursor = holder
-                .and_then(focus::active_descendant_state)
-                .and_then(&placed);
+            let (holder, rests_on) = canvas.with_entered(|| {
+                let holder = focus::current();
+                (holder, holder.and_then(focus::active_descendant_state))
+            });
             let node = holder.and_then(&placed);
+            // A control pointing into a list beside it, as a field over its suggestions, wears the ring itself, so only a cursor among the stop's own items is where the keyboard shows.
+            let cursor = rests_on
+                .filter(|&item| holder.is_some_and(|holder| among(item, holder)))
+                .and_then(&placed);
             canvas.with_entered(focus::clear);
             self.settle_now();
             let Some(mut held) = node else {
                 continue;
             };
             held.node.focused = true;
-            held.node.active_descendant = cursor.as_ref().and_then(|item| item.node.id);
+            held.node.active_descendant = rests_on.and_then(&at).and_then(|item| snapshot[item].id);
             let stop = a11y::FocusedStop {
                 stop: held,
                 cursor,
