@@ -135,6 +135,25 @@ fn a_tap_on_a_route_link_pushes_the_route() {
 }
 
 #[test]
+fn a_press_that_moves_where_the_link_points_goes_where_it_pointed_when_pressed() {
+    let page = reactive_core::signal(1usize);
+    let page_of = |page: usize| projects().with_param("page", page.to_string());
+    let (mut link, _built) = link_reading(
+        move || Destination::Route(page_of(page.get() + 1)),
+        |link| link.on_press(move || page.set(page.get() + 1)),
+    );
+    tap(&mut link, Delivery::Direct);
+    assert_eq!(location_history(), vec![Location::root(), page_of(2)]);
+    focus::focus_next();
+    link.on_event(&key(NamedKey::Enter, Delivery::Direct));
+    assert_eq!(
+        location_history(),
+        vec![Location::root(), page_of(2), page_of(3)],
+        "the second press steps on from where the first left it"
+    );
+}
+
+#[test]
 fn enter_follows_a_link_and_space_does_not() {
     let (mut link, _built) = link_to(Destination::Route(projects()), identity);
     focus::focus_next();

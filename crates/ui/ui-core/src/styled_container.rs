@@ -1111,7 +1111,7 @@ impl StyledContainer {
 
     /// Makes the box a link to what `destination` reads: a typed route, a [`Location`](platform_core::Location), an [`anchor`](platform_core::anchor) or an [`external`](platform_core::external) URI — or an `Option` of one, which lets a route or an external URI built from a runtime value fall through to "nowhere yet". Re-read whenever what it read changes.
     ///
-    /// A link is a control: it joins the tab order with the `link` role, follows its destination on a tap and on Enter (not Space, which scrolls the page a link sits on), and is announced with where it goes. Ctrl, Cmd or Shift on the press, or a press by the middle button, ask for a view beside this one, which only a browser has. An [`on_press`](Self::on_press) on the same box runs once on every activation, before the link is followed.
+    /// A link is a control: it joins the tab order with the `link` role, follows its destination on a tap and on Enter (not Space, which scrolls the page a link sits on), and is announced with where it goes. Ctrl, Cmd or Shift on the press, or a press by the middle button, ask for a view beside this one, which only a browser has. An [`on_press`](Self::on_press) on the same box runs once on every activation, before the link is followed to where it pointed as it was activated, so a handler that moves the destination sends this activation nowhere new.
     ///
     /// A destination that reads `None` right now still makes the box a link — it just makes it a disabled one: no `href`, not followed by a tap, Enter or assistive activation, and nothing for a screen reader or a terminal to point at. It becomes live again as soon as what it reads becomes `Some`. An external URI whose scheme the surface's [`UriSchemes`](platform_core::UriSchemes) refuse reads as `None` (see [`set_surface_uri_schemes`](crate::set_surface_uri_schemes)).
     ///
@@ -1127,11 +1127,7 @@ impl StyledContainer {
             Rc::new(self.press.reported()),
         ));
         self.link = Some(read.clone());
-        self.press.set_follow(Handler::from(move |opening| {
-            if let Some(destination) = read() {
-                crate::link::go(&destination, opening);
-            }
-        }));
+        self.press.set_follow(read);
         let link = renderer_core::Role::Link(renderer_core::Link::default());
         match self.focusable.id.filter(|_| self.focusable.presented) {
             Some(id) => {

@@ -7,7 +7,8 @@ use std::time::Duration;
 
 use geometry_core::Rect;
 use platform_core::{
-    Delivery, Event, FollowedBy, Opening, PointerButton, PointerSource, PressCount, TAP_SLOP,
+    Delivery, Destination, Event, FollowedBy, Opening, PointerButton, PointerSource, PressCount,
+    TAP_SLOP,
 };
 use reactive_core::{Memo, RwSignal, Timer, detached, memo, run_after, signal};
 use theme_core::use_theme_tokens;
@@ -109,8 +110,8 @@ impl LongPress {
 #[derive(Default)]
 struct Primary {
     on_press: RefCell<Option<Handler>>,
-    // Where a link goes on an activation, after `on_press` has run, opening it as the activation asked: a box that is a link and also does something keeps both.
-    follow: RefCell<Option<Handler<fn(Opening)>>>,
+    // Where a link goes on an activation, followed after `on_press` has run, opening it as the activation asked: a box that is a link and also does something keeps both.
+    follow: RefCell<Option<Rc<dyn Fn() -> Option<Destination>>>>,
 }
 
 impl Primary {
@@ -119,11 +120,18 @@ impl Primary {
         // Cloned out so no borrow is held while a handler runs and, say, gives the box a new handler.
         let on_press = self.on_press.borrow().clone();
         let follow = self.follow.borrow().clone();
+        // Read before `on_press` runs, so a handler that moves what the link points at (the page a Next steps from) still goes where the link pointed when pressed, as a document's element follows the address it showed.
+        let destination = match (followed_by, &follow) {
+            (FollowedBy::App(opening), Some(read)) => {
+                read().map(|destination| (destination, opening))
+            }
+            _ => None,
+        };
         if let Some(on_press) = &on_press {
             on_press.run();
         }
-        if let (FollowedBy::App(opening), Some(follow)) = (followed_by, &follow) {
-            follow.run(opening);
+        if let Some((destination, opening)) = destination {
+            crate::link::go(&destination, opening);
         }
         on_press.is_some() || follow.is_some()
     }
@@ -148,8 +156,8 @@ impl PressGesture {
         self.passes_on = true;
     }
 
-    /// Makes the box a link `follow` goes along, opening it as the activation asked.
-    pub(crate) fn set_follow(&mut self, follow: Handler<fn(Opening)>) {
+    /// Makes the box a link to where `follow` reads, opening it as the activation asked.
+    pub(crate) fn set_follow(&mut self, follow: Rc<dyn Fn() -> Option<Destination>>) {
         *self.primary.follow.borrow_mut() = Some(follow);
     }
 
