@@ -226,3 +226,69 @@ fn a_box_that_paints_nothing_still_blurs_behind_its_own_area() {
     assert_eq!(computed(&frosted, "backdrop-filter"), "blur(10px)");
     host.remove();
 }
+
+/// The host, the paragraph and the height layout gave it, for `text` clamped to two lines, with an ellipsis as `ellipsis` says, drawn in a box the page lays out itself inside a root with room to spare.
+fn clamped(text: &str, ellipsis: bool) -> (web_sys::HtmlElement, web_sys::Element, f32) {
+    let host = host();
+    let mut renderer = DomRenderer::new(host.clone()).expect("a renderer on the host");
+    let width = 120.0;
+    let style = TextStyle::new(16.0, Color::BLACK)
+        .with_clamp(std::num::NonZeroU16::new(2).unwrap(), ellipsis);
+    let (_, height) = CanvasTextMetrics.measure(text, None, width, &style);
+    let (_, whole) =
+        CanvasTextMetrics.measure(text, None, width, &TextStyle::new(16.0, Color::BLACK));
+    assert!(
+        whole > height + 1.0,
+        "the text fits in two lines, so this checks nothing"
+    );
+    renderer
+        .render_frame(
+            &[
+                DrawCommand::PushElement {
+                    element: element(1, Rect::new(0.0, 0.0, width, 400.0)),
+                },
+                DrawCommand::PushElement {
+                    element: element(2, Rect::new(0.0, 0.0, width, height)),
+                },
+                DrawCommand::Text {
+                    text: Arc::from(text),
+                    spans: None,
+                    rect: Rect::new(0.0, 0.0, width, height),
+                    style: Arc::new(style),
+                },
+                DrawCommand::PopElement,
+                DrawCommand::PopElement,
+            ],
+            None,
+        )
+        .expect("the frame reconciled");
+    let paragraph = paragraph(&host, text);
+    (host, paragraph, height)
+}
+
+#[wasm_bindgen_test]
+fn a_clamp_without_an_ellipsis_cuts_its_lines_where_its_box_ends_and_marks_nothing() {
+    let text = "a paragraph long enough to run well past the two lines it is clamped to";
+    let (host, paragraph, height) = clamped(text, false);
+    let drawn = paragraph.get_bounding_client_rect().height() as f32;
+    assert!(
+        (drawn - height).abs() < 1.0,
+        "laid out {height} tall, the page drew {drawn}"
+    );
+    assert_eq!(computed(&paragraph, "-webkit-line-clamp"), "none");
+    assert_eq!(computed(&paragraph, "text-overflow"), "clip");
+    host.remove();
+}
+
+#[wasm_bindgen_test]
+fn a_clamp_with_an_ellipsis_marks_where_its_lines_were_cut() {
+    let text = "a paragraph long enough to run well past the two lines it is clamped to";
+    let (host, paragraph, height) = clamped(text, true);
+    let drawn = paragraph.get_bounding_client_rect().height() as f32;
+    assert!(
+        (drawn - height).abs() < 1.0,
+        "laid out {height} tall, the page drew {drawn}"
+    );
+    assert_eq!(computed(&paragraph, "-webkit-line-clamp"), "2");
+    host.remove();
+}

@@ -272,6 +272,11 @@ pub fn text_claims_background(style: &TextStyle) -> bool {
     matches!(style.color, Paint::Gradient(_))
 }
 
+/// Whether text in this style is clamped with no ellipsis, which leaves its lines to be cut where the element it is drawn in ends: that element has to end where the text's box does.
+pub fn text_cut_at_its_box(style: &TextStyle) -> bool {
+    style.clamp.is_some_and(|clamp| !clamp.ellipsis)
+}
+
 /// The CSS `font-family` value for `family`, or `None` for the bare default — nobody named anything, so nothing is declared and the document's own stylesheet decides, exactly as before there was a generic to name.
 pub fn font_family_list(family: &renderer_core::FontFamily) -> Option<String> {
     use renderer_core::FontFamily;
@@ -385,16 +390,19 @@ pub fn text_style(style: &TextStyle, root_font_size: f32, out: &mut String) {
         // `break-word` rather than `anywhere`: both break a word wider than the box between grapheme clusters as the measurers do, but `anywhere` also shrinks the min-content width to one cluster where the measurers keep the widest word.
         declare(out, "overflow-wrap", "break-word");
     }
-    if let Some(max) = style.clamp.map(|clamp| clamp.max_lines()) {
-        // The only cross-browser line clamp there is, and it needs all four declarations to work.
-        declare(out, "display", "-webkit-box");
-        declare(out, "-webkit-box-orient", "vertical");
-        declare(out, "-webkit-line-clamp", &max.to_string());
-        declare(out, "overflow", "hidden");
-    }
-    if style.clamp.is_some_and(|clamp| clamp.ellipsis) {
-        // The line clamp marks only the lines it drops; a line that never breaks and runs past the box is cut with an ellipsis by this alone.
-        declare(out, "text-overflow", "ellipsis");
+    match style.clamp {
+        Some(clamp) if clamp.ellipsis => {
+            // The only cross-browser line clamp there is, and it needs all four declarations to work.
+            declare(out, "display", "-webkit-box");
+            declare(out, "-webkit-box-orient", "vertical");
+            declare(out, "-webkit-line-clamp", &clamp.max_lines().to_string());
+            declare(out, "overflow", "hidden");
+            // The line clamp marks only the lines it drops; a line that never breaks and runs past the box is cut with an ellipsis by this alone.
+            declare(out, "text-overflow", "ellipsis");
+        }
+        // The line clamp marks the last line it keeps whatever `text-overflow` says, so a clamp with no ellipsis is cut where its box ends instead: see `text_cut_at_its_box`.
+        Some(_) => declare(out, "overflow", "hidden"),
+        None => {}
     }
 }
 

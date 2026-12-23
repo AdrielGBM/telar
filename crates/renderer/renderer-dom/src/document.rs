@@ -1092,6 +1092,8 @@ enum Painted {
         runs: Option<Vec<Run>>,
         /// Whether its style takes the element's background, which keeps it out of a box that paints one.
         claims_background: bool,
+        /// Whether its lines are cut where its box ends: see [`paint::text_cut_at_its_box`].
+        cut_at_its_box: bool,
     },
 }
 
@@ -1390,6 +1392,7 @@ impl Walk<'_> {
                             )
                         }),
                     claims_background: paint::text_claims_background(style),
+                    cut_at_its_box: paint::text_cut_at_its_box(style),
                 });
             }
             DrawCommand::PushLayer {
@@ -1673,11 +1676,24 @@ impl Walk<'_> {
                 _ => false,
             };
         if (inline_text || holding)
-            && let Painted::Text { rect, style, .. } = &open.pieces[0]
+            && let Painted::Text {
+                rect,
+                style,
+                cut_at_its_box,
+                ..
+            } = &open.pieces[0]
         {
             open.style.push_str(style);
             if let Some(padding) = padding_around(*rect, open.box_rect) {
                 paint::declare(&mut open.style, "padding", &padding);
+            }
+            // A box the page lays out grows to every line its text holds, so the lines a clamp drops are cut only where the box stops at the height layout gave it.
+            if *cut_at_its_box {
+                paint::declare(
+                    &mut open.style,
+                    "max-height",
+                    &paint::px(open.box_rect.height),
+                );
             }
         } else if !open.pieces.is_empty() && !open.style.contains("position:") {
             // Paint placed inside a box is placed against that box. Without this it is placed against whatever the nearest positioned ancestor happens to be, and a field's own text went to the corner of the page.
