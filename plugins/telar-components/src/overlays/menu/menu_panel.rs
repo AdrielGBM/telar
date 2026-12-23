@@ -285,6 +285,8 @@ pub(crate) fn panel<K: RowKey>(spec: Spec<K>, config: Rc<Config>) -> Result<Buil
                 keyboard: popup::Keyboard::Held {
                     pointed: menu.pointed(&root),
                     keys: menu.keys(),
+                    name: None,
+                    stop: menu.deepest_open(0),
                 },
                 search,
             };
@@ -1051,13 +1053,16 @@ impl<K: RowKey> Menu<K> {
         level: usize,
         branch: RowId<K>,
     ) -> Result<Box<dyn LayoutItem>, LayoutError> {
-        let size = untrack(|| {
+        let (size, name) = untrack(|| {
             self.state
                 .entries()
                 .iter()
                 .find(|row| row.id == branch)
                 .and_then(|row| row.item())
-                .map_or_else(ControlSize::default, |item| item.size)
+                .map_or_else(
+                    || (ControlSize::default(), Reactive::Const(String::new())),
+                    |item| (item.size, item.label),
+                )
         });
         let parent = self
             .panels
@@ -1110,6 +1115,8 @@ impl<K: RowKey> Menu<K> {
                     keyboard: popup::Keyboard::Held {
                         pointed: self.pointed(&panel),
                         keys: self.keys(),
+                        name: Some(name.clone()),
+                        stop: self.deepest_open(level),
                     },
                     search: None,
                 };
@@ -1133,6 +1140,12 @@ impl<K: RowKey> Menu<K> {
         let panels = self.panels.borrow();
         let host = panels.get(level + 1)?.host.borrow();
         host.as_ref().map(|host| host.panel)
+    }
+
+    /// Whether the panel at `level` is the deepest open, read reactively: the one the keys move the cursor in, and so the menu's one Tab stop.
+    fn deepest_open(self: &Rc<Self>, level: usize) -> Rc<dyn Fn() -> bool> {
+        let menu = self.clone();
+        Rc::new(move || menu.state.open_path().len() == level)
     }
 
     /// Records `panel`, built at `level` with its keyboard on `list`, until it is dropped.

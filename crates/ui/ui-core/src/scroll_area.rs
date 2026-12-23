@@ -1735,6 +1735,14 @@ impl LayoutScrollArea {
         this
     }
 
+    /// Makes this [`stop`](Self::stop) a Tab stop only while `is_stop` reads true, re-read as what it reads changes: one of the panels of a control, a menu and the submenus open from it, of which only the one holding the control's keyboard is a stop. It still takes focus whenever it is given it.
+    pub fn stop_while(self, is_stop: impl Fn() -> bool + 'static) -> Self {
+        if let (Some(_), Some(id)) = (&self.host, self.focus) {
+            focus::stop_while(id, is_stop);
+        }
+        self
+    }
+
     /// The name a reader hears for this area while it is a stop of its own: while its content overflows and nothing inside it is a stop. Re-read when what `label` reads changes.
     ///
     /// Only then, because only then is the area something a reader lands on: a region that fits, or is scrolled by moving through the controls in it, is part of whatever names the box around it, and a name of its own would be said a second time on the way in. A [`stop`](Self::stop) is named the way any box is, with [`a11y_label`](crate::Accessible::a11y_label). It takes the place of an `a11y_label` on the same area.

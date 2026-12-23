@@ -6,9 +6,10 @@ use std::cell::{OnceCell, RefCell};
 use std::rc::Rc;
 use std::time::Duration;
 use telar::{
-    AlignItems, Anchored, ConsumedKeys, Container, ControlSize, Handler, JustifyContent, Key,
-    LayoutError, LayoutItem, LayoutScrollArea, LayoutStyle, Movable, NodeId, Paint, Rect,
-    RectStyle, RwSignal, ScrollViewport, StyledContainer, Timer, box_item, children, effect,
+    Accessible, AlignItems, Anchored, ConsumedKeys, Container, ControlSize, Handler,
+    JustifyContent, Key, LayoutError, LayoutItem, LayoutScrollArea, LayoutStyle, Movable, NodeId,
+    Paint, Reactive, Rect, RectStyle, RwSignal, ScrollViewport, StyledContainer, Timer, box_item,
+    children, effect,
     focus::{FocusId, Role},
     memo, signal, track_layout,
 };
@@ -86,10 +87,12 @@ pub(crate) enum Width {
 
 /// Where the keyboard is while a list is open, which is what the widget it belongs to is: the two patterns a list that drops from a control comes in.
 pub(crate) enum Keyboard {
-    /// A menu's: the list is a menu that takes focus as it opens, unless a search field over it takes it, answers `keys` while it holds focus, and points a reader at the row its cursor is on, `pointed`.
+    /// A menu's: the list is a menu that takes focus as it opens, unless a search field over it takes it, answers `keys` while it holds focus, and points a reader at the row its cursor is on, `pointed`. It is named `name`, a submenu by the row that opens it, and is a Tab stop only while `stop` reads true, so of a menu and the submenus open from it only the panel holding the keyboard is one.
     Held {
         pointed: Rc<dyn Fn() -> Option<FocusId>>,
         keys: Rc<dyn Fn(&Key) -> bool>,
+        name: Option<Reactive<String>>,
+        stop: Rc<dyn Fn() -> bool>,
     },
     /// A select's or a combobox's: focus stays on the control that opened the list, which names the list as what it controls and points into it itself. The list is a list box of options, announced and no Tab stop, which says it takes several of them where `multiselectable`.
     Stays { multiselectable: bool },
@@ -140,15 +143,25 @@ pub(crate) fn popup(
         handed.expect("a scroll area builds its content before it returns");
     let menu = matches!(keyboard, Keyboard::Held { .. });
     let scroll = match keyboard {
-        Keyboard::Held { pointed, keys } => {
+        Keyboard::Held {
+            pointed,
+            keys,
+            name,
+            stop,
+        } => {
             let resting = pointed.clone();
             // The cursor's row wears the ring while there is one, so the menu wears it only while its cursor rests on no row.
-            scroll
+            let scroll = scroll
                 .stop(Role::Menu)
+                .stop_while(move || stop())
                 .consumes_keys(|| MENU_KEYS)
                 .on_key(move |key: &Key| keys(key))
                 .focus_ring(move || resting().is_none().then(crate::shared::focus_ring))
-                .active_descendant(move || pointed())
+                .active_descendant(move || pointed());
+            match name {
+                Some(name) => scroll.a11y_label(move || name.get()),
+                None => scroll,
+            }
         }
         Keyboard::Stays {
             multiselectable: false,

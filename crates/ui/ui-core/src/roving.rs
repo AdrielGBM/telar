@@ -256,7 +256,7 @@ impl<T: Clone + 'static> Roving for RovingGroup<T> {
         }
         // Weak: the group's closures own what the items are built from, and the focus registry outlives any one group.
         let group = Rc::downgrade(&self.0);
-        focus::rove(id, move || {
+        focus::stop_while(id, move || {
             Weak::upgrade(&group).is_some_and(|group| group.stop() == Some(id))
         });
         if let Some(item) = self.0.awaited(member) {

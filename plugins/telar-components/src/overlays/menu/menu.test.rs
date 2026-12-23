@@ -11,6 +11,7 @@ use telar::{Children, ControlSize, LayoutItem, NamedKey, Rect, RwSignal, signal,
 use crate::layout::list::list::{GroupProps, ItemProps, group, item};
 use crate::overlays::menu::context_menu::*;
 use crate::overlays::menu::menu::*;
+use crate::overlays::menu::menu_panel::{SubmenuProps, submenu};
 use crate::shared::declared_rows::{NoKey, Rows};
 use crate::shared::dropdown;
 use crate::shared::panel_pad;
@@ -594,6 +595,75 @@ fn an_open_menu_takes_the_keyboard_into_its_list() {
         telar::focus::current(),
         Some(list),
         "Tab stays in the menu, the one stop it has"
+    );
+}
+
+/// A submenu is named by the row that opens it, and while it shows it holds the menu's keyboard and is its one Tab stop, so Tab keeps the keyboard where the arrows walk.
+#[test]
+fn a_submenu_is_named_by_its_row_and_is_the_menu_s_one_stop_while_it_shows() {
+    use telar::focus::Role;
+
+    crate::test_support::fresh_layout_runtime();
+    telar::focus::clear();
+    let rows = markup(|rows| {
+        let formats = markup(|rows| {
+            for format in ["PNG", "SVG"] {
+                MarkupCall::call(rows, ItemProps::props().label(format).build(), item)?;
+            }
+            Ok(())
+        });
+        let export = SubmenuProps::props()
+            .label("Export as")
+            .children(formats)
+            .build();
+        MarkupCall::call(rows, export, submenu)?;
+        MarkupCall::call(rows, ItemProps::props().label("Close").build(), item)
+    });
+    let built = menu(
+        MenuProps::props()
+            .trigger(crate::test_support::menu_trigger("File"))
+            .children(rows)
+            .build(),
+    )
+    .unwrap();
+    lay_out_in_window(built.layout_node());
+    let mut tree = ComponentList::new(built);
+    settle(&tree);
+    let held = |tree: &ComponentList| {
+        let nodes = telar::inspect::snapshot(&tree.commands());
+        let held = nodes.iter().find(|node| node.focused).cloned()?;
+        let cursor = nodes
+            .iter()
+            .find(|node| node.id.is_some() && node.id == held.active_descendant)?;
+        Some((held.role, held.name, cursor.name.clone()))
+    };
+
+    telar::focus::focus_next();
+    route(&mut tree, &named(NamedKey::ArrowDown));
+    settle(&tree);
+    assert_eq!(
+        held(&tree),
+        Some((Role::Menu, String::new(), "Export as".to_string()))
+    );
+    route(&mut tree, &named(NamedKey::ArrowRight));
+    settle(&tree);
+    let in_submenu = Some((Role::Menu, "Export as".to_string(), "PNG".to_string()));
+    assert_eq!(held(&tree), in_submenu);
+    telar::focus::focus_next();
+    settle(&tree);
+    assert_eq!(
+        held(&tree),
+        in_submenu,
+        "Tab keeps the keyboard on the submenu"
+    );
+    route(&mut tree, &named(NamedKey::ArrowLeft));
+    settle(&tree);
+    telar::focus::focus_next();
+    settle(&tree);
+    assert_eq!(
+        held(&tree),
+        Some((Role::Menu, String::new(), "Export as".to_string())),
+        "with the submenu shut, the menu is the stop again"
     );
 }
 

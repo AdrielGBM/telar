@@ -104,6 +104,7 @@ canvas.expect_expanded(theme.clone(), false)?;
 canvas.press(Key::Named(onward))?;
 canvas.expect_expanded(theme.clone(), true)?;
 canvas.expect_toggled(by_role(Role::MenuItemRadio).containing("System"), true)?;
+canvas.expect_accessible()?;
 canvas.press(Key::Named(NamedKey::ArrowDown))?;
 canvas.press(Key::Named(NamedKey::ArrowDown))?;
 canvas.press(Key::Named(NamedKey::Enter))?;

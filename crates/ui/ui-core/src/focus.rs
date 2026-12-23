@@ -149,8 +149,8 @@ enum Stop {
     Never,
     /// A part of the control it is built inside, reached by that control: see [`ReachedBy::Control`]. It never holds focus.
     Part,
-    /// An item of a [`RovingGroup`](crate::RovingGroup): it holds focus whenever it is given it, and is a stop only while `is_stop` reads true, so the group is one stop however many items it has.
-    Roving(Rc<dyn Fn() -> bool>),
+    /// A control that holds focus whenever it is given it and is a stop only while `is_stop` reads true: an item of a [`RovingGroup`](crate::RovingGroup), so the group is one stop however many items it has, or one of several panels of a control of which only the one holding its keyboard is a stop.
+    While(Rc<dyn Fn() -> bool>),
     /// A box that holds focus when it is given it and is never a stop: a dialog holding nothing to start on, which takes the keyboard itself as it opens. See [`register_given`].
     Given,
 }
@@ -164,7 +164,7 @@ impl Stop {
         match self {
             Self::Always => true,
             Self::Never | Self::Part | Self::Given => false,
-            Self::Roving(is_stop) => is_stop(),
+            Self::While(is_stop) => is_stop(),
         }
     }
 
@@ -985,14 +985,14 @@ pub(crate) fn announce_as(id: FocusId, role: Role) {
     });
 }
 
-/// Makes the control `id` an item of a roving group, a Tab stop only while `is_stop` reads true. It still takes focus whenever focus is given it, as a press or a reader moving to it does, and `is_stop` must then read true for it, so Tab leaves the group from the item that holds focus.
-pub(crate) fn rove(id: FocusId, is_stop: impl Fn() -> bool + 'static) {
+/// Makes the control `id` a Tab stop only while `is_stop` reads true, as an item of a roving group is. It still takes focus whenever focus is given it, as a press or a reader moving to it does, and `is_stop` must then read true for it, so Tab leaves from the control that holds focus.
+pub(crate) fn stop_while(id: FocusId, is_stop: impl Fn() -> bool + 'static) {
     let is_stop: Rc<dyn Fn() -> bool> = Rc::new(is_stop);
     with_focus(|s| {
         if let Some(entry) = s.entry_mut(id)
             && entry.stop.holds_focus()
         {
-            entry.stop = Stop::Roving(is_stop);
+            entry.stop = Stop::While(is_stop);
         }
     });
     roster_changed();

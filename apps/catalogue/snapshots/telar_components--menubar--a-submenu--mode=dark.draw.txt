@@ -148,6 +148,8 @@ element group
                                   end
                                 end
                                 element menuitem
+                                  rect 0,36 174x36 fill=#ffffff0d border=2 border-color=#ebedf5ff radius=6
+                                  rect 2,38 170x32 border=1 border-color=#1c1f29ff radius=4
                                   element group
                                   end
                                   element group

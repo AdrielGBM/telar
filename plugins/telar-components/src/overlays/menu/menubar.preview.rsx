@@ -184,7 +184,12 @@ canvas.press(Key::Named(back.clone()))?;
 canvas.expect_absent(by_role(Role::MenuItem).containing("SVG"))?;
 canvas.hover(export.clone())?;
 canvas.advance(canvas.within(HoverTokens::current).submenu_delay())?;
-canvas.expect_expanded(export, true)?;
+canvas.expect_expanded(export.clone(), true)?;
+canvas.press(Key::Named(back.clone()))?;
+canvas.expect_expanded(export.clone(), false)?;
+canvas.press(Key::Named(forward.clone()))?;
+canvas.press(Key::Named(NamedKey::ArrowDown))?;
+canvas.expect_cursor(by_role(Role::MenuItem).named("SVG"))?;
 canvas.expect_accessible()?;
 
 [preview "Icons" viewport:720x320 matrix:themes]
