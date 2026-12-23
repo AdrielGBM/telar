@@ -155,7 +155,7 @@ pub fn surface_tree(commands: &[DrawCommand]) -> SurfaceTree {
                 keyboard_shortcut: e.keyboard_shortcut.as_deref().map(str::to_string),
                 sort: e.sort,
                 multiselectable: e.multiselectable,
-                current: reading.currents.get(&e.node).copied(),
+                current: None,
                 supports: e.supports,
                 position: e.position,
                 lang: reading.scope(e.node).lang.clone(),
@@ -660,14 +660,17 @@ struct Found {
 }
 
 impl Found {
-    /// Keyed by the box as it is drawn, not by the area the pointer finds it in: a control that reaches past its edges is still read where it stands among its siblings.
+    /// Keyed by the box as it is drawn, not by the area the pointer finds it in: a control that reaches past its edges is still read where it stands among its siblings. Whether it is the current one of its set is read from the box itself, a row or a list item as much as a control.
     fn holding(node: AccessNode, at: NodeId, reading: &Reading) -> Self {
         let drawn = visible_rect(at).unwrap_or(node.rect);
         Self {
             key: reading.in_flow(drawn, Some(at)),
             within: reading.parent_of(at),
             holds: Some(at),
-            node,
+            node: AccessNode {
+                current: reading.currents.get(&at).copied(),
+                ..node
+            },
             slot: None,
         }
     }

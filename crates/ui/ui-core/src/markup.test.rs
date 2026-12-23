@@ -472,3 +472,43 @@ fn a_virtual_loop_is_windowed_by_the_sink_where_it_stands() {
         );
     }
 }
+
+/// A component lays out what a loop in its content builds as if the loop's rows were written there: side by side in a row, not stacked in a column of the loop's own.
+#[test]
+fn a_loop_among_the_items_a_component_places_is_laid_out_by_the_box_holding_them() {
+    reset();
+    let items = signal(vec![0u8, 1]);
+    let described: Children = markup(move |sink| {
+        MarkupEach::each(
+            sink,
+            move || items.get(),
+            |at: &u8| *at,
+            |sink, _| {
+                MarkupNode::node(
+                    sink,
+                    Container::new(LayoutStyle::new().width(10.0).height(10.0), Vec::new())?,
+                );
+                Ok(())
+            },
+            0.0,
+        )
+    });
+    let host = Container::new(LayoutStyle::new().flex_row(), described.build().unwrap()).unwrap();
+    crate::compute_layout(
+        host.layout_node(),
+        layout_core::AvailableSpace::Definite(100.0),
+        layout_core::AvailableSpace::Definite(100.0),
+    )
+    .unwrap();
+    let region = layout_reactive::children(host.layout_node())[0];
+    let rows: Vec<_> = layout_reactive::children(region)
+        .into_iter()
+        .map(|row| crate::track_layout(row).unwrap().get())
+        .collect();
+    assert_eq!(rows.len(), 2);
+    assert_eq!(rows[0].y, rows[1].y, "the rows stand on one line");
+    assert!(
+        rows[1].x >= rows[0].x + rows[0].width,
+        "the second row stands after the first"
+    );
+}

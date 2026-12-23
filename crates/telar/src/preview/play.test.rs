@@ -1004,6 +1004,25 @@ fn a_play_reads_a_button_marked_current() {
     assert!(error.message.contains("but it is current"), "{error}");
 }
 
+fn current_item(_: &PreviewCtx) -> Built {
+    let item = StyledContainer::new(
+        LayoutStyle::new().padding_all(8.0),
+        |_| RectStyle::default(),
+        vec![label(|| String::from("Frame 1"))],
+    )?
+    .role(Role::ListItem)
+    .current(|| true)
+    .a11y_label(|| "Frame 1");
+    Ok(box_item(item))
+}
+
+#[test]
+fn a_play_reads_a_list_item_marked_current() {
+    let mut play = Play::mount(&entry(current_item)).unwrap();
+    play.expect_current(by_role(Role::ListItem).named("Frame 1"), true)
+        .unwrap();
+}
+
 fn stacked(_: &PreviewCtx) -> Built {
     let passed = signal(Vec::<&'static str>::new());
     let row = move |name: &'static str| -> Built {

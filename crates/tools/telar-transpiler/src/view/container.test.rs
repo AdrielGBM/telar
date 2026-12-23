@@ -333,6 +333,7 @@ fn a_control_or_a_row_with_no_destination_is_marked_current_too() {
         "box role:button current:$here on_press:(|| ())\n    text \"x\"\n",
         "box role:row current:$here\n    text \"x\"\n",
         "box role:listitem current:$here\n    text \"x\"\n",
+        "row role:listitem current:$here\n    text \"x\"\n",
         "box role:(kind.role()) current:$here\n    text \"x\"\n",
     ] {
         let code = transpiled(view);
