@@ -1,15 +1,7 @@
 [logic]
 use crate::shared::{PictureProps, picture};
-use telar::preview::{Play, by_role};
-use telar::{Key, NamedKey, Role, current_direction};
-
-/// The arrows that move to the next tab and back on `canvas`: right to left the next tab is to the left.
-fn arrows(canvas: &Play) -> (NamedKey, NamedKey) {
-    match canvas.canvas().with_entered(current_direction).is_rtl() {
-        true => (NamedKey::ArrowLeft, NamedKey::ArrowRight),
-        false => (NamedKey::ArrowRight, NamedKey::ArrowLeft),
-    }
-}
+use telar::preview::by_role;
+use telar::{Key, NamedKey, Role};
 
 [previews "Navigation/Tabs" layout:centered props:(TabsProps<&'static str>)]
 A bar of tabs choosing one value, and after it the panel of the tab chosen. The bar is one stop in the tab order: the arrows move from tab to tab and choose the one they reach, passing over a disabled one. A panel is built the first time its tab is chosen and kept from then on, so what it holds keeps its state.
@@ -27,7 +19,7 @@ tabs value:(signal("design")) label:"Tabs" size:regular width:320
 let design = by_role(Role::Tab).named("Design");
 let prototype = by_role(Role::Tab).named("Prototype");
 let code = by_role(Role::Tab).named("Code");
-let (forward, backward) = arrows(canvas);
+let (forward, backward) = canvas.line_arrows();
 canvas.expect(by_role(Role::TabList).named("Tabs"))?;
 canvas.expect_toggled(design.clone(), true)?;
 canvas.expect(by_role(Role::TabPanel).named("Design"))?;
@@ -116,7 +108,7 @@ tabs value:(signal("design")) label:"Mode" width:320
 
 [play]
 let prototype = by_role(Role::Tab).named("Prototype");
-let (forward, backward) = arrows(canvas);
+let (forward, backward) = canvas.line_arrows();
 canvas.expect_disabled(prototype.clone(), true)?;
 canvas.tab()?;
 canvas.expect_focused(by_role(Role::Tab).named("Design"))?;
@@ -159,7 +151,7 @@ canvas.advance(std::time::Duration::from_secs(1))?;
 canvas.expect_text("Assets")?;
 canvas.click(assets.clone())?;
 canvas.expect(by_role(Role::TabPanel).named("Assets"))?;
-canvas.press(Key::Named(arrows(canvas).0))?;
+canvas.press(Key::Named(canvas.line_arrows().0))?;
 canvas.expect_toggled(by_role(Role::Tab).named("Pages"), true)?;
 canvas.expect_accessible()?;
 
@@ -214,7 +206,7 @@ canvas.click(by_role(Role::Tab).named("Design"))?;
 canvas.press(Key::Named(NamedKey::End))?;
 canvas.expect_focused(export.clone())?;
 canvas.expect_toggled(export, true)?;
-canvas.press(Key::Named(arrows(canvas).0))?;
+canvas.press(Key::Named(canvas.line_arrows().0))?;
 canvas.expect_toggled(by_role(Role::Tab).named("Design"), true)?;
 canvas.expect_absent(by_role(Role::TabPanel))?;
 canvas.advance(std::time::Duration::from_secs(2))?;

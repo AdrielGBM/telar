@@ -1048,3 +1048,21 @@ fn hovering_toward_a_node_crosses_what_lies_between_and_stops_where_it_says() {
         .unwrap_err();
     assert!(error.message.contains("never crosses"), "{error}");
 }
+
+#[test]
+fn a_play_reads_the_canvas_direction_and_the_arrows_along_a_line_follow_it() {
+    let ltr = Play::mount(&entry(two_buttons)).unwrap();
+    assert_eq!(ltr.direction(), crate::Direction::Ltr);
+    assert_eq!(
+        ltr.line_arrows(),
+        (NamedKey::ArrowRight, NamedKey::ArrowLeft)
+    );
+    drop(ltr);
+    let rtl = Play::mount(&entry(two_buttons).dir(crate::Direction::Rtl)).unwrap();
+    assert_eq!(rtl.direction(), crate::Direction::Rtl);
+    assert_eq!(
+        rtl.line_arrows(),
+        (NamedKey::ArrowLeft, NamedKey::ArrowRight),
+        "right to left the end of a line is to the left"
+    );
+}

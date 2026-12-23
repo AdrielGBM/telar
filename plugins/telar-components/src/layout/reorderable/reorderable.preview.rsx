@@ -1,7 +1,7 @@
 [logic]
 use crate::DropPreview;
 use telar::preview::by_role;
-use telar::{Key, NamedKey, Role, apply_move, current_direction};
+use telar::{Key, NamedKey, Role, apply_move};
 
 /// That the items are named `names`, in the order a reader meets them.
 fn reads(canvas: &mut telar::preview::Play, names: &[&str]) -> telar::preview::PlayResult {
@@ -43,7 +43,7 @@ reorderable label:"Reorderable" orientation:horizontal gap:8 size:regular drop_p
 
 [play]
 let item = |name: &str| by_role(Role::ListItem).named(name);
-let rtl = canvas.canvas().with_entered(current_direction).is_rtl();
+let rtl = canvas.direction().is_rtl();
 let (along, before) = if rtl { (-1.0, 0.75) } else { (1.0, 0.25) };
 canvas.expect(by_role(Role::List).named("Reorderable"))?;
 canvas.drag(item("Inbox"), 90.0 * along, 0.0)?;
@@ -71,8 +71,13 @@ if (ship.y - design.y).abs() < design.height {
         "expected Ship on a line below Design",
     ));
 }
+let before = if canvas.direction().is_rtl() {
+    0.75
+} else {
+    0.25
+};
 let before_ship = (
-    ship.x + ship.width / 4.0 - (design.x + design.width / 2.0),
+    ship.x + ship.width * before - (design.x + design.width / 2.0),
     ship.y + ship.height / 2.0 - (design.y + design.height / 2.0),
 );
 canvas.drag(item("Design"), before_ship.0, before_ship.1)?;

@@ -2,7 +2,7 @@
 use crate::{Format, LabelPlacement, SliderMark};
 use std::rc::Rc;
 use telar::preview::by_role;
-use telar::{Axis, Key, NamedKey, Role, current_direction};
+use telar::{Axis, Key, NamedKey, Role};
 
 const OPACITY_NOTE: &str = "How much of the layer shows through";
 
@@ -43,10 +43,11 @@ slider label:"Slider" value:value readout:true format:(percent()) size:regular t
 
 [play]
 let slider = by_role(Role::Slider).named("Slider");
-let (forward, toward_end) = if canvas.canvas().with_entered(current_direction).is_rtl() {
-    (NamedKey::ArrowLeft, -400.0)
+let (forward, _) = canvas.line_arrows();
+let toward_end = if canvas.direction().is_rtl() {
+    -400.0
 } else {
-    (NamedKey::ArrowRight, 400.0)
+    400.0
 };
 canvas.expect_value(slider.clone(), "40%")?;
 canvas.click(by_role(Role::Label).named("Slider"))?;
@@ -89,22 +90,24 @@ canvas.expect_accessible()?;
 slider label:"Corner radius" value:(signal(8.0f32)) range:(0.0..=32.0) step:4 marks:(SliderMark::steps(0.0..=32.0, 4.0))
 
 [play]
+let (onward, back) = canvas.line_arrows();
 let radius = by_role(Role::Slider).named("Corner radius");
 canvas.tab()?;
-canvas.press(Key::Named(NamedKey::ArrowRight))?;
+canvas.press(Key::Named(onward))?;
 canvas.expect_value(radius.clone(), 12.0)?;
-canvas.press(Key::Named(NamedKey::ArrowLeft))?;
-canvas.press(Key::Named(NamedKey::ArrowLeft))?;
+canvas.press(Key::Named(back.clone()))?;
+canvas.press(Key::Named(back.clone()))?;
 canvas.expect_value(radius.clone(), 4.0)?;
 canvas.press(Key::Named(NamedKey::PageUp))?;
 canvas.expect_value(radius.clone(), 8.0)?;
-canvas.press(Key::Named(NamedKey::ArrowLeft))?;
+canvas.press(Key::Named(back.clone()))?;
 canvas.click_outside(radius)?;
 
 [preview "Range" tags:[stateful] matrix:themes props:(SliderProps<[f32; 2]>)]
 slider label:"Frames" value:(signal([12.0f32, 48.0])) range:(0.0..=120.0) step:1 readout format:(frames())
 
 [play]
+let (onward, _) = canvas.line_arrows();
 let first = by_role(Role::Slider).named("Frames, 1 of 2");
 let last = by_role(Role::Slider).named("Frames, 2 of 2");
 canvas.expect_text("12 – 48")?;
@@ -114,7 +117,7 @@ canvas.press(Key::Named(NamedKey::End))?;
 canvas.expect_value(first.clone(), 48.0)?;
 canvas.tab()?;
 canvas.expect_focused(last.clone())?;
-canvas.press(Key::Named(NamedKey::ArrowRight))?;
+canvas.press(Key::Named(onward))?;
 canvas.expect_value(last.clone(), 49.0)?;
 canvas.expect_value(first.clone(), 48.0)?;
 canvas.press(Key::Named(NamedKey::End))?;

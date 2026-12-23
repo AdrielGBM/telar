@@ -5,7 +5,7 @@ use std::rc::Rc;
 use crate::previews::sample::expect_names;
 use crate::shared::{PictureProps, picture};
 use telar::preview::{Play, PlayResult, Query, by_role};
-use telar::{ConsumedKeys, DragSession, Key, NamedKey, Role, Toggle, current_direction};
+use telar::{ConsumedKeys, DragSession, Key, NamedKey, Role, Toggle};
 
 /// The layers of the file open in the editor, a frame's groups holding what is drawn in them.
 fn layers() -> Vec<TreeNode<&'static str>> {
@@ -219,11 +219,7 @@ let logo = by_role(Role::TreeItem).named("Logo");
 let title = by_role(Role::TreeItem).named("Title");
 let frame_2 = by_role(Role::TreeItem).named("Frame 2");
 let background = by_role(Role::TreeItem).named("Background");
-let (expand, collapse) = if canvas.canvas().with_entered(current_direction).is_rtl() {
-    (NamedKey::ArrowLeft, NamedKey::ArrowRight)
-} else {
-    (NamedKey::ArrowRight, NamedKey::ArrowLeft)
-};
+let (expand, collapse) = canvas.line_arrows();
 canvas.expect(by_role(Role::Tree).named("Tree view"))?;
 canvas.expect_toggled(logo.clone(), true)?;
 canvas.expect_described(logo.clone(), "Locked")?;
@@ -327,17 +323,18 @@ canvas.expect_accessible()?;
 tree_view items:items load:(libraries(items)) label:"Assets" width:260 height:300
 
 [play]
+let (onward, _) = canvas.line_arrows();
 let team = by_role(Role::TreeItem).named("Team library");
 let archive = by_role(Role::TreeItem).named("Archived library");
 canvas.click(archive.clone())?;
-canvas.press(Key::Named(NamedKey::ArrowRight))?;
+canvas.press(Key::Named(onward.clone()))?;
 canvas.expect_expanded(archive.clone(), true)?;
 canvas.expect_busy(archive.clone(), true)?;
 canvas.finish_tasks()?;
 canvas.expect_busy(archive.clone(), false)?;
 canvas.expect_expanded(archive, false)?;
 canvas.click(team.clone())?;
-canvas.press(Key::Named(NamedKey::ArrowRight))?;
+canvas.press(Key::Named(onward.clone()))?;
 canvas.expect_expanded(team.clone(), true)?;
 canvas.expect_busy(team.clone(), true)?;
 canvas.expect_absent(by_role(Role::TreeItem).named("Colors"))?;
@@ -374,6 +371,7 @@ tree_view items:(layers()) expanded:(open(&["frame-1"])) label:"Layers" on_chang
     button slot:"action" with:node label:(format!("Delete {}", node.label)) icon:"lucide:trash" variant:ghost tone:ink size:small on_press:(move || actions.log("delete", Vec::new()))
 
 [play]
+let (onward, back) = canvas.line_arrows();
 let layer = |name| by_role(Role::TreeRow).named(name);
 let node = |name| by_role(Role::GridCell).named(name);
 let delete = |name| by_role(Role::Button).named(name);
@@ -383,19 +381,19 @@ canvas.expect_focused(layers.clone())?;
 canvas.expect_cursor(node("Frame 1"))?;
 canvas.press(Key::Named(NamedKey::ArrowDown))?;
 canvas.expect_cursor(node("Header"))?;
-canvas.press(Key::Named(NamedKey::ArrowRight))?;
+canvas.press(Key::Named(onward.clone()))?;
 canvas.expect_expanded(layer("Header"), true)?;
 canvas.expect_cursor(node("Header"))?;
-canvas.press(Key::Named(NamedKey::ArrowRight))?;
+canvas.press(Key::Named(onward.clone()))?;
 canvas.expect_cursor(delete("Delete Header"))?;
 canvas.expect_text("Delete Header")?;
 canvas.expect_inside(delete("Delete Header"), node("Delete Header"))?;
 canvas.expect_inside(node("Delete Header"), layer("Header"))?;
 canvas.press(Key::Named(NamedKey::Enter))?;
 canvas.expect_action("delete", 1)?;
-canvas.press(Key::Named(NamedKey::ArrowLeft))?;
+canvas.press(Key::Named(back.clone()))?;
 canvas.expect_cursor(node("Header"))?;
-canvas.press(Key::Named(NamedKey::ArrowLeft))?;
+canvas.press(Key::Named(back.clone()))?;
 canvas.expect_expanded(layer("Header"), false)?;
 canvas.expect_focused(layers)?;
 canvas.click(delete("Delete Hero image"))?;
@@ -408,13 +406,14 @@ canvas.expect_accessible()?;
 tree_view items:(long_layers()) expanded:(open(&["landing"])) label:"Layers" wrap:true width:260 height:320
 
 [play]
+let (onward, _) = canvas.line_arrows();
 let signup = by_role(Role::TreeItem)
     .named("Sign-up form with its email field, its button and the note under them");
 canvas.click(signup.clone())?;
 canvas.expect_toggled(signup.clone(), true)?;
 canvas.expect_described(by_role(Role::TreeItem).named("Headline"), "Text")?;
 canvas.press(Key::Named(NamedKey::End))?;
-canvas.press(Key::Named(NamedKey::ArrowRight))?;
+canvas.press(Key::Named(onward))?;
 canvas.expect_expanded(by_role(Role::TreeItem).named("Footer"), true)?;
 canvas.expect(by_role(Role::TreeItem).named("Legal notice"))?;
 canvas.expect_toggled(signup, true)?;
@@ -424,22 +423,23 @@ canvas.expect_accessible()?;
 tree_view items:layers expanded:(signal(HashSet::from([Layer::Group("Header")]))) drag:(rearranging(layers)) on_key:(deleting(layers)) consumes_keys:(ConsumedKeys::DELETE) label:"Layers" width:260 height:300
 
 [play]
+let (onward, back) = canvas.line_arrows();
 let row = |name| by_role(Role::TreeItem).named(name);
 drag_row(canvas, row("Background"), row("Footer"), 0.5)?;
 drag_row(canvas, row("Title"), row("Logo"), 0.1)?;
 canvas.click(row("Logo"))?;
 canvas.press(Key::Named(NamedKey::Delete))?;
 canvas.click(row("Footer"))?;
-canvas.press(Key::Named(NamedKey::ArrowRight))?;
+canvas.press(Key::Named(onward.clone()))?;
 canvas.expect_expanded(row("Footer"), true)?;
 drag_row(canvas, row("Footer"), row("Header"), 0.5)?;
 canvas.click(row("Header"))?;
-canvas.press(Key::Named(NamedKey::ArrowLeft))?;
+canvas.press(Key::Named(back))?;
 canvas.expect_absent(row("Footer"))?;
-canvas.press(Key::Named(NamedKey::ArrowRight))?;
+canvas.press(Key::Named(onward.clone()))?;
 canvas.expect_expanded(row("Header"), true)?;
 canvas.click(row("Footer"))?;
-canvas.press(Key::Named(NamedKey::ArrowRight))?;
+canvas.press(Key::Named(onward.clone()))?;
 expect_names(
     canvas,
     &by_role(Role::TreeItem),

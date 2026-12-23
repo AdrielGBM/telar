@@ -9,9 +9,9 @@ use std::time::Duration;
 use reactive_core::{OwnerId, dispose_owner, owner_scope};
 
 use crate::{
-    AccessNode, BuildFailure, Color, Event, EventResult, IntoDestination, Key, LayoutError,
-    LayoutItem, LayoutStyle, ModifiersState, NamedKey, NestedCanvas, PressCount, Size, Text,
-    TextStyle, Toggle, Value, focus, motion, testing,
+    AccessNode, BuildFailure, Color, Direction, Event, EventResult, IntoDestination, Key,
+    LayoutError, LayoutItem, LayoutStyle, ModifiersState, NamedKey, NestedCanvas, PressCount, Size,
+    Text, TextStyle, Toggle, Value, focus, motion, testing,
 };
 
 use super::a11y::{self, Severity};
@@ -271,6 +271,19 @@ impl Play {
         self.canvas
             .as_ref()
             .expect("a play holds its canvas until it drops")
+    }
+
+    /// The way the canvas reads: the direction the preview asked for, or the one its host shows it in. What a play reads to press, drag or expect along a line as a reader of either direction meets it.
+    pub fn direction(&self) -> Direction {
+        self.canvas().with_entered(crate::current_direction)
+    }
+
+    /// The arrow keys that move along a line of the canvas toward its end and back toward its start, as the canvas reads: Right and Left, the other way round right to left. What a play presses to walk tabs, a slider, a submenu or a tree as a reader does, whichever way the canvas is shown.
+    pub fn line_arrows(&self) -> (NamedKey, NamedKey) {
+        match self.direction().is_rtl() {
+            false => (NamedKey::ArrowRight, NamedKey::ArrowLeft),
+            true => (NamedKey::ArrowLeft, NamedKey::ArrowRight),
+        }
     }
 
     /// Every step so far, oldest first.

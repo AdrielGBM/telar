@@ -50,6 +50,7 @@ context_menu
         item label:"Email"
 
 [play]
+let (onward, _) = canvas.line_arrows();
 let logo = by_role(Role::Button).named("Logo");
 let share = by_role(Role::MenuItem).containing("Share");
 canvas.tab()?;
@@ -57,7 +58,7 @@ canvas.expect_focused(logo.clone())?;
 canvas.press(Key::Named(NamedKey::ContextMenu))?;
 canvas.expect_expanded(share.clone(), false)?;
 canvas.press(Key::Named(NamedKey::End))?;
-canvas.press(Key::Named(NamedKey::ArrowRight))?;
+canvas.press(Key::Named(onward))?;
 canvas.expect_expanded(share.clone(), true)?;
 canvas.press(Key::Named(NamedKey::Escape))?;
 canvas.expect_expanded(share.clone(), false)?;

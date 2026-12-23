@@ -1,7 +1,7 @@
 [logic]
 use crate::{CellAlign, TableProps};
 use telar::preview::by_role;
-use telar::{Key, NamedKey, Role, current_direction};
+use telar::{Key, NamedKey, Role};
 
 /// A file of the project, by its key.
 #[derive(Clone)]
@@ -142,10 +142,11 @@ table on_sort:(|_| {}) on_change:(|_| {}) on_activate:(|_| {}) on_resize:(|_| {}
             cell text:(size_text(file.bytes)) sort:(file.bytes)
 
 [play]
-let (wider, outward) = if canvas.canvas().with_entered(current_direction).is_rtl() {
-    (NamedKey::ArrowLeft, -1.0)
+let (wider, _) = canvas.line_arrows();
+let outward = if canvas.direction().is_rtl() {
+    -1.0
 } else {
-    (NamedKey::ArrowRight, 1.0)
+    1.0
 };
 canvas.expect(by_role(Role::Grid).named("Table"))?;
 canvas.click(by_role(Role::ColumnHeader).named("Name"))?;

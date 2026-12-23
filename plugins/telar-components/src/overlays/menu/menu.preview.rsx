@@ -92,6 +92,7 @@ menu
     item label:"Rulers" selected:rulers
 
 [play]
+let (onward, _) = canvas.line_arrows();
 let view = by_role(Role::Button).named("View");
 let theme = by_role(Role::MenuItem).containing("Theme");
 let zoom = by_role(Role::MenuItem).named("Zoom");
@@ -100,7 +101,7 @@ let hover = canvas.canvas().with_entered(HoverTokens::current);
 canvas.tab()?;
 canvas.press(Key::Named(NamedKey::ArrowDown))?;
 canvas.expect_expanded(theme.clone(), false)?;
-canvas.press(Key::Named(NamedKey::ArrowRight))?;
+canvas.press(Key::Named(onward))?;
 canvas.expect_expanded(theme.clone(), true)?;
 canvas.expect_toggled(by_role(Role::MenuItemRadio).containing("System"), true)?;
 canvas.press(Key::Named(NamedKey::ArrowDown))?;
@@ -148,6 +149,7 @@ col gap:12 align:start
         item key:FileCommand::Close label:"Close"
 
 [play]
+let (onward, back) = canvas.line_arrows();
 let file = by_role(Role::Button).named("File");
 let open = by_role(Role::MenuItem).named("Open…");
 let share = by_role(Role::MenuItem).named("Share");
@@ -166,10 +168,10 @@ canvas.press(Key::Named(NamedKey::ArrowDown))?;
 canvas.expect_cursor(open.clone())?;
 canvas.press(Key::Named(NamedKey::ArrowDown))?;
 canvas.expect_cursor(share.clone())?;
-canvas.press(Key::Named(NamedKey::ArrowRight))?;
+canvas.press(Key::Named(onward))?;
 canvas.expect_expanded(share.clone(), true)?;
 canvas.expect_cursor(by_role(Role::MenuItem).named("Mail"))?;
-canvas.press(Key::Named(NamedKey::ArrowLeft))?;
+canvas.press(Key::Named(back))?;
 canvas.expect_expanded(share.clone(), false)?;
 canvas.press(Key::Named(NamedKey::ArrowDown))?;
 canvas.expect_cursor(close)?;
