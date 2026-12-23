@@ -7,9 +7,9 @@ use crate::test_support::{docs, followed};
 use telar::focus::{self, Role};
 use telar::testing::{Scoped, center, named, press, release, route};
 use telar::{
-    AvailableSpace, Axis, Children, ComponentList, ConsumedKeys, Container, Direction, Event,
-    LayoutError, LayoutItem, LayoutStyle, NamedKey, RwSignal, WindowRoot, box_item, compute_layout,
-    signal,
+    AvailableSpace, Axis, Children, ComponentList, ConsumedKeys, Container, Direction, DrawCommand,
+    Event, LayoutError, LayoutItem, LayoutStyle, NamedKey, Rect, RwSignal, WindowRoot, box_item,
+    compute_layout, signal,
 };
 
 struct Bar {
@@ -274,6 +274,75 @@ fn an_item_s_hint_shows_while_the_toolbar_s_cursor_rests_on_it() {
     bar.press(NamedKey::ArrowRight);
     assert!(!shows(&bar, "Item 0"), "the cursor moving on hides it");
     assert!(shows(&bar, "Item 1"), "and shows the next item's");
+}
+
+/// Where the hint of a toolbar's first item is drawn, and where that item is, with the toolbar running along `orientation` in the middle of a surface reading `direction` and its cursor on the item.
+fn hint_and_first_item(orientation: Axis, direction: Direction) -> (Rect, Rect) {
+    crate::test_support::fresh_layout_runtime();
+    focus::clear();
+    telar::set_direction(direction);
+    let (_, children) = counting_items([false; 3]);
+    let tree = telar::testing::scoped(|| {
+        let bar = toolbar(
+            ToolbarProps::props()
+                .label("Tools")
+                .orientation(orientation)
+                .children(children)
+                .build(),
+        )
+        .unwrap();
+        let root = Container::new(
+            LayoutStyle::new()
+                .flex_row()
+                .width(400.0)
+                .height(400.0)
+                .padding_horizontal(150.0)
+                .padding_vertical(150.0),
+            vec![bar],
+        )
+        .unwrap();
+        telar::testing::lay_out(root.layout_node(), 400.0, 400.0);
+        ComponentList::new(box_item(root))
+    });
+    let _ = tree.commands();
+    focus::focus_next();
+    for _ in 0..4 {
+        telar::relayout_if_dirty();
+        let _ = tree.commands();
+    }
+    let mut hint = None;
+    telar::for_each_with_matrix(&tree.commands(), |command, matrix| {
+        if let DrawCommand::Text { text, rect, .. } = command
+            && text.as_ref() == "Item 0"
+        {
+            hint.get_or_insert(telar::transform_clip_rect(matrix, *rect));
+        }
+    });
+    let item = crate::test_support::drawn(Role::Button)[0];
+    telar::set_direction(Direction::Ltr);
+    (hint.expect("the item's hint shows"), item)
+}
+
+#[test]
+fn a_horizontal_toolbar_shows_an_item_s_hint_below_it() {
+    let (hint, item) = hint_and_first_item(Axis::Horizontal, Direction::Ltr);
+    assert!(hint.y >= item.y + item.height, "{hint:?} below {item:?}");
+}
+
+/// Below an item of a column the hint would cover the next item, so it stands beside it, at the end the surface reads toward.
+#[test]
+fn a_vertical_toolbar_shows_an_item_s_hint_beside_it_toward_the_end() {
+    let (hint, item) = hint_and_first_item(Axis::Vertical, Direction::Ltr);
+    assert!(hint.x >= item.x + item.width, "{hint:?} after {item:?}");
+    assert!(
+        hint.y < item.y + item.height && hint.y + hint.height > item.y,
+        "{hint:?} level with {item:?}"
+    );
+    let (hint, item) = hint_and_first_item(Axis::Vertical, Direction::Rtl);
+    assert!(
+        hint.x + hint.width <= item.x,
+        "{hint:?} before {item:?} in a right-to-left surface"
+    );
 }
 
 #[test]

@@ -2,6 +2,7 @@
 use std::rc::Rc;
 
 use crate::navigation::tabs::tabs::{Panel, TabsContext};
+use crate::overlays::tooltip::tooltip::side_beside_items;
 use crate::shared::{self, Picture, PictureProps, picture};
 use crate::{TabsAppearance, TabsTokens, TooltipProps, tooltip};
 use telar::focus::FocusId;
@@ -148,7 +149,7 @@ let face = memo(move || shared::face(size, square, tokens.get().pad_x(size)));
 let edges = memo(move || frame_widths(appearance, orientation, &tokens.get()));
 
 [view]
-tooltip text:hint shortcut:props.shortcut names_trigger size:size
+tooltip text:hint shortcut:props.shortcut names_trigger size:size side:(side_beside_items(orientation))
     row role:tab toggled:(is_chosen()) disabled:(unavailable()) a11y_label:$props.label on_press:press
             roving:(roving.clone()) focus_id:held keyboard_shortcut:(chord.clone()) controls:(controlled())
             align:center gap:(shared::gap_sm(size)) min_height:(shared::control_height(size))

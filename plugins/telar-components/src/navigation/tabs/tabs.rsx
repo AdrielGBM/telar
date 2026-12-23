@@ -239,7 +239,7 @@ pub struct Props<T: Clone + PartialEq + 'static> {
     /// How the bar marks the tab chosen: raised out of a track (`Segmented`, the default) or underlined by a line of the accent (`Line`).
     #[props(default)]
     pub appearance: TabsAppearance,
-    /// The way the tabs run: side by side (`horizontal`, the default), with the panels under them, or one under the other (`vertical`), as wide as the widest, with the panels beside them.
+    /// The way the tabs run: side by side (`horizontal`, the default), with the panels under them, or one under the other (`vertical`), as wide as the widest, with the panels beside them and an icon tab's hint beside it rather than below.
     #[props(default = Axis::Horizontal)]
     pub orientation: Axis,
     /// How large the bar is drawn: each tab's height, padding and name, the gaps between them and the arrows that scroll them, as [`ControlSize`] works them out. What a panel holds is sized where it is written.

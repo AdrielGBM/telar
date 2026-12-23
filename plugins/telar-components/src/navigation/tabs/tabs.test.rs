@@ -2,8 +2,9 @@ use std::cell::Cell;
 use std::rc::Rc;
 
 use telar::{
-    AccessNode, BorderRadius, Children, ComponentList, ControlSize, Role, RwSignal, inspect,
-    relayout_if_dirty, signal,
+    AccessNode, Axis, BorderRadius, Children, ComponentList, Container, ControlSize, DrawCommand,
+    LayoutItem as _, LayoutStyle, Rect, Role, RwSignal, box_item, inspect, relayout_if_dirty,
+    signal,
 };
 
 use crate::test_support::{TokensTheme, drawn, painted_at, tabs_named, text_body};
@@ -298,4 +299,68 @@ fn a_bar_whose_tabs_fit_fades_nothing() {
 #[test]
 fn a_bar_told_not_to_fade_shows_its_tabs_whole_where_they_run_on() {
     assert!(!masked(&bar_of_eight(NARROW, Some(false))));
+}
+
+/// Where the hint of the first of two icon tabs is drawn, and where that tab is, with the tabs running along `orientation` in the middle of the surface and the keyboard on the tab.
+fn hint_and_first_tab(orientation: Axis) -> (Rect, Rect) {
+    crate::test_support::fresh_layout_runtime();
+    telar::focus::clear();
+    let tree = telar::testing::scoped(|| {
+        let bar = tabs(
+            TabsProps::props()
+                .value(signal("Layers"))
+                .label("Panels")
+                .orientation(orientation)
+                .children(Children::new(|| {
+                    ["Layers", "Assets"]
+                        .into_iter()
+                        .map(|name| {
+                            tab(TabProps::props()
+                                .value(name)
+                                .label(name)
+                                .icon("lucide:layers")
+                                .build())
+                        })
+                        .collect()
+                }))
+                .build(),
+        )
+        .unwrap();
+        let root = Container::new(
+            LayoutStyle::new()
+                .flex_row()
+                .width(400.0)
+                .height(400.0)
+                .padding_horizontal(150.0)
+                .padding_vertical(150.0),
+            vec![bar],
+        )
+        .unwrap();
+        telar::testing::lay_out(root.layout_node(), 400.0, 400.0);
+        ComponentList::new(box_item(root))
+    });
+    let _ = tree.commands();
+    telar::focus::focus_next();
+    for _ in 0..4 {
+        relayout_if_dirty();
+        let _ = tree.commands();
+    }
+    let mut hint = None;
+    telar::for_each_with_matrix(&tree.commands(), |command, matrix| {
+        if let DrawCommand::Text { text, rect, .. } = command
+            && text.as_ref() == "Layers"
+        {
+            hint.get_or_insert(telar::transform_clip_rect(matrix, *rect));
+        }
+    });
+    (hint.expect("the tab's hint shows"), drawn(Role::Tab)[0])
+}
+
+/// An icon tab's hint stands below it in a row of tabs, and beside it, toward the end the surface reads to, in a column, where below would cover the next tab.
+#[test]
+fn an_icon_tab_s_hint_stands_clear_of_the_tabs_beside_it() {
+    let (hint, tab) = hint_and_first_tab(Axis::Horizontal);
+    assert!(hint.y >= tab.y + tab.height, "{hint:?} below {tab:?}");
+    let (hint, tab) = hint_and_first_tab(Axis::Vertical);
+    assert!(hint.x >= tab.x + tab.width, "{hint:?} after {tab:?}");
 }

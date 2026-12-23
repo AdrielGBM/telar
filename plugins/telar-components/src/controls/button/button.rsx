@@ -3,6 +3,7 @@ use crate::forms::form::context::FormContext;
 use crate::layout::control_part::control_part::PartMember;
 use crate::layout::framed::framed::{FramedContext, corner_in};
 use crate::look::ToneLook;
+use crate::overlays::tooltip::tooltip::side_beside_items;
 use crate::shared::disclosure_chevron::{DisclosureChevronProps, disclosure_chevron};
 use crate::shared::trigger::TriggerMember;
 use crate::shared::{self, GlyphProps, Mark, Picture, PictureProps, glyph, picture};
@@ -10,7 +11,7 @@ use crate::strings;
 use crate::{TooltipProps, tooltip};
 use telar::focus::{FocusId, ReachedBy};
 use telar::{
-    Binding, ControlSize, Handler, ItemCursor, KeySequence, LinkTarget, Tone, Variant,
+    Axis, Binding, ControlSize, Handler, ItemCursor, KeySequence, LinkTarget, Tone, Variant,
     use_membership,
 };
 
@@ -40,7 +41,7 @@ pub struct ButtonTokens {
 ///
 /// While `loading`, a spinner takes the place of what `leading` holds, a press does nothing, and a reader hears it busy; it keeps its focus, so the person who pressed it is not moved.
 ///
-/// Inside a [`toolbar`](crate::toolbar) it is one of the toolbar's items, reached with its arrows, rather than a Tab stop of its own. Built by a control as a part of it ([`ControlPartContext`](crate::ControlPartContext)), as a text input's clear button is, it is no Tab stop either: a reader finds it by its name and presses it, and the keyboard stays with the control. In the `action` of a list's or a tree's row it is a cell of the grid the rows make, reached with its arrows ([`PartMember`](crate::PartMember)).
+/// Inside a [`toolbar`](crate::toolbar) it is one of the toolbar's items, reached with its arrows, rather than a Tab stop of its own, and in one running down its tooltip stands beside it rather than below. Built by a control as a part of it ([`ControlPartContext`](crate::ControlPartContext)), as a text input's clear button is, it is no Tab stop either: a reader finds it by its name and presses it, and the keyboard stays with the control. In the `action` of a list's or a tree's row it is a cell of the grid the rows make, reached with its arrows ([`PartMember`](crate::PartMember)).
 ///
 /// In the `trigger` slot of a component, a [`menu`](crate::menu), a [`popover`](crate::popover), a [`dialog`](crate::dialog) or a [`collapsible`](crate::collapsible) among them, it joins it as every control there does ([`TriggerMember`]): a press opens and shuts what the component shows, before its own `on_press` runs, and a reader hears it expanded while that is open and pointing at it; under an overlay, as a button that opens a menu or a dialog. Under a menu it also opens on the downward arrow and draws the mark that says it drops something, unless it is drawn as an icon. Under a collapsible it draws the [`disclosure_chevron`](crate::disclosure_chevron) after what it holds, down while what it shows is shut and up while it is open, unless it is drawn as an icon, and it is disabled while the collapsible is, in addition to while it is itself. What its `leading` and `trailing` hold is no part of the trigger ([`TriggerMember::slot`]): a control there opens nothing.
 ///
@@ -113,6 +114,10 @@ let item = use_membership::<ItemCursor>().map(|toolbar| {
     let member = toolbar.claim(move || !unavailable(), held);
     (toolbar, member)
 });
+let hint_side = side_beside_items(
+    item.as_ref()
+        .map_or(Axis::Horizontal, |(toolbar, _)| toolbar.axis()),
+);
 let caret = !square && opener.caret();
 let chevron = !square && opener.discloses();
 let answer = opener.on_key();
@@ -201,7 +206,7 @@ let face = memo(
 );
 
 [view]
-tooltip text:hint shortcut:props.shortcut names_trigger size:size
+tooltip text:hint shortcut:props.shortcut names_trigger size:size side:hint_side
     row align:center justify:center gap:(shared::gap_sm(size)) min_height:(shared::control_height(size))
             pad_x:($face.pad_x) pad_y:($face.pad_y) min_width:($face.min_width)
             text_wrap:nowrap font_size:($face.font_scale)em

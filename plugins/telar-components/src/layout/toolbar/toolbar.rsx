@@ -9,7 +9,7 @@ pub struct Props {
     /// What the toolbar is for, the name a reader hears it by: "Formatting", "Canvas".
     #[props(into)]
     pub label: Reactive<String>,
-    /// The way the items run: side by side from the inline start, the left and right arrows moving between them (`horizontal`, the default), or one under the other, the up and down arrows moving between them (`vertical`).
+    /// The way the items run: side by side from the inline start, the left and right arrows moving between them (`horizontal`, the default), or one under the other, the up and down arrows moving between them (`vertical`), each item's hint then shown beside it, toward the end the surface reads to, rather than below it.
     pub orientation: Axis = Axis::Horizontal,
     /// The items, laid out along the toolbar.
     #[props(default)]

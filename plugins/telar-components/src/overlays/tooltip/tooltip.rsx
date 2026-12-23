@@ -7,7 +7,7 @@ use crate::layout::control_part::control_part::PartMember;
 use crate::shared;
 use crate::shared::hover::{HoverGroup, HoverIntent, HoverNeighbours, HoverTokens};
 use telar::{
-    AnchorAlign, Anchored, Color, ControlSize, DismissRegistration, KeySequence, NodeId, Side,
+    AnchorAlign, Anchored, Axis, Color, ControlSize, DismissRegistration, KeySequence, NodeId, Side,
     focus, on_cleanup, use_theme_tokens,
 };
 
@@ -86,6 +86,14 @@ pub struct Props {
     /// The trigger the bubble describes.
     #[props(default)]
     pub children: Children,
+}
+
+/// The side the hint of an item takes in a set of items running along `axis`: below one in a row, beside one in a column at the end the surface reads toward, so it never covers the items next to it.
+pub(crate) fn side_beside_items(axis: Axis) -> Side {
+    match axis {
+        Axis::Horizontal => Side::Below,
+        Axis::Vertical => Side::End,
+    }
 }
 
 /// What a reader hears after the trigger's name: `text` unless it already is that name, then `description`, a line each. `None` when that leaves nothing to say.
