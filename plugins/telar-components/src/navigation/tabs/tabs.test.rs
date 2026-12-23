@@ -149,3 +149,81 @@ fn the_spacing_tokens_scale_with_the_size() {
     assert_eq!(tokens.inset(ControlSize::Small), 3.0);
     assert_eq!(tokens.inset(ControlSize::Large), 5.0);
 }
+
+const NARROW: f32 = 240.0;
+
+/// A bar too narrow for its eight tabs, `Tab 1` to `Tab 8`, read in `direction`, with `chosen` chosen.
+fn narrow_bar(direction: telar::Direction, chosen: RwSignal<&'static str>) -> ComponentList {
+    crate::test_support::fresh_layout_runtime();
+    telar::focus::clear();
+    telar::set_direction(direction);
+    const NAMES: [&str; 8] = [
+        "Tab 1", "Tab 2", "Tab 3", "Tab 4", "Tab 5", "Tab 6", "Tab 7", "Tab 8",
+    ];
+    let bar = tabs(
+        TabsProps::props()
+            .value(chosen)
+            .label("Panels")
+            .children(tabs_named(&NAMES))
+            .build(),
+    )
+    .unwrap();
+    telar::testing::lay_out(bar.layout_node(), NARROW, 100.0);
+    relayout_if_dirty();
+    ComponentList::new(bar)
+}
+
+/// The middle of each tab as drawn, in reading order.
+fn tab_middles() -> Vec<f32> {
+    relayout_if_dirty();
+    drawn(Role::Tab)
+        .into_iter()
+        .map(|tab| tab.x + tab.width / 2.0)
+        .collect()
+}
+
+#[test]
+fn right_to_left_a_narrow_bar_opens_at_its_first_tab_and_keeps_the_chosen_one_in_its_middle() {
+    let chosen = signal("Tab 1");
+    let _tree = narrow_bar(telar::Direction::Rtl, chosen);
+    let middles = tab_middles();
+    assert!(
+        middles[0] > NARROW / 2.0 && middles[0] < NARROW,
+        "the first tab shows at the right, where the bar starts: {middles:?}"
+    );
+
+    chosen.set("Tab 5");
+    let middles = tab_middles();
+    let strip_middle = NARROW / 2.0;
+    assert!(
+        (middles[4] - strip_middle).abs() < 40.0,
+        "the chosen tab is brought to the middle of the strip: {middles:?}"
+    );
+    assert!(
+        middles[0] > NARROW,
+        "the first has gone past the right edge: {middles:?}"
+    );
+
+    chosen.set("Tab 8");
+    let middles = tab_middles();
+    assert!(
+        middles[7] > 0.0 && middles[7] < strip_middle,
+        "the last tab stops short of the middle, at the strip's left end: {middles:?}"
+    );
+}
+
+#[test]
+fn a_narrow_bar_keeps_the_chosen_tab_in_its_middle() {
+    let chosen = signal("Tab 1");
+    let _tree = narrow_bar(telar::Direction::Ltr, chosen);
+    assert!(
+        tab_middles()[0] < NARROW / 2.0,
+        "the first tab shows at the left"
+    );
+    chosen.set("Tab 5");
+    let middles = tab_middles();
+    assert!(
+        (middles[4] - NARROW / 2.0).abs() < 40.0,
+        "the chosen tab is brought to the middle of the strip: {middles:?}"
+    );
+}

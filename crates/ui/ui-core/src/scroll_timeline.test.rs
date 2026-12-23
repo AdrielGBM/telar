@@ -113,3 +113,53 @@ fn content_built_inside_a_scroll_finds_it_by_context() {
         "the context ends with the content"
     );
 }
+
+#[test]
+fn right_to_left_a_box_across_enters_at_the_left_edge_as_the_view_goes_on() {
+    reset_layout_runtime();
+    crate::context::set_direction(i18n_core::Direction::Rtl);
+    let wide = |width: f32| {
+        Canvas::new(
+            LayoutStyle::new()
+                .width(width)
+                .height(40.0)
+                .flex_shrink(0.0),
+            |_| RenderNode::Empty,
+        )
+        .unwrap()
+    };
+    let last = wide(100.0);
+    let node = last.layout_node();
+    let row = Container::new(
+        LayoutStyle::new().flex_row(),
+        vec![box_item(wide(VIEW)), box_item(last)],
+    )
+    .unwrap();
+    let mut viewport = None;
+    let area = crate::scroll_area::LayoutScrollArea::new_with(
+        LayoutStyle::new().width(VIEW).height(100.0),
+        |handed| {
+            viewport = Some(handed);
+            Ok(box_item(row))
+        },
+    )
+    .unwrap();
+    let viewport = viewport.unwrap();
+    crate::context::compute_layout(
+        area.layout_node(),
+        layout_core::AvailableSpace::Definite(VIEW),
+        layout_core::AvailableSpace::Definite(100.0),
+    )
+    .unwrap();
+    crate::context::relayout_if_dirty();
+    let progress = scroll_progress_along(node, ViewRange::Entry, Axis::Horizontal);
+    assert_eq!(
+        progress.get(),
+        0.0,
+        "past the left edge, it has not come in"
+    );
+    viewport.scroll_to(-50.0, 0.0);
+    assert_eq!(progress.get(), 0.5, "half of it is in, from the left");
+    viewport.scroll_to(-100.0, 0.0);
+    assert_eq!(progress.get(), 1.0);
+}

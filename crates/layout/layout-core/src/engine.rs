@@ -792,20 +792,25 @@ impl LayoutEngine {
     pub fn layout(&self, node: NodeId) -> Result<geometry_core::Rect, LayoutError> {
         self.alive(node)?;
         let layout = self.tree.layout(node);
-        let size = self.laid_out_size(node, layout);
+        let laid = self.laid_out_box(node, layout);
         Ok(geometry_core::Rect::new(
-            layout.location.x,
+            layout.location.x + laid.x,
             layout.location.y,
-            size.width,
-            size.height,
+            laid.width,
+            laid.height,
         ))
     }
 
-    /// The box layout gave `node`, except for a scroll container's content, which is as large as everything it holds: a block box fills its host's width however far its children run past it, so a line that does not wrap would otherwise leave nothing to scroll to.
-    fn laid_out_size(&self, node: NodeId, layout: &taffy::Layout) -> taffy::Size<f32> {
+    /// The box layout gave `node`, measured from where it was laid out, except for a scroll container's content, which covers everything it holds on the side its host scrolls toward: a block box fills its host's width however far its children run past it, so a line that does not wrap would otherwise leave nothing to scroll to. Under a host read right to left, that side is the left, where a line's end runs out, so the box starts left of where it was laid out.
+    fn laid_out_box(&self, node: NodeId, layout: &taffy::Layout) -> geometry_core::Rect {
         if !self.scroll_contents.contains(&node) {
-            return layout.size;
+            return geometry_core::Rect::new(0.0, 0.0, layout.size.width, layout.size.height);
         }
+        let leftward = self
+            .tree
+            .parent(node)
+            .is_some_and(|host| self.tree.style(host).direction == taffy::Direction::Rtl);
+        let mut left = 0.0f32;
         let mut right = layout.size.width;
         let mut bottom = layout.size.height;
         for &child in self.tree.children(node) {
@@ -813,24 +818,27 @@ impl LayoutEngine {
             if style.display == taffy::Display::None || self.scroll_contents.contains(&child) {
                 continue;
             }
-            let (end, foot) = if style.position == taffy::Position::Absolute {
-                (0.0, 0.0)
+            let padding = if style.position == taffy::Position::Absolute {
+                taffy::Rect::zero()
             } else {
-                (layout.padding.right, layout.padding.bottom)
+                layout.padding
             };
             let at = self.tree.layout(child);
-            let (reach_x, reach_y) = self.tree.reach(child);
-            right = right
-                .max(at.location.x + at.size.width + end)
-                .max(at.location.x + reach_x);
+            let reach = self.tree.reach(child);
+            if leftward {
+                left = left
+                    .min(at.location.x - padding.left)
+                    .min(at.location.x + reach.left);
+            } else {
+                right = right
+                    .max(at.location.x + at.size.width + padding.right)
+                    .max(at.location.x + reach.right);
+            }
             bottom = bottom
-                .max(at.location.y + at.size.height + foot)
-                .max(at.location.y + reach_y);
+                .max(at.location.y + at.size.height + padding.bottom)
+                .max(at.location.y + reach.bottom);
         }
-        taffy::Size {
-            width: right,
-            height: bottom,
-        }
+        geometry_core::Rect::new(left, 0.0, right - left, bottom)
     }
 
     /// The width `node` was laid out at before its edges were rounded to whole pixels, which takes up to a pixel off a box sized by what it holds.
@@ -1010,14 +1018,13 @@ impl LayoutEngine {
         }
     }
 
-    /// The rect `root` is at when walked as a root: where layout put it, or, for a scroll container's content, its own box at the origin.
+    /// The rect `root` is at when walked as a root: where layout put it, or, for a scroll container's content, its own box from where it was laid out at the origin, which starts left of it where its host scrolls toward the left.
     pub fn root_rect(&self, root: NodeId) -> Result<geometry_core::Rect, LayoutError> {
-        let rect = self.layout(root)?;
-        Ok(if self.is_scroll_content(root) {
-            geometry_core::Rect::new(0.0, 0.0, rect.width, rect.height)
-        } else {
-            rect
-        })
+        self.alive(root)?;
+        if self.is_scroll_content(root) {
+            return Ok(self.laid_out_box(root, self.tree.layout(root)));
+        }
+        self.layout(root)
     }
 
     fn root_visit(&self, root: NodeId) -> Result<Visit, LayoutError> {
@@ -1070,11 +1077,11 @@ impl LayoutEngine {
             let layout = self.tree.layout(visit.node);
             let hidden =
                 visit.hidden || self.tree.style(visit.node).display == taffy::Display::None;
-            let (w, h) = if hidden {
-                (0.0, 0.0)
+            let (lead, w, h) = if hidden {
+                (0.0, 0.0, 0.0)
             } else {
-                let size = self.laid_out_size(visit.node, layout);
-                (size.width, size.height)
+                let laid = self.laid_out_box(visit.node, layout);
+                (laid.x, laid.width, laid.height)
             };
             let mut x = visit.origin.0 + layout.location.x;
             let mut y = visit.origin.1 + layout.location.y;
@@ -1106,7 +1113,7 @@ impl LayoutEngine {
                 }
                 let (dx, dy) = crate::sticky::displacement(
                     insets,
-                    geometry_core::Rect::new(x, y, w, h),
+                    geometry_core::Rect::new(x + lead, y, w, h),
                     layout.margin,
                     container,
                     view,
@@ -1119,11 +1126,11 @@ impl LayoutEngine {
                 y += dy;
             }
 
-            if f(visit.node, geometry_core::Rect::new(x, y, w, h)) {
+            if f(visit.node, geometry_core::Rect::new(x + lead, y, w, h)) {
                 let inset_x = layout.border.left + layout.padding.left;
                 let inset_y = layout.border.top + layout.padding.top;
                 let content = geometry_core::Rect::new(
-                    x + inset_x,
+                    x + lead + inset_x,
                     y + inset_y,
                     (w - inset_x - layout.border.right - layout.padding.right).max(0.0),
                     (h - inset_y - layout.border.bottom - layout.padding.bottom).max(0.0),

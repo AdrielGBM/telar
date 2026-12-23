@@ -264,3 +264,82 @@ fn a_scroll_content_follows_a_box_deep_inside_it() {
         "a hidden box reaches nowhere"
     );
 }
+
+fn scroll_over_row_in(direction: Direction, row_padding: f32) -> (LayoutEngine, NodeId, NodeId) {
+    let mut engine = LayoutEngine::new();
+    engine.set_direction(direction);
+    let items: Vec<NodeId> = (0..3)
+        .map(|_| {
+            engine
+                .new_leaf(
+                    LayoutStyle::new()
+                        .width(400.0)
+                        .height(20.0)
+                        .flex_shrink(0.0),
+                )
+                .unwrap()
+        })
+        .collect();
+    let row = engine
+        .new_container(
+            LayoutStyle::new().flex_row().padding_all(row_padding),
+            &items,
+        )
+        .unwrap();
+    let host = engine.new_leaf(LayoutStyle::new()).unwrap();
+    engine.set_scroll_content(host, row).unwrap();
+    let root = engine
+        .new_container(
+            LayoutStyle::new().flex_column().width(600.0).height(400.0),
+            &[host],
+        )
+        .unwrap();
+    lay_out_again(&mut engine, root);
+    (engine, row, items[0])
+}
+
+#[test]
+fn a_scroll_content_read_right_to_left_reaches_as_far_left_as_its_line_runs() {
+    let (engine, row, first) = scroll_over_row_in(Direction::Rtl, 0.0);
+    let content = engine.root_rect(row).unwrap();
+    assert_eq!(
+        (content.x + content.width, content.width),
+        (600.0, 1200.0),
+        "it keeps its host's right edge, where its line starts, and runs on past the left one"
+    );
+    let mut first_placed = None;
+    engine
+        .walk_in_view(row, content, &mut |node, rect| {
+            if node == first {
+                first_placed = Some(rect);
+            }
+            true
+        })
+        .unwrap();
+    assert_eq!(
+        first_placed.map(|rect| rect.x + rect.width),
+        Some(600.0),
+        "the line's first box stays at the right edge, where the view opens"
+    );
+}
+
+#[test]
+fn a_scroll_content_read_right_to_left_keeps_its_end_padding_past_its_last_box() {
+    let (engine, row, _) = scroll_over_row_in(Direction::Rtl, 10.0);
+    let content = engine.root_rect(row).unwrap();
+    assert_eq!(content.x + content.width, 600.0);
+    assert_eq!(
+        content.width,
+        10.0 + 1200.0 + 10.0,
+        "the padding on the line's end side is reached as it is left to right"
+    );
+}
+
+#[test]
+fn a_scroll_content_reaches_only_toward_the_side_its_line_runs_to() {
+    let (ltr, row, _) = scroll_over_row_in(Direction::Ltr, 0.0);
+    assert_eq!(
+        ltr.root_rect(row).unwrap(),
+        geometry_core::Rect::new(0.0, 0.0, 1200.0, 20.0)
+    );
+}

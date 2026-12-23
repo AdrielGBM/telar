@@ -16,8 +16,20 @@ viewport.scroll_to(0.0, 480.0);
 ```
 
 `ScrollPage::new(content)` is the same without the builder. The page's `ScrollViewport` is what nested code
-reads for sticky boxes (see [docs/sticky.md](sticky.md)), and `reveal`, `scroll_to_top` and `scroll_to` move
-it on every target.
+reads for sticky boxes (see [docs/sticky.md](sticky.md)), and `reveal`, `reveal_at_start`,
+`reveal_at_center`, `scroll_to_top` and `scroll_to` move it on every target.
+
+## Right to left
+
+A page, like any scroll area, reads its direction from where it stands (the surface's, or `dir:` on a box
+around it). Right to left, its content starts at the right edge: the view opens there, a line wider than the
+view runs on past the left edge, and the vertical bar runs along the left edge, as a document and every
+platform put their own. The offset across counts as a document's own scroll does: zero at the start, falling
+below zero toward the end, so content added at the end leaves the view where it was. `scroll_to_top` goes back
+to the start, `progress(Axis::Horizontal)` is `0.0` there and `1.0` at the left end, a place brought into view
+with `reveal_at_start` shows from its right edge, and a box's `scroll_progress_along` across enters at the left
+edge. The arrow keys and a sideways swipe move the view the way they point; a vertical wheel on a scroll that
+only goes sideways (`wheel_sideways`) goes on toward the end, leftward.
 
 ## Reading it from anywhere
 

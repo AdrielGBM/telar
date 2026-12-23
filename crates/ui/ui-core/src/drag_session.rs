@@ -28,7 +28,7 @@ use crate::input_region::{
 };
 use crate::layout_item::LayoutItem;
 use crate::reorder::{Run, insertion_index, item_lines};
-use crate::scroll_area::ScrollViewport;
+use crate::scroll_area::{ScrollViewport, Travel};
 use crate::scroll_viewports::scroll_viewports_of;
 use crate::styled_container::StyledContainer;
 
@@ -674,10 +674,12 @@ impl<P: Clone + 'static> Session<P> {
             .min(MAX_SCROLL_STEP)
             .as_secs_f32();
         let (x, y) = viewport.peek_offset();
-        let (max_x, max_y) = viewport.peek_ranges().unwrap_or_default();
+        let Some((along_x, along_y)) = viewport.peek_travels() else {
+            return;
+        };
         viewport.scroll_to(
-            (x + across * seconds).clamp(0.0, max_x),
-            (y + down * seconds).clamp(0.0, max_y),
+            along_x.clamp(x + across * seconds),
+            along_y.clamp(y + down * seconds),
         );
         // The content moved under a pointer that did not, so what it is over is measured again.
         self.update(stroke);
@@ -698,7 +700,7 @@ impl<P: Clone + 'static> Session<P> {
                 if !rect.contains(at.0, at.1) {
                     continue;
                 }
-                let Some((max_x, max_y)) = viewport.peek_ranges() else {
+                let Some((along_x, along_y)) = viewport.peek_travels() else {
                     continue;
                 };
                 let (x, y) = viewport.peek_offset();
@@ -707,14 +709,14 @@ impl<P: Clone + 'static> Session<P> {
                     rect.x + rect.width - at.0,
                     rect.width,
                     x,
-                    max_x,
+                    along_x,
                 );
                 let down = edge_speed(
                     at.1 - rect.y,
                     rect.y + rect.height - at.1,
                     rect.height,
                     y,
-                    max_y,
+                    along_y,
                 );
                 if across != 0.0 || down != 0.0 {
                     return Some((viewport, (across, down)));
@@ -725,16 +727,16 @@ impl<P: Clone + 'static> Session<P> {
     }
 }
 
-/// How fast a scroll area `extent` long, scrolled to `offset` of `range`, scrolls along one axis with the pointer `from_start` past its start and `from_end` short of its end: back toward the start near the start, on toward the end near the end, faster the closer to the edge.
-fn edge_speed(from_start: f32, from_end: f32, extent: f32, offset: f32, range: f32) -> f32 {
+/// How fast a scroll area `extent` long, scrolled to `offset` of `travel`, scrolls along one axis with the pointer `from_low` past its left or top edge and `from_high` short of its right or bottom one: toward the lower offset near the lower edge, toward the higher near the higher, faster the closer to the edge.
+fn edge_speed(from_low: f32, from_high: f32, extent: f32, offset: f32, travel: Travel) -> f32 {
     let band = SCROLL_EDGE.min(extent / 4.0);
     if band <= 0.0 {
         return 0.0;
     }
-    if from_start < band && offset > 0.0 {
-        -SCROLL_SPEED * (1.0 - from_start / band)
-    } else if from_end < band && offset < range {
-        SCROLL_SPEED * (1.0 - from_end / band)
+    if from_low < band && offset > travel.lowest() {
+        -SCROLL_SPEED * (1.0 - from_low / band)
+    } else if from_high < band && offset < travel.highest() {
+        SCROLL_SPEED * (1.0 - from_high / band)
     } else {
         0.0
     }

@@ -97,14 +97,11 @@ pub fn scroll_takes_stroke(within: NodeId, at: (f32, f32), travel: (f32, f32)) -
 
 /// Whether `viewport`'s content has room to go along `travel` from where it is scrolled to.
 fn can_move(viewport: &ScrollViewport, travel: (f32, f32)) -> bool {
-    let Some((max_x, max_y)) = viewport.peek_ranges() else {
+    let Some((across, down)) = viewport.peek_travels() else {
         return false;
     };
-    let (x, y) = viewport.offset();
-    let room = |offset: f32, max: f32, toward: f32| {
-        (toward > 0.0 && offset > 0.0) || (toward < 0.0 && offset < max)
-    };
-    room(x.peek(), max_x, travel.0) || room(y.peek(), max_y, travel.1)
+    let (x, y) = viewport.peek_offset();
+    across.has_room(x, travel.0) || down.has_room(y, travel.1)
 }
 
 /// The surface's primary scroll, read reactively from anywhere: the viewport of the page that holds it, or `None` while no page does.

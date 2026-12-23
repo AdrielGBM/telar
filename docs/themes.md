@@ -99,7 +99,7 @@ defaults to a primitive or a convention, so a theme that names none of them stil
 | `border_width`, `border_width_strong` | a hairline; a frame that is the control's shape | `1`, `1.5` |
 | `control_border` | the boundary that tells a control from the page: a field's frame, an unchecked checkbox, an unselected radio, an off switch's track, a select's trigger, an unpressed toggle button or filter | the first step from `surface` toward `muted` that stands 3:1 from `surface` and from `surface_alt` over it |
 | `focus_ring`, `focus_ring_inner`, `focus_ring_width`, `focus_ring_offset` | the keyboard's ring and a list's cursor: its outer band, the hairline inside it, the band's width (the hairline is half), how far inside the edge it stands | `ink`, `surface`, `2`, `0` |
-| `scrollbar_width`, `scrollbar_inset`, `scrollbar_radius` | the lane a scroll area's bar runs in; how much narrower the thumb is than its lane; the corner of its thumb | `8`, `2`, fully rounded (`(width - inset) / 2`) |
+| `scrollbar_width`, `scrollbar_inset`, `scrollbar_radius` | the lane a scroll area's bar runs in, along the right edge or, right to left, the left; how much narrower the thumb is than its lane; the corner of its thumb | `8`, `2`, fully rounded (`(width - inset) / 2`) |
 | `highlight_low/med/high` | the wash of hover, of selected or held open, of pressed | neutral washes |
 | `inverse_surface`, `inverse_ink` | a tooltip's bubble and its text | `ink`, `surface` |
 | `overlay` | the scrim behind a dialog, a drawer or a sheet | black at 50% |

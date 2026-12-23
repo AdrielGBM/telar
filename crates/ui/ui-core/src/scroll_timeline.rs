@@ -2,6 +2,7 @@
 //!
 //! The same numbers on every target, because they are computed from Telar's own layout and the scroll's offset, which every target keeps: the document's scroll on web-dom, a scroll area drawn at its offset everywhere else.
 
+use i18n_core::Direction;
 use layout_core::NodeId;
 use reactive_core::{ReadSignal, RwSignal, effect, signal};
 
@@ -62,7 +63,7 @@ pub fn scroll_progress(node: NodeId, range: ViewRange) -> ReadSignal<f32> {
     scroll_progress_along(node, range, Axis::Vertical)
 }
 
-/// [`scroll_progress`] along `axis`, for a scroll that moves across.
+/// [`scroll_progress`] along `axis`, for a scroll that moves across. Across, the passage follows the reading direction: right to left a box enters at the left edge and leaves by the right.
 pub fn scroll_progress_along(node: NodeId, range: ViewRange, axis: Axis) -> ReadSignal<f32> {
     let progress = signal(0.0f32);
     follow_progress(node, range, axis, progress);
@@ -84,9 +85,19 @@ fn follow_progress(node: NodeId, range: ViewRange, axis: Axis, into: RwSignal<f3
             Axis::Vertical => {
                 range_progress(range, item.y, item.height, view.height, offset_y.get())
             }
-            Axis::Horizontal => {
-                range_progress(range, item.x, item.width, view.width, offset_x.get())
-            }
+            Axis::Horizontal => match crate::inherit::direction_at(viewport.area()) {
+                Direction::Ltr => {
+                    range_progress(range, item.x, item.width, view.width, offset_x.get())
+                }
+                // Mirrored: right to left a box comes in at the left edge as the view goes on toward the end, and leaves by the right one.
+                Direction::Rtl => range_progress(
+                    range,
+                    -(item.x + item.width),
+                    item.width,
+                    view.width,
+                    -(offset_x.get() + view.width),
+                ),
+            },
         };
         if into.peek() != now {
             into.set(now);

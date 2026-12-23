@@ -119,17 +119,24 @@ fn over_items_that_wrap_right_to_left_a_payload_lands_counted_from_the_right_end
     assert_eq!(at(20.0, 70.0), Some(DropPlace::Between(5)));
 }
 
+/// How far a view 200 long goes down content `range` longer than it.
+fn scrolling(range: f32) -> crate::scroll_area::Travel {
+    let view = geometry_core::Rect::new(0.0, 0.0, 200.0, 200.0);
+    let content = geometry_core::Rect::new(0.0, 0.0, 200.0, 200.0 + range);
+    crate::scroll_area::travels(view, content, i18n_core::Direction::Ltr).1
+}
+
 #[test]
 fn a_scroll_area_scrolls_faster_the_nearer_the_pointer_is_to_its_edge() {
-    let far = edge_speed(190.0, 10.0, 200.0, 0.0, 300.0);
-    let near = edge_speed(198.0, 2.0, 200.0, 0.0, 300.0);
+    let far = edge_speed(190.0, 10.0, 200.0, 0.0, scrolling(300.0));
+    let near = edge_speed(198.0, 2.0, 200.0, 0.0, scrolling(300.0));
     assert!(near > far && far > 0.0, "{near} {far}");
     assert!(
-        edge_speed(2.0, 198.0, 200.0, 50.0, 300.0) < 0.0,
+        edge_speed(2.0, 198.0, 200.0, 50.0, scrolling(300.0)) < 0.0,
         "back up near the top"
     );
     assert_eq!(
-        edge_speed(100.0, 100.0, 200.0, 50.0, 300.0),
+        edge_speed(100.0, 100.0, 200.0, 50.0, scrolling(300.0)),
         0.0,
         "away from both edges"
     );
@@ -137,8 +144,8 @@ fn a_scroll_area_scrolls_faster_the_nearer_the_pointer_is_to_its_edge() {
 
 #[test]
 fn a_scroll_area_already_at_the_end_it_is_held_against_stays_put() {
-    assert_eq!(edge_speed(198.0, 2.0, 200.0, 300.0, 300.0), 0.0);
-    assert_eq!(edge_speed(2.0, 198.0, 200.0, 0.0, 300.0), 0.0);
+    assert_eq!(edge_speed(198.0, 2.0, 200.0, 300.0, scrolling(300.0)), 0.0);
+    assert_eq!(edge_speed(2.0, 198.0, 200.0, 0.0, scrolling(300.0)), 0.0);
 }
 
 #[test]

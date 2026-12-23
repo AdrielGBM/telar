@@ -104,9 +104,9 @@ exactly as far as the reader scrolls, and stops when they do.
 
 | Item | What it is |
 | --- | --- |
-| `scroll_progress(node, range)` | A `ReadSignal<f32>`, `0.0..=1.0`: how far `node` is through `range` of its passage through the view of the scroll it sits in. `scroll_progress_along` takes an `Axis`. |
+| `scroll_progress(node, range)` | A `ReadSignal<f32>`, `0.0..=1.0`: how far `node` is through `range` of its passage through the view of the scroll it sits in. `scroll_progress_along` takes an `Axis`; across, a box enters at the edge a line runs toward, the left right to left. |
 | `ViewRange` | `Cover` (start edge entering to end edge leaving), `Contain` (wholly in view, or filling it when taller), `Entry`, `Exit`: CSS's view-timeline ranges. `range_progress` is the arithmetic, for code that has the numbers already. |
-| `ScrollViewport::progress(axis)` | The scroll timeline: how far through its whole range a scroll is. |
+| `ScrollViewport::progress(axis)` | The scroll timeline: how far through its whole range a scroll is, from its start: across, the side a line starts from, so right to left the right. |
 | `use_scroll_viewport()` | The scroll whose content is being built, by context. A node that already exists finds its scroll with `enclosing_scroll_viewport(node)`, whatever order the tree was built in. |
 | `view_progress:p view_range:contain` | The `.rsx` spelling on any built-in tag: the box's progress written into a signal of `f32` the author owns, like `track_rect:`. `ScrollLinked::view_progress` in Rust. |
 

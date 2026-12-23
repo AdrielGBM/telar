@@ -28,6 +28,14 @@ pub(crate) struct PlacedFrom {
     pub(crate) sticky: bool,
 }
 
+/// How far the boxes under a node reach from its own top-left, rounded: every box but those of a hidden subtree or a scroll container's content, which reach only as far as the container. `left` is how far left of that corner the farthest of them starts, zero when none starts left of it.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub(crate) struct Reach {
+    pub(crate) left: f32,
+    pub(crate) right: f32,
+    pub(crate) bottom: f32,
+}
+
 /// What the tree itself lays out by, apart from the style taffy reads.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub(crate) struct Arrangement {
@@ -54,8 +62,7 @@ struct Node {
     height_share: Option<f32>,
     /// The style its parent lays it out by while it is laid out at a share of its height: sized by what it answers rather than by what it declares, and neither grown nor shrunk, so the share it answers is the room it takes.
     as_item: Option<Style>,
-    /// How far right and down the boxes under it reach, rounded, from its own top-left: every box but those of a hidden subtree or a scroll container's content, which reach only as far as the container.
-    reach: (f32, f32),
+    reach: Reach,
     /// Its unrounded layout, or that of something under it, or the list of its children, changed since it was last rounded. Every ancestor of a stale node is stale too.
     stale: bool,
     /// Where its unrounded location was measured from and where its parent stood, both unrounded, when it was last rounded; `None` before it ever was. The two differ under a box taking no part in layout, whose children are placed from the box laying them out.
@@ -82,7 +89,7 @@ impl Node {
             scroll_content: false,
             height_share: None,
             as_item: None,
-            reach: (0.0, 0.0),
+            reach: Reach::default(),
             stale: true,
             rounded_from: None,
             moved_in: 0,
@@ -304,8 +311,8 @@ impl LayoutTree {
         self.node_mut(node).scroll_content = true;
     }
 
-    /// How far right and down the boxes under `node` reach from its top-left, as of the last rounding. See [`Node::reach`].
-    pub(crate) fn reach(&self, node: NodeId) -> (f32, f32) {
+    /// How far the boxes under `node` reach from its top-left, as of the last rounding.
+    pub(crate) fn reach(&self, node: NodeId) -> Reach {
         self.node(node).reach
     }
 
@@ -460,7 +467,7 @@ impl LayoutTree {
         data.rounded_from = Some((origin, from));
         data.stale = false;
         let children_origin = if passes_through { origin } else { at };
-        let mut reach = (0.0f32, 0.0f32);
+        let mut reach = Reach::default();
         for index in 0..self.node(node).children.len() {
             let child = self.node(node).children[index];
             let child_data = self.node(child);
@@ -473,10 +480,13 @@ impl LayoutTree {
                 continue;
             }
             let (location, size) = (child_data.rounded.location, child_data.rounded.size);
-            reach.0 = reach.0.max(location.x + size.width.max(child_data.reach.0));
-            reach.1 = reach
-                .1
-                .max(location.y + size.height.max(child_data.reach.1));
+            reach.left = reach.left.min(location.x + child_data.reach.left);
+            reach.right = reach
+                .right
+                .max(location.x + size.width.max(child_data.reach.right));
+            reach.bottom = reach
+                .bottom
+                .max(location.y + size.height.max(child_data.reach.bottom));
         }
         self.node_mut(node).reach = reach;
         if moved {

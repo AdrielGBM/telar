@@ -57,13 +57,9 @@ pub(crate) fn tab_strip(props: TabStripProps) -> Result<Box<dyn LayoutItem>, Lay
     let centering = Rc::clone(&walked);
     // Follows where the chosen tab stands and how wide the view is, never the offset, so scrolling the strip by hand is left alone until another tab is chosen.
     effect(move || {
-        let Some(tab) = centering.chosen().and_then(track_layout) else {
-            return;
-        };
-        let (tab, view, list) = (tab.get(), view.get(), list_rect.peek());
-        let furthest = (list.width - view.width).max(0.0);
-        let middle = tab.x - list.x + tab.width / 2.0 - view.width / 2.0;
-        viewport.scroll_to(middle.clamp(0.0, furthest), 0.0);
+        if let Some(tab) = centering.chosen() {
+            viewport.reveal_at_center(tab);
+        }
     });
     let overflows = move || overflows(list_rect.get().width, view.get().width);
     let strip_box = || {
