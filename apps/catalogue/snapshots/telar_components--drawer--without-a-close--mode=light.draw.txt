@@ -1,0 +1,105 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#ffffffff
+  element group
+    element group
+      element group
+        element group
+          element group
+            element button
+              rect 361,284 78x32 fill=#3852caff border=1.5 border-color=#00000000 radius=10
+              element group
+                matrix 1,0,0,1,373,284
+                  text 0,8 54x16.8 "Settings" size=14 family=sans-serif weight=400 color=#ffffffff wrap=none lang=en
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end
+element group
+  element group
+    rect 0,0 800x600 fill=#00000080
+  end
+  element group
+    element dialog
+      rect 0,0 280x600 fill=#ffffffff border=1 border-color=#dbdeedff radius=0,16,16,0
+      element group
+        element group
+          element group
+            element group
+              element group
+                matrix 1,0,0,1,16,16
+                  text 0,0 154x25.2 "Export settings" size=21 family=sans-serif weight=600 color=#171a2eff lang=en
+                end
+              end
+            end
+          end
+        end
+      end
+      element scrollarea
+        clip 16,53 248x76
+          matrix 1,0,0,1,16,53
+            element group
+              element switch
+                element group
+                  element group
+                    element group
+                      rect 0,6 36x20 fill=#00000024 border=1.5 border-color=#7e8398ff radius=10
+                      element group
+                        rect 2,8 16x16 fill=#171a2eff radius=8
+                      end
+                    end
+                  end
+                  element group
+                    element group
+                      element group
+                        matrix 1,0,0,1,44,0
+                          text 0,8 131.45x16.8 "Include background" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                        end
+                      end
+                    end
+                  end
+                end
+              end
+              element switch
+                element group
+                  element group
+                    element group
+                      rect 0,50 36x20 fill=#00000024 border=1.5 border-color=#7e8398ff radius=10
+                      element group
+                        rect 2,52 16x16 fill=#171a2eff radius=8
+                      end
+                    end
+                  end
+                  element group
+                    element group
+                      element group
+                        matrix 1,0,0,1,44,44
+                          text 0,8 127x16.8 "Export every frame" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                        end
+                      end
+                    end
+                  end
+                end
+              end
+            end
+          end
+        end
+      end
+      element group
+        element button
+          rect 205,141 59x32 fill=#4261edff border=1.5 border-color=#00000000 radius=10
+          element group
+            matrix 1,0,0,1,217,141
+              text 0,8 35x16.8 "Done" size=14 family=sans-serif weight=400 color=#ffffffff wrap=none lang=en
+            end
+          end
+        end
+      end
+    end
+  end
+end

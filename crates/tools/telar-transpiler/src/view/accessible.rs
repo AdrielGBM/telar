@@ -22,6 +22,10 @@ impl ViewGen<'_> {
         if let Some(lang) = find(crate::registry::LANG_ATTR) {
             calls.push_str(&format!(".lang({})", self.lang_value(lang)));
         }
+        // An `input` takes the keyboard as it is built, through its own `autofocus`.
+        if el.tag != "input" {
+            calls.push_str(&self.predicate_call(el, telar_project::call_keys::AUTOFOCUS));
+        }
         if !builtin {
             calls.push_str(
                 &self.role_annotation(find("role"), crate::registry::COMPONENT_ROLE_VALUES),

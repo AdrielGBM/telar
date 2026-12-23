@@ -1,5 +1,5 @@
 [logic]
-use crate::overlays::dialog::dialog::{DialogKind, DialogTokens};
+use crate::overlays::dialog::dialog::{DialogKind, DialogTokens, InitialFocus};
 use crate::shared::scrim::Clear;
 use crate::shared::icon_tile::{IconTileProps, icon_tile};
 use crate::shared::{self, Picture};
@@ -8,7 +8,7 @@ use telar::{BorderRadius, ControlSize, Point, Rect, Tone, Transition};
 
 /// The card a [`dialog`](crate::dialog) and a [`drawer`](crate::drawer) hold what they show on, so the two draw and behave alike: its `title` beside a Close, a `description` under them when it has one, its `icon` on a tile before both when it has one, then its `children`, which scroll when the card is too short for them, and last its `footer`, which stays in view while the body scrolls.
 ///
-/// It is what a reader hears as the dialog, named by its `title` and described by its `description`, and it takes the keyboard as it is built: onto the first control of its body, else of its footer, else onto the card itself. Where it stands and how large it is are its call's to say.
+/// It is what a reader hears as the dialog, named by its `title` and described by its `description`, and it takes the keyboard as it is built where its `initial_focus` says: onto the first control of its body, else of its footer, else onto the card itself, or onto the card at once, unless a control it holds is marked `autofocus`. Where it stands and how large it is are its call's to say.
 pub(crate) struct Props {
     /// The card's heading, shown beside its Close, and its name to a reader.
     #[props(into)]
@@ -18,9 +18,17 @@ pub(crate) struct Props {
     /// Drawn quiet under the title, and what a reader hears the card described by. `None` (the default) draws and says nothing.
     #[props(into, default)]
     pub description: Reactive<Option<String>>,
-    /// What a reader hears the card as, and whether it draws a Close.
+    /// What a reader hears the card as; an alert draws no Close.
     #[props(default)]
     pub kind: DialogKind,
+    /// Draw a Close beside the title, unless the card is an alert.
+    pub close_button: bool = true,
+    /// Where the keyboard lands as the card's layer hands it in, unless a control the card holds is marked `autofocus`.
+    #[props(default)]
+    pub initial_focus: InitialFocus,
+    /// Runs each time the card has finished arriving, its `presence` played.
+    #[props(some, default)]
+    pub on_arrived: Option<Handler>,
     /// How large its gaps, its Close and its tile are drawn.
     #[props(default)]
     pub size: ControlSize,
@@ -78,6 +86,7 @@ pub(crate) struct Props {
 
 let size = props.size;
 let kind = props.kind;
+let panel_first = props.initial_focus == InitialFocus::Panel;
 let presence = props.presence;
 let heading_level = props.heading_level;
 let tokens = memo(DialogTokens::current);
@@ -122,7 +131,7 @@ col gap:(shared::gap_lg(size)) pad_top:($props.pad + $props.clear.top) pad_botto
         surface:(props.style.clone()) role:(kind.role()) takes_focus a11y_label:$props.title described:($props.description) input_opaque
         translate_x:($props.shift.x) translate_y:($props.shift.y)
         drag_threshold:(telar::DRAG_THRESHOLD) on_drag:props.on_drag on_drag_end:props.on_drag_end
-        presence:(presence) track_rect:card
+        presence:(presence) on_arrived:props.on_arrived autofocus:(panel_first) track_rect:card
     if props.handle.is_handed() && !props.handle_last
         children props.handle
     col gap:(shared::gap_sm(size)) track_rect:top
@@ -132,7 +141,7 @@ col gap:(shared::gap_lg(size)) pad_top:($props.pad + $props.clear.top) pad_botto
             col grow:1 shrink:1 min_width:0 gap:(shared::gap_sm(size))
                 row align:center justify:between gap:(shared::gap_lg(size))
                     heading text:$props.title level:heading_level
-                    if kind.shows_close()
+                    if kind.shows_close() && props.close_button
                         button icon:Mark::Close label:(close_label()) variant:ghost tone:ink size:size
                                 on_press:props.on_close
                 if let Some(description) = $props.description

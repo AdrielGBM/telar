@@ -329,3 +329,68 @@ fn a_box_that_declares_its_shown_first_still_plays_its_presence() {
     assert_eq!(page.panel_opacity(), 0.0);
     assert_eq!(page.after_top(), 0.0);
 }
+
+/// A box tells it has arrived once its entrance has played to the end, at once where it starts in place, and never for an entrance it left before the end.
+#[test]
+fn a_box_tells_it_has_arrived_once_its_entrance_has_played() {
+    reset_layout_runtime();
+    focus::clear();
+    motion_core::reset();
+    set_surface_size(geometry_core::Size::new(200.0, 200.0));
+    let open = signal(true);
+    let arrived: Rc<Cell<u32>> = Rc::default();
+    let style = move || {
+        LayoutStyle::new()
+            .width(100.0)
+            .height(PANEL)
+            .shown(open.get())
+    };
+    let panel = {
+        let arrived = Rc::clone(&arrived);
+        StyledContainer::new(style(), |_| RectStyle::default().with_fill(INK), Vec::new())
+            .unwrap()
+            .on_arrived(move || arrived.set(arrived.get() + 1))
+            .presence(Transition::fade(tween(
+                Duration::from_millis(MS),
+                Easing::Linear,
+            )))
+            .styled_by(style)
+    };
+    let column = Container::new(
+        LayoutStyle::column().width(200.0).height(200.0),
+        vec![box_item(panel)],
+    )
+    .unwrap();
+    compute_layout(
+        column.layout_node(),
+        AvailableSpace::Definite(200.0),
+        AvailableSpace::Definite(200.0),
+    )
+    .unwrap();
+    let _tree = ComponentList::new(column);
+    relayout_if_dirty();
+    let mut clock = reactive_core::thread_clock_now();
+    let mut play = |ms: u64| {
+        tick_at(clock);
+        clock += Duration::from_millis(ms);
+        tick_at(clock);
+        relayout_if_dirty();
+    };
+    assert_eq!(arrived.get(), 1, "drawn with the view, it is there at once");
+
+    open.set(false);
+    play(MS);
+    open.set(true);
+    play(MS / 2);
+    assert_eq!(arrived.get(), 1, "halfway in, it has not arrived");
+    play(MS);
+    assert_eq!(arrived.get(), 2, "its entrance played, it has");
+
+    open.set(false);
+    play(MS);
+    open.set(true);
+    play(MS / 2);
+    open.set(false);
+    play(MS);
+    assert_eq!(arrived.get(), 2, "taken out halfway in, it never arrived");
+}

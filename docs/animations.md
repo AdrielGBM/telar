@@ -320,6 +320,8 @@ An overlay is drawn apart from where it is declared, above every layer and trans
 goes on the boxes it holds (a scrim, a panel) rather than on `overlay`. A branch built as its host is first
 built does not play its entrance; one shown later does.
 
+`on_arrived:` on a box with a `presence:` runs once its entrance has played to the end, and again each time it is shown and arrives anew; an entrance cut short by its exit runs nothing, and a box that arrives without playing one, built with its host or under reduced motion, runs it at once. A dialog's and a drawer's `on_opened` is the `on_arrived:` of their panel. A box with no `presence:` has no entrance to finish, so `on_arrived:` without one is refused.
+
 Reduced motion, or a time scale of zero, plays both halves at once: an exit then takes the branch out in the
 same frame, exactly as if no presence had been declared.
 

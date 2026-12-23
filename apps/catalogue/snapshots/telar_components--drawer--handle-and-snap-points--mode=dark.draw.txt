@@ -22,7 +22,9 @@ element group
 end
 element group
   element group
-    rect 0,0 480x480 fill=#00000080
+    layer opacity=0.5
+      rect 0,0 480x480 fill=#00000080
+    end
   end
   element group
     element dialog

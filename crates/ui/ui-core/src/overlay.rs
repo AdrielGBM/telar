@@ -1045,3 +1045,7 @@ mod styled_tests;
 #[cfg(test)]
 #[path = "overlay.disclosed.test.rs"]
 mod disclosed_tests;
+
+#[cfg(test)]
+#[path = "overlay.autofocus.test.rs"]
+mod autofocus_tests;

@@ -2,10 +2,19 @@ use super::*;
 
 #[test]
 fn every_key_a_call_keeps_says_what_it_does() {
-    for key in [A11Y_LABEL, LANG, A11Y, ROLE, SLOT, WITH, FORMER_LANG]
-        .into_iter()
-        .chain(STATE_STYLE_KEYS.iter().copied())
-        .chain(FORMER_PLACEMENT_KEYS.iter().map(|(former, _)| *former))
+    for key in [
+        A11Y_LABEL,
+        LANG,
+        A11Y,
+        ROLE,
+        AUTOFOCUS,
+        SLOT,
+        WITH,
+        FORMER_LANG,
+    ]
+    .into_iter()
+    .chain(STATE_STYLE_KEYS.iter().copied())
+    .chain(FORMER_PLACEMENT_KEYS.iter().map(|(former, _)| *former))
     {
         assert!(kept_by_the_call(key).is_some(), "`{key}`");
     }

@@ -1,0 +1,131 @@
+frame 480x480 lang=en
+element group
+  rect 0,0 480x480 fill=#1c1f29ff
+  element group
+    element group
+      element group
+        element group
+          element group
+            element button
+              rect 192,224 96x32 fill=#7394ffff border=1.5 border-color=#00000000 radius=10
+              element group
+                matrix 1,0,0,1,204,224
+                  text 0,8 72x16.8 "Comments" size=14 family=sans-serif weight=400 color=#0d0f1fff wrap=none lang=en
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end
+element group
+  element group
+    layer opacity=0.5
+      rect 0,0 480x480 fill=#00000080
+    end
+  end
+  element group
+    element dialog
+      rect 0,288 480x192 fill=#1c1f29ff border=1 border-color=#3d4252ff radius=16,16,0,0
+      element group
+        element splitter
+          rect 215,288 51x16 border=2 border-color=#ebedf5ff radius=8
+          rect 217,290 47x12 border=1 border-color=#1c1f29ff radius=6
+          element group
+            rect 223,294 35x4 fill=#99a1b8ff radius=2
+          end
+        end
+      end
+      element group
+        element group
+          element group
+            element group
+              element group
+                matrix 1,0,0,1,16,304
+                  text 0,4 110.13x25.2 "Comments" size=21 family=sans-serif weight=600 color=#ebedf5ff lang=en
+                end
+              end
+              element group
+                element group
+                  element button
+                    element drawing
+                      matrix 1,0,0,1,443,315
+                        path M0,0 L10,10 M10,0 L0,10 stroke=1.5 stroke-color=#ebedf5ff
+                      end
+                    end
+                  end
+                end
+              end
+            end
+          end
+        end
+      end
+      element scrollarea
+        clip 16,348 448x116
+          matrix 1,0,0,1,16,348
+            element group
+              element group
+                element group
+                  matrix 1,0,0,1,0,0
+                    text 0,0 448x16.8 "Showing the latest comments" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+                  end
+                end
+              end
+              element button
+                rect 0,29 448x32 fill=#00000000 border=1.5 border-color=#7394ffff radius=10
+                element group
+                  matrix 1,0,0,1,196,29
+                    text 0,8 56x16.8 "Show all" size=14 family=sans-serif weight=400 color=#7e9dffff wrap=none lang=en
+                  end
+                end
+              end
+              element group
+                matrix 1,0,0,1,0,73
+                  text 0,0 448x16.8 "Comment 0 on Frame 1" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+                end
+              end
+              element group
+                matrix 1,0,0,1,0,102
+                  text 0,0 448x16.8 "Comment 1 on Frame 1" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+                end
+              end
+              element group
+                matrix 1,0,0,1,0,130
+                  text 0,0 448x16.8 "Comment 2 on Frame 1" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+                end
+              end
+              element group
+                matrix 1,0,0,1,0,159
+                  text 0,0 448x16.8 "Comment 3 on Frame 1" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+                end
+              end
+              element group
+                matrix 1,0,0,1,0,188
+                  text 0,0 448x16.8 "Comment 4 on Frame 1" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+                end
+              end
+              element group
+                matrix 1,0,0,1,0,217
+                  text 0,0 448x16.8 "Comment 5 on Frame 1" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+                end
+              end
+              element group
+                matrix 1,0,0,1,0,246
+                  text 0,0 448x16.8 "Comment 6 on Frame 1" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+                end
+              end
+              element group
+                matrix 1,0,0,1,0,274
+                  text 0,0 448x16.8 "Comment 7 on Frame 1" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+                end
+              end
+            end
+          end
+        end
+        rect 456,348 6x46.24 fill=#5c6175ff radius=3
+      end
+    end
+  end
+end

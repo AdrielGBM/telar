@@ -294,10 +294,10 @@ captioned size:size label:caption placement:(props.label_placement) note:(props.
                 button slot:"trigger" icon:Mark::Calendar label:(strings::text(strings::CHOOSE_DATE)) variant:ghost tone:ink size:size
                         disabled:(unavailable())
                 if let Some(range) = range
-                    date_picker label:(props.label.clone()) range:range min:min max:max calendar:algorithm months:months size:size autofocus
+                    date_picker label:(props.label.clone()) range:range min:min max:max calendar:algorithm months:months size:size
                             unavailable:(props.unavailable.clone()) presets:(presets.get())
                             on_change:(move |date: Date<Iso>| picked_day(date)) on_range_change:(move |range: DateRange| picked_range(range))
                 else if let Some(value) = value
-                    date_picker label:(props.label.clone()) value:value min:min max:max calendar:algorithm months:months size:size autofocus
+                    date_picker label:(props.label.clone()) value:value min:min max:max calendar:algorithm months:months size:size
                             unavailable:(props.unavailable.clone()) presets:(presets.get())
                             on_change:(move |date: Date<Iso>| picked_day(date))

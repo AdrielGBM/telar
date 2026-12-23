@@ -397,6 +397,8 @@ pub struct StyledContainer {
     transform: Option<Rc<TransformFn>>,
     // How the box comes and goes as the conditional it is built in shows and takes it out, drawn outside its own transform.
     presence: Option<Mount>,
+    // What `on_arrived` runs, waiting for a presence declared after it.
+    arrived: Option<Handler>,
     // What `styled_by` keeps the box at, which a presence declared after it still plays through.
     shown: Option<ShownFollower>,
     // What `anchored:` sets it beside, which a presence that emerges from its target reads the side of.
@@ -503,6 +505,7 @@ impl StyledContainer {
             backdrop_blur: None,
             transform: None,
             presence: None,
+            arrived: None,
             shown: None,
             anchored: None,
             placement: None,
@@ -951,8 +954,28 @@ impl StyledContainer {
         if let Some(shown) = &self.shown {
             shown.play(mount);
         }
+        if let Some(arrived) = self.arrived.take() {
+            mount.tell_arrival(arrived);
+        }
         self.presence = Some(mount);
         self.place_matrix();
+        self
+    }
+
+    /// Runs `arrived` each time the box has finished arriving through its [`presence`](Self::presence), declared before or after this: once its entrance has played, or as it is built where nothing plays, as under reduced motion or for a box drawn with the view itself. A box that leaves before it gets there has not arrived, and one shown again arrives again. A box that declares no presence never runs it.
+    pub fn on_arrived(self, arrived: impl Fn() + 'static) -> Self {
+        self.maybe_on_arrived(Some(Handler::from(arrived)))
+    }
+
+    /// [`on_arrived`](Self::on_arrived) for a handler the caller may not have supplied.
+    pub fn maybe_on_arrived(mut self, arrived: Option<Handler>) -> Self {
+        let Some(arrived) = arrived else {
+            return self;
+        };
+        match self.presence {
+            Some(mount) => mount.tell_arrival(arrived),
+            None => self.arrived = Some(arrived),
+        }
         self
     }
 

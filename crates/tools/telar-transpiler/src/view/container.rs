@@ -465,6 +465,13 @@ impl ViewGen<'_> {
         .collect::<String>();
         let inert = self.predicate_call(el, "inert");
         let presence = self.presence_call(el, &mut errors);
+        let on_arrived = self.event_call(el, "on_arrived");
+        if !on_arrived.is_empty() && !has("presence") {
+            errors.push(
+                "`on_arrived:` runs once the box's entrance has played, so it needs `presence:` on the same box".to_string(),
+            );
+        }
+        let presence = format!("{presence}{on_arrived}");
         let ringed = self.predicate_call(el, "ringed_by_frame");
         let roving = roving_call(el);
         let walks = walks_call(el);

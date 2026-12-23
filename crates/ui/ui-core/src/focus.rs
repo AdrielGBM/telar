@@ -257,6 +257,7 @@ struct FocusState {
     // A set rather than a field on each entry, because it is the minority and the only kind anyone asks about.
     text_entries: FxHashSet<FocusId>,
     starts: FxHashSet<NodeId>,
+    autofocused: FxHashMap<NodeId, Rc<dyn Fn() -> bool>>,
     // The boxes entered from the control around them, each with what hands the keyboard back to it. See [`mark_entered`].
     entered: FxHashMap<NodeId, Handler>,
     // Bumped when a gate or an ownership link is registered, so the guard re-reads an ancestry it could not have subscribed to yet.
@@ -309,6 +310,7 @@ impl FocusState {
             within_sweep_at: WITHIN_SWEEP_FLOOR,
             text_entries: FxHashSet::default(),
             starts: FxHashSet::default(),
+            autofocused: FxHashMap::default(),
             entered: FxHashMap::default(),
             reach: signal(0),
             roster: signal(0),
@@ -2494,32 +2496,113 @@ pub fn stops_in(node: NodeId) -> Vec<FocusId> {
 
 /// Moves focus into `node` the way it is held now, as [`pass_to`] does: with its ring only if the focus it takes over showed one, so a dialog a press opened shows none. Whether there was anywhere to move to.
 ///
-/// It goes, of what is in reach inside `node`, to the first stop in reading order inside a box marked with [`mark_start`]; failing that to the first box [registered as given](register_given), such as a dialog holding nothing to start on; failing that to the first stop.
+/// It goes, of what is in reach inside `node`, into a box inside it [marked to take the keyboard](mark_autofocus) while its mark reads true, one inside another such box winning over it and the first in reading order among the rest: onto that box itself where it is [registered as given](register_given), and otherwise inside it as the rest of this rule lands in `node`. Where no such box holds anything in reach, it goes to the first stop in reading order inside a box inside `node` marked with [`mark_start`]; failing that to the first box registered as given, such as a dialog holding nothing to start on; failing that to the first stop. Where the last press was a finger's and that would land on a text field, which would raise the on-screen keyboard unasked, a box registered as given takes it instead.
 pub fn pass_to_first_in(node: NodeId) -> bool {
-    let within = |at: Option<NodeId>| at.is_some_and(|at| crate::input_region::is_inside(at, node));
-    let starts: Vec<NodeId> = with_focus_ref(|s| s.starts.iter().copied().collect());
     let inside: Vec<TabStop> = tab_order()
         .into_iter()
-        .filter(|stop| within(stop.node))
+        .filter(|stop| held_in(stop.node, node))
         .collect();
-    let marked = inside.iter().find(|stop| {
-        stop.node.is_some_and(|widget| {
-            starts
-                .iter()
-                .any(|&start| crate::input_region::is_inside(widget, start))
-        })
-    });
-    let given = || {
-        given_in_reach()
-            .into_iter()
-            .find(|candidate| within(candidate.node))
+    let given = given_in_reach();
+    let to = match autofocused_in(node, &inside, &given) {
+        Some(mark) => given
+            .iter()
+            .find(|candidate| candidate.node == Some(mark))
+            .cloned()
+            .or_else(|| {
+                let held = inside
+                    .iter()
+                    .filter(|stop| held_in(stop.node, mark))
+                    .cloned()
+                    .collect();
+                landing_in(mark, held, &given, false)
+            }),
+        None => landing_in(node, inside, &given, by_finger()),
     };
-    match marked.cloned().or_else(given).or(inside.into_iter().next()) {
+    match to {
         Some(to) => {
             pass_to(to.id);
             true
         }
         None => false,
+    }
+}
+
+fn held_in(at: Option<NodeId>, region: NodeId) -> bool {
+    at.is_some_and(|at| crate::input_region::is_inside(at, region))
+}
+
+/// The box inside `region` marked to take the keyboard that [`pass_to_first_in`] lands in, of those holding one of `inside` or [registered as given](register_given) among `given`.
+fn autofocused_in(region: NodeId, inside: &[TabStop], given: &[TabStop]) -> Option<NodeId> {
+    let marks: Vec<(NodeId, Rc<dyn Fn() -> bool>)> = with_focus_ref(|s| {
+        s.autofocused
+            .iter()
+            .map(|(&mark, lands)| (mark, Rc::clone(lands)))
+            .collect()
+    });
+    let holding: Vec<NodeId> = marks
+        .into_iter()
+        .filter(|(mark, lands)| *mark != region && held_in(Some(*mark), region) && lands())
+        .map(|(mark, _)| mark)
+        .filter(|&mark| {
+            inside.iter().any(|stop| held_in(stop.node, mark))
+                || given.iter().any(|candidate| candidate.node == Some(mark))
+        })
+        .collect();
+    let innermost: Vec<NodeId> = holding
+        .iter()
+        .copied()
+        .filter(|&mark| {
+            !holding
+                .iter()
+                .any(|&other| other != mark && held_in(Some(other), mark))
+        })
+        .collect();
+    inside.iter().chain(given).find_map(|stop| {
+        innermost
+            .iter()
+            .copied()
+            .find(|&mark| held_in(stop.node, mark))
+    })
+}
+
+/// Whether the last press was a finger's, with no key pressed since.
+fn by_finger() -> bool {
+    pointer_focus_signal().peek()
+        && matches!(
+            crate::pointer::pointing_now(),
+            crate::pointer::Pointing::Touch(_)
+        )
+}
+
+/// Where the keyboard lands in `region`, whose stops in reach are `inside`, by [`pass_to_first_in`]'s rule once no box marked to take it decides.
+fn landing_in(
+    region: NodeId,
+    inside: Vec<TabStop>,
+    given: &[TabStop],
+    by_finger: bool,
+) -> Option<TabStop> {
+    let starts: Vec<NodeId> = with_focus_ref(|s| {
+        s.starts
+            .iter()
+            .copied()
+            .filter(|&start| crate::input_region::is_inside(start, region))
+            .collect()
+    });
+    let marked = inside
+        .iter()
+        .find(|stop| starts.iter().any(|&start| held_in(stop.node, start)));
+    let given = given
+        .iter()
+        .find(|candidate| held_in(candidate.node, region))
+        .cloned();
+    let chosen = marked
+        .cloned()
+        .or_else(|| given.clone())
+        .or(inside.into_iter().next())?;
+    let raises_keyboard = with_focus_ref(|s| s.text_entries.contains(&chosen.id));
+    match by_finger && raises_keyboard {
+        true => given.or(Some(chosen)),
+        false => Some(chosen),
     }
 }
 
@@ -2554,6 +2637,17 @@ pub fn mark_start(node: NodeId) {
 /// Withdraws a mark made with [`mark_start`].
 pub fn unmark_start(node: NodeId) {
     with_focus(|s| s.starts.remove(&node));
+}
+
+/// Marks `node` as where the keyboard lands, while `lands` reads true, when a region around it hands the keyboard in, over where that region would start it: the least destructive answer of a dialog, say, or the dialog itself. See [`pass_to_first_in`] for which of several wins. Withdrawn with [`unmark_autofocus`].
+pub fn mark_autofocus(node: NodeId, lands: impl Fn() -> bool + 'static) {
+    let lands: Rc<dyn Fn() -> bool> = Rc::new(lands);
+    with_focus(|s| s.autofocused.insert(node, lands));
+}
+
+/// Withdraws a mark made with [`mark_autofocus`].
+pub fn unmark_autofocus(node: NodeId) {
+    with_focus(|s| s.autofocused.remove(&node));
 }
 
 /// Marks `node` as a box entered from the control around it that keeps the keyboard, as a grid's cell holding a field is entered from the grid, and `leave` as what hands the keyboard back to that control. Withdrawn with [`unmark_entered`].

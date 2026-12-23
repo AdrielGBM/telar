@@ -233,6 +233,17 @@ pub trait Accessible: LayoutItem + Sized {
         self
     }
 
+    /// Makes this box, while `lands` reads true as the keyboard is handed in, where the keyboard lands when a layer around it hands it in as it opens, a dialog, a drawer or a popover, over where that layer would start it: on the box itself where it [takes focus](crate::StyledContainer::takes_focus), and otherwise on its first stop, or where the box starts the keyboard itself, as a date picker does on its day. A box so marked inside another wins over it, and the first in reading order among the rest; on a page no layer hands the keyboard in, so it stays where it is. See [`focus::pass_to_first_in`](crate::focus::pass_to_first_in).
+    fn autofocus(self, lands: impl Fn() -> bool + 'static) -> Self {
+        let node = self.layout_node();
+        crate::focus::mark_autofocus(node, lands);
+        let home = crate::surface_context::HomeSurface::here();
+        reactive_core::on_cleanup(move || {
+            home.with_entered(|| crate::focus::unmark_autofocus(node));
+        });
+        self
+    }
+
     /// Takes this box and everything under it out of what assistive technology is told. It is still drawn and still answers the pointer.
     fn a11y_hidden(self) -> Self {
         follow(self.layout_node(), |annotation| annotation.hidden = true);

@@ -1,0 +1,199 @@
+use std::cell::Cell;
+use std::rc::Rc;
+use std::time::Duration;
+
+use telar::testing::{play_motion, press, release, route, settle_motion};
+use telar::{
+    AccessNode, Accessible, Children, ComponentList, Container, LayoutStyle, PressAway, Role,
+    RwSignal, relayout_if_dirty, signal,
+};
+
+use crate::test_support::text_body;
+use crate::{ButtonProps, DialogKind, DialogProps, InitialFocus, button, dialog};
+
+/// A dialog titled "Export" built from `props`, bound to `open`, on an 800×600 surface.
+fn mounted(props: DialogProps, open: RwSignal<bool>) -> telar::testing::Scoped<ComponentList> {
+    crate::test_support::fresh_layout_runtime();
+    telar::focus::clear();
+    let tree = telar::testing::mount(
+        move || {
+            let dialog = dialog(DialogProps {
+                control: Some(open.into()),
+                title: telar::Reactive::Const("Export".to_string()),
+                ..props
+            })
+            .expect("the dialog builds");
+            Container::new(LayoutStyle::new().width(800.0).height(600.0), vec![dialog])
+                .expect("the root builds")
+        },
+        800,
+        600,
+    );
+    settle_motion();
+    relayout_if_dirty();
+    tree
+}
+
+fn reading(tree: &ComponentList) -> Vec<AccessNode> {
+    relayout_if_dirty();
+    telar::inspect::snapshot(&tree.commands())
+}
+
+fn has_close(tree: &ComponentList) -> bool {
+    reading(tree)
+        .iter()
+        .any(|node| node.role == Role::Button && node.name == "Close")
+}
+
+fn focused(tree: &ComponentList) -> Option<(Role, String)> {
+    reading(tree)
+        .into_iter()
+        .find(|node| node.focused)
+        .map(|node| (node.role, node.name))
+}
+
+fn press_scrim(tree: &mut ComponentList) {
+    route(tree, &press(20.0, 20.0));
+    route(tree, &release(20.0, 20.0));
+    relayout_if_dirty();
+}
+
+fn named_button(label: &'static str) -> Children {
+    Children::one(move || button(ButtonProps::props().label(label).build()))
+}
+
+/// A dialog told to leave its Close out draws none, and Escape and a press on the scrim still close it.
+#[test]
+fn a_dialog_without_its_close_still_closes_from_escape_and_the_scrim() {
+    let open = signal(true);
+    let mut tree = mounted(
+        DialogProps::props()
+            .title("Export")
+            .close_button(false)
+            .children(text_body("Body"))
+            .build(),
+        open,
+    );
+    assert!(!has_close(&tree), "no Close is drawn");
+    assert!(telar::dismiss_top(), "Escape reaches it");
+    relayout_if_dirty();
+    assert!(!open.get());
+
+    open.set(true);
+    relayout_if_dirty();
+    settle_motion();
+    press_scrim(&mut tree);
+    assert!(!open.get(), "a press on the scrim closes it");
+}
+
+/// A dialog whose scrim holds stays up when the scrim is pressed, and Escape still closes it; an alert holds whatever it is told.
+#[test]
+fn a_dialog_whose_scrim_holds_stays_up_when_the_scrim_is_pressed() {
+    for (kind, press_away) in [
+        (DialogKind::Standard, PressAway::Holds),
+        (DialogKind::Alert, PressAway::Dismisses),
+    ] {
+        let open = signal(true);
+        let mut tree = mounted(
+            DialogProps::props()
+                .title("Export")
+                .kind(kind)
+                .press_away(press_away)
+                .children(text_body("Body"))
+                .build(),
+            open,
+        );
+        press_scrim(&mut tree);
+        assert!(open.get(), "{kind:?}: the press left it up");
+        assert!(telar::dismiss_top());
+        relayout_if_dirty();
+        assert!(!open.get(), "{kind:?}: Escape closes it");
+    }
+}
+
+/// A dialog takes the keyboard onto the first control of its body, or onto itself where it is told to, and a control marked `autofocus` takes it over either.
+#[test]
+fn a_dialog_lands_the_keyboard_where_it_is_told() {
+    let tree = mounted(
+        DialogProps::props()
+            .title("Export")
+            .children(named_button("Choose folder"))
+            .build(),
+        signal(true),
+    );
+    assert_eq!(focused(&tree), Some((Role::Button, "Choose folder".into())));
+    drop(tree);
+
+    let tree = mounted(
+        DialogProps::props()
+            .title("Export")
+            .initial_focus(InitialFocus::Panel)
+            .children(named_button("Choose folder"))
+            .build(),
+        signal(true),
+    );
+    assert_eq!(focused(&tree), Some((Role::Dialog, "Export".into())));
+    drop(tree);
+
+    for initial_focus in [InitialFocus::FirstControl, InitialFocus::Panel] {
+        let tree = mounted(
+            DialogProps::props()
+                .title("Export")
+                .kind(DialogKind::Alert)
+                .initial_focus(initial_focus)
+                .children(named_button("Choose folder"))
+                .footer(Children::new(|| {
+                    Ok(vec![
+                        button(ButtonProps::props().label("Cancel").build())?.autofocus(|| true),
+                        button(ButtonProps::props().label("Delete").build())?,
+                    ])
+                }))
+                .build(),
+            signal(true),
+        );
+        assert_eq!(
+            focused(&tree),
+            Some((Role::Button, "Cancel".into())),
+            "{initial_focus:?}"
+        );
+    }
+}
+
+/// `on_opened` runs once per opening, once the dialog has grown and faded in, and not for an opening closed before it got there.
+#[test]
+fn a_dialog_tells_once_it_has_finished_opening() {
+    let open = signal(false);
+    let count = Rc::new(Cell::new(0));
+    let told = {
+        let count = Rc::clone(&count);
+        move || count.set(count.get() + 1)
+    };
+    let tree = mounted(
+        DialogProps::props()
+            .title("Export")
+            .on_opened(told)
+            .children(text_body("Body"))
+            .build(),
+        open,
+    );
+    open.set(true);
+    relayout_if_dirty();
+    let _ = tree.commands();
+    play_motion(Duration::from_millis(16));
+    relayout_if_dirty();
+    assert_eq!(count.get(), 0, "still growing in");
+    settle_motion();
+    relayout_if_dirty();
+    assert_eq!(count.get(), 1, "in");
+
+    open.set(false);
+    relayout_if_dirty();
+    settle_motion();
+    open.set(true);
+    relayout_if_dirty();
+    play_motion(Duration::from_millis(16));
+    open.set(false);
+    relayout_if_dirty();
+    settle_motion();
+    assert_eq!(count.get(), 1, "closed before it got there");
+}

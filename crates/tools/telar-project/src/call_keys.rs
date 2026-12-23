@@ -12,6 +12,9 @@ pub const A11Y: &str = "a11y";
 /// What the item a component returns is, in words that describe it from outside.
 pub const ROLE: &str = "role";
 
+/// Where the keyboard lands as a layer around the item a component returns opens, over where the layer would start it.
+pub const AUTOFOCUS: &str = "autofocus";
+
 /// The `Children` or `Template` prop a child of a call is handed through.
 pub const SLOT: &str = "slot";
 
@@ -74,6 +77,9 @@ pub fn kept_by_the_call(key: &str) -> Option<&'static str> {
         LANG => Some("says the language of the item the component returns"),
         A11Y => Some("says whether assistive technology skips the item the component returns"),
         ROLE => Some("says what the item the component returns is"),
+        AUTOFOCUS => {
+            Some("lands the keyboard on the item the component returns as a layer around it opens")
+        }
         SLOT => {
             Some("hands a child of the call through the `Children` or `Template` prop it names")
         }

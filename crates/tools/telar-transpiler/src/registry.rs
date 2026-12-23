@@ -168,6 +168,11 @@ const SELECTABLE: AttrSpec = AttrSpec::flag(SELECTABLE_ATTR).doc(
     "Makes the text of the box and of everything inside it one block a person selects and copies: dragged across with the mouse from one paragraph to the next, a word taken by a double-click and a paragraph by a triple-click, a word by a finger held on it, stretched with Shift and the caret keys once something is selected, all of the block taken with the primary modifier and A and copied with the primary modifier and C, drawn behind in the theme's `selection`. A document uses its own selection there. Text outside every block is not selected, a block inside another is part of it, and the text of a control inside one stays the control's.",
 );
 
+/// `autofocus` on a box or a component call.
+const AUTOFOCUS: AttrSpec = AttrSpec::free(telar_project::call_keys::AUTOFOCUS).doc(
+    "Lands the keyboard here when a layer around it hands the keyboard in as it opens, a `dialog`, a `drawer` or a `popover`, over where the layer would start it: on the box itself where it `takes_focus`, otherwise on the first control inside, or where what it marks starts the keyboard itself, as a `date_picker` does on its day. Bare it always does; `autofocus:(…)` only while what it reads is true as the keyboard is handed in. A box so marked inside another wins over it, and the first in reading order among the rest: a dialog's least destructive answer, the field a form is begun from. On a page nothing hands the keyboard in, so it stays where it is.",
+);
+
 /// `presence:` on a `box`, `row`, `col` or `grid`.
 const PRESENCE: AttrSpec = AttrSpec::keywords_or_expression("presence", PRESENCE_VALUES).doc(
     "How the box arrives and leaves as the `if`, `match` or `for` branch it is built in is shown and taken out, and as a `shown:` on the same box shows and hides it: `fade`, or an expression yielding a `Transition`, `presence:(Transition::slide(Edge::Bottom, 8.0, tween(Duration::from_millis(150), Easing::EaseOut)))`. Taken out or hidden, the box stays drawn, and in flow, until it has played its exit, taking no pointer, passed by Tab and told to no reader, and an `overlay` in it gives the keyboard back and lets go of the page at once; shown again before that, it turns back. A box drawn with the view itself starts settled, and reduced motion plays both halves at once.",
@@ -284,6 +289,7 @@ const COMPONENT_INSTANCE_ATTRS: &[AttrSpec] = &[
     AttrSpec::keywords_or_expression(telar_project::call_keys::ROLE, COMPONENT_ROLE_VALUES).doc(
         "What the item the component returns is, where the component left it a plain box or a region: a landmark (`navigation`, `main`, `complementary`…), an `article`, a heading (`h1`–`h6`), a live region (`status`, `log`), an item of the list the call sits in (`listitem`), or `group`, by name or as an expression yielding one of them. A role a person operates, or one that promises what is inside the item, stays the component's to say; over a control the component made, this says nothing.",
     ),
+    AUTOFOCUS,
 ];
 
 /// The roles a component call may say about the item the component returns: the spellings of [`ROLE_VALUES`] whose role `Role::is_annotatable` accepts, those that describe a box from outside and ask nothing of what it holds.
@@ -479,6 +485,9 @@ const CONTAINER_PAINT: &[AttrSpec] = &[
     ),
     AttrSpec::free("on_drag"),
     AttrSpec::free("on_drag_end"),
+    AttrSpec::free("on_arrived").doc(
+        "Runs each time the box has finished arriving through its `presence:`, which it needs on the same box: once its entrance has played, or as it is built where nothing plays, under reduced motion or for a box drawn with the view itself. A box taken out before it gets there has not arrived. A closure, or an `Option` of a handler a component may not have been handed: what tells an overlay's caller it has finished opening.",
+    ),
     AttrSpec::free("on_drag_cancel").doc(
         "Runs when Escape, or another button mid-stroke, cancels a drag run as a `drag_transaction:`, after the transaction has put back what the drag changed.",
     ),
@@ -568,6 +577,7 @@ const CONTAINER_PAINT: &[AttrSpec] = &[
         .doc("Claims the pointer over the box without a handler, so nothing beneath takes the press."),
     AttrSpec::flag("input_transparent")
         .doc("Lets the pointer through the box, cutting it out of an `input_opaque` ancestor's claim."),
+    AUTOFOCUS,
     AttrSpec::flag("focus_start").doc(
         "Makes the box where the keyboard starts when a region around it hands the keyboard in, as a dialog does as it opens: its first control is taken over the ones before it, the first such box in reading order that holds one winning. Where none does, the keyboard goes to the first box inside the region marked `takes_focus`, and failing that to the region's first control.",
     ),

@@ -146,7 +146,8 @@ Every control that holds a value takes it, and reports a change of it, in one sh
   `value:name` hands an `RwSignal<String>` bare, and a field of a struct binds through `RwSignal::bind`,
   `value:(settings.bind(|s| s.zoom, |s, zoom| s.zoom = zoom))`. Left unset, the control holds a value of its own. A range
   is bound the same way, through `range`, a control that opens through `open`, and every other value a person changes
-  on a component, such as a tree view's `expanded` and `checked` and a table's `sort` and `widths`.
+  on a component, such as a tree view's `expanded` and `checked`, a table's `sort` and `widths` and the snap point a
+  drawer rests at, `snapped`.
 - **Choices** are a `Selection<K>`: `Selection::One` binds an `Option<K>`, and `Selection::Many` a `Vec<K>` holding each
   key once, in the order it was chosen. A signal of either converts into one, so `selection:chosen` and `value:pressed`
   need no wrapping.
@@ -156,7 +157,8 @@ Every control that holds a value takes it, and reports a change of it, in one sh
   under `Selection::One`, since a Shift range or Ctrl+A changes many rows at once, and a combobox of several loses one
   by its tag's button or Backspace; a select and a radio group report the value picked. A range's change is
   `on_range_change`, and a component bound to several values names each callback after the value it reports, with the
-  whole value after the change: a table's `on_sort` and `on_resize`, a tree view's `on_expand` and `on_check`. A
+  whole value after the change: a table's `on_sort` and `on_resize`, a tree view's `on_expand` and `on_check`, a
+  drawer's `on_snapped_change`. A
   component of the project's own takes it from `Binding::on_set`, which runs only for writes made through the binding it
   returns. A toggle, which holds a
   `selected: Option<Binding<bool>>`, reports `on_toggle` with the state it was left in, and a group of toggles reports
@@ -172,7 +174,9 @@ Every control that holds a value takes it, and reports a change of it, in one sh
   writing false to its `control`. A close the overlay makes itself runs `on_close` at once, before whatever the close
   goes on to do (a row's `on_activate`); one written from outside runs it as the change is heard. Nothing runs while it
   stays shut. A component built in Rust or `.rsx` of the project's own takes the pairing from the crate-private
-  `Openings` helper of `telar-components`, or writes the same two guarantees.
+  `Openings` helper of `telar-components`, or writes the same two guarantees. A dialog and a drawer also run `on_opened` once an
+  opening has finished playing its entrance, from the `on_arrived:` of their panel; an opening closed before then runs
+  none.
 - **A handle** is no bound value: a place one side publishes into and the other only reads, such as the focus id a
   control holds (`focus_id`), the node of a box (`note_id`, `anchor`) or what a box measures (`lines`), is an
   `RwSignal<T>`, or an `Option` of one, the signal the kernel's `focus_id:`, `node_id:`, `track_rect:` and

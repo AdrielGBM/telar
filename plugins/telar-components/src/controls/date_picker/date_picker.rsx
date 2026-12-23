@@ -28,7 +28,7 @@ const NO_ROOM_IN_A_ROW: &str = "a `date_picker` is a whole calendar, a title, th
 ///
 /// Its title is a button that lays out the months of the year in place of the days, to turn them to one, and pressed again a span of twelve years; the arrows beside it turn the months, the years or the spans. Several months shown side by side wrap below each other where the width runs out.
 ///
-/// A reader hears each month as a grid named by the month and year, each day by its full date, the day picked as selected, today as the current date, and a day out of reach as unavailable. Tab reaches the day picked, or today, or the first day shown; the arrows step a day along a week and a week down a column, Home and End go to either end of the week, Page Up and Page Down a month back and on, and with Shift a year, turning the months shown as they go. Laid out as months or years, the arrows walk them in rows of three and Page Up and Page Down turn a year or a span.
+/// A reader hears each month as a grid named by the month and year, each day by its full date, the day picked as selected, today as the current date, and a day out of reach as unavailable. Tab reaches the day picked, or today, or the first day shown, and so does the keyboard as a [`popover`](crate::popover) holding it opens, or a [`dialog`](crate::dialog) or [`drawer`](crate::drawer) where the call marks it `autofocus`; the arrows step a day along a week and a week down a column, Home and End go to either end of the week, Page Up and Page Down a month back and on, and with Shift a year, turning the months shown as they go. Laid out as months or years, the arrows walk them in rows of three and Page Up and Page Down turn a year or a span.
 ///
 /// Inside a [`field`](crate::field), the group holding its days is described by the field's description and errors, announced invalid while there is an error, its grid of days (or of months and years) drawn inside one frame in the danger tone, and while the field is required a reader hears "Required" first in what describes it, since a group is not filled in itself; its label is a name and not a caption, so no mark is drawn. Inside a [`form`](crate::form), a required picker with no day picked is wrong ("Choose a date."). Inside a [`field_group`](crate::field_group), it is disabled while the group is. Written in the `action` of a list's or a tree's row it is refused as the row builds, since a whole calendar does not fit in a row: a [`date_input`](crate::date_input) fits there.
 pub struct Props {
@@ -59,9 +59,6 @@ pub struct Props {
     /// The calendar the days are counted in, in place of the one the active locale prefers: [`CalendarAlgorithm::Gregory`] for days kept as Gregorian ones whatever the locale. `None` (the default) follows the locale.
     #[props(some, default)]
     pub calendar: Option<CalendarAlgorithm>,
-    /// Takes the keyboard on the day it stands on as it is built, the day picked, today or the first shown, as a picker opened in a [`popover`](crate::popover) from a field does.
-    #[props(default)]
-    pub autofocus: bool,
     /// Choices beside the days that pick a day or a range in one press, "Today" or "Last 7 days", in a group a reader hears as Presets, each a toggle button pressed while what it picks is what the picker holds. Empty (the default) shows none.
     #[props(into, default)]
     pub presets: Reactive<Vec<DatePreset>>,
@@ -182,9 +179,6 @@ let period_roving = RovingGroup::grid(
     },
     move || period_grid.get(),
 );
-if props.autofocus {
-    roving.reach(start);
-}
 let pick: Rc<dyn Fn(Date<Iso>)> = {
     let (out_of_reach, disabled, on_change, on_range_change, range, value) = (
         Rc::clone(&out_of_reach),
@@ -402,7 +396,7 @@ row gap:(shared::gap_lg(size)) align:start justify:center wrap
                 stroke:(invalid().then(shared::error_ink)) stroke_width:(shared::border_width())
             match $view as now key *now
                 View::Days
-                    row gap:(shared::gap_lg(size)) align:start justify:center wrap node_id:grids
+                    row gap:(shared::gap_lg(size)) align:start justify:center wrap node_id:grids focus_start
                         for month in $shown_months key month.key()
                             col gap:(shared::gap_xs(size)) grow:1 min_width:grid_width max_width:widest_month
                                 if months > 1
@@ -423,7 +417,7 @@ row gap:(shared::gap_lg(size)) align:start justify:center wrap
                                                 date_picker_day date:date in_month:in_month roving:(roving.clone()) active:active picked:value range:range
                                                         algorithm:algorithm pick:(Rc::clone(&pick)) out_of_reach:(Rc::clone(&out_of_reach)) disabled:(unavailable()) size:size
                 View::Periods(periods)
-                    grid cols:3 role:grid a11y_label:(title()) gap:(shared::gap_xs(size)) min_width:grid_width node_id:period_grid
+                    grid cols:3 role:grid a11y_label:(title()) gap:(shared::gap_xs(size)) min_width:grid_width node_id:period_grid focus_start
                         for line in $rows key iso_key(line[0])
                             box role:row contents
                                 for period in line

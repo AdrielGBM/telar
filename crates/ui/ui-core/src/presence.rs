@@ -8,11 +8,14 @@ use geometry_core::{Rect, Transform};
 use layout_core::{LayoutError, LayoutStyle, NodeId};
 use motion_core::{Animated, Easing, Tween, plays_instantly, tween};
 use platform_core::Event;
-use reactive_core::{OwnerId, ReadSignal, RwSignal, current_owner, effect, on_cleanup, signal};
+use reactive_core::{
+    OwnerId, ReadSignal, RwSignal, current_owner, effect, on_cleanup, signal, untrack,
+};
 use services_core::{AsService, Provided};
 use theme_core::use_theme_tokens;
 use ui_tree::{Component, EventResult, RenderNode};
 
+use crate::Handler;
 use crate::context::{
     mark_dirty, new_container, set_children, set_display, set_layout_style, track_layout,
 };
@@ -250,6 +253,22 @@ impl Mount {
             true => self.progress.jump(1.0),
             false => self.progress.retarget(1.0),
         }
+    }
+
+    /// Runs `arrived` each time the entrance has played to its end, or at once where the box starts in place: never while the box is on its way out.
+    pub(crate) fn tell_arrival(&self, arrived: Handler) {
+        let (progress, leaving) = (self.progress, self.leaving);
+        let told = Cell::new(false);
+        effect(move || {
+            let there =
+                progress.get() >= 1.0 && !leaving.get() && untrack(|| progress.is_settled());
+            if there && !told.replace(true) {
+                untrack(|| arrived.run());
+            }
+            if !there {
+                told.set(false);
+            }
+        });
     }
 
     /// The exit has played and the box is kept: it stops holding the surface's exits up.

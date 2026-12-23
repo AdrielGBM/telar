@@ -1,15 +1,15 @@
 [logic]
 use std::time::Duration;
 
-use crate::{DrawerSnap, strings};
+use crate::{DrawerSnap, InitialFocus, strings};
 use telar::preview::by_role;
-use telar::{ControlSize, HeadingLevel, Key, Modality, NamedKey, Role, Side};
+use telar::{ControlSize, HeadingLevel, Key, Modality, NamedKey, PressAway, Role, Side};
 
 [previews "Overlays/Drawer" layout:centered]
 A panel pinned to an edge of the window over a scrim that dims the page, for what is worked on beside the page rather than answered before going on: filters, layers, settings. It opens from the control in its trigger slot or from its control, takes the keyboard onto the first control of its body or else of its footer, or else onto the panel itself, keeps Tab inside it, and closes with its Close, Escape or a press on the scrim, giving the keyboard back to where it was. A swipe toward its edge moves the panel with the hand and, let go of far or fast enough, puts it away, or else springs it back; a swipe on content that can still scroll that way scrolls it instead. Given snap points it rests at the first, settles at the nearest a swipe leaves it by, and with a handle on its open edge steps between them from the keyboard. What it holds starts over each time it opens. A modeless one draws no scrim and leaves the page usable beside it: a press on the page reaches it, Tab walks out of the drawer into the page and back, and Escape closes it only while the keyboard is inside it or on the button that opened it.
 
 [preview "Default" values(open:signal(false), size:ControlSize::Regular) tags:[stateful] matrix:(mode (dir locale):[(ltr en) (rtl ar)])]
-drawer control:open title:"Drawer" heading_level:HeadingLevel::Two description:"Used for every frame you export." side:Side::Start size:size on_open:(|| {}) on_close:(|| {})
+drawer control:open title:"Drawer" heading_level:HeadingLevel::Two description:"Used for every frame you export." side:Side::Start size:size on_open:(|| {}) on_opened:(|| {}) on_close:(|| {})
     button slot:"trigger" label:"Drawer" size:size
     text_input label:"File name" size:size width:100%
     switch label:"Include background" size:size
@@ -25,6 +25,7 @@ canvas.expect_expanded(opener.clone(), false)?;
 canvas.click(opener.clone())?;
 canvas.expect_expanded(opener.clone(), true)?;
 canvas.expect_action("on_open", 1)?;
+canvas.expect_action("on_opened", 1)?;
 canvas.expect(drawer.clone())?;
 canvas.expect(by_role(Role::Heading(HeadingLevel::Two)).named("Drawer"))?;
 canvas.expect_described(drawer.clone(), "Used for every frame you export.")?;
@@ -64,6 +65,7 @@ canvas.expect_absent(drawer.clone())?;
 canvas.expect_action("on_close", 3)?;
 canvas.click(opener.clone())?;
 canvas.expect_action("on_open", 4)?;
+canvas.expect_action("on_opened", 4)?;
 canvas.click(by_role(Role::Button).named("Export"))?;
 canvas.expect_absent(drawer)?;
 canvas.expect_focused(opener)?;
@@ -219,6 +221,105 @@ canvas.expect_action("on_close", 1)?;
 canvas.click(by_role(Role::Button).named("Layers"))?;
 canvas.expect(drawer)?;
 canvas.expect_value(handle, 40.0)?;
+
+[preview "Held where it rests" values(open:signal(true), snapped:signal(0_usize)) tags:[stateful] viewport:480x480 matrix:themes]
+drawer control:open title:"Comments" side:Side::Below snaps:(vec![DrawerSnap::Fraction(0.4), DrawerSnap::Fraction(0.8)]) snapped:snapped handle:true on_snapped_change:(|_at: usize| {})
+    button slot:"trigger" label:"Comments"
+    if snapped.get() == 1
+        text "Showing every comment"
+    else
+        text "Showing the latest comments"
+    button label:"Show all" variant:outline on_press:(move || snapped.set(1))
+    for comment in 0..8
+        text "Comment {comment} on Frame 1"
+
+[play]
+let handle = by_role(Role::Splitter).named("Resize");
+canvas.expect_value(handle.clone(), 40.0)?;
+canvas.expect_text("Showing the latest comments")?;
+canvas.expect_accessible()?;
+canvas.click(by_role(Role::Button).named("Show all"))?;
+canvas.expect_value(handle.clone(), 80.0)?;
+canvas.expect_text("Showing every comment")?;
+canvas.expect_action("on_snapped_change", 0)?;
+canvas.click(handle.clone())?;
+canvas.press(Key::Named(NamedKey::ArrowDown))?;
+canvas.expect_value(handle.clone(), 40.0)?;
+canvas.expect_text("Showing the latest comments")?;
+canvas.expect_action("on_snapped_change", 1)?;
+
+[preview "Without a Close" values(open:signal(true)) tags:[stateful] matrix:themes]
+drawer control:open title:"Export settings" close_button:false
+    button slot:"trigger" label:"Settings"
+    switch label:"Include background"
+    switch label:"Export every frame"
+    button slot:"footer" label:"Done" on_press:(move || open.set(false))
+
+[play]
+let drawer = by_role(Role::Dialog).named("Export settings");
+canvas.expect(drawer.clone())?;
+canvas.expect_absent(by_role(Role::Button).named("Close"))?;
+canvas.expect_focused(by_role(Role::Switch).named("Include background"))?;
+canvas.expect_accessible()?;
+canvas.click(by_role(Role::Button).named("Done"))?;
+canvas.expect_absent(drawer.clone())?;
+canvas.click(by_role(Role::Button).named("Settings"))?;
+canvas.press(Key::Named(NamedKey::Escape))?;
+canvas.expect_absent(drawer.clone())?;
+canvas.click(by_role(Role::Button).named("Settings"))?;
+canvas.click_outside(drawer.clone())?;
+canvas.expect_absent(drawer.clone())?;
+canvas.click(by_role(Role::Button).named("Settings"))?;
+canvas.expect(drawer)?;
+
+[preview "A press on the scrim keeps it" values(open:signal(true)) tags:[stateful] matrix:themes]
+drawer control:open title:"New comment" side:Side::End press_away:PressAway::Holds on_close:(|| {})
+    button slot:"trigger" label:"Add comment"
+    text_input label:"Comment" value:(signal("The logo sits too close to the edge".to_string())) width:100%
+    button slot:"footer" label:"Discard" variant:outline on_press:(move || open.set(false))
+    button slot:"footer" label:"Post" on_press:(move || open.set(false))
+
+[play]
+let drawer = by_role(Role::Dialog).named("New comment");
+canvas.expect_focused(by_role(Role::TextInput).named("Comment"))?;
+canvas.expect_accessible()?;
+canvas.click_outside(drawer.clone())?;
+canvas.expect(drawer.clone())?;
+canvas.expect_action("on_close", 0)?;
+canvas.click(by_role(Role::Button).named("Close"))?;
+canvas.expect_absent(drawer.clone())?;
+canvas.expect_action("on_close", 1)?;
+canvas.click(by_role(Role::Button).named("Add comment"))?;
+canvas.expect(drawer)?;
+
+[preview "Opens on its panel" values(open:signal(true)) tags:[stateful] matrix:themes]
+drawer control:open title:"Find a layer" initial_focus:InitialFocus::Panel
+    button slot:"trigger" label:"Find"
+    text_input label:"Layer name" width:100%
+    text "Frame 1"
+    text "Logo"
+
+[play]
+let drawer = by_role(Role::Dialog).named("Find a layer");
+canvas.expect_focused(drawer.clone())?;
+canvas.expect_accessible()?;
+canvas.tab()?;
+canvas.expect_focused(by_role(Role::Button).named("Close"))?;
+canvas.tab()?;
+canvas.expect_focused(by_role(Role::TextInput).named("Layer name"))?;
+
+[preview "A control named for the keyboard" values(open:signal(true)) tags:[stateful] matrix:themes]
+drawer control:open title:"Layer" side:Side::End
+    button slot:"trigger" label:"Layer"
+    switch label:"Visible" selected:(signal(true))
+    switch label:"Locked"
+    text_input label:"Name" value:(signal("Logo".to_string())) width:100% autofocus
+
+[play]
+canvas.expect_focused(by_role(Role::TextInput).named("Name"))?;
+canvas.expect_accessible()?;
+canvas.tab_back()?;
+canvas.expect_focused(by_role(Role::Switch).named("Locked"))?;
 
 [preview "Long body" values(open:signal(true)) tags:[stateful] viewport:480x360 matrix:themes]
 drawer control:open title:"Assets"

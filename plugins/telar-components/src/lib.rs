@@ -84,6 +84,9 @@ mod date_picker_test;
 #[path = "overlays/dialog/dialog.motion.test.rs"]
 mod dialog_motion_test;
 #[cfg(test)]
+#[path = "overlays/dialog/dialog.opening.test.rs"]
+mod dialog_opening_test;
+#[cfg(test)]
 #[path = "overlays/dialog/dialog.test.rs"]
 mod dialog_test;
 #[cfg(test)]
@@ -92,6 +95,9 @@ mod drawer_motion_test;
 #[cfg(test)]
 #[path = "overlays/drawer/drawer.nesting.test.rs"]
 mod drawer_nesting_test;
+#[cfg(test)]
+#[path = "overlays/drawer/drawer.opening.test.rs"]
+mod drawer_opening_test;
 #[cfg(test)]
 #[path = "overlays/drawer/drawer.safe_area.test.rs"]
 mod drawer_safe_area_test;
@@ -329,7 +335,7 @@ pub use navigation::navigation_menu::navigation_menu_link::{
 pub use navigation::tabs::tab::{TabProps, tab};
 pub use navigation::tabs::tabs::{TabsAppearance, TabsProps, TabsTokens, tabs};
 pub use overlays::command_menu::command_menu::{CommandMenuProps, CommandMenuTokens, command_menu};
-pub use overlays::dialog::dialog::{DialogKind, DialogProps, DialogTokens, dialog};
+pub use overlays::dialog::dialog::{DialogKind, DialogProps, DialogTokens, InitialFocus, dialog};
 pub use overlays::drawer::drawer::{DrawerProps, DrawerSnap, DrawerTokens, drawer};
 pub use overlays::menu::context_menu::{
     ContextMenuContext, ContextMenuProps, MenuPlace, context_menu,

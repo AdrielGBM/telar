@@ -1,7 +1,9 @@
 [logic]
 use crate::strings;
 use telar::preview::by_role;
-use telar::{ControlSize, HeadingLevel, Key, NamedKey, OverlayName, Role, open_overlay};
+use telar::{
+    ControlSize, HeadingLevel, Key, NamedKey, OverlayName, PressAway, Role, open_overlay,
+};
 
 const SHORTCUTS: OverlayName = OverlayName::new("shortcuts");
 
@@ -9,7 +11,7 @@ const SHORTCUTS: OverlayName = OverlayName::new("shortcuts");
 A dialog centered over a scrim that dims the page, for what has to be answered before going on, opened from the control in its trigger slot or from its control. It takes the keyboard onto the first control of its body or else of its footer, or else onto the dialog itself, keeps Tab inside it, and closes with that Close, Escape or a press on the scrim, giving the keyboard back to where it was. What it holds starts over each time it opens. An alert asks for an answer instead: it has no Close, a press on the scrim leaves it up, and it is answered from its footer or turned down with Escape.
 
 [preview "Default" values(open:signal(false), size:ControlSize::Regular) tags:[stateful] matrix:(mode (dir locale):[(ltr en) (rtl ar)])]
-dialog control:open title:"Dialog" heading_level:HeadingLevel::Two description:"Give the file a new name." kind:DialogKind::Standard size:size on_open:(|| {}) on_close:(|| {})
+dialog control:open title:"Dialog" heading_level:HeadingLevel::Two description:"Give the file a new name." kind:DialogKind::Standard size:size on_open:(|| {}) on_opened:(|| {}) on_close:(|| {})
     button slot:"trigger" label:"Dialog" size:size
     text_input label:"Name" size:size width:100%
     button slot:"footer" label:"Save" size:size on_press:(move || open.set(false))
@@ -23,6 +25,7 @@ canvas.expect_expanded(opener.clone(), false)?;
 canvas.click(opener.clone())?;
 canvas.expect_expanded(opener.clone(), true)?;
 canvas.expect_action("on_open", 1)?;
+canvas.expect_action("on_opened", 1)?;
 canvas.expect(dialog.clone())?;
 canvas.expect(by_role(Role::Heading(HeadingLevel::Two)).named("Dialog"))?;
 canvas.expect_focused(name.clone())?;
@@ -49,6 +52,7 @@ canvas.expect_absent(dialog.clone())?;
 canvas.expect_action("on_close", 3)?;
 canvas.click(opener.clone())?;
 canvas.expect_action("on_open", 4)?;
+canvas.expect_action("on_opened", 4)?;
 canvas.click(by_role(Role::Button).named("Save"))?;
 canvas.expect_absent(dialog)?;
 canvas.expect_focused(opener)?;
@@ -134,6 +138,78 @@ canvas.click(by_role(Role::Button).named("Delete"))?;
 canvas.expect_absent(alert.clone())?;
 canvas.click(by_role(Role::Button).named("Delete project…"))?;
 canvas.expect(alert)?;
+
+[preview "Without a Close" values(open:signal(true)) tags:[stateful] matrix:themes]
+dialog control:open title:"Export" description:"Frame 1 as a PNG, at twice its size." close_button:false
+    button slot:"trigger" label:"Export…"
+    button slot:"footer" label:"Cancel" variant:outline on_press:(move || open.set(false))
+    button slot:"footer" label:"Export" on_press:(move || open.set(false))
+
+[play]
+let opener = by_role(Role::Button).named("Export…");
+let dialog = by_role(Role::Dialog).named("Export");
+canvas.expect(dialog.clone())?;
+canvas.expect_absent(by_role(Role::Button).named("Close"))?;
+canvas.expect_focused(by_role(Role::Button).named("Cancel"))?;
+canvas.expect_accessible()?;
+canvas.press(Key::Named(NamedKey::Escape))?;
+canvas.expect_absent(dialog.clone())?;
+canvas.click(opener.clone())?;
+canvas.click_outside(dialog.clone())?;
+canvas.expect_absent(dialog.clone())?;
+canvas.click(opener)?;
+canvas.expect(dialog)?;
+
+[preview "A press on the scrim keeps it" values(open:signal(true)) tags:[stateful] matrix:themes]
+dialog control:open title:"Edit the description" press_away:PressAway::Holds on_close:(|| {})
+    button slot:"trigger" label:"Edit description…"
+    text_input label:"Description" value:(signal("Logo for the spring campaign".to_string())) width:100%
+    button slot:"footer" label:"Cancel" variant:outline on_press:(move || open.set(false))
+    button slot:"footer" label:"Save" on_press:(move || open.set(false))
+
+[play]
+let dialog = by_role(Role::Dialog).named("Edit the description");
+canvas.expect_focused(by_role(Role::TextInput).named("Description"))?;
+canvas.expect_accessible()?;
+canvas.click_outside(dialog.clone())?;
+canvas.expect(dialog.clone())?;
+canvas.expect_action("on_close", 0)?;
+canvas.press(Key::Named(NamedKey::Escape))?;
+canvas.expect(dialog.clone())?;
+canvas.press(Key::Named(NamedKey::Escape))?;
+canvas.expect_absent(dialog.clone())?;
+canvas.expect_action("on_close", 1)?;
+canvas.click(by_role(Role::Button).named("Edit description…"))?;
+canvas.expect(dialog)?;
+
+[preview "Opens on itself" values(open:signal(true)) tags:[stateful] matrix:themes]
+dialog control:open title:"What's new" initial_focus:InitialFocus::Panel
+    button slot:"trigger" label:"What's new"
+    text "Frames can now be nested inside one another, and their layers move with them."
+    text_input label:"Feedback" width:100%
+    button slot:"footer" label:"Got it" on_press:(move || open.set(false))
+
+[play]
+let dialog = by_role(Role::Dialog).named("What's new");
+canvas.expect_focused(dialog.clone())?;
+canvas.expect_accessible()?;
+canvas.tab()?;
+canvas.expect_focused(by_role(Role::Button).named("Close"))?;
+canvas.tab()?;
+canvas.expect_focused(by_role(Role::TextInput).named("Feedback"))?;
+
+[preview "A control named for the keyboard" values(open:signal(true)) tags:[stateful] matrix:themes]
+dialog control:open title:"Delete “Report.pdf”?" description:"It goes to the trash, where it can be restored for 30 days."
+    button slot:"trigger" label:"Delete…" tone:danger
+    checkbox label:"Also delete its earlier versions"
+    button slot:"footer" label:"Cancel" variant:outline autofocus on_press:(move || open.set(false))
+    button slot:"footer" label:"Delete" tone:danger on_press:(move || open.set(false))
+
+[play]
+canvas.expect_focused(by_role(Role::Button).named("Cancel"))?;
+canvas.expect_accessible()?;
+canvas.tab_back()?;
+canvas.expect_focused(by_role(Role::CheckBox).named("Also delete its earlier versions"))?;
 
 [preview "Long body" values(open:signal(true)) tags:[stateful] viewport:480x360 matrix:themes]
 dialog control:open title:"Terms"

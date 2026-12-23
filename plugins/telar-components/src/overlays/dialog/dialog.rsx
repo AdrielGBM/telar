@@ -53,9 +53,9 @@ impl DialogKind {
         }
     }
 
-    fn press_away(self) -> PressAway {
+    fn press_away(self, own: PressAway) -> PressAway {
         match self {
-            Self::Standard => PressAway::Dismisses,
+            Self::Standard => own,
             Self::Alert => PressAway::Holds,
         }
     }
@@ -65,9 +65,19 @@ impl DialogKind {
     }
 }
 
+/// Where the keyboard lands as a [`dialog`](crate::dialog) or a [`drawer`](crate::drawer) opens, unless a control it holds is marked `autofocus`, which it lands on instead.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, telar::PreviewArg)]
+pub enum InitialFocus {
+    /// The first control of its body, else of its footer, else the panel itself. Opened by a finger, a first control that is a text field gives way to the panel, so the on-screen keyboard does not rise unasked.
+    #[default]
+    FirstControl,
+    /// The panel itself, which shows no ring and which Tab leaves for the first control inside it: for one whose first control is no place to begin, or that holds something to read before acting.
+    Panel,
+}
+
 /// A dialog centered over a scrim that dims the page, in the part of the window its bars and notch leave in view, for what has to be answered before going on. It holds its `title` beside a Close, a `description` under them when it has one, its `icon` on a tile before both when it has one, then its `children`, which scroll when the window is too short for them, and last its `footer`, the actions that answer it, which stay in view while the body scrolls.
 ///
-/// It is built each time it opens, growing a little as it fades in over its scrim, and shrinks back as it fades out as it closes, already out of reach of the pointer, Tab and a reader, and is taken out once it has faded, so what it holds starts over on every open unless it is opened again while still fading; what has to last from one opening to the next is held by the caller. Close, Escape, Back or a press on the scrim closes it and runs `on_close`, while a press on the dialog stays there. Its `kind` can make it an [alert](DialogKind::Alert), which asks for an answer: it has no Close, and a press on the scrim leaves it up. It takes the keyboard as it opens: onto the first control of its body, else of its footer, else onto the dialog itself, which shows no ring and which Tab leaves for the first control inside it. It keeps Tab inside it, and as it closes gives the keyboard back to where it was.
+/// It is built each time it opens, growing a little as it fades in over its scrim, and shrinks back as it fades out as it closes, already out of reach of the pointer, Tab and a reader, and is taken out once it has faded, so what it holds starts over on every open unless it is opened again while still fading; what has to last from one opening to the next is held by the caller. Close, Escape, Back or a press on the scrim closes it and runs `on_close`, while a press on the dialog stays there; `close` can leave the Close out and `press_away` keep a press on the scrim from closing it. Once it has finished opening it runs `on_opened`. Its `kind` can make it an [alert](DialogKind::Alert), which asks for an answer: it has no Close, and a press on the scrim leaves it up. It takes the keyboard as it opens where its `initial_focus` says: onto the first control of its body, else of its footer, else onto the dialog itself, which shows no ring and which Tab leaves for the first control inside it, or onto the dialog at once; a control inside marked `autofocus` takes it over either. It keeps Tab inside it, and as it closes gives the keyboard back to where it was.
 ///
 /// It opens from the control in its `trigger` slot, when it has one, any control that joins it ([`TriggerMember`](crate::TriggerMember)), which it makes the control that opens it and gives the keyboard back to as it closes, or from its `control` alone.
 ///
@@ -90,9 +100,19 @@ pub struct Props {
     /// Run as the dialog opens, however it was opened, before what it holds is built.
     #[props(some, default)]
     pub on_open: Option<Handler>,
+    /// Run each time the dialog has finished opening: once it has grown and faded in, or as it is built where motion plays instantly. A dialog closed before it got there has not opened.
+    #[props(some, default)]
+    pub on_opened: Option<Handler>,
     /// Run when the dialog closes, however it closes: its Close, Escape, Back, a press on the scrim, or its `control` set false.
     #[props(some, default)]
     pub on_close: Option<Handler>,
+    /// Draw a Close beside the title. On by default; turned off, Escape, Back and a press on the scrim still close it, for a dialog closed from its own `footer`. An [alert](DialogKind::Alert) never draws one.
+    pub close_button: bool = true,
+    /// What a press on the scrim does: [`PressAway::Dismisses`], the default, closes the dialog and runs `on_close`; [`PressAway::Holds`] leaves it up, for what a stray press must not throw away, closed from its `footer`, its Close, Escape or Back. An [alert](DialogKind::Alert) always holds.
+    pub press_away: PressAway = PressAway::Dismisses,
+    /// Where the keyboard lands as the dialog opens: its first control, the default, or the dialog itself. A control inside marked `autofocus` takes it over either, as a deletion's Cancel does.
+    #[props(default)]
+    pub initial_focus: InitialFocus,
     /// The name of the Close, drawn as a mark and named by these words to a reader and in its tooltip. `None` (the default) uses the localized `telar_components.close` message, which an application can override in its catalog.
     #[props(some, into, default)]
     pub close_label: Option<Reactive<String>>,
@@ -149,11 +169,12 @@ col
         col node_id:anchor
             children props.trigger member_of:opener
     if openings.opened()
-        overlay on_dismiss:(dismiss.clone()) press_away:(kind.press_away()) owned_by:anchor
+        overlay on_dismiss:(dismiss.clone()) press_away:(kind.press_away(props.press_away)) owned_by:anchor
             col grow:1 min_height:0 align:center justify:center node_id:backdrop
                     pad_top:($pad.top) pad_bottom:($pad.bottom) pad_start:($pad.start) pad_end:($pad.end)
                 col absolute:fill fill:(shared::overlay()) input_transparent presence:fade
                 dialog_card title:props.title heading_level:heading_level description:props.description kind:kind size:size
+                        close:props.close initial_focus:props.initial_focus on_arrived:props.on_opened
                         pad:($tokens.pad(size)) corners:(BorderRadius::all($tokens.radius()))
                         on_close:dismiss close_label:props.close_label style:props.style
                         icon:props.icon tone:props.tone children:props.children footer:props.footer

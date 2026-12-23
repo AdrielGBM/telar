@@ -325,3 +325,40 @@ fn a_component_calls_role_takes_only_the_words_it_knows() {
     );
     assert!(!out.rust_code.contains(".a11y_role("), "{}", out.rust_code);
 }
+
+/// `autofocus` marks where the keyboard lands as a layer opens, on a box and on a component call alike, bare or while what it reads is true, and is no prop of the component.
+#[test]
+fn autofocus_marks_a_box_and_the_item_a_component_returns() {
+    let code = transpile(
+        "col\n    row autofocus\n        text \"x\"\n    button label:\"Cancel\" autofocus\n    button label:\"Save\" autofocus:($name.is_empty())\n",
+    );
+    assert!(!code.contains("compile_error!"), "{code}");
+    assert_eq!(
+        code.matches(".autofocus(move || true)").count()
+            + code.matches(".autofocus(|| true)").count(),
+        2,
+        "the box and the first call are marked:\n{code}"
+    );
+    assert!(
+        code.contains("name.get().is_empty()"),
+        "the second reads its predicate:\n{code}"
+    );
+    assert!(
+        !code.contains(".autofocus(true)"),
+        "no prop is set:\n{code}"
+    );
+}
+
+/// `on_arrived:` runs once the box's entrance has played, so a box without `presence:` is refused it.
+#[test]
+fn on_arrived_needs_a_presence() {
+    let code = transpile("col\n    col presence:fade on_arrived:(|| {})\n        text \"x\"\n");
+    assert!(!code.contains("compile_error!"), "{code}");
+    assert!(
+        code.contains(".presence(") && code.contains(".on_arrived("),
+        "{code}"
+    );
+
+    let code = transpile("col\n    col on_arrived:(|| {})\n        text \"x\"\n");
+    assert!(code.contains("needs `presence:`"), "{code}");
+}
