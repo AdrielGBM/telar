@@ -3,8 +3,8 @@ use std::time::Duration;
 use telar::preview::{Layout, Play, PreviewCtx, PreviewEntry, Query, by_role, by_text};
 use telar::testing::{Scoped, mount, route};
 use telar::{
-    Children, ComponentList, Event, Key, LayoutError, LayoutItem, Link, Location, MarkupCall,
-    NamedKey, Role, markup, relayout_if_dirty,
+    BorderKind, Children, ComponentList, DrawCommand, Event, Key, LayoutError, LayoutItem, Link,
+    Location, MarkupCall, NamedKey, Point, Rect, Role, Transform, markup, relayout_if_dirty,
 };
 
 use crate::layout::list::list::{ItemProps, item};
@@ -207,6 +207,72 @@ fn a_separator_is_never_heard() {
     let mut play = played(slashed, 800.0);
     play.expect(link("Icons")).unwrap();
     play.expect_absent(by_text("/")).unwrap();
+}
+
+/// How far the keyboard's ring on the crumb holding `words` stands from those words, and from the nearest separator mark on each side of it.
+fn ring_clearance(play: &Play, words: &str) -> (f32, [f32; 2]) {
+    let mut matrices = vec![Transform::IDENTITY];
+    let mut ring = None;
+    let mut text = None;
+    let mut marks = Vec::new();
+    let place = |matrix: &Transform, rect: Rect| {
+        let from = matrix.apply(Point::new(rect.x, rect.y));
+        Rect::new(from.x, from.y, rect.width, rect.height)
+    };
+    for command in play.frame().commands.iter() {
+        let matrix = *matrices.last().expect("a matrix");
+        match command {
+            DrawCommand::PushMatrix { transform } => matrices.push(transform.then(matrix)),
+            DrawCommand::PopMatrix => {
+                matrices.pop();
+            }
+            DrawCommand::Rect { rect, style }
+                if ring.is_none()
+                    && style
+                        .border
+                        .is_some_and(|border| border.kind == BorderKind::FocusRing) =>
+            {
+                ring = Some(place(&matrix, *rect));
+            }
+            DrawCommand::Text {
+                text: drawn, rect, ..
+            } if &**drawn == words => {
+                text = Some(place(&matrix, *rect));
+            }
+            DrawCommand::Path { data, .. } => {
+                marks.extend(data.bounds().map(|bounds| place(&matrix, bounds)));
+            }
+            _ => {}
+        }
+    }
+    let ring = ring.expect("the keyboard's ring is drawn");
+    let text = text.expect("the crumb's words are drawn");
+    let before = marks
+        .iter()
+        .filter(|mark| mark.x + mark.width <= ring.x)
+        .map(|mark| ring.x - (mark.x + mark.width))
+        .fold(f32::INFINITY, f32::min);
+    let after = marks
+        .iter()
+        .filter(|mark| mark.x >= ring.x + ring.width)
+        .map(|mark| mark.x - (ring.x + ring.width))
+        .fold(f32::INFINITY, f32::min);
+    (text.x - ring.x, [before, after])
+}
+
+#[test]
+fn the_keyboard_s_ring_on_a_crumb_stands_clear_of_the_separators_beside_it() {
+    let mut play = played(three, 800.0);
+    play.tab().unwrap();
+    play.tab().unwrap();
+    play.expect_focused(link("Components")).unwrap();
+    let (inside, beside) = ring_clearance(&play, "Components");
+    for (side, space) in ["before", "after"].into_iter().zip(beside) {
+        assert!(
+            space.is_finite() && space >= inside,
+            "the separator {side} the ring stands {space}px from it, nearer than the crumb's own words at {inside}px"
+        );
+    }
 }
 
 #[test]

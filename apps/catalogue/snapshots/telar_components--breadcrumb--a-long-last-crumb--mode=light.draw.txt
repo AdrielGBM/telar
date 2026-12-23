@@ -19,7 +19,7 @@ element group
                 end
                 element group
                   element drawing
-                    matrix 1,0,0,1,64,114
+                    matrix 1,0,0,1,68,114
                       path M0,0 L6,6 L0,12 stroke=1.5 stroke-color=#616680ff
                     end
                   end
@@ -33,8 +33,8 @@ element group
                     element group
                       element group
                         element group
-                          matrix 1,0,0,1,82,112
-                            text 0,0 330x16.8 "Exported frames for the spring campaign, final review copy" size=14 family=sans-serif weight=600 color=#171a2eff clamp=1 ellipsis=true lang=en
+                          matrix 1,0,0,1,90,112
+                            text 0,0 322x16.8 "Exported frames for the spring campaign, final review copy" size=14 family=sans-serif weight=600 color=#171a2eff clamp=1 ellipsis=true lang=en
                           end
                         end
                       end
@@ -50,7 +50,7 @@ element group
   end
 end
 element group
-  matrix 1,0,0,1,131,136
+  matrix 1,0,0,1,135,136
     rect 0,0 232x38 fill=#171a2eff radius=12
     element group
     end

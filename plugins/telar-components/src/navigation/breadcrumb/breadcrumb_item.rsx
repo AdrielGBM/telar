@@ -166,7 +166,7 @@ effect({
 row node_id:node align:center min_width:0 shrink:(if current() && width.get().is_some() { 1.0 } else { 0.0 })
     match $standing as standing key *standing
         Standing::Level
-            row role:listitem align:center gap:(shared::gap_sm(size)) track_rect:item_rect
+            row role:listitem align:center gap:(shared::gap_md(size)) track_rect:item_rect
                 if pressable
                     view control
                 else
@@ -182,7 +182,7 @@ row node_id:node align:center min_width:0 shrink:(if current() && width.get().is
                     row @face shrink:1 min_width:0 a11y:hidden surface:props.style track_rect:face_rect
                         view words
         Standing::Gap
-            row role:listitem align:center gap:(shared::gap_sm(size)) track_rect:gap_rect
+            row role:listitem align:center gap:(shared::gap_md(size)) track_rect:gap_rect
                 children gap
                 view separator
         Standing::LeftOut
@@ -209,7 +209,7 @@ row track_rect:words_rect shrink:1 min_width:0
         text "{$props.label}" lines:1 ellipsis shrink:1 min_width:0 font_weight:(weight())
 
 [view "separator"]
-row a11y:hidden align:center pad_end:(shared::gap_sm(size)) color:(shared::muted()) font_size:(size.text_scale())em
+row a11y:hidden align:center pad_end:(shared::gap_md(size)) color:(shared::muted()) font_size:(size.text_scale())em
     if let Some(separator) = separator.clone()
         children separator
     else

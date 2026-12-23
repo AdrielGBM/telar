@@ -11,7 +11,7 @@ element group
                 element link
                   element group
                     element group
-                      matrix 1,0,0,1,474,292
+                      matrix 1,0,0,1,482,292
                         text 0,0 54x16.8 "Projects" size=14 family=sans-serif weight=400 color=#ebedf5ff dir=rtl clamp=1 ellipsis=true lang=en
                       end
                     end
@@ -19,7 +19,7 @@ element group
                 end
                 element group
                   element drawing
-                    matrix 1,0,0,1,456,294
+                    matrix 1,0,0,1,460,294
                       path M6,0 L0,6 L6,12 stroke=1.5 stroke-color=#99a1b8ff
                     end
                   end
@@ -41,7 +41,7 @@ element group
                 end
                 element group
                   element drawing
-                    matrix 1,0,0,1,336,294
+                    matrix 1,0,0,1,332,294
                       path M6,0 L0,6 L6,12 stroke=1.5 stroke-color=#99a1b8ff
                     end
                   end
@@ -53,7 +53,7 @@ element group
                 element group
                   element group
                     element group
-                      matrix 1,0,0,1,272,292
+                      matrix 1,0,0,1,264,292
                         text 0,0 52x16.8 "Frame 1" size=14 family=sans-serif weight=600 color=#ebedf5ff dir=rtl clamp=1 ellipsis=true lang=en
                       end
                     end

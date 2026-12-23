@@ -19,7 +19,7 @@ element group
                 end
                 element group
                   element drawing
-                    matrix 1,0,0,1,59,314
+                    matrix 1,0,0,1,63,314
                       path M0,0 L6,6 L0,12 stroke=1.5 stroke-color=#99a1b8ff
                     end
                   end
@@ -33,10 +33,10 @@ element group
                     element group
                       element group
                         element button
-                          rect 69,304 32x32 fill=#ffffff0d border=2 border-color=#ebedf5ff radius=10
-                          rect 71,306 28x28 border=1 border-color=#1c1f29ff radius=8
+                          rect 77,304 32x32 fill=#ffffff0d border=2 border-color=#ebedf5ff radius=10
+                          rect 79,306 28x28 border=1 border-color=#1c1f29ff radius=8
                           element drawing
-                            matrix 1,0,0,1,78,313
+                            matrix 1,0,0,1,86,313
                               path M2.1,7 L2.24,7 M7,7 L7.14,7 M11.9,7 L12.04,7 stroke=3 stroke-color=#ebedf5ff cap=round join=round
                             end
                           end
@@ -47,7 +47,7 @@ element group
                 end
                 element group
                   element drawing
-                    matrix 1,0,0,1,105,314
+                    matrix 1,0,0,1,117,314
                       path M0,0 L6,6 L0,12 stroke=1.5 stroke-color=#99a1b8ff
                     end
                   end
@@ -61,7 +61,7 @@ element group
                 element link
                   element group
                     element group
-                      matrix 1,0,0,1,123,312
+                      matrix 1,0,0,1,139,312
                         text 0,0 99.03x16.8 "Version history" size=14 family=sans-serif weight=400 color=#ebedf5ff clamp=1 ellipsis=true lang=en
                       end
                     end
@@ -69,7 +69,7 @@ element group
                 end
                 element group
                   element drawing
-                    matrix 1,0,0,1,234,314
+                    matrix 1,0,0,1,254,314
                       path M0,0 L6,6 L0,12 stroke=1.5 stroke-color=#99a1b8ff
                     end
                   end
@@ -81,7 +81,7 @@ element group
                 element group
                   element group
                     element group
-                      matrix 1,0,0,1,252,312
+                      matrix 1,0,0,1,276,312
                         text 0,0 52x16.8 "Frame 1" size=14 family=sans-serif weight=600 color=#ebedf5ff clamp=1 ellipsis=true lang=en
                       end
                     end
@@ -96,7 +96,7 @@ element group
   end
 end
 element group
-  matrix 1,0,0,1,47,344
+  matrix 1,0,0,1,55,344
     rect 0,0 76x22 fill=#ebedf5ff radius=11
     element group
       element group
