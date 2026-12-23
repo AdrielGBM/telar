@@ -1,0 +1,67 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#ffffffff
+  element group
+    element group
+      element group
+        element group
+          element group
+            element drawing
+              element group
+                clip 260,254 40x40 radius=20
+                  rect 260,254 40x40 fill=#00806cff radius=20
+                  element group
+                    element drawing
+                      matrix 1,0,0,1,260,254
+                        clip 0,0 40x40
+                          image 0,0 40x40 source=64x64
+                        end
+                      end
+                    end
+                  end
+                end
+              end
+            end
+            element group
+              element group
+                matrix 1,0,0,1,310,258
+                  text 0,0 230x16.8 "Mira Okafor" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                end
+              end
+              element group
+                matrix 1,0,0,1,310,275
+                  text 0,0 230x14.4 "Editing Poster" size=12 family=sans-serif weight=400 color=#616680ff lang=en
+                end
+              end
+            end
+          end
+          element group
+            element group
+              element group
+                rect 260,306 40x40 fill=#f5f7fcff radius=20
+              end
+            end
+            element group
+              element group
+                element group
+                  element group
+                    rect 310,314 115x10 fill=#f5f7fcff radius=5
+                  end
+                end
+              end
+              element group
+                element group
+                  element group
+                    element group
+                      rect 310,330 161x9 fill=#f5f7fcff radius=4.5
+                    end
+                  end
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end

@@ -114,6 +114,11 @@ it. Its `indicator` is a colored dot that says nothing to a reader by itself, so
 button by that name instead. An `avatar_group` is named by its `label` and read as its avatars in turn, then the
 count of those it leaves out as "3 more", never "+3".
 
+A placeholder standing where content is still coming, a box drawn with `loading:` or a `telar-components`
+`skeleton`, is told to no reader, nor is anything it holds, so a reader does not walk a page of empty boxes. The
+region that is loading says so once, in a `status` box of its own that is there before it speaks ("Loading
+profile"), and shows its content once it arrives.
+
 From Rust, a component that draws artwork only to decorate unless its caller names it marks its root
 `.a11y_decorative()`, as `icon` does: hidden from assistive technology while it goes by no name, a picture once
 `.a11y_label(…)` gives it one. Artwork that only decorates whatever its caller says is `.a11y_hidden()`.

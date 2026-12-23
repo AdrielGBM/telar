@@ -158,6 +158,9 @@ mod select_test;
 mod separator_test;
 mod shared;
 #[cfg(test)]
+#[path = "feedback/skeleton/skeleton.test.rs"]
+mod skeleton_test;
+#[cfg(test)]
 #[path = "controls/slider/slider.test.rs"]
 mod slider_test;
 #[cfg(test)]
@@ -255,6 +258,7 @@ pub use display::table::content::{
 pub use display::table::table::{ColumnWidths, TableProps, TableSort, TableTokens, table};
 pub use display::tag::tag::{TagProps, TagTokens, tag};
 pub use feedback::progress::progress::{ProgressProps, ProgressTokens, progress};
+pub use feedback::skeleton::skeleton::{SkeletonProps, SkeletonShape, skeleton};
 pub use feedback::spinner::spinner::{SpinnerProps, spinner};
 pub use forms::captioned::captioned::{CaptionedProps, LabelPlacement, captioned};
 pub use forms::control_card::context::ControlCardContext;

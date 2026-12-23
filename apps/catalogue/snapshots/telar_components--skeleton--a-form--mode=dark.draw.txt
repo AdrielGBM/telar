@@ -1,0 +1,107 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#1c1f29ff
+  element group
+    element group
+      element group
+        element group
+          element group
+            element group
+              element group
+                element group
+                  matrix 1,0,0,1,120,217
+                    text 0,2 54.16x14.28 "File name" size=11.9 family=sans-serif weight=400 color=#99a1b8ff lang=en
+                  end
+                end
+              end
+              element group
+                rect 120,240 301x32 fill=#12141cff border=1 border-color=#63697aff radius=10
+                element group
+                  element textbox
+                    matrix 1,0,0,1,132,240
+                      clip 0,0 277x32
+                        text 0,8 277x16.8 "Summer fair poster" size=14 family=sans-serif weight=400 color=#ebedf5ff line-height=1.2 wrap=none
+                      end
+                    end
+                  end
+                end
+              end
+            end
+            element group
+              element group
+                element group
+                  matrix 1,0,0,1,120,284
+                    text 0,2 67x14.28 "Shared with" size=11.9 family=sans-serif weight=400 color=#99a1b8ff lang=en
+                  end
+                end
+              end
+              element group
+                rect 120,307 301x32 fill=#12141cff border=1 border-color=#63697aff radius=10
+                element group
+                  element textbox
+                    matrix 1,0,0,1,132,307
+                      clip 0,0 277x32
+                        text 0,8 277x16.8 "Print team" size=14 family=sans-serif weight=400 color=#ebedf5ff line-height=1.2 wrap=none
+                      end
+                    end
+                  end
+                end
+              end
+            end
+            element group
+              element button
+                rect 365,351 56x32 fill=#7394ffff border=1.5 border-color=#00000000 radius=10
+                element group
+                  matrix 1,0,0,1,377,351
+                    text 0,8 32.41x16.8 "Save" size=14 family=sans-serif weight=400 color=#0d0f1fff wrap=none lang=en
+                  end
+                end
+              end
+            end
+          end
+          element group
+            element group
+              element group
+                element group
+                  element group
+                    element group
+                      rect 437,221 73x9 fill=#12141cff radius=4.5
+                    end
+                  end
+                end
+              end
+              element group
+                element group
+                  rect 437,240 243x32 fill=#12141cff radius=10
+                end
+              end
+            end
+            element group
+              element group
+                element group
+                  element group
+                    element group
+                      rect 437,288 97x9 fill=#12141cff radius=4.5
+                    end
+                  end
+                end
+              end
+              element group
+                element group
+                  rect 437,307 243x32 fill=#12141cff radius=10
+                end
+              end
+            end
+            element group
+              element group
+                element group
+                  rect 616,351 64x32 fill=#12141cff radius=10
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end

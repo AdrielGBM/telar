@@ -1,0 +1,17 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#ffffffff
+  element group
+    element group
+      element group
+        element group
+          element group
+            element group
+              rect 300,295 200x10 fill=#f5f7fcff radius=5
+            end
+          end
+        end
+      end
+    end
+  end
+end

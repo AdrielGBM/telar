@@ -1,0 +1,66 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#ffffffff
+  element group
+    element group
+      element group
+        element group
+          element group
+            element group
+              matrix 1,0,0,1,120,252
+                text 0,0 308x24 "Version history" size=20 family=sans-serif weight=400 color=#171a2eff lang=en
+              end
+            end
+            element group
+              matrix 1,0,0,1,120,280
+                text 0,0 308x50.4 "Every save of this file is kept for 30 days, so an earlier one can be restored, or copied into a new file of its own." size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+              end
+            end
+            element group
+              matrix 1,0,0,1,120,334
+                text 0,0 308x14.4 "Edited 2 hours ago" size=12 family=sans-serif weight=400 color=#171a2eff lang=en
+              end
+            end
+          end
+          element group
+            element group
+              element group
+                element group
+                  element group
+                    rect 444,256 141x15 fill=#f5f7fcff radius=7.5
+                  end
+                end
+              end
+            end
+            element group
+              element group
+                element group
+                  rect 444,283 236x10 fill=#f5f7fcff radius=5
+                end
+              end
+              element group
+                element group
+                  rect 444,300 236x10 fill=#f5f7fcff radius=5
+                end
+              end
+              element group
+                element group
+                  rect 444,316 141x11 fill=#f5f7fcff radius=5.5
+                end
+              end
+            end
+            element group
+              element group
+                element group
+                  element group
+                    rect 444,337 94x9 fill=#f5f7fcff radius=4.5
+                  end
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end

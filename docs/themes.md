@@ -120,11 +120,11 @@ open, keeping what it holds and the keyboard inside it. A combobox's list, typed
 tooltip stay beside what they belong to at any width.
 
 A placeholder is a box drawn with `loading:` (`StyledContainer::loading` in Rust), and the stand-in of an `image` whose
-source is still loading is one. It takes `loading_fill` whatever its own fill and moves as `loading_motion` says; a
-text drawn with `shimmer:` moves the same way in its own ink, pulsing lighter and back or crossed by the band of it
-lightened. Every one on a surface moves in step. All are held still while the person asked for less motion, and a
-`Still` theme holds them still everywhere. A caller paints a placeholder through its `style`, which shapes its corners
-and frame; it takes no color of its own.
+source is still loading is one, as is every `telar-components` `skeleton`. It takes `loading_fill` whatever its
+own fill and moves as `loading_motion` says; a text drawn with `shimmer:` moves the same way in its own ink, pulsing
+lighter and back or crossed by the band of it lightened. Every one on a surface moves in step. All are held still
+while the person asked for less motion, and a `Still` theme holds them still everywhere. A caller paints a placeholder
+through its `style`, which shapes its corners and frame; it takes no color of its own.
 
 A pill (a radio, a toggle's track, a progress bar) is fully rounded at whatever size it is laid out, which no
 number can say, so it is not a role: a component rounds it with `metrics::pill(rect)`. The focus ring's offset

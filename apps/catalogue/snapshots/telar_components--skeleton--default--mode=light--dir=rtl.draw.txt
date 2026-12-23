@@ -1,0 +1,27 @@
+frame 800x600 dir=rtl lang=en
+element group
+  rect 0,0 800x600 fill=#ffffffff
+  element group
+    element group
+      element group
+        element group
+          element group
+            element group
+              rect 280,278 240x10 fill=#f5f7fcff radius=5
+            end
+          end
+          element group
+            element group
+              rect 280,295 240x10 fill=#f5f7fcff radius=5
+            end
+          end
+          element group
+            element group
+              rect 376,312 144x10 fill=#f5f7fcff radius=5
+            end
+          end
+        end
+      end
+    end
+  end
+end

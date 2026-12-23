@@ -1,0 +1,90 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#1c1f29ff
+  element group
+    element group
+      element group
+        element group
+          element group
+            element group
+              matrix 1,0,0,1,144,273
+                text 0,0 160x16.8 "Pulse" size=14 family=sans-serif weight=400 color=#99a1b8ff lang=en
+              end
+            end
+            element group
+              element group
+                element group
+                  rect 144,294 32x32 fill=#80808c1a radius=16
+                end
+              end
+              element group
+                element group
+                  element group
+                    rect 184,297 120x10 fill=#80808c1a radius=4
+                  end
+                end
+                element group
+                  element group
+                    rect 184,314 72x10 fill=#80808c1a radius=4
+                  end
+                end
+              end
+            end
+          end
+          element group
+            element group
+              matrix 1,0,0,1,320,273
+                text 0,0 160x16.8 "Shimmer" size=14 family=sans-serif weight=400 color=#99a1b8ff lang=en
+              end
+            end
+            element group
+              element group
+                element group
+                  rect 320,294 32x32 fill=linear(304,310>320,310;#80808c1a@0;#80808c33@0.5;#80808c1a@1) radius=16
+                end
+              end
+              element group
+                element group
+                  element group
+                    rect 360,297 120x10 fill=linear(300,302>360,302;#80808c1a@0;#80808c33@0.5;#80808c1a@1) radius=4
+                  end
+                end
+                element group
+                  element group
+                    rect 360,314 72x10 fill=linear(324,319>360,319;#80808c1a@0;#80808c33@0.5;#80808c1a@1) radius=4
+                  end
+                end
+              end
+            end
+          end
+          element group
+            element group
+              matrix 1,0,0,1,496,273
+                text 0,0 160x16.8 "Still" size=14 family=sans-serif weight=400 color=#99a1b8ff lang=en
+              end
+            end
+            element group
+              element group
+                element group
+                  rect 496,294 32x32 fill=#80808c1a radius=16
+                end
+              end
+              element group
+                element group
+                  element group
+                    rect 536,297 120x10 fill=#80808c1a radius=4
+                  end
+                end
+                element group
+                  element group
+                    rect 536,314 72x10 fill=#80808c1a radius=4
+                  end
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end

@@ -1,0 +1,41 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#1c1f29ff
+  element group
+    element group
+      element group
+        element group
+          element button
+            rect 260,258 280x32 fill=#7394ff0d border=1.5 border-color=#7394ffff radius=10
+            element group
+              matrix 1,0,0,1,346,258
+                text 0,8 108x16.8 "Show the profile" size=14 family=sans-serif weight=400 color=#7e9dffff wrap=none lang=en
+              end
+            end
+          end
+          element status
+          end
+          element group
+            element group
+              element group
+                rect 260,302 40x40 fill=#12141cff radius=20
+              end
+            end
+            element group
+              element group
+                element group
+                  rect 310,308 230x11 fill=#12141cff radius=5.5
+                end
+              end
+              element group
+                element group
+                  rect 310,325 138x11 fill=#12141cff radius=5.5
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end

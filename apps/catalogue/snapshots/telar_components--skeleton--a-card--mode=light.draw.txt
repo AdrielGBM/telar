@@ -1,0 +1,45 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#ffffffff
+  element group
+    element group
+      element group
+        element group
+          rect 260,193 280x214 fill=#00000000 border=1 border-color=#dbdeedff radius=12
+          element group
+            clip 261,194 278x212 radius=11
+              element group
+                element group
+                  element group
+                    rect 260,193 280x140 fill=#f5f7fcff radius=10
+                  end
+                end
+              end
+              element group
+                element group
+                  element group
+                    element group
+                      element group
+                        rect 272,348 256x10 fill=#f5f7fcff radius=5
+                      end
+                    end
+                    element group
+                      element group
+                        rect 272,365 256x10 fill=#f5f7fcff radius=5
+                      end
+                    end
+                    element group
+                      element group
+                        rect 272,382 154x10 fill=#f5f7fcff radius=5
+                      end
+                    end
+                  end
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end
