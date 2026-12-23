@@ -83,7 +83,7 @@ impl ViewGen<'_> {
 
     /// Builds the `(styling closure, .with_opacity(..) suffix)` for a styled container from paint attributes. The closure's param is `r` only when a gradient needs the rendered bounds. `transitions` maps an animated property to its `motion::` curve; any `fill`/`stroke`/`opacity` it names is wrapped in the animation retarget+get block and its `Animated` handle appended to `hoists`. Any `$ident` among the paint attrs (see `color_attr_keys`) is cloned into the closure so the outer signal binding stays usable elsewhere.
     ///
-    /// `surface` is a `surface:` amendment, which the finished style passes through last, so the caller's say comes after the box's own.
+    /// `surface` is a `surface:` amendment, which the finished style passes through last, so the caller's say comes after the box's own; written bare it marks the box as a principal surface and amends nothing.
     ///
     /// Each `props` place the closure reads is copied in, since the base paint and every state of one box are closures of their own reading the same props.
     pub(super) fn rect_style_pieces(
@@ -144,6 +144,7 @@ impl ViewGen<'_> {
                 ".declaring_if((&::telar::Handed({stroke})).declared(), |__s, __v| __s.with_border(Border::new(Paint::Solid(__v), {border_widths})))"
             ));
         }
+        let surface = surface.filter(|surface| !surface.value.is_flag());
         if let Some(surface) = surface {
             rect_style = format!(
                 "amend_surface({rect_style}, &{})",

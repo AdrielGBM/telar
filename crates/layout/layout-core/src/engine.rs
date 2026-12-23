@@ -149,11 +149,23 @@ impl LayoutEngine {
         std::mem::take(&mut self.redirected)
     }
 
-    /// `node`'s CSS as [`to_css`](LayoutStyle::to_css) resolves it where it sits now.
+    /// `node`'s CSS where it sits now.
     fn css(&self, node: NodeId) -> Option<crate::Css> {
-        self.styles
-            .get(&node)
-            .map(|style| style.to_css(self.direction_at(node), self.surface, self.grid))
+        self.declared_css(node, self.surface, self.grid)
+    }
+
+    /// `node`'s CSS resolved as layout resolves it, leading margin included, on a surface of `surface` size that resolves to `grid`.
+    pub fn declared_css(
+        &self,
+        node: NodeId,
+        surface: Size,
+        grid: LayoutGrid,
+    ) -> Option<crate::Css> {
+        let style = self.styles.get(&node)?;
+        let direction = self.direction_at(node);
+        let mut resolved = style.resolve(direction, surface, grid);
+        self.place_leading_margin(node, style, &mut resolved);
+        Some(style.css_from(&resolved, direction, surface, grid))
     }
 
     /// Re-resolves `node`, and what it holds, wherever the direction they last resolved against is not the one in force there now: after a move under a box with a direction of its own, or out from under one.
@@ -303,22 +315,23 @@ impl LayoutEngine {
             .unwrap_or_else(|| self.inherited_direction(node));
         let mut resolved = style.resolve(direction, self.surface, self.grid);
         self.note_sticky(node, style, direction);
-        if let Some((is_row, px)) = style.logical.leading_margin {
-            let leading_right = is_row && self.leads_from_right(node);
-            let m = taffy::LengthPercentageAuto::length(px);
-            if is_row {
-                if leading_right {
-                    resolved.margin.right = m;
-                } else {
-                    resolved.margin.left = m;
-                }
-            } else {
-                resolved.margin.top = m;
-            }
-        }
+        self.place_leading_margin(node, style, &mut resolved);
         self.tree.set_height_share(node, style.logical.height_share);
         self.fall_back_from_stretch(node, &mut resolved);
         self.tree.set_style(node, resolved, style.arrangement());
+    }
+
+    /// Puts `style`'s leading margin on the physical edge of `resolved` that leads in the box holding `node`.
+    fn place_leading_margin(&self, node: NodeId, style: &LayoutStyle, resolved: &mut taffy::Style) {
+        let Some((is_row, px)) = style.logical.leading_margin else {
+            return;
+        };
+        let m = taffy::LengthPercentageAuto::length(px);
+        match (is_row, is_row && self.leads_from_right(node)) {
+            (true, true) => resolved.margin.right = m,
+            (true, false) => resolved.margin.left = m,
+            (false, _) => resolved.margin.top = m,
+        }
     }
 
     /// Re-resolves the boxes `parent` lays out that are sized by their content, whose alignment depends on `parent`'s style.

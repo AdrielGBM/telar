@@ -436,7 +436,7 @@ pub use ui_core::{
     FixedLayer, FocusRing, GestureVelocity, GridStep, Handler, HandlerSignature, HeightIndex,
     Identified, Image, ImageSource, Inherited, Input, IntoAnchorTarget, IntoClip, IntoHandler,
     IntoLinkTarget, IntoOverlayOwner, IntoReachedBy, IntoRole, IntoRubyReading, IntoToggled,
-    ItemCursor, KeyAnswer, KeyNav, KeyNavMove, LayoutItem, LayoutLeaf, LayoutScrollArea,
+    ItemCursor, Joined, KeyAnswer, KeyNav, KeyNavMove, LayoutItem, LayoutLeaf, LayoutScrollArea,
     LayoutTransition, Lazy, Lines, LinkTarget, ListKey, Look, LoopAlone, LoopBeside, MIN_TARGET,
     Markup, MarkupCall, MarkupCallKeys, MarkupEach, MarkupFlow, MarkupNode, MarkupPositional,
     MarkupVirtual, MarkupVirtualBeside, MarkupVirtualPositional, Mask, MemberId, Members,

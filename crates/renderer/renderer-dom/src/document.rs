@@ -1307,6 +1307,12 @@ impl Walk<'_> {
             style.push_str(UNSELECTABLE);
         }
         style.push_str(&element.layout);
+        if element.raised {
+            if !style.contains("position:") {
+                paint::declare(&mut style, "position", "relative");
+            }
+            paint::declare(&mut style, "z-index", "1");
+        }
         // A layout root (parent is the host or a nested surface's box) has no parent expressing where it goes, so it takes its computed rect, except the primary scroll, which stays in the flow so the document grows tall enough to scroll.
         if fixed_in_place_of.is_some() {
             self.fix_against_viewport(&mut style, element.rect);

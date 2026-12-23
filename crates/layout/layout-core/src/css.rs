@@ -76,8 +76,24 @@ impl LayoutStyle {
     ///
     /// Resolved rather than logical: the same `resolve` every layout pass runs, so what a browser is told and what Taffy computed came from one function and cannot drift apart in an RTL locale. A fraction of the surface is written as the pixels it resolved to rather than as `vw`/`vh`: the viewport those name is not always the surface (an embedded host, a scrollbar, a mobile toolbar), and pixels are the one spelling guaranteed to agree with Taffy.
     pub fn to_css(&self, direction: Direction, surface: Size, grid: LayoutGrid) -> Css {
-        css_of(
+        self.css_from(
             &self.resolve(direction, surface, grid),
+            direction,
+            surface,
+            grid,
+        )
+    }
+
+    /// This style as CSS declarations, from `resolved`, what [`resolve`](Self::resolve) made of it with whatever the engine placed after.
+    pub(crate) fn css_from(
+        &self,
+        resolved: &Style,
+        direction: Direction,
+        surface: Size,
+        grid: LayoutGrid,
+    ) -> Css {
+        css_of(
+            resolved,
             self.sticky_insets(direction, surface, grid).as_ref(),
             self.logical.direction.is_some(),
             self.logical.contents,

@@ -15,6 +15,7 @@ pub fn reset_layout_runtime() {
     crate::annotation::reset();
     crate::anchor_line::reset();
     crate::input_region::reset();
+    crate::joined::reset();
     crate::link::reset();
     crate::focus::forget_nodes();
     crate::presence::reset_exits();

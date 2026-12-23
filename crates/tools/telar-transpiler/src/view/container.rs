@@ -257,6 +257,19 @@ fn walks_call(el: &Element) -> String {
         .unwrap_or_default()
 }
 
+/// `.joins(…)` for a box that joins the controls it holds into one shape, the `Joined` handed by value.
+fn joins_call(el: &Element) -> String {
+    el.attributes
+        .iter()
+        .find(|a| a.key == "joins")
+        .map(|attr| {
+            let written = attr.value.text().trim();
+            let joined = crate::view::redundant_parens(written).unwrap_or(written);
+            format!(".joins({joined})")
+        })
+        .unwrap_or_default()
+}
+
 /// The `.maybe_roving(…)` call `roving:` makes, decided when the box is built: an expression yielding an `Option` of the group the control is an item of and its place in it.
 fn roving_call(el: &Element) -> String {
     el.attributes
@@ -455,6 +468,12 @@ impl ViewGen<'_> {
         let ringed = self.predicate_call(el, "ringed_by_frame");
         let roving = roving_call(el);
         let walks = walks_call(el);
+        let joins = joins_call(el);
+        if !joins.is_empty() && el.attributes.iter().any(|a| a.key == "gap") {
+            errors.push(
+                "`joins:` lays what the box holds edge to edge, so it takes no `gap:`".to_string(),
+            );
+        }
         let to = self.destination_call(el, &mut errors);
         let current = self.predicate_call(el, "current");
         let role = role_of(el);
@@ -607,6 +626,10 @@ impl ViewGen<'_> {
 
         let attrs = el.attributes.as_slice();
         let surface = attrs.iter().find(|a| a.key == "surface");
+        let principal = match surface {
+            Some(_) => ".principal_surface()",
+            None => "",
+        };
         let hover_call = self.state_style_call(el, "hover_style", attrs, surface);
         let active_call = self.state_style_call(el, "active_style", attrs, surface);
         let disabled_call = self.state_style_call(el, "disabled_style", attrs, surface);
@@ -663,7 +686,7 @@ impl ViewGen<'_> {
 
         // `on_press` is excluded because a plain Container answers it in either form; `operated`, `takes_focus`, a role worked out and `reach` make a box that takes focus or a presented item, which only a StyledContainer can be.
         let styling = format!(
-            "{hover_call}{active_call}{disabled_call}{focus_ring}{keyboard_cursor}{frames_focus_of}{ringed}{roving}{walks}{presses}{disabled}{transform_call}{anchored}{on_hover}{engagement}{on_pointer_move}{on_any_key}{on_key}{on_double_press}{on_drag}{on_drag_end}{on_drag_cancel}{drag_axis}{drag_transaction}{on_scroll}{on_focus}{on_long_press}{on_alt_press}{on_context_menu}{cursor}{drag_button}{drag_threshold}{input}{inert}{consumes_keys}{hit_outset}{holds_stroke}{moves_window}{to}{valued}{stepped}{help}{loading}{presence}"
+            "{hover_call}{active_call}{disabled_call}{focus_ring}{keyboard_cursor}{frames_focus_of}{ringed}{roving}{walks}{presses}{disabled}{transform_call}{anchored}{on_hover}{engagement}{on_pointer_move}{on_any_key}{on_key}{on_double_press}{on_drag}{on_drag_end}{on_drag_cancel}{drag_axis}{drag_transaction}{on_scroll}{on_focus}{on_long_press}{on_alt_press}{on_context_menu}{cursor}{drag_button}{drag_threshold}{input}{inert}{consumes_keys}{hit_outset}{holds_stroke}{moves_window}{to}{valued}{stepped}{help}{loading}{presence}{principal}{joins}"
         );
         let painted =
             always_style || has_paint(attrs) || !transform_call.is_empty() || surface.is_some();
@@ -729,7 +752,7 @@ impl ViewGen<'_> {
         match pieces {
             Some((closure, layer_calls)) => {
                 let built = format!(
-                    "StyledContainer::{ctor}({style}, {closure}, {children})?{layer_calls}{blend}{hover_call}{active_call}{disabled_call}{focus_ring}{keyboard_cursor}{frames_focus_of}{ringed}{disabled}{on_press}{presses}{transform_call}{anchored}{on_hover}{engagement}{on_pointer_move}{on_any_key}{on_key}{on_double_press}{on_drag}{on_drag_end}{on_drag_cancel}{drag_axis}{drag_transaction}{on_scroll}{on_focus}{on_long_press}{on_alt_press}{on_context_menu}{cursor}{drag_button}{drag_threshold}{moves_window}{input}{inert}{consumes_keys}{hit_outset}{holds_stroke}{presence}"
+                    "StyledContainer::{ctor}({style}, {closure}, {children})?{layer_calls}{blend}{hover_call}{active_call}{disabled_call}{focus_ring}{keyboard_cursor}{frames_focus_of}{ringed}{disabled}{on_press}{presses}{transform_call}{anchored}{on_hover}{engagement}{on_pointer_move}{on_any_key}{on_key}{on_double_press}{on_drag}{on_drag_end}{on_drag_cancel}{drag_axis}{drag_transaction}{on_scroll}{on_focus}{on_long_press}{on_alt_press}{on_context_menu}{cursor}{drag_button}{drag_threshold}{moves_window}{input}{inert}{consumes_keys}{hit_outset}{holds_stroke}{presence}{principal}{joins}"
                 );
                 let states = format!(
                     "{toggled}{roving}{walks}{busy}{keyboard_shortcut}{controls}{valued}{stepped}{help}{to}{current}{styled_by}{declaring}"
@@ -760,12 +783,13 @@ impl ViewGen<'_> {
                             &presses,
                             &valued,
                             &help,
+                            &joins,
                         ]
                         .iter()
                         .any(|call| !call.is_empty());
                         let uncontrolled = match painted || styled_kept {
                             true => format!(
-                                "StyledContainer::{ctor}({style}, {closure}, {children})?{layer_calls}{blend}{transform_call}{kept}{holds_stroke}{moves_window}{on_press}{presses}.maybe_described_role(__role)"
+                                "StyledContainer::{ctor}({style}, {closure}, {children})?{layer_calls}{blend}{transform_call}{kept}{holds_stroke}{moves_window}{on_press}{presses}{principal}{joins}.maybe_described_role(__role)"
                             ),
                             false => format!(
                                 "Container::{ctor}({style}, {children})?{on_press}.maybe_described_role(__role)"

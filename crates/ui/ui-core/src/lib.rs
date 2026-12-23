@@ -45,6 +45,7 @@ mod inherit;
 mod input;
 mod input_region;
 mod item_cursor;
+mod joined;
 mod kept;
 mod keyboard;
 mod keyed_values;
@@ -167,6 +168,7 @@ pub use input_region::{
     track_inside, visible_rect,
 };
 pub use item_cursor::ItemCursor;
+pub use joined::Joined;
 pub use kept::kept;
 pub use keyboard::{
     chord_pressed, end_frame as end_keyboard_frame, key_held, key_pressed, modifiers,

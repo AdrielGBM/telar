@@ -273,6 +273,26 @@ fn a_gap_margin_lands_on_the_leading_edge_of_a_reversed_row_after_a_flip() {
     }
 }
 
+/// A document lays a box out itself, so the margin layout placed on the leading edge is in the CSS it is told, on the edge a row starts from in either direction.
+#[test]
+fn a_leading_margin_reaches_a_document_on_the_edge_the_row_leads_from() {
+    for (direction, edge) in [
+        (Direction::Ltr, "margin:0 0 0 -2px"),
+        (Direction::Rtl, "margin:0 -2px 0 0"),
+    ] {
+        let mut engine = LayoutEngine::new();
+        engine.set_direction(direction);
+        let (row, _, second) = row_of_two(&mut engine);
+        engine.set_leading_margin(second, true, -2.0);
+        lay_out(&mut engine, row);
+        let css = engine
+            .declared_css(second, engine.surface_size(), engine.grid())
+            .unwrap()
+            .to_string();
+        assert!(css.contains(edge), "{direction:?}: {css}");
+    }
+}
+
 fn row_of_two(engine: &mut LayoutEngine) -> (NodeId, NodeId, NodeId) {
     let first = sized(engine, 50.0);
     let second = sized(engine, 50.0);

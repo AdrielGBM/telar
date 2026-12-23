@@ -1270,6 +1270,11 @@ const GUEST_OWN: &[(&str, &str, &str)] = &[
         "the app's own per-surface input regions",
     ),
     (
+        "crates/ui/ui-core/src/joined.rs",
+        "JOINED",
+        "the app's own per-surface joined boxes and the surfaces they join",
+    ),
+    (
         "crates/ui/ui-core/src/surface_font.rs",
         "DEFAULT_FAMILY",
         "the app's own per-surface default font family",

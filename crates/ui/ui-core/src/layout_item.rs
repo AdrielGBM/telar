@@ -274,15 +274,22 @@ pub(crate) fn stacking_order<C: std::borrow::Borrow<Child>>(children: &[C]) -> O
     Some(flow.into_iter().chain(stuck).collect())
 }
 
-/// `children` in the order a target that draws them paints them: their [`stacking_order`]. A document is handed them as given, which is the order it reads them in, and stacks a sticky box over its siblings by itself.
-pub(crate) fn paint_order(children: Vec<&Child>) -> Vec<&Child> {
+/// `children` in the order a target that draws them paints them: their [`stacking_order`], with every child `raised` names drawn after the rest, as a joined control hovered or holding focus is drawn over its neighbors. A document is handed them as given, which is the order it reads them in, and stacks a sticky box or a raised one over its siblings by itself.
+pub(crate) fn paint_order<'a>(children: Vec<&'a Child>, raised: &[NodeId]) -> Vec<&'a Child> {
     if ui_tree::element_capture() {
         return children;
     }
-    match stacking_order(&children) {
+    let ordered = match stacking_order(&children) {
         Some(order) => order.into_iter().map(|i| children[i]).collect(),
         None => children,
+    };
+    if raised.is_empty() {
+        return ordered;
     }
+    let (rest, over): (Vec<&Child>, Vec<&Child>) = ordered
+        .into_iter()
+        .partition(|child| !raised.contains(&child.node()));
+    rest.into_iter().chain(over).collect()
 }
 
 /// Mounts a reactive segment that renders a shared boxed item via its `view()`. Uses `try_borrow` so a re-entrant render while the item is mid event-dispatch (mutably borrowed) keeps the previous frame instead of panicking; a later flush re-runs it.

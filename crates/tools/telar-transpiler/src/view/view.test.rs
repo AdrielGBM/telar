@@ -1364,6 +1364,48 @@ fn an_image_is_named_by_its_alt_alone() {
     );
 }
 
+/// A box that joins the controls it holds lays them edge to edge, so a gap between them is refused where it is written.
+#[test]
+fn a_box_that_joins_controls_takes_no_gap() {
+    let out = crate::transpile_source(
+        "[view]\nrow joins:joined gap:4\n    text \"x\"\n",
+        "demo",
+        None,
+        None,
+    )
+    .unwrap();
+    assert!(
+        out.rust_code
+            .contains("`joins:` lays what the box holds edge to edge"),
+        "{}",
+        out.rust_code
+    );
+}
+
+/// Every `surface:` marks the box as the control's principal surface, and written bare it marks the box without amending its paint.
+#[test]
+fn a_surface_marks_the_principal_surface_and_bare_amends_nothing() {
+    let amended = crate::transpile_source(
+        "[view]\nbox surface:(style.clone()) fill:#fff\n    text \"x\"\n",
+        "demo",
+        None,
+        None,
+    )
+    .unwrap()
+    .rust_code;
+    assert!(amended.contains(".principal_surface()"), "{amended}");
+    let bare = crate::transpile_source(
+        "[view]\nbox surface fill:#fff\n    text \"x\"\n",
+        "demo",
+        None,
+        None,
+    )
+    .unwrap()
+    .rust_code;
+    assert!(bare.contains(".principal_surface()"), "{bare}");
+    assert!(!bare.contains("amend"), "{bare}");
+}
+
 /// A box that walks a cursor is the stop its items are reached from, so it becomes a control with the role it is written with, even one that only describes, and walks the cursor once it is one.
 #[test]
 fn a_box_that_walks_a_cursor_is_a_control_of_its_role() {

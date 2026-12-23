@@ -337,7 +337,8 @@ fill of `hover_style` and `active_style`. A look on a box that does not answer t
 not make it a target. What the box writes itself replaces that part of the look, the rule an attribute written on an
 element follows over its classes: `fill:` beside `look:` replaces the rest fill only, a `hover_style` the box writes
 takes the look's hovered fill unless it names one, and the look wins over a class the box names. `surface:` amends
-the result in every state, as it amends any paint the box declares.
+the result in every state, as it amends any paint the box declares, and marks the box as the control's principal
+surface, the one a box that joins controls joins it by.
 
 `telar-components` paints from `ToneLook`, the tone and variant every component that has both works out the same way.
 
@@ -355,43 +356,37 @@ Rust, `telar::place_item(item.layout_node(), |s| …)` places an item the same w
 
 ### Controls joined into one shape
 
-A group that lays controls side by side as one shape, a row of buttons that reads as one segmented control, makes its
-children members with `children.build_with_membership(JoinedContext::new(axis, group))`, along `Axis::Horizontal` or
-`Axis::Vertical` with no gap between them, where `group` reads the box it lays them out in, `None` until it is built:
-a signal the group sets once it has built that box around them. A control counts as a member while it is drawn inside
-that box, and one not hung there yet, or hung somewhere else, does not. Each control that can stand in such a group
-reads the membership with `use_membership`, claims its place where it is built, and runs its principal surface
-through it:
+A box that lays controls edge to edge as one shape, a split button or a field with an action beside it, says
+`joins:` with a `Joined` along `Axis::Horizontal` or `Axis::Vertical` (`StyledContainer::joins` in Rust), and the
+kernel joins every control drawn in it by the control's principal surface: the box the control marks with `surface:`,
+which every `surface:` amendment marks (`StyledContainer::principal_surface` in Rust). No control reads anything to
+take part, so any control with a principal surface is a member, one written by a plugin as much as the catalog's:
 
 ```rsx
 [logic]
-let held: RwSignal<Option<FocusId>> = signal(None);
-let joined = use_membership::<JoinedContext>().map(|group| group.claim(held, || false));
-let surface = JoinedPlace::surface(joined.as_ref(), props.style.clone());
+let joined = Joined::new(Axis::Horizontal);
 
 [view]
-row look:look radius:8 stroke_width:1 focus_id:held surface:surface
-    text "{$props.label}"
+row role:group a11y_label:"Export" align:stretch joins:joined
+    children props.children member_of:joined
 ```
 
-`claim` takes the signal the control writes its focus id into, and what says whether the member is marked: whether
-its frame now stands apart from its neighbors', as a toggle that is on fills or frames itself in its tone. The
-member stands where that control stands,
-followed to a control built again and to an id that gains its node later; the place is given up when the owner it
-was claimed under is cleaned up. Which of a member's sides meet a neighbor is read from where the members are drawn,
-among those drawn now inside the group's box, not from when each was built: a member an `if` or a `for` builds again
-in the middle of the group stays in the middle, a keyed reorder moves its sides with it, and one that leaves the
-group or is hidden makes its neighbor the first or the last. `place.sides()` answers `None` for a member not drawn in
-the group itself: with no box built yet, its box outside the group's, or hidden. A menu, a popover or any other
-content shown in an overlay opened from a member, and a `layer` declared inside the group, is built where no
-membership is in force, so a control in it joins nothing and keeps its own shape.
+On each side where a control meets a neighbor its corners are square, the start one following the writing direction
+in a row, the right one in right-to-left text, and the top in a column. Neighbors overlap by the narrower of the two
+frames along the way they run, read from each surface's resting style, so one line stands between them, and the one
+hovered, holding focus, turned on or under a keyboard cursor is drawn over its neighbors, stacked above them in a
+document. A box that joins takes no `gap:`, which the transpiler refuses. Which sides meet is read from what is drawn
+now inside the box, not from when each control was built: a control an `if` or a `for` builds again in the middle
+stays in the middle, and one hidden or taken out makes its neighbor the first or the last. Only the outermost
+principal surface inside each child is joined, so a control drawn inside another's surface keeps its own corners, and
+a box that is no principal surface, a rule between two controls, keeps its shape and is overlapped by neither. A
+joining box inside another takes the outer one's joined sides as well, on the controls at its own ends. Content shown
+in an overlay opened from a member, and a `layer` declared inside the box, are laid out apart from it and join nothing.
 
-`JoinedPlace::surface` hands back the caller's `style` unchanged outside any group, and in one runs it first and the
-joined shape last, in every state, so every member follows one rule: the corners on a joined side are square, and
-one line stands between two members: the frame of the later one while it is marked and the earlier one is not, and
-the frame of the earlier one otherwise, so a marked member shows its whole frame and its neighbors drop theirs
-beside it. The start side follows the writing direction in a horizontal group, the right one in right-to-left text, and
-is the top in a vertical one. `telar-components`' `button` is a member this way.
+`surface` written bare marks a box as a control's surface without amending its paint: text drawn as part of the
+shape, "https://" before an address, joins as a control does. `member_of:joined` is only for what reads the group: a
+`separator` among the controls runs across the way they do. `telar-components`' `joined` is this box, and its
+`toggle_group` joins its items through it when they stand with no space between them.
 
 ### Controls set in a framed box
 

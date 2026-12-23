@@ -835,9 +835,9 @@ pub fn container_is_row(node: NodeId) -> bool {
     with_runtime(|rt| rt.engine.is_row(node))
 }
 
-/// Sets `node`'s leading main-axis margin (`left` for a row host, `top` for a column) to `px` — the primitive a transparent `for … gap:N` uses to space its items without a container of its own. Marks the node dirty.
+/// Sets `node`'s leading main-axis margin (`left` for a row host, `top` for a column) to `px`: what a transparent `for … gap:N` spaces its items with, having no container of its own, and, negative, what overlaps the frames of joined controls. Marks the node dirty and reaches a document's CSS.
 pub fn set_leading_margin(node: NodeId, is_row: bool, px: f32) {
-    with_runtime(|rt| rt.engine.set_leading_margin(node, is_row, px))
+    restyle(node, |rt| rt.engine.set_leading_margin(node, is_row, px))
 }
 
 /// Keeps `width` beside the content of the scroll container `host` for its vertical bar, marking it dirty when that changes. See [`LayoutEngine::set_scroll_gutter`](layout_core::LayoutEngine::set_scroll_gutter).
@@ -987,14 +987,7 @@ impl LayoutRuntime {
     /// `node`'s declared CSS against the direction, surface and grid the engine last resolved with, which reads no signal.
     fn engine_css(&self, node: NodeId) -> Option<layout_core::Css> {
         self.engine
-            .declared_style(node)
-            .map(|style| {
-                style.to_css(
-                    self.engine.direction_at(node),
-                    self.engine.surface_size(),
-                    self.engine.grid(),
-                )
-            })
+            .declared_css(node, self.engine.surface_size(), self.engine.grid())
             .map(|css| self.height_share_css(node, css))
     }
 
@@ -1336,12 +1329,8 @@ pub fn declared_css(node: NodeId) -> Option<layout_core::Css> {
     let surface = crate::surface_size::surface_size();
     let grid = crate::grid::layout_grid();
     let (css, follows_surface, drawn, read) = with_runtime(|rt| {
-        let (css, follows_surface) = rt.engine.declared_style(node).map(|style| {
-            (
-                style.to_css(rt.engine.direction_at(node), surface, grid),
-                style.is_surface_relative(),
-            )
-        })?;
+        let css = rt.engine.declared_css(node, surface, grid)?;
+        let follows_surface = rt.engine.declared_style(node)?.is_surface_relative();
         let content = rt
             .drawn_leaves
             .contains(&node)

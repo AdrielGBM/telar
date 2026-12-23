@@ -436,6 +436,7 @@ wire_struct!(Element {
     forced_colors,
     unpainted_frame,
     owns_context_menu,
+    raised,
 });
 
 impl Shaped for Editing {

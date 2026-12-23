@@ -2,7 +2,6 @@
 use crate::forms::form::context::FormContext;
 use crate::layout::control_part::control_part::PartMember;
 use crate::layout::framed::framed::{FramedContext, corner_in};
-use crate::layout::joined::joined::{JoinedContext, JoinedPlace};
 use crate::look::ToneLook;
 use crate::shared::disclosure_chevron::{DisclosureChevronProps, disclosure_chevron};
 use crate::shared::trigger::TriggerMember;
@@ -42,8 +41,6 @@ pub struct ButtonTokens {
 /// While `loading`, a spinner takes the place of what `leading` holds, a press does nothing, and a reader hears it busy; it keeps its focus, so the person who pressed it is not moved.
 ///
 /// Inside a [`toolbar`](crate::toolbar) it is one of the toolbar's items, reached with its arrows, rather than a Tab stop of its own. Built by a control as a part of it ([`ControlPartContext`](crate::ControlPartContext)), as a text input's clear button is, it is no Tab stop either: a reader finds it by its name and presses it, and the keyboard stays with the control. In the `action` of a list's or a tree's row it is a cell of the grid the rows make, reached with its arrows ([`PartMember`](crate::PartMember)).
-///
-/// Inside a group that joins controls into one shape, one that makes it a member through a [`JoinedContext`], it is one of the group's members: square on the sides that meet a neighbor, with no frame of its own on the side that meets the one before it.
 ///
 /// In the `trigger` slot of a component, a [`menu`](crate::menu), a [`popover`](crate::popover), a [`dialog`](crate::dialog) or a [`collapsible`](crate::collapsible) among them, it joins it as every control there does ([`TriggerMember`]): a press opens and shuts what the component shows, before its own `on_press` runs, and a reader hears it expanded while that is open and pointing at it; under an overlay, as a button that opens a menu or a dialog. Under a menu it also opens on the downward arrow and draws the mark that says it drops something, unless it is drawn as an icon. Under a collapsible it draws the [`disclosure_chevron`](crate::disclosure_chevron) after what it holds, down while what it shows is shut and up while it is open, unless it is drawn as an icon, and it is disabled while the collapsible is, in addition to while it is itself. What its `leading` and `trailing` hold is no part of the trigger ([`TriggerMember::slot`]): a control there opens nothing.
 ///
@@ -116,13 +113,6 @@ let item = use_membership::<ItemCursor>().map(|toolbar| {
     let member = toolbar.claim(move || !unavailable(), held);
     (toolbar, member)
 });
-let joined = use_membership::<JoinedContext>().map(|group| {
-    let toggle = toggle.clone();
-    // A toggle that is on fills or frames itself in its tone, so it takes the lines beside it; a ghost one has no frame to take.
-    let marked =
-        move || variant != Variant::Ghost && toggle.as_ref().is_some_and(|on| on.get());
-    group.claim(held, marked)
-});
 let caret = !square && opener.caret();
 let chevron = !square && opener.discloses();
 let answer = opener.on_key();
@@ -131,7 +121,6 @@ let framed = use_membership::<FramedContext>();
 if let Some(frame) = &framed {
     frame.stands(move || shared::control_height(size));
 }
-let surface = JoinedPlace::surface(joined.as_ref(), props.style.clone());
 let reach = item
     .clone()
     .map(|(toolbar, member)| ReachedBy::from(move || toolbar.reach(member)))
@@ -219,7 +208,7 @@ tooltip text:hint shortcut:props.shortcut names_trigger size:size
             look:look radius:(corner()) stroke_width:($tokens.border_width())
             color:(if unavailable() { shared::muted() } else { look.ink($text.ink) })
             disabled_style(fill:(look.disabled_fill()) stroke:(look.disabled_frame()))
-            role:button disabled:(unavailable()) busy:$props.loading toggled:toggle surface:surface
+            role:button disabled:(unavailable()) busy:$props.loading toggled:toggle surface:(props.style.clone())
             reached_by:reach keyboard_cursor:((at_cursor() && !unavailable()).then(shared::focus_ring))
             keyboard_shortcut:(chord.clone()) focus_id:held a11y_label:(shared::link_name($props.label, leaves()))
             to:props.to on_key:answer consumes_keys:(kept()) on_press:press

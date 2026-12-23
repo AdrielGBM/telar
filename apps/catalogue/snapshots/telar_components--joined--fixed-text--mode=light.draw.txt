@@ -1,0 +1,34 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#ffffffff
+  element group
+    element group
+      element group
+        element group
+          element group
+            rect 265,284 71x32 fill=#f5f7fcff border=1 border-color=#7e8398ff radius=10,0,0,10
+            element group
+              matrix 1,0,0,1,277,284
+                text 0,8 47.53x16.8 "https://" size=14 family=sans-serif weight=400 color=#616680ff lang=en
+              end
+            end
+          end
+          element group
+            rect 335,284 200x32 fill=#f5f7fcff border=2 border-color=#171a2eff radius=0,10,10,0
+            rect 337,286 196x28 border=1 border-color=#ffffffff radius=0,8,8,0
+            element group
+              element textbox
+                matrix 1,0,0,1,347,284
+                  clip 0,0 176x32
+                    text 0,8 176x16.8 "example.com" size=14 family=sans-serif weight=400 color=#171a2eb3 line-height=1.2 wrap=none
+                    rect 0,8 1.5x16.8 fill=#4261edff
+                  end
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end

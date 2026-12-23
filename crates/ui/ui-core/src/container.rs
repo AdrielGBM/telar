@@ -175,9 +175,9 @@ impl Component for Container {
     fn view(&self) -> RenderNode {
         // Each child is its own segment, referenced by a cheap `Rc` clone, so this `view()` neither re-runs them nor subscribes to their signals.
         let content = match &self.dyn_host {
-            Some(host) => RenderNode::group(host.child_boundaries()),
+            Some(host) => RenderNode::group(host.child_boundaries(&[])),
             None => RenderNode::group(
-                crate::layout_item::paint_order(self.children.iter().collect())
+                crate::layout_item::paint_order(self.children.iter().collect(), &[])
                     .into_iter()
                     .map(|c| c.segment.boundary()),
             ),

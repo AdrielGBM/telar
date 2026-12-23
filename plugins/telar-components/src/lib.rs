@@ -111,6 +111,9 @@ mod focus_ring_test;
 #[path = "layout/heading/heading.test.rs"]
 mod heading_test;
 #[cfg(test)]
+#[path = "layout/joined/joined.test.rs"]
+mod joined_test;
+#[cfg(test)]
 #[path = "display/kbd/kbd.test.rs"]
 mod kbd_test;
 #[cfg(test)]
@@ -264,7 +267,7 @@ pub use layout::collapsible::collapsible::{CollapsibleProps, collapsible};
 pub use layout::control_part::control_part::{ControlPartContext, PartMember};
 pub use layout::framed::framed::FramedContext;
 pub use layout::heading::heading::{HeadingProps, heading};
-pub use layout::joined::joined::{JoinedContext, JoinedPlace, JoinedSides};
+pub use layout::joined::joined::{JoinedProps, joined};
 pub use layout::list::list::{GroupProps, ItemProps, ListTokens, group, item};
 pub use layout::list::list_box::{ListProps, list};
 pub use layout::reorder_zones::reorder_zones::{

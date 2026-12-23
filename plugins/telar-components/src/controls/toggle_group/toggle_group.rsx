@@ -2,11 +2,10 @@
 use std::rc::Rc;
 
 use crate::forms::field::context::MissingValue;
-use crate::layout::joined::joined::JoinedContext;
 use crate::shared::field_member::FieldMember;
 use crate::{LabelPlacement, Selection, shared};
 use telar::{
-    Axis, Binding, ControlSize, Handler, ItemCursor, Membership, NodeId, RectStyle,
+    Axis, Binding, ControlSize, Handler, ItemCursor, Joined, Membership, NodeId, RectStyle,
     StyledContainer, Variant, focus::Role,
 };
 
@@ -71,7 +70,7 @@ pub struct Props<T: Clone + PartialEq + 'static> {
     /// The way the items run: side by side from the inline start (`horizontal`, the default), or one under the other (`vertical`), stretched to one width.
     #[props(default = Axis::Horizontal)]
     pub orientation: Axis,
-    /// Space between the items in px. At zero (the default) they are joined into one shape, square where they meet; above it each stands apart with its own corners, and a horizontal row wraps.
+    /// Space between the items in px, each standing apart with its own corners and a horizontal row wrapping. At zero (the default) there is none and they are joined into one shape, as a [`joined`](crate::joined) joins controls.
     #[props(default, control = range(0, 24).step(1))]
     pub spacing: f32,
     /// Whether items set apart share the group's width in even columns, each centered in its own: as many columns as fit, wrapping onto rows that keep them, and fewer items spread over the whole width rather than gathered at its start; a row of swatches. The group then takes the width of what holds it. The columns are as wide as an item drawn as an icon, so it suits items that are; off by default, a row that wraps where it runs out.
@@ -113,7 +112,6 @@ let context = ToggleGroupContext(Rc::new(Group {
         Selection::Many { rows, .. } => rows.with(Vec::is_empty),
     });
 }
-let node: RwSignal<Option<NodeId>> = signal(None);
 let note: RwSignal<Option<NodeId>> = signal(None);
 let set = {
     let (children, member, unavailable, label) = (
@@ -127,13 +125,6 @@ let set = {
         let items = {
             let (children, context) = (children.clone(), context.clone());
             Children::new(move || children.build_with_membership(context.clone()))
-        };
-        let items = match spacing <= 0.0 {
-            true => {
-                let joining = JoinedContext::new(orientation, move || node.get());
-                Children::new(move || items.build_with_membership(joining.clone()))
-            }
-            false => items,
         };
         let items = items.build_with_membership(bar.clone())?;
         let layout = move || {
@@ -155,8 +146,7 @@ let set = {
                 .gap(spacing.max(0.0));
             match (orientation, spacing > 0.0) {
                 (Axis::Horizontal, true) => style.align_items(AlignItems::CENTER).flex_wrap(),
-                (Axis::Horizontal, false) => style.align_items(AlignItems::CENTER),
-                (Axis::Vertical, _) => style.align_items(AlignItems::STRETCH),
+                _ => style.align_items(AlignItems::STRETCH),
             }
         };
         let (named, described, invalid, unavailable) = (
@@ -165,7 +155,12 @@ let set = {
             member.invalid(),
             Rc::clone(&unavailable),
         );
-        let stop = StyledContainer::new(layout(), |_| RectStyle::default(), items)?
+        let stop = StyledContainer::new(layout(), |_| RectStyle::default(), items)?;
+        let stop = match spacing <= 0.0 {
+            true => stop.joins(Joined::new(orientation)),
+            false => stop,
+        };
+        let stop = stop
             .styled_by(layout)
             .stop(Role::Group)
             .walks(bar)
@@ -174,7 +169,6 @@ let set = {
             .described_by(move || note.get())
             .invalid(invalid)
             .a11y_label(move || named.get());
-        node.set(Some(stop.layout_node()));
         Ok(box_item(stop))
     })
 };

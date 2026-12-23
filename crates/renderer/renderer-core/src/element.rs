@@ -56,6 +56,8 @@ pub struct Element {
     pub unpainted_frame: Option<UnpaintedFrame>,
     /// Whether the app answers a long press or a request for the context menu on this box itself: a document keeps the browser's own context menu, long-press callout and long-press selection off it, so only the app's menu shows. Every other target ignores it, as a canvas keeps the browser's menu off everything it draws.
     pub owns_context_menu: bool,
+    /// Whether the box is drawn over the boxes beside it that it overlaps: a control joined to its neighbors while it is hovered, holds focus or is turned on, so its whole frame and its ring show. A document stacks it above them; every other target ignores it, since the frame already draws it after them.
+    pub raised: bool,
 }
 
 /// A field that holds the keyboard, as a document mirrors it in the element a browser types into.
@@ -225,12 +227,19 @@ impl Element {
             forced_colors: ForcedColors::Adjust,
             unpainted_frame: None,
             owns_context_menu: false,
+            raised: false,
         }
     }
 
     /// Says whether the app answers a long press or a context menu request on the box itself; see [`Element::owns_context_menu`].
     pub fn with_context_menu(mut self, owns: bool) -> Self {
         self.owns_context_menu = owns;
+        self
+    }
+
+    /// Says whether the box is drawn over the boxes beside it; see [`Element::raised`].
+    pub fn with_raised(mut self, raised: bool) -> Self {
+        self.raised = raised;
         self
     }
 

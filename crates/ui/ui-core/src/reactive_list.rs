@@ -568,7 +568,7 @@ impl Component for ReactiveList {
         let _ = self.rect.get();
         let st = self.state.borrow();
         let content = RenderNode::group(
-            crate::layout_item::paint_order(st.children.iter().collect())
+            crate::layout_item::paint_order(st.children.iter().collect(), &[])
                 .into_iter()
                 .map(Child::boundary),
         );

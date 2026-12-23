@@ -540,8 +540,8 @@ impl DynHost {
         Ok(Self { state, version })
     }
 
-    /// The current children's render boundaries, in order. Subscribes to reconciles so the container's `view()` re-emits the new/reordered set.
-    pub(crate) fn child_boundaries(&self) -> Vec<RenderNode> {
+    /// The current children's render boundaries, in the order they are painted, those `raised` names last. Subscribes to reconciles so the container's `view()` re-emits the new/reordered set.
+    pub(crate) fn child_boundaries(&self, raised: &[NodeId]) -> Vec<RenderNode> {
         self.version.get();
         let st = self.state.borrow();
         let mut children = Vec::new();
@@ -551,7 +551,7 @@ impl DynHost {
                 SlotState::Dynamic(dyn_state) => children.extend(dyn_state.items()),
             }
         }
-        crate::layout_item::paint_order(children)
+        crate::layout_item::paint_order(children, raised)
             .into_iter()
             .map(|c| c.segment.boundary())
             .collect()

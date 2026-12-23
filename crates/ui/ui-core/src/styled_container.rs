@@ -240,7 +240,7 @@ struct StateStyle {
     disabled: Option<Box<dyn Fn(Rect) -> RectStyle>>,
     // Laid *over* whichever state won, not instead of it.
     focus: Option<FocusPaint>,
-    keyboard_cursor: Option<Box<dyn Fn() -> Option<FocusRing>>>,
+    keyboard_cursor: Option<Rc<dyn Fn() -> Option<FocusRing>>>,
 }
 
 /// What a box draws while it shows focus.
@@ -382,7 +382,7 @@ struct Focusable {
 pub struct StyledContainer {
     node: NodeId,
     rect: RwSignal<Rect>,
-    style: Box<dyn Fn(Rect) -> RectStyle>,
+    style: Rc<dyn Fn(Rect) -> RectStyle>,
     state: StateStyle,
     // A closure, so `view()` and the pointer path both re-read it. `None` skips the call on pointer moves.
     disabled_source: Option<Box<dyn Fn() -> bool>>,
@@ -441,6 +441,8 @@ pub struct StyledContainer {
     // The axis a box that is no control runs along, such as a rule; a control keeps it in the focus order.
     orientation: Option<Axis>,
     loading: Option<crate::loading::Loading>,
+    joined_registrations: Vec<crate::joined::Registration>,
+    surface_probe: Option<Rc<crate::joined::SurfaceProbe>>,
 }
 
 /// What a box that is no control says after its name, such as a group of controls described by its help and its error, and whether what it holds fails its checks; a control keeps it in the focus order.
@@ -478,14 +480,14 @@ impl StyledContainer {
         children: Vec<Box<dyn LayoutItem>>,
     ) -> Result<Self, LayoutError> {
         let (node, rect, children) = register_container(layout_style, children)?;
-        Ok(Self::assemble(node, rect, Box::new(style), children, None))
+        Ok(Self::assemble(node, rect, Rc::new(style), children, None))
     }
 
     /// Everything a fresh box holds before any builder touches it; the two constructors differ only in where their children live.
     fn assemble(
         node: NodeId,
         rect: RwSignal<Rect>,
-        style: Box<dyn Fn(Rect) -> RectStyle>,
+        style: Rc<dyn Fn(Rect) -> RectStyle>,
         children: TrackedChildren,
         dyn_host: Option<DynHost>,
     ) -> Self {
@@ -532,6 +534,8 @@ impl StyledContainer {
             help: BoxHelp::default(),
             orientation: None,
             loading: None,
+            joined_registrations: Vec::new(),
+            surface_probe: None,
         }
     }
 
@@ -547,7 +551,7 @@ impl StyledContainer {
         Ok(Self::assemble(
             node,
             rect,
-            Box::new(style),
+            Rc::new(style),
             Vec::new(),
             Some(dyn_host),
         ))
@@ -556,7 +560,7 @@ impl StyledContainer {
     /// This box, for a backend whose output is a document: what it is, and what it asked layout for.
     ///
     /// The role is derived rather than declared — a box a press activates *is* a button whether or not anybody said so, and one that declines pointer events is one the document should let events through.
-    fn element(&self, painted: &RectStyle) -> std::sync::Arc<renderer_core::Element> {
+    fn element(&self, painted: &RectStyle, raised: bool) -> std::sync::Arc<renderer_core::Element> {
         let mut semantics = renderer_core::Semantics::of(crate::element::role_of(
             self.role.as_ref(),
             self.press.activates(),
@@ -591,6 +595,7 @@ impl StyledContainer {
             semantics,
             painted.unpainted_frame(self.rect.get()),
             self.press.answers_long_press(),
+            raised,
         )
     }
 
@@ -1197,6 +1202,31 @@ impl StyledContainer {
         self.focusable.id
     }
 
+    /// Makes this box lay the controls it holds edge to edge as one shape along `joined`'s axis, as its own layout runs them with no gap between: the corners of each one's principal surface square where it meets a neighbor, the frames there overlapping by the narrower one's width, and the one hovered, holding focus, under a cursor or turned on drawn over the rest. See [`Joined`](crate::Joined).
+    pub fn joins(mut self, joined: crate::Joined) -> Self {
+        let registration = crate::joined::register_group(self.node, joined);
+        self.joined_registrations.push(registration);
+        self
+    }
+
+    /// Marks this box as the **principal surface** of the control it is part of, the one a caller means when they point at the control and a `style` amendment names: what a box that [`joins`](Self::joins) the control squares and overlaps by. Written before or after the box is made a control alike.
+    pub fn principal_surface(mut self) -> Self {
+        let probe = Rc::new(crate::joined::SurfaceProbe::default());
+        probe.set_id(self.focusable.id);
+        probe.set_cursor(self.state.keyboard_cursor.clone());
+        let (style, rect) = (Rc::clone(&self.style), self.rect);
+        let frame = move || {
+            style(rect.peek())
+                .border
+                .map_or([0.0; 4], |border| border.widths)
+        };
+        let raised = crate::joined::raised_by(self.node, self.state.is_hovered, Rc::clone(&probe));
+        let registration = crate::joined::register_surface(self.node, frame, raised);
+        self.joined_registrations.push(registration);
+        self.surface_probe = Some(probe);
+        self
+    }
+
     /// Declares something about the control: at once when the box is registered as one, otherwise as soon as it is, so a declaration made before its role works as one made after.
     pub(crate) fn once_registered(mut self, declare: impl FnOnce(FocusId) + 'static) -> Self {
         match self.focusable.id {
@@ -1208,6 +1238,9 @@ impl StyledContainer {
 
     /// Runs what was declared about the control before it was registered as `id`.
     fn registered(&mut self, id: FocusId) {
+        if let Some(probe) = &self.surface_probe {
+            probe.set_id(Some(id));
+        }
         if let Some(read) = self.sort.clone() {
             focus::set_sort(id, move || read());
         }
@@ -1438,7 +1471,11 @@ impl StyledContainer {
     ///
     /// Drawn exactly as a focused control's ring is, so the keyboard's place never looks like two different things. While the box itself shows focus, its focus ring is drawn instead.
     pub fn keyboard_cursor(mut self, ring: impl Fn() -> Option<FocusRing> + 'static) -> Self {
-        self.state.keyboard_cursor = Some(Box::new(ring));
+        let ring: Rc<dyn Fn() -> Option<FocusRing>> = Rc::new(ring);
+        if let Some(probe) = &self.surface_probe {
+            probe.set_cursor(Some(Rc::clone(&ring)));
+        }
+        self.state.keyboard_cursor = Some(ring);
         self
     }
 
@@ -2019,7 +2056,11 @@ impl LayoutItem for StyledContainer {
     }
 
     fn painted_radius(&self) -> BorderRadius {
-        painting(self.node, || self.paint()(self.rect.get()).radius)
+        painting(self.node, || {
+            crate::joined::joins_of(self.node)
+                .shape(self.paint()(self.rect.get()))
+                .radius
+        })
     }
 }
 
@@ -2054,10 +2095,11 @@ impl StyledContainer {
             .into_iter()
             .flatten()
             .any(focus::is_focus_visible);
-        let base = match &self.loading {
+        let joins = crate::joined::joins_of(self.node);
+        let base = joins.shape(match &self.loading {
             Some(loading) => loading.box_style(style(r), r, self.node),
             None => style(r),
-        };
+        });
         let (painted, inside) = match &self.state.focus {
             Some(FocusPaint::Theme) if shows_focus && !self.is_ringed_by_frame() => {
                 wear_ring(r, base, focus_ring())
@@ -2068,16 +2110,18 @@ impl StyledContainer {
                 None => (base, Vec::new()),
             },
         };
-        let element = self.target_element(&painted);
+        let raised = joins.any() && crate::joined::is_raised(self.node);
+        let element = self.target_element(&painted, raised);
         let background = std::iter::once(RenderNode::rect(r, painted)).chain(inside);
         let standing_in = self
             .loading
             .as_ref()
             .is_some_and(crate::loading::Loading::is_active);
+        let over = crate::joined::raised_children(self.node).unwrap_or_default();
         let held: Vec<RenderNode> = match &self.dyn_host {
             _ if standing_in => Vec::new(),
-            Some(host) => host.child_boundaries(),
-            None => crate::layout_item::paint_order(self.children.iter().collect())
+            Some(host) => host.child_boundaries(&over),
+            None => crate::layout_item::paint_order(self.children.iter().collect(), &over)
                 .into_iter()
                 .map(|c| c.segment.boundary())
                 .collect(),
@@ -2117,7 +2161,11 @@ impl StyledContainer {
     }
 
     /// A terminal marks a link's cells with where it goes, so a link box says so even where nothing reads the rest of what it is. A disabled link (nowhere to go right now) carries no destination here, so it gets no OSC 8 and no accessibility URL.
-    fn target_element(&self, painted: &RectStyle) -> std::sync::Arc<renderer_core::Element> {
+    fn target_element(
+        &self,
+        painted: &RectStyle,
+        raised: bool,
+    ) -> std::sync::Arc<renderer_core::Element> {
         match &self.link {
             Some(link) if !ui_tree::element_capture() => match link() {
                 Some(destination) => {
@@ -2138,7 +2186,7 @@ impl StyledContainer {
                         ..semantics
                     })
                 },
-                || self.element(painted),
+                || self.element(painted, raised),
             ),
         }
     }
@@ -2384,6 +2432,9 @@ impl Drop for StyledContainer {
             }
             if self.focusable.entered.take().is_some() {
                 focus::unmark_entered(self.node);
+            }
+            for registration in self.joined_registrations.drain(..) {
+                registration.withdraw();
             }
         });
     }
