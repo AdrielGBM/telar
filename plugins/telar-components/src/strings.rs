@@ -38,6 +38,7 @@ pub(crate) const ENTER_ALL_CHARACTERS: &str = "enter_all_characters";
 pub(crate) const ENTER_ALL_DIGITS: &str = "enter_all_digits";
 pub(crate) const ENTER_WHOLE_DATE: &str = "enter_whole_date";
 pub(crate) const ENTER_WHOLE_RANGE: &str = "enter_whole_range";
+pub(crate) const ENTER_WHOLE_TIME: &str = "enter_whole_time";
 pub(crate) const ERROR: &str = "error";
 pub(crate) const EXTERNAL_LINK: &str = "external_link";
 pub(crate) const FILL_IN: &str = "fill_in";
@@ -423,6 +424,17 @@ static CATALOG: Catalog = Catalog {
                 (
                     locale_tag!("es"),
                     Message::Plain("Escribe las dos fechas completas."),
+                ),
+            ],
+        },
+        Entry {
+            key: ENTER_WHOLE_TIME,
+            messages: &[
+                (locale_tag!("ar"), Message::Plain("أدخل الوقت كاملًا.")),
+                (locale_tag!("en"), Message::Plain("Enter the whole time.")),
+                (
+                    locale_tag!("es"),
+                    Message::Plain("Escribe la hora completa."),
                 ),
             ],
         },

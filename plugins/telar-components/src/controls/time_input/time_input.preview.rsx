@@ -88,6 +88,8 @@ canvas.expect_no_text("Alarm set")?;
 canvas.expect_invalid(hour.clone(), true)?;
 canvas.expect_described(hour.clone(), "When the alarm rings Fill in this field.")?;
 canvas.type_text(hour.clone(), "7")?;
+canvas.expect_invalid(hour.clone(), true)?;
+canvas.expect_described(hour.clone(), "When the alarm rings Enter the whole time.")?;
 canvas.type_text(by_role(Role::SpinButton).named("Minute"), "30")?;
 canvas.type_text(by_role(Role::SpinButton).named("AM/PM"), "a")?;
 canvas.expect_invalid(hour, false)?;

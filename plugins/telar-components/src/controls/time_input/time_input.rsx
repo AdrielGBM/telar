@@ -7,7 +7,7 @@ use crate::controls::time_input::time_input_period::{TimeInputPeriodProps, time_
 use crate::controls::time_input::time_parts::{TimeParts, TypedTime};
 use crate::forms::field::context::MissingValue;
 use crate::shared::field_member::FieldMember;
-use crate::{InputFrameProps, LabelPlacement, TextInputTokens, input_frame, shared};
+use crate::{InputFrameProps, LabelPlacement, TextInputTokens, input_frame, shared, strings};
 use telar::NodeId;
 use telar_i18n::{Clock, HourCycle, Time, TimeField, TimePiece};
 
@@ -17,7 +17,7 @@ use telar_i18n::{Clock, HourCycle, Time, TimeField, TimePiece};
 ///
 /// A reader hears it as a group called by its `label`, each numeric part as a spin button named Hour, Minute or Second with its number, and the half of the day as one named AM/PM with its name. A time the clock does not write, and one outside [`min`](Self::min) and [`max`](Self::max), draw the frame in the danger tone, are announced invalid and leave the value `None`.
 ///
-/// Inside a [`field`](crate::field), each of its parts is described by the field's description and errors, announced invalid while there is an error and required while the field is, with the required mark after its caption, and its frame is drawn in the danger tone while invalid. Inside a [`form`](crate::form), a required field whose parts make no time is wrong, as an empty text input is. Inside a [`field_group`](crate::field_group), it is disabled while the group is.
+/// Inside a [`field`](crate::field), each of its parts is described by the field's description and errors, announced invalid while there is an error and required while the field is, with the required mark after its caption, and its frame is drawn in the danger tone while invalid. Inside a [`form`](crate::form), a time begun and not finished, some of its parts left empty, is wrong ("Enter the whole time."), and a required field whose parts make no time otherwise is wrong, as an empty text input is. Inside a [`field_group`](crate::field_group), it is disabled while the group is.
 pub struct Props {
     /// A small caption stacked above the frame, and what a reader calls the field.
     #[props(into)]
@@ -78,13 +78,20 @@ let (min, max) = (props.min, props.max);
 let note: RwSignal<Option<NodeId>> = signal(None);
 let member = FieldMember::find();
 let unavailable = member.disabled(props.disabled.clone());
+let parts = TimeParts::new(seconds);
 {
-    let empty = value.clone();
-    member.missing_when(MissingValue::Text, move || empty.with(Option::is_none));
+    let begun = {
+        let parts = parts.clone();
+        move || parts.typed(&clock()).unfinished()
+    };
+    let (empty, unfinished) = (value.clone(), begun.clone());
+    member.missing_when(MissingValue::Text, move || {
+        empty.with(Option::is_none) && !unfinished()
+    });
+    member.unfinished_when(move || begun().then(|| strings::text(strings::ENTER_WHOLE_TIME)));
 }
 let out_of_reach =
     move |time: Time| min.is_some_and(|min| time < min) || max.is_some_and(|max| time > max);
-let parts = TimeParts::new(seconds);
 let made = move |typed: TypedTime| match typed {
     TypedTime::Time(time) if !out_of_reach(time) => Some(time),
     _ => None,

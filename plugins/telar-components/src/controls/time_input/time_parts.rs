@@ -41,6 +41,13 @@ pub(crate) enum TypedTime {
     NoSuchTime,
 }
 
+impl TypedTime {
+    /// Whether the time is begun and not finished: something is typed and some part still holds nothing.
+    pub(crate) fn unfinished(self) -> bool {
+        self == Self::Partly
+    }
+}
+
 impl TimeParts {
     /// Parts for a time typed with its seconds, or without them.
     pub(crate) fn new(seconds: bool) -> Self {

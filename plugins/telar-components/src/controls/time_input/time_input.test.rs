@@ -251,3 +251,12 @@ fn backspace_in_an_empty_part_goes_back_and_a_mark_typed_moves_on() {
     assert_eq!(field.focused(), "Hour");
     assert_eq!(field.number("Hour"), Some(1.0));
 }
+
+#[test]
+fn a_time_is_unfinished_only_while_some_parts_hold_something_and_others_nothing() {
+    use crate::controls::time_input::time_parts::TypedTime;
+    assert!(!TypedTime::Nothing.unfinished());
+    assert!(TypedTime::Partly.unfinished());
+    assert!(!TypedTime::Time(at(7, 30, 0)).unfinished());
+    assert!(!TypedTime::NoSuchTime.unfinished(), "wrong, not unfinished");
+}
