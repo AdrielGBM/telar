@@ -32,6 +32,18 @@ impl TextMetrics for Fixed {
     fn line_height(&self, _font_size: f32) -> f32 {
         self.0
     }
+    fn placement(
+        &self,
+        _text: &str,
+        spans: Option<&[Span]>,
+        _max_width: f32,
+        _style: &TextStyle,
+    ) -> TextPlacement {
+        TextPlacement {
+            baseline: self.0,
+            boxes: vec![None; spans.map_or(0, |spans| crate::inline_boxes(spans).count())],
+        }
+    }
 }
 
 struct Proportional;
@@ -70,6 +82,18 @@ impl TextMetrics for Proportional {
     }
     fn line_height(&self, font_size: f32) -> f32 {
         1.2 * font_size
+    }
+    fn placement(
+        &self,
+        _text: &str,
+        spans: Option<&[Span]>,
+        _max_width: f32,
+        style: &TextStyle,
+    ) -> TextPlacement {
+        TextPlacement {
+            baseline: style.font_size,
+            boxes: vec![None; spans.map_or(0, |spans| crate::inline_boxes(spans).count())],
+        }
     }
 }
 

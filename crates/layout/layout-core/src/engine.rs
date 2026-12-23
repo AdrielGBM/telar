@@ -1,7 +1,7 @@
 //! The layout engine: taffy's algorithms over a tree of its own, behind an id-keyed API, plus the measure hooks and dirty tracking the reactive layer drives it with.
 
 use rustc_hash::{FxHashMap, FxHashSet};
-use taffy::LayoutOutput;
+use taffy::ResolveOrZero;
 
 use geometry_core::{LayoutGrid, Size};
 use i18n_core::Direction;
@@ -14,24 +14,67 @@ use crate::tree::{LayoutTree, PlacedFrom};
 /// A node in the layout tree. Ids are reused after a node is freed, so a stale one may name a live node.
 pub type NodeId = taffy::NodeId;
 
-/// Per-node measure callback: given what it is asked (see [`MeasureInput`]), returns its intrinsic (width, height). Used for text, whose height depends on how many lines it wraps into, and whose min-content width is its longest word rather than zero.
-pub type MeasureFn = Box<dyn FnMut(MeasureInput) -> (f32, f32)>;
+/// Per-node measure callback: given what it is asked (see [`MeasureInput`]), returns its intrinsic size, and once it is placed where its first baseline is and where each box it holds stands (see [`Measured`]). Used for text, whose height depends on how many lines it wraps into, and whose min-content width is its longest word rather than zero.
+pub type MeasureFn = Box<dyn FnMut(MeasureInput<'_>) -> Measured>;
 
 /// What a measured leaf is asked.
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub struct MeasureInput {
+pub struct MeasureInput<'a> {
     /// The width the leaf is laid out in: a definite width, or a request for its min-content or max-content size.
     pub width: AvailableSpace,
     /// The content width of the box holding the leaf, when it is definite: what a fraction the leaf resolves for itself is of, as a box's own `%` is.
     pub containing_width: Option<f32>,
+    /// Whether the leaf is being placed rather than only sized: then it also answers its first baseline and where each box it holds stands.
+    pub placing: bool,
+    /// The content height the leaf is placed at, when it is placed and its parent settled a height for it rather than leaving it the one it measures to: what a leaf that centers what it draws in its box centers it in.
+    pub height: Option<f32>,
+    /// The boxes the leaf holds among what it lays out, in order, each laid out to the size it takes there: its children, for a leaf that has any.
+    pub held: &'a [HeldBox],
 }
 
-impl MeasureInput {
-    /// Asked for `width` inside a box of unknown width.
+impl MeasureInput<'_> {
+    /// Asked for `width` inside a box of unknown width, only to be sized, holding no box.
     pub fn new(width: AvailableSpace) -> Self {
         Self {
             width,
             containing_width: None,
+            placing: false,
+            height: None,
+            held: &[],
+        }
+    }
+}
+
+/// A box a measured leaf holds among what it lays out, as its margin box: its size, and how far down from its top its first baseline is, which is its bottom for a box with no line in it.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct HeldBox {
+    /// Its margin box's width.
+    pub width: f32,
+    /// Its margin box's height.
+    pub height: f32,
+    /// How far below its margin box's top its first baseline is.
+    pub baseline: f32,
+}
+
+/// What a measured leaf answers: its content size, and when it is placed (see [`MeasureInput::placing`]) its first baseline, from its content's top, and the top-left corner each box it holds stands at in its content box, `None` for one it leaves out, such as one a clamp cut.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Measured {
+    /// Its content width.
+    pub width: f32,
+    /// Its content height.
+    pub height: f32,
+    /// How far below its content's top its first baseline is, once placed.
+    pub baseline: Option<f32>,
+    /// Where each box it holds stands in its content box, once placed, in the order it was given them.
+    pub placed: Vec<Option<(f32, f32)>>,
+}
+
+impl From<(f32, f32)> for Measured {
+    fn from((width, height): (f32, f32)) -> Self {
+        Self {
+            width,
+            height,
+            ..Self::default()
         }
     }
 }
@@ -144,7 +187,7 @@ impl LayoutEngine {
         self.redirect_children(node);
     }
 
-    /// Takes the nodes whose CSS a change of direction rewrote since the last take: a node moved under a box with a direction of its own or out from under one, one beneath a box whose own direction changed, or that box itself.
+    /// Takes the nodes whose CSS a change of direction rewrote since the last take: a node moved under a box with a direction of its own or out from under one, one beneath a box whose own direction changed, or that box itself; and a node hung from a measured node, which holds it inline among what it measures.
     pub fn take_redirected(&mut self) -> FxHashSet<NodeId> {
         std::mem::take(&mut self.redirected)
     }
@@ -165,7 +208,11 @@ impl LayoutEngine {
         let direction = self.direction_at(node);
         let mut resolved = style.resolve(direction, surface, grid);
         self.place_leading_margin(node, style, &mut resolved);
-        Some(style.css_from(&resolved, direction, surface, grid))
+        let held = self
+            .tree
+            .parent(node)
+            .is_some_and(|parent| self.tree.has_measure(parent));
+        Some(style.css_from(&resolved, direction, surface, grid, held))
     }
 
     /// Re-resolves `node`, and what it holds, wherever the direction they last resolved against is not the one in force there now: after a move under a box with a direction of its own, or out from under one.
@@ -496,6 +543,9 @@ impl LayoutEngine {
         self.tree.set_children(parent, children);
         self.refit_children(parent);
         self.redirect_children(parent);
+        if self.tree.has_measure(parent) {
+            self.redirected.extend(children.iter().copied());
+        }
         Ok(())
     }
 
@@ -507,6 +557,9 @@ impl LayoutEngine {
         self.tree.add_child(parent, child);
         self.refit_children(parent);
         self.redirect(child);
+        if self.tree.has_measure(parent) {
+            self.redirected.insert(child);
+        }
         Ok(())
     }
 
@@ -735,11 +788,34 @@ impl LayoutEngine {
                 width: available_width,
                 height: available_height,
             },
-            |inputs, context, style| -> LayoutOutput {
+            |inputs, context, style, held| {
                 let containing_width = inputs.parent_size.width;
+                let placing = inputs.run_mode == taffy::RunMode::PerformLayout;
                 // Taffy 0.14 measures a flex item across its parent's axis in the room the parent offers, even when its width is its content's own.
                 let unwrapped = style.size.width == taffy::Dimension::max_content();
-                taffy::compute_leaf_layout(
+                let top = style
+                    .padding
+                    .top
+                    .resolve_or_zero(containing_width, |_, _| 0.0)
+                    + style
+                        .border
+                        .top
+                        .resolve_or_zero(containing_width, |_, _| 0.0);
+                let bottom = style
+                    .padding
+                    .bottom
+                    .resolve_or_zero(containing_width, |_, _| 0.0)
+                    + style
+                        .border
+                        .bottom
+                        .resolve_or_zero(containing_width, |_, _| 0.0);
+                let height = inputs
+                    .known_dimensions
+                    .height
+                    .filter(|_| placing)
+                    .map(|height| (height - top - bottom).max(0.0));
+                let mut answer = Measured::default();
+                let mut output = taffy::compute_leaf_layout(
                     inputs,
                     style,
                     |_, _| 0.0,
@@ -752,16 +828,21 @@ impl LayoutEngine {
                             (None, true) => AvailableSpace::MaxContent,
                             (None, false) => available.width,
                         };
-                        let (mw, mh) = measure(MeasureInput {
+                        answer = measure(MeasureInput {
                             width,
                             containing_width,
+                            placing,
+                            height,
+                            held,
                         });
                         taffy::geometry::Size {
-                            width: known.width.unwrap_or(mw),
-                            height: known.height.unwrap_or(mh),
+                            width: known.width.unwrap_or(answer.width),
+                            height: known.height.unwrap_or(answer.height),
                         }
                     },
-                )
+                );
+                output.baselines.first = answer.baseline.map(|baseline| top + baseline);
+                (output, answer.placed)
             },
         );
         Ok(())
@@ -1303,3 +1384,7 @@ mod contents_tests;
 #[cfg(test)]
 #[path = "engine.even_columns.test.rs"]
 mod even_columns_tests;
+
+#[cfg(test)]
+#[path = "engine.holding.test.rs"]
+mod holding_tests;

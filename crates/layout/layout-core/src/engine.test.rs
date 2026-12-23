@@ -29,7 +29,7 @@ fn freeing_a_measured_leaf_drops_its_measure() {
         let captured = std::rc::Rc::clone(&captured);
         Box::new(move |_| {
             let _ = &captured;
-            (10.0, 10.0)
+            (10.0, 10.0).into()
         })
     };
     let mut engine = LayoutEngine::new();
@@ -651,7 +651,7 @@ fn marking_measured_leaves_stale_measures_them_again_and_leaves_the_rest_cached(
     let text = engine
         .new_measured_leaf(
             LayoutStyle::new(),
-            Box::new(move |_| (measured_width.get(), 10.0)),
+            Box::new(move |_| (measured_width.get(), 10.0).into()),
         )
         .unwrap();
     let fixed = engine
@@ -682,10 +682,10 @@ fn marking_measured_leaves_stale_measures_them_again_and_leaves_the_rest_cached(
 fn a_squeezed_row_stops_each_measured_leaf_at_its_min_content_width() {
     let word = || -> MeasureFn {
         Box::new(|input: MeasureInput| match input.width {
-            AvailableSpace::MinContent => (60.0, 20.0),
-            AvailableSpace::MaxContent => (120.0, 10.0),
-            AvailableSpace::Definite(w) if w >= 120.0 => (120.0, 10.0),
-            AvailableSpace::Definite(w) => (w.max(60.0), 20.0),
+            AvailableSpace::MinContent => (60.0, 20.0).into(),
+            AvailableSpace::MaxContent => (120.0, 10.0).into(),
+            AvailableSpace::Definite(w) if w >= 120.0 => (120.0, 10.0).into(),
+            AvailableSpace::Definite(w) => (w.max(60.0), 20.0).into(),
         })
     };
     let mut engine = LayoutEngine::new();
@@ -718,7 +718,7 @@ fn a_measured_leaf_hears_the_content_width_of_the_box_holding_it() {
                 LayoutStyle::new(),
                 Box::new(move |input: MeasureInput| {
                     hearing.borrow_mut().push(input.containing_width);
-                    (40.0, 10.0)
+                    (40.0, 10.0).into()
                 }),
             )
             .unwrap();

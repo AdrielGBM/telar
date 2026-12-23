@@ -244,8 +244,8 @@ text font_size:14
 A `text` whose children are `span`s is one paragraph written as runs: shaped, wrapped and measured as one
 text, each run restyled by the text properties it names (`color`, `font_weight`, `font_variation`…) and made a
 link by `to:`, which takes the same destinations a box does. The text's own quoted content, if any, is the first
-run. A `span` belongs inside a `text`, and a `text` with children holds `span`s and nothing else; either mistake
-is a build error. In Rust it is `Text::runs(vec![TextRun::new(...).declaring(...).to(...)], ...)`, or
+run. A `span` belongs inside a `text`, which is a build error elsewhere; any other element among a `text`'s
+`span`s is a box set among its words (see [inline-boxes.md](inline-boxes.md)). In Rust it is `Text::runs(vec![TextRun::new(...).declaring(...).to(...)], ...)`, or
 `Span::linking_to` on the spans of `Text::spanned_declaring` (or `Text::spanned`, which takes a whole style
 rather than inheriting one) when the spans are found by scanning the text and their number moves with it.
 

@@ -528,3 +528,74 @@ fn a_document_is_told_which_box_is_a_block_and_selects_its_text_itself() {
         "the kernel holds no selection of its own there"
     );
 }
+
+/// "Press ", a box holding `held`, then " to search", as one paragraph.
+fn holding(held: Box<dyn LayoutItem>) -> (Box<dyn LayoutItem>, NodeId) {
+    let text = Text::runs(
+        vec![
+            TextRun::new(|| "Press ".to_string()),
+            TextRun::holding(held),
+            TextRun::new(|| " to search".to_string()),
+        ],
+        LayoutStyle::new(),
+        |_| style(),
+    )
+    .unwrap();
+    let node = text.layout_node();
+    (box_item(text), node)
+}
+
+fn key_cap() -> Box<dyn LayoutItem> {
+    let (cap, _) = paragraph("Ctrl K");
+    box_item(Container::new(LayoutStyle::row(), vec![cap]).unwrap())
+}
+
+fn search_button() -> Box<dyn LayoutItem> {
+    let (label, _) = paragraph("Search");
+    box_item(
+        StyledContainer::new(LayoutStyle::row(), |_| RectStyle::default(), vec![label])
+            .unwrap()
+            .stop(renderer_core::Role::Button)
+            .on_press(|| {}),
+    )
+}
+
+#[test]
+fn a_copy_takes_the_words_a_box_among_the_words_shows_in_its_place() {
+    fresh();
+    let (text, node) = holding(key_cap());
+    let mut page = Page::new(block(vec![text]));
+
+    page.click(start_of(node));
+    assert_eq!(page.chord('a'), EventResult::Handled);
+
+    assert_eq!(page.copied().as_deref(), Some("Press Ctrl K to search"));
+}
+
+#[test]
+fn a_copy_passes_over_a_control_among_the_words() {
+    fresh();
+    let (text, node) = holding(search_button());
+    let mut page = Page::new(block(vec![text]));
+
+    page.click(start_of(node));
+    assert_eq!(page.chord('a'), EventResult::Handled);
+
+    assert_eq!(page.copied().as_deref(), Some("Press  to search"));
+}
+
+#[test]
+fn the_words_inside_a_box_among_the_words_are_no_paragraph_of_their_own() {
+    fresh();
+    let (title, title_node) = paragraph("Title");
+    let (text, _) = holding(key_cap());
+    let mut page = Page::new(block(vec![title, text]));
+
+    page.click(start_of(title_node));
+    assert_eq!(page.chord('a'), EventResult::Handled);
+
+    assert_eq!(
+        page.copied().as_deref(),
+        Some("Title\nPress Ctrl K to search")
+    );
+}

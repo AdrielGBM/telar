@@ -12,6 +12,7 @@ mod decoration;
 mod font_fit;
 mod font_settings;
 mod gradient;
+mod inline_box;
 mod paint;
 mod ruby;
 mod scale;
@@ -29,6 +30,7 @@ pub use decoration::{
 pub use font_fit::{FitWidth, FontFit};
 pub use font_settings::{FontFeatures, FontTag, FontVariations};
 pub use gradient::{Gradient, GradientKind, GradientStop, GradientStops, ResolvedGradient};
+pub use inline_box::{InlineBox, OBJECT_REPLACEMENT, between_boxes, inline_boxes};
 pub use paint::{FillRule, LineCap, LineJoin, Paint, Shadow, Stroke};
 pub use ruby::{RubyFit, RubyStyle, WORD_JOINER, ruby_inline};
 pub use shape::{

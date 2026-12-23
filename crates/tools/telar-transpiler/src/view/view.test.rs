@@ -2011,7 +2011,24 @@ fn a_span_takes_a_reading_quoted_or_read_from_state() {
 }
 
 #[test]
-fn a_span_outside_a_text_and_a_box_inside_one_are_build_errors() {
+fn a_box_inside_a_text_is_set_among_its_runs_in_the_place_it_is_written() {
+    let code = crate::transpile_source(
+        "[view]\ntext\n    span \"Press \"\n    box pad:2\n        text \"Ctrl K\"\n    span \" to search\"\n",
+        "demo",
+        None,
+        None,
+    )
+    .unwrap()
+    .rust_code;
+    assert!(!code.contains("compile_error!"), "{code}");
+    let press = code.find("\"Press \"").expect("the first run");
+    let held = code.find("TextRun::holding(").expect("the box is a run");
+    let search = code.find("\" to search\"").expect("the last run");
+    assert!(press < held && held < search, "{code}");
+}
+
+#[test]
+fn a_span_outside_a_text_and_an_if_inside_one_are_build_errors() {
     let stray = crate::transpile_source("[view]\ncol\n    span \"x\"\n", "demo", None, None)
         .unwrap()
         .rust_code;
@@ -2019,12 +2036,17 @@ fn a_span_outside_a_text_and_a_box_inside_one_are_build_errors() {
         stray.contains("a `span` is a run of a paragraph"),
         "{stray}"
     );
-    let boxed = crate::transpile_source("[view]\ntext\n    box\n", "demo", None, None)
-        .unwrap()
-        .rust_code;
+    let branched = crate::transpile_source(
+        "[view]\ntext\n    if true\n        span \"x\"\n",
+        "demo",
+        None,
+        None,
+    )
+    .unwrap()
+    .rust_code;
     assert!(
-        boxed.contains("a `text` holds `span`s and nothing else"),
-        "{boxed}"
+        branched.contains("a `text` holds `span`s and boxes, each built once"),
+        "{branched}"
     );
     let bad = crate::transpile_source(
         "[view]\ntext\n    span \"x\" to:external(\"nowhere\")\n",

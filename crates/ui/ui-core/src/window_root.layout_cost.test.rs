@@ -59,6 +59,16 @@ impl TextMetrics for CountingMetrics {
     fn line_height(&self, font_size: f32) -> f32 {
         renderer_text::ShaperMetrics.line_height(font_size)
     }
+
+    fn placement(
+        &self,
+        text: &str,
+        spans: Option<&[Span]>,
+        max_width: f32,
+        style: &TextStyle,
+    ) -> renderer_core::TextPlacement {
+        renderer_text::ShaperMetrics.placement(text, spans, max_width, style)
+    }
 }
 
 fn label(content: RwSignal<String>, size: f32) -> Box<dyn LayoutItem> {

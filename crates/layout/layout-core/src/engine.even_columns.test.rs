@@ -125,8 +125,8 @@ fn an_even_column_a_grid_takes_from_what_it_holds_keeps_it_unwrapped() {
             .new_measured_leaf(
                 LayoutStyle::new(),
                 Box::new(|input: MeasureInput| match input.width {
-                    AvailableSpace::MinContent => (20.0, 40.0),
-                    _ => (45.4, 20.0),
+                    AvailableSpace::MinContent => (20.0, 40.0).into(),
+                    _ => (45.4, 20.0).into(),
                 }),
             )
             .unwrap()

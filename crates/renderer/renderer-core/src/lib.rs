@@ -57,7 +57,7 @@ pub use geometry_core::{BorderRadius, Color, Insets};
 pub use hash::{hash_draw_commands, hash_draw_commands_into, hash_pod_slice};
 pub use image::{ExternalTexture, ImageData, ImageDataError, Linked, premultiply_rgba};
 pub use image_fill::{ImageFill, ImageSlice, SlicePiece};
-pub use metrics::TextMetrics;
+pub use metrics::{TextMetrics, TextPlacement};
 pub use path::{PathData, PathVerb};
 pub use preprocess::{ScaleScratch, blur_padding, blur_sigma, expand_fill_layers};
 pub use renderer::{BuiltRenderer, RenderBackend, RendererBuild, RendererFactory};
@@ -65,11 +65,12 @@ pub use shadow::ShadowLayout;
 pub use style::{
     Border, BorderKind, CasedText, Clamp, Dash, Declared, DecorationLength, DecorationMetric,
     DecorationStyle, FillRule, FitWidth, FontFamily, FontFeatures, FontFit, FontStyle, FontTag,
-    FontVariations, Gradient, GradientKind, GradientStop, GradientStops, LineCap, LineHeight,
-    LineJoin, Paint, PathStyle, Raster, RectStyle, ResolvedGradient, RubyFit, RubyStyle, Scale,
-    Segment, Shadow, ShapeStyle, Span, Stroke, TextAlign, TextCase, TextDecoration, TextLength,
-    TextShadow, TextStyle, TextWrap, UnpaintedFrame, WAVY_UNDERLINE_DEPTH, WORD_JOINER,
-    border_inner_shape, case_text, css_string, link_at, ruby_inline, span_segments,
+    FontVariations, Gradient, GradientKind, GradientStop, GradientStops, InlineBox, LineCap,
+    LineHeight, LineJoin, OBJECT_REPLACEMENT, Paint, PathStyle, Raster, RectStyle,
+    ResolvedGradient, RubyFit, RubyStyle, Scale, Segment, Shadow, ShapeStyle, Span, Stroke,
+    TextAlign, TextCase, TextDecoration, TextLength, TextShadow, TextStyle, TextWrap,
+    UnpaintedFrame, WAVY_UNDERLINE_DEPTH, WORD_JOINER, between_boxes, border_inner_shape,
+    case_text, css_string, inline_boxes, link_at, ruby_inline, span_segments,
 };
 pub use style_pool::{hash_declared, hash_path_style};
 pub use text_lines::{PlacedGlyph, TextCluster, TextLine};

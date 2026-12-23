@@ -95,8 +95,11 @@ const SPACE: Size<AvailableSpace> = Size {
 };
 
 fn compute(ours: &mut LayoutTree, theirs: &mut TaffyTree<()>, (o, t): &(Rows, Rows)) {
-    ours.compute(o.root, SPACE, |inputs, _, style| {
-        taffy::compute_leaf_layout(inputs, style, |_, _| 0.0, |_, _| Size::ZERO)
+    ours.compute(o.root, SPACE, |inputs, _, style, _| {
+        (
+            taffy::compute_leaf_layout(inputs, style, |_, _| 0.0, |_, _| Size::ZERO),
+            Vec::new(),
+        )
     });
     theirs.compute_layout(t.root, SPACE).unwrap();
 }

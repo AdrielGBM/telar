@@ -380,9 +380,12 @@ pub(crate) fn register(paragraph: &Rc<Paragraph>) {
     });
 }
 
-/// The block `node` is selected in: the outermost box at or above it marked selectable, with no control between them. `controls` is every control on the surface, read by the caller once for many paragraphs.
+/// The block `node` is selected in: the outermost box at or above it marked selectable, with no control between them. `controls` is every control on the surface, read by the caller once for many paragraphs. A paragraph inside a box set among another's words has none: it is selected, and copied, as part of that one.
 fn block_of(node: NodeId, controls: &FxHashSet<NodeId>) -> Option<NodeId> {
     let lineage: Vec<NodeId> = crate::input_region::lineage(node).collect();
+    if with_selections_ref(|s| lineage[1..].iter().any(|at| s.paragraphs.contains_key(at))) {
+        return None;
+    }
     let outermost =
         with_selections_ref(|s| lineage.iter().rposition(|at| s.blocks.contains_key(at)))?;
     lineage[..=outermost]
@@ -647,12 +650,72 @@ fn on_surface(paragraph: &Paragraph) -> Option<Rect> {
 /// What is selected on the surface, the paragraphs joined by line breaks, each as it was written: what a copy takes. `None` with nothing selected.
 pub(crate) fn selected_text() -> Option<String> {
     let held = with_selections_ref(|s| s.selected.clone())?;
+    let controls = controls();
     let pieces: Vec<String> = bands_of(&held)
         .into_iter()
-        .map(|(paragraph, range)| paragraph.text()[range].to_string())
+        .map(|(paragraph, range)| copied(&paragraph, range, &controls))
         .collect();
     let text = pieces.join("\n");
     (!text.is_empty()).then_some(text)
+}
+
+/// What a copy takes of `range` of `paragraph`: its text as written, with each box set among its words that the range takes whole copied as the words it shows, or as nothing where it shows none or is a control, as a document copies what of an inline element a selection may take. `controls` is every control on the surface.
+fn copied(paragraph: &Paragraph, range: Range<usize>, controls: &FxHashSet<NodeId>) -> String {
+    let text = paragraph.text();
+    let Some(spans) = paragraph.spans() else {
+        return text[range].to_string();
+    };
+    let boxes = layout_reactive::children(paragraph.node);
+    let mut out = String::new();
+    let mut from = range.start;
+    let held = spans.iter().filter(|span| span.inline.is_some());
+    for (span, held) in held.zip(boxes) {
+        let (start, end) = (span.range.start as usize, span.range.end as usize);
+        if start < range.start || end > range.end {
+            continue;
+        }
+        out.push_str(&text[from..start]);
+        out.push_str(&shown_in(held, paragraph.node, controls));
+        from = end;
+    }
+    out.push_str(&text[from..range.end]);
+    out
+}
+
+/// The words box `held`, set among the words of the paragraph on `host`, shows: each paragraph inside it and in no control, the box itself included, copied whole in the order a reader meets them, joined by spaces.
+fn shown_in(held: NodeId, host: NodeId, controls: &FxHashSet<NodeId>) -> String {
+    let candidates: Vec<(NodeId, Rc<Paragraph>)> = with_selections_ref(|s| {
+        s.paragraphs
+            .iter()
+            .map(|(&node, (_, paragraph))| (node, Rc::clone(paragraph)))
+            .collect()
+    });
+    let mut inside: Vec<(crate::input_region::DocumentPosition, Rc<Paragraph>)> = candidates
+        .into_iter()
+        .filter(|(node, _)| !crate::input_region::is_hidden(*node))
+        .filter_map(|(node, paragraph)| {
+            let lineage: Vec<NodeId> = crate::input_region::lineage(node).collect();
+            let at = lineage.iter().position(|&at| at == held)?;
+            let nearest = with_selections_ref(|s| {
+                lineage[1..]
+                    .iter()
+                    .find(|at| s.paragraphs.contains_key(at))
+                    .copied()
+            });
+            (nearest == Some(host) && lineage[..=at].iter().all(|at| !controls.contains(at)))
+                .then(|| (crate::input_region::document_position(node), paragraph))
+        })
+        .collect();
+    inside.sort_by(|a, b| a.0.partial_cmp(&b.0).unwrap_or(std::cmp::Ordering::Equal));
+    inside
+        .into_iter()
+        .map(|(_, paragraph)| {
+            let whole = 0..paragraph.text().len();
+            copied(&paragraph, whole, controls)
+        })
+        .filter(|words| !words.trim().is_empty())
+        .collect::<Vec<_>>()
+        .join(" ")
 }
 
 /// A key nothing on the surface took: the primary modifier with C copies what is selected and with A selects all of the block the selection or the focused control is in, and Shift with a caret key stretches the selection as it would move a field's caret. Every other key is left alone, and so is every key while nothing is selected.

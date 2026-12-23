@@ -123,15 +123,43 @@ impl<'a> CasedText<'a> {
         }
     }
 
+    /// This paragraph with each box set among its words written as as many stand-ins as `cells` says the box takes, at least one: what a target that lays text out in whole cells, each a column wide, measures and draws, its lines broken nowhere among them since none is a space. A press on any of them answers with the box.
+    pub fn with_boxes_widened(self, cells: impl Fn(super::InlineBox) -> usize) -> CasedText<'a> {
+        self.rewrite_spans(
+            |span| span.inline.is_some(),
+            |shown, range, span, out| {
+                out.copy(shown, range.clone());
+                let more = span.inline.map_or(0, &cells).saturating_sub(1);
+                let stand_in = super::OBJECT_REPLACEMENT.to_string();
+                out.insert(&stand_in.repeat(more), range);
+            },
+        )
+    }
+
     /// The paragraph with each ruby base written by `base`, everything else copied, its spans moved onto what was written, and the way back composed with this one's. Borrowed through untouched when no span carries a reading.
     fn rewrite_bases(
         self,
         mut base: impl FnMut(&str, Range<usize>, &str, &mut Rewritten),
     ) -> CasedText<'a> {
+        self.rewrite_spans(
+            |span| span.ruby.is_some(),
+            |shown, range, span, out| match span.ruby.as_deref() {
+                Some(reading) => base(shown, range, reading, out),
+                None => out.copy(shown, range),
+            },
+        )
+    }
+
+    /// The paragraph with the stretch of each span `rewrites` picks written by `write`, everything else copied, its spans moved onto what was written, and the way back composed with this one's. Borrowed through untouched when it picks none.
+    fn rewrite_spans(
+        self,
+        rewrites: impl Fn(&Span) -> bool,
+        mut write: impl FnMut(&str, Range<usize>, &Span, &mut Rewritten),
+    ) -> CasedText<'a> {
         let Some(spans) = self.spans.as_deref() else {
             return self;
         };
-        if spans.iter().all(|span| span.ruby.is_none()) {
+        if !spans.iter().any(&rewrites) {
             return self;
         }
         let shown: &str = &self.text;
@@ -139,8 +167,8 @@ impl<'a> CasedText<'a> {
         let mut moved = Vec::with_capacity(spans.len());
         for segment in span_segments(shown, spans) {
             let start = out.text.len();
-            match segment.span.and_then(|(_, span)| span.ruby.as_deref()) {
-                Some(reading) => base(shown, segment.range, reading, &mut out),
+            match segment.span.filter(|(_, span)| rewrites(span)) {
+                Some((_, span)) => write(shown, segment.range, span, &mut out),
                 None => out.copy(shown, segment.range),
             }
             if let Some((_, span)) = segment.span {

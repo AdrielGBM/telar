@@ -12,13 +12,14 @@ pub(crate) const RUN_ATTRIBUTE: &str = "data-telar-run";
 /// The style a `<ruby>` holds its base with: on one line, as every other target keeps a base.
 pub(crate) const RUBY_STYLE: &str = "white-space:nowrap;";
 
-/// One stretch of a paragraph: its text, what its span declares over the paragraph, where it links, and the reading set above it.
+/// One stretch of a paragraph: its text, what its span declares over the paragraph, where it links, and the reading set above it; or the place of a box set among its words, which the paragraph's element holds there as an element of its own.
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct Run {
     pub text: String,
     pub css: String,
     pub link: Option<RunLink>,
     pub ruby: Option<RunRuby>,
+    pub held: bool,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -45,6 +46,7 @@ impl Run {
             css: String::new(),
             link: None,
             ruby: None,
+            held: false,
         }
     }
 }
@@ -64,6 +66,12 @@ pub(crate) fn runs_of(
             let Some((index, span)) = segment.span else {
                 return Run::plain(piece);
             };
+            if span.inline.is_some() {
+                return Run {
+                    held: true,
+                    ..Run::plain(piece)
+                };
+            }
             let mut css = String::new();
             crate::paint::span_style(&span.over, root_font_size, &mut css);
             let link = span.link.as_ref().map(|destination| RunLink {
@@ -88,6 +96,7 @@ pub(crate) fn runs_of(
                 css,
                 link,
                 ruby,
+                held: false,
             }
         })
         .collect()
@@ -118,7 +127,7 @@ pub(crate) fn fit_reading(
 pub(crate) fn signature(runs: &[Run]) -> String {
     let mut out = String::from("\u{1}");
     for run in runs {
-        let _ = write!(out, "{}\u{2}{}\u{2}", run.text, run.css);
+        let _ = write!(out, "{}\u{2}{}\u{2}{}\u{2}", run.text, run.css, run.held);
         if let Some(link) = &run.link {
             let _ = write!(out, "{}\u{2}{}\u{2}{}", link.href, link.run, link.caught);
         }
@@ -139,7 +148,7 @@ pub(crate) fn write(
     owner: crate::box_key::BoxKey,
 ) {
     node.set_text_content(None);
-    for run in runs {
+    for run in runs.iter().filter(|run| !run.held) {
         let content: web_sys::Node = match &run.ruby {
             None => document.create_text_node(&run.text).into(),
             Some(ruby) => match ruby_element(document, &run.text, ruby) {

@@ -18,7 +18,7 @@ use taffy::{
 
 use geometry_core::LayoutGrid;
 
-use crate::engine::MeasureFn;
+use crate::engine::{HeldBox, MeasureFn};
 
 /// Where a walk last placed a node from: its parent's position, whether it was under a hidden box, and whether it was displaced as a sticky one.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -353,7 +353,12 @@ impl LayoutTree {
         &mut self,
         root: NodeId,
         available_space: taffy::Size<taffy::AvailableSpace>,
-        measure: impl FnMut(LayoutInput, Option<&mut MeasureFn>, &Style) -> LayoutOutput,
+        measure: impl FnMut(
+            LayoutInput,
+            Option<&mut MeasureFn>,
+            &Style,
+            &[HeldBox],
+        ) -> (LayoutOutput, Vec<Option<(f32, f32)>>),
     ) {
         self.gather_flows();
         compute_root_layout(
@@ -564,7 +569,12 @@ struct Pass<'t, M> {
 
 impl<M> Pass<'_, M>
 where
-    M: FnMut(LayoutInput, Option<&mut MeasureFn>, &Style) -> LayoutOutput,
+    M: FnMut(
+        LayoutInput,
+        Option<&mut MeasureFn>,
+        &Style,
+        &[HeldBox],
+    ) -> (LayoutOutput, Vec<Option<(f32, f32)>>),
 {
     fn lay_out(
         &mut self,
@@ -608,6 +618,7 @@ where
         let has_children = !self.tree.flow(node).is_empty();
         match (self.tree.node(node).style.display, has_children) {
             (Display::None, _) => compute_hidden_layout(self, node),
+            (_, true) if self.tree.node(node).has_measure => self.lay_out_holding(node, inputs),
             (Display::Block, true) => compute_block_layout(self, node, inputs, block_ctx),
             (Display::FlowRoot, true) => compute_block_layout(self, node, inputs, None),
             (Display::Flex, true) => compute_flexbox_layout(self, node, inputs),
@@ -624,8 +635,157 @@ where
                 } else {
                     None
                 };
-                (self.measure)(inputs, measure, style)
+                (self.measure)(inputs, measure, style, &[]).0
             }
+        }
+    }
+
+    /// Lays out a measured node that holds boxes among what it measures, as text holds boxes among its words: each child is laid out shrunk to fit the node's content width, the node is measured around them, and once it is placed each child goes where its measure put it, or is hidden where it put it nowhere.
+    fn lay_out_holding(&mut self, node: NodeId, inputs: LayoutInput) -> LayoutOutput {
+        let children = self.tree.flow(node).to_vec();
+        let room = holding_room(&self.tree.node(node).style, &inputs);
+        let parent_size = taffy::Size {
+            width: room.into_option(),
+            height: None,
+        };
+        let boxes: Vec<HeldLayout> = children
+            .iter()
+            .map(|&child| self.lay_out_held(child, room, parent_size))
+            .collect();
+        let held: Vec<HeldBox> = boxes.iter().map(|laid| laid.held).collect();
+        let key = DefaultKey::from(node);
+        let tree = &mut *self.tree;
+        let (output, placed) = (self.measure)(
+            inputs,
+            tree.measures.get_mut(key),
+            &tree.nodes[key].style,
+            &held,
+        );
+        if inputs.run_mode != RunMode::PerformLayout {
+            return output;
+        }
+        let style = &self.tree.node(node).style;
+        let parent = inputs.parent_size.width;
+        let left = style.padding.left.resolve_or_zero(parent, NO_CALC)
+            + style.border.left.resolve_or_zero(parent, NO_CALC);
+        let top = style.padding.top.resolve_or_zero(parent, NO_CALC)
+            + style.border.top.resolve_or_zero(parent, NO_CALC);
+        for (order, (&child, laid)) in children.iter().zip(&boxes).enumerate() {
+            let order = order as u32;
+            match placed.get(order as usize).copied().flatten() {
+                Some((x, y)) => {
+                    let layout = Layout {
+                        order,
+                        location: taffy::Point {
+                            x: left + x + laid.margin.left,
+                            y: top + y + laid.margin.top,
+                        },
+                        ..laid.layout
+                    };
+                    self.set_unrounded_layout(child, &layout);
+                }
+                None => {
+                    compute_hidden_layout(self, child);
+                    self.set_unrounded_layout(child, &Layout::with_order(order));
+                }
+            }
+        }
+        output
+    }
+
+    /// Lays `child` out as a box held among what its parent measures: as wide as it takes unwrapped where that fits in `room`, never narrower than its widest unbreakable content, its height following from that.
+    fn lay_out_held(
+        &mut self,
+        child: NodeId,
+        room: taffy::AvailableSpace,
+        parent_size: taffy::Size<Option<f32>>,
+    ) -> HeldLayout {
+        let style = self.tree.item_style(child);
+        if style.display == Display::None {
+            return HeldLayout::default();
+        }
+        let margin = style
+            .margin
+            .map(|side| side.resolve_or_zero(parent_size.width, NO_CALC));
+        let (padding, border) = (
+            style
+                .padding
+                .map(|side| side.resolve_or_zero(parent_size.width, NO_CALC)),
+            style
+                .border
+                .map(|side| side.resolve_or_zero(parent_size.width, NO_CALC)),
+        );
+        let across = margin.left + margin.right;
+        let sized = |pass: &mut Self, width: taffy::AvailableSpace| {
+            pass.lay_out(
+                child,
+                LayoutInput {
+                    run_mode: RunMode::ComputeSize,
+                    sizing_mode: SizingMode::InherentSize,
+                    axis: RequestedAxis::Horizontal,
+                    known_dimensions: taffy::Size::NONE,
+                    known_dimensions_are_definite: taffy::Size {
+                        width: false,
+                        height: false,
+                    },
+                    parent_size,
+                    available_space: taffy::Size {
+                        width,
+                        height: taffy::AvailableSpace::MaxContent,
+                    },
+                    vertical_margins_are_collapsible: taffy::Line::FALSE,
+                },
+                None,
+            )
+            .size
+            .width
+        };
+        let narrowest = sized(self, taffy::AvailableSpace::MinContent);
+        let widest = sized(self, taffy::AvailableSpace::MaxContent);
+        let width = match room {
+            taffy::AvailableSpace::Definite(room) => (room - across).min(widest).max(narrowest),
+            taffy::AvailableSpace::MinContent => narrowest,
+            taffy::AvailableSpace::MaxContent => widest,
+        };
+        let laid = self.lay_out(
+            child,
+            LayoutInput {
+                run_mode: RunMode::PerformLayout,
+                sizing_mode: SizingMode::InherentSize,
+                axis: RequestedAxis::Both,
+                known_dimensions: taffy::Size {
+                    width: Some(width),
+                    height: None,
+                },
+                known_dimensions_are_definite: taffy::Size {
+                    width: true,
+                    height: false,
+                },
+                parent_size,
+                available_space: taffy::Size {
+                    width: taffy::AvailableSpace::Definite(width),
+                    height: taffy::AvailableSpace::MaxContent,
+                },
+                vertical_margins_are_collapsible: taffy::Line::FALSE,
+            },
+            None,
+        );
+        let height = laid.size.height;
+        HeldLayout {
+            held: HeldBox {
+                width: width + across,
+                height: height + margin.top + margin.bottom,
+                baseline: margin.top + laid.baselines.first.unwrap_or(height),
+            },
+            margin,
+            layout: Layout {
+                size: laid.size,
+                scrollable_overflow_rect: laid.scrollable_overflow_rect,
+                padding,
+                border,
+                margin,
+                ..Layout::new()
+            },
         }
     }
 
@@ -658,6 +818,30 @@ where
 }
 
 const NO_CALC: fn(*const (), f32) -> f32 = |_, _| 0.0;
+
+/// A box held among what a measured node lays out, laid out to the size it takes there: that size as its measure sees it, and the layout it gets once placed, short of where.
+#[derive(Clone, Copy, Default)]
+struct HeldLayout {
+    held: HeldBox,
+    margin: taffy::Rect<f32>,
+    layout: Layout,
+}
+
+/// The content width a measured node lays the boxes it holds out in: what is settled of its own width, or the room it is given, less its margins, padding and border.
+fn holding_room(style: &Style, inputs: &LayoutInput) -> taffy::AvailableSpace {
+    if let Some(room) = settled_room(style, inputs) {
+        return taffy::AvailableSpace::Definite(room.max(0.0));
+    }
+    let parent = inputs.parent_size.width;
+    let margins = style.margin.left.resolve_or_zero(parent, NO_CALC)
+        + style.margin.right.resolve_or_zero(parent, NO_CALC);
+    match inputs.available_space.width {
+        taffy::AvailableSpace::Definite(width) => {
+            taffy::AvailableSpace::Definite((width - margins - inset(style, parent)).max(0.0))
+        }
+        other => other,
+    }
+}
 
 fn inset(style: &Style, parent: Option<f32>) -> f32 {
     style.padding.left.resolve_or_zero(parent, NO_CALC)
@@ -754,7 +938,12 @@ impl<M> TraverseTree for Pass<'_, M> {}
 
 impl<M> LayoutPartialTree for Pass<'_, M>
 where
-    M: FnMut(LayoutInput, Option<&mut MeasureFn>, &Style) -> LayoutOutput,
+    M: FnMut(
+        LayoutInput,
+        Option<&mut MeasureFn>,
+        &Style,
+        &[HeldBox],
+    ) -> (LayoutOutput, Vec<Option<(f32, f32)>>),
 {
     type CoreContainerStyle<'a>
         = &'a Style
@@ -796,7 +985,12 @@ impl<M> CacheTree for Pass<'_, M> {
 
 impl<M> LayoutBlockContainer for Pass<'_, M>
 where
-    M: FnMut(LayoutInput, Option<&mut MeasureFn>, &Style) -> LayoutOutput,
+    M: FnMut(
+        LayoutInput,
+        Option<&mut MeasureFn>,
+        &Style,
+        &[HeldBox],
+    ) -> (LayoutOutput, Vec<Option<(f32, f32)>>),
 {
     type BlockContainerStyle<'a>
         = &'a Style
@@ -828,7 +1022,12 @@ where
 
 impl<M> LayoutFlexboxContainer for Pass<'_, M>
 where
-    M: FnMut(LayoutInput, Option<&mut MeasureFn>, &Style) -> LayoutOutput,
+    M: FnMut(
+        LayoutInput,
+        Option<&mut MeasureFn>,
+        &Style,
+        &[HeldBox],
+    ) -> (LayoutOutput, Vec<Option<(f32, f32)>>),
 {
     type FlexboxContainerStyle<'a>
         = &'a Style
@@ -851,7 +1050,12 @@ where
 
 impl<M> LayoutGridContainer for Pass<'_, M>
 where
-    M: FnMut(LayoutInput, Option<&mut MeasureFn>, &Style) -> LayoutOutput,
+    M: FnMut(
+        LayoutInput,
+        Option<&mut MeasureFn>,
+        &Style,
+        &[HeldBox],
+    ) -> (LayoutOutput, Vec<Option<(f32, f32)>>),
 {
     type GridContainerStyle<'a>
         = &'a Style

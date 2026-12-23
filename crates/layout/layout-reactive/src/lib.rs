@@ -33,6 +33,6 @@ pub use context::{
     unrounded_height, unrounded_width,
 };
 pub use layout_core::{
-    AlignItems, AvailableSpace, Css, JustifyContent, LayoutError, LayoutStyle, MeasureFn,
-    MeasureInput, NodeId, SizeDimension, StickyAnchor, TemplateTrack,
+    AlignItems, AvailableSpace, Css, HeldBox, JustifyContent, LayoutError, LayoutStyle, MeasureFn,
+    MeasureInput, Measured, NodeId, SizeDimension, StickyAnchor, TemplateTrack,
 };

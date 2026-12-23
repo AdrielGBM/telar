@@ -11,7 +11,7 @@ use crate::box_key::BoxKey;
 use crate::document::{
     self, ARRIVAL_ID, AUDIT_ATTRIBUTE, BoxNode, CAUGHT_ATTRIBUTE, Content,
     DOCUMENT_SCROLL_OVERRIDES, HOST_ATTRIBUTE, ID_ATTRIBUTE, Node, PaintNode, RESET, RESET_ID,
-    SPOKEN_ATTRIBUTE, Surface,
+    SPOKEN_ATTRIBUTE, Surface, Words,
 };
 use crate::markup::{attribute, escape_html};
 use crate::runs::{RUN_ATTRIBUTE, RUN_BOX_ATTRIBUTE, Run};
@@ -78,6 +78,7 @@ pub fn prerender(commands: &[DrawCommand], clear: Option<Color>) -> Prerendered 
         match node {
             Node::Box(node) => write_box(&mut markup, node),
             Node::Paint(node) => write_paint(&mut markup, node, None, false),
+            Node::Words(_) => {}
         }
     }
     Prerendered {
@@ -170,6 +171,7 @@ fn write_box(out: &mut String, node: &BoxNode) {
                 match child {
                     Node::Box(child) => write_box(out, child),
                     Node::Paint(paint) => write_paint(out, paint, None, true),
+                    Node::Words(words) => write_words(out, words, node.key),
                 }
             }
             for piece in pieces {
@@ -218,12 +220,23 @@ fn write_paint(out: &mut String, node: &PaintNode, owner: Option<BoxKey>, presen
     out.push_str("</div>");
 }
 
+/// The words of a paragraph between two of the boxes set among them, inline where they stand.
+fn write_words(out: &mut String, words: &Words, owner: BoxKey) {
+    out.push_str("<span");
+    if words.muted {
+        attribute(out, "aria-hidden", "true");
+    }
+    out.push('>');
+    write_runs(out, &words.runs, owner);
+    out.push_str("</span>");
+}
+
 fn write_runs(out: &mut String, runs: &[Run], owner: BoxKey) {
     let content = |out: &mut String, run: &Run| match &run.ruby {
         Some(ruby) => crate::runs::ruby_markup(out, &run.text, ruby),
         None => out.push_str(&escape_html(&run.text)),
     };
-    for run in runs {
+    for run in runs.iter().filter(|run| !run.held) {
         match (&run.link, run.css.is_empty()) {
             (None, true) => content(out, run),
             (link, _) => {

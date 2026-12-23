@@ -49,6 +49,7 @@ impl TextShaper {
             rect,
             style,
             &[],
+            &[],
         );
         let run = buffer.layout_runs().next()?;
         let baseline = run.line_y - run.line_top;

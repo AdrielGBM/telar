@@ -8,9 +8,9 @@ fn sentence(engine: &mut LayoutEngine, style: LayoutStyle) -> NodeId {
         .new_measured_leaf(
             style,
             Box::new(|input: MeasureInput| match input.width {
-                AvailableSpace::Definite(w) if w < 500.0 => (w, 40.0),
-                AvailableSpace::MinContent => (250.0, 40.0),
-                _ => (500.0, 20.0),
+                AvailableSpace::Definite(w) if w < 500.0 => (w, 40.0).into(),
+                AvailableSpace::MinContent => (250.0, 40.0).into(),
+                _ => (500.0, 20.0).into(),
             }),
         )
         .unwrap()

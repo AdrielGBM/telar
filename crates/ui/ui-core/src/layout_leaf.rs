@@ -28,15 +28,33 @@ impl LayoutLeaf {
     /// A leaf sized by `measure`, which layout asks for a `(width, height)` in the space it offers. Layout only asks again once the node is dirty, so a leaf whose measure reads state calls [`mark_dirty`](crate::mark_dirty) on its node when that state changes.
     pub fn measured(
         layout_style: LayoutStyle,
-        measure: impl FnMut(MeasureInput) -> (f32, f32) + 'static,
+        mut measure: impl FnMut(MeasureInput) -> (f32, f32) + 'static,
     ) -> Result<Self, LayoutError> {
-        let (node, rect) = context::new_drawn_leaf(layout_style, Box::new(measure))?;
+        let (node, rect) =
+            context::new_drawn_leaf(layout_style, Box::new(move |input| measure(input).into()))?;
         Ok(Self { node, rect })
     }
 
     /// `content`, drawn from the leaf's top-left corner, wherever layout put it.
     pub fn at_layout_position(&self, content: RenderNode) -> RenderNode {
         self.at_layout_position_as(Role::Group, content)
+    }
+
+    /// As [`Self::at_layout_position`], for a leaf that holds boxes of its own, as text holds boxes among its words: `held`, each drawn where layout put it, after `content` and inside the leaf, where a document sets them among what it lays out.
+    pub(crate) fn at_layout_position_holding(
+        &self,
+        content: RenderNode,
+        held: impl IntoIterator<Item = RenderNode>,
+    ) -> RenderNode {
+        if ui_tree::element_capture() {
+            let element = crate::element::with_semantics(self.node, Semantics::of(Role::Group));
+            return crate::element::holding(element, std::iter::once(content).chain(held));
+        }
+        let r = self.rect.get();
+        crate::element::holding(
+            crate::element::identity_as(self.node, Semantics::of(Role::Group)),
+            std::iter::once(RenderNode::translate(r.x, r.y, [content])).chain(held),
+        )
     }
 
     /// As [`Self::at_layout_position_as`], for a picture a document can show by its address: there the box is the picture, and `content` is what every other target draws.

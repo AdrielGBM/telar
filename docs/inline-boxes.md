@@ -1,0 +1,57 @@
+# Boxes among a paragraph's words
+
+A box set among the runs of a paragraph: a key cap in "Press Ctrl K to search", a badge after a heading's
+words, a button in the middle of a sentence. The paragraph stays one text, shaped, wrapped and measured as
+one; the box is one unit in it that no line break cuts.
+
+```rsx
+text font_size:14
+    span "Press "
+    box pad_x:4 radius:3 stroke:$theme.border
+        text "Ctrl K"
+    span " to search, or "
+    button label:"open the index" on_press:open_index
+    span "."
+```
+
+Any element written among a `text`'s `span`s, a built-in box or a component, is a box set among its words, in
+the place it is written. It is built once with the paragraph: an `if` or a `for` among the runs is a build
+error, and one inside the box changes what the box holds. From Rust a box is a run, `TextRun::holding(item)`,
+in the runs of `Text::runs`; the paragraph writes it as one `OBJECT_REPLACEMENT` (U+FFFC) whose span carries
+the box's size, `Span::inline`, filled in each time the paragraph is laid out.
+
+## How a box is set
+
+| | |
+| --- | --- |
+| Size | Its own: it is laid out to fit what it holds, as a box in a row that names no width is. |
+| Line | Stands on its line's baseline, by the first line of text inside it, or by its bottom edge when it holds none. A line holding a box taller than the line grows above, below or both by what the box needs. |
+| Break | Never broken: where it does not fit beside the words before it, it moves to the next line whole. |
+| Run style | What the run declares (its size, its face) sizes the line around the box as the run's text would. A link or a reading has nothing to go on, and is not used. |
+| Behaviour | Its own: a control in it is pressed, hovered and focused as anywhere else, and a box in it can open a hover card, a tooltip or a menu. |
+| Direction | Keeps its place in the line's order: in a paragraph read right to left the box after a word stands to its left, and in mixed directions it moves with the run it sits in. |
+
+## Reading, Tab and selection
+
+A reader meets the box where it stands in the sentence: "Press", then the key cap's "Ctrl K", then "to search",
+whichever lines the box and the words land on. The keyboard reaches a control in a box in the same order:
+after the controls before the paragraph and before those after it.
+
+A selection steps over a box as one character. A copy takes the words the box shows in its place, so the
+paragraph above copies as "Press Ctrl K to search, or ." with the button's label left out, since a control's
+text is not text a person selects; a box showing no words copies as nothing. A paragraph inside a box is part
+of the paragraph holding the box, never one of its own in the block.
+
+## On each target
+
+| Target | A box among the words |
+| --- | --- |
+| Desktop, Android, web canvas, headless (GPU and software) | A stand-in the shaper sizes to the box and never draws, at the box's width and on the baseline; the box is laid out and drawn where the stand-in landed, and measure, draw and hit-testing read the same lines. |
+| web-dom | An inline element in the paragraph's element, between the words before and after it, `display: inline-flex` (or `inline-grid`, `inline-block`) and `vertical-align: baseline`: the browser breaks the lines and sets the box itself, as it sets any inline element. A control is not selectable there, as everywhere. |
+| TUI | As many cells as the box is wide, in the row its first line sits on; a box taller than a row grows the paragraph's rows under it. |
+
+## Limits
+
+- Horizontal text only, as every paragraph.
+- A box wider than its whole line overflows it rather than breaking.
+- A paragraph holding boxes is measured with them: a box that grows or shrinks measures the paragraph again.

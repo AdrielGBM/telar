@@ -602,7 +602,7 @@ fn a_layer_whose_place_is_missing_still_stands_over_the_surface() {
         .iter()
         .map(|node| match node {
             Node::Box(node) => node.key.id,
-            Node::Paint(_) => 0,
+            Node::Paint(_) | Node::Words(_) => 0,
         })
         .collect();
     assert_eq!(ids, [1, 10]);
@@ -1544,7 +1544,7 @@ fn a_layer_of_the_window_takes_no_place_a_nested_surface_numbered() {
         .iter()
         .filter_map(|node| match node {
             Node::Box(node) => Some(node.key),
-            Node::Paint(_) => None,
+            Node::Paint(_) | Node::Words(_) => None,
         })
         .collect();
     assert_eq!(keys, [BoxKey::from(1), BoxKey::from(10)]);
@@ -2837,4 +2837,51 @@ fn a_box_described_by_another_says_its_words_after_its_own() {
         Some("Called on every save Recommended")
     );
     assert_eq!(attribute(field, "aria-describedby"), None);
+}
+
+/// A paragraph holding a box among its words is the words before it, the box, then the words after it, in that order inside the paragraph's element, as a document sets an inline element among a paragraph's text.
+#[test]
+fn a_box_among_a_paragraphs_words_stands_between_them_in_its_element() {
+    let content = format!("Press {} now", renderer_core::OBJECT_REPLACEMENT);
+    let held = "Press ".len() as u32
+        ..("Press ".len() + renderer_core::OBJECT_REPLACEMENT.len_utf8()) as u32;
+    let spans = vec![
+        renderer_core::Span::new(0..held.start, renderer_core::Declared::default()),
+        renderer_core::Span::new(held.clone(), renderer_core::Declared::default())
+            .holding(renderer_core::InlineBox::new(30.0, 20.0, 14.0)),
+        renderer_core::Span::new(
+            held.end..content.len() as u32,
+            renderer_core::Declared::default(),
+        ),
+    ];
+    let frame = describe_frame(
+        &[
+            open(1, Semantics::group()),
+            DrawCommand::Text {
+                text: Arc::from(content.as_str()),
+                spans: Some(Arc::from(spans)),
+                rect: Rect::new(0.0, 0.0, 200.0, 20.0),
+                style: Arc::new(TextStyle::new(14.0, Color::BLACK)),
+            },
+            open(2, Semantics::group()),
+            text("Ctrl K"),
+            DrawCommand::PopElement,
+            DrawCommand::PopElement,
+        ],
+        None,
+        &mut Fixed,
+        false,
+    );
+    let Content::Children { children, .. } = &only_box(&frame).content else {
+        panic!("the paragraph holds its words and the box");
+    };
+    let order: Vec<String> = children
+        .iter()
+        .map(|node| match node {
+            Node::Words(words) => words.text.clone(),
+            Node::Box(held) => format!("box {}", held.key.id),
+            Node::Paint(_) => "paint".to_string(),
+        })
+        .collect();
+    assert_eq!(order, ["Press ", "box 2", " now"]);
 }

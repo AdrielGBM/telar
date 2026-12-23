@@ -1,0 +1,38 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#ffffffff
+  element group
+    element group
+      element group
+        element group
+          element group
+            matrix 1,0,0,1,16,16
+              text 0,0 320x16.8 "Press ￼ to search the docs, from any page." size=14 family=sans-serif weight=400 color=#14161fff lang=en span=6..9[] box=39.75x14.4@11.57
+            end
+            element group
+              rect 57,18 40x14 fill=#ffffffff border=1 border-color=#e2e5eeff radius=3
+              element group
+                matrix 1,0,0,1,61,18
+                  text 0,0 32x14.4 "Ctrl K" size=12 family=monospace weight=400 color=#14161fff lang=en
+                end
+              end
+            end
+          end
+          element group
+            matrix 1,0,0,1,16,45
+              text 0,0 320x79.4 "Your plan renews on 3 March; ￼ to keep it for another year, renewed 1 times so far." size=14 family=sans-serif weight=400 color=#14161fff lang=en span=29..32[] box=118.42x44@27.49
+            end
+            element button
+              rect 16,63 118x44 fill=#3b5bdb0f border=1.5 border-color=#3b5bdbff radius=4
+              element group
+                matrix 1,0,0,1,37,63
+                  text 0,14 76.42x16.8 "Renew now" size=14 family=sans-serif weight=400 color=#3954c6ff wrap=none lang=en
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end

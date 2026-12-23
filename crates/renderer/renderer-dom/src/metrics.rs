@@ -2,7 +2,7 @@
 //!
 //! Taffy still runs on this target — its rects are what hit-testing, scrolling and anchored overlays read, and what a parity test compares the browser's own layout against. For those numbers to mean anything, the measurer has to agree with whatever will actually render the text, so it asks a 2D canvas rather than shaping glyphs from a font file the page would then not use.
 
-use renderer_core::{Span, TextLine, TextMetrics, TextStyle, TextWrap, case_text};
+use renderer_core::{Span, TextLine, TextMetrics, TextPlacement, TextStyle, TextWrap, case_text};
 use wasm_bindgen::JsCast;
 
 // Here rather than in the measurer, so the measurer stays a unit struct and satisfies the `Send + Sync` its runtime slot is declared with — which on a single-threaded target means nothing, but has to be true for it to be installed at all.
@@ -174,10 +174,20 @@ fn content_area(style: &TextStyle) -> (f32, f32) {
     .unwrap_or((style.font_size * 0.8, style.font_size * 0.2))
 }
 
-/// A paragraph as the browser lays it out: its text in the case its style shows it in, every ruby base glued into one word as `white-space: nowrap` keeps its `<ruby>` on one line, and what each base adds to its line.
+/// A paragraph as the browser lays it out: its text in the case its style shows it in, every ruby base glued into one word as `white-space: nowrap` keeps its `<ruby>` on one line, and what each base and each box set among its words adds to its line.
 struct Shown<'a> {
     cased: renderer_core::CasedText<'a>,
     bases: Vec<Base>,
+    boxes: Vec<Held>,
+}
+
+/// One box set among a paragraph's words, as the browser sets an inline block on its line's baseline: where its stand-in is in the shown text, how much wider than the stand-in it is, and how far it reaches past the line box above and below.
+struct Held {
+    range: std::ops::Range<usize>,
+    held: renderer_core::InlineBox,
+    widening: f32,
+    above: f32,
+    below: f32,
 }
 
 /// One ruby base of a paragraph: where it is in the shown text, how much wider its reading makes it, and how much taller it makes its line.
@@ -211,7 +221,30 @@ impl<'a> Shown<'a> {
                 })
             })
             .collect();
-        Self { cased, bases }
+        let line = line_height(style);
+        let on = baseline(style);
+        let boxes = cased
+            .spans
+            .iter()
+            .flat_map(|spans| spans.iter())
+            .filter_map(|span| {
+                let held = span.inline?;
+                let range = span.range.start as usize..span.range.end as usize;
+                let stand_in = width_of(cased.text.get(range.clone())?, style);
+                Some(Held {
+                    range,
+                    held,
+                    widening: held.width - stand_in,
+                    above: (held.ascent() - on).max(0.0),
+                    below: (held.descent() - (line - on)).max(0.0),
+                })
+            })
+            .collect();
+        Self {
+            cased,
+            bases,
+            boxes,
+        }
     }
 
     fn text(&self) -> &str {
@@ -227,16 +260,45 @@ impl<'a> Shown<'a> {
             .filter(move |base| span.contains(&base.range.start))
     }
 
-    /// How wide `run`, a slice of the shown text, comes out: its letters, and the room the readings of the bases in it widen them by.
-    fn width(&self, run: &str, style: &TextStyle) -> f32 {
-        width_of(run, style) + self.bases_in(run).map(|base| base.widening).sum::<f32>()
+    /// The boxes whose stand-ins are inside `run`, a slice of the shown text, each with where in `run` it stands.
+    fn boxes_in<'s>(&'s self, run: &str) -> impl Iterator<Item = (usize, usize, &'s Held)> + 's {
+        let start = run.as_ptr() as usize - self.text().as_ptr() as usize;
+        let span = start..start + run.len();
+        self.boxes
+            .iter()
+            .enumerate()
+            .filter(move |(_, held)| span.contains(&held.range.start))
+            .map(move |(index, held)| (index, held.range.start - start, held))
     }
 
-    /// How much taller than a line box `line`, a slice of the shown text, comes out to hold the readings over it.
-    fn room(&self, line: &str) -> f32 {
+    /// How wide `run`, a slice of the shown text, comes out: its letters, the room the readings of the bases in it widen them by, and the room its boxes take past their stand-ins.
+    fn width(&self, run: &str, style: &TextStyle) -> f32 {
+        width_of(run, style)
+            + self.bases_in(run).map(|base| base.widening).sum::<f32>()
+            + self
+                .boxes_in(run)
+                .map(|(_, _, held)| held.widening)
+                .sum::<f32>()
+    }
+
+    /// How much higher than its line box `line`, a slice of the shown text, reaches to hold the readings over it and the boxes on it.
+    fn above(&self, line: &str) -> f32 {
         self.bases_in(line)
             .map(|base| base.room)
+            .chain(self.boxes_in(line).map(|(_, _, held)| held.above))
             .fold(0.0, f32::max)
+    }
+
+    /// How much lower than its line box `line`, a slice of the shown text, reaches to hold the boxes on it.
+    fn below(&self, line: &str) -> f32 {
+        self.boxes_in(line)
+            .map(|(_, _, held)| held.below)
+            .fold(0.0, f32::max)
+    }
+
+    /// How much taller than a line box `line`, a slice of the shown text, comes out to hold the readings over it and the boxes on it.
+    fn room(&self, line: &str) -> f32 {
+        self.above(line) + self.below(line)
     }
 }
 
@@ -261,7 +323,7 @@ fn wrap(shown: &Shown<'_>, max_width: f32, style: &TextStyle) -> (f32, f32) {
     }
     let lines = lines.max(1);
     let mut room = 0.0;
-    if !shown.bases.is_empty() {
+    if !shown.bases.is_empty() || !shown.boxes.is_empty() {
         let mut each = |line: &str| room += shown.room(line);
         match style.text_wrap {
             TextWrap::NoWrap => text.split('\n').take(lines).for_each(each),
@@ -448,6 +510,44 @@ impl TextMetrics for CanvasTextMetrics {
                 })
             })
             .collect()
+    }
+
+    /// The browser's wrap, each line's baseline where its line box, grown by what reaches past it, puts it, and each box from the left edge of its stand-in, ignoring alignment as [`measure`](Self::measure) does.
+    fn placement(
+        &self,
+        text: &str,
+        spans: Option<&[Span]>,
+        max_width: f32,
+        style: &TextStyle,
+    ) -> TextPlacement {
+        let shown = Shown::of(text, spans, style);
+        let line_box = line_height(style);
+        let on = baseline(style);
+        let mut boxes = vec![None; shown.boxes.len()];
+        let mut first = None;
+        let mut top = 0.0;
+        let mut each = |line: &str| {
+            let at = top + shown.above(line) + on;
+            first.get_or_insert(at);
+            for (index, offset, held) in shown.boxes_in(line) {
+                let x = shown.width(&line[..offset], style);
+                boxes[index] = Some((x, at - held.held.baseline));
+            }
+            top = at - on + line_box + shown.below(line);
+        };
+        match style.text_wrap {
+            TextWrap::NoWrap => shown.text().split('\n').for_each(&mut each),
+            TextWrap::Wrap => crate::wrap::each_line(
+                shown.text(),
+                column(max_width, style),
+                |run| shown.width(run, style),
+                &mut each,
+            ),
+        }
+        TextPlacement {
+            baseline: first.unwrap_or(on),
+            boxes,
+        }
     }
 
     /// Asked with a size and nothing else, which is the default face at that size.

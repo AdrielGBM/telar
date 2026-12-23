@@ -405,7 +405,8 @@ Once something is selected, keys nothing focused took act on it: Shift with the 
 Home and End and the edge chords of the keyboard convention stretch it as they would a field's selection,
 from one paragraph into the next at their ends; `Mod+A` takes all of the block the selection is in, or the
 block the focused control is in when nothing is selected; `Mod+C` copies it, the paragraphs on lines of their
-own, each as it was written. A focused field answers its own copy and its own Shift with the arrows first.
+own, each as it was written, a box set among a paragraph's words copied as the words it shows (see
+[inline-boxes.md](inline-boxes.md)). A focused field answers its own copy and its own Shift with the arrows first.
 A block is no Tab stop. The surface holds one selection: a new one replaces it, and a primary press anywhere
 but on the text of a block lets it go. The text of a control inside a block (a button's label, a field's
 value) is the control's and takes no part.

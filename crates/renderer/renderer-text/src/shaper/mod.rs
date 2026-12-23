@@ -7,7 +7,8 @@ use cosmic_text::{
 use geometry_core::{Color, Rect};
 use renderer_cache::{Cache, CacheStat, Policy, limits};
 use renderer_core::{
-    FontFamily, FontStyle, Paint, Raster, Span, TextAlign, TextStyle, TextWrap, WORD_JOINER,
+    FontFamily, FontStyle, InlineBox, Paint, Raster, Span, TextAlign, TextStyle, TextWrap,
+    WORD_JOINER,
 };
 use rustc_hash::FxHashSet;
 use std::sync::Arc;
@@ -17,6 +18,7 @@ mod baseline;
 mod cache;
 mod colr;
 mod decoration;
+mod inline;
 mod layout;
 #[cfg(test)]
 #[path = "shaper.lines.test.rs"]
@@ -79,6 +81,7 @@ pub struct TextShaper {
     raster_cache: Cache<TextCacheKey, Arc<[u8]>>,
     shaping_cache: Cache<ShapingCacheKey, GlyphPositions>,
     measure_cache: Cache<(u64, u32, u32, u32), (f32, f32)>,
+    placement_cache: Cache<(u64, u32, u32, u32), f32>,
     baseline_cache: Cache<(u32, u32), i32>,
     // Lets the software COLR fallback skip the buffer build and per-glyph lookup for plain UI text after the first evaluation. Symmetric with `blank_glyphs`.
     has_colr_cache: Cache<(u64, u32, u32, u32, u32), bool>,
@@ -201,31 +204,46 @@ fn text_attrs<'a>(
     attrs
 }
 
-/// One run of a paragraph in one style: its text, its style, and the reading set above it when it is a ruby base.
+/// One run of a paragraph in one style: its text, its style, the reading set above it when it is a ruby base, and the box it stands for when it is a box set among the words.
 struct StyledRun<'a> {
     text: &'a str,
     style: TextStyle,
     reading: Option<&'a str>,
+    inline: Option<InlineBox>,
 }
 
 /// The paragraph cut into runs of one style each: every span in order, with the paragraph's own style filling the gaps between them.
 fn styled_runs<'a>(text: &'a str, spans: &'a [Span], style: &TextStyle) -> Vec<StyledRun<'a>> {
     renderer_core::span_segments(text, spans)
         .map(|segment| {
-            let (run_style, reading) = match segment.span {
-                Some((_, span)) => (
-                    span.over.over(style, geometry_core::Size::ZERO),
-                    span.ruby.as_deref(),
-                ),
-                None => (style.clone(), None),
+            let (run_style, reading, inline) = match segment.span {
+                Some((_, span)) => {
+                    let over = span.over.over(style, geometry_core::Size::ZERO);
+                    match span.inline {
+                        Some(held) => (placeholder_style(over), None, Some(held)),
+                        None => (over, span.ruby.as_deref(), None),
+                    }
+                }
+                None => (style.clone(), None, None),
             };
             StyledRun {
                 text: &text[segment.range],
                 style: run_style,
                 reading,
+                inline,
             }
         })
         .collect()
+}
+
+/// The style the stand-in for a box set among a paragraph's words is shaped in, inside a run in `run_style`: the run's face and size, so its line keeps the metrics it would have, with nothing that spreads, cases or decorates letters, since the box is no letter.
+fn placeholder_style(run_style: TextStyle) -> TextStyle {
+    TextStyle {
+        letter_spacing: 0.0,
+        text_case: renderer_core::TextCase::AsWritten,
+        decoration: renderer_core::TextDecoration::default(),
+        ..run_style
+    }
 }
 
 /// The paragraph as it is shaped: its text in the case its style shows it in, with every ruby base glued into one word (see [`renderer_core::CasedText::glued`]).
@@ -267,6 +285,26 @@ fn shape_buffer(
         }
         _ => Vec::new(),
     };
+    let boxes: Vec<inline::Placeholder> = match spans {
+        Some(spans) if spans.iter().any(|span| span.inline.is_some()) => {
+            styled_runs(text, spans, style)
+                .iter()
+                .enumerate()
+                .filter_map(|(run, styled)| {
+                    let held = styled.inline?;
+                    Some(inline::fit_placeholder(
+                        font_system,
+                        family_availability,
+                        run + 1,
+                        styled.text,
+                        &styled.style,
+                        held,
+                    ))
+                })
+                .collect()
+        }
+        _ => Vec::new(),
+    };
     let buffer = build_buffer(
         font_system,
         family_availability,
@@ -275,11 +313,17 @@ fn shape_buffer(
         rect,
         style,
         &readings,
+        &boxes,
     );
-    Laid { buffer, readings }
+    Laid {
+        buffer,
+        readings,
+        boxes,
+    }
 }
 
-/// Shapes `text` into `rect`, each base among `readings` widened by its reading's spacing.
+/// Shapes `text` into `rect`, each base among `readings` widened by its reading's spacing, and each stand-in among `boxes` spread to its box's width.
+#[allow(clippy::too_many_arguments)]
 fn build_buffer(
     font_system: &mut FontSystem,
     family_availability: &mut rustc_hash::FxHashMap<Arc<str>, bool>,
@@ -288,6 +332,7 @@ fn build_buffer(
     rect: Rect,
     style: &TextStyle,
     readings: &[ruby::Reading],
+    boxes: &[inline::Placeholder],
 ) -> Buffer {
     // `>` rather than `<=` negated, so a NaN size is refused too.
     if !(style.font_size > 0.0 && effective_line_height(style) > 0.0) {
@@ -328,6 +373,10 @@ fn build_buffer(
                 }
                 if let Paint::Solid(color) = run_style.color {
                     run_attrs = run_attrs.color(to_cosmic_color(color));
+                }
+                if let Some(placeholder) = inline::placeholder_of(boxes, run + 1) {
+                    resolved.push((styled.text, run_attrs.letter_spacing(placeholder.spacing)));
+                    continue;
                 }
                 let spacing = ruby::spacing_of(readings, run + 1);
                 if spacing > 0.0 && run_style.font_size > 0.0 {
@@ -407,7 +456,7 @@ fn glyph_index_at(
                 .chain(std::iter::repeat(ruby::Lift::default())),
         )
         .find(|(run, lift)| {
-            let bottom = run.line_top + lift.drop + line_height;
+            let bottom = run.line_top + lift.drop + line_height + lift.below;
             y >= run.line_top + lift.drop - lift.grow && y < bottom
         })
         .map(|(run, _)| run)?;
@@ -631,6 +680,7 @@ impl TextShaper {
                     .saturating_mul(size_of::<(CacheKey, i32, i32)>())
             }),
             measure_cache: Cache::new(limits::TEXT_MEASURE, |_| limits::SMALL_ENTRY_BYTES),
+            placement_cache: Cache::new(limits::TEXT_MEASURE, |_| limits::SMALL_ENTRY_BYTES),
             baseline_cache: Cache::new(limits::TEXT_MEASURE, |_| limits::SMALL_ENTRY_BYTES),
             has_colr_cache: Cache::new(limits::TEXT_HAS_COLR, |_| limits::SMALL_ENTRY_BYTES),
             colr_font_cache: Cache::new(limits::FONT_FILE, |font| font.0.len()),
@@ -648,6 +698,7 @@ impl TextShaper {
         self.raster_cache.sweep();
         self.shaping_cache.sweep();
         self.measure_cache.sweep();
+        self.placement_cache.sweep();
         self.baseline_cache.sweep();
         self.has_colr_cache.sweep();
         self.colr_font_cache.sweep();
@@ -669,6 +720,7 @@ impl TextShaper {
             self.raster_cache.stat("text.raster"),
             self.shaping_cache.stat("text.shaping"),
             self.measure_cache.stat("text.measure"),
+            self.placement_cache.stat("text.placement"),
             self.baseline_cache.stat("text.baseline"),
             self.has_colr_cache.stat("text.has_colr"),
             self.colr_font_cache.stat("text.font_file"),
@@ -728,6 +780,7 @@ impl TextShaper {
         self.raster_cache.clear();
         self.shaping_cache.clear();
         self.measure_cache.clear();
+        self.placement_cache.clear();
         self.baseline_cache.clear();
         self.has_colr_cache.clear();
         self.blank_glyphs.clear();

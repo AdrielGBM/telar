@@ -1,18 +1,81 @@
 //! What a string is worth to layout when a "pixel" is a fraction of a character cell.
 
 use geometry_core::CellSize;
-use renderer_core::{Span, TextAlign, TextLine, TextMetrics, TextStyle, TextWrap, case_text};
+use renderer_core::{
+    InlineBox, Span, TextAlign, TextLine, TextMetrics, TextPlacement, TextStyle, TextWrap,
+    case_text,
+};
 use unicode_segmentation::UnicodeSegmentation;
 
 use crate::wrap::{WrapConfig, WrappedLine, grapheme_cols, line_cols, wrap};
 
-/// The paragraph as a terminal shows it: in the case its style shows it in, with each reading written after its base in parentheses, since a cell has no room above a letter to set one in (see [`renderer_core::CasedText::with_readings_inline`]). What every measure and the painter work from, so the cells laid out are the cells drawn.
+/// The paragraph as a terminal shows it: in the case its style shows it in, with each reading written after its base in parentheses, since a cell has no room above a letter to set one in (see [`renderer_core::CasedText::with_readings_inline`]), and each box set among its words as wide in columns as it is in cells of `cell` (see [`renderer_core::CasedText::with_boxes_widened`]). What every measure and the painter work from, so the cells laid out are the cells drawn.
 pub(crate) fn shown<'a>(
     text: &'a str,
     spans: Option<&'a [Span]>,
     style: &TextStyle,
+    cell: CellSize,
 ) -> renderer_core::CasedText<'a> {
-    case_text(text, spans, style).with_readings_inline()
+    case_text(text, spans, style)
+        .with_readings_inline()
+        .with_boxes_widened(|held| usize::from(cells(held.width, cell.width()).max(1)))
+}
+
+/// How many cells `length` takes of cells `cell` long, a length a hair over a whole number of them counted as that number.
+fn cells(length: f32, cell: f32) -> u16 {
+    match cell > 0.0 {
+        true => (length / cell - 1.0e-3)
+            .ceil()
+            .clamp(0.0, f32::from(u16::MAX)) as u16,
+        false => 0,
+    }
+}
+
+/// How many rows each of `lines` of `spans`' paragraph grows above the row its text is on, and below it, to hold the boxes standing on that row: a box reaches up from the row's bottom by its ascent, and down from there by its descent.
+pub(crate) fn reach(
+    spans: Option<&[Span]>,
+    lines: &[WrappedLine],
+    cell: CellSize,
+) -> Vec<(u16, u16)> {
+    lines
+        .iter()
+        .map(|line| {
+            boxes_on(spans, line)
+                .map(|(_, held)| {
+                    (
+                        cells(held.ascent(), cell.height()).saturating_sub(1),
+                        cells(held.descent(), cell.height()),
+                    )
+                })
+                .fold((0, 0), |(up, down), (a, d)| (up.max(a), down.max(d)))
+        })
+        .collect()
+}
+
+/// The boxes whose stand-ins begin on `line`, each with the byte its stand-ins begin at.
+fn boxes_on<'s>(
+    spans: Option<&'s [Span]>,
+    line: &'s WrappedLine,
+) -> impl Iterator<Item = (usize, InlineBox)> + 's {
+    spans
+        .unwrap_or(&[])
+        .iter()
+        .filter_map(|span| span.inline.map(|held| (span.range.start as usize, held)))
+        .filter(|(at, _)| line.range.contains(at))
+}
+
+/// The row each line of a paragraph whose lines grow by `reach` sets its text on, counted from the paragraph's top row, and how many rows the paragraph takes in all.
+pub(crate) fn text_rows(reach: &[(u16, u16)]) -> (Vec<u32>, u32) {
+    let mut top = 0u32;
+    let rows = reach
+        .iter()
+        .map(|&(up, down)| {
+            let row = top + u32::from(up);
+            top = row + 1 + u32::from(down);
+            row
+        })
+        .collect();
+    (rows, top)
 }
 
 /// The column a line `width` columns wide starts at in a box `cols` wide, as `align` places it.
@@ -55,13 +118,19 @@ impl CellMetrics {
         wrap(text, &self.config(max_width, style), out);
     }
 
-    fn extent(&self, text: &str, max_width: f32, style: &TextStyle) -> (f32, f32) {
+    fn extent(
+        &self,
+        cased: &renderer_core::CasedText<'_>,
+        max_width: f32,
+        style: &TextStyle,
+    ) -> (f32, f32) {
         let mut lines = Vec::new();
-        self.lines(text, max_width, style, &mut lines);
+        self.lines(&cased.text, max_width, style, &mut lines);
         let cols = lines.iter().map(|l| l.cols).max().unwrap_or(0);
+        let (_, rows) = text_rows(&reach(cased.spans.as_deref(), &lines, self.cell));
         (
             cols as f32 * self.cell.width(),
-            lines.len() as f32 * self.cell.height(),
+            rows as f32 * self.cell.height(),
         )
     }
 
@@ -84,14 +153,18 @@ impl TextMetrics for CellMetrics {
         max_width: f32,
         style: &TextStyle,
     ) -> (f32, f32) {
-        self.extent(&shown(text, spans, style).text, max_width, style)
+        self.extent(&shown(text, spans, style, self.cell), max_width, style)
     }
 
     fn min_content(&self, text: &str, spans: Option<&[Span]>, style: &TextStyle) -> (f32, f32) {
-        let cased = shown(text, spans, style);
-        let text = cased.text.as_ref();
-        let widest = text.split_whitespace().map(line_cols).max().unwrap_or(0);
-        self.extent(text, f32::from(widest) * self.cell.width(), style)
+        let cased = shown(text, spans, style, self.cell);
+        let widest = cased
+            .text
+            .split_whitespace()
+            .map(line_cols)
+            .max()
+            .unwrap_or(0);
+        self.extent(&cased, f32::from(widest) * self.cell.width(), style)
     }
 
     fn ink_bounds(&self, text: &str, max_width: f32, style: &TextStyle) -> (f32, f32) {
@@ -102,6 +175,49 @@ impl TextMetrics for CellMetrics {
         self.cell.height()
     }
 
+    /// The painter's own wrap, alignment and rows: the first line's baseline at the bottom of the row its text is on, and each box set among the words standing there by its own baseline, from the column its stand-ins begin at.
+    fn placement(
+        &self,
+        text: &str,
+        spans: Option<&[Span]>,
+        max_width: f32,
+        style: &TextStyle,
+    ) -> TextPlacement {
+        let cased = shown(text, spans, style, self.cell);
+        let mut lines = Vec::new();
+        self.lines(&cased.text, max_width, style, &mut lines);
+        let spans = cased.spans.as_deref();
+        let (rows, _) = text_rows(&reach(spans, &lines, self.cell));
+        let cols = self.cell.cols_in(max_width);
+        let mut boxes: Vec<Option<(f32, f32)>> = spans
+            .unwrap_or(&[])
+            .iter()
+            .filter(|span| span.inline.is_some())
+            .map(|_| None)
+            .collect();
+        let starts: Vec<usize> = spans
+            .unwrap_or(&[])
+            .iter()
+            .filter(|span| span.inline.is_some())
+            .map(|span| span.range.start as usize)
+            .collect();
+        for (line, &row) in lines.iter().zip(&rows) {
+            let baseline = (row + 1) as f32 * self.cell.height();
+            let start = align_cols(style.text_align, cols, line.cols);
+            for (at, held) in boxes_on(spans, line) {
+                let Some(slot) = starts.iter().position(|&start| start == at) else {
+                    continue;
+                };
+                let col = start + line_cols(&cased.text[line.range.start..at]);
+                boxes[slot] = Some((f32::from(col) * self.cell.width(), baseline - held.baseline));
+            }
+        }
+        TextPlacement {
+            baseline: rows.first().map_or(0, |&row| row + 1) as f32 * self.cell.height(),
+            boxes,
+        }
+    }
+
     /// The painter's own wrap and alignment, without the clamp: a terminal draws the cells in the order they are written, each grapheme cluster as many columns wide as it takes.
     fn laid_lines(
         &self,
@@ -110,7 +226,7 @@ impl TextMetrics for CellMetrics {
         max_width: f32,
         style: &TextStyle,
     ) -> Vec<TextLine> {
-        let cased = shown(text, spans, style);
+        let cased = shown(text, spans, style, self.cell);
         let config = WrapConfig {
             max_lines: None,
             ..self.config(max_width, style)
@@ -150,11 +266,16 @@ impl TextMetrics for CellMetrics {
         if x < 0.0 || y < 0.0 {
             return None;
         }
-        let cased = shown(text, spans, style);
+        let cased = shown(text, spans, style, self.cell);
         let text = cased.text.as_ref();
         let mut lines = Vec::new();
         self.lines(text, max_width, style, &mut lines);
-        let line = lines.get((y / self.cell.height()) as usize)?;
+        let (rows, total) = text_rows(&reach(cased.spans.as_deref(), &lines, self.cell));
+        let row = (y / self.cell.height()) as u32;
+        if row >= total {
+            return None;
+        }
+        let line = &lines[rows.iter().rposition(|&top| top <= row).unwrap_or(0)];
         let start = align_cols(style.text_align, self.cell.cols_in(max_width), line.cols);
         let target = (x / self.cell.width()) as u16;
         let mut col = start;

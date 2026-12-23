@@ -147,6 +147,15 @@ fitted into, and grows a line by what of the reading its half-leading cannot hol
 No browser test holds that room against the page yet. See
 [docs/ruby.md](https://github.com/AdrielGBM/telar/blob/main/docs/ruby.md).
 
+## Boxes among the words
+
+A paragraph holding boxes among its words is its words as inline `<span>`s with each box's element between them,
+in the order they are written; the box is `display: inline-flex` (or `inline-grid`, `inline-block`) on the
+baseline, so the browser breaks the lines and sets it as any inline element. `src/document.test.rs` checks that
+order. The canvas measurer widens a line by each box on it and grows it by what of a box its line cannot hold.
+No browser test holds that room against the page yet. See
+[docs/inline-boxes.md](https://github.com/AdrielGBM/telar/blob/main/docs/inline-boxes.md).
+
 ## One document, two writers
 
 What a frame says the document is — which elements, in which order, with which attributes, CSS and SVG — is

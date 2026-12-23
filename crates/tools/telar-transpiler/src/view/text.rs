@@ -107,7 +107,7 @@ impl ViewGen<'_> {
         ChildEmit::Simple { name: var, code }
     }
 
-    /// A `text` whose children are `span`s: one paragraph written as runs, each its own string, restyled by the text properties it names and made a link by `to:`. The text's own quoted content, if any, is the first run.
+    /// A `text` whose children are `span`s and boxes: one paragraph written as runs, each its own string, restyled by the text properties it names and made a link by `to:`, or a box set among the words. The text's own quoted content, if any, is the first run.
     fn emit_text_runs(&mut self, el: &Element) -> ChildEmit {
         let var = self.next_variable_name(&el.tag);
         let pad = self.indent_str();
@@ -132,6 +132,7 @@ impl ViewGen<'_> {
         }
 
         let mut runs: Vec<String> = Vec::new();
+        let mut held = String::new();
         if let Some(content) = el.content.as_deref().filter(|content| !content.is_empty()) {
             runs.push(format!(
                 "TextRun::new({})",
@@ -142,8 +143,30 @@ impl ViewGen<'_> {
             let span = match child {
                 ViewNode::Element(span) if span.tag == "span" => span,
                 ViewNode::Comment(_) => continue,
+                ViewNode::Element(boxed) => {
+                    self.indent += 1;
+                    let emit = self.within_host(super::style_helpers::HostAxis::Row, |g| {
+                        g.within_sink(super::ChildSink::Literal, |g| g.emit_node(child))
+                    });
+                    self.indent -= 1;
+                    match emit {
+                        ChildEmit::Simple { name, code } => {
+                            let _ = writeln!(held, "{code}");
+                            runs.push(format!("TextRun::holding({name})"));
+                        }
+                        ChildEmit::Dynamic { .. } | ChildEmit::Fragment { .. } => {
+                            errors.push(format!(
+                                "a `{}` among a `text`'s words is one box, built once: put what changes inside it",
+                                boxed.tag
+                            ));
+                        }
+                    }
+                    continue;
+                }
                 _ => {
-                    errors.push("a `text` holds `span`s and nothing else".to_string());
+                    errors.push(
+                        "a `text` holds `span`s and boxes, each built once: put an `if` or a `for` inside a box among its words".to_string(),
+                    );
                     continue;
                 }
             };
@@ -210,6 +233,7 @@ impl ViewGen<'_> {
         let inner_pad = format!("{pad}    ");
         let mut prelude = String::new();
         emit_transition_prelude(&mut prelude, &inner_pad, &errors, &hoists);
+        prelude.push_str(&held);
         let runs = runs.join(&format!(",\n{pad}            "));
         let code = format!(
             "{pad}let {var} = {{\n\

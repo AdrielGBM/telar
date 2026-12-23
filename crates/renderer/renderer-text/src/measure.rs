@@ -79,6 +79,16 @@ impl renderer_core::TextMetrics for ShaperMetrics {
         with_shaper(|shaper| shaper.laid_lines(text, spans, max_width, style))
     }
 
+    fn placement(
+        &self,
+        text: &str,
+        spans: Option<&[Span]>,
+        max_width: f32,
+        style: &TextStyle,
+    ) -> renderer_core::TextPlacement {
+        with_shaper(|shaper| shaper.placement(text, spans, max_width, style))
+    }
+
     fn index_at(
         &self,
         text: &str,

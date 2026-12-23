@@ -315,16 +315,19 @@ pub struct Span {
     pub link: Option<semantics_core::Destination>,
     /// The reading set above the range, its ruby: the range is the reading's base and stays on one line, and the paragraph's [`RubyStyle`](super::RubyStyle) sizes the reading.
     pub ruby: Option<std::sync::Arc<str>>,
+    /// The box set among the words in place of the range, one [`OBJECT_REPLACEMENT`](super::OBJECT_REPLACEMENT): laid out as one unit no line is broken inside, standing on its line's baseline.
+    pub inline: Option<super::InlineBox>,
 }
 
 impl Span {
-    /// A span over `range` declaring `over`, with no link or reading.
+    /// A span over `range` declaring `over`, with no link, reading or box.
     pub fn new(range: std::ops::Range<u32>, over: Declared) -> Self {
         Self {
             range,
             over,
             link: None,
             ruby: None,
+            inline: None,
         }
     }
 
@@ -337,6 +340,12 @@ impl Span {
     /// This range as the base of `reading`.
     pub fn with_ruby(mut self, reading: impl Into<std::sync::Arc<str>>) -> Self {
         self.ruby = Some(reading.into());
+        self
+    }
+
+    /// This range, an [`OBJECT_REPLACEMENT`](super::OBJECT_REPLACEMENT), as the place of `held`, a box set among the words.
+    pub fn holding(mut self, held: super::InlineBox) -> Self {
+        self.inline = Some(held);
         self
     }
 }

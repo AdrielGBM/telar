@@ -89,7 +89,7 @@ fn a_maxwidth_box_measures_its_content_at_the_capped_width() {
             AvailableSpace::Definite(width) if width > 0.0 => width,
             _ => TOTAL,
         };
-        (width, (TOTAL / width).ceil() * LINE)
+        (width, (TOTAL / width).ceil() * LINE).into()
     });
     let (text, text_rect) = new_measured_leaf(LayoutStyle::new(), measure).unwrap();
     let box_node =
@@ -569,7 +569,7 @@ fn set_min_height_grows_short_measured_leaf() {
     reset_layout_runtime();
     let (leaf, rect) = new_measured_leaf(
         LayoutStyle::new().width(SizeDimension::Percent(1.0)),
-        Box::new(|_w| (0.0, 20.0)),
+        Box::new(|_w| (0.0, 20.0).into()),
     )
     .unwrap();
     let root = new_container(
@@ -610,7 +610,7 @@ fn min_height_survives_a_later_set_layout_style() {
     reset_layout_runtime();
     let (leaf, rect) = new_measured_leaf(
         LayoutStyle::new().width(SizeDimension::Percent(1.0)),
-        Box::new(|_w| (0.0, 20.0)),
+        Box::new(|_w| (0.0, 20.0).into()),
     )
     .unwrap();
     let root = new_container(
@@ -1004,8 +1004,10 @@ fn a_document_hears_a_surface_fraction_as_the_pixels_it_resolved_to() {
 #[test]
 fn a_document_is_told_the_size_a_drawn_leaf_measured_to_and_not_a_text_leaf() {
     reset_layout_runtime();
-    let (drawn, _) = new_drawn_leaf(LayoutStyle::new(), Box::new(|_| (30.0, 128.0))).unwrap();
-    let (text, _) = new_measured_leaf(LayoutStyle::new(), Box::new(|_| (30.0, 16.0))).unwrap();
+    let (drawn, _) =
+        new_drawn_leaf(LayoutStyle::new(), Box::new(|_| (30.0, 128.0).into())).unwrap();
+    let (text, _) =
+        new_measured_leaf(LayoutStyle::new(), Box::new(|_| (30.0, 16.0).into())).unwrap();
     let root = new_container(LayoutStyle::new().width(200.0), &[drawn, text]).unwrap();
     compute_layout(
         root,
@@ -1060,7 +1062,7 @@ fn a_new_measurement_generation_relays_measured_text_once() {
     let counted = calls.clone();
     let measure: layout_core::MeasureFn = Box::new(move |_| {
         counted.set(counted.get() + 1);
-        (measured.get(), 10.0)
+        (measured.get(), 10.0).into()
     });
     let (text, text_rect) = new_measured_leaf(LayoutStyle::new(), measure).unwrap();
     let root = new_container(LayoutStyle::new().flex_row(), &[text]).unwrap();
@@ -1211,7 +1213,7 @@ fn what_a_measure_learns_reaches_its_signal_once_the_pass_publishes() {
     let measure: layout_core::MeasureFn = Box::new(move |input: layout_core::MeasureInput| {
         let width = input.containing_width.unwrap_or(0.0);
         crate::after_layout(move || learned.set(width));
-        (10.0, 10.0)
+        (10.0, 10.0).into()
     });
     let (text, _) = new_measured_leaf(LayoutStyle::new(), measure).unwrap();
     let root = new_container(LayoutStyle::new().flex_column().width(240.0), &[text]).unwrap();
@@ -1243,7 +1245,7 @@ fn a_leaf_measured_again_is_placed_by_what_it_learned_in_the_same_pass() {
                 heard.set(Some(width));
                 crate::measure_again(node_cell.get().unwrap());
             }
-            (heard.get().unwrap_or(0.0) / 2.0, 10.0)
+            (heard.get().unwrap_or(0.0) / 2.0, 10.0).into()
         })
     };
     let (leaf, rect) = new_measured_leaf(LayoutStyle::new(), measure).unwrap();

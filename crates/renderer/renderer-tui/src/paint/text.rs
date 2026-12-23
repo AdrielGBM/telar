@@ -22,7 +22,7 @@ impl Painter<'_> {
         if cells.is_empty() {
             return;
         }
-        let cased = crate::metrics::shown(text, spans, style);
+        let cased = crate::metrics::shown(text, spans, style, self.cell);
         let (text, spans) = (cased.text.as_ref(), cased.spans.as_deref());
         let cols = cells.cols();
 
@@ -31,9 +31,16 @@ impl Painter<'_> {
         self.metrics
             .lines(text, cols as f32 * self.cell.width(), style, &mut lines);
 
+        let (rows, _) = crate::metrics::text_rows(&crate::metrics::reach(spans, &lines, self.cell));
+        let boxes: Vec<std::ops::Range<u32>> = spans
+            .unwrap_or(&[])
+            .iter()
+            .filter(|span| span.inline.is_some())
+            .map(|span| span.range.clone())
+            .collect();
         let mut resolved = SpanCursor::new(spans, style);
-        for (i, line) in lines.iter().enumerate() {
-            let row = cells.row0 + i as i32;
+        for (line, &text_row) in lines.iter().zip(&rows) {
+            let row = cells.row0 + text_row as i32;
             if row >= cells.row1 {
                 break;
             }
@@ -49,6 +56,11 @@ impl Painter<'_> {
                     break;
                 }
                 let at = line.range.start + offset;
+                // A box draws itself where layout placed it; its stand-ins only keep its columns.
+                if boxes.iter().any(|held| held.contains(&(at as u32))) {
+                    col += i32::from(grapheme_cols(grapheme));
+                    continue;
+                }
                 let (paint, attrs) = resolved.at(at);
                 let link = spans
                     .and_then(|spans| renderer_core::link_at(spans, at))

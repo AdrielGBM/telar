@@ -94,6 +94,15 @@ fn write_command(out: &mut String, command: &DrawCommand) {
                     span.range.end,
                     changed.join(" ")
                 );
+                if let Some(held) = span.inline {
+                    let _ = write!(
+                        out,
+                        " box={}x{}@{}",
+                        num(held.width),
+                        num(held.height),
+                        num(held.baseline)
+                    );
+                }
             }
         }
         DrawCommand::Image {

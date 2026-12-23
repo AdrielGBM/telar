@@ -38,6 +38,15 @@ pub trait TextMetrics: Send + Sync + 'static {
         style: &TextStyle,
     ) -> Vec<TextLine>;
 
+    /// Where `text` laid out at `max_width` as [`measure`](Self::measure) lays it out puts what layout places by its lines: its first baseline, and each box its spans set among its words. See [`TextPlacement`].
+    fn placement(
+        &self,
+        text: &str,
+        spans: Option<&[Span]>,
+        max_width: f32,
+        style: &TextStyle,
+    ) -> TextPlacement;
+
     /// The byte offset of the character under `(x, y)` in `text` laid out at `max_width` the way [`measure`](Self::measure) lays it out, from the top-left of the text. `None` off the text, and on a surface that cannot tell: a document answers a press on a run itself.
     fn index_at(
         &self,
@@ -76,6 +85,15 @@ pub trait TextMetrics: Send + Sync + 'static {
         let by_height = max_height.and_then(|height| size_at(height, near_height, far_height));
         Some(by_height.map_or(by_width, |cap| by_width.min(cap)).max(0.0))
     }
+}
+
+/// Where a laid-out paragraph puts what layout places by its lines, from the top-left of the text.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct TextPlacement {
+    /// How far below the top of the text its first line's baseline is: what a box holding the paragraph stands on a line by.
+    pub baseline: f32,
+    /// The top-left corner of each box the spans set among the words, in the order of those spans ([`inline_boxes`](crate::inline_boxes)): standing on its line's baseline where the line put it. `None` for a box a clamp cut away.
+    pub boxes: Vec<Option<(f32, f32)>>,
 }
 
 const FIT_PROBE_SIZE: f32 = 100.0;

@@ -215,6 +215,7 @@ pub fn surface_tree(commands: &[DrawCommand]) -> SurfaceTree {
                 drawn_at: Some(named.opened_at),
                 drawn_in: Some(named.node),
                 control: None,
+                slot: None,
             })
         })
         .chain(
@@ -293,7 +294,10 @@ pub fn surface_tree(commands: &[DrawCommand]) -> SurfaceTree {
                     Some(named) if holds_what_is_inside(&node.role) => {
                         Found::holding(node, named.node, &reading)
                     }
-                    _ => Found::inside(node, piece.drawn_in, &reading),
+                    _ => Found {
+                        slot: piece.slot,
+                        ..Found::inside(node, piece.drawn_in, &reading)
+                    },
                 });
             }
         }
@@ -643,6 +647,8 @@ struct Found {
     within: Option<NodeId>,
     /// Its rect where the flow puts it, which a box stuck to the edge of a scrolled view is read by among its siblings: the header row of a grid is read before the rows scrolled under it.
     key: Rect,
+    /// Where it is read in a paragraph holding boxes among its words, for a stretch of those words or what is in one of those boxes: the paragraph's element, and its place there, the stretches even and the boxes odd. Read where the paragraph is among what is around it, and in that place among the rest of the paragraph, whatever lines the boxes stand on.
+    slot: Option<(NodeId, u32)>,
 }
 
 impl Found {
@@ -654,6 +660,7 @@ impl Found {
             within: reading.parent_of(at),
             holds: Some(at),
             node,
+            slot: None,
         }
     }
 
@@ -663,6 +670,7 @@ impl Found {
             within: at,
             holds: None,
             node,
+            slot: None,
         }
     }
 
@@ -698,6 +706,20 @@ fn arrange(
         None
     };
     let parents: Vec<Option<usize>> = found.iter().map(|f| enclosing(f.within)).collect();
+    let slots: Vec<Option<(NodeId, u32)>> = found
+        .iter()
+        .map(|f| f.slot.or_else(|| held_slot(f, reading, &holders)))
+        .collect();
+    let keys: Vec<Rect> = found
+        .iter()
+        .zip(&slots)
+        .map(|(f, slot)| match slot {
+            Some((paragraph, _)) => visible_rect(*paragraph)
+                .map(|rect| reading.in_flow(rect, Some(*paragraph)))
+                .unwrap_or(f.key),
+            None => f.key,
+        })
+        .collect();
 
     let mut kept: Vec<bool> = found.iter().map(Found::speaks).collect();
     for i in 0..found.len() {
@@ -731,7 +753,12 @@ fn arrange(
             None => roots.push(i),
         }
     }
-    let by_key = |a: &usize, b: &usize| reading_order(found[*a].key, found[*b].key);
+    let by_key = |a: &usize, b: &usize| {
+        reading_order(keys[*a], keys[*b]).then_with(|| {
+            let place = |i: usize| slots[i].map(|(_, place)| place);
+            place(*a).cmp(&place(*b))
+        })
+    };
     roots.sort_by(by_key);
     for siblings in &mut children {
         siblings.sort_by(by_key);
@@ -751,6 +778,27 @@ fn arrange(
         .map(|anchor| anchor.and_then(|i| placed[i]))
         .collect();
     (nodes, anchors)
+}
+
+/// Where `found` is read in a paragraph holding boxes among its words, when it is in one of those boxes with nothing read between them that holds it: see [`Found::slot`]. `holders` is where each box that something found holds is found.
+fn held_slot(
+    found: &Found,
+    reading: &Reading,
+    holders: &FxHashMap<NodeId, usize>,
+) -> Option<(NodeId, u32)> {
+    let mut at = found.holds.or(found.within);
+    let mut first = true;
+    while let Some(node) = at {
+        if !first && holders.contains_key(&node) {
+            return None;
+        }
+        if let Some(&(paragraph, place)) = reading.held.get(&node) {
+            return Some((paragraph, 2 * place as u32 + 1));
+        }
+        first = false;
+        at = reading.parent_of(node);
+    }
+    None
 }
 
 /// Lists the tree `roots` and `children` make of `nodes` depth first, each node's [`parent`](AccessNode::parent) set to its parent's place in the list, and returns it with the place each of `nodes` took: `None` for one the tree does not reach.
@@ -862,6 +910,8 @@ struct Piece {
     drawn_in: Option<NodeId>,
     /// The innermost control a run of text was drawn inside, which names it whatever scrolling or clipping has done to where it shows.
     control: Option<NodeId>,
+    /// For a run of the words of a paragraph holding boxes among them, the paragraph's element and the run's place among its stretches and boxes: see [`Found::slot`].
+    slot: Option<(NodeId, u32)>,
 }
 
 #[derive(Clone)]
@@ -1203,6 +1253,10 @@ struct Reading {
     surfaces_in: Vec<Option<NodeId>>,
     /// Every element inside a box whose role is a live region ([`Role::live`]) and outside every control in it, the region's own box included: what a modal layer leaves in the tree, so a notice arriving behind it is still announced while its buttons stay out of reach with the rest.
     announced: FxHashSet<NodeId>,
+    /// Each box set among a paragraph's words, with the paragraph's element and the box's place among those boxes, counted from zero: what it says is read where it stands among the words.
+    held: FxHashMap<NodeId, (NodeId, usize)>,
+    /// How many of its boxes each paragraph holding boxes among its words has opened so far in the walk, by the paragraph's element.
+    holding: FxHashMap<NodeId, usize>,
 }
 
 impl Reading {
@@ -1258,6 +1312,12 @@ impl Reading {
                 }
                 DrawCommand::PushElement { element } => {
                     let node = NodeId::from(element.id.0);
+                    if let Some(paragraph) = innermost
+                        && let Some(opened) = reading.holding.get_mut(&paragraph)
+                    {
+                        reading.held.insert(node, (paragraph, *opened));
+                        *opened += 1;
+                    }
                     if controls.contains(&node) {
                         reading.controls_opened.entry(node).or_insert(at);
                     }
@@ -1475,42 +1535,73 @@ impl Reading {
                         return;
                     }
                     // A reading set above its base is read after it, so a reader hears both, as a target with no room above a base writes them.
-                    let read = renderer_core::CasedText::as_written(text, spans.as_deref())
-                        .with_readings_inline()
-                        .text
-                        .into_owned();
-                    if let (Drawn::NamesAndHolds, Some(control)) = (drawn, control) {
-                        append(reading.words_of.entry(control).or_default(), &read);
-                    }
-                    let piece = Piece {
-                        text: read,
-                        rect: placed,
-                        role: Role::Label,
-                        lang: scope.lang.clone(),
-                        direction: scope.direction,
-                        position: None,
-                        named_box: None,
-                        drawn_at: Some(at),
-                        drawn_in: innermost,
-                        control,
-                    };
-                    match titled.filter(|_| drawn != Drawn::Names) {
-                        Some(title)
-                            if named.is_some_and(|i| reading.named[i].titled == Some(title)) =>
-                        {
-                            reading.titled[title].said.push(Said {
-                                within: named,
-                                what: Saying::Paragraph(reading.text.len()),
-                            });
-                            reading.text.push(piece);
+                    let inline = renderer_core::CasedText::as_written(text, spans.as_deref())
+                        .with_readings_inline();
+                    // A box set among the words is read where it stands, so the words around it are read as the stretches between the boxes, each in its slot among them.
+                    let stretches: Vec<String> = match inline.spans.as_deref() {
+                        Some(read_spans) if read_spans.iter().any(|span| span.inline.is_some()) => {
+                            if let Some(paragraph) = innermost {
+                                reading.holding.insert(paragraph, 0);
+                            }
+                            renderer_core::between_boxes(&inline.text, read_spans)
+                                .into_iter()
+                                .map(|stretch| stretch.trim().to_string())
+                                .collect()
                         }
-                        Some(title) => reading.titled[title].said.push(Said {
-                            within: named,
-                            what: Saying::Words(piece.text),
-                        }),
-                        None => reading.text.push(piece),
+                        _ => vec![inline.text.into_owned()],
+                    };
+                    let boxed = stretches.len() > 1;
+                    let slot_of = |stretch: usize| {
+                        innermost
+                            .filter(|_| boxed)
+                            .map(|paragraph| (paragraph, 2 * stretch as u32))
+                    };
+                    if let (Drawn::NamesAndHolds, Some(control)) = (drawn, control) {
+                        for stretch in &stretches {
+                            append(reading.words_of.entry(control).or_default(), stretch);
+                        }
                     }
+                    for (stretch, words) in stretches.into_iter().enumerate() {
+                        if boxed && words.trim().is_empty() {
+                            continue;
+                        }
+                        let piece = Piece {
+                            text: words,
+                            rect: placed,
+                            role: Role::Label,
+                            lang: scope.lang.clone(),
+                            direction: scope.direction,
+                            position: None,
+                            named_box: None,
+                            drawn_at: Some(at),
+                            drawn_in: innermost,
+                            control,
+                            slot: slot_of(stretch),
+                        };
+                        match titled.filter(|_| drawn != Drawn::Names) {
+                            Some(title)
+                                if named
+                                    .is_some_and(|i| reading.named[i].titled == Some(title)) =>
+                            {
+                                reading.titled[title].said.push(Said {
+                                    within: named,
+                                    what: Saying::Paragraph(reading.text.len()),
+                                });
+                                reading.text.push(piece);
+                            }
+                            Some(title) => reading.titled[title].said.push(Said {
+                                within: named,
+                                what: Saying::Words(piece.text),
+                            }),
+                            None => reading.text.push(piece),
+                        }
+                    }
+                    let mut stretch = 0usize;
                     for span in spans.iter().flat_map(|spans| spans.iter()) {
+                        if span.inline.is_some() {
+                            stretch += 1;
+                            continue;
+                        }
                         let (Some(link), Some(words)) = (
                             &span.link,
                             text.get(span.range.start as usize..span.range.end as usize),
@@ -1532,6 +1623,7 @@ impl Reading {
                             drawn_at: Some(at),
                             drawn_in: innermost,
                             control,
+                            slot: slot_of(stretch),
                         });
                     }
                 }

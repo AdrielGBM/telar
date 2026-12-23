@@ -16,7 +16,7 @@ use wasm_bindgen::prelude::Closure;
 use crate::box_key::BoxKey;
 use crate::document::{
     self, AUDIT_ATTRIBUTE, BoxNode, Content, Described, HOST_ATTRIBUTE, ID_ATTRIBUTE, Node,
-    PaintNode, RESET, RESET_ID, SPOKEN_ATTRIBUTE, Surface,
+    PaintNode, RESET, RESET_ID, SPOKEN_ATTRIBUTE, Surface, Words,
 };
 use crate::paint;
 
@@ -67,6 +67,8 @@ struct Live {
     pieces: Vec<Piece>,
     /// The paint a nested surface drawn in this box carries at its own level, as the children standing in for it among the surface's roots.
     paint: Vec<Piece>,
+    /// The words of a paragraph holding boxes among them, each stretch between two boxes as the inline child standing for it.
+    words: Vec<Piece>,
     /// The child that says the name the box is read by in place of what it holds, while it holds boxes: one holding text writes it with the text.
     spoken: Option<Spoken>,
     /// What was last said about what this box *is*, so an unchanged frame writes no attributes.
@@ -368,6 +370,7 @@ impl Reconciler {
                 Node::Paint(paint) => self.paint_at_root(root_painted, paint).inspect(|_| {
                     root_painted += 1;
                 }),
+                Node::Words(_) => None,
             };
             wanted.extend(node.map(web_sys::Node::from));
         }
@@ -469,6 +472,22 @@ impl Reconciler {
         Some(show_paint(&self.document, &mut live.paint[index], paint))
     }
 
+    /// The inline child of box `owner` standing for its `index`th stretch of words between the boxes set among them, brought in line with `words`.
+    fn words_in(&mut self, owner: BoxKey, index: usize, words: &Words) -> Option<web_sys::Element> {
+        let live = self.live.get_mut(&owner)?;
+        if index == live.words.len() {
+            live.words
+                .push(Piece::created(self.document.create_element("span").ok()?));
+        }
+        let piece = &mut live.words[index];
+        if piece.muted != words.muted {
+            set_or_clear(&piece.node, "aria-hidden", words.muted.then_some("true"));
+            piece.muted = words.muted;
+        }
+        piece.show(&self.document, &words.text, Some(&words.runs), owner);
+        Some(piece.node.clone())
+    }
+
     /// The child of box `key` that says `name`, the name it is read by in place of the boxes it holds: taken over from the served box, made the first frame it has one, made anew for each new `utterance` of a live region, and removed once it has none.
     fn speak(
         &mut self,
@@ -537,17 +556,22 @@ impl Reconciler {
                 wanted.push(spoken.into());
             }
             let mut painted = 0usize;
+            let mut worded = 0usize;
             for child in children {
                 let child = match child {
                     Node::Box(child) => Some(self.apply(child, &own)),
                     Node::Paint(paint) => self
                         .paint_in(node.key, painted, paint)
                         .inspect(|_| painted += 1),
+                    Node::Words(words) => self
+                        .words_in(node.key, worded, words)
+                        .inspect(|_| worded += 1),
                 };
                 wanted.extend(child.map(web_sys::Node::from));
             }
             if let Some(live) = self.live.get_mut(&node.key) {
                 live.paint.truncate(painted);
+                live.words.truncate(worded);
             }
         }
 
@@ -573,6 +597,7 @@ impl Reconciler {
                     live.text.clear();
                     live.pieces.clear();
                     live.paint.clear();
+                    live.words.clear();
                 }
             }
             Content::Text { text, runs, muted } => {
@@ -593,6 +618,7 @@ impl Reconciler {
                     live.text = wanted;
                     live.pieces.clear();
                     live.paint.clear();
+                    live.words.clear();
                     live.spoken = None;
                 }
             }
@@ -770,6 +796,7 @@ impl Reconciler {
                 drawn: String::new(),
                 pieces: Vec::new(),
                 paint: Vec::new(),
+                words: Vec::new(),
                 spoken: None,
                 described: Described::default(),
                 shown: None,

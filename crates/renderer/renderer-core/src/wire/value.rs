@@ -10,9 +10,9 @@ use crate::{
     BackdropBlur, BlendMode, Border, BorderKind, Clamp, Color, Dash, Declared, DecorationLength,
     DecorationMetric, DecorationStyle, EdgeFade, Editing, Element, FillRule, FontFamily,
     FontFeatures, FontStyle, FontTag, FontVariations, Gradient, GradientKind, GradientStops,
-    ImageFill, ImageSlice, LayerMask, LineCap, LineHeight, LineJoin, Linked, Paint, PathData,
-    PathStyle, PathVerb, Picture, PictureFit, Raster, RectStyle, RubyStyle, ScrollSnap, Shadow,
-    SnapAlign, Span, Stroke, SurfaceLinks, TextAlign, TextCase, TextDecoration, TextLength,
+    ImageFill, ImageSlice, InlineBox, LayerMask, LineCap, LineHeight, LineJoin, Linked, Paint,
+    PathData, PathStyle, PathVerb, Picture, PictureFit, Raster, RectStyle, RubyStyle, ScrollSnap,
+    Shadow, SnapAlign, Span, Stroke, SurfaceLinks, TextAlign, TextCase, TextDecoration, TextLength,
     TextShadow, TextStyle, TextWrap, UnpaintedFrame,
 };
 
@@ -194,6 +194,11 @@ wire_struct!(TextStyle {
     ruby,
 });
 wire_struct!(RubyStyle { size, min_size });
+wire_struct!(InlineBox {
+    width,
+    height,
+    baseline
+});
 wire_struct!(Declared {
     font_family,
     font_size,
@@ -222,14 +227,20 @@ impl Shaped for Span {
         fold(
             fold_shape(
                 fold(
-                    fold_fields!(shape_named("Span"), Span { range, over }),
-                    b"link",
+                    fold_shape(
+                        fold(
+                            fold_fields!(shape_named("Span"), Span { range, over }),
+                            b"link",
+                        ),
+                        LINK_SHAPE,
+                    ),
+                    b"ruby",
                 ),
-                LINK_SHAPE,
+                <Option<std::sync::Arc<str>>>::SHAPE,
             ),
-            b"ruby",
+            b"inline",
         ),
-        <Option<std::sync::Arc<str>>>::SHAPE,
+        <Option<InlineBox>>::SHAPE,
     );
 }
 
@@ -239,6 +250,7 @@ impl Wire for Span {
         self.over.put(w);
         put_link(w, self.link.as_ref());
         self.ruby.put(w);
+        self.inline.put(w);
     }
     fn take(r: &mut Reader<'_>) -> Result<Self, WireError> {
         Ok(Span {
@@ -246,6 +258,7 @@ impl Wire for Span {
             over: Wire::take(r)?,
             link: take_link(r)?,
             ruby: Wire::take(r)?,
+            inline: Wire::take(r)?,
         })
     }
 }

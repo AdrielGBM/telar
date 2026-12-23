@@ -14,7 +14,10 @@ mod track;
 mod tree;
 
 pub use css::Css;
-pub use engine::{Displaced, LayoutEngine, MeasureFn, MeasureInput, NodeId, StickyAnchor, Walked};
+pub use engine::{
+    Displaced, HeldBox, LayoutEngine, MeasureFn, MeasureInput, Measured, NodeId, StickyAnchor,
+    Walked,
+};
 pub use error::LayoutError;
 pub use geometry_core::Axis;
 pub use style::{AlignItems, AvailableSpace, JustifyContent, LayoutStyle, Margin, SizeDimension};

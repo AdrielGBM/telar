@@ -150,24 +150,33 @@ pub(crate) struct Frame {
     pub children: Vec<Node>,
 }
 
-/// A child of the host, or of a box a nested surface is drawn in: a layout root of the surface, or paint the surface carries at its own level.
+/// A child of the host, or of a box a nested surface is drawn in: a layout root of the surface, or paint the surface carries at its own level. In a paragraph holding boxes among its words, a child is one of those boxes or the words between two of them.
 pub(crate) enum Node {
     Box(Box<BoxNode>),
     Paint(PaintNode),
+    Words(Words),
+}
+
+/// The words of a paragraph between two of the boxes set among them, written inline in the paragraph's element, so the browser lays the paragraph out as one text with the boxes standing in it.
+pub(crate) struct Words {
+    pub text: String,
+    pub runs: Vec<Run>,
+    /// Whether a reader skips them, because the name of a box around the paragraph is read in its place.
+    pub muted: bool,
 }
 
 impl Node {
     pub(crate) fn as_box(&self) -> Option<&BoxNode> {
         match self {
             Node::Box(node) => Some(node),
-            Node::Paint(_) => None,
+            Node::Paint(_) | Node::Words(_) => None,
         }
     }
 
     fn as_box_mut(&mut self) -> Option<&mut BoxNode> {
         match self {
             Node::Box(node) => Some(node),
-            Node::Paint(_) => None,
+            Node::Paint(_) | Node::Words(_) => None,
         }
     }
 }
@@ -1568,7 +1577,27 @@ impl Walk<'_> {
                     ..
                 }
             );
-        if inline_text && let Painted::Text { rect, style, .. } = &open.pieces[0] {
+        // A paragraph holding boxes among its words is laid out by the browser as one text too, each box an inline element where it stands.
+        let holding = !inline_text
+            && open.pieces.len() == 1
+            && match &open.pieces[0] {
+                Painted::Text {
+                    claims_background: false,
+                    runs: Some(runs),
+                    ..
+                } => {
+                    let boxes = open
+                        .children
+                        .iter()
+                        .filter(|child| child.as_box().is_some());
+                    let held = runs.iter().filter(|run| run.held).count();
+                    held > 0 && held == boxes.count() && held == open.children.len()
+                }
+                _ => false,
+            };
+        if (inline_text || holding)
+            && let Painted::Text { rect, style, .. } = &open.pieces[0]
+        {
             open.style.push_str(style);
             if let Some(padding) = padding_around(*rect, open.box_rect) {
                 paint::declare(&mut open.style, "padding", &padding);
@@ -1594,6 +1623,17 @@ impl Walk<'_> {
                 runs,
                 muted: false,
             }
+        } else if holding {
+            let Some(Painted::Text {
+                runs: Some(runs), ..
+            }) = open.pieces.pop()
+            else {
+                unreachable!("holding is exactly this shape")
+            };
+            Content::Children {
+                children: interleaved(runs, open.children),
+                pieces: Vec::new(),
+            }
         } else {
             Content::Children {
                 children: open.children,
@@ -1617,6 +1657,34 @@ impl Walk<'_> {
         }
         parent.children.push(Node::Box(Box::new(node)));
     }
+}
+
+/// `runs`, a paragraph's, with the box each held run stands for, from `held` in order, set in its place, and the words between them gathered.
+fn interleaved(runs: Vec<Run>, held: Vec<Node>) -> Vec<Node> {
+    let mut held = held.into_iter();
+    let mut nodes = Vec::new();
+    let mut words: Vec<Run> = Vec::new();
+    let gather = |words: &mut Vec<Run>, nodes: &mut Vec<Node>| {
+        if words.is_empty() {
+            return;
+        }
+        let runs = std::mem::take(words);
+        nodes.push(Node::Words(Words {
+            text: runs.iter().map(|run| run.text.as_str()).collect(),
+            runs,
+            muted: false,
+        }));
+    };
+    for run in runs {
+        if !run.held {
+            words.push(run);
+            continue;
+        }
+        gather(&mut words, &mut nodes);
+        nodes.extend(held.next());
+    }
+    gather(&mut words, &mut nodes);
+    nodes
 }
 
 /// Whether a box is gone from the page for a reader: `display:none`, or hidden by the application, except artwork nobody named, which `describe` hides on its own and which still counts as drawn.
@@ -1704,10 +1772,13 @@ fn draws_words(node: &BoxNode, surface: Option<SurfaceKey>) -> bool {
             pieces
                 .iter()
                 .any(|piece| !piece.muted && is_mutable(&piece.text, piece.runs.as_deref()))
-                || children
-                    .iter()
-                    .filter_map(Node::as_box)
-                    .any(|child| draws_words(child, surface))
+                || children.iter().any(|child| match child {
+                    Node::Box(child) => draws_words(child, surface),
+                    Node::Words(words) => {
+                        !words.muted && is_mutable(&words.text, Some(&words.runs))
+                    }
+                    Node::Paint(_) => false,
+                })
         }
     }
 }
@@ -1738,6 +1809,7 @@ fn holds_more_than_words(node: &BoxNode, surface: Option<SurfaceKey>) -> bool {
                 .any(|piece| piece.runs.as_deref().is_some_and(links))
                 || children.iter().any(|child| match child {
                     Node::Box(child) => holds_more_than_words(child, surface),
+                    Node::Words(words) => links(&words.runs),
                     Node::Paint(_) => false,
                 })
         }
@@ -1758,7 +1830,15 @@ fn mute(node: &mut BoxNode, surface: Option<SurfaceKey>) {
             for piece in pieces.iter_mut() {
                 piece.muted = is_mutable(&piece.text, piece.runs.as_deref());
             }
-            for child in children.iter_mut().filter_map(Node::as_box_mut) {
+            for child in children.iter_mut() {
+                let child = match child {
+                    Node::Box(child) => child,
+                    Node::Words(words) => {
+                        words.muted = is_mutable(&words.text, Some(&words.runs));
+                        continue;
+                    }
+                    Node::Paint(_) => continue,
+                };
                 if !draws_words(child, surface) {
                     continue;
                 }
@@ -1784,6 +1864,7 @@ fn drawn_text(node: &BoxNode, name: &mut String) {
                 match child {
                     Node::Box(child) => drawn_text(child, name),
                     Node::Paint(paint) => add_word(name, &paint.text),
+                    Node::Words(words) => add_word(name, &words.text),
                 }
             }
             for piece in pieces {

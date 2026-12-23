@@ -197,3 +197,43 @@ fn a_press_on_a_written_reading_answers_with_its_base() {
     let at = metrics().index_at("漢字を", Some(&spans), 1000.0, &style(), (after + 1.0, 1.0));
     assert_eq!(at, Some(6));
 }
+
+/// `before`, a box `cols` cells wide and `rows` tall standing on its bottom edge, then `after`.
+fn holding(before: &str, after: &str, cols: f32, rows: f32) -> (String, Vec<Span>) {
+    let at = before.len() as u32;
+    let held = renderer_core::InlineBox::new(cols * 8.0, rows * 16.0, rows * 16.0);
+    let span = Span::new(at..at + 3, renderer_core::Declared::default()).holding(held);
+    (format!("{before}\u{FFFC}{after}"), vec![span])
+}
+
+#[test]
+fn a_box_among_the_words_takes_as_many_columns_as_it_is_cells_wide() {
+    let (text, spans) = holding("go ", " now", 4.0, 1.0);
+    let (w, h) = metrics().measure(&text, Some(&spans), 1000.0, &style());
+    assert_eq!(w, (3.0 + 4.0 + 4.0) * 8.0);
+    assert_eq!(h, 16.0);
+}
+
+#[test]
+fn a_box_that_does_not_fit_moves_to_the_next_line_whole() {
+    let (text, spans) = holding("go ", " now", 4.0, 1.0);
+    let placement = metrics().placement(&text, Some(&spans), 5.0 * 8.0, &style());
+    assert_eq!(placement.boxes, vec![Some((0.0, 16.0))]);
+}
+
+#[test]
+fn a_box_taller_than_a_row_grows_its_line_upward_and_stands_on_its_baseline() {
+    let (text, spans) = holding("go ", " now", 4.0, 2.0);
+    let (_, h) = metrics().measure(&text, Some(&spans), 1000.0, &style());
+    let placement = metrics().placement(&text, Some(&spans), 1000.0, &style());
+    assert_eq!(h, 2.0 * 16.0);
+    assert_eq!(placement.baseline, 2.0 * 16.0);
+    assert_eq!(placement.boxes, vec![Some((3.0 * 8.0, 0.0))]);
+}
+
+#[test]
+fn a_press_on_a_box_answers_with_the_box() {
+    let (text, spans) = holding("go ", " now", 4.0, 1.0);
+    let at = metrics().index_at(&text, Some(&spans), 1000.0, &style(), (5.0 * 8.0, 4.0));
+    assert_eq!(at, Some(3));
+}

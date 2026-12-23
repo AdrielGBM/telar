@@ -81,22 +81,25 @@ impl LayoutStyle {
             direction,
             surface,
             grid,
+            false,
         )
     }
 
-    /// This style as CSS declarations, from `resolved`, what [`resolve`](Self::resolve) made of it with whatever the engine placed after.
+    /// This style as CSS declarations, from `resolved`, what [`resolve`](Self::resolve) made of it with whatever the engine placed after, for a box `held` among the words of the text holding it or one laid out on its own.
     pub(crate) fn css_from(
         &self,
         resolved: &Style,
         direction: Direction,
         surface: Size,
         grid: LayoutGrid,
+        held: bool,
     ) -> Css {
         css_of(
             resolved,
             self.sticky_insets(direction, surface, grid).as_ref(),
             self.logical.direction.is_some(),
             self.logical.contents,
+            held,
         )
     }
 }
@@ -106,6 +109,7 @@ fn css_of(
     sticky: Option<&StickyInsets>,
     own_direction: bool,
     contents: bool,
+    held: bool,
 ) -> Css {
     let mut css = Css::default();
 
@@ -116,10 +120,19 @@ fn css_of(
         }
         return css;
     }
-    css.push("display", display_of(style.display));
+    css.push(
+        "display",
+        match held {
+            true => inline_display_of(style.display),
+            false => display_of(style.display),
+        },
+    );
     if style.display == Display::None {
         // Nothing else about a box that is not in the flow can be observed, and saying it anyway is twenty declarations the browser parses to reach the same nothing.
         return css;
+    }
+    if held {
+        css.push("vertical-align", "baseline");
     }
 
     // Taffy's `size` is the border box, with padding and border inside it; CSS's default `content-box` adds them around it. Left out, a `pad:20` box came out 40px wider than Taffy said and every box below it drifted further down the page than the rects hit-testing reads.
@@ -426,6 +439,16 @@ fn display_of(display: Display) -> &'static str {
         Display::Flex => "flex",
         Display::Grid => "grid",
         Display::FlowRoot => "flow-root",
+        Display::None => "none",
+    }
+}
+
+/// How a box held among a paragraph's words is displayed: inline, as one unit, laying out what it holds as it would on its own.
+fn inline_display_of(display: Display) -> &'static str {
+    match display {
+        Display::Flex => "inline-flex",
+        Display::Grid => "inline-grid",
+        Display::Block | Display::FlowRoot => "inline-block",
         Display::None => "none",
     }
 }

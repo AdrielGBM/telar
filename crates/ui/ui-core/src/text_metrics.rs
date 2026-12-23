@@ -126,6 +126,16 @@ pub(crate) fn text_index_at(
     metrics().index_at(text, spans, max_width, style, at)
 }
 
+/// Where `text` wrapped to `max_width` on the active surface has its first baseline, and where each box its spans set among its words stands. See [`TextMetrics::placement`].
+pub(crate) fn placement(
+    text: &str,
+    spans: Option<&[Span]>,
+    max_width: f32,
+    style: &TextStyle,
+) -> renderer_core::TextPlacement {
+    metrics().placement(text, spans, max_width, style)
+}
+
 /// The drawn glyph extent `(ink_top, ink_height)` of `text` on the active surface. See [`TextMetrics::ink_bounds`].
 pub fn measure_ink_bounds(text: &str, max_width: f32, style: &TextStyle) -> (f32, f32) {
     metrics().ink_bounds(text, max_width, style)

@@ -11,14 +11,16 @@ use super::{
 };
 use cosmic_text::{CacheKey, SwashContent, Wrap};
 use geometry_core::{Color, Rect};
-use renderer_core::{PlacedGlyph, Raster, Span, TextAlign, TextLine, TextStyle, TextWrap};
+use renderer_core::{
+    PlacedGlyph, Raster, Span, TextAlign, TextLine, TextPlacement, TextStyle, TextWrap,
+};
 
 use super::atlas::GlyphInfo;
 
 impl TextShaper {
     /// How each line of `laid` moves to give its readings room, with its baseline shifted as `style` draws it; empty for a paragraph without readings, whose lines stay where cosmic-text put them.
     pub(super) fn lifts(&mut self, laid: &Laid, style: &TextStyle) -> Vec<Lift> {
-        if laid.readings.is_empty() {
+        if laid.readings.is_empty() && laid.boxes.is_empty() {
             return Vec::new();
         }
         laid.lifts(self.baseline_shift(style) as f32)
@@ -356,9 +358,11 @@ impl TextShaper {
         let line_height = effective_line_height(style);
 
         for (line, run) in laid.buffer.layout_runs().enumerate() {
-            let drop = lifts.get(line).map_or(0.0, |lift| lift.drop);
+            let (drop, below) = lifts
+                .get(line)
+                .map_or((0.0, 0.0), |lift| (lift.drop, lift.below));
             // From the line's top, not its baseline: `line_y` is where the letters sit, so adding a line height to it counted the ascent twice and every text box reserved nearly half again what it draws.
-            height = run.line_top + drop + line_height;
+            height = run.line_top + drop + line_height + below;
             // The line's advance width, not the glyph ink boxes: the last glyph's advance extends past its ink, so an ink-based width leaves the box a hair too narrow and the renderer wraps the final glyph.
             width = width.max(run.line_w);
         }
@@ -402,6 +406,62 @@ impl TextShaper {
         let lifts = self.lifts(&laid, style);
         glyph_index_at(&laid, &lifts, effective_line_height(style), at)
             .map(|shown| cased.source_index(shown))
+    }
+
+    /// Where `text` laid out at `max_width` as [`measure_text`](Self::measure_text) lays it out has its first baseline, and where each box its spans set among its words stands. See [`renderer_core::TextMetrics::placement`].
+    pub fn placement(
+        &mut self,
+        text: &str,
+        spans: Option<&[Span]>,
+        max_width: f32,
+        style: &TextStyle,
+    ) -> TextPlacement {
+        self.sync_fonts();
+        let spans = spans.filter(|spans| !spans.is_empty());
+        let held = spans.map_or(0, |spans| renderer_core::inline_boxes(spans).count());
+        if text.is_empty() {
+            return TextPlacement {
+                baseline: 0.0,
+                boxes: vec![None; held],
+            };
+        }
+        let key = (
+            hash_text(text),
+            max_width.to_bits(),
+            style.font_size.to_bits(),
+            text_style_bits(style),
+        );
+        if spans.is_none()
+            && let Some(&baseline) = self.placement_cache.get(&key)
+        {
+            return TextPlacement {
+                baseline,
+                boxes: Vec::new(),
+            };
+        }
+        let rect = Rect {
+            x: 0.0,
+            y: 0.0,
+            width: max_width,
+            height: 100000.0,
+        };
+        let laid = make_buffer(
+            &mut self.font_system,
+            &mut self.family_availability,
+            text,
+            spans,
+            rect,
+            style,
+        );
+        let shift = self.baseline_shift(style) as f32;
+        let placement = TextPlacement {
+            baseline: laid.first_baseline(shift),
+            boxes: laid.placed_boxes(shift, held),
+        };
+        if spans.is_none() {
+            self.placement_cache.insert(key, placement.baseline);
+        }
+        placement
     }
 
     /// The visual lines of `text` laid out at `max_width` as [`layout_glyphs`](Self::layout_glyphs) draws them, before any clamp, cut into grapheme clusters in the bytes it was written in. See [`renderer_core::TextMetrics::laid_lines`].

@@ -143,6 +143,12 @@ followed by `span "を"` reads as `漢字(かんじ)を`, and a link run with a 
 AccessKit, Android, the canvas tree and the terminal's reading all take that text; a document writes `<ruby>` with
 `<rp>` parentheses around its `<rt>`, which a browser's reader reads the same way.
 
+## Boxes among the words
+
+A box set among a paragraph's words (see [inline-boxes.md](inline-boxes.md)) is read where it stands in the
+sentence, the words before it and after it read as runs of their own around it, whatever lines they land on: on
+every target the snapshot reads it so, and a document holds it as an inline element of the paragraph's own.
+
 ## Controls and their state
 
 `role:` on a `box`, `col`, `row` or `grid` says what the box is. A region or a heading (`role:navigation`,
