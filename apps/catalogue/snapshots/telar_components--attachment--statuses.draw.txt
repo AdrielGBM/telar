@@ -1,0 +1,311 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#ffffffff
+  element group
+    element group
+      element group
+        element group
+          element group
+            element section
+              rect 240,103 320x66 fill=#00000000 border=1 border-color=#dbdeedff radius=12
+              element group
+                clip 241,104 318x64 radius=11
+                  element group
+                    element group
+                      element group
+                        element group
+                          element group
+                            element group
+                              rect 252,115 32x32 fill=#171a2e14 radius=10
+                              element drawing
+                                matrix 1,0,0,1,260,123
+                                  matrix 1,0,0,1,3,3
+                                    path M0,0 L10,0 L10,10 L0,10 Z M0,8.5 L3.8,4.5 L6,6.8 L7.5,5.5 L10,7.8 M7.7,3 C7.7,3.5 7.3,3.9 6.8,3.9 C6.3,3.9 5.9,3.5 5.9,3 C5.9,2.5 6.3,2.1 6.8,2.1 C7.3,2.1 7.7,2.5 7.7,3 Z stroke=1.5 stroke-color=#171a2eff
+                                  end
+                                end
+                              end
+                            end
+                          end
+                        end
+                      end
+                      element group
+                        element group
+                          matrix 1,0,0,1,292,115
+                            text 0,0 216x21 "Logo.svg" size=17.5 family=sans-serif weight=600 color=#171a2eff lang=en
+                          end
+                        end
+                        element group
+                          matrix 1,0,0,1,292,140
+                            text 0,0 216x16.8 "15 KB" size=14 family=sans-serif weight=400 color=#616680ff lang=en
+                          end
+                        end
+                      end
+                      element group
+                        element group
+                          element group
+                            element group
+                              element button
+                                element drawing
+                                  matrix 1,0,0,1,524,123
+                                    matrix 1,0,0,1,3,3
+                                      path M0,0 L10,10 M10,0 L0,10 stroke=1.5 stroke-color=#171a2eff
+                                    end
+                                  end
+                                end
+                              end
+                            end
+                          end
+                        end
+                      end
+                    end
+                  end
+                end
+              end
+            end
+          end
+          element group
+            element section
+              rect 240,181 320x66 fill=#00000000 border=1 border-color=#dbdeedff radius=12
+              element group
+                clip 241,182 318x64 radius=11
+                  element group
+                    element group
+                      element group
+                        element group
+                          element group
+                            element group
+                              rect 252,193 32x32 fill=#171a2e14 radius=10
+                              element drawing
+                                matrix 1,0,0,1,260,201
+                                  matrix 1,0,0,1,3,3
+                                    path M0,0 L10,0 L10,10 L0,10 Z M0,8.5 L3.8,4.5 L6,6.8 L7.5,5.5 L10,7.8 M7.7,3 C7.7,3.5 7.3,3.9 6.8,3.9 C6.3,3.9 5.9,3.5 5.9,3 C5.9,2.5 6.3,2.1 6.8,2.1 C7.3,2.1 7.7,2.5 7.7,3 Z stroke=1.5 stroke-color=#171a2eff
+                                  end
+                                end
+                              end
+                            end
+                          end
+                        end
+                      end
+                      element group
+                        element group
+                          matrix 1,0,0,1,292,193
+                            text 0,0 216x21 "Poster.png" size=17.5 family=sans-serif weight=600 color=#171a2eff lang=en
+                          end
+                        end
+                        element group
+                          matrix 1,0,0,1,292,218
+                            text 0,0 216x16.8 "Uploading…" size=14 family=sans-serif weight=400 color=#616680ff lang=en
+                          end
+                        end
+                      end
+                      element group
+                        element group
+                          element group
+                            element group
+                              element button
+                                element drawing
+                                  matrix 1,0,0,1,524,201
+                                    matrix 1,0,0,1,3,3
+                                      path M0,0 L10,10 M10,0 L0,10 stroke=1.5 stroke-color=#171a2eff
+                                    end
+                                  end
+                                end
+                              end
+                            end
+                          end
+                        end
+                      end
+                    end
+                  end
+                end
+              end
+            end
+          end
+          element group
+            element section
+              rect 240,259 320x66 fill=#00000000 border=1 border-color=#dbdeedff radius=12
+              element group
+                clip 241,260 318x64 radius=11
+                  element group
+                    element group
+                      element group
+                        element group
+                          element group
+                            rect 252,271 32x32 fill=#171a2e14 radius=10
+                            element drawing
+                              matrix 1,0,0,1,260,279
+                                matrix 1,0,0,1,3,3
+                                  path M1.4,0 L5.6,0 L8.6,3 L8.6,10 L1.4,10 Z M5.6,0 L5.6,3 L8.6,3 stroke=1.5 stroke-color=#171a2eff
+                                end
+                              end
+                            end
+                          end
+                        end
+                      end
+                      element group
+                        element group
+                          matrix 1,0,0,1,292,271
+                            text 0,0 216x21 "Brand guidelines.pdf" size=17.5 family=sans-serif weight=600 color=#171a2eff lang=en
+                          end
+                        end
+                        element group
+                          matrix 1,0,0,1,292,296
+                            text 0,0 216x16.8 "Processing…" size=14 family=sans-serif weight=400 color=#616680ff lang=en
+                          end
+                        end
+                      end
+                      element group
+                        element group
+                          element group
+                            element group
+                              element button
+                                element drawing
+                                  matrix 1,0,0,1,524,279
+                                    matrix 1,0,0,1,3,3
+                                      path M0,0 L10,10 M10,0 L0,10 stroke=1.5 stroke-color=#171a2eff
+                                    end
+                                  end
+                                end
+                              end
+                            end
+                          end
+                        end
+                      end
+                    end
+                  end
+                end
+              end
+            end
+          end
+          element group
+            element section
+              rect 240,337 320x82 fill=#00000000 border=1 border-color=#dbdeedff radius=12
+              element group
+                clip 241,338 318x80 radius=11
+                  element group
+                    element group
+                      element group
+                        element group
+                          element group
+                            element group
+                              rect 252,349 32x32 fill=#cc334214 radius=10
+                              element drawing
+                                matrix 1,0,0,1,260,357
+                                  matrix 1,0,0,1,3,3
+                                    path M0,0 L10,0 L10,10 L0,10 Z M0,8.5 L3.8,4.5 L6,6.8 L7.5,5.5 L10,7.8 M7.7,3 C7.7,3.5 7.3,3.9 6.8,3.9 C6.3,3.9 5.9,3.5 5.9,3 C5.9,2.5 6.3,2.1 6.8,2.1 C7.3,2.1 7.7,2.5 7.7,3 Z stroke=1.5 stroke-color=#cc3342ff
+                                  end
+                                end
+                              end
+                            end
+                          end
+                        end
+                      end
+                      element group
+                        element group
+                          matrix 1,0,0,1,292,349
+                            text 0,0 182x21 "Cover.tiff" size=17.5 family=sans-serif weight=600 color=#cc3342ff lang=en
+                          end
+                        end
+                        element group
+                          matrix 1,0,0,1,292,374
+                            text 0,0 182x33.6 "Files over 50 MB cannot be sent" size=14 family=sans-serif weight=400 color=#616680ff lang=en
+                          end
+                        end
+                      end
+                      element group
+                        element group
+                          element group
+                            element group
+                              element button
+                                element drawing
+                                  matrix 1,0,0,1,490,357
+                                    matrix 1,0,0,1,1,1
+                                      path M7,2.1 C9.71,2.1 11.9,4.29 11.9,7 C11.9,9.71 9.71,11.9 7,11.9 C4.29,11.9 2.1,9.71 2.1,7 M9.1,0 L7,2.1 L9.1,4.2 stroke=1.5 stroke-color=#171a2eff
+                                    end
+                                  end
+                                end
+                              end
+                            end
+                          end
+                          element group
+                            element group
+                              element button
+                                element drawing
+                                  matrix 1,0,0,1,524,357
+                                    matrix 1,0,0,1,3,3
+                                      path M0,0 L10,10 M10,0 L0,10 stroke=1.5 stroke-color=#171a2eff
+                                    end
+                                  end
+                                end
+                              end
+                            end
+                          end
+                        end
+                      end
+                    end
+                  end
+                end
+              end
+            end
+          end
+          element group
+            element section
+              rect 240,431 320x66 fill=#00000000 border=1 border-color=#dbdeedff radius=12
+              element group
+                clip 241,432 318x64 radius=11
+                  element group
+                    element group
+                      element group
+                        element group
+                          element group
+                            rect 252,443 32x32 fill=#171a2e14 radius=10
+                            element drawing
+                              matrix 1,0,0,1,260,451
+                                matrix 1,0,0,1,3,3
+                                  path M1.4,0 L5.6,0 L8.6,3 L8.6,10 L1.4,10 Z M5.6,0 L5.6,3 L8.6,3 stroke=1.5 stroke-color=#171a2eff
+                                end
+                              end
+                            end
+                          end
+                        end
+                      end
+                      element group
+                        element group
+                          matrix 1,0,0,1,292,443
+                            text 0,0 216x21 "Export settings.json" size=17.5 family=sans-serif weight=600 color=#171a2eff lang=en
+                          end
+                        end
+                        element group
+                          matrix 1,0,0,1,292,468
+                            text 0,0 216x16.8 "3 KB" size=14 family=sans-serif weight=400 color=#616680ff lang=en
+                          end
+                        end
+                      end
+                      element group
+                        element group
+                          element group
+                            element group
+                              element button
+                                element drawing
+                                  matrix 1,0,0,1,524,451
+                                    matrix 1,0,0,1,3,3
+                                      path M0,0 L10,10 M10,0 L0,10 stroke=1.5 stroke-color=#171a2eff
+                                    end
+                                  end
+                                end
+                              end
+                            end
+                          end
+                        end
+                      end
+                    end
+                  end
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end

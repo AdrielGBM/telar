@@ -1,0 +1,80 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#ffffffff
+  element group
+    element group
+      element group
+        element group
+          element section
+            rect 250,271 300x58 fill=#00000000 border=1 border-color=#dbdeedff radius=12
+            element group
+              clip 251,272 298x56 radius=11
+                element group
+                  element group
+                    element group
+                      element group
+                        element group
+                          rect 259,280 24x24 fill=#171a2e14 radius=10
+                          element drawing
+                            matrix 1,0,0,1,265,286
+                              matrix 1,0,0,1,2,2
+                                path M1.12,0 L4.48,0 L6.88,2.4 L6.88,8 L1.12,8 Z M4.48,0 L4.48,2.4 L6.88,2.4 stroke=1.5 stroke-color=#171a2eff
+                              end
+                            end
+                          end
+                        end
+                      end
+                    end
+                    element group
+                      element group
+                        matrix 1,0,0,1,289,280
+                          text 0,0 222x21 "Attachment" size=17.5 family=sans-serif weight=600 color=#171a2eff lang=en
+                        end
+                      end
+                      element group
+                        matrix 1,0,0,1,289,304
+                          text 0,0 222x16.8 "2.4 MB" size=14 family=sans-serif weight=400 color=#616680ff lang=en
+                        end
+                      end
+                    end
+                    element group
+                      element group
+                        element group
+                          element group
+                            element button
+                              rect 517,280 24x24 fill=#00000000 border=2 border-color=#171a2eff radius=10
+                              rect 519,282 20x20 border=1 border-color=#ffffffff radius=8
+                              element drawing
+                                matrix 1,0,0,1,523,286
+                                  matrix 1,0,0,1,2,2
+                                    path M0,0 L8,8 M8,0 L0,8 stroke=1.5 stroke-color=#171a2eff
+                                  end
+                                end
+                              end
+                            end
+                          end
+                        end
+                      end
+                    end
+                  end
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end
+element group
+  matrix 1,0,0,1,474,310
+    rect 0,0 111x20 fill=#171a2eff radius=10
+    element group
+      element group
+        matrix 1,0,0,1,6,3
+          text 0,0 99x14.32 "Remove Attachment" size=10.41 family=sans-serif weight=400 color=#ffffffff line-height=1.38 lang=en
+        end
+      end
+    end
+  end
+end

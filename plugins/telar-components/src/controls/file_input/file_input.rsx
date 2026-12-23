@@ -1,14 +1,13 @@
 [logic]
-use crate::controls::input_frame::input_frame::text_indent_beside;
 use crate::forms::field::context::MissingValue;
 use crate::shared::Mark;
 use crate::shared::field_member::FieldMember;
-use crate::{LabelPlacement, TextInputTokens, shared, strings};
+use crate::{AttachmentProps, LabelPlacement, TextInputTokens, attachment, shared, strings};
 use telar::NodeId;
 use telar::files::{self, FileDialog, FileFilter, PickedFile};
-use telar_i18n::{Decimal, format_number};
+use telar_i18n::format_number;
 
-/// A field files are picked into through the platform's file picker: a framed box, as a [`text_input`](crate::text_input)'s, that names what was picked, with a button at its end that opens the picker and, while it holds files, one that clears them. With [`multiple`](Self::multiple), each file picked is listed under the frame with its size and a button that removes it alone.
+/// A field files are picked into through the platform's file picker: a framed box, as a [`text_input`](crate::text_input)'s, that names what was picked, with a button at its end that opens the picker and, while it holds files, one that clears them. With [`multiple`](Self::multiple), each file picked is listed under the frame as a small [`attachment`](crate::attachment), the mark for its kind at its start, its size under its name and a button at its end that removes it alone, so a file chosen looks as a file attached does.
 ///
 /// A pick replaces what the field held; canceling the picker leaves it as it was. The picker offers the files [`filters`](Self::filters) accept, and every file where there are none. A reader calls the group by its `label` and hears what the frame names.
 ///
@@ -56,22 +55,6 @@ pub struct Props {
     /// Amends the paint of the frame, the field's **principal surface**. See [`telar::SurfaceStyle`] for when a theme token or [`TextInputTokens`] is the right instrument instead.
     #[props(some, default)]
     pub style: Option<SurfaceAmendment>,
-}
-
-/// `bytes` as a reader reads a file's size: whole kilobytes up to a megabyte, never below one, then megabytes to a tenth, in the locale's digits.
-fn written_size(bytes: u64) -> String {
-    match bytes < 1_000_000 {
-        true => {
-            let kilobytes = bytes.div_ceil(1_000).max(1);
-            strings::text_with(strings::KILOBYTES, &[("count", &format_number(kilobytes))])
-        }
-        false => {
-            let tenths = (bytes + 50_000) / 100_000;
-            let mut megabytes = Decimal::from(tenths);
-            megabytes.multiply_pow10(-1);
-            strings::text_with(strings::MEGABYTES, &[("count", &format_number(megabytes))])
-        }
-    }
 }
 
 let size = props.size;
@@ -180,13 +163,8 @@ captioned size:size label:caption placement:(props.label_placement) note:(props.
                             disabled:(unavailable()) on_press:(clear.clone())
                 button label:(strings::text(choose_label)) variant:soft tone:(props.tone.clone()) size:small
                         disabled:(unavailable()) on_press:(choose.clone())
-            col slot:"footer" align:stretch
+            col slot:"footer" align:stretch gap:(shared::gap_xs(size))
                 if multiple
                     for (at, file) in listed() key (*at, file.name().to_string(), file.size())
-                        row align:center gap:(shared::gap_sm(size)) font_size:(size.text_scale())em
-                            text "{file.name()}" lines:1 ellipsis grow:1 min_width:0
-                                    margin_start:(text_indent_beside(size, shared::control_height(ControlSize::Small)))
-                            if let Some(bytes) = file.size()
-                                text "{written_size(bytes)}" color:(shared::muted()) shrink:0
-                            button icon:Mark::Close label:(strings::text_with(strings::REMOVE_FILE, &[("name", file.name())])) variant:ghost tone:ink size:small
-                                    disabled:(unavailable()) on_press:({ let remove = remove.clone(); move |_| remove(at) })
+                        attachment file:(file.clone()) size:small variant:ghost disabled:(unavailable())
+                                on_remove:({ let remove = remove.clone(); move || remove(at) })

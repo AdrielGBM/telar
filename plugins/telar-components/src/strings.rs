@@ -79,6 +79,7 @@ pub(crate) const PLAY: &str = "play";
 pub(crate) const POSITION_OF: &str = "position_of";
 pub(crate) const PRESETS: &str = "presets";
 pub(crate) const PREVIOUS: &str = "previous";
+pub(crate) const PROCESSING: &str = "processing";
 pub(crate) const PREVIOUS_MONTH: &str = "previous_month";
 pub(crate) const PREVIOUS_YEAR: &str = "previous_year";
 pub(crate) const PREVIOUS_YEARS: &str = "previous_years";
@@ -93,6 +94,7 @@ pub(crate) const RESIZE_COLUMN: &str = "resize_column";
 pub(crate) const RESIZE_HEIGHT: &str = "resize_height";
 pub(crate) const RESIZE_WIDTH: &str = "resize_width";
 pub(crate) const RESTORE: &str = "restore";
+pub(crate) const RETRY_FILE: &str = "retry_file";
 pub(crate) const SATURATION: &str = "saturation";
 pub(crate) const SATURATION_BRIGHTNESS: &str = "saturation_brightness";
 pub(crate) const SEARCH: &str = "search";
@@ -116,6 +118,9 @@ pub(crate) const THUMB_OF: &str = "thumb_of";
 pub(crate) const TITLED_MESSAGE: &str = "titled_message";
 pub(crate) const TITLED_NOTICE: &str = "titled_notice";
 pub(crate) const TOO_LONG: &str = "too_long";
+pub(crate) const UPLOAD_FAILED: &str = "upload_failed";
+pub(crate) const UPLOADING: &str = "uploading";
+pub(crate) const UPLOADING_FILE: &str = "uploading_file";
 pub(crate) const WARNING: &str = "warning";
 pub(crate) const WEEK: &str = "week";
 pub(crate) const WINDOW: &str = "window";
@@ -967,6 +972,14 @@ static CATALOG: Catalog = Catalog {
             ],
         },
         Entry {
+            key: PROCESSING,
+            messages: &[
+                (locale_tag!("ar"), Message::Plain("جارٍ المعالجة…")),
+                (locale_tag!("en"), Message::Plain("Processing…")),
+                (locale_tag!("es"), Message::Plain("Procesando…")),
+            ],
+        },
+        Entry {
             key: REACTIONS,
             messages: &[
                 (
@@ -1137,6 +1150,23 @@ static CATALOG: Catalog = Catalog {
                 (locale_tag!("ar"), Message::Plain("استعادة")),
                 (locale_tag!("en"), Message::Plain("Restore")),
                 (locale_tag!("es"), Message::Plain("Restaurar")),
+            ],
+        },
+        Entry {
+            key: RETRY_FILE,
+            messages: &[
+                (
+                    locale_tag!("ar"),
+                    Message::Format(&[Part::Lit("إعادة محاولة "), Part::Arg("name")]),
+                ),
+                (
+                    locale_tag!("en"),
+                    Message::Format(&[Part::Lit("Retry "), Part::Arg("name")]),
+                ),
+                (
+                    locale_tag!("es"),
+                    Message::Format(&[Part::Lit("Reintentar "), Part::Arg("name")]),
+                ),
             ],
         },
         Entry {
@@ -1504,6 +1534,39 @@ static CATALOG: Catalog = Catalog {
                         Part::Arg("max"),
                         Part::Lit(" caracteres."),
                     ]),
+                ),
+            ],
+        },
+        Entry {
+            key: UPLOAD_FAILED,
+            messages: &[
+                (locale_tag!("ar"), Message::Plain("تعذّر الرفع")),
+                (locale_tag!("en"), Message::Plain("Upload failed")),
+                (locale_tag!("es"), Message::Plain("No se pudo subir")),
+            ],
+        },
+        Entry {
+            key: UPLOADING,
+            messages: &[
+                (locale_tag!("ar"), Message::Plain("جارٍ الرفع…")),
+                (locale_tag!("en"), Message::Plain("Uploading…")),
+                (locale_tag!("es"), Message::Plain("Subiendo…")),
+            ],
+        },
+        Entry {
+            key: UPLOADING_FILE,
+            messages: &[
+                (
+                    locale_tag!("ar"),
+                    Message::Format(&[Part::Lit("جارٍ رفع "), Part::Arg("name")]),
+                ),
+                (
+                    locale_tag!("en"),
+                    Message::Format(&[Part::Lit("Uploading "), Part::Arg("name")]),
+                ),
+                (
+                    locale_tag!("es"),
+                    Message::Format(&[Part::Lit("Subiendo "), Part::Arg("name")]),
                 ),
             ],
         },

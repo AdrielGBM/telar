@@ -1,0 +1,121 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#1c1f29ff
+  element group
+    element group
+      element group
+        element group
+          element group
+            element group
+              matrix 1,0,0,1,230,250
+                text 0,2 39x14.28 "Photos" size=11.9 family=sans-serif weight=400 color=#99a1b8ff lang=en
+              end
+            end
+          end
+          element namedgroup
+            element group
+              rect 230,273 340x77 fill=#12141cff border=1 border-color=#7e8498ff radius=10
+              element group
+                element group
+                  element group
+                    matrix 1,0,0,1,242,273
+                      text 0,8 127.06x16.8 "Harbor at dawn.jpg" size=14 family=sans-serif weight=400 color=#ebedf5ff clamp=1 ellipsis=true lang=en
+                    end
+                  end
+                end
+                element group
+                  element group
+                    element group
+                      element group
+                        element button
+                          element drawing
+                            matrix 1,0,0,1,456,283
+                              matrix 1,0,0,1,2,2
+                                path M0,0 L8,8 M8,0 L0,8 stroke=1.5 stroke-color=#ebedf5ff
+                              end
+                            end
+                          end
+                        end
+                      end
+                    end
+                    element button
+                      rect 476,277 90x24 fill=#ebedf51a border=1.5 border-color=#00000000 radius=6
+                      element group
+                        matrix 1,0,0,1,485,277
+                          text 0,5 72.02x14.7 "Choose files" size=12.25 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
+                        end
+                      end
+                    end
+                  end
+                end
+              end
+              element group
+                element group
+                  element group
+                    element group
+                      element section
+                        element group
+                          clip 234,305 332x41 radius=12
+                            element group
+                              element group
+                                element group
+                                  element group
+                                    element group
+                                      element group
+                                        rect 234,305 24x24 fill=#ebedf51a radius=10
+                                        element drawing
+                                          matrix 1,0,0,1,240,311
+                                            matrix 1,0,0,1,2,2
+                                              path M0,0 L8,0 L8,8 L0,8 Z M0,6.8 L3.04,3.6 L4.8,5.44 L6,4.4 L8,6.24 M6.16,2.4 C6.16,2.8 5.84,3.12 5.44,3.12 C5.04,3.12 4.72,2.8 4.72,2.4 C4.72,2 5.04,1.68 5.44,1.68 C5.84,1.68 6.16,2 6.16,2.4 Z stroke=1.5 stroke-color=#ebedf5ff
+                                            end
+                                          end
+                                        end
+                                      end
+                                    end
+                                  end
+                                end
+                                element group
+                                  element group
+                                    matrix 1,0,0,1,264,305
+                                      text 0,0 272x21 "Harbor at dawn.jpg" size=17.5 family=sans-serif weight=600 color=#ebedf5ff lang=en
+                                    end
+                                  end
+                                  element group
+                                    matrix 1,0,0,1,264,329
+                                      text 0,0 272x16.8 "2.5 MB" size=14 family=sans-serif weight=400 color=#99a1b8ff lang=en
+                                    end
+                                  end
+                                end
+                                element group
+                                  element group
+                                    element group
+                                      element group
+                                        element button
+                                          element drawing
+                                            matrix 1,0,0,1,548,311
+                                              matrix 1,0,0,1,2,2
+                                                path M0,0 L8,8 M8,0 L0,8 stroke=1.5 stroke-color=#ebedf5ff
+                                              end
+                                            end
+                                          end
+                                        end
+                                      end
+                                    end
+                                  end
+                                end
+                              end
+                            end
+                          end
+                        end
+                      end
+                    end
+                  end
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end

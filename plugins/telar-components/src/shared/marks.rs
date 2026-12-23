@@ -62,6 +62,12 @@ pub enum Mark {
     Play,
     /// Two upright strokes side by side: what holds what moves on its own.
     Pause,
+    /// A ring that is not closed, an arrowhead at its top: what tries again what failed.
+    Retry,
+    /// A page with its upper corner at the end folded down: a file of no kind the catalog draws apart.
+    File,
+    /// A frame round a hill under a sun: a picture, as a file that holds one.
+    Image,
     /// A ring round an i: what is worth knowing.
     Info,
     /// A ring round a check: what is done, or went well.
@@ -91,9 +97,12 @@ impl Mark {
             | Self::Clock
             | Self::External
             | Self::Play
-            | Self::Pause => SQUARE_RATIO,
+            | Self::Pause
+            | Self::File
+            | Self::Image => SQUARE_RATIO,
             Self::Arc
             | Self::Ellipsis
+            | Self::Retry
             | Self::Eye
             | Self::EyeStruck
             | Self::Info
@@ -209,6 +218,23 @@ const RESTORE_OFFSET: f32 = 0.3;
 /// Where a calendar mark's page starts below its rings, where the line under its heading runs, and where its two rings stand across it, as shares of the mark's side.
 const CALENDAR_POINTS: (f32, f32, [f32; 2]) = (0.15, 0.4, [0.3, 0.7]);
 
+/// How far a retry mark's arrowhead runs back from its point, as a share of the mark's side; the ring is inset by half of it so the head stays inside the box.
+const RETRY_HEAD: f32 = 0.3;
+
+/// How far a file mark's page stands in from each side, and how far down and across its corner is folded, as shares of the mark's side.
+const FILE_POINTS: (f32, f32) = (0.14, 0.3);
+
+/// Where an image mark's hill rises from its frame's side, its two peaks and the dip between them, and where it meets the other side, as shares of the mark's width and height.
+const IMAGE_HILL: [(f32, f32); 5] = [
+    (0.0, 0.85),
+    (0.38, 0.45),
+    (0.6, 0.68),
+    (0.75, 0.55),
+    (1.0, 0.78),
+];
+/// Where an image mark's sun stands across and down, and how wide it is, as shares of the mark's side.
+const IMAGE_SUN: (f32, f32, f32) = (0.68, 0.3, 0.18);
+
 /// Where a clock mark's long hand and short hand end, as shares of the mark's width and height; both start at its middle.
 const CLOCK_HANDS: [(f32, f32); 2] = [(0.5, 0.2), (0.7, 0.62)];
 
@@ -321,7 +347,7 @@ impl Strokes {
 
 fn mark_path(shape: Mark, rect: Rect, direction: Direction) -> PathData {
     let (w, h) = (rect.width, rect.height);
-    let at = |(x, y): (f32, f32)| Point::new(x, y);
+    let at = |(x, y): (f32, f32)| Point::new(rect.x + x, rect.y + y);
     let stroke = |points: &[(f32, f32)]| {
         let mut path = PathData::new().move_to(at(points[0]));
         for point in &points[1..] {
@@ -415,6 +441,47 @@ fn mark_path(shape: Mark, rect: Rect, direction: Direction) -> PathData {
                 .move_to(at((second, 0.0)))
                 .line_to(at((second, h)))
         }
+        (Mark::Retry, _) => {
+            let head = w * RETRY_HEAD;
+            let ring = Rect::new(head / 2.0, head / 2.0, w - head, h - head);
+            let tip = at((w / 2.0, head / 2.0));
+            arc(ring)
+                .move_to(at((w / 2.0 + head / 2.0, 0.0)))
+                .line_to(tip)
+                .line_to(at((w / 2.0 + head / 2.0, head)))
+        }
+        (Mark::File, _) => {
+            let (side, fold) = (FILE_POINTS.0 * w, FILE_POINTS.1 * w);
+            let (start, end) = (side, w - side);
+            stroke(&[
+                (start, 0.0),
+                (end - fold, 0.0),
+                (end, fold),
+                (end, h),
+                (start, h),
+            ])
+            .close()
+            .move_to(at((end - fold, 0.0)))
+            .line_to(at((end - fold, fold)))
+            .line_to(at((end, fold)))
+        }
+        (Mark::Image, _) => {
+            let (x, y, side) = IMAGE_SUN;
+            let sun = Rect::new(
+                x * w - side * w / 2.0,
+                y * h - side * h / 2.0,
+                side * w,
+                side * h,
+            );
+            let hill = IMAGE_HILL.map(|(x, y)| (x * w, y * h));
+            let mut path = stroke(&[(0.0, 0.0), (w, 0.0), (w, h), (0.0, h)])
+                .close()
+                .move_to(at(hill[0]));
+            for point in &hill[1..] {
+                path = path.line_to(at(*point));
+            }
+            ring_onto(path, sun)
+        }
         (Mark::Info, _) => {
             let [top, foot, dot] = INFO_POINTS.map(|y| y * h);
             ring(rect)
@@ -495,7 +562,7 @@ fn eye(rect: Rect) -> PathData {
 fn arc(rect: Rect) -> PathData {
     let (rx, ry) = (rect.width / 2.0, rect.height / 2.0);
     let (kx, ky) = (rx * CIRCLE_HANDLE, ry * CIRCLE_HANDLE);
-    let at = |x: f32, y: f32| Point::new(x, y);
+    let at = |x: f32, y: f32| Point::new(rect.x + x, rect.y + y);
     PathData::new()
         .move_to(at(rx, 0.0))
         .cubic_to(at(rx + kx, 0.0), at(rx * 2.0, ry - ky), at(rx * 2.0, ry))

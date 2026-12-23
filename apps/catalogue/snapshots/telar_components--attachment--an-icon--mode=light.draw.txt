@@ -1,0 +1,90 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#ffffffff
+  element group
+    element group
+      element group
+        element group
+          element group
+            element section
+              rect 250,228 300x66 fill=#00000000 border=1 border-color=#dbdeedff radius=12
+              element group
+                clip 251,229 298x64 radius=11
+                  element group
+                    element group
+                      element group
+                        element group
+                          element group
+                            rect 262,240 32x32 fill=#171a2e14 radius=10
+                            element group
+                              element drawing
+                                matrix 1,0,0,1,270,248
+                                  path M13.33,13.33 C14.07,13.33 14.67,12.74 14.67,12 L14.67,5.33 C14.67,4.6 14.07,4 13.33,4 L8.07,4 C7.61,4 7.19,3.78 6.94,3.4 L6.4,2.6 C6.15,2.23 5.74,2 5.29,2 L2.67,2 C1.93,2 1.33,2.6 1.33,3.33 L1.33,12 C1.33,12.74 1.93,13.33 2.67,13.33 Z stroke=1.33 stroke-color=#171a2eff cap=round join=round
+                                end
+                              end
+                            end
+                          end
+                        end
+                      end
+                      element group
+                        element group
+                          matrix 1,0,0,1,302,240
+                            text 0,0 236x21 "Brand guidelines" size=17.5 family=sans-serif weight=600 color=#171a2eff lang=en
+                          end
+                        end
+                        element group
+                          matrix 1,0,0,1,302,265
+                            text 0,0 236x16.8 "Shared from the team's library" size=14 family=sans-serif weight=400 color=#616680ff lang=en
+                          end
+                        end
+                      end
+                    end
+                  end
+                end
+              end
+            end
+          end
+          element group
+            element section
+              rect 250,306 300x66 fill=#00000000 border=1 border-color=#dbdeedff radius=12
+              element group
+                clip 251,307 298x64 radius=11
+                  element group
+                    element group
+                      element group
+                        element group
+                          element group
+                            rect 262,318 32x32 fill=#4261ed14 radius=10
+                            element drawing
+                              matrix 1,0,0,1,270,326
+                                matrix 1,0,0,1,3,3
+                                  path M1.4,0 L5.6,0 L8.6,3 L8.6,10 L1.4,10 Z M5.6,0 L5.6,3 L8.6,3 stroke=1.5 stroke-color=#4261edff
+                                end
+                              end
+                            end
+                          end
+                        end
+                      end
+                      element group
+                        element group
+                          matrix 1,0,0,1,302,318
+                            text 0,0 236x21 "Poster.fig" size=17.5 family=sans-serif weight=600 color=#171a2eff lang=en
+                          end
+                        end
+                        element group
+                          matrix 1,0,0,1,302,343
+                            text 0,0 236x16.8 "18 MB" size=14 family=sans-serif weight=400 color=#616680ff lang=en
+                          end
+                        end
+                      end
+                    end
+                  end
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end

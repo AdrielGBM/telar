@@ -1,0 +1,372 @@
+use std::cell::Cell;
+use std::io;
+use std::rc::Rc;
+use std::sync::Arc;
+
+use telar::files::{PickedFile, PickedSource, Reply};
+use telar::testing::{Scoped, center, press, release, route, scoped};
+use telar::{
+    AccessNode, Children, ComponentList, DrawCommand, HeadingLevel, Role, relayout_if_dirty, signal,
+};
+
+use crate::{
+    AttachmentGroupProps, AttachmentProps, AttachmentStatus, attachment, attachment_group,
+};
+
+struct Bytes(&'static [u8]);
+
+impl PickedSource for Bytes {
+    fn read(&self, reply: Reply<io::Result<Vec<u8>>>) {
+        reply(Ok(self.0.to_vec()));
+    }
+}
+
+fn picked(name: &str, size: u64) -> PickedFile {
+    PickedFile::new(name, Some(size), Arc::new(Bytes(&[])))
+}
+
+fn mounted(build: impl FnOnce() -> AttachmentProps + 'static) -> Scoped<ComponentList> {
+    crate::test_support::fresh_layout_runtime();
+    telar::set_system_preferences(telar::SystemPreferences::headless());
+    telar::set_locale("en".parse().unwrap());
+    scoped(move || {
+        let item = attachment(build()).unwrap();
+        telar::testing::lay_out(item.layout_node(), 360.0, 240.0);
+        ComponentList::new(item)
+    })
+}
+
+fn nodes(tree: &mut Scoped<ComponentList>) -> Vec<AccessNode> {
+    relayout_if_dirty();
+    telar::inspect::snapshot(&tree.commands())
+}
+
+fn says(tree: &mut Scoped<ComponentList>, text: &str) -> bool {
+    relayout_if_dirty();
+    crate::test_support::find_text(&tree.commands(), text)
+}
+
+fn named(nodes: &[AccessNode], role: Role) -> Vec<String> {
+    nodes
+        .iter()
+        .filter(|node| node.role == role)
+        .map(|node| node.name.clone())
+        .collect()
+}
+
+fn click(tree: &mut Scoped<ComponentList>, role: Role, name: &str) {
+    let node = nodes(tree)
+        .into_iter()
+        .find(|node| node.role == role && node.name == name)
+        .unwrap_or_else(|| panic!("nothing named {name}"));
+    let (x, y) = center(node.rect);
+    route(tree, &press(x, y));
+    route(tree, &release(x, y));
+}
+
+/// Handed a file, an attachment is a section a reader hears named by the file's name, which heads it, with its size said under it.
+#[test]
+fn a_file_is_a_section_named_by_its_name_with_its_size_under_it() {
+    let mut tree = mounted(|| {
+        AttachmentProps::props()
+            .file(picked("sales.pdf", 48_200))
+            .build()
+    });
+    let read = nodes(&mut tree);
+    assert_eq!(named(&read, Role::Section), ["sales.pdf"], "{read:?}");
+    assert_eq!(
+        named(&read, Role::Heading(HeadingLevel::Three)),
+        ["sales.pdf"],
+        "{read:?}"
+    );
+    assert!(says(&mut tree, "49 KB"));
+}
+
+/// What is written by hand takes the place of what the file says.
+#[test]
+fn a_label_and_a_description_take_the_place_of_the_file_s_own() {
+    let mut tree = mounted(|| {
+        AttachmentProps::props()
+            .file(picked("IMG_2041.jpg", 2_480_000))
+            .label("Harbor at dawn")
+            .description("Shared by Mira")
+            .build()
+    });
+    let read = nodes(&mut tree);
+    assert_eq!(named(&read, Role::Section), ["Harbor at dawn"], "{read:?}");
+    assert!(says(&mut tree, "Shared by Mira"));
+    assert!(!says(&mut tree, "2.5 MB"));
+}
+
+/// An attachment with neither a file nor a label would have no name, so it is not built.
+#[test]
+fn an_attachment_with_no_file_and_no_label_is_refused() {
+    crate::test_support::fresh_layout_runtime();
+    assert!(attachment(AttachmentProps::props().build()).is_err());
+}
+
+/// Its remove button is named for the file it removes, and runs `on_remove`.
+#[test]
+fn the_remove_button_is_named_for_the_file_and_removes_it() {
+    let removed = Rc::new(Cell::new(0));
+    let counted = Rc::clone(&removed);
+    let mut tree = mounted(move || {
+        AttachmentProps::props()
+            .file(picked("sales.pdf", 48_200))
+            .on_remove(move || counted.set(counted.get() + 1))
+            .build()
+    });
+    assert_eq!(named(&nodes(&mut tree), Role::Button), ["Remove sales.pdf"]);
+    click(&mut tree, Role::Button, "Remove sales.pdf");
+    assert_eq!(removed.get(), 1);
+}
+
+/// A failed attachment says why under its name, "Upload failed" unless told, and offers to try again only while it has failed.
+#[test]
+fn a_failure_says_why_and_offers_a_retry_only_while_it_lasts() {
+    let status = signal(AttachmentStatus::Uploading);
+    let retried = Rc::new(Cell::new(0));
+    let counted = Rc::clone(&retried);
+    let mut tree = mounted(move || {
+        AttachmentProps::props()
+            .file(picked("sales.pdf", 48_200))
+            .status(status)
+            .on_retry(move || counted.set(counted.get() + 1))
+            .on_remove(|| {})
+            .build()
+    });
+    assert!(says(&mut tree, "Uploading…"));
+    assert_eq!(named(&nodes(&mut tree), Role::Button), ["Remove sales.pdf"]);
+    status.set(AttachmentStatus::Failed);
+    assert!(says(&mut tree, "Upload failed"));
+    assert_eq!(
+        named(&nodes(&mut tree), Role::Button),
+        ["Retry sales.pdf", "Remove sales.pdf"]
+    );
+    click(&mut tree, Role::Button, "Retry sales.pdf");
+    assert_eq!(retried.get(), 1);
+    status.set(AttachmentStatus::Processing);
+    assert!(says(&mut tree, "Processing…"));
+    assert_eq!(named(&nodes(&mut tree), Role::Button), ["Remove sales.pdf"]);
+    status.set(AttachmentStatus::Done);
+    assert!(says(&mut tree, "49 KB"));
+}
+
+/// The words of a failure are the caller's where it says why.
+#[test]
+fn a_failure_says_the_reason_it_is_given() {
+    let mut tree = mounted(|| {
+        AttachmentProps::props()
+            .file(picked("sales.pdf", 48_200))
+            .status(AttachmentStatus::Failed)
+            .error("Files over 20 MB cannot be sent")
+            .build()
+    });
+    assert!(says(&mut tree, "Files over 20 MB cannot be sent"));
+    assert!(!says(&mut tree, "Upload failed"));
+}
+
+/// An attachment whose status is bound stands in a status region with no name, so a reader hears it change; one whose status is fixed stands in none.
+#[test]
+fn a_bound_status_stands_in_a_status_region_and_a_fixed_one_in_none() {
+    let mut bound = mounted(|| {
+        AttachmentProps::props()
+            .file(picked("sales.pdf", 48_200))
+            .status(signal(AttachmentStatus::Uploading))
+            .build()
+    });
+    let read = nodes(&mut bound);
+    assert_eq!(named(&read, Role::Status), [""], "{read:?}");
+    drop(bound);
+    let mut fixed = mounted(|| {
+        AttachmentProps::props()
+            .file(picked("sales.pdf", 48_200))
+            .status(AttachmentStatus::Uploading)
+            .build()
+    });
+    let read = nodes(&mut fixed);
+    assert!(named(&read, Role::Status).is_empty(), "{read:?}");
+}
+
+/// While it uploads, its progress is a bar named for the file at its reading out of 100, and it goes once the upload is done.
+#[test]
+fn its_progress_is_a_bar_named_for_the_file_while_it_uploads() {
+    let status = signal(AttachmentStatus::Uploading);
+    let mut tree = mounted(move || {
+        AttachmentProps::props()
+            .file(picked("sales.pdf", 48_200))
+            .status(status)
+            .progress(0.4)
+            .build()
+    });
+    let read = nodes(&mut tree);
+    let bar = read
+        .iter()
+        .find(|node| node.role == Role::ProgressBar)
+        .unwrap_or_else(|| panic!("no bar in {read:?}"));
+    assert_eq!(bar.name, "Uploading sales.pdf");
+    assert_eq!(
+        match &bar.value {
+            Some(telar::Value::Number { reading, .. }) => Some(reading.now().round()),
+            _ => None,
+        },
+        Some(40.0),
+        "{bar:?}"
+    );
+    status.set(AttachmentStatus::Done);
+    let read = nodes(&mut tree);
+    assert!(
+        read.iter().all(|node| node.role != Role::ProgressBar),
+        "{read:?}"
+    );
+}
+
+/// Pressed as a whole, it is one button named by its name and described by what is said under it, its remove button a control of its own.
+#[test]
+fn pressed_as_a_whole_it_is_a_button_named_by_its_name() {
+    let opened = Rc::new(Cell::new(0));
+    let counted = Rc::clone(&opened);
+    let mut tree = mounted(move || {
+        AttachmentProps::props()
+            .file(picked("sales.pdf", 48_200))
+            .on_press(move |_| counted.set(counted.get() + 1))
+            .on_remove(|| {})
+            .build()
+    });
+    let read = nodes(&mut tree);
+    assert_eq!(
+        named(&read, Role::Button),
+        ["sales.pdf", "Remove sales.pdf"],
+        "{read:?}"
+    );
+    let face = read.iter().find(|node| node.name == "sales.pdf").unwrap();
+    assert_eq!(face.description.as_deref(), Some("49 KB"));
+    assert!(named(&read, Role::Section).is_empty());
+    click(&mut tree, Role::Button, "sales.pdf");
+    assert_eq!(opened.get(), 1);
+}
+
+/// Disabled, its buttons are announced unavailable.
+#[test]
+fn disabled_its_buttons_are_unavailable() {
+    let mut tree = mounted(|| {
+        AttachmentProps::props()
+            .file(picked("sales.pdf", 48_200))
+            .on_remove(|| {})
+            .disabled(true)
+            .build()
+    });
+    let read = nodes(&mut tree);
+    let remove = read
+        .iter()
+        .find(|node| node.name == "Remove sales.pdf")
+        .unwrap();
+    assert!(!remove.enabled, "{remove:?}");
+}
+
+/// The words it says are the locale's.
+#[test]
+fn its_words_follow_the_locale() {
+    let mut tree = mounted(|| {
+        AttachmentProps::props()
+            .file(picked("ventas.pdf", 48_200))
+            .status(AttachmentStatus::Failed)
+            .on_retry(|| {})
+            .on_remove(|| {})
+            .build()
+    });
+    telar::set_locale("es".parse().unwrap());
+    assert!(says(&mut tree, "No se pudo subir"));
+    assert_eq!(
+        named(&nodes(&mut tree), Role::Button),
+        ["Reintentar ventas.pdf", "Quitar ventas.pdf"]
+    );
+}
+
+/// A group is named by its label and holds the attachments in the order they come.
+#[test]
+fn a_group_is_named_by_its_label_and_holds_its_attachments() {
+    crate::test_support::fresh_layout_runtime();
+    telar::set_locale("en".parse().unwrap());
+    let mut tree = scoped(|| {
+        let files = Children::new(|| {
+            ["brief.pdf", "logo.png", "notes.txt"]
+                .into_iter()
+                .map(|name| attachment(AttachmentProps::props().file(picked(name, 2_000)).build()))
+                .collect()
+        });
+        let group = attachment_group(
+            AttachmentGroupProps::props()
+                .label("Attached files")
+                .children(files)
+                .build(),
+        )
+        .unwrap();
+        telar::testing::lay_out(group.layout_node(), 900.0, 200.0);
+        ComponentList::new(group)
+    });
+    let read = nodes(&mut tree);
+    assert_eq!(
+        named(&read, Role::NamedGroup),
+        ["Attached files"],
+        "{read:?}"
+    );
+    assert_eq!(
+        named(&read, Role::Section),
+        ["brief.pdf", "logo.png", "notes.txt"],
+        "{read:?}"
+    );
+}
+
+/// Under the `pictures` feature, a picture handed as a file is drawn from what it holds once it is read.
+#[cfg(feature = "pictures")]
+#[test]
+fn a_picture_handed_as_a_file_is_drawn_from_what_it_holds() {
+    const PIXEL: &[u8] = &[
+        0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44,
+        0x52, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01, 0x08, 0x06, 0x00, 0x00, 0x00, 0x1f,
+        0x15, 0xc4, 0x89, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x44, 0x41, 0x54, 0x78, 0xda, 0x63, 0x64,
+        0xf8, 0xcf, 0x50, 0x0f, 0x00, 0x03, 0x86, 0x01, 0x80, 0x5a, 0x34, 0x7d, 0x6b, 0x00, 0x00,
+        0x00, 0x00, 0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
+    ];
+    let images = |tree: &mut Scoped<ComponentList>| {
+        relayout_if_dirty();
+        tree.commands()
+            .iter()
+            .filter(|command| matches!(command, DrawCommand::Image { .. }))
+            .count()
+    };
+    let mut tree = mounted(|| {
+        AttachmentProps::props()
+            .file(PickedFile::new(
+                "pixel.png",
+                Some(70),
+                Arc::new(Bytes(PIXEL)),
+            ))
+            .build()
+    });
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
+    while images(&mut tree) == 0 && std::time::Instant::now() < deadline {
+        std::thread::sleep(std::time::Duration::from_millis(5));
+        telar::drain_tasks();
+    }
+    assert_eq!(images(&mut tree), 1);
+}
+
+/// A file that holds no picture it can read keeps the mark for a picture, and draws none.
+#[test]
+fn a_picture_that_cannot_be_read_draws_no_thumbnail() {
+    let tree = mounted(|| {
+        AttachmentProps::props()
+            .file(picked("broken.png", 70))
+            .build()
+    });
+    telar::drain_tasks();
+    relayout_if_dirty();
+    assert!(
+        !tree
+            .commands()
+            .iter()
+            .any(|command| matches!(command, DrawCommand::Image { .. }))
+    );
+}

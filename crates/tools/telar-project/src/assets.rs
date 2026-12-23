@@ -168,6 +168,10 @@ impl AssetKind {
                         prop: "icon",
                     },
                     IdProp {
+                        tag: "attachment",
+                        prop: "icon",
+                    },
+                    IdProp {
                         tag: "avatar",
                         prop: "icon",
                     },

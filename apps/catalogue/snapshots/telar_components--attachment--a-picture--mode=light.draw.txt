@@ -1,0 +1,65 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#ffffffff
+  element group
+    element group
+      element group
+        element group
+          element section
+            rect 250,257 300x86 fill=#00000000 border=1 border-color=#dbdeedff radius=12
+            element group
+              clip 251,258 298x84 radius=11
+                element group
+                  element group
+                    element group
+                      element group
+                        element group
+                          element drawing
+                            matrix 1,0,0,1,262,269
+                              clip 0,0 32x32 radius=10
+                                image -8,0 48x32 source=96x64
+                              end
+                            end
+                          end
+                        end
+                      end
+                    end
+                    element group
+                      element group
+                        matrix 1,0,0,1,302,269
+                          text 0,0 196x42 "Summer fair poster.png" size=17.5 family=sans-serif weight=600 color=#171a2eff lang=en
+                        end
+                      end
+                      element group
+                        matrix 1,0,0,1,302,315
+                          text 0,0 196x16.8 "1.2 MB" size=14 family=sans-serif weight=400 color=#616680ff lang=en
+                        end
+                      end
+                    end
+                    element group
+                      element group
+                        element group
+                          element group
+                            element button
+                              element drawing
+                                matrix 1,0,0,1,514,277
+                                  matrix 1,0,0,1,3,3
+                                    path M0,0 L10,10 M10,0 L0,10 stroke=1.5 stroke-color=#171a2eff
+                                  end
+                                end
+                              end
+                            end
+                          end
+                        end
+                      end
+                    end
+                  end
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end

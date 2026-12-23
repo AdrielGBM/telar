@@ -1,0 +1,122 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#1c1f29ff
+  element group
+    element group
+      element group
+        element group
+          element group
+            element section
+              rect 214,227 180x146 fill=#00000000 border=1 border-color=#3d4252ff radius=12
+              element group
+                clip 215,228 178x144 radius=11
+                  element group
+                    element group
+                      rect 214,227 180x80 fill=#ebedf51a
+                      element group
+                        element drawing
+                          matrix 1,0,0,1,214,227
+                            clip 0,0 180x80
+                              image 0,-20 180x120 source=96x64
+                            end
+                          end
+                        end
+                      end
+                    end
+                  end
+                  element group
+                    element group
+                      element group
+                        element group
+                          matrix 1,0,0,1,226,319
+                            text 0,0 116x21 "Poster.png" size=17.5 family=sans-serif weight=600 color=#ebedf5ff lang=en
+                          end
+                        end
+                        element group
+                          matrix 1,0,0,1,226,344
+                            text 0,0 116x16.8 "1.2 MB" size=14 family=sans-serif weight=400 color=#99a1b8ff lang=en
+                          end
+                        end
+                      end
+                      element group
+                        element group
+                          element group
+                            element group
+                              element button
+                                element drawing
+                                  matrix 1,0,0,1,358,327
+                                    matrix 1,0,0,1,3,3
+                                      path M0,0 L10,10 M10,0 L0,10 stroke=1.5 stroke-color=#ebedf5ff
+                                    end
+                                  end
+                                end
+                              end
+                            end
+                          end
+                        end
+                      end
+                    end
+                  end
+                end
+              end
+            end
+          end
+          element group
+            element section
+              rect 406,227 180x146 fill=#00000000 border=1 border-color=#3d4252ff radius=12
+              element group
+                clip 407,228 178x144 radius=11
+                  element group
+                    element group
+                      rect 406,227 180x80 fill=#ebedf51a
+                      element drawing
+                        matrix 1,0,0,1,486,257
+                          matrix 1,0,0,1,4,4
+                            path M1.68,0 L6.72,0 L10.32,3.6 L10.32,12 L1.68,12 Z M6.72,0 L6.72,3.6 L10.32,3.6 stroke=1.5 stroke-color=#ebedf5ff
+                          end
+                        end
+                      end
+                    end
+                  end
+                  element group
+                    element group
+                      element group
+                        element group
+                          matrix 1,0,0,1,418,319
+                            text 0,0 116x21 "Brief.pdf" size=17.5 family=sans-serif weight=600 color=#ebedf5ff lang=en
+                          end
+                        end
+                        element group
+                          matrix 1,0,0,1,418,344
+                            text 0,0 116x16.8 "248 KB" size=14 family=sans-serif weight=400 color=#99a1b8ff lang=en
+                          end
+                        end
+                      end
+                      element group
+                        element group
+                          element group
+                            element group
+                              element button
+                                element drawing
+                                  matrix 1,0,0,1,550,327
+                                    matrix 1,0,0,1,3,3
+                                      path M0,0 L10,10 M10,0 L0,10 stroke=1.5 stroke-color=#ebedf5ff
+                                    end
+                                  end
+                                end
+                              end
+                            end
+                          end
+                        end
+                      end
+                    end
+                  end
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end

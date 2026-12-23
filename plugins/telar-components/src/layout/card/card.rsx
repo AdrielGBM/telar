@@ -5,6 +5,7 @@ use crate::layout::card::card_press::{CardPressProps, card_press, washed};
 use crate::shared::disclosure_chevron::{DisclosureChevronProps, disclosure_chevron};
 use crate::shared::icon_tile::{IconTileProps, icon_tile};
 use crate::shared::trigger::TriggerMember;
+use crate::shared::work_status::WorkStatus;
 use crate::shared::{self, GlyphProps, Mark, Picture, glyph};
 use crate::strings;
 use telar::focus::FocusId;
@@ -44,6 +45,9 @@ pub struct Props {
     /// What the card is about, in a sentence, drawn quiet under its title, and what a reader hears the control described by when it is pressed as a whole. `None` (the default) draws nothing.
     #[props(into, default)]
     pub description: Reactive<Option<String>>,
+    /// How the work the card stands for stands, which its title shows as an [`activity_item`](crate::activity_item)'s label does: done (the default) draws it as it is, running makes it shimmer as the theme's loading placeholders move, held still where motion is reduced, pending mutes it and failed draws it in the theme's error color. Never its meaning alone: the description says it too ("Uploading…", "Upload failed").
+    #[props(into, default)]
+    pub status: Reactive<WorkStatus>,
     /// Drawn at the card's start, beside its title and description, on a tile washed in its `tone` ([`TileTokens`](crate::TileTokens)), as tall as a control of the card's size by default: an icon, `set:name` (`icon:"lucide:folder"`), or one of the catalog's marks. Not heard: the title names the card. Cannot be set with `media`, which stands in the same place.
     #[props(some, into, default, excludes(media))]
     pub icon: Option<Picture>,
@@ -160,6 +164,14 @@ let headed = props.title.is_some()
     || props.action.is_handed()
     || pictured;
 let bodied = headed || props.children.is_handed();
+let running = {
+    let status = props.status.clone();
+    move || status.get().is_running()
+};
+let title_ink = {
+    let status = props.status.clone();
+    move |around: Color| status.get().ink(around)
+};
 let inner = move || {
     let tokens = tokens.get();
     let border = border_width(&tokens);
@@ -200,18 +212,18 @@ col grow:(if pressed { 1.0 } else { 0.0 }) radius:($tokens.radius()) fill:(fill(
                         else if $props.loading
                             row shrink:0 height:(shared::control_height(size)) align:center
                                 spinner label:(strings::text(strings::LOADING)) label_hidden size:size a11y:hidden
-                        col grow:1 shrink:1 min_width:0 gap:(shared::gap_sm(size))
+                        col grow:1 shrink:1 min_width:0 gap:(shared::gap_sm(size)) color:(title_ink($text.ink))
                             if let Some(title) = props.title.clone()
                                 if pressed
                                     row align:center gap:(shared::gap_sm(size)) role:button to:props.to focus_id:held ringed_by_frame:true
                                             a11y_label:(shared::link_name($title, leaves())) described:($props.description) busy:$props.loading
-                                            color:(if unavailable() { shared::muted() } else { $text.ink })
+                                            color:(if unavailable() { shared::muted() } else { title_ink($text.ink) })
                                             on_press:press on_key:answer consumes_keys:(kept()) disabled:(unavailable())
-                                        text "{$title}" font_size:(shared::heading_scale(heading_level))em font_weight:$theme.font_weight_strong
+                                        text "{$title}" font_size:(shared::heading_scale(heading_level))em font_weight:$theme.font_weight_strong shimmer:(running())
                                         if leaves()
                                             glyph shape:Mark::External size:size
                                 else
-                                    heading text:title level:heading_level
+                                    heading text:title level:heading_level shimmer:(running())
                             if let Some(description) = $props.description
                                 if pressed
                                     text "{description}" color:(shared::muted()) a11y:hidden

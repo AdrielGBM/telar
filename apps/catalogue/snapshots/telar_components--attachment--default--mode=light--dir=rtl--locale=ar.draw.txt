@@ -1,0 +1,80 @@
+frame 800x600 dir=rtl lang=ar
+element group
+  rect 0,0 800x600 fill=#ffffffff
+  element group
+    element group
+      element group
+        element group
+          element section
+            rect 250,267 300x66 fill=#00000000 border=1 border-color=#dbdeedff radius=12
+            element group
+              clip 251,268 298x64 radius=11
+                element group
+                  element group
+                    element group
+                      element group
+                        element group
+                          rect 506,279 32x32 fill=#171a2e14 radius=10
+                          element drawing
+                            matrix 1,0,0,1,514,287
+                              matrix 1,0,0,1,3,3
+                                path M1.4,0 L5.6,0 L8.6,3 L8.6,10 L1.4,10 Z M5.6,0 L5.6,3 L8.6,3 stroke=1.5 stroke-color=#171a2eff
+                              end
+                            end
+                          end
+                        end
+                      end
+                    end
+                    element group
+                      element group
+                        matrix 1,0,0,1,302,279
+                          text 0,0 196x21 "Attachment" size=17.5 family=sans-serif weight=600 color=#171a2eff dir=rtl lang=ar
+                        end
+                      end
+                      element group
+                        matrix 1,0,0,1,302,304
+                          text 0,0 196x16.8 "2.4 MB" size=14 family=sans-serif weight=400 color=#616680ff dir=rtl lang=ar
+                        end
+                      end
+                    end
+                    element group
+                      element group
+                        element group
+                          element group
+                            element button
+                              rect 262,279 32x32 fill=#00000000 border=2 border-color=#171a2eff radius=10
+                              rect 264,281 28x28 border=1 border-color=#ffffffff radius=8
+                              element drawing
+                                matrix 1,0,0,1,270,287
+                                  matrix 1,0,0,1,3,3
+                                    path M0,0 L10,10 M10,0 L0,10 stroke=1.5 stroke-color=#171a2eff
+                                  end
+                                end
+                              end
+                            end
+                          end
+                        end
+                      end
+                    end
+                  end
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end
+element group
+  matrix 1,0,0,1,-462,319
+    rect 680,0 120x24 fill=#171a2eff radius=12
+    element group
+      element group
+        matrix 1,0,0,1,688,4
+          text 0,0 104x16.36 "إزالة Attachment" size=11.9 family=sans-serif weight=400 color=#ffffffff dir=rtl line-height=1.38 lang=ar
+        end
+      end
+    end
+  end
+end

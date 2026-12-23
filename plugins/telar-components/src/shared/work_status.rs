@@ -4,7 +4,7 @@ use telar::Color;
 
 use crate::shared;
 
-/// How the work a component stands for stands: done, under way, waiting its turn, or failed. An [`activity_item`](crate::activity_item) takes it as its `status`.
+/// How the work a component stands for stands: done, under way, waiting its turn, or failed. An [`activity_item`](crate::activity_item) and a [`card`](crate::card) take it as their `status`.
 ///
 /// Its looks are never its meaning alone: a running item's words shimmer, a failed one's are in the theme's error color and a waiting one's are muted, so its words say it too ("Running tests…", "Failed to run tests", "Waiting for review").
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, telar::PreviewArg)]

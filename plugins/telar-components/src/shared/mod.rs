@@ -12,6 +12,7 @@ pub(crate) mod drag_label;
 pub(crate) mod dropdown;
 pub(crate) mod edit;
 pub(crate) mod field_member;
+pub(crate) mod files;
 pub(crate) mod fuzzy;
 pub(crate) mod hover;
 mod intent;

@@ -30,6 +30,9 @@ mod accordion_test;
 #[path = "display/activity/activity.test.rs"]
 mod activity_test;
 #[cfg(test)]
+#[path = "display/attachment/attachment.test.rs"]
+mod attachment_test;
+#[cfg(test)]
 #[path = "display/avatar/avatar.test.rs"]
 mod avatar_test;
 #[cfg(test)]
@@ -297,6 +300,8 @@ pub use controls::toggle_group::toggle_group::{ToggleGroupProps, toggle_group};
 pub use controls::toggle_group::toggle_item::{ToggleItemProps, toggle_item};
 pub use display::activity::activity::{ActivityProps, activity};
 pub use display::activity::activity_item::{ActivityItemProps, activity_item};
+pub use display::attachment::attachment::{AttachmentProps, AttachmentStatus, attachment};
+pub use display::attachment::attachment_group::{AttachmentGroupProps, attachment_group};
 pub use display::avatar::avatar::{AvatarProps, AvatarTokens, avatar};
 pub use display::avatar::avatar_group::{AvatarGroupProps, avatar_group};
 pub use display::bubble::bubble::{
