@@ -7,17 +7,17 @@ element group
         element group
           element group
             element group
-              rect 280,278 240x10 fill=#f5f7fcff radius=5
+              rect 280,278 240x10 fill=#171a2e1a radius=5
             end
           end
           element group
             element group
-              rect 280,295 240x10 fill=#f5f7fcff radius=5
+              rect 280,295 240x10 fill=#171a2e1a radius=5
             end
           end
           element group
             element group
-              rect 280,312 144x10 fill=#f5f7fcff radius=5
+              rect 280,312 144x10 fill=#171a2e1a radius=5
             end
           end
         end

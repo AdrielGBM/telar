@@ -506,3 +506,22 @@ fn a_theme_that_names_its_surfaces_and_muted_gets_a_control_boundary_that_stands
         "the boundary stops short of muted rather than taking it whole"
     );
 }
+
+#[derive(Clone)]
+struct OpaqueQuiet;
+
+impl ThemeTokens for OpaqueQuiet {
+    fn surface_alt(&self) -> Color {
+        Color::rgba(0.94, 0.94, 0.95, 1.0)
+    }
+}
+
+#[test]
+fn a_placeholder_stands_apart_from_a_quiet_surface_that_is_opaque() {
+    set_theme(OpaqueQuiet);
+    let tokens = use_theme_tokens();
+    let quiet = tokens.surface_alt();
+    let placeholder = tokens.loading_fill().over(quiet);
+    assert_ne!(placeholder, quiet);
+    assert!(placeholder.contrast_ratio(tokens.ink()) < quiet.contrast_ratio(tokens.ink()));
+}

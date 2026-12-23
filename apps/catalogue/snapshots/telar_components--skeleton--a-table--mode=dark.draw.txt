@@ -29,13 +29,13 @@ element group
             element group
               element group
                 element group
-                  rect 160,223 24x24 fill=#12141cff radius=12
+                  rect 160,223 24x24 fill=#ebedf51a radius=12
                 end
               end
               element group
                 element group
                   element group
-                    rect 192,230 192x10 fill=#12141cff radius=5
+                    rect 192,230 192x10 fill=#ebedf51a radius=5
                   end
                 end
               end
@@ -43,14 +43,14 @@ element group
             element group
               element group
                 element group
-                  rect 446,230 91x10 fill=#12141cff radius=5
+                  rect 446,230 91x10 fill=#ebedf51a radius=5
                 end
               end
             end
             element group
               element group
                 element group
-                  rect 549,230 91x10 fill=#12141cff radius=5
+                  rect 549,230 91x10 fill=#ebedf51a radius=5
                 end
               end
             end
@@ -59,13 +59,13 @@ element group
             element group
               element group
                 element group
-                  rect 160,263 24x24 fill=#12141cff radius=12
+                  rect 160,263 24x24 fill=#ebedf51a radius=12
                 end
               end
               element group
                 element group
                   element group
-                    rect 192,270 137x10 fill=#12141cff radius=5
+                    rect 192,270 137x10 fill=#ebedf51a radius=5
                   end
                 end
               end
@@ -73,14 +73,14 @@ element group
             element group
               element group
                 element group
-                  rect 446,270 91x10 fill=#12141cff radius=5
+                  rect 446,270 91x10 fill=#ebedf51a radius=5
                 end
               end
             end
             element group
               element group
                 element group
-                  rect 549,270 91x10 fill=#12141cff radius=5
+                  rect 549,270 91x10 fill=#ebedf51a radius=5
                 end
               end
             end
@@ -89,13 +89,13 @@ element group
             element group
               element group
                 element group
-                  rect 160,303 24x24 fill=#12141cff radius=12
+                  rect 160,303 24x24 fill=#ebedf51a radius=12
                 end
               end
               element group
                 element group
                   element group
-                    rect 192,310 192x10 fill=#12141cff radius=5
+                    rect 192,310 192x10 fill=#ebedf51a radius=5
                   end
                 end
               end
@@ -103,14 +103,14 @@ element group
             element group
               element group
                 element group
-                  rect 446,310 91x10 fill=#12141cff radius=5
+                  rect 446,310 91x10 fill=#ebedf51a radius=5
                 end
               end
             end
             element group
               element group
                 element group
-                  rect 549,310 91x10 fill=#12141cff radius=5
+                  rect 549,310 91x10 fill=#ebedf51a radius=5
                 end
               end
             end
@@ -119,13 +119,13 @@ element group
             element group
               element group
                 element group
-                  rect 160,343 24x24 fill=#12141cff radius=12
+                  rect 160,343 24x24 fill=#ebedf51a radius=12
                 end
               end
               element group
                 element group
                   element group
-                    rect 192,350 137x10 fill=#12141cff radius=5
+                    rect 192,350 137x10 fill=#ebedf51a radius=5
                   end
                 end
               end
@@ -133,14 +133,14 @@ element group
             element group
               element group
                 element group
-                  rect 446,350 91x10 fill=#12141cff radius=5
+                  rect 446,350 91x10 fill=#ebedf51a radius=5
                 end
               end
             end
             element group
               element group
                 element group
-                  rect 549,350 91x10 fill=#12141cff radius=5
+                  rect 549,350 91x10 fill=#ebedf51a radius=5
                 end
               end
             end
@@ -149,13 +149,13 @@ element group
             element group
               element group
                 element group
-                  rect 160,383 24x24 fill=#12141cff radius=12
+                  rect 160,383 24x24 fill=#ebedf51a radius=12
                 end
               end
               element group
                 element group
                   element group
-                    rect 192,390 192x10 fill=#12141cff radius=5
+                    rect 192,390 192x10 fill=#ebedf51a radius=5
                   end
                 end
               end
@@ -163,14 +163,14 @@ element group
             element group
               element group
                 element group
-                  rect 446,390 91x10 fill=#12141cff radius=5
+                  rect 446,390 91x10 fill=#ebedf51a radius=5
                 end
               end
             end
             element group
               element group
                 element group
-                  rect 549,390 91x10 fill=#12141cff radius=5
+                  rect 549,390 91x10 fill=#ebedf51a radius=5
                 end
               end
             end

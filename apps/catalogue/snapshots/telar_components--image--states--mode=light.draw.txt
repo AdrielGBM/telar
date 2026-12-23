@@ -16,7 +16,7 @@ element group
           end
           element group
             element group
-              rect 352,252 96x96 fill=#f5f7fcff
+              rect 352,252 96x96 fill=#171a2e1a
             end
           end
           element group

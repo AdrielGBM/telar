@@ -7,17 +7,17 @@ element group
         element group
           element group
             element group
-              rect 344,288 24x24 fill=#12141cff radius=12
+              rect 344,288 24x24 fill=#ebedf51a radius=12
             end
           end
           element group
             element group
-              rect 376,284 32x32 fill=#12141cff radius=16
+              rect 376,284 32x32 fill=#ebedf51a radius=16
             end
           end
           element group
             element group
-              rect 416,280 40x40 fill=#12141cff radius=20
+              rect 416,280 40x40 fill=#ebedf51a radius=20
             end
           end
         end

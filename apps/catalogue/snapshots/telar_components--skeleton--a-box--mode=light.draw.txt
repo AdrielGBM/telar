@@ -6,7 +6,7 @@ element group
       element group
         element group
           element group
-            rect 280,240 240x120 fill=#f5f7fcff radius=10
+            rect 280,240 240x120 fill=#171a2e1a radius=10
           end
         end
       end

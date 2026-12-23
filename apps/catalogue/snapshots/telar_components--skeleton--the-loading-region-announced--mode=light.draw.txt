@@ -18,18 +18,18 @@ element group
           element group
             element group
               element group
-                rect 260,302 40x40 fill=#f5f7fcff radius=20
+                rect 260,302 40x40 fill=#171a2e1a radius=20
               end
             end
             element group
               element group
                 element group
-                  rect 310,308 230x11 fill=#f5f7fcff radius=5.5
+                  rect 310,308 230x11 fill=#171a2e1a radius=5.5
                 end
               end
               element group
                 element group
-                  rect 310,325 138x11 fill=#f5f7fcff radius=5.5
+                  rect 310,325 138x11 fill=#171a2e1a radius=5.5
                 end
               end
             end

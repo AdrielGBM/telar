@@ -323,9 +323,10 @@ pub trait ThemeTokens: 'static {
         ink.with_alpha(ink.a * 0.25)
     }
 
-    /// The color a placeholder standing where content is still coming is filled with, and where its motion rests: [`surface_alt`](Self::surface_alt) by default.
+    /// The color a placeholder standing where content is still coming is filled with, and where its motion rests: by default [`ink`](Self::ink) at a tenth of its strength, a wash laid over whatever is beneath, so a placeholder reads on a quiet surface as on the page, in either mode.
     fn loading_fill(&self) -> Color {
-        self.surface_alt()
+        let ink = self.ink();
+        ink.with_alpha(ink.a * 0.1)
     }
     /// The color a placeholder's motion reaches: the top of a pulse, the middle of a shimmer's band. [`highlight_high`](Self::highlight_high) by default, a wash that reads over [`loading_fill`](Self::loading_fill) in either mode.
     fn loading_highlight(&self) -> Color {
