@@ -632,6 +632,36 @@ fn troubled(_: &PreviewCtx) -> Built {
     ])
 }
 
+/// Product and Pricing side by side, and the panel Product discloses, holding Design, drawn under them: Tab goes from Product into the panel and from Design back up to Pricing, which follows Product.
+fn disclosing(_: &PreviewCtx) -> Built {
+    let product = button(Some("Product"), 60.0, 40.0);
+    let owner = product.layout_node();
+    let panel = crate::Overlay::disclosed(
+        LayoutStyle::new()
+            .flex_column()
+            .padding_top(120.0)
+            .padding_left(crate::preview::host::PAGE_PADDING),
+        || {},
+        crate::PressAway::Dismisses,
+        || Ok(vec![button(Some("Design"), 60.0, 40.0)]),
+    )?
+    .owned_by(owner);
+    Ok(box_item(Container::new(
+        LayoutStyle::new().flex_row().gap(16.0),
+        vec![
+            product,
+            button(Some("Pricing"), 60.0, 40.0),
+            box_item(panel),
+        ],
+    )?))
+}
+
+#[test]
+fn tab_out_of_what_a_control_discloses_to_what_follows_that_control_is_in_order() {
+    let report = report(disclosing);
+    assert_eq!(found(&report, Rule::FocusOrder), 0, "{report}");
+}
+
 #[test]
 fn a_captured_frame_is_checked_the_same_once_its_canvas_is_gone() {
     let play = Play::mount(&entry(troubled).locale(const { &crate::locale_tag!("en") })).unwrap();

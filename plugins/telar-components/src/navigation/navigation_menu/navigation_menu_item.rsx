@@ -141,12 +141,7 @@ let opens = to.is_none().then(|| {
                 (Axis::Vertical, Key::Named(NamedKey::ArrowLeft)) => rtl(),
                 _ => false,
             };
-            let tab = matches!(key, Key::Named(NamedKey::Tab));
-            if tab && telar::modifiers().is_shift {
-                focus::focus_prev();
-                return true;
-            }
-            if !(toward_panel || tab) || untrack(|| disabled.get()) {
+            if !toward_panel || untrack(|| disabled.get()) {
                 return false;
             }
             dismissed.set(false);
@@ -163,11 +158,7 @@ let opens = to.is_none().then(|| {
             (Axis::Vertical, false) => ConsumedKeys::ARROW_RIGHT,
             (Axis::Vertical, true) => ConsumedKeys::ARROW_LEFT,
         };
-        let keys = ConsumedKeys::ACTIVATION | toward_panel;
-        match shown.get() {
-            true => keys | ConsumedKeys::TAB,
-            false => keys,
-        }
+        ConsumedKeys::ACTIVATION | toward_panel
     };
     let opener = TriggerContext::panel(
         Reactive::of(move || shown.get()),
@@ -184,6 +175,7 @@ let opens = to.is_none().then(|| {
         nested,
         pointer: pointer.clone(),
         control: held,
+        node,
         controls: opener.controls(),
         content: props.children.clone(),
     });

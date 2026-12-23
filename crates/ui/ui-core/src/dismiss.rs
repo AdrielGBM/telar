@@ -189,6 +189,18 @@ impl DismissRegistration {
             home: HomeSurface::here(),
         }
     }
+
+    /// Moves the registration to an overlay now declared in `within` and heard where `heard` says, keeping its place on the stack: an overlay whose owner changed is still the one opened when it was.
+    pub(crate) fn hear_within(&self, within: NodeId, heard: Heard) {
+        self.home.with_entered(|| {
+            with_stack(|s| {
+                if let Some(entry) = s.entries.iter_mut().find(|e| e.id == self.id) {
+                    entry.within = Some(within);
+                    entry.heard = heard;
+                }
+            })
+        });
+    }
 }
 
 impl Drop for DismissRegistration {

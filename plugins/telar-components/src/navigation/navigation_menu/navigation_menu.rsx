@@ -62,7 +62,7 @@ fn lerp(from: f32, to: f32, progress: f32) -> f32 {
 ///
 /// A panel opens as the pointer rests on its item for the menu's `open_delay`, or at once while another panel shows, and on a press, Enter, Space or the arrow toward the panel. The pointer crossing from the item to the panel keeps it, and moving on to another item hands the panel to that one at once. One panel is drawn for the whole menu: it moves to stand by the item it now belongs to, resizing to what that one holds, which slides in from that item's side, and a line under the item marks which one it is, all with no motion where the person asked for less. A press on an item whose panel the pointer opened keeps the panel open as the pointer leaves; another shuts it. It goes on Escape, which gives the keyboard back to the item where it was inside, on a press elsewhere, once the pointer has left it and its item for a moment, as the keyboard leaves an item holding it open and its panel, and as a link in it is followed.
 ///
-/// Every item is a stop in the tab order, and the arrows of the bar's orientation also move from item to item, wrapping at either end, Home and End going to the first and the last, passing over a disabled one. Down, or along a vertical bar the arrow toward the panel, opens an item's panel and moves the keyboard to its first control, as Tab does from an item whose panel shows; the panel's controls come after the page's in the tab order, as those of every panel drawn over the page do. A reader hears a region of navigation called by its `label` holding a list of the items, each one that opens a panel a button heard expanded or not and pointing at its panel while it shows, and each other one a link; the panel is a group called by its item's label.
+/// Every item is a stop in the tab order, and the arrows of the bar's orientation also move from item to item, wrapping at either end, Home and End going to the first and the last, passing over a disabled one. Down, or along a vertical bar the arrow toward the panel, opens an item's panel and moves the keyboard to its first control. The panel's controls come right after its item in the tab order: Tab from an item whose panel shows enters it, Tab from its last control goes on to the next item, and Shift+Tab walks back the same way. A reader hears a region of navigation called by its `label` holding a list of the items, each one that opens a panel a button heard expanded or not and pointing at its panel while it shows, and each other one a link; the panel is a group called by its item's label.
 ///
 /// A navigation menu in a panel is that panel's submenu: its panels open beside it, and keep the panel it stands in open while they show; a link followed in one puts both away.
 pub struct Props {
@@ -238,6 +238,14 @@ let dismiss = {
         panel.put_away();
     }
 };
+let owner = {
+    let menu = menu.clone();
+    memo(move || {
+        let item = latched.get()?;
+        let panel = untrack(|| menu.0.items.get(item))?.panel?;
+        panel.node.get()
+    })
+};
 let (side, align) = match orientation {
     Axis::Horizontal => (Side::Below, AnchorAlign::Start),
     Axis::Vertical => (Side::End, AnchorAlign::Start),
@@ -257,7 +265,7 @@ col role:navigation a11y_label:$props.label track_rect:bar_rect surface:props.st
             box absolute inset_top:0 inset_bottom:0 inset_end:0 width:($tokens.line_width()) fill:(shared::accent())
                     translate_y:(mark_at.get()) scale_y:(mark_span.get()) opacity:(mark_shown.get()) a11y:hidden
     if $showing
-        overlay disclosed on_dismiss:(dismiss.clone()) owned_by:list
+        overlay disclosed on_dismiss:(dismiss.clone()) owned_by:owner
             col anchored:(Anchored::new(list, side).align(align).gap($tokens.offset(size)))
                     node_id:frame track_rect:frame_rect on_hover:(frame_hovered.clone()) presence:(shared::motion::emerging())
                 box absolute:fill fill:(shared::surface()) stroke:(shared::border()) stroke_width:(shared::border_width())

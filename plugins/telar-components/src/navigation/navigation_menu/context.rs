@@ -36,6 +36,8 @@ pub(crate) struct Panel {
     pub(crate) pointer: Rc<HoverIntent>,
     /// The item's own focus id, which the keyboard goes back to as the panel is put away from inside.
     pub(crate) control: RwSignal<Option<FocusId>>,
+    /// The item's own box, which the panel's controls follow in the tab order.
+    pub(crate) node: RwSignal<Option<NodeId>>,
     /// The signal the panel writes its focus id into as it is drawn, which the item points a reader at.
     pub(crate) controls: RwSignal<Option<FocusId>>,
     /// What the panel holds.
@@ -137,8 +139,10 @@ impl NavigationPanelContext {
 
     /// A navigation menu inside the panel shows a panel of its own, or no longer does.
     pub(crate) fn holds(&self, shown: bool) {
-        if self.panel.nested.peek() != shown {
-            self.panel.nested.set(shown);
+        let nested = self.panel.nested;
+        // Also called as the inner menu is torn down, which may be after the outer panel took its signal with it.
+        if nested.is_alive() && nested.peek() != shown {
+            nested.set(shown);
         }
     }
 }

@@ -44,59 +44,61 @@ element group
   end
 end
 element group
-  matrix 1,0,0,1,299,234
-    element group
-      rect 0,0 127x124 fill=#ffffffff border=1 border-color=#dbdeedff radius=12
-    end
-    element group
-      element navigation
-        element list
-          element listitem
-            element button
-              rect 12,12 103x32 fill=#0000000a radius=10
-              element group
-                matrix 1,0,0,1,24,12
-                  text 0,8 46x16.8 "Design" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+  element group
+    matrix 1,0,0,1,299,234
+      element group
+        rect 0,0 127x124 fill=#ffffffff border=1 border-color=#dbdeedff radius=12
+      end
+      element group
+        element navigation
+          element list
+            element listitem
+              element button
+                rect 12,12 103x32 fill=#0000000a radius=10
+                element group
+                  matrix 1,0,0,1,24,12
+                    text 0,8 46x16.8 "Design" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                  end
+                end
+                element group
+                  element drawing
+                    matrix 1,0,0,1,72,25
+                      path M0,6 L6,0 L12,6 stroke=1.5 stroke-color=#171a2eb3
+                    end
+                  end
                 end
               end
-              element group
-                element drawing
-                  matrix 1,0,0,1,72,25
-                    path M0,6 L6,0 L12,6 stroke=1.5 stroke-color=#171a2eb3
+            end
+            element listitem
+              element button
+                element group
+                  matrix 1,0,0,1,24,46
+                    text 0,8 65x16.8 "Prototype" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                  end
+                end
+                element group
+                  element drawing
+                    matrix 1,0,0,1,91,59
+                      path M0,0 L6,6 L12,0 stroke=1.5 stroke-color=#171a2eb3
+                    end
+                  end
+                end
+              end
+            end
+            element listitem
+              element link
+                element group
+                  matrix 1,0,0,1,24,80
+                    text 0,8 53.33x16.8 "Handoff" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
                   end
                 end
               end
             end
           end
-          element listitem
-            element button
-              element group
-                matrix 1,0,0,1,24,46
-                  text 0,8 65x16.8 "Prototype" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
-                end
-              end
-              element group
-                element drawing
-                  matrix 1,0,0,1,91,59
-                    path M0,0 L6,6 L12,0 stroke=1.5 stroke-color=#171a2eb3
-                  end
-                end
-              end
+          element group
+            matrix 1,0,0,0.32,0,8.16
+              rect 113,12 2x100 fill=#4261edff
             end
-          end
-          element listitem
-            element link
-              element group
-                matrix 1,0,0,1,24,80
-                  text 0,8 53.33x16.8 "Handoff" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
-                end
-              end
-            end
-          end
-        end
-        element group
-          matrix 1,0,0,0.32,0,8.16
-            rect 113,12 2x100 fill=#4261edff
           end
         end
       end
@@ -104,43 +106,45 @@ element group
   end
 end
 element group
-  matrix 1,0,0,1,422,246
-    element group
-      rect 0,0 264x140 fill=#ffffffff border=1 border-color=#dbdeedff radius=12
-    end
-    element group
+  element group
+    matrix 1,0,0,1,422,246
       element group
-        element link
-          element group
+        rect 0,0 264x140 fill=#ffffffff border=1 border-color=#dbdeedff radius=12
+      end
+      element group
+        element group
+          element link
             element group
               element group
-                matrix 1,0,0,1,20,20
-                  text 0,0 77.11x16.8 "Auto layout" size=14 family=sans-serif weight=600 color=#171a2eff lang=en
+                element group
+                  matrix 1,0,0,1,20,20
+                    text 0,0 77.11x16.8 "Auto layout" size=14 family=sans-serif weight=600 color=#171a2eff lang=en
+                  end
                 end
               end
-            end
-            element group
               element group
-                matrix 1,0,0,1,20,39
-                  text 0,0 224x14.28 "Frames that grow with what they hold." size=11.9 family=sans-serif weight=400 color=#171a2eb3 lang=en
+                element group
+                  matrix 1,0,0,1,20,39
+                    text 0,0 224x14.28 "Frames that grow with what they hold." size=11.9 family=sans-serif weight=400 color=#171a2eb3 lang=en
+                  end
                 end
               end
             end
           end
-        end
-        element link
-          element group
+          element link
             element group
               element group
-                matrix 1,0,0,1,20,73
-                  text 0,0 63.16x16.8 "Variables" size=14 family=sans-serif weight=600 color=#171a2eff lang=en
+                element group
+                  matrix 1,0,0,1,20,73
+                    text 0,0 63.16x16.8 "Variables" size=14 family=sans-serif weight=600 color=#171a2eff lang=en
+                  end
                 end
               end
-            end
-            element group
               element group
-                matrix 1,0,0,1,20,92
-                  text 0,0 224x28.56 "Colors, numbers and words in one place." size=11.9 family=sans-serif weight=400 color=#171a2eb3 lang=en
+                element group
+                  matrix 1,0,0,1,20,92
+                    text 0,0 224x28.56 "Colors, numbers and words in one place." size=11.9 family=sans-serif weight=400 color=#171a2eb3 lang=en
+                  end
                 end
               end
             end

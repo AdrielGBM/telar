@@ -146,7 +146,10 @@ impl Component for FixedLayer {
             return RenderNode::element(place, []);
         }
         let content = crate::element::for_target(self.content, renderer_core::Role::Group, || {
-            crate::element::fixed_in_place_of(self.content, self.place)
+            crate::element::fixed_at(
+                self.content,
+                renderer_core::FixedAt::InPlaceOf(renderer_core::ElementId(self.place.into())),
+            )
         });
         let boundaries = self.children.iter().map(|child| child.segment.boundary());
         RenderNode::group([

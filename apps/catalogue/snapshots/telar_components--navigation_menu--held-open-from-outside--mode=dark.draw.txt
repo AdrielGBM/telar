@@ -51,18 +51,20 @@ element group
   end
 end
 element group
-  matrix 1,0,0,1,220,204
-    element group
-      rect 0,0 264x57 fill=#1c1f29ff border=1 border-color=#3d4252ff radius=12
-    end
-    element group
+  element group
+    matrix 1,0,0,1,220,204
       element group
-        element link
-          element group
+        rect 0,0 264x57 fill=#1c1f29ff border=1 border-color=#3d4252ff radius=12
+      end
+      element group
+        element group
+          element link
             element group
               element group
-                matrix 1,0,0,1,20,20
-                  text 0,0 47.08x16.8 "Design" size=14 family=sans-serif weight=600 color=#ebedf5ff lang=en
+                element group
+                  matrix 1,0,0,1,20,20
+                    text 0,0 47.08x16.8 "Design" size=14 family=sans-serif weight=600 color=#ebedf5ff lang=en
+                  end
                 end
               end
             end

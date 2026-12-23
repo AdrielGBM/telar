@@ -97,9 +97,27 @@ pub(crate) fn with_semantics_scrolled(
     )
 }
 
-/// The element for the box a layer fixed over the surface is made of, declared where `place` stands. See [`renderer_core::Element::fixed_in_place_of`].
-pub(crate) fn fixed_in_place_of(node: NodeId, place: NodeId) -> Arc<Element> {
-    Arc::new(element_of(node, Semantics::group()).fixed_in_place_of(ElementId(place.into())))
+/// The element for the box a layer drawn over the page is made of, which a document reads `at`. See [`renderer_core::Element::fixed_at`].
+pub(crate) fn fixed_at(node: NodeId, at: renderer_core::FixedAt) -> Arc<Element> {
+    Arc::new(element_of(node, Semantics::group()).fixed_at(at))
+}
+
+/// The element for the box a disclosed overlay's content hangs from, read right after `owner`, the control it belongs to, while it names one. Where it is read travels on every target, since a reader's snapshot reads it too; the rest only where a document is built.
+pub(crate) fn disclosed_by(node: NodeId, owner: Option<NodeId>) -> Arc<Element> {
+    let at = owner.map(|owner| renderer_core::FixedAt::After(ElementId(owner.into())));
+    let element = match ui_tree::element_capture() {
+        true => element_of(node, Semantics::group()),
+        false => Element::new(
+            ElementId(node.into()),
+            Semantics::group(),
+            "",
+            Rect::default(),
+        ),
+    };
+    Arc::new(Element {
+        fixed_at: at,
+        ..element
+    })
 }
 
 /// The element for a node that means something more than a box.

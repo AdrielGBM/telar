@@ -11,11 +11,11 @@ use semantics_core::{
 use super::*;
 use crate::{
     BackdropBlur, BlendMode, Border, BorderKind, BorderRadius, Color, Declared, Editing, Element,
-    ElementId, ExternalTexture, FillRule, Focusable, FontFamily, FontFeatures, FontStyle, FontTag,
-    FontVariations, Gradient, ImageData, ImageFill, ImageSlice, Insets, LayerMask, LineCap,
-    LineJoin, Linked, Paint, PathData, PathStyle, Picture, PictureFit, Raster, RectStyle, Role,
-    Semantics, Shadow, ShapeStyle, Span, Stroke, SurfaceKey, SurfaceLinks, TextAlign, TextCase,
-    TextLength, TextStyle, TextWrap, UnpaintedFrame,
+    ElementId, ExternalTexture, FillRule, FixedAt, Focusable, FontFamily, FontFeatures, FontStyle,
+    FontTag, FontVariations, Gradient, ImageData, ImageFill, ImageSlice, Insets, LayerMask,
+    LineCap, LineJoin, Linked, Paint, PathData, PathStyle, Picture, PictureFit, Raster, RectStyle,
+    Role, Semantics, Shadow, ShapeStyle, Span, Stroke, SurfaceKey, SurfaceLinks, TextAlign,
+    TextCase, TextLength, TextStyle, TextWrap, UnpaintedFrame,
 };
 
 const RED: Color = Color {
@@ -192,7 +192,7 @@ fn element() -> Element {
     .arriving_within(Insets::new(48.0, 0.0, 0.0, 0.0))
     .scrolling()
     .as_primary_scroll(true)
-    .fixed_in_place_of(ElementId(12))
+    .fixed_at(FixedAt::After(ElementId(12)))
     .editing(Some(Editing::new(
         "señal",
         1,

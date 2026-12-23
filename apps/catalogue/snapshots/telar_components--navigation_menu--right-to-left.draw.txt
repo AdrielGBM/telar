@@ -61,18 +61,20 @@ element group
   end
 end
 element group
-  matrix 1,0,0,1,-184,204
-    element group
-      rect 376,0 264x57 fill=#ffffffff border=1 border-color=#dbdeedff radius=12
-    end
-    element group
+  element group
+    matrix 1,0,0,1,-184,204
       element group
-        element link
-          element group
+        rect 376,0 264x57 fill=#ffffffff border=1 border-color=#dbdeedff radius=12
+      end
+      element group
+        element group
+          element link
             element group
               element group
-                matrix 1,0,0,1,586,20
-                  text 0,0 34.48x16.8 "Docs" size=14 family=sans-serif weight=600 color=#171a2eff dir=rtl lang=en
+                element group
+                  matrix 1,0,0,1,586,20
+                    text 0,0 34.48x16.8 "Docs" size=14 family=sans-serif weight=600 color=#171a2eff dir=rtl lang=en
+                  end
                 end
               end
             end

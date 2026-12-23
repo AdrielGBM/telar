@@ -521,7 +521,7 @@ fn layer(id: u64, place: u64) -> DrawCommand {
                 "display:flex;",
                 Rect::new(0.0, 0.0, 800.0, 600.0),
             )
-            .fixed_in_place_of(ElementId(place)),
+            .fixed_at(FixedAt::InPlaceOf(ElementId(place))),
         ),
     }
 }
@@ -606,6 +606,92 @@ fn a_layer_whose_place_is_missing_still_stands_over_the_surface() {
         })
         .collect();
     assert_eq!(ids, [1, 10]);
+}
+
+fn disclosed(id: u64, control: u64) -> DrawCommand {
+    DrawCommand::PushElement {
+        element: Arc::new(
+            Element::new(
+                ElementId(id),
+                Semantics::group(),
+                "display:flex;",
+                Rect::new(0.0, 0.0, 800.0, 600.0),
+            )
+            .fixed_at(FixedAt::After(ElementId(control))),
+        ),
+    }
+}
+
+fn button(id: u64) -> [DrawCommand; 2] {
+    [
+        open(id, Semantics::of(Role::Button)),
+        DrawCommand::PopElement,
+    ]
+}
+
+/// A bar (2) of two items (3 and 5), each holding its button (4 and 6), and the panel (10) the first one discloses, holding its link (11), composed after the page with, when `nested`, a panel (20) the link discloses, holding a button of its own (21).
+fn bar_with_panel(nested: bool) -> Vec<DrawCommand> {
+    let mut commands = vec![
+        open(1, Semantics::group()),
+        open(2, Semantics::group()),
+        open(3, Semantics::group()),
+    ];
+    commands.extend(button(4));
+    commands.extend([DrawCommand::PopElement, open(5, Semantics::group())]);
+    commands.extend(button(6));
+    commands.extend([
+        DrawCommand::PopElement,
+        DrawCommand::PopElement,
+        DrawCommand::PopElement,
+        disclosed(10, 4),
+    ]);
+    commands.extend(button(11));
+    commands.push(DrawCommand::PopElement);
+    if nested {
+        commands.push(disclosed(20, 11));
+        commands.extend(button(21));
+        commands.push(DrawCommand::PopElement);
+    }
+    commands
+}
+
+/// The order of every box of `node` and below it, as Tab walks a document and a reader reads it.
+fn in_document_order(node: &BoxNode, ids: &mut Vec<u64>) {
+    ids.push(node.key.id);
+    if let Content::Children { children, .. } = &node.content {
+        for child in children.iter().filter_map(Node::as_box) {
+            in_document_order(child, ids);
+        }
+    }
+}
+
+/// What a control discloses is walked by Tab and read right after that control, before whatever follows it, and stands over the page as a fixed layer does.
+#[test]
+fn a_disclosed_panel_is_read_right_after_the_control_it_belongs_to() {
+    let frame = describe_frame(&bar_with_panel(false), None, &mut Fixed, false);
+    let page = only_box(&frame);
+    let mut ids = Vec::new();
+    in_document_order(page, &mut ids);
+    assert_eq!(ids, [1, 2, 3, 4, 10, 11, 5, 6]);
+    let item = children(children(page)[0])[0];
+    let panel = children(item)[1];
+    for declaration in ["position:fixed;", "pointer-events:none;", "z-index:1;"] {
+        assert!(
+            panel.style.contains(declaration),
+            "{declaration} in {}",
+            panel.style
+        );
+    }
+    assert!(page.style.contains("isolation:isolate;"), "{}", page.style);
+}
+
+/// A panel disclosed from a control inside another panel is read right after that control, once the outer panel has found its own place.
+#[test]
+fn a_panel_disclosed_inside_another_is_read_right_after_its_control_there() {
+    let frame = describe_frame(&bar_with_panel(true), None, &mut Fixed, false);
+    let mut ids = Vec::new();
+    in_document_order(only_box(&frame), &mut ids);
+    assert_eq!(ids, [1, 2, 3, 4, 10, 11, 20, 21, 5, 6]);
 }
 
 fn open_at(id: u64, semantics: Semantics, rect: Rect) -> DrawCommand {

@@ -562,9 +562,10 @@ disclosure is. Every item is a Tab stop of its own, and the arrows of the bar mo
 
 The panel is a `group` named by its item's label, holding what it shows: the links in it, each a
 `navigation_menu_link` called by its label and described by its description, and the headings and regions it holds.
-It is drawn over the page, after it in the tab order as every layer that does not take the keyboard is (see
-[keyboard.md](keyboard.md#where-tab-goes-at-the-ends)); the item it belongs to hands Tab and Down to its first
-control while it shows, and Escape gives the keyboard back to the item.
+It is drawn over the page and walked right after the item it belongs to, before the next item, as a disclosure's
+content follows its button (see [keyboard.md](keyboard.md#where-tab-goes-at-the-ends)): Tab from the item enters it,
+Tab from its last control goes on to the next item, Down hands the keyboard to its first control while it shows,
+and Escape gives the keyboard back to the item.
 
 ## What a modal layer shuts out
 

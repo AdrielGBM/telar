@@ -8,7 +8,7 @@ use wire_core::{
 
 use crate::{
     BackdropBlur, BlendMode, Border, BorderKind, Clamp, Color, Dash, Declared, DecorationLength,
-    DecorationMetric, DecorationStyle, EdgeFade, Editing, Element, FillRule, FontFamily,
+    DecorationMetric, DecorationStyle, EdgeFade, Editing, Element, FillRule, FixedAt, FontFamily,
     FontFeatures, FontStyle, FontTag, FontVariations, Gradient, GradientKind, GradientStops,
     ImageFill, ImageSlice, InlineBox, LayerMask, LineCap, LineHeight, LineJoin, Linked, Paint,
     PathData, PathStyle, PathVerb, Picture, PictureFit, Raster, RectStyle, RubyStyle, ScrollSnap,
@@ -122,6 +122,10 @@ wire_enum!(LayerMask {
     Apply = 2
 });
 wire_enum!(SurfaceLinks { Out = 0, Caught = 1 });
+wire_enum!(FixedAt {
+    InPlaceOf(place) = 0,
+    After(control) = 1
+});
 
 wire_struct!(BackdropBlur { radius, area });
 wire_struct!(Shadow {
@@ -445,7 +449,7 @@ wire_struct!(Element {
     snap,
     edge_fade,
     picture,
-    fixed_in_place_of,
+    fixed_at,
     editing,
     forced_colors,
     unpainted_frame,

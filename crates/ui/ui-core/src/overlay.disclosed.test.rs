@@ -32,13 +32,17 @@ fn button(caption: &'static str, width: f32, pressed: impl Fn() + 'static) -> St
     .on_press(pressed)
 }
 
-/// A 400 by 300 window holding, across its top, a button that discloses a panel of one link pinned to the window's right edge, and a wide button under it.
+/// A 400 by 300 window holding, across its top, a button that discloses a panel of two links pinned to the window's right edge, and a wide button under it; the panel is declared after the wide button, as a menu declares its panel after its bar.
 struct Page {
     tree: ComponentList,
     open: RwSignal<bool>,
+    owner: RwSignal<Option<NodeId>>,
     opener: FocusId,
+    wide: FocusId,
+    wide_node: NodeId,
     wide_presses: Rc<Cell<u32>>,
     inside: Rc<Cell<Option<FocusId>>>,
+    last_inside: Rc<Cell<Option<FocusId>>>,
 }
 
 impl Page {
@@ -49,15 +53,18 @@ impl Page {
         let open = signal(false);
         let wide_presses = Rc::new(Cell::new(0));
         let inside: Rc<Cell<Option<FocusId>>> = Rc::default();
+        let last_inside: Rc<Cell<Option<FocusId>>> = Rc::default();
         let opener = button("Products", 80.0, move || open.update(|open| *open = !*open));
         let opener_id = opener.focus_id().expect("a button is a stop");
-        let opener_node = opener.layout_node();
+        let owner = signal(Some(opener.layout_node()));
         let wide = {
             let presses = Rc::clone(&wide_presses);
             button("Page", 400.0, move || presses.set(presses.get() + 1))
         };
+        let wide_id = wide.focus_id().expect("a button is a stop");
+        let wide_node = wide.layout_node();
         let layer = {
-            let inside = Rc::clone(&inside);
+            let (inside, last_inside) = (Rc::clone(&inside), Rc::clone(&last_inside));
             fragment_branches(
                 move || vec![open.get()],
                 |shown: &bool| *shown,
@@ -65,7 +72,7 @@ impl Page {
                     if !shown {
                         return Ok(Vec::new());
                     }
-                    let inside = Rc::clone(&inside);
+                    let (inside, last_inside) = (Rc::clone(&inside), Rc::clone(&last_inside));
                     let overlay = Overlay::disclosed(
                         LayoutStyle::new()
                             .flex_row()
@@ -75,15 +82,17 @@ impl Page {
                         move || {
                             let link = button("Canvas", 100.0, || {});
                             inside.set(link.focus_id());
+                            let last = button("Docs", 100.0, || {});
+                            last_inside.set(last.focus_id());
                             let panel = StyledContainer::new(
                                 LayoutStyle::new().flex_column().width(120.0),
                                 |_| RectStyle::filled(Color::WHITE, 0.0),
-                                vec![box_item(link)],
+                                vec![box_item(link), box_item(last)],
                             )?;
                             Ok(vec![box_item(panel)])
                         },
                     )?
-                    .owned_by(opener_node);
+                    .owned_by(owner);
                     Ok(vec![ChildSlot::stat(box_item(overlay))])
                 },
                 0.0,
@@ -94,8 +103,8 @@ impl Page {
             |_| RectStyle::default(),
             vec![
                 ChildSlot::stat(box_item(opener)),
-                layer,
                 ChildSlot::stat(box_item(wide)),
+                layer,
             ],
         )
         .unwrap();
@@ -110,9 +119,13 @@ impl Page {
         Self {
             tree,
             open,
+            owner,
             opener: opener_id,
+            wide: wide_id,
+            wide_node,
             wide_presses,
             inside,
+            last_inside,
         }
     }
 
@@ -145,17 +158,35 @@ impl Page {
         }
     }
 
-    fn press_escape(&mut self) {
-        let escape = Event::KeyPressed {
-            key: Key::Named(NamedKey::Escape),
-            modifiers: ModifiersState::default(),
+    fn press(&mut self, key: NamedKey, modifiers: ModifiersState) {
+        let pressed = Event::KeyPressed {
+            key: Key::Named(key),
+            modifiers,
             unmodified: None,
             delivery: Delivery::Direct,
         };
-        if crate::dispatch_overlays(&escape) == EventResult::Ignored {
-            self.tree.on_event(&escape);
+        if crate::dispatch_overlays(&pressed) == EventResult::Ignored {
+            self.tree.on_event(&pressed);
         }
         relayout_if_dirty();
+    }
+
+    fn press_escape(&mut self) {
+        self.press(NamedKey::Escape, ModifiersState::default());
+    }
+
+    fn tab(&mut self) {
+        self.press(NamedKey::Tab, ModifiersState::default());
+    }
+
+    fn shift_tab(&mut self) {
+        self.press(
+            NamedKey::Tab,
+            ModifiersState {
+                is_shift: true,
+                ..ModifiersState::default()
+            },
+        );
     }
 }
 
@@ -206,4 +237,62 @@ fn a_press_away_closes_a_disclosed_panel_and_still_reaches_the_page_but_a_press_
     page.click(40.0, 45.0);
     assert!(!page.open.get(), "a press away closed it");
     assert_eq!(page.wide_presses.get(), 1, "and still pressed the page");
+}
+
+#[test]
+fn tab_walks_a_disclosed_panel_right_after_the_control_that_opened_it_and_shift_tab_walks_it_back()
+{
+    let mut page = Page::new();
+    page.set_open(true);
+    let (first, last) = (page.inside.get(), page.last_inside.get());
+
+    page.tab();
+    assert_eq!(
+        focus::current(),
+        first,
+        "Tab enters the panel from its control"
+    );
+    page.tab();
+    assert_eq!(focus::current(), last);
+    page.tab();
+    assert_eq!(
+        focus::current(),
+        Some(page.wide),
+        "past its last stop Tab goes on to what follows its control"
+    );
+
+    page.shift_tab();
+    assert_eq!(focus::current(), last, "Shift+Tab comes back into it");
+    page.shift_tab();
+    assert_eq!(focus::current(), first);
+    page.shift_tab();
+    assert_eq!(
+        focus::current(),
+        Some(page.opener),
+        "and out to its control"
+    );
+}
+
+#[test]
+fn a_disclosed_panel_follows_the_control_it_is_owned_by_now() {
+    let mut page = Page::new();
+    page.set_open(true);
+    page.owner.set(Some(page.wide_node));
+    relayout_if_dirty();
+
+    page.tab();
+    assert_eq!(
+        focus::current(),
+        Some(page.wide),
+        "the panel no longer follows the first control"
+    );
+    page.tab();
+    assert_eq!(
+        focus::current(),
+        page.inside.get(),
+        "it follows the one it is owned by now"
+    );
+    focus::request(page.wide);
+    page.press_escape();
+    assert!(!page.open.get(), "which Escape is heard from too");
 }

@@ -921,6 +921,11 @@ impl ViewGen<'_> {
                 "`disclosed` is an overlay something asks to close: it needs the `on_dismiss:` that closes it".to_string(),
             );
         }
+        if disclosed && owned_by.is_empty() {
+            errors.push(
+                "`disclosed` holds what a control discloses, walked by Tab right after it: it needs the `owned_by:` that names that control".to_string(),
+            );
+        }
         let mut bound_modality = None;
         let modality = match el.attributes.iter().find(|a| a.key == "modality") {
             None => "::telar::Modality::Modal".to_string(),

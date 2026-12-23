@@ -279,7 +279,7 @@ fn the_control_a_modal_was_opened_from_is_still_exposed_but_is_not_a_tab_stop() 
     let ids = |controls: Vec<Exposed>| controls.into_iter().map(|e| Some(e.id)).collect::<Vec<_>>();
     assert_eq!(ids(exposed()), vec![inside_id], "a modal hides the page");
 
-    set_scope_owner(scope, trigger_node);
+    set_scope_owner(scope, Some(trigger_node));
     assert_eq!(
         ids(exposed()),
         vec![trigger_id, inside_id],

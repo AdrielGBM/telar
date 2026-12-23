@@ -92,6 +92,8 @@ pub enum Walked {
     Trapped,
     /// After every stop of the page, where the document holds a layer drawn over it, Tab walking out of it into the page and back: a layer that leaves the page usable.
     AfterPage,
+    /// Right after the stops of the control it was [opened from](set_scope_owner), before whatever follows that control, as a disclosure's content follows its button: a layer holding what that control discloses. [After the page](Self::AfterPage) while it names none.
+    AfterOwner,
 }
 
 /// Why a scope's focusables are out of reach, which the keyboard does not care about and a screen reader does.
@@ -1238,13 +1240,13 @@ pub(crate) fn register_layer(
     id
 }
 
-/// Names the control `scope` was opened from, so a reader keeps being told about it while the scope holds focus inside itself.
+/// Names the control `scope` was opened from, or none, so a reader keeps being told about it while the scope holds focus inside itself, and a scope walked [after its owner](Walked::AfterOwner) is walked right after it.
 ///
-/// A dropdown's panel traps focus like any modal, and its trigger is outside it; without this the trigger would drop out of the accessibility snapshot for as long as the panel is open, taking its expanded state with it. Only what is read changes: Tab still stays inside the scope.
-pub fn set_scope_owner(scope: ScopeId, owner: NodeId) {
+/// A dropdown's panel traps focus like any modal, and its trigger is outside it; without this the trigger would drop out of the accessibility snapshot for as long as the panel is open, taking its expanded state with it. For a trap only what is read changes: Tab still stays inside the scope.
+pub fn set_scope_owner(scope: ScopeId, owner: Option<NodeId>) {
     with_focus(|s| {
         if let Some(scope) = s.scopes.get_mut(scope) {
-            scope.owner = Some(owner);
+            scope.owner = owner;
         }
     });
 }
@@ -1738,7 +1740,7 @@ pub struct TabStop {
 
 /// The stops Tab walks right now, in the order it walks them.
 ///
-/// The document's order, not the order the frame draws in: a layer fixed over the page or an overlay is drawn after everything under it and read where it was declared, but for a scope walked [after the page](Walked::AfterPage). Only what Tab can reach is in it — nothing inside a closed region or a disabled one, nothing inside a box [entered](mark_entered) from around it while the keyboard is outside that box, and only the open modal's own stops while one holds focus.
+/// The document's order, not the order the frame draws in: a layer fixed over the page or an overlay is drawn after everything under it and read where it was declared, but for a scope walked [after the page](Walked::AfterPage) or [after its owner](Walked::AfterOwner). Only what Tab can reach is in it — nothing inside a closed region or a disabled one, nothing inside a box [entered](mark_entered) from around it while the keyboard is outside that box, and only the open modal's own stops while one holds focus.
 pub fn tab_order() -> Vec<TabStop> {
     let order: Vec<(TabStop, Stop)> = with_focus_ref(|s| {
         s.order
@@ -1770,34 +1772,77 @@ pub fn tab_order() -> Vec<TabStop> {
         .collect()
 }
 
-/// The stops in the order the document reads them, which is not the order they registered in: a list built before the field drawn above it registers first, and a branch rebuilt registers last. Content placed from elsewhere — a scroll's, an overlay's — reads where it is declared, but for a scope walked [after the page](Walked::AfterPage), which reads after every stop outside one; a focus id with no node comes last.
+/// The stops in the order the document reads them, which is not the order they registered in: a list built before the field drawn above it registers first, and a branch rebuilt registers last. Content placed from elsewhere — a scroll's, an overlay's — reads where it is declared, but for a scope walked [after the page](Walked::AfterPage), which reads after every stop outside one, and a scope walked [after its owner](Walked::AfterOwner), which reads right after what that control holds; a focus id with no node comes last.
 fn in_document_order(mut order: Vec<TabStop>) -> Vec<TabStop> {
-    let after_page: Vec<NodeId> = with_focus_ref(|s| {
+    let layers: FxHashMap<NodeId, Over> = with_focus_ref(|s| {
         s.scopes
             .iter()
-            .filter(|scope| scope.walked == Walked::AfterPage)
-            .map(|scope| scope.node)
+            .filter_map(|scope| match (scope.walked, scope.owner) {
+                (Walked::AfterOwner, Some(owner)) => Some((scope.node, Over::Owner(owner))),
+                (Walked::AfterPage | Walked::AfterOwner, _) => Some((scope.node, Over::Page)),
+                (Walked::InPlace | Walked::Trapped, _) => None,
+            })
             .collect()
     });
-    // Roots rank by the first stop registered under each: separate roots have no order of their own to read.
     let mut roots: Vec<NodeId> = Vec::new();
-    order.sort_by_cached_key(|stop| {
-        stop.node.map_or((true, usize::MAX, Vec::new()), |node| {
-            let over_page = !after_page.is_empty()
-                && crate::input_region::lineage(node).any(|at| after_page.contains(&at));
-            let crate::input_region::DocumentPosition { root, path } =
-                crate::input_region::document_position(node);
-            let rank = roots
-                .iter()
-                .position(|&seen| seen == root)
-                .unwrap_or_else(|| {
-                    roots.push(root);
-                    roots.len() - 1
-                });
-            (over_page, rank, path)
-        })
+    order.sort_by_cached_key(|stop| match stop.node {
+        Some(node) => walked_place(node, &layers, &mut roots, 0),
+        None => (true, usize::MAX, Vec::new()),
     });
     order
+}
+
+/// What a layer drawn over the page is walked after.
+#[derive(Clone, Copy)]
+enum Over {
+    Page,
+    Owner(NodeId),
+}
+
+/// One level of where a stop is walked: where a box falls among what the box around it holds, or past everything a control holds, where what it discloses is walked.
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+enum Level {
+    At(crate::input_region::Rank),
+    PastOwner,
+}
+
+/// Where Tab walks `node`: past the page or not, the rank of the root it hangs from, and its steps down from that root, a layer walked after its owner taking the owner's place and stepping past it. `depth` counts the owners climbed, bounded by the layers there are, so an owner inside its own layer reads after the page rather than climbing for ever.
+fn walked_place(
+    node: NodeId,
+    layers: &FxHashMap<NodeId, Over>,
+    roots: &mut Vec<NodeId>,
+    depth: usize,
+) -> (bool, usize, Vec<Level>) {
+    let over = match layers.is_empty() {
+        true => None,
+        false => crate::input_region::lineage(node)
+            .find_map(|at| layers.get(&at).map(|over| (at, *over))),
+    };
+    if let Some((layer, Over::Owner(owner))) = over
+        && depth < layers.len()
+    {
+        let (past_page, rank, mut steps) = walked_place(owner, layers, roots, depth + 1);
+        steps.push(Level::PastOwner);
+        let path = crate::input_region::document_position(node).path;
+        let below = crate::input_region::document_position(layer).path.len();
+        steps.extend(path.into_iter().skip(below).map(Level::At));
+        return (past_page, rank, steps);
+    }
+    let crate::input_region::DocumentPosition { root, path } =
+        crate::input_region::document_position(node);
+    // Roots rank by the first stop registered under each: separate roots have no order of their own to read.
+    let rank = roots
+        .iter()
+        .position(|&seen| seen == root)
+        .unwrap_or_else(|| {
+            roots.push(root);
+            roots.len() - 1
+        });
+    (
+        over.is_some(),
+        rank,
+        path.into_iter().map(Level::At).collect(),
+    )
 }
 
 type Scroller = (FocusId, NodeId, Rc<dyn Fn() -> bool>);

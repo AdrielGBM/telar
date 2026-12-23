@@ -60,40 +60,42 @@ element group
   end
 end
 element group
-  matrix 1,0,0,1,-184,204
-    element group
-      rect 376,0 264x130 fill=#1c1f29ff border=1 border-color=#3d4252ff radius=12
-    end
-    element group
+  element group
+    matrix 1,0,0,1,-184,204
       element group
-        element link
-          element group
+        rect 376,0 264x130 fill=#1c1f29ff border=1 border-color=#3d4252ff radius=12
+      end
+      element group
+        element group
+          element link
             element group
               element group
-                matrix 1,0,0,1,573,20
-                  text 0,0 47.08x16.8 "Design" size=14 family=sans-serif weight=600 color=#ebedf5ff dir=rtl lang=ar
+                element group
+                  matrix 1,0,0,1,573,20
+                    text 0,0 47.08x16.8 "Design" size=14 family=sans-serif weight=600 color=#ebedf5ff dir=rtl lang=ar
+                  end
                 end
               end
             end
           end
-        end
-        element link
-          element group
+          element link
             element group
               element group
-                matrix 1,0,0,1,553,57
-                  text 0,0 67x16.8 "Prototype" size=14 family=sans-serif weight=600 color=#ebedf5ff dir=rtl lang=ar
+                element group
+                  matrix 1,0,0,1,553,57
+                    text 0,0 67x16.8 "Prototype" size=14 family=sans-serif weight=600 color=#ebedf5ff dir=rtl lang=ar
+                  end
                 end
               end
             end
           end
-        end
-        element link
-          element group
+          element link
             element group
               element group
-                matrix 1,0,0,1,565,94
-                  text 0,0 55x16.8 "Handoff" size=14 family=sans-serif weight=600 color=#ebedf5ff dir=rtl lang=ar
+                element group
+                  matrix 1,0,0,1,565,94
+                    text 0,0 55x16.8 "Handoff" size=14 family=sans-serif weight=600 color=#ebedf5ff dir=rtl lang=ar
+                  end
                 end
               end
             end

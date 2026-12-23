@@ -700,6 +700,7 @@ fn focus_order(
         .iter()
         .filter_map(|stop| Some((stop.node, stop.read?)))
         .collect();
+    let read: HashMap<NodeId, &AccessNode> = order.iter().copied().collect();
     for pair in order.windows(2) {
         let [(from_node, from), (to_node, to)] = pair else {
             continue;
@@ -708,7 +709,14 @@ fn focus_order(
             .holding_both(*from_node, *to_node)
             .and_then(|holder| reading.get(holder)?.direction)
             .unwrap_or(surface);
-        if reads_before(to.rect, from.rect, direction) {
+        let (left, entered) = walk.judged(*from_node, *to_node);
+        if left == entered {
+            continue;
+        }
+        let (Some(left), Some(entered)) = (read.get(&left), read.get(&entered)) else {
+            continue;
+        };
+        if reads_before(entered.rect, left.rect, direction) {
             out.push(Violation::new(
                 Rule::FocusOrder,
                 format!(
@@ -788,8 +796,10 @@ struct Walk {
     boxes: HashMap<NodeId, Rect>,
     /// The clip in force where the frame draws each box, for a box whose layer shows at all: the part of the canvas it can be seen in.
     views: HashMap<NodeId, Rect>,
-    /// The box the frame first draws each box in; a box drawn in none is left out.
+    /// The box the frame first draws each box in, and for what a control discloses over the page, that control; a box drawn in none is left out.
     holders: HashMap<NodeId, NodeId>,
+    /// The control each box a disclosed overlay's content hangs from belongs to, which Tab walks it right after.
+    disclosed: HashMap<NodeId, NodeId>,
 }
 
 enum Fill {
@@ -964,6 +974,27 @@ impl Walk {
         std::iter::successors(Some(node), |at| self.holders.get(at).copied())
     }
 
+    /// The boxes a step of Tab from `from` to `to` is judged by: each one, but for one inside what a control discloses that the other is outside, that control, since Tab walks the disclosure right after it.
+    fn judged(&self, from: NodeId, to: NodeId) -> (NodeId, NodeId) {
+        let disclosures = |node: NodeId| -> Vec<NodeId> {
+            self.lineage(node)
+                .filter(|at| self.disclosed.contains_key(at))
+                .collect()
+        };
+        let (around_from, around_to) = (disclosures(from), disclosures(to));
+        let shared = around_from
+            .iter()
+            .rev()
+            .zip(around_to.iter().rev())
+            .take_while(|(a, b)| a == b)
+            .count();
+        let standing = |node: NodeId, around: &[NodeId]| match around.len() > shared {
+            true => self.disclosed[&around[around.len() - shared - 1]],
+            false => node,
+        };
+        (standing(from, &around_from), standing(to, &around_to))
+    }
+
     /// The innermost box the frame draws both `a` and `b` in, either of them included; `None` where only the surface holds both.
     fn holding_both(&self, a: NodeId, b: NodeId) -> Option<NodeId> {
         let around_a: HashSet<NodeId> = self.lineage(a).collect();
@@ -982,6 +1013,7 @@ impl Walk {
             boxes: HashMap::new(),
             views: HashMap::new(),
             holders: HashMap::new(),
+            disclosed: HashMap::new(),
         };
         let mut held: Vec<NodeId> = Vec::new();
         let unbounded = Rect::new(
@@ -1032,7 +1064,14 @@ impl Walk {
                     if shows {
                         walk.views.entry(node).or_insert(clip);
                     }
-                    if let Some(&holder) = held.last() {
+                    let owner = match element.fixed_at {
+                        Some(renderer_core::FixedAt::After(owner)) => Some(NodeId::from(owner.0)),
+                        _ => None,
+                    };
+                    if let Some(owner) = owner {
+                        walk.disclosed.insert(node, owner);
+                    }
+                    if let Some(holder) = held.last().copied().or(owner) {
                         walk.holders.entry(node).or_insert(holder);
                     }
                     held.push(node);

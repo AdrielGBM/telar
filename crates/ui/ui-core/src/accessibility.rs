@@ -1361,7 +1361,7 @@ struct Reading {
     links: FxHashMap<NodeId, Link>,
     /// What each box marked current is the current one of.
     currents: FxHashMap<NodeId, CurrentKind>,
-    /// The element each element is drawn inside, where it is drawn inside one.
+    /// The element each element is drawn inside, where it is drawn inside one, or for what a control discloses over the page, the element that control is drawn inside, where it is read beside the control.
     parents: FxHashMap<NodeId, NodeId>,
     /// How far sticking moves each element that it moves, on screen, with the boxes around it: see [`Reading::in_flow`].
     shifts: FxHashMap<NodeId, (f32, f32)>,
@@ -1547,7 +1547,13 @@ impl Reading {
                             }),
                         }
                     }
-                    if let Some(parent) = innermost {
+                    let read_after = match element.fixed_at {
+                        Some(renderer_core::FixedAt::After(owner)) => {
+                            reading.parents.get(&NodeId::from(owner.0)).copied()
+                        }
+                        _ => None,
+                    };
+                    if let Some(parent) = innermost.or(read_after) {
                         reading.parents.entry(node).or_insert(parent);
                     }
                     let (dx, dy) = layout_reactive::sticky_displacement(node);

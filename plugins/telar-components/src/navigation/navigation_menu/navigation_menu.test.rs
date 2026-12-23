@@ -1,15 +1,15 @@
 use std::time::Duration;
 
-use telar::testing::{Drawn, drawn_text, play_motion, settle_motion};
+use telar::testing::{Drawn, drawn_text, hold, key_with, play_motion, route, settle_motion};
 use telar::{
-    AvailableSpace, BorderRadius, Children, ComponentList, DrawCommand, LayoutStyle, RwSignal,
-    compute_layout, new_container, relayout_if_dirty, signal, use_theme_tokens,
+    AvailableSpace, BorderRadius, Children, ComponentList, DrawCommand, Key, LayoutStyle, Location,
+    NamedKey, RwSignal, compute_layout, new_container, relayout_if_dirty, signal, use_theme_tokens,
 };
 
 use crate::test_support::text_body;
 use crate::{
-    NavigationMenuItemProps, NavigationMenuProps, NavigationMenuTokens, navigation_menu,
-    navigation_menu_item,
+    NavigationMenuItemProps, NavigationMenuLinkProps, NavigationMenuProps, NavigationMenuTokens,
+    navigation_menu, navigation_menu_item, navigation_menu_link,
 };
 
 #[derive(Clone, Default)]
@@ -170,4 +170,219 @@ fn an_item_outside_a_navigation_menu_is_refused() {
         .err()
         .expect("refused");
     assert!(refused.to_string().contains("navigation_menu"), "{refused}");
+}
+
+fn links(titles: &'static [&'static str]) -> Children {
+    Children::new(move || {
+        titles
+            .iter()
+            .map(|title| {
+                navigation_menu_link(
+                    NavigationMenuLinkProps::props()
+                        .label(*title)
+                        .to(Location::root().segment(title.to_lowercase()))
+                        .build(),
+                )
+            })
+            .collect()
+    })
+}
+
+/// A bar of "Product", whose panel holds the links "Design" and "Prototype" and is held open while `product` reads true, "Resources", whose panel holds "Docs", and the link "Pricing".
+fn bar_of_links(product: RwSignal<bool>) -> ComponentList {
+    telar::set_surface_size(telar::Size::new(800.0, 400.0));
+    let items = Children::new(move || {
+        Ok(vec![
+            navigation_menu_item(
+                NavigationMenuItemProps::props()
+                    .label("Product")
+                    .open(product)
+                    .children(links(&["Design", "Prototype"]))
+                    .build(),
+            )?,
+            navigation_menu_item(
+                NavigationMenuItemProps::props()
+                    .label("Resources")
+                    .children(links(&["Docs"]))
+                    .build(),
+            )?,
+            navigation_menu_item(
+                NavigationMenuItemProps::props()
+                    .label("Pricing")
+                    .to(Location::root().segment("pricing"))
+                    .build(),
+            )?,
+        ])
+    });
+    let menu = navigation_menu(
+        NavigationMenuProps::props()
+            .label("Main")
+            .children(items)
+            .build(),
+    )
+    .unwrap();
+    let root = new_container(
+        LayoutStyle::new().flex_column().width(800.0).height(400.0),
+        &[menu.layout_node()],
+    )
+    .unwrap();
+    compute_layout(
+        root,
+        AvailableSpace::Definite(800.0),
+        AvailableSpace::Definite(400.0),
+    )
+    .unwrap();
+    let tree = ComponentList::new(menu);
+    settle(&tree);
+    tree
+}
+
+fn settle(tree: &ComponentList) {
+    settle_motion();
+    for _ in 0..3 {
+        relayout_if_dirty();
+        let _ = tree.commands();
+    }
+}
+
+fn tab(tree: &mut ComponentList, backwards: bool) {
+    let modifiers = hold(backwards, false);
+    route(tree, &key_with(Key::Named(NamedKey::Tab), modifiers));
+    hold(false, false);
+    settle(tree);
+}
+
+fn focused_name(tree: &ComponentList) -> Option<String> {
+    relayout_if_dirty();
+    telar::inspect::snapshot(&tree.commands())
+        .into_iter()
+        .find(|node| node.focused)
+        .map(|node| node.name)
+}
+
+/// Tab walks an open panel's links right after its item and goes on from the last to the next item; Shift+Tab walks back into the panel from that item, and out of it to its own.
+#[test]
+fn tab_walks_a_panel_between_its_item_and_the_next_and_shift_tab_walks_it_back() {
+    crate::test_support::fresh_layout_runtime();
+    telar::focus::clear();
+    let product = signal(true);
+    let mut tree = bar_of_links(product);
+
+    telar::focus::focus_next();
+    settle(&tree);
+    assert_eq!(focused_name(&tree).as_deref(), Some("Product"));
+    tab(&mut tree, false);
+    assert_eq!(focused_name(&tree).as_deref(), Some("Design"));
+    tab(&mut tree, false);
+    assert_eq!(focused_name(&tree).as_deref(), Some("Prototype"));
+    tab(&mut tree, false);
+    assert_eq!(
+        focused_name(&tree).as_deref(),
+        Some("Resources"),
+        "past the panel's last link Tab goes on to the next item"
+    );
+    assert!(
+        !product.get(),
+        "and the keyboard leaving puts the panel away"
+    );
+
+    product.set(true);
+    settle(&tree);
+    tab(&mut tree, true);
+    assert_eq!(
+        focused_name(&tree).as_deref(),
+        Some("Prototype"),
+        "Shift+Tab from the next item walks back into the panel"
+    );
+    tab(&mut tree, true);
+    assert_eq!(focused_name(&tree).as_deref(), Some("Design"));
+    tab(&mut tree, true);
+    assert_eq!(focused_name(&tree).as_deref(), Some("Product"));
+}
+
+/// A submenu's panel is walked right after its own item inside the outer panel, and the outer panel's controls after it go on from there.
+#[test]
+fn tab_walks_a_submenu_s_panel_right_after_its_item_inside_the_outer_panel() {
+    crate::test_support::fresh_layout_runtime();
+    telar::focus::clear();
+    telar::set_surface_size(telar::Size::new(800.0, 400.0));
+    let areas = Children::new(|| {
+        Ok(vec![
+            navigation_menu_item(
+                NavigationMenuItemProps::props()
+                    .label("Design")
+                    .open(signal(true))
+                    .children(links(&["Auto layout"]))
+                    .build(),
+            )?,
+            navigation_menu_item(
+                NavigationMenuItemProps::props()
+                    .label("Handoff")
+                    .to(Location::root().segment("handoff"))
+                    .build(),
+            )?,
+        ])
+    });
+    let submenu = Children::new(move || {
+        Ok(vec![navigation_menu(
+            NavigationMenuProps::props()
+                .label("Product areas")
+                .orientation(telar::Axis::Vertical)
+                .children(areas.clone())
+                .build(),
+        )?])
+    });
+    let items = Children::new(move || {
+        Ok(vec![
+            navigation_menu_item(
+                NavigationMenuItemProps::props()
+                    .label("Product")
+                    .open(signal(true))
+                    .children(submenu.clone())
+                    .build(),
+            )?,
+            navigation_menu_item(
+                NavigationMenuItemProps::props()
+                    .label("Pricing")
+                    .to(Location::root().segment("pricing"))
+                    .build(),
+            )?,
+        ])
+    });
+    let menu = navigation_menu(
+        NavigationMenuProps::props()
+            .label("Main")
+            .children(items)
+            .build(),
+    )
+    .unwrap();
+    let root = new_container(
+        LayoutStyle::new().flex_column().width(800.0).height(400.0),
+        &[menu.layout_node()],
+    )
+    .unwrap();
+    compute_layout(
+        root,
+        AvailableSpace::Definite(800.0),
+        AvailableSpace::Definite(400.0),
+    )
+    .unwrap();
+    let mut tree = ComponentList::new(menu);
+    settle(&tree);
+
+    telar::focus::focus_next();
+    settle(&tree);
+    let mut walked = vec![focused_name(&tree)];
+    for _ in 0..4 {
+        tab(&mut tree, false);
+        walked.push(focused_name(&tree));
+    }
+    let walked: Vec<&str> = walked
+        .iter()
+        .map(|name| name.as_deref().unwrap_or(""))
+        .collect();
+    assert_eq!(
+        walked,
+        ["Product", "Design", "Auto layout", "Handoff", "Pricing"]
+    );
 }

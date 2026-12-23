@@ -48,10 +48,10 @@ pub struct Element {
     pub edge_fade: Option<EdgeFade>,
     /// Set when the box is a picture at an address and nothing more: a document shows it as an `<img>`, which fetches, decodes and chooses a size by itself. See [`Picture`].
     pub picture: Option<std::sync::Arc<Picture>>,
-    /// Set on the box a layer fixed over the surface is made of, naming the box that holds its place where it was declared.
+    /// Set on the box a layer drawn over the page is made of that a document reads somewhere in the page, naming where: in place of the box that holds a fixed layer's place where it was declared, or right after the control a disclosed overlay belongs to.
     ///
-    /// The frame draws the layer after the page, which is where a raster target needs it: above every box of the page, sticky ones included. A document needs it where it was declared instead, because there the order of the elements is the order Tab walks and a reader reads, so it puts the element in that place and fixes it against the viewport.
-    pub fixed_in_place_of: Option<ElementId>,
+    /// The frame draws the layer after the page, which is where a raster target needs it: above every box of the page, sticky ones included. A document needs it where it is read instead, because there the order of the elements is the order Tab walks and a reader reads, so it puts the element in that place and fixes it against the viewport.
+    pub fixed_at: Option<FixedAt>,
     /// What the field that holds the keyboard shows, what is selected in it and where its caret is: what a document mirrors in the element the browser types into, which is the element a screen reader reads, placed at the caret so an input method opens its candidates there. A fact about one frame, like [`rect`](Self::rect), and `None` on every box but that field.
     pub editing: Option<Editing>,
     /// Whether a document keeps the colors this box and everything under it was drawn in when its reader forces their own: set on color content, such as a swatch or the area a color is picked on. A picture keeps its colors whatever this says. Every other target ignores it.
@@ -64,6 +64,15 @@ pub struct Element {
     pub raised: bool,
     /// Whether the text of this box and of everything inside it is one block a person selects and copies, as a box marked `selectable` is: a document lets its own selection into it, where it keeps it off every other box. Every other target ignores it, since the kernel selects the text it draws itself.
     pub selectable: bool,
+}
+
+/// Where a document reads a layer the frame draws after the page. See [`Element::fixed_at`].
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum FixedAt {
+    /// In place of the box holding the layer's place where it was declared: a layer fixed over the surface.
+    InPlaceOf(ElementId),
+    /// Right after the box named, before whatever follows it: what an overlay holds for the control it discloses, reached by Tab and read right after that control.
+    After(ElementId),
 }
 
 /// A field that holds the keyboard, as a document mirrors it in the element a browser types into.
@@ -265,7 +274,7 @@ impl Element {
             snap: None,
             edge_fade: None,
             picture: None,
-            fixed_in_place_of: None,
+            fixed_at: None,
             editing: None,
             forced_colors: ForcedColors::Adjust,
             unpainted_frame: None,
@@ -305,9 +314,9 @@ impl Element {
         self
     }
 
-    /// Says the box is a layer fixed over the surface, declared where `place` stands. See [`Element::fixed_in_place_of`].
-    pub fn fixed_in_place_of(mut self, place: ElementId) -> Self {
-        self.fixed_in_place_of = Some(place);
+    /// Says the box is a layer drawn over the page that a document reads `at`. See [`Element::fixed_at`].
+    pub fn fixed_at(mut self, at: FixedAt) -> Self {
+        self.fixed_at = Some(at);
         self
     }
 

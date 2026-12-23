@@ -19,7 +19,7 @@ use platform_core::{
     Positioning, SetPosition, SortDirection,
 };
 use renderer_core::{
-    BlendMode, Color, CurrentKind, DrawCommand, Editing, Element, ElementId, Focusable,
+    BlendMode, Color, CurrentKind, DrawCommand, Editing, Element, ElementId, FixedAt, Focusable,
     ForcedColors, ImageData, Modal, Picture, Role, SurfaceKey, SurfaceLinks, TextStyle, Toggle,
     ToggleKind, Utterance, Value,
 };
@@ -665,12 +665,7 @@ pub(crate) fn describe_frame(
         }
     }
     let mut roots = std::mem::take(&mut walk.open[0].children);
-    // The outermost layer closed last, and a layer declared inside it can only find its place once that one is in the tree.
-    for (place, layer) in walk.layers.into_iter().rev() {
-        if let Err(layer) = put_in_place(&mut roots, place, layer) {
-            roots.push(Node::Box(layer));
-        }
-    }
+    put_layers_in_place(&mut roots, walk.layers);
     point_at_controlled(&mut roots);
     describe_by_boxes(&mut roots);
     shut_out_behind_modal_layers(&mut roots);
@@ -685,16 +680,45 @@ pub(crate) fn describe_frame(
     }
 }
 
-/// Puts a layer fixed over the surface where the box holding its place stands, handing it back when no box does.
+/// Puts each of `layers` where the document reads it, and after the page where the box it is read at is missing.
+///
+/// A layer read inside another, a fixed layer declared in a panel or a panel disclosed from a control in one, finds its box only once that one is in the tree, so the layers are placed over again while one more finds its box.
+fn put_layers_in_place(roots: &mut Vec<Node>, mut layers: Vec<(ReadAt, Box<BoxNode>)>) {
+    loop {
+        let waiting = layers.len();
+        let mut left = Vec::new();
+        for (at, layer) in layers.into_iter().rev() {
+            if let Err(layer) = put_in_place(roots, at, layer) {
+                left.push((at, layer));
+            }
+        }
+        left.reverse();
+        layers = left;
+        if layers.is_empty() || layers.len() == waiting {
+            break;
+        }
+    }
+    for (_, layer) in layers.into_iter().rev() {
+        roots.push(Node::Box(layer));
+    }
+}
+
+/// Puts a layer where the document reads it, handing it back when no box is there: in place of the box holding a fixed layer's place, or right after the control a disclosed overlay belongs to.
 ///
 /// Lifted there over every box of the page, sticky ones included, which are positioned too and come later in the document; and the layout root it sits in becomes a stacking context of its own, so the lift stays inside it and an overlay placed after that root still covers the layer.
 fn put_in_place(
-    nodes: &mut [Node],
-    place: BoxKey,
+    nodes: &mut Vec<Node>,
+    at: ReadAt,
     mut layer: Box<BoxNode>,
 ) -> Result<(), Box<BoxNode>> {
+    if let ReadAt::After(control) = at
+        && let Some(index) = position_of(nodes, control)
+    {
+        nodes.insert(index + 1, Node::Box(layer));
+        return Ok(());
+    }
     for node in nodes.iter_mut().filter_map(Node::as_box_mut) {
-        match lift_into(node, place, layer) {
+        match lift_into(node, at, layer) {
             Ok(()) => return Ok(()),
             Err(back) => layer = back,
         }
@@ -703,30 +727,80 @@ fn put_in_place(
 }
 
 /// [`put_in_place`] at or beneath `node`. The layout root the layer sits in is the outermost box of its own surface on the way down: the host's child for the window, and for a surface nested in a frame the box of it the frame holds.
-fn lift_into(
-    node: &mut BoxNode,
-    place: BoxKey,
-    mut layer: Box<BoxNode>,
-) -> Result<(), Box<BoxNode>> {
-    if node.key == place {
+fn lift_into(node: &mut BoxNode, at: ReadAt, mut layer: Box<BoxNode>) -> Result<(), Box<BoxNode>> {
+    if let ReadAt::InPlaceOf(place) = at
+        && node.key == place
+    {
         *node = *layer;
         return Ok(());
     }
-    if node.key.surface != place.surface {
+    if node.key.surface != at.key().surface {
         return match &mut node.content {
-            Content::Children { children, .. } => put_in_place(children, place, layer),
+            Content::Children { children, .. } => put_in_place(children, at, layer),
             _ => Err(layer),
         };
     }
-    let Some(holder) = box_within(node, place) else {
+    if box_within(node, at.key()).is_none() {
         return Err(layer);
-    };
+    }
     paint::declare(&mut layer.style, "z-index", "1");
-    *holder = *layer;
+    match at {
+        ReadAt::InPlaceOf(place) => {
+            if let Some(holder) = box_within(node, place) {
+                *holder = *layer;
+            }
+        }
+        ReadAt::After(control) => insert_after(node, control, layer)?,
+    }
     if !node.style.contains("isolation:") {
         paint::declare(&mut node.style, "isolation", "isolate");
     }
     Ok(())
+}
+
+/// Puts `layer` right after the box `control` somewhere beneath `node`, handing it back when there is none.
+fn insert_after(
+    node: &mut BoxNode,
+    control: BoxKey,
+    mut layer: Box<BoxNode>,
+) -> Result<(), Box<BoxNode>> {
+    let Content::Children { children, .. } = &mut node.content else {
+        return Err(layer);
+    };
+    if let Some(index) = position_of(children, control) {
+        children.insert(index + 1, Node::Box(layer));
+        return Ok(());
+    }
+    for child in children.iter_mut().filter_map(Node::as_box_mut) {
+        match insert_after(child, control, layer) {
+            Ok(()) => return Ok(()),
+            Err(back) => layer = back,
+        }
+    }
+    Err(layer)
+}
+
+fn position_of(nodes: &[Node], key: BoxKey) -> Option<usize> {
+    nodes
+        .iter()
+        .position(|node| node.as_box().is_some_and(|node| node.key == key))
+}
+
+/// Where the document reads a layer the frame draws after the page, by the box it is read at.
+#[derive(Clone, Copy)]
+enum ReadAt {
+    /// In place of the box holding a fixed layer's place where it was declared.
+    InPlaceOf(BoxKey),
+    /// Right after the control a disclosed overlay belongs to.
+    After(BoxKey),
+}
+
+impl ReadAt {
+    fn key(self) -> BoxKey {
+        match self {
+            Self::InPlaceOf(key) | Self::After(key) => key,
+        }
+    }
 }
 
 /// One box that says it controls another, as [`point_at_controlled`] resolves it.
@@ -1044,8 +1118,8 @@ struct Open {
     primary: bool,
     /// Whether the box is an `<img>`, whose picture the browser draws: what the widget painted for every other target is not wanted here.
     picture: bool,
-    /// Set on a layer fixed over the surface: the box holding its place where it was declared, which the element takes once the frame is walked.
-    fixed_in_place_of: Option<BoxKey>,
+    /// Set on a layer the frame draws after the page that the document reads in the page: where, which the element goes to once the frame is walked.
+    fixed: Option<ReadAt>,
     /// Whether a surface nested in the frame is drawn in this box, which is then what that surface's boxes are placed against.
     holds_surface: bool,
     /// Set on a box that scrolls and comes to rest at its items: where each of them comes to rest, which the boxes it holds look up as they open.
@@ -1068,7 +1142,7 @@ impl Open {
             scrolls: false,
             primary: false,
             picture: false,
-            fixed_in_place_of: None,
+            fixed: None,
             holds_surface: false,
             snap: None,
         }
@@ -1082,8 +1156,8 @@ struct Walk<'a> {
     primary: Option<u64>,
     arrival_margin: Insets,
     isolate_host: bool,
-    /// The layers fixed over the surface, closed and waiting for the boxes that hold their places, in the order they closed.
-    layers: Vec<(BoxKey, Box<BoxNode>)>,
+    /// The layers drawn after the page that the document reads in it, closed and waiting for the boxes they are read at, in the order they closed.
+    layers: Vec<(ReadAt, Box<BoxNode>)>,
     /// The surfaces nested in the frame that the walk is inside, innermost last.
     surfaces: Vec<Entered>,
 }
@@ -1386,7 +1460,10 @@ impl Walk<'_> {
             None => tag_of(&element.semantics.role),
         };
         let key = self.key(element.id.0);
-        let fixed_in_place_of = element.fixed_in_place_of.map(|place| self.key(place.0));
+        let fixed = element.fixed_at.map(|at| match at {
+            FixedAt::InPlaceOf(place) => ReadAt::InPlaceOf(self.key(place.0)),
+            FixedAt::After(control) => ReadAt::After(self.key(control.0)),
+        });
         let primary = element.primary_scroll
             && self.surfaces.is_empty()
             && self.open.len() == 1
@@ -1421,7 +1498,7 @@ impl Walk<'_> {
             paint::declare(&mut style, "z-index", "1");
         }
         // A layout root (parent is the host or a nested surface's box) has no parent expressing where it goes, so it takes its computed rect, except the primary scroll, which stays in the flow so the document grows tall enough to scroll.
-        if fixed_in_place_of.is_some() {
+        if fixed.is_some() {
             self.fix_against_viewport(&mut style, element.rect);
         } else if primary {
             paint::declare(&mut style, "min-height", &paint::px(element.rect.height));
@@ -1459,7 +1536,7 @@ impl Walk<'_> {
         if self
             .open
             .last()
-            .is_some_and(|parent| parent.fixed_in_place_of.is_some())
+            .is_some_and(|parent| parent.fixed.is_some())
         {
             paint::declare(&mut style, "pointer-events", "auto");
         }
@@ -1514,7 +1591,7 @@ impl Walk<'_> {
             scrolls,
             primary,
             picture: element.picture.is_some(),
-            fixed_in_place_of,
+            fixed,
             holds_surface: false,
             snap: element.snap.clone().filter(|_| scrolls),
         });
@@ -1610,7 +1687,7 @@ impl Walk<'_> {
         if open.holds_surface {
             paint::declare(&mut open.style, "contain", "layout");
         }
-        let fixed_in_place_of = open.fixed_in_place_of;
+        let fixed = open.fixed;
         node.style = open.style;
         node.content = if let Some(drawing) = open.drawing {
             Content::Drawing(drawing.finish())
@@ -1640,8 +1717,8 @@ impl Walk<'_> {
                 pieces: open.pieces.into_iter().map(piece).collect(),
             }
         };
-        match fixed_in_place_of {
-            Some(place) => self.layers.push((place, Box::new(node))),
+        match fixed {
+            Some(at) => self.layers.push((at, Box::new(node))),
             None => self.place(node),
         }
     }

@@ -105,14 +105,14 @@ pub(crate) fn mark_modal(node: NodeId, layer: NodeId) {
     });
 }
 
-/// Names the control the modal layer `node` was opened from, once it is known.
-pub(crate) fn modal_opened_from(node: NodeId, owner: NodeId) {
+/// Names the control the modal layer `node` was opened from, once it is known, or none.
+pub(crate) fn modal_opened_from(node: NodeId, owner: Option<NodeId>) {
     let Some(annotation) = signal_of(node).filter(RwSignal::is_alive) else {
         return;
     };
     annotation.update(|annotation| {
         if let Some(modal) = &mut annotation.modal {
-            modal.opened_from = Some(renderer_core::ElementId(owner.into()));
+            modal.opened_from = owner.map(|owner| renderer_core::ElementId(owner.into()));
         }
     });
 }
