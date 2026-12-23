@@ -169,6 +169,9 @@ mod number_input_test;
 #[path = "overlays/overlays.direction.test.rs"]
 mod overlays_direction_test;
 #[cfg(test)]
+#[path = "navigation/pagination/pagination.test.rs"]
+mod pagination_test;
+#[cfg(test)]
 #[path = "overlays/popover/popover.motion.test.rs"]
 mod popover_motion_test;
 #[cfg(test)]
@@ -337,6 +340,9 @@ pub use navigation::navigation_menu::navigation_menu_item::{
 };
 pub use navigation::navigation_menu::navigation_menu_link::{
     NavigationMenuLinkProps, navigation_menu_link,
+};
+pub use navigation::pagination::pagination::{
+    PageTarget, PaginationParts, PaginationProps, pagination,
 };
 pub use navigation::tabs::tab::{TabProps, tab};
 pub use navigation::tabs::tabs::{TabsAppearance, TabsProps, TabsTokens, tabs};

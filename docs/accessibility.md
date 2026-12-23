@@ -613,6 +613,18 @@ still the same dialog.
 | Desktop | AccessKit `Dialog`, not modal, holding what it shows. |
 | Terminal | `Mira Okafor, dialog`, holding what it shows, read after its trigger. |
 
+## Pagination
+
+A `pagination` is a way through pages of results, so a reader meets a `navigation` region called by its `label`,
+"Pagination" in the reader's locale unless the call names it, holding a `list` of its controls: Previous and Next,
+named "Go to previous page" and "Go to next page" while they draw "Previous" and "Next", or both
+by `previous_label` and `next_label` where those are given, and each page by its number, "Page 3", the page shown heard as the current page.
+With `to` they are links to their pages, and buttons otherwise. The ellipsis standing for pages left out is drawn
+alone and not heard. Every control is a Tab stop of its own; Previous is disabled on the first page and Next on the
+last, and one that turns disabled under the keyboard hands it to the page shown, or to the other arrow where no
+numbers are drawn, so the keyboard is never left on a control Tab cannot leave from. On a narrow surface Previous
+and Next draw their arrows alone and keep their names.
+
 ## What a modal layer shuts out
 
 A layer that holds the keyboard inside itself shuts the rest of its surface out for a reader as it does for Tab:

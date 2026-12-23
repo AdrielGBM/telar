@@ -110,6 +110,8 @@ impl LongPress {
 #[derive(Default)]
 struct Primary {
     on_press: RefCell<Option<Handler>>,
+    // Runs after `on_press`, only on an activation that goes where it points in place of what is shown: what a link moves in this view as it leaves it, which a link opened beside leaves as it was.
+    in_place: RefCell<Option<Handler>>,
     // Where a link goes on an activation, followed after `on_press` has run, opening it as the activation asked: a box that is a link and also does something keeps both.
     follow: RefCell<Option<Rc<dyn Fn() -> Option<Destination>>>>,
 }
@@ -119,6 +121,7 @@ impl Primary {
     fn fire(&self, followed_by: FollowedBy) -> bool {
         // Cloned out so no borrow is held while a handler runs and, say, gives the box a new handler.
         let on_press = self.on_press.borrow().clone();
+        let in_place = self.in_place.borrow().clone();
         let follow = self.follow.borrow().clone();
         // Read before `on_press` runs, so a handler that moves what the link points at (the page a Next steps from) still goes where the link pointed when pressed, as a document's element follows the address it showed.
         let destination = match (followed_by, &follow) {
@@ -130,14 +133,19 @@ impl Primary {
         if let Some(on_press) = &on_press {
             on_press.run();
         }
+        if let (Some(in_place), FollowedBy::App(Opening::InPlace)) = (&in_place, followed_by) {
+            in_place.run();
+        }
         if let Some((destination, opening)) = destination {
             crate::link::go(&destination, opening);
         }
-        on_press.is_some() || follow.is_some()
+        on_press.is_some() || in_place.is_some() || follow.is_some()
     }
 
     fn is_set(&self) -> bool {
-        self.on_press.borrow().is_some() || self.follow.borrow().is_some()
+        self.on_press.borrow().is_some()
+            || self.in_place.borrow().is_some()
+            || self.follow.borrow().is_some()
     }
 
     fn is_link(&self) -> bool {
@@ -148,6 +156,10 @@ impl Primary {
 impl PressGesture {
     pub(crate) fn set(&mut self, on_press: Handler) {
         *self.primary.on_press.borrow_mut() = Some(on_press);
+    }
+
+    pub(crate) fn set_in_place(&mut self, in_place: Handler) {
+        *self.primary.in_place.borrow_mut() = Some(in_place);
     }
 
     /// A tap that runs `on_press` to pass it on to a control elsewhere, as a label passes one to the control it names: it fires as any tap does, and the box is no button for it, since the control is one already.

@@ -1738,6 +1738,21 @@ impl StyledContainer {
         self.maybe_on_press(Some(on_press.into()))
     }
 
+    /// Runs `on_press_in_place` on an activation that opens the box's link in place of what is shown, after [`on_press`](Self::on_press) and before the link is followed, and on none that opens it beside: what a link moves in the view it leaves, such as the page a pagination shows, which a view left behind keeps as it was.
+    pub fn on_press_in_place(self, on_press_in_place: impl Into<Handler>) -> Self {
+        self.maybe_on_press_in_place(Some(on_press_in_place.into()))
+    }
+
+    /// [`on_press_in_place`](Self::on_press_in_place) for a handler the caller may not have supplied.
+    pub fn maybe_on_press_in_place(mut self, on_press_in_place: Option<Handler>) -> Self {
+        let Some(on_press_in_place) = on_press_in_place else {
+            return self;
+        };
+        self.press.set_in_place(on_press_in_place);
+        self.mark_interactive(Answering::Operated);
+        self
+    }
+
     /// [`on_press`](Self::on_press) for a handler the caller may not have supplied.
     ///
     /// What a wrapper component needs to forward an optional callback. A box whose press handler is a no-op still reports the tap `Handled`, so "no handler" would become "swallows the click" — a display-only chip eating a press instead of letting it through. `None` leaves the box exactly as it was; the `maybe_*` pairs below say the same for every other event whose absence the box can observe.

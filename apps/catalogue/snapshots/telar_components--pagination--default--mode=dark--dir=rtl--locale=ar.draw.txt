@@ -1,0 +1,123 @@
+frame 800x600 dir=rtl lang=ar
+element group
+  rect 0,0 800x600 fill=#1c1f29ff
+  element group
+    element group
+      element group
+        element navigation
+          element list
+            element listitem
+              element button
+                element drawing
+                  matrix 1,0,0,1,579,294
+                    path M0,0 L6,6 L0,12 stroke=1.5 stroke-color=#ebedf5ff
+                  end
+                end
+                element group
+                  element group
+                    matrix 1,0,0,1,524,292
+                      text 0,0 51x16.8 "السابق" size=14 family=sans-serif weight=400 color=#ebedf5ff dir=rtl wrap=none lang=ar
+                    end
+                  end
+                end
+              end
+            end
+            element group
+              element listitem
+                element button
+                  element group
+                    matrix 1,0,0,1,499,284
+                      text 0,8 6x16.8 "1" size=14 family=sans-serif weight=400 color=#ebedf5ff dir=rtl wrap=none lang=ar
+                    end
+                  end
+                end
+              end
+            end
+            element group
+              element group
+                element group
+                  matrix 1,0,0,1,462,284
+                    text 0,8 12.11x16.8 "…" size=14 family=sans-serif weight=400 color=#99a1b8ff dir=rtl lang=ar
+                  end
+                end
+              end
+            end
+            element group
+              element listitem
+                element button
+                  element group
+                    matrix 1,0,0,1,430,284
+                      text 0,8 8.69x16.8 "6" size=14 family=sans-serif weight=400 color=#ebedf5ff dir=rtl wrap=none lang=ar
+                    end
+                  end
+                end
+              end
+            end
+            element group
+              element listitem
+                element button
+                  element group
+                    matrix 1,0,0,1,396,284
+                      text 0,8 8x16.8 "7" size=14 family=sans-serif weight=400 color=#ebedf5ff dir=rtl wrap=none lang=ar
+                    end
+                  end
+                end
+              end
+            end
+            element group
+              element listitem
+                element button
+                  element group
+                    matrix 1,0,0,1,362,284
+                      text 0,8 8.67x16.8 "8" size=14 family=sans-serif weight=400 color=#ebedf5ff dir=rtl wrap=none lang=ar
+                    end
+                  end
+                end
+              end
+            end
+            element group
+              element listitem
+                element button
+                  element group
+                    matrix 1,0,0,1,328,284
+                      text 0,8 8.97x16.8 "9" size=14 family=sans-serif weight=400 color=#ebedf5ff dir=rtl wrap=none lang=ar
+                    end
+                  end
+                end
+              end
+            end
+            element group
+              element listitem
+                element button
+                  rect 282,284 32x32 fill=#ffffff0d border=2 border-color=#ebedf5ff radius=10
+                  rect 284,286 28x28 border=1 border-color=#1c1f29ff radius=8
+                  element group
+                    matrix 1,0,0,1,290,284
+                      text 0,8 16x16.8 "10" size=14 family=sans-serif weight=600 color=#ebedf5ff dir=rtl wrap=none lang=ar
+                    end
+                  end
+                end
+              end
+            end
+            element listitem
+              element button
+                element group
+                  element group
+                    matrix 1,0,0,1,225,292
+                      text 0,0 51x16.8 "التالي" size=14 family=sans-serif weight=400 color=#99a1b8ff dir=rtl wrap=none lang=ar
+                    end
+                  end
+                end
+                element drawing
+                  matrix 1,0,0,1,215,294
+                    path M6,0 L0,6 L6,12 stroke=1.5 stroke-color=#99a1b8ff
+                  end
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end

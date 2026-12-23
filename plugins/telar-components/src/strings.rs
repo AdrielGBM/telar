@@ -42,6 +42,8 @@ pub(crate) const ENTER_WHOLE_TIME: &str = "enter_whole_time";
 pub(crate) const ERROR: &str = "error";
 pub(crate) const EXTERNAL_LINK: &str = "external_link";
 pub(crate) const FILL_IN: &str = "fill_in";
+pub(crate) const GO_TO_NEXT_PAGE: &str = "go_to_next_page";
+pub(crate) const GO_TO_PREVIOUS_PAGE: &str = "go_to_previous_page";
 pub(crate) const GREEN: &str = "green";
 pub(crate) const HEX: &str = "hex";
 pub(crate) const HOUR: &str = "hour";
@@ -55,6 +57,7 @@ pub(crate) const MINIMIZE: &str = "minimize";
 pub(crate) const MINUTE: &str = "minute";
 pub(crate) const MONTH: &str = "month";
 pub(crate) const MORE: &str = "more";
+pub(crate) const NEXT: &str = "next";
 pub(crate) const NEXT_MONTH: &str = "next_month";
 pub(crate) const NEXT_YEAR: &str = "next_year";
 pub(crate) const NEXT_YEARS: &str = "next_years";
@@ -63,9 +66,12 @@ pub(crate) const NOTHING_TO_SHOW: &str = "nothing_to_show";
 pub(crate) const NOTICE: &str = "notice";
 pub(crate) const NOTIFICATIONS: &str = "notifications";
 pub(crate) const OPACITY: &str = "opacity";
+pub(crate) const PAGE: &str = "page";
+pub(crate) const PAGINATION: &str = "pagination";
 pub(crate) const PERIOD: &str = "period";
 pub(crate) const POSITION_OF: &str = "position_of";
 pub(crate) const PRESETS: &str = "presets";
+pub(crate) const PREVIOUS: &str = "previous";
 pub(crate) const PREVIOUS_MONTH: &str = "previous_month";
 pub(crate) const PREVIOUS_YEAR: &str = "previous_year";
 pub(crate) const PREVIOUS_YEARS: &str = "previous_years";
@@ -493,6 +499,31 @@ static CATALOG: Catalog = Catalog {
             ],
         },
         Entry {
+            key: GO_TO_NEXT_PAGE,
+            messages: &[
+                (
+                    locale_tag!("ar"),
+                    Message::Plain("الانتقال إلى الصفحة التالية"),
+                ),
+                (locale_tag!("en"), Message::Plain("Go to next page")),
+                (
+                    locale_tag!("es"),
+                    Message::Plain("Ir a la página siguiente"),
+                ),
+            ],
+        },
+        Entry {
+            key: GO_TO_PREVIOUS_PAGE,
+            messages: &[
+                (
+                    locale_tag!("ar"),
+                    Message::Plain("الانتقال إلى الصفحة السابقة"),
+                ),
+                (locale_tag!("en"), Message::Plain("Go to previous page")),
+                (locale_tag!("es"), Message::Plain("Ir a la página anterior")),
+            ],
+        },
+        Entry {
             key: GREEN,
             messages: &[
                 (locale_tag!("ar"), Message::Plain("أخضر")),
@@ -640,6 +671,14 @@ static CATALOG: Catalog = Catalog {
             ],
         },
         Entry {
+            key: NEXT,
+            messages: &[
+                (locale_tag!("ar"), Message::Plain("التالي")),
+                (locale_tag!("en"), Message::Plain("Next")),
+                (locale_tag!("es"), Message::Plain("Siguiente")),
+            ],
+        },
+        Entry {
             key: NEXT_MONTH,
             messages: &[
                 (locale_tag!("ar"), Message::Plain("الشهر التالي")),
@@ -721,6 +760,31 @@ static CATALOG: Catalog = Catalog {
             ],
         },
         Entry {
+            key: PAGE,
+            messages: &[
+                (
+                    locale_tag!("ar"),
+                    Message::Format(&[Part::Lit("الصفحة "), Part::Arg("page")]),
+                ),
+                (
+                    locale_tag!("en"),
+                    Message::Format(&[Part::Lit("Page "), Part::Arg("page")]),
+                ),
+                (
+                    locale_tag!("es"),
+                    Message::Format(&[Part::Lit("Página "), Part::Arg("page")]),
+                ),
+            ],
+        },
+        Entry {
+            key: PAGINATION,
+            messages: &[
+                (locale_tag!("ar"), Message::Plain("ترقيم الصفحات")),
+                (locale_tag!("en"), Message::Plain("Pagination")),
+                (locale_tag!("es"), Message::Plain("Paginación")),
+            ],
+        },
+        Entry {
             key: PERIOD,
             messages: &[
                 (locale_tag!("ar"), Message::Plain("ص/م")),
@@ -766,6 +830,14 @@ static CATALOG: Catalog = Catalog {
                 (locale_tag!("ar"), Message::Plain("اختيارات سريعة")),
                 (locale_tag!("en"), Message::Plain("Presets")),
                 (locale_tag!("es"), Message::Plain("Atajos")),
+            ],
+        },
+        Entry {
+            key: PREVIOUS,
+            messages: &[
+                (locale_tag!("ar"), Message::Plain("السابق")),
+                (locale_tag!("en"), Message::Plain("Previous")),
+                (locale_tag!("es"), Message::Plain("Anterior")),
             ],
         },
         Entry {

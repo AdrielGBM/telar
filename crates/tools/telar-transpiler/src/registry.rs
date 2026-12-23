@@ -451,6 +451,9 @@ const CONTAINER_PAINT: &[AttrSpec] = &[
         "Paints the box from one value implementing `telar::Look`, in the ink of the text around the box, followed as that ink or anything the look reads changes: its `fill`, its `stroke` from the look's frame at the `stroke_width` the box declares, the `color` of what it holds from the look's ink, and, on a box that answers the pointer (a press, a destination, a control's role, a state style of its own), the fill of its `hover_style` and `active_style`. `look:(look)` is those attributes written out, so an attribute the box writes itself replaces that part of the look, a state style it writes takes the look's fill unless it names one, and the look wins over the box's classes.",
     ),
     AttrSpec::free("on_press"),
+    AttrSpec::free("on_press_in_place").doc(
+        "Runs after `on_press:` on an activation that opens the box's `to:` link in place of what is shown, and on none that opens it beside (Ctrl, Cmd or Shift on the press, or the middle button): what a link moves in the view it leaves, such as the page a pagination shows, which a view left behind keeps as it was.",
+    ),
     AttrSpec::free("on_alt_press").doc(
         "Separate from `on_press`, or every pressable box would swallow right- and middle-clicks too.",
     ),

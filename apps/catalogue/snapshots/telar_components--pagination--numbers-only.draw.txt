@@ -1,0 +1,70 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#ffffffff
+  element group
+    element group
+      element group
+        element navigation
+          element list
+            element group
+              element listitem
+                element button
+                  element group
+                    matrix 1,0,0,1,329,284
+                      text 0,8 6x16.8 "1" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                    end
+                  end
+                end
+              end
+            end
+            element group
+              element listitem
+                element button
+                  element group
+                    matrix 1,0,0,1,362,284
+                      text 0,8 8.55x16.8 "2" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                    end
+                  end
+                end
+              end
+            end
+            element group
+              element listitem
+                element button
+                  element group
+                    matrix 1,0,0,1,396,284
+                      text 0,8 8.92x16.8 "3" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                    end
+                  end
+                end
+              end
+            end
+            element group
+              element listitem
+                element button
+                  rect 418,284 32x32 fill=#0000000a border=1 border-color=#dbdeedff radius=10
+                  element group
+                    matrix 1,0,0,1,429,284
+                      text 0,8 10x16.8 "4" size=14 family=sans-serif weight=600 color=#171a2eff wrap=none lang=en
+                    end
+                  end
+                end
+              end
+            end
+            element group
+              element listitem
+                element button
+                  element group
+                    matrix 1,0,0,1,464,284
+                      text 0,8 8.31x16.8 "5" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                    end
+                  end
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end
