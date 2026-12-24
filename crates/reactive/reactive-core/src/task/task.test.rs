@@ -425,3 +425,38 @@ fn canceling_discards_an_answer_sent_afterwards() {
     drain_tasks();
     assert!(!ran.get(), "a canceled task must not run its callback");
 }
+
+#[test]
+fn a_drain_from_inside_a_callback_overtakes_nothing_already_on_its_way() {
+    let _serial = serial();
+    let surface = handle(19);
+    hold_tasks(surface);
+    let previous = set_current_surface(Some(surface));
+    let kept = std::sync::Arc::new(Mutex::new(None));
+    let end = std::sync::Arc::clone(&kept);
+    spawn_task(
+        || (),
+        move |()| {
+            let emitter: Option<Emitter<u32>> = end.lock().unwrap().take();
+            drop(emitter);
+            drain_tasks();
+        },
+    );
+    let heard = Rc::new(RefCell::new(Vec::new()));
+    let (items, ended) = (Rc::clone(&heard), Rc::clone(&heard));
+    spawn_stream(
+        move |out| {
+            out.emit(1);
+            *kept.lock().unwrap() = Some(out);
+        },
+        move |item| items.borrow_mut().push(Some(item)),
+        move || ended.borrow_mut().push(None),
+    );
+    set_current_surface(previous);
+
+    run_held_tasks(surface);
+    drain_tasks();
+
+    assert_eq!(*heard.borrow(), [Some(1), None]);
+    release_tasks(surface);
+}

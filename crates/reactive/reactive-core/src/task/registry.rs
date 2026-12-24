@@ -2,6 +2,7 @@
 
 use std::any::Any;
 use std::cell::Cell;
+use std::collections::VecDeque;
 use std::marker::PhantomData;
 use std::panic::Location;
 use std::rc::Rc;
@@ -173,6 +174,8 @@ struct TaskRegistry {
     /// The tasks each owner holds, so tearing down a tree that runs nothing asks nothing of `pending`.
     owned: FxHashMap<OwnerId, SmallVec<[TaskId; 1]>>,
     mailbox: Arc<Mailbox>,
+    /// What the drain under way has yet to hand over, here rather than on its stack so one a callback starts goes on from there instead of overtaking it.
+    arrived: VecDeque<(TaskId, Message)>,
     observers: Vec<Observer>,
     next_observer: u64,
 }
@@ -370,13 +373,18 @@ fn completes(home: Home, f: impl FnOnce(), panicked: &mut Option<PanicPayload>) 
 
 /// Hands every value posted since the last call to the task it is for, all inside one batch.
 pub(super) fn drain() {
-    let posted = TASKS.with(|t| t.borrow().mailbox.take());
-    if posted.is_empty() {
+    let is_idle = TASKS.with(|t| {
+        let mut registry = t.borrow_mut();
+        let posted = registry.mailbox.take();
+        registry.arrived.extend(posted);
+        registry.arrived.is_empty()
+    });
+    if is_idle {
         return;
     }
     batch_contained(|panicked| {
         let mut early = Vec::new();
-        for (id, message) in posted {
+        while let Some((id, message)) = TASKS.with(|t| t.borrow_mut().arrived.pop_front()) {
             if let Some(message) = deliver(id, message, panicked) {
                 early.push((id, message));
             }
@@ -549,6 +557,7 @@ pub(super) fn forget() {
         let mut registry = t.borrow_mut();
         (
             std::mem::take(&mut registry.mailbox),
+            std::mem::take(&mut registry.arrived),
             std::mem::take(&mut registry.observers),
         )
     });
