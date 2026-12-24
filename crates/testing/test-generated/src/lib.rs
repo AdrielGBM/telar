@@ -19,6 +19,8 @@ const SCALE_VAR: &str = "TELAR_GENERATED_SCALE";
 const DEFAULT_SEED: u64 = 0;
 const MIRI_CASES: u32 = 8;
 const SHRINK_STEPS: u32 = 10_000;
+// Each step judges the law once more, and an input Miri refutes is made smaller by the same test without it.
+const MIRI_SHRINK_STEPS: u32 = 16;
 const FILTERED_OUT: u32 = 65_536;
 
 /// Runs `holds` on `cases` generated inputs, and panics with the smallest one found that makes it panic.
@@ -32,7 +34,11 @@ pub fn law<T: Debug>(cases: u32, input: impl Strategy<Value = T>, holds: impl Fn
         cases: run.cases(cases),
         rng_seed: RngSeed::Fixed(run.seed),
         failure_persistence: None,
-        max_shrink_iters: SHRINK_STEPS,
+        max_shrink_iters: if cfg!(miri) {
+            MIRI_SHRINK_STEPS
+        } else {
+            SHRINK_STEPS
+        },
         max_local_rejects: run.scaled(FILTERED_OUT),
         ..Config::default()
     });
