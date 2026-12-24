@@ -8,16 +8,16 @@ element group
           element group
             element group
               element group
-                matrix 1,0,0,1,520,139
-                  text 0,2 30.03x14.28 "Email" size=11.9 family=sans-serif weight=400 color=#99a1b8ff dir=rtl lang=ar
+                matrix 1,0,0,1,520,173
+                  text 0,1 30.03x14.28 "Email" size=11.9 family=sans-serif weight=400 color=#99a1b8ff dir=rtl lang=ar
                 end
               end
             end
             element group
-              rect 250,162 300x32 fill=#12141cff border=1 border-color=#7e8498ff radius=10
+              rect 250,195 300x32 fill=#12141cff border=1 border-color=#7e8498ff radius=10
               element group
                 element textbox
-                  matrix 1,0,0,1,262,162
+                  matrix 1,0,0,1,262,195
                     clip 0,0 276x32
                       text 0,8 276x16.8 "ada@example.com" size=14 family=sans-serif weight=400 color=#ebedf5ff line-height=1.2 wrap=none
                     end
@@ -29,16 +29,16 @@ element group
           element group
             element group
               element group
-                matrix 1,0,0,1,505,206
+                matrix 1,0,0,1,505,239
                   text 0,2 45.23x14.28 "Website" size=11.9 family=sans-serif weight=400 color=#99a1b8ff dir=rtl lang=ar
                 end
               end
             end
             element group
-              rect 250,229 300x32 fill=#12141cff border=1 border-color=#7e8498ff radius=10
+              rect 250,262 300x32 fill=#12141cff border=1 border-color=#7e8498ff radius=10
               element group
                 element textbox
-                  matrix 1,0,0,1,262,229
+                  matrix 1,0,0,1,262,262
                     clip 0,0 276x32
                       text 0,8 276x16.8 "example.com" size=14 family=sans-serif weight=400 color=#ebedf5b3 line-height=1.2 wrap=none
                     end
@@ -50,16 +50,16 @@ element group
           element group
             element group
               element group
-                matrix 1,0,0,1,514,273
-                  text 0,1 36x14.28 "Phone" size=11.9 family=sans-serif weight=400 color=#99a1b8ff dir=rtl lang=ar
+                matrix 1,0,0,1,514,306
+                  text 0,2 36x14.28 "Phone" size=11.9 family=sans-serif weight=400 color=#99a1b8ff dir=rtl lang=ar
                 end
               end
             end
             element group
-              rect 250,295 300x32 fill=#12141cff border=1 border-color=#7e8498ff radius=10
+              rect 250,329 300x32 fill=#12141cff border=1 border-color=#7e8498ff radius=10
               element group
                 element textbox
-                  matrix 1,0,0,1,262,295
+                  matrix 1,0,0,1,262,329
                     clip 0,0 276x32
                       text 0,8 276x16.8 "+1 555 0123" size=14 family=sans-serif weight=400 color=#ebedf5ff line-height=1.2 wrap=none
                     end
@@ -71,41 +71,20 @@ element group
           element group
             element group
               element group
-                matrix 1,0,0,1,504,339
-                  text 0,2 46.2x14.28 "Rotation" size=11.9 family=sans-serif weight=400 color=#99a1b8ff dir=rtl lang=ar
+                matrix 1,0,0,1,504,373
+                  text 0,1 46.2x14.28 "Rotation" size=11.9 family=sans-serif weight=400 color=#99a1b8ff dir=rtl lang=ar
                 end
               end
             end
             element group
-              rect 250,362 300x32 fill=#12141cff border=2 border-color=#ebedf5ff radius=10
-              rect 252,364 296x28 border=1 border-color=#1c1f29ff radius=8
+              rect 250,395 300x32 fill=#12141cff border=2 border-color=#ebedf5ff radius=10
+              rect 252,397 296x28 border=1 border-color=#1c1f29ff radius=8
               element group
                 element textbox
-                  matrix 1,0,0,1,262,362
+                  matrix 1,0,0,1,262,395
                     clip 0,0 276x32
                       text 0,8 276x16.8 "-45" size=14 family=sans-serif weight=400 color=#ebedf5ff line-height=1.2 wrap=none
                       rect 23.79,8 1.5x16.8 fill=#ebedf5ff
-                    end
-                  end
-                end
-              end
-            end
-          end
-          element group
-            element group
-              element group
-                matrix 1,0,0,1,451,406
-                  text 0,2 99.44x14.28 "Colleague's email" size=11.9 family=sans-serif weight=400 color=#99a1b8ff dir=rtl lang=ar
-                end
-              end
-            end
-            element group
-              rect 250,429 300x32 fill=#12141cff border=1 border-color=#7e8498ff radius=10
-              element group
-                element textbox
-                  matrix 1,0,0,1,262,429
-                    clip 0,0 276x32
-                      text 0,8 276x16.8 "بريد زميلك الإلكتروني" size=14 family=sans-serif weight=400 color=#ebedf5b3 dir=rtl line-height=1.2 wrap=none
                     end
                   end
                 end

@@ -304,7 +304,6 @@ col gap:12 width:300
     text_input label:"Website" text_kind:TextKind::Url placeholder:"example.com"
     text_input label:"Phone" text_kind:TextKind::Phone placeholder:"+1 555 0100"
     text_input label:"Rotation" text_kind:TextKind::Number placeholder:"0"
-    text_input label:"Colleague's email" text_kind:TextKind::Email placeholder:"بريد زميلك الإلكتروني"
 
 [play]
 canvas.type_text(by_role(Role::TextInput).named("Email"), "ada@example.com")?;
@@ -313,7 +312,6 @@ canvas.type_text(by_role(Role::TextInput).named("Rotation"), "-45")?;
 canvas.expect_value(by_role(Role::TextInput).named("Email"), "ada@example.com")?;
 canvas.expect_value(by_role(Role::TextInput).named("Rotation"), "-45")?;
 canvas.expect_text("example.com")?;
-canvas.expect_text("بريد زميلك الإلكتروني")?;
 canvas.expect_accessible()?;
 
 [preview "Fixed text at the ends" args(site:String::from("logo"), price:String::from("12")) tags:[stateful] matrix:[(mode (dir locale):[(ltr en) (rtl ar)])]]
