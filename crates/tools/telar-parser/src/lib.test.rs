@@ -1061,6 +1061,75 @@ fn a_second_content_string_is_an_error_on_its_line() {
 }
 
 #[test]
+fn the_words_of_a_text_in_parentheses_are_refused_with_the_string_to_write() {
+    for (header, write) in [
+        ("text (name()) bold", r#"text "{name()}""#),
+        ("text size:12 (name())", r#"text "{name()}""#),
+        ("text (\"Hello\")", r#"text "Hello""#),
+        (r#"text (label("a"))"#, r#"text "{label(\"a\")}""#),
+        ("span (name())", r#"span "{name()}""#),
+        ("text(name())", r#"text "{name()}""#),
+        ("text(\"Hi\")", r#"text "Hi""#),
+        ("text(t\"greeting\")", r#"text t"greeting""#),
+        ("text(name()) size:12", r#"text "{name()}""#),
+        ("text ()", r#"text "…""#),
+        ("text()", r#"text "…""#),
+    ] {
+        let error = parse_err(&format!("[view]\nbox\n    {header}\n"));
+        assert_eq!(error.line, 3, "{header}");
+        let tag = &write[..4];
+        assert_eq!(
+            error.message,
+            format!("the words of a `{tag}` are a string: write `{write}`")
+        );
+        parse(&format!("[view]\nbox\n    {write}\n")).expect("what it says to write is read");
+    }
+}
+
+#[test]
+fn a_text_that_has_its_string_is_not_told_to_write_one() {
+    for header in ["text \"a\" (b)", "text (b) \"a\"", "text(b) \"a\""] {
+        let error = parse_err(&format!("[view]\nbox\n    {header}\n"));
+        assert_eq!(error.line, 3, "{header}");
+        assert_eq!(
+            error.message,
+            "a `text` takes its words as one string, and this one has it: write `{b}` inside that string, or name the attribute it is the value of, `key:(b)`"
+        );
+    }
+}
+
+#[test]
+fn a_value_in_parentheses_with_no_attribute_asks_for_its_name() {
+    for header in ["row (gap())", "(gap())"] {
+        let error = parse_err(&format!("[view]\nbox\n    {header}\n"));
+        assert_eq!(error.line, 3, "{header}");
+        assert_eq!(
+            error.message,
+            "`(gap())` names no attribute: write the one it is the value of, `key:(gap())`"
+        );
+    }
+}
+
+/// An element called like a function, or an attribute on a line of its own that misses its colon: the header alone does not say which, so the answer covers both, and what it says to write for either is read.
+#[test]
+fn a_header_called_like_a_function_is_told_how_an_element_and_an_attribute_are_written() {
+    let error = parse_err("[view]\nbox\n    card(gap())\n");
+    assert_eq!(error.line, 3);
+    assert_eq!(
+        error.message,
+        "an element takes no parentheses: name the attribute of `card` it is the value of, `card key:(gap())`, or write `card:(gap())` if `card` is an attribute of the element above"
+    );
+    parse("[view]\nbox\n    card key:(gap())\n").expect("an element");
+    parse("[view]\nbox\n    card:(gap())\n").expect("an attribute of the box");
+
+    let error = parse_err("[view]\nbox\n    card()\n");
+    assert_eq!(
+        error.message,
+        "an element takes no parentheses: write `card` alone"
+    );
+}
+
+#[test]
 fn a_repeated_attribute_key_is_an_error_on_its_line() {
     for header in [
         "text \"a\" size:1 size:2",

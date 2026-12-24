@@ -725,6 +725,13 @@ fn parse_element_header(
             // `key(…)` is the directive form, and nothing else. A directive has a grammar of its own — space-separated clauses, or a nested attribute list — so it is not Rust and cannot go through the colon. Every value does: `key:expr`, parenthesized when it holds a top-level space.
             if chars[j] == '(' {
                 let key: String = chars[token_start..j].iter().collect();
+                if key.is_empty() || (first && !is_directive(&key)) {
+                    let tag = if first { &key } else { &element.tag };
+                    return Err(ParseError {
+                        message: unnamed_parens(tag, first, &chars, j),
+                        line: token_line,
+                    });
+                }
                 if !is_directive(key.trim()) {
                     return Err(ParseError {
                         message: format!(
@@ -816,6 +823,49 @@ fn parse_element_header(
     }
 
     Ok(element)
+}
+
+/// What a `(…)` at `open` of a header, after no attribute's name, should have been: the words of a `text` or a `span`, the value of an attribute, or, when it is `called` on the tag itself, nothing.
+fn unnamed_parens(tag: &str, called: bool, chars: &[char], open: usize) -> String {
+    let (inner, end) = read_balanced_parens(chars, open)
+        .unwrap_or_else(|| (chars[open + 1..].iter().collect(), chars.len()));
+    let inner = inner.trim();
+    if !matches!(tag, "text" | "span") {
+        return match (called && !tag.is_empty(), inner.is_empty()) {
+            (true, true) => {
+                format!("an element takes no parentheses: write `{tag}` alone")
+            }
+            (true, false) => format!(
+                "an element takes no parentheses: name the attribute of `{tag}` it is the value of, `{tag} key:({inner})`, or write `{tag}:({inner})` if `{tag}` is an attribute of the element above"
+            ),
+            (false, _) => format!(
+                "`({inner})` names no attribute: write the one it is the value of, `key:({inner})`"
+            ),
+        };
+    }
+    let interpolated = format!("{{{}}}", inner.replace('\\', "\\\\").replace('"', "\\\""));
+    let around: String = chars[..open]
+        .iter()
+        .chain(&[' '])
+        .chain(&chars[end..])
+        .collect();
+    let has_its_string =
+        parse_element_header(&around, 0, 0, &[]).is_ok_and(|element| element.content.is_some());
+    if has_its_string {
+        return format!(
+            "a `{tag}` takes its words as one string, and this one has it: write `{interpolated}` inside that string, or name the attribute it is the value of, `key:({inner})`"
+        );
+    }
+    let literal: Vec<char> = inner.chars().collect();
+    let is_a_string = string_start(&literal, 0)
+        .and_then(|(at, _)| read_string_value(&literal, at))
+        .is_some_and(|(_, end, _)| end == literal.len());
+    let words = match inner {
+        "" => "\"…\"".to_string(),
+        _ if is_a_string => inner.to_string(),
+        _ => format!("\"{interpolated}\""),
+    };
+    format!("the words of a `{tag}` are a string: write `{tag} {words}`")
 }
 
 /// Adds `attr`, written on `line`; `opens_line` when it is the first token of a continuation line.
