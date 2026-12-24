@@ -6318,7 +6318,7 @@ name = "telar-fs-atomic"
 version = "0.2.4"
 dependencies = [
  "tempfile",
- "windows-sys 0.61.2",
+ "windows-sys 0.101.0",
 ]
 
 [[package]]
@@ -6514,7 +6514,7 @@ dependencies = [
  "telar-renderer-core",
  "telar-services-core",
  "tracing",
- "windows-sys 0.61.2",
+ "windows-sys 0.101.0",
  "winit",
  "zbus",
 ]

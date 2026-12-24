@@ -229,7 +229,7 @@ web-sys = "0.3"
 # std's Instant aborts on wasm32-unknown-unknown; this is the same type on every other target.
 web-time = "1.1.0"
 wide = "1.8"
-windows-sys = "0.61"
+windows-sys = "0.101"
 # Only `rwh_06` is common to every backend, so each platform crate names the windowing systems it actually talks to: an Android build has no business compiling X11 and Wayland.
 winit = { version = "0.30", default-features = false, features = ["rwh_06"] }
 
