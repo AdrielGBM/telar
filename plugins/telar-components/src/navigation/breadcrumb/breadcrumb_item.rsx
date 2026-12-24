@@ -156,7 +156,7 @@ effect({
 [style]
 @face
     align: center
-    gap: (shared::gap_xs(size))
+    gap: (shared::gap_sm(size))
     min_height: (shared::control_height(size))
     pad_x: (shared::gap_md(size))
     radius: (shared::radius_control())
