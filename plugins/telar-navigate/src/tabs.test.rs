@@ -637,3 +637,16 @@ fn tall_pages_leave_the_host_the_height_it_is_given() {
     assert_eq!(absolute_rect(host_node).map(|r| r.height), Some(120.0));
     drop(column);
 }
+
+#[test]
+fn a_tab_host_dropped_mid_entrance_takes_the_animation_with_it() {
+    let (host, stacks, ..) = build();
+    let host = host.with_tab_transition(NavTransition::Fade);
+    stacks.select(1);
+    host.sync();
+    assert!(telar::motion::has_active());
+
+    drop(host);
+
+    assert!(!telar::motion::has_active());
+}

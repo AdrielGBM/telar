@@ -485,6 +485,18 @@ fn a_page_that_replaces_the_one_reconciling_it_still_plays_its_entrance() {
     assert!(matches!(host.view(), RenderNode::Layer { .. }));
 }
 
+#[test]
+fn a_host_dropped_mid_entrance_takes_the_animation_with_it() {
+    let (mut host, nav, _h) = build(NavTransition::Fade);
+    nav.push(1);
+    tick(&mut host);
+    assert!(telar::motion::has_active());
+
+    drop(host);
+
+    assert!(!telar::motion::has_active());
+}
+
 struct BrokenBuild {
     builds: Rc<RefCell<usize>>,
     effect_runs: Rc<RefCell<usize>>,
