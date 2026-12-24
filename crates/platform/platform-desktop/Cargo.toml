@@ -47,6 +47,7 @@ winit = { workspace = true, features = [
 ] }
 
 [target.'cfg(target_os = "linux")'.dependencies]
+# Held at 5 rather than 6 because `accesskit_unix` and `atspi-proxies` pin that, and a second D-Bus stack in every Linux app buys nothing.
 zbus = { version = "5.19.0", optional = true }
 
 [target.'cfg(target_os = "macos")'.dependencies]
