@@ -7,8 +7,8 @@ use crate::forms::control_card::context::ControlCardContext;
 use crate::forms::field::context::said_together;
 use crate::layout::control_part::control_part::PartMember;
 use crate::layout::framed::framed::concentric;
-use crate::shared;
 use crate::shared::field_member::FieldMember;
+use crate::shared::{self, Wash};
 use telar::{
     AlignItems, Binding, Border, BorderRadius, ControlSize, Handler, LayoutError, RectStyle,
     StyledContainer, amend_surface, box_transform, children, direction_at, use_membership,
@@ -107,7 +107,7 @@ impl TrackInk {
     fn fill(&self, on: bool) -> Color {
         match (on, (self.disabled)()) {
             (true, false) => self.tone.get().color(telar::use_theme_tokens().ink()),
-            (true, true) => shared::muted().with_alpha(shared::held_wash().a),
+            (true, true) => Wash::Held.tint(shared::muted()),
             (false, _) => shared::pressed_wash(),
         }
     }

@@ -2,7 +2,7 @@
 use crate::controls::checkbox::checkbox::CheckboxTokens;
 use crate::layout::framed::framed::{FramedContext, corner_in};
 use crate::look::ToneLook;
-use crate::shared::{self, FittedGlyphProps, Mark, fitted_glyph};
+use crate::shared::{self, FittedGlyphProps, Mark, Wash, fitted_glyph};
 use telar::{ControlSize, Look, Toggle, Tone, Variant, use_membership};
 
 /// The box a [`checkbox`](crate::checkbox) draws, and a [`tree_view`](crate::tree_view)'s row while it carries a check: off, the surface in the theme's control frame; on, filled in its tone and marked with a check, and mixed, filled the same and marked with a dash, each mark in an ink worked out to read on that fill.
@@ -36,7 +36,7 @@ fn mark_side(side: f32, size: ControlSize) -> f32 {
 
 /// What a disabled box is filled with while on: the theme's `muted` as a wash, as a disabled filled button is.
 fn disabled_fill() -> Color {
-    shared::muted().with_alpha(shared::held_wash().a)
+    Wash::Held.tint(shared::muted())
 }
 
 fn box_fill(look: &ToneLook, around: Color, lit: bool, disabled: bool) -> Color {

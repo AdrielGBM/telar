@@ -14,9 +14,9 @@ use telar::{
 };
 
 use crate::look::ToneLook;
-use crate::shared;
 use crate::shared::edit::write_through;
 use crate::shared::field_member::FieldMember;
+use crate::shared::{self, Wash};
 use crate::strings;
 use crate::{CaptionedProps, Format, LabelPlacement, captioned};
 
@@ -219,7 +219,7 @@ impl Paint {
 
     fn track(&self) -> telar::Color {
         match (self.unavailable)() {
-            true => shared::muted().with_alpha(shared::held_wash().a),
+            true => Wash::Held.tint(shared::muted()),
             false => self.soft.fill(self.ink()),
         }
     }

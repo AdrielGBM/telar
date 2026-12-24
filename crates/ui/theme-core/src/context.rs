@@ -304,7 +304,7 @@ pub trait ThemeTokens: 'static {
         }
     }
 
-    /// Three progressively stronger washes laid over whatever is under them: `highlight_low` while a pointer rests on a control or a row, `highlight_med` on the selected or held-open one, `highlight_high` while it is pressed. Every catalog component takes its washes from here, so a theme decides once how an interaction looks.
+    /// Three progressively stronger washes laid over whatever is under them: `highlight_low` while a pointer rests on a control or a row, `highlight_med` on the selected or held-open one, `highlight_high` while it is pressed. Every catalog component takes its washes from here, so a theme decides once how an interaction looks. Where a component washes its tone in place of these, it takes their alpha, never more than 0.10, 0.18 and 0.28, so a theme whose washes are solid colors still tints.
     fn highlight_low(&self) -> Color {
         Color::rgba(0.5, 0.5, 0.55, 0.06)
     }

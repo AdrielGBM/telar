@@ -24,7 +24,6 @@ use crate::layout::list::list::{
 };
 use crate::layout::list::list_box::{marked, place};
 use crate::overlays::menu::menu::MenuTokens;
-use crate::shared;
 use crate::shared::collection::{CollectionState, Ends, Mode};
 use crate::shared::declared_rows::{
     DeclaredRow, Row, RowCollection, RowId, RowKind, Rows, ShownRow, Unkeyed,
@@ -37,6 +36,7 @@ use crate::shared::selection::{RowSelection, Selection};
 use crate::shared::sheet::Presentation;
 use crate::shared::shown_chord;
 use crate::shared::type_ahead::is_typed;
+use crate::shared::{self, Wash};
 
 const OVERSCAN: usize = 4;
 
@@ -691,8 +691,8 @@ impl<K: RowKey> Menu<K> {
     /// The wash behind a row under the cursor or the pointer: the theme's hover wash, tinted by the row's `tone`, or else the menu's, where either is not `ink`.
     fn highlight(&self, tone: &Reactive<Tone>) -> Color {
         match tint(tone) {
-            Some(color) => color.with_alpha(shared::hover_wash().a),
-            None => tinted(&self.config.tone, shared::hover_wash()),
+            Some(color) => Wash::Hover.tint(color),
+            None => tinted(&self.config.tone, Wash::Hover),
         }
     }
 

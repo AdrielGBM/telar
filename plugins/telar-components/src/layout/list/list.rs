@@ -8,9 +8,9 @@ use telar::{
     TextWrap, Tone, box_item, focus::Role,
 };
 
-use crate::shared;
 use crate::shared::declared_rows::{DeclaredRow, Rows, Unkeyed};
 use crate::shared::rows::RowKey;
+use crate::shared::{self, Wash};
 
 /// A row's detail and a group's heading, as shares of the label they sit with, at the alpha that makes them read as secondary without becoming a second color a theme has to answer for.
 pub(crate) const DETAIL_RATIO: f32 = 0.9;
@@ -54,8 +54,8 @@ pub(crate) fn tint(tone: &Reactive<Tone>) -> Option<Color> {
 }
 
 /// `wash` as a list drawn in `tone` lays it: the theme's own wash for [`Tone::Ink`], else the tone's color at the wash's strength, so a tinted list is as light or as strong as the theme's hover and selection.
-pub(crate) fn tinted(tone: &Reactive<Tone>, wash: Color) -> Color {
-    tint(tone).map_or(wash, |color| color.with_alpha(wash.a))
+pub(crate) fn tinted(tone: &Reactive<Tone>, wash: Wash) -> Color {
+    tint(tone).map_or_else(|| wash.color(), |color| wash.tint(color))
 }
 
 /// The tone a row is drawn in: its `own`, or the tone of the `host` it stands in where its own is [`Tone::Ink`], the ink of the place it sits in.

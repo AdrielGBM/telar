@@ -8,7 +8,7 @@ use telar::focus::SetPosition;
 use telar::highlight::{Highlight, SyntaxKind};
 use telar::{Color, Declared, DecorationStyle, FontStyle, Paint, Span, Tone, use_theme_tokens};
 
-use crate::shared;
+use crate::shared::{self, Wash};
 use crate::workbench::code_view::code_view::CodeViewTokens;
 
 const TAB_WIDTH: usize = 4;
@@ -491,9 +491,7 @@ pub(crate) fn row_spans(row: &Row, styler: &TokenStyler, ground: Color) -> Vec<S
 
 /// The wash a marked line is drawn on.
 pub(crate) fn line_wash(mark: LineMark) -> Color {
-    mark.tone()
-        .color(use_theme_tokens().ink())
-        .with_alpha(shared::held_wash().a)
+    Wash::Held.tint(mark.tone().color(use_theme_tokens().ink()))
 }
 
 /// What a row is seen on: the block's `ground` over the theme's surface, under its line's wash if it is set apart. A theme's quiet surface may be a translucent wash, and an ink worked out against that alone reads against nothing.

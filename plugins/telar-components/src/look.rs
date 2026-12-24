@@ -2,7 +2,7 @@
 
 use telar::{Binding, Color, Look, Reactive, Tone, Variant};
 
-use crate::shared;
+use crate::shared::{self, Wash};
 
 /// A tone in a variant, as a component carrying it paints: its fill, its frame, the wash a part the pointer operates lays over it, and the ink of what sits on it. A view paints a box with one through `look:`.
 ///
@@ -48,8 +48,8 @@ impl ToneLook {
     fn state(&self, around: Color, pressed: bool) -> Color {
         let hue = self.hue(around);
         let wash = match pressed {
-            true => shared::pressed_wash(),
-            false => shared::hover_wash(),
+            true => Wash::Pressed,
+            false => Wash::Hover,
         };
         match (self.lit(), self.variant) {
             (true, Variant::Solid) => {
@@ -59,18 +59,16 @@ impl ToneLook {
                     false => shared::hovered_fill_under(hue, ink),
                 }
             }
-            (true, Variant::Soft | Variant::Outline) => hue.with_alpha(hue.a * wash.a),
-            (_, Variant::Ghost) if self.washed() => wash.over(shared::held_wash()),
-            _ => wash,
+            (true, Variant::Soft | Variant::Outline) => wash.tint(hue),
+            (_, Variant::Ghost) if self.washed() => wash.color().over(shared::held_wash()),
+            _ => wash.color(),
         }
     }
 
     /// What a disabled component fills itself with in place of its tone: the theme's `muted` as a wash where its variant is filled, so it reads as present but out of reach, and `None` where the variant fills nothing and keeps the fill it has at rest.
     pub fn disabled_fill(&self) -> Option<Color> {
         match self.variant {
-            Variant::Solid | Variant::Soft => {
-                Some(shared::muted().with_alpha(shared::held_wash().a))
-            }
+            Variant::Solid | Variant::Soft => Some(Wash::Held.tint(shared::muted())),
             Variant::Outline | Variant::Ghost => None,
         }
     }
@@ -96,8 +94,7 @@ impl Look for ToneLook {
         let hue = self.hue(around);
         match (self.lit(), self.variant) {
             (true, Variant::Solid) => hue,
-            // Scaled by the color's own alpha, so a transparent color washes nothing in.
-            (true, Variant::Soft) => hue.with_alpha(hue.a * shared::held_wash().a),
+            (true, Variant::Soft) => Wash::Held.tint(hue),
             _ if self.washed() => shared::held_wash(),
             _ => Color::TRANSPARENT,
         }
@@ -135,9 +132,7 @@ impl Look for ToneLook {
                 self.state(around, true).over(rest),
             ]);
         }
-        under.into_iter().fold(wanted.over(surface), |ink, page| {
-            shared::readable_on(ink, page)
-        })
+        readable_on_all(wanted.over(surface), &under)
     }
 
     fn hovered(&self, around: Color) -> Color {
@@ -148,3 +143,32 @@ impl Look for ToneLook {
         self.under_pointer(around, true)
     }
 }
+
+/// `ink` corrected to read at 4.5:1 on each page in turn, the resting one first. Where one page's correction undoes another's, it is taken just far enough toward a single ink that reads on all of them, and where there is none, it reads on the resting one, which is what is on screen until a pointer arrives.
+fn readable_on_all(ink: Color, pages: &[Color]) -> Color {
+    let reads = |candidate: &Color| {
+        pages
+            .iter()
+            .all(|page| page.contrast_ratio(*candidate) >= telar::BODY_TEXT_CONTRAST)
+    };
+    let in_turn = pages
+        .iter()
+        .fold(ink, |ink, page| shared::readable_on(ink, *page));
+    if reads(&in_turn) {
+        return in_turn;
+    }
+    let rest = pages[0];
+    [shared::ink_on(rest), Color::BLACK, Color::WHITE]
+        .into_iter()
+        .flat_map(|toward| {
+            (0..=shared::READABLE_STEPS).map(move |step| {
+                ink.mix(toward, f32::from(step) / f32::from(shared::READABLE_STEPS))
+            })
+        })
+        .find(reads)
+        .unwrap_or_else(|| shared::readable_on(ink, rest))
+}
+
+#[cfg(test)]
+#[path = "look.test.rs"]
+mod tests;

@@ -338,7 +338,7 @@ mod paint {
     use telar::{BorderRadius, FocusRing, Reactive, RectStyle, ShapeStyle, Tone};
 
     use crate::layout::list::list::{tint, tinted};
-    use crate::shared;
+    use crate::shared::{self, Wash};
 
     /// What a row of a list walked by a cursor is showing: chosen, and under the pointer.
     #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -351,9 +351,9 @@ mod paint {
     pub(crate) fn row_wash(radius: f32, tone: &Reactive<Tone>, state: RowState) -> RectStyle {
         let style = RectStyle::default().with_radius(BorderRadius::all(radius));
         if state.selected {
-            style.with_fill(tinted(tone, shared::held_wash()))
+            style.with_fill(tinted(tone, Wash::Held))
         } else if state.hovered {
-            style.with_fill(tinted(tone, shared::hover_wash()))
+            style.with_fill(tinted(tone, Wash::Hover))
         } else {
             style
         }

@@ -147,7 +147,7 @@ pub(crate) fn text_contrast() -> f32 {
         _ => BODY_TEXT_CONTRAST,
     }
 }
-const READABLE_STEPS: u8 = 10;
+pub(crate) const READABLE_STEPS: u8 = 10;
 
 /// What a knob, a thumb or the ring round one is drawn in over `fill`: the theme's `thumb` wherever it stands out from `fill`, else the ink that reads on `fill`, so a light primary or a light track never swallows the knob. A toggle's knob, a slider's thumb, a handle and a color picker's thumbs all take it.
 pub fn thumb_on(fill: Color) -> Color {
@@ -258,6 +258,35 @@ pub fn held_wash() -> Color {
 /// The wash of a control while it is pressed.
 pub fn pressed_wash() -> Color {
     use_theme_tokens().highlight_high()
+}
+
+/// How strongly a part is washed: under a resting pointer, selected or held open, and while pressed.
+#[derive(Clone, Copy)]
+pub(crate) enum Wash {
+    Hover,
+    Held,
+    Pressed,
+}
+
+impl Wash {
+    /// The theme's own wash, which is neutral and may be a solid color of its palette.
+    pub(crate) fn color(self) -> Color {
+        match self {
+            Self::Hover => hover_wash(),
+            Self::Held => held_wash(),
+            Self::Pressed => pressed_wash(),
+        }
+    }
+
+    /// `color` washed this strongly: as translucent as the theme's wash, and never stronger than a tint is, so what is written over it still reads where the theme's washes are solid.
+    pub(crate) fn tint(self, color: Color) -> Color {
+        let most = match self {
+            Self::Hover => 0.10,
+            Self::Held => 0.18,
+            Self::Pressed => 0.28,
+        };
+        color.with_alpha(color.a * self.color().a.min(most))
+    }
 }
 /// How much a filled surface darkens while a pointer rests on it, and while it is pressed. A fill cannot take a wash over itself, since a box has one fill, so the step is a darkening shared by every filled control.
 const FILL_HOVER_STEP: f32 = 0.15;

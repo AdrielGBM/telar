@@ -2,8 +2,8 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use crate::shared;
 use crate::shared::copy::CopyTokens;
+use crate::shared::{self, Wash};
 use crate::strings;
 use crate::workbench::code_view::listing::{
     self, CodeLanguage, CodeMark, CodeSpan, LineMark, TokenKind, TokenStyler,
@@ -162,9 +162,8 @@ fn ground(tone: Tone) -> Color {
     let surface = shared::surface_alt();
     match tone {
         Tone::Neutral => surface,
-        tone => tone
-            .color(use_theme_tokens().ink())
-            .with_alpha(shared::held_wash().a)
+        tone => Wash::Held
+            .tint(tone.color(use_theme_tokens().ink()))
             .over(surface),
     }
 }
