@@ -8,6 +8,8 @@
 #[cfg(feature = "transpile")]
 mod codegen;
 #[cfg(feature = "transpile")]
+mod declaration;
+#[cfg(feature = "transpile")]
 mod edges;
 #[cfg(feature = "transpile")]
 mod error;
@@ -47,6 +49,8 @@ mod view;
 
 #[cfg(feature = "transpile")]
 pub use codegen::{TranspiledSource, transpile_module_root, transpile_source};
+#[cfg(feature = "transpile")]
+pub use declaration::{StructBody, StructDeclaration, struct_declaration};
 #[cfg(feature = "transpile")]
 pub use error::TranspileError;
 #[cfg(feature = "transpile")]

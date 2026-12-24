@@ -2,8 +2,9 @@
 
 use telar_parser::RsxDocument;
 
+use crate::declaration::{StructBody, StructDeclaration, struct_declaration};
 use crate::error::TranspileError;
-use crate::lexer::{contains_ident, literal_or_comment_end};
+use crate::lexer::{code_bytes, contains_ident, literal_or_comment_end, without_comments};
 use crate::signal_scan::{scan_locals, scan_signals};
 use crate::source_map::{ExprSpan, ShadowBinding};
 use crate::style::{class_errors, component_scope};
@@ -61,7 +62,7 @@ fn split_top_level_commas(body: &str) -> Vec<String> {
     let mut i = 0;
     while i < b.len() {
         let c = b[i];
-        if let Some(next) = literal_or_comment_end(b, i) {
+        if let Some(next) = literal_or_comment_end(body, i) {
             i = next;
             continue;
         }
@@ -231,12 +232,9 @@ fn parse_field(chunk: &str) -> Option<ParsedField> {
         .filter(|l| l.trim_start().starts_with("#["))
         .map(|l| format!("    {}\n", l.trim()))
         .collect();
-    let cleaned = chunk
+    let cleaned = without_comments(chunk)
         .lines()
-        .filter(|l| {
-            let t = l.trim_start();
-            !t.starts_with("//") && !t.starts_with("#[")
-        })
+        .filter(|l| !l.trim_start().starts_with("#["))
         .collect::<Vec<_>>()
         .join(" ");
     let t = cleaned.trim();
@@ -378,22 +376,26 @@ pub(crate) fn transpile(input: TranspileInput<'_>) -> Result<TranspiledSource, T
         ));
     }
 
-    let (props_struct, props_origins, props_span) =
-        extract_props_struct(&doc.logic.source, &fn_name);
-    let (context_struct, context_span) = extract_context_struct(&doc.logic.source, &fn_name);
     let props_type = to_pascal_case(&fn_name) + "Props";
-    // A view declaring no props still gets an empty props type, so every call site can write `XProps::props().build()` unconditionally.
-    let props_struct = props_struct.or_else(|| {
-        Some(format!(
-            "#[derive(::telar::Props)]\npub struct {props_type} {{}}"
-        ))
+    let props = struct_declaration(&doc.logic.source, "Props")
+        .map(|declared| LiftedStruct::props(&doc.logic.source, &declared, &props_type));
+    let context = struct_declaration(&doc.logic.source, "Context").map(|declared| {
+        LiftedStruct::context(&doc.logic.source, &declared, &context_type_name(&fn_name))
     });
+    // A view declaring no props still gets an empty props type, so every call site can write `XProps::props().build()` unconditionally.
+    let props_struct = match &props {
+        Some(props) => &props.code,
+        None => &format!("#[derive(::telar::Props)]\npub struct {props_type} {{}}"),
+    };
     // Ascending, because the line-number reconstruction below restores them one after another.
-    let mut lifted: Vec<(usize, usize)> =
-        [props_span, context_span].into_iter().flatten().collect();
-    lifted.sort();
+    let mut lifted: Vec<&LiftedFrom> = props
+        .iter()
+        .chain(&context)
+        .map(|lifted| &lifted.from)
+        .collect();
+    lifted.sort_by_key(|from| from.first);
     // The body is emitted byte for byte and the lifted type comes back as an alias: renaming it in place would shift every column rustc reports for the line.
-    let logic_lifted = without_line_spans(&doc.logic.source, &lifted);
+    let logic_lifted = without_lifted(&doc.logic.source, &lifted);
     let logic_source = if lifted.is_empty() {
         &doc.logic.source
     } else {
@@ -410,7 +412,7 @@ pub(crate) fn transpile(input: TranspileInput<'_>) -> Result<TranspiledSource, T
     let imports = input.imports;
     let imported = imports.class_list();
     let classes: Vec<StyleClass> = doc.style.classes.iter().chain(&imported).cloned().collect();
-    let style_module = is_style_module(doc, props_span.is_some());
+    let style_module = is_style_module(doc, props.is_some());
     if doc.view.nodes.is_empty() && !style_module {
         return Err(TranspileError::Codegen(format!(
             "`{0}.rsx` has no `[view]`, so it would be a component that draws nothing: add a `[view]`, or, if this file holds only previews of a component written elsewhere, name it `{0}.preview.rsx`",
@@ -441,16 +443,19 @@ pub(crate) fn transpile(input: TranspileInput<'_>) -> Result<TranspiledSource, T
 
     let ret = "Result<Box<dyn LayoutItem>, LayoutError>";
     // One signature for every component removes the need for a registry describing each callee's arity: whatever a caller hands it, children included, is a prop.
-    let (declared, named) =
-        props_generics(props_struct.as_deref().unwrap_or_default(), &props_type);
-    let signature = format!("pub fn {fn_name}{declared}(props: {props_type}{named}) -> {ret}");
+    let (declared, named, bounds) = props
+        .as_ref()
+        .map(|props| (&*props.declared, &*props.named, &*props.bounds))
+        .unwrap_or_default();
+    let signature =
+        format!("pub fn {fn_name}{declared}(props: {props_type}{named}) -> {ret} {bounds}{{\n");
 
     let logic_start0 = doc.logic.start_line.saturating_sub(1) as u32;
     let logic_line_src = |j: usize| -> u32 {
         let mut orig = j;
-        for &(start, end) in &lifted {
-            if orig >= start {
-                orig += end - start + 1;
+        for from in &lifted {
+            if orig >= from.first {
+                orig += from.lines_gone();
             }
         }
         logic_start0 + orig as u32
@@ -545,40 +550,17 @@ pub(crate) fn transpile(input: TranspileInput<'_>) -> Result<TranspiledSource, T
     }
 
     // At file scope, because a compound component's children name this type from other files.
-    if let (Some(struct_code), Some((start, _))) = (&context_struct, context_span) {
-        let context_type = context_type_name(&fn_name);
-        for (k, line) in struct_code.lines().enumerate() {
-            if declares_struct(line.trim(), &context_type) {
-                code.push("#[derive(::telar::Context)]\n", None);
-            }
-            let src = Some(logic_start0 + (start + k) as u32);
-            code.push(line, src);
-            code.push("\n", src);
-        }
-        code.push("\n", None);
+    if let Some(context) = &context {
+        context.push(&mut code, logic_start0);
     }
 
     // At file scope, so the type is reachable from the signature and from other crate files.
-    if let Some(struct_code) = &props_struct {
-        let struct_start = props_span.map(|(s, _)| s).unwrap_or(0);
-        for (k, line) in struct_code.lines().enumerate() {
-            // The struct is rebuilt rather than copied, so its lines no longer sit `k` apart from the author's. An injected attribute came from nowhere, and claiming a line would point a diagnostic at unrelated source.
-            let src = match (&props_origins, props_span) {
-                (Some(origins), _) => origins
-                    .get(k)
-                    .copied()
-                    .flatten()
-                    .map(|line| logic_start0 + line as u32),
-                (None, None) => None,
-                (None, Some(_)) => Some(logic_start0 + (struct_start + k) as u32),
-            };
-            code.push(line, src);
-            code.push("\n", src);
-        }
-        code.push("\n", None);
+    match &props {
+        Some(props) => props.push(&mut code, logic_start0),
+        None => code.push(&format!("{props_struct}\n\n"), None),
     }
 
-    if context_struct.is_some() {
+    if context.is_some() {
         code.push(
             &format!(
                 "#[allow(unused_imports)] use {} as Context;\n\n",
@@ -595,16 +577,12 @@ pub(crate) fn transpile(input: TranspileInput<'_>) -> Result<TranspiledSource, T
     }
 
     // The component is called by its function, so the function carries the doc its props struct was given.
-    for line in props_struct
-        .iter()
-        .flat_map(|code| component_doc(code, &props_type))
-    {
+    for line in component_doc(props_struct, &props_type) {
         code.push(&line, None);
         code.push("\n", None);
     }
     code.push("#[allow(dead_code, unused_variables, unused_mut)]\n", None);
     code.push(&signature, None);
-    code.push(" {\n", None);
     // One owner per instance, so `provide` means "for my subtree": siblings sharing a parent scope would make the second a repeat that reads the first's value.
     code.push("    let __owner = telar::owner_scope();\n", None);
     push_theme_binding(&mut code, theme_type);
@@ -696,7 +674,7 @@ fn bracket_delta_and_last_byte(line: &str) -> (i32, Option<u8>) {
     let mut last = None;
     let mut i = 0;
     while i < bytes.len() {
-        if let Some(end) = literal_or_comment_end(bytes, i) {
+        if let Some(end) = literal_or_comment_end(line, i) {
             if bytes[i] != b'/' {
                 last = Some(b'"');
             }
@@ -741,110 +719,225 @@ fn statement_end(lines: &[&str], start: usize) -> usize {
     lines.len()
 }
 
-/// Extracts `pub struct Props { … }` (plus any preceding `#[…]` attribute lines) from the logic zone, renames it to `{PascalFnName}Props`, and returns `(struct_code, default_impl, span)`. `default_impl` is `Some` only when the struct uses inline `field: Type = expr` defaults (a synthesized `Default` impl); it is emitted after the struct with no source mapping. `span` is the struct's `[start, end]` (inclusive) line span within `logic`, so the caller can map the struct back to source. The emitted struct, the `.rsx` line each of its lines came from (`None` for a line the transpiler injected), and the span of the declaration lifted out of `[logic]`.
-type ExtractedProps = (
-    Option<String>,
-    Option<Vec<Option<usize>>>,
-    Option<(usize, usize)>,
-);
-
-/// Whether `line` declares `struct <name>`. The boundary test matters: without it `struct Context` would also claim a `struct ContextMenu`, and `struct Props` a `struct PropsBag`.
-fn declares_struct(line: &str, name: &str) -> bool {
-    let needle = format!("struct {name}");
-    line.find(&needle).is_some_and(|at| {
-        !line[at + needle.len()..].starts_with(|c: char| c.is_alphanumeric() || c == '_')
-    })
+/// A struct of `[logic]` lifted to file scope under the component's own name for it.
+struct LiftedStruct {
+    code: String,
+    /// The line of `[logic]` each line of `code` came from, `None` for one the author did not write.
+    origins: Vec<Option<usize>>,
+    from: LiftedFrom,
+    /// Its type parameters, as the component fn declares them.
+    declared: String,
+    /// Its type parameters, as the component fn names them.
+    named: String,
+    /// Its `where` clause, which the component fn repeats.
+    bounds: String,
 }
 
-/// The inclusive line span of `struct <name> { … }` in `lines`, taking in any `#[…]` attribute and comment lines directly above it: a doc comment left behind would land on whatever statement follows, describing the wrong thing in the one place a reader of the generated crate would look. `None` when the struct is absent or its braces never close.
-fn struct_line_span(lines: &[&str], name: &str) -> Option<(usize, usize)> {
-    let declared = lines.iter().position(|l| declares_struct(l.trim(), name))?;
+/// The lines of `[logic]` a lifted struct stood on.
+struct LiftedFrom {
+    first: usize,
+    last: usize,
+    /// The code after it on its last line, which stays, at its own column.
+    rest: Option<String>,
+}
 
-    let mut start = declared;
-    while start > 0 && {
-        let above = lines[start - 1].trim();
-        above.starts_with('#') || above.starts_with("//")
-    } {
-        start -= 1;
-    }
-
-    let mut depth = 0i32;
-    for (i, line) in lines[declared..].iter().enumerate() {
-        for c in line.chars() {
-            match c {
-                '{' => depth += 1,
-                '}' => {
-                    depth -= 1;
-                    if depth == 0 {
-                        return Some((start, declared + i));
-                    }
-                }
-                _ => {}
-            }
+impl LiftedFrom {
+    fn of(logic: &str, declared: &StructDeclaration) -> Self {
+        let (first, last) = declared.lines;
+        let after = logic[declared.end..].lines().next().unwrap_or_default();
+        let column = declared.end - logic[..declared.end].rfind('\n').map_or(0, |at| at + 1);
+        let is_code = code_bytes(after, 0).any(|(_, byte)| !byte.is_ascii_whitespace());
+        Self {
+            first,
+            last,
+            rest: is_code.then(|| format!("{}{after}", " ".repeat(column))),
         }
     }
-    None
+
+    fn lines_gone(&self) -> usize {
+        self.last - self.first + usize::from(self.rest.is_none())
+    }
 }
 
-/// Lifts the `Context` struct of a compound component out of `[logic]`, renamed to `{PascalFnName}Context`, which the emitted code derives `telar::Context` for.
-///
-/// Same lifting `Props` gets, and for the same reason plus one: a type declared inside the function body is not nameable from outside it, and a compound component's context exists precisely to be named by the children — which live in other files. The rename is what keeps two compound components in one crate from both re-exporting a type called `Context`.
-fn extract_context_struct(logic: &str, fn_name: &str) -> (Option<String>, Option<(usize, usize)>) {
-    let lines: Vec<&str> = logic.lines().collect();
-    let Some((start, end)) = struct_line_span(&lines, "Context") else {
-        return (None, None);
-    };
-    let renamed = lines[start..=end].join("\n").replace(
-        "struct Context",
-        &format!("struct {}", context_type_name(fn_name)),
-    );
-    (Some(renamed), Some((start, end)))
+impl LiftedStruct {
+    /// The `Context` of a compound component, renamed and derived.
+    ///
+    /// A type declared inside the function body is not nameable from outside it, and a compound component's context exists precisely to be named by the children, which live in other files. The rename keeps two compound components in one crate from both exporting a type called `Context`.
+    fn context(logic: &str, declared: &StructDeclaration, renamed: &str) -> Self {
+        Self::derived(logic, declared, renamed, "Context")
+    }
+
+    /// The component's `Props`, renamed, with the inline defaults of its fields made attributes and the builder every call site writes derived.
+    fn props(logic: &str, declared: &StructDeclaration, renamed: &str) -> Self {
+        match &declared.body {
+            StructBody::Named(body) => {
+                Self::props_with(logic, declared, renamed, &logic[body.clone()])
+            }
+            StructBody::Unit => Self::props_with(logic, declared, renamed, ""),
+            StructBody::Tuple => Self::derived(logic, declared, renamed, "Props"),
+        }
+    }
+
+    fn new(logic: &str, declared: &StructDeclaration) -> Self {
+        let generics = declared.generics.clone().map(|inside| &logic[inside]);
+        let (params, names) = generics.map(type_parameters).unwrap_or_default();
+        Self {
+            code: String::new(),
+            origins: Vec::new(),
+            from: LiftedFrom::of(logic, declared),
+            declared: params,
+            named: names,
+            bounds: declared
+                .where_clause
+                .clone()
+                .map(|bounds| format!("{} ", &logic[bounds]))
+                .unwrap_or_default(),
+        }
+    }
+
+    /// The struct as written, under `renamed` and with `derive` above it.
+    fn derived(logic: &str, declared: &StructDeclaration, renamed: &str, derive: &str) -> Self {
+        let mut lifted = Self::new(logic, declared);
+        let code = renamed_struct(logic, declared, renamed, declared.end);
+        let declared_on = logic[..declared.name].matches('\n').count();
+        for (line, text) in (declared.lines.0..).zip(code.lines()) {
+            if line == declared_on {
+                lifted.line(&format!("#[derive(::telar::{derive})]"), None);
+            }
+            lifted.line(text, Some(line));
+        }
+        lifted
+    }
+
+    fn props_with(logic: &str, declared: &StructDeclaration, renamed: &str, body: &str) -> Self {
+        let mut lifted = Self::new(logic, declared);
+        let (start, end) = declared.lines;
+        let opens = match &declared.body {
+            StructBody::Named(body) => body.start - 1,
+            _ => declared.end - 1,
+        };
+        let header = renamed_struct(logic, declared, renamed, opens);
+        let declared_on = logic[..declared.name].matches('\n').count();
+        let parsed: Vec<ParsedField> = split_top_level_commas(body)
+            .iter()
+            .filter_map(|c| parse_field(c))
+            .collect();
+
+        // A derived `Default` meant "every prop may be omitted", which `#[props(default)]` now says per field. Keeping it would demand a `Default` of every field type the builder does not need.
+        let derived_default = header.contains("Default");
+        let kept: Vec<(usize, String)> = (start..)
+            .zip(header.lines())
+            .filter_map(|(at, line)| strip_default_from_derive(line).map(|line| (at, line)))
+            .collect();
+        // Below the author's doc comment and above the struct's own `#[props(…)]`, which the derive has to be in scope for.
+        let derive_at = kept
+            .iter()
+            .find(|(at, line)| *at == declared_on || line.trim_start().starts_with("#[props("))
+            .map(|(at, _)| *at);
+        for (at, line) in &kept {
+            if Some(*at) == derive_at {
+                lifted.line("#[derive(::telar::Props)]", None);
+            }
+            lifted.line(line.trim_end(), Some(*at));
+        }
+        // On a line of its own where the author put it on one, since what stands before it there may end in a comment.
+        match logic[declared.name..opens].contains('\n') {
+            true => lifted.line("{", None),
+            false => lifted.code.insert_str(lifted.code.len() - 1, " {"),
+        }
+        let lines: Vec<&str> = logic.lines().collect();
+        for f in &parsed {
+            // A `#[props(into)]` the author wrote is the one thing this cannot infer. `= expr` is merged rather than dropped: the derive reads one `#[props]` per field, so a prop with both went out as required.
+            let written = merged_attrs(&f.attrs, f.default.as_deref());
+            lifted.injected(&f.docs);
+            match (&f.default, derived_default, f.attrs.contains("#[props(")) {
+                (_, _, true) => {}
+                (Some(expr), _, _) => {
+                    lifted.injected(&format!("    #[props(default = {expr})]"));
+                }
+                (None, true, _) => lifted.injected("    #[props(default)]"),
+                (None, false, _) => {}
+            }
+            lifted.injected(&written);
+            lifted.line(
+                &format!("    pub {}: {},", f.name, f.ty),
+                field_line(&lines[start..=end], &f.name).map(|k| start + k),
+            );
+        }
+        lifted.line("}", Some(end));
+        lifted
+    }
+
+    fn line(&mut self, text: &str, origin: Option<usize>) {
+        self.code.push_str(text);
+        self.code.push('\n');
+        self.origins.push(origin);
+    }
+
+    fn injected(&mut self, text: &str) {
+        for line in text.lines() {
+            self.line(line, None);
+        }
+    }
+
+    fn push(&self, code: &mut Code, logic_start0: u32) {
+        for (line, origin) in self.code.lines().zip(&self.origins) {
+            let src = origin.map(|line| logic_start0 + line as u32);
+            code.push(line, src);
+            code.push("\n", src);
+        }
+        code.push("\n", None);
+    }
+}
+
+/// The declaration from its first line up to `until`, under the name `renamed`.
+fn renamed_struct(
+    logic: &str,
+    declared: &StructDeclaration,
+    renamed: &str,
+    until: usize,
+) -> String {
+    let first: usize = logic
+        .split_inclusive('\n')
+        .take(declared.lines.0)
+        .map(str::len)
+        .sum();
+    let after_name = logic[declared.name..]
+        .find(|c: char| !(c.is_alphanumeric() || c == '_'))
+        .map_or(logic.len(), |len| declared.name + len);
+    format!(
+        "{}{renamed}{}",
+        &logic[first..declared.name],
+        &logic[after_name..until]
+    )
 }
 
 fn context_type_name(fn_name: &str) -> String {
     to_pascal_case(fn_name) + "Context"
 }
 
-/// Removes the given inclusive line spans from `logic`, keeping every other line untouched.
-fn without_line_spans(logic: &str, spans: &[(usize, usize)]) -> String {
-    let lines: Vec<&str> = logic.lines().collect();
-    lines
-        .iter()
+/// `logic` without the structs lifted out of it, every other line untouched.
+fn without_lifted(logic: &str, lifted: &[&LiftedFrom]) -> String {
+    logic
+        .lines()
         .enumerate()
-        .filter(|(i, _)| !spans.iter().any(|&(s, e)| *i >= s && *i <= e))
-        .map(|(_, l)| *l)
+        .filter_map(|(i, line)| {
+            match lifted
+                .iter()
+                .find(|from| (from.first..=from.last).contains(&i))
+            {
+                Some(from) if i == from.last => from.rest.as_deref(),
+                Some(_) => None,
+                None => Some(line),
+            }
+        })
         .collect::<Vec<_>>()
         .join("\n")
 }
 
-/// The type parameters `Props` declares, as the component fn takes them: `("<T: Clone + 'static>", "<T>")` for `struct Props<T: Clone + 'static>`, and two empty strings for a props struct with none. The bounds stay inline on the struct, which the fn repeats, so a call infers `T` from the props it sets; a default stays on the struct alone, where the builder starts at it, since a function takes none.
-fn props_generics(props_struct: &str, props_type: &str) -> (String, String) {
-    let declaration = format!("struct {props_type}<");
-    let Some(at) = props_struct.find(&declaration) else {
-        return (String::new(), String::new());
-    };
-    let open = at + declaration.len() - 1;
-    let bytes = props_struct.as_bytes();
-    let mut depth = 0i32;
-    let mut close = None;
-    for (i, &c) in bytes.iter().enumerate().skip(open) {
-        match c {
-            b'<' => depth += 1,
-            b'>' if i > 0 && bytes[i - 1] == b'-' => {}
-            b'>' => {
-                depth -= 1;
-                if depth == 0 {
-                    close = Some(i);
-                    break;
-                }
-            }
-            _ => {}
-        }
-    }
-    let Some(close) = close else {
-        return (String::new(), String::new());
-    };
-    let params: Vec<String> = split_top_level_commas(&props_struct[open + 1..close])
+/// The type parameters written between the `<` and the `>` of `Props`, as the component fn takes them: `("<T: Clone + 'static>", "<T>")`. The bounds stay inline on the struct, which the fn repeats, so a call infers `T` from the props it sets; a default stays on the struct alone, where the builder starts at it, since a function takes none.
+fn type_parameters(generics: &str) -> (String, String) {
+    let params: Vec<String> = split_top_level_commas(generics)
         .iter()
         .map(|param| {
             let param = param.trim();
@@ -875,92 +968,6 @@ fn component_doc<'a>(
         .take_while(|line| !line.trim_start().starts_with("pub"))
         .filter(|line| line.trim_start().starts_with("///"))
         .map(move |line| line.replace("Self::", &format!("{props_type}::")))
-}
-
-fn extract_props_struct(logic: &str, fn_name: &str) -> ExtractedProps {
-    let lines: Vec<&str> = logic.lines().collect();
-
-    let Some((start, end)) = struct_line_span(&lines, "Props") else {
-        return (None, None, None);
-    };
-
-    let struct_code = lines[start..=end].join("\n");
-    let props_type = to_pascal_case(fn_name) + "Props";
-    // Only the struct declaration, not the `derive(Props)` attribute.
-    let renamed = struct_code.replace("struct Props", &format!("struct {props_type}"));
-    let span = Some((start, end));
-
-    let (open_rel, close_rel) = match (renamed.find('{'), renamed.rfind('}')) {
-        (Some(o), Some(c)) if o < c => (o, c),
-        _ => return (Some(renamed), None, span),
-    };
-    let body = &renamed[open_rel + 1..close_rel];
-    let parsed: Vec<ParsedField> = split_top_level_commas(body)
-        .iter()
-        .filter_map(|c| parse_field(c))
-        .collect();
-
-    // A derived `Default` meant "every prop may be omitted", which `#[props(default)]` now says per field. Keeping it would demand a `Default` of every field type the builder does not need.
-    let header = &renamed[..open_rel];
-    let derived_default = header.contains("Default");
-    let mut origins: Vec<Option<usize>> = Vec::new();
-    let kept: Vec<(usize, String)> = header
-        .lines()
-        .enumerate()
-        .filter_map(|(k, line)| strip_default_from_derive(line).map(|line| (start + k, line)))
-        .collect();
-    let mut struct_out = String::new();
-    // Below the author's doc comment and above the struct's own `#[props(…)]`, which the derive has to be in scope for.
-    let derive_at = kept
-        .iter()
-        .position(|(_, line)| line.trim_start().starts_with("#[props("))
-        .unwrap_or(kept.len().saturating_sub(1));
-    for (k, (origin, line)) in kept.iter().enumerate() {
-        if k == derive_at {
-            struct_out.push_str("#[derive(::telar::Props)]\n");
-            origins.push(None);
-        }
-        if k + 1 < kept.len() {
-            struct_out.push_str(line);
-            struct_out.push('\n');
-        } else {
-            struct_out.push_str(line.trim_end());
-        }
-        origins.push(Some(*origin));
-    }
-    struct_out.push_str(" {\n");
-    for f in &parsed {
-        // A `#[props(into)]` the author wrote is the one thing this cannot infer. `= expr` is merged rather than dropped: the derive reads one `#[props]` per field, so a prop with both went out as required.
-        let written = merged_attrs(&f.attrs, f.default.as_deref());
-        for line in f.docs.lines() {
-            struct_out.push_str(line);
-            struct_out.push('\n');
-            origins.push(None);
-        }
-        match (&f.default, derived_default, f.attrs.contains("#[props(")) {
-            (_, _, true) => {}
-            (Some(expr), _, _) => {
-                struct_out.push_str(&format!("    #[props(default = {expr})]\n"));
-                origins.push(None);
-            }
-            (None, true, _) => {
-                struct_out.push_str("    #[props(default)]\n");
-                origins.push(None);
-            }
-            (None, false, _) => {}
-        }
-        for line in written.lines() {
-            struct_out.push_str(line);
-            struct_out.push('\n');
-            origins.push(None);
-        }
-        struct_out.push_str(&format!("    pub {}: {},\n", f.name, f.ty));
-        origins.push(field_line(&lines[start..=end], &f.name).map(|k| start + k));
-    }
-    struct_out.push('}');
-    origins.push(Some(end));
-
-    (Some(struct_out), Some(origins), span)
 }
 
 /// Removes `Default` from a `#[derive(...)]` attribute line (returning `None` if the derive becomes empty, so the caller drops the line); any non-derive line passes through unchanged.

@@ -12,6 +12,7 @@ mod tally;
 
 pub use greeting_card::{GreetingCardProps, greeting_card};
 pub use marker::marker;
+pub use rule::{RuleProps, rule};
 pub use tally::{TallyProps, tally};
 
 telar::__previews! {

@@ -607,7 +607,7 @@ fn single_argument_call(call: &str) -> Option<(&str, &str)> {
     let bytes = arg.as_bytes();
     let mut at = 0;
     while at < bytes.len() {
-        if let Some(end) = crate::lexer::literal_or_comment_end(bytes, at) {
+        if let Some(end) = crate::lexer::literal_or_comment_end(arg, at) {
             at = end;
             continue;
         }

@@ -350,3 +350,131 @@ fn the_component_function_carries_the_doc_of_its_props_struct() {
     );
     assert!(!code.contains("/// Its heading.\n#[allow"), "{code}");
 }
+
+fn transpiled_logic(logic: &str) -> TranspiledSource {
+    let source = format!("[logic]\n{logic}\n[view]\ntext \"{{shown}}\"\n");
+    let out = transpile_source(&source, "demo", None, None).expect("the component transpiles");
+    syn::parse_file(&out.rust_code).unwrap_or_else(|error| panic!("{error}:\n{}", out.rust_code));
+    out
+}
+
+fn origin_of(out: &TranspiledSource, needle: &str) -> Option<u32> {
+    let at = out
+        .rust_code
+        .lines()
+        .position(|line| line.contains(needle))
+        .unwrap_or_else(|| panic!("no `{needle}`:\n{}", out.rust_code));
+    out.source_map[at]
+}
+
+#[test]
+fn a_props_struct_without_braces_ends_at_its_semicolon() {
+    let out = transpiled_logic(
+        "/// Shows a total.\npub struct Props;\n\nlet shown = {\n    let total = 3;\n    total\n};\nfn after() { }",
+    );
+    let code = &out.rust_code;
+    assert!(
+        code.contains("#[derive(::telar::Props)]\npub struct DemoProps {"),
+        "it gets the builder every call site writes:\n{code}"
+    );
+    assert!(code.contains("let shown = {"), "{code}");
+    assert!(code.contains("    let total = 3;"), "{code}");
+    assert_eq!(origin_of(&out, "pub struct DemoProps"), Some(2));
+    assert_eq!(origin_of(&out, "let shown"), Some(4));
+    assert_eq!(origin_of(&out, "fn after"), Some(8));
+}
+
+#[test]
+fn a_context_without_braces_ends_at_its_semicolon() {
+    for declared in [
+        "pub struct Context;",
+        "pub struct Context(pub RwSignal<u8>, pub [u8; { 1 }]);",
+    ] {
+        let out = transpiled_logic(&format!(
+            "#[derive(Clone)]\n{declared}\nlet shown = {{ 3 }};\nfn after() {{ }}"
+        ));
+        let code = &out.rust_code;
+        let renamed = declared.replace("Context", "DemoContext");
+        assert!(
+            code.contains(&format!("#[derive(::telar::Context)]\n{renamed}\n")),
+            "{code}"
+        );
+        assert_eq!(origin_of(&out, "let shown"), Some(3), "{code}");
+        assert_eq!(origin_of(&out, "fn after"), Some(4), "{code}");
+    }
+}
+
+/// A setter is named after its field, so the derive is what refuses this, on the line that declares it.
+#[test]
+fn a_tuple_props_struct_reaches_the_derive_that_refuses_it() {
+    let out = transpiled_logic("pub struct Props(\n    pub u8,\n);\nlet shown = { 3 };");
+    let code = &out.rust_code;
+    assert!(
+        code.contains("#[derive(::telar::Props)]\npub struct DemoProps(\n"),
+        "{code}"
+    );
+    assert_eq!(origin_of(&out, "    pub u8,"), Some(2));
+    assert_eq!(origin_of(&out, "let shown"), Some(4));
+}
+
+#[test]
+fn a_props_struct_keeps_its_where_clause_and_hands_it_to_the_component() {
+    let out = transpiled_logic(
+        "pub struct Props<T, F>\nwhere\n    T: Clone + 'static,\n    F: Fn(T) -> Vec<T> + 'static,\n{\n    pub value: T,\n    pub make: F,\n}\nlet shown = { 3 };",
+    );
+    let code = &out.rust_code;
+    assert!(
+        code.contains("#[derive(::telar::Props)]\npub struct DemoProps<T, F>\nwhere\n"),
+        "{code}"
+    );
+    assert!(
+        code.contains("(props: DemoProps<T, F>) -> Result<Box<dyn LayoutItem>, LayoutError> where\n    T: Clone + 'static,\n    F: Fn(T) -> Vec<T> + 'static,\n {\n"),
+        "{code}"
+    );
+    assert_eq!(origin_of(&out, "    T: Clone"), Some(3));
+    assert_eq!(origin_of(&out, "    pub make: F"), Some(7));
+    assert_eq!(origin_of(&out, "let shown"), Some(9));
+}
+
+#[test]
+fn only_a_brace_that_is_code_opens_or_closes_a_props_struct() {
+    let out = transpiled_logic(
+        "/// Draws `{name}` in a struct Props {.\npub struct Props<T: Into<[u8; { 1 }]>> { // opened {\n    /// Closed by a `}`.\n    pub open: char = '{',\n    /* } /* } */ } */\n    pub name: String = \"}\".into(),\n    pub accent: char = 'é',\n    pub close: char = '}',\n} // done }\nlet shown = { 3 };",
+    );
+    let code = &out.rust_code;
+    for field in ["open: char", "name: String", "accent: char", "close: char"] {
+        assert!(
+            code.contains(&format!("    pub {field},")),
+            "{field}:\n{code}"
+        );
+    }
+    assert!(
+        code.contains("/// Draws `{name}` in a struct Props {."),
+        "its doc is prose, left as written:\n{code}"
+    );
+    assert_eq!(origin_of(&out, "    pub close: char"), Some(8));
+    assert_eq!(origin_of(&out, "let shown"), Some(10));
+}
+
+#[test]
+fn a_struct_named_in_prose_or_declared_deeper_is_not_the_components_props() {
+    let out = transpiled_logic(
+        "// a struct Props { would go here }\nmod inner {\n    pub struct Props {\n        pub deep: u8,\n    }\n}\nlet shown = \"struct Context { }\";",
+    );
+    let code = &out.rust_code;
+    assert!(code.contains("pub struct DemoProps {}"), "{code}");
+    assert!(code.contains("    pub struct Props {\n"), "{code}");
+    assert!(!code.contains("DemoContext"), "{code}");
+}
+
+#[test]
+fn code_after_a_props_struct_on_its_line_stays_in_the_component() {
+    let out = transpiled_logic("pub struct Props; let shown = 3;\nlet after = shown;");
+    assert_eq!(origin_of(&out, "let shown = 3;"), Some(1));
+    assert_eq!(origin_of(&out, "let after"), Some(2));
+    let out = transpiled_logic(
+        "pub struct Props {\n    pub a: u8,\n} let shown = 3;\nlet after = shown;",
+    );
+    assert_eq!(origin_of(&out, "let shown = 3;"), Some(3));
+    assert_eq!(origin_of(&out, "let after"), Some(4));
+}

@@ -1,7 +1,7 @@
 //! Where a Rust string, character or byte literal ends, for whatever reads past the Rust in a `.rsx`.
 
 /// Past the end of the literal that starts at `at`, `limit` where it is never closed, or `None` where none starts: a lifetime's quote opens none, nor does a prefix that ends a longer name.
-pub(crate) fn literal_end(source: &str, at: usize, limit: usize) -> Option<usize> {
+pub fn literal_end(source: &str, at: usize, limit: usize) -> Option<usize> {
     let bytes = &source.as_bytes()[..limit];
     match bytes.get(at)? {
         b'"' => Some(quoted_end(bytes, at + 1)),

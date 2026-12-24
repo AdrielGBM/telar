@@ -12,7 +12,9 @@ use telar_parser::{
     parse_for_header, section_opened_by,
 };
 use telar_project::naming::is_ident;
-use telar_transpiler::{arm_bindings, condition_bindings, let_bindings, scan_signals};
+use telar_transpiler::{
+    StructBody, arm_bindings, condition_bindings, let_bindings, scan_signals, struct_declaration,
+};
 
 use super::preview_header::{self, ArgList, TokenKind};
 use crate::text::{name_range, utf16_to_byte};
@@ -174,7 +176,7 @@ impl<'a> Document<'a> {
             .flat_map(|(line, _)| [line, "\n"])
             .collect();
         Self {
-            props: reactive_props(&lines, &sections),
+            props: reactive_props(&lines, &sections, &logic),
             logic: logic_handles(&logic),
             arms: match_arm_lines(source),
             lines,
@@ -697,36 +699,34 @@ fn assignment_at(text: &str) -> Option<usize> {
 }
 
 /// The props declared with a handle type: the fields of the `struct Props` in the Rust of `[logic]`, with where each is declared.
-fn reactive_props(lines: &[&str], sections: &[Section]) -> Vec<Prop> {
-    let mut logic = lines
+fn reactive_props(lines: &[&str], sections: &[Section], logic: &str) -> Vec<Prop> {
+    let Some(StructBody::Named(body)) =
+        struct_declaration(logic, "Props").map(|declared| declared.body)
+    else {
+        return Vec::new();
+    };
+    let mut next = 0;
+    lines
         .iter()
         .zip(sections)
         .enumerate()
         .filter(|(_, (_, section))| is_logic(**section))
-        .map(|(i, (line, _))| (i, *line));
-    if !logic.any(|(_, line)| declares_props(line.trim())) {
-        return Vec::new();
-    }
-    logic
-        .take_while(|(_, line)| !line.trim().starts_with('}'))
-        .filter_map(|(i, line)| {
-            let field = without_visibility(line.trim());
+        .filter_map(|(i, (line, _))| {
+            let from = next;
+            next += line.len() + 1;
+            let column = body.start.saturating_sub(from);
+            let declared = line.get(column..line.len().min(body.end.saturating_sub(from)))?;
+            let field = without_visibility(declared.trim_start());
             let (name, written) = field.split_once(':')?;
             let written = written.split(['=', ',']).next().unwrap_or_default();
             let name = name.trim();
             (is_ident(name) && holds_handle(written)).then(|| Prop {
                 name: name.to_string(),
                 line: i as u32,
-                start: line.len() - field.len(),
+                start: column + declared.len() - field.len(),
             })
         })
         .collect()
-}
-
-fn declares_props(line: &str) -> bool {
-    without_visibility(line)
-        .strip_prefix("struct Props")
-        .is_some_and(|rest| rest.starts_with([' ', '<', '{']))
 }
 
 fn without_visibility(line: &str) -> &str {

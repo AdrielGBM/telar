@@ -4,58 +4,77 @@
 
 use telar_project::naming::is_ident_byte;
 
-/// If `bytes[i]` opens a string, raw string, char literal or comment, returns the index just past it, so an identifier scan skips its contents — a name embedded in `"text"` or `// note` is not a real reference to it. A `'a` lifetime tick (no closing quote) is left alone; escaped char literals (`'\n'`) are handled. Shared by every identifier scan here, so they agree on what is code.
+/// If a string, character or byte literal or a comment opens at byte `i` of `code`, the index just past it, so an identifier scan skips its contents — a name embedded in `"text"` or `// note` is not a real reference to it. Shared by every scan here, so they agree on what is code.
 ///
 /// A `//` ends at its newline, not at the end of the input: these scanners run over whole `[logic]` blocks, where swallowing the rest of the snippet would hide every signal declared after the first comment.
-pub(crate) fn literal_or_comment_end(bytes: &[u8], i: usize) -> Option<usize> {
-    match bytes[i] {
-        b'/' if bytes.get(i + 1) == Some(&b'/') => Some(
+pub(crate) fn literal_or_comment_end(code: &str, i: usize) -> Option<usize> {
+    let bytes = code.as_bytes();
+    match (bytes[i], bytes.get(i + 1)) {
+        (b'/', Some(b'/')) => Some(
             bytes[i..]
                 .iter()
                 .position(|&b| b == b'\n')
                 .map_or(bytes.len(), |n| i + n),
         ),
-        b'/' if bytes.get(i + 1) == Some(&b'*') => {
-            let mut j = i + 2;
-            while j + 1 < bytes.len() && !(bytes[j] == b'*' && bytes[j + 1] == b'/') {
-                j += 1;
-            }
-            Some((j + 2).min(bytes.len()))
-        }
-        // `r"…"` / `r#"…"#` have no escapes, so the terminator is the quote plus as many `#` as opened it.
-        b'r' if matches!(bytes.get(i + 1), Some(&b'"') | Some(&b'#')) => {
-            let hashes = bytes[i + 1..].iter().take_while(|&&b| b == b'#').count();
-            if bytes.get(i + 1 + hashes) != Some(&b'"') {
-                return None;
-            }
-            let mut j = i + 2 + hashes;
-            while j < bytes.len() {
-                if bytes[j] == b'"'
-                    && bytes[j + 1..].iter().take_while(|&&b| b == b'#').count() >= hashes
-                {
-                    return Some((j + 1 + hashes).min(bytes.len()));
-                }
-                j += 1;
-            }
-            Some(bytes.len())
-        }
-        b'"' => {
-            let mut j = i + 1;
-            while j < bytes.len() && bytes[j] != b'"' {
-                j += if bytes[j] == b'\\' { 2 } else { 1 };
-            }
-            Some((j + 1).min(bytes.len()))
-        }
-        b'\'' if bytes.get(i + 1) == Some(&b'\\') => {
-            let mut j = i + 2;
-            while j < bytes.len() && bytes[j] != b'\'' {
-                j += 1;
-            }
-            Some((j + 1).min(bytes.len()))
-        }
-        b'\'' if bytes.get(i + 2) == Some(&b'\'') => Some(i + 3),
-        _ => None,
+        (b'/', Some(b'*')) => Some(block_comment_end(bytes, i)),
+        _ => telar_parser::literal_end(code, i, bytes.len()),
     }
+}
+
+/// Past the block comment that opens at `open`, those inside it included, or the end of the input where it is never closed.
+fn block_comment_end(bytes: &[u8], open: usize) -> usize {
+    let mut depth = 0;
+    let mut at = open;
+    while let Some(pair) = bytes.get(at..at + 2) {
+        match pair {
+            b"/*" => depth += 1,
+            b"*/" => depth -= 1,
+            _ => {
+                at += 1;
+                continue;
+            }
+        }
+        at += 2;
+        if depth == 0 {
+            return at;
+        }
+    }
+    bytes.len()
+}
+
+/// Every byte of `code` from `from` on that is neither in a literal nor in a comment, with where it stands.
+pub(crate) fn code_bytes(code: &str, from: usize) -> impl Iterator<Item = (usize, u8)> + '_ {
+    let mut at = from;
+    std::iter::from_fn(move || {
+        while at < code.len() {
+            if let Some(end) = literal_or_comment_end(code, at) {
+                at = end;
+                continue;
+            }
+            at += 1;
+            return Some((at - 1, code.as_bytes()[at - 1]));
+        }
+        None
+    })
+}
+
+/// `code` with a space where each comment stood, so what it holds around them can be read on its own.
+pub(crate) fn without_comments(code: &str) -> String {
+    let mut kept = String::with_capacity(code.len());
+    let (mut from, mut at) = (0, 0);
+    while at < code.len() {
+        match literal_or_comment_end(code, at) {
+            Some(end) if code.as_bytes()[at] == b'/' => {
+                kept.push_str(&code[from..at]);
+                kept.push(' ');
+                (from, at) = (end, end);
+            }
+            Some(end) => at = end,
+            None => at += 1,
+        }
+    }
+    kept.push_str(&code[from..]);
+    kept
 }
 
 /// Whether `code` references `ident` as a whole-word identifier, skipping string/char literals and line comments (a name that appears only inside `"..."` or after `//` is not a reference).
@@ -72,7 +91,7 @@ pub(crate) fn ident_positions<'a>(
     let mut i = 0;
     std::iter::from_fn(move || {
         while i < bytes.len() {
-            if let Some(end) = literal_or_comment_end(bytes, i) {
+            if let Some(end) = literal_or_comment_end(code, i) {
                 i = end;
                 continue;
             }

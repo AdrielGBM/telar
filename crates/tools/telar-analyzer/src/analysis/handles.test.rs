@@ -90,6 +90,32 @@ row a:props.label
 }
 
 #[test]
+fn a_props_struct_with_no_fields_takes_none_of_the_structs_after_it() {
+    for declared in [
+        "pub struct Props;",
+        "pub struct Props {}",
+        "pub struct Props(u8);",
+    ] {
+        let src = format!(
+            "[logic]\n{declared}\nstruct Row {{\n    label: Reactive<String>,\n}}\n[view]\ntext props.label\n"
+        );
+        assert_eq!(handles(&src), vec![], "{declared}");
+    }
+}
+
+#[test]
+fn a_prop_is_found_whichever_way_its_struct_is_laid_out() {
+    for declared in [
+        "pub struct Props { pub label: Reactive<String> }",
+        "pub struct Props<T>\nwhere\n    T: Clone, // {\n{\n    pub label: Reactive<T>,\n}",
+    ] {
+        let src = format!("[logic]\n{declared}\n[view]\ntext props.label\n");
+        let view = src.lines().count() as u32 - 1;
+        assert_eq!(handles(&src), vec![(view, "props.label")], "{declared}");
+    }
+}
+
+#[test]
 fn a_name_the_view_binds_to_a_value_hides_a_handle_of_the_same_name() {
     let src = "\
 [logic]
