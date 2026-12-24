@@ -528,20 +528,32 @@ pub fn check_entry_table<E: Entries>() {
 #[cfg(all(feature = "dylib", not(target_arch = "wasm32")))]
 #[derive(Debug, thiserror::Error)]
 pub enum OpenGuestError {
-    #[error("could not load the library: {0}")]
+    #[error("could not load the library: {}", with_cause(.0.as_ref()))]
     /// The library could not be opened.
     Open(Box<dyn std::error::Error>),
     #[error(
-        "the library exports no guest contract, so it is no telar guest or was built against a telar older than this host: {0}"
+        "the library exports no guest contract, so it is no telar guest or was built against a telar older than this host: {}",
+        with_cause(.0)
     )]
     /// The library exports no [`CONTRACT_SYMBOL`].
     Unstamped(libloading::Error),
     #[error(transparent)]
     /// The library's contract is not the host's.
     Mismatch(#[from] ContractMismatch),
-    #[error("the library is stamped as a guest but exports no entry table: {0}")]
+    #[error(
+        "the library is stamped as a guest but exports no entry table: {}",
+        with_cause(.0)
+    )]
     /// The library is stamped as a guest but exports no table for the entries asked for.
     NoEntries(libloading::Error),
+}
+
+#[cfg(all(feature = "dylib", not(target_arch = "wasm32")))]
+fn with_cause(error: &dyn std::error::Error) -> String {
+    match error.source() {
+        Some(cause) => format!("{error}: {cause}"),
+        None => error.to_string(),
+    }
 }
 
 /// Loads a private copy of the library at `path` and copies out its `E` table, refusing the library unless its [`ContractStamp`] is `E`'s before anything else of it is read or called: the one way a library is loaded as a guest.

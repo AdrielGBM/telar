@@ -1320,3 +1320,16 @@ fn an_instance_lays_out_on_the_conventions_it_is_given() {
         SurfaceConventions::default()
     );
 }
+
+#[cfg(all(feature = "host", target_os = "linux", target_env = "gnu"))]
+#[test]
+fn a_file_that_is_no_library_is_refused_with_what_the_system_said_of_it() {
+    let path =
+        std::env::temp_dir().join(format!("telar-embed-no-library-{}.so", std::process::id()));
+    std::fs::write(&path, [b'x'; 4096]).unwrap();
+    let refused = unsafe { crate::load_embedded(&path, &[]) }.map(|_| ());
+    std::fs::remove_file(&path).unwrap();
+    let message = refused.expect_err("a text file is no library").to_string();
+    assert!(message.contains(&path.display().to_string()), "{message}");
+    assert!(message.contains("invalid ELF header"), "{message}");
+}
