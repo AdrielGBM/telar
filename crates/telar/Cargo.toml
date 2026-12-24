@@ -313,7 +313,7 @@ ui-tree = { workspace = true, optional = true }
 wire-core = { workspace = true, optional = true }
 
 # Always on: `app!` and `rsx_modules!` install an application's baked catalog as its binary loads, before any runner, test or hot-reload factory runs.
-ctor = { version = "0.10.1", default-features = false }
+ctor = { version = "1.0.15", default-features = false }
 document-features = { workspace = true, optional = true }
 raw-window-handle = { workspace = true }
 serde = { workspace = true }
