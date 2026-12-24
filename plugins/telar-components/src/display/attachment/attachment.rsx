@@ -4,14 +4,15 @@ use crate::display::attachment::attachment_picture::{AttachmentPictureProps, att
 use crate::display::attachment::attachment_progress::{
     AttachmentProgressProps, attachment_progress,
 };
-use crate::display::attachment::attachment_group::AttachmentGroupContext;
+use crate::display::attachment::attachment_group::AttachmentListContext;
 use crate::shared::files::{holds_picture, kind_mark, written_size};
+use crate::shared::trigger::TriggerMember;
 use crate::shared::work_status::WorkStatus;
 use crate::shared::{Mark, Picture};
-use crate::{CardProps, card, strings};
+use crate::{CardProps, CardTitle, card, strings};
 use telar::files::PickedFile;
 use telar::{
-    Axis, ControlSize, Handler, ImageSource, LinkTarget, Press, Role, Tone, Variant,
+    Axis, ControlSize, Handler, ImageSource, LinkTarget, Press, Tone, Variant,
     use_membership,
 };
 
@@ -47,7 +48,7 @@ impl AttachmentStatus {
 ///
 /// Its `status` says where it stands, never in looks alone: while it uploads or is processed its name shimmers as the theme's loading placeholders move, held still where motion is reduced, and "Uploading…" or "Processing…" stands under it; when it fails its name and icon take the danger tone and its `error` says why under it, "Upload failed" when it has none. While it uploads with a `progress`, a thin bar across it says how far, named "Uploading sales.pdf". An attachment whose status is bound stands inside a status region with no name, from the start, so a reader hears what changes as it changes.
 ///
-/// `on_remove` puts a button at its end named "Remove sales.pdf", and `on_retry` one named "Retry sales.pdf" while it has failed, each a Tab stop of its own, with the caller's own controls in `action` between them. With `to` or `on_press` its whole face is pressed, a link or a button named by its name, and set in the `trigger` slot of a [`dialog`](crate::dialog), a [`popover`](crate::popover) or a [`menu`](crate::menu) it opens what that shows, as a card does; its buttons stay pressed on their own. Otherwise it is a section a reader hears named by its name, as a titled card is.
+/// `on_remove` puts a button at its end named "Remove sales.pdf", and `on_retry` one named "Retry sales.pdf" while it has failed, each a Tab stop of its own, with the caller's own controls in `action` between them. With `to` or `on_press` its whole face is pressed, a link or a button named by its name, and set in the `trigger` slot of a [`dialog`](crate::dialog), a [`popover`](crate::popover) or a [`menu`](crate::menu) it opens what that shows, as a card does; its buttons stay pressed on their own. Otherwise a reader hears a group named by its name, its name no heading: a list of files is not an outline. In an [`attachment_group`](crate::attachment_group) or a [`file_input`](crate::file_input)'s list of files, it is an item of that list, the group or link inside it when its face is pressed.
 ///
 /// Right to left its picture stands at the right, at the start of the line, and its buttons at the left.
 pub struct Props {
@@ -132,7 +133,7 @@ let worked: Reactive<WorkStatus> = match &status {
         Reactive::of(move || status.get().work())
     }
 };
-let around = matches!(status, Reactive::Read(_)).then_some(Role::Status);
+let bound = matches!(status, Reactive::Read(_));
 let failed: Reactive<bool> = {
     let status = status.clone();
     Reactive::of(move || status.get() == AttachmentStatus::Failed)
@@ -180,7 +181,10 @@ let (thumbnail, read_from): (Reactive<Option<ImageSource>>, Option<PickedFile>) 
         _ => (Reactive::Const(None), None),
     };
 let across = props.orientation == Axis::Vertical;
-let grouped = use_membership::<AttachmentGroupContext>().is_some();
+let listed = use_membership::<AttachmentListContext>();
+let keeps_width = listed.as_ref().is_some_and(|list| list.keeps_width);
+let pressed = TriggerMember::find().opens() || props.to.is_some() || props.on_press.is_some();
+let heard = name.clone();
 let picture = Children::one(move || {
     attachment_picture(
         AttachmentPictureProps::props()
@@ -236,6 +240,23 @@ let body = match props.progress.clone() {
 };
 
 [view]
-row min_width:0 shrink:(if grouped { 0.0 } else { 1.0 }) role:(around.clone())
-    card title:name description:described status:worked media:media cover:cover action:action children:body
-            to:props.to on_press:props.on_press size:size variant:props.variant style:props.style grow:1 min_width:0
+if listed.is_some()
+    row role:listitem a11y_label:(heard.get()) min_width:0 shrink:(if keeps_width { 0.0 } else { 1.0 })
+        view reported
+else if pressed
+    row min_width:0 shrink:1
+        view reported
+else
+    row role:namedgroup a11y_label:(heard.get()) min_width:0 shrink:1
+        view reported
+
+[view "reported"]
+if bound
+    row role:status grow:1 min_width:0
+        view face
+else
+    view face
+
+[view "face"]
+card title:name title_kind:CardTitle::Plain description:described status:worked media:media cover:cover action:action children:body
+        to:props.to on_press:props.on_press size:size variant:props.variant style:props.style grow:1 min_width:0

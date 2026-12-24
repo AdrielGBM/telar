@@ -338,7 +338,7 @@ pub use forms::steps::step::{StepProps, step};
 pub use forms::steps::steps::{StepsProps, steps};
 pub use layout::accordion::accordion::{AccordionProps, accordion};
 pub use layout::accordion::accordion_item::{AccordionItemProps, AccordionTokens, accordion_item};
-pub use layout::card::card::{CardProps, CardTokens, card};
+pub use layout::card::card::{CardProps, CardTitle, CardTokens, card};
 pub use layout::collapsible::collapsible::{CollapsibleProps, collapsible};
 pub use layout::control_part::control_part::{ControlPartContext, PartMember};
 pub use layout::framed::framed::FramedContext;

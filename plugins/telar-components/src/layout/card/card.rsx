@@ -11,6 +11,16 @@ use crate::strings;
 use telar::focus::FocusId;
 use telar::{Clip, Color, ControlSize, Handler, LinkTarget, Role, Tone, Variant, amend_surface};
 
+/// What a [`card`]'s title is to a reader where the card is not pressed as a whole.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, telar::PreviewArg)]
+pub enum CardTitle {
+    /// The heading of the section the card is, at its `heading_level`, and the section's name.
+    #[default]
+    Heading,
+    /// Words drawn as a heading is, standing in no outline: the card is no section, and what holds it says what it is, as a list does of its items or a group named by the same words. For a card among many alike, such as a file in a list of them, where a heading each would crowd a reader's list of headings.
+    Plain,
+}
+
 /// A card's own tokens, which an application's theme supplies through a `#[theme(extension)]` field.
 ///
 /// Every field left `None` follows the theme role or measure named beside it, read when the card paints and lays out.
@@ -31,7 +41,7 @@ pub struct CardTokens {
 ///
 /// It holds its `cover` edge to edge across its top, then its `title` with its `description` under it, an `icon` on a tile or the `media` it is handed at their start and its `action` at their end, then its `children` in a column, and last its `footer`, a row on the theme's quiet surface across its bottom, under a rule. Each part is drawn only when it is handed. The title stands closer to what it heads than the rows it holds stand to each other. So a card is a block, with a picture across its top, or a row, with a picture at its start.
 ///
-/// A card with a `title` is a section a reader hears named by it, holding what the card shows, which a call's `role:article` makes a piece that stands alone; one without is nothing of its own, and what it holds is read as it would be without it. For a card that is the frame of a radio, a checkbox or a switch, see [`control_card`](crate::control_card).
+/// A card with a `title` is a section a reader hears named by it, holding what the card shows, which a call's `role:article` makes a piece that stands alone, or, with a plain `title_kind`, no section, its title words for what holds it to name; one without is nothing of its own, and what it holds is read as it would be without it. For a card that is the frame of a radio, a checkbox or a switch, see [`control_card`](crate::control_card).
 ///
 /// With `to` or `on_press` the whole card is pressed: a press anywhere on it that nothing inside it takes goes where `to` points or runs `on_press`, it takes the hover wash under the pointer and draws the focus ring round itself, and a reader hears one control, a link or a button named by its title and described by its description, where a card that is not pressed is a section with a heading. The controls in its `action`, its body and its footer stay pressed on their own, each its own Tab stop after the card's. A `ghost` card pressed as a whole keeps the padding of the others, so its wash and its ring stand clear of what it holds.
 ///
@@ -42,6 +52,9 @@ pub struct Props {
     pub title: Option<Reactive<String>>,
     /// Where the title sits in the page's outline, [`HeadingLevel::One`] the page's own title. A card pressed as a whole is a control rather than a heading, and takes no level.
     pub heading_level: HeadingLevel = HeadingLevel::Three,
+    /// What the title is to a reader: the heading of the section the card is (the default), or plain words, the card no section, for what holds it to say what it is. A card pressed as a whole is a control named by its title either way.
+    #[props(default)]
+    pub title_kind: CardTitle,
     /// What the card is about, in a sentence, drawn quiet under its title, and what a reader hears the control described by when it is pressed as a whole. `None` (the default) draws nothing.
     #[props(into, default)]
     pub description: Reactive<Option<String>>,
@@ -150,7 +163,8 @@ let pad = move |tokens: &CardTokens| match (variant, pressed) {
 let border_width = move |tokens: &CardTokens| if framed { tokens.border_width() } else { 0.0 };
 let tokens = memo(CardTokens::current);
 let heading_level = props.heading_level;
-let region = (props.title.is_some() && !pressed).then_some(Role::Section);
+let outlined = props.title_kind == CardTitle::Heading;
+let region = (props.title.is_some() && !pressed && outlined).then_some(Role::Section);
 let name = {
     let (title, named) = (props.title.clone(), region.is_some());
     move || match named {
@@ -222,8 +236,10 @@ col grow:(if pressed { 1.0 } else { 0.0 }) radius:($tokens.radius()) fill:(fill(
                                         text "{$title}" font_size:(shared::heading_scale(heading_level))em font_weight:$theme.font_weight_strong shimmer:(running())
                                         if leaves()
                                             glyph shape:Mark::External size:size
-                                else
+                                else if outlined
                                     heading text:title level:heading_level shimmer:(running())
+                                else
+                                    text "{$title}" font_size:(shared::heading_scale(heading_level))em font_weight:$theme.font_weight_strong shimmer:(running())
                             if let Some(description) = $props.description
                                 if pressed
                                     text "{description}" color:(shared::muted()) a11y:hidden

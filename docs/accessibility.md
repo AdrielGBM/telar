@@ -813,14 +813,16 @@ running, since a region is known to a reader before it changes and rebuilding th
 it, and a control whose status is fixed and not running stands in none. An `activity` adds nothing a reader hears, unless it
 is `announced`: it is then a `log`, whose new items a reader hears once each as they are added.
 
-A `telar-components` `attachment` is a `card` named by the file's name: a section headed by it, or, pressed as a whole
-(`to`, `on_press`, a `trigger`), one link or button described by what is said under the name. Its picture is not heard.
+A `telar-components` `attachment` is a `card` named by the file's name, which is never a heading, since a file is no
+part of the page's outline: standing alone, a group named by it; in an `attachment_group` or a `file_input`'s list of
+files, an item of that list named by it; pressed as a whole (`to`, `on_press`, a `trigger`), one link or button
+described by what is said under the name. Its picture is not heard.
 Its status is never its color alone: "Uploading…" or "Processing…" stands under a name that shimmers, and a failure
 says why there, its `error` or "Upload failed", beside the danger tone. While it uploads with a `progress`, a
 `progressbar` named "Uploading sales.pdf" says how far. An attachment whose status is bound stands from the start in a
 `status` with no name, so a reader hears what is said under it change. Its remove and retry buttons are named for the
 file, "Remove sales.pdf" and "Retry sales.pdf", the retry button there only while it has failed. An
-`attachment_group` is a named group; where nothing in it takes the keyboard and it runs past its end, its row is a Tab
+`attachment_group` is a list named by its label; where nothing in it takes the keyboard and it runs past its end, its row is a Tab
 stop named by the same label, which the arrow keys scroll.
 
 ## Where an item sits

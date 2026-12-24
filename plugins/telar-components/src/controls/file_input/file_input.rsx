@@ -1,6 +1,7 @@
 [logic]
 use crate::forms::field::context::MissingValue;
 use crate::shared::Mark;
+use crate::display::attachment::attachment_list::{AttachmentListProps, attachment_list};
 use crate::shared::field_member::FieldMember;
 use crate::{AttachmentProps, LabelPlacement, TextInputTokens, attachment, shared, strings};
 use telar::NodeId;
@@ -163,8 +164,9 @@ captioned size:size label:caption placement:(props.label_placement) note:(props.
                             disabled:(unavailable()) on_press:(clear.clone())
                 button label:(strings::text(choose_label)) variant:soft tone:(props.tone.clone()) size:small
                         disabled:(unavailable()) on_press:(choose.clone())
-            col slot:"footer" align:stretch gap:(shared::gap_xs(size))
+            col slot:"footer" align:stretch
                 if multiple
-                    for (at, file) in listed() key (*at, file.name().to_string(), file.size())
-                        attachment file:(file.clone()) size:small variant:ghost disabled:(unavailable())
-                                on_remove:({ let remove = remove.clone(); move || remove(at) })
+                    attachment_list size:size
+                        for (at, file) in listed() key (*at, file.name().to_string(), file.size())
+                            attachment file:(file.clone()) size:small variant:ghost disabled:(unavailable())
+                                    on_remove:({ let remove = remove.clone(); move || remove(at) })

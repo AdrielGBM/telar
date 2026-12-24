@@ -5,9 +5,7 @@ use std::sync::Arc;
 
 use telar::files::{PickedFile, PickedSource, Reply};
 use telar::testing::{Scoped, center, press, release, route, scoped};
-use telar::{
-    AccessNode, Children, ComponentList, DrawCommand, HeadingLevel, Role, relayout_if_dirty, signal,
-};
+use telar::{AccessNode, Children, ComponentList, DrawCommand, Role, relayout_if_dirty, signal};
 
 use crate::{
     AttachmentGroupProps, AttachmentProps, AttachmentStatus, attachment, attachment_group,
@@ -64,19 +62,19 @@ fn click(tree: &mut Scoped<ComponentList>, role: Role, name: &str) {
     route(tree, &release(x, y));
 }
 
-/// Handed a file, an attachment is a section a reader hears named by the file's name, which heads it, with its size said under it.
+/// Handed a file, an attachment standing alone is a group a reader hears named by the file's name, with its size said under it, and no heading: a file is no part of the page's outline.
 #[test]
-fn a_file_is_a_section_named_by_its_name_with_its_size_under_it() {
+fn a_file_alone_is_a_group_named_by_its_name_with_its_size_under_it() {
     let mut tree = mounted(|| {
         AttachmentProps::props()
             .file(picked("sales.pdf", 48_200))
             .build()
     });
     let read = nodes(&mut tree);
-    assert_eq!(named(&read, Role::Section), ["sales.pdf"], "{read:?}");
-    assert_eq!(
-        named(&read, Role::Heading(HeadingLevel::Three)),
-        ["sales.pdf"],
+    assert_eq!(named(&read, Role::NamedGroup), ["sales.pdf"], "{read:?}");
+    assert!(
+        read.iter()
+            .all(|node| !matches!(node.role, Role::Section | Role::Heading(_))),
         "{read:?}"
     );
     assert!(says(&mut tree, "49 KB"));
@@ -93,7 +91,11 @@ fn a_label_and_a_description_take_the_place_of_the_file_s_own() {
             .build()
     });
     let read = nodes(&mut tree);
-    assert_eq!(named(&read, Role::Section), ["Harbor at dawn"], "{read:?}");
+    assert_eq!(
+        named(&read, Role::NamedGroup),
+        ["Harbor at dawn"],
+        "{read:?}"
+    );
     assert!(says(&mut tree, "Shared by Mira"));
     assert!(!says(&mut tree, "2.5 MB"));
 }
@@ -241,7 +243,7 @@ fn pressed_as_a_whole_it_is_a_button_named_by_its_name() {
     );
     let face = read.iter().find(|node| node.name == "sales.pdf").unwrap();
     assert_eq!(face.description.as_deref(), Some("49 KB"));
-    assert!(named(&read, Role::Section).is_empty());
+    assert!(named(&read, Role::NamedGroup).is_empty(), "{read:?}");
     click(&mut tree, Role::Button, "sales.pdf");
     assert_eq!(opened.get(), 1);
 }
@@ -283,9 +285,9 @@ fn its_words_follow_the_locale() {
     );
 }
 
-/// A group is named by its label and holds the attachments in the order they come.
+/// A group is a list named by its label, each attachment an item of it named by its file, in the order they come, and no group of its own.
 #[test]
-fn a_group_is_named_by_its_label_and_holds_its_attachments() {
+fn a_group_is_a_list_named_by_its_label_with_an_item_for_each_attachment() {
     crate::test_support::fresh_layout_runtime();
     telar::set_locale("en".parse().unwrap());
     let mut tree = scoped(|| {
@@ -306,16 +308,13 @@ fn a_group_is_named_by_its_label_and_holds_its_attachments() {
         ComponentList::new(group)
     });
     let read = nodes(&mut tree);
+    assert_eq!(named(&read, Role::List), ["Attached files"], "{read:?}");
     assert_eq!(
-        named(&read, Role::NamedGroup),
-        ["Attached files"],
-        "{read:?}"
-    );
-    assert_eq!(
-        named(&read, Role::Section),
+        named(&read, Role::ListItem),
         ["brief.pdf", "logo.png", "notes.txt"],
         "{read:?}"
     );
+    assert!(named(&read, Role::NamedGroup).is_empty(), "{read:?}");
 }
 
 const FILES: [&str; 5] = [
@@ -326,7 +325,10 @@ const FILES: [&str; 5] = [
     "Export settings.json",
 ];
 
-/// A group holding [`FILES`], too many for its 320 px to show at once.
+/// How wide a crowded group is laid out, from the left edge of the surface.
+const CROWDED_WIDTH: f32 = 320.0;
+
+/// A group holding [`FILES`], too many for its [`CROWDED_WIDTH`] to show at once.
 fn crowded_group() -> Scoped<ComponentList> {
     crate::test_support::fresh_layout_runtime();
     telar::set_system_preferences(telar::SystemPreferences::headless());
@@ -345,7 +347,7 @@ fn crowded_group() -> Scoped<ComponentList> {
                 .build(),
         )
         .unwrap();
-        telar::testing::lay_out(group.layout_node(), 320.0, 200.0);
+        telar::testing::lay_out(group.layout_node(), CROWDED_WIDTH, 200.0);
         ComponentList::new(group)
     })
 }
@@ -359,16 +361,15 @@ fn rect_of(tree: &mut Scoped<ComponentList>, role: Role, name: &str) -> telar::R
 }
 
 fn in_view(tree: &mut Scoped<ComponentList>, file: &str) -> bool {
-    let group = rect_of(tree, Role::NamedGroup, "Attached files");
-    let file = rect_of(tree, Role::Section, file);
-    file.x >= group.x && file.x + file.width <= group.x + group.width
+    let file = rect_of(tree, Role::ListItem, file);
+    file.x >= 0.0 && file.x + file.width <= CROWDED_WIDTH
 }
 
 #[test]
 fn a_vertical_wheel_slides_a_group_on_toward_its_end() {
     let mut tree = crowded_group();
     assert!(!in_view(&mut tree, "Export settings.json"), "precondition");
-    let (x, y) = center(rect_of(&mut tree, Role::NamedGroup, "Attached files"));
+    let (x, y) = center(rect_of(&mut tree, Role::ListItem, "Logo.svg"));
     route(
         &mut tree,
         &telar::Event::Scrolled {
@@ -390,7 +391,7 @@ fn a_vertical_wheel_slides_a_group_on_toward_its_end() {
 fn a_mouse_drags_a_group_along() {
     let mut tree = crowded_group();
     assert!(in_view(&mut tree, "Logo.svg"), "precondition");
-    let (x, y) = center(rect_of(&mut tree, Role::Section, "Logo.svg"));
+    let (x, y) = center(rect_of(&mut tree, Role::ListItem, "Logo.svg"));
     route(&mut tree, &press(x, y));
     for step in 1..=10 {
         telar::testing::advance_time(std::time::Duration::from_millis(16));

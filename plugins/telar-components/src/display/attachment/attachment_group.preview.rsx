@@ -29,7 +29,7 @@ const FILES: [(&str, u64); 5] = [
 ];
 
 [previews "Display/Attachment group" layout:centered]
-A row of attachments, the files attached to a message being written or to one sent, scrolled along where they run past its end: it comes to rest with an attachment at its start and fades its edges where there is more of it, running from the right right to left. A reader hears a group named by its label; where nothing in it takes the keyboard, the row itself is a Tab stop named by that label, which the arrow keys scroll.
+A row of attachments, the files attached to a message being written or to one sent, scrolled along where they run past its end: it comes to rest with an attachment at its start and fades its edges where there is more of it, running from the right right to left. A reader hears a list named by its label, each attachment an item of it; where nothing in it takes the keyboard, the row itself is a Tab stop named by that label, which the arrow keys scroll.
 
 [preview "Default" matrix:(mode (dir locale):[(ltr en) (rtl ar)])]
 attachment_group label:"Attachment group" width:360
@@ -37,8 +37,8 @@ attachment_group label:"Attachment group" width:360
         attachment file:(picked(&name, size)) on_remove:(|| {}) width:200
 
 [play]
-canvas.expect(by_role(Role::NamedGroup).named("Attachment group"))?;
-canvas.expect(by_role(Role::Section).named("Brief.pdf"))?;
+canvas.expect(by_role(Role::List).named("Attachment group"))?;
+canvas.expect(by_role(Role::ListItem).named("Brief.pdf"))?;
 canvas.tab()?;
 let remove =
     canvas.within(|| strings::text_with(strings::REMOVE_FILE, &[("name", "Brief.pdf")]));
@@ -52,7 +52,7 @@ attachment_group label:"Attached to this comment" width:360
         attachment file:(picked(&name, size)) width:200
 
 [play]
-let row = by_role(Role::NamedGroup).named("Attached to this comment");
+let row = by_role(Role::List).named("Attached to this comment");
 canvas.expect(row)?;
 canvas.tab()?;
 let (forward, _) = canvas.line_arrows();
@@ -67,6 +67,6 @@ attachment_group label:"Attached" width:360
         attachment file:(picked(&name, size)) orientation:vertical on_remove:(|| {}) width:180
 
 [play]
-canvas.expect(by_role(Role::NamedGroup).named("Attached"))?;
-canvas.expect(by_role(Role::Section).named("Poster.png"))?;
+canvas.expect(by_role(Role::List).named("Attached"))?;
+canvas.expect(by_role(Role::ListItem).named("Poster.png"))?;
 canvas.expect_accessible()?;

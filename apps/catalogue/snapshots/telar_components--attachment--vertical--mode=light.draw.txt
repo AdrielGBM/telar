@@ -5,8 +5,8 @@ element group
     element group
       element group
         element group
-          element group
-            element section
+          element namedgroup
+            element group
               rect 214,227 180x146 fill=#00000000 border=1 border-color=#dbdeedff radius=12
               element group
                 clip 215,228 178x144 radius=11
@@ -61,8 +61,8 @@ element group
               end
             end
           end
-          element group
-            element section
+          element namedgroup
+            element group
               rect 406,227 180x146 fill=#00000000 border=1 border-color=#dbdeedff radius=12
               element group
                 clip 407,228 178x144 radius=11

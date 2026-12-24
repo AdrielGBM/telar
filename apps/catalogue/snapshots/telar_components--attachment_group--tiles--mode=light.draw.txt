@@ -4,7 +4,7 @@ element group
   element group
     element group
       element group
-        element namedgroup
+        element group
           element scrollarea
             layer mask=source
               rect 220,206 360x188 fill=linear(220,206>580,206;#000000ff@0;#000000ff@0.93;#00000000@1)
@@ -13,9 +13,9 @@ element group
             layer mask=apply
               clip 220,206 360x188
                 matrix 1,0,0,1,220,206
-                  element group
-                    element group
-                      element section
+                  element list
+                    element listitem
+                      element group
                         rect 0,0 180x146 fill=#00000000 border=1 border-color=#dbdeedff radius=12
                         element group
                           clip 1,1 178x144 radius=11
@@ -70,8 +70,8 @@ element group
                         end
                       end
                     end
-                    element group
-                      element section
+                    element listitem
+                      element group
                         rect 184,0 180x146 fill=#00000000 border=1 border-color=#dbdeedff radius=12
                         element group
                           clip 185,1 178x144 radius=11
@@ -124,8 +124,8 @@ element group
                         end
                       end
                     end
-                    element group
-                      element section
+                    element listitem
+                      element group
                         rect 368,0 180x146 fill=#00000000 border=1 border-color=#dbdeedff radius=12
                         element group
                           clip 369,1 178x144 radius=11
@@ -178,8 +178,8 @@ element group
                         end
                       end
                     end
-                    element group
-                      element section
+                    element listitem
+                      element group
                         rect 552,0 180x188 fill=#00000000 border=1 border-color=#dbdeedff radius=12
                         element group
                           clip 553,1 178x186 radius=11
@@ -232,8 +232,8 @@ element group
                         end
                       end
                     end
-                    element group
-                      element section
+                    element listitem
+                      element group
                         rect 736,0 180x167 fill=#00000000 border=1 border-color=#dbdeedff radius=12
                         element group
                           clip 737,1 178x165 radius=11
@@ -286,8 +286,8 @@ element group
                         end
                       end
                     end
-                    element group
-                      element section
+                    element listitem
+                      element group
                         rect 920,0 180x146 fill=#00000000 border=1 border-color=#dbdeedff radius=12
                         element group
                           clip 921,1 178x144 radius=11

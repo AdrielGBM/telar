@@ -4,8 +4,8 @@ element group
   element group
     element group
       element group
-        element group
-          element section
+        element namedgroup
+          element group
             rect 250,267 300x66 fill=#00000000 border=1 border-color=#3d4252ff radius=12
             element group
               clip 251,268 298x64 radius=11

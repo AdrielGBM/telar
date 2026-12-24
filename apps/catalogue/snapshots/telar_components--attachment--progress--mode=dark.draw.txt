@@ -5,50 +5,52 @@ element group
     element group
       element group
         element group
-          element status
-            element section
-              rect 240,244 320x76 fill=#00000000 border=1 border-color=#3d4252ff radius=12
+          element namedgroup
+            element status
               element group
-                clip 241,245 318x74 radius=11
-                  element group
+                rect 240,244 320x76 fill=#00000000 border=1 border-color=#3d4252ff radius=12
+                element group
+                  clip 241,245 318x74 radius=11
                     element group
                       element group
                         element group
                           element group
                             element group
-                              rect 252,256 32x32 fill=#ebedf51a radius=10
-                              element drawing
-                                matrix 1,0,0,1,260,264
-                                  matrix 1,0,0,1,3,3
-                                    path M0,0 L10,0 L10,10 L0,10 Z M0,8.5 L3.8,4.5 L6,6.8 L7.5,5.5 L10,7.8 M7.7,3 C7.7,3.5 7.3,3.9 6.8,3.9 C6.3,3.9 5.9,3.5 5.9,3 C5.9,2.5 6.3,2.1 6.8,2.1 C7.3,2.1 7.7,2.5 7.7,3 Z stroke=1.5 stroke-color=#ebedf5ff
+                              element group
+                                rect 252,256 32x32 fill=#ebedf51a radius=10
+                                element drawing
+                                  matrix 1,0,0,1,260,264
+                                    matrix 1,0,0,1,3,3
+                                      path M0,0 L10,0 L10,10 L0,10 Z M0,8.5 L3.8,4.5 L6,6.8 L7.5,5.5 L10,7.8 M7.7,3 C7.7,3.5 7.3,3.9 6.8,3.9 C6.3,3.9 5.9,3.5 5.9,3 C5.9,2.5 6.3,2.1 6.8,2.1 C7.3,2.1 7.7,2.5 7.7,3 Z stroke=1.5 stroke-color=#ebedf5ff
+                                    end
                                   end
                                 end
                               end
                             end
                           end
                         end
-                      end
-                      element group
                         element group
-                          matrix 1,0,0,1,292,256
-                            text 0,0 216x21 "Poster.png" size=17.5 family=sans-serif weight=600 color=#ebedf5ff lang=en
+                          element group
+                            matrix 1,0,0,1,292,256
+                              text 0,0 216x21 "Poster.png" size=17.5 family=sans-serif weight=600 color=#ebedf5ff lang=en
+                            end
+                          end
+                          element group
+                            matrix 1,0,0,1,292,281
+                              text 0,0 216x16.8 "Uploading…" size=14 family=sans-serif weight=400 color=#99a1b8ff lang=en
+                            end
                           end
                         end
-                        element group
-                          matrix 1,0,0,1,292,281
-                            text 0,0 216x16.8 "Uploading…" size=14 family=sans-serif weight=400 color=#99a1b8ff lang=en
-                          end
-                        end
-                      end
-                      element group
                         element group
                           element group
                             element group
-                              element button
-                                element drawing
-                                  matrix 1,0,0,1,524,264
-                                    matrix 1,0,0,1,3,3
-                                      path M0,0 L10,10 M10,0 L0,10 stroke=1.5 stroke-color=#ebedf5ff
+                              element group
+                                element button
+                                  element drawing
+                                    matrix 1,0,0,1,524,264
+                                      matrix 1,0,0,1,3,3
+                                        path M0,0 L10,10 M10,0 L0,10 stroke=1.5 stroke-color=#ebedf5ff
+                                      end
                                     end
                                   end
                                 end
@@ -57,15 +59,15 @@ element group
                           end
                         end
                       end
-                    end
-                    element group
                       element group
-                        element progressbar
-                          element group
-                            clip 252,302 296x6 radius=3
-                              rect 252,302 296x6 fill=#7394ff1a radius=3
-                              element group
-                                rect 252,302 118x6 fill=#7394ffff radius=3
+                        element group
+                          element progressbar
+                            element group
+                              clip 252,302 296x6 radius=3
+                                rect 252,302 296x6 fill=#7394ff1a radius=3
+                                element group
+                                  rect 252,302 118x6 fill=#7394ffff radius=3
+                                end
                               end
                             end
                           end

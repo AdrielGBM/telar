@@ -75,12 +75,16 @@ impl Mounted {
         telar::inspect::snapshot(&self.tree.commands())
     }
 
-    fn buttons(&mut self) -> Vec<String> {
+    fn read_as(&mut self, role: Role) -> Vec<String> {
         self.nodes()
             .into_iter()
-            .filter(|node| node.role == Role::Button)
+            .filter(|node| node.role == role)
             .map(|node| node.name)
             .collect()
+    }
+
+    fn buttons(&mut self) -> Vec<String> {
+        self.read_as(Role::Button)
     }
 
     fn says(&mut self, text: &str) -> bool {
@@ -142,7 +146,7 @@ fn canceling_the_picker_keeps_what_was_held() {
     assert_eq!(mounted.names(), ["notes.txt"]);
 }
 
-/// A field of several files asks the picker for several, replaces what it held with what was picked, counts them in its frame and lists each with its size and a button that removes it alone.
+/// A field of several files asks the picker for several, replaces what it held with what was picked, counts them in its frame and lists each, a reader hearing an item of a list named by its file, with its size and a button that removes it alone.
 #[test]
 fn several_files_are_listed_with_their_sizes_and_removed_one_at_a_time() {
     let mut mounted = Mounted::new(true, vec![picked("old.png", 5)]);
@@ -155,7 +159,10 @@ fn several_files_are_listed_with_their_sizes_and_removed_one_at_a_time() {
     assert!(mounted.says("2 files"));
     assert!(mounted.says("1 KB"));
     assert!(mounted.says("2.5 MB"));
+    assert_eq!(mounted.read_as(Role::List).len(), 1);
+    assert_eq!(mounted.read_as(Role::ListItem), ["cover.png", "draft.docx"]);
     mounted.click("Remove cover.png");
     assert_eq!(mounted.names(), ["draft.docx"]);
+    assert_eq!(mounted.read_as(Role::ListItem), ["draft.docx"]);
     assert!(!mounted.buttons().contains(&"Remove cover.png".to_string()));
 }

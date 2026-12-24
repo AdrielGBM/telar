@@ -5,8 +5,8 @@ element group
     element group
       element group
         element group
-          element group
-            element section
+          element namedgroup
+            element group
               rect 240,103 320x66 fill=#00000000 border=1 border-color=#dbdeedff radius=12
               element group
                 clip 241,104 318x64 radius=11
@@ -63,8 +63,8 @@ element group
               end
             end
           end
-          element group
-            element section
+          element namedgroup
+            element group
               rect 240,181 320x66 fill=#00000000 border=1 border-color=#dbdeedff radius=12
               element group
                 clip 241,182 318x64 radius=11
@@ -121,8 +121,8 @@ element group
               end
             end
           end
-          element group
-            element section
+          element namedgroup
+            element group
               rect 240,259 320x66 fill=#00000000 border=1 border-color=#dbdeedff radius=12
               element group
                 clip 241,260 318x64 radius=11
@@ -179,8 +179,8 @@ element group
               end
             end
           end
-          element group
-            element section
+          element namedgroup
+            element group
               rect 240,337 320x82 fill=#00000000 border=1 border-color=#dbdeedff radius=12
               element group
                 clip 241,338 318x80 radius=11
@@ -250,8 +250,8 @@ element group
               end
             end
           end
-          element group
-            element section
+          element namedgroup
+            element group
               rect 240,431 320x66 fill=#00000000 border=1 border-color=#dbdeedff radius=12
               element group
                 clip 241,432 318x64 radius=11

@@ -27,8 +27,8 @@ A file or a picture attached, to a message being written, in a thread or in a li
 attachment label:"Attachment" description:"2.4 MB" size:regular on_remove:(|| {}) width:300
 
 [play]
-canvas.expect(by_role(Role::Section).named("Attachment"))?;
-canvas.expect(by_role(Role::Heading(HeadingLevel::Three)).named("Attachment"))?;
+canvas.expect(by_role(Role::NamedGroup).named("Attachment"))?;
+canvas.expect_absent(by_role(Role::Heading(HeadingLevel::Three)))?;
 canvas.expect_text("2.4 MB")?;
 canvas.tab()?;
 let remove =
@@ -42,8 +42,8 @@ col gap:12 width:300
     attachment label:"Poster.fig" description:"18 MB" icon:Mark::File tone:accent
 
 [play]
-canvas.expect(by_role(Role::Section).named("Brand guidelines"))?;
-canvas.expect(by_role(Role::Section).named("Poster.fig"))?;
+canvas.expect(by_role(Role::NamedGroup).named("Brand guidelines"))?;
+canvas.expect(by_role(Role::NamedGroup).named("Poster.fig"))?;
 canvas.expect_absent(by_role(Role::Drawing))?;
 canvas.expect_accessible()?;
 
@@ -51,7 +51,7 @@ canvas.expect_accessible()?;
 attachment label:"Summer fair poster.png" description:"1.2 MB" thumbnail:(sunset()) on_remove:(|| {}) width:300
 
 [play]
-canvas.expect(by_role(Role::Section).named("Summer fair poster.png"))?;
+canvas.expect(by_role(Role::NamedGroup).named("Summer fair poster.png"))?;
 canvas.expect_absent(by_role(Role::Drawing))?;
 canvas.expect(by_role(Role::Button).named("Remove Summer fair poster.png"))?;
 canvas.expect_accessible()?;
@@ -62,8 +62,8 @@ row gap:12 align:start
     attachment file:(picked("Brief.pdf", 248_000)) orientation:vertical on_remove:(|| {}) width:180
 
 [play]
-canvas.expect(by_role(Role::Section).named("Poster.png"))?;
-canvas.expect(by_role(Role::Section).named("Brief.pdf"))?;
+canvas.expect(by_role(Role::NamedGroup).named("Poster.png"))?;
+canvas.expect(by_role(Role::NamedGroup).named("Brief.pdf"))?;
 canvas.expect_text("248 KB")?;
 canvas.expect_accessible()?;
 
@@ -158,19 +158,19 @@ col gap:12 width:320
         attachment file:(file.clone()) on_remove:(move || files.update(|files| { files.remove(at); }))
 
 [play]
-canvas.expect(by_role(Role::Section).named("Brief.pdf"))?;
+canvas.expect(by_role(Role::NamedGroup).named("Brief.pdf"))?;
 canvas.expect_text("1.2 MB")?;
 canvas.click(by_role(Role::Button).named("Remove Brief.pdf"))?;
-canvas.expect_absent(by_role(Role::Section).named("Brief.pdf"))?;
-canvas.expect(by_role(Role::Section).named("Poster.png"))?;
+canvas.expect_absent(by_role(Role::NamedGroup).named("Brief.pdf"))?;
+canvas.expect(by_role(Role::NamedGroup).named("Poster.png"))?;
 canvas.expect_accessible()?;
 
 [preview "Inside a file input" values(photos:signal(vec![picked("Harbor at dawn.jpg", 2_480_000), picked("Map sketch.svg", 14_300)])) tags:[stateful] matrix:themes]
 file_input label:"Photos" value:photos multiple width:340
 
 [play]
-canvas.expect(by_role(Role::Section).named("Harbor at dawn.jpg"))?;
+canvas.expect(by_role(Role::ListItem).named("Harbor at dawn.jpg"))?;
 canvas.expect_text("2.5 MB")?;
 canvas.click(by_role(Role::Button).named("Remove Map sketch.svg"))?;
-canvas.expect_absent(by_role(Role::Section).named("Map sketch.svg"))?;
+canvas.expect_absent(by_role(Role::ListItem).named("Map sketch.svg"))?;
 canvas.expect_accessible()?;

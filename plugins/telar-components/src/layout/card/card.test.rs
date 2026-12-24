@@ -1,6 +1,6 @@
 use telar::{Children, ComponentList, DrawCommand, Role};
 
-use crate::{ButtonProps, CardProps, CardTokens, button, card};
+use crate::{ButtonProps, CardProps, CardTitle, CardTokens, button, card};
 
 #[derive(Clone, Default)]
 struct Carded {
@@ -51,6 +51,33 @@ fn a_titled_card_is_a_section_named_by_its_title() {
             (Role::Heading(telar::HeadingLevel::Three), "Plan", Some(0)),
             (Role::Button, "Upgrade", Some(0)),
         ],
+        "{nodes:?}"
+    );
+}
+
+/// A plain title is drawn and read as words, the card no section and its title no heading, for what holds the card to say what it is.
+#[test]
+fn a_card_with_a_plain_title_is_no_section_and_its_title_no_heading() {
+    crate::test_support::fresh_layout_runtime();
+    let content = Children::one(|| button(ButtonProps::props().label("Upgrade").build()));
+    let item = card(
+        CardProps::props()
+            .title("Plan")
+            .title_kind(CardTitle::Plain)
+            .children(content)
+            .build(),
+    )
+    .unwrap();
+    telar::testing::lay_out(item.layout_node(), 300.0, 200.0);
+    let tree = ComponentList::new(item);
+    let nodes = telar::inspect::snapshot(&tree.commands());
+    let read: Vec<(Role, &str)> = nodes
+        .iter()
+        .map(|node| (node.role.clone(), node.name.as_str()))
+        .collect();
+    assert_eq!(
+        read,
+        vec![(Role::Label, "Plan"), (Role::Button, "Upgrade")],
         "{nodes:?}"
     );
 }
