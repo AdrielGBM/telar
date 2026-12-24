@@ -965,9 +965,9 @@ const GUEST_OWN: &[(&str, &str, &str)] = &[
         "the app's own per-surface override behind each surface-scoped value",
     ),
     (
-        "crates/renderer/renderer-assets/src/svg/options.rs",
-        "OPTIONS",
-        "the app's own SVG parse options, built once from constants",
+        "crates/renderer/renderer-assets/src/svg/parse.rs",
+        "RESOLVERS",
+        "the app's own SVG resolvers, built once from constants",
     ),
     (
         "crates/renderer/renderer-cache/src/registry.rs",

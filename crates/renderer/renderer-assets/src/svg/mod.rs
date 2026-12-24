@@ -3,7 +3,7 @@
 #[cfg(feature = "dynamic-svg")]
 mod bake;
 #[cfg(feature = "dynamic-svg")]
-mod options;
+mod parse;
 #[cfg(feature = "dynamic-svg")]
 mod raster;
 mod refit;
@@ -122,8 +122,7 @@ impl SvgData {
     #[cfg(feature = "dynamic-svg")]
     #[allow(clippy::should_implement_trait)]
     pub fn from_str(svg: &str) -> Result<Self, SvgError> {
-        let tree = usvg::Tree::from_str(svg, options::usvg_options())
-            .map_err(|e| SvgError(e.to_string()))?;
+        let tree = parse::parse(svg)?;
         let size = tree.size();
         let mut hasher = FxHasher::default();
         svg.as_bytes().hash(&mut hasher);

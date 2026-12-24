@@ -252,7 +252,7 @@ runtime = [
 
 ## Shaping glyphs out of font files, which is what a backend drawing its own text needs and what one
 ## handing text to somebody else's engine does not. Split out of `runtime` because it is the heaviest
-## thing in a build that never uses it: cosmic-text, swash, skrifa and two `fontdb`s come with it, and a
+## thing in a build that never uses it: cosmic-text, swash, skrifa and `fontdb` come with it, and a
 ## document renderer measures with the browser's own canvas instead.
 shaper = ["runtime", "dep:renderer-text"]
 

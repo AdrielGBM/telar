@@ -198,6 +198,15 @@ fn a_focal_radial_gradient_falls_back_to_raster() {
 }
 
 #[test]
+fn a_gradient_mixed_in_linear_light_falls_back_to_raster() {
+    for gradient in ["linearGradient", "radialGradient"] {
+        assert_rasterized(&format!(
+            r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10" width="10" height="10"><defs><{gradient} id="g" color-interpolation="linearRGB"><stop offset="0" stop-color="#000000"/><stop offset="1" stop-color="#ffffff"/></{gradient}></defs><rect width="10" height="10" fill="url(#g)"/></svg>"##
+        ));
+    }
+}
+
+#[test]
 fn a_pattern_fill_falls_back_to_raster() {
     assert_rasterized(
         r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10" width="10" height="10"><defs><pattern id="p" patternUnits="userSpaceOnUse" width="2" height="2"><rect width="1" height="1" fill="#ff0000"/></pattern></defs><rect width="10" height="10" fill="url(#p)"/></svg>"##,

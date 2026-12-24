@@ -140,6 +140,7 @@ fn convert_linear(
     opacity: f32,
     total: &SkiaTransform,
 ) -> Result<Paint, Unsupported> {
+    interpolated_as_drawn(lg.color_interpolation())?;
     let stops = convert_stops(lg.stops(), opacity)?;
     let grad_ts = total.pre_concat(lg.transform());
     let start = map_pt(&grad_ts, SkiaPoint::from_xy(lg.x1(), lg.y1()));
@@ -152,6 +153,7 @@ fn convert_radial(
     opacity: f32,
     total: &SkiaTransform,
 ) -> Result<Paint, Unsupported> {
+    interpolated_as_drawn(rg.color_interpolation())?;
     // Focal radial gradients (focus differs from the center) have no primitive.
     if rg.fx() != rg.cx() || rg.fy() != rg.cy() || rg.fr().get() != 0.0 {
         return Err(Unsupported);
@@ -160,6 +162,14 @@ fn convert_radial(
     let circle = Gradient::radial(Point::new(rg.cx(), rg.cy()), rg.r().get(), &stops);
     let grad_ts = total.pre_concat(rg.transform());
     Ok(Paint::Gradient(circle.transformed(to_transform(&grad_ts))))
+}
+
+// A display list's gradient mixes its colors in sRGB, so one that asks for linear light has no primitive.
+fn interpolated_as_drawn(space: usvg::ColorInterpolation) -> Result<(), Unsupported> {
+    match space {
+        usvg::ColorInterpolation::SRGB => Ok(()),
+        usvg::ColorInterpolation::LinearRGB => Err(Unsupported),
+    }
 }
 
 fn to_transform(ts: &SkiaTransform) -> Transform {
