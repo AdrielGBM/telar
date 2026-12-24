@@ -357,7 +357,7 @@ fn a_sideways_area_takes_a_vertical_wheel_sideways_only_when_asked() {
     assert_ne!(sa.on_event(&wheel), EventResult::Handled);
     assert_eq!(sa.core.scroll_x.get(), 0.0);
 
-    sa.core.wheel_sideways = true;
+    sa.core.wheel_scrolls_sideways = true;
     assert_eq!(sa.on_event(&wheel), EventResult::Handled);
     assert_eq!(sa.core.scroll_x.get(), 40.0);
 }

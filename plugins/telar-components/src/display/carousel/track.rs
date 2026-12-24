@@ -83,7 +83,7 @@ fn sliding(
         .bars_hidden()
         .stop_label(move || label.get());
     let scroll = match arrangement.axis {
-        Axis::Horizontal => scroll.wheel_sideways(),
+        Axis::Horizontal => scroll.wheel_scrolls_sideways(),
         Axis::Vertical => scroll,
     };
     let viewport = handed.expect("a scroll area builds its content before it returns");

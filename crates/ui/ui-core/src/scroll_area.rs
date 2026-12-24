@@ -488,7 +488,8 @@ fn content_origin(viewport: Rect, scroll_x: f32, scroll_y: f32) -> (f32, f32) {
 fn handle_scroll_event(core: &mut ScrollCore, event: &Event, viewport: Rect) -> EventResult {
     let direction = core.direction();
     let (scroll_x, scroll_y) = (core.scroll_x, core.scroll_y);
-    let (content_rect_signal, wheel_sideways) = (core.content_rect_signal, core.wheel_sideways);
+    let (content_rect_signal, wheel_scrolls_sideways) =
+        (core.content_rect_signal, core.wheel_scrolls_sideways);
     let content = &core.content;
     let commanded = &core.commanded;
     let snap = &core.snap;
@@ -523,7 +524,7 @@ fn handle_scroll_event(core: &mut ScrollCore, event: &Event, viewport: Rect) -> 
         let content_rect = content_rect_signal.get();
         let (across, down) = travels(viewport, content_rect, direction);
         // Turning the wheel toward the user moves on toward the end, which right to left is leftward.
-        let (delta_x, delta_y) = match (wheel_sideways && down.length() <= 0.0, direction) {
+        let (delta_x, delta_y) = match (wheel_scrolls_sideways && down.length() <= 0.0, direction) {
             (true, Direction::Ltr) => (delta_x + delta_y, 0.0),
             (true, Direction::Rtl) => (delta_x - delta_y, 0.0),
             (false, _) => (delta_x, delta_y),
@@ -618,8 +619,8 @@ pub(crate) struct ScrollCore {
     commanded: Commanded,
     /// Whether this is the surface's primary scroll. See [`LayoutScrollArea::into_primary`].
     primary: bool,
-    /// Whether a vertical turn of the wheel moves the content sideways while it has nowhere to go vertically. See [`LayoutScrollArea::wheel_sideways`].
-    wheel_sideways: bool,
+    /// Whether a vertical turn of the wheel moves the content sideways while it has nowhere to go vertically. See [`LayoutScrollArea::wheel_scrolls_sideways`].
+    wheel_scrolls_sideways: bool,
     /// Whether the view fades toward each edge past which there is more of the content. See [`LayoutScrollArea::fade_edges`].
     fades: bool,
     /// Whether a mouse dragging the content moves it as a finger does. See [`LayoutScrollArea::drag_scrolls`].
@@ -707,7 +708,7 @@ impl ScrollCore {
             bar_drag: None,
             commanded,
             primary: false,
-            wheel_sideways: false,
+            wheel_scrolls_sideways: false,
             fades: false,
             drag_scrolls: false,
             mouse_drag: None,
@@ -2020,8 +2021,8 @@ impl LayoutScrollArea {
     }
 
     /// Moves the content sideways for a vertical turn of the wheel while it has nowhere to go vertically: a strip of tabs or chips, which a mouse with one wheel could otherwise only move by its arrows. Turning the wheel toward the reader goes on toward the end of the line, leftward right to left. Off by default, so a block that only scrolls sideways lets the page around it take the wheel.
-    pub fn wheel_sideways(mut self) -> Self {
-        self.core.wheel_sideways = true;
+    pub fn wheel_scrolls_sideways(mut self) -> Self {
+        self.core.wheel_scrolls_sideways = true;
         self
     }
 

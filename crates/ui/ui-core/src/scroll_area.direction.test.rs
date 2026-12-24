@@ -293,7 +293,7 @@ fn right_to_left_a_vertical_wheel_on_a_strip_moves_it_on_toward_its_end() {
     read_right_to_left();
     let (content, items) = row(5);
     let (area, _) = area(content);
-    let mut tree = mounted(area.wheel_sideways());
+    let mut tree = mounted(area.wheel_scrolls_sideways());
 
     let before = shown(items[0]).x;
     assert_eq!(tree.on_event(&wheel(0.0, -40.0)), EventResult::Handled);

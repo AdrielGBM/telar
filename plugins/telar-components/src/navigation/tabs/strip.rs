@@ -55,7 +55,7 @@ pub(crate) fn tab_strip(props: TabStripProps) -> Result<Box<dyn LayoutItem>, Lay
             Ok(box_item(list))
         },
     )?
-    .wheel_sideways();
+    .wheel_scrolls_sideways();
     let scroll = match fade_edges {
         true => scroll.fade_edges(),
         false => scroll,

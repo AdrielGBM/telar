@@ -332,10 +332,10 @@ fn a_scroll_takes_a_vertical_wheel_sideways_only_when_asked_to() {
             .rust_code
     };
     let plain = emitted("[view]\nscroll\n    text \"x\"\n");
-    assert!(!plain.contains(".wheel_sideways()"), "{plain}");
+    assert!(!plain.contains(".wheel_scrolls_sideways()"), "{plain}");
 
     let sideways = emitted("[view]\nscroll wheel_scrolls_sideways\n    text \"x\"\n");
-    assert!(sideways.contains(".wheel_sideways()"), "{sideways}");
+    assert!(sideways.contains(".wheel_scrolls_sideways()"), "{sideways}");
 }
 
 /// `fade_edges` makes the scroll fade its edges where there is more past them; a scroll that names it not is emitted as before.
