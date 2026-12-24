@@ -113,6 +113,17 @@ fn a_pause_mid_gesture_is_not_a_fling() {
 }
 
 #[test]
+fn a_gesture_held_still_before_it_is_let_go_of_is_not_a_fling() {
+    let mut velocity = GestureVelocity::default();
+    for _ in 0..6 {
+        velocity.record(20.0);
+        reactive_core::advance_clock(Duration::from_millis(16));
+    }
+    reactive_core::advance_clock(Duration::from_millis(120));
+    assert_eq!(velocity.take(), 0.0);
+}
+
+#[test]
 fn a_steady_gesture_is_measured_at_its_pace_on_the_timer_clock() {
     let mut velocity = GestureVelocity::default();
     velocity.record(0.0);

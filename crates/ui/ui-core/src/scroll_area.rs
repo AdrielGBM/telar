@@ -436,6 +436,12 @@ struct Motion {
 }
 
 impl Motion {
+    fn record_gesture(&mut self, delta_x: f32, delta_y: f32) {
+        self.velocity_x.record(delta_x);
+        self.velocity_y.record(delta_y);
+        self.moved = true;
+    }
+
     fn forget_gesture(&mut self) {
         self.velocity_x.clear();
         self.velocity_y.clear();
@@ -537,17 +543,19 @@ fn handle_scroll_event(core: &mut ScrollCore, event: &Event, viewport: Rect) -> 
             across.clamp(scroll_x.peek() - delta_x),
             down.clamp(scroll_y.peek() - delta_y),
         );
+        // A notch says how far, never how fast, and nothing says when the wheel is let go of, so it is no gesture to carry on.
+        let notch = matches!(delta, ScrollDelta::Lines { .. });
         // Here rather than where the event arrived: this is where the scroll is known to be this area's. Recorded earlier, an outer area built up the speed of a gesture its content had consumed.
-        motion.velocity_x.record(delta_x);
-        motion.velocity_y.record(delta_y);
-        motion.moved = true;
+        match notch {
+            true => motion.forget_gesture(),
+            false => motion.record_gesture(delta_x, delta_y),
+        }
         // A surface that holds the content has to be asked for every offset, which an easing or a fling moving it frame by frame never does, so a drag the area carries itself goes straight there.
         if ui_tree::element_capture() {
             command_offset(scroll_x, scroll_y, commanded, ScrollTo::at(to.0, to.1));
             return EventResult::Handled;
         }
-        let notch = matches!(delta, platform_core::ScrollDelta::Lines { .. });
-        // A notch says how far, never how fast, so it is the one scroll worth easing across. A trackpad and a finger report pixels already traveled, and animating those would animate a movement that has happened.
+        // A notch is the one scroll worth easing across. A trackpad and a finger report pixels already traveled, and animating those would animate a movement that has happened.
         let eased = ui_tree::smooth_wheel() && notch;
         let snapping = snap.gestures_on();
         let mut to = to;
@@ -1120,8 +1128,8 @@ impl ScrollCore {
                 self.motion.forget_gesture();
                 self.snap.hold();
             }
-            // A drag that ends while still moving does not stop where it was let go of.
-            Event::PointerReleased { .. } => {
+            // A drag that ends while still moving does not stop where it was let go of. Every area hears a release, so one of a press made elsewhere ends nothing here.
+            Event::PointerReleased { .. } if self.press_active => {
                 self.press_active = false;
                 self.place.hold(false);
                 self.snap.let_go();
@@ -2455,3 +2463,7 @@ mod place_tests;
 #[cfg(test)]
 #[path = "scroll_area.mouse_drag.test.rs"]
 mod mouse_drag_tests;
+
+#[cfg(test)]
+#[path = "scroll_area.gesture_end.test.rs"]
+mod gesture_end_tests;

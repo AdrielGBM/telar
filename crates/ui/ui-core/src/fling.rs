@@ -24,6 +24,9 @@ const RETAINED_PER_SECOND: f32 = 0.135;
 /// Below this a frame moves the content by well under a pixel, which is a stop.
 const STOP_VELOCITY: f32 = 40.0;
 
+/// How long a hand may go without moving before it is resting: a pause is a stop.
+const PAUSE: Duration = Duration::from_millis(100);
+
 /// How fast a gesture is going, as a rolling estimate of the movements folded into it: what a scroll carries on at once the finger lets go, and what a panel swiped toward its edge is thrown at.
 ///
 /// Rolling rather than the last delta alone: a finger lifting often reports one short move as it goes, and a fling built from that one sample stops almost immediately no matter how fast the gesture was. Timed by each movement's own moment ([`reactive_core::event_time`]): in a running application the time the platform stamped on it, so moves a stalled loop delivers at once are still as far apart as the hand made them, and a scripted drive that lets time pass between moves is measured as a hand that took that long.
@@ -36,26 +39,31 @@ pub struct GestureVelocity {
 impl GestureVelocity {
     /// Folds one movement into the estimate. `delta` is how far it moved, in logical pixels.
     pub fn record(&mut self, delta: f32) {
-        let now = reactive_core::event_time();
-        let seconds = self
-            .last
-            .replace(now)
-            .map(|last| now.duration_since(last).as_secs_f32())
-            .unwrap_or_default();
-        // A gap means the gesture paused, and a pause is a stop.
-        if seconds <= 0.0 || seconds > 0.1 {
+        let since = self.since_last();
+        self.last = Some(reactive_core::event_time());
+        let Some(since) = since.filter(|since| !since.is_zero() && *since <= PAUSE) else {
             self.estimate = 0.0;
             return;
-        }
-        let sample = delta / seconds;
+        };
+        let sample = delta / since.as_secs_f32();
         // Weighted toward what just happened, because that is what the hand last did.
         self.estimate = self.estimate * 0.3 + sample * 0.7;
     }
 
-    /// The estimate in logical pixels a second, signed as the deltas were, starting the next gesture over from rest.
+    /// The estimate in logical pixels a second, signed as the deltas were, starting the next gesture over from rest: nothing for a hand that had stopped moving before it let go.
     pub fn take(&mut self) -> f32 {
-        self.last = None;
-        std::mem::take(&mut self.estimate)
+        let still_moving = self.since_last().is_some_and(|since| since <= PAUSE);
+        let estimate = std::mem::take(self).estimate;
+        match still_moving {
+            true => estimate,
+            false => 0.0,
+        }
+    }
+
+    /// How long before the event being handled the last movement was, or `None` before there was one.
+    fn since_last(&self) -> Option<Duration> {
+        let last = self.last?;
+        Some(reactive_core::event_time().saturating_duration_since(last))
     }
 
     /// Forgets the gesture without reading it.
