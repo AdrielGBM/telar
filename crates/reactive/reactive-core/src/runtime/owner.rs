@@ -7,7 +7,6 @@ use std::rc::Rc;
 
 use rustc_hash::FxHashMap;
 
-use super::cells::take_cells;
 use super::flush::{batch, flush_when_settled};
 use super::surface::{current_surface, enter_surface};
 use super::{CellId, EffectId, RUNTIME, Runtime, SignalId, SurfaceHandle};
@@ -489,6 +488,13 @@ pub(crate) fn contain(first: &mut Option<PanicPayload>, f: impl FnOnce()) {
     }
 }
 
+/// Drops `values` one at a time, keeping the first panic: a second one out of values dropped together aborts the process.
+fn drop_each<T>(values: impl IntoIterator<Item = T>, panicked: &mut Option<PanicPayload>) {
+    for value in values {
+        contain(panicked, || drop(value));
+    }
+}
+
 /// Raised for as long as a teardown is mid-flight (owner entries removed but effects and signals not yet cleared), so nothing flushes against a half-torn-down tree; counted rather than a flag because disposal nests.
 struct Disposing;
 
@@ -524,7 +530,7 @@ impl Drop for TearingDown {
     }
 }
 
-/// Disposes an owner and everything below it, children first, each owner's teardown inside the surface it was created on; a panic mid-teardown resumes only once it completes, and whatever the cleanups invalidated is flushed afterward rather than dropped, since a surviving effect may still need to see it; one woken only by a write to a signal that went with the owner is not run. Called from inside another teardown, the owner is freed once that teardown's widgets are gone but before its signals are: a cleanup that lets go of state the torn tree's widgets still read as they drop, a gesture canceled by its box going away, would otherwise free it under them.
+/// Disposes an owner and everything below it, children first, each owner's teardown inside the surface it was created on; a panic mid-teardown resumes only once it completes, and whatever the cleanups invalidated is flushed afterward rather than dropped, since a surviving effect may still need to see it; one woken only by a write to a signal that went with the owner is not run. Called from inside another teardown, the owner is freed once that teardown's widgets are gone but before its signals are: a cleanup that lets go of state the torn tree's widgets still read as they drop, a gesture canceled by its box going away, would otherwise free it under them. One that a signal's or a cell's value disposes as it is dropped goes right then.
 ///
 /// A handler, a callback or an effect may dispose the owner it runs under and carry on: the owner's signals and memos stand until it returns, and what it still creates or starts meanwhile works until then and goes as it does.
 pub fn dispose_owner(id: OwnerId) {
@@ -571,7 +577,7 @@ fn tear_down(id: OwnerKey, panicked: &mut Option<PanicPayload>) {
 
     for owner in &mut torn {
         enter_surface(owner.surface, || {
-            drop(std::mem::take(&mut owner.kept));
+            drop_each(std::mem::take(&mut owner.kept), panicked);
             let (left, ended) = match open_at {
                 Some(_) => memos_among(std::mem::take(&mut owner.effects)),
                 None => (Vec::new(), std::mem::take(&mut owner.effects)),
@@ -585,30 +591,27 @@ fn tear_down(id: OwnerKey, panicked: &mut Option<PanicPayload>) {
                 Some(_) => FxHashMap::default(),
                 None => std::mem::take(&mut owner.context),
             };
-            let provided = (context, owner.catch.take());
-            contain(panicked, || drop(provided));
+            drop_each(context.into_values(), panicked);
+            drop_each(owner.catch.take(), panicked);
         });
     }
     free_released_mid_teardown(panicked);
     if let Some(open_at) = open_at {
         leave_state_to(open_at, &keys, &mut torn);
     }
-    free_cells(&mut torn, panicked);
-    // Again, for the owners disposed by what a cell held, while the signals they read are still there.
-    free_released_mid_teardown(panicked);
-    for owner in torn {
-        // Taken out under the borrow and dropped after releasing it: a signal whose value owns signal handles re-enters the runtime as that value drops, which under the borrow aborts.
-        let removed: Vec<Rc<dyn Any>> = RUNTIME.with(|rt| {
-            let mut rt = rt.borrow_mut();
-            owner
-                .signals
-                .into_iter()
-                .filter_map(|signal| rt.signals.remove(signal))
-                .map(|storage| storage.value)
-                .collect()
-        });
-        enter_surface(owner.surface, || contain(panicked, || drop(removed)));
-    }
+    // The cells first, since what one holds may write a signal as it is dropped.
+    free_values(
+        &mut torn,
+        |owner| owner.cells.pop(),
+        |rt, cell| rt.cells.remove(cell),
+        panicked,
+    );
+    free_values(
+        &mut torn,
+        |owner| owner.signals.pop(),
+        |rt, signal| rt.signals.remove(signal).map(|storage| storage.value),
+        panicked,
+    );
 }
 
 /// Splits `effects` into the ones recomputing a memo and the rest.
@@ -656,11 +659,22 @@ fn leave_state_to(open_at: usize, keys: &[OwnerKey], torn: &mut [OwnerEntry]) {
     });
 }
 
-/// Before the signals go, since what a cell holds may write one as it is dropped.
-fn free_cells(torn: &mut [OwnerEntry], panicked: &mut Option<PanicPayload>) {
-    for owner in torn.iter_mut().filter(|owner| !owner.cells.is_empty()) {
-        let values = take_cells(std::mem::take(&mut owner.cells));
-        enter_surface(owner.surface, || contain(panicked, || drop(values)));
+/// Drops what each of `torn` still holds of one kind, the last made first, since a value may reach those made before it as it is dropped, and disposes along with each the owners that drop let go of.
+fn free_values<Id>(
+    torn: &mut [OwnerEntry],
+    last: impl Fn(&mut OwnerEntry) -> Option<Id>,
+    remove: impl Fn(&mut Runtime, Id) -> Option<Rc<dyn Any>>,
+    panicked: &mut Option<PanicPayload>,
+) {
+    for owner in torn {
+        enter_surface(owner.surface, || {
+            while let Some(id) = last(owner) {
+                // Taken out under the borrow and dropped after releasing it: a value that owns handles re-enters the runtime as it drops, which under the borrow aborts.
+                let value = RUNTIME.with(|rt| remove(&mut rt.borrow_mut(), id));
+                contain(panicked, || drop(value));
+                free_released_mid_teardown(panicked);
+            }
+        });
     }
 }
 

@@ -662,3 +662,91 @@ fn an_effect_that_follows_a_signal_still_there_runs_for_it_as_another_it_read_go
     dispose_owner(id);
     assert_eq!(*seen.borrow(), ["row", "none"]);
 }
+
+struct Holding(OwnerId);
+
+impl Drop for Holding {
+    fn drop(&mut self) {
+        dispose_owner(self.0);
+    }
+}
+
+#[test]
+fn an_owner_disposed_by_the_drop_of_a_signal_s_value_goes_in_the_same_teardown() {
+    let read = Rc::new(RefCell::new(Vec::new()));
+    let page = owner_scope();
+    let title = signal("title");
+    let content = root_scope();
+    let sink = Rc::clone(&read);
+    on_cleanup(move || sink.borrow_mut().push(title.get()));
+    let held = content.id();
+    drop(content);
+    let _kept = signal(Holding(held));
+    let id = page.id();
+    drop(page);
+
+    dispose_owner(id);
+    assert!(!owner_is_alive(held));
+    assert_eq!(
+        *read.borrow(),
+        ["title"],
+        "while what was made before it is still there"
+    );
+}
+
+#[test]
+fn a_chain_of_owners_each_held_by_a_signal_of_the_one_before_goes_in_one_teardown() {
+    let before = (live_owner_count(), live_signal_count());
+    let mut held = None;
+    for _ in 0..5 {
+        let scope = root_scope();
+        signal(held.take().map(Holding));
+        held = Some(scope.id());
+    }
+    dispose_owner(held.expect("one was made"));
+    assert_eq!((live_owner_count(), live_signal_count()), before);
+}
+
+struct Bad<const N: usize>;
+
+impl<const N: usize> Drop for Bad<N> {
+    fn drop(&mut self) {
+        panic!("dropped badly");
+    }
+}
+
+/// Two of each kind, since a second panic out of values dropped together aborts the process.
+#[test]
+fn everything_that_panics_as_it_is_dropped_leaves_the_rest_of_the_teardown_to_finish() {
+    let read = signal(0);
+    let live = || {
+        (
+            live_owner_count(),
+            live_signal_count(),
+            live_effect_count(),
+            crate::live_cell_count(),
+        )
+    };
+    let before = live();
+    let scope = root_scope();
+    for _ in 0..2 {
+        signal(Bad::<0>);
+        crate::OwnerCell::new(Bad::<0>);
+        let kept = Bad::<0>;
+        effect(move || {
+            let _ = &kept;
+        });
+        let following = Bad::<0>;
+        effect(move || {
+            let _ = &following;
+            read.get();
+        });
+    }
+    provide_context(Bad::<0>);
+    provide_context(Bad::<1>);
+    let id = scope.id();
+    drop(scope);
+
+    assert!(catch_unwind(AssertUnwindSafe(|| dispose_owner(id))).is_err());
+    assert_eq!(live(), before);
+}
