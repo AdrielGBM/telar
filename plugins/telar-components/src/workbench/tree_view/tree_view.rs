@@ -557,6 +557,7 @@ impl<K> PartialEq for Nodes<K> {
 }
 
 /// One row the open branches show.
+#[derive(PartialEq, Eq)]
 pub(super) struct Row<K> {
     pub(super) node: TreeNode<K>,
     pub(super) position: SetPosition,

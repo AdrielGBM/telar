@@ -72,6 +72,7 @@ constructor takes them (windowed ones in `HardwareRendererConfig`); the criterio
 cargo bench -p renderer-core        # scale_commands (+ any core benches)
 cargo bench -p renderer-hardware    # render_frame_hw/dense_ui — full HW frame, needs a GPU adapter
 cargo bench -p ui-tree              # tree_flatten / scroll_tick
+cargo bench -p telar-ui-core        # row_edit: one edited item of a list, every row built or only those on screen
 ```
 
 Results print to stdout and are saved under `target/criterion/`. The hardware bench builds a headless

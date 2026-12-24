@@ -14,7 +14,7 @@ use reactive_core::{ReadSignal, RwSignal, effect, signal};
 use ui_tree::{Component, EventResult, RenderNode};
 
 use crate::context::{new_container, set_children, track_layout};
-use crate::keyed_values::KeyedValues;
+use crate::keyed_values::{KeyedValues, RowItem};
 use crate::layout_item::{BuildPass, Child, LayoutItem, TrackedChildren, dispose_child};
 use crate::pointer::dispatch_container_event;
 use crate::presence::{Departure, watch_exits};
@@ -145,13 +145,13 @@ impl ReactiveList {
 
     /// A keyed list whose builder receives a **live handle** to its item rather than a copy of it.
     ///
-    /// The difference decides what a row is allowed to be. With an owned snapshot, a key that persists reuses the widget and the new value is discarded — so a row that must follow its data has to be keyed on that data, which rebuilds it and throws away whatever local state it held: a caret, a drag in progress, a scroll position. Keying on identity and reading the value through a handle separates the two questions — the key decides whether this is still the same row, the handle carries what that row now says.
+    /// The difference decides what a row is allowed to be. With an owned snapshot, a key that persists reuses the widget and the new value is discarded — so a row that must follow its data has to be keyed on that data, which rebuilds it and throws away whatever local state it held: a caret, a drag in progress, a scroll position. Keying on identity and reading the value through a handle separates the two questions — the key decides whether this is still the same row, the handle carries what that row now says. A row is woken only when its item differs from the one it held, so an edit to one item runs what that row reads and nothing of the others.
     ///
     /// Use [`Self::new`] where a row genuinely *is* its value, which most lists are, and this where a row outlives its contents.
     pub fn keyed<Item, Key, S, K, B>(source: S, key: K, build: B) -> Result<Self, LayoutError>
     where
         Key: Hash + 'static,
-        Item: Clone + 'static,
+        Item: RowItem,
         S: Fn() -> Vec<Item> + 'static,
         K: Fn(&Item) -> Key + 'static,
         B: Fn(ReadSignal<Item>) -> Result<Box<dyn LayoutItem>, LayoutError> + 'static,
@@ -167,7 +167,7 @@ impl ReactiveList {
     /// A keyless reactive list: `for item in $items` with no `key` clause. It is a [`keyed`](Self::keyed) list whose key is the row's index, so the row at a position stays and its handle follows whatever item now sits there: an append or truncate reuses every surviving row, and a reorder or an edit in place reaches each row through its handle.
     pub fn positional<Item, S, B>(source: S, build: B, gap: f32) -> Result<Self, LayoutError>
     where
-        Item: Clone + 'static,
+        Item: RowItem,
         S: Fn() -> Vec<Item> + 'static,
         B: Fn(ReadSignal<Item>) -> Result<Box<dyn LayoutItem>, LayoutError> + 'static,
     {
@@ -186,7 +186,7 @@ impl ReactiveList {
         build: B,
     ) -> Result<Self, LayoutError>
     where
-        Item: Clone + 'static,
+        Item: RowItem,
         S: Fn() -> Vec<Item> + 'static,
         KeyFn: Fn(&Item, usize) -> u64 + 'static,
         B: Fn(ReadSignal<Item>) -> Result<Box<dyn LayoutItem>, LayoutError> + 'static,

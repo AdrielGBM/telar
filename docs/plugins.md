@@ -224,9 +224,13 @@ row the same height. Rows that differ are `virtual estimated_height:<expr>`, whi
 estimate)` handle and builds `VirtualList::measured(style, rows, overscan_px, source, key, build)?` over it. The two are
 alternatives. A loop without a `key` is `VirtualList::positional` or `VirtualList::measured_positional`, the same calls
 without the key: each row is keyed on its index and `build` gets a `ReadSignal` of the item now there, which the row's
-body reads as `$item`. Either way the items must be `Clone`: the list keeps what the source last returned and builds each row
-from a clone of its item, so the source runs again only when what it reads changes, not on every scroll; a type that
-is not is refused with a message naming `Clone`. `overscan:<px>` is how far beyond each edge to build (two estimated
+body reads as `$item`. The items of any list whose rows follow them, and of every `virtual` one, are `Clone + PartialEq`
+(`RowItem`): the list keeps what the source last returned and builds each row from a clone of its item, so the source
+runs again only when what it reads changes, not on every scroll, and a row is woken only when its item differs from the
+one it held. A type that is not both is refused with a message saying what to derive; where a part of it cannot be
+compared, implement `PartialEq` over everything a row reads of it, its handlers included, or the row keeps what the
+comparison left out as it was. An item changed in place behind a shared pointer (`Rc<RefCell<_>>`) equals itself and wakes
+nothing: replace it, or hold a signal in it. `overscan:<px>` is how far beyond each edge to build (two estimated
 rows by default), and `rows:handle` stores the handle in a `signal(None::<VirtualRows>)` so the view can call
 `rows.reveal(index, margin)`, the way `view_progress:p` writes into a signal. A list made in code keeps rows built wherever the view is with `.keep_built(|| indexes)`, as a list walked by a cursor keeps the cursor's row for a reader to be pointed at; a loop has no clause for it. A list made in code may also hold its rows in groups: `VirtualList::grouped` and `VirtualList::measured_grouped` take, beside the key, what group each item stands in (`Option<RowGroup>`, `RowGroup::new(key, name)`), and hold each run of rows in one group in a box a reader hears as a group of that name around them (`Role::NamedGroup`, a document's `role="group"` with `aria-label`), however few of its rows are built; a group none of whose rows is built is no box, and the boxes add nothing between the rows, so every row stands where it would. Unbuilt rows stand at the estimate
 until some are measured and at the mean of those from then on (to the pixel), built ones are measured after layout, and

@@ -34,7 +34,7 @@ fn font_name(id: Option<&'static str>) -> &'static str {
 }
 
 /// One saved version of the file, by its number.
-#[derive(Clone)]
+#[derive(Clone, PartialEq)]
 struct Version {
     number: u32,
     title: String,

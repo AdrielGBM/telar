@@ -51,7 +51,7 @@ fn size_text(bytes: u32) -> String {
 }
 
 /// A task on the team's board.
-#[derive(Clone)]
+#[derive(Clone, PartialEq)]
 struct Task {
     id: String,
     task: &'static str,

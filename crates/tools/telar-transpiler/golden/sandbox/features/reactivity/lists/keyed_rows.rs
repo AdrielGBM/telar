@@ -11,7 +11,7 @@
 pub struct KeyedRowsProps {}
 
 #[allow(dead_code)]
-#[derive(Clone)]
+#[derive(Clone, PartialEq)]
 struct Todo {
     id: u32,
     label: &'static str,

@@ -392,6 +392,13 @@ impl<K: 'static> Row<K> {
     }
 }
 
+/// Equal only to itself: what builds a row cannot be compared, and each listing declares its rows anew.
+impl<K> PartialEq for Row<K> {
+    fn eq(&self, other: &Self) -> bool {
+        std::ptr::eq(self, other)
+    }
+}
+
 impl<K: RowKey> Entry for Row<K> {
     type Key = RowId<K>;
     type Bound = K;
@@ -418,7 +425,7 @@ impl<K: RowKey> Entry for Row<K> {
 }
 
 /// One row as a host shows it, with what its search held as it was shown: the rows a query finds are a view of their own, where a row may stand among other siblings and a rule may divide other rows than before, so a row shown for another query is built again.
-#[derive(Clone)]
+#[derive(Clone, PartialEq)]
 pub(crate) struct ShownRow<K: 'static> {
     pub(crate) row: Rc<Row<K>>,
     query: Option<Rc<str>>,

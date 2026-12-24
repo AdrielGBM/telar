@@ -83,9 +83,9 @@
 82	.
 
 # verbatim expression spans: rsx[start..end] -> gen[start] `source text`
-492..613	1388	`|_| todos.update(|v| { let id = v.iter().map(|t| t.id).max().unwrap_or(0) + 1; v.push(Todo { id, label: "New task" }); })`
-654..661	1617	`outline`
-672..705	1669	`|_| todos.update(|v| v.reverse())`
-755..760	1819	`ghost`
-771..830	1869	`|_| todos.update(|v| { if !v.is_empty() { v.remove(0); } })`
-987..997	2877	`todo.label`
+503..624	1399	`|_| todos.update(|v| { let id = v.iter().map(|t| t.id).max().unwrap_or(0) + 1; v.push(Todo { id, label: "New task" }); })`
+665..672	1628	`outline`
+683..716	1680	`|_| todos.update(|v| v.reverse())`
+766..771	1830	`ghost`
+782..841	1880	`|_| todos.update(|v| { if !v.is_empty() { v.remove(0); } })`
+998..1008	2888	`todo.label`

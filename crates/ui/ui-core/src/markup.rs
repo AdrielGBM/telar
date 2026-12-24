@@ -8,9 +8,10 @@ use reactive_core::{ReadSignal, reads_state};
 use crate::child_host::{ChildSlot, fragment, fragment_branches, fragment_positional};
 use crate::children::Children;
 use crate::container::Container;
+use crate::keyed_values::RowItem;
 use crate::layout_item::{LayoutItem, box_item};
 use crate::scroll_area::ScrollViewport;
-use crate::virtual_list::{VirtualItem, VirtualList, VirtualRows};
+use crate::virtual_list::{VirtualList, VirtualRows};
 
 /// A prop whose content is written as markup: a description made of the calls [`markup`] hands a sink, which this type turns into a value of its own.
 ///
@@ -106,7 +107,7 @@ pub trait MarkupVirtual<Key> {
     type Row;
 
     /// Holds the rows `row` describes, one per item `source` reads, built while `window` finds them on screen.
-    fn windowed<T: VirtualItem>(
+    fn windowed<T: RowItem>(
         &mut self,
         window: RowWindow,
         source: impl Fn() -> Vec<T> + 'static,
@@ -126,7 +127,7 @@ pub trait MarkupVirtualPositional {
     type Row;
 
     /// Holds the rows `row` describes, one per position `source` reads, built while `window` finds them on screen.
-    fn windowed_positional<T: VirtualItem>(
+    fn windowed_positional<T: RowItem>(
         &mut self,
         window: RowWindow,
         source: impl Fn() -> Vec<T> + 'static,
@@ -182,7 +183,7 @@ pub fn virtual_loop<Key, S, T, W, P>(
 where
     S: MarkupVirtual<Key>,
     S::Row: WindowedBy<W> + PlacedIn<S, P>,
-    T: VirtualItem,
+    T: RowItem,
 {
     let _ = placement;
     sink.windowed(S::Row::window(window), source, key, row)
@@ -199,7 +200,7 @@ pub fn virtual_loop_positional<S, T, W, P>(
 where
     S: MarkupVirtualPositional,
     S::Row: WindowedBy<W> + PlacedIn<S, P>,
-    T: VirtualItem,
+    T: RowItem,
 {
     let _ = placement;
     sink.windowed_positional(S::Row::window(window), source, row)
@@ -243,7 +244,7 @@ pub trait MarkupEach<Key> {
 )]
 pub trait MarkupPositional {
     /// Holds the rows `row` describes, one per position `source` reads, each handed a signal of the item at its position. `gap` spaces the rows, `0.0` for none.
-    fn each_positional<T: Clone + 'static>(
+    fn each_positional<T: RowItem>(
         &mut self,
         source: impl Fn() -> Vec<T> + 'static,
         row: impl Fn(&mut Self, ReadSignal<T>) -> Result<(), LayoutError> + 'static,
@@ -490,7 +491,7 @@ const FIXED_OVERSCAN: usize = 2;
 impl<Key: Hash + 'static> MarkupVirtual<Key> for ChildrenSink {
     type Row = Self;
 
-    fn windowed<T: VirtualItem>(
+    fn windowed<T: RowItem>(
         &mut self,
         window: RowWindow,
         source: impl Fn() -> Vec<T> + 'static,
@@ -530,7 +531,7 @@ impl MarkupVirtualBeside for ChildrenSink {}
 impl MarkupVirtualPositional for ChildrenSink {
     type Row = Self;
 
-    fn windowed_positional<T: VirtualItem>(
+    fn windowed_positional<T: RowItem>(
         &mut self,
         window: RowWindow,
         source: impl Fn() -> Vec<T> + 'static,
@@ -594,7 +595,7 @@ impl<Key: Hash + 'static> MarkupEach<Key> for ChildrenSink {
 }
 
 impl MarkupPositional for ChildrenSink {
-    fn each_positional<T: Clone + 'static>(
+    fn each_positional<T: RowItem>(
         &mut self,
         source: impl Fn() -> Vec<T> + 'static,
         row: impl Fn(&mut Self, ReadSignal<T>) -> Result<(), LayoutError> + 'static,

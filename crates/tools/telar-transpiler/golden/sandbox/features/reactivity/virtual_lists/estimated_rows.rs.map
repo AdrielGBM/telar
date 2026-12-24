@@ -78,5 +78,5 @@
 77	.
 
 # verbatim expression spans: rsx[start..end] -> gen[start] `source text`
-564..574	1958	`note.title`
-642..651	2399	`note.body`
+575..585	1969	`note.title`
+653..662	2410	`note.body`

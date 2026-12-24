@@ -157,7 +157,7 @@ impl Column {
     }
 }
 
-#[derive(Clone)]
+#[derive(Clone, PartialEq)]
 pub(super) struct ArgCell {
     column: Column,
     pub(super) arg: ArgState,

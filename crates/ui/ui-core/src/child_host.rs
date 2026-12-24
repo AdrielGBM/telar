@@ -16,7 +16,7 @@ use reactive_core::{ReadSignal, RwSignal, effect, signal};
 use ui_tree::{EventResult, RenderNode};
 
 use crate::context::{container_is_row, set_children, set_leading_margin};
-use crate::keyed_values::KeyedValues;
+use crate::keyed_values::{KeyedValues, RowItem};
 use crate::layout_item::{BuildPass, Child, LayoutItem, dispose_child, make_child};
 use crate::pointer::dispatch_container_event;
 use crate::presence::{Departure, watch_exits};
@@ -107,7 +107,7 @@ where
 pub fn fragment_keyed<Item, Key, S, K, B>(source: S, key: K, build: B, gap: f32) -> ChildSlot
 where
     Key: Hash + 'static,
-    Item: Clone + 'static,
+    Item: RowItem,
     S: Fn() -> Vec<Item> + 'static,
     K: Fn(&Item) -> Key + 'static,
     B: Fn(ReadSignal<Item>) -> Result<Box<dyn LayoutItem>, LayoutError> + 'static,
@@ -123,7 +123,7 @@ where
 /// A keyless reactive region — `for item in $items`. It is a [`fragment_keyed`] whose key is the item's index, so the item at a position keeps its widget and its handle follows whatever now sits there, through an append, a reorder or an edit in place alike. `gap` as in [`fragment`].
 pub fn fragment_positional<Item, S, B>(source: S, build: B, gap: f32) -> ChildSlot
 where
-    Item: Clone + 'static,
+    Item: RowItem,
     S: Fn() -> Vec<Item> + 'static,
     B: Fn(ReadSignal<Item>) -> Result<Box<dyn LayoutItem>, LayoutError> + 'static,
 {
@@ -176,7 +176,7 @@ fn siblings(
 
 fn make_held_fragment<Item, S, KeyFn, B>(source: S, keyer: KeyFn, build: B, gap: f32) -> ChildSlot
 where
-    Item: Clone + 'static,
+    Item: RowItem,
     S: Fn() -> Vec<Item> + 'static,
     KeyFn: Fn(&Item, usize) -> u64 + 'static,
     B: Fn(ReadSignal<Item>) -> Result<Box<dyn LayoutItem>, LayoutError> + 'static,

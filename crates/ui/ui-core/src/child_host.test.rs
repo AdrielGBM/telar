@@ -815,3 +815,32 @@ fn a_held_fragment_item_is_not_built_again_by_what_it_read_while_it_was_built() 
     });
     assert_eq!(builds, 1);
 }
+
+#[test]
+fn an_edited_item_wakes_only_its_own_row_of_a_fragment() {
+    reset_layout_runtime();
+    for by_key in [true, false] {
+        let items = signal((0..100u32).map(|at| (at, 0u32)).collect::<Vec<_>>());
+        let runs: Rc<Cell<usize>> = Rc::default();
+        let counted = Rc::clone(&runs);
+        let row = move |held: ReadSignal<(u32, u32)>| {
+            let counted = Rc::clone(&counted);
+            effect(move || {
+                held.get();
+                counted.set(counted.get() + 1);
+            });
+            Ok(leaf10())
+        };
+        let source = move || items.get();
+        let rows = match by_key {
+            true => fragment_keyed(source, |row: &(u32, u32)| row.0, row, 0.0),
+            false => fragment_positional(source, row, 0.0),
+        };
+        let _container = Container::from_slots(LayoutStyle::new().flex_column(), vec![rows]);
+        assert_eq!(runs.take(), 100);
+
+        items.update(|rows| rows[40].1 = 7);
+
+        assert_eq!(runs.take(), 1, "by key: {by_key}");
+    }
+}

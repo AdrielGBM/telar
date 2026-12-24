@@ -4,7 +4,50 @@ use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::rc::Rc;
 
-use reactive_core::{ReadSignal, RwSignal, on_cleanup, signal};
+use reactive_core::{ReadSignal, RwSignal, on_cleanup, signal, untrack};
+
+/// What a list asks of the items it holds rows for: a row is built from a clone of its item, and an item that comes back equal to the one its row holds leaves that row alone, holding the item it had.
+///
+/// Derive the comparison where every part has one. One written by hand covers everything a row reads of the item, its handlers included: a link compared by its title alone goes on opening the address it had. A part with no comparison of its own, such as a closure behind an `Rc`, is compared by pointer.
+///
+/// An item that shares state it changes in place, an `Rc<RefCell<Todo>>`, is always equal to itself, so its row is not woken: put another item in its place, or hold a signal in it for the row to read.
+///
+/// ```
+/// use reactive_core::signal;
+/// use telar_ui_core::{Container, ReactiveList, box_item};
+///
+/// #[derive(Clone, PartialEq)]
+/// struct Todo {
+///     title: String,
+/// }
+///
+/// let todos = signal(Vec::<Todo>::new());
+/// ReactiveList::positional(move || todos.get(), |_| Ok(box_item(Container::column(vec![])?)), 0.0);
+/// ```
+///
+/// An item that cannot be compared is refused:
+///
+/// ```compile_fail,E0277
+/// use reactive_core::signal;
+/// use telar_ui_core::{Container, ReactiveList, box_item};
+///
+/// #[derive(Clone)]
+/// struct Todo {
+///     title: String,
+/// }
+///
+/// let todos = signal(Vec::<Todo>::new());
+/// ReactiveList::positional(move || todos.get(), |_| Ok(box_item(Container::column(vec![])?)), 0.0);
+/// ```
+#[diagnostic::on_unimplemented(
+    message = "`{Self}` cannot be the item of a list: a row is built from a clone of its item, and is woken only when the item differs from the one it holds",
+    label = "add `#[derive(Clone, PartialEq)]` to this type",
+    note = "where a part of it cannot be compared, implement `PartialEq` over everything a row reads of it, its handlers included"
+)]
+pub trait RowItem: Clone + PartialEq + 'static {}
+
+#[diagnostic::do_not_recommend]
+impl<Item: Clone + PartialEq + 'static> RowItem for Item {}
 
 /// Each key's handle, with the token of the item that created it.
 type Handles<Item> = HashMap<u64, (u64, RwSignal<Item>)>;
@@ -23,7 +66,7 @@ impl<Item: 'static> Clone for KeyedValues<Item> {
     }
 }
 
-impl<Item: Clone + 'static> KeyedValues<Item> {
+impl<Item: RowItem> KeyedValues<Item> {
     pub(crate) fn new() -> Self {
         Self {
             values: Rc::new(RefCell::new(HashMap::new())),
@@ -31,10 +74,12 @@ impl<Item: Clone + 'static> KeyedValues<Item> {
         }
     }
 
-    /// Moves the handle of the item under `key`, if one is built, to `item`: called before the reuse decision, so an item keeping its key sees the value it now carries.
+    /// Moves the handle of the item under `key`, if one is built and holds another value, to `item`: called before the reuse decision, so an item keeping its key sees the value it now carries.
     pub(crate) fn sync(&self, item: &Item, key: u64) {
         let existing = self.values.borrow().get(&key).map(|(_, value)| *value);
-        if let Some(existing) = existing {
+        if let Some(existing) = existing
+            && untrack(|| existing.peek_with(|held| held != item))
+        {
             existing.set(item.clone());
         }
     }

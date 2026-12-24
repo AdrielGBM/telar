@@ -1180,6 +1180,67 @@ mod positional {
             );
         }
     }
+
+    #[test]
+    fn an_edited_item_wakes_only_its_own_row() {
+        for heights in [Heights::Fixed, Heights::Measured] {
+            reset_layout_runtime();
+            let items = signal((0..100u32).map(|at| (at, 0u32)).collect::<Vec<_>>());
+            let runs: Rc<Cell<usize>> = Rc::default();
+            let counted = Rc::clone(&runs);
+            let row = move |_at: usize, held: ReadSignal<(u32, u32)>| {
+                let counted = Rc::clone(&counted);
+                effect(move || {
+                    held.get();
+                    counted.set(counted.get() + 1);
+                });
+                Ok(box_item(Container::new(
+                    LayoutStyle::new().height(20.0),
+                    vec![],
+                )?))
+            };
+            let (scroll, _built) = crate::OwnedBuild::run(|| {
+                let style = LayoutStyle::new().width(200.0).height(2_000.0);
+                let scroll = LayoutScrollArea::new_with(style, |viewport| {
+                    let source = move || items.get();
+                    let list = match heights {
+                        Heights::Fixed => VirtualList::positional(
+                            LayoutStyle::column(),
+                            viewport,
+                            20.0,
+                            2,
+                            source,
+                            row,
+                        )?,
+                        Heights::Measured => VirtualList::measured_positional(
+                            LayoutStyle::column(),
+                            VirtualRows::new(viewport, 20.0),
+                            40.0,
+                            source,
+                            row,
+                        )?,
+                    };
+                    Ok(box_item(list))
+                })
+                .unwrap();
+                compute_layout(
+                    scroll.layout_node(),
+                    AvailableSpace::Definite(200.0),
+                    AvailableSpace::Definite(2_000.0),
+                )
+                .unwrap();
+                scroll
+            });
+            relayout_if_dirty();
+            assert!(runs.take() >= 100, "every row is on screen");
+
+            items.update(|rows| rows[40].1 = 7);
+            relayout_if_dirty();
+            assert_eq!(runs.take(), 1);
+
+            drop(scroll);
+        }
+    }
 }
 
 mod in_a_page {

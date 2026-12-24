@@ -1,7 +1,7 @@
 [logic]
 use std::rc::Rc;
 
-use crate::navigation::tabs::tabs::{Panel, TabsContext};
+use crate::navigation::tabs::tabs::{Panel, PanelContent, TabsContext};
 use crate::overlays::tooltip::tooltip::side_beside_items;
 use crate::shared::{self, Picture, PictureProps, picture};
 use crate::{TabsAppearance, TabsTokens, TooltipProps, tooltip};
@@ -100,12 +100,12 @@ let member = roving.as_ref().map(|(_, member)| *member);
 if let Some((group, tab)) = group.as_ref().zip(member)
     && props.children.is_handed()
 {
-    group.offer(Panel {
+    group.offer(Panel::new(PanelContent {
         tab,
         value: props.value.clone(),
         label: props.label.clone(),
         content: props.children.clone(),
-    });
+    }));
 }
 let chosen: Rc<dyn Fn() -> bool> = match &group {
     Some(group) => {

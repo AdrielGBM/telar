@@ -11,7 +11,7 @@
 pub struct RevealingRowsProps {}
 
 #[allow(dead_code)]
-#[derive(Clone)]
+#[derive(Clone, PartialEq)]
 struct Note {
     id: u32,
     title: String,

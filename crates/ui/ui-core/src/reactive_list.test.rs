@@ -221,7 +221,7 @@ fn a_keyed_row_keeps_its_widget_and_still_sees_its_new_value() {
     reset_layout_runtime();
     reactive_core::reset_runtime();
 
-    #[derive(Clone)]
+    #[derive(Clone, PartialEq)]
     struct Row {
         id: u32,
         text: &'static str,
@@ -1285,4 +1285,89 @@ fn a_row_is_not_built_again_by_what_it_read_while_it_was_built() {
     read.set(1);
     read.set(2);
     assert_eq!(builds.get(), 1, "a source run again names a row of its own");
+}
+
+/// The items of `count` rows, by their index, and how many times what each row runs has run since [`Cell::take`] last asked.
+fn counted_rows(count: u32) -> (RwSignal<Vec<(u32, u32)>>, Rc<Cell<usize>>) {
+    (
+        signal((0..count).map(|at| (at, 0)).collect()),
+        Rc::default(),
+    )
+}
+
+/// A row that counts in `runs` each time what it reads of its item runs.
+fn counting_row(
+    runs: &Rc<Cell<usize>>,
+) -> impl Fn(ReadSignal<(u32, u32)>) -> Result<Box<dyn LayoutItem>, LayoutError> + 'static {
+    let runs = Rc::clone(runs);
+    move |held| {
+        let runs = Rc::clone(&runs);
+        effect(move || {
+            held.get();
+            runs.set(runs.get() + 1);
+        });
+        leaf()
+    }
+}
+
+#[test]
+fn an_edited_item_wakes_only_its_own_row() {
+    reset_layout_runtime();
+    for by_key in [true, false] {
+        let (items, runs) = counted_rows(100);
+        let _list = match by_key {
+            true => ReactiveList::keyed(move || items.get(), |row| row.0, counting_row(&runs)),
+            false => ReactiveList::positional(move || items.get(), counting_row(&runs), 0.0),
+        }
+        .unwrap();
+        assert_eq!(runs.take(), 100);
+
+        items.update(|rows| rows[40].1 = 7);
+        assert_eq!(runs.take(), 1, "by key: {by_key}");
+
+        items.update(|_| {});
+        assert_eq!(runs.take(), 0, "by key: {by_key}");
+    }
+}
+
+#[test]
+fn a_row_moved_with_its_item_unchanged_is_not_woken() {
+    reset_layout_runtime();
+    let (items, runs) = counted_rows(10);
+    let _list = ReactiveList::keyed(move || items.get(), |row| row.0, counting_row(&runs)).unwrap();
+    runs.take();
+
+    items.update(|rows| rows.reverse());
+
+    assert_eq!(runs.take(), 0);
+}
+
+/// An item compared by what its signal holds, so comparing two reads both signals.
+#[derive(Clone)]
+struct ReadToCompare(RwSignal<u32>);
+
+impl PartialEq for ReadToCompare {
+    fn eq(&self, other: &Self) -> bool {
+        self.0.get() == other.0.get()
+    }
+}
+
+#[test]
+fn what_comparing_two_items_reads_does_not_run_the_source_again() {
+    reset_layout_runtime();
+    let inner = signal(0);
+    let items = signal(vec![ReadToCompare(inner)]);
+    let runs = Rc::new(Cell::new(0));
+    let counted = Rc::clone(&runs);
+    let source = move || {
+        counted.set(counted.get() + 1);
+        items.get()
+    };
+    let _list = ReactiveList::positional(source, |_| leaf(), 0.0).unwrap();
+    items.update(|_| {});
+    assert_eq!(runs.take(), 2);
+
+    inner.set(1);
+
+    assert_eq!(runs.take(), 0);
 }

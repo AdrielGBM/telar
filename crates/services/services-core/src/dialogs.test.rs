@@ -53,3 +53,11 @@ fn a_file_from_a_source_without_a_path_is_read_through_it() {
     assert_eq!(read_now(&file).unwrap(), [1, 2, 3]);
     assert!(format!("{file:?}").contains("photo.png"));
 }
+
+#[test]
+fn a_picked_file_equals_its_copies_and_not_the_same_file_picked_again() {
+    let picked = || PickedFile::from_path(PathBuf::from("/nonexistent/telar/gone.txt"));
+    let file = picked();
+    assert_eq!(file, file.clone());
+    assert_ne!(file, picked());
+}

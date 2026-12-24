@@ -1,5 +1,5 @@
 [logic]
-#[derive(Clone)]
+#[derive(Clone, PartialEq)]
 struct Note {
     title: String,
 }

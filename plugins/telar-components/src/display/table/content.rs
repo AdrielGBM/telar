@@ -318,6 +318,13 @@ impl<K> TableLine<K> {
     }
 }
 
+/// Equal only to itself: what a cell draws cannot be compared, and each listing declares its rows anew.
+impl<K> PartialEq for TableLine<K> {
+    fn eq(&self, other: &Self) -> bool {
+        std::ptr::eq(self, other)
+    }
+}
+
 impl<K: RowKey> Entry for TableLine<K> {
     type Key = K;
     type Bound = K;

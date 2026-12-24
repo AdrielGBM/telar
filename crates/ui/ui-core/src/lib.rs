@@ -180,6 +180,7 @@ pub use keyboard::{
     chord_pressed, end_frame as end_keyboard_frame, key_held, key_pressed, modifiers,
     observe as observe_keyboard, reset as reset_keyboard, shortcut_key,
 };
+pub use keyed_values::RowItem;
 pub use keynav::{KeyNav, KeyNavMove, key_nav_apply, key_nav_apply_grid};
 pub use layout_core::Axis;
 pub use layout_item::{
@@ -268,7 +269,7 @@ pub use theme_provider::{ScopeProvider, provide_theme};
 pub use transform_origin::{TransformOrigin, box_transform_about};
 pub use ui_tree::{Component, ComponentList, EventResult, NodeVec, RenderNode};
 pub use virtual_list::{
-    Identified, ListKey, RowGroup, RunMotion, VirtualItem, VirtualList, VirtualRows, visible_window,
+    Identified, ListKey, RowGroup, RunMotion, VirtualList, VirtualRows, visible_window,
 };
 pub use window_root::WindowRoot;
 

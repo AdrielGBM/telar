@@ -47,22 +47,40 @@ pub(crate) struct Joined<T> {
     disabled: Reactive<bool>,
 }
 
-/// The panel a [`tab`](crate::tab) hands its [`tabs`] to build after the bar: what it holds and what it is called, shown while the tab's value is chosen.
-pub(crate) struct Panel<T> {
+/// What a [`tab`](crate::tab) shows while its value is chosen: what it holds and what it is called.
+pub(crate) struct PanelContent<T> {
     pub(crate) tab: MemberId,
     pub(crate) value: T,
     pub(crate) label: Reactive<String>,
     pub(crate) content: Children,
 }
 
-impl<T: Clone> Clone for Panel<T> {
+/// The panel a [`tab`](crate::tab) hands its [`tabs`] to build after the bar. Equal only to itself, since neither its name nor what it holds can be compared.
+pub(crate) struct Panel<T>(Rc<PanelContent<T>>);
+
+impl<T> Panel<T> {
+    pub(crate) fn new(content: PanelContent<T>) -> Self {
+        Self(Rc::new(content))
+    }
+}
+
+impl<T> std::ops::Deref for Panel<T> {
+    type Target = PanelContent<T>;
+
+    fn deref(&self) -> &PanelContent<T> {
+        &self.0
+    }
+}
+
+impl<T> Clone for Panel<T> {
     fn clone(&self) -> Self {
-        Self {
-            tab: self.tab,
-            value: self.value.clone(),
-            label: self.label.clone(),
-            content: self.content.clone(),
-        }
+        Self(Rc::clone(&self.0))
+    }
+}
+
+impl<T> PartialEq for Panel<T> {
+    fn eq(&self, other: &Self) -> bool {
+        Rc::ptr_eq(&self.0, &other.0)
     }
 }
 

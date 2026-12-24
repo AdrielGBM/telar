@@ -89,9 +89,9 @@
 88	.
 
 # verbatim expression spans: rsx[start..end] -> gen[start] `source text`
-467..526	1337	`|_| if let Some(rows) = rows.get() { rows.reveal(40, 8.0) }`
-570..630	1525	`|_| if let Some(rows) = rows.get() { rows.reveal(250, 8.0) }`
-672..679	1694	`outline`
-690..750	1744	`|_| if let Some(rows) = rows.get() { rows.reveal(399, 8.0) }`
-1007..1017	2894	`note.title`
-1089..1098	3363	`note.body`
+478..537	1348	`|_| if let Some(rows) = rows.get() { rows.reveal(40, 8.0) }`
+581..641	1536	`|_| if let Some(rows) = rows.get() { rows.reveal(250, 8.0) }`
+683..690	1705	`outline`
+701..761	1755	`|_| if let Some(rows) = rows.get() { rows.reveal(399, 8.0) }`
+1018..1028	2905	`note.title`
+1100..1109	3374	`note.body`

@@ -41,7 +41,7 @@ fn pill() -> Result<Box<dyn LayoutItem>, LayoutError> {
 }
 
 /// One item per element `source` reads, each built by `build` from its element, written as a `for … key` loop, or as a `virtual` one windowed by `window`.
-fn looped<K: RowKey + VirtualItem>(
+fn looped<K: RowKey + RowItem>(
     source: impl Fn() -> Vec<K> + 'static,
     window: Option<RowWindow>,
     build: impl Fn(K) -> Result<Box<dyn LayoutItem>, LayoutError> + 'static,

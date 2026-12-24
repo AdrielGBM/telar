@@ -11,7 +11,7 @@
 pub struct RowsByPlaceProps {}
 
 #[allow(dead_code)]
-#[derive(Clone)]
+#[derive(Clone, PartialEq)]
 struct Todo {
     label: &'static str,
 }

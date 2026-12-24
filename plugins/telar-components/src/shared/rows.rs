@@ -4,7 +4,7 @@ use std::collections::HashMap;
 use std::hash::Hash;
 
 use telar::{
-    LayoutError, LayoutItem, LayoutStyle, ListKey, Rect, RowGroup, RunMotion, RwSignal,
+    LayoutError, LayoutItem, LayoutStyle, ListKey, Rect, RowGroup, RowItem, RunMotion, RwSignal,
     ScrollViewport, VirtualList, VirtualRows, focus::FocusId, on_cleanup, signal,
 };
 
@@ -205,7 +205,7 @@ impl RowPlaces {
     ) -> Result<VirtualList, LayoutError>
     where
         Key: ListKey + 'static,
-        Item: Clone + 'static,
+        Item: RowItem,
         S: Fn() -> Vec<Item> + 'static,
         K: Fn(&Item) -> Key + 'static,
         G: Fn(&Item) -> Option<RowGroup> + 'static,

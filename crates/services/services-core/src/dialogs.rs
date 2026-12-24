@@ -132,6 +132,17 @@ impl PickedFile {
     }
 }
 
+/// Two files are equal when they were picked as one, from the same source under the same name and size; the same file picked twice is two files, since its bytes are not read to tell.
+impl PartialEq for PickedFile {
+    fn eq(&self, other: &Self) -> bool {
+        Arc::ptr_eq(&self.source, &other.source)
+            && self.name == other.name
+            && self.size == other.size
+    }
+}
+
+impl Eq for PickedFile {}
+
 impl fmt::Debug for PickedFile {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.debug_struct("PickedFile")

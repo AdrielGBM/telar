@@ -21,7 +21,7 @@ use crate::container::Container;
 use crate::context::{set_height_share, track_layout, use_laid_out_surface_size, use_surface_size};
 use crate::folds::{Change, Folds, Heights, Uniform};
 use crate::height_index::HeightIndex;
-use crate::keyed_values::KeyedValues;
+use crate::keyed_values::{KeyedValues, RowItem};
 use crate::layout_item::{ClippedItem, LayoutItem};
 use crate::link::{AnchorRegistration, register_anchor};
 use crate::presence::Departure;
@@ -305,7 +305,7 @@ impl<Item> Stored<Item> {
 ///
 /// A row whose item came into the list or was taken out of it plays the entrance or the exit its boxes declare, while a row only scrolled into or out of the window comes and goes at once. A keyed list built with [`RunMotion::Unfold`] also opens each run of rows it gains next to each other from no height, and shuts each run it loses back to none, the rows after it moving along.
 ///
-/// `source` still returns every item, but runs only when what it reads changes: every constructor keeps the list it last returned, and a scroll or a moved cursor cuts the new window from that, cloning just the rows it builds — which is why the items must be [`VirtualItem`], any `Clone` type. Producing a `Vec` of plain data is cheap next to what this defers: constructing widgets, decoding images, laying out text.
+/// `source` still returns every item, but runs only when what it reads changes: every constructor keeps the list it last returned, and a scroll or a moved cursor cuts the new window from that, cloning just the rows it builds — which, with the comparison that tells a row whose item changed, is why the items must be [`RowItem`]s. Producing a `Vec` of plain data is cheap next to what this defers: constructing widgets, decoding images, laying out text.
 ///
 /// A row that has to exist wherever the view is scrolled, the row a keyboard cursor rests on above all, is kept built with [`keep_built`](Self::keep_built).
 pub struct VirtualList {
@@ -331,7 +331,7 @@ impl VirtualList {
     ) -> Result<Self, LayoutError>
     where
         Key: ListKey + 'static,
-        Item: VirtualItem,
+        Item: RowItem,
         S: Fn() -> Vec<Item> + 'static,
         K: Fn(&Item) -> Key + 'static,
         B: Fn(usize, Item) -> Result<Box<dyn LayoutItem>, LayoutError> + 'static,
@@ -364,7 +364,7 @@ impl VirtualList {
     ) -> Result<Self, LayoutError>
     where
         Key: ListKey + 'static,
-        Item: VirtualItem,
+        Item: RowItem,
         S: Fn() -> Vec<Item> + 'static,
         K: Fn(&Item) -> Key + 'static,
         G: Fn(&Item) -> Option<RowGroup> + 'static,
@@ -408,7 +408,7 @@ impl VirtualList {
         build: B,
     ) -> Result<Self, LayoutError>
     where
-        Item: VirtualItem,
+        Item: RowItem,
         S: Fn() -> Vec<Item> + 'static,
         B: Fn(usize, ReadSignal<Item>) -> Result<Box<dyn LayoutItem>, LayoutError> + 'static,
     {
@@ -438,7 +438,7 @@ impl VirtualList {
     ) -> Result<Self, LayoutError>
     where
         Key: ListKey + 'static,
-        Item: VirtualItem,
+        Item: RowItem,
         S: Fn() -> Vec<Item> + 'static,
         K: Fn(&Item) -> Key + 'static,
         B: Fn(usize, Item) -> Result<Box<dyn LayoutItem>, LayoutError> + 'static,
@@ -469,7 +469,7 @@ impl VirtualList {
     ) -> Result<Self, LayoutError>
     where
         Key: ListKey + 'static,
-        Item: VirtualItem,
+        Item: RowItem,
         S: Fn() -> Vec<Item> + 'static,
         K: Fn(&Item) -> Key + 'static,
         G: Fn(&Item) -> Option<RowGroup> + 'static,
@@ -506,7 +506,7 @@ impl VirtualList {
         build: B,
     ) -> Result<Self, LayoutError>
     where
-        Item: VirtualItem,
+        Item: RowItem,
         S: Fn() -> Vec<Item> + 'static,
         B: Fn(usize, ReadSignal<Item>) -> Result<Box<dyn LayoutItem>, LayoutError> + 'static,
     {
@@ -652,7 +652,7 @@ fn held_rows(kept: RwSignal<KeptRows>, folds: &Option<Rc<Folds>>) -> Vec<usize> 
 }
 
 /// The window of a list whose every row is `row_height` tall, as the runs `folds` plays leave it, and the rows `kept` keeps built, between the spacers standing for the rows around them, each run of a group's rows held in its box.
-fn fixed_slots<Item: VirtualItem>(
+fn fixed_slots<Item: RowItem>(
     viewport: ScrollViewport,
     origin: RwSignal<f32>,
     kept: RwSignal<KeptRows>,
@@ -732,7 +732,7 @@ fn measured_items<Item: 'static>(
 }
 
 /// The window of a list whose rows are measured, as the runs `folds` plays leave it, and the rows `kept` keeps built, between the spacers standing for the rows around them, each run of a group's rows held in its box.
-fn measured_slots<Item: VirtualItem>(
+fn measured_slots<Item: RowItem>(
     rows: &Rc<Rows>,
     overscan: f32,
     kept: RwSignal<KeptRows>,
@@ -803,7 +803,7 @@ impl Measure {
 }
 
 /// Rows built from an owned copy of their item: a row whose key and index persist is kept as it was built.
-fn by_value<Item: VirtualItem>(
+fn by_value<Item: RowItem>(
     container_style: LayoutStyle,
     slots: impl Fn() -> (Vec<Placed<Item>>, GroupSlots<Item>) + 'static,
     origin: RwSignal<f32>,
@@ -830,7 +830,7 @@ fn by_value<Item: VirtualItem>(
 }
 
 /// Rows built from a handle on their item, which a kept row's handle follows to the item now in its place.
-fn by_handle<Item: VirtualItem>(
+fn by_handle<Item: RowItem>(
     container_style: LayoutStyle,
     slots: impl Fn() -> (Vec<Placed<Item>>, GroupSlots<Item>) + 'static,
     origin: RwSignal<f32>,
@@ -873,7 +873,7 @@ struct SlotBuilder<Item: 'static> {
     sync: Box<dyn Fn(&Item, u64)>,
 }
 
-impl<Item: VirtualItem> SlotBuilder<Item> {
+impl<Item: RowItem> SlotBuilder<Item> {
     fn build(&self, slot: Slot<Item>, k: u64) -> Result<Box<dyn LayoutItem>, LayoutError> {
         match slot {
             Slot::Gap { height, .. } => spacer(height),
@@ -978,7 +978,7 @@ enum Built {
     Group(u64),
 }
 
-fn reconciled<Item: VirtualItem>(
+fn reconciled<Item: RowItem>(
     container_style: LayoutStyle,
     slots: impl Fn() -> (Vec<Placed<Item>>, GroupSlots<Item>) + 'static,
     origin: RwSignal<f32>,
@@ -1029,7 +1029,7 @@ fn reconciled<Item: VirtualItem>(
 }
 
 /// The box of the run of `group`'s rows `key` names, heard as that group, holding the rows and spacers `boxes` holds under that key: a column with nothing between its rows, so each stands where it would in the list.
-fn group_box<Item: VirtualItem>(
+fn group_box<Item: RowItem>(
     key: u64,
     group: RowGroup,
     boxes: RwSignal<GroupSlots<Item>>,
@@ -1091,15 +1091,6 @@ fn slot_key<Item>(slot: &Slot<Item>) -> u64 {
         Slot::Row { at, key, .. } => hash_key(&(1u8, *at, *key)),
     }
 }
-
-/// What [`VirtualList`] asks of its items: the list the source last returned is kept and each row is built from a clone of its item, so the source runs only when what it reads changes rather than on every scroll. A trait of its own so that a type without `Clone` is told what the list needed it for.
-#[diagnostic::on_unimplemented(
-    message = "`{Self}` cannot be the item of a `virtual` list: its rows are built from clones of the items, so it must implement `Clone`",
-    label = "add `#[derive(Clone)]` to this type, or iterate a `Clone` projection of it"
-)]
-pub trait VirtualItem: Clone + 'static {}
-
-impl<Item: Clone + 'static> VirtualItem for Item {}
 
 /// The items `source` returns, each with the identity and the key `key` gives it and in the group `group` says, taken again whenever what it reads changes, so a window moved by a scroll or a cursor is cut from them without running the source. Each time, `changed` is handed the items the list held, `None` the first time, and those it now holds, before the list sees them.
 fn stored_items<Item: 'static>(

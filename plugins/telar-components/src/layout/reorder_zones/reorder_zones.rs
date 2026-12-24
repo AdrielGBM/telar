@@ -10,8 +10,8 @@ use telar::{
     Chord, ChordModifiers, Color, ConsumedKeys, Container, ControlSize, Direction, DragItem,
     DragSession, DropArea, DropAreaId, DropPlace, Handler, Key, LayoutError, LayoutItem,
     LayoutStyle, Markup, MarkupCall, MarkupEach, MarkupVirtual, NamedKey, NodeId, Props, Reactive,
-    ReactiveList, Rect, RectStyle, RowWindow, RwSignal, ShapeStyle, StyledContainer, Transform,
-    VirtualItem, VirtualList, VirtualRows, after_settle, box_item, chord_pressed, direction_at,
+    ReactiveList, Rect, RectStyle, RowItem, RowWindow, RwSignal, ShapeStyle, StyledContainer,
+    Transform, VirtualList, VirtualRows, after_settle, box_item, chord_pressed, direction_at,
     effect,
     focus::{self, FocusId, Role, SetPosition},
     memo, on_cleanup, signal, track_layout, untrack,
@@ -1432,7 +1432,7 @@ impl<K: RowKey> MarkupEach<K> for ReorderSink<K> {
 impl<K: RowKey> MarkupVirtual<K> for ReorderSink<K> {
     type Row = ChildrenSink;
 
-    fn windowed<T: VirtualItem>(
+    fn windowed<T: RowItem>(
         &mut self,
         window: RowWindow,
         source: impl Fn() -> Vec<T> + 'static,

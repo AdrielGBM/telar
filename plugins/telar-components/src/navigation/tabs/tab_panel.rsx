@@ -20,12 +20,9 @@ pub(crate) struct Props<T: Clone + PartialEq + 'static> {
     pub tabs: TabsContext<T>,
 }
 
-let Panel {
-    tab,
-    value,
-    label,
-    content,
-} = props.panel;
+let offered = props.panel;
+let label = offered.label.clone();
+let content = offered.content.clone();
 let tabs = props.tabs;
 let size = tabs.group.size;
 let gap = panel_gap(tabs.group.orientation, size);
@@ -35,8 +32,8 @@ let (pad_top, pad_start) = match tabs.group.orientation {
 };
 let panel = signal(None::<FocusId>);
 let panel_node = signal(None::<NodeId>);
-tabs.shows(tab, panel);
-let shown = move || tabs.chosen(&value);
+tabs.shows(offered.tab, panel);
+let shown = move || tabs.chosen(&offered.value);
 let reach = move || {
     if let Some(node) = panel_node.peek() {
         focus::focus_first_in(node);

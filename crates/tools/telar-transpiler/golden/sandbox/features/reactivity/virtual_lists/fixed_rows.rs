@@ -11,7 +11,7 @@
 pub struct FixedRowsProps {}
 
 #[allow(dead_code)]
-#[derive(Clone)]
+#[derive(Clone, PartialEq)]
 struct Note {
     title: String,
 }
