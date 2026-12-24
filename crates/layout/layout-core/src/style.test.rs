@@ -179,16 +179,13 @@ fn style_flex_column_sets_direction() {
 #[test]
 fn style_align_items_center_sets_field() {
     let style = LayoutStyle::new().align_items(AlignItems::CENTER);
-    assert_eq!(style.inner.align_items, Some(taffy::AlignItems::CENTER));
+    assert_eq!(style.inner.align_items, taffy::AlignItems::CENTER);
 }
 
 #[test]
 fn style_justify_center_sets_field() {
     let style = LayoutStyle::new().justify_content(JustifyContent::CENTER);
-    assert_eq!(
-        style.inner.justify_content,
-        Some(taffy::JustifyContent::CENTER)
-    );
+    assert_eq!(style.inner.justify_content, taffy::JustifyContent::CENTER);
 }
 
 #[test]

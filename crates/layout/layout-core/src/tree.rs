@@ -4,16 +4,18 @@
 
 use std::cell::Cell;
 
-use rustc_hash::FxHashSet;
+use rustc_hash::{FxHashMap, FxHashSet};
 use slotmap::{DefaultKey, SecondaryMap, SlotMap};
 use taffy::{
-    BlockContext, BoxSizing, Cache, CacheTree, ClearState, Display, GridTemplateComponent,
-    GridTemplateRepetition, JustifyContent, Layout, LayoutBlockContainer, LayoutFlexboxContainer,
+    BlockContext, BoxSizing, Cache, CacheTree, CalcHandle, ClearState, DetailedGridInfo,
+    DetailedLayoutInfo, Display, GridTemplateComponent, GridTemplateRepetition, JustifyContent,
+    Layout, LayoutBlockContainer, LayoutContainingBlock, LayoutFlexboxContainer,
     LayoutGridContainer, LayoutInput, LayoutOutput, LayoutPartialTree, MaxTrackSizingFunction,
-    MaybeMath, MaybeResolve, MinTrackSizingFunction, NodeId, Overflow, RepetitionCount,
-    RequestedAxis, ResolveOrZero, RunMode, SizingMode, Style, TrackSizingFunction,
-    TraversePartialTree, TraverseTree, compute_block_layout, compute_cached_layout,
-    compute_flexbox_layout, compute_grid_layout, compute_hidden_layout, compute_root_layout,
+    MaybeMath, MaybeResolve, MinTrackSizingFunction, NodeId, Overflow, Position, RepetitionCount,
+    RequestedAxis, ResolveOrZero, RunMode, ScrollableOverflow, SizingMode, Style,
+    TrackSizingFunction, TraversePartialTree, TraverseTree, compute_block_layout,
+    compute_cached_layout, compute_flexbox_layout, compute_grid_layout, compute_hidden_layout,
+    compute_oof_layout, compute_root_layout,
 };
 
 use geometry_core::LayoutGrid;
@@ -368,6 +370,7 @@ impl LayoutTree {
             &mut Pass {
                 tree: self,
                 measure,
+                grids: FxHashMap::default(),
             },
             root,
             available_space,
@@ -560,10 +563,15 @@ fn rounded(unrounded: &Layout, from: (f32, f32), at: (f32, f32), grid: LayoutGri
     layout.padding.bottom =
         (y + size.height).round() - (y + size.height - unrounded.padding.bottom).round();
     let overflow = unrounded.scrollable_overflow_rect;
-    layout.scrollable_overflow_rect.left = (x + overflow.left).round() - x.round();
-    layout.scrollable_overflow_rect.right = (x + overflow.right).round() - x.round();
-    layout.scrollable_overflow_rect.top = (y + overflow.top).round() - y.round();
-    layout.scrollable_overflow_rect.bottom = (y + overflow.bottom).round() - y.round();
+    layout.scrollable_overflow_rect = ScrollableOverflow::new(
+        taffy::Rect {
+            left: (x + overflow.left()).round() - x.round(),
+            right: (x + overflow.right()).round() - x.round(),
+            top: (y + overflow.top()).round() - y.round(),
+            bottom: (y + overflow.bottom()).round() - y.round(),
+        },
+        overflow.is_reversed(),
+    );
     layout
 }
 
@@ -571,6 +579,8 @@ fn rounded(unrounded: &Layout, from: (f32, f32), at: (f32, f32), grid: LayoutGri
 struct Pass<'t, M> {
     tree: &'t mut LayoutTree,
     measure: M,
+    /// The tracks of each grid holding a box out of the flow, which says where in the grid the box goes.
+    grids: FxHashMap<NodeId, DetailedLayoutInfo>,
 }
 
 impl<M> Pass<'_, M>
@@ -616,6 +626,19 @@ where
     }
 
     fn lay_out_whole(
+        &mut self,
+        node: NodeId,
+        inputs: LayoutInput,
+        block_ctx: Option<&mut BlockContext<'_>>,
+    ) -> LayoutOutput {
+        let mut laid = self.lay_out_in_flow(node, inputs, block_ctx);
+        if inputs.run_mode == RunMode::PerformLayout {
+            compute_oof_layout(self, node, &mut laid);
+        }
+        laid
+    }
+
+    fn lay_out_in_flow(
         &mut self,
         node: NodeId,
         inputs: LayoutInput,
@@ -823,7 +846,7 @@ where
     }
 }
 
-const NO_CALC: fn(*const (), f32) -> f32 = |_, _| 0.0;
+const NO_CALC: fn(CalcHandle, f32) -> f32 = |_, _| 0.0;
 
 /// A box held among what a measured node lays out, laid out to the size it takes there: that size as its measure sees it, and the layout it gets once placed, short of where.
 #[derive(Clone, Copy, Default)]
@@ -833,17 +856,15 @@ struct HeldLayout {
     layout: Layout,
 }
 
-/// The content width a measured node lays the boxes it holds out in: what is settled of its own width, or the room it is given, less its margins, padding and border.
+/// The content width a measured node lays the boxes it holds out in: what is settled of its own width, or the room it is given, less its padding and border.
 fn holding_room(style: &Style, inputs: &LayoutInput) -> taffy::AvailableSpace {
     if let Some(room) = settled_room(style, inputs) {
         return taffy::AvailableSpace::Definite(room.max(0.0));
     }
     let parent = inputs.parent_size.width;
-    let margins = style.margin.left.resolve_or_zero(parent, NO_CALC)
-        + style.margin.right.resolve_or_zero(parent, NO_CALC);
     match inputs.available_space.width {
         taffy::AvailableSpace::Definite(width) => {
-            taffy::AvailableSpace::Definite((width - margins - inset(style, parent)).max(0.0))
+            taffy::AvailableSpace::Definite((width - inset(style, parent)).max(0.0))
         }
         other => other,
     }
@@ -917,7 +938,7 @@ fn even_columns(
         }],
         line_names: Vec::new(),
     })];
-    even.justify_content = Some(JustifyContent::CENTER);
+    even.justify_content = JustifyContent::CENTER;
     even
 }
 
@@ -976,8 +997,8 @@ where
 }
 
 impl<M> CacheTree for Pass<'_, M> {
-    fn cache_get(&mut self, node: NodeId, input: &LayoutInput) -> Option<LayoutOutput> {
-        self.tree.node_mut(node).cache.get(input)
+    fn cache_get(&self, node: NodeId, input: &LayoutInput) -> Option<LayoutOutput> {
+        self.tree.node(node).cache.get(input)
     }
 
     fn cache_store(&mut self, node: NodeId, input: &LayoutInput, output: LayoutOutput) {
@@ -1079,6 +1100,46 @@ where
 
     fn get_grid_child_style(&self, child: NodeId) -> Self::GridItemStyle<'_> {
         self.tree.item_style(child)
+    }
+
+    fn set_detailed_grid_info(&mut self, node: NodeId, info: DetailedGridInfo) {
+        let holds_out_of_flow = self
+            .tree
+            .flow(node)
+            .iter()
+            .any(|&child| self.tree.node(child).style.position == Position::Absolute);
+        if holds_out_of_flow {
+            self.grids
+                .insert(node, DetailedLayoutInfo::Grid(Box::new(info)));
+        }
+    }
+}
+
+impl<M> LayoutContainingBlock for Pass<'_, M>
+where
+    M: FnMut(
+        LayoutInput,
+        Option<&mut MeasureFn>,
+        &Style,
+        &[HeldBox],
+    ) -> (LayoutOutput, Vec<Option<(f32, f32)>>),
+{
+    type OofItemStyle<'a>
+        = &'a Style
+    where
+        Self: 'a;
+
+    fn get_oof_item_style(&self, node: NodeId) -> Self::OofItemStyle<'_> {
+        self.tree.item_style(node)
+    }
+
+    // Every box is a containing block, so the boxes hoisted to one are children of it and rounding reaches them there.
+    fn clear_hoisted_children(&mut self, _: NodeId) {}
+
+    fn add_hoisted_children(&mut self, _: NodeId, _: &[NodeId]) {}
+
+    fn get_detailed_layout_info(&self, node: NodeId) -> &DetailedLayoutInfo {
+        self.grids.get(&node).unwrap_or(&DetailedLayoutInfo::None)
     }
 }
 

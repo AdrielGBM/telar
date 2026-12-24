@@ -409,6 +409,33 @@ fn engine_grid_explicit_placement_puts_the_item_at_the_requested_cell() {
 }
 
 #[test]
+fn an_absolute_box_fills_the_cell_of_the_grid_it_names() {
+    use crate::track::TemplateTrack;
+    let mut engine = LayoutEngine::new();
+    let in_second_column = || LayoutStyle::new().grid_column(2, 1).absolute_fill();
+    let inner = engine.new_leaf(in_second_column()).unwrap();
+    let nested = engine
+        .new_container(
+            in_second_column()
+                .display_grid()
+                .grid_template_columns(vec![TemplateTrack::px(10.0), TemplateTrack::px(30.0)]),
+            &[inner],
+        )
+        .unwrap();
+    let after = engine.new_leaf(in_second_column()).unwrap();
+    three_column_grid(&mut engine, &[nested, after]);
+
+    for (node, x, width) in [
+        (nested, 50.0, 50.0),
+        (inner, 10.0, 30.0),
+        (after, 50.0, 50.0),
+    ] {
+        let rect = engine.layout(node).unwrap();
+        assert_eq!((rect.x, rect.width, rect.height), (x, width, 80.0));
+    }
+}
+
+#[test]
 fn engine_grid_explicit_span_covers_tracks_from_its_start() {
     let mut engine = LayoutEngine::new();
     let item = engine

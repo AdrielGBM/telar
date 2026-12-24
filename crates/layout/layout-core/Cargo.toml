@@ -16,5 +16,5 @@ i18n-core = { workspace = true }
 
 rustc-hash = { workspace = true }
 slotmap = "1.1.1"
-taffy = "0.14.0"
+taffy = "0.17.0"
 thiserror = { workspace = true }

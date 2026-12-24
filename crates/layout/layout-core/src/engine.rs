@@ -429,12 +429,14 @@ impl LayoutEngine {
             taffy::FlexDirection::Row | taffy::FlexDirection::RowReverse => style.size.height,
             taffy::FlexDirection::Column | taffy::FlexDirection::ColumnReverse => style.size.width,
         };
-        let alignment = style
-            .align_self
-            .or(parent.align_items)
-            .unwrap_or(taffy::AlignItems::STRETCH);
-        // Taffy 0.14 already places such an item at the start, but still stretches it while measuring its flex basis, and an aspect ratio carries that stretch into the main axis.
-        if cross.is_sizing_keyword() && alignment.keyword == taffy::AlignItemsKeyword::Stretch {
+        let alignment = style.align_self.unwrap_or(parent.align_items);
+        // Taffy 0.17 already places such an item at the start, but still stretches it while measuring its flex basis, and an aspect ratio carries that stretch into the main axis.
+        if cross.is_sizing_keyword()
+            && matches!(
+                alignment.keyword,
+                taffy::AlignItemsKeyword::Stretch | taffy::AlignItemsKeyword::Normal
+            )
+        {
             style.align_self = Some(taffy::AlignItems::FLEX_START);
         }
     }
@@ -807,7 +809,7 @@ impl LayoutEngine {
             |inputs, context, style, held| {
                 let containing_width = inputs.parent_size.width;
                 let placing = inputs.run_mode == taffy::RunMode::PerformLayout;
-                // Taffy 0.14 measures a flex item across its parent's axis in the room the parent offers, even when its width is its content's own.
+                // Taffy 0.17 measures a flex item across its parent's axis in the room the parent offers, even when its width is its content's own.
                 let unwrapped = style.size.width == taffy::Dimension::max_content();
                 let top = style
                     .padding
@@ -971,7 +973,7 @@ impl LayoutEngine {
                 - layout.border.bottom)
                 .max(0.0),
         );
-        let no_calc = |_: *const (), _: f32| 0.0;
+        let no_calc = |_: taffy::CalcHandle, _: f32| 0.0;
         Ok(geometry_core::BoxModel {
             padding: insets(layout.padding),
             margin: insets(layout.margin),

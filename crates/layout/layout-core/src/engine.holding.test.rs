@@ -90,6 +90,42 @@ fn a_held_box_is_as_wide_as_what_it_holds_rather_than_the_room() {
 }
 
 #[test]
+fn a_held_box_takes_all_the_room_the_margins_around_the_text_leave() {
+    let mut engine = LayoutEngine::new();
+    let label = |engine: &mut LayoutEngine| {
+        engine
+            .new_leaf(
+                LayoutStyle::new()
+                    .width(140.0)
+                    .height(10.0)
+                    .flex_shrink(0.0),
+            )
+            .unwrap()
+    };
+    let labels = [label(&mut engine), label(&mut engine)];
+    let wrapping = engine
+        .new_container(LayoutStyle::row().flex_wrap(), &labels)
+        .unwrap();
+    let text = engine
+        .new_measured_leaf(
+            LayoutStyle::new()
+                .margin_inline_start(20.0)
+                .margin_inline_end(20.0),
+            paragraph(Rc::default()),
+        )
+        .unwrap();
+    engine.set_children(text, &[wrapping]).unwrap();
+    let column = engine
+        .new_container(
+            LayoutStyle::column().align_items(crate::style::AlignItems::FLEX_START),
+            &[text],
+        )
+        .unwrap();
+    lay_out(&mut engine, column, 300.0);
+    assert_eq!(engine.layout(wrapping).unwrap().width, 260.0);
+}
+
+#[test]
 fn a_held_box_stands_on_the_baseline_of_the_text_inside_it() {
     let mut engine = LayoutEngine::new();
     let heard: Rc<RefCell<Vec<HeldBox>>> = Rc::default();

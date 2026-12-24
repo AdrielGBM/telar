@@ -371,6 +371,8 @@ impl LayoutStyle {
         Self {
             inner: Style {
                 display: Display::Block,
+                // Every box is where the absolute boxes in it are placed from, which a `static` one would leave to the box above it.
+                position: taffy::Position::Relative,
                 ..Style::default()
             },
             logical: LogicalStyle::default(),
@@ -819,7 +821,7 @@ impl LayoutStyle {
 
     /// How children are aligned on the cross axis.
     pub fn align_items(mut self, value: AlignItems) -> Self {
-        self.inner.align_items = Some(value);
+        self.inner.align_items = value;
         self
     }
 
@@ -857,7 +859,7 @@ impl LayoutStyle {
 
     /// How children are spread along the main axis.
     pub fn justify_content(mut self, value: JustifyContent) -> Self {
-        self.inner.justify_content = Some(value);
+        self.inner.justify_content = value;
         self
     }
 
@@ -869,7 +871,7 @@ impl LayoutStyle {
 
     /// How each item of a grid sits across its cell: at a side, centered, or stretched to the cell's width, the default; [`align_items`](Self::align_items) places it down the cell.
     pub fn justify_items(mut self, value: AlignItems) -> Self {
-        self.inner.justify_items = Some(value);
+        self.inner.justify_items = value;
         self
     }
 

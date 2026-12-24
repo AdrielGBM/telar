@@ -3,8 +3,8 @@
 //! Not a translation between two vocabularies: `taffy::Style` **is** CSS's box model, field for field, and this only writes it down. What makes that worth having is the target where the browser is the layout engine — there, this is the whole of what Telar tells it, and Taffy stays as the oracle a test compares against rather than the thing that positions anything.
 
 use taffy::{
-    AlignContentKeyword, AlignItemsKeyword, CompactLength, Dimension, Display, FlexDirection,
-    FlexWrap, LengthPercentage, LengthPercentageAuto, Position, Style,
+    AlignContent, AlignContentKeyword, AlignItems, AlignItemsKeyword, CompactLength, Dimension,
+    Display, FlexDirection, FlexWrap, LengthPercentage, LengthPercentageAuto, Position, Style,
 };
 
 use geometry_core::{LayoutGrid, Size};
@@ -144,7 +144,7 @@ fn css_of(
         match (sticky, style.position) {
             (Some(_), _) => "sticky",
             (None, Position::Absolute) => "absolute",
-            (None, Position::Relative) => "relative",
+            (None, _) => "relative",
         },
     );
     // A sticky box's insets never reach taffy, which would read them as a relative offset.
@@ -244,20 +244,26 @@ fn css_of(
         css.push("flex-basis", &basis);
     }
 
-    if let Some(align) = style.align_items.map(|a| align_items_of(a.keyword)) {
-        css.push("align-items", align);
+    if style.align_items != AlignItems::NORMAL {
+        css.push("align-items", align_items_of(style.align_items.keyword));
     }
     if let Some(align) = style.align_self.map(|a| align_items_of(a.keyword)) {
         css.push("align-self", align);
     }
-    if let Some(justify) = style.justify_items.map(|j| align_items_of(j.keyword)) {
-        css.push("justify-items", justify);
+    if style.justify_items != AlignItems::NORMAL {
+        css.push("justify-items", align_items_of(style.justify_items.keyword));
     }
-    if let Some(justify) = style.justify_content.map(|j| align_content_of(j.keyword)) {
-        css.push("justify-content", justify);
+    if style.justify_content != AlignContent::NORMAL {
+        css.push(
+            "justify-content",
+            align_content_of(style.justify_content.keyword),
+        );
     }
-    if let Some(align) = style.align_content.map(|a| align_content_of(a.keyword)) {
-        css.push("align-content", align);
+    if style.align_content != AlignContent::NORMAL {
+        css.push(
+            "align-content",
+            align_content_of(style.align_content.keyword),
+        );
     }
 
     if style.display == Display::Grid {
@@ -464,6 +470,7 @@ fn flex_direction_of(direction: FlexDirection) -> &'static str {
 
 fn align_items_of(keyword: AlignItemsKeyword) -> &'static str {
     match keyword {
+        AlignItemsKeyword::Normal => "normal",
         AlignItemsKeyword::Start => "start",
         AlignItemsKeyword::End => "end",
         AlignItemsKeyword::FlexStart => "flex-start",
@@ -478,6 +485,7 @@ fn align_items_of(keyword: AlignItemsKeyword) -> &'static str {
 
 fn align_content_of(keyword: AlignContentKeyword) -> &'static str {
     match keyword {
+        AlignContentKeyword::Normal => "normal",
         AlignContentKeyword::Start => "start",
         AlignContentKeyword::End => "end",
         AlignContentKeyword::FlexStart => "flex-start",
