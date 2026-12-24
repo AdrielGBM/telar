@@ -1615,3 +1615,34 @@ fn what_a_pass_adds_to_the_tree_is_placed_before_the_relayout_returns() {
         rows.iter().map(|(_, rect)| rect.peek()).collect::<Vec<_>>()
     );
 }
+
+#[test]
+fn what_moved_beside_a_leaf_measured_again_is_published_too() {
+    use std::cell::Cell;
+
+    reset_layout_runtime();
+    let measured = Rc::new(Cell::new(false));
+    let itself = Rc::new(Cell::new(None::<NodeId>));
+    let measure: layout_core::MeasureFn = {
+        let (measured, itself) = (Rc::clone(&measured), Rc::clone(&itself));
+        Box::new(move |_: layout_core::MeasureInput| {
+            if measured.replace(true) {
+                return (40.0, 10.0).into();
+            }
+            crate::measure_again(itself.get().unwrap());
+            (10.0, 10.0).into()
+        })
+    };
+    let (leaf, rect) = new_measured_leaf(LayoutStyle::new(), measure).unwrap();
+    itself.set(Some(leaf));
+    let beside = new_container(LayoutStyle::new().width(30.0).height(10.0), &[]).unwrap();
+    let root = new_container(LayoutStyle::new().flex_row(), &[beside, leaf]).unwrap();
+    compute_layout(
+        root,
+        AvailableSpace::Definite(400.0),
+        AvailableSpace::Definite(100.0),
+    )
+    .unwrap();
+    assert_eq!(rect.peek().width, 40.0);
+    assert_eq!(track_layout(beside).unwrap().peek().width, 30.0);
+}

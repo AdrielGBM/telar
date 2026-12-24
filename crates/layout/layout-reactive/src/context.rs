@@ -238,17 +238,18 @@ pub fn compute_layout(
         rt.engine.set_surface_size(surface);
         rt.engine.set_grid(grid);
     });
-    let updates = with_runtime(|rt| -> Result<Vec<Update>, LayoutError> {
-        let updates = rt.compute_layout(root, width, height)?;
+    let updates = with_runtime(|rt| {
+        if !rt.lay_out(root, width, height)? {
+            return Ok(Vec::new());
+        }
         let again = MEASURE_AGAIN.with(|nodes| std::mem::take(&mut *nodes.borrow_mut()));
-        if again.is_empty() {
-            return Ok(updates);
+        if !again.is_empty() {
+            for node in again {
+                rt.engine.mark_dirty(node).ok();
+            }
+            rt.lay_out(root, width, height)?;
         }
-        for node in again {
-            rt.engine.mark_dirty(node).ok();
-        }
-        let again = rt.compute_layout(root, width, height)?;
-        Ok(if again.is_empty() { updates } else { again })
+        rt.place(root)
     })?;
     batch(|| {
         crate::surface_size::laid_out_at(surface);
@@ -1052,19 +1053,20 @@ impl LayoutRuntime {
         Ok(node)
     }
 
-    fn compute_layout(
+    /// Lays `root` out in the given space, answering whether there was anything to lay out: a clean root in the space it already had is left as it is.
+    fn lay_out(
         &mut self,
         root: NodeId,
         width: AvailableSpace,
         height: AvailableSpace,
-    ) -> Result<Vec<Update>, LayoutError> {
+    ) -> Result<bool, LayoutError> {
         // A changed available space must re-run layout even when the node is clean.
         let is_space_changed = self.last_space.get(&root) != Some(&(width, height));
         if is_space_changed {
             self.engine.mark_dirty(root).ok();
             self.last_space.insert(root, (width, height));
         } else if !self.engine.is_dirty(root) {
-            return Ok(Vec::new());
+            return Ok(false);
         }
         // A layout root fills the definite space it is computed in, so an auto width or height becomes that space.
         let (width_auto, height_auto) = match self.root_auto.get(&root).copied() {
@@ -1097,7 +1099,7 @@ impl LayoutRuntime {
         }
         // Clean here only when the root was freed: nothing above can dirty a node that is gone.
         if !self.engine.is_dirty(root) {
-            return Ok(Vec::new());
+            return Ok(false);
         }
         #[cfg(debug_assertions)]
         {
@@ -1110,14 +1112,14 @@ impl LayoutRuntime {
             );
             self.is_computing = true;
         }
-        self.engine.compute_layout(root, width, height)?;
-        self.passes += 1;
-        let placed = self.place(root);
+        let computed = self.engine.compute_layout(root, width, height);
         #[cfg(debug_assertions)]
         {
             self.is_computing = false;
         }
-        placed
+        computed?;
+        self.passes += 1;
+        Ok(true)
     }
 
     /// The rect writes for where the last pass put `root`'s nodes, and the nodes of every scroll content it shows, each content walked as a root of its own.
