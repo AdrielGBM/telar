@@ -1260,3 +1260,29 @@ mod layout_animation {
         assert_eq!(live_node_count(), baseline);
     }
 }
+
+#[test]
+fn a_row_is_not_built_again_by_what_it_read_while_it_was_built() {
+    reset_layout_runtime();
+    let read = signal(0u32);
+    let runs = Cell::new(0u32);
+    let builds = Rc::new(Cell::new(0));
+    let counted = Rc::clone(&builds);
+    let _list = ReactiveList::new(
+        move || {
+            runs.set(runs.get() + 1);
+            vec![runs.get()]
+        },
+        |run: &u32| *run,
+        move |_| {
+            read.get();
+            counted.set(counted.get() + 1);
+            leaf()
+        },
+        0.0,
+    )
+    .unwrap();
+    read.set(1);
+    read.set(2);
+    assert_eq!(builds.get(), 1, "a source run again names a row of its own");
+}

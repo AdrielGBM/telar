@@ -1183,12 +1183,12 @@ mod positional {
 }
 
 mod in_a_page {
-    use std::cell::RefCell;
+    use std::cell::{Cell, RefCell};
     use std::collections::BTreeSet;
     use std::rc::Rc;
 
     use layout_core::{AvailableSpace, LayoutStyle};
-    use reactive_core::on_cleanup;
+    use reactive_core::{on_cleanup, signal};
     use ui_tree::RenderNode;
 
     use super::super::*;
@@ -1280,5 +1280,42 @@ mod in_a_page {
             "{built:?}"
         );
         assert!(!built.contains(&0), "{built:?}");
+    }
+
+    #[test]
+    fn neither_a_list_s_source_nor_its_row_runs_again_for_what_the_row_read_while_it_was_built() {
+        reset_layout_runtime();
+        set_surface_size(geometry_core::Size::new(PAGE, PAGE));
+        let read = signal(0u32);
+        let (listed, built) = (Rc::new(Cell::new(0)), Rc::new(Cell::new(0)));
+        let (listing, building) = (Rc::clone(&listed), Rc::clone(&built));
+        let _scroll = LayoutScrollArea::new_with(
+            LayoutStyle::new().width(PAGE).height(PAGE),
+            move |viewport| {
+                Ok(box_item(VirtualList::new(
+                    LayoutStyle::new().flex_column(),
+                    viewport,
+                    ROW,
+                    0,
+                    move || {
+                        listing.set(listing.get() + 1);
+                        vec![0u32]
+                    },
+                    |row| *row,
+                    move |_, _| {
+                        building.set(building.get() + 1);
+                        read.get();
+                        Ok(box_item(Canvas::new(
+                            LayoutStyle::new().height(ROW),
+                            |_| RenderNode::Empty,
+                        )?))
+                    },
+                )?))
+            },
+        )
+        .unwrap();
+        read.set(1);
+        read.set(2);
+        assert_eq!((listed.get(), built.get()), (1, 1));
     }
 }

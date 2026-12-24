@@ -9,7 +9,7 @@ use layout_core::{LayoutError, LayoutStyle, NodeId};
 use layout_reactive::NodeRecording;
 use motion_core::Curve;
 use platform_core::Event;
-use reactive_core::{OwnerId, RwSignal, current_owner, dispose_owner, owner_scope};
+use reactive_core::{OwnerId, RwSignal, current_owner, dispose_owner, owner_scope, untrack};
 use ui_tree::{Component, EventResult, RenderNode, Segment};
 
 use crate::context::{new_container, record_nodes, track_layout};
@@ -170,13 +170,13 @@ pub(crate) fn build_child(
     Ok(child.owned_by(owner))
 }
 
-/// Runs `build` under a fresh owner and disposes it on error or panic, so a failed build does not leak one owner's worth of signals and effects per attempt; the nodes it created are freed separately by the [`NodeRecording`] around the build.
+/// Runs `build` under a fresh owner, untracked, since what a build reads it follows through effects of its own and an effect that builds must not be run again by it; the owner is disposed on error or panic, so a failed build does not leak one owner's worth of signals and effects per attempt; the nodes it created are freed separately by the [`NodeRecording`] around the build.
 pub(crate) fn build_owned<T>(
     build: impl FnOnce() -> Result<T, LayoutError>,
 ) -> Result<(T, OwnerId), LayoutError> {
     let scope = owner_scope();
     let owner = scope.id();
-    let outcome = catch_unwind(AssertUnwindSafe(build));
+    let outcome = catch_unwind(AssertUnwindSafe(|| untrack(build)));
     drop(scope);
     match outcome {
         Ok(Ok(built)) => Ok((built, owner)),

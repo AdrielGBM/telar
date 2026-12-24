@@ -760,3 +760,58 @@ fn a_branch_whose_box_declares_an_exit_keeps_its_place_until_the_exit_has_played
         "gone once its exit has played"
     );
 }
+
+/// How many times a region is built, `build` reading a signal of its own on the way, once that signal has changed twice.
+fn builds_after_what_they_read_changed(
+    region: impl FnOnce(Rc<dyn Fn() -> Box<dyn LayoutItem>>) -> ChildSlot,
+) -> u32 {
+    reset_layout_runtime();
+    let read = signal(0u32);
+    let builds = Rc::new(Cell::new(0));
+    let counted = Rc::clone(&builds);
+    let slot = region(Rc::new(move || {
+        read.get();
+        counted.set(counted.get() + 1);
+        leaf10()
+    }));
+    let _host = Container::from_slots(LayoutStyle::new().flex_row(), vec![slot]).unwrap();
+    read.set(1);
+    read.set(2);
+    builds.get()
+}
+
+fn a_new_branch_every_run() -> impl Fn() -> Vec<u32> {
+    let runs = Cell::new(0);
+    move || {
+        runs.set(runs.get() + 1);
+        vec![runs.get()]
+    }
+}
+
+/// As a view writes an `if let`, where every run of the source names a branch of its own.
+#[test]
+fn a_branch_is_not_built_again_by_what_it_read_while_it_was_built() {
+    let builds = builds_after_what_they_read_changed(|build| {
+        let build = move |_| Ok(vec![ChildSlot::stat(build())]);
+        fragment_branches(a_new_branch_every_run(), |run: &u32| *run, build, 0.0)
+    });
+    assert_eq!(builds, 1);
+}
+
+#[test]
+fn a_fragment_item_is_not_built_again_by_what_it_read_while_it_was_built() {
+    let builds = builds_after_what_they_read_changed(|build| {
+        let build = move |_| Ok(build());
+        fragment(a_new_branch_every_run(), |run: &u32| *run, build, 0.0)
+    });
+    assert_eq!(builds, 1);
+}
+
+#[test]
+fn a_held_fragment_item_is_not_built_again_by_what_it_read_while_it_was_built() {
+    let builds = builds_after_what_they_read_changed(|build| {
+        let build = move |_| Ok(build());
+        fragment_keyed(a_new_branch_every_run(), |run: &u32| *run, build, 0.0)
+    });
+    assert_eq!(builds, 1);
+}

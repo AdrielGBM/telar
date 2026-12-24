@@ -197,3 +197,61 @@ fn a_dialog_tells_once_it_has_finished_opening() {
     settle_motion();
     assert_eq!(count.get(), 1, "closed before it got there");
 }
+
+/// A panel drawn over the page under an `if let`, whose branch is built again whenever its source runs, keeps the editor it was built with while a dialog opens over it.
+#[test]
+fn a_dialog_opened_over_a_panel_holding_an_editor_leaves_the_panel_as_it_was() {
+    crate::test_support::fresh_layout_runtime();
+    telar::focus::clear();
+    let (editing, confirming) = (signal(Some(1u32)), signal(false));
+    let builds = Rc::new(Cell::new(0));
+    let counted = Rc::clone(&builds);
+    let runs = Cell::new(0u32);
+    let tree = telar::testing::mount(
+        move || {
+            let panel = telar::fragment_branches(
+                move || {
+                    runs.set(runs.get() + 1);
+                    editing.get().map(|_| runs.get()).into_iter().collect()
+                },
+                |run: &u32| *run,
+                move |_| {
+                    counted.set(counted.get() + 1);
+                    let panel = telar::Overlay::dismissable(
+                        LayoutStyle::new().flex_column(),
+                        || {},
+                        telar::Modality::Modal,
+                        PressAway::Holds,
+                        || {
+                            Ok(vec![crate::text_input(
+                                crate::TextInputProps::props().label("Name").build(),
+                            )?])
+                        },
+                    )?;
+                    Ok(vec![telar::ChildSlot::stat(telar::box_item(panel))])
+                },
+                0.0,
+            );
+            let confirm = dialog(
+                DialogProps::props()
+                    .control(confirming)
+                    .title("Discard")
+                    .children(text_body("Body"))
+                    .build(),
+            )
+            .expect("the dialog builds");
+            Container::from_slots(
+                LayoutStyle::new().width(800.0).height(600.0),
+                vec![panel, telar::ChildSlot::stat(confirm)],
+            )
+            .expect("the root builds")
+        },
+        800,
+        600,
+    );
+    relayout_if_dirty();
+    confirming.set(true);
+    let read = reading(&tree);
+    assert!(read.iter().any(|node| node.role == Role::Dialog));
+    assert_eq!(builds.get(), 1, "the panel is the one first built");
+}
