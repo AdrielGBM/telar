@@ -1,0 +1,35 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#1c1f29ff
+  element group
+    element group
+      element group
+        element group
+          element group
+            element group
+              matrix 1,0,0,1,356,273
+                text 0,1 88x14.28 "Snap to objects" size=11.9 family=sans-serif weight=400 color=#99a1b8ff lang=en
+              end
+            end
+          end
+          element group
+            element switch
+              element group
+                element group
+                  element group
+                    rect 356,301 36x20 fill=#7394ffff radius=10
+                    element group
+                      matrix 1,0,0,1,16,0
+                        rect 358,303 16x16 fill=#0d0f1fff radius=8
+                      end
+                    end
+                  end
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end

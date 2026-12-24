@@ -1,4 +1,5 @@
 [logic]
+use crate::LabelPlacement;
 use crate::controls::checkbox::checkbox_box::{CheckboxBoxProps, checkbox_box};
 use crate::controls::control_label::control_label::{ControlLabelProps, control_label};
 use crate::forms::control_card::context::ControlCardContext;
@@ -43,7 +44,10 @@ pub struct Props {
     /// Leaves the label undrawn while it stays the name a reader hears, for a control whose meaning the place around it already shows: a table row's "Select Frame 1", the "Select all" over a column. The box alone is then the visible control, its pointer target grown to the smallest one. A component that takes a `label` and this flag means the same by it.
     #[props(default)]
     pub label_hidden: bool,
-    /// What the checkbox says of its choice: drawn under the label in the quieter ink of a caption, wrapping in the room the row leaves it, and what a reader hears it described by, before what a [`control_card`](crate::control_card) or a [`field`](crate::field) around it says. While the label is hidden it is not drawn and still heard. `None` (the default) says nothing.
+    /// Where the label stands as a caption, muted and at a caption's share of the text as a [`text_input`](crate::text_input)'s is: above the box or beside it, at its start. Beside it inside a [`field_group`](crate::field_group), it takes the width of the group's widest such caption, so the box stands in one column with the other controls, and a description goes under the box. `None` (the default) draws the label after the box as the words of the control.
+    #[props(some, default)]
+    pub label_placement: Option<LabelPlacement>,
+    /// What the checkbox says of its choice: drawn under the label, or under the box where the label is a caption, in the quieter ink of a caption, wrapping in the room the row leaves it, and what a reader hears it described by, before what a [`control_card`](crate::control_card) or a [`field`](crate::field) around it says. While the label is hidden it is not drawn and still heard. `None` (the default) says nothing.
     #[props(into, default)]
     pub description: Reactive<Option<String>>,
     /// Binds the checkbox to this state, a signal or a part of a value one holds ([`RwSignal::bind`](telar::RwSignal::bind)), which a press flips: its box filled and marked while on. `None` (the default) is a checkbox that keeps its own state, starting off.
@@ -100,6 +104,10 @@ let press = {
     }
 };
 let member = FieldMember::find();
+let has_caption = !props.label_hidden && props.label_placement.is_some();
+let placement = props.label_placement.unwrap_or_default();
+let label_follows = !props.label_hidden && !has_caption;
+let caption_mark = member.caption_mark();
 {
     let selected = selected.clone();
     member.missing_when(MissingValue::Check, move || !selected.get());
@@ -127,13 +135,13 @@ let framed = use_membership::<FramedContext>();
 if let Some(frame) = &framed {
     frame.stands(move || tokens.get().size(size));
 }
-if !props.label_hidden {
+if label_follows {
     member.label_starts_at(move || tokens.get().size(size) + shared::gap_md(size));
 }
 if let Some(card) = &card {
     let (lit, disabled) = (lit.clone(), disabled.clone());
     card.holds(lit, disabled, props.tone.clone());
-    if !props.label_hidden {
+    if label_follows {
         card.label_starts_at(move || tokens.get().size(size) + shared::gap_md(size));
     }
 }
@@ -144,10 +152,18 @@ let carded = card.is_some();
 let reach = PartMember::find().reached_by(held);
 
 [view]
+if has_caption
+    captioned size:size label:props.label placement:placement required:caption_mark focus:held activates
+        row
+            view control
+else
+    view control
+
+[view "control"]
 // Named by the label itself rather than by the text it draws, so a hidden label still names it.
 col font_size:(size.text_scale())em color:(if disabled() { shared::muted() } else { $text.ink })
         role:checkbox toggled:(state()) disabled:(disabled()) a11y_label:$props.label on_press:(move |_| press())
         described:(described()) invalid:(invalid()) required:(required()) ringed_by_frame:(carded) focus_id:held reached_by:reach
-    control_label label:props.label label_hidden:props.label_hidden required:(required())
+    control_label label:props.label label_hidden:props.label_hidden captioned:has_caption required:(required())
             description:props.description size:size
         checkbox_box state:(state()) tone:props.tone size:size disabled:(disabled()) invalid:(invalid()) style:props.style

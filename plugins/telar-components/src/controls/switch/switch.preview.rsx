@@ -1,4 +1,5 @@
 [logic]
+use crate::LabelPlacement;
 use telar::Role;
 use telar::preview::by_role;
 
@@ -51,3 +52,13 @@ canvas.expect_described(
 )?;
 canvas.click(snapping.clone())?;
 canvas.expect_toggled(snapping, false)?;
+
+[preview "Label above" matrix:themes]
+switch label:"Snap to objects" label_placement:(LabelPlacement::Above) selected:(signal(true))
+
+[play]
+let control = by_role(Role::Switch).named("Snap to objects");
+canvas.click(by_role(Role::Label).named("Snap to objects"))?;
+canvas.expect_toggled(control.clone(), false)?;
+canvas.click(control.clone())?;
+canvas.expect_toggled(control, true)?;

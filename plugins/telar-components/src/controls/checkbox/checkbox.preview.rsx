@@ -1,4 +1,5 @@
 [logic]
+use crate::LabelPlacement;
 use crate::shared;
 use telar::preview::{by_role, by_text};
 use telar::{ControlSize, Key, NamedKey, Role, Toggle};
@@ -136,3 +137,13 @@ canvas.expect_described(
 )?;
 canvas.click(hidden.clone())?;
 canvas.expect_toggled(hidden, true)?;
+
+[preview "Label above" matrix:themes]
+checkbox label:"Hidden layers" label_placement:(LabelPlacement::Above) selected:(signal(true))
+
+[play]
+let control = by_role(Role::CheckBox).named("Hidden layers");
+canvas.click(by_role(Role::Label).named("Hidden layers"))?;
+canvas.expect_toggled(control.clone(), false)?;
+canvas.click(control.clone())?;
+canvas.expect_toggled(control, true)?;

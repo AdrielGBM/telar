@@ -1,0 +1,37 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#1c1f29ff
+  element group
+    element group
+      element group
+        element group
+          element group
+            element group
+              matrix 1,0,0,1,361,273
+                text 0,1 78x14.28 "Hidden layers" size=11.9 family=sans-serif weight=400 color=#99a1b8ff lang=en
+              end
+            end
+          end
+          element group
+            element checkbox
+              element group
+                element group
+                  element group
+                    rect 361,303 16x16 fill=#7394ffff border=1.5 border-color=#00000000 radius=6
+                    element drawing
+                      matrix 1,0,0,1,365,307
+                        matrix 1,0,0,1,0,0
+                          path M0,4.4 L3.04,7.6 L8,0.8 stroke=1.5 stroke-color=#0d0f1fff
+                        end
+                      end
+                    end
+                  end
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end

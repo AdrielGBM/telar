@@ -1,7 +1,10 @@
-use telar::{Axis, Children, ComponentList, DrawCommand, LayoutItem, Role, focus, signal};
+use telar::{
+    Axis, Children, ComponentList, DrawCommand, LayoutItem, Role, focus, relayout_if_dirty, signal,
+};
 
 use crate::{
-    CheckboxProps, FieldGroupProps, ToggleGroupProps, ToggleItemProps, checkbox, field_group,
+    CheckboxProps, FieldGroupProps, LabelPlacement, RadioGroupProps, RadioProps, SwitchProps,
+    ToggleGroupProps, ToggleItemProps, checkbox, field_group, radio, radio_group, switch,
     toggle_group, toggle_item,
 };
 
@@ -224,4 +227,101 @@ fn a_nested_group_draws_its_legend_at_the_label_size() {
     assert_eq!(label, base);
     assert_eq!(legend_style(&tree, "Export"), (base * 1.25, strong));
     assert_eq!(legend_style(&tree, "Formats"), (label, strong));
+}
+
+/// A group of a radio group, a switch and a checkbox, each with its label beside it and no two labels as wide, and the switch and the checkbox bound to `on`.
+fn labels_beside(on: telar::RwSignal<(bool, bool)>) -> telar::testing::Scoped<ComponentList> {
+    crate::test_support::fresh_layout_runtime();
+    focus::clear();
+    telar::testing::scoped(|| {
+        let members = Children::new(move || {
+            [
+                radio_group(
+                    RadioGroupProps::<u8>::props()
+                        .label("Format")
+                        .label_placement(LabelPlacement::Beside)
+                        .children(Children::one(|| {
+                            radio(RadioProps::props().value(0_u8).label("PNG").build())
+                        }))
+                        .build(),
+                ),
+                switch(
+                    SwitchProps::props()
+                        .label("Embed the color profile")
+                        .label_placement(LabelPlacement::Beside)
+                        .selected(on.bind(|on| on.0, |on, now| on.0 = now))
+                        .build(),
+                ),
+                checkbox(
+                    CheckboxProps::props()
+                        .label("Hidden layers")
+                        .label_placement(LabelPlacement::Beside)
+                        .description("Drawn as if they were shown")
+                        .selected(on.bind(|on| on.1, |on, now| on.1 = now))
+                        .build(),
+                ),
+            ]
+            .into_iter()
+            .collect()
+        });
+        let item = field_group(
+            FieldGroupProps::props()
+                .label("Export")
+                .children(members)
+                .build(),
+        )
+        .unwrap();
+        telar::testing::lay_out(item.layout_node(), 400.0, 300.0);
+        relayout_if_dirty();
+        ComponentList::new(item)
+    })
+}
+
+#[test]
+fn a_switch_and_a_checkbox_with_their_labels_beside_stand_in_the_column_of_the_groups_controls() {
+    let tree = labels_beside(signal((false, false)));
+    let start = |role| crate::test_support::drawn(role)[0].x;
+    let column = start(Role::Radio);
+    assert_eq!(start(Role::Switch), column);
+    assert_eq!(start(Role::CheckBox), column);
+    for label in ["Embed the color profile", "Hidden layers"] {
+        let label = telar::testing::drawn_text(&tree, label).unwrap().rect;
+        assert!(label.x + label.width <= column, "{label:?} before {column}");
+    }
+    let description = telar::testing::drawn_text(&tree, "Drawn as if").unwrap();
+    assert_eq!(description.rect.x, column);
+}
+
+#[test]
+fn a_press_on_the_label_beside_a_switch_or_a_checkbox_flips_it() {
+    let on = signal((false, false));
+    let mut tree = labels_beside(on);
+    for (label, flipped) in [
+        ("Embed the color profile", (true, false)),
+        ("Hidden layers", (true, true)),
+    ] {
+        let label = telar::testing::drawn_text(&tree, label).unwrap().rect;
+        let (x, y) = telar::testing::center(label);
+        telar::testing::route(&mut tree, &telar::testing::press(x, y));
+        telar::testing::route(&mut tree, &telar::testing::release(x, y));
+        assert_eq!(on.get(), flipped);
+    }
+}
+
+#[test]
+fn a_switch_and_a_checkbox_are_named_and_described_by_texts_drawn_apart_from_them() {
+    let tree = labels_beside(signal((false, false)));
+    let nodes = telar::inspect::snapshot(&tree.commands());
+    let named = |role: Role| {
+        let nodes: Vec<_> = nodes.iter().filter(|node| node.role == role).collect();
+        assert_eq!(nodes.len(), 1);
+        nodes[0]
+    };
+    assert_eq!(named(Role::Switch).name, "Embed the color profile");
+    let checkbox = named(Role::CheckBox);
+    assert_eq!(checkbox.name, "Hidden layers");
+    assert_eq!(
+        checkbox.description.as_deref(),
+        Some("Drawn as if they were shown")
+    );
 }

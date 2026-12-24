@@ -16,7 +16,7 @@ pub enum LabelPlacement {
 
 /// A small caption by a control, outside its frame, as a [`text_input`](crate::text_input) and a [`number_input`](crate::number_input) draw theirs: muted and at a caption's share of the text, above the control or beside it, with the required mark after it while [`required`](Self::required) says so. An empty `label` draws no caption and leaves the control as it is, with no box around it.
 ///
-/// The caption is drawn and not heard: the control says its own name, which is the caption's text, and that it is required. A press on its words takes the keyboard to the control ([`focus`](Self::focus)), opening nothing, and shows the ring there, since the press landed somewhere else.
+/// The caption is drawn and not heard: the control says its own name, which is the caption's text, and that it is required. A press on its words takes the keyboard to the control ([`focus`](Self::focus)), opening nothing, and shows the ring there, since the press landed somewhere else; for a control that [`activates`](Self::activates) it does what a press on the control does.
 pub struct Props {
     /// How large the caption is drawn, at a caption's share of the text of a control this size.
     #[props(default)]
@@ -48,6 +48,9 @@ pub struct Props {
     /// The control a press on the caption focuses, as the `focus_id:` its line publishes, for a frame that may hold controls of its own before that line, as a button in a text input's `header`. `None` (the default) focuses the first Tab stop inside the control, where Tab into it lands: the checked radio of a group, a slider's first thumb.
     #[props(some, default)]
     pub focus: Option<RwSignal<Option<FocusId>>>,
+    /// Whether a press on the caption activates the control it names, as a press on a checkbox's words ticks it, rather than only taking the keyboard there. For a control whose one action is what a press does.
+    #[props(default)]
+    pub activates: bool,
     /// The control the caption names.
     #[props(default)]
     pub children: Children,
@@ -167,14 +170,18 @@ else
     view marked
 
 [view "marked"]
-if marked
-    row gap:(shared::gap_xs(size)) focuses:(reached())
-        view caption
-        text "{mark()}" font_size:(size.text_scale() * shared::CAPTION_RATIO)em color:(shared::error_ink())
-                height:(caption_line()) shown:(marking()) a11y:hidden
+if props.activates
+    row gap:(shared::gap_xs(size)) presses:(reached())
+        view words
 else
-    row focuses:(reached())
-        view caption
+    row gap:(shared::gap_xs(size)) focuses:(reached())
+        view words
+
+[view "words"]
+view caption
+if marked
+    text "{mark()}" font_size:(size.text_scale() * shared::CAPTION_RATIO)em color:(shared::error_ink())
+            height:(caption_line()) shown:(marking()) a11y:hidden
 
 [view "caption"]
 text "{$props.label}" font_size:(size.text_scale() * shared::CAPTION_RATIO)em color:(shared::muted()) height:(caption_line())

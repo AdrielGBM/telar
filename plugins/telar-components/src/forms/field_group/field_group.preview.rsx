@@ -179,3 +179,26 @@ let name = by_role(Role::TextInput).named("File name");
 canvas.click(by_role(Role::Label).named("File name"))?;
 canvas.expect_focused(name.clone())?;
 canvas.click_outside(name)?;
+
+[preview "Switches with labels beside" matrix:(mode (dir locale):[(ltr en) (rtl ar)])]
+field_group label:"Export"
+    select label:"Format" label_placement:(LabelPlacement::Beside) value:(signal(Some("png")))
+        option value:"png" label:"PNG"
+        option value:"svg" label:"SVG"
+    switch label:"Embed the color profile" label_placement:(LabelPlacement::Beside) selected:(signal(true))
+    field required error:(None)
+        checkbox label:"Hidden layers" label_placement:(LabelPlacement::Beside) description:"Drawn as if they were shown"
+
+[play]
+let profile = by_role(Role::Switch).named("Embed the color profile");
+let hidden = by_role(Role::CheckBox).named("Hidden layers");
+canvas.expect_required(hidden.clone(), true)?;
+canvas.expect_described(hidden.clone(), "Drawn as if they were shown")?;
+canvas.click(by_role(Role::Label).named("Embed the color profile"))?;
+canvas.expect_toggled(profile.clone(), false)?;
+canvas.click(profile.clone())?;
+canvas.expect_toggled(profile, true)?;
+canvas.click(by_role(Role::Label).named("Hidden layers"))?;
+canvas.expect_toggled(hidden.clone(), true)?;
+canvas.click(hidden.clone())?;
+canvas.expect_toggled(hidden, false)?;

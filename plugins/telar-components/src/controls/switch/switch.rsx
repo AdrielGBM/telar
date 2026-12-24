@@ -1,6 +1,7 @@
 [logic]
 use std::rc::Rc;
 
+use crate::LabelPlacement;
 use crate::controls::control_label::control_label::{ControlLabelProps, control_label};
 use crate::forms::control_card::context::ControlCardContext;
 use crate::forms::field::context::said_together;
@@ -191,7 +192,10 @@ pub struct Props {
     /// Leaves the label undrawn while it stays the name a reader hears, for a control whose meaning the place around it already shows. The track alone is then the visible control, its pointer target grown to the smallest one. A component that takes a `label` and this flag means the same by it.
     #[props(default)]
     pub label_hidden: bool,
-    /// What the switch says of its setting: drawn under the label in the quieter ink of a caption, wrapping in the room the row leaves it, and what a reader hears it described by, before what a [`control_card`](crate::control_card) or a [`field`](crate::field) around it says. While the label is hidden it is not drawn and still heard. `None` (the default) says nothing.
+    /// Where the label stands as a caption, muted and at a caption's share of the text as a [`text_input`](crate::text_input)'s is: above the track or beside it, at its start. Beside it inside a [`field_group`](crate::field_group), it takes the width of the group's widest such caption, so the track stands in one column with the other controls, and a description goes under the track. `None` (the default) draws the label after the track as the words of the control.
+    #[props(some, default)]
+    pub label_placement: Option<LabelPlacement>,
+    /// What the switch says of its setting: drawn under the label, or under the track where the label is a caption, in the quieter ink of a caption, wrapping in the room the row leaves it, and what a reader hears it described by, before what a [`control_card`](crate::control_card) or a [`field`](crate::field) around it says. While the label is hidden it is not drawn and still heard. `None` (the default) says nothing.
     #[props(into, default)]
     pub description: Reactive<Option<String>>,
     /// Binds the switch to this state, a signal or a part of a value one holds ([`RwSignal::bind`](telar::RwSignal::bind)), which a press flips: its knob at the end and its track filled while on. `None` (the default) is a switch that keeps its own state, starting off.
@@ -220,6 +224,10 @@ let selected: Binding<bool> = props
     .clone()
     .unwrap_or_else(|| signal(false).into());
 let member = FieldMember::find();
+let has_caption = !props.label_hidden && props.label_placement.is_some();
+let placement = props.label_placement.unwrap_or_default();
+let label_follows = !props.label_hidden && !has_caption;
+let caption_mark = member.caption_mark();
 let disabled: Rc<dyn Fn() -> bool> = Rc::new(member.disabled(props.disabled.clone()));
 let invalid: Rc<dyn Fn() -> bool> = Rc::new(member.invalid());
 let card = use_membership::<ControlCardContext>();
@@ -245,7 +253,7 @@ let wrong = move || wrong();
 if let Some(card) = &card {
     let (on, off) = (selected.clone(), Rc::clone(&disabled));
     card.holds(move || on.get(), move || off(), props.tone.clone());
-    if !props.label_hidden {
+    if label_follows {
         card.label_starts_at(move || {
             let SwitchSize { knob, inset } = SwitchSize::control(size);
             knob * 2.0 + inset * 2.0 + shared::gap_md(size)
@@ -257,7 +265,7 @@ let held = card
     .map_or_else(|| signal(None), ControlCardContext::focus);
 let carded = card.is_some();
 let reach = PartMember::find().reached_by(held);
-if !props.label_hidden {
+if label_follows {
     member.label_starts_at(move || {
         let SwitchSize { knob, inset } = SwitchSize::control(size);
         knob * 2.0 + inset * 2.0 + shared::gap_md(size)
@@ -287,9 +295,17 @@ let press = {
 };
 
 [view]
+if has_caption
+    captioned size:size label:props.label placement:placement required:caption_mark focus:held activates
+        row
+            view control
+else
+    view control
+
+[view "control"]
 // Named by the label itself rather than by the text it draws, so a hidden label still names it.
 col font_size:(size.text_scale())em color:(if unavailable() { shared::muted() } else { $text.ink })
         role:switch toggled:(selected.get()) disabled:(unavailable()) a11y_label:$props.label on_press:(move |_| press())
         described:(described()) invalid:(wrong()) required:(required()) ringed_by_frame:(carded) focus_id:held reached_by:reach
-    control_label label:props.label label_hidden:props.label_hidden required:(required())
+    control_label label:props.label label_hidden:props.label_hidden captioned:has_caption required:(required())
             description:props.description size:size children:track

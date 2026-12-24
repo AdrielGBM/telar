@@ -1,0 +1,153 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#ffffffff
+  element group
+    element group
+      element group
+        element namedgroup
+          element group
+            element group
+              matrix 1,0,0,1,240,227
+                text 0,0 55.58x21 "Export" size=17.5 family=sans-serif weight=600 color=#171a2eff lang=en
+              end
+            end
+          end
+          element group
+            element group
+              element group
+                element group
+                  element group
+                    element group
+                      element group
+                        matrix 1,0,0,1,240,260
+                          text 0,2 39.36x14.28 "Format" size=11.9 family=sans-serif weight=400 color=#616680ff lang=en
+                        end
+                      end
+                    end
+                  end
+                end
+                element group
+                  element group
+                    rect 379,252 182x32 fill=#f5f7fcff border=1 border-color=#7e8398ff radius=10
+                    element group
+                      element group
+                        element combobox
+                          element group
+                            clip 391,-1000000 29x2000000
+                              matrix 1,0,0,1,391,252
+                                text 0,8 29.94x16.8 "PNG" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                              end
+                            end
+                          end
+                        end
+                        element group
+                          element group
+                          end
+                        end
+                      end
+                      element group
+                        element drawing
+                          matrix 1,0,0,1,537,260
+                            matrix 1,0,0,1,2,5
+                              path M0,0 L6,6 L12,0 stroke=1.5 stroke-color=#171a2eb3
+                            end
+                          end
+                        end
+                      end
+                    end
+                  end
+                end
+              end
+              element group
+                element group
+                  element group
+                    element group
+                      element group
+                        matrix 1,0,0,1,240,296
+                          text 0,2 131.25x14.28 "Embed the color profile" size=11.9 family=sans-serif weight=400 color=#616680ff lang=en
+                        end
+                      end
+                    end
+                  end
+                end
+                element group
+                  element group
+                    element switch
+                      element group
+                        element group
+                          element group
+                            rect 379,294 36x20 fill=#4261edff radius=10
+                            element group
+                              matrix 1,0,0,1,16,0
+                                rect 381,296 16x16 fill=#ffffffff radius=8
+                              end
+                            end
+                          end
+                        end
+                      end
+                    end
+                  end
+                end
+              end
+              element group
+                element group
+                  element group
+                    element group
+                      element group
+                        element group
+                          matrix 1,0,0,1,240,332
+                            text 0,2 77.17x14.28 "Hidden layers" size=11.9 family=sans-serif weight=400 color=#616680ff lang=en
+                          end
+                        end
+                        element group
+                          matrix 1,0,0,1,319,332
+                            text 0,2 6x14.28 "*" size=11.9 family=sans-serif weight=400 color=#cc3342ff lang=en
+                          end
+                        end
+                      end
+                    end
+                  end
+                  element group
+                    element group
+                      element checkbox
+                        element group
+                          element group
+                            element group
+                              rect 379,332 16x16 fill=#ffffffff border=1.5 border-color=#7e8398ff radius=6
+                              element drawing
+                                matrix 1,0,0,1,383,336
+                                  matrix 1,0,0,1,0,0
+                                    path M0,4.4 L3.04,7.6 L8,0.8 stroke=1.5 stroke-color=#00000000
+                                  end
+                                end
+                              end
+                            end
+                          end
+                          element group
+                            element group
+                              element group
+                                matrix 1,0,0,1,379,358
+                                  text 0,0 162.52x14.28 "Drawn as if they were shown" size=11.9 family=sans-serif weight=400 color=#171a2eb3 lang=en
+                                end
+                              end
+                            end
+                          end
+                        end
+                      end
+                    end
+                  end
+                end
+                element group
+                  element status
+                  end
+                end
+              end
+            end
+            element status
+            end
+          end
+        end
+      end
+    end
+  end
+end
