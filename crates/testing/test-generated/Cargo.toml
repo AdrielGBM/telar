@@ -1,0 +1,17 @@
+[package]
+name = "telar-test-generated"
+version = { workspace = true }
+edition = { workspace = true }
+rust-version = { workspace = true }
+description = "Checks a law over generated inputs, for tests that compare the workspace's code with a reference model."
+readme = { workspace = true }
+license = { workspace = true }
+repository = { workspace = true }
+# Only this workspace's own tests use it.
+publish = false
+
+[dependencies]
+proptest = { version = "1.12.0", default-features = false, features = ["std", "handle-panics"] }
+
+[dev-dependencies]
+test-process = { workspace = true }

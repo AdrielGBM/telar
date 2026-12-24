@@ -1,0 +1,46 @@
+name: Nightly
+
+# What costs too much for a pull request and gates none: a failure here is a counterexample to write down as an ordinary test, on inputs that change with every run.
+on:
+  schedule:
+    - cron: "17 5 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nightly-${{ github.ref }}
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  generated:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      # The run's own id, so a re-run repeats the inputs and the next night has others; the failure names it with the command that repeats it.
+      PROPTEST_RNG_SEED: ${{ github.run_id }}
+      # The laws take at most 30 s of a pull request's run, so this many times that still ends inside the job.
+      TELAR_GENERATED_SCALE: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/rust
+        with:
+          transpile: "false"
+      # Asked of the manifests rather than listed, so a crate that writes its first law is run without a change here.
+      - name: Every law of the workspace
+        run: |
+          mapfile -t packages < <(cargo metadata --format-version 1 --no-deps | jq -r '
+            .packages[]
+            | select(.name == "telar-test-generated" or any(.dependencies[]; .name == "telar-test-generated"))
+            | "--package", .name')
+          cargo test --no-fail-fast "${packages[@]}" model_tests::
