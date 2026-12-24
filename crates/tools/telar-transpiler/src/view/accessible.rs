@@ -22,8 +22,9 @@ impl ViewGen<'_> {
         if let Some(lang) = find(crate::registry::LANG_ATTR) {
             calls.push_str(&format!(".lang({})", self.lang_value(lang)));
         }
-        if !autofocuses_as_fallback(el) {
-            calls.push_str(&self.predicate_call(el, telar_project::call_keys::AUTOFOCUS));
+        match autofocuses_as_fallback(el) {
+            true => calls.push_str(".autofocus_fallback()"),
+            false => calls.push_str(&self.predicate_call(el, telar_project::call_keys::AUTOFOCUS)),
         }
         if !builtin {
             calls.push_str(
@@ -242,10 +243,9 @@ impl ViewGen<'_> {
     }
 }
 
-/// Whether a box says `autofocus:fallback`: where the keyboard starts when no box inside its layer is marked with the plain `autofocus`, which a box makes with `.autofocus_fallback()` and no other tag takes.
-pub(super) fn autofocuses_as_fallback(el: &Element) -> bool {
-    matches!(el.tag.as_str(), "box" | "row" | "col" | "grid")
-        && el.attributes.iter().any(|a| {
-            a.key == telar_project::call_keys::AUTOFOCUS && a.value.text().trim() == "fallback"
-        })
+/// Whether an element says `autofocus:fallback`: where the keyboard starts when no box inside its layer is marked with the plain `autofocus`, which `Accessible::autofocus_fallback` marks on whatever the element built, a box or the item a component returns.
+fn autofocuses_as_fallback(el: &Element) -> bool {
+    el.attributes.iter().any(|a| {
+        a.key == telar_project::call_keys::AUTOFOCUS && a.value.text().trim() == "fallback"
+    })
 }

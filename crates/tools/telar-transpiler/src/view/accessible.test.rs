@@ -349,6 +349,22 @@ fn autofocus_marks_a_box_and_the_item_a_component_returns() {
     );
 }
 
+/// `autofocus:fallback` marks the lower-ranked start wherever `autofocus` is taken: a box, an `input` and the item a component returns, and is no prop of the component.
+#[test]
+fn autofocus_fallback_marks_a_box_an_input_and_the_item_a_component_returns() {
+    let code = transpile(
+        "col\n    row autofocus:fallback\n        text \"x\"\n    input value:(signal(String::new())) autofocus:fallback\n    button label:\"Save\" autofocus:fallback\n",
+    );
+    assert!(!code.contains("compile_error!"), "{code}");
+    assert_eq!(
+        code.matches(".autofocus_fallback()").count(),
+        3,
+        "the box, the field and the call are marked:\n{code}"
+    );
+    assert!(!code.contains(".autofocus("), "{code}");
+    assert!(!code.contains("fallback)"), "no prop is set:\n{code}");
+}
+
 /// `on_arrived:` runs once the box's entrance has played, so a box without `presence:` is refused it.
 #[test]
 fn on_arrived_needs_a_presence() {

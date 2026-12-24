@@ -381,7 +381,6 @@ struct Focusable {
     // Set by `presented`: something else holds the keyboard for this box, so a tap leaves focus where it is.
     presented: bool,
     roving: Option<(Rc<dyn crate::roving::Roving>, crate::MemberId)>,
-    start: bool,
     // Set by `entered`: what hands the keyboard back to the control around the box, which a box going while the keyboard is inside it runs too.
     entered: Option<Handler>,
     // What was declared about the control before the box was registered as one, run with its id once it is, so a declaration does not depend on coming after the role.
@@ -1607,13 +1606,6 @@ impl StyledContainer {
         self
     }
 
-    /// Makes the box where the keyboard starts when a region around it hands the keyboard in, as a dialog does as it opens: its first control is taken over the ones before it, the first such box in reading order that holds one winning. Where none does, the keyboard goes to the first box inside the region that [takes focus](Self::takes_focus), and failing that to the region's first control. For a dialog whose Close comes first in reading order and is not where an answer starts.
-    pub fn autofocus_fallback(mut self) -> Self {
-        focus::mark_start(self.node);
-        self.focusable.start = true;
-        self
-    }
-
     /// Makes the box one entered from the control around it that keeps the keyboard, as a grid's cell holding a field is entered from the grid ([`focus::mark_entered`]): the controls inside are no Tab stops while the keyboard is outside, [`focus::enter`] hands it in, and `leave` hands it back to that control. Escape does, once a field inside has left it (a field hands the keyboard back to the nearest box that takes it, this one) and once whatever layer was opened since the keyboard came in is put away; so does the box going while the keyboard is inside, as a row taken away under the keyboard is.
     pub fn entered(mut self, leave: impl Into<Handler>) -> Self {
         let leave: Handler = leave.into();
@@ -2485,9 +2477,6 @@ impl Drop for StyledContainer {
             }
             if let Some(scope) = self.focusable.scope {
                 focus::unregister_scope(scope);
-            }
-            if self.focusable.start {
-                focus::unmark_start(self.node);
             }
             if self.focusable.entered.take().is_some() {
                 focus::unmark_entered(self.node);

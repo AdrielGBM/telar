@@ -244,6 +244,17 @@ pub trait Accessible: LayoutItem + Sized {
         self
     }
 
+    /// Makes this box where the keyboard starts when a region around it hands the keyboard in, as a dialog does as it opens, where no box inside the region is marked with [`autofocus`](Self::autofocus): its first control is taken over the ones before it, the first such box in reading order that holds one winning. Where none does, the keyboard goes to the first box inside the region that [takes focus](crate::StyledContainer::takes_focus), and failing that to the region's first control. For a dialog whose Close comes first in reading order and is not where an answer starts.
+    fn autofocus_fallback(self) -> Self {
+        let node = self.layout_node();
+        crate::focus::mark_start(node);
+        let home = crate::surface_context::HomeSurface::here();
+        reactive_core::on_cleanup(move || {
+            home.with_entered(|| crate::focus::unmark_start(node));
+        });
+        self
+    }
+
     /// Takes this box and everything under it out of what assistive technology is told. It is still drawn and still answers the pointer.
     fn a11y_hidden(self) -> Self {
         follow(self.layout_node(), |annotation| annotation.hidden = true);

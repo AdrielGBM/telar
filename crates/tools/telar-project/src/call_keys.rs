@@ -77,9 +77,9 @@ pub fn kept_by_the_call(key: &str) -> Option<&'static str> {
         LANG => Some("says the language of the item the component returns"),
         A11Y => Some("says whether assistive technology skips the item the component returns"),
         ROLE => Some("says what the item the component returns is"),
-        AUTOFOCUS => {
-            Some("lands the keyboard on the item the component returns as a layer around it opens")
-        }
+        AUTOFOCUS => Some(
+            "lands the keyboard on the item the component returns as a layer around it opens, or with `fallback` starts it there where nothing is marked `autofocus`",
+        ),
         SLOT => {
             Some("hands a child of the call through the `Children` or `Template` prop it names")
         }

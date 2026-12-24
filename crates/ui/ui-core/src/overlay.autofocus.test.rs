@@ -75,6 +75,20 @@ fn a_mark_that_reads_false_is_passed_over() {
     assert_eq!(focus::current(), Some(first_id));
 }
 
+/// The lower-ranked start is marked on any widget, as on the item a component returns, and the keyboard starts on the first control inside it over the ones before it.
+#[test]
+fn a_start_marked_on_a_plain_container_takes_the_keyboard_over_the_controls_before_it() {
+    reset_layout_runtime();
+    let later = stop();
+    let later_id = id(&later);
+    let body = crate::Container::new(LayoutStyle::new(), vec![Box::new(later)])
+        .unwrap()
+        .autofocus_fallback();
+    let _overlay = opened(vec![Box::new(stop()), Box::new(body)]);
+
+    assert_eq!(focus::current(), Some(later_id));
+}
+
 /// A box that takes focus itself, marked to take the keyboard, takes it, over the start marked inside it.
 #[test]
 fn a_marked_box_that_takes_focus_lands_the_keyboard_on_itself() {

@@ -1449,13 +1449,6 @@ fn press_away_says_whether_a_press_away_from_what_an_overlay_holds_closes_it() {
 }
 
 #[test]
-fn an_autofocus_fallback_alone_makes_a_col_a_styled_box_marked_as_where_the_keyboard_starts() {
-    let code = transpiled("col autofocus:fallback\n    text \"x\"\n");
-    assert!(code.contains("StyledContainer::new("), "{code}");
-    assert!(code.contains(".autofocus_fallback()"), "{code}");
-}
-
-#[test]
 fn takes_focus_makes_a_dialog_a_styled_box_that_holds_the_keyboard_as_its_role() {
     let code = transpiled("col role:dialog takes_focus\n    text \"x\"\n");
     assert!(code.contains("StyledContainer::new("), "{code}");
