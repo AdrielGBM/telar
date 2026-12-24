@@ -941,7 +941,8 @@ pub(super) fn read_colon_value(
 
     // Unbalanced delimiters read to the end, leaving the malformed expression for rustc to reject.
     let k = value_end(chars, val_start);
-    let value: String = chars[val_start..k].iter().collect();
+    let mut value: String = chars[val_start..k].iter().collect();
+    value.truncate(value.trim_end().len());
     check_hex_value(&value, line)?;
     Ok((Value::Expr(value), k, val_start))
 }

@@ -1227,3 +1227,15 @@ fn an_inline_class_without_a_name_is_refused_as_one_over_lines_is() {
         assert!(error.message.contains("name"), "{}", error.message);
     }
 }
+
+#[test]
+fn a_value_left_open_ends_at_its_last_word() {
+    let doc = parse("[view]\nrow on_press:(|| go()\n    text\n\n\n").unwrap();
+    let ViewNode::Element(row) = &doc.view.nodes[0] else {
+        panic!("expected an element");
+    };
+    assert_eq!(
+        row.attributes[0].value,
+        Value::Expr("(|| go()\n    text".into())
+    );
+}
