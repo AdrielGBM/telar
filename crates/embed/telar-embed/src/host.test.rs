@@ -12,8 +12,8 @@ use renderer_core::{DrawCommand, RectStyle, TextStyle};
 use ui_core::accessibility::{perform_action, snapshot};
 use ui_core::focus::{self, FocusId, FocusKind, Role};
 use ui_core::{
-    Container, DropTarget, EventResult, Input, LayoutItem, Lines, StyledContainer, compute_layout,
-    reset_layout_runtime,
+    Container, DropTarget, EventResult, Input, LayoutItem, Lines, OwnedBuild, StyledContainer,
+    compute_layout, reset_layout_runtime,
 };
 use ui_tree::{Component, ComponentList, RenderNode};
 
@@ -116,6 +116,7 @@ unsafe extern "C" fn create_form(
 /// A host whose tree has a focusable before the box the guest is drawn in at [`AT`] and one after it, laid out and drawn, with the guest's stop in that box.
 struct Host {
     _row: Container,
+    _build: OwnedBuild,
     before: FocusId,
     stop: FocusId,
     after: FocusId,
@@ -129,28 +130,31 @@ impl Host {
         let embed = LoadedEmbed::start(EmbedEntries::serving(create_form), &[], None)
             .expect("the guest loads");
         embed.relayout(AT.width, AT.height);
-        let cell = |width: f32, height: f32| {
-            Container::new(LayoutStyle::new().width(width).height(height), vec![]).unwrap()
-        };
-        let (before, drawn_in, after) = (
-            cell(20.0, 20.0),
-            cell(AT.width, AT.height),
-            cell(20.0, 20.0),
-        );
-        let nodes = [
-            before.layout_node(),
-            drawn_in.layout_node(),
-            after.layout_node(),
-        ];
-        let row = Container::new(
-            LayoutStyle::new()
-                .flex_row()
-                .width(400.0)
-                .height(400.0)
-                .padding_all(20.0),
-            vec![Box::new(before), Box::new(drawn_in), Box::new(after)],
-        )
-        .unwrap();
+        let ((row, nodes), build) = OwnedBuild::run(|| {
+            let cell = |width: f32, height: f32| {
+                Container::new(LayoutStyle::new().width(width).height(height), vec![]).unwrap()
+            };
+            let (before, drawn_in, after) = (
+                cell(20.0, 20.0),
+                cell(AT.width, AT.height),
+                cell(20.0, 20.0),
+            );
+            let nodes = [
+                before.layout_node(),
+                drawn_in.layout_node(),
+                after.layout_node(),
+            ];
+            let row = Container::new(
+                LayoutStyle::new()
+                    .flex_row()
+                    .width(400.0)
+                    .height(400.0)
+                    .padding_all(20.0),
+                vec![Box::new(before), Box::new(drawn_in), Box::new(after)],
+            )
+            .unwrap();
+            (row, nodes)
+        });
         compute_layout(
             row.layout_node(),
             AvailableSpace::Definite(400.0),
@@ -167,6 +171,7 @@ impl Host {
         let stop = embed.focus_stop(nodes[1], || Transform::IDENTITY);
         Self {
             _row: row,
+            _build: build,
             before,
             stop,
             after: stop_at(nodes[2]),
@@ -373,6 +378,20 @@ fn a_guest_that_panics_takes_its_caret_its_stop_and_its_controls_with_it() {
             .all(|node| node.role != Role::Button),
         "nothing of it is read"
     );
+}
+
+#[test]
+fn a_host_that_released_its_guest_mounts_another_on_a_fresh_tree() {
+    for _ in 0..3 {
+        let host = Host::new();
+        let button = read(&snapshot(&host.frame()), Role::Button)
+            .id
+            .expect("a control");
+        perform_action(button, platform_core::AccessAction::Activate, |event| {
+            panic!("no tree of the host's carries it: {event:?}")
+        });
+        assert_eq!(host.embed.title(), "ab pressed 1");
+    }
 }
 
 #[test]

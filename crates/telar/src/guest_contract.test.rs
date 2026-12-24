@@ -17,6 +17,7 @@ use platform_core::AccessNode;
 use platform_headless::{HeadlessPlatform, HeadlessSeat, PointerStep};
 use telar::focus::FocusId;
 use telar::hot::{HotApp, load_hot_app};
+use telar::testing::{Scoped, scoped};
 use telar::{
     AppCtx, AppRuntime, AvailableSpace, Color, Component, ComponentList, Container, Delivery,
     DrawCommand, Event, EventResult, Ime, Key, LayoutItem, LayoutStyle, ModifiersState, NamedKey,
@@ -378,7 +379,7 @@ const AT: Rect = Rect {
 
 /// A host row laid out and drawn: a focusable before the box an embedded guest is drawn in at [`AT`] and one after it, by their focus ids, and that box's node.
 struct HostRow {
-    _row: Container,
+    _built: Scoped<(Container, [NodeId; 3])>,
     before: FocusId,
     node: NodeId,
     after: FocusId,
@@ -388,28 +389,32 @@ impl HostRow {
     fn new() -> Self {
         telar::reset_layout_runtime();
         focus::clear();
-        let cell = |width: f32, height: f32| {
-            Container::new(LayoutStyle::new().width(width).height(height), vec![]).unwrap()
-        };
-        let (before, drawn_in, after) = (
-            cell(20.0, 20.0),
-            cell(AT.width, AT.height),
-            cell(20.0, 20.0),
-        );
-        let nodes = [
-            before.layout_node(),
-            drawn_in.layout_node(),
-            after.layout_node(),
-        ];
-        let row = Container::new(
-            LayoutStyle::new()
-                .flex_row()
-                .width(400.0)
-                .height(400.0)
-                .padding_all(20.0),
-            vec![Box::new(before), Box::new(drawn_in), Box::new(after)],
-        )
-        .unwrap();
+        let built = scoped(|| {
+            let cell = |width: f32, height: f32| {
+                Container::new(LayoutStyle::new().width(width).height(height), vec![]).unwrap()
+            };
+            let (before, drawn_in, after) = (
+                cell(20.0, 20.0),
+                cell(AT.width, AT.height),
+                cell(20.0, 20.0),
+            );
+            let nodes = [
+                before.layout_node(),
+                drawn_in.layout_node(),
+                after.layout_node(),
+            ];
+            let row = Container::new(
+                LayoutStyle::new()
+                    .flex_row()
+                    .width(400.0)
+                    .height(400.0)
+                    .padding_all(20.0),
+                vec![Box::new(before), Box::new(drawn_in), Box::new(after)],
+            )
+            .unwrap();
+            (row, nodes)
+        });
+        let (row, nodes) = &*built;
         compute_layout(
             row.layout_node(),
             AvailableSpace::Definite(400.0),
@@ -423,10 +428,10 @@ impl HostRow {
             id
         };
         Self {
-            _row: row,
             before: stop_at(nodes[0]),
             node: nodes[1],
             after: stop_at(nodes[2]),
+            _built: built,
         }
     }
 }
