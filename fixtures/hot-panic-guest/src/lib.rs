@@ -1,10 +1,10 @@
 //! A hot-reload guest the `hot_panic` test in `telar` loads into a host with its own copy of std: its tree, with a text field and a button a screen reader reaches through its host, reaches what an app's does (reactive runtime, layout, theme, text measurer, input registries, plugin slots, baked assets) from an allocator of its own, and its pointer events panic, add a face, leave a task running, start a thread with its own std or leave a worker that cannot be stopped, as each test needs.
 
 use telar::{
-    App, AppContext, Chord, Component, Event, EventResult, FontAsset, Input, LayoutItem,
-    LayoutStyle, Lines, NodeId, PointerButton, RectStyle, RenderNode, RwSignal, StyledContainer,
-    Text, TextStyle, WindowConfig, box_item, on_cleanup, signal, spawn_task, store_preference,
-    use_theme_tokens,
+    App, AppContext, AtDisposal, Chord, Component, Event, EventResult, FontAsset, Input,
+    LayoutItem, LayoutStyle, Lines, NodeId, Pace, Paced, PointerButton, RectStyle, RenderNode,
+    RwSignal, StyledContainer, Text, TextStyle, WindowConfig, box_item, signal, spawn_task,
+    store_preference, use_theme_tokens,
 };
 use telar_components::{ButtonProps, button};
 use telar_icons::{IconProps, icon};
@@ -20,18 +20,24 @@ static ALLOCATOR: tagged_alloc::Tagged = tagged_alloc::Tagged(0x686f_745f_6775_6
 /// How long the task an auxiliary press or a secondary release leaves running takes: the `hot_panic` test waits at least this long for the guest to unload.
 const TASK_RUNS_FOR: std::time::Duration = std::time::Duration::from_millis(300);
 
+/// Longer than any test runs the guest: what waits this long is written only as the guest goes.
+const NEVER_RESTS: std::time::Duration = std::time::Duration::from_secs(3600);
+
 const ARRIVING_FACE: &[u8] =
     include_bytes!("../../../crates/renderer/renderer-text/test-fonts/TelarTest.ttf");
 
 struct PanicsOnPress {
     content: Box<dyn LayoutItem>,
     moves: RwSignal<u32>,
+    saves_moves: Paced<()>,
 }
 
 impl PanicsOnPress {
     fn new() -> Self {
         let moves = signal(0);
-        on_cleanup(move || store_preference("fixture.moves", Some(&moves.peek().to_string())));
+        let saves_moves = Pace::debounce(NEVER_RESTS).run(AtDisposal::Run, move |()| {
+            store_preference("fixture.moves", Some(&moves.peek().to_string()));
+        });
         let label = Text::new(
             move || format!("moved over {} times", moves.get()),
             LayoutStyle::new(),
@@ -59,6 +65,7 @@ impl PanicsOnPress {
         Self {
             content: box_item(panel),
             moves,
+            saves_moves,
         }
     }
 }
@@ -114,6 +121,7 @@ impl Component for PanicsOnPress {
             }
             Event::PointerMoved { .. } => {
                 self.moves.update(|moves| *moves += 1);
+                self.saves_moves.call(());
                 EventResult::Handled
             }
             _ => EventResult::Ignored,
@@ -148,7 +156,11 @@ impl App for Fixture {
 
 telar::__hot_guest!(|| -> Box<dyn App> {
     let started = signal(String::from("started"));
-    on_cleanup(move || store_preference("fixture.app", Some(&started.peek())));
+    Pace::debounce(NEVER_RESTS)
+        .run(AtDisposal::Run, move |()| {
+            store_preference("fixture.app", Some(&started.peek()))
+        })
+        .call(());
     Box::new(Fixture)
 });
 

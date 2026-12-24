@@ -10,6 +10,7 @@ mod kept;
 mod leased;
 mod memo;
 mod owner_cell;
+mod pace;
 mod reactive;
 pub use reactive_local::{reentry, thread_exit, threads};
 mod binding;
@@ -32,6 +33,7 @@ pub use kept::{KEEP_GIVES, Kept};
 pub use leased::{Leased, WeakLeased};
 pub use memo::{Memo, memo};
 pub use owner_cell::OwnerCell;
+pub use pace::{AtDisposal, Pace, PaceEdge, Paced, delayed};
 pub use reactive::{IntoReactive, Reactive, ReactiveSource};
 pub use reactive_local::{
     SurfaceSlot, detached, dropless_thread_local, released_static, surface_local,

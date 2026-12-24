@@ -34,6 +34,7 @@ AssetKey
 AssetLoader
 AssetState
 AssetTransport
+AtDisposal
 AuthoredText
 Autofill
 AvailableSpace
@@ -259,6 +260,9 @@ OverlayOpen
 OwnerCell
 OwnerGuard
 OwnerId
+Pace
+PaceEdge
+Paced
 PageAnchor
 PageAnchorRegistration
 PageHidden
@@ -448,6 +452,7 @@ control_height
 current_owner
 decimal_digit
 declare
+delayed
 detached
 dev_entry
 dismiss_top

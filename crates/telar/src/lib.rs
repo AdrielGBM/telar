@@ -228,13 +228,13 @@ pub use platform_core::{
 pub use platform_desktop::DesktopPathsProvider;
 #[cfg(feature = "runtime")]
 pub use reactive_core::{
-    Answer, Binding, Emitter, IntoReactive, Memo, OwnerCell, OwnerGuard, OwnerId, Reactive,
-    ReactiveSource, ReadSignal, RwSignal, Task, TaskEnding, TaskEvent, TaskId, TaskInfo, TaskKind,
-    TaskOrigin, TaskRegistration, Timer, Transaction, TransactionError, TransactionGesture,
-    after_settle, batch, cancel_task, clock_now, current_owner, detached, dispose_owner, effect,
-    event_time, memo, observe_tasks, on_cleanup, owner_in_force, owner_is_alive, owner_scope,
-    owner_within, released_static, run_after, running_tasks, signal, spawn_answer, spawn_stream,
-    spawn_task, threads, untrack, with_owner,
+    Answer, AtDisposal, Binding, Emitter, IntoReactive, Memo, OwnerCell, OwnerGuard, OwnerId, Pace,
+    PaceEdge, Paced, Reactive, ReactiveSource, ReadSignal, RwSignal, Task, TaskEnding, TaskEvent,
+    TaskId, TaskInfo, TaskKind, TaskOrigin, TaskRegistration, Timer, Transaction, TransactionError,
+    TransactionGesture, after_settle, batch, cancel_task, clock_now, current_owner, delayed,
+    detached, dispose_owner, effect, event_time, memo, observe_tasks, on_cleanup, owner_in_force,
+    owner_is_alive, owner_scope, owner_within, released_static, run_after, running_tasks, signal,
+    spawn_answer, spawn_stream, spawn_task, threads, untrack, with_owner,
 };
 #[cfg(feature = "svg")]
 pub use renderer_assets::{SvgData, SvgError, VectorCommand};

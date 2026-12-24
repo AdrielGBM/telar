@@ -67,3 +67,15 @@ pub const BUILT_AGAIN: Page = Page {
             "By key a row goes with its item, by place it follows whatever item is now there, and a loop over a value a function worked out builds every row again.";
     ],
 };
+
+pub const TIMING: Page = Page {
+    intro: "What happens many times in a row and should be acted on few: a pace says which of the calls run, and a delayed signal follows a value only once it has held.",
+    concepts: concepts![
+        reactivity/timing/saves_itself(SavesItselfProps) "Once the calls stop" =>
+            "Pace::debounce waits for the typing to rest, at_most writes meanwhile if it never does, and AtDisposal::Run writes what is left as the page goes. is_pending shows that a value waits and flush runs it now.";
+        reactivity/timing/steady_updates(SteadyUpdatesProps) "At a steady rate" =>
+            "Pace::throttle runs the first call at once and then the latest every half second while the thumb moves, so the last value is always sent.";
+        reactivity/timing/late_followers(LateFollowersProps) "A value that has held" =>
+            "delayed asks each value how long it must hold before it is taken: 300 ms for what is typed, none for an empty search.";
+    ],
+};

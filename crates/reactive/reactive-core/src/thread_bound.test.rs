@@ -4,7 +4,8 @@
 ///
 /// ```
 /// use telar_reactive_core::{
-///     Binding, Kept, Memo, OwnerCell, OwnerId, Reactive, ReadSignal, RwSignal, SurfaceHandle, Task,
+///     Binding, Kept, Memo, OwnerCell, OwnerId, Paced, Reactive, ReadSignal, RwSignal,
+///     SurfaceHandle, Task,
 /// };
 /// fn assert_copy<T: Copy>() {}
 /// assert_copy::<ReadSignal<String>>();
@@ -14,6 +15,7 @@
 /// assert_copy::<Kept<dyn Fn(String)>>();
 /// assert_copy::<Reactive<String>>();
 /// assert_copy::<Binding<String>>();
+/// assert_copy::<Paced<String>>();
 /// assert_copy::<OwnerId>();
 /// assert_copy::<SurfaceHandle>();
 /// assert_copy::<Task>();

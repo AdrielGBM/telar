@@ -305,6 +305,9 @@ let copy = Handler::from(move |_: Press| {
 button label:(if $copied { "Copied" } else { "Copy" }) on_press:(copy)
 ```
 
+A handler that only starts such a wait again at each call is a debounce, which keeps the value too and can run it as the
+component goes: see [Timing](timing.md).
+
 `Timer::pause` holds the wait and `resume` picks it up with what was left, as a notice does while the pointer rests
 on it. The callback runs under the component that set the wait, so work it starts belongs there too, and a panic out
 of it goes to the same boundary.

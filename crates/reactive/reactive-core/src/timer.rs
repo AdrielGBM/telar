@@ -24,8 +24,17 @@ enum Clock {
     Paused { left: Duration },
 }
 
+/// What becomes of a wait as the surface it was scheduled from goes.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum AsSurfaceGoes {
+    Cancel,
+    /// What is left of it passes on the thread's clock.
+    GoOn,
+}
+
 struct PendingTimer {
     clock: Clock,
+    as_surface_goes: AsSurfaceGoes,
     callback: Box<dyn FnOnce()>,
     home: Home,
     /// Whose panic one out of the callback is: the owner it was scheduled under, or the nearest above it still alive.
@@ -59,6 +68,14 @@ fn due_on_thread(timer: &PendingTimer) -> Option<Instant> {
 impl TimerRegistry {
     fn earliest(&self) -> Option<Instant> {
         self.pending.values().filter_map(due_on_thread).min()
+    }
+
+    fn waiting_in(&self, surface: SurfaceHandle) -> Vec<TimerId> {
+        self.pending
+            .iter()
+            .filter(|(_, timer)| timer.home.surface == Some(surface))
+            .map(|(id, _)| *id)
+            .collect()
     }
 }
 
@@ -136,6 +153,14 @@ impl Timer {
         TIMERS.with(|t| t.borrow().pending.contains_key(&self.id))
     }
 
+    /// Whether the wait has passed, though [`fire_timers`] may not have run the callback yet.
+    pub(crate) fn is_over(&self) -> bool {
+        TIMERS.with(|t| match t.borrow().pending.get(&self.id) {
+            Some(timer) => due_on_thread(timer).is_some_and(|due| due <= now_on(None)),
+            None => true,
+        })
+    }
+
     /// Whether the wait is paused; false once the callback has run or the timer was cancelled.
     pub fn is_paused(&self) -> bool {
         TIMERS.with(|t| {
@@ -171,6 +196,22 @@ impl Drop for Timer {
 /// let reset = run_after(Duration::from_secs(2), move || copied.set(false));
 /// ```
 pub fn run_after(delay: Duration, callback: impl FnOnce() + 'static) -> Timer {
+    schedule(delay, AsSurfaceGoes::Cancel, callback)
+}
+
+/// [`run_after`] for what may be held by no component, and so must not lose its wait to the surface that happened to be active: once that one goes, what is left passes on the thread's clock, and the callback runs in the ambient world.
+pub(crate) fn run_after_outlasting_surface(
+    delay: Duration,
+    callback: impl FnOnce() + 'static,
+) -> Timer {
+    schedule(delay, AsSurfaceGoes::GoOn, callback)
+}
+
+fn schedule(
+    delay: Duration,
+    as_surface_goes: AsSurfaceGoes,
+    callback: impl FnOnce() + 'static,
+) -> Timer {
     let (id, is_earliest) = TIMERS.with(|t| {
         let mut registry = t.borrow_mut();
         let id = registry.next_id;
@@ -179,6 +220,7 @@ pub fn run_after(delay: Duration, callback: impl FnOnce() + 'static) -> Timer {
         let earliest = registry.earliest();
         let timer = PendingTimer {
             clock: clock_after(home.surface, delay),
+            as_surface_goes,
             callback: Box::new(callback),
             home,
             answers: home.owner,
@@ -232,7 +274,9 @@ pub fn fire_timers() {
             let Some(timer) = timer else {
                 continue;
             };
-            if is_surface_disposed(timer.home.surface) {
+            if timer.as_surface_goes == AsSurfaceGoes::Cancel
+                && is_surface_disposed(timer.home.surface)
+            {
                 continue;
             }
             answered_above(timer.answers, panicked, |raised| {
@@ -247,21 +291,29 @@ pub fn next_timer_due() -> Option<Instant> {
     TIMERS.with(|t| t.borrow().earliest())
 }
 
-/// Cancels every timer that runs in `surface`, and lets its clock go back to the thread's. A surface's teardown calls this, so a wait started for it cannot write into the world it left.
+/// Cancels every timer that runs in `surface`, and lets its clock go back to the thread's. A surface's teardown calls this, so a wait started for it cannot write into the world it left. What may outlive the surface, as a [`Pace`](crate::Pace) may, goes on waiting instead.
 pub fn cancel_timers_for(surface: SurfaceHandle) {
-    forget_surface_clock(surface);
     let canceled: Vec<PendingTimer> = TIMERS.with(|t| {
         let mut registry = t.borrow_mut();
-        let ids: Vec<TimerId> = registry
-            .pending
-            .iter()
-            .filter(|(_, timer)| timer.home.surface == Some(surface))
-            .map(|(id, _)| *id)
-            .collect();
-        ids.iter()
-            .filter_map(|id| registry.pending.remove(id))
-            .collect()
+        let mut canceled = Vec::new();
+        for id in registry.waiting_in(surface) {
+            let Some(mut timer) = registry.pending.remove(&id) else {
+                continue;
+            };
+            match timer.as_surface_goes {
+                AsSurfaceGoes::Cancel => canceled.push(timer),
+                AsSurfaceGoes::GoOn => {
+                    if let Some(due) = due_on_thread(&timer) {
+                        timer.clock = Clock::Running { due };
+                    }
+                    timer.home.surface = None;
+                    registry.pending.insert(id, timer);
+                }
+            }
+        }
+        canceled
     });
+    forget_surface_clock(surface);
     drop(canceled);
 }
 
