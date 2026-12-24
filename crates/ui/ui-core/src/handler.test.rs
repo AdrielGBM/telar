@@ -179,3 +179,41 @@ fn a_handler_written_outside_every_scope_does_not_belong_to_whoever_runs_it() {
 
     assert!(made.get().is_some_and(|signal| signal.is_alive()));
 }
+
+#[test]
+fn a_handler_written_straight_in_content_handled_here_outlives_it_and_one_of_its_components_does_not()
+ {
+    let handlers: Rc<RefCell<Vec<Handler>>> = Rc::default();
+    let made: Rc<RefCell<Vec<RwSignal<u32>>>> = Rc::default();
+    let page = owner_scope();
+    let content = {
+        let (handlers, made) = (Rc::clone(&handlers), Rc::clone(&made));
+        crate::Template::new(move |()| {
+            let making = || {
+                let made = Rc::clone(&made);
+                Handler::from(move || made.borrow_mut().push(signal(0u32)))
+            };
+            let straight = making();
+            let _component = owner_scope();
+            handlers.borrow_mut().extend([straight, making()]);
+            Ok(Vec::new())
+        })
+        .handled_here()
+    };
+    drop(page);
+    let card = owner_scope();
+    content.build(()).expect("it builds");
+    let id = card.id();
+    drop(card);
+    for handler in handlers.borrow().iter() {
+        handler.run();
+    }
+    dispose_owner(id);
+
+    let alive: Vec<bool> = made
+        .borrow()
+        .iter()
+        .map(|signal| signal.is_alive())
+        .collect();
+    assert_eq!(alive, [true, false]);
+}

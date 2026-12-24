@@ -2,7 +2,9 @@
 
 use std::rc::Rc;
 
-use reactive_core::{OwnerId, owner_in_force, with_owner};
+use reactive_core::{OwnerId, with_owner};
+
+use crate::children::handler_owner;
 
 /// A callback, named by the function type it is called as: `Handler` (`Handler<fn()>`) takes no argument, `Handler<fn(bool)>` one, `Handler<fn(f32, f32)>` two.
 ///
@@ -41,7 +43,7 @@ macro_rules! signatures {
             impl<$($ty,)* F: Fn($($ty),*) + 'static> From<F> for Handler<fn($($ty),*)> {
                 fn from(run: F) -> Self {
                     Self {
-                        owner: owner_in_force(),
+                        owner: handler_owner(),
                         run: Rc::new(run),
                     }
                 }

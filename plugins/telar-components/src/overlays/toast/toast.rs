@@ -78,7 +78,7 @@ impl Toast {
         self
     }
 
-    /// Gives the notice the control `action` builds, with the handler that puts the notice away, as [`ToastEnd::Action`] says, and keeps the notice until that runs or it is dismissed.
+    /// Gives the notice the control `action` builds, with the handler that puts the notice away, as [`ToastEnd::Action`] says, and keeps the notice until that runs or it is dismissed. What the control does belongs to the component this is called in, so work it starts is not cut short by the notice going.
     ///
     /// ```ignore
     /// show_toast(Toast::new("Layer deleted").with_action(Template::one(move |dismiss: Handler| {
@@ -89,7 +89,7 @@ impl Toast {
     /// })));
     /// ```
     pub fn with_action(mut self, action: Template<Handler>) -> Self {
-        self.end = ToastEnd::Action(action);
+        self.end = ToastEnd::Action(action.handled_here());
         self
     }
 

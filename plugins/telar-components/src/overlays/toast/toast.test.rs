@@ -6,14 +6,16 @@ use telar::ShapeStyle;
 use telar::focus::Role;
 use telar::testing::{advance_time, center, finger_tap, moved, route, texts};
 use telar::{
-    BorderRadius, Color, ComponentList, Container, ControlSize, Event, LayoutError, LayoutItem,
-    LayoutStyle, PointerHover, RectStyle, RwSignal, Size, Text, Tone, box_item, children,
-    dispose_owner, drain_tasks, owner_scope, relayout_if_dirty, set_surface_size, signal,
+    BorderRadius, Color, ComponentList, Container, ControlSize, Event, Handler, LayoutError,
+    LayoutItem, LayoutStyle, PointerHover, RectStyle, RwSignal, Size, Template, Text, Tone,
+    box_item, children, dispose_owner, drain_tasks, owner_scope, relayout_if_dirty,
+    set_surface_size, signal,
 };
 use web_time::Instant;
 
 use crate::{
-    Toast, ToastPlacement, ToastTokens, ToasterProps, Toasts, show_toast, toaster, toasts,
+    ButtonProps, Toast, ToastPlacement, ToastTokens, ToasterProps, Toasts, button, show_toast,
+    toaster, toasts,
 };
 
 /// How far short of the moment its time runs out a notice is checked as still there.
@@ -168,6 +170,13 @@ impl Mounted {
     fn button(&self, name: &str) -> (f64, f64) {
         let node = self.buttons(name).into_iter().next();
         center(node.unwrap_or_else(|| panic!("a `{name}` button")).rect)
+    }
+
+    fn press(&mut self, name: &str) {
+        let (x, y) = self.button(name);
+        for event in finger_tap(x, y) {
+            self.send(event);
+        }
     }
 
     fn button_id(&self, name: &str) -> telar::focus::FocusId {
@@ -690,6 +699,45 @@ fn work_posted_with_its_notice_ends_it_after_the_page_that_started_it_is_gone() 
 
     finish.send(Ok(3)).unwrap();
     assert!(mounted.once_drawn("3 images uploaded"));
+}
+
+/// "Undo" acts and puts its notice away, and what it started belongs to the page that offered it.
+#[test]
+fn work_a_notice_s_action_starts_arrives_though_the_notice_is_gone_and_ends_with_its_page() {
+    let mut mounted = Mounted::new(ToastPlacement::BottomEnd, 3);
+    let page = owner_scope();
+    let restored = signal(0u32);
+    let undo = Template::one(move |dismiss: Handler| {
+        button(
+            ButtonProps::props()
+                .label("Undo")
+                .on_press(move |_| {
+                    telar::spawn_task(|| 1u32, move |layers| restored.set(layers));
+                    dismiss.run();
+                })
+                .build(),
+        )
+    });
+    mounted
+        .queue
+        .push(Toast::new("Layer deleted").with_action(undo.clone()));
+    let left = page.id();
+    drop(page);
+    mounted.settle();
+    mounted.press("Undo");
+    assert!(mounted.queue.is_empty());
+    mounted.after(Toast::DEFAULT_DURATION);
+    assert!(mounted.buttons("Undo").is_empty(), "the card is gone");
+    let started = telar::running_tasks();
+    assert_eq!(started.len(), 1);
+    assert_eq!(started[0].owner, Some(left));
+    let deadline = Instant::now() + Duration::from_secs(5);
+    while restored.get() == 0 {
+        assert!(Instant::now() < deadline, "what it restored never arrived");
+        std::thread::sleep(Duration::from_millis(1));
+        drain_tasks();
+    }
+    dispose_owner(left);
 }
 
 /// A toaster on a surface whose pointer can hover or not, showing one notice that waits to be dismissed.
