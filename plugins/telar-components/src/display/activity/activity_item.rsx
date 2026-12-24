@@ -1,6 +1,6 @@
 [logic]
+use crate::collections::list::list::ListTokens;
 use crate::display::activity::activity::ActivityContext;
-use crate::layout::list::list::ListTokens;
 use crate::shared::disclosure_chevron::{DisclosureChevronProps, disclosure_chevron};
 use crate::shared::row_parts::{RowDetailProps, RowLeadingProps, row_detail, row_leading};
 use crate::shared::trigger::TriggerMember;

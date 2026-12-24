@@ -9,7 +9,7 @@ use telar::{
 };
 
 use super::*;
-use crate::layout::list::list::{GroupProps, ItemProps, ListTokens, group, item};
+use crate::collections::list::list::{GroupProps, ItemProps, ListTokens, group, item};
 use crate::overlays::menu::context_menu::{ContextMenuProps, context_menu, is_context_menu_key};
 use crate::overlays::menu::menu::{MenuProps, menu};
 use crate::shared::declared_rows::{NoKey, Rows, RowsSink};

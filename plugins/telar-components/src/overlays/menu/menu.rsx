@@ -44,7 +44,7 @@ pub struct MenuTokens {
 impl MenuTokens {
     /// The height of a row of `size` in a panel drawn with these tokens.
     pub fn row_height(&self, size: ControlSize) -> f32 {
-        crate::layout::list::list::scaled_row_height(
+        crate::collections::list::list::scaled_row_height(
             self.row_height.or(crate::ListTokens::current().row_height),
             size,
         )

@@ -10,8 +10,8 @@ use telar::{
     Reactive, RowGroup, box_item, memo, owner_in_force, reads_state, with_owner,
 };
 
+use crate::collections::list::list::{GroupProps, ItemProps};
 use crate::controls::select::option::OptionProps;
-use crate::layout::list::list::{GroupProps, ItemProps};
 use crate::layout::separator::separator::SeparatorProps;
 use crate::overlays::menu::menu_panel::SubmenuProps;
 use crate::shared::collection::{Collection, Entry, Mode};

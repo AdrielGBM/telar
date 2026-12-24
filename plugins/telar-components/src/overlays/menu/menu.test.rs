@@ -8,7 +8,7 @@ use telar::{
 
 use telar::{Children, ControlSize, LayoutItem, NamedKey, Rect, RwSignal, signal, track_layout};
 
-use crate::layout::list::list::{GroupProps, ItemProps, group, item};
+use crate::collections::list::list::{GroupProps, ItemProps, group, item};
 use crate::overlays::menu::context_menu::*;
 use crate::overlays::menu::menu::*;
 use crate::overlays::menu::menu_panel::{SubmenuProps, submenu};
@@ -1250,7 +1250,7 @@ fn a_row_s_shortcut_shows_as_the_platform_writes_it() {
     expected = "`Mod+Shfit+Z` is not a key sequence: step `Mod+Shfit+Z`: `Shfit` is not a modifier"
 )]
 fn a_row_s_shortcut_that_names_no_keys_is_refused_where_it_is_declared() {
-    crate::layout::list::list::ItemProps::props().shortcut("Mod+Shfit+Z");
+    crate::collections::list::list::ItemProps::props().shortcut("Mod+Shfit+Z");
 }
 
 /// A row can come and go while its menu is open, declared under an `if` that reads what it acts on: gone, it takes no room and the keyboard passes over it; back, it is there without the menu opening again.

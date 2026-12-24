@@ -1,7 +1,7 @@
 [logic]
 use crate::chrome::window_frame::window_edges::window_edges;
+use crate::layout::resizable::resize_handle::{ResizeCorner, ResizeEdge, SizeEdit};
 use crate::shared;
-use crate::workbench::resizable::resize_handle::{ResizeCorner, ResizeEdge, SizeEdit};
 use telar::{
     Binding, ControlSize, Direction, Handler, Rect, RectStyle, Size, current_direction,
 };

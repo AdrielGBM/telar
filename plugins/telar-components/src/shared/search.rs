@@ -8,8 +8,8 @@ use telar::{
 };
 
 use crate::EmptyContent;
+use crate::collections::list::list;
 use crate::controls::text_input::text_input::{TextInputProps, text_input};
-use crate::layout::list::list;
 use crate::shared::fuzzy::fuzzy_match;
 use crate::shared::popup;
 use crate::strings;

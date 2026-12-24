@@ -18,11 +18,11 @@ use telar::{
     memo, on_cleanup, owner_in_force, signal, track_layout, untrack, with_owner,
 };
 
-use crate::controls::switch::switch::{SwitchSize, TrackInk, switch_track};
-use crate::layout::list::list::{
+use crate::collections::list::list::{
     DETAIL_RATIO, ItemProps, ItemToggle, ListTokens, heading, lead_of, tint, tinted,
 };
-use crate::layout::list::list_box::{marked, place};
+use crate::collections::list::list_box::{marked, place};
+use crate::controls::switch::switch::{SwitchSize, TrackInk, switch_track};
 use crate::overlays::menu::menu::MenuTokens;
 use crate::shared::collection::{CollectionState, Ends, Mode};
 use crate::shared::declared_rows::{

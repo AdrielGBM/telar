@@ -564,8 +564,8 @@ fn folders(_: &PreviewCtx) -> Result<Box<dyn LayoutItem>, LayoutError> {
 
 fn folder_entries() -> Vec<PreviewEntry> {
     vec![
-        PreviewEntry::new("list--folders", "list", "Folders", folders).title("Layout/List"),
-        PreviewEntry::new("list--empty", "list", "Empty", blank).title("Layout/List"),
+        PreviewEntry::new("list--folders", "list", "Folders", folders).title("Collections/List"),
+        PreviewEntry::new("list--empty", "list", "Empty", blank).title("Collections/List"),
         PreviewEntry::new("tile--plain", "tile", "Plain", blank).title("Layout/Tile"),
     ]
 }

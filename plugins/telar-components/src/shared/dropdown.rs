@@ -11,8 +11,8 @@ use telar::{
     memo, signal, track_layout, untrack,
 };
 
-use crate::layout::list::list::ListTokens;
-use crate::layout::list::list_box::{Host, Options, Picking, Shape};
+use crate::collections::list::list::ListTokens;
+use crate::collections::list::list_box::{Host, Options, Picking, Shape};
 use crate::shared;
 use crate::shared::collection::{CollectionState, Ends, KeyboardOn};
 use crate::shared::declared_rows::RowCollection;

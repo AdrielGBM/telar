@@ -7,10 +7,10 @@ use telar::{
 };
 
 use crate::EmptyContent;
+use crate::collections::list::list_box::Picking;
 use crate::display::tag::tag;
 use crate::forms::field::context::MissingValue;
 use crate::layout::control_part::control_part::ControlPartContext;
-use crate::layout::list::list_box::Picking;
 use crate::shared;
 use crate::shared::collection::Mode;
 use crate::shared::declared_rows::{RowCollection, RowId, Rows};

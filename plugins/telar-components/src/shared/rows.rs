@@ -337,7 +337,7 @@ impl RowPlaces {
 mod paint {
     use telar::{BorderRadius, FocusRing, Reactive, RectStyle, ShapeStyle, Tone};
 
-    use crate::layout::list::list::{tint, tinted};
+    use crate::collections::list::list::{tint, tinted};
     use crate::shared::{self, Wash};
 
     /// What a row of a list walked by a cursor is showing: chosen, and under the pointer.

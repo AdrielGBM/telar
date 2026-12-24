@@ -57,7 +57,7 @@ mod checkbox_test;
 #[path = "controls/code_input/code_input.test.rs"]
 mod code_input_test;
 #[cfg(test)]
-#[path = "workbench/code_view/code_view.test.rs"]
+#[path = "display/code_view/code_view.test.rs"]
 mod code_view_test;
 #[cfg(test)]
 #[path = "layout/collapsible/collapsible.motion.test.rs"]
@@ -150,7 +150,7 @@ mod joined_test;
 #[path = "display/kbd/kbd.test.rs"]
 mod kbd_test;
 #[cfg(test)]
-#[path = "workbench/line_gutter/line_gutter.test.rs"]
+#[path = "display/line_gutter/line_gutter.test.rs"]
 mod line_gutter_test;
 #[cfg(test)]
 #[path = "navigation/link/link.test.rs"]
@@ -196,7 +196,7 @@ mod progress_test;
 #[path = "controls/radio_group/radio_group.test.rs"]
 mod radio_group_test;
 #[cfg(test)]
-#[path = "workbench/resizable/resizable.test.rs"]
+#[path = "layout/resizable/resizable.test.rs"]
 mod resizable_test;
 #[cfg(test)]
 #[path = "controls/select/select.test.rs"]
@@ -215,7 +215,7 @@ mod slider_test;
 #[path = "feedback/spinner/spinner.test.rs"]
 mod spinner_test;
 #[cfg(test)]
-#[path = "workbench/split_pane/split_pane.test.rs"]
+#[path = "layout/split_pane/split_pane.test.rs"]
 mod split_pane_test;
 #[cfg(test)]
 #[path = "forms/steps/steps.motion.test.rs"]
@@ -275,6 +275,23 @@ mod window_frame_test;
 pub use chrome::window_controls::window_controls::{WindowControlsProps, window_controls};
 pub use chrome::window_frame::window_edges::window_edges;
 pub use chrome::window_frame::window_frame::{MIN_FRAME_SIZE, WindowFrameProps, window_frame};
+pub use collections::list::list::{GroupProps, ItemProps, ItemToggle, ListTokens, group, item};
+pub use collections::list::list_box::{ListProps, list};
+pub use collections::reorder_zones::reorder_zones::{
+    DropPreview, DropReach, ReorderGroup, ReorderItems, ReorderPart, ReorderSink, ReorderZoneProps,
+    ZonePlace, apply_zone_move, reorder_zone,
+};
+pub use collections::reorderable::reorderable::{ReorderableProps, reorderable};
+pub use collections::table::content::{
+    CellAlign, CellProps, Cells, CellsSink, ColumnWidth, LoopBranch, LoopBranchPart, LoopPart,
+    LoopRows, MIN_COLUMN_WIDTH, SortKey, TableColumnProps, TableContent, TablePart, TableRowProps,
+    TableSink, cell, table_column, table_row,
+};
+pub use collections::table::table::{ColumnWidths, TableProps, TableSort, TableTokens, table};
+pub use collections::tree_view::tree_drag::{TreeDrag, TreeTarget};
+pub use collections::tree_view::tree_view::{
+    TreeChildren, TreeKeyHandler, TreeLoader, TreeNode, TreeViewProps, TreeViewTokens, tree_view,
+};
 pub use controls::button::button::{ButtonProps, ButtonTokens, button};
 pub use controls::checkbox::checkbox::{CheckboxProps, CheckboxTokens, checkbox};
 pub use controls::code_input::code_input::{CodeInputProps, code_input};
@@ -313,13 +330,12 @@ pub use display::bubble::bubble::{
 pub use display::bubble::bubble_group::{BubbleGroupProps, bubble_group};
 pub use display::carousel::carousel::{CarouselArrows, CarouselProps, carousel};
 pub use display::carousel::carousel_item::{CarouselItemProps, carousel_item};
-pub use display::kbd::kbd::{KbdCaps, KbdProps, KbdTokens, kbd};
-pub use display::table::content::{
-    CellAlign, CellProps, Cells, CellsSink, ColumnWidth, LoopBranch, LoopBranchPart, LoopPart,
-    LoopRows, MIN_COLUMN_WIDTH, SortKey, TableColumnProps, TableContent, TablePart, TableRowProps,
-    TableSink, cell, table_column, table_row,
+pub use display::code_view::code_view::{CodeViewProps, CodeViewTokens, code_view};
+pub use display::code_view::listing::{
+    CodeLanguage, CodeNote, CodeSpan, LineMark, TokenKind, TokenStyler,
 };
-pub use display::table::table::{ColumnWidths, TableProps, TableSort, TableTokens, table};
+pub use display::kbd::kbd::{KbdCaps, KbdProps, KbdTokens, kbd};
+pub use display::line_gutter::line_gutter::{LineGutterProps, line_gutter};
 pub use display::tag::tag::{TagProps, TagTokens, tag};
 pub use feedback::empty_state::empty_state::{EmptyStateProps, EmptyStateTokens, empty_state};
 pub use feedback::empty_state::host::{EmptyContent, EmptySink};
@@ -347,14 +363,15 @@ pub use layout::control_part::control_part::{ControlPartContext, PartMember};
 pub use layout::framed::framed::FramedContext;
 pub use layout::heading::heading::{HeadingProps, heading};
 pub use layout::joined::joined::{JoinedProps, joined};
-pub use layout::list::list::{GroupProps, ItemProps, ItemToggle, ListTokens, group, item};
-pub use layout::list::list_box::{ListProps, list};
-pub use layout::reorder_zones::reorder_zones::{
-    DropPreview, DropReach, ReorderGroup, ReorderItems, ReorderPart, ReorderSink, ReorderZoneProps,
-    ZonePlace, apply_zone_move, reorder_zone,
+pub use layout::resizable::resizable::{ResizableProps, ResizeEdges, resizable};
+pub use layout::resizable::resize_handle::{
+    ResizableTokens, ResizeCorner, ResizeEdge, ResizeGrowth, ResizeHandleProps, SizeEdit,
+    resize_handle,
 };
-pub use layout::reorderable::reorderable::{ReorderableProps, reorderable};
 pub use layout::separator::separator::{SeparatorProps, separator};
+pub use layout::split_pane::split_pane::{
+    PaneLimit, PaneSize, SizedPane, SplitPaneProps, SplitPaneTokens, SplitRegion, split_pane,
+};
 pub use layout::toolbar::toolbar::{ToolbarProps, toolbar};
 pub use navigation::breadcrumb::breadcrumb::{BreadcrumbProps, breadcrumb};
 pub use navigation::breadcrumb::breadcrumb_item::{BreadcrumbItemProps, breadcrumb_item};
@@ -404,23 +421,6 @@ pub use shared::selection::Selection;
 pub use shared::trigger::TriggerMember;
 pub use shared::work_status::WorkStatus;
 pub use shared::{IconContent, Mark, MarkBeside, MarkProps, MarkTokens, mark};
-pub use workbench::code_view::code_view::{CodeViewProps, CodeViewTokens, code_view};
-pub use workbench::code_view::listing::{
-    CodeLanguage, CodeNote, CodeSpan, LineMark, TokenKind, TokenStyler,
-};
-pub use workbench::line_gutter::line_gutter::{LineGutterProps, line_gutter};
-pub use workbench::resizable::resizable::{ResizableProps, ResizeEdges, resizable};
-pub use workbench::resizable::resize_handle::{
-    ResizableTokens, ResizeCorner, ResizeEdge, ResizeGrowth, ResizeHandleProps, SizeEdit,
-    resize_handle,
-};
-pub use workbench::split_pane::split_pane::{
-    PaneLimit, PaneSize, SizedPane, SplitPaneProps, SplitPaneTokens, SplitRegion, split_pane,
-};
-pub use workbench::tree_view::tree_drag::{TreeDrag, TreeTarget};
-pub use workbench::tree_view::tree_view::{
-    TreeChildren, TreeKeyHandler, TreeLoader, TreeNode, TreeViewProps, TreeViewTokens, tree_view,
-};
 
 /// The geometry, washes, type and marks every catalog control is drawn from, for an application drawing controls of its own that have to sit beside the catalog's.
 ///
