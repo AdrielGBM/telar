@@ -1204,3 +1204,10 @@ fn a_named_view_needs_one_quoted_identifier_and_a_name_of_its_own() {
         assert!(error.message.contains(said), "{src}: {}", error.message);
     }
 }
+
+#[test]
+fn an_else_with_anything_but_an_if_after_it_is_refused() {
+    let error = parse_err("[view]\nif a\n    row\nelse b\n    col\n");
+    assert_eq!(error.line, 4);
+    assert!(error.message.contains("else"), "{}", error.message);
+}

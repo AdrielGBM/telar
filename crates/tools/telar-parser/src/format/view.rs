@@ -46,7 +46,9 @@ pub(super) fn emit_node(node: &ViewNode, depth: usize, out: &mut String) {
             }
             if let Some(else_branch) = &block.else_branch {
                 // An else-branch holding exactly one `if` is what `else if` parses to, so it re-emits as the chain: formatting a file must not rewrite the spelling its author chose.
-                if let [ViewNode::IfBlock(chained)] = else_branch.as_slice() {
+                if let ([ViewNode::IfBlock(chained)], None) =
+                    (else_branch.as_slice(), &block.else_note)
+                {
                     out.push_str(&pad);
                     out.push_str("else ");
                     let mut nested = String::new();
@@ -54,7 +56,12 @@ pub(super) fn emit_node(node: &ViewNode, depth: usize, out: &mut String) {
                     out.push_str(nested.trim_start());
                 } else {
                     out.push_str(&pad);
-                    out.push_str("else\n");
+                    out.push_str("else");
+                    if let Some(note) = &block.else_note {
+                        out.push(' ');
+                        out.push_str(note);
+                    }
+                    out.push('\n');
                     for child in else_branch {
                         emit_node(child, depth + 1, out);
                     }

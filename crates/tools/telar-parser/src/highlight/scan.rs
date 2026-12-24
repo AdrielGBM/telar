@@ -379,7 +379,10 @@ impl<'a> Scan<'a> {
                 .at(word_end)
                 .is_none_or(|byte| word_end == line_end || is_blank(byte));
         if let Some(keyword) =
-            ControlFlowKeyword::of(&self.src[first..word_end]).filter(|_| ends_word)
+            ControlFlowKeyword::of(&self.src[first..word_end]).filter(|&keyword| {
+                ends_word
+                    || (keyword == ControlFlowKeyword::Else && self.starts_with(word_end, "//"))
+            })
         {
             self.push(first..word_end, SyntaxKind::ControlFlow);
             let mut rest = word_end;

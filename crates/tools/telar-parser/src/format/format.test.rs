@@ -365,3 +365,16 @@ fn a_note_above_a_match_arm_stays_above_it() {
     );
     assert_eq!(format_document(&out).unwrap(), out, "and it is idempotent");
 }
+
+#[test]
+fn a_note_after_an_else_stays_there() {
+    for src in [
+        "[view]\nif $on // shown\n    row\nelse // hidden\n    // why\n    col\n",
+        "[view]\nif $on\n    row\nelse // hidden\n    if $off\n        col\n",
+    ] {
+        assert_eq!(format_document(src).as_deref(), Some(src));
+    }
+    let close = "[view]\nif $on\n    row\nelse//hidden\n    col\n";
+    let apart = close.replace("else//", "else //");
+    assert_eq!(format_document(close), Some(apart));
+}

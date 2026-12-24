@@ -335,6 +335,8 @@ pub struct IfBlock {
     pub then_branch: Vec<ViewNode>,
     /// The nodes of the `else`, when one is written.
     pub else_branch: Option<Vec<ViewNode>>,
+    /// The `//` note written after the `else`.
+    pub else_note: Option<String>,
     /// 1-based `.rsx` line of the `if` header, used to map generated code back to source.
     pub line: usize,
     /// Byte offset in the source where the (trimmed) `condition` begins.

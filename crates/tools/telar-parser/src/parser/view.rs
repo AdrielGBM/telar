@@ -140,24 +140,36 @@ impl Parser {
 
         // Optional `else` at the same indentation as the `if`.
         let mut else_branch = None;
+        let mut else_note = None;
         self.skip_blank_view_lines();
         if let Some(next) = self.lines.get(self.pos)
             && next.section == Section::View
             && next.indent == indent
-            && next.content.split_whitespace().next() == Some("else")
+            && let Some(after) = after_else(&next.content)
         {
-            let mut words = next.content.split_whitespace();
-            words.next();
-            if words.next() == Some("if") {
-                // `else if cond` desugars to the nesting a reader would otherwise write by hand: strip the `else`, re-parse the rest as an `if`, and make it the else-branch's only child. `content_start` moves with the text, so the condition still maps to its own bytes.
-                let line = &mut self.lines[self.pos];
-                let stripped = line.content["else".len()..].trim_start().to_string();
-                line.content_start += line.content.len() - stripped.len();
-                line.content = stripped;
-                else_branch = Some(vec![self.parse_if_block(indent)?]);
-            } else {
-                self.pos += 1;
-                else_branch = Some(self.parse_children(indent)?);
+            match after.split_whitespace().next() {
+                Some("if") => {
+                    // `else if cond` desugars to the nesting a reader would otherwise write by hand: strip the `else`, re-parse the rest as an `if`, and make it the else-branch's only child. `content_start` moves with the text, so the condition still maps to its own bytes.
+                    let line = &mut self.lines[self.pos];
+                    let stripped = line.content["else".len()..].trim_start().to_string();
+                    line.content_start += line.content.len() - stripped.len();
+                    line.content = stripped;
+                    else_branch = Some(vec![self.parse_if_block(indent)?]);
+                }
+                note if note.is_none_or(|word| word.starts_with("//")) => {
+                    else_note = note.map(|_| after.to_string());
+                    self.pos += 1;
+                    else_branch = Some(self.parse_children(indent)?);
+                }
+                _ => {
+                    return Err(ParseError {
+                        message: format!(
+                            "`else` takes nothing after it but another `if`, got `{}`: what it shows goes on the lines under it",
+                            next.content
+                        ),
+                        line: next.number,
+                    });
+                }
             }
         }
 
@@ -165,6 +177,7 @@ impl Parser {
             condition,
             then_branch,
             else_branch,
+            else_note,
             line: number,
             condition_start,
         }))
@@ -344,6 +357,14 @@ impl NodeKind {
             Some(ControlFlowKeyword::Else) | None => Self::Element,
         }
     }
+}
+
+/// What a line that is an `else` has after it, a note written close to it included.
+fn after_else(content: &str) -> Option<&str> {
+    let after = content.strip_prefix("else")?;
+    let ends =
+        after.is_empty() || after.starts_with(char::is_whitespace) || after.starts_with("//");
+    ends.then_some(after.trim())
 }
 
 /// A word that opens a control-flow line of a view rather than naming an element: the line is Rust, not a tag and its attributes.
