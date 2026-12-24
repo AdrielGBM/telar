@@ -385,3 +385,40 @@ fn whoever_observes_reads_its_own_context_though_a_detached_call_told_it() {
 
     assert_eq!(read.get(), Some(41));
 }
+
+struct StartsAsItDrops;
+
+impl Drop for StartsAsItDrops {
+    fn drop(&mut self) {
+        spawn_task(
+            || (),
+            |()| unreachable!("the runtime it was started in is gone"),
+        );
+    }
+}
+
+#[test]
+fn a_reset_runtime_ends_what_starts_as_it_goes() {
+    hold_work();
+    let from_a_callback = StartsAsItDrops;
+    spawn_task(|| (), move |()| drop(from_a_callback));
+    let _from_a_signal = signal(StartsAsItDrops);
+    crate::reset_runtime();
+
+    assert!(running_tasks().is_empty());
+    run_work();
+}
+
+#[test]
+fn whoever_starts_work_as_each_ends_does_not_keep_a_reset_from_ending() {
+    hold_work();
+    let _registration = observe_tasks(|event| {
+        if let TaskEvent::Ended(..) = event {
+            spawn_task(|| (), |()| {});
+        }
+    });
+    spawn_task(|| (), |()| {});
+    crate::reset_runtime();
+
+    assert!(running_tasks().is_empty());
+}

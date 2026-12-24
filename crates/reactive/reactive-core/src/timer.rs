@@ -258,15 +258,6 @@ pub fn cancel_timers_for(surface: SurfaceHandle) {
     drop(canceled);
 }
 
-/// Leaves every wait on, belonging to its surface alone: what [`reset_runtime`](crate::reset_runtime) needs, since the owners of the runtime after it could be taken for the ones these name.
-pub(crate) fn forget_owners() {
-    TIMERS.with(|t| {
-        for timer in t.borrow_mut().pending.values_mut() {
-            timer.home.owner = None;
-        }
-    });
-}
-
 /// Drops every pending callback. Called before a hot-reload dylib is closed: the callbacks are made of code that is about to be unmapped.
 pub fn reset_timers() {
     let pending = TIMERS.with(|t| std::mem::take(&mut t.borrow_mut().pending));

@@ -33,7 +33,7 @@ pub use registry::{
     TaskEnding, TaskEvent, TaskId, TaskInfo, TaskKind, TaskOrigin, TaskRegistration, cancel_task,
     observe_tasks, running_tasks,
 };
-pub(crate) use registry::{end_all_tasks, end_owned_by};
+pub(crate) use registry::{end_owned_by, with_every_task_ended};
 
 type Waker = Arc<dyn Fn() + Send + Sync>;
 
@@ -336,10 +336,13 @@ pub fn reset_tasks() {
     registry::signal_workers();
     // Before the registry is emptied, so a worker still finishing has a live mailbox to post its `End` into.
     pool::shutdown_and_join();
-    end_all_tasks();
-    registry::forget();
-    let held = HELD.with(|held| std::mem::take(&mut *held.borrow_mut()));
-    drop(held);
+    with_every_task_ended(|| {
+        registry::forget();
+        let held = HELD.with(|held| std::mem::take(&mut *held.borrow_mut()));
+        drop(held);
+        // Again, for the work of whatever was started as those ended, which got a worker of its own.
+        pool::shutdown_and_join();
+    });
 }
 
 #[cfg(test)]

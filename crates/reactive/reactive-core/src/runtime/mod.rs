@@ -159,6 +159,27 @@ impl Runtime {
     }
 }
 
+impl Runtime {
+    /// Takes everything the arenas hold out of them, for dropping once this runtime is no longer the one in use.
+    fn empty(&mut self) -> impl Sized + use<> {
+        let owners: Vec<_> = self.owners.drain().collect();
+        let effects: Vec<_> = self.effects.drain().collect();
+        let signals: Vec<_> = self.signals.drain().collect();
+        (owners, effects, signals)
+    }
+
+    /// The runtime that follows `old`, already [emptied](Self::empty), on the same arenas: a key of theirs is never handed out twice, so none that outlived `old` names what this one makes.
+    fn after(old: &mut Self) -> Self {
+        Runtime {
+            owners: std::mem::take(&mut old.owners),
+            effects: std::mem::take(&mut old.effects),
+            signals: std::mem::take(&mut old.signals),
+            disposed_surfaces: std::mem::take(&mut old.disposed_surfaces),
+            ..Runtime::new()
+        }
+    }
+}
+
 // The runtime is a heap Box behind a raw pointer. `*mut T` has no `Drop`, so neither does this, and `thread_local!` registers no TLS destructor — which is what makes dlclosing a hot-reload dylib safe. Null until the thread first reaches it, and again once it is reset or released, so a destructor that reaches it during either gets a fresh one.
 struct RuntimeCell {
     ptr: Cell<*mut RefCell<Runtime>>,
@@ -228,8 +249,13 @@ fn release_runtime() {
         let ptr = cell.ptr.get();
         !ptr.is_null() && unsafe { (*ptr).try_borrow_mut() }.is_err()
     });
-    if !borrowed {
-        reset_runtime();
+    if borrowed {
+        return;
+    }
+    reset_runtime();
+    let emptied = RUNTIME.with(RuntimeCell::take_ptr);
+    if !emptied.is_null() {
+        unsafe { drop(Box::from_raw(emptied)) };
     }
 }
 

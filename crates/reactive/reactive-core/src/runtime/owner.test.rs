@@ -511,3 +511,27 @@ fn an_effect_made_detached_creates_detached_when_it_runs_again_from_a_component(
 
     assert!(made.borrow().iter().all(|created| created.is_alive()));
 }
+
+#[test]
+fn what_names_an_owner_or_a_signal_from_before_a_reset_names_none_after_it() {
+    let owner = owner_scope();
+    let old = signal(1);
+    let id = owner.id();
+    drop(owner);
+    super::super::reset_runtime();
+
+    let strangers: Vec<_> = (0..8)
+        .map(|n| {
+            let scope = owner_scope();
+            (scope.id(), signal(n))
+        })
+        .collect();
+    assert!(!owner_is_alive(id));
+    assert!(!old.is_alive());
+    dispose_owner(id);
+
+    for (stranger, theirs) in strangers {
+        assert!(owner_is_alive(stranger));
+        assert!(theirs.is_alive());
+    }
+}

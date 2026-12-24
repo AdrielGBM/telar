@@ -174,6 +174,8 @@ struct TaskRegistry {
     mailbox: Arc<Mailbox>,
     observers: Vec<Observer>,
     next_observer: u64,
+    /// Whether every task is being ended, when one started is ended already: see [`with_every_task_ended`].
+    ending_all: bool,
 }
 
 impl TaskRegistry {
@@ -246,7 +248,7 @@ pub(super) fn register(
         started: thread_clock_now(),
         delivered: 0,
     };
-    let (end, info) = TASKS.with(|t| {
+    let (end, started) = TASKS.with(|t| {
         let mut registry = t.borrow_mut();
         let id = TaskId(registry.next_id);
         registry.next_id += 1;
@@ -255,11 +257,18 @@ pub(super) fn register(
             mailbox: Arc::clone(&registry.mailbox),
             canceled: Arc::clone(&task.canceled),
         };
+        if registry.ending_all {
+            task.canceled.store(true, Ordering::Relaxed);
+            return (end, Err(task));
+        }
         let info = task.info(id);
         registry.insert(id, task);
-        (end, info)
+        (end, Ok(info))
     });
-    report(TaskEvent::Started(info));
+    // A refused one is dropped here, outside the borrow, and nobody is told of it: whoever starts another as each ends would otherwise never let the ending finish.
+    if let Ok(info) = started {
+        report(TaskEvent::Started(info));
+    }
     end
 }
 
@@ -469,13 +478,22 @@ pub(crate) fn end_owned_by(owners: &[OwnerKey], panicked: &mut Option<PanicPaylo
     }
 }
 
-/// Ends every task there is, detached ones included.
-pub(crate) fn end_all_tasks() {
+/// Ends every task there is, detached ones included, then runs `f`, with any started from the first ending until `f` returns ended already.
+pub(crate) fn with_every_task_ended(f: impl FnOnce()) {
+    struct Restore(bool);
+    impl Drop for Restore {
+        fn drop(&mut self) {
+            TASKS.with(|t| t.borrow_mut().ending_all = self.0);
+        }
+    }
+
+    let _restore = Restore(TASKS.with(|t| std::mem::replace(&mut t.borrow_mut().ending_all, true)));
     let running: Vec<TaskId> = TASKS.with(|t| t.borrow().pending.keys().copied().collect());
     let mut panicked = None;
     for id in running {
         finish(id, TaskEnding::OwnerGone, None, &mut panicked);
     }
+    contain(&mut panicked, f);
     resume_unless_unwinding(panicked);
 }
 

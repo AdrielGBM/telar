@@ -1,5 +1,6 @@
 //! Batching and the flush: draining scheduled effects in topological order, once per drain.
 
+use std::cell::RefCell;
 use std::cmp::Reverse;
 use std::marker::PhantomData;
 use std::rc::Rc;
@@ -203,7 +204,7 @@ pub(crate) fn flush_when_settled() {
     run_settled();
 }
 
-/// Drops every signal, effect and owner, and ends every background task, whose callback would write them. For tests, and for a hot-reload swap.
+/// Drops every signal, effect and owner, and ends every background task, whose callback would write them, what one of those starts as it is dropped included. A handle from before names nothing after it. For tests, and for a hot-reload swap.
 ///
 /// # Panics
 ///
@@ -220,13 +221,20 @@ pub fn reset_runtime() {
                 "reset_runtime called from inside a running effect"
             );
         }
-        crate::task::end_all_tasks();
-        crate::timer::forget_owners();
-        let old_ptr = cell.take_ptr();
-        // Emptied BEFORE the old one drops: a re-entrant RUNTIME access from its drop glue (drop_signal, etc.) gets a fresh, empty runtime and returns early — no borrow conflict, no double-free.
-        if !old_ptr.is_null() {
-            unsafe { drop(Box::from_raw(old_ptr)) };
-        }
+        crate::task::with_every_task_ended(|| {
+            let old_ptr = cell.take_ptr();
+            if old_ptr.is_null() {
+                return;
+            }
+            let mut old = unsafe { Box::from_raw(old_ptr) }.into_inner();
+            let held = old.empty();
+            // Put in place BEFORE the old one drops: a re-entrant RUNTIME access from its drop glue (drop_signal, etc.) reaches this one, where its key names nothing — no borrow conflict, no double-free.
+            cell.ptr
+                .set(Box::into_raw(Box::new(RefCell::new(Runtime::after(
+                    &mut old,
+                )))));
+            drop((held, old));
+        });
     });
 }
 
