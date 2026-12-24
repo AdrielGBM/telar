@@ -7,12 +7,8 @@ use reactive_core::{on_cleanup, owner_scope};
 
 use super::*;
 
-fn quietly<R>(f: impl FnOnce() -> R) -> std::thread::Result<R> {
-    let hook = std::panic::take_hook();
-    std::panic::set_hook(Box::new(|_| {}));
-    let outcome = catch_unwind(AssertUnwindSafe(f));
-    std::panic::set_hook(hook);
-    outcome
+fn outcome_of<R>(f: impl FnOnce() -> R) -> std::thread::Result<R> {
+    catch_unwind(AssertUnwindSafe(f))
 }
 
 fn retire_with(cleanup: impl FnOnce() + 'static) {
@@ -34,7 +30,7 @@ fn a_panicking_teardown_still_frees_the_rest_of_the_batch() {
     let ran = Rc::new(Cell::new(false));
     let seen = Rc::clone(&ran);
 
-    let outcome = quietly(|| {
+    let outcome = outcome_of(|| {
         let _walk = dispatching();
         retire_with(|| panic!("cleanup"));
         retire_with(move || seen.set(true));
@@ -51,7 +47,7 @@ fn a_panicking_teardown_still_frees_the_rest_of_the_batch() {
 fn a_panicking_teardown_during_an_unwind_leaves_that_unwind_alone() {
     let nodes = live_node_count();
 
-    let outcome = quietly(|| {
+    let outcome = outcome_of(|| {
         let _walk = dispatching();
         retire_with(|| panic!("cleanup"));
         panic!("handler");

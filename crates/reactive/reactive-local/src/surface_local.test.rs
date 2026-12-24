@@ -39,12 +39,8 @@ fn unwind() {
     panic!("unwinds through the entry");
 }
 
-fn quietly<R>(f: impl FnOnce() -> R) -> std::thread::Result<R> {
-    let quiet = std::panic::take_hook();
-    std::panic::set_hook(Box::new(|_| {}));
-    let outcome = std::panic::catch_unwind(std::panic::AssertUnwindSafe(f));
-    std::panic::set_hook(quiet);
-    outcome
+fn outcome_of<R>(f: impl FnOnce() -> R) -> std::thread::Result<R> {
+    std::panic::catch_unwind(std::panic::AssertUnwindSafe(f))
 }
 
 /// The ambient world is made the first time it is reached and freed when its thread is released, and reaching it again makes a fresh one that is freed in turn: a guest's host releases its thread before unloading it, and nothing of a build may stay behind.
@@ -90,7 +86,7 @@ fn the_ambient_world_is_kept_while_an_entry_is_under_way_and_released_after() {
 /// The shape every `surface_local!` world has hit at least once, and the reason six of them carry a hand-written "copy out, drop the borrow, write after" dance: a closure holding the slot reaches back into it. The panic now points at the two lines instead of at the `RefCell` that noticed.
 #[test]
 fn a_reentrant_slot_borrow_names_both_call_sites() {
-    let outcome = quietly(|| with_probe(|_| with_probe(|_| ())));
+    let outcome = outcome_of(|| with_probe(|_| with_probe(|_| ())));
 
     let payload = outcome.expect_err("the inner borrow cannot succeed");
     let message = payload
@@ -124,7 +120,7 @@ fn entering_another_surface_is_not_a_collision() {
 /// A shared borrow blocks a mutable one just the same, and that pairing is the one a reader would least expect to be a collision at all.
 #[test]
 fn a_read_that_blocks_a_write_is_reported_too() {
-    let outcome = quietly(|| with_probe_ref(|_| with_probe(|_| ())));
+    let outcome = outcome_of(|| with_probe_ref(|_| with_probe(|_| ())));
 
     let payload = outcome.expect_err("a write cannot join a live read");
     let message = payload
@@ -167,7 +163,7 @@ fn an_unwinding_entry_restores_the_world_around_it() {
     let inner = ProbeContext::new();
     outer.with_entered(|| {
         set_probe(1);
-        let outcome = quietly(|| {
+        let outcome = outcome_of(|| {
             inner.with_entered(|| {
                 set_probe(2);
                 panic!("unwinds through the entry");
@@ -203,7 +199,7 @@ fn entries_end_in_reverse_order_even_when_the_inner_one_unwinds() {
     let first = ProbeContext::new();
     let second = ProbeContext::new();
     set_probe(5);
-    let outcome = quietly(|| {
+    let outcome = outcome_of(|| {
         first.with_entered(|| {
             set_probe(1);
             second.with_entered(unwind)
@@ -244,7 +240,7 @@ fn an_ambient_entry_unwinds_back_to_the_surface_around_it() {
     let surface = ProbeContext::new();
     surface.with_entered(|| {
         set_probe(8);
-        let outcome = quietly(|| ProbeContext::with_ambient_entered(unwind));
+        let outcome = outcome_of(|| ProbeContext::with_ambient_entered(unwind));
         assert!(outcome.is_err());
         assert_eq!(probe(), 8);
     });

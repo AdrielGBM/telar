@@ -635,12 +635,9 @@ fn an_unwinding_entry_restores_the_surface_around_it() {
     let inner = Surface::new();
     outer.with_entered(|| {
         let (in_outer, _) = new_leaf(LayoutStyle::new()).unwrap();
-        let quiet = std::panic::take_hook();
-        std::panic::set_hook(Box::new(|_| {}));
         let outcome = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
             inner.with_entered(|| panic!("unwinds through the inner surface"))
         }));
-        std::panic::set_hook(quiet);
         assert!(outcome.is_err());
         assert_eq!(current_surface(), Some(outer.handle()));
         assert!(track_layout(in_outer).is_some());
