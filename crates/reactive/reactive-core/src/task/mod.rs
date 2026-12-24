@@ -73,6 +73,8 @@ crate::dropless_thread_local! {
 
 /// A spawned task or stream, named by a `Copy` handle that a signal can hold and any number of closures capture. Letting go of it ends nothing: the task stays with the owner it was started under, which ends it when it goes (see [`spawn_task`]). Keep it to [`cancel`](Task::cancel) the task sooner, or to ask whether it [is pending](Task::is_pending).
 ///
+/// Starting work, who owns it and how to have it outlive that are told with examples in [docs/background-work.md](https://github.com/AdrielGBM/telar/blob/main/docs/background-work.md).
+///
 /// Deliberately `!Send`: the callback it controls lives in the spawning thread's registry, so a handle taken to another thread could only cancel that thread's tasks instead.
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub struct Task {
@@ -122,7 +124,7 @@ impl Task {
 ///
 /// Work runs on a pooled thread that may block freely — the pool grows rather than starve. A panic inside `work` abandons the task: `on_done` is dropped without running.
 ///
-/// The task belongs to the owner in force here, a component or a row of one, and ends with it: `on_done` then never runs, while `work` still runs to its end. To have it outlive what starts it, start it under the owner it does belong to, `with_owner(page, || spawn_task(…))` with `page` that component's [`current_owner`](crate::current_owner), or under none, `detached(|| spawn_task(…))`.
+/// The task belongs to the owner in force here, a component or a row of one, and ends with it: `on_done` then never runs, while `work` still runs to its end. To have it outlive what starts it, start it under the owner it does belong to, `with_owner(page, || spawn_task(…))` with `page` that component's [`current_owner`](crate::current_owner), or under none, `detached(|| spawn_task(…))`. [docs/background-work.md](https://github.com/AdrielGBM/telar/blob/main/docs/background-work.md#outliving-what-started-it) tells which to pick.
 #[track_caller]
 pub fn spawn_task<T, W, F>(work: W, on_done: F) -> Task
 where
