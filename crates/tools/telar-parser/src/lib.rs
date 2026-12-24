@@ -31,6 +31,7 @@ mod ast;
 mod error;
 mod highlight;
 mod lexer;
+mod literal;
 mod parser;
 
 pub use ast::*;

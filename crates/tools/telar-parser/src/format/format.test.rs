@@ -384,3 +384,80 @@ fn a_looked_up_text_stays_one() {
     let src = "[view]\ntext t\"home.title\" size:12\n";
     assert_eq!(format_document(src).as_deref(), Some(src));
 }
+
+#[test]
+fn a_text_over_several_lines_keeps_its_own_spaces() {
+    let src = "[logic]\nlet query = \"select\n        name\";\n";
+    assert_eq!(format_document(src).as_deref(), Some(src));
+}
+
+#[test]
+fn a_text_over_several_lines_inside_a_macro_is_left_as_it_was_written() {
+    for held in [
+        "json!({ \"a\": \"one\n  two\" });",
+        "let query = sql! { select \"a\n b\" };",
+        "let raw = sql! { select r#\"a\n b\"# };",
+        "let page = html! { <p>\"one\n  two\"</p> };",
+        "#[doc = \"one\n  two\"]\nfn held() {}",
+    ] {
+        for src in [
+            format!("[logic]\n{held}\n\n[view]\ncol\n"),
+            format!("[preview \"A\"]\ncol\n\n[play]\n{held}\n"),
+        ] {
+            assert_eq!(format_document(&src).as_deref(), Some(&*src));
+        }
+    }
+}
+
+#[test]
+fn a_quote_in_an_attribute_leaves_the_strings_after_it_alone() {
+    for attribute in [
+        "#[doc = r#\"a \" b\"#]",
+        "#[doc = r\"\\\"]",
+        "#[cfg(held = '\"')]",
+        "#[cfg(held /* \" */)]",
+        "#[doc = c\"a\"]",
+    ] {
+        let of = |space: &str| {
+            format!(
+                "[logic]\n{attribute}\nfn held() {{}}\nlet{space}first = \"one ]\n        two\";\nlet last = \"three\n        four\";\n"
+            )
+        };
+        assert_eq!(format_document(&of("  ")), Some(of(" ")));
+    }
+}
+
+#[test]
+fn rust_whose_strings_are_moved_or_spelled_out_is_formatted() {
+    let sorted = [
+        ("use a;", "use b;"),
+        ("pub(crate) use a;", "pub(crate) use b;"),
+        (
+            "#[allow(unused)]\n    // Why.\n    pub use a;",
+            "pub use b;",
+        ),
+        ("mod a;", "mod b;"),
+        ("extern crate a;", "extern crate b;"),
+    ];
+    for (first, second) in sorted {
+        let first = format!("    #[cfg(feature = \"a\")]\n    {first}\n");
+        let second = format!("    #[cfg(feature = \"b\")]\n    {second}\n");
+        let held = |uses: String| format!("[logic]\nmod held {{\n{uses}}}\n");
+        assert_eq!(
+            format_document(&held(format!("{second}{first}"))),
+            Some(held(format!("{first}{second}")))
+        );
+    }
+
+    let named = format_document("[logic]\nextern fn  held() {}\n");
+    assert_eq!(
+        named.as_deref(),
+        Some("[logic]\nextern \"C\" fn held() {}\n")
+    );
+}
+
+#[test]
+fn rust_whose_strings_formatting_would_exchange_is_left_as_it_is() {
+    let src = "[logic]\nif held {\n    held! { one => \"x\n            y\", }\n    if deeper {\n    held! { two => \"x\n        y\", }\n    }\n}\n";
+    assert_eq!(format_document(src).as_deref(), Some(src));
+}

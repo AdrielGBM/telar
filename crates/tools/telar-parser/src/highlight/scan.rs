@@ -3,6 +3,7 @@
 use std::ops::Range;
 
 use super::SyntaxKind;
+use crate::literal::literal_end;
 use crate::parser::{ControlFlowKeyword, continues_element, is_directive};
 
 const KEYWORDS: [&str; 51] = [
@@ -29,6 +30,15 @@ pub(super) enum Until {
 pub(super) enum Context {
     Rust,
     Markup,
+}
+
+/// An attribute whose closing bracket is yet to come.
+struct OpenAttribute {
+    start: usize,
+    /// How many brackets were open around it.
+    depth: usize,
+    /// How much was found before it.
+    found_before: usize,
 }
 
 pub(super) struct Scan<'a> {
@@ -120,7 +130,13 @@ impl<'a> Scan<'a> {
         let mut at = from;
         let mut depth = 0usize;
         let mut after_fn = false;
+        let mut attribute: Option<OpenAttribute> = None;
         while at < limit {
+            if let Some(end) = literal_end(self.src, at, limit) {
+                self.push(at..end, SyntaxKind::String);
+                at = end;
+                continue;
+            }
             let byte = self.bytes[at];
             let next = self.at(at + 1);
             at = match byte {
@@ -140,18 +156,17 @@ impl<'a> Scan<'a> {
                     self.push(at..end, SyntaxKind::Comment);
                     end
                 }
-                b'"' => {
-                    let end = self.quoted_end(at + 1, limit);
-                    self.push(at..end, SyntaxKind::String);
-                    end
-                }
-                b'\'' => self.quote(at, limit),
-                b'#' if next == Some(b'[')
-                    || (next == Some(b'!') && self.at(at + 2) == Some(b'[')) =>
+                b'\'' if next.is_some_and(is_ident_start) => self.ident_end(at + 1),
+                b'#' if attribute.is_none()
+                    && (next == Some(b'[')
+                        || (next == Some(b'!') && self.at(at + 2) == Some(b'['))) =>
                 {
-                    let end = self.bracket_end(at, limit);
-                    self.push(at..end, SyntaxKind::Attribute);
-                    end
+                    attribute = Some(OpenAttribute {
+                        start: at,
+                        depth,
+                        found_before: self.out.len(),
+                    });
+                    at + 1
                 }
                 b'$' if context == Context::Markup && next.is_some_and(is_ident_start) => {
                     self.read(at)
@@ -161,14 +176,9 @@ impl<'a> Scan<'a> {
                 }
                 b'0'..=b'9' => self.number(at, limit, context),
                 byte if is_ident_start(byte) => {
-                    if let Some(end) = self.prefixed_string(at, limit) {
-                        self.push(at..end, SyntaxKind::String);
-                        end
-                    } else {
-                        let end = self.word(at, after_fn);
-                        after_fn = &self.src[at..end] == "fn";
-                        end
-                    }
+                    let end = self.word(at, after_fn);
+                    after_fn = &self.src[at..end] == "fn";
+                    end
                 }
                 b'(' | b'[' | b'{' => {
                     depth += 1;
@@ -179,10 +189,16 @@ impl<'a> Scan<'a> {
                         return at;
                     }
                     depth = depth.saturating_sub(1);
+                    if let Some(open) = attribute.take_if(|open| open.depth == depth) {
+                        self.close_attribute(open, at + 1);
+                    }
                     at + 1
                 }
                 _ => at + self.char_len(at),
             };
+        }
+        if let Some(open) = attribute {
+            self.close_attribute(open, limit);
         }
         limit
     }
@@ -207,100 +223,10 @@ impl<'a> Scan<'a> {
         limit
     }
 
-    /// Past the closing quote of a string whose text starts at `from`, escapes skipped.
-    fn quoted_end(&self, from: usize, limit: usize) -> usize {
-        let mut at = from;
-        while at < limit {
-            match self.bytes[at] {
-                b'\\' => at += 2,
-                b'"' => return at + 1,
-                _ => at += 1,
-            }
-        }
-        limit
-    }
-
-    /// Past the closing quote of a character literal opened at `quote`, or `None` where the quote opens a lifetime.
-    fn char_end(&self, quote: usize, limit: usize) -> Option<usize> {
-        let first = quote + 1;
-        let close = match self.at(first).filter(|_| first < limit)? {
-            b'\\' => {
-                let from = (first + 2).min(limit);
-                from + self.bytes[from..limit.min(self.line_end(first)).max(from)]
-                    .iter()
-                    .position(|&byte| byte == b'\'')?
-            }
-            b'\'' | b'\n' => return None,
-            _ => first + self.char_len(first),
-        };
-        (close < limit && self.at(close) == Some(b'\'')).then_some(close + 1)
-    }
-
-    /// A character literal, or a lifetime, which is left plain.
-    fn quote(&mut self, at: usize, limit: usize) -> usize {
-        match self.char_end(at, limit) {
-            Some(end) => {
-                self.push(at..end, SyntaxKind::String);
-                end
-            }
-            None if self.at(at + 1).is_some_and(is_ident_start) => self.ident_end(at + 1),
-            None => at + 1,
-        }
-    }
-
-    /// Past the end of a byte, C or raw string at `at`, or of a byte literal.
-    fn prefixed_string(&self, at: usize, limit: usize) -> Option<usize> {
-        if at > 0 && is_ident(self.bytes[at - 1]) {
-            return None;
-        }
-        let prefix = ["br", "cr", "b", "c", "r"]
-            .into_iter()
-            .find(|prefix| self.src[at..limit].starts_with(prefix))?;
-        let quote = at + prefix.len();
-        if prefix.ends_with('r') {
-            let hashes = self.bytes[quote..limit]
-                .iter()
-                .take_while(|&&byte| byte == b'#')
-                .count();
-            let open = quote + hashes;
-            if open >= limit || self.at(open) != Some(b'"') {
-                return None;
-            }
-            let closing = format!("\"{}", "#".repeat(hashes));
-            return Some(
-                self.src[open + 1..limit]
-                    .find(&closing)
-                    .map_or(limit, |found| open + 1 + found + closing.len()),
-            );
-        }
-        match self.at(quote).filter(|_| quote < limit) {
-            Some(b'"') => Some(self.quoted_end(quote + 1, limit)),
-            Some(b'\'') if prefix == "b" => self.char_end(quote, limit),
-            _ => None,
-        }
-    }
-
-    fn bracket_end(&self, from: usize, limit: usize) -> usize {
-        let mut depth = 0usize;
-        let mut at = from;
-        while at < limit {
-            match self.bytes[at] {
-                b'"' => {
-                    at = self.quoted_end(at + 1, limit);
-                    continue;
-                }
-                b'[' => depth += 1,
-                b']' => {
-                    depth -= 1;
-                    if depth == 0 {
-                        return at + 1;
-                    }
-                }
-                _ => {}
-            }
-            at += 1;
-        }
-        limit
+    /// Colors the attribute `open` whole, up to `end`, in place of what was found inside it.
+    fn close_attribute(&mut self, open: OpenAttribute, end: usize) {
+        self.out.truncate(open.found_before);
+        self.push(open.start..end, SyntaxKind::Attribute);
     }
 
     /// A `$name` read, and a prop's read with its field, `$props.label`, whole.

@@ -103,10 +103,39 @@ pub fn highlight_rsx(source: &str) -> Vec<Highlight> {
 
 /// Every stretch of the Rust `source` that is something, by line and in order: the classification a `.rsx` gives the Rust it holds.
 pub fn highlight_rust(source: &str) -> Vec<Highlight> {
-    let lines = line_ranges(source);
-    let mut scan = Scan::new(source, &[], lines.iter().map(|line| line.start).collect());
+    by_line(scanned(source).out, &line_ranges(source))
+}
+
+fn scanned(source: &str) -> Scan<'_> {
+    let line_starts = line_ranges(source).iter().map(|line| line.start).collect();
+    let mut scan = Scan::new(source, &[], line_starts);
     scan.rust(0, source.len(), Until::End, Context::Rust);
-    by_line(scan.out, &lines)
+    scan
+}
+
+/// The bytes of every attribute and comment of the Rust `source`, in order, each with which of the two it is.
+pub(crate) fn rust_attributes_and_comments(source: &str) -> Vec<(Range<usize>, SyntaxKind)> {
+    let mut found = scanned(source).out;
+    found.retain(|(_, kind)| matches!(kind, SyntaxKind::Attribute | SyntaxKind::Comment));
+    found
+}
+
+/// The bytes of every string and character literal of the Rust `source`, quotes and prefix included, in order: those of its attributes as well, which are colored whole.
+pub(crate) fn rust_strings(source: &str) -> Vec<Range<usize>> {
+    let mut scan = scanned(source);
+    let mut strings = Vec::new();
+    while let Some((found, kind)) = scan.out.pop() {
+        match kind {
+            SyntaxKind::String => strings.push(found),
+            SyntaxKind::Attribute => {
+                let within = found.start + "#[".len();
+                scan.rust(within, found.end, Until::End, Context::Rust);
+            }
+            _ => {}
+        }
+    }
+    strings.sort_unstable_by_key(|string| string.start);
+    strings
 }
 
 /// How a run of lines is read.
@@ -130,7 +159,7 @@ impl Zone {
 }
 
 /// The bytes of each line of `source`, as [`str::lines`] splits it: without its newline or a carriage return before one.
-fn line_ranges(source: &str) -> Vec<Range<usize>> {
+pub(crate) fn line_ranges(source: &str) -> Vec<Range<usize>> {
     let mut start = 0;
     source
         .split_inclusive('\n')

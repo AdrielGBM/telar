@@ -194,3 +194,14 @@ fn rust_keeps_its_literals_comments_and_attributes_whole_across_lines() {
         ]
     );
 }
+
+#[test]
+fn an_attribute_opened_inside_another_is_part_of_it_however_many_there_are() {
+    assert_eq!(
+        rust("#[a(#[b])] let"),
+        ["0 #[a(#[b])] Attribute", "0 let Keyword"]
+    );
+
+    let open = "#[".repeat(20_000);
+    assert_eq!(rust(&open), [format!("0 {open} Attribute")]);
+}
