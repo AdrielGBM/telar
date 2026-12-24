@@ -4,7 +4,7 @@
 //!
 //! Two shapes, because background work comes in two: [`spawn_task`] for work that produces one result, and [`spawn_stream`] for a worker that emits many (a watcher, a scan reporting progress). The one-result shape has a second spelling, [`spawn_answer`], for work that replies after it returns, through a callback; [`spawn_task`] is built on it.
 //!
-//! A task belongs to the owner in force where it is started, as a signal or an effect created there does: a component's, a row's, or the surface's own outside every scope. Its callback runs in that surface and under that owner, so it reads the context the component does and may write its signals, and it ends with the owner: the callback is dropped unrun and a stream is told to stop. The work itself is never interrupted. What is under way on a worker runs to its end, so a save whose page was left is still saved.
+//! A task belongs to the owner in force where it is started, as a signal or an effect created there does: a component's, a row's, or the surface's own outside every scope. Its callback runs under that owner and in the owner's surface, whichever window started it, so it reads the context the component does and may write its signals, and it ends with the owner: the callback is dropped unrun and a stream is told to stop. The work itself is never interrupted. What is under way on a worker runs to its end, so a save whose page was left is still saved.
 //!
 //! Work that has to deliver after the component starting it is gone says to whom it belongs instead:
 //!

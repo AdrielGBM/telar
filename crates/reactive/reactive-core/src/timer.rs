@@ -161,7 +161,7 @@ impl Drop for Timer {
 
 /// Runs `callback` on this thread once `delay` has passed, during a later turn of the loop; see the module docs.
 ///
-/// The callback runs inside a batch, in the surface that was active when it was scheduled and under the owner in force there, so it reads the context its component does and what it creates or starts goes with the component. The wait itself does not: once that owner is gone the callback still runs, under the surface's own. Keep the returned [`Timer`] for as long as the callback should still run: dropping it cancels the callback, and [`Timer::pause`] holds the wait, as a notice does while the pointer rests on it.
+/// The callback runs inside a batch, under the owner in force where it was scheduled and in that owner's own surface, so it reads the context its component does and what it creates or starts goes with the component. The wait itself does not: once that owner is gone the callback still runs, under the surface's own. Keep the returned [`Timer`] for as long as the callback should still run: dropping it cancels the callback, and [`Timer::pause`] holds the wait, as a notice does while the pointer rests on it.
 ///
 /// ```ignore
 /// let reset = run_after(Duration::from_secs(2), move || copied.set(false));
@@ -240,7 +240,7 @@ pub fn next_timer_due() -> Option<Instant> {
     TIMERS.with(|t| t.borrow().earliest())
 }
 
-/// Cancels every timer scheduled while `surface` was the active one, and lets its clock go back to the thread's. A surface's teardown calls this, so a wait started for it cannot write into the world it left.
+/// Cancels every timer that runs in `surface`, and lets its clock go back to the thread's. A surface's teardown calls this, so a wait started for it cannot write into the world it left.
 pub fn cancel_timers_for(surface: SurfaceHandle) {
     forget_surface_clock(surface);
     let canceled: Vec<PendingTimer> = TIMERS.with(|t| {

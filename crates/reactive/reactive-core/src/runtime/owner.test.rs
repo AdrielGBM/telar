@@ -416,3 +416,98 @@ fn a_panic_catch_replaced_or_torn_down_drops_after_the_runtime_borrow() {
 fn handle(id: u64) -> SurfaceHandle {
     SurfaceHandle::from_raw(NonZeroU64::new(id).expect("a surface id counts from one"))
 }
+
+#[test]
+fn what_a_scope_creates_after_its_owner_was_disposed_works_until_the_scope_closes_and_goes_with_it()
+{
+    let page = owner_scope();
+    provide_context("page");
+    let branch = owner_scope();
+    let id = branch.id();
+    drop(branch);
+    drop(page);
+    let before = (live_signal_count(), live_effect_count());
+
+    let seen = Rc::new(RefCell::new(Vec::new()));
+    let late = with_owner(Some(id), || {
+        dispose_owner(id);
+        let late = signal(1);
+        let sink = Rc::clone(&seen);
+        effect(move || sink.borrow_mut().push(late.get().to_string()));
+        late.set(2);
+        let sink = Rc::clone(&seen);
+        on_cleanup(move || sink.borrow_mut().push("cleaned up".to_owned()));
+        assert_eq!(
+            with_context(|said: &&str| *said),
+            Some("page"),
+            "it still reads what is above the owner that went"
+        );
+        late
+    });
+
+    assert_eq!(*seen.borrow(), ["1", "2", "cleaned up"]);
+    assert!(!late.is_alive());
+    assert_eq!((live_signal_count(), live_effect_count()), before);
+}
+
+#[test]
+fn a_scope_whose_owner_is_disposed_twice_over_is_left_as_clean() {
+    let _beside_them = signal(0);
+    let before = live_owner_count();
+    let page = owner_scope();
+    let row = owner_scope();
+    dispose_owner(row.id());
+    let after_the_row = signal(1);
+    dispose_owner(page.id());
+    let after_the_page = signal(2);
+    drop(row);
+    drop(page);
+
+    assert!(!after_the_row.is_alive() && !after_the_page.is_alive());
+    assert_eq!(live_owner_count(), before);
+}
+
+#[test]
+fn an_effect_run_again_from_a_detached_call_creates_under_its_own_owner() {
+    let trigger = signal(0);
+    let component = owner_scope();
+    provide_context(41u32);
+    let made = Rc::new(RefCell::new(Vec::new()));
+    let sink = Rc::clone(&made);
+    effect(move || {
+        trigger.get();
+        sink.borrow_mut()
+            .push((signal(()), with_context(|value: &u32| *value)));
+    });
+    let id = component.id();
+    drop(component);
+    crate::detached(|| trigger.set(1));
+    dispose_owner(id);
+
+    let made = made.borrow();
+    assert_eq!(made.len(), 2);
+    for (created, read) in made.iter() {
+        assert_eq!(*read, Some(41));
+        assert!(!created.is_alive(), "it goes with the component");
+    }
+}
+
+#[test]
+fn an_effect_made_detached_creates_detached_when_it_runs_again_from_a_component() {
+    let trigger = signal(0);
+    let made = Rc::new(RefCell::new(Vec::new()));
+    let sink = Rc::clone(&made);
+    crate::detached(|| {
+        effect(move || {
+            trigger.get();
+            sink.borrow_mut().push(signal(()));
+        });
+    });
+    let component = owner_scope();
+    trigger.set(1);
+    let id = component.id();
+    drop(component);
+    dispose_owner(id);
+
+    assert!(made.borrow().iter().all(|created| created.is_alive()));
+}

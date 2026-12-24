@@ -4,7 +4,7 @@ use std::cmp::Reverse;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::rc::Rc;
 
-use super::owner::deliver_panic;
+use super::owner::{deliver_panic, end_stand_ins, truncate_scopes};
 
 use super::surface::{current_surface, enter_surface};
 use super::{EffectEntry, EffectId, MadeAt, RUNTIME, Runtime, SignalId};
@@ -326,17 +326,25 @@ fn run(id: EffectId, mode: Run) {
     struct PopGuard(usize);
     impl Drop for PopGuard {
         fn drop(&mut self) {
-            RUNTIME.with(|rt| {
+            let ended = RUNTIME.with(|rt| {
                 let mut rt = rt.borrow_mut();
                 rt.observer_stack.pop();
                 rt.running_effects -= 1;
-                rt.owner_stack.truncate(self.0);
+                truncate_scopes(&mut rt, self.0)
             });
+            end_stand_ins(ended);
         }
     }
     let _guard = PopGuard(owner_depth);
     // Re-enter this effect's surface, so its layout, overlay and focus resolve against the surface that built it even when the write that scheduled it came from another. Outside the runtime borrow, and inert for a single-surface app.
-    let outcome = enter_surface(surface, || catch_unwind(AssertUnwindSafe(|| callback())));
+    let outcome = enter_surface(surface, || {
+        // Moved in, so what an effect that disposed its own owner held is dropped while that scope is still open.
+        let callback = move || callback();
+        catch_unwind(AssertUnwindSafe(|| match owner {
+            Some(_) => reactive_local::attached(callback),
+            None => reactive_local::detached(callback),
+        }))
+    });
     drop(_guard);
     RUNTIME.with(|rt| rt.borrow_mut().record_run(id));
     match outcome {

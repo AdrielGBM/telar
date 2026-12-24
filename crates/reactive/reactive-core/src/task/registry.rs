@@ -53,7 +53,7 @@ pub struct TaskInfo {
     pub origin: TaskOrigin,
     /// What it ends with, `None` for one started [detached](crate::detached).
     pub owner: Option<OwnerId>,
-    /// The surface it was started in and delivers in, `None` for the ambient world.
+    /// The surface it delivers in, its owner's own or, for one started detached, the one it was started in; `None` for the ambient world.
     pub surface: Option<SurfaceHandle>,
     /// When it started, on the [thread's clock](crate::thread_clock_now).
     pub started: Instant,
@@ -384,14 +384,21 @@ fn run(
         }
         (Callback::Stream { mut item, end }, Message::Item(value)) => {
             count_delivery(id);
-            let completed = completes(home, || item(value), panicked);
-            give_back(id, home, Callback::Stream { item, end }, panicked);
-            if !completed {
+            let mut raised = None;
+            // Given back inside its owner's scope, whose signals a component it disposed leaves standing until that closes: what it holds may write one as it is dropped.
+            contain(panicked, || {
+                home.run(|| {
+                    contain(&mut raised, || item(value));
+                    give_back(id, Callback::Stream { item, end });
+                });
+            });
+            if let Some(payload) = raised {
+                panicked.get_or_insert(payload);
                 finish(id, TaskEnding::CallbackPanicked, None, panicked);
             }
         }
         (unanswered @ Callback::Once(_), Message::End { panicked: unwound }) => {
-            give_back(id, home, unanswered, panicked);
+            give_back(id, unanswered);
             finish(id, ending(unwound, TaskEnding::Unanswered), None, panicked);
         }
         (Callback::Stream { item, end }, Message::End { panicked: unwound }) => {
@@ -426,7 +433,7 @@ fn count_delivery(id: TaskId) {
 }
 
 /// Puts back the `callback` that was taken out of the entry of `id` to run, dropping it instead when the task ended meanwhile.
-fn give_back(id: TaskId, home: Home, callback: Callback, panicked: &mut Option<PanicPayload>) {
+fn give_back(id: TaskId, callback: Callback) {
     let ended = TASKS.with(|t| match t.borrow_mut().pending.get_mut(&id) {
         Some(task) => {
             task.callback = Some(callback);
@@ -434,7 +441,7 @@ fn give_back(id: TaskId, home: Home, callback: Callback, panicked: &mut Option<P
         }
         None => Some(callback),
     });
-    let_go(home, ended, panicked);
+    drop(ended);
 }
 
 /// Ends every task that belongs to one of `owners`, which are being torn down. A callback out running is left to whoever took it out, which drops it once it returns.

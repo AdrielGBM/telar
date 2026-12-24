@@ -12,8 +12,9 @@ use std::time::Duration;
 use web_time::Instant;
 
 use reactive_core::{
-    Emitter, OwnerId, ReadSignal, RwSignal, Timer, detached, dispose_owner, enter_surface,
-    root_scope, run_after, signal, spawn_stream, thread_clock_now, with_owner,
+    Emitter, OwnerId, ReadSignal, RwSignal, SurfaceHandle, Timer, current_surface, detached,
+    dispose_owner, enter_surface, root_scope, run_after, signal, spawn_stream, thread_clock_now,
+    with_owner,
 };
 
 /// The lifecycle of an asynchronously-resolved asset. Kept inside a signal so a widget re-renders as the state advances from `Loading` to `Ready`/`Failed`.
@@ -190,9 +191,15 @@ struct Inner<V: Clone + Send + 'static> {
     decoder: Arc<dyn AssetDecoder<Output = V>>,
     states: RefCell<HashMap<String, Entry<V>>>,
     backoff: Cell<Backoff>,
-    queue: RefCell<VecDeque<String>>,
+    queue: RefCell<VecDeque<Waiting>>,
     in_flight: Cell<usize>,
     max_in_flight: Cell<usize>,
+}
+
+/// An id waiting for a place, and the surface it was asked for in, where its work is handed over once it has one.
+struct Waiting {
+    id: String,
+    asked_in: Option<SurfaceHandle>,
 }
 
 const DEFAULT_RETRY_BASE: Duration = Duration::from_secs(1);
@@ -251,8 +258,7 @@ impl<V: Clone + Send + 'static> Inner<V> {
         let wait = self.backoff.get().delay(failures);
         let loader = Rc::downgrade(self);
         let id = id.to_string();
-        // In the ambient world, which outlives every window: closing the one that saw the failure would cancel it.
-        let timer = enter_surface(None, || {
+        let timer = with_owner(Some(self.owner), || {
             run_after(wait, move || Self::retry_shown(&loader, id))
         });
         Retry {
@@ -293,7 +299,8 @@ impl<V: Clone + Send + 'static> Inner<V> {
         if self.in_flight.get() < self.max_in_flight.get() {
             self.start(id);
         } else {
-            self.queue.borrow_mut().push_back(id);
+            let asked_in = current_surface();
+            self.queue.borrow_mut().push_back(Waiting { id, asked_in });
         }
     }
 
@@ -354,8 +361,8 @@ impl<V: Clone + Send + 'static> Inner<V> {
                     }
                     end_store.in_flight.set(end_store.in_flight.get() - 1);
                     let next = end_store.queue.borrow_mut().pop_front();
-                    if let Some(next) = next {
-                        end_store.start(next);
+                    if let Some(Waiting { id, asked_in }) = next {
+                        enter_surface(asked_in, || end_store.start(id));
                     }
                 },
             )
@@ -404,7 +411,8 @@ impl<V: Clone + Send + 'static> AssetLoader<V> {
     ) -> Self {
         Self {
             inner: Rc::new(Inner {
-                owner: detached(|| root_scope().id()),
+                // In the ambient world, which outlives every window: closing the one it was made in would cancel its retries.
+                owner: enter_surface(None, || detached(|| root_scope().id())),
                 made_at: Location::caller(),
                 transport,
                 cache,

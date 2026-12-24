@@ -170,7 +170,7 @@ impl OwnerGuard {
 
 impl Drop for OwnerGuard {
     fn drop(&mut self) {
-        RUNTIME.with(|rt| rt.borrow_mut().owner_stack.truncate(self.depth));
+        close_scopes(self.depth);
     }
 }
 
@@ -238,38 +238,104 @@ struct RestoreScope(usize);
 
 impl Drop for RestoreScope {
     fn drop(&mut self) {
-        RUNTIME.with(|rt| rt.borrow_mut().owner_stack.truncate(self.0));
+        close_scopes(self.0);
     }
+}
+
+fn close_scopes(depth: usize) {
+    let ended = RUNTIME.with(|rt| truncate_scopes(&mut rt.borrow_mut(), depth));
+    end_stand_ins(ended);
+}
+
+/// Closes every scope opened past `depth` and answers the [stand-ins](stand_in) none of the rest is open under, for [`end_stand_ins`] once the borrow is released.
+#[must_use]
+pub(crate) fn truncate_scopes(rt: &mut Runtime, depth: usize) -> Vec<OwnerKey> {
+    rt.owner_stack.truncate(depth);
+    if rt.stand_ins.is_empty() {
+        return Vec::new();
+    }
+    let (open, ended) = std::mem::take(&mut rt.stand_ins)
+        .into_iter()
+        .partition(|owner| rt.owner_stack.contains(owner));
+    rt.stand_ins = open;
+    ended
+}
+
+pub(crate) fn end_stand_ins(ended: Vec<OwnerKey>) {
+    let mut panicked = None;
+    for owner in ended {
+        contain(&mut panicked, || dispose_owner(owner.into()));
+    }
+    resume_unless_unwinding(panicked);
+}
+
+/// Puts a fresh owner in the place of every one just uprooted that a scope is still open under, and answers where the outermost of those scopes stands. An owner on the stack is so always a living one: what a handler, a callback or an effect does after disposing its own component belongs to the stand-in, below what the component stood in, and ends as that scope closes.
+fn stand_in(
+    rt: &mut Runtime,
+    parent: Option<OwnerKey>,
+    surface: Option<SurfaceHandle>,
+    detached: bool,
+) -> Option<usize> {
+    let outermost = rt
+        .owner_stack
+        .iter()
+        .position(|owner| !rt.owners.contains_key(*owner))?;
+    let parent = parent.filter(|parent| rt.owners.contains_key(*parent));
+    let fresh = rt.owners.insert(OwnerEntry {
+        detached,
+        ..OwnerEntry::new(parent, surface)
+    });
+    if let Some(entry) = parent.and_then(|parent| rt.owners.get_mut(parent)) {
+        entry.children.push(fresh);
+    }
+    for owner in &mut rt.owner_stack[outermost..] {
+        if !rt.owners.contains_key(*owner) {
+            *owner = fresh;
+        }
+    }
+    rt.stand_ins.retain(|owner| rt.owners.contains_key(*owner));
+    rt.stand_ins.push(fresh);
+    Some(outermost)
+}
+
+/// Runs `f` in the scope of `owner`, a living one, whatever scope or [`detached`](reactive_local::detached) is around the call.
+fn in_scope_of<R>(owner: OwnerKey, f: impl FnOnce() -> R) -> R {
+    let depth = RUNTIME.with(|rt| {
+        let mut rt = rt.borrow_mut();
+        rt.owner_stack.push(owner);
+        rt.owner_stack.len() - 1
+    });
+    let _restore = RestoreScope(depth);
+    reactive_local::attached(f)
 }
 
 /// Runs `f` under `owner`, or under the active surface's root when it is gone or there is none, whatever scope is open around the call.
 pub(crate) fn under_owner<R>(owner: Option<OwnerId>, f: impl FnOnce() -> R) -> R {
-    let depth = RUNTIME.with(|rt| {
+    let owner = RUNTIME.with(|rt| {
         let mut rt = rt.borrow_mut();
-        let depth = rt.owner_stack.len();
-        let owner = match owner {
+        match owner {
             Some(owner) if rt.owners.contains_key(owner.key) => owner.key,
             _ => surface_root(&mut rt),
-        };
-        rt.owner_stack.push(owner);
-        depth
+        }
     });
-    let _restore = RestoreScope(depth);
-    f()
+    in_scope_of(owner, f)
+}
+
+/// The surface and the owner anything handed over right now belongs to: the owner's own surface, whichever one is active, and the active one for what is [`detached`](reactive_local::detached).
+pub(crate) fn home_in_force() -> (Option<SurfaceHandle>, Option<OwnerId>) {
+    RUNTIME.with(|rt| {
+        let mut rt = rt.borrow_mut();
+        match owning_id(&mut rt) {
+            Some(owner) => (rt.owners[owner].surface, Some(owner.into())),
+            None => (current_surface(), None),
+        }
+    })
 }
 
 /// Runs `f` under `owner`, for code such as an event handler that executes long after the build that made it and would otherwise resolve context against the surface root instead of its own component, and for work that belongs to another component than the one starting it. Naming an owner outdoes a [`detached`](reactive_local::detached) around the call; one that is gone, or `None`, leaves the scope as it is.
 pub fn with_owner<R>(owner: Option<OwnerId>, f: impl FnOnce() -> R) -> R {
     match owner {
-        Some(owner) if owner_is_alive(owner) => {
-            let depth = RUNTIME.with(|rt| {
-                let mut rt = rt.borrow_mut();
-                rt.owner_stack.push(owner.key);
-                rt.owner_stack.len() - 1
-            });
-            let _restore = RestoreScope(depth);
-            reactive_local::attached(f)
-        }
+        Some(owner) if owner_is_alive(owner) => in_scope_of(owner.key, f),
         _ => f(),
     }
 }
@@ -450,6 +516,8 @@ impl Drop for TearingDown {
 }
 
 /// Disposes an owner and everything below it, children first, each owner's teardown inside the surface it was created on; a panic mid-teardown resumes only once it completes, and whatever the cleanups invalidated is flushed afterward rather than dropped, since a surviving effect may still need to see it. Called from inside another teardown, the owner is freed once that teardown's widgets are gone but before its signals are: a cleanup that lets go of state the torn tree's widgets still read as they drop, a gesture canceled by its box going away, would otherwise free it under them.
+///
+/// A handler, a callback or an effect may dispose the owner it runs under and carry on: the owner's signals stand until it returns, and what it still creates or starts meanwhile works until then and goes as it does.
 pub fn dispose_owner(id: OwnerId) {
     let id = id.key;
     let deferred = RUNTIME.with(|rt| {
@@ -473,7 +541,11 @@ pub fn dispose_owner(id: OwnerId) {
 }
 
 fn tear_down(id: OwnerKey, panicked: &mut Option<PanicPayload>) {
-    let (keys, mut torn): (Vec<OwnerKey>, Vec<OwnerEntry>) = uproot(id).into_iter().unzip();
+    let Uprooted {
+        keys,
+        entries: mut torn,
+        open_at,
+    } = uproot(id);
 
     // One wave, not one per withdrawal: `undeclare` bumps the cascade's `structure` signal, which every context read subscribes to, so tearing down N nodes outside a batch is N invalidations across the tree.
     batch(|| {
@@ -500,6 +572,9 @@ fn tear_down(id: OwnerKey, panicked: &mut Option<PanicPayload>) {
         });
     }
     free_released_mid_teardown(panicked);
+    if let Some(open_at) = open_at {
+        leave_signals_to(open_at, &mut torn);
+    }
     for owner in torn {
         // Taken out under the borrow and dropped after releasing it: a signal whose value owns signal handles re-enters the runtime as that value drops, which under the borrow aborts.
         let removed: Vec<Rc<dyn Any>> = RUNTIME.with(|rt| {
@@ -513,6 +588,23 @@ fn tear_down(id: OwnerKey, panicked: &mut Option<PanicPayload>) {
         });
         enter_surface(owner.surface, || contain(panicked, || drop(removed)));
     }
+}
+
+/// Hands the signals of `torn` to whoever stands at `open_at` on the stack, so what is still running under one of those owners, and what it drops as it returns, may read and write them until that scope closes.
+fn leave_signals_to(open_at: usize, torn: &mut [OwnerEntry]) {
+    RUNTIME.with(|rt| {
+        let mut rt = rt.borrow_mut();
+        let Some(heir) = rt.owner_stack.get(open_at).copied() else {
+            return;
+        };
+        for owner in torn.iter_mut().filter(|owner| !owner.signals.is_empty()) {
+            let left = rt.owners.insert(OwnerEntry {
+                signals: std::mem::take(&mut owner.signals),
+                ..OwnerEntry::new(Some(heir), owner.surface)
+            });
+            rt.owners[heir].children.push(left);
+        }
+    });
 }
 
 fn free_released_mid_teardown(panicked: &mut Option<PanicPayload>) {
@@ -540,22 +632,18 @@ pub(crate) fn resume_unless_unwinding(panicked: Option<PanicPayload>) {
 /// Runs `f` with what it creates belonging to the active surface's world: state that lives exactly as long as the surface, for a surface's own worlds (its layout tree, cascade, exit count) that must outlive every scope inside it and be freed when it is, which nothing [`detached`](crate::detached) ever is — owners opened there included, since their handles outlive the surface that was active.
 pub fn in_surface_world<R>(f: impl FnOnce() -> R) -> R {
     let surface = current_surface();
-    let depth = RUNTIME.with(|rt| {
+    let world = RUNTIME.with(|rt| {
         let mut rt = rt.borrow_mut();
-        let world = match rt.worlds.get(&surface).copied() {
+        match rt.worlds.get(&surface).copied() {
             Some(world) if rt.owners.contains_key(world) => world,
             _ => {
                 let world = rt.owners.insert(OwnerEntry::new(None, surface));
                 rt.worlds.insert(surface, world);
                 world
             }
-        };
-        let depth = rt.owner_stack.len();
-        rt.owner_stack.push(world);
-        depth
+        }
     });
-    let _restore = RestoreScope(depth);
-    f()
+    in_scope_of(world, f)
 }
 
 /// Disposes everything a surface holds: its owner roots, then its world — the world goes last because the roots' cleanups still write into it — but no owner opened inside [`detached`](crate::detached), whose handles outlive the surface that was active when it was opened.
@@ -626,14 +714,33 @@ pub fn live_owner_count() -> usize {
     RUNTIME.with(|rt| rt.borrow().owners.len())
 }
 
-/// Removes an owner's subtree from the arena and hands back its entries, deepest owner first, to be torn down and dropped once the borrow is released; iterative rather than recursive, since a stack overflow inside disposal would abort rather than unwind.
-fn uproot(root: OwnerKey) -> Vec<(OwnerKey, OwnerEntry)> {
+/// An owner's subtree taken out of the arena, deepest owner first, to be torn down and dropped once the borrow is released.
+struct Uprooted {
+    keys: Vec<OwnerKey>,
+    entries: Vec<OwnerEntry>,
+    /// Where on the stack the outermost scope still open under one of them stands.
+    open_at: Option<usize>,
+}
+
+/// Removes an owner's subtree from the arena; iterative rather than recursive, since a stack overflow inside disposal would abort rather than unwind.
+fn uproot(root: OwnerKey) -> Uprooted {
     RUNTIME.with(|rt| {
         let mut rt = rt.borrow_mut();
 
-        if let Some(parent) = rt.owners.get(root).and_then(|entry| entry.parent)
-            && let Some(entry) = rt.owners.get_mut(parent)
-        {
+        let Some(&OwnerEntry {
+            parent,
+            surface,
+            detached,
+            ..
+        }) = rt.owners.get(root)
+        else {
+            return Uprooted {
+                keys: Vec::new(),
+                entries: Vec::new(),
+                open_at: None,
+            };
+        };
+        if let Some(entry) = parent.and_then(|parent| rt.owners.get_mut(parent)) {
             entry.children.retain(|child| *child != root);
         }
 
@@ -647,11 +754,16 @@ fn uproot(root: OwnerKey) -> Vec<(OwnerKey, OwnerEntry)> {
             order.push(id);
         }
 
-        order
+        let (keys, entries) = order
             .into_iter()
             .rev()
             .filter_map(|id| Some((id, rt.owners.remove(id)?)))
-            .collect()
+            .unzip();
+        Uprooted {
+            keys,
+            entries,
+            open_at: stand_in(&mut rt, parent, surface, detached),
+        }
     })
 }
 

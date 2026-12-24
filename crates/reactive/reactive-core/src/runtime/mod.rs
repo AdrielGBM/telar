@@ -30,7 +30,7 @@ pub use owner::{
     with_context, with_owner,
 };
 pub(crate) use owner::{
-    OwnerKey, contain, is_surface_disposed, resume_unless_unwinding, under_owner,
+    OwnerKey, contain, home_in_force, is_surface_disposed, resume_unless_unwinding, under_owner,
 };
 pub(crate) use signals::{
     claim_transaction, create_shared_storage, create_signal_storage, notify_signal,
@@ -89,6 +89,8 @@ pub(crate) struct Runtime {
     pub(crate) running_effects: usize,
     pub(crate) owners: SlotMap<OwnerKey, owner::OwnerEntry>,
     pub(crate) owner_stack: Vec<OwnerKey>,
+    /// The owners put on the stack in the place of ones disposed under an open scope, each ended as the last scope open under it closes.
+    pub(crate) stand_ins: Vec<OwnerKey>,
     /// The owner everything created outside every scope belongs to, one per surface, minted on demand.
     pub(crate) roots: FxHashMap<Option<SurfaceHandle>, OwnerKey>,
     /// The owner a surface's own worlds belong to, disposed after everything else on the surface: see [`in_surface_world`](owner::in_surface_world).
@@ -130,6 +132,7 @@ impl Runtime {
             running_effects: 0,
             owners: SlotMap::with_key(),
             owner_stack: Vec::new(),
+            stand_ins: Vec::new(),
             roots: FxHashMap::default(),
             worlds: FxHashMap::default(),
             disposed_surfaces: FxHashSet::default(),

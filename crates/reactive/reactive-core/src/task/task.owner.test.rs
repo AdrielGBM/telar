@@ -240,19 +240,14 @@ fn a_stream_that_disposes_its_own_component_hears_nothing_more() {
 
 #[test]
 fn what_a_callback_holds_is_dropped_with_its_component_and_may_still_write_its_signals() {
-    struct WritesAsItDrops(crate::RwSignal<bool>, Rc<Cell<bool>>);
-    impl Drop for WritesAsItDrops {
-        fn drop(&mut self) {
-            self.0.set(false);
-            self.1.set(true);
-        }
-    }
-
     hold_work();
     let dropped = Rc::new(Cell::new(false));
     let component = owner_scope();
-    let busy = WritesAsItDrops(signal(true), Rc::clone(&dropped));
-    spawn_task(|| (), move |()| drop(busy));
+    let held = WritesAsItDrops {
+        busy: signal(true),
+        dropped: Rc::clone(&dropped),
+    };
+    spawn_task(|| (), move |()| drop(held));
     dispose(component);
 
     assert!(dropped.get());
@@ -289,4 +284,104 @@ fn a_reset_runtime_ends_what_the_owners_before_it_started() {
     let _stranger = owner_scope();
     run_work();
     assert_eq!(total.get(), 0);
+}
+
+/// Writes `busy` as it is dropped, and says that it was.
+struct WritesAsItDrops {
+    busy: crate::RwSignal<bool>,
+    dropped: Rc<Cell<bool>>,
+}
+
+impl Drop for WritesAsItDrops {
+    fn drop(&mut self) {
+        self.busy.set(false);
+        self.dropped.set(true);
+    }
+}
+
+#[test]
+fn what_a_stream_holds_may_write_its_component_s_signals_though_its_own_item_disposed_it() {
+    hold_work();
+    let dropped = Rc::new(Cell::new(false));
+    let component = owner_scope();
+    let id = component.id();
+    let held = WritesAsItDrops {
+        busy: signal(true),
+        dropped: Rc::clone(&dropped),
+    };
+    spawn_stream(
+        |out: Emitter<()>| out.emit(()),
+        move |()| {
+            let _held = &held;
+            dispose_owner(id);
+        },
+        || unreachable!("it did not reach its end"),
+    );
+    drop(component);
+    run_work();
+
+    assert!(dropped.get());
+    assert!(running_tasks().is_empty());
+}
+
+#[test]
+fn work_started_after_its_own_component_was_disposed_is_ended_already() {
+    hold_work();
+    let component = owner_scope();
+    let id = component.id();
+    let status = signal(0u32);
+    drop(component);
+
+    let task = with_owner(Some(id), || {
+        dispose_owner(id);
+        spawn_task(|| 1u32, move |value| status.set(value))
+    });
+
+    assert!(!task.is_pending());
+    run_work();
+}
+
+/// Swaps which surface is active and nothing else, as the surface layer does.
+fn windows() {
+    crate::set_surface_enter_hook(|surface, run| {
+        crate::runtime::with_current_surface(surface, run);
+    });
+}
+
+const PANEL: SurfaceHandle = SurfaceHandle::from_raw(NonZeroU64::new(2).unwrap());
+
+#[test]
+fn work_started_from_another_window_for_a_page_arrives_in_the_page_s_own_once_that_one_closed() {
+    windows();
+    hold_work();
+    hold_tasks(PANEL);
+    let page = owner_scope();
+    let delivered = Rc::new(Cell::new(None));
+    let sink = Rc::clone(&delivered);
+    crate::enter_surface(Some(PANEL), || {
+        with_owner(Some(page.id()), || {
+            spawn_task(|| (), move |()| sink.set(Some(current_surface())))
+        })
+    });
+    assert_eq!(running_tasks()[0].surface, Some(HELD));
+    dispose_surface(PANEL);
+    run_held_tasks(PANEL);
+    crate::enter_surface(None, drain_tasks);
+
+    assert_eq!(delivered.get(), Some(Some(HELD)));
+}
+
+#[test]
+fn whoever_observes_reads_its_own_context_though_a_detached_call_told_it() {
+    hold_work();
+    let read = Rc::new(Cell::new(None));
+    let _registration = {
+        let _component = owner_scope();
+        provide_context(41u32);
+        let sink = Rc::clone(&read);
+        observe_tasks(move |_| sink.set(with_context(|value: &u32| *value)))
+    };
+    crate::detached(|| spawn_task(|| (), |()| {}));
+
+    assert_eq!(read.get(), Some(41));
 }

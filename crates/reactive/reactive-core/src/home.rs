@@ -1,11 +1,10 @@
 //! [`Home`]: where a callback kept for later was handed over, and so where it runs.
 
 use crate::runtime::{
-    OwnerId, SurfaceHandle, current_surface, enter_surface, is_surface_disposed, owner_in_force,
-    under_owner,
+    OwnerId, SurfaceHandle, enter_surface, home_in_force, is_surface_disposed, under_owner,
 };
 
-/// The world and the owner a callback was handed over in, for running it there whichever ones are active when its turn comes.
+/// The owner a callback was handed over in and the world that owner stands in, for running it there whichever ones are active when its turn comes.
 #[derive(Clone, Copy)]
 pub(crate) struct Home {
     pub(crate) surface: Option<SurfaceHandle>,
@@ -14,10 +13,8 @@ pub(crate) struct Home {
 
 impl Home {
     pub(crate) fn here() -> Self {
-        Self {
-            surface: current_surface(),
-            owner: owner_in_force(),
-        }
+        let (surface, owner) = home_in_force();
+        Self { surface, owner }
     }
 
     /// Runs `f` in the surface, or in the ambient world once that is gone, and under the owner, or under the root of the world it runs in once that is gone or for one detached.
