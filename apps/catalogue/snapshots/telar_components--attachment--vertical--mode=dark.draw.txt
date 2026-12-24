@@ -72,7 +72,7 @@ element group
                       element drawing
                         matrix 1,0,0,1,486,257
                           matrix 1,0,0,1,4,4
-                            path M1.68,0 L6.72,0 L10.32,3.6 L10.32,12 L1.68,12 Z M6.72,0 L6.72,3.6 L10.32,3.6 stroke=1.5 stroke-color=#ebedf5ff
+                            path M1.68,0 L6.72,0 L10.32,3.6 L10.32,12 L1.68,12 Z M6.72,0 L6.72,3.6 L10.32,3.6 M3.36,5.76 L8.64,5.76 M3.36,7.68 L8.64,7.68 M3.36,9.6 L6.53,9.6 stroke=1.5 stroke-color=#ebedf5ff
                           end
                         end
                       end

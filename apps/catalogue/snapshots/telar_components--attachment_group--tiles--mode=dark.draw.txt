@@ -81,7 +81,7 @@ element group
                                 element drawing
                                   matrix 1,0,0,1,264,30
                                     matrix 1,0,0,1,4,4
-                                      path M1.68,0 L6.72,0 L10.32,3.6 L10.32,12 L1.68,12 Z M6.72,0 L6.72,3.6 L10.32,3.6 stroke=1.5 stroke-color=#ebedf5ff
+                                      path M1.68,0 L6.72,0 L10.32,3.6 L10.32,12 L1.68,12 Z M6.72,0 L6.72,3.6 L10.32,3.6 M3.36,5.76 L8.64,5.76 M3.36,7.68 L8.64,7.68 M3.36,9.6 L6.53,9.6 stroke=1.5 stroke-color=#ebedf5ff
                                     end
                                   end
                                 end
@@ -189,7 +189,7 @@ element group
                                 element drawing
                                   matrix 1,0,0,1,632,30
                                     matrix 1,0,0,1,4,4
-                                      path M1.68,0 L6.72,0 L10.32,3.6 L10.32,12 L1.68,12 Z M6.72,0 L6.72,3.6 L10.32,3.6 stroke=1.5 stroke-color=#ebedf5ff
+                                      path M1.68,0 L6.72,0 L10.32,3.6 L10.32,12 L1.68,12 Z M6.72,0 L6.72,3.6 L10.32,3.6 M3.36,5.76 L8.64,5.76 M3.36,7.68 L8.64,7.68 M3.36,9.6 L6.53,9.6 stroke=1.5 stroke-color=#ebedf5ff
                                     end
                                   end
                                 end
@@ -297,7 +297,7 @@ element group
                                 element drawing
                                   matrix 1,0,0,1,1000,30
                                     matrix 1,0,0,1,4,4
-                                      path M1.68,0 L6.72,0 L10.32,3.6 L10.32,12 L1.68,12 Z M6.72,0 L6.72,3.6 L10.32,3.6 stroke=1.5 stroke-color=#ebedf5ff
+                                      path M1.68,0 L6.72,0 L10.32,3.6 L10.32,12 L1.68,12 Z M6.72,0 L6.72,3.6 L10.32,3.6 M4.8,1.44 L3.36,1.44 M4.8,3.24 L6.24,3.24 M4.8,5.04 L3.36,5.04 M3.48,6.72 L6.12,6.72 L6.12,9.36 L3.48,9.36 Z stroke=1.5 stroke-color=#ebedf5ff
                                     end
                                   end
                                 end

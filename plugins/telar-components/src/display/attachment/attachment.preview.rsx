@@ -20,6 +20,16 @@ fn picked(name: &str, size: u64) -> PickedFile {
     PickedFile::new(name, Some(size), Arc::new(Sample))
 }
 
+/// A file of each kind the catalog draws a mark of its own for, and one of no kind it knows.
+const KINDS: [(&str, u64); 6] = [
+    ("Interview.mp3", 4_200_000),
+    ("Launch teaser.mp4", 38_000_000),
+    ("Brand assets.zip", 12_400_000),
+    ("Quarterly report.pdf", 860_000),
+    ("Budget.xlsx", 96_000),
+    ("Poster.fig", 18_000_000),
+];
+
 [previews "Display/Attachment" layout:centered]
 A file or a picture attached, to a message being written, in a thread or in a list of uploads: a card laid out as a row, its thumbnail or the mark for its kind at its start, its name with its size under it, and its buttons at its end, or a tile with its picture across its top. Handed a picked file it says what the file says of itself. Its status says where it stands in words as well as looks: a name that shimmers over "Uploading…" or "Processing…", and on a failure the danger tone over why. A bound status is heard as it changes. Pressed as a whole it is one link or button, its remove and retry buttons named for the file.
 
@@ -44,6 +54,18 @@ col gap:12 width:300
 [play]
 canvas.expect(by_role(Role::NamedGroup).named("Brand guidelines"))?;
 canvas.expect(by_role(Role::NamedGroup).named("Poster.fig"))?;
+canvas.expect_absent(by_role(Role::Drawing))?;
+canvas.expect_accessible()?;
+
+[preview "Kinds of file" matrix:themes]
+col gap:12 width:320
+    for (name, size) in KINDS
+        attachment file:(picked(&name, size))
+
+[play]
+for (name, _) in KINDS {
+    canvas.expect(by_role(Role::NamedGroup).named(name))?;
+}
 canvas.expect_absent(by_role(Role::Drawing))?;
 canvas.expect_accessible()?;
 

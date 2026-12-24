@@ -345,3 +345,26 @@ fn every_mark_stands_in_the_square_of_its_icon_size_drawn_or_mapped() {
         "a chevron the theme maps to an icon moves nothing"
     );
 }
+
+/// The mark of each kind of file is the page of a file with what sets the kind apart drawn on it, so no two kinds look alike.
+#[test]
+fn each_kind_of_file_is_a_page_with_its_own_sign_on_it() {
+    crate::test_support::fresh_layout_runtime();
+    let page = outline(&shown(|| lone(Mark::File)));
+    let kinds = [Mark::Audio, Mark::Video, Mark::Archive, Mark::Document];
+    let drawn: Vec<Vec<Point>> = kinds
+        .iter()
+        .map(|kind| outline(&shown(|| lone(*kind))))
+        .collect();
+    for (kind, points) in kinds.iter().zip(&drawn) {
+        assert!(
+            points.len() > page.len() && points[..page.len()] == page[..],
+            "{kind:?} is a page with more on it"
+        );
+    }
+    for (at, points) in drawn.iter().enumerate() {
+        for other in &drawn[at + 1..] {
+            assert_ne!(points, other);
+        }
+    }
+}

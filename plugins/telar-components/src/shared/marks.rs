@@ -68,6 +68,14 @@ pub enum Mark {
     File,
     /// A frame round a hill under a sun: a picture, as a file that holds one.
     Image,
+    /// A folded page holding a note: a file of sound, a recording or a song.
+    Audio,
+    /// A folded page holding a triangle pointing right: a file of video. It points right in a right-to-left region too, as a player's does.
+    Video,
+    /// A folded page with a zipper down it: an archive, a file holding others packed together.
+    Archive,
+    /// A folded page lined with text: a document, a spreadsheet or a presentation.
+    Document,
     /// A ring round an i: what is worth knowing.
     Info,
     /// A ring round a check: what is done, or went well.
@@ -99,7 +107,11 @@ impl Mark {
             | Self::Play
             | Self::Pause
             | Self::File
-            | Self::Image => SQUARE_RATIO,
+            | Self::Image
+            | Self::Audio
+            | Self::Video
+            | Self::Archive
+            | Self::Document => SQUARE_RATIO,
             Self::Arc
             | Self::Ellipsis
             | Self::Retry
@@ -223,6 +235,19 @@ const RETRY_HEAD: f32 = 0.3;
 
 /// How far a file mark's page stands in from each side, and how far down and across its corner is folded, as shares of the mark's side.
 const FILE_POINTS: (f32, f32) = (0.14, 0.3);
+
+/// Where an audio mark's note head stands across and down, how wide it is, and how high its stem rises and its flag reaches across, as shares of the mark's side.
+const AUDIO_NOTE: (f32, f32, f32, f32, f32) = (0.42, 0.76, 0.2, 0.36, 0.16);
+
+/// Where a video mark's triangle starts and ends across, and its top and foot, as shares of the mark's side.
+const VIDEO_PLAY: (f32, f32, f32, f32) = (0.38, 0.66, 0.42, 0.82);
+
+/// Where an archive mark's zipper runs down, where its teeth stand, each to the other side, how wide each is, and where its pull starts and its side, as shares of the mark's side.
+const ARCHIVE_ZIPPER: (f32, [f32; 3], f32, (f32, f32)) =
+    (0.4, [0.12, 0.27, 0.42], 0.12, (0.56, 0.22));
+
+/// Where a document mark's lines of text run down, and how far in from the page's sides they stand, as shares of the mark's side; the last is shorter, as a paragraph's is.
+const DOCUMENT_LINES: ([f32; 3], f32) = ([0.48, 0.64, 0.8], 0.14);
 
 /// Where an image mark's hill rises from its frame's side, its two peaks and the dip between them, and where it meets the other side, as shares of the mark's width and height.
 const IMAGE_HILL: [(f32, f32); 5] = [
@@ -355,6 +380,21 @@ fn mark_path(shape: Mark, rect: Rect, direction: Direction) -> PathData {
         }
         path
     };
+    let page = || {
+        let (side, fold) = (FILE_POINTS.0 * w, FILE_POINTS.1 * w);
+        let (start, end) = (side, w - side);
+        stroke(&[
+            (start, 0.0),
+            (end - fold, 0.0),
+            (end, fold),
+            (end, h),
+            (start, h),
+        ])
+        .close()
+        .move_to(at((end - fold, 0.0)))
+        .line_to(at((end - fold, fold)))
+        .line_to(at((end, fold)))
+    };
     match (shape, direction) {
         (Mark::ChevronDown, _) => stroke(&[(0.0, 0.0), (w / 2.0, h), (w, 0.0)]),
         (Mark::ChevronUp, _) => stroke(&[(0.0, h), (w / 2.0, 0.0), (w, h)]),
@@ -450,20 +490,55 @@ fn mark_path(shape: Mark, rect: Rect, direction: Direction) -> PathData {
                 .line_to(tip)
                 .line_to(at((w / 2.0 + head / 2.0, head)))
         }
-        (Mark::File, _) => {
-            let (side, fold) = (FILE_POINTS.0 * w, FILE_POINTS.1 * w);
-            let (start, end) = (side, w - side);
-            stroke(&[
-                (start, 0.0),
-                (end - fold, 0.0),
-                (end, fold),
-                (end, h),
-                (start, h),
-            ])
-            .close()
-            .move_to(at((end - fold, 0.0)))
-            .line_to(at((end - fold, fold)))
-            .line_to(at((end, fold)))
+        (Mark::File, _) => page(),
+        (Mark::Audio, _) => {
+            let (x, y, head, stem, flag) = AUDIO_NOTE;
+            let (head_w, head_h) = (head * w, head * h);
+            let stem_x = x * w + head_w / 2.0;
+            let note = Rect::new(x * w - head_w / 2.0, y * h - head_h / 2.0, head_w, head_h);
+            ring_onto(page(), note)
+                .move_to(at((stem_x, y * h)))
+                .line_to(at((stem_x, stem * h)))
+                .line_to(at((stem_x + flag * w, (stem + flag) * h)))
+        }
+        (Mark::Video, _) => {
+            let (start, end, top, foot) = VIDEO_PLAY;
+            page()
+                .move_to(at((start * w, top * h)))
+                .line_to(at((end * w, (top + foot) / 2.0 * h)))
+                .line_to(at((start * w, foot * h)))
+                .close()
+        }
+        (Mark::Archive, _) => {
+            let (x, teeth, tooth, (top, pull)) = ARCHIVE_ZIPPER;
+            let (x, tooth, pull) = (x * w, tooth * w, pull * w);
+            let mut path = page();
+            for (at_y, side) in teeth.into_iter().zip([-1.0, 1.0, -1.0]) {
+                path = path
+                    .move_to(at((x, at_y * h)))
+                    .line_to(at((x + side * tooth, at_y * h)));
+            }
+            let top = top * h;
+            path.move_to(at((x - pull / 2.0, top)))
+                .line_to(at((x + pull / 2.0, top)))
+                .line_to(at((x + pull / 2.0, top + pull)))
+                .line_to(at((x - pull / 2.0, top + pull)))
+                .close()
+        }
+        (Mark::Document, _) => {
+            let (lines, inset) = DOCUMENT_LINES;
+            let (start, end) = (
+                (FILE_POINTS.0 + inset) * w,
+                (1.0 - FILE_POINTS.0 - inset) * w,
+            );
+            let [first, second, last] = lines.map(|y| y * h);
+            page()
+                .move_to(at((start, first)))
+                .line_to(at((end, first)))
+                .move_to(at((start, second)))
+                .line_to(at((end, second)))
+                .move_to(at((start, last)))
+                .line_to(at((start + (end - start) * 0.6, last)))
         }
         (Mark::Image, _) => {
             let (x, y, side) = IMAGE_SUN;
