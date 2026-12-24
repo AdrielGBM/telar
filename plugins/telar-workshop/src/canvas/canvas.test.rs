@@ -152,7 +152,7 @@ fn a_dialog_preview_stays_inside_its_canvas() {
         PreviewEntry::new("fake--dialog--open", "dialog", "Open", |_| {
             dialog(
                 DialogProps::props()
-                    .control(signal(true))
+                    .open(signal(true))
                     .title("Confirm")
                     .build(),
             )

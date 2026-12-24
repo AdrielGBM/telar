@@ -6,7 +6,7 @@ use telar::{AnchorAlign, Key, NamedKey, Role, Side};
 A panel of controls that opens beside its trigger and takes the keyboard while it is open: Escape or a press away closes it, and the keyboard goes back to the trigger.
 
 [preview "Default" args(open:signal(false)) tags:[stateful] matrix:(mode (dir locale):[(ltr en) (rtl ar)])]
-popover control:open label:"Popover" side:Side::Below size:regular on_open:(|| {}) on_close:(|| {})
+popover open:open label:"Popover" side:Side::Below size:regular on_open:(|| {}) on_close:(|| {})
     button slot:"trigger" label:"Popover"
     text_input label:"Name"
     switch label:"Only mine"
@@ -34,7 +34,7 @@ canvas.expect_absent(panel)?;
 canvas.expect_action("on_close", 2)?;
 
 [preview "Open" args(open:signal(true)) matrix:themes]
-popover control:open label:"Filters"
+popover open:open label:"Filters"
     button slot:"trigger" label:"Filters"
     text_input label:"Name"
     switch label:"Only mine"
@@ -45,7 +45,7 @@ canvas.expect_accessible()?;
 
 [preview "Described, lined up with its end" args(open:signal(true), name:signal(String::new()), hidden:signal(false)) layout:padded matrix:themes]
 row justify:end width:480
-    popover control:open label:"Export" description:"Choose the format the selection is saved in." align:AnchorAlign::End
+    popover open:open label:"Export" description:"Choose the format the selection is saved in." align:AnchorAlign::End
         button slot:"trigger" label:"Export"
         text_input label:"File name" value:name
         switch label:"Include hidden layers" selected:hidden
@@ -55,7 +55,7 @@ canvas.expect(by_role(Role::Dialog).named("Export"))?;
 canvas.expect_accessible()?;
 
 [preview "On a narrow window" args(open:signal(false)) viewport:240x320 tags:[stateful]]
-popover control:open label:"Filters"
+popover open:open label:"Filters"
     button slot:"trigger" label:"Filters"
     text_input label:"Name"
     switch label:"Only mine"
@@ -73,7 +73,7 @@ canvas.expect(panel)?;
 canvas.expect_accessible()?;
 
 [preview "On a sheet, clear of the system's bars" args(open:signal(true)) viewport:360x640 safe_area:40,0,34,0 tags:[stateful]]
-popover control:open label:"Filters"
+popover open:open label:"Filters"
     button slot:"trigger" label:"Filters"
     text_input label:"Name"
     switch label:"Only mine"

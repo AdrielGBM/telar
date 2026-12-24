@@ -87,7 +87,7 @@ canvas.expect_value(opacity.clone(), "40%")?;
 canvas.expect_accessible()?;
 
 [preview "Stepped, with ticks" tags:[stateful]]
-slider label:"Corner radius" value:(signal(8.0f32)) range:(0.0..=32.0) step:4 marks:(SliderMark::steps(0.0..=32.0, 4.0))
+slider label:"Corner radius" value:(signal(8.0f32)) min:0 max:32 step:4 marks:(SliderMark::steps(0.0..=32.0, 4.0))
 
 [play]
 let (onward, back) = canvas.line_arrows();
@@ -104,7 +104,7 @@ canvas.press(Key::Named(back.clone()))?;
 canvas.click_outside(radius)?;
 
 [preview "Range" tags:[stateful] matrix:themes props:(SliderProps<[f32; 2]>)]
-slider label:"Frames" value:(signal([12.0f32, 48.0])) range:(0.0..=120.0) step:1 readout format:(frames())
+slider label:"Frames" value:(signal([12.0f32, 48.0])) min:0 max:120 step:1 readout format:(frames())
 
 [play]
 let (onward, _) = canvas.line_arrows();
@@ -132,14 +132,14 @@ canvas.expect_value(by_role(Role::Slider).named("Gradient stops, 2 of 3"), "35%"
 canvas.expect_text("0% – 35% – 100%")?;
 
 [preview "Labeled marks" matrix:themes]
-slider label:"Zoom" value:(signal(100.0f32)) range:(25.0..=400.0) marks:(zoom_marks())
+slider label:"Zoom" value:(signal(100.0f32)) min:25 max:400 marks:(zoom_marks())
 
 [play]
 canvas.expect_text("200%")?;
 canvas.expect_value(by_role(Role::Slider).named("Zoom"), 100.0)?;
 
 [preview "Vertical" matrix:themes tags:[stateful]]
-slider label:"Exposure" orientation:(Axis::Vertical) value:(signal(0.5f32)) range:(-2.0..=2.0) step:0.5 readout format:(exposure()) marks:(exposure_marks())
+slider label:"Exposure" orientation:(Axis::Vertical) value:(signal(0.5f32)) min:-2 max:2 step:0.5 readout format:(exposure()) marks:(exposure_marks())
 
 [play]
 let exposure = by_role(Role::Slider).named("Exposure");

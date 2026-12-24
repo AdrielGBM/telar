@@ -212,7 +212,7 @@ fn drag_row(canvas: &mut Play, from: Query, to: Query, down: f32) -> PlayResult 
 A hierarchy of rows given as data, walked from the keyboard and opened and shut a branch at a time, with only the rows on screen built. A row draws its indent, a faint guide under each open branch above it, a chevron on a branch, a checkbox while the tree is handed a checked set, then its label and its detail, or what a `row` template builds of its node. It chooses one row or, bound to a selection of many, several, with Ctrl or Command, Shift and Shift with the arrows, and Enter or a double press activates the row. A branch can fetch its children the first time it opens, a spinner standing in its chevron meanwhile. A reader hears each row by its label, told its detail as a description, selected, open and checked or not. With no nodes, the tree says so.
 
 [preview "Default" tags:[stateful] matrix:[(mode size) (mode (dir locale):[(ltr en) (rtl ar)])]]
-tree_view items:(layers()) selection:(signal(Some("logo"))) expanded:(open(&["frame-1", "header"])) label:"Tree view" size:regular select_branches:true wrap:false on_activate:(|_| {}) on_change:(|_| {}) on_expand:(|_| {}) width:260 height:300
+tree_view items:(layers()) selection:(signal(Some("logo"))) expanded:(open(&["frame-1", "header"])) label:"Tree view" size:regular select_branches:true wrap:false on_activate:(|_| {}) on_change:(|_| {}) on_expanded_change:(|_| {}) width:260 height:300
 
 [play]
 let logo = by_role(Role::TreeItem).named("Logo");
@@ -236,11 +236,11 @@ canvas.press(Key::Named(NamedKey::ArrowDown))?;
 canvas.expect_cursor(frame_2.clone())?;
 canvas.press(Key::Named(expand))?;
 canvas.expect_expanded(frame_2.clone(), true)?;
-canvas.expect_action("on_expand", 1)?;
+canvas.expect_action("on_expanded_change", 1)?;
 canvas.expect(by_role(Role::TreeItem).named("Card"))?;
 canvas.press(Key::Named(collapse))?;
 canvas.expect_expanded(frame_2, false)?;
-canvas.expect_action("on_expand", 2)?;
+canvas.expect_action("on_expanded_change", 2)?;
 canvas.expect_absent(by_role(Role::TreeItem).named("Card"))?;
 canvas.press(Key::Named(NamedKey::Home))?;
 canvas.expect_cursor(by_role(Role::TreeItem).named("Frame 1"))?;
@@ -285,7 +285,7 @@ canvas.expect_toggled(row("Header"), false)?;
 canvas.expect_accessible()?;
 
 [preview "Checkboxes" matrix:themes]
-tree_view items:(layers()) checked:(signal(HashSet::from(["logo"]))) on_check:(|_| {}) expanded:(open(&["frame-1", "header"])) label:"Export" width:260 height:300
+tree_view items:(layers()) checked:(signal(HashSet::from(["logo"]))) on_checked_change:(|_| {}) expanded:(open(&["frame-1", "header"])) label:"Export" width:260 height:300
 
 [play]
 let row = |name| by_role(Role::TreeItem).named(name);
@@ -300,7 +300,7 @@ canvas.press(Key::Named(NamedKey::Space))?;
 canvas.expect_checked(row("Navigation"), true)?;
 canvas.expect_checked(row("Header"), true)?;
 canvas.expect_checked(row("Frame 1"), Toggle::Mixed)?;
-canvas.expect_action("on_check", 1)?;
+canvas.expect_action("on_checked_change", 1)?;
 canvas.press(Key::Named(NamedKey::Home))?;
 canvas.press(Key::Named(NamedKey::Space))?;
 canvas.expect_checked(row("Frame 1"), true)?;
@@ -316,7 +316,7 @@ canvas.press(Key::Named(NamedKey::Space))?;
 canvas.expect_checked(row("Logo"), true)?;
 canvas.expect_checked(row("Header"), Toggle::Mixed)?;
 canvas.expect_checked(row("Frame 1"), Toggle::Mixed)?;
-canvas.expect_action("on_check", 4)?;
+canvas.expect_action("on_checked_change", 4)?;
 canvas.expect_accessible()?;
 
 [preview "Loaded on open" args(items:signal(assets())) matrix:themes]

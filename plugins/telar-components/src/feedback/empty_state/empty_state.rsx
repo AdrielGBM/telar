@@ -1,7 +1,7 @@
 [logic]
 use crate::feedback::empty_state::host::EmptyStateHost;
 use crate::shared::icon_tile::{IconTileProps, icon_tile};
-use crate::shared::{self, Picture};
+use crate::shared::{self, IconContent};
 use telar::{Color, ControlSize, Role, Tone, Variant};
 
 /// An empty state's own tokens, which an application's theme supplies through a `#[theme(extension)]` field.
@@ -43,7 +43,7 @@ pub struct Props {
     pub description: Reactive<Option<String>>,
     /// Drawn above the title on a tile washed in its `tone` ([`TileTokens`](crate::TileTokens)), as tall as a control of the empty state's size by default: an icon, `set:name` (`icon:"lucide:layers"`), or one of the catalog's marks. Not heard: the title says what is missing. Cannot be set with `media`, which stands in the same place.
     #[props(some, into, default, excludes(media))]
-    pub icon: Option<Picture>,
+    pub icon: Option<IconContent>,
     /// What the icon's color says: `ink`, the default, draws it in the ink of the text around it on a wash of that ink; a named tone or a color of the caller's marks what the place is about.
     #[props(into)]
     pub tone: Reactive<Tone> = Reactive::Const(Tone::Ink),

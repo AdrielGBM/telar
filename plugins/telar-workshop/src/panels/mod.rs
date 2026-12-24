@@ -18,7 +18,8 @@ use telar::{
     markup, memo, signal, track_layout,
 };
 use telar_components::{
-    ButtonProps, ItemProps, Rows, TabProps, TabsAppearance, TabsProps, item, metrics, tab, tabs,
+    ButtonProps, ItemProps, ItemToggle, Rows, TabProps, TabsAppearance, TabsProps, item, metrics,
+    tab, tabs,
 };
 use telar_devtools::{
     AccessibilityPanelProps, InspectionTogglesProps, InspectorPanelProps, WORKBENCH_GRID,
@@ -63,7 +64,7 @@ pub(crate) fn panels(state: &WorkshopState) -> Result<Box<dyn LayoutItem>, Layou
             .label(strings::reactive(PANELS))
             .appearance(TabsAppearance::Line)
             .style(subtle_rule())
-            .end(Children::one(move || end(&ends, &room, folded)))
+            .trailing(Children::one(move || end(&ends, &room, folded)))
             .children(Children::new(move || {
                 TABS.into_iter()
                     .map(|shown| panel_tab(&holds, shown))
@@ -358,7 +359,7 @@ fn switch_row(label: &'static str, on: RwSignal<bool>) -> ItemProps<&'static str
         .key(label)
         .label(Reactive::of(move || strings::text(label)))
         .selected(on)
-        .switch(true)
+        .toggle(ItemToggle::Switch)
         .build()
 }
 

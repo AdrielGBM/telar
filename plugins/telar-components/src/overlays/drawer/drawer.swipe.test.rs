@@ -27,7 +27,7 @@ pub(super) fn opened(
     telar::testing::reset_keyboard();
     let tree = telar::testing::scoped(|| {
         let drawer = drawer(DrawerProps {
-            control: Some(open.into()),
+            open: Some(open.into()),
             title: telar::Reactive::Const("Filters".to_string()),
             children: body,
             on_close: Some(telar::Handler::from(move || closed.set(closed.get() + 1))),

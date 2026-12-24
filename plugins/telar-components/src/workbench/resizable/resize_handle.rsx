@@ -340,7 +340,7 @@ pub struct Props<T: Clone + PartialEq + 'static> {
     pub edge: ResizeEdge,
     /// The size the content has now, in the units [`edits`](Self::edits) takes: what a drag and a key step start from, and what a reader hears.
     #[props(into, default)]
-    pub size: Reactive<Size>,
+    pub content_size: Reactive<Size>,
     /// What every size a drag or a key step asks for is written into, kept within [`min`](Self::min) and [`max`](Self::max).
     pub edits: SizeEdit<T>,
     /// Smallest size.
@@ -389,7 +389,7 @@ let SizeEdit {
 } = props.edits.clone();
 let transaction = Transaction::new(edited);
 let target = Rc::new(Target {
-    size: props.size.clone(),
+    size: props.content_size.clone(),
     resize: Rc::new(move |size| edit_through(transaction, |value| apply(value, size))),
     min: props.min,
     max: props.max.clone(),

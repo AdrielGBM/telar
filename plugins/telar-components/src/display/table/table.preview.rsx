@@ -131,7 +131,7 @@ fn plans() -> Vec<Plan> {
 Rows of data under a header of columns, declared in the markup: `table_column`s, then `table_row`s written by hand or in a `for … key` loop, each holding a `cell` per column; a row under an `if` or a `match` inside the loop states its own `key:`. A sortable column's header sorts the rows by it, and again the other way; a resizable one is resized from its edge. Handed a `selection`, an `on_change` or an `on_activate`, the table is a grid: one Tab stop whose cursor walks cell by cell, building only the rows on screen. Without any of them it is a table a reader walks with its own commands, every row built.
 
 [preview "Default" tags:[stateful] matrix:[(mode size) (mode (dir locale):[(ltr en) (rtl ar)])]]
-table on_sort:(|_| {}) on_change:(|_| {}) on_activate:(|_| {}) on_resize:(|_| {}) label:"Table" size:regular width:420 height:320
+table on_sort_change:(|_| {}) on_change:(|_| {}) on_activate:(|_| {}) on_widths_change:(|_| {}) label:"Table" size:regular width:420 height:320
     table_column id:"name" label:"Name" flex:2.0 sortable resizable narrowest:120.0
     table_column id:"kind" label:"Kind" sortable resizable
     table_column id:"size" label:"Size" fixed:88.0 align:(CellAlign::End) sortable resizable
@@ -156,7 +156,7 @@ let resize = |column: &str| {
 let [size, kind, name] = ["Size", "Kind", "Name"].map(resize);
 canvas.expect(by_role(Role::Grid).named("Table"))?;
 canvas.click(by_role(Role::ColumnHeader).named("Name"))?;
-canvas.expect_action("on_sort", 1)?;
+canvas.expect_action("on_sort_change", 1)?;
 canvas.expect(by_role(Role::GridCell).named("file_000.rs"))?;
 canvas.press(Key::Named(NamedKey::ArrowDown))?;
 canvas.press(Key::Named(NamedKey::Enter))?;
@@ -166,7 +166,7 @@ canvas.double_click(by_role(Role::GridCell).named("file_000.rs"))?;
 canvas.expect_action("on_activate", 2)?;
 canvas.expect_action("on_change", 1)?;
 canvas.expect_value(size.clone(), 88.0)?;
-canvas.expect_action("on_resize", 0)?;
+canvas.expect_action("on_widths_change", 0)?;
 canvas.drag(size.clone(), 24.0 * outward, 0.0)?;
 canvas.expect_value(size.clone(), 112.0)?;
 canvas.tab_back()?;
@@ -177,7 +177,7 @@ canvas.press(Key::Named(NamedKey::Home))?;
 canvas.expect_value(name.clone(), 120.0)?;
 canvas.press(Key::Named(wider))?;
 canvas.expect_value(name.clone(), 136.0)?;
-canvas.expect_action("on_sort", 1)?;
+canvas.expect_action("on_sort_change", 1)?;
 canvas.expect_accessible()?;
 
 [preview "Several rows at once" args(chosen:signal(vec!["file-1".to_string()])) tags:[stateful] matrix:themes]

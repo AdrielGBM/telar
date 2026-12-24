@@ -7,10 +7,10 @@ use crate::shared::openings::Openings;
 use crate::shared::scrim::{Clear, Room};
 use crate::shared::sheet::{Presentation, Scrim, Sheet, standing};
 use crate::shared::trigger::TriggerContext;
-use crate::shared::{self, Picture};
+use crate::shared::{self, IconContent};
 use telar::{
     AlignItems, Border, BorderRadius, ControlSize, JustifyContent, Movable, NodeId,
-    OverlayControl, PressAway, Rect, Role, Tone,
+    OverlayOpen, PressAway, Rect, Role, Tone,
 };
 
 /// A dialog's own tokens, which an application's theme supplies through a `#[theme(extension)]` field.
@@ -105,13 +105,13 @@ pub enum InitialFocus {
 ///
 /// With `narrow_form:DialogForm::Drawer`, unless it is an alert, on a surface narrower than the theme's `breakpoint_narrow` it stands instead as a drawer below, pinned to the bottom of the window across its width over the same scrim, as a `popover` does on a narrow surface: it crosses in from the edge, rounded on its top corners, with a grab handle over its top edge, and a swipe down puts it away as Escape does, running `on_close`, while a press on the scrim does what `press_away` says. A surface resized across the breakpoint while it is open moves the dialog from one to the other in place, its scrim staying, and keeping what it holds, the keyboard inside it and what a reader knows of it; the keyboard and a reader meet it the same either way, and `on_opened` runs once for the opening, however often it moves.
 ///
-/// It opens from the control in its `trigger` slot, when it has one, any control that joins it ([`TriggerMember`](crate::TriggerMember)), which it makes the control that opens it and gives the keyboard back to as it closes, or from its `control` alone.
+/// It opens from the control in its `trigger` slot, when it has one, any control that joins it ([`TriggerMember`](crate::TriggerMember)), which it makes the control that opens it and gives the keyboard back to as it closes, or from its `open` alone.
 ///
 /// A reader hears it as a dialog, or an alert dialog, named by its `title` and described by its `description`, the Close as a button named by `close_label`, and the control in its trigger as one that opens a dialog, expanded while it is open.
 pub struct Props {
     /// Whether it is open: an [`OverlayName`](telar::OverlayName) anything on the same surface opens with [`open_overlay`](telar::open_overlay), each surface keeping its own, or a signal the caller holds, which a press on the trigger writes as well. `None` (the default) keeps its own, which only the trigger and the dialog itself change.
     #[props(some, into, default)]
-    pub control: Option<OverlayControl>,
+    pub open: Option<OverlayOpen>,
     /// The dialog's heading, shown beside its Close, and its name to a reader.
     #[props(into)]
     pub title: Reactive<String>,
@@ -129,7 +129,7 @@ pub struct Props {
     /// Run each time the dialog has finished opening: once it has grown and faded in, or crossed in as a drawer, or as it is built where motion plays instantly; once an opening, however often it moves between the two. A dialog closed before it got there has not opened.
     #[props(some, default)]
     pub on_opened: Option<Handler>,
-    /// Run when the dialog closes, however it closes: its Close, Escape, Back, a press on the scrim, a swipe down its drawer, or its `control` set false.
+    /// Run when the dialog closes, however it closes: its Close, Escape, Back, a press on the scrim, a swipe down its drawer, or its `open` set false.
     #[props(some, default)]
     pub on_close: Option<Handler>,
     /// Draw a Close beside the title. On by default; turned off, Escape, Back and a press on the scrim still close it, for a dialog closed from its own `footer`. An [alert](DialogKind::Alert) never draws one.
@@ -153,11 +153,11 @@ pub struct Props {
     pub kind: DialogKind,
     /// What the dialog is about at a glance, drawn at an icon's size on a tile washed in its `tone` ([`TileTokens`](crate::TileTokens)), before its title and description; the tile and the icon follow the dialog's `size`. Not heard: the title names the dialog. `None` (the default) draws no tile.
     #[props(some, into, default)]
-    pub icon: Option<Picture>,
+    pub icon: Option<IconContent>,
     /// What the icon's color says: `ink`, the default, draws it in the ink of the dialog's text on a wash of that ink; a named tone or a color of the caller's marks what the dialog is about, as `danger` does a deletion.
     #[props(into)]
     pub tone: Reactive<Tone> = Reactive::Const(Tone::Ink),
-    /// What opens the dialog: a control that joins it ([`TriggerMember`](crate::TriggerMember)), a [`button`](crate::button) or a [`tag`](crate::tag) among them, which the dialog makes the control that opens it. Nothing by default, for a dialog its `control` opens.
+    /// What opens the dialog: a control that joins it ([`TriggerMember`](crate::TriggerMember)), a [`button`](crate::button) or a [`tag`](crate::tag) among them, which the dialog makes the control that opens it. Nothing by default, for a dialog its `open` opens.
     #[props(default)]
     pub trigger: Children,
     /// The dialog's body, under its title.
@@ -168,9 +168,7 @@ pub struct Props {
     pub footer: Children,
 }
 
-let open = props
-    .control
-    .map_or_else(|| signal(false), OverlayControl::state);
+let open = props.open.map_or_else(|| signal(false), OverlayOpen::state);
 let opener = TriggerContext::dialog(open);
 let anchor: RwSignal<Option<NodeId>> = signal(None);
 let size = props.size;

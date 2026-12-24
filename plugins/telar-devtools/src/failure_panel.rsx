@@ -25,7 +25,7 @@ pub struct Props {
     pub title: Reactive<String>,
     /// What still runs, or what to do, under the heading.
     #[props(some, into, default)]
-    pub hint: Option<Reactive<String>>,
+    pub detail: Option<Reactive<String>>,
     /// The errors, in the order they were given. With none, the text is all there is to show.
     #[props(into, default)]
     pub errors: Reactive<Vec<BuildError>>,
@@ -34,13 +34,13 @@ pub struct Props {
     pub text: Reactive<String>,
     /// Opens a place in the editor. Without it, a place is said and not offered.
     #[props(some, default)]
-    pub on_open: Option<Handler<fn(SourceSpot)>>,
+    pub on_open_source: Option<Handler<fn(SourceSpot)>>,
     /// Folds the panel away. Without it, as for an application that stopped, it stays.
     #[props(some, default)]
     pub on_fold: Option<Handler<fn()>>,
     /// What else can be done about it, at its foot.
     #[props(default)]
-    pub actions: Children,
+    pub action: Children,
 }
 
 /// `spot` as a person reads a place: `file:line:column`.
@@ -109,7 +109,7 @@ let on_key = move |key: &Key| match &fold {
     }
     _ => false,
 };
-let open = props.on_open.clone();
+let open = props.on_open_source.clone();
 
 [view]
 col shrink:1 min_height:0
@@ -119,7 +119,7 @@ col shrink:1 min_height:0
         row align:center gap:WORKBENCH_GRID
             col grow:1 min_width:0 gap:(WORKBENCH_GRID / 4.0)
                 text "{$props.title}" font_weight:semibold color:$theme.error
-                if let Some(hint) = props.hint.clone()
+                if let Some(hint) = props.detail.clone()
                     text "{$hint}" color:$theme.muted
             if count() > 1 && !$raw
                 row align:center gap:(WORKBENCH_GRID / 2.0)
@@ -152,8 +152,8 @@ col shrink:1 min_height:0
                                 line_marks:(error.at.iter().map(|spot| (spot.line, LineMark::Highlight(Tone::Danger))).collect::<Vec<_>>())
                     for note in error.notes.clone()
                         text "{note_kind(note.kind)}: {note.message}" color:$theme.muted
-        if props.actions.is_handed()
+        if props.action.is_handed()
             row gap:WORKBENCH_GRID
-                children props.actions
+                children props.action
     // Beside the panel and not in it, since the panel claims the pointer and a box inside it that does not would leave a hole in what it claims.
     box role:status absolute:fill input_transparent announces:(said.get())

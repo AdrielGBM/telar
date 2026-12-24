@@ -8,7 +8,7 @@ use crate::shared::hover::{HoverGroup, HoverIntent, HoverNeighbors, HoverTokens}
 use crate::shared::sheet::{OnPanel, Presentation, Scrim, Sheet, standing};
 use telar::{
     AlignItems, AnchorAlign, Anchored, Border, BorderRadius, ControlSize, Movable, NodeId,
-    OverlayControl, PressAway, Rect, Role, Side, focus,
+    OverlayOpen, PressAway, Rect, Role, Side, focus,
 };
 
 /// How many ems wide a card may get before what it holds wraps, when its tokens say nothing: as wide as a short profile or the preview of a page reads at a glance.
@@ -51,7 +51,7 @@ impl HoverCardTokens {
 pub struct Props {
     /// Whether it is held open, as a long press holds it: an [`OverlayName`](telar::OverlayName) anything on the same surface opens with [`open_overlay`](telar::open_overlay), or a signal the caller holds, written false as the card is put away. The card also shows while the pointer or the keyboard rests on the trigger, which writes nothing here. `None` (the default) keeps its own, which only a long press and the card being put away change.
     #[props(some, into, default)]
-    pub held_open: Option<OverlayControl>,
+    pub held_open: Option<OverlayOpen>,
     /// What the card is called: what a reader hears the card by, usually whom or what the trigger names.
     #[props(into)]
     pub label: Reactive<String>,
@@ -77,7 +77,7 @@ pub struct Props {
 
 let held = props
     .held_open
-    .map_or_else(|| signal(false), OverlayControl::state);
+    .map_or_else(|| signal(false), OverlayOpen::state);
 let size = props.size;
 let (side, align) = (props.side, props.align);
 let tokens = memo(HoverCardTokens::current);

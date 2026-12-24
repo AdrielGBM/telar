@@ -20,7 +20,7 @@ use telar::{
 
 use crate::controls::switch::switch::{SwitchSize, TrackInk, switch_track};
 use crate::layout::list::list::{
-    DETAIL_RATIO, ItemProps, ListTokens, heading, lead_of, tint, tinted,
+    DETAIL_RATIO, ItemProps, ItemToggle, ListTokens, heading, lead_of, tint, tinted,
 };
 use crate::layout::list::list_box::{marked, place};
 use crate::overlays::menu::menu::MenuTokens;
@@ -165,7 +165,7 @@ impl<K: RowKey> Panel<K> {
             rows.with(|rows| {
                 rows.iter()
                     .filter_map(|row| row.item())
-                    .any(|item| is_toggle(&item) && !item.switch)
+                    .any(|item| is_toggle(&item) && item.toggle != ItemToggle::Switch)
             })
         });
         let led = memo(move || {
@@ -199,7 +199,7 @@ impl<K: RowKey> Panel<K> {
 
 /// Whether a row committed flips a state: one bound to `selected`, or one that tells `on_toggle`, or a switch.
 fn is_toggle(item: &ItemProps) -> bool {
-    item.selected.is_some() || item.on_toggle.is_some() || item.switch
+    item.selected.is_some() || item.on_toggle.is_some() || item.toggle == ItemToggle::Switch
 }
 
 /// Opens the menu `spec` describes, drawn and closed as `config` says: its first panel, the layer its submenus open in, and the keys it answers.
@@ -531,17 +531,17 @@ impl<K: RowKey> Menu<K> {
         let Some(item) = row.item() else {
             return;
         };
-        match (self.toggle_of(&row.id, &item), item.radio) {
-            (Some(on), true) if !on.get() => {
+        match (self.toggle_of(&row.id, &item), item.toggle) {
+            (Some(on), ItemToggle::Radio) if !on.get() => {
                 on.set(true);
                 if let Some(on_toggle) = &item.on_toggle {
                     on_toggle.run(true);
                 }
             }
-            (Some(on), false) => shared::flip(&on, item.on_toggle.as_ref()),
-            _ => {}
+            (Some(_), ItemToggle::Radio) | (None, _) => {}
+            (Some(on), _) => shared::flip(&on, item.on_toggle.as_ref()),
         }
-        if !item.switch {
+        if item.toggle != ItemToggle::Switch {
             self.config.close.run();
             if let (Some(on_activate), RowId::Keyed(key)) = (&self.on_activate, &row.id) {
                 on_activate.run(key.clone());
@@ -728,16 +728,16 @@ impl<K: RowKey> Menu<K> {
             tone,
             leading,
             trailing,
-            radio,
-            switch,
+            toggle: drawn_as,
             detail,
             shortcut,
             ..
         } = item;
-        let role = match (&toggle, radio) {
+        let switch = drawn_as == ItemToggle::Switch;
+        let role = match (&toggle, drawn_as) {
             (None, _) => Role::MenuItem,
-            (Some(_), false) => Role::MenuItemCheckBox,
-            (Some(_), true) => Role::MenuItemRadio,
+            (Some(_), ItemToggle::Radio) => Role::MenuItemRadio,
+            (Some(_), _) => Role::MenuItemCheckBox,
         };
 
         let mut content = vec![

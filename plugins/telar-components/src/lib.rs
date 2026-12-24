@@ -166,6 +166,9 @@ mod menu_test;
 #[path = "overlays/menu/menubar.test.rs"]
 mod menubar_test;
 #[cfg(test)]
+#[path = "naming.test.rs"]
+mod naming_test;
+#[cfg(test)]
 #[path = "navigation/navigation_menu/navigation_menu.test.rs"]
 mod navigation_menu_test;
 #[cfg(test)]
@@ -344,7 +347,7 @@ pub use layout::control_part::control_part::{ControlPartContext, PartMember};
 pub use layout::framed::framed::FramedContext;
 pub use layout::heading::heading::{HeadingProps, heading};
 pub use layout::joined::joined::{JoinedProps, joined};
-pub use layout::list::list::{GroupProps, ItemProps, ListTokens, group, item};
+pub use layout::list::list::{GroupProps, ItemProps, ItemToggle, ListTokens, group, item};
 pub use layout::list::list_box::{ListProps, list};
 pub use layout::reorder_zones::reorder_zones::{
     DropPreview, Reach, ReorderGroup, ReorderItems, ReorderPart, ReorderSink, ReorderZoneProps,
@@ -400,7 +403,7 @@ pub use shared::rows::RowKey;
 pub use shared::selection::Selection;
 pub use shared::trigger::TriggerMember;
 pub use shared::work_status::WorkStatus;
-pub use shared::{GlyphProps, Mark, MarkBeside, MarkTokens, Picture, glyph};
+pub use shared::{GlyphProps, IconContent, Mark, MarkBeside, MarkTokens, glyph};
 pub use workbench::code_view::code_view::{CodeViewProps, CodeViewTokens, code_view};
 pub use workbench::code_view::listing::{
     CodeLanguage, CodeMark, CodeSpan, LineMark, TokenKind, TokenStyler,

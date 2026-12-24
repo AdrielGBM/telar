@@ -123,7 +123,7 @@ fn beside_sidebar(
     let (building, regions) = (state.clone(), regions.clone());
     split_pane(
         SplitPaneProps::props()
-            .size(PaneSize::Px(state.sidebar_width().into()))
+            .pane_size(PaneSize::Px(state.sidebar_width().into()))
             .min(PaneLimit::Px(SIDEBAR_MIN_WIDTH))
             .max(PaneLimit::Px(SIDEBAR_MAX_WIDTH))
             .collapsed(state.sidebar_collapsed())
@@ -162,7 +162,7 @@ fn under_drawer(
     let sidebar = regions.sidebar.clone();
     let drawer = drawer(
         DrawerProps::props()
-            .control(state.sidebar_drawer())
+            .open(state.sidebar_drawer())
             .extent(width)
             .title(Reactive::of(|| strings::text(PREVIEWS)))
             .style(Rc::new(|paint: RectStyle, _: telar::Rect| {
@@ -212,7 +212,7 @@ fn split_workspace(
         SplitPaneProps::props()
             .orientation(orientation)
             .sized(SizedPane::Second)
-            .size(PaneSize::Px(state.panel_size().into()))
+            .pane_size(PaneSize::Px(state.panel_size().into()))
             .min(PaneLimit::Px(PANEL_MIN_SIZE))
             .max(PaneLimit::Fraction(PANEL_MAX_FRACTION))
             .collapsed(state.panel_collapsed())

@@ -126,22 +126,19 @@ fn a_surfaces_names_go_with_it() {
 }
 
 #[test]
-fn a_named_control_drives_the_names_state() {
+fn an_overlay_opened_by_name_writes_the_names_state() {
     reset();
-    let control = OverlayControl::from(PANEL);
+    let held = OverlayOpen::from(PANEL);
     open(PANEL);
-    assert!(control.state().peek(), "opening the name opens the control");
-    control.state().set(false);
-    assert!(
-        !state(PANEL).peek(),
-        "and closing the control closes the name"
-    );
+    assert!(held.state().peek(), "opening the name opens what it holds");
+    held.state().set(false);
+    assert!(!state(PANEL).peek(), "and writing it closes the name");
 }
 
 #[test]
-fn a_signal_control_drives_its_own_signal() {
+fn an_overlay_opened_by_a_signal_writes_that_signal() {
     reset();
     let held = signal(false);
-    OverlayControl::from(held).state().set(true);
-    assert!(held.peek(), "the control writes the caller's signal");
+    OverlayOpen::from(held).state().set(true);
+    assert!(held.peek(), "it writes the caller's signal");
 }

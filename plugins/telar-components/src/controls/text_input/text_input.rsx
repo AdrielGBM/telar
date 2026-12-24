@@ -18,10 +18,10 @@ use telar::{
 /// What a [`text_input`] lets the platform offer to fill it with, from what it keeps of the person: a password manager, a browser's or a phone's saved details.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, telar::PreviewArg)]
 pub enum TextAutofill {
-    /// The person's own value of the field's kind: their email address, web address or phone number for a [`TextKind::Email`], [`TextKind::Url`] or [`TextKind::Phone`] field, and the password they sign in with for a [`masked`](TextInputProps::masked) one. Nothing for any other field, which has no value of the person's to offer.
+    /// The person's own value of the field's kind: their email address, web address or phone number for a [`TextKind::Email`], [`TextKind::Url`] or [`TextKind::Phone`] field, and the password they sign in with for a [`secret`](TextInputProps::secret) one. Nothing for any other field, which has no value of the person's to offer.
     #[default]
     Own,
-    /// A password being chosen, for signing up or changing it: a password manager offers to make one up and keeps it. Only a [`masked`](TextInputProps::masked) input takes it; any other is an error when it is built.
+    /// A password being chosen, for signing up or changing it: a password manager offers to make one up and keeps it. Only a [`secret`](TextInputProps::secret) input takes it; any other is an error when it is built.
     NewPassword,
     /// Nothing: for a field asking for someone else's address, a colleague's being invited, where the person's own would be wrong.
     Off,
@@ -64,7 +64,7 @@ impl TextInputTokens {
 ///
 /// One line by default: the `Input` primitive in a framed box one control tall, where Enter runs [`on_submit`](Self::on_submit) and a value longer than the box scrolls sideways under it, keeping the caret in view. [`multiline`](Self::multiline) makes it several lines in the same frame, around an `Input` primitive of several lines: `rows` lines tall, growing with the rows what is typed takes up to `max_rows` and scrolling past that with the caret kept in view; Enter breaks the line unless [`enter_key`](Self::enter_key) sends it, and a line longer than the box wraps onto the next row as an HTML `<textarea>` does, unless `text_wrap` says otherwise.
 ///
-/// [`masked`](Self::masked) makes it a password: a dot drawn for each character, nothing of it copied or cut out, and a button at the end of the frame that shows what was typed and hides it again, which [`reveal_button_hidden`](Self::reveal_button_hidden) leaves out. [`text_kind`](Self::text_kind) says what kind of text it takes, an email address, a web address, a phone number or a number, for which a phone raises the keyboard that types it and the platform offers what it knows to fill it with.
+/// [`secret`](Self::secret) makes it a password: a dot drawn for each character, nothing of it copied or cut out, and a button at the end of the frame that shows what was typed and hides it again, which [`reveal_button_hidden`](Self::reveal_button_hidden) leaves out. [`text_kind`](Self::text_kind) says what kind of text it takes, an email address, a web address, a phone number or a number, for which a phone raises the keyboard that types it and the platform offers what it knows to fill it with.
 pub struct Props {
     /// What the field holds, a signal or a part of a value one holds ([`RwSignal::bind`](telar::RwSignal::bind)), bound both ways. `None` (the default) is a field that keeps its own text, starting empty.
     #[props(some, into, default)]
@@ -93,16 +93,16 @@ pub struct Props {
     /// What Enter does in a [`multiline`](Self::multiline) input: break the line (the default), or run [`on_submit`](Self::on_submit) with Shift+Enter breaking it, as a message composer sends. Where a finger is what a person points with, an on-screen keyboard has no Shift+Enter, so Enter breaks the line there and the control beside the input sends; while an input method composes, Enter is its own and does neither. An input of one line always submits on Enter.
     #[props(default)]
     pub enter_key: EnterKey,
-    /// Hides what is typed, a dot drawn in place of each character, for a password: what is held is never copied or cut out of the input, and a ghost button at the end of the frame, after any [`on_clear`](Self::on_clear) button, shows it and hides it again, named "Show password" or "Hide password" for what it will do and drawn as an eye, open or struck through. The button is a Tab stop after the line, and keeps the keyboard when pressed. [`reveal_button_hidden`](Self::reveal_button_hidden) leaves the button out. One line only: a [`multiline`](Self::multiline) input that is masked is an error when the input is built.
+    /// Hides what is typed, a dot drawn in place of each character, for a password: what is held is never copied or cut out of the input, and a ghost button at the end of the frame, after any [`on_clear`](Self::on_clear) button, shows it and hides it again, named "Show password" or "Hide password" for what it will do and drawn as an eye, open or struck through. The button is a Tab stop after the line, and keeps the keyboard when pressed. [`reveal_button_hidden`](Self::reveal_button_hidden) leaves the button out. One line only: a [`multiline`](Self::multiline) input that is secret is an error when the input is built.
     #[props(default)]
-    pub masked: bool,
-    /// Leaves out the button that shows what a [`masked`](Self::masked) input holds, so nothing shows it: a lock screen, where one press would put the password on the screen. Off by default.
+    pub secret: bool,
+    /// Leaves out the button that shows what a [`secret`](Self::secret) input holds, so nothing shows it: a lock screen, where one press would put the password on the screen. Off by default.
     #[props(default)]
     pub reveal_button_hidden: bool,
     /// What kind of text it takes, for which a platform raises the keyboard that types it: one with an `@` for [`TextKind::Email`], one for addresses for [`TextKind::Url`], a dial pad for [`TextKind::Phone`], the digits for [`TextKind::Digits`] and [`TextKind::Decimal`], and a keyboard with a minus for [`TextKind::Number`]. Every kind but [`TextKind::Text`] reads left to right on a right-to-left page too, so `https://` stays at its start: its line and what stands at its ends, the clear button and fixed text among them, are laid out left to right, while its caption and frame keep the page's direction, and its `placeholder`, being words, reads in the direction of its own first letter, an Arabic one from the right. Any character still goes in: the kind checks nothing.
     #[props(default)]
     pub text_kind: TextKind,
-    /// What the platform may offer to fill it with: by default the person's own value of its kind, their email address, web address or phone number, or the password they sign in with while [`masked`](Self::masked); [`TextAutofill::NewPassword`] for a masked input choosing a password, which a password manager offers to make up; [`TextAutofill::Off`] for a field asking for someone else's.
+    /// What the platform may offer to fill it with: by default the person's own value of its kind, their email address, web address or phone number, or the password they sign in with while [`secret`](Self::secret); [`TextAutofill::NewPassword`] for a secret input choosing a password, which a password manager offers to make up; [`TextAutofill::Off`] for a field asking for someone else's.
     #[props(default)]
     pub autofill: TextAutofill,
     /// How many lines tall a [`multiline`](Self::multiline) input is with nothing in it. Three by default.
@@ -196,7 +196,7 @@ impl Placed {
     }
 }
 
-/// What the trailing slot holds: the clear button while there is text to clear, the button that shows a masked input's text while `shown` is passed, then the caller's own.
+/// What the trailing slot holds: the clear button while there is text to clear, the button that shows a secret input's text while `shown` is passed, then the caller's own.
 fn trailing_with_own(
     trailing: Children,
     clear: Option<Handler>,
@@ -217,7 +217,7 @@ fn trailing_with_own(
     })
 }
 
-/// The button that shows a masked input's text and hides it again: a small ghost `button` named for what it will do, "Show password" or "Hide password", drawn as an open eye or one struck through. Its picture is redrawn in place, so the button keeps the keyboard as it changes.
+/// The button that shows a secret input's text and hides it again: a small ghost `button` named for what it will do, "Show password" or "Hide password", drawn as an open eye or one struck through. Its picture is redrawn in place, so the button keeps the keyboard as it changes.
 fn revealed_by(shown: RwSignal<bool>) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let eye = Children::one(move || {
         shared::glyph(
@@ -236,7 +236,7 @@ fn revealed_by(shown: RwSignal<bool>) -> Result<Box<dyn LayoutItem>, LayoutError
                 true => strings::text(strings::HIDE_PASSWORD),
                 false => strings::text(strings::SHOW_PASSWORD),
             }))
-            .icon(shared::Picture::drawn(eye))
+            .icon(shared::IconContent::drawn(eye))
             .size(ControlSize::Small)
             .variant(Variant::Ghost)
             .tone(Tone::Ink)
@@ -357,9 +357,9 @@ if let Some(max_rows) = props.max_rows.filter(|max_rows| *max_rows < props.rows)
         props.rows
     )));
 }
-if props.masked && props.multiline {
+if props.secret && props.multiline {
     return Err(LayoutError::Engine(String::from(
-        "text_input: a masked input is one line, and this one is multiline",
+        "text_input: a secret input is one line, and this one is multiline",
     )));
 }
 let size = props.size;
@@ -376,12 +376,12 @@ let lines = match multiline {
     },
 };
 let kind = props.text_kind;
-let autofill = match (props.autofill, props.masked, kind) {
+let autofill = match (props.autofill, props.secret, kind) {
     (TextAutofill::Off, _, _) => Autofill::Off,
     (TextAutofill::NewPassword, true, _) => Autofill::NewPassword,
     (TextAutofill::NewPassword, false, _) => {
         return Err(LayoutError::Engine(String::from(
-            "text_input: a new password is offered to a masked input, and this one is not masked",
+            "text_input: a new password is offered to a secret input, and this one is not secret",
         )));
     }
     (TextAutofill::Own, true, _) => Autofill::CurrentPassword,
@@ -419,7 +419,7 @@ let clear = props.on_clear.clone().map(|on_clear| {
     })
 });
 let leads = props.leading.is_handed();
-let reveals = props.masked && !props.reveal_button_hidden;
+let reveals = props.secret && !props.reveal_button_hidden;
 let trails = props.trailing.is_handed() || clear.is_some() || reveals;
 let slotted = leads || trails;
 let leading = FieldMember::slot(&props.leading);
@@ -538,7 +538,7 @@ input_frame size:size leading:(leading.clone()) trailing:(trailing.clone()) head
                     described:(described()) described_by:(label_note.get()) invalid:(invalid()) required:(required())
                     active_descendant:(props.active_descendant.as_ref().and_then(|read| read()))
                     controls:(props.controls.as_ref().and_then(|read| read()))
-    else if props.masked
+    else if props.secret
         input value:value lines:lines placeholder:(hint()) a11y_label:(name())
                 font_size:(size.text_scale())em accent:(marked()) track_focus_id:line
                 height:(shared::control_height(size)) grow:1 min_width:0

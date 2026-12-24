@@ -67,7 +67,7 @@ fn note_error(note: &str) -> Option<String> {
 A line or a few typed in place. A reader hears its label as its name and what it holds as its value; inside a `field`, the field's description and errors describe it.
 
 [preview "Default" signals(value:String::new()) matrix:[(mode size) (mode (dir locale):[(ltr en) (rtl ar)])]]
-text_input label:"Text input" placeholder:"Type here" value:value size:regular tone:accent label_placement:LabelPlacement::Above multiline:false masked:false reveal_button_hidden:false autofill:TextAutofill::Own counter:false disabled:false width:300 on_submit:(|| {})
+text_input label:"Text input" placeholder:"Type here" value:value size:regular tone:accent label_placement:LabelPlacement::Above multiline:false secret:false reveal_button_hidden:false autofill:TextAutofill::Own counter:false disabled:false width:300 on_submit:(|| {})
 
 [play]
 let input = by_role(Role::TextInput).named("Text input");
@@ -280,7 +280,7 @@ canvas.click(by_role(Role::Button).named("Cancel reply"))?;
 canvas.expect_no_text("Replying to Dana: are we still on for Friday?")?;
 
 [preview "Password" signals(password:String::from(PASSWORD)) tags:[stateful] snapshot:both matrix:themes]
-text_input label:"Password" value:password masked width:300
+text_input label:"Password" value:password secret width:300
 
 [play]
 let field = by_role(Role::TextInput).named("Password");
@@ -299,7 +299,7 @@ canvas.expect_text(PASSWORD)?;
 canvas.expect_accessible()?;
 
 [preview "Password never shown" signals(password:String::from(PASSWORD)) tags:[stateful]]
-text_input label:"Password" value:password masked reveal_button_hidden width:300
+text_input label:"Password" value:password secret reveal_button_hidden width:300
 
 [play]
 let field = by_role(Role::TextInput).named("Password");

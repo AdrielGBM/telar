@@ -14,7 +14,7 @@ fn mounted(open: RwSignal<bool>, side: Side) -> Scoped<ComponentList> {
     telar::testing::scoped(|| {
         let item = drawer(
             DrawerProps::props()
-                .control(open)
+                .open(open)
                 .title("Filters")
                 .side(side)
                 .children(text_body("Drawer body"))

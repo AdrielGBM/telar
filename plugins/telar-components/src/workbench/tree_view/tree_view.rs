@@ -293,13 +293,13 @@ pub struct TreeViewProps<K: RowKey> {
     pub expanded: Option<Binding<HashSet<K>>>,
     /// Runs with the open branches, by node key, each time the tree changes which are: the person opening or shutting one (and every branch beneath it), a carried row held over a shut one, and a branch shut again because its children could not be loaded. A change written through `expanded` by the app does not run it.
     #[props(some, default)]
-    pub on_expand: Option<Handler<fn(HashSet<K>)>>,
-    /// The bound set of checked nodes, by key, which turns the rows' checkboxes on: `None` (the default) draws none, unless [`on_check`](Self::on_check) is handed, which draws them over a set kept by the tree itself, starting empty. A leaf is checked while its key is in the set; a branch reads checked while everything under it is, unchecked while nothing is, and mixed otherwise, and its key is in the set while it reads checked. Checking a branch, by a press on its box or by Space, checks or unchecks it and everything under it; a mixed one is checked. Children loaded under a checked branch come checked.
+    pub on_expanded_change: Option<Handler<fn(HashSet<K>)>>,
+    /// The bound set of checked nodes, by key, which turns the rows' checkboxes on: `None` (the default) draws none, unless [`on_checked_change`](Self::on_checked_change) is handed, which draws them over a set kept by the tree itself, starting empty. A leaf is checked while its key is in the set; a branch reads checked while everything under it is, unchecked while nothing is, and mixed otherwise, and its key is in the set while it reads checked. Checking a branch, by a press on its box or by Space, checks or unchecks it and everything under it; a mixed one is checked. Children loaded under a checked branch come checked.
     #[props(some, into, default)]
     pub checked: Option<Binding<HashSet<K>>>,
     /// Runs with the checked nodes, by key, each time the tree changes which are: the person checking or unchecking a row (and everything under it, and the branches above it as they then read), and children loaded under a checked branch coming checked. A change written through `checked` by the app does not run it. Turns the rows' checkboxes on.
     #[props(some, default)]
-    pub on_check: Option<Handler<fn(HashSet<K>)>>,
+    pub on_checked_change: Option<Handler<fn(HashSet<K>)>>,
     /// How the children of a node that says they are not loaded ([`TreeChildren::Unloaded`]) are fetched, the first time it opens. `None` (the default) loads nothing, and such a node opens on nothing.
     #[props(some, default)]
     pub load: Option<TreeLoader<K>>,
@@ -349,9 +349,9 @@ pub fn tree_view<K: RowKey>(props: TreeViewProps<K>) -> Result<Box<dyn LayoutIte
         selection,
         on_change,
         expanded,
-        on_expand,
+        on_expanded_change,
         checked,
-        on_check,
+        on_checked_change,
         load,
         on_activate,
         on_context,
@@ -369,13 +369,13 @@ pub fn tree_view<K: RowKey>(props: TreeViewProps<K>) -> Result<Box<dyn LayoutIte
     let selection = RowSelection::new(Selection::heard(selection, on_change));
     let expanded = shared::heard(
         expanded.unwrap_or_else(|| signal(HashSet::new()).into()),
-        on_expand,
+        on_expanded_change,
     );
-    let checked = match (checked, on_check) {
+    let checked = match (checked, on_checked_change) {
         (None, None) => None,
-        (checked, on_check) => Some(shared::heard(
+        (checked, on_checked_change) => Some(shared::heard(
             checked.unwrap_or_else(|| signal(HashSet::new()).into()),
-            on_check,
+            on_checked_change,
         )),
     };
     let nodes = memo(move || Nodes(Rc::new(items.get())));

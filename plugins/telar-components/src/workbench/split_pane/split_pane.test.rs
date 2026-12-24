@@ -144,7 +144,7 @@ impl Split {
 
 fn props(size: RwSignal<f32>) -> SplitPaneProps {
     SplitPaneProps::props()
-        .size(PaneSize::Px(size.into()))
+        .pane_size(PaneSize::Px(size.into()))
         .build()
 }
 
@@ -168,7 +168,7 @@ fn dragging_past_the_limits_clamps_to_them() {
     let size = signal(200.0f32);
     let mut split = Split::build(
         SplitPaneProps::props()
-            .size(PaneSize::Px(size.into()))
+            .pane_size(PaneSize::Px(size.into()))
             .min(PaneLimit::Px(150.0))
             .max(PaneLimit::Px(320.0))
             .collapsible(false)
@@ -185,7 +185,7 @@ fn fractions_bound_the_size_by_the_whole_split() {
     let size = signal(200.0f32);
     let mut split = Split::build(
         SplitPaneProps::props()
-            .size(PaneSize::Px(size.into()))
+            .pane_size(PaneSize::Px(size.into()))
             .min(PaneLimit::Fraction(0.25))
             .max(PaneLimit::Fraction(0.5))
             .collapsible(false)
@@ -199,7 +199,7 @@ fn fractions_bound_the_size_by_the_whole_split() {
 
 fn shared_out(share: RwSignal<f32>) -> SplitPaneProps {
     SplitPaneProps::props()
-        .size(PaneSize::Fraction(share.into()))
+        .pane_size(PaneSize::Fraction(share.into()))
         .min(PaneLimit::Fraction(0.25))
         .max(PaneLimit::Fraction(0.75))
         .collapsible(false)
@@ -290,7 +290,7 @@ fn escape_during_a_drag_restores_the_size() {
 
 fn snapping(size: RwSignal<f32>, collapsed: RwSignal<bool>) -> SplitPaneProps {
     SplitPaneProps::props()
-        .size(PaneSize::Px(size.into()))
+        .pane_size(PaneSize::Px(size.into()))
         .collapsed(collapsed)
         .min(PaneLimit::Px(160.0))
         .build()
@@ -359,7 +359,7 @@ fn a_double_click_collapses_and_restores_the_first_pane() {
     let collapsed = signal(false);
     let mut split = Split::build(
         SplitPaneProps::props()
-            .size(PaneSize::Px(size.into()))
+            .pane_size(PaneSize::Px(size.into()))
             .collapsed(collapsed)
             .build(),
     );
@@ -378,7 +378,7 @@ fn a_collapsible_off_pane_ignores_double_clicks() {
     let collapsed = signal(false);
     let mut split = Split::build(
         SplitPaneProps::props()
-            .size(PaneSize::Px(size.into()))
+            .pane_size(PaneSize::Px(size.into()))
             .collapsed(collapsed)
             .collapsible(false)
             .build(),
@@ -393,7 +393,7 @@ fn arrows_step_the_size_and_shift_steps_further() {
     let size = signal(200.0f32);
     let mut split = Split::build(
         SplitPaneProps::props()
-            .size(PaneSize::Px(size.into()))
+            .pane_size(PaneSize::Px(size.into()))
             .step(10.0)
             .build(),
     );
@@ -424,7 +424,7 @@ fn right_widens_the_first_pane_inside_a_box_reading_left_to_right() {
         first: labeled("first"),
         second: labeled("second"),
         ..SplitPaneProps::props()
-            .size(PaneSize::Px(size.into()))
+            .pane_size(PaneSize::Px(size.into()))
             .step(10.0)
             .build()
     })
@@ -444,7 +444,7 @@ fn home_and_end_go_to_the_limits() {
     let size = signal(200.0f32);
     let mut split = Split::build(
         SplitPaneProps::props()
-            .size(PaneSize::Px(size.into()))
+            .pane_size(PaneSize::Px(size.into()))
             .min(PaneLimit::Px(120.0))
             .max(PaneLimit::Px(400.0))
             .build(),
@@ -473,7 +473,7 @@ fn an_arrow_on_a_collapsed_pane_reopens_it() {
     let collapsed = signal(true);
     let mut split = Split::build(
         SplitPaneProps::props()
-            .size(PaneSize::Px(size.into()))
+            .pane_size(PaneSize::Px(size.into()))
             .collapsed(collapsed)
             .build(),
     );
@@ -512,7 +512,7 @@ fn a_stacked_split_drags_along_the_vertical_axis() {
     let mut split = Split::build(
         SplitPaneProps::props()
             .orientation(Axis::Vertical)
-            .size(PaneSize::Px(size.into()))
+            .pane_size(PaneSize::Px(size.into()))
             .build(),
     );
     let (x, y) = split.bar_center();
@@ -527,7 +527,7 @@ fn the_splitter_reports_its_value_and_orientation() {
     let size = signal(200.0f32);
     let split = Split::build(
         SplitPaneProps::props()
-            .size(PaneSize::Px(size.into()))
+            .pane_size(PaneSize::Px(size.into()))
             .min(PaneLimit::Px(100.0))
             .max(PaneLimit::Px(400.0))
             .build(),
@@ -583,7 +583,7 @@ fn second(size: RwSignal<f32>, direction: Axis) -> SplitPaneProps {
     SplitPaneProps::props()
         .orientation(direction)
         .sized(SizedPane::Second)
-        .size(PaneSize::Px(size.into()))
+        .pane_size(PaneSize::Px(size.into()))
         .build()
 }
 
@@ -627,7 +627,7 @@ fn fractions_bound_a_sized_second_pane_by_the_whole_split() {
     let mut split = Split::build(
         SplitPaneProps::props()
             .sized(SizedPane::Second)
-            .size(PaneSize::Px(size.into()))
+            .pane_size(PaneSize::Px(size.into()))
             .min(PaneLimit::Px(160.0))
             .max(PaneLimit::Fraction(0.6))
             .collapsible(false)
@@ -698,7 +698,7 @@ fn grab_edge() -> f64 {
 fn sized(direction: Axis, size: RwSignal<f32>) -> SplitPaneProps {
     SplitPaneProps::props()
         .orientation(direction)
-        .size(PaneSize::Px(size.into()))
+        .pane_size(PaneSize::Px(size.into()))
         .collapsible(false)
         .build()
 }
@@ -877,7 +877,7 @@ fn a_drag_lights_a_rule_in_the_middle_of_the_gap_as_every_resize_handle_does() {
     for divider in [true, false] {
         let mut laid = Split::held_as(
             SplitPaneProps::props()
-                .size(PaneSize::Px(signal(200.0).into()))
+                .pane_size(PaneSize::Px(signal(200.0).into()))
                 .divider(divider)
                 .build(),
             panes(),
@@ -899,7 +899,7 @@ fn a_drag_lights_a_rule_in_the_middle_of_the_gap_as_every_resize_handle_does() {
 fn the_rule_lights_once_the_pointer_rests_on_the_gap() {
     let mut laid = Split::held_as(
         SplitPaneProps::props()
-            .size(PaneSize::Px(signal(200.0).into()))
+            .pane_size(PaneSize::Px(signal(200.0).into()))
             .divider(false)
             .build(),
         panes(),
@@ -1016,7 +1016,7 @@ fn in_region(
     SplitPaneProps::props()
         .orientation(direction)
         .sized(sized)
-        .size(PaneSize::Px(size.into()))
+        .pane_size(PaneSize::Px(size.into()))
         .collapsed(collapsed)
         .region(SplitRegion::new(Role::Main, "Workspace"))
         .build()
@@ -1275,7 +1275,7 @@ fn a_pane_collapsed_to_a_size_keeps_that_much() {
     let collapsed = signal(true);
     let split = Split::build(
         SplitPaneProps::props()
-            .size(PaneSize::Px(size.into()))
+            .pane_size(PaneSize::Px(size.into()))
             .collapsed(collapsed)
             .collapsed_size(40.0)
             .build(),
@@ -1307,7 +1307,7 @@ fn the_rule_between_rounded_panes_stops_short_of_their_curves() {
         let laid = Split::held_as(
             SplitPaneProps::props()
                 .orientation(direction)
-                .size(PaneSize::Px(signal(200.0).into()))
+                .pane_size(PaneSize::Px(signal(200.0).into()))
                 .divider(true)
                 .radius(radius)
                 .build(),

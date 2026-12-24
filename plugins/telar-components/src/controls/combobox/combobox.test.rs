@@ -161,7 +161,7 @@ fn typing_narrows_the_list_and_enter_takes_the_first_match() {
     let mut tree = mounted(
         ComboboxProps::props()
             .label("Typeface")
-            .selection(selection)
+            .value(selection)
             .on_change(move |value| sink.borrow_mut().push(value))
             .children(typefaces())
             .build(),
@@ -192,7 +192,7 @@ fn the_list_opens_whole_on_a_press_with_the_choice_held_under_the_cursor() {
     let mut tree = mounted(
         ComboboxProps::props()
             .label("Typeface")
-            .selection(selection)
+            .value(selection)
             .children(typefaces())
             .build(),
     );
@@ -219,7 +219,7 @@ fn leaving_with_text_that_picked_nothing_puts_back_the_choice_held() {
     let mut tree = mounted(
         ComboboxProps::props()
             .label("Typeface")
-            .selection(selection)
+            .value(selection)
             .children(typefaces())
             .build(),
     );
@@ -239,7 +239,7 @@ fn leaving_an_emptied_field_lets_the_choice_go() {
     let mut tree = mounted(
         ComboboxProps::props()
             .label("Typeface")
-            .selection(selection)
+            .value(selection)
             .children(typefaces())
             .build(),
     );
@@ -259,7 +259,7 @@ fn escape_shuts_the_list_and_then_puts_back_what_the_field_showed() {
     let mut tree = mounted(
         ComboboxProps::props()
             .label("Typeface")
-            .selection(selection)
+            .value(selection)
             .children(typefaces())
             .build(),
     );
@@ -306,7 +306,7 @@ fn the_list_opened_by_a_press_rings_no_row() {
     let mut tree = mounted(
         ComboboxProps::props()
             .label("Typeface")
-            .selection(selection)
+            .value(selection)
             .children(typefaces())
             .build(),
     );
@@ -424,7 +424,7 @@ fn a_combobox_of_several_keeps_its_choices_as_tags_each_removed_by_its_button() 
     let mut tree = mounted(
         ComboboxProps::props()
             .label("Typefaces")
-            .selection(selection)
+            .value(selection)
             .children(typefaces())
             .build(),
     );
@@ -463,7 +463,7 @@ fn a_combobox_of_several_reports_every_change_the_person_makes_as_the_choices_he
     let mut tree = mounted(
         ComboboxProps::props()
             .label("Typefaces")
-            .selection(selection)
+            .value(selection)
             .on_change(move |rows| sink.borrow_mut().push(rows))
             .on_clear(|| {})
             .children(typefaces())
@@ -503,7 +503,7 @@ fn a_combobox_of_one_reports_the_choice_it_lets_go_as_none_held() {
     let mut tree = mounted(
         ComboboxProps::props()
             .label("Typeface")
-            .selection(selection)
+            .value(selection)
             .on_change(move |held| sink.borrow_mut().push(held))
             .children(typefaces())
             .build(),
@@ -523,7 +523,7 @@ fn picking_a_chosen_row_again_takes_it_away() {
     let mut tree = mounted(
         ComboboxProps::props()
             .label("Typefaces")
-            .selection(selection)
+            .value(selection)
             .children(typefaces())
             .build(),
     );
@@ -543,7 +543,7 @@ fn the_clear_button_empties_the_choice_and_the_text() {
     let mut tree = mounted(
         ComboboxProps::props()
             .label("Typeface")
-            .selection(selection)
+            .value(selection)
             .on_clear(move || *sink.borrow_mut() += 1)
             .children(typefaces())
             .build(),
@@ -561,7 +561,7 @@ fn without_on_clear_there_is_no_clear_button() {
     let tree = mounted(
         ComboboxProps::props()
             .label("Typeface")
-            .selection(selection)
+            .value(selection)
             .children(typefaces())
             .build(),
     );
@@ -588,7 +588,7 @@ fn a_press_on_an_option_picks_it_and_a_press_on_the_field_keeps_the_list_open() 
     let mut tree = mounted(
         ComboboxProps::props()
             .label("Typeface")
-            .selection(selection)
+            .value(selection)
             .children(typefaces())
             .build(),
     );

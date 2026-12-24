@@ -9,9 +9,9 @@ use telar::{
     effect, markup, signal,
 };
 use telar_components::{
-    ButtonProps, GroupProps, ItemProps, MenuProps, NoKey, OptionProps, RowKey, Rows, RowsSink,
-    SelectProps, SeparatorProps, SubmenuProps, ToolbarProps, button, group, item, menu, option,
-    select, separator, submenu, toolbar,
+    ButtonProps, GroupProps, ItemProps, ItemToggle, MenuProps, NoKey, OptionProps, RowKey, Rows,
+    RowsSink, SelectProps, SeparatorProps, SubmenuProps, ToolbarProps, button, group, item, menu,
+    option, select, separator, submenu, toolbar,
 };
 use telar_devtools::WORKBENCH_GRID;
 use telar_icons::icon;
@@ -357,7 +357,7 @@ impl Setting for Switch {
         let row = ItemProps::props()
             .label(self.label())
             .selected(self.state.clone())
-            .switch(true)
+            .toggle(ItemToggle::Switch)
             .disabled(self.is_disabled())
             .build();
         MarkupCall::call(rows, row, item)
@@ -555,7 +555,7 @@ fn choice_row<T: RowKey>(
     let props = ItemProps::props()
         .label(label.reactive())
         .selected(bound.clone().is(value.clone()))
-        .radio(true);
+        .toggle(ItemToggle::Radio);
     let props = match detail.clone() {
         Some(detail) => props.detail(Reactive::of(move || detail.clone())),
         None => props,

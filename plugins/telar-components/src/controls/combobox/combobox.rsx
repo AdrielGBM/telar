@@ -63,7 +63,7 @@ impl ComboboxTokens {
 pub struct Props<T: RowKey> {
     /// The choices held, by value, and how many can be: one ([`Selection::One`]) or any number ([`Selection::Many`]). `None` (the default) holds one, kept by the combobox itself.
     #[props(some, into, default)]
-    pub selection: Option<Selection<T>>,
+    pub value: Option<Selection<T>>,
     /// A small caption stacked above the frame, and what a reader calls the combobox. With `label_hidden` it is not drawn and still names the combobox.
     #[props(into)]
     pub label: Reactive<String>,
@@ -97,7 +97,7 @@ pub struct Props<T: RowKey> {
     /// Whether the options are being fetched for what was typed: while true, the open list says so under its rows with a spinner, a status a reader hears, in place of saying nothing matches.
     #[props(into, default)]
     pub loading: Reactive<bool>,
-    /// Runs with the choices held, by value, each time the person changes which are: one at most in a [`Selection::One`], in the order they were chosen in a [`Selection::Many`]. Picking a row, taking a choice away by its tag's button or Backspace, the clear button and leaving an emptied field each run it; a change written through `selection` by the app does not.
+    /// Runs with the choices held, by value, each time the person changes which are: one at most in a [`Selection::One`], in the order they were chosen in a [`Selection::Many`]. Picking a row, taking a choice away by its tag's button or Backspace, the clear button and leaving an emptied field each run it; a change written through `value` by the app does not.
     #[props(some, default)]
     pub on_change: Option<Handler<fn(Vec<T>)>>,
     /// Runs with what the list is narrowed by whenever it changes: the text typed, or nothing once a choice fills the field or the field is emptied. What an application fetching its options as they are typed for listens to.
@@ -230,7 +230,7 @@ let loading = props.loading;
 let style = props.style;
 let empty = props.empty;
 empty.check()?;
-let selection = Selection::heard(props.selection, props.on_change);
+let selection = Selection::heard(props.value, props.on_change);
 let several = matches!(selection, Selection::Many { .. });
 let line_height = match several {
     true => tag::body_height(size, false),

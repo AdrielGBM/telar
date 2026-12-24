@@ -2,7 +2,7 @@
 use std::rc::Rc;
 
 use crate::look::ToneLook;
-use crate::shared::{self, Picture, PictureProps, picture};
+use crate::shared::{self, IconContent, PictureProps, picture};
 use crate::{AvatarTokens, strings};
 use telar::{ControlSize, Look, Membership, Tone, Variant};
 
@@ -35,7 +35,7 @@ pub struct Props {
     pub more: Reactive<usize>,
     /// Drawn in place of the count, which a reader still hears: an icon, `set:name` (`more_icon:"lucide:ellipsis"`), or one of the catalog's marks.
     #[props(some, into, default)]
-    pub more_icon: Option<Picture>,
+    pub more_icon: Option<IconContent>,
     /// The avatars, in the order they are read.
     #[props(default)]
     pub children: Children,

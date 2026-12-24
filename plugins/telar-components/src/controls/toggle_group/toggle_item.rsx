@@ -2,7 +2,7 @@
 use std::rc::Rc;
 
 use crate::controls::toggle_group::toggle_group::ToggleGroupContext;
-use crate::{ButtonTokens, Picture, shared};
+use crate::{ButtonTokens, IconContent, shared};
 use telar::{Binding, Border, ControlSize, Handler, RectStyle, Variant, use_membership};
 
 /// One item of a [`toggle_group`](crate::toggle_group): a [`button`](crate::button) standing for `value`, pressed while the group holds it. Built outside a group of its value's type, it is a toggle button that keeps its own state.
@@ -16,7 +16,7 @@ pub struct Props<T: Clone + PartialEq + 'static> {
     pub label: Reactive<String>,
     /// Drawn in place of the label, as a [`button`](crate::button)'s `icon` is.
     #[props(some, into, default, excludes(children))]
-    pub icon: Option<Picture>,
+    pub icon: Option<IconContent>,
     /// What sits before the label, in the label's ink.
     #[props(default)]
     pub leading: Children,
@@ -35,7 +35,7 @@ pub struct Props<T: Clone + PartialEq + 'static> {
 }
 
 let icon = match props.children.is_handed() {
-    true => Some(Picture::drawn(props.children.clone())),
+    true => Some(IconContent::drawn(props.children.clone())),
     false => props.icon.clone(),
 };
 let group = use_membership::<ToggleGroupContext<T>>();

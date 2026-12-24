@@ -4,7 +4,7 @@ use std::rc::Rc;
 use crate::forms::control_card::context::ControlCardContext;
 use crate::layout::card::card_press::{CardPressProps, card_press, washed};
 use crate::shared::icon_tile::{IconTileProps, icon_tile};
-use crate::shared::{self, Picture};
+use crate::shared::{self, IconContent};
 use crate::{CardProps, CardTokens, card};
 use telar::{Border, ControlSize, Tone, amend_surface};
 
@@ -22,7 +22,7 @@ pub struct Props {
     pub description: Reactive<Option<String>>,
     /// Drawn at the card's start, before the control, on a tile washed in the control's ink as a [`card`](crate::card)'s icon is ([`TileTokens`](crate::TileTokens)): a picture of the choice. Not heard: the control's label names it.
     #[props(some, into, default)]
-    pub icon: Option<Picture>,
+    pub icon: Option<IconContent>,
     /// How large the card is drawn: its padding, its description and its icon, as [`ControlSize`] works them out; the size of the control it holds.
     #[props(default)]
     pub size: ControlSize,

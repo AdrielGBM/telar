@@ -349,7 +349,7 @@ fn handle(
     let (measured, bounded, resized) = (resize.clone(), resize.clone(), resize.clone());
     let mut props = ResizeHandleProps::props()
         .edge(edge)
-        .size(Reactive::of(move || measured.current()))
+        .content_size(Reactive::of(move || measured.current()))
         .edits(SizeEdit::new(resize.settings, move |settings, size| {
             resized.apply(settings, size)
         }))

@@ -767,7 +767,7 @@ fn panel_probes() -> Vec<Panel> {
                 shown(|| {
                     crate::dialog(
                         crate::DialogProps::props()
-                            .control(telar::signal(true))
+                            .open(telar::signal(true))
                             .title("Confirm")
                             .footer(telar::Children::one(|| {
                                 crate::button(crate::ButtonProps::props().label("OK").build())
@@ -784,7 +784,7 @@ fn panel_probes() -> Vec<Panel> {
                 shown(|| {
                     crate::drawer(
                         crate::DrawerProps::props()
-                            .control(telar::signal(true))
+                            .open(telar::signal(true))
                             .title("Filters")
                             .footer(telar::Children::one(|| {
                                 crate::button(crate::ButtonProps::props().label("Apply").build())
@@ -802,7 +802,7 @@ fn panel_probes() -> Vec<Panel> {
                     crate::command_menu(
                         crate::CommandMenuProps::props()
                             .label("Commands")
-                            .control(telar::signal(true))
+                            .open(telar::signal(true))
                             .children(crate::test_support::menu_items(&["Save"]))
                             .build(),
                     )
@@ -1023,7 +1023,7 @@ fn pointed() -> Vec<Pointed> {
         build: |size| {
             crate::dialog(
                 crate::DialogProps::props()
-                    .control(telar::signal(true))
+                    .open(telar::signal(true))
                     .title("Confirm")
                     .size(size)
                     .build(),
@@ -1036,7 +1036,7 @@ fn pointed() -> Vec<Pointed> {
         build: |size| {
             crate::drawer(
                 crate::DrawerProps::props()
-                    .control(telar::signal(true))
+                    .open(telar::signal(true))
                     .title("Filters")
                     .size(size)
                     .build(),

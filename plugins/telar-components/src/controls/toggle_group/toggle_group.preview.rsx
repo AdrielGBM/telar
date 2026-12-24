@@ -21,7 +21,7 @@ fn round(size: ControlSize) -> SurfaceAmendment {
 A set of buttons that stay pressed, one at a time or several: each item is a button standing for a value, its words, an icon or what it holds drawn as a button's are. The group is one Tab stop: the arrows move along its items without pressing them, and Enter or Space presses the one they rest on.
 
 [preview "Default" signals(value:Some("left")) matrix:[(mode size) (mode variant tone) (mode (dir locale):[(ltr en) (rtl ar)])]]
-toggle_group label:"Toggle group" value:value size:regular tone:accent variant:outline orientation:horizontal spacing:0.0 label_placement:LabelPlacement::Above label_hidden:false disabled:false on_toggle:(|_, _| {})
+toggle_group label:"Toggle group" value:value size:regular tone:accent variant:outline orientation:horizontal gap:0.0 label_placement:LabelPlacement::Above label_hidden:false disabled:false on_toggle:(|_, _| {})
     toggle_item value:"left" label:"Left"
     toggle_item value:"center" label:"Center"
     toggle_item value:"right" label:"Right"
@@ -89,7 +89,7 @@ canvas.expect_toggled(tiles, true)?;
 canvas.expect_toggled(by_role(Role::Button).named("Grid"), false)?;
 
 [preview "Swatches" matrix:themes]
-toggle_group label:"Accent color" value:(signal(Some("primary"))) variant:ghost spacing:4.0 distribute:true item_style:(round(ControlSize::Regular)) width:240
+toggle_group label:"Accent color" value:(signal(Some("primary"))) variant:ghost gap:4.0 distribute:true item_style:(round(ControlSize::Regular)) width:240
     toggle_item value:"primary" label:"Primary"
         box width:24 height:24 radius:12 fill:$theme.primary stroke:(shared::control_border()) stroke_width:1
     toggle_item value:"info" label:"Info"
@@ -123,7 +123,7 @@ toggle_group label:"Align" value:(signal(Some("left"))) orientation:vertical
     toggle_item value:"right" label:"Right"
 
 [preview "Set apart" matrix:themes]
-toggle_group label:"Align" value:(signal(Some("left"))) spacing:4.0
+toggle_group label:"Align" value:(signal(Some("left"))) gap:4.0
     toggle_item value:"left" label:"Left"
     toggle_item value:"center" label:"Center"
     toggle_item value:"right" label:"Right"

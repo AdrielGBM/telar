@@ -11,7 +11,7 @@ const SHORTCUTS: OverlayName = OverlayName::new("shortcuts");
 A dialog centered over a scrim that dims the page, for what has to be answered before going on, opened from the control in its trigger slot or from its control. It takes the keyboard onto the first control of its body or else of its footer, or else onto the dialog itself, keeps Tab inside it, and closes with that Close, Escape or a press on the scrim, giving the keyboard back to where it was. What it holds starts over each time it opens. An alert asks for an answer instead: it has no Close, a press on the scrim leaves it up, and it is answered from its footer or turned down with Escape. Told to, a dialog stands as a drawer below on a narrow window, which a swipe down puts away, and moves between the two as the window is resized.
 
 [preview "Default" args(open:signal(false), size:ControlSize::Regular) tags:[stateful] matrix:(mode (dir locale):[(ltr en) (rtl ar)])]
-dialog control:open title:"Dialog" heading_level:HeadingLevel::Two description:"Give the file a new name." kind:DialogKind::Standard narrow_form:DialogForm::Centered size:size on_open:(|| {}) on_opened:(|| {}) on_close:(|| {})
+dialog open:open title:"Dialog" heading_level:HeadingLevel::Two description:"Give the file a new name." kind:DialogKind::Standard narrow_form:DialogForm::Centered size:size on_open:(|| {}) on_opened:(|| {}) on_close:(|| {})
     button slot:"trigger" label:"Dialog" size:size
     text_input label:"Name" size:size width:100%
     button slot:"footer" label:"Save" size:size on_press:(move |_| open.set(false))
@@ -60,7 +60,7 @@ canvas.expect_action("on_close", 4)?;
 canvas.expect_accessible()?;
 
 [preview "Open" args(open:signal(true)) tags:[stateful] matrix:themes]
-dialog control:open title:"Delete “Report.pdf”?" description:"It goes to the trash, where it can be restored for 30 days."
+dialog open:open title:"Delete “Report.pdf”?" description:"It goes to the trash, where it can be restored for 30 days."
     button slot:"trigger" label:"Delete…" tone:danger
     text "Links shared from it stop opening for everyone they were sent to."
     button slot:"footer" label:"Cancel" variant:outline on_press:(move |_| open.set(false))
@@ -83,7 +83,7 @@ canvas.expect_focused(by_role(Role::Button).named("Cancel"))?;
 canvas.expect_accessible()?;
 
 [preview "Alert" args(open:signal(true)) tags:[stateful] matrix:themes]
-dialog control:open kind:DialogKind::Alert title:"Unsaved changes" description:"Save them before closing “Report.pdf”?" on_close:(|| {})
+dialog open:open kind:DialogKind::Alert title:"Unsaved changes" description:"Save them before closing “Report.pdf”?" on_close:(|| {})
     button slot:"trigger" label:"Close file"
     button slot:"footer" label:"Cancel" variant:outline on_press:(move |_| open.set(false))
     button slot:"footer" label:"Save" on_press:(move |_| open.set(false))
@@ -113,7 +113,7 @@ canvas.click(opener)?;
 canvas.expect(alert)?;
 
 [preview "Alert with an icon" args(open:signal(true)) tags:[stateful] matrix:themes]
-dialog control:open kind:DialogKind::Alert icon:"lucide:info" tone:accent title:"Update available" description:"Version 2.4 is ready. Restart now to finish installing it?"
+dialog open:open kind:DialogKind::Alert icon:"lucide:info" tone:accent title:"Update available" description:"Version 2.4 is ready. Restart now to finish installing it?"
     button slot:"trigger" label:"Update…"
     button slot:"footer" label:"Later" variant:outline on_press:(move |_| open.set(false))
     button slot:"footer" label:"Restart" on_press:(move |_| open.set(false))
@@ -124,7 +124,7 @@ canvas.expect_focused(by_role(Role::Button).named("Later"))?;
 canvas.expect_accessible()?;
 
 [preview "Destructive alert" args(open:signal(true)) tags:[stateful] matrix:themes]
-dialog control:open kind:DialogKind::Alert title:"Delete the project?" icon:"lucide:trash" tone:danger description:"Its files, history and settings are deleted for everyone. This cannot be undone."
+dialog open:open kind:DialogKind::Alert title:"Delete the project?" icon:"lucide:trash" tone:danger description:"Its files, history and settings are deleted for everyone. This cannot be undone."
     button slot:"trigger" label:"Delete project…" tone:danger
     button slot:"footer" label:"Cancel" variant:outline on_press:(move |_| open.set(false))
     button slot:"footer" label:"Delete" tone:danger on_press:(move |_| open.set(false))
@@ -140,7 +140,7 @@ canvas.click(by_role(Role::Button).named("Delete project…"))?;
 canvas.expect(alert)?;
 
 [preview "Without a Close" args(open:signal(true)) tags:[stateful] matrix:themes]
-dialog control:open title:"Export" description:"Frame 1 as a PNG, at twice its size." close_button:false
+dialog open:open title:"Export" description:"Frame 1 as a PNG, at twice its size." close_button:false
     button slot:"trigger" label:"Export…"
     button slot:"footer" label:"Cancel" variant:outline on_press:(move |_| open.set(false))
     button slot:"footer" label:"Export" on_press:(move |_| open.set(false))
@@ -161,7 +161,7 @@ canvas.click(opener)?;
 canvas.expect(dialog)?;
 
 [preview "A press on the scrim keeps it" args(open:signal(true)) tags:[stateful] matrix:themes]
-dialog control:open title:"Edit the description" press_away:PressAway::Holds on_close:(|| {})
+dialog open:open title:"Edit the description" press_away:PressAway::Holds on_close:(|| {})
     button slot:"trigger" label:"Edit description…"
     text_input label:"Description" value:(signal("Logo for the spring campaign".to_string())) width:100%
     button slot:"footer" label:"Cancel" variant:outline on_press:(move |_| open.set(false))
@@ -183,7 +183,7 @@ canvas.click(by_role(Role::Button).named("Edit description…"))?;
 canvas.expect(dialog)?;
 
 [preview "Opens on itself" args(open:signal(true)) tags:[stateful] matrix:themes]
-dialog control:open title:"What's new" initial_focus:InitialFocus::Panel
+dialog open:open title:"What's new" initial_focus:InitialFocus::Panel
     button slot:"trigger" label:"What's new"
     text "Frames can now be nested inside one another, and their layers move with them."
     text_input label:"Feedback" width:100%
@@ -199,7 +199,7 @@ canvas.tab()?;
 canvas.expect_focused(by_role(Role::TextInput).named("Feedback"))?;
 
 [preview "A control named for the keyboard" args(open:signal(true)) tags:[stateful] matrix:themes]
-dialog control:open title:"Delete “Report.pdf”?" description:"It goes to the trash, where it can be restored for 30 days."
+dialog open:open title:"Delete “Report.pdf”?" description:"It goes to the trash, where it can be restored for 30 days."
     button slot:"trigger" label:"Delete…" tone:danger
     checkbox label:"Also delete its earlier versions"
     button slot:"footer" label:"Cancel" variant:outline autofocus on_press:(move |_| open.set(false))
@@ -212,7 +212,7 @@ canvas.tab_back()?;
 canvas.expect_focused(by_role(Role::CheckBox).named("Also delete its earlier versions"))?;
 
 [preview "Long body" args(open:signal(true)) tags:[stateful] viewport:480x360 matrix:themes]
-dialog control:open title:"Terms"
+dialog open:open title:"Terms"
     button slot:"trigger" label:"Read the terms"
     for line in 0..40
         text "Paragraph {line} of a body longer than the window."
@@ -225,7 +225,7 @@ canvas.expect(by_role(Role::Button).named("Close"))?;
 canvas.expect_accessible()?;
 
 [preview "Clear of the system's bars" args(open:signal(true)) viewport:360x640 safe_area:40,0,34,0 tags:[stateful]]
-dialog control:open title:"Terms"
+dialog open:open title:"Terms"
     button slot:"trigger" label:"Read the terms"
     for line in 0..40
         text "Paragraph {line} of a body longer than the window."
@@ -237,7 +237,7 @@ canvas.expect(by_role(Role::Button).named("Accept"))?;
 canvas.expect_accessible()?;
 
 [preview "Narrow window" args(open:signal(true)) viewport:240x320 tags:[stateful]]
-dialog control:open title:"Confirm"
+dialog open:open title:"Confirm"
     button slot:"trigger" label:"Confirm…"
     text "This dialog stays inside the canvas."
 
@@ -246,7 +246,7 @@ canvas.expect_focused(by_role(Role::Dialog).named("Confirm"))?;
 canvas.expect_accessible()?;
 
 [preview "A drawer on a narrow window" args(open:signal(true)) viewport:360x640 tags:[stateful] matrix:themes]
-dialog control:open title:"Export" description:"Frame 1 as a PNG, at twice its size." narrow_form:DialogForm::Drawer on_close:(|| {})
+dialog open:open title:"Export" description:"Frame 1 as a PNG, at twice its size." narrow_form:DialogForm::Drawer on_close:(|| {})
     button slot:"trigger" label:"Export…"
     checkbox label:"Transparent background"
     button slot:"footer" label:"Cancel" variant:outline on_press:(move |_| open.set(false))
@@ -274,7 +274,7 @@ canvas.expect(dialog)?;
 canvas.expect_focused(by_role(Role::CheckBox).named("Transparent background"))?;
 
 [preview "Centered on a wide window" args(open:signal(true)) viewport:800x600 tags:[stateful] matrix:themes]
-dialog control:open title:"Export" description:"Frame 1 as a PNG, at twice its size." narrow_form:DialogForm::Drawer
+dialog open:open title:"Export" description:"Frame 1 as a PNG, at twice its size." narrow_form:DialogForm::Drawer
     button slot:"trigger" label:"Export…"
     checkbox label:"Transparent background"
     button slot:"footer" label:"Cancel" variant:outline on_press:(move |_| open.set(false))
@@ -288,7 +288,7 @@ canvas.expect_accessible()?;
 [preview "Opened by its name" tags:[stateful] matrix:themes]
 col gap:12 align:center
     button label:"Keyboard shortcuts" variant:outline on_press:(|_| open_overlay(SHORTCUTS))
-    dialog control:SHORTCUTS title:"Keyboard shortcuts"
+    dialog open:SHORTCUTS title:"Keyboard shortcuts"
         text "Press ? anywhere to open this list."
 
 [play]

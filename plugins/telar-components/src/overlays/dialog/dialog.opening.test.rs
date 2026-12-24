@@ -18,7 +18,7 @@ fn mounted(props: DialogProps, open: RwSignal<bool>) -> telar::testing::Scoped<C
     let tree = telar::testing::mount(
         move || {
             let dialog = dialog(DialogProps {
-                control: Some(open.into()),
+                open: Some(open.into()),
                 title: telar::Reactive::Const("Export".to_string()),
                 ..props
             })
@@ -234,7 +234,7 @@ fn a_dialog_opened_over_a_panel_holding_an_editor_leaves_the_panel_as_it_was() {
             );
             let confirm = dialog(
                 DialogProps::props()
-                    .control(confirming)
+                    .open(confirming)
                     .title("Discard")
                     .children(text_body("Body"))
                     .build(),

@@ -28,15 +28,15 @@ impl OverlayName {
 
 /// What opens and closes an overlay: the shared state of a name anything on the surface can open, or a signal its caller holds.
 #[derive(Clone, Copy)]
-pub enum OverlayControl {
+pub enum OverlayOpen {
     /// Opened and closed through [`open`] and [`close`] with this name, from anywhere on the same surface.
     Named(OverlayName),
     /// Opened and closed by writing this signal.
     Signal(RwSignal<bool>),
 }
 
-impl OverlayControl {
-    /// The open-state signal this control drives, a named one resolved in the active surface.
+impl OverlayOpen {
+    /// The open-state signal it drives, a named one resolved in the active surface.
     pub fn state(self) -> RwSignal<bool> {
         match self {
             Self::Named(name) => state(name),
@@ -45,13 +45,13 @@ impl OverlayControl {
     }
 }
 
-impl From<OverlayName> for OverlayControl {
+impl From<OverlayName> for OverlayOpen {
     fn from(name: OverlayName) -> Self {
         Self::Named(name)
     }
 }
 
-impl From<RwSignal<bool>> for OverlayControl {
+impl From<RwSignal<bool>> for OverlayOpen {
     fn from(open: RwSignal<bool>) -> Self {
         Self::Signal(open)
     }
@@ -66,7 +66,7 @@ reactive_core::surface_local! {
 
 /// The open-state signal for the overlay named `name` in the active surface, minted on first use.
 ///
-/// Either side may be first: an `open(SETTINGS)` from a shortcut handler creates the signal, and the `drawer control:SETTINGS` built later finds it already true and opens straight away.
+/// Either side may be first: an `open(SETTINGS)` from a shortcut handler creates the signal, and the `drawer open:SETTINGS` built later finds it already true and opens straight away.
 pub fn state(name: OverlayName) -> RwSignal<bool> {
     if let Some(existing) = with_named_ref(|named| named.get(&name).copied()) {
         return existing;

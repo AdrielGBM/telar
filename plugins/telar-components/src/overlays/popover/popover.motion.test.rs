@@ -15,7 +15,7 @@ fn mounted(open: RwSignal<bool>, low: bool) -> ComponentList {
     telar::set_surface_size(telar::Size::new(800.0, 400.0));
     let item = popover(
         PopoverProps::props()
-            .control(open)
+            .open(open)
             .label("Filters")
             .trigger(text_body("Filters"))
             .children(text_body("Body"))

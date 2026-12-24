@@ -154,7 +154,7 @@ canvas.expect_action("on_submit", 1)?;
 canvas.expect_accessible()?;
 
 [preview "In a dialog, in its own words" args(open:signal(true)) tags:[stateful] matrix:themes]
-dialog control:open title:"Export frames" description:"Three steps, then the files are written."
+dialog open:open title:"Export frames" description:"Three steps, then the files are written."
     button slot:"trigger" label:"Export…"
     steps label:"Export frames" size:ControlSize::Large variant:Variant::Outline tone:Tone::Accent previous_label:"Back" next_label:"Continue" skip_label:"Not now" submit_label:"Export" on_submit:(move || open.set(false))
         step title:"Frames"

@@ -127,7 +127,7 @@ menubar label:"Editor"
         button slot:"trigger" label:"Units" variant:ghost tone:ink
         group label:"Ruler units"
             for at in 0..UNITS.len()
-                item label:(UNITS[at]) selected:(unit.is(at)) radio
+                item label:(UNITS[at]) selected:(unit.is(at)) toggle:ItemToggle::Radio
 
 [play]
 let units = by_role(Role::MenuItem).named("Units");

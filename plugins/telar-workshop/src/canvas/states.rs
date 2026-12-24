@@ -60,11 +60,11 @@ fn card(
         .title(Reactive::of(move || strings::text(heading)))
         .errors(vec![error])
         .text(detail)
-        .on_open(|spot: SourceSpot| {
+        .on_open_source(|spot: SourceSpot| {
             open_source(&spot);
         });
     let props = match panicked {
-        true => props.actions(Children::one(move || {
+        true => props.action(Children::one(move || {
             let state = state.clone();
             button(
                 ButtonProps::props()

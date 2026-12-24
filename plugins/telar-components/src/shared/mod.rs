@@ -455,16 +455,12 @@ pub(crate) fn quiet(size: ControlSize, inherited: TextStyle, ratio: f32) -> Text
     text.with_color(ink)
 }
 
-/// The ends of `range`, or the error `component` is built with when its start lies past its end or either end is not a number.
-pub(crate) fn ordered(
-    component: &str,
-    range: std::ops::RangeInclusive<f32>,
-) -> Result<(f32, f32), LayoutError> {
-    let (start, end) = range.into_inner();
-    match start <= end {
-        true => Ok((start, end)),
+/// `min` and `max`, or the error `component` is built with when the first lies past the second or either is not a number.
+pub(crate) fn ordered(component: &str, min: f32, max: f32) -> Result<(f32, f32), LayoutError> {
+    match min <= max {
+        true => Ok((min, max)),
         false => Err(LayoutError::Engine(format!(
-            "{component}: its range starts at {start}, past its end at {end}"
+            "{component}: its `min` of {min} lies past its `max` of {max}"
         ))),
     }
 }
@@ -559,9 +555,9 @@ pub(crate) fn fitted_glyph(props: FittedGlyphProps) -> Result<Box<dyn LayoutItem
     marks::fitted_mark(move || shape.get(), |text| text.color)
 }
 
-/// What a control shows in place of its words: an icon named `set:name`, one of the catalog's own marks, drawn as the theme maps it ([`MarkTokens`]), or content of the caller's. Converts from an [`IconName`] and from anything one is written as (`"lucide:search"`), and from a [`Mark`] (`Mark::Close`); content is [`Picture::drawn`].
+/// What a control shows in place of its words: an icon named `set:name`, one of the catalog's own marks, drawn as the theme maps it ([`MarkTokens`]), or content of the caller's. Converts from an [`IconName`] and from anything one is written as (`"lucide:search"`), and from a [`Mark`] (`Mark::Close`); content is [`IconContent::drawn`].
 #[derive(Clone)]
-pub enum Picture {
+pub enum IconContent {
     /// An icon from a set: under the `icons` feature `telar-icons` draws it; without it, a Unicode glyph read from its name alone stands in.
     Icon(IconName),
     /// One of the catalog's marks, drawn as the marks are in every build, or as the icon the theme maps it to.
@@ -570,20 +566,20 @@ pub enum Picture {
     Drawn(telar::Children),
 }
 
-impl Picture {
+impl IconContent {
     /// `content`, built where the picture stands, centered there.
     pub fn drawn(content: telar::Children) -> Self {
         Self::Drawn(content)
     }
 }
 
-impl<T: Into<IconName>> From<T> for Picture {
+impl<T: Into<IconName>> From<T> for IconContent {
     fn from(icon: T) -> Self {
         Self::Icon(icon.into())
     }
 }
 
-impl From<Mark> for Picture {
+impl From<Mark> for IconContent {
     fn from(mark: Mark) -> Self {
         Self::Mark(mark)
     }
@@ -624,7 +620,7 @@ impl From<ControlSize> for PictureSize {
 #[derive(telar::Props)]
 pub(crate) struct PictureProps {
     #[props(into)]
-    pub icon: Picture,
+    pub icon: IconContent,
     #[props(into, default)]
     pub size: PictureSize,
 }
@@ -633,11 +629,11 @@ pub(crate) struct PictureProps {
 pub(crate) fn picture(props: PictureProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let PictureProps { icon, size } = props;
     match icon {
-        Picture::Icon(icon) => drawn(icon, size),
-        Picture::Mark(shape) => {
+        IconContent::Icon(icon) => drawn(icon, size),
+        IconContent::Mark(shape) => {
             marks::mark_at(move || size.side(), move || shape, |text| text.color)
         }
-        Picture::Drawn(content) => centered(content),
+        IconContent::Drawn(content) => centered(content),
     }
 }
 

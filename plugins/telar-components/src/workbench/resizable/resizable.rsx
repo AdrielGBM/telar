@@ -34,7 +34,7 @@ impl ResizeEdges {
 pub struct Props {
     /// Size of the content in px, bound to a signal or a part of a value one holds ([`RwSignal::bind`](telar::RwSignal::bind)). `None` (the default) is a resizable that keeps its own size, starting at 240 × 160.
     #[props(some, into, default)]
-    pub size: Option<Binding<Size>>,
+    pub content_size: Option<Binding<Size>>,
     /// Smallest size of the content, in px.
     #[props(default)]
     pub min: Size,
@@ -77,7 +77,7 @@ if max.width < min.width || max.height < min.height {
     )));
 }
 let size: Binding<Size> = props
-    .size
+    .content_size
     .clone()
     .unwrap_or_else(|| signal(DEFAULT_SIZE).into());
 let edges = props.edges;
@@ -112,6 +112,6 @@ row shrink:0
         col clip width:($shown.width) height:($shown.height) shrink:0 track_rect:laid
             children props.children
         if edges.has_bottom()
-            resize_handle edge:(ResizeEdge::Bottom) size:(Reactive::of(measured)) edits:(edits.clone()) min:(min) max:(Reactive::of(allowed.clone())) growth:(props.growth) step:(props.step) corner:corner radius:(props.radius.clone()) label:props.height_label style:props.style
+            resize_handle edge:(ResizeEdge::Bottom) content_size:(Reactive::of(measured)) edits:(edits.clone()) min:(min) max:(Reactive::of(allowed.clone())) growth:(props.growth) step:(props.step) corner:corner radius:(props.radius.clone()) label:props.height_label style:props.style
     if edges.has_end()
-        resize_handle edge:(ResizeEdge::End) size:(Reactive::of(measured)) edits:(edits.clone()) min:(min) max:(Reactive::of(allowed.clone())) growth:(props.growth) step:(props.step) corner:corner radius:(props.radius.clone()) label:props.width_label style:props.style
+        resize_handle edge:(ResizeEdge::End) content_size:(Reactive::of(measured)) edits:(edits.clone()) min:(min) max:(Reactive::of(allowed.clone())) growth:(props.growth) step:(props.step) corner:corner radius:(props.radius.clone()) label:props.width_label style:props.style

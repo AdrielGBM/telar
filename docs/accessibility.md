@@ -525,8 +525,8 @@ actions a code view with no header sets in its corner are drawn this way.
 
 A list that drops from a control is one of two things, and the catalog says which. A `menu` and a
 `context_menu` open one panel, a `menu` of `menuitem`s: actions, run when chosen, and the list takes the keyboard
-as it opens. A `menu` is called what the control opening it is, its button or a menu bar's item; a `context_menu`, opened by no control, is unnamed. A row with a tick is a `menuitemcheckbox`, one of a set of choices (`radio`) a `menuitemradio`, each
-`checked` while the state it is `selected` by is on. A row for a setting that is on or off is given a `switch` instead of a tick: the same `menuitemcheckbox` with the same state, the switch drawn at its end hidden from readers, and no tick column reserved for the other rows. Committing it leaves the menu open. A `group` with a label is a `group` named by it around its rows, its heading not read a second time. A `submenu` row is a `menuitem` that has a menu and is `expanded` while it shows it, and
+as it opens. A `menu` is called what the control opening it is, its button or a menu bar's item; a `context_menu`, opened by no control, is unnamed. A row with a tick is a `menuitemcheckbox`, one of a set of choices (`toggle:ItemToggle::Radio`) a `menuitemradio`, each
+`checked` while the state it is `selected` by is on. A row for a setting that is on or off is given a switch, `toggle:ItemToggle::Switch`, instead of a tick: the same `menuitemcheckbox` with the same state, the switch drawn at its end hidden from readers, and no tick column reserved for the other rows. Committing it leaves the menu open. A `group` with a label is a `group` named by it around its rows, its heading not read a second time. A `submenu` row is a `menuitem` that has a menu and is `expanded` while it shows it, and
 the submenu is a `menu` of its own, called what that row is; the deepest panel open holds the keyboard and is the menu's one Tab stop, so Tab never leaves it for a panel the arrows do not walk. The arrow toward where a line reads on (rightward, leftward in a right-to-left surface, whichever side the submenu opened on for room), Enter or Space
 open a submenu with its cursor on its first row; the arrow back or Escape shut it and hand the keyboard back to
 the panel it opened from; Escape on the first panel closes the menu and gives the keyboard back to what held it
@@ -590,7 +590,7 @@ unlike the rows a cursor walks, and a reader moving to an item gives it focus wi
 What a tab shows is its own children, its panel, which `tabs` draws after the bar. The panel shown is a
 `tabpanel` called by its tab's name, holding what it shows, and the chosen tab `controls` it, so a reader can go
 from the tab to what it shows; a tab not chosen controls nothing, since its panel is hidden or not built yet. The
-panel is no Tab stop: Tab goes from the chosen tab, past what stands in the bar's `end`, to the first control
+panel is no Tab stop: Tab goes from the chosen tab, past what stands in the bar's `trailing`, to the first control
 inside it, and a reader asking to move to the panel takes the keyboard there too.
 
 | Target | The tab and its panel |
@@ -791,7 +791,7 @@ answer to something the person did (`announced`) is a live region from the momen
 each time what it says changes; a tone changed while it is shown rebuilds its words, so a notice turned to a warning
 interrupts a reader as a new alert would. Its `action` and its Close are controls of their own after its words, outside
 the region, so what is announced is the words alone; the Close is named by the localized `Close` and hides the notice,
-writing false to its bound `open` as a dialog's Close does to its `control`, then runs `on_close`.
+writing false to its bound `open` as a dialog's Close does to its `open`, then runs `on_close`.
 
 A `telar-components` `empty_state`, what stands where there is nothing yet, is read in place: its title as a
 heading of its `heading_level` where it is a whole page, and as words otherwise, then what it describes and the

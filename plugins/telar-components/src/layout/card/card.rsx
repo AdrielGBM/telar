@@ -6,7 +6,7 @@ use crate::shared::disclosure_chevron::{DisclosureChevronProps, disclosure_chevr
 use crate::shared::icon_tile::{IconTileProps, icon_tile};
 use crate::shared::trigger::TriggerMember;
 use crate::shared::work_status::WorkStatus;
-use crate::shared::{self, GlyphProps, Mark, Picture, glyph};
+use crate::shared::{self, GlyphProps, IconContent, Mark, glyph};
 use crate::strings;
 use telar::focus::FocusId;
 use telar::{
@@ -65,7 +65,7 @@ pub struct Props {
     pub status: Reactive<WorkStatus>,
     /// Drawn at the card's start, beside its title and description, on a tile washed in its `tone` ([`TileTokens`](crate::TileTokens)), as tall as a control of the card's size by default: an icon, `set:name` (`icon:"lucide:folder"`), or one of the catalog's marks. Not heard: the title names the card. Cannot be set with `media`, which stands in the same place.
     #[props(some, into, default, excludes(media))]
-    pub icon: Option<Picture>,
+    pub icon: Option<IconContent>,
     /// What the icon's color says: `ink`, the default, draws it in the ink of the card's text on a wash of that ink; a named tone or a color of the caller's marks what the card is about.
     #[props(into)]
     pub tone: Reactive<Tone> = Reactive::Const(Tone::Ink),

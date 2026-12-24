@@ -142,7 +142,7 @@ left the scroll area that clips its item. How it shows a gap is its `drop_previe
   left closes over it the moment the room is anywhere else, so the item is drawn once and has one place, across
   containers and across the lines of one that wraps. A payload from another widget is shown with the rule.
 
-A `reorder_zone` or a `reorderable` written with `wrap:true` runs its items on into further lines, `gap` apart both
+A `reorder_zone` or a `reorderable` written with `wrap_items:true` runs its items on into further lines, `gap` apart both
 ways; one kept to its own container (`Reach::OwnZone`) is then carried across its lines rather than along one. A tree does the same for its rows, with
 the line set in to the level of the nodes the gap lies among, and always shows its own row's label.
 

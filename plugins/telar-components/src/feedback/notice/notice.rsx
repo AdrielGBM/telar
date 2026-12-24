@@ -1,7 +1,7 @@
 [logic]
 use crate::feedback::notice::notice_content::{NoticeContentProps, notice_content};
 use crate::feedback::notice::notice_frame::{NoticeFrameProps, notice_frame};
-use crate::shared::{self, Intent, Picture};
+use crate::shared::{self, IconContent, Intent};
 use crate::strings;
 use telar::{Binding, ControlSize, Handler, Tone};
 
@@ -41,7 +41,7 @@ pub struct Props {
     pub title: Reactive<Option<String>>,
     /// Drawn at the notice's start on a tile washed in its `tone`: an icon, `set:name` (`icon:"lucide:info"`), or one of the catalog's marks. Not heard: the tone's word and what it says are. `None` (the default) draws the tone's own mark, or nothing for a tone that has none.
     #[props(some, into, default)]
-    pub icon: Option<Picture>,
+    pub icon: Option<IconContent>,
     /// What the notice is about, drawn and heard as the notice says: a status tone, [`Tone::Neutral`] (the default), the accent or a color of the caller's.
     #[props(into)]
     pub tone: Reactive<Tone> = Reactive::Const(Tone::Neutral),
@@ -51,7 +51,7 @@ pub struct Props {
     /// A control of the caller's that acts on what the notice says, a [`button`](crate::button) "Retry" or "Review": set at the end of its line, or under what it says once that leaves it no room, and a Tab stop of its own. Nothing by default.
     #[props(default)]
     pub action: Children,
-    /// Whether the notice is shown, a signal or a part of a value one holds ([`RwSignal::bind`](telar::RwSignal::bind)), which its Close writes false, as a [`dialog`](crate::dialog)'s `control` is. `None` (the default) keeps its own, shown until its Close is pressed. Either way the notice is drawn with a Close at its end, named by the localized `telar_components.close` message, only where `open` is bound or `on_close` is set.
+    /// Whether the notice is shown, a signal or a part of a value one holds ([`RwSignal::bind`](telar::RwSignal::bind)), which its Close writes false, as a [`dialog`](crate::dialog)'s `open` is. `None` (the default) keeps its own, shown until its Close is pressed. Either way the notice is drawn with a Close at its end, named by the localized `telar_components.close` message, only where `open` is bound or `on_close` is set.
     #[props(some, into, default)]
     pub open: Option<Binding<bool>>,
     /// Runs when the notice's Close is pressed, after the Close hides it. Draws the Close where `open` is not bound. `None` (the default) runs nothing.

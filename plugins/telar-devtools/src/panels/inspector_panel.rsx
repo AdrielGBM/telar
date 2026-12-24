@@ -32,7 +32,7 @@ col grow:1 min_width:0 min_height:0 track_rect:laid
     match $orientation
         orientation
             let (size, min) = details_size(inspection, orientation)
-            split_pane orientation:orientation sized:SizedPane::Second size:(PaneSize::Px(size.into())) min:(PaneLimit::Px(min))
+            split_pane orientation:orientation sized:SizedPane::Second pane_size:(PaneSize::Px(size.into())) min:(PaneLimit::Px(min))
                     max:(PaneLimit::Fraction(DETAILS_MAX_FRACTION)) label:(strings::text(RESIZE_DETAILS))
                 node_tree slot:"first" items:items selected:inspection.selected expanded:inspection.expanded label:COMPONENTS
                 col slot:"second" grow:1 min_width:0 min_height:0 gap:WORKBENCH_GRID pad:(WORKBENCH_GRID * 1.5) role:section

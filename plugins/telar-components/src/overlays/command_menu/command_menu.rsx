@@ -15,7 +15,7 @@ use crate::shared::scrim::{Clear, Room};
 use crate::shared::search::Searching;
 use crate::shared::trigger::TriggerContext;
 use crate::strings;
-use telar::{ControlSize, LayoutItem, NodeId, OverlayControl, PressAway, untrack};
+use telar::{ControlSize, LayoutItem, NodeId, OverlayOpen, PressAway, untrack};
 
 /// How many ems wide the command menu is when its tokens name no width: room for a long command's name, its group's heading and its shortcut on one line.
 const WIDTH_EMS: f32 = 40.0;
@@ -50,13 +50,13 @@ impl CommandMenuTokens {
 ///
 /// It is built each time it opens and taken out as it closes, so what was typed is gone the next time it opens, which shows every row. It takes the keyboard into its field as it opens, and the keyboard stays there while the rows are walked: the cursor starts on the first row, the arrows move it down and up the rows shown, wrapping at the ends and passing over disabled rows, Home and End take it to either end, and typing narrows the rows to every one that matches at any depth, in the order they are written, a row found inside a submenu led by the labels of the submenus it is in and a group showing its heading only while it holds a match, and puts the cursor back on the first of them. Enter, or a press on a row, runs the row as a menu runs it: the command menu closes, `on_activate` fires with the row's key where it has one, then the row's own `on_press` runs, so what the row does happens with the command menu gone. Escape, Back or a press on the scrim closes it without running anything. Every way it closes runs `on_close` and gives the keyboard back to where it was. While nothing matches there is no list, only what `empty` shows under the field.
 ///
-/// It opens from the control in its `trigger` slot, when it has one, any control that joins it ([`TriggerMember`](crate::TriggerMember)), which it makes the control that opens it and gives the keyboard back to as it closes, or from its `control` alone, as an application's shortcut opens it.
+/// It opens from the control in its `trigger` slot, when it has one, any control that joins it ([`TriggerMember`](crate::TriggerMember)), which it makes the control that opens it and gives the keyboard back to as it closes, or from its `open` alone, as an application's shortcut opens it.
 ///
 /// A reader hears it as a dialog named by its `label`, with no title shown, the field as pointing at the row the cursor is on in the menu it controls, each row as a menu's, and the control in its trigger as one that opens a dialog, expanded while it is open.
 pub struct Props<K: RowKey = NoKey> {
     /// Whether it is open: an [`OverlayName`](telar::OverlayName) anything on the same surface opens with [`open_overlay`](telar::open_overlay), each surface keeping its own, or a signal the caller holds, which a press on the trigger writes as well. `None` (the default) keeps its own, which only the trigger and the command menu itself change.
     #[props(some, into, default)]
-    pub control: Option<OverlayControl>,
+    pub open: Option<OverlayOpen>,
     /// Its name to a reader, which nothing on it shows: "Commands", "Go to file".
     #[props(into)]
     pub label: Reactive<String>,
@@ -72,7 +72,7 @@ pub struct Props<K: RowKey = NoKey> {
     /// Run as the command menu opens, however it was opened, before what it holds is built.
     #[props(some, default)]
     pub on_open: Option<Handler>,
-    /// Run when the command menu closes, however it closes: a row run, Escape, Back, a press on the scrim, or its `control` set false.
+    /// Run when the command menu closes, however it closes: a row run, Escape, Back, a press on the scrim, or its `open` set false.
     #[props(some, default)]
     pub on_close: Option<Handler>,
     /// The card's width in logical px, never wider than the window leaves it. `None` (the default) is [`CommandMenuTokens::width`].
@@ -87,7 +87,7 @@ pub struct Props<K: RowKey = NoKey> {
     /// Amends the paint of the card — its **principal surface**. See [`telar::SurfaceStyle`] for when a theme token or [`CommandMenuTokens`] is the right instrument instead.
     #[props(some, default)]
     pub style: Option<SurfaceAmendment>,
-    /// What opens it: a control that joins it ([`TriggerMember`](crate::TriggerMember)), a [`button`](crate::button) or a [`tag`](crate::tag) among them, which the command menu makes the control that opens it. Nothing by default, for a command menu its `control` opens.
+    /// What opens it: a control that joins it ([`TriggerMember`](crate::TriggerMember)), a [`button`](crate::button) or a [`tag`](crate::tag) among them, which the command menu makes the control that opens it. Nothing by default, for a command menu its `open` opens.
     #[props(default)]
     pub trigger: Children,
     /// The rows: [`item`](crate::item), [`separator`](crate::separator), [`group`](crate::group) and [`submenu`](crate::submenu), keyed by the `K` its `on_activate` takes where a row's `key:` names it.
@@ -97,9 +97,7 @@ pub struct Props<K: RowKey = NoKey> {
 
 // Refused where the menu is written, as a list refuses its rows, rather than as it first opens.
 untrack(|| props.children.flatten(Mode::Activating))?;
-let open = props
-    .control
-    .map_or_else(|| signal(false), OverlayControl::state);
+let open = props.open.map_or_else(|| signal(false), OverlayOpen::state);
 let opener = TriggerContext::dialog(open);
 let anchor: RwSignal<Option<NodeId>> = signal(None);
 let size = props.size;

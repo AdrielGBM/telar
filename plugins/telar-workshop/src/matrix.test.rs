@@ -79,7 +79,7 @@ fn confirming(_: &PreviewCtx) -> Result<Box<dyn LayoutItem>, LayoutError> {
             .on_press(|_| telar::open_overlay(CONFIRM))
             .build(),
     )?;
-    let dialog = dialog(DialogProps::props().control(CONFIRM).title("Sure?").build())?;
+    let dialog = dialog(DialogProps::props().open(CONFIRM).title("Sure?").build())?;
     Ok(box_item(telar::Container::new(
         LayoutStyle::new().flex_column(),
         vec![opener, dialog],

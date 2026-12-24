@@ -711,7 +711,7 @@ fn an_item_that_opens_a_menu_opens_it_on_the_downward_arrow() {
     let children = Children::new(move || {
         let more = crate::menu(
             crate::MenuProps::props()
-                .control(telar::OverlayControl::from(open))
+                .open(telar::OverlayOpen::from(open))
                 .trigger(crate::test_support::menu_trigger("More"))
                 .children(crate::test_support::menu_items(&["Duplicate"]))
                 .build(),

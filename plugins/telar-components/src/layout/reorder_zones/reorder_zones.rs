@@ -326,7 +326,7 @@ impl<P: Clone + 'static> ReorderGroup<P> {
             label,
             orientation: axis,
             gap,
-            wrap,
+            wrap_items,
             min_extent,
         } = shape;
         let count = counted(&items);
@@ -345,7 +345,7 @@ impl<P: Clone + 'static> ReorderGroup<P> {
                     placed(index, &items, key.clone()),
                     ItemLayout {
                         axis,
-                        wrap,
+                        wrap: wrap_items,
                         count: count.clone(),
                         counted: false,
                     },
@@ -372,7 +372,7 @@ impl<P: Clone + 'static> ReorderGroup<P> {
             move || group.laid_out(index, items.get())
         };
         let style = LayoutStyle::new().flex_axis(axis).gap(gap);
-        let style = match wrap {
+        let style = match wrap_items {
             true => style.flex_wrap(),
             false => style,
         };
@@ -1197,7 +1197,7 @@ pub struct ReorderZoneProps<P: Clone + 'static, K: RowKey> {
     pub gap: f32,
     /// Whether the items run on into further lines once they reach the end of the container, `gap` apart both ways, rather than staying on one: a row of chips that wraps. An item is carried across the lines, and a drop lands on the line the pointer is on. A `virtual` loop keeps to one line.
     #[props(default)]
-    pub wrap: bool,
+    pub wrap_items: bool,
     /// The smallest the container gets on both axes, so an empty one is still somewhere to drop.
     #[props(default = shared::MIN_TARGET)]
     pub min_extent: f32,
@@ -1216,7 +1216,7 @@ pub fn reorder_zone<P: Clone + 'static, K: RowKey>(
         label,
         orientation,
         gap,
-        wrap,
+        wrap_items,
         min_extent,
     } = props;
     let listed = children.listed()?;
@@ -1224,7 +1224,7 @@ pub fn reorder_zone<P: Clone + 'static, K: RowKey>(
         label,
         orientation,
         gap,
-        wrap,
+        wrap_items,
         min_extent,
     };
     match listed.window.clone() {
@@ -1233,8 +1233,8 @@ pub fn reorder_zone<P: Clone + 'static, K: RowKey>(
             "reorder zone: a `virtual` loop runs down its scroll, so its container is `vertical`"
                 .into(),
         )),
-        Some(_) if wrap => Err(LayoutError::Engine(
-            "reorder zone: a `virtual` loop runs down its scroll on one line, so its container does not `wrap`"
+        Some(_) if wrap_items => Err(LayoutError::Engine(
+            "reorder zone: a `virtual` loop runs down its scroll on one line, so its container does not take `wrap_items`"
                 .into(),
         )),
         Some(RowWindow::Fixed {
@@ -1257,7 +1257,7 @@ struct Shape {
     label: Option<Reactive<String>>,
     orientation: Axis,
     gap: f32,
-    wrap: bool,
+    wrap_items: bool,
     min_extent: f32,
 }
 

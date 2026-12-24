@@ -177,8 +177,8 @@ tabs value:(signal("layers")) label:"Sidebar" width:360
         text "Frame 1, Logo, Header and 9 more."
     tab value:"assets" label:"Assets"
         text "4 colors, 6 text styles, 18 components."
-    button slot:"end" label:"Search layers" icon:"lucide:search" variant:ghost tone:ink
-    button slot:"end" label:"Add a layer" icon:"lucide:plus" variant:ghost tone:ink
+    button slot:"trailing" label:"Search layers" icon:"lucide:search" variant:ghost tone:ink
+    button slot:"trailing" label:"Add a layer" icon:"lucide:plus" variant:ghost tone:ink
 
 [play]
 canvas.tab()?;

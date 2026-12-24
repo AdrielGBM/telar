@@ -206,7 +206,7 @@ impl Mounted {
                     .children(rows)
                     .sort(sort)
                     .sort_rows(sort_rows)
-                    .on_sort(move |sort| {
+                    .on_sort_change(move |sort| {
                         sorted.borrow_mut().push(format!(
                             "sort {} {}",
                             sort.column,
@@ -904,7 +904,7 @@ fn on_resize_hears_the_widths_the_person_gives_and_not_the_app_s() {
             .children(content(resizable_columns(), files))
             .selection(signal(None))
             .widths(widths)
-            .on_resize(move |widths| sink.borrow_mut().push(widths))
+            .on_widths_change(move |widths| sink.borrow_mut().push(widths))
             .label("Files")
             .build(),
     );
@@ -1755,7 +1755,7 @@ fn a_table_s_sortable_header_holds_a_button_that_sorts_by_its_column() {
         TableProps::props()
             .children(content(columns(), files))
             .sort(sort)
-            .on_sort(move |sort: TableSort| heard.borrow_mut().push(sort.direction))
+            .on_sort_change(move |sort: TableSort| heard.borrow_mut().push(sort.direction))
             .label("Files")
             .build(),
     );

@@ -16,8 +16,8 @@ use telar::{
     signal, use_resolved_scheme, use_theme_tokens,
 };
 use telar_components::{
-    ButtonProps, EmptyStateProps, ItemProps, NoKey, Rows, SeparatorProps, empty_state, item,
-    separator,
+    ButtonProps, EmptyStateProps, ItemProps, ItemToggle, NoKey, Rows, SeparatorProps, empty_state,
+    item, separator,
 };
 use telar_devtools::{WORKBENCH_GRID, workbench_fill, workbench_muted};
 use telar_icons::icon;
@@ -203,7 +203,7 @@ fn axis_row(
     ItemProps::props()
         .label(label)
         .selected(on)
-        .switch(true)
+        .toggle(ItemToggle::Switch)
         .detail(values)
         .build()
 }

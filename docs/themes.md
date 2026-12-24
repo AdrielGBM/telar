@@ -316,7 +316,7 @@ box radius:$tokens.radius() { … }
 | `TextInputTokens` | a `text_input`'s frame, of one line or several, and every `input_frame`'s, a `number_input`'s and a `select`'s included: `radius` → `radius_control`; `pad_x` → `control_pad_x`; `border_width` → `border_width`; `width` → `measure(21.5)` |
 | `TileTokens` | the tile an icon stands on before a title, one for every component that draws one (`card`, `control_card`, `dialog` and `drawer`, `empty_state`, `notice` and each toast): `side` → `control_height` |
 | `ToastTokens` | `width` → `measure(26)`; each notice is drawn from `NoticeTokens` |
-| `SwitchTokens` | `knob` → `icon_size`; `inset` → `gap_xs`; `radius` → a pill. A menu row's `switch` draws the same track as tall as `icon_size`, its knob what the inset leaves |
+| `SwitchTokens` | `knob` → `icon_size`; `inset` → `gap_xs`; `radius` → a pill. A menu row's switch draws the same track as tall as `icon_size`, its knob what the inset leaves |
 | `TooltipTokens` | `radius` → `radius_surface`; `pad_x` → `gap_md`; `pad_y` → `gap_sm`; `max_width` → `measure(17)` |
 | `TreeViewTokens` | `row_height` → `row_height`; `indent` → `gap_xl`; `radius` → `radius_item`; `pad_x` → `gap_md`; `inset` → `panel_pad` |
 

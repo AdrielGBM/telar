@@ -245,7 +245,7 @@ canvas.expect_accessible()?;
 
 [preview "In a drawer on a narrow window" args(menu:signal(false)) viewport:360x640 tags:[stateful]]
 if use_surface_width() < use_theme_tokens().breakpoint_narrow()
-    drawer control:menu title:"Menu" side:Side::Start
+    drawer open:menu title:"Menu" side:Side::Start
         button slot:"trigger" label:"Menu" icon:"lucide:menu" variant:ghost
         col role:navigation a11y_label:"Main" gap:8
             accordion

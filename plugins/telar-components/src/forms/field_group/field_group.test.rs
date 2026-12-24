@@ -128,7 +128,7 @@ fn furthest_toggle(orientation: Axis) -> f32 {
         toggle_group(
             ToggleGroupProps::<usize>::props()
                 .label("Theme")
-                .spacing(8.0)
+                .gap(8.0)
                 .children(Children::new(|| {
                     (0..12_usize)
                         .map(|at| {

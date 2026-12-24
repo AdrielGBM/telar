@@ -575,7 +575,9 @@ fn on_expand_hears_the_branches_the_person_opens_and_shuts_and_not_the_app_s() {
     let heard = Rc::new(RefCell::new(Vec::<Vec<String>>::new()));
     let sink = heard.clone();
     let mut tree = Mounted::focused(catalog(), |props| {
-        props.on_expand(move |open: HashSet<Arc<str>>| sink.borrow_mut().push(sorted(&open)))
+        props.on_expanded_change(move |open: HashSet<Arc<str>>| {
+            sink.borrow_mut().push(sorted(&open))
+        })
     });
     tree.expanded.set(set(&["inputs", "button"]));
     assert!(
@@ -596,13 +598,15 @@ fn on_check_hears_the_rows_the_person_checks_and_draws_checks_of_its_own() {
     let heard = Rc::new(RefCell::new(Vec::<Vec<String>>::new()));
     let sink = heard.clone();
     let mut tree = Mounted::focused(catalog(), |props| {
-        props.on_check(move |checked: HashSet<Arc<str>>| sink.borrow_mut().push(sorted(&checked)))
+        props.on_checked_change(move |checked: HashSet<Arc<str>>| {
+            sink.borrow_mut().push(sorted(&checked))
+        })
     });
     tree.expanded.set(set(&["inputs", "button"]));
     assert_eq!(
         tree.row("Button").checked,
         Some(Toggle::Off),
-        "handed only on_check, the tree draws its checkboxes"
+        "handed only on_checked_change, the tree draws its checkboxes"
     );
     tree.key(NamedKey::ArrowDown);
     tree.key(NamedKey::Space);

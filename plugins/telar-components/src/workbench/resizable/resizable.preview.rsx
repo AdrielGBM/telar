@@ -7,7 +7,7 @@ use telar::{Key, NamedKey, Role, Size};
 Content in a box of the size the user gives it, with handles on its bottom edge and its inline-end edge: dragged, or stepped with the arrow keys, Home and End once one has focus. The end handle runs past the bottom over the corner the two meet at, where a drag resizes both ways; a drag from either edge taken past the other edge resizes that way too. An edge lights once the pointer rests on it, and both light at the corner. Escape during a drag puts the size back.
 
 [preview "Default" tags:[stateful] matrix:(mode (dir locale):[(ltr en) (rtl ar)])]
-resizable size:(signal(Size::new(240.0, 160.0))) min:(Size::new(120.0, 80.0)) max:(Size::new(360.0, f32::INFINITY)) edges:(ResizeEdges::All) growth:(ResizeGrowth::Anchored) step:16
+resizable content_size:(signal(Size::new(240.0, 160.0))) min:(Size::new(120.0, 80.0)) max:(Size::new(360.0, f32::INFINITY)) edges:(ResizeEdges::All) growth:(ResizeGrowth::Anchored) step:16
     col grow:1 pad:12 fill:(use_theme_tokens().surface_alt()) stroke:(use_theme_tokens().border()) stroke_width:1
         text "Resizable"
 
@@ -38,7 +38,7 @@ canvas.expect_value(height, 176.0)?;
 canvas.expect(by_text("Resizable"))?;
 
 [preview "Rounded" tags:[stateful] matrix:themes]
-resizable size:(signal(Size::new(240.0, 160.0))) min:(Size::new(120.0, 80.0)) radius:12.0
+resizable content_size:(signal(Size::new(240.0, 160.0))) min:(Size::new(120.0, 80.0)) radius:12.0
     col grow:1 pad:12 radius:12 fill:(use_theme_tokens().surface_alt()) stroke:(use_theme_tokens().border()) stroke_width:1
         text "Rounded panel"
 

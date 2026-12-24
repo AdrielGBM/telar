@@ -471,7 +471,10 @@ fn ticked_rows_say_what_they_are_and_whether_they_are_on() {
         let ruled = ItemProps::props().label("Reglas").selected(rulers).build();
         MarkupCall::call(rows, ruled, item)?;
         for (name, on) in [("Claro", light), ("Oscuro", dark)] {
-            let choice = ItemProps::props().label(name).selected(on).radio(true);
+            let choice = ItemProps::props()
+                .label(name)
+                .selected(on)
+                .toggle(ItemToggle::Radio);
             MarkupCall::call(rows, choice.build(), item)?;
         }
         Ok(())
@@ -1173,7 +1176,7 @@ fn switching_at(size: ControlSize, ticked: bool) -> (Scoped<ComponentList>, RwSi
                 .label("Reducir")
                 .size(size)
                 .selected(on)
-                .switch(true)
+                .toggle(ItemToggle::Switch)
                 .build();
             MarkupCall::call(rows, reduce, item)?;
             if ticked {
@@ -1330,7 +1333,7 @@ fn unbound_switches(count: usize) -> Scoped<ComponentList> {
             for index in 0..count {
                 let row = ItemProps::props()
                     .label(format!("fila {index}"))
-                    .switch(true)
+                    .toggle(ItemToggle::Switch)
                     .build();
                 MarkupCall::call(rows, row, item)?;
             }
@@ -1458,7 +1461,7 @@ fn committed(steps: usize) -> (usize, bool) {
             let choice = ItemProps::props()
                 .label(name)
                 .selected(theme.is(at))
-                .radio(true);
+                .toggle(ItemToggle::Radio);
             MarkupCall::call(rows, choice.build(), item)?;
         }
         Ok(())

@@ -81,7 +81,7 @@ pub fn top_bar(props: TopBarProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                             }
                             }
                         );
-                        drawer(DrawerProps::props().__forward_control(::core::clone::Clone::clone(&__props_drawer_open)).side(::telar::kw::start).__follow_title(move || t!("shell.contents")).trigger(__recipe_trigger).children(__recipe_children).build())?
+                        drawer(DrawerProps::props().__forward_open(::core::clone::Clone::clone(&__props_drawer_open)).side(::telar::kw::start).__follow_title(move || t!("shell.contents")).trigger(__recipe_trigger).children(__recipe_children).build())?
                     };
                     __slots.push(ChildSlot::stat(box_item(__node_1)));
                 }

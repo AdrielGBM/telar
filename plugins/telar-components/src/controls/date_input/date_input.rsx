@@ -290,7 +290,7 @@ captioned size:size label:caption placement:(props.label_placement) note:(props.
                                 walk:(Rc::clone(&walk)) invalid:(field_invalid() || fails_at(at)) described:(described()) size:size
                                 described_by:(note.get()) required:(required()) tone:(props.tone.clone())
             children trailing slot:"trailing"
-            popover slot:"trailing" control:open label:(props.label.clone()) size:size align:(AnchorAlign::Center) anchor:frame
+            popover slot:"trailing" open:open label:(props.label.clone()) size:size align:(AnchorAlign::Center) anchor:frame
                 button slot:"trigger" icon:Mark::Calendar label:(strings::text(strings::CHOOSE_DATE)) variant:ghost tone:ink size:size
                         disabled:(unavailable())
                 if let Some(range) = range

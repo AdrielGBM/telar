@@ -37,7 +37,7 @@ effect(move || {
 [view]
 row role:banner width:100% height:56 shrink:0 align:center gap:12 pad_x:16 fill:$theme.surface stroke:$theme.border stroke_width_bottom:1
     if !$wide
-        drawer control:props.drawer_open side:start title:t!("shell.contents")
+        drawer open:props.drawer_open side:start title:t!("shell.contents")
             button slot:"trigger" icon:"lucide:menu" label:t!("shell.menu") variant:ghost tone:ink
             col height:$contents_height
                 navigation chosen:chosen

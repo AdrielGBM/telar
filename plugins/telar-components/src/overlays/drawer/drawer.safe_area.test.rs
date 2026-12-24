@@ -24,7 +24,7 @@ fn mounted(
         move || {
             let drawer = drawer(
                 DrawerProps::props()
-                    .control(open)
+                    .open(open)
                     .title("Filters")
                     .side(side)
                     .children(text_body("Drawer body"))

@@ -147,7 +147,7 @@ let exported = signal(String::new());
 
 [view]
 col gap:12
-    dialog control:open title:"Export the report"
+    dialog open:open title:"Export the report"
         button slot:"trigger" label:"Export…"
         button slot:"footer" label:"Export" on_press:(move |_| {
             spawn_task(export, move |file| exported.set(file));
@@ -178,7 +178,7 @@ let start = Handler::from(move |_: Press| {
 
 [view]
 col gap:12
-    dialog control:open title:"Export the report"
+    dialog open:open title:"Export the report"
         button slot:"trigger" label:"Export…"
         button slot:"footer" label:"Export" on_press:(start.clone())
     text "Exported: {$exported}"

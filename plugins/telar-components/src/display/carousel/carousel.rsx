@@ -4,7 +4,7 @@ use std::time::Duration;
 
 use crate::display::carousel::context::{Arrangement, Carousel, Handlers};
 use crate::display::carousel::track::{CarouselTrackProps, carousel_track};
-use crate::shared::{self, Mark, Picture};
+use crate::shared::{self, IconContent, Mark};
 use crate::strings;
 use telar::focus::holds_focus_within;
 use telar::{
@@ -203,7 +203,7 @@ let toggle_word = move || match playing.get() {
     true => pause.get(),
     false => play.get(),
 };
-let toggle_face = Picture::drawn(Children::one(move || {
+let toggle_face = IconContent::drawn(Children::one(move || {
     shared::glyph(
         shared::GlyphProps::props()
             .shape(Reactive::of(move || match playing.get() {

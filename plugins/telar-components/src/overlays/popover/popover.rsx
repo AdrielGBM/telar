@@ -6,7 +6,7 @@ use crate::shared::sheet::{OnPanel, Presentation, Scrim, Sheet, standing};
 use crate::shared::trigger::TriggerContext;
 use telar::{
     AlignItems, AnchorAlign, Anchored, Border, BorderRadius, ControlSize, Movable, NodeId,
-    OverlayControl, PressAway, Role, Side,
+    OverlayOpen, PressAway, Role, Side,
 };
 
 /// A popover's own tokens, which an application's theme supplies through a `#[theme(extension)]` field.
@@ -27,7 +27,7 @@ pub struct PopoverTokens {
 
 /// A panel of controls that opens beside its `trigger`, for what is set on the spot and does not need the whole window: a color, a filter, a short form. The trigger is the caller's, a control that joins it ([`TriggerMember`](crate::TriggerMember)), a [`button`](crate::button) or a [`tag`](crate::tag) among them, which the popover makes the control that opens and shuts it.
 ///
-/// It takes the keyboard as it opens, on the first control it holds, and keeps Tab inside it. Escape, a press away from it or `control` going false closes it: the keyboard goes back to where it was at once, and the panel fades out back into the trigger, out of reach meanwhile, as it faded in out of it. It opens on its `side` of the trigger, or on the other one where that side has no room, and scrolls what it holds when even that is too little.
+/// It takes the keyboard as it opens, on the first control it holds, and keeps Tab inside it. Escape, a press away from it or `open` going false closes it: the keyboard goes back to where it was at once, and the panel fades out back into the trigger, out of reach meanwhile, as it faded in out of it. It opens on its `side` of the trigger, or on the other one where that side has no room, and scrolls what it holds when even that is too little.
 ///
 /// On a surface narrower than the theme's `breakpoint_narrow` it opens instead on a sheet pinned to the bottom of the window over a scrim, as a drawer below does: it crosses in from the edge, and a press on the scrim or a swipe down puts it away. A surface resized across the breakpoint while it is open moves the panel from one to the other in place, keeping what it holds, the keyboard inside it and what a reader knows of it; the keyboard and a reader meet it the same either way.
 ///
@@ -35,7 +35,7 @@ pub struct PopoverTokens {
 pub struct Props {
     /// Whether it is open: an [`OverlayName`](telar::OverlayName) anything on the same surface opens with [`open_overlay`](telar::open_overlay), or a signal the caller holds, which a press on the trigger writes as well. `None` (the default) keeps its own, which only the trigger and the panel itself change.
     #[props(some, into, default)]
-    pub control: Option<OverlayControl>,
+    pub open: Option<OverlayOpen>,
     /// What the panel is called: its name to assistive technology, usually the words on its trigger.
     #[props(into)]
     pub label: Reactive<String>,
@@ -45,7 +45,7 @@ pub struct Props {
     /// Run as the panel opens, however it was opened, before what it holds is built.
     #[props(some, default)]
     pub on_open: Option<Handler>,
-    /// Run when the panel closes, however it closes: Escape, a press away or on its trigger, a swipe down its sheet, or its `control` set false.
+    /// Run when the panel closes, however it closes: Escape, a press away or on its trigger, a swipe down its sheet, or its `open` set false.
     #[props(some, default)]
     pub on_close: Option<Handler>,
     /// Which side of the trigger it opens on, [`Side::Below`] by default; [`Side::Start`] and [`Side::End`] follow the way the surface reads.
@@ -70,9 +70,7 @@ pub struct Props {
     pub children: Children,
 }
 
-let open = props
-    .control
-    .map_or_else(|| signal(false), OverlayControl::state);
+let open = props.open.map_or_else(|| signal(false), OverlayOpen::state);
 let size = props.size;
 let (side, align) = (props.side, props.align);
 let opener = TriggerContext::dialog(open);

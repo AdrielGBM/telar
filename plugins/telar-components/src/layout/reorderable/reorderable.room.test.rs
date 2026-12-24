@@ -64,7 +64,7 @@ fn letters_in(
                 })
                 .orientation(axis)
                 .gap(GAP)
-                .wrap(wrap)
+                .wrap_items(wrap)
                 .drop_preview(preview)
                 .build(),
         )

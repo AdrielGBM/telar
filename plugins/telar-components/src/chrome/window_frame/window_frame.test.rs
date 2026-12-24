@@ -338,8 +338,8 @@ const STRIP: (f64, f64) = (150.0, 12.0);
 fn window(moves_window: bool, maximize: bool) -> Scoped<ComponentList> {
     let tree = tree_of(WindowFrameProps {
         moves_window,
-        minimize: true,
-        maximize,
+        minimize_button: true,
+        maximize_button: maximize,
         ..framing("Files")
     });
     telar::take_window_commands();

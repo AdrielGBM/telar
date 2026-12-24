@@ -158,8 +158,8 @@ Every control that holds a value takes it, and reports a change of it, in one sh
   under `Selection::One`, since a Shift range or Ctrl+A changes many rows at once, and a combobox of several loses one
   by its tag's button or Backspace; a select and a radio group report the value picked. A range's change is
   `on_range_change`, and a component bound to several values names each callback after the value it reports, with the
-  whole value after the change: a table's `on_sort` and `on_resize`, a tree view's `on_expand` and `on_check`, a
-  drawer's `on_snapped_change`. A
+  whole value after the change: a table's `on_sort_change` and
+  `on_widths_change`, a tree view's `on_expanded_change` and `on_checked_change`, a drawer's `on_snapped_change`. A
   component of the project's own takes it from `Binding::on_set`, which runs only for writes made through the binding it
   returns. A toggle, which holds a
   `selected: Option<Binding<bool>>`, reports `on_toggle` with the state it was left in, and a group of toggles reports
@@ -173,7 +173,7 @@ Every control that holds a value takes it, and reports a change of it, in one sh
 - **`on_open` and `on_close`** on an overlay that opens and closes (`menu`, `context_menu`, `popover`, `dialog`, `drawer`,
   `command_menu`) follow one rule: `on_open` runs once per opening, before what the overlay shows is built, and
   `on_close` once when that opening ends, however it ends: the person closing it, the overlay closing itself, or the app
-  writing false to its `control`. A close the overlay makes itself runs `on_close` at once, before whatever the close
+  writing false to its `open`. A close the overlay makes itself runs `on_close` at once, before whatever the close
   goes on to do (a row's `on_activate`); one written from outside runs it as the change is heard. Nothing runs while it
   stays shut. A component built in Rust or `.rsx` of the project's own takes the pairing from the crate-private
   `Openings` helper of `telar-components`, or writes the same two guarantees. A dialog and a drawer also run `on_opened` once an
@@ -633,7 +633,7 @@ description rather than as a state, which only a control has. A control that is 
 then the field's description and errors, and still hands `caption_mark()` to `captioned`; a member wrapped in a `field` is described by that
 field. Content shown in an overlay opened from a member is built outside both memberships.
 
-A control that draws its caption through `captioned` gets the rest for free. `placement:LabelPlacement::Beside` stands the caption beside the control, at its start and centered on its first line: inside a `field` it says how far along the control stands with `stands_after`, so the field is that much wider and its texts begin under the control; inside a `field_group` it says how wide the caption is on its own with `lines_up_label`, and every caption beside its control in the group takes `label_column`, the widest, so the controls stand in one column. `note:` draws what qualifies the caption after it, a `tag` saying the field is recommended, and `note_id:` hands over the node of the box holding it: the control names that node with `described_by:` (`StyledContainer::described_by`), a control or the group box of a control made of several, so the note stays out of its name and is heard after what else describes it. `value:` writes out what the control holds, as a slider's reading: at the end of the caption's line while the caption stands above, and after the control on its line while it stands beside it or there is none; it is drawn and not heard, the control saying its own value. `line:` is the height of the control's first line, which a caption beside it is centered on, a control's height by default. A press on the caption focuses the control, opening nothing: the first Tab stop inside it, where Tab into it lands, or the one `focus:` names, the `track_focus_id:` a line publishes when the frame around it may hold a control of its own before it, as a button in a text input's `header`.
+A control that draws its caption through `captioned` gets the rest for free. `placement:LabelPlacement::Beside` stands the caption beside the control, at its start and centered on its first line: inside a `field` it says how far along the control stands with `stands_after`, so the field is that much wider and its texts begin under the control; inside a `field_group` it says how wide the caption is on its own with `lines_up_label`, and every caption beside its control in the group takes `label_column`, the widest, so the controls stand in one column. `note:` draws what qualifies the caption after it, a `tag` saying the field is recommended, and `track_note_id:` hands over the node of the box holding it: the control names that node with `described_by:` (`StyledContainer::described_by`), a control or the group box of a control made of several, so the note stays out of its name and is heard after what else describes it. `value:` writes out what the control holds, as a slider's reading: at the end of the caption's line while the caption stands above, and after the control on its line while it stands beside it or there is none; it is drawn and not heard, the control saying its own value. `line:` is the height of the control's first line, which a caption beside it is centered on, a control's height by default. A press on the caption focuses the control, opening nothing: the first Tab stop inside it, where Tab into it lands, or the one `focus:` names, the `track_focus_id:` a line publishes when the frame around it may hold a control of its own before it, as a button in a text input's `header`.
 
 ### Theme tokens
 

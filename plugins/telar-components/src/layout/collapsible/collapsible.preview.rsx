@@ -33,7 +33,7 @@ canvas.expect_accessible()?;
 collapsible open:open width:280
     button slot:"trigger" label:"More options" variant:ghost tone:ink align_self:start
     col gap:12 pad_top:8
-        slider label:"Radius" value:(signal(8.0f32)) range:(0.0..=32.0) step:1 readout
+        slider label:"Radius" value:(signal(8.0f32)) min:0 max:32 step:1 readout
         switch label:"Clip content"
 
 [play]

@@ -71,9 +71,9 @@ breadcrumb label:"Breadcrumb"
     breadcrumb_item label:"Projects" to:(page(&["projects"]))
     menu
         breadcrumb_item slot:"trigger" label:(named($project))
-        item label:"Brand refresh" selected:(project.is(Project::BrandRefresh)) radio
-        item label:"Onboarding" selected:(project.is(Project::Onboarding)) radio
-        item label:"Pricing" selected:(project.is(Project::Pricing)) radio
+        item label:"Brand refresh" selected:(project.is(Project::BrandRefresh)) toggle:ItemToggle::Radio
+        item label:"Onboarding" selected:(project.is(Project::Onboarding)) toggle:ItemToggle::Radio
+        item label:"Pricing" selected:(project.is(Project::Pricing)) toggle:ItemToggle::Radio
     breadcrumb_item label:"Frame 1"
 
 [play]

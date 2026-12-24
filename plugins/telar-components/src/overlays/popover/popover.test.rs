@@ -10,7 +10,7 @@ fn mounted(open: RwSignal<bool>) -> ComponentList {
     crate::test_support::fresh_layout_runtime();
     let item = popover(
         PopoverProps::props()
-            .control(open)
+            .open(open)
             .label("Filters")
             .trigger(text_body("Filters"))
             .children(text_body("Body"))
@@ -81,7 +81,7 @@ fn a_description_describes_the_dialog() {
     crate::test_support::fresh_layout_runtime();
     let item = popover(
         PopoverProps::props()
-            .control(signal(true))
+            .open(signal(true))
             .label("Filters")
             .description("Narrow the layers shown")
             .trigger(text_body("Filters"))
@@ -147,7 +147,7 @@ fn opened_in_a_root(root_height: f32, trigger_at: f32) -> (telar::Rect, telar::R
         || {
             let item = popover(
                 PopoverProps::props()
-                    .control(signal(true))
+                    .open(signal(true))
                     .label("Filters")
                     .trigger(text_body("Filters"))
                     .children(text_body("Body"))
@@ -207,7 +207,7 @@ fn opened_in(
     let open = move || {
         popover(
             PopoverProps::props()
-                .control(signal(true))
+                .open(signal(true))
                 .label("Filters")
                 .trigger(text_body("Filters"))
                 .children(body)

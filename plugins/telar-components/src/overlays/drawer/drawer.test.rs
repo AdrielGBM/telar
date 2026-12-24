@@ -16,7 +16,7 @@ fn a_named_drawer_opens_and_closes_by_its_name() {
     telar::close_overlay(FILTERS);
     let drawer = drawer(
         DrawerProps::props()
-            .control(FILTERS)
+            .open(FILTERS)
             .title("Filters")
             .children(text_body("Drawer body"))
             .build(),
@@ -64,7 +64,7 @@ fn open_drawer_in(
     telar::set_surface_size(telar::Size::new(window.0, window.1));
     let tree = telar::testing::scoped(|| {
         let drawer = drawer(DrawerProps {
-            control: Some(signal(true).into()),
+            open: Some(signal(true).into()),
             title: Reactive::Const("Filters".to_string()),
             children: body,
             ..props
@@ -184,7 +184,7 @@ fn a_drawer_at_the_start_of_a_right_to_left_region_opens_on_the_right() {
         || {
             let drawer = drawer(
                 DrawerProps::props()
-                    .control(signal(true))
+                    .open(signal(true))
                     .title("Filters")
                     .children(text_body("Drawer body"))
                     .side(Side::Start)
@@ -494,7 +494,7 @@ fn the_title_takes_the_heading_level_it_is_given() {
     );
 }
 
-/// Every opening runs `on_open` once, before what the drawer holds is built, and `on_close` once as it ends, whether the person closed it or the app wrote false to its `control`.
+/// Every opening runs `on_open` once, before what the drawer holds is built, and `on_close` once as it ends, whether the person closed it or the app wrote false to its `open`.
 #[test]
 fn each_opening_of_a_drawer_is_told_once_whoever_opens_and_closes_it() {
     crate::test_support::fresh_layout_runtime();
@@ -504,7 +504,7 @@ fn each_opening_of_a_drawer_is_told_once_whoever_opens_and_closes_it() {
     let tree = telar::testing::scoped(|| {
         let drawer = drawer(
             DrawerProps::props()
-                .control(open)
+                .open(open)
                 .title("Filters")
                 .on_open(told.on_open())
                 .on_close(told.on_close())

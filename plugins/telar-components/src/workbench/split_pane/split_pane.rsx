@@ -292,14 +292,14 @@ pub struct Props {
     pub sized: SizedPane,
     /// Size of the sized pane along the split, in px or as a share of the split, bound to a signal or a part of a value one holds ([`RwSignal::bind`](telar::RwSignal::bind)). It keeps the size a collapse will restore, so a caller persisting it never stores zero. `None` (the default) is a split that keeps its own size, starting at 240 px.
     #[props(some, default)]
-    pub size: Option<PaneSize>,
+    pub pane_size: Option<PaneSize>,
     /// Smallest size of the sized pane. Nothing by default.
     #[props(default = PaneLimit::Px(0.0))]
     pub min: PaneLimit,
     /// Largest size of the sized pane. `None` (the default) leaves it bounded only by the room the split has. One below [`min`](Self::min) in the same unit, a negative size or a fraction outside `0.0..=1.0` is an error when the split is built.
     #[props(some, default)]
     pub max: Option<PaneLimit>,
-    /// Whether the sized pane is collapsed, bound to a signal or a part of a value one holds. A collapsed pane takes [`collapsed_size`](Self::collapsed_size) while [`size`](Self::size) keeps its last value. `None` (the default) is a split that keeps its own, starting open.
+    /// Whether the sized pane is collapsed, bound to a signal or a part of a value one holds. A collapsed pane takes [`collapsed_size`](Self::collapsed_size) while [`pane_size`](Self::pane_size) keeps its last value. `None` (the default) is a split that keeps its own, starting open.
     #[props(some, into, default)]
     pub collapsed: Option<Binding<bool>>,
     /// How much of the sized pane stays while it is collapsed, in px along the split: a panel folded down to its strip of tabs, which a press brings back. `0.0` (the default) folds it away entirely.
@@ -341,7 +341,7 @@ let sized = props.sized;
 let collapsible = props.collapsible;
 let divider = props.divider;
 let pane_size = props
-    .size
+    .pane_size
     .clone()
     .unwrap_or_else(|| PaneSize::Px(signal(DEFAULT_SIZE).into()));
 let unit = pane_size.unit();

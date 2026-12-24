@@ -382,7 +382,7 @@ fn row(label: &'static str, value: &'static str) -> Result<Box<dyn LayoutItem>, 
 fn sheet(open: RwSignal<bool>) -> Result<Box<dyn LayoutItem>, LayoutError> {
     drawer(
         DrawerProps::props()
-            .control(open)
+            .open(open)
             .title(Reactive::Const("Order".to_string()))
             .side(Side::Below)
             .children(Children::one(|| {

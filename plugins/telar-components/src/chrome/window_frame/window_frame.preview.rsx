@@ -26,7 +26,7 @@ canvas.expect_action("on_close", 1)?;
 canvas.expect_accessible()?;
 
 [preview "Window controls" matrix:themes]
-window_frame title:"Editor" minimize maximize on_close:(|| {}) width:360 height:200
+window_frame title:"Editor" minimize_button maximize_button on_close:(|| {}) width:360 height:200
     text "A frame drawn round a window of its own also offers minimize and maximize."
 
 [play]

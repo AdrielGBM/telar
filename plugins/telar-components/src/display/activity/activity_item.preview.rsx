@@ -166,7 +166,7 @@ canvas.expect_action("restore", 0)?;
 canvas.expect_accessible()?;
 
 [preview "Opening a dialog" args(open:signal(false)) tags:[stateful] matrix:themes]
-dialog control:open title:"rm -rf dist" description:"Ran in “poster-site”, exited with code 0."
+dialog open:open title:"rm -rf dist" description:"Ran in “poster-site”, exited with code 0."
     activity_item slot:"trigger" label:"Ran rm -rf dist" detail:"0.4 s" width:300
     text "Removed 24 files from “dist”."
     button slot:"footer" label:"Done" on_press:(move |_| open.set(false))
@@ -184,7 +184,7 @@ canvas.expect(by_role(Role::Dialog).named("rm -rf dist"))?;
 canvas.expect_accessible()?;
 
 [preview "Opening a drawer" args(open:signal(false)) tags:[stateful] matrix:themes]
-drawer control:open title:"Export output"
+drawer open:open title:"Export output"
     activity_item slot:"trigger" label:"Exported 3 frames" detail:"2.1 s" width:300
     text "{OUTPUT}"
 

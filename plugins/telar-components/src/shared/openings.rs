@@ -17,7 +17,7 @@ struct Told {
 }
 
 impl Openings {
-    /// Watches `open`, which reads whether the overlay is open, and [ends](Self::end) the opening as it turns false, for a close the overlay did not make itself: its trigger, or whoever holds its `control`.
+    /// Watches `open`, which reads whether the overlay is open, and [ends](Self::end) the opening as it turns false, for a close the overlay did not make itself: its trigger, or whoever holds its `open`.
     pub(crate) fn new(
         open: impl Fn() -> bool + 'static,
         on_open: Option<Handler>,

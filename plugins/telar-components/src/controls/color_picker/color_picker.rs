@@ -1,6 +1,5 @@
 //! [`color_picker`]: a color chosen on a saturation and brightness area, hue and opacity sliders, fields in hex, RGB or HSL, and a row of swatches.
 
-use std::ops::RangeInclusive;
 use std::rc::Rc;
 
 use telar::{
@@ -602,7 +601,7 @@ fn area(
     Ok(box_item(area))
 }
 
-/// One channel of the color as a slider: what it holds, over `range`, how its track is painted, and what a reader calls it.
+/// One channel of the color as a slider: what it holds, up to `max`, how its track is painted, and what a reader calls it.
 struct Channel {
     value: Binding<f32>,
     /// The announced range, from zero: degrees for the hue, a percentage for the opacity.
@@ -720,7 +719,7 @@ fn channel(picker: &Picker, channel: Channel) -> Result<Box<dyn LayoutItem>, Lay
     let item = slider(
         SliderProps::props()
             .value(value)
-            .range(0.0..=range)
+            .max(range)
             .step(1.0)
             .label(Reactive::of(move || strings::text(name)))
             .label_hidden(true)
@@ -902,7 +901,7 @@ fn hsv_of(h: f32, s: f32, l: f32) -> Hsv {
 struct ChannelField {
     name: &'static str,
     short: &'static str,
-    range: RangeInclusive<f32>,
+    max: f32,
     read: Rc<dyn Fn(Color, Hsv) -> f32>,
     write: Rc<dyn Fn(&Picker, f32)>,
 }
@@ -914,7 +913,7 @@ fn channel_field(
     let ChannelField {
         name,
         short,
-        range,
+        max,
         read,
         write,
     } = channel;
@@ -934,7 +933,8 @@ fn channel_field(
             .value(shown)
             .label(Reactive::of(move || strings::text(name)))
             .label_hidden(true)
-            .range(range)
+            .min(0.0)
+            .max(max)
             .step(1.0)
             .buttons(NumberButtons::None)
             .size(size)
@@ -972,7 +972,7 @@ fn rgb_fields(alpha: bool) -> Vec<ChannelField> {
         |name, short, pick: fn(Color) -> f32, put: fn(Color, f32) -> Color| ChannelField {
             name,
             short,
-            range: 0.0..=255.0,
+            max: 255.0,
             read: Rc::new(move |color, _| pick(color) * 255.0),
             write: Rc::new(move |picker: &Picker, to: f32| {
                 picker.set_color(put(picker.value.peek(), (to / 255.0).clamp(0.0, 1.0)));
@@ -988,31 +988,28 @@ fn rgb_fields(alpha: bool) -> Vec<ChannelField> {
 }
 
 fn hsl_fields(alpha: bool) -> Vec<ChannelField> {
-    let channel = |name, short, range: RangeInclusive<f32>, part: usize| {
-        let top = *range.end();
-        ChannelField {
-            name,
-            short,
-            range,
-            read: Rc::new(move |_, hsv| {
-                let (h, s, l) = hsl_of(hsv);
-                [h, s * 100.0, l * 100.0][part]
-            }),
-            write: Rc::new(move |picker: &Picker, to: f32| {
-                let (h, s, l) = hsl_of(picker.hsv.peek());
-                let mut parts = [h, s, l];
-                parts[part] = match part {
-                    0 => to.clamp(0.0, top),
-                    _ => (to / 100.0).clamp(0.0, 1.0),
-                };
-                picker.set_hsv(hsv_of(parts[0], parts[1], parts[2]));
-            }),
-        }
+    let channel = |name, short, max: f32, part: usize| ChannelField {
+        name,
+        short,
+        max,
+        read: Rc::new(move |_, hsv| {
+            let (h, s, l) = hsl_of(hsv);
+            [h, s * 100.0, l * 100.0][part]
+        }),
+        write: Rc::new(move |picker: &Picker, to: f32| {
+            let (h, s, l) = hsl_of(picker.hsv.peek());
+            let mut parts = [h, s, l];
+            parts[part] = match part {
+                0 => to.clamp(0.0, max),
+                _ => (to / 100.0).clamp(0.0, 1.0),
+            };
+            picker.set_hsv(hsv_of(parts[0], parts[1], parts[2]));
+        }),
     };
     let mut fields = vec![
-        channel(strings::HUE, "H", 0.0..=360.0, 0),
-        channel(strings::SATURATION, "S", 0.0..=100.0, 1),
-        channel(strings::LIGHTNESS, "L", 0.0..=100.0, 2),
+        channel(strings::HUE, "H", 360.0, 0),
+        channel(strings::SATURATION, "S", 100.0, 1),
+        channel(strings::LIGHTNESS, "L", 100.0, 2),
     ];
     fields.extend(alpha.then(alpha_field));
     fields
@@ -1022,7 +1019,7 @@ fn alpha_field() -> ChannelField {
     ChannelField {
         name: strings::OPACITY,
         short: "A",
-        range: 0.0..=100.0,
+        max: 100.0,
         read: Rc::new(|color, _| color.a * 100.0),
         write: Rc::new(|picker: &Picker, to: f32| picker.set_alpha(to / 100.0)),
     }
@@ -1127,7 +1124,7 @@ fn swatch_row(picker: &Picker, items: Children) -> Result<Box<dyn LayoutItem>, L
             .label(Reactive::of(|| strings::text(strings::SWATCHES)))
             .label_hidden(true)
             .variant(Variant::Ghost)
-            .spacing(shared::gap_xs(picker.size))
+            .gap(shared::gap_xs(picker.size))
             .distribute(true)
             .item_style(Rc::new(move |style: RectStyle, _: Rect| {
                 style.with_radius(BorderRadius::all(shared::pill_radius(

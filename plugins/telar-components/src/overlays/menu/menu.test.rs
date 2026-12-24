@@ -2030,7 +2030,7 @@ fn the_cursor_stays_when_another_row_is_taken_away() {
     assert_eq!(committed_after_removing(1, "Rename"), Some("Duplicate"));
 }
 
-/// A menu's `control` opens and closes it from elsewhere, and every opening, whoever made it, runs `on_open` once as it opens and `on_close` once as it ends.
+/// A menu's `open` opens and closes it from elsewhere, and every opening, whoever made it, runs `on_open` once as it opens and `on_close` once as it ends.
 #[test]
 fn a_menu_s_control_opens_and_closes_it_and_each_opening_is_told_once() {
     use std::cell::RefCell;
@@ -2043,7 +2043,7 @@ fn a_menu_s_control_opens_and_closes_it_and_each_opening_is_told_once() {
         let (opened, closed) = (Rc::clone(&told), Rc::clone(&told));
         let item = menu(
             MenuProps::props()
-                .control(open)
+                .open(open)
                 .on_open(move || opened.borrow_mut().push("open"))
                 .on_close(move || closed.borrow_mut().push("close"))
                 .trigger(crate::test_support::menu_trigger("File"))

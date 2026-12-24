@@ -30,7 +30,7 @@ fn mounted(open: RwSignal<bool>) -> ComponentList {
     telar::focus::clear();
     let item = dialog(
         DialogProps::props()
-            .control(open)
+            .open(open)
             .title("Confirm")
             .children(text_body("Body"))
             .build(),
@@ -150,7 +150,7 @@ fn a_dialog_a_timer_opens_moves_on_the_frame_after_it_opens() {
         move || {
             dialog(
                 DialogProps::props()
-                    .control(open)
+                    .open(open)
                     .title("Confirm")
                     .children(text_body("Body"))
                     .build(),
@@ -180,7 +180,7 @@ fn an_opening_command_menu_grows_as_it_fades_in() {
     let item = command_menu(
         CommandMenuProps::props()
             .label("Commands")
-            .control(open)
+            .open(open)
             .children(crate::test_support::menu_items(&["Rename"]))
             .build(),
     )

@@ -517,7 +517,7 @@ fn a_mark_s_message_is_drawn_and_heard_under_its_line() {
 fn drawn_number_with(color: Color) -> Option<Paint> {
     let mounted = Mounted::new(
         source_props()
-            .token_style(Rc::new(move |kind| match kind {
+            .restyle_token(Rc::new(move |kind| match kind {
                 TokenKind::Number => Declared::default().with_color(color),
                 _ => Declared::default(),
             }))

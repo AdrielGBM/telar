@@ -100,8 +100,8 @@ fn the_controls_are_minimize_maximize_and_close_in_a_group_named_window() {
 fn minimize_and_maximize_can_be_left_out_and_close_cannot() {
     let tree = controls(
         WindowControlsProps::props()
-            .minimize(false)
-            .maximize(false)
+            .minimize_button(false)
+            .maximize_button(false)
             .build(),
     );
     assert_eq!(names(&tree), ["Close"]);

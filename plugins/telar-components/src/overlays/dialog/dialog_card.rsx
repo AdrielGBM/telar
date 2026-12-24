@@ -2,7 +2,7 @@
 use crate::overlays::dialog::dialog::{DialogKind, DialogTokens, InitialFocus};
 use crate::shared::icon_tile::{IconTileProps, icon_tile};
 use crate::shared::scrim::Clear;
-use crate::shared::{self, Picture};
+use crate::shared::{self, IconContent};
 use crate::strings;
 use telar::{BorderRadius, ControlSize, Point, Rect, Tone, Transition};
 
@@ -52,7 +52,7 @@ pub(crate) struct Props {
     pub style: Option<SurfaceAmendment>,
     /// Drawn on a tile washed in its `tone`, before the title and the description, its side [`TileTokens::side`](crate::TileTokens::side). `None` (the default) draws no tile.
     #[props(some, into, default)]
-    pub icon: Option<Picture>,
+    pub icon: Option<IconContent>,
     /// What the icon's color says.
     #[props(into)]
     pub tone: Reactive<Tone> = Reactive::Const(Tone::Ink),

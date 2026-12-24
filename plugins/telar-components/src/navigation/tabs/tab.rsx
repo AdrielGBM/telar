@@ -3,7 +3,7 @@ use std::rc::Rc;
 
 use crate::navigation::tabs::tabs::{Panel, PanelContent, TabsContext};
 use crate::overlays::tooltip::tooltip::side_beside_items;
-use crate::shared::{self, Picture, PictureProps, picture};
+use crate::shared::{self, IconContent, PictureProps, picture};
 use crate::{TabsAppearance, TabsTokens, TooltipProps, tooltip};
 use telar::focus::FocusId;
 use telar::{Axis, ControlSize, KeySequence, use_membership};
@@ -61,7 +61,7 @@ pub struct Props<T: Clone + PartialEq + 'static> {
     pub label: Reactive<String>,
     /// Drawn in place of the label, in a square tab: an icon, `set:name` (`icon:"lucide:layers"`), or one of the catalog's marks (`icon:Mark::Close`), as a [`button`](crate::button)'s icon is. A tooltip then shows the label, which stays its name.
     #[props(some, into, default)]
-    pub icon: Option<Picture>,
+    pub icon: Option<IconContent>,
     /// What stands before the label, in the tab's ink: an `icon`. Nothing by default.
     #[props(default)]
     pub leading: Children,

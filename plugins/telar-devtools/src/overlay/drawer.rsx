@@ -32,7 +32,7 @@ let inspection = model.inspection;
 use crate::styles::muted;
 
 [view]
-split_pane size:(PaneSize::Px(model.drawer_width.into())) min:(PaneLimit::Px(DRAWER_MIN_WIDTH)) max:(PaneLimit::Fraction(DRAWER_MAX_FRACTION))
+split_pane pane_size:(PaneSize::Px(model.drawer_width.into())) min:(PaneLimit::Px(DRAWER_MIN_WIDTH)) max:(PaneLimit::Fraction(DRAWER_MAX_FRACTION))
         collapsible:false label:(strings::text(RESIZE_INSPECTOR))
     col slot:"first" grow:1 min_width:0 min_height:0 fill:(use_workbench_tokens().panel_background)
             stroke:(use_workbench_tokens().border_subtle) stroke_width:1 input_opaque role:complementary

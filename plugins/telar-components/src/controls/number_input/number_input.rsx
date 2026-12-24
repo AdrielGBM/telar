@@ -8,7 +8,7 @@ use crate::forms::form::context::FormContext;
 use crate::layout::control_part::control_part::ControlPartContext;
 use crate::shared::edit::write_through;
 use crate::shared::field_member::FieldMember;
-use crate::shared::{self, Mark, Picture};
+use crate::shared::{self, IconContent, Mark};
 use crate::{ButtonProps, TextInputTokens, strings};
 use telar::focus::Step;
 use telar::{
@@ -88,9 +88,12 @@ pub struct Props {
     /// How large the input is drawn: its height, padding, text and buttons, as [`ControlSize`] works them out.
     #[props(default)]
     pub size: ControlSize,
-    /// The values the number keeps to, unbounded by default. A range whose start lies past its end is an error when the input is built.
-    #[props(default = f32::NEG_INFINITY..=f32::INFINITY)]
-    pub range: RangeInclusive<f32>,
+    /// The least the number may be. `None` (the default) lets it go as low as it goes. A `min` past [`max`](Self::max) is an error when the input is built.
+    #[props(some, default)]
+    pub min: Option<f32>,
+    /// The most the number may be. `None` (the default) lets it go as high as it goes.
+    #[props(some, default)]
+    pub max: Option<f32>,
     /// One step, for the keys, the buttons and the drag, the same however far the number has gone. `None` (the default) is a hundredth of a range that has ends rounded up to 1, 2 or 5 times a power of ten, so its steps add up to whole numbers (0 to 1 steps by 0.01, 0 to 360 by 5), and 1 in a range that has none. A step that is not above zero is an error when the input is built.
     #[props(some, default)]
     pub step: Option<f32>,
@@ -108,10 +111,10 @@ pub struct Props {
     pub buttons: NumberButtons,
     /// What the button that steps down shows. `None` (the default) is the `Dash` mark.
     #[props(some, into, default)]
-    pub decrement: Option<Picture>,
+    pub decrement_icon: Option<IconContent>,
     /// What the button that steps up shows. `None` (the default) is the `Plus` mark.
     #[props(some, into, default)]
-    pub increment: Option<Picture>,
+    pub increment_icon: Option<IconContent>,
     /// What sits in the frame before the number, inside the buttons drawn there: a glyph or an `icon` saying what the number is.
     #[props(default)]
     pub leading: Children,
@@ -188,7 +191,7 @@ struct Dragged {
 
 /// A button the number steps by, built as a part of the input ([`ControlPartContext`]): a shortcut for the pointer and no Tab stop, which a reader finds by `name`.
 fn step_button(
-    picture: Picture,
+    picture: IconContent,
     name: &'static str,
     press: Rc<dyn Fn()>,
 ) -> Result<Box<dyn LayoutItem>, LayoutError> {
@@ -243,7 +246,11 @@ fn slot(
 if let Some(step) = props.step {
     shared::positive_step("number_input", step)?;
 }
-let (min, max) = shared::ordered("number_input", props.range.clone())?;
+let (min, max) = shared::ordered(
+    "number_input",
+    props.min.unwrap_or(f32::NEG_INFINITY),
+    props.max.unwrap_or(f32::INFINITY),
+)?;
 let size = props.size;
 let label_note: RwSignal<Option<telar::NodeId>> = signal(None);
 let transaction = props.transaction.clone().unwrap_or_else(|| {
@@ -494,8 +501,14 @@ let press = |steps: f32| -> Rc<dyn Fn()> {
         step_by(steps);
     })
 };
-let down = props.decrement.clone().unwrap_or(Picture::Mark(Mark::Dash));
-let up = props.increment.clone().unwrap_or(Picture::Mark(Mark::Plus));
+let down = props
+    .decrement_icon
+    .clone()
+    .unwrap_or(IconContent::Mark(Mark::Dash));
+let up = props
+    .increment_icon
+    .clone()
+    .unwrap_or(IconContent::Mark(Mark::Plus));
 type Build = Rc<dyn Fn() -> Result<Box<dyn LayoutItem>, LayoutError>>;
 let minus: Build = {
     let (down, press) = (down.clone(), press(-1.0));

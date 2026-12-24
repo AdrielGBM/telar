@@ -1,7 +1,7 @@
 use std::rc::Rc;
 
 use crate::test_support::{find_text, tall_body, text_body};
-use crate::{DialogKind, DialogProps, DialogTokens, Picture, dialog};
+use crate::{DialogKind, DialogProps, DialogTokens, IconContent, dialog};
 use telar::{
     AvailableSpace, BorderRadius, Children, Color, ComponentList, Container, ControlSize,
     DrawCommand, LayoutItem, LayoutStyle, RectStyle, ShapeStyle, StyledContainer, box_item,
@@ -19,7 +19,7 @@ fn a_named_dialog_opens_from_anywhere_even_before_it_is_built() {
 
     let dialog = dialog(
         DialogProps::props()
-            .control(CONFIRM)
+            .open(CONFIRM)
             .title("Confirm")
             .children(text_body("Body"))
             .footer(ok_button())
@@ -83,7 +83,7 @@ fn opener_and_dialog(open: telar::RwSignal<bool>) -> (ComponentList, telar::focu
     let opener_id = opener.focus_id().expect("a control");
     let dialog = dialog(
         DialogProps::props()
-            .control(open)
+            .open(open)
             .title("Confirm")
             .children(text_body("Body"))
             .build(),
@@ -196,7 +196,7 @@ fn the_card_is_rounded_by_the_dialog_role_until_the_tokens_name_a_radius() {
         || {
             open_dialog(
                 DialogProps::props()
-                    .control(signal(true))
+                    .open(signal(true))
                     .title("Confirm")
                     .build(),
             )
@@ -273,7 +273,7 @@ fn a_style_amendment_restyles_the_card_over_its_own_paint() {
     let ink = Color::rgb(0.9, 0.1, 0.4);
     let tree = open_dialog(
         DialogProps::props()
-            .control(signal(true))
+            .open(signal(true))
             .title("Confirm")
             .style(Rc::new(move |paint: RectStyle, _: telar::Rect| {
                 paint.with_fill(ink).with_radius(BorderRadius::all(0.0))
@@ -311,7 +311,7 @@ fn the_scrim_is_the_theme_overlay_and_follows_a_switch() {
     telar::set_theme(Dimmed(first));
     let tree = open_dialog(
         DialogProps::props()
-            .control(signal(true))
+            .open(signal(true))
             .title("Confirm")
             .build(),
     );
@@ -342,7 +342,7 @@ fn open_dialog_sized(
     let tree = telar::testing::scoped(|| {
         let dialog = dialog(
             DialogProps::props()
-                .control(signal(true))
+                .open(signal(true))
                 .title("Confirm")
                 .size(size)
                 .children(body)
@@ -522,11 +522,11 @@ fn the_icon_is_drawn_unheard_and_the_kind_says_the_role_and_the_close() {
         for size in [ControlSize::Small, ControlSize::Regular, ControlSize::Large] {
             let tree = open_dialog(
                 DialogProps::props()
-                    .control(signal(true))
+                    .open(signal(true))
                     .kind(kind)
                     .size(size)
                     .title("Confirm")
-                    .icon(Picture::drawn(text_body("Mark")))
+                    .icon(IconContent::drawn(text_body("Mark")))
                     .build(),
             );
             let commands = tree.commands();
@@ -568,7 +568,7 @@ fn headings(tree: &ComponentList) -> Vec<(Role, String, Option<Role>)> {
 fn the_title_is_a_second_level_heading_inside_the_dialog() {
     let tree = open_dialog(
         DialogProps::props()
-            .control(signal(true))
+            .open(signal(true))
             .title("Confirm")
             .build(),
     );
@@ -586,7 +586,7 @@ fn the_title_is_a_second_level_heading_inside_the_dialog() {
 fn the_title_takes_the_heading_level_it_is_given() {
     let tree = open_dialog(
         DialogProps::props()
-            .control(signal(true))
+            .open(signal(true))
             .title("Confirm")
             .heading_level(telar::HeadingLevel::One)
             .build(),
@@ -608,7 +608,7 @@ fn open_in_a_small_root(open: telar::RwSignal<bool>) -> telar::testing::Scoped<C
         move || {
             let dialog = dialog(
                 DialogProps::props()
-                    .control(open)
+                    .open(open)
                     .title("Confirm")
                     .children(text_body("Body"))
                     .build(),
@@ -668,7 +668,7 @@ fn a_dialog_stands_inside_what_the_bars_leave_of_the_window() {
         || {
             dialog(
                 DialogProps::props()
-                    .control(signal(true))
+                    .open(signal(true))
                     .title("Confirm")
                     .children(tall_body(60))
                     .build(),
@@ -706,7 +706,7 @@ fn a_dialog_stands_inside_what_the_bars_leave_of_the_window() {
     assert_eq!(scrims, vec![telar::Rect::new(0.0, 0.0, 800.0, 600.0)]);
 }
 
-/// Every opening runs `on_open` once, before what the dialog holds is built, and `on_close` once as it ends, whether the person closed it or the app wrote false to its `control`.
+/// Every opening runs `on_open` once, before what the dialog holds is built, and `on_close` once as it ends, whether the person closed it or the app wrote false to its `open`.
 #[test]
 fn each_opening_of_a_dialog_is_told_once_whoever_opens_and_closes_it() {
     let told = crate::test_support::Told::default();
@@ -716,7 +716,7 @@ fn each_opening_of_a_dialog_is_told_once_whoever_opens_and_closes_it() {
         telar::set_surface_size(telar::Size::new(400.0, 400.0));
         let dialog = dialog(
             DialogProps::props()
-                .control(open)
+                .open(open)
                 .title("Confirm")
                 .on_open(told.on_open())
                 .on_close(told.on_close())

@@ -31,7 +31,7 @@ pub struct ReorderableProps<K: RowKey> {
     pub gap: f32,
     /// Whether the items run on into further lines once they reach the end of the list, `gap` apart both ways, rather than staying on one. An item is then carried across the lines, and lands on the line the pointer is on.
     #[props(default)]
-    pub wrap: bool,
+    pub wrap_items: bool,
     /// How far the pointer must travel before a press counts as a drag rather than a click on the item. [`telar::DRAG_THRESHOLD`] by default, as every drag a person starts.
     #[props(default = telar::DRAG_THRESHOLD)]
     pub drag_threshold: f32,
@@ -55,7 +55,7 @@ pub fn reorderable<K: RowKey>(
         on_move,
         orientation,
         gap,
-        wrap,
+        wrap_items,
         drag_threshold,
         drop_preview,
         size,
@@ -77,7 +77,7 @@ pub fn reorderable<K: RowKey>(
             .label(label)
             .orientation(orientation)
             .gap(gap)
-            .wrap(wrap)
+            .wrap_items(wrap_items)
             .build(),
     )
 }

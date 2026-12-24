@@ -19,7 +19,7 @@ use crate::shared::trigger::TriggerContext;
 use crate::strings;
 use telar::{
     AnchorAlign, Anchored, ConsumedKeys, ControlSize, Handler, Key, NamedKey, NodeId,
-    OverlayControl, Side, effect, focus, memo, track_layout, untrack, use_membership,
+    OverlayOpen, Side, effect, focus, memo, track_layout, untrack, use_membership,
 };
 
 /// A menu's own tokens — the geometry of its panels, whether a `menu` dropped them or a `context_menu` opened them, and of the rows a `command_menu` holds — which an application's theme supplies through a `#[theme(extension)]` field. The control a `menu` drops from, a [`button`](crate::button) or a [`tag`](crate::tag), is drawn with its own.
@@ -63,20 +63,20 @@ impl MenuTokens {
 
 /// A menu of rows dropped under the control in its `trigger` slot, any control that joins it ([`TriggerMember`](crate::TriggerMember)): a [`button`](crate::button), a [`tag`](crate::tag) or the rows of a [`list`](crate::list), which a press opens and shuts it with, as Enter and Space do, and the downward arrow on a control that holds focus of its own, landing on the first row. The control draws the mark that says it drops something, unless it is drawn as an icon, and a reader hears it as one that opens a menu, and the menu called what it is.
 ///
-/// Committing a row, with a press, Enter or Space, closes the menu, tells `on_activate` the row's key where it has one, and runs the row's own `on_press`; Escape or a press away closes it too, and the keyboard goes back to the button. Its `control` opens and closes it from elsewhere as well, as a bar of menus moves from one to the next. Unlike `select`, a menu holds no bound selection: its rows are one-shot actions, or toggles that carry their own state. Its rows are declared rather than built: each panel builds its rows as it opens, and only those on screen.
+/// Committing a row, with a press, Enter or Space, closes the menu, tells `on_activate` the row's key where it has one, and runs the row's own `on_press`; Escape or a press away closes it too, and the keyboard goes back to the button. Its `open` opens and closes it from elsewhere as well, as a bar of menus moves from one to the next. Unlike `select`, a menu holds no bound selection: its rows are one-shot actions, or toggles that carry their own state. Its rows are declared rather than built: each panel builds its rows as it opens, and only those on screen.
 ///
 /// In a [`menubar`](crate::menubar) it is one of the bar's menus: its trigger is one of the bar's items, heard as a menu item and drawn held while the menu shows, Left and Right go on to the menu beside it where no submenu opens or shuts, the pointer reaching its trigger while another menu of the bar shows opens it at once, and it stands beside the page rather than over it, the page still heard and reached by the pointer, a press elsewhere or the keyboard leaving it for anywhere but the bar shutting it.
 pub struct Props<K: RowKey = NoKey> {
     /// Whether it is open: an [`OverlayName`](telar::OverlayName) anything on the same surface opens with [`open_overlay`](telar::open_overlay), each surface keeping its own, or a signal the caller holds, which a press on the trigger writes as well. `None` (the default) keeps its own, which only the trigger and the menu itself change.
     #[props(some, into, default)]
-    pub control: Option<OverlayControl>,
+    pub open: Option<OverlayOpen>,
     /// Fired with the key of a row committed, at any depth, that its `key:`, or the `key` of the loop it is written in, names: after the menu has closed and before the row's own `on_press`. A row given no key runs its `on_press` alone. The key is a `K`, which the closure handed here says, so in Rust it is set before the rows, as a `.rsx` call hands its rows last; with none, the rows are keyed by [`NoKey`](crate::NoKey), which has no value, so none takes a `key:`.
     #[props(some, default, retypes)]
     pub on_activate: Option<Handler<fn(K)>>,
     /// Run as the menu opens, however it was opened, before its rows are built.
     #[props(some, default)]
     pub on_open: Option<Handler>,
-    /// Run when the menu closes, however it closes: a row committed, Escape, a press away or on its trigger, or its `control` set false.
+    /// Run when the menu closes, however it closes: a row committed, Escape, a press away or on its trigger, or its `open` set false.
     #[props(some, default)]
     pub on_close: Option<Handler>,
     /// Which side of what it opens from it opens on, [`Side::Below`] by default; [`Side::Start`] and [`Side::End`] follow the way the surface reads. It opens on the other side where that one has no room.
@@ -112,9 +112,7 @@ pub struct Props<K: RowKey = NoKey> {
 
 // Refused where the menu is written, as a list refuses its rows, rather than as it first opens.
 untrack(|| props.children.flatten(Mode::Activating))?;
-let open = props
-    .control
-    .map_or_else(|| signal(false), OverlayControl::state);
+let open = props.open.map_or_else(|| signal(false), OverlayOpen::state);
 let size = props.size;
 let (side, align) = (props.side, props.align);
 let tone = props.tone.clone();

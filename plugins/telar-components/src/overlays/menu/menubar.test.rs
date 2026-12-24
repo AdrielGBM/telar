@@ -2,7 +2,7 @@ use telar::focus::{self, Role};
 use telar::testing::{key_with, named, route};
 use telar::{
     AvailableSpace, Children, ComponentList, Key, LayoutStyle, ModifiersState, NamedKey,
-    OverlayControl, RwSignal, compute_layout, relayout_if_dirty, signal,
+    OverlayOpen, RwSignal, compute_layout, relayout_if_dirty, signal,
 };
 
 use crate::test_support::{ghost_ink_button, menu_items};
@@ -16,7 +16,7 @@ fn bar_menu(
 ) -> Result<Box<dyn telar::LayoutItem>, telar::LayoutError> {
     menu(
         MenuProps::props()
-            .control(OverlayControl::from(open))
+            .open(OverlayOpen::from(open))
             .trigger(Children::one(move || {
                 button(ghost_ink_button().label(label).disabled(disabled).build())
             }))
@@ -160,7 +160,7 @@ fn the_arrows_pass_over_a_disabled_menu() {
     assert_eq!(focused(&tree), Some((Role::Menu, "View".to_string())));
 }
 
-/// A menu of the bar opened from outside, through its `control`, shuts the one showing: one shows at a time however each was opened.
+/// A menu of the bar opened from outside, through its `open`, shuts the one showing: one shows at a time however each was opened.
 #[test]
 fn one_menu_shows_at_a_time_however_it_was_opened() {
     let open = signals();

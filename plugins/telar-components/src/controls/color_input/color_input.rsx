@@ -180,7 +180,7 @@ captioned size:size label:caption placement:(props.label_placement) note:(props.
                         accent:(shared::toned(props.tone.as_ref()))
                         described:(described()) described_by:(note.get()) invalid:(invalid()) required:(required())
             children trailing slot:"trailing"
-            popover slot:"trailing" control:open label:(props.label.clone()) size:size align:(AnchorAlign::Center) anchor:frame
+            popover slot:"trailing" open:open label:(props.label.clone()) size:size align:(AnchorAlign::Center) anchor:frame
                 button slot:"trigger" icon:Mark::ChevronDown label:(strings::text(strings::CHOOSE_COLOR)) variant:ghost tone:ink size:size
                         disabled:(unavailable())
                 color_picker label:(props.label.clone()) label_hidden value:value alpha:alpha size:size

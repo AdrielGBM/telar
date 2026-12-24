@@ -58,7 +58,7 @@ canvas.expect_action("on_move", 2)?;
 canvas.expect_accessible()?;
 
 [preview "Wrapping" args(tags:signal(vec!["Design", "Review", "Build", "Test", "Ship", "Launch"])) tags:[stateful]]
-reorderable label:"Tags" orientation:horizontal wrap:true gap:8 width:280 drop_preview:(DropPreview::Gap) on_move:(move |from, to| tags.update(|tags| { apply_move(tags, from, to); }))
+reorderable label:"Tags" orientation:horizontal wrap_items:true gap:8 width:280 drop_preview:(DropPreview::Gap) on_move:(move |from, to| tags.update(|tags| { apply_move(tags, from, to); }))
     for tag in tags.get() key *tag
         text "{tag}"
 

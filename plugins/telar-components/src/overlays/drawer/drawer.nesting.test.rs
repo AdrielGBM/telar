@@ -22,7 +22,7 @@ fn nested(outer: RwSignal<bool>, inner: RwSignal<bool>) -> telar::testing::Scope
         let apply = Children::one(|| button(ButtonProps::props().label("Apply").build()));
         let details = drawer(
             DrawerProps::props()
-                .control(inner)
+                .open(inner)
                 .side(Side::End)
                 .title("Details")
                 .children(apply)

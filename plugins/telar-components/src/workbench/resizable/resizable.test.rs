@@ -42,7 +42,7 @@ fn send(tree: &mut ComponentList, event: Event) {
 }
 
 fn bound(size: RwSignal<Size>) -> ResizableProps {
-    ResizableProps::props().size(size).build()
+    ResizableProps::props().content_size(size).build()
 }
 
 fn splitter(orientation: Axis) -> focus::Exposed {
@@ -102,7 +102,7 @@ fn the_content_takes_the_bound_size_and_each_edge_reports_its_side() {
     let size = signal(Size::new(300.0, 200.0));
     let _tree = mount(
         ResizableProps::props()
-            .size(size)
+            .content_size(size)
             .min(Size::new(100.0, 50.0))
             .max(Size::new(500.0, 400.0))
             .build(),
@@ -183,7 +183,7 @@ fn a_centered_resizable_grows_by_twice_the_travel() {
     let size = signal(Size::new(300.0, 200.0));
     let mut tree = mount(
         ResizableProps::props()
-            .size(size)
+            .content_size(size)
             .growth(ResizeGrowth::Centered)
             .build(),
     );
@@ -208,7 +208,7 @@ fn a_drag_keeps_to_the_limits_and_the_room() {
     let room = signal(Size::new(360.0, 1000.0));
     let mut tree = mount(
         ResizableProps::props()
-            .size(size)
+            .content_size(size)
             .min(Size::new(100.0, 80.0))
             .max(Size::new(f32::INFINITY, 260.0))
             .room(room)
@@ -243,7 +243,12 @@ fn escape_during_a_drag_restores_the_size() {
 #[test]
 fn arrows_step_the_focused_edge_and_shift_steps_further() {
     let size = signal(Size::new(300.0, 200.0));
-    let mut tree = mount(ResizableProps::props().size(size).step(10.0).build());
+    let mut tree = mount(
+        ResizableProps::props()
+            .content_size(size)
+            .step(10.0)
+            .build(),
+    );
     focus::request(splitter(Axis::Vertical).id);
     key(&mut tree, NamedKey::ArrowRight);
     assert_eq!(size.get(), Size::new(310.0, 200.0));
@@ -272,7 +277,7 @@ fn home_and_end_take_the_focused_edge_to_its_limits() {
     let size = signal(Size::new(300.0, 200.0));
     let mut tree = mount(
         ResizableProps::props()
-            .size(size)
+            .content_size(size)
             .min(Size::new(120.0, 90.0))
             .max(Size::new(400.0, f32::INFINITY))
             .build(),
@@ -298,7 +303,12 @@ fn home_and_end_take_the_focused_edge_to_its_limits() {
 fn right_to_left_puts_the_width_edge_on_the_left_and_mirrors_it() {
     telar::set_direction(Direction::Rtl);
     let size = signal(Size::new(300.0, 200.0));
-    let mut tree = mount(ResizableProps::props().size(size).step(10.0).build());
+    let mut tree = mount(
+        ResizableProps::props()
+            .content_size(size)
+            .step(10.0)
+            .build(),
+    );
     assert!(
         width_handle().x + width_handle().width <= height_handle().x,
         "the width edge sits at the inline end, left of the content the height edge spans"
@@ -320,7 +330,15 @@ fn a_box_reading_left_to_right_keeps_the_width_edge_on_the_right() {
     let mut tree = telar::testing::scoped(|| {
         let island = Container::new(
             LayoutStyle::new(),
-            vec![resizable(ResizableProps::props().size(size).step(10.0).build()).unwrap()],
+            vec![
+                resizable(
+                    ResizableProps::props()
+                        .content_size(size)
+                        .step(10.0)
+                        .build(),
+                )
+                .unwrap(),
+            ],
         )
         .unwrap()
         .dir(Direction::Ltr);
@@ -343,7 +361,7 @@ fn one_edge_draws_one_splitter_and_no_corner() {
     let size = signal(Size::new(300.0, 200.0));
     let bottom = mount(
         ResizableProps::props()
-            .size(size)
+            .content_size(size)
             .edges(ResizeEdges::Bottom)
             .build(),
     );
@@ -358,7 +376,7 @@ fn one_edge_draws_one_splitter_and_no_corner() {
 
     let _tree = mount(
         ResizableProps::props()
-            .size(size)
+            .content_size(size)
             .edges(ResizeEdges::End)
             .build(),
     );
@@ -414,7 +432,7 @@ fn a_lone_handle_writes_sizes_within_its_limits_at_its_scale() {
     let asked: RwSignal<Option<Size>> = signal(None);
     let mut tree = lone_handle(
         ResizeHandleProps::props()
-            .size(Size::new(100.0, 80.0))
+            .content_size(Size::new(100.0, 80.0))
             .edits(SizeEdit::new(asked, |asked: &mut Option<Size>, size| {
                 *asked = Some(size)
             }))
@@ -447,7 +465,7 @@ fn a_canceled_drag_on_a_lone_handle_puts_back_the_whole_value_it_wrote_into() {
     let frame = signal(before.clone());
     let mut tree = lone_handle(
         ResizeHandleProps::props()
-            .size(Size::new(100.0, 80.0))
+            .content_size(Size::new(100.0, 80.0))
             .edits(SizeEdit::new(frame, |frame: &mut Frame, size| {
                 frame.size = size;
                 frame.preset = "Custom";
@@ -635,7 +653,7 @@ fn rounded_content_s_rules_stop_at_its_curves() {
     let radius = 12.0;
     let mut tree = mount(
         ResizableProps::props()
-            .size(signal(Size::new(240.0, 160.0)))
+            .content_size(signal(Size::new(240.0, 160.0)))
             .radius(radius)
             .build(),
     );

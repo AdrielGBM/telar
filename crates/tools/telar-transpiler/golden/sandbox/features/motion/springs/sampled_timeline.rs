@@ -35,7 +35,7 @@ pub fn sampled_timeline(props: SampledTimelineProps) -> Result<Box<dyn LayoutIte
             StyledContainer::new(LayoutStyle::new().flex_column().width(56.0).height(56.0), { let color = color.clone(); move |_| RectStyle::default().with_radius(BorderRadius::all(10.0)).declaring_if((&::telar::Handed(color.get())).declared(), |__s, __v| __s.with_fill(__v)) }, children![])?
         };
         let __col_0 = {
-            let __node_0 = slider(::telar::in_flow(SliderProps::props().__forward_value(::core::clone::Clone::clone(&scrub)).__follow_range(move || 0.0..=100.0).step(::telar::Int(1)).label("Timeline progress").label_hidden(true).build()))?;
+            let __node_0 = slider(::telar::in_flow(SliderProps::props().__forward_value(::core::clone::Clone::clone(&scrub)).min(::telar::Int(0)).max(::telar::Int(100)).step(::telar::Int(1)).label("Timeline progress").label_hidden(true).build()))?;
             place_item(__node_0.layout_node(), move |__style: LayoutStyle| __style.width(220.0))?;
             let __text_0 = {
                 Text::declaring(

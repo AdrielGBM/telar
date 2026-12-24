@@ -109,12 +109,9 @@ pub struct ItemProps<K: Clone + 'static = Unkeyed> {
     /// Makes the row of a menu a toggle too, and fires with the new state on every commit that changes it.
     #[props(some, default)]
     pub on_toggle: Option<Handler<fn(bool)>>,
-    /// Makes the toggle one of a set of choices only one of which is on — a mode, a size — each bound to one value's [`is`](telar::RwSignal::is) (`selected:(theme.is(Theme::Dark))`): a commit turns it on rather than flipping it, and a reader is told it is one of a set.
-    #[props(default, excludes(switch))]
-    pub radio: bool,
-    /// Draws the toggle as a switch at the end of the row instead of a tick at its start — for a setting that is on or off rather than an action, where a tick's column would indent every label of the panel. The row does not claim the tick column, is announced as a checkbox of the menu, and keeps one name whether it is on or off. Unlike every other row, committing it (click, Enter or Space) leaves a menu open, because a setting is changed and looked at, not chosen; Escape and a press outside still close it. Without `selected` or `on_toggle` it keeps its own state while the menu is open, starting off.
+    /// What a row that is a toggle is: a tick of its own (the default), one of a set, or a switch.
     #[props(default)]
-    pub switch: bool,
+    pub toggle: ItemToggle,
     /// Trailing text, quiet: a count, a units suffix, the value a setting holds.
     #[props(some, into, default)]
     pub detail: Option<Reactive<String>>,
@@ -124,6 +121,18 @@ pub struct ItemProps<K: Clone + 'static = Unkeyed> {
     /// Fired when the row of a menu is committed, after the menu has closed and told its `on_activate` of the row, handed a [`Press`] that opens nothing, as a menu row is no link.
     #[props(some, default)]
     pub on_press: Option<Handler<fn(Press)>>,
+}
+
+/// What the row of a menu that is a toggle is drawn as and heard as, once it has a [`selected`](ItemProps::selected) or an [`on_toggle`](ItemProps::on_toggle).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, telar::PreviewArg)]
+pub enum ItemToggle {
+    /// A state of its own, which a commit flips, drawn as a tick at the row's start while on.
+    #[default]
+    Tick,
+    /// One of a set of choices only one of which is on — a mode, a size — each bound to one value's [`is`](telar::RwSignal::is) (`selected:(theme.is(Theme::Dark))`): a commit turns it on rather than flipping it, and a reader is told it is one of a set.
+    Radio,
+    /// A switch at the end of the row instead of a tick at its start — for a setting that is on or off rather than an action, where a tick's column would indent every label of the panel. The row does not claim the tick column, is announced as a checkbox of the menu, and keeps one name whether it is on or off. Unlike every other row, committing it (click, Enter or Space) leaves a menu open, because a setting is changed and looked at, not chosen; Escape and a press outside still close it. Without `selected` or `on_toggle` it keeps its own state while the menu is open, starting off.
+    Switch,
 }
 
 impl<K: Clone + 'static> ItemProps<K> {
@@ -142,8 +151,7 @@ impl<K: Clone + 'static> ItemProps<K> {
             to,
             selected,
             on_toggle,
-            radio,
-            switch,
+            toggle,
             detail,
             shortcut,
             on_press,
@@ -161,8 +169,7 @@ impl<K: Clone + 'static> ItemProps<K> {
             to,
             selected,
             on_toggle,
-            radio,
-            switch,
+            toggle,
             detail,
             shortcut,
             on_press,

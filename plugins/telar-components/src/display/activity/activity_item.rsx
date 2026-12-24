@@ -5,7 +5,7 @@ use crate::shared::disclosure_chevron::{DisclosureChevronProps, disclosure_chevr
 use crate::shared::row_parts::{RowDetailProps, RowLeadingProps, row_detail, row_leading};
 use crate::shared::trigger::TriggerMember;
 use crate::shared::work_status::WorkStatus;
-use crate::shared::{self, GlyphProps, Mark, Picture, PictureProps, glyph, picture};
+use crate::shared::{self, GlyphProps, IconContent, Mark, PictureProps, glyph, picture};
 use crate::{TooltipProps, tooltip};
 use telar::focus::FocusId;
 use telar::{Color, ControlSize, Handler, LinkTarget, Role, use_membership};
@@ -26,7 +26,7 @@ pub struct Props {
     pub detail: Option<Reactive<String>>,
     /// Drawn in place of the label, which a tooltip then shows and which stays its name: an icon, `set:name` (`icon:"lucide:check"`), or one of the catalog's marks.
     #[props(some, into, default)]
-    pub icon: Option<Picture>,
+    pub icon: Option<IconContent>,
     /// How the work it stands for stands: done (the default), running, pending or failed.
     #[props(into, default)]
     pub status: Reactive<WorkStatus>,

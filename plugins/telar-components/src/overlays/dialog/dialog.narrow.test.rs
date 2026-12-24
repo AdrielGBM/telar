@@ -77,7 +77,7 @@ impl Mounted {
                 move || {
                     let (opened, closed) = (Rc::clone(&opened), Rc::clone(&closed));
                     dialog(DialogProps {
-                        control: Some(open.into()),
+                        open: Some(open.into()),
                         on_opened: Some(telar::Handler::from(move || opened.set(opened.get() + 1))),
                         on_close: Some(telar::Handler::from(move || closed.set(closed.get() + 1))),
                         ..props

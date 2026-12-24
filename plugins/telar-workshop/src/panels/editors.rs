@@ -191,7 +191,8 @@ fn number_editor(binding: &Binding, number: NumberControl) -> Result<Editor, Lay
         Some((min, max)) => {
             let mut props = SliderProps::props()
                 .value(bound.shown)
-                .range(min as f32..=max as f32)
+                .min(min as f32)
+                .max(max as f32)
                 .label(name)
                 .label_hidden(true)
                 .build();
@@ -216,7 +217,7 @@ fn number_editor(binding: &Binding, number: NumberControl) -> Result<Editor, Lay
                 .label_hidden(true)
                 .buttons(NumberButtons::None);
             let props = match number.range {
-                Some((min, max)) => props.range(min as f32..=max as f32),
+                Some((min, max)) => props.min(min as f32).max(max as f32),
                 None => props,
             };
             let props = match number

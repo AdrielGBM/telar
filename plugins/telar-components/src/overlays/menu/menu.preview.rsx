@@ -84,7 +84,7 @@ menu
     button slot:"trigger" label:"View" variant:outline
     submenu label:"Theme" detail:(THEMES[$chosen].to_string())
         for at in 0..THEMES.len()
-            item label:(THEMES[at]) selected:(chosen.is(at)) radio
+            item label:(THEMES[at]) selected:(chosen.is(at)) toggle:ItemToggle::Radio
     submenu label:"Zoom"
         item label:"Zoom in" shortcut:"Mod+="
         item label:"Zoom out" shortcut:"Mod+-"
@@ -188,10 +188,10 @@ menu
     button slot:"trigger" label:"Settings"
     submenu label:"Theme" detail:(THEMES[$chosen].to_string())
         for at in 0..THEMES.len()
-            item label:(THEMES[at]) selected:(chosen.is(at)) radio
+            item label:(THEMES[at]) selected:(chosen.is(at)) toggle:ItemToggle::Radio
     separator
-    item label:"Reduce motion" selected:motion switch
-    item label:"High contrast" selected:contrast switch
+    item label:"Reduce motion" selected:motion toggle:ItemToggle::Switch
+    item label:"High contrast" selected:contrast toggle:ItemToggle::Switch
 
 [play]
 let settings = by_role(Role::Button).named("Settings");
@@ -249,7 +249,7 @@ canvas.expect(by_role(Role::MenuItem).containing("Duplicate"))?;
 
 [preview "Opened by its control" args(open:signal(false)) layout:padded tags:[stateful]]
 row gap:12 align:center
-    menu control:open on_open:(|| {}) on_close:(|| {})
+    menu open:open on_open:(|| {}) on_close:(|| {})
         button slot:"trigger" label:"File" variant:outline
         item label:"New file" shortcut:"Mod+N"
         item label:"Open…" shortcut:"Mod+O"

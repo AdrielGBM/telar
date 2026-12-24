@@ -105,7 +105,7 @@ fn board(zones: &[&str], run: Run, preview: DropPreview) -> Board {
                         .zone(zone)
                         .children(looped(items, zone, rows))
                         .orientation(run.axis())
-                        .wrap(matches!(run, Run::Wrapped))
+                        .wrap_items(matches!(run, Run::Wrapped))
                         .gap(run.gap())
                         .build(),
                 )

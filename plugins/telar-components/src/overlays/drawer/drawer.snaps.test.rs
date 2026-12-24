@@ -258,7 +258,7 @@ fn a_snap_point_showing_none_of_the_window_or_more_than_all_of_it_is_an_error() 
         let built = drawer(
             DrawerProps::props()
                 .title("Layers")
-                .control(signal(true))
+                .open(signal(true))
                 .snaps(vec![QUARTER, DrawerSnap::Fraction(share)])
                 .build(),
         );

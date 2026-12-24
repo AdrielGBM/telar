@@ -9,7 +9,7 @@ const PRESET_ERROR: &str = "Choose a preset to export with";
 A field typed into that narrows a list of choices as it is typed, the keyboard staying in the field while the arrows walk the list. Its choices are `option`s, as a `select`'s are, in `group`s under a heading and with `separator`s between them; what it holds is always one of them, unless `on_create` lets what was typed become one. Bound to a `Selection::Many`, it keeps several, drawn as tags before the text. A reader hears a combobox typed into that opens a list box, and the row the cursor rests on.
 
 [preview "Default" args(font:signal(Some("atlas"))) tags:[stateful] matrix:[(mode size) (mode (dir locale):[(ltr en) (rtl ar)])]]
-combobox label:"Combobox" selection:font placeholder:"Search typefaces" size:regular on_change:(|_| {})
+combobox label:"Combobox" value:font placeholder:"Search typefaces" size:regular on_change:(|_| {})
     option value:"atlas" label:"Atlas Sans"
     option value:"harbor" label:"Harbor Grotesk"
     option value:"calder" label:"Calder Display"
@@ -52,7 +52,7 @@ canvas.expect_toggled(by_role(Role::Option).named("Tally Mono"), true)?;
 canvas.expect_accessible()?;
 
 [preview "Multiple" args(tags:signal(vec!["hero", "draft", "locked"])) tags:[stateful] matrix:themes]
-combobox label:"Layer tags" selection:tags placeholder:"Add a tag" on_change:(|_| {})
+combobox label:"Layer tags" value:tags placeholder:"Add a tag" on_change:(|_| {})
     option value:"hero" label:"Hero"
     option value:"draft" label:"Draft"
     option value:"locked" label:"Locked"
@@ -84,7 +84,7 @@ canvas.expect_toggled(by_role(Role::Option).named("Hero"), false)?;
 canvas.expect_accessible()?;
 
 [preview "Many chosen" args(tags:signal(vec!["hero", "draft", "locked", "export", "review"])) tags:[stateful] matrix:themes]
-combobox label:"Layer tags" selection:tags placeholder:"Add a tag"
+combobox label:"Layer tags" value:tags placeholder:"Add a tag"
     option value:"hero" label:"Hero"
     option value:"draft" label:"Draft"
     option value:"locked" label:"Locked"
@@ -92,7 +92,7 @@ combobox label:"Layer tags" selection:tags placeholder:"Add a tag"
     option value:"review" label:"Needs review"
 
 [preview "Creatable" args(swatches:signal(vec![String::from("Ember"), String::from("Harbor Blue"), String::from("Moss")]), swatch:signal(Some(String::from("Moss")))) tags:[stateful] matrix:themes props:(ComboboxProps<String>)]
-combobox label:"Swatch" selection:swatch on_create:(move |name: String| { swatches.update(|swatches| swatches.push(name.clone())); swatch.set(Some(name)); })
+combobox label:"Swatch" value:swatch on_create:(move |name: String| { swatches.update(|swatches| swatches.push(name.clone())); swatch.set(Some(name)); })
     for name in swatches.get() key name.clone()
         option value:name.clone() label:name.clone()
 
@@ -128,7 +128,7 @@ canvas.expect(by_role(Role::Option).named("Atlas Sans Condensed"))?;
 canvas.expect_accessible()?;
 
 [preview "Groups and a leading icon" args(preset:signal(Some("png_2x"))) tags:[stateful] matrix:themes]
-combobox label:"Export preset" selection:preset on_clear:(|| {})
+combobox label:"Export preset" value:preset on_clear:(|| {})
     glyph slot:"leading" shape:Mark::Search
     group label:"Raster"
         option value:"png_1x" label:"PNG 1x" detail:"72 dpi"
@@ -160,7 +160,7 @@ canvas.expect_text("Vector")?;
 canvas.expect_accessible()?;
 
 [preview "Leading and trailing" args(font:signal(Some("calder"))) tags:[stateful] matrix:themes]
-combobox label:"Heading font" selection:font
+combobox label:"Heading font" value:font
     glyph slot:"leading" shape:Mark::Search
     button slot:"trailing" label:"Reset" variant:ghost size:small on_press:(move |_| font.set(Some("atlas")))
     option value:"atlas" label:"Atlas Sans"
@@ -174,7 +174,7 @@ canvas.expect_value(font.clone(), "Atlas Sans")?;
 canvas.expect_expanded(font, false)?;
 
 [preview "Disabled" matrix:themes]
-combobox label:"Typeface" selection:(signal(Some("marlow"))) disabled:true
+combobox label:"Typeface" value:(signal(Some("marlow"))) disabled:true
     option value:"atlas" label:"Atlas Sans"
     option value:"marlow" label:"Marlow"
 
@@ -187,7 +187,7 @@ canvas.expect_accessible()?;
 
 [preview "In a field" args(preset:signal(None::<&'static str>)) tags:[stateful] matrix:themes]
 field required error:(if preset.get().is_some() { None } else { Some(String::from(PRESET_ERROR)) })
-    combobox label:"Preset" selection:preset placeholder:"Search presets"
+    combobox label:"Preset" value:preset placeholder:"Search presets"
         option value:"social" label:"Social card"
         option value:"slides" label:"Slide deck"
         option value:"print" label:"Print proof"

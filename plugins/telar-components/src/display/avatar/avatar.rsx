@@ -7,7 +7,7 @@ use std::time::Duration;
 use crate::display::avatar::avatar_group::AvatarGroupContext;
 use crate::look::ToneLook;
 use crate::shared::trigger::TriggerMember;
-use crate::shared::{self, Picture, PictureProps, picture};
+use crate::shared::{self, IconContent, PictureProps, picture};
 use crate::strings;
 use telar::focus::FocusId;
 use telar::{
@@ -58,7 +58,7 @@ pub struct Props {
     pub initials: Option<Reactive<String>>,
     /// Drawn in place of the initials where there is no picture: an icon, `set:name` (`icon:"lucide:users"`), or one of the catalog's marks, as a [`button`](crate::button)'s icon is.
     #[props(some, into, default)]
-    pub icon: Option<Picture>,
+    pub icon: Option<IconContent>,
     /// How large the avatar is drawn, a control's height square, and its initials, icon and indicator with it, as [`ControlSize`] works them out. `None` (the default) is the regular size, or in an [`avatar_group`](crate::avatar_group) the group's, which an avatar there takes alone: one given a size of its own in a group is refused.
     #[props(some, default)]
     pub size: Option<ControlSize>,
@@ -70,7 +70,7 @@ pub struct Props {
     pub indicator_tone: Reactive<Tone>,
     /// Drawn on the indicator, which grows to hold it: an icon, or one of the catalog's marks, in the ink that reads on its tone.
     #[props(some, into, default)]
-    pub indicator_icon: Option<Picture>,
+    pub indicator_icon: Option<IconContent>,
     /// Amends the paint of the avatar — its **principal surface**, the shape its picture or initials are cut to — a `radius:` squaring it off included. See [`telar::SurfaceStyle`] for when a theme token or [`AvatarTokens`] is the right instrument instead.
     #[props(some, default)]
     pub style: Option<SurfaceAmendment>,

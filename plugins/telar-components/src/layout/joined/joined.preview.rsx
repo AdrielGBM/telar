@@ -110,7 +110,7 @@ canvas.expect_accessible()?;
 [preview "With a popover" args(open:signal(false)) tags:[stateful] matrix:themes]
 joined label:"Filters"
     button label:"Apply filters" variant:outline
-    popover control:open label:"Filter options"
+    popover open:open label:"Filter options"
         button slot:"trigger" label:"Filter options" icon:"lucide:settings" variant:outline
         switch label:"Only mine"
 

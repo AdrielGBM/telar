@@ -385,7 +385,7 @@ fn distributed_items_spread_over_the_width() {
             .label("Align")
             .label_hidden(true)
             .value(signal(None::<Align>))
-            .spacing(4.0)
+            .gap(4.0)
             .distribute(true)
             .children(aligns([
                 disc_item(Align::Start, "Start"),

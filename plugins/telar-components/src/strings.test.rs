@@ -27,7 +27,7 @@ mod dialog {
 
     fn props() -> DialogProps {
         DialogProps::props()
-            .control(signal(true))
+            .open(signal(true))
             .title("Confirm")
             .build()
     }
@@ -50,7 +50,7 @@ mod dialog {
     fn the_close_label_prop_wins() {
         set_locale(telar::locale_tag!("es"));
         let props = DialogProps::props()
-            .control(signal(true))
+            .open(signal(true))
             .title("Confirm")
             .close_label("Done")
             .build();

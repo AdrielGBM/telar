@@ -74,7 +74,7 @@ pub struct Props<T: Clone + PartialEq + 'static> {
     pub orientation: Axis,
     /// Space between the items in px, each standing apart with its own corners and a horizontal row wrapping. At zero (the default) there is none and they are joined into one shape, as a [`joined`](crate::joined) joins controls.
     #[props(default, control = range(0, 24).step(1))]
-    pub spacing: f32,
+    pub gap: f32,
     /// Whether items set apart share the group's width in even columns, each centered in its own: as many columns as fit, wrapping onto rows that keep them, and fewer items spread over the whole width rather than gathered at its start; a row of swatches. The group then takes the width of what holds it. The columns are as wide as an item drawn as an icon, so it suits items that are; off by default, a row that wraps where it runs out.
     #[props(default)]
     pub distribute: bool,
@@ -94,7 +94,7 @@ pub struct Props<T: Clone + PartialEq + 'static> {
 
 let size = props.size;
 let orientation = props.orientation;
-let spacing = props.spacing;
+let spacing = props.gap;
 let distribute = props.distribute && spacing > 0.0 && orientation == Axis::Horizontal;
 let member = FieldMember::find();
 let unavailable: Rc<dyn Fn() -> bool> = Rc::new(member.disabled(props.disabled.clone()));

@@ -1,6 +1,6 @@
 [logic]
 use crate::look::ToneLook;
-use crate::shared::{self, Picture, PictureProps, picture};
+use crate::shared::{self, IconContent, PictureProps, picture};
 use telar::{ControlSize, Tone, Variant};
 
 /// The tile an icon stands on before a title, which a theme supplies through a `#[theme(extension)]` field: a [`card`](crate::card)'s, a [`control_card`](crate::control_card)'s, a [`dialog`](crate::dialog)'s and a [`drawer`](crate::drawer)'s, an [`empty_state`](crate::empty_state)'s, a [`notice`](crate::notice)'s and a toast's, so every icon of the catalog that pictures what it stands beside is set alike.
@@ -15,7 +15,7 @@ pub struct TileTokens {
 pub(crate) struct Props {
     /// What the tile shows, drawn at an icon's size.
     #[props(into)]
-    pub icon: Picture,
+    pub icon: IconContent,
     /// What the icon's color says: `ink` draws it in the ink around it on a wash of that ink, a named tone or a color of the caller's marks what it stands beside.
     #[props(into)]
     pub tone: Reactive<Tone>,

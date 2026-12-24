@@ -157,7 +157,7 @@ canvas.expect_focused(by_role(Role::Button).named("Remove Brief.pdf"))?;
 canvas.expect_accessible()?;
 
 [preview "Opening a dialog" args(open:signal(false)) tags:[stateful] matrix:themes]
-dialog control:open title:"Summer fair poster.png" description:"1.2 MB, attached by Mira Okafor."
+dialog open:open title:"Summer fair poster.png" description:"1.2 MB, attached by Mira Okafor."
     attachment slot:"trigger" label:"Summer fair poster.png" description:"1.2 MB" thumbnail:(sunset()) on_remove:(|| {}) width:300
     image src:(sunset()) alt:"A sunset over the sea" fit:cover width:100% height:200
     button slot:"footer" label:"Done" on_press:(move |_| open.set(false))

@@ -79,7 +79,7 @@ fn a_press_reads_in_the_slider_s_range_and_snaps_to_its_step() {
             .label("Opacity")
             .label_hidden(true)
             .value(value)
-            .range(0.0..=100.0)
+            .max(100.0)
             .step(10.0)
             .build(),
         200.0,
@@ -212,7 +212,7 @@ fn alt_with_an_arrow_steps_finer_and_alt_with_the_paging_and_edge_keys_is_left_t
             .label("Opacity")
             .label_hidden(true)
             .value(value)
-            .range(0.0..=100.0)
+            .max(100.0)
             .build(),
     )
     .unwrap();
@@ -264,7 +264,7 @@ fn a_page_of_a_stepped_slider_is_whole_steps() {
             .label("Opacity")
             .label_hidden(true)
             .value(value)
-            .range(0.0..=100.0)
+            .max(100.0)
             .step(3.0)
             .build(),
     )
@@ -286,7 +286,7 @@ fn the_thumbs_of_a_range_never_pass_each_other() {
         SliderProps::props()
             .value(value)
             .label("Frames")
-            .range(0.0..=100.0)
+            .max(100.0)
             .step(1.0)
             .build(),
     )
@@ -557,7 +557,8 @@ fn a_range_with_nothing_to_slide_over_a_step_that_moves_nothing_or_a_mark_outsid
                 .label("Opacity")
                 .label_hidden(true)
                 .value(value())
-                .range(1.0..=0.0)
+                .min(1.0)
+                .max(0.0)
                 .build()
         )
         .is_err()
@@ -568,7 +569,8 @@ fn a_range_with_nothing_to_slide_over_a_step_that_moves_nothing_or_a_mark_outsid
                 .label("Opacity")
                 .label_hidden(true)
                 .value(value())
-                .range(2.0..=2.0)
+                .min(2.0)
+                .max(2.0)
                 .build()
         )
         .is_err()

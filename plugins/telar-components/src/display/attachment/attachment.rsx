@@ -12,7 +12,7 @@ use crate::display::attachment::attachment_progress::{
 use crate::shared::files::{holds_picture, kind_mark, written_size};
 use crate::shared::trigger::TriggerMember;
 use crate::shared::work_status::WorkStatus;
-use crate::shared::{Mark, Picture};
+use crate::shared::{IconContent, Mark};
 use crate::{CardProps, CardTitle, card, strings};
 use telar::files::PickedFile;
 use telar::{
@@ -66,7 +66,7 @@ pub struct Props {
     pub description: Option<Reactive<String>>,
     /// Drawn on a tile at its start where it has no thumbnail: an icon, `set:name`, or one of the catalog's marks. `None` (the default) is the mark for the kind of file its name says it is.
     #[props(some, into, default)]
-    pub icon: Option<Picture>,
+    pub icon: Option<IconContent>,
     /// The picture drawn in place of the icon: a decoded `ImageData`, or where a load of one stands. `None` (the default) reads one from a `file` that holds a picture, under the `pictures` feature.
     #[props(some, into, default)]
     pub thumbnail: Option<Reactive<ImageSource>>,
@@ -178,7 +178,7 @@ let tone: Reactive<Tone> = {
 let icon = props
     .icon
     .clone()
-    .unwrap_or_else(|| Picture::Mark(kind_mark(&kind_from)));
+    .unwrap_or_else(|| IconContent::Mark(kind_mark(&kind_from)));
 let (thumbnail, read_from): (Reactive<Option<ImageSource>>, Option<PickedFile>) =
     match (props.thumbnail.clone(), &file) {
         (Some(given), _) => (Reactive::of(move || Some(given.get())), None),

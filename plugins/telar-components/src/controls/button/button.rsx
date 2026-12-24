@@ -7,7 +7,7 @@ use crate::navigation::navigation_menu::context;
 use crate::overlays::tooltip::tooltip::side_beside_items;
 use crate::shared::disclosure_chevron::{DisclosureChevronProps, disclosure_chevron};
 use crate::shared::trigger::TriggerMember;
-use crate::shared::{self, GlyphProps, Mark, Picture, PictureProps, glyph, picture};
+use crate::shared::{self, GlyphProps, IconContent, Mark, PictureProps, glyph, picture};
 use crate::strings;
 use crate::{TooltipProps, tooltip};
 use telar::focus::{FocusId, ReachedBy, Role};
@@ -53,7 +53,7 @@ pub struct Props {
     pub label: Reactive<String>,
     /// Drawn in place of the label, in a square button: an icon, `set:name` (`icon:"lucide:search"`), which `telar-icons` draws under the `icons` feature and a Unicode glyph read from its name stands in for without it; or one of the catalog's marks (`icon:Mark::Close`), drawn in every build as the theme maps it.
     #[props(some, into, default)]
-    pub icon: Option<Picture>,
+    pub icon: Option<IconContent>,
     /// The key binding that runs the same command, written portably as [`KeySequence`] reads it (`"Mod+S"`), shown in the button's tooltip as the platform writes it and announced with it.
     #[props(some, into, default)]
     pub shortcut: Option<KeySequence>,
@@ -102,7 +102,7 @@ let size = props.size;
 let variant = props.variant;
 let icon = props.icon.clone();
 let square = icon.is_some();
-let drawn = matches!(icon, Some(Picture::Drawn(_)));
+let drawn = matches!(icon, Some(IconContent::Drawn(_)));
 let toggle = shared::toggle_state(&props.selected, &props.on_toggle);
 let held: RwSignal<Option<FocusId>> = signal(None);
 let opener = TriggerMember::find();

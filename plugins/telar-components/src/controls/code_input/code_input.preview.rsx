@@ -48,7 +48,7 @@ canvas.type_text(code.clone(), "482913")?;
 canvas.expect_value(code, "482913")?;
 
 [preview "PIN" signals(pin:String::new()) tags:[stateful] matrix:themes]
-code_input label:"PIN" length:4 masked value:pin
+code_input label:"PIN" length:4 secret value:pin
 
 [play]
 let pin = by_role(Role::TextInput).named("PIN");

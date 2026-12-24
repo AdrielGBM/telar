@@ -150,9 +150,10 @@ pub struct Props<T: SliderValue> {
     /// What the slider holds, a signal or a part of a value one holds ([`RwSignal::bind`](telar::RwSignal::bind)), which says how many thumbs it draws: an `f32` is one thumb, `[f32; 2]` a range. Values outside the range are drawn at its ends. `None` (the default) is a slider that keeps its own value, its thumbs starting spread from the start of the range to its end ([`SliderValue::spread`]).
     #[props(some, into, default)]
     pub value: Option<Binding<T>>,
-    /// The values the thumbs report, from the start of the track to its end; `0.0..=1.0` by default. A range whose start is not below its end is an error when the slider is built.
-    #[props(default = 0.0..=1.0)]
-    pub range: RangeInclusive<f32>,
+    /// The value at the start of the track, `0.0` by default. A slider whose `min` is not below its [`max`](Self::max) is an error when it is built.
+    pub min: f32 = 0.0,
+    /// The value at the end of the track, `1.0` by default.
+    pub max: f32 = 1.0,
     /// The step a value snaps to and an arrow key moves by. `None` (the default) is continuous, the keys moving a twentieth of the range; a step that is not above zero is an error when the slider is built.
     #[props(some, default)]
     pub step: Option<f32>,
@@ -383,7 +384,6 @@ pub(crate) fn nearest<T: SliderValue>(value: &T, at: f32) -> usize {
     best
 }
 
-let range = props.range;
 let step = props.step;
 let orientation = props.orientation;
 let marks = props.marks;
@@ -400,7 +400,7 @@ let on_change = props.on_change;
 let fill_style = props.fill_style;
 let style = props.style;
 let drawn_track = FieldMember::slot(&props.track);
-let (min, max) = shared::ordered("slider", range)?;
+let (min, max) = shared::ordered("slider", props.min, props.max)?;
 if min == max {
     return Err(LayoutError::Engine(format!(
         "slider: its range holds the one value {min}, which leaves nothing to slide over"

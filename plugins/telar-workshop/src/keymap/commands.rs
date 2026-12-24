@@ -17,7 +17,7 @@ pub(super) fn menu(keymap: &Keymap) -> Result<Box<dyn LayoutItem>, LayoutError> 
     command_menu(
         CommandMenuProps::props()
             .label(Reactive::of(|| strings::text(COMMAND_MENU)))
-            .control(keymap.commands)
+            .open(keymap.commands)
             .placeholder(Reactive::of(|| strings::text(FIND)))
             .on_activate({
                 let keymap = keymap.clone();

@@ -21,7 +21,7 @@ enum Command {
 A menu searched by typing, in a dialog near the top of the window, opened from the control in its trigger slot or from its control. Its rows are a menu's rows. The keyboard goes into its search field and stays there: typing narrows the rows to the ones that match, the arrows walk them, Enter closes the command menu and runs the row the cursor is on, and Escape or a press on the scrim closes it without running anything, giving the keyboard back to where it was. What was typed is cleared each time it opens.
 
 [preview "Default" args(open:signal(false), size:ControlSize::Regular, grid:signal(false)) tags:[stateful] matrix:(mode (dir locale):[(ltr en) (rtl ar)])]
-command_menu label:"Command menu" control:open size:size on_activate:(|_| {}) on_open:(|| {}) on_close:(|| {})
+command_menu label:"Command menu" open:open size:size on_activate:(|_| {}) on_open:(|| {}) on_close:(|| {})
     button slot:"trigger" label:"Command menu" size:size
     group label:"Edit"
         item key:Command::Duplicate label:"Duplicate" shortcut:"Mod+D"
@@ -38,7 +38,7 @@ command_menu label:"Command menu" control:open size:size on_activate:(|_| {}) on
             picture slot:"leading" icon:"lucide:zoom-in"
         item key:Command::ZoomOut label:"Zoom out" shortcut:"Mod+-"
             picture slot:"leading" icon:"lucide:zoom-out"
-        item key:Command::Grid label:"Show grid" selected:grid switch
+        item key:Command::Grid label:"Show grid" selected:grid toggle:ItemToggle::Switch
     separator
     group label:"File"
         item key:Command::Export label:"Export…" shortcut:"Mod+Shift+E"
@@ -97,7 +97,7 @@ canvas.expect_action("on_close", 3)?;
 canvas.expect_action("on_activate", 1)?;
 
 [preview "Open" args(open:signal(true), grid:signal(true)) tags:[stateful] matrix:themes]
-command_menu label:"Commands" control:open
+command_menu label:"Commands" open:open
     button slot:"trigger" label:"Search commands…"
     group label:"Edit"
         item label:"Duplicate" shortcut:"Mod+D"
@@ -108,7 +108,7 @@ command_menu label:"Commands" control:open
     group label:"View"
         item label:"Zoom in" shortcut:"Mod+="
             picture slot:"leading" icon:"lucide:zoom-in"
-        item label:"Show grid" selected:grid switch
+        item label:"Show grid" selected:grid toggle:ItemToggle::Switch
     separator
     item label:"Delete" shortcut:"Delete" tone:danger
         picture slot:"leading" icon:"lucide:trash"
@@ -135,7 +135,7 @@ canvas.expect_value(by_role(Role::TextInput), "")?;
 canvas.expect_toggled(grid, false)?;
 
 [preview "No results" args(open:signal(true)) tags:[stateful]]
-command_menu label:"Commands" control:open on_activate:(|_| {})
+command_menu label:"Commands" open:open on_activate:(|_| {})
     button slot:"trigger" label:"Search commands…"
     item key:Command::Duplicate label:"Duplicate" shortcut:"Mod+D"
     item key:Command::ZoomIn label:"Zoom in" shortcut:"Mod+="
@@ -168,7 +168,7 @@ canvas.type_text(field.clone(), "Rotate")?;
 canvas.expect_text("No results")?;
 
 [preview "Long list" args(open:signal(true)) tags:[stateful] viewport:640x480]
-command_menu label:"Commands" control:open
+command_menu label:"Commands" open:open
     button slot:"trigger" label:"Go to frame…"
     for n in 1..=40
         item label:(format!("Go to Frame {n}"))
@@ -182,7 +182,7 @@ canvas.expect_cursor(by_role(Role::MenuItem).named("Go to Frame 1"))?;
 canvas.expect_accessible()?;
 
 [preview "Narrow window" args(open:signal(true)) viewport:240x320 tags:[stateful]]
-command_menu label:"Commands" control:open
+command_menu label:"Commands" open:open
     button slot:"trigger" label:"Search commands…"
     item label:"Duplicate" shortcut:"Mod+D"
         picture slot:"leading" icon:"lucide:copy"

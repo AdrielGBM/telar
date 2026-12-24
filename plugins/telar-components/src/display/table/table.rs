@@ -88,8 +88,8 @@ pub struct TableProps<K: RowKey> {
     pub sort: Option<Binding<Option<TableSort>>>,
     /// Fired with the sort a header asked for.
     #[props(some, default)]
-    pub on_sort: Option<Handler<fn(TableSort)>>,
-    /// Whether the table orders its rows by the sort itself. On by default; off for rows the application orders as it hears [`on_sort`](Self::on_sort), rows fetched sorted, which the table then shows as given.
+    pub on_sort_change: Option<Handler<fn(TableSort)>>,
+    /// Whether the table orders its rows by the sort itself. On by default; off for rows the application orders as it hears [`on_sort_change`](Self::on_sort_change), rows fetched sorted, which the table then shows as given.
     #[props(default = true)]
     pub sort_rows: bool,
     /// The widths of the columns resized, a signal or a part of a value one holds, which a drag or a key on a splitter sets. `None` (the default) is a table that keeps its own, starting with every column at its own width.
@@ -97,7 +97,7 @@ pub struct TableProps<K: RowKey> {
     pub widths: Option<Binding<ColumnWidths>>,
     /// Runs with the widths of the columns resized, by column id, each time the person resizes one: whenever a splitter's drag or key step moves it, and again with the widths before a drag when Escape puts it back. A change written through `widths` by the app does not run it.
     #[props(some, default)]
-    pub on_resize: Option<Handler<fn(ColumnWidths)>>,
+    pub on_widths_change: Option<Handler<fn(ColumnWidths)>>,
     /// The rows chosen, by key, and how many can be: one ([`Selection::One`]) or any number ([`Selection::Many`]). Makes the table a grid. `None` (the default) chooses none, unless [`on_change`](Self::on_change) or [`on_activate`](Self::on_activate) is handed, which chooses one row at a time, kept by the table itself.
     #[props(some, into, default)]
     pub selection: Option<Selection<K>>,
@@ -154,7 +154,7 @@ struct Walked<K: RowKey> {
 struct Setup<K: RowKey> {
     size: ControlSize,
     sort: Binding<Option<TableSort>>,
-    on_sort: Option<Handler<fn(TableSort)>>,
+    on_sort_change: Option<Handler<fn(TableSort)>>,
     sort_rows: bool,
     widths: Binding<ColumnWidths>,
     grid: Option<Walked<K>>,
@@ -170,10 +170,10 @@ pub fn table<K: RowKey>(props: TableProps<K>) -> Result<Box<dyn LayoutItem>, Lay
         children,
         size,
         sort,
-        on_sort,
+        on_sort_change,
         sort_rows,
         widths,
-        on_resize,
+        on_widths_change,
         selection,
         on_change,
         on_activate,
@@ -187,11 +187,11 @@ pub fn table<K: RowKey>(props: TableProps<K>) -> Result<Box<dyn LayoutItem>, Lay
     let setup = Rc::new(Setup {
         size,
         sort: sort.unwrap_or_else(|| signal(None).into()),
-        on_sort,
+        on_sort_change,
         sort_rows,
         widths: shared::heard(
             widths.unwrap_or_else(|| signal(ColumnWidths::new()).into()),
-            on_resize,
+            on_widths_change,
         ),
         grid: (selection.is_some() || on_change.is_some() || on_activate.is_some()).then(|| {
             Walked {
@@ -259,7 +259,7 @@ fn built<K: RowKey>(
             places,
             grid,
             sort: setup.sort.clone(),
-            on_sort: setup.on_sort.clone(),
+            on_sort_change: setup.on_sort_change.clone(),
             widths: setup.widths.clone(),
             row_height,
         });
@@ -369,7 +369,7 @@ struct Table<K: RowKey> {
     /// The cursor, the selection and activation of a table its caller made a grid.
     grid: Option<Grid<K>>,
     sort: Binding<Option<TableSort>>,
-    on_sort: Option<Handler<fn(TableSort)>>,
+    on_sort_change: Option<Handler<fn(TableSort)>>,
     widths: Binding<ColumnWidths>,
     /// The header's height, and the least a row stands at.
     row_height: f32,
@@ -451,8 +451,8 @@ impl<K: RowKey> Table<K> {
             direction,
         };
         self.sort.set(Some(sort.clone()));
-        if let Some(on_sort) = &self.on_sort {
-            on_sort.run(sort);
+        if let Some(on_sort_change) = &self.on_sort_change {
+            on_sort_change.run(sort);
         }
     }
 
@@ -838,7 +838,7 @@ fn column_resizer<K: RowKey>(
     let handle = resize_handle(
         ResizeHandleProps::props()
             .edge(ResizeEdge::End)
-            .size(Reactive::of(move || {
+            .content_size(Reactive::of(move || {
                 Size::new(laid.get().map_or(0.0, |rect| rect.get().width), 0.0)
             }))
             .edits(edits)

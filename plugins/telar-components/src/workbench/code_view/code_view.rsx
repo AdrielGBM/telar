@@ -108,7 +108,7 @@ pub struct Props {
     pub label: Reactive<String>,
     /// Restyles each kind of token over the theme's own choice, for a palette of the caller's.
     #[props(some, default)]
-    pub token_style: Option<TokenStyler>,
+    pub restyle_token: Option<TokenStyler>,
     /// What the block as a whole says: `neutral`, the default, in the theme's quiet surface; `danger` for a failed command's output, its frame and its ground in that tone.
     #[props(into)]
     pub tone: Reactive<Tone> = Reactive::Const(Tone::Neutral),
@@ -203,7 +203,7 @@ let rows = {
     })
 };
 let styler: TokenStyler = props
-    .token_style
+    .restyle_token
     .clone()
     .unwrap_or_else(|| Rc::new(listing::theme_token_style));
 let signed = memo(move || {

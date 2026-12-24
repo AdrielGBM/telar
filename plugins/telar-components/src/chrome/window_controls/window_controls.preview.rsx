@@ -19,7 +19,7 @@ canvas.expect_action("on_close", 1)?;
 canvas.expect_accessible()?;
 
 [preview "Close only" matrix:themes]
-window_controls minimize:false maximize:false on_close:(|| {})
+window_controls minimize_button:false maximize_button:false on_close:(|| {})
 
 [play]
 canvas.expect_absent(by_role(Role::Button).named("Minimize"))?;

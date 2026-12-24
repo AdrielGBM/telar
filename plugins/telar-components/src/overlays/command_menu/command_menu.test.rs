@@ -28,7 +28,7 @@ impl Mounted {
         let menu = command_menu(
             CommandMenuProps::props()
                 .label("Commands")
-                .control(open)
+                .open(open)
                 .children(rows())
                 .build(),
         )
@@ -167,7 +167,7 @@ fn card(style: Option<SurfaceAmendment>) -> (Rect, RectStyle) {
     let open = signal(false);
     let props = CommandMenuProps::props()
         .label("Commands")
-        .control(open)
+        .open(open)
         .children(rows());
     let props = match style {
         Some(style) => props.style(style),
@@ -263,7 +263,7 @@ fn the_card_stands_the_token_inset_below_the_top_of_the_window() {
     assert_eq!(rect.y, 40.0);
 }
 
-/// Every opening runs `on_open` once, before the rows are built, and `on_close` once as it ends, whether the person closed it or the app wrote false to its `control`.
+/// Every opening runs `on_open` once, before the rows are built, and `on_close` once as it ends, whether the person closed it or the app wrote false to its `open`.
 #[test]
 fn each_opening_of_a_command_menu_is_told_once_whoever_opens_and_closes_it() {
     crate::test_support::fresh_layout_runtime();
@@ -276,7 +276,7 @@ fn each_opening_of_a_command_menu_is_told_once_whoever_opens_and_closes_it() {
         let menu = command_menu(
             CommandMenuProps::props()
                 .label("Commands")
-                .control(open)
+                .open(open)
                 .on_open(told.on_open())
                 .on_close(told.on_close())
                 .children(rows())

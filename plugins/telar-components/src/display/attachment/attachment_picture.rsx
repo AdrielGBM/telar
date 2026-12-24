@@ -4,7 +4,7 @@ use std::sync::Arc;
 use crate::display::attachment::thumbnail;
 use crate::look::ToneLook;
 use crate::shared::icon_tile::{IconTileProps, icon_tile};
-use crate::shared::{self, Picture, PictureProps, picture};
+use crate::shared::{self, IconContent, PictureProps, picture};
 use telar::files::PickedFile;
 use telar::{ControlSize, ImageData, ImageSource, Rect, RwSignal, Size, Tone, Variant};
 
@@ -21,7 +21,7 @@ pub(crate) struct Props {
     pub read_from: Option<PickedFile>,
     /// What the tile shows while there is no thumbnail.
     #[props(into)]
-    pub icon: Picture,
+    pub icon: IconContent,
     /// What the icon's color says.
     #[props(into)]
     pub tone: Reactive<Tone>,

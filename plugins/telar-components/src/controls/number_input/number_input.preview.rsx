@@ -9,7 +9,7 @@ const WIDTH_NOTE: &str = "In pixels, from 1 to 4096.";
 A number typed in place, stepped from the keyboard, by its buttons or by dragging it. A reader hears one spin button, and finds its buttons by name without stopping at them on Tab.
 
 [preview "Default" signals(value:1.0f32) matrix:[(mode size) (mode (dir locale):[(ltr en) (rtl ar)])]]
-number_input label:"Number input" range:(0.0..=99.0) value:value unit:"" size:regular tone:accent buttons:NumberButtons::Sides label_placement:LabelPlacement::Above disabled:false on_change:(|_| {})
+number_input label:"Number input" min:0 max:99 value:value unit:"" size:regular tone:accent buttons:NumberButtons::Sides label_placement:LabelPlacement::Above disabled:false on_change:(|_| {})
 
 [play]
 let input = by_role(Role::SpinButton).named("Number input");
@@ -59,7 +59,7 @@ canvas.expect_value(quantity, 12.0)?;
 canvas.expect_accessible()?;
 
 [preview "With a unit" matrix:themes]
-number_input label:"Width" unit:"px" range:(1.0..=4096.0) buttons:(NumberButtons::End) value:(signal(1280.0))
+number_input label:"Width" unit:"px" min:1 max:4096 buttons:(NumberButtons::End) value:(signal(1280.0))
 
 [play]
 let width = by_role(Role::SpinButton).named("Width");
@@ -78,7 +78,7 @@ number_input label:"Sides" value:(signal(4.0)) buttons:NumberButtons::Sides
 
 [preview "In a field" matrix:themes]
 field description:WIDTH_NOTE
-    number_input label:"Width" unit:"px" range:(1.0..=4096.0) buttons:(NumberButtons::End) value:(signal(1280.0))
+    number_input label:"Width" unit:"px" min:1 max:4096 buttons:(NumberButtons::End) value:(signal(1280.0))
 
 [play]
 canvas.expect_described(by_role(Role::SpinButton).named("Width"), WIDTH_NOTE)?;

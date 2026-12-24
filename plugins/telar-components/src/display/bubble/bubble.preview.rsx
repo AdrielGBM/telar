@@ -172,7 +172,7 @@ canvas.advance(open_delay)?;
 canvas.expect_text("Read at 10:42")?;
 
 [preview "A failure's full error" args(open:signal(false)) tags:[stateful] matrix:themes]
-popover control:open label:"Not sent" side:Side::Below
+popover open:open label:"Not sent" side:Side::Below
     bubble slot:"trigger" align:BubbleAlign::End variant:soft tone:danger
         text "Not sent: “Logo.svg” is over 20 MB. Press for details."
     text "The upload stopped at 20 MB, the most a message can carry. Export the logo at a smaller size, or share it from the file's link."

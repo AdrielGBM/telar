@@ -49,13 +49,13 @@ mod dialog {
         set_catalog(&APP);
         set_locale(telar::locale_tag!("en"));
         let props = DialogProps::props()
-            .control(signal(true))
+            .open(signal(true))
             .title("Confirm")
             .build();
         assert!(open_dialog(props).contains(&"Dismiss".to_string()));
         set_locale(telar::locale_tag!("es"));
         let props = DialogProps::props()
-            .control(signal(true))
+            .open(signal(true))
             .title("Confirm")
             .build();
         assert!(open_dialog(props).contains(&"Descartar".to_string()));
@@ -66,7 +66,7 @@ mod dialog {
         set_catalog(&APP);
         set_locale(telar::locale_tag!("en"));
         let props = DialogProps::props()
-            .control(signal(true))
+            .open(signal(true))
             .title("Confirm")
             .close_label("Done")
             .build();

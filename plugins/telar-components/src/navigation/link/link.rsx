@@ -3,7 +3,7 @@ use crate::layout::control_part::control_part::PartMember;
 use crate::layout::framed::framed::{FramedContext, corner_in};
 use crate::look::ToneLook;
 use crate::navigation::navigation_menu::context;
-use crate::shared::{self, Mark, Picture, PictureProps, PictureSize, picture};
+use crate::shared::{self, IconContent, Mark, PictureProps, PictureSize, picture};
 use crate::{TooltipProps, tooltip};
 use telar::focus::FocusId;
 use telar::{BoxText, ControlSize, Handler, LinkTarget, Tone, Variant, use_membership};
@@ -37,7 +37,7 @@ pub struct Props {
     pub label: Reactive<String>,
     /// Drawn in place of the words, as large beside the text around the link as the theme's icon size is beside the body text: an icon, `set:name` (`icon:"lucide:book-open"`), or one of the catalog's marks, as a [`button`](crate::button)'s `icon` is.
     #[props(some, into, default)]
-    pub icon: Option<Picture>,
+    pub icon: Option<IconContent>,
     /// Where it goes.
     #[props(into)]
     pub to: LinkTarget,

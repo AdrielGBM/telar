@@ -271,7 +271,7 @@ pub struct Props<T: Clone + PartialEq + 'static> {
     pub style: Option<SurfaceAmendment>,
     /// What stands at the end of the bar, for tools that act on the panel shown: after the tabs at the inline end of a horizontal bar, the tabs taking the room left, and under the tabs of a vertical one.
     #[props(default)]
-    pub end: Children,
+    pub trailing: Children,
     /// The tabs: [`tab`](crate::tab)s whose value is a `T`.
     #[props(default)]
     pub children: Children,
@@ -330,7 +330,7 @@ let rule = move || match line {
     true => shared::border_width(),
     false => 0.0,
 };
-let ends = props.end.is_handed();
+let ends = props.trailing.is_handed();
 
 [view]
 if orientation == Axis::Horizontal
@@ -344,7 +344,7 @@ if orientation == Axis::Horizontal
                         children props.children member_of:in_bar
             if ends
                 row grow:1 shrink:0 justify:end align:center gap:(shared::gap_sm(size))
-                    children props.end
+                    children props.trailing
         col grow:1 min_height:0
             for panel in $panels key panel.tab
                 tab_panel panel:panel tabs:(in_bar.clone())
@@ -355,7 +355,7 @@ else
                 children props.children member_of:in_bar
             if ends
                 col gap:(shared::gap_sm(size))
-                    children props.end
+                    children props.trailing
         col grow:1 min_width:0
             for panel in $panels key panel.tab
                 tab_panel panel:panel tabs:(in_bar.clone())

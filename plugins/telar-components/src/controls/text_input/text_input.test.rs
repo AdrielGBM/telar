@@ -1316,7 +1316,7 @@ fn a_field_asks_for_the_keyboard_and_suggestions_of_its_kind_of_text() {
         );
     }
     assert_eq!(
-        told_the_document(field().text_kind(TextKind::Email).masked(true).build()),
+        told_the_document(field().text_kind(TextKind::Email).secret(true).build()),
         (TextKind::Email, Autofill::CurrentPassword)
     );
 }
@@ -1329,7 +1329,7 @@ fn a_field_offers_a_new_password_or_nothing_where_its_caller_says() {
     assert_eq!(
         told_the_document(
             field()
-                .masked(true)
+                .secret(true)
                 .autofill(TextAutofill::NewPassword)
                 .build()
         ),
@@ -1342,14 +1342,14 @@ fn a_field_offers_a_new_password_or_nothing_where_its_caller_says() {
         );
     }
     assert_eq!(
-        told_the_document(field().masked(true).autofill(TextAutofill::Off).build()),
+        told_the_document(field().secret(true).autofill(TextAutofill::Off).build()),
         (TextKind::Text, Autofill::Off)
     );
 }
 
-/// A new password is a password's, so a field that is not masked asking for one is refused when it is built.
+/// A new password is a password's, so a field that is not secret asking for one is refused when it is built.
 #[test]
-fn a_new_password_on_an_unmasked_input_is_an_error() {
+fn a_new_password_on_an_ordinary_input_is_an_error() {
     crate::test_support::fresh_layout_runtime();
     let built = scoped(|| {
         text_input(
@@ -1364,15 +1364,15 @@ fn a_new_password_on_an_unmasked_input_is_an_error() {
     assert!(built.is_err());
 }
 
-/// A password is one line, so a masked area is refused when it is built.
+/// A password is one line, so a secret area is refused when it is built.
 #[test]
-fn a_masked_multiline_input_is_an_error() {
+fn a_secret_multiline_input_is_an_error() {
     crate::test_support::fresh_layout_runtime();
     let built = scoped(|| {
         text_input(
             TextInputProps::props()
                 .label("Password")
-                .masked(true)
+                .secret(true)
                 .multiline(true)
                 .build(),
         )
@@ -1599,13 +1599,13 @@ fn the_hint_of_a_field_of_an_address_reads_in_the_direction_of_its_words() {
 
 /// A lock screen: what is typed there is never shown.
 #[test]
-fn a_masked_field_with_its_reveal_button_hidden_offers_nothing_that_shows_its_text() {
+fn a_secret_field_with_its_reveal_button_hidden_offers_nothing_that_shows_its_text() {
     let password = || {
         TextInputProps::props()
             .label("Password")
             .label_hidden(true)
             .value(signal(String::from("hunter2")))
-            .masked(true)
+            .secret(true)
     };
     let shown = mounted(password().build());
     assert_eq!(

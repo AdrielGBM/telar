@@ -1,7 +1,7 @@
 [logic]
 use crate::feedback::notice::notice_frame::lined_up;
 use crate::shared::icon_tile::{IconTileProps, icon_tile};
-use crate::shared::{self, Intent, Picture};
+use crate::shared::{self, IconContent, Intent};
 use crate::strings;
 use telar::{AlignItems, ControlSize, Role, Tone};
 
@@ -22,7 +22,7 @@ pub(crate) struct Props {
     pub tone: Reactive<Tone>,
     /// Drawn on the tile in place of the tone's own mark. `None` (the default) draws the tone's mark, or no tile for a tone that has none.
     #[props(some, into, default)]
-    pub icon: Option<Picture>,
+    pub icon: Option<IconContent>,
     /// Whether the work it tells of is under way: a spinner in the ink of its text in place of its icon.
     #[props(default)]
     pub loading: bool,
@@ -49,7 +49,7 @@ let picture = {
     let (tone, icon) = (props.tone.clone(), props.icon.clone());
     move || {
         icon.clone()
-            .or_else(|| Intent::of(tone.get()).mark.map(Picture::from))
+            .or_else(|| Intent::of(tone.get()).mark.map(IconContent::from))
     }
 };
 let spoken = {

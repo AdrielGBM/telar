@@ -12,7 +12,7 @@ use telar::{
     Tone, focus, use_membership,
 };
 
-/// The bullet a masked cell draws in place of what was typed.
+/// The bullet a secret cell draws in place of what was typed.
 const BULLET: char = '•';
 
 /// A one-time code or a PIN typed into a row of cells, a character to each, read as one field.
@@ -52,7 +52,7 @@ pub struct Props {
     pub letter_case: LetterCase,
     /// Draws a dot in each filled cell in place of its character, for a PIN.
     #[props(default)]
-    pub masked: bool,
+    pub secret: bool,
     /// Runs with the whole code each time the last empty cell is filled.
     #[props(some, default)]
     pub on_complete: Option<Handler<fn(String)>>,
@@ -151,11 +151,11 @@ let active = move |cell: usize| {
     }
 };
 let shown = {
-    let (masked, value) = (props.masked, value.clone());
+    let (secret, value) = (props.secret, value.clone());
     move |cell: usize| {
         value
             .with(|code| code.chars().nth(cell))
-            .map(|c| match masked {
+            .map(|c| match secret {
                 true => BULLET,
                 false => c,
             })
