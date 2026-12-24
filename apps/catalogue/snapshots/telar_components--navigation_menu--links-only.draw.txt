@@ -9,7 +9,7 @@ element group
             element listitem
               element link
                 element group
-                  matrix 1,0,0,1,274,284
+                  matrix 1,0,0,1,273,284
                     text 0,8 47.08x16.8 "Design" size=14 family=sans-serif weight=600 color=#171a2eff wrap=none lang=en
                   end
                 end
@@ -18,7 +18,7 @@ element group
             element listitem
               element link
                 element group
-                  matrix 1,0,0,1,347,284
+                  matrix 1,0,0,1,346,284
                     text 0,8 64.67x16.8 "Prototype" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
                   end
                 end
@@ -26,15 +26,15 @@ element group
             end
             element listitem
               element link
-                rect 425,284 113x32 border=2 border-color=#171a2eff radius=10
-                rect 427,286 109x28 border=1 border-color=#ffffffff radius=8
+                rect 424,284 115x32 border=2 border-color=#171a2eff radius=10
+                rect 426,286 111x28 border=1 border-color=#ffffffff radius=8
                 element group
-                  matrix 1,0,0,1,437,284
+                  matrix 1,0,0,1,436,284
                     text 0,8 77x16.8 "Help center" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
                   end
                 end
                 element drawing
-                  matrix 1,0,0,1,516,295
+                  matrix 1,0,0,1,517,295
                     path M4,0 L10,0 L10,6 M10,0 L0,10 stroke=1.5 stroke-color=#171a2eff
                   end
                 end
@@ -44,7 +44,7 @@ element group
           element group
             matrix 0,0,0,1,400,0
               layer opacity=0
-                rect 262,315 276x1 fill=#4261edff
+                rect 261,315 278x1 fill=#4261edff
               end
             end
           end

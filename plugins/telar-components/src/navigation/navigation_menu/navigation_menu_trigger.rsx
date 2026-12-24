@@ -59,7 +59,7 @@ row role:button a11y_label:$props.label current:$props.current disabled:(unavail
         roving:roving focus_id:held node_id:node track_rect:rect
         on_hover:(move |over| hovered(over)) on_pointer_move:(move |_x, _y| moved())
         on_key:answer consumes_keys:(kept())
-        align:center gap:(shared::gap_xs(size)) min_height:(shared::control_height(size)) pad_x:(shared::control_pad_x(size))
+        align:center gap:(shared::gap_sm(size)) min_height:(shared::control_height(size)) pad_x:(shared::control_pad_x(size))
         text_wrap:nowrap font_size:(size.text_scale())em radius:(shared::radius_control())
         fill:(if $open { shared::held_wash() } else { Color::TRANSPARENT })
         hover_style(fill:(shared::hover_wash())) active_style(fill:(shared::pressed_wash()))
