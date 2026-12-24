@@ -51,8 +51,8 @@ pub use codegen::{TranspiledSource, transpile_module_root, transpile_source};
 pub use error::TranspileError;
 #[cfg(feature = "transpile")]
 pub use package::{
-    GeneratedFile, PackageError, PackageOptions, build_index, transpile_buffer, transpile_package,
-    write_package,
+    GeneratedFile, PackageError, PackageErrors, PackageOptions, build_index, transpile_buffer,
+    transpile_package, write_package,
 };
 #[cfg(feature = "transpile")]
 pub use preview::PreviewOption;

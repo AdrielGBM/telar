@@ -1,6 +1,6 @@
 use std::path::{Path, PathBuf};
 
-use super::{PackageError, PackageOptions, transpile_package, write_package};
+use super::{PackageError, PackageErrors, PackageOptions, transpile_package, write_package};
 use telar_project::{BuildFlavor, generated_dir};
 
 fn package(name: &str) -> PathBuf {
@@ -101,7 +101,10 @@ fn a_parse_error_names_the_file_it_came_from() {
     let src_dir = root.join("src");
     let err = transpile_package(&options(&src_dir, BuildFlavor::Plain)).unwrap_err();
 
-    assert!(matches!(err, PackageError::Parse { .. }), "{err:?}");
+    assert!(
+        matches!(err.iter().next(), Some(PackageError::Parse { .. })),
+        "{err:?}"
+    );
     assert!(err.to_string().contains("broken.rsx"), "{err}");
 
     let _ = std::fs::remove_dir_all(&root);
@@ -163,47 +166,54 @@ fn every_flavor_emits_its_previews_behind_the_gate() {
 
 const BROKEN_VIEW: &str = "[view]\ncol\n    text \"fine\"\n    text \"oops\n";
 
-/// The point of carrying the path in the error: a macro or a CLI relaying it names the `.rsx` and the line, which is all the author has to go on.
+/// The point of carrying the path in the error: a macro or a CLI relaying it names the `.rsx` and the line, which is all the author has to go on, and one run says all there is to fix.
 #[test]
-fn a_refused_source_is_named_with_its_file_and_line() {
+fn every_refused_source_is_named_with_its_file_and_line() {
     let root = package("refused");
     std::fs::write(root.join("src/ok.rsx"), "[view]\ntext \"a\"\n").unwrap();
     std::fs::write(root.join("src/broken.rsx"), BROKEN_VIEW).unwrap();
+    std::fs::write(root.join("src/worse.rsx"), "[view]\ntext \"a\" \"b\"\n").unwrap();
 
     let src_dir = root.join("src");
-    let error = transpile_package(&options(&src_dir, BuildFlavor::Plain)).unwrap_err();
+    let errors = transpile_package(&options(&src_dir, BuildFlavor::Plain)).unwrap_err();
 
-    let message = error.to_string();
-    assert!(
-        message.starts_with(&format!(
-            "{}:",
-            root.join("src").join("broken.rsx").display()
-        )),
-        "{message}"
+    let paths: Vec<&Path> = errors.iter().map(PackageError::path).collect();
+    assert_eq!(
+        paths,
+        [src_dir.join("broken.rsx"), src_dir.join("worse.rsx")]
     );
-    assert_eq!(error.path(), root.join("src/broken.rsx"));
+    let printed = errors.to_string();
+    let lines: Vec<&str> = printed.lines().collect();
+    let at = |file: &str, line: usize| format!("{}:{line}: ", src_dir.join(file).display());
+    assert_eq!(lines.len(), 2, "{printed}");
+    assert!(lines[0].starts_with(&at("broken.rsx", 4)), "{printed}");
+    assert!(lines[1].starts_with(&at("worse.rsx", 2)), "{printed}");
 
     let _ = std::fs::remove_dir_all(&root);
 }
 
 /// What the macro reads back: the message as printed, and the hash that lets it tell a standing failure from one the author has since fixed.
 #[test]
-fn a_failure_record_holds_only_while_its_source_is_unchanged() {
+fn a_failure_record_holds_for_each_source_only_while_it_is_unchanged() {
     let root = package("record");
     std::fs::write(root.join("src/broken.rsx"), BROKEN_VIEW).unwrap();
+    std::fs::write(root.join("src/worse.rsx"), "[view]\ntext \"a\" \"b\"\n").unwrap();
     let src_dir = root.join("src");
 
-    let error = transpile_package(&options(&src_dir, BuildFlavor::Plain)).unwrap_err();
-    let failure = error.to_build_failure(&src_dir);
-    assert_eq!(
-        failure.source.as_ref().map(|source| source.path.as_str()),
-        Some("broken.rsx")
-    );
-    assert_eq!(failure.message, error.to_string());
-    assert!(failure.still_applies(&src_dir));
+    let errors = transpile_package(&options(&src_dir, BuildFlavor::Plain)).unwrap_err();
+    let failure = errors.to_build_failure(&src_dir);
+    let standing = |src_dir: &Path| -> Vec<String> {
+        failure
+            .standing(src_dir)
+            .iter()
+            .map(|refusal| refusal.message.clone())
+            .collect()
+    };
+    let messages: Vec<String> = errors.iter().map(ToString::to_string).collect();
+    assert_eq!(standing(&src_dir), messages);
 
     std::fs::write(root.join("src/broken.rsx"), "[view]\ntext \"fixed\"\n").unwrap();
-    assert!(!failure.still_applies(&src_dir));
+    assert_eq!(standing(&src_dir), messages[1..]);
 
     let _ = std::fs::remove_dir_all(&root);
 }
@@ -212,15 +222,15 @@ fn a_failure_record_holds_only_while_its_source_is_unchanged() {
 #[test]
 fn a_failure_outside_the_sources_names_no_source_and_always_applies() {
     let src_dir = Path::new("/pkg/src");
-    let error = PackageError::Read {
+    let errors = PackageErrors(vec![PackageError::Read {
         path: PathBuf::from("/elsewhere/shared.rsx"),
         source: std::io::Error::from(std::io::ErrorKind::NotFound),
-    };
+    }]);
 
-    let failure = error.to_build_failure(src_dir);
+    let failure = errors.to_build_failure(src_dir);
 
-    assert_eq!(failure.source, None);
-    assert!(failure.still_applies(src_dir));
+    assert_eq!(failure.refused[0].source, None);
+    assert_eq!(failure.standing(src_dir).len(), 1);
 }
 
 /// A failure that outlives its cause would be the macro blaming a file for an error it no longer has.
@@ -228,11 +238,13 @@ fn a_failure_outside_the_sources_names_no_source_and_always_applies() {
 fn a_recorded_failure_is_forgotten_when_cleared() {
     let root = package("clear");
     let failure = telar_project::BuildFailure {
-        source: Some(telar_project::FailedSource {
-            path: "a.rsx".to_string(),
-            hash: Some("h".to_string()),
-        }),
-        message: "boom".to_string(),
+        refused: vec![telar_project::Refusal {
+            source: Some(telar_project::FailedSource {
+                path: "a.rsx".to_string(),
+                hash: Some("h".to_string()),
+            }),
+            message: "boom".to_string(),
+        }],
     };
     telar_project::write_build_failure(&root, BuildFlavor::Plain, &failure).unwrap();
     assert_eq!(

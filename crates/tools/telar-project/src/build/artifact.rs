@@ -142,13 +142,20 @@ pub fn write_build_index(
 /// The macro carries no transpiler, so when the index no longer answers it can only say that, not why. Without this record the reason would live only in the CLI's stderr, and a build started any other way (a plain `cargo build`, the editor's own check) would be told to re-run a command that fails again.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct BuildFailure {
-    /// The `.rsx` the failure was recorded against, or `None` when it belongs to no source a path under `src/` can name, so no edit can be seen to have fixed it.
+    /// One entry per file refused, in the order the sources are walked.
+    pub refused: Vec<Refusal>,
+}
+
+/// One file a transpile refused, and why.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Refusal {
+    /// The `.rsx` this was recorded against, or `None` when it belongs to no source a path under `src/` can name, so no edit can be seen to have fixed it.
     pub source: Option<FailedSource>,
     /// The error exactly as the compiler would print it, location included.
     pub message: String,
 }
 
-/// The `.rsx` a [`BuildFailure`] was recorded against, as it was when it failed.
+/// The `.rsx` a [`Refusal`] was recorded against, as it was when it failed.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct FailedSource {
     /// Relative to the package's `src/`, with `/` separators.
@@ -158,8 +165,18 @@ pub struct FailedSource {
 }
 
 impl BuildFailure {
+    /// The refusals whose source has not changed since, which are what a build would still hit.
+    pub fn standing(&self, src_dir: &Path) -> Vec<&Refusal> {
+        self.refused
+            .iter()
+            .filter(|refusal| refusal.still_applies(src_dir))
+            .collect()
+    }
+}
+
+impl Refusal {
     /// Whether the source this was recorded against is still byte-identical, so the message still describes what the build would hit.
-    pub fn still_applies(&self, src_dir: &Path) -> bool {
+    fn still_applies(&self, src_dir: &Path) -> bool {
         let Some(source) = &self.source else {
             return true;
         };
@@ -167,6 +184,14 @@ impl BuildFailure {
             .ok()
             .map(|bytes| crate::content_hash(&bytes));
         current == source.hash
+    }
+}
+
+/// The line a report of refused files ends with.
+pub fn refused_count(files: usize) -> String {
+    match files {
+        1 => "1 `.rsx` file could not be transpiled".to_string(),
+        _ => format!("{files} `.rsx` files could not be transpiled"),
     }
 }
 

@@ -102,10 +102,16 @@ fn wire_as(
     )
 }
 
-fn oops_source() -> telar_project::FailedSource {
-    telar_project::FailedSource {
-        path: "home.rsx".to_string(),
-        hash: Some(telar_project::content_hash(b"[view]\ntext \"oops\n")),
+fn oops() -> telar_project::BuildFailure {
+    let refusal = |file: &str, line: u32| telar_project::Refusal {
+        source: Some(telar_project::FailedSource {
+            path: file.to_string(),
+            hash: Some(telar_project::content_hash(b"[view]\ntext \"oops\n")),
+        }),
+        message: format!("src/{file}:{line}: unterminated string literal"),
+    };
+    telar_project::BuildFailure {
+        refused: vec![refusal("home.rsx", 2), refusal("list.rsx", 2)],
     }
 }
 
@@ -113,16 +119,17 @@ fn oops_source() -> telar_project::FailedSource {
 #[test]
 fn a_recorded_transpile_error_is_what_the_build_reports() {
     let root = package("reports");
-    std::fs::write(root.join("src/home.rsx"), "[view]\ntext \"oops\n").unwrap();
-    let failure = telar_project::BuildFailure {
-        source: Some(oops_source()),
-        message: "src/home.rsx:2: unterminated string literal".to_string(),
-    };
+    for file in ["home.rsx", "list.rsx"] {
+        std::fs::write(root.join("src").join(file), "[view]\ntext \"oops\n").unwrap();
+    }
+    let failure = oops();
     telar_project::write_build_failure(&root, telar_project::BuildFlavor::Plain, &failure).unwrap();
 
     let message = wire(&root).err().unwrap().to_string();
     assert!(
-        message.contains("src/home.rsx:2: unterminated string literal"),
+        message.contains(
+            "src/home.rsx:2: unterminated string literal\\nsrc/list.rsx:2: unterminated string literal\\n2 `.rsx` files could not be transpiled"
+        ),
         "{message}"
     );
     assert!(!message.contains("no longer answers"), "{message}");
@@ -135,10 +142,7 @@ fn a_recorded_transpile_error_is_what_the_build_reports() {
 fn a_record_for_an_edited_source_is_not_reported() {
     let root = package("edited");
     std::fs::write(root.join("src/home.rsx"), "[view]\ntext \"fixed\"\n").unwrap();
-    let failure = telar_project::BuildFailure {
-        source: Some(oops_source()),
-        message: "src/home.rsx:2: unterminated string literal".to_string(),
-    };
+    let failure = oops();
     telar_project::write_build_failure(&root, telar_project::BuildFlavor::Plain, &failure).unwrap();
 
     let message = wire(&root).err().unwrap().to_string();

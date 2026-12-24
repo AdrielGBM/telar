@@ -198,12 +198,13 @@ wires what it finds there instead of producing it. Every source and every genera
 against that index before a line of it is used, so an artifact that has fallen behind is never quietly
 compiled.
 
-A `.rsx` the transpiler refuses is reported with its location, in the form rustc prints
-(`/path/to/src/home.rsx:12: unterminated string literal`). `cargo telar transpile` exits non-zero on it; the
-commands that go on to build print it and let the build fail with the same text. The reason is also recorded
+Every `.rsx` the transpiler refuses is reported in one run, each with its location, in the form rustc prints
+(`/path/to/src/home.rsx:12: unterminated string literal`), and the run ends with how many they are.
+`cargo telar transpile` exits non-zero on them; the
+commands that go on to build print them and let the build fail with the same text. The reasons are also recorded
 beside the index (`.telar/<flavor>.failure.json`), so a build started any other way — a plain `cargo build`,
-the editor's check — reports that error on the macro call instead of only saying the artifact no longer
-answers. The record is believed only while the file it names is byte-identical, and a successful run deletes it.
+the editor's check — reports them on the macro call instead of only saying the artifact no longer
+answers. Each is believed only while the file it names is byte-identical, and a successful run deletes the record.
 
 All of it lands under `.telar/`, and `cargo telar check` / `dev` / `build` / `test` / `preview` refresh it
 before they invoke cargo. A plain `cargo build` does not, and fails with a message naming the command that

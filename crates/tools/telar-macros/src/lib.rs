@@ -768,15 +768,21 @@ fn wire_sources(
             .collect());
     }
 
-    // The reason the CLI recorded outranks both generic messages: it is the one thing the macro cannot work out for itself, and "re-run the command" is a loop when the command is what failed. Only while the source it names is unchanged — an edit since may have fixed it, and then the generic advice is true again.
-    if let Some(failure) = telar_project::read_build_failure(&package.dir, flavor)
-        && failure.still_applies(src_dir)
-    {
-        let msg = format!(
-            "rsx: `cargo telar transpile` could not transpile this package.\n{}",
-            failure.message
-        );
-        return Err(quote! { compile_error!(#msg); });
+    // The reason the CLI recorded outranks both generic messages: it is the one thing the macro cannot work out for itself, and "re-run the command" is a loop when the command is what failed. Only for the sources that are unchanged — an edit since may have fixed one, and once every one was edited the generic advice is true again.
+    if let Some(failure) = telar_project::read_build_failure(&package.dir, flavor) {
+        let standing = failure.standing(src_dir);
+        if !standing.is_empty() {
+            let msg = format!(
+                "rsx: `cargo telar transpile` could not transpile this package.\n{}\n{}",
+                standing
+                    .iter()
+                    .map(|refusal| refusal.message.as_str())
+                    .collect::<Vec<_>>()
+                    .join("\n"),
+                telar_project::refused_count(standing.len())
+            );
+            return Err(quote! { compile_error!(#msg); });
+        }
     }
 
     if let Some(index) = &artifact {

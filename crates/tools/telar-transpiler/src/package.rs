@@ -106,9 +106,9 @@ impl PackageError {
     }
 
     /// The record the macro reads when no artifact can be produced, taken against the source as it is now.
-    pub fn to_build_failure(&self, src_dir: &Path) -> telar_project::BuildFailure {
+    fn to_refusal(&self, src_dir: &Path) -> telar_project::Refusal {
         let path = self.path();
-        telar_project::BuildFailure {
+        telar_project::Refusal {
             source: relative_slashed(path, src_dir).map(|relative| telar_project::FailedSource {
                 path: relative,
                 hash: std::fs::read(path)
@@ -120,19 +120,67 @@ impl PackageError {
     }
 }
 
+/// Every file of a package its transpile refused, in the order the sources are walked; never empty.
+#[cfg(feature = "transpile")]
+#[derive(Debug)]
+pub struct PackageErrors(Vec<PackageError>);
+
+#[cfg(feature = "transpile")]
+impl PackageErrors {
+    /// One error per file refused.
+    pub fn iter(&self) -> impl Iterator<Item = &PackageError> {
+        self.0.iter()
+    }
+
+    /// The record the macro reads when no artifact can be produced, taken against the sources as they are now.
+    pub fn to_build_failure(&self, src_dir: &Path) -> telar_project::BuildFailure {
+        telar_project::BuildFailure {
+            refused: self.iter().map(|error| error.to_refusal(src_dir)).collect(),
+        }
+    }
+}
+
+#[cfg(feature = "transpile")]
+impl std::fmt::Display for PackageErrors {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        for (at, error) in self.iter().enumerate() {
+            if at > 0 {
+                f.write_str("\n")?;
+            }
+            error.fmt(f)?;
+        }
+        Ok(())
+    }
+}
+
+#[cfg(feature = "transpile")]
+impl std::error::Error for PackageErrors {}
+
 #[cfg(feature = "transpile")]
 /// Transpiles every `.rsx` under `options.src_dir`, in a stable order, touching no disk beyond reading the sources.
 ///
-/// Each file is transpiled under its own stem and knows nothing of its siblings, so this is a plain map over the walk: there is no cross-file pre-pass to keep in step, and adding one would be what makes a single-file edit re-read the whole package.
-pub fn transpile_package(options: &PackageOptions<'_>) -> Result<Vec<GeneratedFile>, PackageError> {
-    telar_project::find_rsx_files(options.src_dir)
-        .into_iter()
-        .filter_map(|rsx_path| {
-            // Outside `src/` there is no place in the mirrored output tree, and `find_rsx_files` yields nothing outside it — so this drops nothing in practice and refuses to invent a path if it ever does.
-            let rel_out = telar_project::relative_output_path(&rsx_path, options.src_dir)?;
-            Some(transpile_one(rsx_path, rel_out, options))
-        })
-        .collect()
+/// Each file is transpiled under its own stem and knows nothing of its siblings, so this is a plain walk: there is no cross-file pre-pass to keep in step, and adding one would be what makes a single-file edit re-read the whole package.
+///
+/// A file refused does not stop the ones after it: every one of them is in the error, so one run says all there is to fix.
+pub fn transpile_package(
+    options: &PackageOptions<'_>,
+) -> Result<Vec<GeneratedFile>, PackageErrors> {
+    let mut files = Vec::new();
+    let mut refused = Vec::new();
+    for rsx_path in telar_project::find_rsx_files(options.src_dir) {
+        // Outside `src/` there is no place in the mirrored output tree, and `find_rsx_files` yields nothing outside it — so this drops nothing in practice and refuses to invent a path if it ever does.
+        let Some(rel_out) = telar_project::relative_output_path(&rsx_path, options.src_dir) else {
+            continue;
+        };
+        match transpile_one(rsx_path, rel_out, options) {
+            Ok(file) => files.push(file),
+            Err(error) => refused.push(error),
+        }
+    }
+    match refused.is_empty() {
+        true => Ok(files),
+        false => Err(PackageErrors(refused)),
+    }
 }
 
 #[cfg(feature = "transpile")]

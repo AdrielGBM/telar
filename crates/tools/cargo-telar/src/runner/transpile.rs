@@ -6,7 +6,7 @@
 //!
 //! **The CLI produces, the build wires.** Beside the Rust of every `.rsx` this writes the module tree that wires it and the hand-written `.rs` modules, and sweeps what neither accounts for. The macro reads all of it and writes nothing, which is what lets a published library be compiled from a registry copy no build may modify.
 
-use std::collections::HashSet;
+use std::collections::{BTreeSet, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 use std::time::SystemTime;
@@ -76,25 +76,48 @@ pub(crate) fn transpile_workspace() -> bool {
             eprintln!("[cargo-telar] warning: {}: {warning}", member.display());
         }
     }
-    members
+    let transpiled: Vec<Transpiled> = members
         .iter()
         .map(|member| transpile_member(member, &producer, &telar_version))
-        .collect::<Vec<bool>>()
-        .iter()
-        .all(|ok| *ok)
+        .collect();
+    let refused: usize = transpiled.iter().map(|member| member.refused.len()).sum();
+    if refused > 0 {
+        eprintln!(
+            "[cargo-telar] error: {}",
+            telar_project::refused_count(refused)
+        );
+    }
+    transpiled.iter().all(|member| member.clean)
 }
 
-/// Transpiles one member in every flavor and writes the module tree each flavor's placement sites `include!`. `false` when a `.rsx` was refused or the output could not be written; a package with no markup and no placement macro is trivially fine.
+/// How one member's transpile went, everything wrong with it already reported.
+pub(super) struct Transpiled {
+    /// Whether every flavor was written and answers for the sources.
+    pub(super) clean: bool,
+    /// The `.rsx` files refused, each once whatever the flavors that refused it.
+    pub(super) refused: BTreeSet<PathBuf>,
+}
+
+impl Transpiled {
+    fn new(clean: bool) -> Self {
+        Self {
+            clean,
+            refused: BTreeSet::new(),
+        }
+    }
+}
+
+/// Transpiles one member in every flavor and writes the module tree each flavor's placement sites `include!`. Not clean when a `.rsx` was refused or the output could not be written; a package with no markup and no placement macro is trivially fine.
 ///
 /// Every flavor, a `[telar] library` included: the workspace's own `cargo telar dev` builds a sibling library as a dependency, which the macro wires from its Plain output whatever was asked, and a build that selects the library reads the flavor it asked for.
 ///
 /// This is the only writer of a member's generated directories, so it also sweeps them: whatever a flavor's directory holds that this run neither transpiled nor placed belongs to a `.rsx` or a module that is gone. A flavor that failed keeps its last output, which the build is refused against anyway.
-pub(super) fn transpile_member(member: &Path, producer: &str, telar_version: &str) -> bool {
+pub(super) fn transpile_member(member: &Path, producer: &str, telar_version: &str) -> Transpiled {
     let src_dir = member.join("src");
     let has_markup = !telar_project::find_rsx_files(&src_dir).is_empty();
     let placed = telar_project::invokes_placement_macro(&src_dir);
     if !has_markup && !placed {
-        return true;
+        return Transpiled::new(true);
     }
     let name = member
         .file_name()
@@ -104,7 +127,7 @@ pub(super) fn transpile_member(member: &Path, producer: &str, telar_version: &st
         Ok(manifest) => manifest.telar,
         Err(e) => {
             eprintln!("[cargo-telar] error: {e}");
-            return false;
+            return Transpiled::new(false);
         }
     };
     // Loaded, never baked: the bake already ran, and a `src:"…"` the artifact cannot answer for is an error the macro puts on its own `.rsx` line rather than one this pass can act on.
@@ -114,7 +137,7 @@ pub(super) fn transpile_member(member: &Path, producer: &str, telar_version: &st
     let library = telar.library;
 
     let mut reported: Vec<String> = Vec::new();
-    let mut all_ok = true;
+    let mut outcome = Transpiled::new(true);
     for flavor in BuildFlavor::ALL {
         let generated_dir = telar_project::generated_dir(member, flavor);
         let mut live: HashSet<PathBuf> = HashSet::new();
@@ -128,12 +151,17 @@ pub(super) fn transpile_member(member: &Path, producer: &str, telar_version: &st
                 flavor,
             }) {
                 Ok(files) => files,
-                Err(error) => {
-                    all_ok = false;
-                    let failure = error.to_build_failure(&src_dir);
-                    if !reported.contains(&failure.message) {
-                        eprintln!("[cargo-telar] error: {}", failure.message);
-                        reported.push(failure.message.clone());
+                Err(errors) => {
+                    outcome.clean = false;
+                    outcome
+                        .refused
+                        .extend(errors.iter().map(|error| error.path().to_path_buf()));
+                    let failure = errors.to_build_failure(&src_dir);
+                    for refusal in &failure.refused {
+                        if !reported.contains(&refusal.message) {
+                            eprintln!("[cargo-telar] error: {}", refusal.message);
+                            reported.push(refusal.message.clone());
+                        }
                     }
                     if let Err(e) = telar_project::write_build_failure(member, flavor, &failure) {
                         eprintln!(
@@ -150,7 +178,8 @@ pub(super) fn transpile_member(member: &Path, producer: &str, telar_version: &st
                     eprintln!(
                         "[cargo-telar] warning: could not write {name}'s generated Rust: {e}"
                     );
-                    return false;
+                    outcome.clean = false;
+                    return outcome;
                 }
             }
             let index = telar_transpiler::build_index(
@@ -163,7 +192,7 @@ pub(super) fn transpile_member(member: &Path, producer: &str, telar_version: &st
             );
             if let Err(e) = telar_project::write_build_index(member, flavor, &index) {
                 eprintln!("[cargo-telar] warning: could not write {name}'s build index: {e}");
-                all_ok = false;
+                outcome.clean = false;
             }
         }
         if placed {
@@ -174,7 +203,7 @@ pub(super) fn transpile_member(member: &Path, producer: &str, telar_version: &st
                 telar.module_visibility(),
             );
             for problem in tree.problems() {
-                all_ok = false;
+                outcome.clean = false;
                 if !reported.contains(problem) {
                     eprintln!("[cargo-telar] error: {problem}");
                     reported.push(problem.clone());
@@ -184,7 +213,8 @@ pub(super) fn transpile_member(member: &Path, producer: &str, telar_version: &st
                 Ok(written) => live.extend(written),
                 Err(e) => {
                     eprintln!("[cargo-telar] warning: could not write {name}'s module tree: {e}");
-                    return false;
+                    outcome.clean = false;
+                    return outcome;
                 }
             }
         }
@@ -197,7 +227,7 @@ pub(super) fn transpile_member(member: &Path, producer: &str, telar_version: &st
         false => HashSet::new(),
     };
     telar_project::prune_stale_sites(&src_dir, &sites);
-    all_ok
+    outcome
 }
 
 #[cfg(test)]

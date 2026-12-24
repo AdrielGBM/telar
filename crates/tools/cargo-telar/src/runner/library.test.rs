@@ -32,7 +32,7 @@ fn write(dir: &Path, file: &str, content: &str) {
 
 fn transpiled(name: &str) -> Member {
     let library = library(name);
-    assert!(transpile_member(&library.dir, "test", VERSION));
+    assert!(transpile_member(&library.dir, "test", VERSION).clean);
     library
 }
 
