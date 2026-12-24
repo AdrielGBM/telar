@@ -1,7 +1,7 @@
 [logic]
+use crate::display::attachment::attachment_list::{AttachmentListProps, attachment_list};
 use crate::forms::field::context::MissingValue;
 use crate::shared::Mark;
-use crate::display::attachment::attachment_list::{AttachmentListProps, attachment_list};
 use crate::shared::field_member::FieldMember;
 use crate::{AttachmentProps, LabelPlacement, TextInputTokens, attachment, shared, strings};
 use telar::NodeId;

@@ -134,7 +134,13 @@ fn code_style(size: ControlSize, inherited: TextStyle) -> TextStyle {
 
 /// How tall a line is drawn in the block's code style over the document's text: where a row not yet built stands until it is measured.
 fn line_estimate(size: ControlSize) -> f32 {
-    measure_text("0", None, UNWRAPPED, &code_style(size, telar::Inherited::initial().text)).1
+    measure_text(
+        "0",
+        None,
+        UNWRAPPED,
+        &code_style(size, telar::Inherited::initial().text),
+    )
+    .1
 }
 
 /// How wide `text` is drawn in the block's code style, where `node` sits.
@@ -142,7 +148,13 @@ fn drawn_width(text: &str, size: ControlSize, node: Option<telar::NodeId>) -> f3
     let Some(node) = node else {
         return 0.0;
     };
-    measure_text(text, None, UNWRAPPED, &code_style(size, inherited_text_style(node))).0
+    measure_text(
+        text,
+        None,
+        UNWRAPPED,
+        &code_style(size, inherited_text_style(node)),
+    )
+    .0
 }
 
 /// The block's ground: the theme's quiet surface, washed in its tone unless that is `neutral`.
@@ -182,17 +194,34 @@ let rows = {
     memo(move || {
         let mut runs = spans.get();
         colored.with(|colored| runs.extend_from_slice(colored));
-        listing::rows(&code.get(), &runs, &marks.get(), &line_marks.get(), first_line)
+        listing::rows(
+            &code.get(),
+            &runs,
+            &marks.get(),
+            &line_marks.get(),
+            first_line,
+        )
     })
 };
 let styler: TokenStyler = props
     .token_style
     .clone()
     .unwrap_or_else(|| Rc::new(listing::theme_token_style));
-let signed = memo(move || rows.get().iter().any(|row| row.line.and_then(LineMark::sign).is_some()));
+let signed = memo(move || {
+    rows.get()
+        .iter()
+        .any(|row| row.line.and_then(LineMark::sign).is_some())
+});
 let block: RwSignal<Option<telar::NodeId>> = signal(None);
 let gutter = memo(move || {
-    let last = first_line + rows.get().iter().filter(|row| row.number.is_some()).count().max(1) as u32 - 1;
+    let last = first_line
+        + rows
+            .get()
+            .iter()
+            .filter(|row| row.number.is_some())
+            .count()
+            .max(1) as u32
+        - 1;
     drawn_width(&last.to_string(), size, block.get())
 });
 let sign_width = memo(move || drawn_width("\u{2212}", size, block.get()));
@@ -224,7 +253,13 @@ let copy = {
         *reset.borrow_mut() = Some(run_after(feedback, move || copied.set(false)));
     }
 };
-let copy_label = move || strings::text(if copied.get() { strings::COPIED } else { strings::COPY });
+let copy_label = move || {
+    strings::text(if copied.get() {
+        strings::COPIED
+    } else {
+        strings::COPY
+    })
+};
 let tokens = memo(CodeViewTokens::current);
 let floating_room = signal(telar::Rect::default());
 let revealed = signal(false);

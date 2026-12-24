@@ -49,7 +49,9 @@ fn shift(arrival: f32, forward: bool, direction: Direction, distance: f32) -> f3
 }
 
 let steps = use_membership::<StepsContext>().map(|joined| joined.steps);
-let size = steps.as_ref().map_or(ControlSize::default(), |steps| steps.size);
+let size = steps
+    .as_ref()
+    .map_or(ControlSize::default(), |steps| steps.size);
 let node: RwSignal<Option<NodeId>> = signal(None);
 let held: RwSignal<Option<FocusId>> = signal(None);
 let id = steps.as_ref().map(|steps| steps.next_id());
@@ -83,11 +85,20 @@ let shown_errors = {
 };
 let described = {
     let (description, shown_errors) = (props.description.clone(), shown_errors.clone());
-    move || said_together(std::iter::once(description.get()).chain(shown_errors().into_iter().map(Some)))
+    move || {
+        said_together(
+            std::iter::once(description.get()).chain(shown_errors().into_iter().map(Some)),
+        )
+    }
 };
 let in_view = {
     let steps = steps.clone();
-    move || steps.as_ref().zip(id).is_some_and(|(steps, id)| steps.shows(id))
+    move || {
+        steps
+            .as_ref()
+            .zip(id)
+            .is_some_and(|(steps, id)| steps.shows(id))
+    }
 };
 let arrival = {
     let steps = steps.clone();

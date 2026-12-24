@@ -20,7 +20,10 @@ pub struct Props {
 /// The numbers of `count` lines from `first`, a line each, never fewer than one.
 fn numbers(first: u32, count: u32) -> String {
     let first = first.max(1);
-    (first..first + count.max(1)).map(|number| number.to_string()).collect::<Vec<_>>().join("\n")
+    (first..first + count.max(1))
+        .map(|number| number.to_string())
+        .collect::<Vec<_>>()
+        .join("\n")
 }
 
 let size = props.size;

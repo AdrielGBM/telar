@@ -37,7 +37,13 @@ impl AccordionContext {
         if self.0.multiple {
             return;
         }
-        for other in self.0.items.drawn().into_iter().filter(|other| *other != item) {
+        for other in self
+            .0
+            .items
+            .drawn()
+            .into_iter()
+            .filter(|other| *other != item)
+        {
             if let Some(shut) = self.0.items.get(other).filter(Binding::peek) {
                 shut.set(false);
             }

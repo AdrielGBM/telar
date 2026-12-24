@@ -1,7 +1,7 @@
 [logic]
 use crate::overlays::dialog::dialog::{DialogKind, DialogTokens, InitialFocus};
-use crate::shared::scrim::Clear;
 use crate::shared::icon_tile::{IconTileProps, icon_tile};
+use crate::shared::scrim::Clear;
 use crate::shared::{self, Picture};
 use crate::strings;
 use telar::{BorderRadius, ControlSize, Point, Rect, Tone, Transition};
@@ -99,7 +99,11 @@ let tokens = memo(DialogTokens::current);
 let corners = props.corners.clone();
 let close_label = {
     let label = props.close_label.clone();
-    move || label.as_ref().map_or_else(|| strings::text(strings::CLOSE), |label| label.get())
+    move || {
+        label
+            .as_ref()
+            .map_or_else(|| strings::text(strings::CLOSE), |label| label.get())
+    }
 };
 let card = signal(Rect::default());
 let top = signal(Rect::default());

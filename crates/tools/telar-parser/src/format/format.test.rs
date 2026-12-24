@@ -467,3 +467,9 @@ fn rust_whose_strings_formatting_would_exchange_is_left_as_it_is() {
     let src = "[logic]\nif held {\n    held! { one => \"x\n            y\", }\n    if deeper {\n    held! { two => \"x\n        y\", }\n    }\n}\n";
     assert_eq!(format_document(src).as_deref(), Some(src));
 }
+
+#[test]
+fn code_with_a_note_before_an_operator_stays_where_it_was_written() {
+    let src = "[logic]\nlet shown = {\n    held.get()\n        // Or asked for from outside.\n        || asked.get()\n};\n";
+    assert_eq!(format_document(src).as_deref(), Some(src));
+}

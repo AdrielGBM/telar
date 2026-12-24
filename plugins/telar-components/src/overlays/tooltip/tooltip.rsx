@@ -7,8 +7,8 @@ use crate::layout::control_part::control_part::PartMember;
 use crate::shared;
 use crate::shared::hover::{HoverGroup, HoverIntent, HoverNeighbors, HoverTokens};
 use telar::{
-    AnchorAlign, Anchored, Axis, Color, ControlSize, DismissRegistration, KeySequence, NodeId, Side,
-    focus, on_cleanup, use_theme_tokens,
+    AnchorAlign, Anchored, Axis, Color, ControlSize, DismissRegistration, KeySequence, NodeId,
+    Side, focus, on_cleanup, use_theme_tokens,
 };
 
 /// Leading for a bubble's lines, which wrap at its maximum width: at the default the lines of a long hint sit almost on top of each other.
@@ -165,7 +165,8 @@ let keyboard_on: Rc<dyn Fn() -> bool> = Rc::new(move || {
 let popup_open = move || {
     trigger.get().is_some_and(|node| {
         focus::controls_within(node).into_iter().any(|control| {
-            focus::has_popup_state(control).is_some() && focus::expanded_state(control) == Some(true)
+            focus::has_popup_state(control).is_some()
+                && focus::expanded_state(control) == Some(true)
         })
     })
 };
@@ -211,7 +212,9 @@ effect({
     let dismissal = dismissal.clone();
     move || match (showing.get(), trigger.peek()) {
         (true, Some(node)) => {
-            dismissal.set(Some(DismissRegistration::hint_within(node, move || dismissed.set(true))));
+            dismissal.set(Some(DismissRegistration::hint_within(node, move || {
+                dismissed.set(true)
+            })));
         }
         _ => {
             if dismissal.take().is_some() {

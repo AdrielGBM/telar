@@ -3,14 +3,14 @@ use std::cell::Cell;
 use std::rc::Rc;
 
 use crate::overlays::dialog::dialog_card::{DialogCardProps, dialog_card};
-use crate::shared::trigger::TriggerContext;
 use crate::shared::openings::Openings;
-use crate::shared::{self, Picture};
 use crate::shared::scrim::{Clear, Room};
 use crate::shared::sheet::{Presentation, Scrim, Sheet, standing};
+use crate::shared::trigger::TriggerContext;
+use crate::shared::{self, Picture};
 use telar::{
-    AlignItems, Border, BorderRadius, ControlSize, JustifyContent, Movable, NodeId, OverlayControl,
-    PressAway, Rect, Role, Tone,
+    AlignItems, Border, BorderRadius, ControlSize, JustifyContent, Movable, NodeId,
+    OverlayControl, PressAway, Rect, Role, Tone,
 };
 
 /// A dialog's own tokens, which an application's theme supplies through a `#[theme(extension)]` field.
@@ -168,7 +168,9 @@ pub struct Props {
     pub footer: Children,
 }
 
-let open = props.control.map_or_else(|| signal(false), OverlayControl::state);
+let open = props
+    .control
+    .map_or_else(|| signal(false), OverlayControl::state);
 let opener = TriggerContext::dialog(open);
 let anchor: RwSignal<Option<NodeId>> = signal(None);
 let size = props.size;
@@ -280,8 +282,8 @@ let panel = {
                         .padding_start(pad.start)
                         .padding_end(pad.end)
                 };
-                let centered =
-                    Container::new(centered_box(), vec![box_item(frame)])?.styled_by(centered_box);
+                let centered = Container::new(centered_box(), vec![box_item(frame)])?
+                    .styled_by(centered_box);
                 let placed = Some(centered.layout_node());
                 backdrop.set(placed);
                 on_cleanup(move || {

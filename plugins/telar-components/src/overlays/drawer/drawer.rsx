@@ -5,16 +5,16 @@ use std::rc::Rc;
 use crate::overlays::dialog::dialog::InitialFocus;
 use crate::overlays::dialog::dialog_card::{DialogCardProps, dialog_card};
 use crate::overlays::drawer::drawer_handle::{DrawerHandleProps, HandleReach, drawer_handle};
-use crate::shared::trigger::TriggerContext;
 use crate::shared;
 use crate::shared::openings::Openings;
 use crate::shared::scrim::{Clear, Room};
+use crate::shared::trigger::TriggerContext;
 use telar::motion::{Animated, plays_instantly};
 use telar::{
-    Axis, BorderRadius, Color, ControlSize, Edge, GestureVelocity, JustifyContent, Key, Landing,
-    Modality, NamedKey, NodeId, NumericValue, OverlayControl, Point, PressAway, Side, Size, batch,
-    current_direction, direction_at, drag_start, focus::Step, pointer_position, scroll_takes_stroke,
-    snap_landing, untrack, use_theme_tokens,
+    Axis, BorderRadius, Color, ControlSize, Edge, GestureVelocity, JustifyContent, Key,
+    Landing, Modality, NamedKey, NodeId, NumericValue, OverlayControl, Point, PressAway, Side,
+    Size, batch, current_direction, direction_at, drag_start, focus::Step, pointer_position,
+    scroll_takes_stroke, snap_landing, untrack, use_theme_tokens,
 };
 
 /// A drawer's own tokens, which an application's theme supplies through a `#[theme(extension)]` field.
@@ -336,7 +336,8 @@ impl Swipe {
                     self.spread();
                 }
                 let pull = pull.clamp(0.0, self.extent());
-                self.off.jump(pull - self.pull_at(self.snaps[self.rest.peek()]));
+                self.off
+                    .jump(pull - self.pull_at(self.snaps[self.rest.peek()]));
             });
         });
     }
@@ -779,8 +780,9 @@ pub struct Props {
     pub footer: Children,
 }
 
-
-let open = props.control.map_or_else(|| signal(false), OverlayControl::state);
+let open = props
+    .control
+    .map_or_else(|| signal(false), OverlayControl::state);
 let opener = TriggerContext::dialog(open);
 let anchor: RwSignal<Option<NodeId>> = signal(None);
 let size = props.size;

@@ -166,8 +166,14 @@ let tokens = memo(AvatarTokens::current);
 let side = move || shared::control_height(size);
 let corner = {
     let style = props.style.clone();
-    move || shared::painted_corner(tokens.get().radius(), Rect::new(0.0, 0.0, side(), side()), &style)
+    move || {
+        shared::painted_corner(
+            tokens.get().radius(),
+            Rect::new(0.0, 0.0, side(), side()),
+            &style,
+        )
         .min(side() / 2.0)
+    }
 };
 let source = props.src.clone();
 let waited = signal(false);

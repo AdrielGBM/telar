@@ -1,10 +1,14 @@
 [logic]
-use crate::display::attachment::attachment_actions::{AttachmentActionsProps, attachment_actions};
-use crate::display::attachment::attachment_picture::{AttachmentPictureProps, attachment_picture};
+use crate::display::attachment::attachment_actions::{
+    AttachmentActionsProps, attachment_actions,
+};
+use crate::display::attachment::attachment_group::AttachmentListContext;
+use crate::display::attachment::attachment_picture::{
+    AttachmentPictureProps, attachment_picture,
+};
 use crate::display::attachment::attachment_progress::{
     AttachmentProgressProps, attachment_progress,
 };
-use crate::display::attachment::attachment_group::AttachmentListContext;
 use crate::shared::files::{holds_picture, kind_mark, written_size};
 use crate::shared::trigger::TriggerMember;
 use crate::shared::work_status::WorkStatus;
@@ -12,8 +16,7 @@ use crate::shared::{Mark, Picture};
 use crate::{CardProps, CardTitle, card, strings};
 use telar::files::PickedFile;
 use telar::{
-    Axis, ControlSize, Handler, ImageSource, LinkTarget, Press, Tone, Variant,
-    use_membership,
+    Axis, ControlSize, Handler, ImageSource, LinkTarget, Press, Tone, Variant, use_membership,
 };
 
 /// Where an [`attachment`] stands: attached and not yet sent, on its way up, being worked on once it is there, failed, or done.
@@ -116,7 +119,8 @@ let name: Reactive<String> = match (props.label.clone(), &file) {
     (None, Some(file)) => Reactive::Const(file.name().to_string()),
     (None, None) => {
         return Err(LayoutError::Engine(
-            "attachment: an attachment is heard by its name, so it needs a `file` or a `label`".into(),
+            "attachment: an attachment is heard by its name, so it needs a `file` or a `label`"
+                .into(),
         ));
     }
 };
@@ -144,8 +148,11 @@ let uploading: Reactive<bool> = {
 };
 let size_words = file.as_ref().and_then(PickedFile::size).map(written_size);
 let described: Reactive<Option<String>> = {
-    let (status, error, description) =
-        (status.clone(), props.error.clone(), props.description.clone());
+    let (status, error, description) = (
+        status.clone(),
+        props.error.clone(),
+        props.description.clone(),
+    );
     Reactive::of(move || match status.get() {
         AttachmentStatus::Uploading => Some(strings::text(strings::UPLOADING)),
         AttachmentStatus::Processing => Some(strings::text(strings::PROCESSING)),
@@ -205,8 +212,11 @@ let acts = props.on_remove.is_some() || props.on_retry.is_some() || props.action
 let action = match acts {
     true => {
         let (name, failed) = (name.clone(), failed.clone());
-        let (on_retry, on_remove, theirs) =
-            (props.on_retry.clone(), props.on_remove.clone(), props.action.clone());
+        let (on_retry, on_remove, theirs) = (
+            props.on_retry.clone(),
+            props.on_remove.clone(),
+            props.action.clone(),
+        );
         let disabled = props.disabled.clone();
         Children::one(move || {
             let mut actions = AttachmentActionsProps::props()

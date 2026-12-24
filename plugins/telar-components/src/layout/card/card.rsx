@@ -9,7 +9,9 @@ use crate::shared::work_status::WorkStatus;
 use crate::shared::{self, GlyphProps, Mark, Picture, glyph};
 use crate::strings;
 use telar::focus::FocusId;
-use telar::{Clip, Color, ControlSize, Handler, LinkTarget, Role, Tone, Variant, amend_surface};
+use telar::{
+    Clip, Color, ControlSize, Handler, LinkTarget, Role, Tone, Variant, amend_surface,
+};
 
 /// What a [`card`]'s title is to a reader where the card is not pressed as a whole.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, telar::PreviewArg)]
@@ -119,7 +121,11 @@ let kept = opener.consumes();
 let caret = opener.caret();
 let chevron = opener.discloses();
 let press = {
-    let (opener, on_press, loading) = (opener.clone(), props.on_press.clone(), props.loading.clone());
+    let (opener, on_press, loading) = (
+        opener.clone(),
+        props.on_press.clone(),
+        props.loading.clone(),
+    );
     move |pressed: Press| {
         if loading.get() {
             return;
@@ -189,7 +195,9 @@ let title_ink = {
 let inner = move || {
     let tokens = tokens.get();
     let border = border_width(&tokens);
-    Clip::both().rounded((tokens.radius() - border).max(0.0)).inset(border)
+    Clip::both()
+        .rounded((tokens.radius() - border).max(0.0))
+        .inset(border)
 };
 
 [view]

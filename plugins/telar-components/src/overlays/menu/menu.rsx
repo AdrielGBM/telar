@@ -6,11 +6,11 @@ use std::time::Duration;
 use crate::EmptyContent;
 use crate::overlays::menu::bar::{BarMenu, MenubarContext};
 use crate::overlays::menu::menu_panel::{self, Config, Spec};
-use crate::shared::hover::{HoverIntent, HoverTokens};
 use crate::shared;
 use crate::shared::collection::Mode;
 use crate::shared::declared_rows::{NoKey, Rows};
 use crate::shared::dropdown;
+use crate::shared::hover::{HoverIntent, HoverTokens};
 use crate::shared::openings::Openings;
 use crate::shared::popup;
 use crate::shared::rows::RowKey;
@@ -284,9 +284,7 @@ let panel = {
                             Anchored::new(trigger, side).align(align).gap(offset.get())
                         }),
                         width: popup::Width::AtLeast(dropdown::panel_width(
-                            least,
-                            trigger,
-                            &laid,
+                            least, trigger, &laid,
                         )),
                         dismiss: config.close.clone(),
                     },

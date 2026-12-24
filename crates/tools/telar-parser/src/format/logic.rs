@@ -31,42 +31,59 @@ pub(super) fn run_rustfmt_on_logic(logic: &str) -> Option<String> {
         return None;
     }
 
-    let wrapped = format!("fn {WRAPPER_FN}() {{\n{logic}\n}}\n");
+    // What rustfmt gives up on it leaves in the columns it was in, so the code goes in with the indent that comes off it after.
+    let indented: String = lines(logic)
+        .map(|(line, in_a_string)| match in_a_string || line.is_empty() {
+            true => format!("{line}\n"),
+            false => format!("{INDENT}{line}\n"),
+        })
+        .collect();
+    let wrapped = format!("fn {WRAPPER_FN}() {{\n{indented}}}\n");
     let formatted = rustfmt_stdin(&wrapped).ok()?;
     unwrap_logic(&formatted).filter(|body| strings(body) == strings(logic))
 }
 
 /// Strips the synthetic wrapper function and one level of indentation that `rustfmt` added, and turns preview sentinel comments back into attributes.
 pub(super) fn unwrap_logic(formatted: &str) -> Option<String> {
-    let lines: Vec<&str> = formatted.lines().collect();
-    let first = lines.first()?;
+    let lines: Vec<(&str, bool)> = lines(formatted).collect();
+    let (first, _) = lines.first()?;
     if !first.trim_start().starts_with(&format!("fn {WRAPPER_FN}")) {
         return None;
     }
     // Anything after the closing brace of the wrapper is code that a brace too many in the zone put outside it.
-    let close = lines.iter().rposition(|line| !line.trim().is_empty())?;
-    if lines[close] != "}" {
+    let close = lines
+        .iter()
+        .rposition(|(line, _)| !line.trim().is_empty())?;
+    if lines[close].0 != "}" {
         return None;
     }
 
-    // rustfmt exits 0 having only partly reformatted a body it could not fully parse: the inline prop-default sugar is not valid Rust, so a `Props` struct using it comes back with the wrapper's indent on the lines around it and none on its own fields. There is then no right amount to strip, so keep the source verbatim.
-    let strings = rust_strings(formatted);
-    let is_inside_a_string = |start: usize| {
-        strings
-            .iter()
-            .any(|string| string.start < start && start < string.end)
-    };
+    // Only what a brace too many put outside the wrapper starts in its first columns.
     let mut body = Vec::with_capacity(close);
-    for (line, range) in lines.iter().zip(line_ranges(formatted)).take(close).skip(1) {
+    for &(line, in_a_string) in lines.iter().take(close).skip(1) {
         match line.strip_prefix(INDENT) {
-            _ if is_inside_a_string(range.start) => body.push(*line),
+            _ if in_a_string => body.push(line),
             Some(line) => body.push(line),
-            None if line.trim().is_empty() => body.push(*line),
+            None if line.trim().is_empty() => body.push(line),
             None => return None,
         }
     }
 
     Some(body.join("\n").trim_end().to_string())
+}
+
+/// The lines of `source`, each with whether it starts inside a string, whose spaces are its own.
+fn lines(source: &str) -> impl Iterator<Item = (&str, bool)> {
+    let strings = rust_strings(source);
+    source
+        .lines()
+        .zip(line_ranges(source))
+        .map(move |(line, range)| {
+            let in_a_string = strings
+                .iter()
+                .any(|string| string.start < range.start && range.start < string.end);
+            (line, in_a_string)
+        })
 }
 
 /// The strings of some Rust, but for the `"C"` of an `extern`, which `rustfmt` writes where it is left out.

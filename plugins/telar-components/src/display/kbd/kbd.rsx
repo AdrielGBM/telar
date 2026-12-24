@@ -60,7 +60,10 @@ pub enum KbdCaps {
 }
 
 /// The caps of each step of `sequence`, the way the platform names its keys, each with the separator standing before it, if any.
-fn shown_steps(sequence: &KeySequence, caps: KbdCaps) -> Vec<Vec<(Option<&'static str>, String)>> {
+fn shown_steps(
+    sequence: &KeySequence,
+    caps: KbdCaps,
+) -> Vec<Vec<(Option<&'static str>, String)>> {
     let convention = keyboard_convention();
     let separator = Some(convention.separator()).filter(|separator| !separator.is_empty());
     let spaced = separator.map_or_else(String::new, |separator| format!(" {separator} "));
@@ -68,7 +71,11 @@ fn shown_steps(sequence: &KeySequence, caps: KbdCaps) -> Vec<Vec<(Option<&'stati
         .steps()
         .map(|chord| match caps {
             KbdCaps::Joined => vec![(None, chord.keys(convention).join(&spaced))],
-            KbdCaps::Each => chord.keys(convention).into_iter().map(|key| (None, key)).collect(),
+            KbdCaps::Each => chord
+                .keys(convention)
+                .into_iter()
+                .map(|key| (None, key))
+                .collect(),
             KbdCaps::Linked => chord
                 .keys(convention)
                 .into_iter()
@@ -85,7 +92,12 @@ let look = ToneLook::shown(props.tone.clone(), props.variant);
 let caps = props.caps;
 let steps = memo({
     let shortcut = shortcut.clone();
-    move || shown_steps(&shortcut, caps).into_iter().enumerate().collect::<Vec<_>>()
+    move || {
+        shown_steps(&shortcut, caps)
+            .into_iter()
+            .enumerate()
+            .collect::<Vec<_>>()
+    }
 });
 
 let tokens = memo(KbdTokens::current);

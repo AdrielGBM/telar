@@ -1,8 +1,6 @@
 [logic]
 use std::rc::Rc;
-use telar::{
-    AlignItems, Clip, ClippedItem, StyledContainer, TextWrap, untrack,
-};
+use telar::{AlignItems, Clip, ClippedItem, StyledContainer, TextWrap, untrack};
 
 use crate::EmptyContent;
 use crate::forms::field::context::MissingValue;
@@ -120,7 +118,12 @@ let trailing = FieldMember::slot(&props.trailing);
 let loading = props.loading;
 let on_change = props.on_change;
 let style = props.style;
-let search = Searching::when(props.search, "select", props.search_placeholder, props.empty)?;
+let search = Searching::when(
+    props.search,
+    "select",
+    props.search_placeholder,
+    props.empty,
+)?;
 let value = props.value.unwrap_or_else(|| signal(None).into());
 let note: RwSignal<Option<telar::NodeId>> = signal(None);
 let declared = props.children.declared(Mode::Picking);

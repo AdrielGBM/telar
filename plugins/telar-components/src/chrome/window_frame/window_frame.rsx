@@ -1,6 +1,6 @@
 [logic]
-use crate::shared;
 use crate::chrome::window_frame::window_edges::window_edges;
+use crate::shared;
 use crate::workbench::resizable::resize_handle::{ResizeCorner, ResizeEdge, SizeEdit};
 use telar::{
     Binding, ControlSize, Direction, Handler, Rect, RectStyle, Size, current_direction,
@@ -57,17 +57,18 @@ let card_size = move || {
     let card = card_rect.get();
     Size::new(card.width, card.height)
 };
-let grip = props.surface_size.clone().map(|surface| {
-    SizeEdit::new(surface, |surface: &mut Size, size| *surface = size)
-});
+let grip = props
+    .surface_size
+    .clone()
+    .map(|surface| SizeEdit::new(surface, |surface: &mut Size, size| *surface = size));
 let least = Size::new(MIN_FRAME_SIZE.0, MIN_FRAME_SIZE.1);
 let corner = ResizeCorner::new();
 let card = props.style.clone();
 // What the card is rounded by is what its own paint says, so the handles follow a floating panel's corners.
 let rounded = move || {
-    let painted = card
-        .as_ref()
-        .map_or_else(RectStyle::default, |amend| amend(RectStyle::default(), card_rect.get()));
+    let painted = card.as_ref().map_or_else(RectStyle::default, |amend| {
+        amend(RectStyle::default(), card_rect.get())
+    });
     match current_direction() {
         Direction::Ltr => painted.radius.bottom_right,
         Direction::Rtl => painted.radius.bottom_left,

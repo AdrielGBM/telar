@@ -118,7 +118,11 @@ let pad = memo(move || Clear::kept(stack.get()).plus(shared::gap_xl(size)));
 let width = move || toast_width.unwrap_or_else(|| tokens.get().width(size));
 let name = {
     let label = props.label.clone();
-    move || label.as_ref().map_or_else(|| strings::text(strings::NOTIFICATIONS), Reactive::get)
+    move || {
+        label
+            .as_ref()
+            .map_or_else(|| strings::text(strings::NOTIFICATIONS), Reactive::get)
+    }
 };
 
 [view]
