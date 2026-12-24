@@ -9,7 +9,7 @@ use std::sync::{Arc, Mutex};
 
 use geometry_core::Size;
 use layout_core::{LayoutStyle, SizeDimension};
-use platform_core::{Event, anchor};
+use platform_core::{Event, page_anchor};
 use reactive_core::{Memo, memo};
 use renderer_core::{Color, RectStyle, RenderBackend};
 use telar_renderer_dom::{CanvasTextMetrics, DomRenderer, ID_ATTRIBUTE};

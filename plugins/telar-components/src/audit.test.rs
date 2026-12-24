@@ -13,9 +13,9 @@ use telar::{
     markup,
 };
 use telar_components::{
-    ButtonProps, CheckboxProps, ItemProps, LinkProps, Mark, MarkProps, NumberInputProps,
-    OptionProps, SelectProps, TabProps, TabsProps, TextInputProps, button, checkbox, item,
-    link as text_link, mark, number_input, option, select, tab, tabs, text_input,
+    ButtonProps, CheckboxProps, ItemProps, ItemToggle, LinkProps, Mark, MarkProps,
+    NumberInputProps, OptionProps, SelectProps, TabProps, TabsProps, TextInputProps, button,
+    checkbox, item, link as text_link, mark, number_input, option, select, tab, tabs, text_input,
 };
 use telar_components::{
     CommandMenuProps, DialogProps, GroupProps, MenuProps, NoKey, Rows, SubmenuProps, command_menu,
@@ -281,7 +281,7 @@ fn split() -> Result<Box<dyn LayoutItem>, LayoutError> {
     use telar_components::{SplitPaneProps, split_pane};
     let split = split_pane(
         SplitPaneProps::props()
-            .size(telar_components::PaneSize::Px(telar::signal(120.0).into()))
+            .pane_size(telar_components::PaneSize::Px(telar::signal(120.0).into()))
             .first(Children::one(|| Ok(box_item(words("Outline")?))))
             .second(Children::one(|| Ok(box_item(words("Preview")?))))
             .build(),
@@ -297,7 +297,7 @@ fn resizable_box() -> Result<Box<dyn LayoutItem>, LayoutError> {
     use telar_components::{ResizableProps, resizable};
     resizable(
         ResizableProps::props()
-            .size(telar::signal(Size::new(160.0, 48.0)))
+            .content_size(telar::signal(Size::new(160.0, 48.0)))
             .min(Size::new(80.0, 32.0))
             .max(Size::new(400.0, f32::INFINITY))
             .children(Children::one(|| Ok(box_item(words("Notes")?))))
@@ -766,7 +766,7 @@ fn overlays() -> Result<Vec<Box<dyn LayoutItem>>, LayoutError> {
     let commands = command_menu(
         CommandMenuProps::props()
             .label("Commands")
-            .control(COMMANDS)
+            .open(COMMANDS)
             .children(commands)
             .build(),
     )?;
@@ -784,7 +784,7 @@ fn overlays() -> Result<Vec<Box<dyn LayoutItem>>, LayoutError> {
     });
     let notice = dialog(
         DialogProps::props()
-            .control(NOTICE)
+            .open(NOTICE)
             .title("Terms")
             .children(terms)
             .build(),
@@ -805,7 +805,7 @@ fn view_rows() -> Rows<NoKey> {
                 let row = ItemProps::props()
                     .label(label)
                     .selected(on)
-                    .radio(true)
+                    .toggle(ItemToggle::Radio)
                     .build();
                 MarkupCall::call(rows, row, item)?;
             }
@@ -824,7 +824,7 @@ fn view_rows() -> Rows<NoKey> {
         MarkupCall::call(rows, rulers, item)?;
         let motion = ItemProps::props()
             .label("Reduce motion")
-            .switch(true)
+            .toggle(ItemToggle::Switch)
             .build();
         MarkupCall::call(rows, motion, item)
     })
@@ -1321,7 +1321,7 @@ fn everyday() -> Result<Vec<Box<dyn LayoutItem>>, LayoutError> {
             .label_hidden(true)
             .placeholder("Search")
             .leading(telar::Children::one(|| {
-                mark(MarkProps::props().shape(Mark::Search).build())
+                mark(MarkProps::props().name(Mark::Search).build())
             }))
             .on_clear(|| {})
             .value(telar::signal("buttons".to_string()))
