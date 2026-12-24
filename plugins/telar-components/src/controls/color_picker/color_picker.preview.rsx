@@ -9,7 +9,7 @@ const FILL_ERROR: &str = "Pick a fill that stands out from the page";
 [previews "Controls/Color picker" layout:centered]
 A color picked on a saturation and brightness area, hue and opacity sliders, fields in hex, RGB or HSL, or from the swatches it holds, `toggle_item`s each holding a disc of its color.
 
-[preview "Default" args(value:Color::rgba(0.15, 0.39, 0.92, 1.0)) tags:[stateful] matrix:[(mode size) (mode (dir locale):[(ltr en) (rtl ar)])]]
+[preview "Default" signals(value:Color::rgba(0.15, 0.39, 0.92, 1.0)) tags:[stateful] matrix:[(mode size) (mode (dir locale):[(ltr en) (rtl ar)])]]
 color_picker label:"Color picker" value:value alpha:true size:regular label_placement:LabelPlacement::Above label_hidden:false disabled:false on_change:(|_| {})
     toggle_item value:(Color::rgb(0.15, 0.39, 0.92)) label:"Blue"
         box width:24 height:24 radius:12 fill:#2663eb stroke:(shared::control_border()) stroke_width:1
@@ -61,7 +61,7 @@ canvas.expect_accessible()?;
 [preview "Opaque" matrix:themes]
 color_picker label:"Text color" value:(signal(Color::rgb(0.1, 0.12, 0.2))) alpha:false
 
-[preview "In a field" values(fill:signal(Color::WHITE)) tags:[stateful] matrix:themes]
+[preview "In a field" args(fill:signal(Color::WHITE)) tags:[stateful] matrix:themes]
 field required description:FILL_DESCRIPTION error:(if fill.get() == Color::WHITE { Some(String::from(FILL_ERROR)) } else { None })
     color_picker label:"Fill" value:fill
         toggle_item value:(Color::WHITE) label:"White"

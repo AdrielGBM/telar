@@ -50,7 +50,7 @@ canvas.expect_text(&nothing)?;
 canvas.expect(choose)?;
 canvas.expect_absent(by_role(Role::Button).named(clear))?;
 
-[preview "One file" values(contract:signal(vec![picked("signed-contract.pdf", 184_000)])) tags:[stateful] matrix:themes]
+[preview "One file" args(contract:signal(vec![picked("signed-contract.pdf", 184_000)])) tags:[stateful] matrix:themes]
 file_input label:"Contract" value:contract width:300
 
 [play]
@@ -58,7 +58,7 @@ canvas.expect_text("signed-contract.pdf")?;
 canvas.click(by_role(Role::Button).named("Clear"))?;
 canvas.expect_text("No file chosen")?;
 
-[preview "Several files" values(photos:signal(gallery())) tags:[stateful] matrix:themes]
+[preview "Several files" args(photos:signal(gallery())) tags:[stateful] matrix:themes]
 file_input label:"Photos" value:photos multiple width:340
 
 [play]
@@ -80,7 +80,7 @@ canvas.expect_described(
 )?;
 canvas.expect_text("No file chosen")?;
 
-[preview "Leading and trailing" values(cover:signal(vec![picked("cover.png", 96_000)]), opened:signal(false)) tags:[stateful] matrix:themes]
+[preview "Leading and trailing" args(cover:signal(vec![picked("cover.png", 96_000)]), opened:signal(false)) tags:[stateful] matrix:themes]
 file_input label:"Cover" value:cover tone:accent width:340
     glyph slot:"leading" shape:Mark::Search
     button slot:"trailing" label:(String::from(if opened.get() { "Opened" } else { "Preview" })) variant:ghost size:small on_press:(move |_| opened.set(true))

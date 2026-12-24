@@ -155,7 +155,7 @@ impl PreviewSurface {
     }
 
     /// This surface with its enter transition played.
-    pub const fn animated(self) -> Self {
+    pub const fn animate(self) -> Self {
         Self {
             animate: true,
             ..self
@@ -522,8 +522,8 @@ impl PreviewEntry {
         }
     }
 
-    /// Wraps the root in `decorator`, replacing any decorator set before. Named `decorate` after the `.rsx` preview header's `decorator` key.
-    pub const fn decorate(self, decorator: Decorator) -> Self {
+    /// Wraps the root in `decorator`, replacing any decorator set before.
+    pub const fn decorator(self, decorator: Decorator) -> Self {
         Self {
             decorator: Some(decorator),
             ..self

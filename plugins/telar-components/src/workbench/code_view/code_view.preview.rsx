@@ -74,7 +74,7 @@ code_view label:"Counter component" code:COUNTER language:(CodeLanguage::Rsx) ti
 [play]
 canvas.expect(by_text("counter.rsx"))?;
 
-[preview "With a header" values(wrapped:signal(false)) matrix:themes]
+[preview "With a header" args(wrapped:signal(false)) matrix:themes]
 code_view label:"Export output" code:FAILED_EXPORT wrap:wrapped title:"Terminal"
     button slot:"action" label:"Wrap lines" variant:ghost tone:ink size:small selected:wrapped
 
@@ -98,7 +98,7 @@ canvas.expect(by_text("expected `;`"))?;
 [preview "Failed output" matrix:themes]
 code_view label:"Export output" code:FAILED_EXPORT tone:danger wrap line_numbers:false
 
-[preview "Capped, with the rest a press away" values(expanded:signal(false))]
+[preview "Capped, with the rest a press away" args(expanded:signal(false))]
 code_view label:"Render log" code:(tall_log()) max_height:(if expanded.get() { 360.0 } else { 160.0 }) title:"render.log"
     button slot:"footer" label:(if expanded.get() { "Show less" } else { "Show more" }) variant:ghost tone:ink size:small on_press:(move |_| expanded.set(!expanded.get()))
 

@@ -180,7 +180,7 @@ canvas.expect_value(name.clone(), 136.0)?;
 canvas.expect_action("on_sort", 1)?;
 canvas.expect_accessible()?;
 
-[preview "Several rows at once" values(chosen:signal(vec!["file-1".to_string()])) tags:[stateful] matrix:themes]
+[preview "Several rows at once" args(chosen:signal(vec!["file-1".to_string()])) tags:[stateful] matrix:themes]
 table selection:chosen label:"Files" width:420 height:320
     table_column id:"name" label:"Name" flex:2.0 sortable
     table_column id:"kind" label:"Kind" sortable
@@ -270,7 +270,7 @@ if first(canvas) != ["Team", "Studio", "Starter"] {
 }
 canvas.expect_accessible()?;
 
-[preview "Rows under an if in a loop" args(yearly:false) layout:padded tags:[stateful]]
+[preview "Rows under an if in a loop" signals(yearly:false) layout:padded tags:[stateful]]
 col gap:12 align:start
     switch selected:yearly label:"Yearly prices"
     table label:"Plans" width:360 height:200

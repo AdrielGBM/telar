@@ -228,7 +228,7 @@ Use `toggle` for a setting that applies at once.
 [preview "Default"]
 checkbox label:"I agree to the terms"
 
-[preview "Bound" args(agree:false label:"I agree") args:none]
+[preview "Bound" signals(agree:false label:"I agree") args:none]
 col gap:8
     checkbox selected:$agree label:$label
     text "agree · {$agree}"
@@ -246,9 +246,9 @@ fn preview_sections_survive_a_round_trip() {
 
 #[test]
 fn preview_headers_are_normalized_and_idempotent() {
-    let src = "[previews   \"T\"    layout:centered]\n\n\nProse.\n\n\n[preview  \"Bound\"   layout:centered args(  agree:false   label:r\"a\\b\"  )]\n        box\n            text \"x\"\n[play]\n\n\n[preview \"Name \\\"quoted\\\"\"]\nbox\n";
+    let src = "[previews   \"T\"    layout:centered]\n\n\nProse.\n\n\n[preview  \"Bound\"   layout:centered signals(  agree:false   label:r\"a\\b\"  )]\n        box\n            text \"x\"\n[play]\n\n\n[preview \"Name \\\"quoted\\\"\"]\nbox\n";
     let once = format_document(src).unwrap();
-    let expected = "[previews \"T\" layout:centered]\nProse.\n\n[preview \"Bound\" args(agree:false label:\"a\\\\b\") layout:centered]\nbox\n    text \"x\"\n\n[play]\n\n[preview \"Name \\\"quoted\\\"\"]\nbox\n";
+    let expected = "[previews \"T\" layout:centered]\nProse.\n\n[preview \"Bound\" signals(agree:false label:\"a\\\\b\") layout:centered]\nbox\n    text \"x\"\n\n[play]\n\n[preview \"Name \\\"quoted\\\"\"]\nbox\n";
     assert_eq!(once, expected);
     assert_eq!(
         format_document(&once).unwrap(),
@@ -345,11 +345,11 @@ fn keeps_named_views_after_the_view() {
 
 #[test]
 fn a_preview_s_controls_survive_formatting_after_its_args() {
-    let src = "[preview  \"Default\"  controls(opacity:range(0, 1).step(0.01))   args(opacity:0.4f32) layout:centered]\nslider value:opacity\n";
+    let src = "[preview  \"Default\"  controls(opacity:range(0, 1).step(0.01))   signals(opacity:0.4f32) layout:centered]\nslider value:opacity\n";
     let once = format_document(src).unwrap();
     assert_eq!(
         once,
-        "[preview \"Default\" args(opacity:0.4f32) controls(opacity:range(0, 1).step(0.01)) layout:centered]\nslider value:opacity\n"
+        "[preview \"Default\" signals(opacity:0.4f32) controls(opacity:range(0, 1).step(0.01)) layout:centered]\nslider value:opacity\n"
     );
     assert_eq!(format_document(&once).unwrap(), once);
 }

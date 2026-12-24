@@ -222,10 +222,10 @@ pub(super) fn format_previews_meta(meta: &PreviewsMeta) -> String {
     }
 }
 
-/// Re-emits a `[preview "Name" args(…) values(…) key:value flag …]` section: the header, its body formatted like a `[view]` tree, and its `[play]` zone.
+/// Re-emits a `[preview "Name" signals(…) args(…) key:value flag …]` section: the header, its body formatted like a `[view]` tree, and its `[play]` zone.
 pub(super) fn format_preview_section(preview: &Preview) -> String {
     let mut header = format!("[preview \"{}\"", escape_rsx_string(&preview.name));
-    for (key, kind) in [("args", ArgKind::Signal), ("values", ArgKind::Value)] {
+    for (key, kind) in [("signals", ArgKind::Signal), ("args", ArgKind::Value)] {
         let declared: Vec<String> = preview
             .args
             .iter()

@@ -8,7 +8,7 @@ const WIDTH_NOTE: &str = "In pixels, from 1 to 4096.";
 [previews "Controls/Number input" layout:centered]
 A number typed in place, stepped from the keyboard, by its buttons or by dragging it. A reader hears one spin button, and finds its buttons by name without stopping at them on Tab.
 
-[preview "Default" args(value:1.0f32) matrix:[(mode size) (mode (dir locale):[(ltr en) (rtl ar)])]]
+[preview "Default" signals(value:1.0f32) matrix:[(mode size) (mode (dir locale):[(ltr en) (rtl ar)])]]
 number_input label:"Number input" range:(0.0..=99.0) value:value unit:"" size:regular tone:accent buttons:NumberButtons::Sides label_placement:LabelPlacement::Above disabled:false on_change:(|_| {})
 
 [play]

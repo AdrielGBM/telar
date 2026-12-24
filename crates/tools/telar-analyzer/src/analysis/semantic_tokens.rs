@@ -47,7 +47,7 @@ impl TokenType {
 /// A token modifier of the legend, in legend order.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TokenModifier {
-    /// The value follows state: a `$x` read, a handle, a signal `args(…)` declares.
+    /// The value follows state: a `$x` read, a handle, a signal `signals(…)` declares.
     Reactive,
     /// A reactive value named bare, handed on or written to rather than read.
     Handle,

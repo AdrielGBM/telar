@@ -646,7 +646,7 @@ fn tree(source: &str) -> Option<String> {
     let mut document: RsxDocument = parse(source).ok()?;
     document.logic.source = format!("{:?}", tokens(&document.logic.source));
     for preview in &mut document.previews {
-        // `args(…)` and `values(…)` are two lists, which a formatted header writes in that order.
+        // `signals(…)` and `args(…)` are two lists, which a formatted header writes in that order.
         preview.args.sort_by_key(|arg| arg.kind == ArgKind::Value);
         if let Some(play) = &mut preview.play {
             play.source = format!("{:?}", tokens(&play.source));

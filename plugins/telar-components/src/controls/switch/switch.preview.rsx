@@ -8,7 +8,7 @@ const DIGEST_ERROR: &str = "Turn on the daily digest to stay on the team channel
 [previews "Controls/Switch" layout:centered]
 A switch turns a setting on or off, applying at once; use a `checkbox` for a choice confirmed with others. The track and its words are one control: a press on its label or its description flips it too.
 
-[preview "Default" args(selected:true) matrix:[(mode size) (mode tone) (mode (dir locale):[(ltr en) (rtl ar)])]]
+[preview "Default" signals(selected:true) matrix:[(mode size) (mode tone) (mode (dir locale):[(ltr en) (rtl ar)])]]
 switch label:"Switch" selected:selected tone:accent size:regular label_hidden:false disabled:false on_toggle:(|_| {})
 
 [play]
@@ -29,7 +29,7 @@ canvas.expect_toggled(notifications, true)?;
 canvas.expect_action("on_toggle", 0)?;
 canvas.expect_accessible()?;
 
-[preview "In a field" values(digest:signal(false)) tags:[stateful] matrix:themes]
+[preview "In a field" args(digest:signal(false)) tags:[stateful] matrix:themes]
 field required description:"Sent every morning at nine" error:(if digest.get() { None } else { Some(String::from(DIGEST_ERROR)) })
     switch label:"Daily digest" selected:digest
 

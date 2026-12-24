@@ -61,13 +61,13 @@ col width:100% height:100% fill:$theme.background pad_top:($insets.top) pad_bott
 [previews "Sandbox/Shell" layout:fullscreen]
 The guide as a whole: the contents in a sidebar on a wide surface, in a drawer the top bar opens on a narrow one.
 
-[preview "Wide" values(chosen:signal(Some(Section::Shadows))) viewport:1200x800 matrix:(mode:[modern midnight])]
+[preview "Wide" args(chosen:signal(Some(Section::Shadows))) viewport:1200x800 matrix:(mode:[modern midnight])]
 shell chosen:chosen
 
-[preview "Narrow" values(chosen:signal(Some(Section::Shadows))) viewport:390x844 matrix:(mode:[modern midnight])]
+[preview "Narrow" args(chosen:signal(Some(Section::Shadows))) viewport:390x844 matrix:(mode:[modern midnight])]
 shell chosen:chosen
 
-[preview "Narrow, with the contents open" values(chosen:signal(Some(Section::Shadows))) viewport:390x844]
+[preview "Narrow, with the contents open" args(chosen:signal(Some(Section::Shadows))) viewport:390x844]
 shell chosen:chosen
 
 [play]

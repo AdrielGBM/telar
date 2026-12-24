@@ -69,7 +69,7 @@ canvas.advance(open_delay)?;
 canvas.expect_text("Synced")?;
 canvas.expect_accessible()?;
 
-[preview "A collapsible item" args(open:false) tags:[stateful] matrix:themes]
+[preview "A collapsible item" signals(open:false) tags:[stateful] matrix:themes]
 activity width:300
     collapsible open:open
         activity_item slot:"trigger" label:"Explored 3 files" detail:"4 s"
@@ -93,7 +93,7 @@ canvas.expect_expanded(explored, true)?;
 canvas.expect_text("Read “Brand colors.json”")?;
 canvas.expect_accessible()?;
 
-[preview "Held open from outside" args(running:true, moved:false, open:true) tags:[stateful] matrix:themes]
+[preview "Held open from outside" signals(running:true, moved:false, open:true) tags:[stateful] matrix:themes]
 col gap:12 width:300
     activity
         collapsible open:open on_change:(move |_| moved.set(true))
@@ -165,7 +165,7 @@ canvas.expect_focused(by_role(Role::Button).named("Open the diff"))?;
 canvas.expect_action("restore", 0)?;
 canvas.expect_accessible()?;
 
-[preview "Opening a dialog" values(open:signal(false)) tags:[stateful] matrix:themes]
+[preview "Opening a dialog" args(open:signal(false)) tags:[stateful] matrix:themes]
 dialog control:open title:"rm -rf dist" description:"Ran in “poster-site”, exited with code 0."
     activity_item slot:"trigger" label:"Ran rm -rf dist" detail:"0.4 s" width:300
     text "Removed 24 files from “dist”."
@@ -183,7 +183,7 @@ canvas.press(Key::Named(NamedKey::Enter))?;
 canvas.expect(by_role(Role::Dialog).named("rm -rf dist"))?;
 canvas.expect_accessible()?;
 
-[preview "Opening a drawer" values(open:signal(false)) tags:[stateful] matrix:themes]
+[preview "Opening a drawer" args(open:signal(false)) tags:[stateful] matrix:themes]
 drawer control:open title:"Export output"
     activity_item slot:"trigger" label:"Exported 3 frames" detail:"2.1 s" width:300
     text "{OUTPUT}"

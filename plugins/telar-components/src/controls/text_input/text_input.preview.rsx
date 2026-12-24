@@ -66,7 +66,7 @@ fn note_error(note: &str) -> Option<String> {
 [previews "Controls/Text input" layout:centered]
 A line or a few typed in place. A reader hears its label as its name and what it holds as its value; inside a `field`, the field's description and errors describe it.
 
-[preview "Default" args(value:String::new()) matrix:[(mode size) (mode (dir locale):[(ltr en) (rtl ar)])]]
+[preview "Default" signals(value:String::new()) matrix:[(mode size) (mode (dir locale):[(ltr en) (rtl ar)])]]
 text_input label:"Text input" placeholder:"Type here" value:value size:regular tone:accent label_placement:LabelPlacement::Above multiline:false masked:false reveal_button_hidden:false autofill:TextAutofill::Own counter:false disabled:false width:300 on_submit:(|| {})
 
 [play]
@@ -95,7 +95,7 @@ canvas.expect_disabled(name, true)?;
 canvas.expect_text("Logo")?;
 canvas.expect_accessible()?;
 
-[preview "Leading and trailing" args(copied:false) matrix:themes]
+[preview "Leading and trailing" signals(copied:false) matrix:themes]
 text_input label:"Share link" value:(signal(String::from(SHARE_LINK))) width:300
     glyph slot:"leading" shape:Mark::External
     button slot:"trailing" label:(String::from(if $copied { "Copied" } else { "Copy" })) variant:ghost size:small on_press:(move |_| copied.set(true))
@@ -110,7 +110,7 @@ canvas.click(by_role(Role::Button).named("Copy"))?;
 canvas.expect(by_role(Role::Button).named("Copied"))?;
 canvas.expect_text(SHARE_LINK)?;
 
-[preview "Search" args(query:String::new()) tags:[stateful] matrix:themes]
+[preview "Search" signals(query:String::new()) tags:[stateful] matrix:themes]
 text_input label:(strings::text(strings::SEARCH)) label_hidden value:query placeholder:(strings::text(strings::SEARCH)) width:280 on_submit:(|| {}) on_clear:(|| {})
     glyph slot:"leading" shape:Mark::Search
 
@@ -139,7 +139,7 @@ canvas.expect_described(email.clone(), RECEIPT)?;
 canvas.expect_required(email.clone(), true)?;
 canvas.expect_invalid(email, false)?;
 
-[preview "Error" args(email:String::from("ada.example.com")) tags:[stateful] matrix:themes]
+[preview "Error" signals(email:String::from("ada.example.com")) tags:[stateful] matrix:themes]
 field description:RECEIPT error:(address_error(&$email)) required width:300
     text_input label:"Email" value:email
 
@@ -157,7 +157,7 @@ canvas.press(Key::Named(NamedKey::Backspace))?;
 canvas.expect_text(ADDRESS_ERROR)?;
 canvas.expect_invalid(email, true)?;
 
-[preview "Counted in a field" args(note:String::from(LONG_NOTE)) tags:[stateful] matrix:themes]
+[preview "Counted in a field" signals(note:String::from(LONG_NOTE)) tags:[stateful] matrix:themes]
 field description:HISTORY error:(note_error(&$note)) width:300
     text_input label:"Version note" value:note counter max_length:NOTE_LIMIT
 
@@ -191,7 +191,7 @@ canvas.type_text(by_role(Role::MultilineTextInput), "Leave it by the door")?;
 canvas.expect_text("31 / 120")?;
 canvas.expect_no_text("Anything we should know?")?;
 
-[preview "Multiline wrapped" args(notes:String::from(WRAPPED)) tags:[stateful] matrix:themes]
+[preview "Multiline wrapped" signals(notes:String::from(WRAPPED)) tags:[stateful] matrix:themes]
 text_input label:"Delivery notes" value:notes multiline rows:2 max_rows:6 width:300
 
 [play]
@@ -206,7 +206,7 @@ for _ in 0..6 {
 canvas.press(Key::Char('!'))?;
 canvas.expect_text(&format!("{WRAPPED}!"))?;
 
-[preview "Date and time" values(frame:signal(None::<NodeId>), day:signal(Some(departure_day())), time:signal(Some(departure_time())), text:signal(when(Some(departure_day()), Some(departure_time())))) tags:[stateful] matrix:themes]
+[preview "Date and time" args(frame:signal(None::<NodeId>), day:signal(Some(departure_day())), time:signal(Some(departure_time())), text:signal(when(Some(departure_day()), Some(departure_time())))) tags:[stateful] matrix:themes]
 col track_node_id:frame
     text_input label:"Departure" value:text width:300
         popover slot:"trailing" label:"Departure" anchor:frame align:(AnchorAlign::Center)
@@ -233,7 +233,7 @@ canvas.expect_absent(by_role(Role::Dialog))?;
 canvas.expect_focused(choose)?;
 canvas.expect_value(field, "Mar 18, 2024, 9:30\u{202f}PM")?;
 
-[preview "Caption over a header" values(reply:signal(String::new())) tags:[stateful] matrix:themes]
+[preview "Caption over a header" args(reply:signal(String::new())) tags:[stateful] matrix:themes]
 text_input label:"Reply" value:reply multiline rows:2 width:360
     row slot:"header" align:center gap:8
         text "Replying to Dana" grow:1 shrink:1 min_width:0
@@ -250,7 +250,7 @@ canvas.tab_back()?;
 canvas.expect_focused(by_role(Role::Button).named("Cancel reply"))?;
 canvas.click_outside(field)?;
 
-[preview "Message composer" values(message:signal(String::new()), replying:signal(true)) tags:[stateful] matrix:themes]
+[preview "Message composer" args(message:signal(String::new()), replying:signal(true)) tags:[stateful] matrix:themes]
 text_input label:"Message" label_hidden placeholder:"Message" value:message multiline rows:1 max_rows:6 enter_key:EnterKey::Submits on_submit:(move || message.set(String::new())) width:360
     col slot:"header"
         if replying.get()
@@ -279,7 +279,7 @@ canvas.expect_value(field, "")?;
 canvas.click(by_role(Role::Button).named("Cancel reply"))?;
 canvas.expect_no_text("Replying to Dana: are we still on for Friday?")?;
 
-[preview "Password" args(password:String::from(PASSWORD)) tags:[stateful] snapshot:both matrix:themes]
+[preview "Password" signals(password:String::from(PASSWORD)) tags:[stateful] snapshot:both matrix:themes]
 text_input label:"Password" value:password masked width:300
 
 [play]
@@ -298,7 +298,7 @@ canvas.click(by_role(Role::Button).named("Show password"))?;
 canvas.expect_text(PASSWORD)?;
 canvas.expect_accessible()?;
 
-[preview "Password never shown" args(password:String::from(PASSWORD)) tags:[stateful]]
+[preview "Password never shown" signals(password:String::from(PASSWORD)) tags:[stateful]]
 text_input label:"Password" value:password masked reveal_button_hidden width:300
 
 [play]
@@ -326,7 +326,7 @@ canvas.expect_value(by_role(Role::TextInput).named("Rotation"), "-45")?;
 canvas.expect_text("example.com")?;
 canvas.expect_accessible()?;
 
-[preview "Fixed text at the ends" args(site:String::from("logo"), price:String::from("12")) tags:[stateful] matrix:[(mode (dir locale):[(ltr en) (rtl ar)])]]
+[preview "Fixed text at the ends" signals(site:String::from("logo"), price:String::from("12")) tags:[stateful] matrix:[(mode (dir locale):[(ltr en) (rtl ar)])]]
 col gap:12 width:300
     text_input label:"Website" text_kind:TextKind::Url value:site
         text "https://" slot:"leading"
@@ -354,7 +354,7 @@ canvas.type_text(by_role(Role::TextInput).named("Find layers"), "Logo")?;
 canvas.expect_value(by_role(Role::TextInput).named("Find layers"), "Logo")?;
 canvas.expect_accessible()?;
 
-[preview "A menu in the frame" values(scope:signal(Scope::Layers)) tags:[stateful] matrix:themes]
+[preview "A menu in the frame" args(scope:signal(Scope::Layers)) tags:[stateful] matrix:themes]
 text_input label:"Search" label_hidden placeholder:"Search" width:320
     glyph slot:"leading" shape:Mark::Search
     menu slot:"trailing" on_activate:(move |picked: Scope| scope.set(picked))
@@ -373,7 +373,7 @@ canvas.click(by_role(Role::MenuItem).containing("Assets"))?;
 canvas.expect(by_role(Role::Button).named("Assets"))?;
 canvas.expect_accessible()?;
 
-[preview "Checking what was typed" args(name:String::from("Logo refresh")) tags:[stateful] matrix:themes]
+[preview "Checking what was typed" signals(name:String::from("Logo refresh")) tags:[stateful] matrix:themes]
 text_input label:"Project name" value:name width:300
     spinner slot:"trailing" label:"Checking the name" label_hidden
 
@@ -385,7 +385,7 @@ canvas.expect_value(
 )?;
 canvas.expect_accessible()?;
 
-[preview "A button beside it" values(email:signal(String::new()), invited:signal(Vec::<String>::new())) tags:[stateful] matrix:themes]
+[preview "A button beside it" args(email:signal(String::new()), invited:signal(Vec::<String>::new())) tags:[stateful] matrix:themes]
 col gap:8 width:360
     row gap:8 align:end
         text_input label:"Invite by email" text_kind:TextKind::Email value:email placeholder:"name@example.com" grow:1

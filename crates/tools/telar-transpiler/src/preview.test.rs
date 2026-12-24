@@ -120,7 +120,7 @@ fn a_root_that_is_no_component_call_reads_no_literals() {
 
 #[test]
 fn declared_args_are_live_signals_the_body_reads() {
-    let previews = "[preview \"Bound\" args(agree:false label:\"I agree\" tint:#102030 count:3u32 items:Vec::<u8>::new())]\ncol gap:8\n    checkbox selected:agree label:label\n    text \"agree · {$agree}\"\n";
+    let previews = "[preview \"Bound\" signals(agree:false label:\"I agree\" tint:#102030 count:3u32 items:Vec::<u8>::new())]\ncol gap:8\n    checkbox selected:agree label:label\n    text \"agree · {$agree}\"\n";
     let out = transpiled(previews);
     let code = &out.rust_code;
     for (name, default) in [
@@ -154,7 +154,7 @@ fn declared_args_are_live_signals_the_body_reads() {
 
 #[test]
 fn declared_values_are_read_once_per_build() {
-    let previews = "[preview \"Valued\" values(agree:false size:Size::Large) args(open:true)]\ncol gap:8\n    checkbox selected:agree size:size on_change:(move |on| actions.log(\"on_change\", vec![on.to_string()]))\n";
+    let previews = "[preview \"Valued\" args(agree:false size:Size::Large) signals(open:true)]\ncol gap:8\n    checkbox selected:agree size:size on_change:(move |on| actions.log(\"on_change\", vec![on.to_string()]))\n";
     let out = transpiled(previews);
     let code = &out.rust_code;
     for line in [
@@ -180,11 +180,14 @@ fn declared_values_are_read_once_per_build() {
 
 #[test]
 fn a_dollar_on_a_value_or_the_action_log_is_refused_on_the_header() {
-    let previews = "[preview \"Sigil\" values(tone:Tone::Ink)]\ncol\n    checkbox label:\"{$tone}\" on_change:(move |_| $actions.log(\"x\", Vec::new()))\n";
+    let previews = "[preview \"Sigil\" args(tone:Tone::Ink)]\ncol\n    checkbox label:\"{$tone}\" on_change:(move |_| $actions.log(\"x\", Vec::new()))\n";
     let out = transpiled(previews);
-    for name in ["tone", "actions"] {
+    for (name, or_declare) in [
+        ("tone", ", or declare it in `signals(…)` for one"),
+        ("actions", ""),
+    ] {
         let error = format!(
-            "reads `${name}`, but `{name}` holds a plain value rather than a signal: write it bare, `{name}`"
+            "reads `${name}`, but `{name}` holds a plain value rather than a signal: write it bare, `{name}`{or_declare}"
         );
         assert!(out.rust_code.contains(&error), "{error}\n{}", out.rust_code);
         assert_eq!(
@@ -196,7 +199,7 @@ fn a_dollar_on_a_value_or_the_action_log_is_refused_on_the_header() {
 
 #[test]
 fn an_arg_named_like_the_action_log_is_refused() {
-    let out = transpiled("[preview \"Clash\" values(actions:1)]\ncol\n");
+    let out = transpiled("[preview \"Clash\" args(actions:1)]\ncol\n");
     assert!(
         out.rust_code
             .contains("declares an arg named `actions`, which is the preview's action log"),
@@ -208,7 +211,7 @@ fn an_arg_named_like_the_action_log_is_refused() {
 /// A default written as Rust is copied byte for byte, so an error rustc reports on it lands on the text in the header.
 #[test]
 fn a_declared_default_maps_back_to_the_header() {
-    let previews = "[preview \"Bound\" args(items:Vec::<u8>::new())]\ncol\n";
+    let previews = "[preview \"Bound\" signals(items:Vec::<u8>::new())]\ncol\n";
     let out = transpiled(previews);
     let source = format!("{PROPS}{previews}");
     let span = out
@@ -225,7 +228,7 @@ fn a_declared_default_maps_back_to_the_header() {
 
 #[test]
 fn a_declared_arg_the_root_also_sets_is_refused_on_the_header() {
-    let previews = "[preview \"Twice\" args(label:\"A\")]\ncheckbox label:\"B\"\n";
+    let previews = "[preview \"Twice\" signals(label:\"A\")]\ncheckbox label:\"B\"\n";
     let out = transpiled(previews);
     let error = "declares `label` in its header and also sets it as a literal on its root";
     assert!(out.rust_code.contains(error), "{}", out.rust_code);
@@ -271,7 +274,7 @@ fn the_meta_section_titles_every_variant_and_sets_what_they_share() {
         "{second}"
     );
     assert!(second.contains(".dir(::telar::Direction::Rtl)"), "{second}");
-    assert!(second.contains(".decorate(frames::card)"), "{second}");
+    assert!(second.contains(".decorator(frames::card)"), "{second}");
     let build = code.split_once("fn checkbox_preview_1").unwrap().1;
     assert!(build.contains("    seed();\n"), "{build}");
 }
@@ -296,7 +299,7 @@ fn a_safe_area_is_asked_for_edge_by_edge_and_a_variant_s_own_wins() {
 #[test]
 fn a_matrix_is_named_or_written_out() {
     let code = code(
-        "[preview \"Themes\" matrix:themes]\ncheckbox\n\n[preview \"Grid\" args(agree:false) matrix:(mode:[light dark] locale:[en \"ar\"] dir:[ltr rtl] viewport:[390x844 phone] size:[12 16] label:[\"Save\" Primary] agree:[true false])]\ncheckbox size:12 label:\"Save\" selected:$agree\n",
+        "[preview \"Themes\" matrix:themes]\ncheckbox\n\n[preview \"Grid\" signals(agree:false) matrix:(mode:[light dark] locale:[en \"ar\"] dir:[ltr rtl] viewport:[390x844 phone] size:[12 16] label:[\"Save\" Primary] agree:[true false])]\ncheckbox size:12 label:\"Save\" selected:$agree\n",
     );
     assert!(
         code.contains(".matrix(::telar::preview::Matrix::Named(\"themes\"))"),
@@ -312,7 +315,7 @@ fn a_matrix_is_named_or_written_out() {
 #[test]
 fn an_axis_written_alone_takes_every_value_it_has() {
     let code = code(
-        "[preview \"Every\" args(agree:false) matrix:(mode locale dir viewport size agree)]\ncheckbox size:regular selected:$agree\n",
+        "[preview \"Every\" signals(agree:false) matrix:(mode locale dir viewport size agree)]\ncheckbox size:regular selected:$agree\n",
     );
     assert!(
         code.contains(".matrix(::telar::preview::Matrix::Axes(&[::telar::preview::Axis::RegisteredModes, ::telar::preview::Axis::CatalogLocales, ::telar::preview::Axis::Dir(&[::telar::Direction::Ltr, ::telar::Direction::Rtl]), ::telar::preview::Axis::ProjectViewports, ::telar::preview::Axis::ArgValues(\"size\"), ::telar::preview::Axis::ArgValues(\"agree\")]))"),
@@ -587,7 +590,7 @@ fn every_play_line_maps_to_the_line_that_wrote_it() {
 #[test]
 fn controls_refine_the_control_of_an_arg_or_a_literal_of_the_root() {
     let code = code(
-        "[preview \"Default\" args(opacity:0.4f32) controls(opacity:range(0, 1).step(0.01) size:read_only)]\ncheckbox size:12 selected:(signal(opacity.get() > 0.5))\n",
+        "[preview \"Default\" signals(opacity:0.4f32) controls(opacity:range(0, 1).step(0.01) size:read_only)]\ncheckbox size:12 selected:(signal(opacity.get() > 0.5))\n",
     );
     assert!(
         code.contains(
@@ -666,7 +669,7 @@ fn a_matrix_of_no_grid_or_one_varying_no_arg_of_the_preview_is_refused() {
 #[test]
 fn controls_ask_for_a_slider_by_its_word_at_the_end_of_the_chain() {
     let code = code(
-        "[preview \"Default\" args(opacity:0.4f32) controls(opacity:range(0, 1).step(0.01).slider)]\ncheckbox selected:(signal(opacity.get() > 0.5))\n",
+        "[preview \"Default\" signals(opacity:0.4f32) controls(opacity:range(0, 1).step(0.01).slider)]\ncheckbox selected:(signal(opacity.get() > 0.5))\n",
     );
     assert!(
         code.contains(".refine(|control| control.range(0.0f64, 1.0f64).step(0.01f64).slider())"),

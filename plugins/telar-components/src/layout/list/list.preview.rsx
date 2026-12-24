@@ -127,7 +127,7 @@ canvas.expect_action("on_activate", 2)?;
 canvas.expect_action("on_change", 2)?;
 canvas.expect_accessible()?;
 
-[preview "Several at once" values(chosen:signal(vec!["halden", "vessel"]), active:signal(Some("vessel"))) tags:[stateful] matrix:themes]
+[preview "Several at once" args(chosen:signal(vec!["halden", "vessel"]), active:signal(Some("vessel"))) tags:[stateful] matrix:themes]
 col gap:8 width:260
     list selection:(Selection::Many {
                 rows: chosen.into(),
@@ -193,7 +193,7 @@ canvas.press(Key::Named(NamedKey::Home))?;
 canvas.expect_cursor(version("Version 2000"))?;
 canvas.expect_accessible()?;
 
-[preview "Groups" values(chosen:signal(Some("vessel"))) tags:[stateful] matrix:themes]
+[preview "Groups" args(chosen:signal(Some("vessel"))) tags:[stateful] matrix:themes]
 list selection:chosen label:"Fonts" width:260 height:300
     group label:"In this file"
         item key:"halden" label:"Halden Sans"
@@ -321,7 +321,7 @@ canvas.press(Key::Named(NamedKey::Enter))?;
 canvas.expect_followed(external("https://example.com/help"))?;
 canvas.expect_accessible()?;
 
-[preview "With an action" values(libraries:signal(vec!["Brand kit", "Icon set", "Team library"]), synced:signal(Vec::<&str>::new())) tags:[stateful] matrix:themes]
+[preview "With an action" args(libraries:signal(vec!["Brand kit", "Icon set", "Team library"]), synced:signal(Vec::<&str>::new())) tags:[stateful] matrix:themes]
 list label:"Libraries" on_change:(|_| {}) width:280 height:200
     for library in libraries.get() key *library
         item label:library disabled:(library == "Icon set")
@@ -365,7 +365,7 @@ canvas.expect_toggled(library("Brand kit"), true)?;
 canvas.expect_action("on_change", 1)?;
 canvas.expect_accessible()?;
 
-[preview "With a field in an action" values(layers:signal(vec!["Background", "Shapes", "Title"])) matrix:themes]
+[preview "With a field in an action" args(layers:signal(vec!["Background", "Shapes", "Title"])) matrix:themes]
 list label:"Layers" width:320 height:content
     for layer in layers.get() key *layer
         item label:layer

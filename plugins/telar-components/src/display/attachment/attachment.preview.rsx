@@ -107,7 +107,7 @@ canvas.expect_absent(by_role(Role::Button).named("Retry Poster.png"))?;
 canvas.expect_text("3 KB")?;
 canvas.expect_accessible()?;
 
-[preview "Progress" values(status:signal(AttachmentStatus::Uploading)) tags:[stateful] matrix:themes]
+[preview "Progress" args(status:signal(AttachmentStatus::Uploading)) tags:[stateful] matrix:themes]
 col gap:12 width:320
     attachment file:(picked("Poster.png", 1_240_000)) status:status progress:0.4 on_remove:(|| {})
             on_retry:(move || status.set(AttachmentStatus::Uploading))
@@ -156,7 +156,7 @@ canvas.tab()?;
 canvas.expect_focused(by_role(Role::Button).named("Remove Brief.pdf"))?;
 canvas.expect_accessible()?;
 
-[preview "Opening a dialog" values(open:signal(false)) tags:[stateful] matrix:themes]
+[preview "Opening a dialog" args(open:signal(false)) tags:[stateful] matrix:themes]
 dialog control:open title:"Summer fair poster.png" description:"1.2 MB, attached by Mira Okafor."
     attachment slot:"trigger" label:"Summer fair poster.png" description:"1.2 MB" thumbnail:(sunset()) on_remove:(|| {}) width:300
     image src:(sunset()) alt:"A sunset over the sea" fit:cover width:100% height:200
@@ -174,7 +174,7 @@ canvas.tab()?;
 canvas.expect_focused(by_role(Role::Button).named("Remove Summer fair poster.png"))?;
 canvas.expect_accessible()?;
 
-[preview "From a picked file" values(files:signal(vec![picked("Brief.pdf", 248_000), picked("Poster.png", 1_240_000)])) tags:[stateful] matrix:themes]
+[preview "From a picked file" args(files:signal(vec![picked("Brief.pdf", 248_000), picked("Poster.png", 1_240_000)])) tags:[stateful] matrix:themes]
 col gap:12 width:320
     for (at, file) in files.get().into_iter().enumerate().collect::<Vec<_>>() key (*at, file.name().to_string())
         attachment file:(file.clone()) on_remove:(move || files.update(|files| { files.remove(at); }))
@@ -187,7 +187,7 @@ canvas.expect_absent(by_role(Role::NamedGroup).named("Brief.pdf"))?;
 canvas.expect(by_role(Role::NamedGroup).named("Poster.png"))?;
 canvas.expect_accessible()?;
 
-[preview "Inside a file input" values(photos:signal(vec![picked("Harbor at dawn.jpg", 2_480_000), picked("Map sketch.svg", 14_300)])) tags:[stateful] matrix:themes]
+[preview "Inside a file input" args(photos:signal(vec![picked("Harbor at dawn.jpg", 2_480_000), picked("Map sketch.svg", 14_300)])) tags:[stateful] matrix:themes]
 file_input label:"Photos" value:photos multiple width:340
 
 [play]

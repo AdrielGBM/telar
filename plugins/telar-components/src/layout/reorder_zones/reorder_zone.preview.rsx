@@ -284,7 +284,7 @@ fn expect_place(canvas: &mut Play, query: &Query, place: u32) -> PlayResult {
 [previews "Layout/Reorder zones" layout:centered tags:[stateful] props:(ReorderZoneProps<Slot, &'static str>)]
 Containers of one `ReorderGroup` whose items are dragged within and between them, dropped between two items or onto one the group accepts, and to and from the other areas of the same `DragSession`. Each `reorder_zone` names its group and writes its items as the rows of a `for … key` loop, each kept under its key while it moves; around a `virtual` loop inside a `scroll`, it builds only the items the scroll shows. The group writes nothing itself: `on_drop` is told what landed where. From the keyboard, Alt with an arrow along a container moves the focused item one gap earlier or later, across the containers in their order, and Alt+Home and Alt+End to its container's first or last gap; `on_activate` takes a click or Enter on an item.
 
-[preview "Default" values(zones:signal(vec![vec!["Design", "Review"], vec!["Build", "Test", "Ship"]]), group:ReorderGroup::new(&DragSession::new(), Some).drop_preview(DropPreview::Line).on_drop(move |from, place| { if let DropPlace::Between(to) = place { zones.update(|zones| { apply_zone_move(zones, from, to); }); } })) matrix:(mode (dir locale):[(ltr en) (rtl ar)])]
+[preview "Default" args(zones:signal(vec![vec!["Design", "Review"], vec!["Build", "Test", "Ship"]]), group:ReorderGroup::new(&DragSession::new(), Some).drop_preview(DropPreview::Line).on_drop(move |from, place| { if let DropPlace::Between(to) = place { zones.update(|zones| { apply_zone_move(zones, from, to); }); } })) matrix:(mode (dir locale):[(ltr en) (rtl ar)])]
 row gap:24
     reorder_zone group:(group.clone()) zone:0 gap:8 min_extent:24
         for name in zones.get()[0].clone() key *name
@@ -302,7 +302,7 @@ expect_names(
     &["Review", "Build", "Design", "Test", "Ship"],
 )?;
 
-[preview "Into folders" values(entries:signal(vec![Entry::Folder("Drafts", 0), Entry::Folder("Inbox", 0), Entry::File("notes.txt"), Entry::File("todo.txt")]), group:folders(entries))]
+[preview "Into folders" args(entries:signal(vec![Entry::Folder("Drafts", 0), Entry::Folder("Inbox", 0), Entry::File("notes.txt"), Entry::File("todo.txt")]), group:folders(entries))]
 reorder_zone group:(group.clone()) gap:8
     for entry in entries.get() key entry.key()
         text "{name_of(entries, entry.key())}"
@@ -316,7 +316,7 @@ expect_names(
     &["Drafts (1)", "Inbox (0)", "notes.txt"],
 )?;
 
-[preview "Onto another widget" values(tags:signal(vec!["Draft", "Review", "Ship"]), binned:signal(0usize), session:DragSession::new(), group:ReorderGroup::new(&session, |slot: Slot| Some(slot.index)).on_drop(move |from, place| { if let DropPlace::Between(to) = place { tags.update(|tags| { telar::apply_move(tags, from, to.index); }); } }))]
+[preview "Onto another widget" args(tags:signal(vec!["Draft", "Review", "Ship"]), binned:signal(0usize), session:DragSession::new(), group:ReorderGroup::new(&session, |slot: Slot| Some(slot.index)).on_drop(move |from, place| { if let DropPlace::Between(to) = place { tags.update(|tags| { telar::apply_move(tags, from, to.index); }); } }))]
 col gap:24
     reorder_zone group:(group.clone()) orientation:horizontal gap:8
         for tag in tags.get() key *tag
@@ -333,7 +333,7 @@ drag_onto(
 expect_names(canvas, &by_role(Role::ListItem), &["Draft", "Ship"])?;
 canvas.expect_text("Binned: 1")?;
 
-[preview "Opened on a click" values(pages:signal(vec!["Cover", "Contents", "Chapter one"]), opened:signal(None::<&'static str>), group:ReorderGroup::new(&DragSession::new(), Some).on_drop(move |from, place| { if let DropPlace::Between(to) = place { pages.update(|pages| { telar::apply_move(pages, from.index, to.index); }); } }).on_activate(move |slot| opened.set(pages.with(|pages| pages.get(slot.index).copied()))))]
+[preview "Opened on a click" args(pages:signal(vec!["Cover", "Contents", "Chapter one"]), opened:signal(None::<&'static str>), group:ReorderGroup::new(&DragSession::new(), Some).on_drop(move |from, place| { if let DropPlace::Between(to) = place { pages.update(|pages| { telar::apply_move(pages, from.index, to.index); }); } }).on_activate(move |slot| opened.set(pages.with(|pages| pages.get(slot.index).copied()))))]
 col gap:24
     reorder_zone group:(group.clone()) gap:8
         for page in pages.get() key *page
@@ -355,7 +355,7 @@ expect_names(
     &["Contents", "Chapter one", "Cover"],
 )?;
 
-[preview "Sections of a long text" values(sections:signal(sections()), folded:signal(BTreeSet::<usize>::new()), lines:telar::memo(move || sections.with(|sections| folded.with(|folded| lines_of(sections, folded)))), group:long_text(sections, lines), rows:anchored_rows(lines)) layout:fullscreen props:(ReorderZoneProps<usize, Line>)]
+[preview "Sections of a long text" args(sections:signal(sections()), folded:signal(BTreeSet::<usize>::new()), lines:telar::memo(move || sections.with(|sections| folded.with(|folded| lines_of(sections, folded)))), group:long_text(sections, lines), rows:anchored_rows(lines)) layout:fullscreen props:(ReorderZoneProps<usize, Line>)]
 col grow:1 min_height:0
     scroll grow:1 min_height:0 a11y_label:"A long text"
         col gap:12 pad:16

@@ -27,7 +27,7 @@ pub fn hover_info(
     }
 }
 
-/// What a preview header's option key, or its `args`, does.
+/// What a preview header's option key, or one of its lists, does.
 fn hover_preview_option(source: &str, line: u32, character: u32) -> Option<Hover> {
     let line_text = source.lines().nth(line as usize)?;
     let (token, key) = preview_header::token_at(line_text, utf16_to_byte(line_text, character))?;
@@ -36,9 +36,10 @@ fn hover_preview_option(source: &str, line: u32, character: u32) -> Option<Hover
     }
     let declares = line_text[token.start + token.len..].starts_with('(');
     let doc = match (declares, key) {
-        (true, "values") => preview_header::VALUES_DECL_DOC,
+        (true, "args") => preview_header::ARGS_DECL_DOC,
         (true, "controls") => preview_header::CONTROLS_DECL_DOC,
-        (true, _) => preview_header::ARGS_DECL_DOC,
+        (true, "signals") => preview_header::SIGNALS_DECL_DOC,
+        (true, _) => return None,
         (false, _) => preview_header::doc(PreviewOption::parse(key).ok()?),
     };
     Some(make_hover(format!("`{key}` — preview option\n\n{doc}")))

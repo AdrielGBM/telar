@@ -8,21 +8,21 @@ use telar::{Color, ControlSize, Key, NamedKey, Role};
 [preview "Default" matrix:[(mode size) (mode variant tone) (mode (dir locale):[(ltr en) (rtl ar)])]]
 tag label:"Tag" tone:accent variant:solid size:regular disabled:false
 
-[preview "Statuses" values(variant:Variant::Solid) matrix:themes]
+[preview "Statuses" args(variant:Variant::Solid) matrix:themes]
 row gap:(metrics::gap_md(ControlSize::Regular))
     tag label:"Saved" tone:success variant:variant
     tag label:"Unsaved changes" tone:warning variant:variant
     tag label:"Export failed" tone:danger variant:variant
     tag label:"Beta" tone:info variant:variant
 
-[preview "Custom color" values(brand:Tone::Color(Color::rgb(0.49, 0.23, 0.93))) matrix:themes]
+[preview "Custom color" args(brand:Tone::Color(Color::rgb(0.49, 0.23, 0.93))) matrix:themes]
 row gap:(metrics::gap_md(ControlSize::Regular))
     tag label:"Brand" tone:brand variant:solid
     tag label:"Brand" tone:brand variant:soft
     tag label:"Brand" tone:brand variant:outline
     tag label:"Brand" tone:brand variant:ghost
 
-[preview "Filters" args(images:true) tags:[stateful] matrix:themes]
+[preview "Filters" signals(images:true) tags:[stateful] matrix:themes]
 row gap:(metrics::gap_md(ControlSize::Regular))
     tag label:"Images" selected:images
     tag label:"Vectors" on_toggle:(|_| {})
@@ -107,7 +107,7 @@ canvas.expect_toggled(by_role(Role::Button).named("Images"), true)?;
 canvas.expect_disabled(by_role(Role::Button).named("Remove Logo"), true)?;
 canvas.expect_accessible()?;
 
-[preview "Opening a menu" args(filtered:true images:true vectors:false) tags:[stateful] matrix:themes]
+[preview "Opening a menu" signals(filtered:true images:true vectors:false) tags:[stateful] matrix:themes]
 menu
     tag slot:"trigger" label:"Type" variant:outline selected:filtered
     item label:"Images" selected:images

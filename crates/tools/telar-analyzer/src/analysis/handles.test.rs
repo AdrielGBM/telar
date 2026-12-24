@@ -205,16 +205,16 @@ fn a_keyless_loop_row_is_named_within_its_loop_only() {
     assert_eq!(binding_at(src, 6, 18).unwrap().origin, Origin::Markup(5));
 }
 
-const PREVIEWS: &str = "[logic]\nlet on = signal(false);\n[view]\ncol\n    text \"{$on}\"\n[preview \"A\" args(on:true) controls(on:toggle)]\ncol\n    text \"{$on}\"\n    toggle on:on\n[preview \"B\" args(other:1) values(tone:Tone::Ink)]\ncol\n    text \"{$on}\"\n    chip tone:tone\n";
+const PREVIEWS: &str = "[logic]\nlet on = signal(false);\n[view]\ncol\n    text \"{$on}\"\n[preview \"A\" signals(on:true) controls(on:toggle)]\ncol\n    text \"{$on}\"\n    toggle on:on\n[preview \"B\" signals(other:1) args(tone:Tone::Ink)]\ncol\n    text \"{$on}\"\n    chip tone:tone\n";
 
 #[test]
-fn an_arg_is_named_in_its_header_and_its_own_body() {
-    let expected = vec!["5:18 on", "5:36 on", "7:12 on", "8:14 on"];
+fn a_signal_is_named_in_its_header_and_its_own_body() {
+    let expected = vec!["5:21 on", "5:39 on", "7:12 on", "8:14 on"];
     assert_eq!(named(PREVIEWS, 7, 13), expected);
-    assert_eq!(named(PREVIEWS, 5, 19), expected, "from the declaration");
+    assert_eq!(named(PREVIEWS, 5, 22), expected, "from the declaration");
     assert_eq!(
-        name_range_at(PREVIEWS, 5, 19).map(|range| range.start.character),
-        Some(18)
+        name_range_at(PREVIEWS, 5, 22).map(|range| range.start.character),
+        Some(21)
     );
 }
 
@@ -225,15 +225,15 @@ fn a_preview_sees_neither_the_logic_nor_the_props_of_the_component() {
 }
 
 #[test]
-fn a_values_name_is_named_as_a_value() {
+fn an_arg_the_body_holds_as_a_value_is_named_as_one() {
     let binding = binding_at(PREVIEWS, 12, 15).unwrap();
     assert_eq!(binding.holds, Holds::Value);
-    assert_eq!(named(PREVIEWS, 12, 15), vec!["9:34 tone", "12:14 tone"]);
+    assert_eq!(named(PREVIEWS, 12, 15), vec!["9:35 tone", "12:14 tone"]);
 }
 
 #[test]
 fn a_dollar_reads_what_is_in_scope_where_it_is_written() {
-    let src = "[logic]\nlet count = signal(0);\nlet name = \"x\";\n[view]\ncol\n    for row in $rows\n        text \"{$row}\"\n    text \"x\"\n[preview \"A\" args(agree:false) values(tone:Tone::Ink)]\ncheckbox selected:$agree\n";
+    let src = "[logic]\nlet count = signal(0);\nlet name = \"x\";\n[view]\ncol\n    for row in $rows\n        text \"{$row}\"\n    text \"x\"\n[preview \"A\" signals(agree:false) args(tone:Tone::Ink)]\ncheckbox selected:$agree\n";
     assert_eq!(readable_at(src, 6), vec!["count", "row"]);
     assert_eq!(readable_at(src, 7), vec!["count"]);
     assert_eq!(readable_at(src, 9), vec!["agree"]);

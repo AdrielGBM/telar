@@ -209,14 +209,14 @@ fn a_preview_header_completes_its_options_and_their_values() {
         Some(CompletionKind::MatrixAxisValue("dir".into()))
     );
     assert_eq!(header_context("[preview \"Na"), None, "in the name");
-    assert_eq!(header_context("[preview \"A\" args(on:"), None);
+    assert_eq!(header_context("[preview \"A\" signals(on:"), None);
 }
 
 #[test]
 fn only_a_variant_declares_args() {
     let variant = preview_option_items(HeaderKind::Variant);
     let meta = preview_option_items(HeaderKind::Meta);
-    for declares in ["args(…)", "values(…)", "controls(…)"] {
+    for declares in ["signals(…)", "args(…)", "controls(…)"] {
         assert!(labels(&variant).contains(&declares));
         assert!(!labels(&meta).contains(&declares));
     }
@@ -278,7 +278,7 @@ fn an_option_value_is_listed_where_it_can_be() {
 
 #[test]
 fn an_inline_matrix_varies_the_environment_or_an_arg() {
-    let src = "[view]\ncol\n\n[preview \"A\" args(count:1) matrix:()]\ntally label:\"Pears\" value:$count on_tap:(|| {})\n";
+    let src = "[view]\ncol\n\n[preview \"A\" signals(count:1) matrix:()]\ntally label:\"Pears\" value:$count on_tap:(|| {})\n";
     let doc = telar_parser::parse(src).unwrap();
     let header = src.lines().nth(3).unwrap();
     let items = matrix_axis_items(&doc, 3, header);
@@ -289,7 +289,7 @@ fn an_inline_matrix_varies_the_environment_or_an_arg() {
 
 #[test]
 fn a_preview_body_reads_its_own_args_rather_than_the_components_signals() {
-    let src = "[logic]\nlet open = signal(false);\n\n[view]\ncol\n\n[preview \"A\" args(agree:false) values(tone:Tone::Ink)]\ncheckbox selected:$agree\n";
+    let src = "[logic]\nlet open = signal(false);\n\n[view]\ncol\n\n[preview \"A\" signals(agree:false) args(tone:Tone::Ink)]\ncheckbox selected:$agree\n";
     assert_eq!(labels(&signal_items(src, 7)), ["$agree"]);
     assert_eq!(labels(&signal_items(src, 4)), ["$open"]);
 }
@@ -419,7 +419,7 @@ fn a_matrix_axis_named_after_an_axis_is_offered_its_words() {
 
 #[test]
 fn an_inline_matrix_skips_a_prop_handed_an_arg() {
-    let src = "[view]\ncol\n\n[preview \"A\" args(agree:false) matrix:()]\ncheckbox selected:agree label:\"Ok\"\n";
+    let src = "[view]\ncol\n\n[preview \"A\" signals(agree:false) matrix:()]\ncheckbox selected:agree label:\"Ok\"\n";
     let doc = telar_parser::parse(src).unwrap();
     let header = src.lines().nth(3).unwrap();
     let items = matrix_axis_items(&doc, 3, header);

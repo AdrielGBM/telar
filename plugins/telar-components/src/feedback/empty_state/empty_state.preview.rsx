@@ -18,7 +18,7 @@ fn no_assets() -> Vec<&'static str> {
 [previews "Feedback/Empty state" layout:centered]
 What stands where there is nothing yet: an icon on a tile or a picture, a title saying what is missing, a quiet description held to a readable width, and the actions that fill the place, centered and in the reading direction. Unframed by default; `outline`, `soft` and `solid` set it apart, `style` amends its corners, frame and fill, a gradient's included. A list, a table, a tree and a searched list draw one while they have nothing to show, and a reader hears its title there as a status as it appears; elsewhere it is read in place, its title a heading where it is the whole page.
 
-[preview "Default" values(size:ControlSize::Regular) matrix:[(mode size) (mode (dir locale):[(ltr en) (rtl ar)])]]
+[preview "Default" args(size:ControlSize::Regular) matrix:[(mode size) (mode (dir locale):[(ltr en) (rtl ar)])]]
 empty_state title:"Empty state" description:"Layers you draw on the canvas show up here." icon:"lucide:layers" size:size width:360
     button label:"Draw a frame" size:size
     button label:"Import" variant:outline size:size
@@ -90,7 +90,7 @@ empty_state @welcome title:"Start your first design" description:"Pick a frame s
 canvas.expect(by_role(Role::Label).named("Start your first design"))?;
 canvas.expect_accessible()?;
 
-[preview "With an input" args(email:String::new()) matrix:themes]
+[preview "With an input" signals(email:String::new()) matrix:themes]
 empty_state title:"No one else is in this file" description:"Invite people by email to edit it with you." width:360
     row gap:(metrics::gap_sm(ControlSize::Regular)) width:100%
         text_input label:"Email" label_hidden placeholder:"name@example.com" value:email grow:1
@@ -152,7 +152,7 @@ canvas.expect(by_role(Role::Status).named("No layers yet"))?;
 canvas.expect_absent(by_role(Role::TreeItem))?;
 canvas.expect_accessible()?;
 
-[preview "Inside a searched select" values(font:signal(Some("atlas"))) tags:[stateful] matrix:themes]
+[preview "Inside a searched select" args(font:signal(Some("atlas"))) tags:[stateful] matrix:themes]
 select label:"Font" value:font search on_change:(|_| {})
     option value:"atlas" label:"Atlas Sans"
     option value:"marlow" label:"Marlow"
@@ -188,7 +188,7 @@ canvas.tab()?;
 canvas.expect_focused(by_role(Role::Button).named("New design"))?;
 canvas.expect_accessible()?;
 
-[preview "Appearing in answer to a filter" args(filtered:false) matrix:themes]
+[preview "Appearing in answer to a filter" signals(filtered:false) matrix:themes]
 col gap:(metrics::gap_md(ControlSize::Regular)) width:360 align:center
     button label:"Show only locked layers" variant:outline on_press:(move |_| filtered.set(true))
     if $filtered

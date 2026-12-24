@@ -35,7 +35,7 @@ canvas.expect_disabled(by_role(Role::Button).named("Button"), true)?;
 canvas.expect_action("on_press", 0)?;
 canvas.expect_accessible()?;
 
-[preview "Custom color" values(brand:Tone::Color(Color::rgb(0.49, 0.23, 0.93))) matrix:themes]
+[preview "Custom color" args(brand:Tone::Color(Color::rgb(0.49, 0.23, 0.93))) matrix:themes]
 row gap:(shared::gap_md(ControlSize::Regular))
     button label:"Share" tone:brand variant:solid
     button label:"Share" tone:brand variant:soft
@@ -51,7 +51,7 @@ row align:center gap:(shared::gap_md(ControlSize::Regular))
     button label:"Copy as CSS" tone:ink variant:ghost
         glyph slot:"trailing" shape:Mark::External
 
-[preview "Loading" args(exporting:true) tags:[stateful] matrix:themes]
+[preview "Loading" signals(exporting:true) tags:[stateful] matrix:themes]
 button label:"Export" loading:exporting on_press:(|_| {})
 
 [play]
@@ -63,7 +63,7 @@ canvas.press(Key::Named(NamedKey::Enter))?;
 canvas.expect_action("on_press", 0)?;
 canvas.click_outside(by_role(Role::Button))?;
 
-[preview "Duplicating layers" args(copies:0) tags:[stateful]]
+[preview "Duplicating layers" signals(copies:0) tags:[stateful]]
 col align:center gap:(shared::gap_md(ControlSize::Regular))
     button label:"Duplicate" variant:soft on_press:(move |_| copies.set(copies.get() + 1))
     text "Copies of Frame 1: {$copies}"
@@ -89,7 +89,7 @@ canvas.click(by_role(Role::Button).named("Search layers"))?;
 canvas.expect_action("on_press", 1)?;
 canvas.click_outside(by_role(Role::Button).named("Search layers"))?;
 
-[preview "Toggle" args(snapping:false rulers:true) tags:[stateful]]
+[preview "Toggle" signals(snapping:false rulers:true) tags:[stateful]]
 row align:center gap:(shared::gap_md(ControlSize::Regular))
     button label:"Snap to grid" icon:"lucide:grid-3x3" variant:ghost tone:ink selected:snapping on_toggle:(|_| {})
     button label:"Show rulers" variant:outline tone:neutral selected:rulers

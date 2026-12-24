@@ -66,7 +66,7 @@ canvas.press(Key::Named(NamedKey::Escape))?;
 canvas.expect_absent(by_role(Role::MenuItem))?;
 canvas.expect_focused(logo)?;
 
-[preview "Inside a pane" values(pane:signal(None::<NodeId>)) viewport:640x240]
+[preview "Inside a pane" args(pane:signal(None::<NodeId>)) viewport:640x240]
 col pad:16
     col track_node_id:pane width:320 height:200 fill:$theme.surface_alt radius:8
         context_menu within:pane grow:1

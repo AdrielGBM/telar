@@ -9,7 +9,7 @@ const FILL_ERROR: &str = "Pick a fill that stands out from the page";
 [previews "Controls/Color input" layout:padded]
 A field a color is typed into as hex, that opens a color picker under it to pick one instead: the picker for a form, where one standing open would take the room of the fields around it.
 
-[preview "Default" args(value:Color::rgba(0.15, 0.39, 0.92, 1.0)) tags:[stateful] matrix:[(mode size) (mode (dir locale):[(ltr en) (rtl ar)])]]
+[preview "Default" signals(value:Color::rgba(0.15, 0.39, 0.92, 1.0)) tags:[stateful] matrix:[(mode size) (mode (dir locale):[(ltr en) (rtl ar)])]]
 color_input label:"Color input" value:value alpha:true size:regular tone:accent label_placement:LabelPlacement::Above label_hidden:false disabled:false on_change:(|_| {})
     toggle_item value:(Color::rgb(0.15, 0.39, 0.92)) label:"Blue"
         box width:24 height:24 radius:12 fill:#2663eb stroke:(shared::control_border()) stroke_width:1
@@ -45,7 +45,7 @@ canvas.expect_expanded(choose.clone(), true)?;
 canvas.press(Key::Named(NamedKey::Escape))?;
 canvas.expect_expanded(choose, false)?;
 
-[preview "Typed" values(tint:signal(Color::rgba(0.15, 0.39, 0.92, 1.0))) tags:[stateful] matrix:themes]
+[preview "Typed" args(tint:signal(Color::rgba(0.15, 0.39, 0.92, 1.0))) tags:[stateful] matrix:themes]
 color_input label:"Tint" value:tint alpha:false
 
 [play]
@@ -80,7 +80,7 @@ canvas.expect_disabled(by_role(Role::TextInput).named("Accent"), true)?;
 canvas.expect_disabled(by_role(Role::Button).named("Choose color"), true)?;
 canvas.expect_accessible()?;
 
-[preview "In a field" values(fill:signal(Color::WHITE)) tags:[stateful] matrix:themes]
+[preview "In a field" args(fill:signal(Color::WHITE)) tags:[stateful] matrix:themes]
 field description:FILL_DESCRIPTION error:(if fill.get() == Color::WHITE { Some(String::from(FILL_ERROR)) } else { None })
     color_input label:"Fill" value:fill
 
@@ -89,7 +89,7 @@ let fill = by_role(Role::TextInput).named("Fill");
 canvas.expect_invalid(fill.clone(), true)?;
 canvas.expect_described(fill, format!("{FILL_DESCRIPTION} {FILL_ERROR}").as_str())?;
 
-[preview "Leading and trailing" args(tint:Color::rgba(0.85, 0.2, 0.25, 1.0)) tags:[stateful] matrix:themes]
+[preview "Leading and trailing" signals(tint:Color::rgba(0.85, 0.2, 0.25, 1.0)) tags:[stateful] matrix:themes]
 color_input label:"Accent" value:tint
     glyph slot:"leading" shape:Mark::Search
     button slot:"trailing" label:"Reset" variant:ghost size:small on_press:(move |_| tint.set(Color::rgba(0.15, 0.39, 0.92, 1.0)))

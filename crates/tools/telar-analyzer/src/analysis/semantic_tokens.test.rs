@@ -80,29 +80,29 @@ fn classifies_tags_and_classes() {
 
 #[test]
 fn a_preview_header_marks_its_options_and_args() {
-    let src = "[view]\ncol\n[previews \"Forms/Box\" layout:centered]\nProse.\n[preview \"A\" args(agree:false) values(tone:Tone::Ink) controls(agree:toggle) matrix:(dir:[ltr rtl])]\nbox\n";
+    let src = "[view]\ncol\n[previews \"Forms/Box\" layout:centered]\nProse.\n[preview \"A\" signals(agree:false) args(tone:Tone::Ink) controls(agree:toggle) matrix:(dir:[ltr rtl])]\nbox\n";
     assert_eq!(
         editor_tokens(src),
         vec![
             "1:0 col keyword",
             "2:22 layout property",
-            "4:13 args property",
-            "4:18 agree variable.reactive",
-            "4:31 values property",
-            "4:38 tone variable",
-            "4:54 controls property",
-            "4:63 agree variable.reactive",
-            "4:77 matrix property",
-            "4:85 dir property",
+            "4:13 signals property",
+            "4:21 agree variable.reactive",
+            "4:34 args property",
+            "4:39 tone variable",
+            "4:55 controls property",
+            "4:64 agree variable.reactive",
+            "4:78 matrix property",
+            "4:86 dir property",
             "5:0 box keyword",
         ]
     );
 }
 
-/// A handle written to in a handler is named bare as much as one handed on, and a preview's `args(…)` are handles in its body while its `values(…)` are not.
+/// A handle written to in a handler is named bare as much as one handed on, and a preview's `signals(…)` are handles in its body while its `args(…)` are not.
 #[test]
 fn a_preview_arg_is_a_handle_in_its_body_and_a_value_is_not() {
-    let src = "[view]\ncol\n[preview \"A\" args(open:false) values(tone:Tone::Ink)]\ndialog open:open tone:tone on_close:(|| open.set(false))\n";
+    let src = "[view]\ncol\n[preview \"A\" signals(open:false) args(tone:Tone::Ink)]\ndialog open:open tone:tone on_close:(|| open.set(false))\n";
     let handles: Vec<String> = editor_tokens(src)
         .into_iter()
         .filter(|token| token.starts_with("3:"))

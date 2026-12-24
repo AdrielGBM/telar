@@ -370,7 +370,7 @@ pub fn signal_items(source: &str, line: u32) -> Vec<CompletionItem> {
         .collect()
 }
 
-/// The options a preview header takes, and on a variant, `args(…)`.
+/// The options a preview header takes, and on a variant, `signals(…)`.
 pub fn preview_option_items(kind: HeaderKind) -> Vec<CompletionItem> {
     let mut items: Vec<CompletionItem> = PreviewOption::ALL
         .into_iter()
@@ -385,14 +385,14 @@ pub fn preview_option_items(kind: HeaderKind) -> Vec<CompletionItem> {
         .collect();
     if kind == HeaderKind::Variant {
         items.push(snippet_item(
+            "signals(…)",
+            "signals(${1:name}:${2:default})",
+            preview_header::SIGNALS_DECL_DOC,
+        ));
+        items.push(snippet_item(
             "args(…)",
             "args(${1:name}:${2:default})",
             preview_header::ARGS_DECL_DOC,
-        ));
-        items.push(snippet_item(
-            "values(…)",
-            "values(${1:name}:${2:default})",
-            preview_header::VALUES_DECL_DOC,
         ));
         items.push(snippet_item(
             "controls(…)",
@@ -503,7 +503,7 @@ fn matrix_items(project: Option<&ProjectInfo>) -> Vec<CompletionItem> {
 /// The matrix every package can name without declaring it.
 const BUILT_IN_THEMES: &str = "themes";
 
-/// The axes an inline matrix may vary on the header at 0-based `line`: the environment's, then each arg the preview has — the names its `args(…)` declares and the attributes of the component call it renders.
+/// The axes an inline matrix may vary on the header at 0-based `line`: the environment's, then each arg the preview has — the names its `signals(…)` declares and the attributes of the component call it renders.
 pub fn matrix_axis_items(doc: &RsxDocument, line: u32, line_text: &str) -> Vec<CompletionItem> {
     let mut items: Vec<CompletionItem> = telar_project::MATRIX_GLOBAL_AXES
         .iter()

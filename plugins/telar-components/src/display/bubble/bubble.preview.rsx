@@ -119,7 +119,7 @@ canvas.expect(by_role(Role::Drawing).named("Reactions: heart, plus one and 8 mor
 canvas.expect_absent(by_text("♥ +1 10"))?;
 canvas.expect_accessible()?;
 
-[preview "Reactions as buttons" args(hearted:true agreed:false) tags:[stateful] matrix:themes]
+[preview "Reactions as buttons" signals(hearted:true agreed:false) tags:[stateful] matrix:themes]
 col gap:(metrics::gap_md(ControlSize::Regular)) width:360
     bubble variant:soft tone:neutral
         text "Moved the logo to Frame 2."
@@ -137,7 +137,7 @@ canvas.expect_toggled(by_role(Role::Button).named("+1 2"), true)?;
 canvas.expect_absent(by_role(Role::Drawing))?;
 canvas.expect_accessible()?;
 
-[preview "Show more" args(open:false) tags:[stateful] matrix:themes]
+[preview "Show more" signals(open:false) tags:[stateful] matrix:themes]
 bubble variant:soft tone:neutral width:360
     text "Exported “Poster” to PNG, SVG and PDF. The PNG is at 2x, the SVG keeps its text as text."
     collapsible open:open
@@ -171,7 +171,7 @@ canvas.hover(by_text("Sent to the print team."))?;
 canvas.advance(open_delay)?;
 canvas.expect_text("Read at 10:42")?;
 
-[preview "A failure's full error" values(open:signal(false)) tags:[stateful] matrix:themes]
+[preview "A failure's full error" args(open:signal(false)) tags:[stateful] matrix:themes]
 popover control:open label:"Not sent" side:Side::Below
     bubble slot:"trigger" align:BubbleAlign::End variant:soft tone:danger
         text "Not sent: “Logo.svg” is over 20 MB. Press for details."

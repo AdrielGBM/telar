@@ -8,7 +8,7 @@ use telar::{ControlSize, HeadingLevel, Key, Modality, NamedKey, PressAway, Role,
 [previews "Overlays/Drawer" layout:centered]
 A panel pinned to an edge of the window over a scrim that dims the page, for what is worked on beside the page rather than answered before going on: filters, layers, settings. It opens from the control in its trigger slot or from its control, takes the keyboard onto the first control of its body or else of its footer, or else onto the panel itself, keeps Tab inside it, and closes with its Close, Escape or a press on the scrim, giving the keyboard back to where it was. A swipe toward its edge moves the panel with the hand and, let go of far or fast enough, puts it away, or else springs it back; a swipe on content that can still scroll that way scrolls it instead. Given snap points it rests at the first, settles at the nearest a swipe leaves it by, and with a handle on its open edge steps between them from the keyboard. What it holds starts over each time it opens. A modeless one draws no scrim and leaves the page usable beside it: a press on the page reaches it, Tab walks out of the drawer into the page and back, and Escape closes it only while the keyboard is inside it or on the button that opened it.
 
-[preview "Default" values(open:signal(false), size:ControlSize::Regular) tags:[stateful] matrix:(mode (dir locale):[(ltr en) (rtl ar)])]
+[preview "Default" args(open:signal(false), size:ControlSize::Regular) tags:[stateful] matrix:(mode (dir locale):[(ltr en) (rtl ar)])]
 drawer control:open title:"Drawer" heading_level:HeadingLevel::Two description:"Used for every frame you export." side:Side::Start size:size on_open:(|| {}) on_opened:(|| {}) on_close:(|| {})
     button slot:"trigger" label:"Drawer" size:size
     text_input label:"File name" size:size width:100%
@@ -71,7 +71,7 @@ canvas.expect_absent(drawer)?;
 canvas.expect_focused(opener)?;
 canvas.expect_action("on_close", 4)?;
 
-[preview "Open" values(open:signal(true)) tags:[stateful] matrix:themes]
+[preview "Open" args(open:signal(true)) tags:[stateful] matrix:themes]
 drawer control:open title:"Filter layers" description:"Show only the layers of these kinds."
     button slot:"trigger" label:"Filter…"
     checkbox label:"Frames" selected:(signal(true))
@@ -91,7 +91,7 @@ canvas.expect_absent(drawer.clone())?;
 canvas.click(by_role(Role::Button).named("Filter…"))?;
 canvas.expect(drawer)?;
 
-[preview "At the end" values(open:signal(true)) tags:[stateful]]
+[preview "At the end" args(open:signal(true)) tags:[stateful]]
 drawer control:open title:"Inspector" side:Side::End
     button slot:"trigger" label:"Inspect"
     number_input label:"Width" unit:"px" range:(1.0..=4096.0) value:(signal(1280.0))
@@ -102,7 +102,7 @@ canvas.expect(by_role(Role::Dialog).named("Inspector"))?;
 canvas.expect_focused(by_role(Role::SpinButton).named("Width"))?;
 canvas.expect_accessible()?;
 
-[preview "Modeless" values(open:signal(true), zoom:signal(100)) tags:[stateful] matrix:themes]
+[preview "Modeless" args(open:signal(true), zoom:signal(100)) tags:[stateful] matrix:themes]
 row gap:8 align:center
     drawer control:open title:"Inspector" side:Side::End extent:240 modality:Modality::Modeless on_close:(|| {})
         button slot:"trigger" label:"Inspect"
@@ -169,7 +169,7 @@ canvas.expect_action("on_close", 4)?;
 canvas.click(opener)?;
 canvas.expect(drawer)?;
 
-[preview "Below" values(open:signal(true)) tags:[stateful]]
+[preview "Below" args(open:signal(true)) tags:[stateful]]
 drawer control:open title:"Version history" side:Side::Below
     button slot:"trigger" label:"History"
     text "Today, 10:42 — Logo moved to Frame 1"
@@ -181,7 +181,7 @@ canvas.expect(by_role(Role::Dialog).named("Version history"))?;
 canvas.expect_focused(by_role(Role::Button).named("Restore"))?;
 canvas.expect_accessible()?;
 
-[preview "Handle and snap points" values(open:signal(true)) tags:[stateful] viewport:480x480 matrix:themes]
+[preview "Handle and snap points" args(open:signal(true)) tags:[stateful] viewport:480x480 matrix:themes]
 drawer control:open title:"Layers" side:Side::Below snaps:(vec![DrawerSnap::Fraction(0.4), DrawerSnap::Fraction(0.8)]) handle:true on_close:(|| {})
     button slot:"trigger" label:"Layers"
     for layer in 0..12
@@ -222,7 +222,7 @@ canvas.click(by_role(Role::Button).named("Layers"))?;
 canvas.expect(drawer)?;
 canvas.expect_value(handle, 40.0)?;
 
-[preview "Held where it rests" values(open:signal(true), snapped:signal(0_usize)) tags:[stateful] viewport:480x480 matrix:themes]
+[preview "Held where it rests" args(open:signal(true), snapped:signal(0_usize)) tags:[stateful] viewport:480x480 matrix:themes]
 drawer control:open title:"Comments" side:Side::Below snaps:(vec![DrawerSnap::Fraction(0.4), DrawerSnap::Fraction(0.8)]) snapped:snapped handle:true on_snapped_change:(|_at: usize| {})
     button slot:"trigger" label:"Comments"
     if snapped.get() == 1
@@ -248,7 +248,7 @@ canvas.expect_value(handle.clone(), 40.0)?;
 canvas.expect_text("Showing the latest comments")?;
 canvas.expect_action("on_snapped_change", 1)?;
 
-[preview "Without a Close" values(open:signal(true)) tags:[stateful] matrix:themes]
+[preview "Without a Close" args(open:signal(true)) tags:[stateful] matrix:themes]
 drawer control:open title:"Export settings" close_button:false
     button slot:"trigger" label:"Settings"
     switch label:"Include background"
@@ -272,7 +272,7 @@ canvas.expect_absent(drawer.clone())?;
 canvas.click(by_role(Role::Button).named("Settings"))?;
 canvas.expect(drawer)?;
 
-[preview "A press on the scrim keeps it" values(open:signal(true)) tags:[stateful] matrix:themes]
+[preview "A press on the scrim keeps it" args(open:signal(true)) tags:[stateful] matrix:themes]
 drawer control:open title:"New comment" side:Side::End press_away:PressAway::Holds on_close:(|| {})
     button slot:"trigger" label:"Add comment"
     text_input label:"Comment" value:(signal("The logo sits too close to the edge".to_string())) width:100%
@@ -292,7 +292,7 @@ canvas.expect_action("on_close", 1)?;
 canvas.click(by_role(Role::Button).named("Add comment"))?;
 canvas.expect(drawer)?;
 
-[preview "Opens on its panel" values(open:signal(true)) tags:[stateful] matrix:themes]
+[preview "Opens on its panel" args(open:signal(true)) tags:[stateful] matrix:themes]
 drawer control:open title:"Find a layer" initial_focus:InitialFocus::Panel
     button slot:"trigger" label:"Find"
     text_input label:"Layer name" width:100%
@@ -308,7 +308,7 @@ canvas.expect_focused(by_role(Role::Button).named("Close"))?;
 canvas.tab()?;
 canvas.expect_focused(by_role(Role::TextInput).named("Layer name"))?;
 
-[preview "A control named for the keyboard" values(open:signal(true)) tags:[stateful] matrix:themes]
+[preview "A control named for the keyboard" args(open:signal(true)) tags:[stateful] matrix:themes]
 drawer control:open title:"Layer" side:Side::End
     button slot:"trigger" label:"Layer"
     switch label:"Visible" selected:(signal(true))
@@ -321,7 +321,7 @@ canvas.expect_accessible()?;
 canvas.tab_back()?;
 canvas.expect_focused(by_role(Role::Switch).named("Locked"))?;
 
-[preview "Long body" values(open:signal(true)) tags:[stateful] viewport:480x360 matrix:themes]
+[preview "Long body" args(open:signal(true)) tags:[stateful] viewport:480x360 matrix:themes]
 drawer control:open title:"Assets"
     button slot:"trigger" label:"Assets"
     for line in 0..40
@@ -334,7 +334,7 @@ canvas.expect(by_role(Role::Button).named("Import"))?;
 canvas.expect(by_role(Role::Button).named("Close"))?;
 canvas.expect_accessible()?;
 
-[preview "Narrow window" values(open:signal(true)) viewport:240x320 tags:[stateful]]
+[preview "Narrow window" args(open:signal(true)) viewport:240x320 tags:[stateful]]
 drawer control:open title:"Layers" extent:320
     button slot:"trigger" label:"Layers"
     text "Frame 1"
@@ -344,7 +344,7 @@ drawer control:open title:"Layers" extent:320
 canvas.expect_focused(by_role(Role::Dialog).named("Layers"))?;
 canvas.expect_accessible()?;
 
-[preview "Right to left" values(open:signal(true)) dir:rtl tags:[stateful]]
+[preview "Right to left" args(open:signal(true)) dir:rtl tags:[stateful]]
 drawer control:open title:"Comments" side:Side::End
     button slot:"trigger" label:"Comments"
     text_input label:"Reply" width:100%
@@ -354,7 +354,7 @@ canvas.expect(by_role(Role::Dialog).named("Comments"))?;
 canvas.expect_focused(by_role(Role::TextInput).named("Reply"))?;
 canvas.expect_accessible()?;
 
-[preview "Clear of the system's bars" values(open:signal(true)) viewport:360x640 safe_area:40,0,34,0 tags:[stateful]]
+[preview "Clear of the system's bars" args(open:signal(true)) viewport:360x640 safe_area:40,0,34,0 tags:[stateful]]
 drawer control:open title:"Layers" description:"Every layer of the page." side:Side::Start extent:280
     button slot:"trigger" label:"Layers"
     for layer in 0..24

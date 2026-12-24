@@ -11,7 +11,7 @@ fn at(hour: u8, minute: u8) -> Time {
 [previews "Controls/Time input" layout:centered]
 A time of day typed a part at a time, in the order and with the marks the active locale writes one, on the clock it counts: twelve hours beside the half of the day, or the whole day. Each part moves on to the next once typed full, steps round its range with Up and Down, and Left and Right walk between them; the half of the day is set by the first letter of its name.
 
-[preview "Default" args(departure:Some(at(16, 5))) tags:[stateful] matrix:[(mode size) (mode (dir locale):[(ltr en) (rtl ar)])]]
+[preview "Default" signals(departure:Some(at(16, 5))) tags:[stateful] matrix:[(mode size) (mode (dir locale):[(ltr en) (rtl ar)])]]
 time_input label:"Time input" value:departure size:regular tone:accent on_change:(|_| {})
 
 [play]
@@ -39,7 +39,7 @@ canvas.press(Key::Named(NamedKey::ArrowUp))?;
 canvas.expect_value(period.clone(), afternoon.as_str())?;
 canvas.expect_action("on_change", 7)?;
 
-[preview "Leading and trailing" args(alarm:Some(at(7, 0))) tags:[stateful] matrix:themes]
+[preview "Leading and trailing" signals(alarm:Some(at(7, 0))) tags:[stateful] matrix:themes]
 time_input label:"Alarm" value:alarm hour_cycle:(HourCycle::Clock24)
     glyph slot:"leading" shape:Mark::Clock
     button slot:"trailing" label:"Clear" variant:ghost size:small on_press:(move |_| alarm.set(None))
@@ -52,7 +52,7 @@ canvas.click(hour.clone())?;
 canvas.press(Key::Named(NamedKey::ArrowUp))?;
 canvas.expect_value(hour.clone(), 0.0)?;
 
-[preview "Empty" values(departure:signal(None::<Time>)) tags:[stateful] matrix:themes]
+[preview "Empty" args(departure:signal(None::<Time>)) tags:[stateful] matrix:themes]
 time_input label:"Alarm" value:departure
 
 [play]
@@ -60,10 +60,10 @@ let hour = by_role(Role::SpinButton).named("Hour");
 canvas.type_text(hour.clone(), "7")?;
 canvas.expect_focused(by_role(Role::SpinButton).named("Minute"))?;
 
-[preview "With seconds" args(lap:Some(Time::try_new(0, 4, 37, 0).unwrap())) tags:[stateful] matrix:themes]
+[preview "With seconds" signals(lap:Some(Time::try_new(0, 4, 37, 0).unwrap())) tags:[stateful] matrix:themes]
 time_input label:"Lap" value:lap seconds hour_cycle:(HourCycle::Clock24)
 
-[preview "Out of hours" values(slot:signal(None::<Time>)) tags:[stateful] matrix:themes]
+[preview "Out of hours" args(slot:signal(None::<Time>)) tags:[stateful] matrix:themes]
 time_input label:"Appointment" value:slot min:(at(9, 0)) max:(at(17, 30)) hour_cycle:(HourCycle::Clock24)
 
 [play]
@@ -73,13 +73,13 @@ canvas.type_text(hour.clone(), "1845")?;
 canvas.expect_value(by_role(Role::SpinButton).named("Minute"), 45.0)?;
 canvas.expect_invalid(hour.clone(), true)?;
 
-[preview "Locales" args(departure:Some(at(16, 5))) tags:[stateful] matrix:(locale:[en es de ko zh-Hant ar-EG fr-CA])]
+[preview "Locales" signals(departure:Some(at(16, 5))) tags:[stateful] matrix:(locale:[en es de ko zh-Hant ar-EG fr-CA])]
 time_input label:"Departure" value:departure seconds
 
-[preview "Disabled" args(departure:Some(at(16, 5))) tags:[stateful] matrix:themes]
+[preview "Disabled" signals(departure:Some(at(16, 5))) tags:[stateful] matrix:themes]
 time_input label:"Departure" value:departure disabled:true
 
-[preview "In a form" values(set:signal(false)) tags:[stateful] matrix:themes]
+[preview "In a form" args(set:signal(false)) tags:[stateful] matrix:themes]
 form label:"Alarm" on_submit:(move || set.set(true))
     field required description:"When the alarm rings"
         time_input label:"Wake up at"

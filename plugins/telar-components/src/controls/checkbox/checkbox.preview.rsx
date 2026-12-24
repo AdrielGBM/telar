@@ -17,7 +17,7 @@ fn some_but_not_all(layers: &[bool; 3]) -> bool {
 [previews "Controls/Checkbox" layout:centered]
 A checkbox turns one choice on or off among others confirmed together; use a `switch` for a setting that applies at once.
 
-[preview "Default" args(selected:false) matrix:[(mode size) (mode tone) (mode (dir locale):[(ltr en) (rtl ar)])]]
+[preview "Default" signals(selected:false) matrix:[(mode size) (mode tone) (mode (dir locale):[(ltr en) (rtl ar)])]]
 checkbox label:"Checkbox" selected:selected tone:accent size:regular label_hidden:false indeterminate:false disabled:false on_toggle:(|_| {})
 
 [play]
@@ -47,7 +47,7 @@ canvas.expect_toggled(checkbox, true)?;
 canvas.expect_action("on_toggle", 0)?;
 canvas.expect_accessible()?;
 
-[preview "Preferences" args(snapping:true rulers:false guides:true) tags:[stateful] matrix:themes]
+[preview "Preferences" signals(snapping:true rulers:false guides:true) tags:[stateful] matrix:themes]
 col gap:(shared::gap_sm(ControlSize::Regular))
     checkbox label:"Snap to grid" selected:snapping
     checkbox label:"Show rulers" selected:rulers
@@ -70,7 +70,7 @@ canvas.click(all.clone())?;
 canvas.expect_action("on_toggle", 1)?;
 canvas.expect_toggled(all, Toggle::Mixed)?;
 
-[preview "Selecting layers" values(layers:signal([true, false, false])) tags:[stateful] matrix:themes]
+[preview "Selecting layers" args(layers:signal([true, false, false])) tags:[stateful] matrix:themes]
 col gap:(shared::gap_sm(ControlSize::Regular))
     row align:center gap:(shared::gap_md(ControlSize::Regular))
         checkbox label:"Select all" label_hidden selected:(layers.bind(|layers| every(layers), |layers, on| *layers = [on; LAYERS.len()])) indeterminate:(layers.with(some_but_not_all))
@@ -116,7 +116,7 @@ canvas.click(logo)?;
 canvas.expect_toggled(all, true)?;
 canvas.expect(by_text("Background"))?;
 
-[preview "Bound" args(rulers:false) tags:[stateful]]
+[preview "Bound" signals(rulers:false) tags:[stateful]]
 col gap:(shared::gap_md(ControlSize::Regular))
     checkbox label:"Show rulers" selected:rulers
     text "Rulers shown: {$rulers}"

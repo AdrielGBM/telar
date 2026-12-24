@@ -1,4 +1,4 @@
-//! A `[preview "Name" …]` or `[previews "Group/Title" …]` header line read token by token: its option keys, its `args(…)` names and the axes of an inline `matrix:(…)`, for highlighting and hover, and where a cursor sits among them, for completion.
+//! A `[preview "Name" …]` or `[previews "Group/Title" …]` header line read token by token: its option keys, its `signals(…)` names and the axes of an inline `matrix:(…)`, for highlighting and hover, and where a cursor sits among them, for completion.
 //!
 //! The parser keeps options raw and refuses a malformed header outright, so it cannot answer for a header still being typed; this reads the same grammar leniently, from the text alone.
 
@@ -89,21 +89,21 @@ fn describe(option: PreviewOption) -> (&'static str, &'static str) {
     }
 }
 
-/// What `args(…)` does, shown where it is completed and hovered.
-pub const ARGS_DECL_DOC: &str = "Declares live, preview-scoped signals, read in the body as `$name` or handed over as `name`: `args(agree:false)`. Each gets a control in the workshop.";
+/// What `signals(…)` does, shown where it is completed and hovered.
+pub const SIGNALS_DECL_DOC: &str = "Declares live, preview-scoped signals, read in the body as `$name` or handed over as `name`: `signals(agree:false)`. Each gets a control in the workshop.";
 
 /// What `controls(…)` does, shown where it is completed and hovered.
 pub const CONTROLS_DECL_DOC: &str = "Refines the workshop's control of args the preview declares or writes on its root, in the vocabulary of `#[props(control = …)]`: `controls(opacity:range(0, 1).step(0.01).slider)`, `range` keeping a number field within its ends and `slider` drawing it as a slider. A name that is no arg of the preview is refused.";
 
-/// What `values(…)` does, shown where it is completed and hovered.
-pub const VALUES_DECL_DOC: &str = "Declares preview-scoped values, read in the body bare, as `name`: `values(tone:Tone::Ink)`. Each gets a control in the workshop, and a change builds the preview again, so a prop that takes a plain value can take one.";
+/// What `args(…)` does, shown where it is completed and hovered.
+pub const ARGS_DECL_DOC: &str = "Declares preview-scoped values, read in the body bare, as `name`: `args(tone:Tone::Ink)`. Each gets a control in the workshop, and a change builds the preview again, so a prop that takes a plain value can take one.";
 
 /// A name in a header that means something on its own.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TokenKind {
-    /// The key of an option, `args` of `args(…)` and `values` of `values(…)` included.
+    /// The key of an option, `signals` of `signals(…)` and `args` of `args(…)` included.
     OptionKey,
-    /// A name `args(…)`, `values(…)` or `controls(…)` lists.
+    /// A name `signals(…)`, `args(…)` or `controls(…)` lists.
     ArgName(ArgList),
     /// An axis of an inline `matrix:(…)`.
     MatrixAxis,
@@ -112,10 +112,10 @@ pub enum TokenKind {
 /// Which of a header's lists an arg name is written in.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ArgList {
-    /// `args(…)`, which declares live signals the body reads and hands on.
+    /// `signals(…)`, which declares live signals the body reads and hands on.
+    Signals,
+    /// `args(…)`, which declares plain values.
     Args,
-    /// `values(…)`, which declares plain values.
-    Values,
     /// `controls(…)`, which refines the control of an arg the other two declare.
     Controls,
 }
@@ -123,8 +123,8 @@ pub enum ArgList {
 impl ArgList {
     fn of(key: &str) -> Option<Self> {
         match key {
+            "signals" => Some(Self::Signals),
             "args" => Some(Self::Args),
-            "values" => Some(Self::Values),
             "controls" => Some(Self::Controls),
             _ => None,
         }
@@ -146,9 +146,9 @@ pub enum Place {
     OptionKey,
     /// In the value of `option`.
     OptionValue(PreviewOption),
-    /// Where an `args(…)` name is written.
+    /// Where a `signals(…)` name is written.
     ArgName,
-    /// In the default of an `args(…)` name.
+    /// In the default of a `signals(…)` name.
     ArgValue,
     /// Where an inline matrix's axis is written.
     MatrixAxis,
@@ -325,7 +325,7 @@ impl<'a> Scanner<'a> {
         }
     }
 
-    /// The `name:value` pairs of an `args(…)` or an inline matrix, up to and past the closing paren.
+    /// The `name:value` pairs of a `signals(…)` or an inline matrix, up to and past the closing paren.
     fn list(
         &mut self,
         kind: TokenKind,

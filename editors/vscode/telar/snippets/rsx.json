@@ -50,10 +50,10 @@
   "Preview with args": {
     "prefix": "preview-args",
     "body": [
-      "[preview \"${1:Name}\" args(${2:name}:${3:default})]",
+      "[preview \"${1:Name}\" signals(${2:name}:${3:default})]",
       "${TM_FILENAME_BASE/\\.previews$//} ${2}:\\$${2}$0"
     ],
-    "description": "A [preview] whose args(…) declares live signals, read in the body as $name"
+    "description": "A [preview] whose signals(…) declares live signals, read in the body as $name"
   },
   "Previews meta section": {
     "prefix": "previews",

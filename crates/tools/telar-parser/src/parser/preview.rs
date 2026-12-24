@@ -20,7 +20,7 @@ impl Parser {
         let header = read_header(line, strip_previews_header)?;
         if header.args.is_some() || header.controls.is_some() {
             return Err(ParseError {
-                message: "`args(…)`, `values(…)` and `controls(…)` declare one variant's args, so they belong on a `[preview]` header".into(),
+                message: "`signals(…)`, `args(…)` and `controls(…)` declare one variant's args, so they belong on a `[preview]` header".into(),
                 line: header_line,
             });
         }
@@ -136,7 +136,7 @@ struct Header {
     controls: Option<Vec<ControlDecl>>,
 }
 
-/// Parses a header's optional quoted name, its options and its `args(…)` and `values(…)`. Options are `key:value` (or bare flags with an empty value), kept raw; a value may hold spaces inside brackets or quotes, so `matrix:(mode:[light dark])` is one option.
+/// Parses a header's optional quoted name, its options and its `signals(…)` and `args(…)`. Options are `key:value` (or bare flags with an empty value), kept raw; a value may hold spaces inside brackets or quotes, so `matrix:(mode:[light dark])` is one option.
 fn read_header(
     line: &Line,
     strip: fn(&str) -> Option<HeaderRest<'_>>,
@@ -200,11 +200,16 @@ fn read_header(
             continue;
         }
         let kind = match key.as_str() {
-            "args" => ArgKind::Signal,
-            "values" => ArgKind::Value,
+            "signals" => ArgKind::Signal,
+            "args" => ArgKind::Value,
+            "values" => {
+                return Err(error(
+                    "`values(…)` is spelled `args(…)`: an arg is a value, and what the body holds as a live signal is declared in `signals(…)`".into(),
+                ));
+            }
             _ => {
                 return Err(error(format!(
-                    "`{key}(…)` is not a header option: only `args(…)`, `values(…)` and `controls(…)` take parens, and an option's value takes the colon, `{key}:(…)`"
+                    "`{key}(…)` is not a header option: only `signals(…)`, `args(…)` and `controls(…)` take parens, and an option's value takes the colon, `{key}:(…)`"
                 )));
             }
         };
@@ -221,7 +226,7 @@ fn read_header(
         for arg in read_args(&chars[..next - 1], paren + 1, base, line.number, &key, kind)? {
             if declared.iter().any(|held: &ArgDecl| held.name == arg.name) {
                 return Err(error(format!(
-                    "the header declares `{}` twice: an arg is either a signal in `args(…)` or a value in `values(…)`",
+                    "the header declares `{}` twice: an arg is either a signal in `signals(…)` or a value in `args(…)`",
                     arg.name
                 )));
             }
@@ -283,7 +288,7 @@ fn read_controls(chars: &[char], from: usize, line: usize) -> Result<Vec<Control
     }
 }
 
-/// Reads the `name:default` pairs of an `args(…)` or a `values(…)`, as `key` names it, from `from` to the end of `chars`, which stops short of its closing paren. Each default is read exactly like an attribute value.
+/// Reads the `name:default` pairs of a `signals(…)` or an `args(…)`, as `key` names it, from `from` to the end of `chars`, which stops short of its closing paren. Each default is read exactly like an attribute value.
 fn read_args(
     chars: &[char],
     from: usize,

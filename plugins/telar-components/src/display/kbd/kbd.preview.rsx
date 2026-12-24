@@ -17,7 +17,7 @@ canvas
 canvas.expect_absent(by_text("K"))?;
 canvas.expect_absent(by_text("H"))?;
 
-[preview "In context" values(variant:Variant::Soft tone:Tone::Ink) matrix:themes]
+[preview "In context" args(variant:Variant::Soft tone:Tone::Ink) matrix:themes]
 col gap:(shared::gap_md(ControlSize::Regular))
     row align:center justify:between gap:(shared::gap_md(ControlSize::Regular)) pad_x:(shared::gap_md(ControlSize::Regular)) pad_y:(shared::gap_sm(ControlSize::Regular)) fill:$theme.surface color:$theme.ink radius:(shared::radius_item())
         text "Duplicate"

@@ -113,7 +113,7 @@ col gap:(metrics::gap_lg(ControlSize::Regular)) width:280
 canvas.expect(by_role(Role::Drawing).named("Mira Okafor"))?;
 canvas.expect_accessible()?;
 
-[preview "The loading region announced" args(loading:true) matrix:themes]
+[preview "The loading region announced" signals(loading:true) matrix:themes]
 col gap:(metrics::gap_lg(ControlSize::Regular)) width:280
     button label:(if $loading { "Show the profile" } else { "Load again" }) variant:outline
             on_press:(move |_| loading.update(|on| *on = !*on))

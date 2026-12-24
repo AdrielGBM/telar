@@ -39,7 +39,7 @@
     "semanticTokenModifiers": [
       {
         "id": "reactive",
-        "description": "A value that follows state: a `$x` read, a handle, or a signal a preview's `args(…)` declares."
+        "description": "A value that follows state: a `$x` read, a handle, or a signal a preview's `signals(…)` declares."
       },
       {
         "id": "handle",

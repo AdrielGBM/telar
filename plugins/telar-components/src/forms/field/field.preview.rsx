@@ -9,7 +9,7 @@ const PDF_ONLY: &str = "Fonts embed only in a PDF";
 [previews "Forms/Field" layout:centered]
 A field says what one control is for and what is wrong with it: a description under it, and an error while what it holds is wrong. The control names itself; wrap each control in a field of its own.
 
-[preview "Default" values(size:ControlSize::Regular) matrix:[(mode size) (mode (dir locale):[(ltr en) (rtl ar)])]]
+[preview "Default" args(size:ControlSize::Regular) matrix:[(mode size) (mode (dir locale):[(ltr en) (rtl ar)])]]
 field description:"Field" size:size required:false
     checkbox label:"Checkbox" size:size
 
@@ -35,7 +35,7 @@ canvas.expect_focused(snapping.clone())?;
 canvas.press(Key::Named(NamedKey::Space))?;
 canvas.expect_toggled(snapping, false)?;
 
-[preview "Required" values(accepted:signal(false)) tags:[stateful] matrix:themes]
+[preview "Required" args(accepted:signal(false)) tags:[stateful] matrix:themes]
 field required error:(if accepted.get() { None } else { Some(String::from(LICENSE_ERROR)) })
     checkbox label:"Accept the export license" selected:accepted
 

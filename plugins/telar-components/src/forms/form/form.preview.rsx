@@ -36,7 +36,7 @@ canvas.expect_invalid(name.clone(), false)?;
 canvas.press(Key::Named(NamedKey::Enter))?;
 canvas.expect_action("on_submit", 1)?;
 
-[preview "Share" args(email:String::new()) values(access:signal(None::<&'static str>)) tags:[stateful] matrix:themes]
+[preview "Share" signals(email:String::new()) args(access:signal(None::<&'static str>)) tags:[stateful] matrix:themes]
 form label:"Share file" on_submit:(|| {})
     field required error:(not_an_email(&email.get())) width:320
         text_input label:"Email" placeholder:"name@example.com" value:email

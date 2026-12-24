@@ -18,7 +18,7 @@ fn some_chosen(layers: &Vec<&'static str>) -> bool {
 [previews "Forms/Field group" layout:centered]
 A field group gives a set of controls one name, drawn as a legend over them: the choices a person makes together, as which guides show or which layers export. A message about the choice as a whole, such as "Choose at least one", is the group's error; one about a single control is that control's `field`.
 
-[preview "Default" values(size:ControlSize::Regular) matrix:[(mode size) (mode (dir locale):[(ltr en) (rtl ar)])]]
+[preview "Default" args(size:ControlSize::Regular) matrix:[(mode size) (mode (dir locale):[(ltr en) (rtl ar)])]]
 field_group label:"Field group" orientation:vertical size:size label_hidden:false required:false disabled:false
     checkbox label:"First" size:size
     checkbox label:"Second" size:size
@@ -91,7 +91,7 @@ canvas.expect_described(
     "Edges snap to the objects around them",
 )?;
 
-[preview "Choose at least one" values(layers:signal(Vec::<&'static str>::new())) tags:[stateful] matrix:themes]
+[preview "Choose at least one" args(layers:signal(Vec::<&'static str>::new())) tags:[stateful] matrix:themes]
 field_group label:"Export" required error:(layers.with(none_chosen))
     checkbox label:"All layers" indeterminate:(layers.with(some_chosen))
             selected:(layers.bind(|layers| layers.len() == LAYERS.len(), |layers, on| *layers = if on { LAYERS.to_vec() } else { Vec::new() }))

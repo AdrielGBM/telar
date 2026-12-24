@@ -37,7 +37,7 @@ fn following(screen: RwSignal<Screen>) -> Navigator<Screen> {
 
 [previews "Navigation/Nav host" layout:fullscreen props:(NavHostProps<Screen>)]
 
-[preview "Default" args(screen:Screen::Inbox) values(nav:following(screen)) tags:[stateful] matrix:(mode (dir locale):[(ltr en) (rtl ar)])]
+[preview "Default" signals(screen:Screen::Inbox) args(nav:following(screen)) tags:[stateful] matrix:(mode (dir locale):[(ltr en) (rtl ar)])]
 nav_host nav:nav transition:NavTransition::SlideHorizontal
     col slot:"page" with:screen gap:8 pad:16
         text "{words(screen).0}" font_size:1.4em

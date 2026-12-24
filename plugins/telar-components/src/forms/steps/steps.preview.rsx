@@ -40,7 +40,7 @@ fn tone_of(progress: &StepsProgress, index: usize) -> Tone {
 [previews "Forms/Steps" layout:centered]
 A form answered a step at a time, its steps shown one at a time in the order they are written, with Previous, Skip on an optional step, Next, and Submit on the last. Next checks only the step in view, and moves the keyboard onto the next step, or onto the first control in error; Submit checks the rest and returns to a step still wrong. A progress bar over the steps says how far along the person is. The steps draw no frame of their own: a card, a dialog or a drawer holds them and owns closing them and keeping the answers.
 
-[preview "Default" values(size:ControlSize::Regular) tags:[stateful] matrix:[(mode size) (mode (dir locale):[(ltr en) (rtl ar)])]]
+[preview "Default" args(size:ControlSize::Regular) tags:[stateful] matrix:[(mode size) (mode (dir locale):[(ltr en) (rtl ar)])]]
 steps label:"Steps" size:size progress_hidden:false on_submit:(|| {}) on_change:(|_| {}) width:360
     step title:"Steps"
         text "Answered one at a time, in order."
@@ -90,7 +90,7 @@ canvas.click(previous.clone())?;
 canvas.expect_focused(second)?;
 canvas.expect_accessible()?;
 
-[preview "A questionnaire" values(progress:signal(StepsProgress::default()), role:signal(None::<&'static str>), tools:signal(Vec::<&'static str>::new()), often:signal(None::<&'static str>)) tags:[stateful] matrix:themes snapshot:start]
+[preview "A questionnaire" args(progress:signal(StepsProgress::default()), role:signal(None::<&'static str>), tools:signal(Vec::<&'static str>::new()), often:signal(None::<&'static str>)) tags:[stateful] matrix:themes snapshot:start]
 card title:"Team survey" description:"Five questions about how your team works." width:440
     steps label:"Team survey" track_progress:progress progress_label:(question(&progress.get())) on_submit:(|| {})
         step title:"Your role"
@@ -153,7 +153,7 @@ canvas.click(by_role(Role::Button).named("Submit"))?;
 canvas.expect_action("on_submit", 1)?;
 canvas.expect_accessible()?;
 
-[preview "In a dialog, in its own words" values(open:signal(true)) tags:[stateful] matrix:themes]
+[preview "In a dialog, in its own words" args(open:signal(true)) tags:[stateful] matrix:themes]
 dialog control:open title:"Export frames" description:"Three steps, then the files are written."
     button slot:"trigger" label:"Export…"
     steps label:"Export frames" size:ControlSize::Large variant:Variant::Outline tone:Tone::Accent previous_label:"Back" next_label:"Continue" skip_label:"Not now" submit_label:"Export" on_submit:(move || open.set(false))
@@ -186,7 +186,7 @@ canvas.click(by_role(Role::Button).named("Continue"))?;
 canvas.click(by_role(Role::Button).named("Continue"))?;
 canvas.expect_focused(by_role(Role::NamedGroup).named("A name for the files"))?;
 
-[preview "Errors found on sending" values(taken:signal(None::<String>)) tags:[stateful] matrix:themes]
+[preview "Errors found on sending" args(taken:signal(None::<String>)) tags:[stateful] matrix:themes]
 card title:"New workspace" width:400
     steps label:"New workspace" value:(signal(1usize)) on_submit:(move || taken.set(Some(String::from(NAME_TAKEN))))
         step title:"Name"
@@ -213,7 +213,7 @@ canvas.click(by_role(Role::Button).named("Submit"))?;
 canvas.expect_action("on_submit", 2)?;
 canvas.expect_focused(name)?;
 
-[preview "A progress of its own" values(progress:signal(StepsProgress::default()), agreed:signal(false)) tags:[stateful] matrix:themes]
+[preview "A progress of its own" args(progress:signal(StepsProgress::default()), agreed:signal(false)) tags:[stateful] matrix:themes]
 card title:"Set up billing" width:440
     col gap:16
         row gap:8 wrap
@@ -245,7 +245,7 @@ canvas.click(next.clone())?;
 canvas.expect_focused(by_role(Role::Radio).named("Monthly"))?;
 canvas.expect_text("2. Needs an answer")?;
 
-[preview "Resumed, and reset" values(name:signal(String::from("Mira Okafor")), at:signal(1usize)) tags:[stateful] matrix:themes]
+[preview "Resumed, and reset" args(name:signal(String::from("Mira Okafor")), at:signal(1usize)) tags:[stateful] matrix:themes]
 card title:"Profile" width:400
     steps label:"Profile" value:at on_change:(|_| {}) on_reset:(move || name.set(String::from("Mira Okafor"))) on_submit:(|| {})
         step title:"Photo"
@@ -268,7 +268,7 @@ canvas.expect_action("on_reset", 1)?;
 canvas.expect_focused(by_role(Role::NamedGroup).named("Name"))?;
 canvas.expect_value(full_name, "Mira Okafor")?;
 
-[preview "Steps that apply to earlier answers" values(team:signal(false)) tags:[stateful] matrix:themes]
+[preview "Steps that apply to earlier answers" args(team:signal(false)) tags:[stateful] matrix:themes]
 card title:"New project" width:400
     steps label:"New project" on_submit:(|| {})
         step title:"Who it is for"
@@ -288,7 +288,7 @@ canvas.expect(by_role(Role::ProgressBar).named("Step 1 of 3"))?;
 canvas.click(by_role(Role::Button).named("Next"))?;
 canvas.expect_focused(by_role(Role::NamedGroup).named("Team"))?;
 
-[preview "Locales" values(at:signal(1usize)) tags:[stateful] matrix:[(locale:[en es]) (locale:[ar] dir:[rtl])]]
+[preview "Locales" args(at:signal(1usize)) tags:[stateful] matrix:[(locale:[en es]) (locale:[ar] dir:[rtl])]]
 steps label:"Steps" value:at on_reset:(|| {}) on_submit:(|| {}) width:400
     step title:"Account"
         text "…"

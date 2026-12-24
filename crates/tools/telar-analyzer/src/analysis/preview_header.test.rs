@@ -33,15 +33,15 @@ fn tells_a_variant_from_the_meta_section() {
 
 #[test]
 fn names_option_keys_arg_names_and_matrix_axes() {
-    let line = "[preview \"Bound\" args(agree:false label:\"a b\") values(tone:Tone::Ink) layout:centered matrix:(dir:[ltr rtl] size:[12 16] tone) animate]";
+    let line = "[preview \"Bound\" signals(agree:false label:\"a b\") args(tone:Tone::Ink) layout:centered matrix:(dir:[ltr rtl] size:[12 16] tone) animate]";
     assert_eq!(
         spans(line),
         vec![
+            (TokenKind::OptionKey, "signals"),
+            (TokenKind::ArgName(ArgList::Signals), "agree"),
+            (TokenKind::ArgName(ArgList::Signals), "label"),
             (TokenKind::OptionKey, "args"),
-            (TokenKind::ArgName(ArgList::Args), "agree"),
-            (TokenKind::ArgName(ArgList::Args), "label"),
-            (TokenKind::OptionKey, "values"),
-            (TokenKind::ArgName(ArgList::Values), "tone"),
+            (TokenKind::ArgName(ArgList::Args), "tone"),
             (TokenKind::OptionKey, "layout"),
             (TokenKind::OptionKey, "matrix"),
             (TokenKind::MatrixAxis, "dir"),
@@ -54,7 +54,7 @@ fn names_option_keys_arg_names_and_matrix_axes() {
 
 #[test]
 fn a_name_holding_what_looks_like_options_is_only_a_name() {
-    let line = "[preview \"layout:centered args(x:1)\" tags:[a b]]";
+    let line = "[preview \"layout:centered signals(x:1)\" tags:[a b]]";
     assert_eq!(spans(line), vec![(TokenKind::OptionKey, "tags")]);
 }
 
@@ -71,17 +71,17 @@ fn finds_where_the_cursor_falls_in_a_header_being_typed() {
         Place::OptionValue(PreviewOption::Matrix)
     );
     assert_eq!(place("[preview \"A\" layuot:"), Place::Elsewhere);
+    assert_eq!(place("[preview \"A\" signals("), Place::ArgName);
+    assert_eq!(place("[preview \"A\" signals(agree:"), Place::ArgValue);
+    assert_eq!(place("[preview \"A\" signals(agree:false "), Place::ArgName);
     assert_eq!(place("[preview \"A\" args("), Place::ArgName);
-    assert_eq!(place("[preview \"A\" args(agree:"), Place::ArgValue);
-    assert_eq!(place("[preview \"A\" args(agree:false "), Place::ArgName);
-    assert_eq!(place("[preview \"A\" values("), Place::ArgName);
     assert_eq!(place("[preview \"A\" matrix:("), Place::MatrixAxis);
     assert_eq!(
         place("[preview \"A\" matrix:(dir:[ltr "),
         Place::MatrixAxisValue("dir".into())
     );
     assert_eq!(
-        place("[preview \"A\" args(a:1) "),
+        place("[preview \"A\" signals(a:1) "),
         Place::OptionKey,
         "past the args"
     );
@@ -93,7 +93,10 @@ fn no_completion_place_inside_a_string_or_past_the_header() {
     assert_eq!(place("[preview "), Place::Elsewhere);
     assert_eq!(place("[preview \"A\""), Place::Elsewhere);
     assert_eq!(place("[preview \"A\"] "), Place::Elsewhere);
-    assert_eq!(place("[preview \"A\" args(label:\"x y"), Place::Elsewhere);
+    assert_eq!(
+        place("[preview \"A\" signals(label:\"x y"),
+        Place::Elsewhere
+    );
 }
 
 #[test]

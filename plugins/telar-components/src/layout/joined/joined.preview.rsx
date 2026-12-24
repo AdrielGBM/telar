@@ -14,7 +14,7 @@ enum SaveCommand {
 [previews "Layout/Joined" layout:centered]
 Controls joined into one shape: a split button, an input with an action beside it, text standing before an address. Each control stays an action of its own, a Tab stop a reader hears by its own name inside a group named by the label; the corners square where two meet and their frames overlap, so one line stands between them, and the one hovered or holding focus is drawn over its neighbors.
 
-[preview "Default" values(size:ControlSize::Regular) matrix:[(mode size:[small regular large]) (mode (dir locale):[(ltr en) (rtl ar)])]]
+[preview "Default" args(size:ControlSize::Regular) matrix:[(mode size:[small regular large]) (mode (dir locale):[(ltr en) (rtl ar)])]]
 joined label:"Joined"
     button label:"Copy" variant:outline size:size
     button label:"Paste" variant:outline size:size
@@ -107,7 +107,7 @@ joined label:"Export"
 canvas.expect_value(by_role(Role::ComboBox).named("Format"), "PNG")?;
 canvas.expect_accessible()?;
 
-[preview "With a popover" values(open:signal(false)) tags:[stateful] matrix:themes]
+[preview "With a popover" args(open:signal(false)) tags:[stateful] matrix:themes]
 joined label:"Filters"
     button label:"Apply filters" variant:outline
     popover control:open label:"Filter options"

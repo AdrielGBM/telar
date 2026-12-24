@@ -12,7 +12,7 @@ The extension talks to `telar-analyzer`, a language server that embeds rust-anal
 - **Rename and find references** — component tags and signals, across the workspace
 - **Formatting** — whole document or selection
 - **Inlay hints, code lenses, code actions, document links and folding ranges**
-- **Previews** — `▶ Open in workshop` above each `[preview]` moves the running workshop that lists it to it, or starts one on it; `▶ Show in panel` shows it beside the editor, live; `▶ Run play` above each `[play]` runs it in a terminal in the package; the panel, and optionally the workshop window, follow the cursor from preview to preview; completion and hover for header options, `args(…)` and the matrices `telar.toml` names
+- **Previews** — `▶ Open in workshop` above each `[preview]` moves the running workshop that lists it to it, or starts one on it; `▶ Show in panel` shows it beside the editor, live; `▶ Run play` above each `[play]` runs it in a terminal in the package; the panel, and optionally the workshop window, follow the cursor from preview to preview; completion and hover for header options, `signals(…)` and the matrices `telar.toml` names
 - **Semantic highlighting** and color swatches for theme values
 - **Workspace symbols** — components and `@classes` across the project
 

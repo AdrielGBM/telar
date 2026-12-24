@@ -1,6 +1,6 @@
 //! The names of a `.rsx` that hold a reactive value, and every place each is named: the one resolver behind the handle tokens, `$` completion, document-highlight, references and rename.
 //!
-//! A name counts only where the document says what it holds: a `[logic]` binding made by a reactive constructor or with a reactive type written on it, a prop declared with such a type, an `args(…)` name inside its own preview, a loop row over a reading with no `key`, and a view `let` of the same kinds. A preview's `values(…)` names are resolved alongside them, as plain values, so they rename the same way. A name the view binds to anything else hides an outer one of the same name, and a name whose type only the compiler knows, a closure's parameter above all, is never taken for one.
+//! A name counts only where the document says what it holds: a `[logic]` binding made by a reactive constructor or with a reactive type written on it, a prop declared with such a type, a `signals(…)` name inside its own preview, a loop row over a reading with no `key`, and a view `let` of the same kinds. A preview's `args(…)` names are resolved alongside them, as plain values, so they rename the same way. A name the view binds to anything else hides an outer one of the same name, and a name whose type only the compiler knows, a closure's parameter above all, is never taken for one.
 //!
 //! A preview builds in a fn of its own, so its body sees its own args but neither the component's `[logic]` nor its props.
 
@@ -33,7 +33,7 @@ pub enum Origin {
     Logic,
     /// A field of the component's `struct Props`, named `props.<field>`.
     Prop,
-    /// A name a markup line declares, by that 0-based line: a preview header's `args(…)` or `values(…)`, a loop over a reading with no `key`, a view `let`.
+    /// A name a markup line declares, by that 0-based line: a preview header's `signals(…)` or `args(…)`, a loop over a reading with no `key`, a view `let`.
     Markup(u32),
 }
 
@@ -61,7 +61,7 @@ pub enum Spelling {
     Read,
     /// `name` in markup, with no `$`.
     Bare,
-    /// A name in a preview header's `args(…)`, `values(…)` or `controls(…)`.
+    /// A name in a preview header's `signals(…)`, `args(…)` or `controls(…)`.
     Header,
     /// The name in the Rust of `[logic]`: its declaration and its uses.
     Rust,
@@ -324,8 +324,8 @@ impl Walk<'_, '_> {
             .iter()
             .filter_map(|token| {
                 let holds = match token.kind {
-                    TokenKind::ArgName(ArgList::Args) => Holds::Handle,
-                    TokenKind::ArgName(ArgList::Values) => Holds::Value,
+                    TokenKind::ArgName(ArgList::Signals) => Holds::Handle,
+                    TokenKind::ArgName(ArgList::Args) => Holds::Value,
                     _ => return None,
                 };
                 Some(Binding {

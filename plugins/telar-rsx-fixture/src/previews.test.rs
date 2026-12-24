@@ -212,7 +212,7 @@ telar::__previews! {
             assert_eq!(testing::texts(&mounted(&entry, &ctx)), ["Pears · 5"]);
         }
 
-        /// `args(…)` declares live args: each has its control before the preview is first built, and the tree reads the signal it shares with it.
+        /// `signals(…)` declares live args: each has its control before the preview is first built, and the tree reads the signal it shares with it.
         #[test]
         fn an_rsx_preview_with_args_gets_live_controls() {
             let entry = entry("telar_rsx_fixture--tally--rsx-bound");

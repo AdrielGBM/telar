@@ -60,7 +60,7 @@ fn opens_each_preview_in_the_workshop_and_the_panel_by_its_id() {
 
 #[test]
 fn a_play_zone_gets_a_lens_that_runs_it() {
-    let src = "[view]\ncol\n\n[preview \"Bound\" args(n:1)]\ncol\n\n[play]\ncanvas.expect_text(\"1\")?;\n";
+    let src = "[view]\ncol\n\n[preview \"Bound\" signals(n:1)]\ncol\n\n[play]\ncanvas.expect_text(\"1\")?;\n";
     let lenses = code_lenses(&parse(src).unwrap(), &host("counter"));
     assert_eq!(lenses.len(), 3);
     let (title, name, target) = command(&lenses[2]);

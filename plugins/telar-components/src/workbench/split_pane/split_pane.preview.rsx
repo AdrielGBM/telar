@@ -6,7 +6,7 @@ use telar::{Key, NamedKey, Role};
 [previews "Workbench/Split pane" layout:fullscreen]
 Two panes divided by a splitter that resizes one of them, in px or as a share of the split, dragged or stepped with the arrow keys, Home and End going to its limits. A double-click or Enter collapses it, and so does a drag past halfway below its least size; Escape undoes a drag whole.
 
-[preview "Default" args(size:240.0f32, collapsed:false) tags:[stateful] matrix:(mode (dir locale):[(ltr en) (rtl ar)])]
+[preview "Default" signals(size:240.0f32, collapsed:false) tags:[stateful] matrix:(mode (dir locale):[(ltr en) (rtl ar)])]
 split_pane orientation:horizontal sized:SizedPane::First size:(PaneSize::Px(size.into())) collapsed:collapsed min:(PaneLimit::Px(120.0)) collapsible:true
     col slot:"first" pad:16 gap:8
         text "Layers"

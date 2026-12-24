@@ -29,7 +29,7 @@ col role:navigation a11y_label:t!("shell.contents") width:100% height:100% gap:1
 [previews "Sandbox/Navigation" layout:padded viewport:320x640]
 The guide's contents: a search field over the sections, grouped by area, the chosen one being the one read.
 
-[preview "Navigation" values(chosen:signal(Some(Section::Gradients))) tags:[stateful] matrix:(mode:[modern midnight])]
+[preview "Navigation" args(chosen:signal(Some(Section::Gradients))) tags:[stateful] matrix:(mode:[modern midnight])]
 navigation chosen:chosen
 
 [play]

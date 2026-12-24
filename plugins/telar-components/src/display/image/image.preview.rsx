@@ -12,7 +12,7 @@ image src:(sunset()) alt:"Image" fit:cover width:144 height:96
 [play]
 canvas.expect(by_role(Role::Drawing).named("Image"))?;
 
-[preview "States" values(width:144.0) matrix:themes]
+[preview "States" args(width:144.0) matrix:themes]
 row gap:16
     image src:(sunset()) alt:"A sunset over the sea" fit:cover width:width height:96
     image src:(ImageSource::Loading) alt:"Loading picture" width:96 height:96

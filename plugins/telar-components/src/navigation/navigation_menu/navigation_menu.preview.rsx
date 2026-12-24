@@ -134,7 +134,7 @@ canvas.press(Key::Named(NamedKey::Enter))?;
 canvas.expect_followed(external("https://example.com/help"))?;
 canvas.expect_accessible()?;
 
-[preview "Held open from outside" values(resources:signal(true)) viewport:640x360 tags:[stateful] matrix:themes]
+[preview "Held open from outside" args(resources:signal(true)) viewport:640x360 tags:[stateful] matrix:themes]
 navigation_menu label:"Main"
     navigation_menu_item label:"Product"
         col gap:4 width:240
@@ -243,7 +243,7 @@ canvas.expect_expanded(resources, true)?;
 canvas.expect_expanded(by_role(Role::Button).named("Product"), false)?;
 canvas.expect_accessible()?;
 
-[preview "In a drawer on a narrow window" values(menu:signal(false)) viewport:360x640 tags:[stateful]]
+[preview "In a drawer on a narrow window" args(menu:signal(false)) viewport:360x640 tags:[stateful]]
 if use_surface_width() < use_theme_tokens().breakpoint_narrow()
     drawer control:menu title:"Menu" side:Side::Start
         button slot:"trigger" label:"Menu" icon:"lucide:menu" variant:ghost

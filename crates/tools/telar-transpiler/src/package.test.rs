@@ -338,7 +338,7 @@ fn a_preview_file_emits_the_previews_of_the_component_beside_it() {
     std::fs::write(src.join("card.rsx"), "[view]\ntext \"body\"\n").unwrap();
     std::fs::write(
         src.join("card.preview.rsx"),
-        "[logic]\nuse crate::card::*;\n\nfn framed(children: Children) -> Result<Box<dyn LayoutItem>, LayoutError> {\n    card(CardProps::props().children(children).build())\n}\n\n[style]\n@quiet\n    fill: #202020\n\n[previews \"Cards/Card\"]\nA card.\n\n[preview \"Default\" args(title:\"Hi\") decorator:framed]\ncard\n\n[play]\ncanvas.expect_text(\"Hi\")?;\n",
+        "[logic]\nuse crate::card::*;\n\nfn framed(children: Children) -> Result<Box<dyn LayoutItem>, LayoutError> {\n    card(CardProps::props().children(children).build())\n}\n\n[style]\n@quiet\n    fill: #202020\n\n[previews \"Cards/Card\"]\nA card.\n\n[preview \"Default\" signals(title:\"Hi\") decorator:framed]\ncard\n\n[play]\ncanvas.expect_text(\"Hi\")?;\n",
     )
     .unwrap();
 
@@ -365,7 +365,7 @@ fn a_preview_file_emits_the_previews_of_the_component_beside_it() {
         "{code}"
     );
     assert!(gated.contains(".title(\"Cards/Card\")"), "{code}");
-    assert!(gated.contains(".decorate(framed)"), "{code}");
+    assert!(gated.contains(".decorator(framed)"), "{code}");
     assert!(
         gated.contains(".props(<CardProps as ::telar::preview::HasPropsSchema>::schema)"),
         "{code}"

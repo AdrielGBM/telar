@@ -31,7 +31,7 @@ fn presets() -> Vec<DatePreset> {
 [previews "Controls/Date input" layout:centered]
 A date typed a part at a time, in the order and with the marks the active locale writes one in numbers, or picked from a calendar its button opens; with a range, its first and its last date, the first moving on into the last once typed full, and a picker that closes once the last day is picked. Each part moves on to the next once typed full, steps with Up and Down, and Left and Right walk between them.
 
-[preview "Default" args(picked:Some(day(3, 15))) tags:[stateful] matrix:[(mode size) (mode (dir locale):[(ltr en) (rtl ar)])]]
+[preview "Default" signals(picked:Some(day(3, 15))) tags:[stateful] matrix:[(mode size) (mode (dir locale):[(ltr en) (rtl ar)])]]
 date_input label:"Date input" value:picked size:regular tone:accent on_change:(|_| {})
 
 [play]
@@ -93,7 +93,7 @@ canvas.click(by_role(Role::GridCell).named(calendar.full_date(july)))?;
 canvas.expect_absent(by_role(Role::Dialog))?;
 canvas.expect_value(days.clone(), 21.0)?;
 
-[preview "Empty" values(picked:signal(None::<Date<Iso>>)) tags:[stateful] matrix:themes]
+[preview "Empty" args(picked:signal(None::<Date<Iso>>)) tags:[stateful] matrix:themes]
 date_input label:"Birth date" value:picked
 
 [play]
@@ -102,7 +102,7 @@ canvas.type_text(month.clone(), "12")?;
 canvas.expect_value(month.clone(), "December")?;
 canvas.expect_focused(by_role(Role::SpinButton).named("Day"))?;
 
-[preview "A date it does not have" values(picked:signal(None::<Date<Iso>>)) tags:[stateful] matrix:themes]
+[preview "A date it does not have" args(picked:signal(None::<Date<Iso>>)) tags:[stateful] matrix:themes]
 date_input label:"Appointment" value:picked min:(day(3, 4)) max:(day(4, 26)) unavailable:(Rc::new(weekend) as Rc<dyn Fn(Date<Iso>) -> bool>)
 
 [play]
@@ -113,7 +113,7 @@ canvas.expect_value(by_role(Role::SpinButton).named("Day"), 30.0)?;
 canvas.expect_value(by_role(Role::SpinButton).named("Year"), 2024.0)?;
 canvas.expect_invalid(field.clone(), true)?;
 
-[preview "A range" args(stay:Some(DateRange::new(day(3, 11), day(3, 15)))) tags:[stateful] matrix:themes]
+[preview "A range" signals(stay:Some(DateRange::new(day(3, 11), day(3, 15)))) tags:[stateful] matrix:themes]
 date_input label:"Stay" range:stay on_range_change:(|_| {})
 
 [play]
@@ -129,7 +129,7 @@ canvas.click(by_role(Role::GridCell).named("Friday, March 22, 2024"))?;
 canvas.expect_absent(by_role(Role::Dialog))?;
 canvas.expect_action("on_range_change", 2)?;
 
-[preview "A range with presets" values(span:signal(None::<DateRange>)) tags:[stateful] matrix:themes]
+[preview "A range with presets" args(span:signal(None::<DateRange>)) tags:[stateful] matrix:themes]
 date_input label:"Report" range:span presets:(presets()) on_range_change:(|_| {})
 
 [play]
@@ -138,10 +138,10 @@ canvas.click(by_role(Role::Button).named("Last 7 days"))?;
 canvas.expect_absent(by_role(Role::Dialog))?;
 canvas.expect_action("on_range_change", 1)?;
 
-[preview "A range across months" args(stay:Some(DateRange::new(day(3, 25), day(4, 3)))) tags:[stateful] matrix:themes]
+[preview "A range across months" signals(stay:Some(DateRange::new(day(3, 25), day(4, 3)))) tags:[stateful] matrix:themes]
 date_input label:"Stay" range:stay months:2
 
-[preview "A range ending before it starts" values(stay:signal(None::<DateRange>)) tags:[stateful] matrix:themes]
+[preview "A range ending before it starts" args(stay:signal(None::<DateRange>)) tags:[stateful] matrix:themes]
 date_input label:"Stay" range:stay
 
 [play]
@@ -154,15 +154,15 @@ canvas.expect_inside(year(1), by_role(Role::NamedGroup).named("End date"))?;
 canvas.expect_invalid(year(0), false)?;
 canvas.expect_invalid(year(1), true)?;
 
-[preview "Locales" args(picked:Some(day(3, 15)), stay:Some(DateRange::new(day(3, 11), day(3, 15)))) tags:[stateful] matrix:(locale:[en es de ja fa ar-EG])]
+[preview "Locales" signals(picked:Some(day(3, 15)), stay:Some(DateRange::new(day(3, 11), day(3, 15)))) tags:[stateful] matrix:(locale:[en es de ja fa ar-EG])]
 col gap:16
     date_input label:"Delivery date" value:picked
     date_input label:"Stay" range:stay
 
-[preview "Disabled" args(picked:Some(day(3, 15))) tags:[stateful] matrix:themes]
+[preview "Disabled" signals(picked:Some(day(3, 15))) tags:[stateful] matrix:themes]
 date_input label:"Delivery date" value:picked disabled:true
 
-[preview "Leading and trailing" args(picked:Some(day(3, 15))) tags:[stateful] matrix:themes]
+[preview "Leading and trailing" signals(picked:Some(day(3, 15))) tags:[stateful] matrix:themes]
 date_input label:"Delivery date" value:picked
     glyph slot:"leading" shape:Mark::Calendar
     button slot:"trailing" label:"Clear" variant:ghost size:small on_press:(move |_| picked.set(None))
@@ -174,7 +174,7 @@ canvas.click(by_role(Role::Button).named("Clear"))?;
 canvas.expect_absent(by_role(Role::Dialog))?;
 canvas.expect(by_role(Role::Button).named("Choose date"))?;
 
-[preview "In a form" values(booked:signal(false)) tags:[stateful] matrix:themes]
+[preview "In a form" args(booked:signal(false)) tags:[stateful] matrix:themes]
 form label:"Book a flight" on_submit:(move || booked.set(true))
     field required description:"The day you fly out"
         date_input label:"Departure date"

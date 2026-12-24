@@ -12,7 +12,7 @@ use telar::{
 [previews "Layout/Card" layout:centered]
 A card sets apart what belongs together, as far as its `variant` says: inside the theme's border by default, on its quiet surface, both, or as a ghost with no frame and no padding, a titled block of the page: a cover across its top, a title with a description, an icon or a picture at their start and an action at their end, a body, and a footer of actions on a quiet band at its bottom, each only when it is handed. So one card is a block with a picture across its top, or a row with a picture at its start. A card with a title is a section named by it, and what it holds is read as it would be without the card. With `to` or `on_press` the whole card is pressed, heard as one link or button named by its title, while the controls it holds stay pressed on their own. For a card that is the frame of a radio, a checkbox or a switch, use a `control_card`.
 
-[preview "Default" values(size:ControlSize::Regular) matrix:[(mode size) (mode (dir locale):[(ltr en) (rtl ar)])]]
+[preview "Default" args(size:ControlSize::Regular) matrix:[(mode size) (mode (dir locale):[(ltr en) (rtl ar)])]]
 card title:"Card" heading_level:HeadingLevel::Three description:"Every save of this file is kept for 30 days." icon:"lucide:file-text" size:size width:340
     button slot:"action" label:"Restore" variant:outline size:size
     text "Restore an earlier save, or copy it into a new file."
@@ -100,7 +100,7 @@ canvas.click(guidelines)?;
 canvas.expect_followed(external("https://example.com/colors"))?;
 canvas.expect_accessible()?;
 
-[preview "As a button with an action" args(opened:0 pinned:false) tags:[stateful] matrix:themes]
+[preview "As a button with an action" signals(opened:0 pinned:false) tags:[stateful] matrix:themes]
 col gap:12 width:340
     card title:"Brand colors" description:"Used by 4 files in this team." icon:"lucide:layers" on_press:(move |_| opened.set(opened.get() + 1))
         button slot:"action" label:"Pin" icon:"lucide:star" variant:ghost tone:ink size:small selected:pinned
@@ -133,7 +133,7 @@ canvas.press(Key::Named(NamedKey::Space))?;
 canvas.expect_text("Opened 3 times")?;
 canvas.expect_accessible()?;
 
-[preview "Disabled and loading" args(opened:0 syncing:false) tags:[stateful] matrix:themes]
+[preview "Disabled and loading" signals(opened:0 syncing:false) tags:[stateful] matrix:themes]
 col gap:12 width:340
     card title:"Archived project" description:"Restore it from the trash to open it." icon:"lucide:folder" disabled on_press:(move |_| opened.set(opened.get() + 1))
         text "Archived on 3 May."

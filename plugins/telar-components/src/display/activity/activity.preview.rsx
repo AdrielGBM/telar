@@ -34,7 +34,7 @@ canvas.expect(by_role(Role::Status).named("Exporting “Poster”…"))?;
 canvas.expect_absent(by_role(Role::Log))?;
 canvas.expect_accessible()?;
 
-[preview "Nested" args(summary:true, step:true) tags:[stateful] matrix:themes]
+[preview "Nested" signals(summary:true, step:true) tags:[stateful] matrix:themes]
 activity width:320
     collapsible open:summary
         activity_item slot:"trigger" label:"Updated the poster" detail:"3 steps"
@@ -66,7 +66,7 @@ canvas.click(step)?;
 canvas.expect_text("Exported 3 frames to “Exports”")?;
 canvas.expect_accessible()?;
 
-[preview "Growing, as a log" args(count:2usize) tags:[stateful] matrix:themes]
+[preview "Growing, as a log" signals(count:2usize) tags:[stateful] matrix:themes]
 col gap:12 width:300
     activity announced
         for step in STEPS.iter().copied().take($count) key *step

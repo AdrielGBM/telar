@@ -15,7 +15,7 @@ line_gutter line_count:12 first_line:1 size:regular
 [preview "An excerpt"]
 line_gutter line_count:3 first_line:998
 
-[preview "Beside an input" values(code:signal("fn main() {\n    println!(\"hello\");\n}\n".to_string()))]
+[preview "Beside an input" args(code:signal("fn main() {\n    println!(\"hello\");\n}\n".to_string()))]
 col stroke:(shared::control_border()) stroke_width:(shared::border_width()) radius:(shared::radius_item()) pad:8
     scroll height:160 a11y_label:"Editor"
         row gap:12

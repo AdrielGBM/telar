@@ -209,9 +209,9 @@
 2190..2211	5124	`PagePolicy::Transient`
 2303..2320	5281	`(section, _route)`
 2329..2336	5518	`section`
-2528..2558	7859	`signal(Some(Section::Shadows))`
-2624..2630	7954	`chosen`
-2664..2694	8441	`signal(Some(Section::Shadows))`
-2759..2765	8536	`chosen`
-2823..2853	9023	`signal(Some(Section::Shadows))`
-2886..2892	9118	`chosen`
+2526..2556	7859	`signal(Some(Section::Shadows))`
+2622..2628	7954	`chosen`
+2660..2690	8441	`signal(Some(Section::Shadows))`
+2755..2761	8536	`chosen`
+2817..2847	9023	`signal(Some(Section::Shadows))`
+2880..2886	9118	`chosen`

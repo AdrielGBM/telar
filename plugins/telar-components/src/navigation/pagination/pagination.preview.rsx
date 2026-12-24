@@ -75,7 +75,7 @@ canvas.click(page(canvas, 4))?;
 canvas.expect_current(page(canvas, 4), true)?;
 canvas.expect_accessible()?;
 
-[preview "Arrows only" args(shown:2usize) matrix:themes]
+[preview "Arrows only" signals(shown:2usize) matrix:themes]
 row align:center gap:16
     select label:"Versions per page" label_hidden value:(signal(Some(10usize)))
         option value:10usize label:"10 per page"
@@ -97,7 +97,7 @@ canvas.click(by_role(Role::Button).named("Go to previous page"))?;
 canvas.expect_text("Versions 31–40 of 48")?;
 canvas.expect_accessible()?;
 
-[preview "Routed links" args(shown:4usize) matrix:themes]
+[preview "Routed links" signals(shown:4usize) matrix:themes]
 pagination pages:12 value:shown to:(versions()) label:"Version history pages"
 
 [play]
@@ -116,7 +116,7 @@ canvas.expect_disabled(link("Go to next page"), true)?;
 canvas.click_outside(link("Page 12"))?;
 canvas.expect_accessible()?;
 
-[preview "Unknown total" args(shown:1usize) matrix:themes]
+[preview "Unknown total" signals(shown:1usize) matrix:themes]
 col align:center text_align:center gap:12
     text "Versions {($shown - 1) * 20 + 1}–{$shown * 20}" color:$theme.muted
     pagination value:shown has_more:($shown < 3) label:"Version history pages"

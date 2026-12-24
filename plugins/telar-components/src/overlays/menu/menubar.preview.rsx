@@ -95,7 +95,7 @@ canvas.click(file.clone())?;
 canvas.expect_expanded(file, true)?;
 canvas.expect_accessible()?;
 
-[preview "Ticks" args(rulers:true snap:false grid:true) viewport:720x320 tags:[stateful] matrix:themes]
+[preview "Ticks" signals(rulers:true snap:false grid:true) viewport:720x320 tags:[stateful] matrix:themes]
 menubar label:"Editor"
     menu
         button slot:"trigger" label:"File" variant:ghost tone:ink
@@ -118,7 +118,7 @@ canvas.click(view)?;
 canvas.expect_toggled(snap, true)?;
 canvas.expect_accessible()?;
 
-[preview "Radios" args(unit:0usize) viewport:720x320 tags:[stateful] matrix:themes]
+[preview "Radios" signals(unit:0usize) viewport:720x320 tags:[stateful] matrix:themes]
 menubar label:"Editor"
     menu
         button slot:"trigger" label:"File" variant:ghost tone:ink

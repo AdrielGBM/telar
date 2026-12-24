@@ -79,7 +79,7 @@ canvas.expect_absent(by_role(Role::MenuItem))?;
 canvas.expect_focused(more)?;
 canvas.expect_accessible()?;
 
-[preview "Submenus" args(chosen:0usize rulers:true) layout:padded tags:[stateful] matrix:themes]
+[preview "Submenus" signals(chosen:0usize rulers:true) layout:padded tags:[stateful] matrix:themes]
 menu
     button slot:"trigger" label:"View" variant:outline
     submenu label:"Theme" detail:(THEMES[$chosen].to_string())
@@ -137,7 +137,7 @@ canvas.expect_expanded(zoom, false)?;
 canvas.advance(hover.submenu_delay())?;
 canvas.expect_expanded(theme, true)?;
 
-[preview "A submenu under an if" args(sharing:false) layout:padded tags:[stateful]]
+[preview "A submenu under an if" signals(sharing:false) layout:padded tags:[stateful]]
 col gap:12 align:start
     switch selected:sharing label:"Sharing"
     menu on_activate:(|_| {})
@@ -183,7 +183,7 @@ canvas.click(file)?;
 canvas.expect_absent(share)?;
 canvas.expect(open)?;
 
-[preview "Switches" args(chosen:0usize motion:false contrast:true) layout:padded tags:[stateful] matrix:themes]
+[preview "Switches" signals(chosen:0usize motion:false contrast:true) layout:padded tags:[stateful] matrix:themes]
 menu
     button slot:"trigger" label:"Settings"
     submenu label:"Theme" detail:(THEMES[$chosen].to_string())
@@ -247,7 +247,7 @@ row justify:end width:480
 canvas.click(by_role(Role::Button).named("More actions"))?;
 canvas.expect(by_role(Role::MenuItem).containing("Duplicate"))?;
 
-[preview "Opened by its control" values(open:signal(false)) layout:padded tags:[stateful]]
+[preview "Opened by its control" args(open:signal(false)) layout:padded tags:[stateful]]
 row gap:12 align:center
     menu control:open on_open:(|| {}) on_close:(|| {})
         button slot:"trigger" label:"File" variant:outline

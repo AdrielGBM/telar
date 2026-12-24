@@ -2,8 +2,8 @@
 //!
 //! A variant reads its inputs from the canvas's `PreviewCtx`, named `__preview` in its build fn:
 //!
-//! - each `args(name:default)` becomes a two-way signal the body reads as `$name`, through `::telar::__preview_signal!`;
-//! - each `values(name:default)` becomes the arg's value the body reads as `$name`, through `::telar::__preview_arg!`, so a change of its control builds the preview again;
+//! - each `signals(name:default)` becomes a two-way signal the body reads as `$name`, through `::telar::__preview_signal!`;
+//! - each `args(name:default)` becomes the arg's value the body reads as `$name`, through `::telar::__preview_arg!`, so a change of its control builds the preview again;
 //! - each literal attribute of the root component call becomes a value its control can change, through `::telar::__preview_arg!`, unless the header says `args:none`;
 //! - every call to the component under preview logs the callbacks it holds in the canvas's action log, as a Rust preview's calls do.
 //!
@@ -430,7 +430,7 @@ impl Entry<'_> {
         })
     }
 
-    /// The args the preview declares ahead of being built, so each has its control before the first build: the `args(…)` ones live, the `values(…)` and implicit ones read at build. A default is declared only where its text form is certain from the literal.
+    /// The args the preview declares ahead of being built, so each has its control before the first build: the `signals(…)` ones live, the `args(…)` and implicit ones read at build. A default is declared only where its text form is certain from the literal.
     fn arg_specs(&self) -> Vec<String> {
         let explicit = self.preview.args.iter().map(|arg| {
             let spec = format!("::telar::preview::ArgSpec::new({:?})", arg.name);
@@ -551,7 +551,7 @@ fn literal_expr(text: &str) -> Option<Literal> {
     is_path.then_some(Literal::Path)
 }
 
-/// How a number reaches the arg it is the default of: as written, for an `args(…)` default, which is a Rust expression; or as an `f32` literal, the way a component attribute's number is emitted.
+/// How a number reaches the arg it is the default of: as written, for a `signals(…)` default, which is a Rust expression; or as an `f32` literal, the way a component attribute's number is emitted.
 #[derive(Clone, Copy)]
 enum Numbers {
     AsWritten,
@@ -645,14 +645,18 @@ fn arg_conflicts(header: &str, args: &[ArgDecl], implicit: &[&Attr]) -> Vec<Stri
         .collect()
 }
 
-/// Each `$name` the preview, as `written`, for a name that holds a plain value, a `values(…)` arg or the action log: `$` reads a signal, so it would ask the value for a read it has none of.
+/// Each `$name` the preview, as `written`, for a name that holds a plain value, an `args(…)` arg or the action log: `$` reads a signal, so it would ask the value for a read it has none of.
 fn signal_reads_of_plain(header: &str, written: &str, plain: &[String]) -> Vec<String> {
     plain
         .iter()
         .filter(|name| reads_as_signal(written, name))
         .map(|name| {
+            let or_declare = match name.as_str() {
+                ACTIONS => "",
+                _ => ", or declare it in `signals(…)` for one",
+            };
             format!(
-                "{header} reads `${name}`, but `{name}` holds a plain value rather than a signal: write it bare, `{name}`"
+                "{header} reads `${name}`, but `{name}` holds a plain value rather than a signal: write it bare, `{name}`{or_declare}"
             )
         })
         .collect()
@@ -683,7 +687,7 @@ fn unknown_arg_axes(
         })
         .map(|name| {
             format!(
-                "{header} `matrix:` varies `{name}`, which is neither one of {} nor an arg of this preview: declare it in `args(…)` or `values(…)`, or write it as a literal attribute of the root component",
+                "{header} `matrix:` varies `{name}`, which is neither one of {} nor an arg of this preview: declare it in `signals(…)` or `args(…)`, or write it as a literal attribute of the root component",
                 MATRIX_GLOBAL_AXES.join(", ")
             )
         })
@@ -730,7 +734,7 @@ enum Grid {
     Axes(Vec<MatrixAxis>),
 }
 
-/// An option a preview header takes: `key:value`, or for [`Animate`](Self::Animate) a bare flag. `args(name:default …)` is the one declaration that is not an option.
+/// An option a preview header takes: `key:value`, or for [`Animate`](Self::Animate) a bare flag. `signals(name:default …)` is the one declaration that is not an option.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum PreviewOption {
     /// Sets the layout: `padded`, `centered` or `fullscreen`.
@@ -1071,12 +1075,12 @@ impl Options {
         if let Some((width, height)) = self.surface {
             let surface = format!("::telar::preview::PreviewSurface::new({width:?}, {height:?})");
             push(match self.animate {
-                true => format!("surface({surface}.animated())"),
+                true => format!("surface({surface}.animate())"),
                 false => format!("surface({surface})"),
             });
         }
         if let Some(decorator) = &self.decorator {
-            push(format!("decorate({decorator})"));
+            push(format!("decorator({decorator})"));
         }
         if let Some(matrix) = &self.matrix {
             push(format!("matrix({})", matrix.expr()));
@@ -1459,7 +1463,7 @@ fn control_errors(
             let name = &control.name;
             if !explicit.contains(name) && !implicit.iter().any(|attr| &attr.key == name) {
                 return Some(format!(
-                    "{header} `controls(…)` refines `{name}`, which is no arg of this preview: declare it in `args(…)` or `values(…)`, or write it as a literal attribute of the root component"
+                    "{header} `controls(…)` refines `{name}`, which is no arg of this preview: declare it in `signals(…)` or `args(…)`, or write it as a literal attribute of the root component"
                 ));
             }
             refinement_fn(&control.refinement)

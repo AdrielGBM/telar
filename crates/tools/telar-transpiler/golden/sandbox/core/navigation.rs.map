@@ -161,5 +161,5 @@
 851..863	5306	`props.chosen`
 870..890	5343	`t!("shell.contents")`
 547..567	5894	`t!("shell.contents")`
-1472..1504	6387	`signal(Some(Section::Gradients))`
-1573..1579	6494	`chosen`
+1470..1502	6387	`signal(Some(Section::Gradients))`
+1571..1577	6494	`chosen`

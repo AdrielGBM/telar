@@ -319,7 +319,7 @@ canvas.expect_checked(row("Frame 1"), Toggle::Mixed)?;
 canvas.expect_action("on_check", 4)?;
 canvas.expect_accessible()?;
 
-[preview "Loaded on open" values(items:signal(assets())) matrix:themes]
+[preview "Loaded on open" args(items:signal(assets())) matrix:themes]
 tree_view items:items load:(libraries(items)) label:"Assets" width:260 height:300
 
 [play]
@@ -419,7 +419,7 @@ canvas.expect(by_role(Role::TreeItem).named("Legal notice"))?;
 canvas.expect_toggled(signup, true)?;
 canvas.expect_accessible()?;
 
-[preview "Drag" values(layers:signal(arranged())) props:(TreeViewProps<Layer>) matrix:themes]
+[preview "Drag" args(layers:signal(arranged())) props:(TreeViewProps<Layer>) matrix:themes]
 tree_view items:layers expanded:(signal(HashSet::from([Layer::Group("Header")]))) drag:(rearranging(layers)) on_key:(deleting(layers)) consumes_keys:(ConsumedKeys::DELETE) label:"Layers" width:260 height:300
 
 [play]

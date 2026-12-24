@@ -114,7 +114,10 @@ fn a_destination_makes_a_row_a_link_box() {
 #[test]
 fn an_anchor_and_an_external_uri_are_written_as_they_read() {
     let code = transpiled("box to:page_anchor(\"contact\")\n    text \"x\"\n");
-    assert!(code.contains(".to(move || page_anchor(\"contact\"))"), "{code}");
+    assert!(
+        code.contains(".to(move || page_anchor(\"contact\"))"),
+        "{code}"
+    );
     let code = transpiled("box to:external(\"mailto:a@b.c\")\n    text \"x\"\n");
     assert!(
         code.contains(".to(move || external(\"mailto:a@b.c\"))"),

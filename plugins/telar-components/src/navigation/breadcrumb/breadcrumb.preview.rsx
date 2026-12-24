@@ -66,7 +66,7 @@ canvas.expect_current(by_role(Role::ListItem).named("arrow-left.svg"), true)?;
 canvas.expect_absent(by_text("/"))?;
 canvas.expect_accessible()?;
 
-[preview "A crumb with a menu" args(project:Project::BrandRefresh) tags:[stateful] matrix:themes]
+[preview "A crumb with a menu" signals(project:Project::BrandRefresh) tags:[stateful] matrix:themes]
 breadcrumb label:"Breadcrumb"
     breadcrumb_item label:"Projects" to:(page(&["projects"]))
     menu

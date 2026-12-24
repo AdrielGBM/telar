@@ -20,7 +20,7 @@ fn round(size: ControlSize) -> SurfaceAmendment {
 [previews "Controls/Toggle group" layout:centered props:(ToggleGroupProps<&'static str>)]
 A set of buttons that stay pressed, one at a time or several: each item is a button standing for a value, its words, an icon or what it holds drawn as a button's are. The group is one Tab stop: the arrows move along its items without pressing them, and Enter or Space presses the one they rest on.
 
-[preview "Default" args(value:Some("left")) matrix:[(mode size) (mode variant tone) (mode (dir locale):[(ltr en) (rtl ar)])]]
+[preview "Default" signals(value:Some("left")) matrix:[(mode size) (mode variant tone) (mode (dir locale):[(ltr en) (rtl ar)])]]
 toggle_group label:"Toggle group" value:value size:regular tone:accent variant:outline orientation:horizontal spacing:0.0 label_placement:LabelPlacement::Above label_hidden:false disabled:false on_toggle:(|_, _| {})
     toggle_item value:"left" label:"Left"
     toggle_item value:"center" label:"Center"
@@ -128,7 +128,7 @@ toggle_group label:"Align" value:(signal(Some("left"))) spacing:4.0
     toggle_item value:"center" label:"Center"
     toggle_item value:"right" label:"Right"
 
-[preview "In a field" values(align:signal(None::<&'static str>)) tags:[stateful] matrix:themes snapshot:both]
+[preview "In a field" args(align:signal(None::<&'static str>)) tags:[stateful] matrix:themes snapshot:both]
 field required description:ALIGN_DESCRIPTION error:(if align.get().is_some() { None } else { Some(String::from(ALIGN_ERROR)) })
     toggle_group label:"Align" value:align
         tag slot:"label_note" label:"Beta" tone:info variant:soft size:small

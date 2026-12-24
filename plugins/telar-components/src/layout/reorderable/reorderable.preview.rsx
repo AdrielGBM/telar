@@ -36,7 +36,7 @@ fn says_anew(
 [previews "Layout/Reorderable" layout:centered props:(ReorderableProps<&'static str>)]
 A list whose items are dragged into a different order, along its axis and never past its ends, Escape putting a drag back. The items are the rows of a `for … key` loop, each kept under its key while it moves. From the keyboard, Alt with an arrow along the list moves the focused item one place earlier or later, and Alt+Home and Alt+End to the first or last place; a reader is told the place it lands in, and a step at an end of the list, with nowhere to go, says the place it still stands in again. The list writes nothing itself: `on_move` is told the two places, which `apply_move` reads.
 
-[preview "Default" values(folders:signal(vec!["Inbox", "Drafts", "Sent", "Archive"])) tags:[stateful] matrix:[(mode size) (mode (dir locale):[(ltr en) (rtl ar)])]]
+[preview "Default" args(folders:signal(vec!["Inbox", "Drafts", "Sent", "Archive"])) tags:[stateful] matrix:[(mode size) (mode (dir locale):[(ltr en) (rtl ar)])]]
 reorderable label:"Reorderable" orientation:horizontal gap:8 size:regular drop_preview:(DropPreview::Gap) on_move:(move |from, to| folders.update(|folders| { apply_move(folders, from, to); }))
     for folder in folders.get() key *folder
         text "{folder}"
@@ -57,7 +57,7 @@ reads(canvas, &["Drafts", "Inbox", "Archive", "Sent"])?;
 canvas.expect_action("on_move", 2)?;
 canvas.expect_accessible()?;
 
-[preview "Wrapping" values(tags:signal(vec!["Design", "Review", "Build", "Test", "Ship", "Launch"])) tags:[stateful]]
+[preview "Wrapping" args(tags:signal(vec!["Design", "Review", "Build", "Test", "Ship", "Launch"])) tags:[stateful]]
 reorderable label:"Tags" orientation:horizontal wrap:true gap:8 width:280 drop_preview:(DropPreview::Gap) on_move:(move |from, to| tags.update(|tags| { apply_move(tags, from, to); }))
     for tag in tags.get() key *tag
         text "{tag}"
@@ -88,7 +88,7 @@ reads(
 canvas.expect_action("on_move", 1)?;
 canvas.expect_accessible()?;
 
-[preview "Stepped from the keyboard" values(folders:signal(vec!["Inbox", "Drafts", "Sent", "Archive"])) tags:[stateful] matrix:themes]
+[preview "Stepped from the keyboard" args(folders:signal(vec!["Inbox", "Drafts", "Sent", "Archive"])) tags:[stateful] matrix:themes]
 reorderable label:"Folders" gap:4 on_move:(move |from, to| folders.update(|folders| { apply_move(folders, from, to); }))
     for folder in folders.get() key *folder
         text "{folder}"

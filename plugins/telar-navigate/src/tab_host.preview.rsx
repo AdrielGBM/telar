@@ -46,13 +46,13 @@ fn words(tab: Tab, screen: Screen) -> (&'static str, &'static str) {
 
 [previews "Navigation/Tab host" layout:fullscreen props:(TabHostProps<Tab, Screen>)]
 
-[preview "Default" args(tab:Tab::Home) values(stacks:tabs(tab)) tags:[stateful] matrix:(mode (dir locale):[(ltr en) (rtl ar)])]
+[preview "Default" signals(tab:Tab::Home) args(stacks:tabs(tab)) tags:[stateful] matrix:(mode (dir locale):[(ltr en) (rtl ar)])]
 tab_host stacks:stacks tab_transition:NavTransition::Fade
     col slot:"page" with:(tab, screen) gap:8 pad:16
         text "{words(tab, screen).0}" font_size:1.4em
         text "{words(tab, screen).1}"
 
-[preview "Framed tab" args(tab:Tab::Home screen:Screen::Root) values(stacks:drafting(tab, screen)) tags:[stateful] matrix:themes]
+[preview "Framed tab" signals(tab:Tab::Home screen:Screen::Root) args(stacks:drafting(tab, screen)) tags:[stateful] matrix:themes]
 tab_host stacks:stacks
     col slot:"page" with:(tab, screen) gap:8 pad:16
         text "{words(tab, screen).0}" font_size:1.4em

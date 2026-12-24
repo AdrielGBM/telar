@@ -20,7 +20,7 @@ enum Command {
 [previews "Overlays/Command menu" layout:centered]
 A menu searched by typing, in a dialog near the top of the window, opened from the control in its trigger slot or from its control. Its rows are a menu's rows. The keyboard goes into its search field and stays there: typing narrows the rows to the ones that match, the arrows walk them, Enter closes the command menu and runs the row the cursor is on, and Escape or a press on the scrim closes it without running anything, giving the keyboard back to where it was. What was typed is cleared each time it opens.
 
-[preview "Default" values(open:signal(false), size:ControlSize::Regular, grid:signal(false)) tags:[stateful] matrix:(mode (dir locale):[(ltr en) (rtl ar)])]
+[preview "Default" args(open:signal(false), size:ControlSize::Regular, grid:signal(false)) tags:[stateful] matrix:(mode (dir locale):[(ltr en) (rtl ar)])]
 command_menu label:"Command menu" control:open size:size on_activate:(|_| {}) on_open:(|| {}) on_close:(|| {})
     button slot:"trigger" label:"Command menu" size:size
     group label:"Edit"
@@ -96,7 +96,7 @@ canvas.expect_focused(opener)?;
 canvas.expect_action("on_close", 3)?;
 canvas.expect_action("on_activate", 1)?;
 
-[preview "Open" values(open:signal(true), grid:signal(true)) tags:[stateful] matrix:themes]
+[preview "Open" args(open:signal(true), grid:signal(true)) tags:[stateful] matrix:themes]
 command_menu label:"Commands" control:open
     button slot:"trigger" label:"Search commands…"
     group label:"Edit"
@@ -134,7 +134,7 @@ canvas.expect(menu)?;
 canvas.expect_value(by_role(Role::TextInput), "")?;
 canvas.expect_toggled(grid, false)?;
 
-[preview "No results" values(open:signal(true)) tags:[stateful]]
+[preview "No results" args(open:signal(true)) tags:[stateful]]
 command_menu label:"Commands" control:open on_activate:(|_| {})
     button slot:"trigger" label:"Search commands…"
     item key:Command::Duplicate label:"Duplicate" shortcut:"Mod+D"
@@ -167,7 +167,7 @@ canvas.expect(by_role(Role::MenuItem).containing("Duplicate"))?;
 canvas.type_text(field.clone(), "Rotate")?;
 canvas.expect_text("No results")?;
 
-[preview "Long list" values(open:signal(true)) tags:[stateful] viewport:640x480]
+[preview "Long list" args(open:signal(true)) tags:[stateful] viewport:640x480]
 command_menu label:"Commands" control:open
     button slot:"trigger" label:"Go to frame…"
     for n in 1..=40
@@ -181,7 +181,7 @@ canvas.press(Key::Named(NamedKey::Home))?;
 canvas.expect_cursor(by_role(Role::MenuItem).named("Go to Frame 1"))?;
 canvas.expect_accessible()?;
 
-[preview "Narrow window" values(open:signal(true)) viewport:240x320 tags:[stateful]]
+[preview "Narrow window" args(open:signal(true)) viewport:240x320 tags:[stateful]]
 command_menu label:"Commands" control:open
     button slot:"trigger" label:"Search commands…"
     item label:"Duplicate" shortcut:"Mod+D"

@@ -752,15 +752,15 @@ fn a_preview_decorator_wraps_its_entry() {
     let src = "[view]\ntext \"x\"\n\n[preview \"Framed\" decorator:frames::card]\ndemo\n\n[preview \"Quoted\" decorator:\"frames::dark\"]\ndemo\n\n[preview \"Bare\"]\ndemo\n";
     let code = transpile_source(src, "demo", None, None).unwrap().rust_code;
     assert!(
-        code.contains(".decorate(frames::card)"),
+        code.contains(".decorator(frames::card)"),
         "a bare path reaches the entry:\n{code}"
     );
     assert!(
-        code.contains(".decorate(frames::dark)"),
+        code.contains(".decorator(frames::dark)"),
         "and a quoted one the same way:\n{code}"
     );
     assert_eq!(
-        code.matches(".decorate(").count(),
+        code.matches(".decorator(").count(),
         2,
         "a preview naming none is not decorated:\n{code}"
     );
@@ -778,7 +778,7 @@ fn a_preview_can_declare_the_surface_it_is() {
     let src = "[view]\ntext \"x\"\n\n[preview \"Float\" surface:360x240 animate]\ndemo\n\n[preview \"Tree\"]\ndemo\n";
     let code = transpile_source(src, "demo", None, None).unwrap().rust_code;
     assert!(
-        code.contains(".surface(::telar::preview::PreviewSurface::new(360.0, 240.0).animated())"),
+        code.contains(".surface(::telar::preview::PreviewSurface::new(360.0, 240.0).animate())"),
         "the size and the transition reach the entry:\n{code}"
     );
     assert_eq!(

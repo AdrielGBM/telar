@@ -26,7 +26,7 @@ pub(crate) fn previews() -> Vec<PreviewEntry> {
         })
         .title("Fixture/Tally")
         .tags(&["stateful"])
-        .decorate(framed)
+        .decorator(framed)
         .play(|_| Ok(())),
     ]
 }

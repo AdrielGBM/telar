@@ -48,7 +48,7 @@ pub struct Preview {
     pub name: String,
     /// Header options (`width:360`, `bg:surface`, `args:none`, `dark`), kept raw: their meaning belongs to the transpiler. A bare flag carries an empty value.
     pub options: Vec<StyleProp>,
-    /// The `args(name:default …)` and `values(name:default …)` declarations, in the order the header writes them: what the body reads as `$name`.
+    /// The `signals(name:default …)` and `args(name:default …)` declarations, in the order the header writes them: what the body reads as `$name`.
     pub args: Vec<ArgDecl>,
     /// The `controls(name:refinement …)` declarations: how the control of each named arg differs from the one its type gets.
     pub controls: Vec<ControlDecl>,
@@ -69,7 +69,7 @@ pub struct ControlDecl {
     pub refinement: String,
 }
 
-/// One `name:default` declaration of a preview's `args(…)` or `values(…)`. The default is read exactly like an attribute value: a quoted one is a string, anything else a Rust expression.
+/// One `name:default` declaration of a preview's `signals(…)` or `args(…)`. The default is read exactly like an attribute value: a quoted one is a string, anything else a Rust expression.
 #[derive(Debug, Clone)]
 pub struct ArgDecl {
     /// The arg's name, which the body reads as `$name`.
@@ -85,9 +85,9 @@ pub struct ArgDecl {
 /// How the body reads an arg, which its header says by the list it declares it in.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ArgKind {
-    /// Declared in `args(…)`: a live signal, two-way with its control, that the body reads as it runs.
+    /// Declared in `signals(…)`: a live signal, two-way with its control, that the body reads as it runs.
     Signal,
-    /// Declared in `values(…)`: the arg's value, which a change of its control builds the preview again to hand over, so a prop that takes a plain value can take it.
+    /// Declared in `args(…)`: the arg's value, which a change of its control builds the preview again to hand over, so a prop that takes a plain value can take it.
     Value,
 }
 

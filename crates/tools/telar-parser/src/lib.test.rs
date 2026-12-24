@@ -655,7 +655,7 @@ Use `toggle` for a setting that applies at once, a checkbox for one confirmed wi
 [preview "Default"]
 checkbox label:"I agree to the terms"
 
-[preview "Bound" args(agree:false)]
+[preview "Bound" signals(agree:false)]
 col gap:8
     checkbox selected:$agree label:"I agree"
     text "agree · {$agree}"
@@ -704,7 +704,7 @@ fn parses_the_previews_meta_args_and_play() {
 
     let bound = &doc.previews[1];
     assert_eq!(bound.name, "Bound");
-    assert!(bound.options.is_empty(), "`args(…)` is not an option");
+    assert!(bound.options.is_empty(), "`signals(…)` is not an option");
     assert_eq!(bound.args.len(), 1);
     assert_eq!(bound.args[0].name, "agree");
     assert_eq!(bound.args[0].default, Value::Expr("false".into()));
@@ -724,8 +724,8 @@ fn parses_the_previews_meta_args_and_play() {
 }
 
 #[test]
-fn values_declare_args_read_as_values_beside_the_signals_of_args() {
-    let src = "[preview \"Mixed\" values(tone:Tone::Ink) args(agree:false) matrix:themes]\nbox\n";
+fn args_are_read_as_values_beside_the_live_signals() {
+    let src = "[preview \"Mixed\" args(tone:Tone::Ink) signals(agree:false) matrix:themes]\nbox\n";
     let doc = parse(src).unwrap();
     let declared: Vec<(&str, ArgKind)> = doc.previews[0]
         .args
@@ -739,13 +739,13 @@ fn values_declare_args_read_as_values_beside_the_signals_of_args() {
     assert!(src[doc.previews[0].args[0].default_start..].starts_with("Tone::Ink)"));
     assert_eq!(
         crate::format::format_document(src).unwrap(),
-        "[preview \"Mixed\" args(agree:false) values(tone:Tone::Ink) matrix:themes]\nbox\n"
+        "[preview \"Mixed\" signals(agree:false) args(tone:Tone::Ink) matrix:themes]\nbox\n"
     );
 }
 
 #[test]
 fn an_args_default_reads_like_an_attribute_value() {
-    let src = "[view]\ncol\n\n[preview \"Labels\" args(label:\"I agree\" count:(1 + 2) tint:#3d78fa) args:none]\nbutton label:$label\n";
+    let src = "[view]\ncol\n\n[preview \"Labels\" signals(label:\"I agree\" count:(1 + 2) tint:#3d78fa) args:none]\nbutton label:$label\n";
     let doc = parse(src).unwrap();
     let preview = &doc.previews[0];
     let defaults: Vec<(&str, &Value)> = preview
@@ -876,32 +876,36 @@ fn a_line_that_lines_up_with_nothing_is_refused_in_a_preview_and_in_a_named_view
 #[test]
 fn malformed_preview_headers_are_refused() {
     let cases = [
+        ("[previews \"T\" signals(a:1)]\n", "belong on a `[preview]`"),
         ("[previews \"T\" args(a:1)]\n", "belong on a `[preview]`"),
-        ("[previews \"T\" values(a:1)]\n", "belong on a `[preview]`"),
         (
-            "[preview \"A\" values(a:1 a:2)]\nbox\n",
-            "`values(…)` declares `a` twice",
+            "[preview \"A\" args(a:1 a:2)]\nbox\n",
+            "`args(…)` declares `a` twice",
         ),
         (
-            "[preview \"A\" args(a:1) values(a:2)]\nbox\n",
-            "either a signal in `args(…)` or a value in `values(…)`",
+            "[preview \"A\" signals(a:1) args(a:2)]\nbox\n",
+            "either a signal in `signals(…)` or a value in `args(…)`",
         ),
-        (
-            "[preview \"A\" values(a:1) values(b:2)]\nbox\n",
-            "one `values(…)`",
-        ),
-        (
-            "[preview \"A\" values(v)]\nbox\n",
-            "`values(…)` declares `name:default` pairs",
-        ),
-        ("[preview \"A\" args(agree)]\nbox\n", "`name:default`"),
-        ("[preview \"A\" args(agree:)]\nbox\n", "needs a default"),
-        ("[preview \"A\" args(a:1 a:2)]\nbox\n", "twice"),
         (
             "[preview \"A\" args(a:1) args(b:2)]\nbox\n",
             "one `args(…)`",
         ),
-        ("[preview \"A\" args(a:(1]\nbox\n", "unterminated"),
+        (
+            "[preview \"A\" values(a:1)]\nbox\n",
+            "`values(…)` is spelled `args(…)`",
+        ),
+        (
+            "[preview \"A\" args(v)]\nbox\n",
+            "`args(…)` declares `name:default` pairs",
+        ),
+        ("[preview \"A\" signals(agree)]\nbox\n", "`name:default`"),
+        ("[preview \"A\" signals(agree:)]\nbox\n", "needs a default"),
+        ("[preview \"A\" signals(a:1 a:2)]\nbox\n", "twice"),
+        (
+            "[preview \"A\" signals(a:1) signals(b:2)]\nbox\n",
+            "one `signals(…)`",
+        ),
+        ("[preview \"A\" signals(a:(1]\nbox\n", "unterminated"),
         ("[preview \"A\" width(360)]\nbox\n", "`width:(…)`"),
         ("[preview Default]\nbox\n", "quoted name"),
         ("[preview width:360 \"A\"]\nbox\n", "quoted name"),
@@ -1011,7 +1015,7 @@ fn every_line_has_the_section_a_lookup_of_it_finds() {
 
 #[test]
 fn an_args_default_may_be_a_braced_struct_literal() {
-    let src = "[view]\ncol\n\n[preview \"A\" args(x:Foo{ a: 1 } y:(Bar { b: 2 }) n:2)]\nbox\n";
+    let src = "[view]\ncol\n\n[preview \"A\" signals(x:Foo{ a: 1 } y:(Bar { b: 2 }) n:2)]\nbox\n";
     let preview = &parse(src).unwrap().previews[0];
     assert_eq!(preview.args.len(), 3);
     assert_eq!(preview.args[0].default, Value::Expr("Foo{ a: 1 }".into()));

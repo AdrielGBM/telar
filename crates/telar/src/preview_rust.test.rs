@@ -221,7 +221,7 @@ fn a_decorator_wraps_the_root_and_its_context_reaches_it() {
     });
     assert_eq!(texts(&entry, &PreviewCtx::default()), ["bare · 0"]);
 
-    let entry = entry.decorate(framed);
+    let entry = entry.decorator(framed);
     assert_eq!(texts(&entry, &PreviewCtx::default()), ["framed · 0"]);
 }
 
@@ -241,7 +241,7 @@ fn the_decorator_builds_the_root_each_time_it_asks() {
         BUILDS.with(|builds| builds.set(builds.get() + 1));
         tally(TallyProps::props().label("x").build())
     })
-    .decorate(twice);
+    .decorator(twice);
     assert_eq!(texts(&entry, &PreviewCtx::default()), ["x · 0", "x · 0"]);
     assert_eq!(BUILDS.with(Cell::get), 2);
 }

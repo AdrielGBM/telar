@@ -28,7 +28,7 @@ Use `switch` for a setting that applies at once, a checkbox for one confirmed wi
 [preview "Default"]
 checkbox label:"I agree to the terms"
 
-[preview "Bound" args(agree:false)]
+[preview "Bound" signals(agree:false)]
 col gap:8
     checkbox selected:agree label:"I agree"
     text "agree · {$agree}"
@@ -124,7 +124,7 @@ telar::__previews! {
 - **`|p| body`** builds the tree and returns what a component call returns, `Result<impl LayoutItem, LayoutError>`.
   It is compiled as a fn, so it cannot capture anything.
 - **Setters** follow the `.rsx` header options: `title`, `docs`, `layout`, `viewport`, `bg`, `mode`, `locale`,
-  `dir`, `safe_area`, `tags`, `decorate`, `surface`, `matrix`, `play` and `snapshot`, plus `a11y_ignore` (see
+  `dir`, `safe_area`, `tags`, `decorator`, `surface`, `matrix`, `play` and `snapshot`, plus `a11y_ignore` (see
   [Accessibility checks](#accessibility-checks)).
 
 A crate that writes previews in Rust and also has `.rsx` previews lists both from one `telar_all_previews`, with the
@@ -151,14 +151,14 @@ An arg is a value of a preview the workshop can change while the preview is on s
   attribute of the root component call (a string, a number, a bool or flag, a hex color, a `Path::Variant`). They
   are declared with no extra syntax, and changing one builds the preview again. A value containing `$` or a closure
   stays fixed, and `args:none` in the header fixes all of them. A plain arg the body hands anywhere else, to a component
-  nested in a column for instance, is declared in `values(tone:Tone::Ink)` and read bare, as `tone`: the value itself,
-  so a prop that takes a plain value takes it. `$` reads a signal, and a `values(…)` name is none.
-- **Signals** are shared with the tree: `p.signal("pressed", 0u32)` in Rust and `args(agree:false)` in `.rsx`,
+  nested in a column for instance, is declared in `args(tone:Tone::Ink)` and read bare, as `tone`: the value itself,
+  so a prop that takes a plain value takes it. `$` reads a signal, and an `args(…)` name is none.
+- **Signals** are shared with the tree: `p.signal("pressed", 0u32)` in Rust and `signals(agree:false)` in `.rsx`,
   read as `$agree` and handed on bare, as `agree`. They are two-way, so the tree can write what the control shows, and changing one does not
   rebuild the preview.
 
 `p.arg` returns the default's own type, so a setter's `into` coerces it as a literal would. A name is declared once,
-in `args(…)` or in `values(…)`; setting it there and as a literal on the root is a build error: bind the root to it
+in `signals(…)` or in `args(…)`; setting it there and as a literal on the root is a build error: bind the root to it
 with `agree:agree`.
 
 In `.rsx`, as in Rust, every callback the body hands to the component under preview is logged in the Actions panel: the
@@ -189,7 +189,7 @@ A `.rsx` preview refines the control of its own args in its header, in the same 
 same name can say it: an arg bound to a prop whose range the call sets, as a slider's value is.
 
 ```rsx
-[preview "Default" args(opacity:0.4f32) controls(opacity:range(0, 1).step(0.01).slider)]
+[preview "Default" signals(opacity:0.4f32) controls(opacity:range(0, 1).step(0.01).slider)]
 slider label:"Opacity" value:opacity
 ```
 
@@ -226,7 +226,7 @@ laptop = "1280x800"
 
 - **Environment axes** are `mode`, `locale`, `dir` and `viewport`. A viewport value is a size such as `390x844` or a
   name from `[telar.previews.viewports]`.
-- **Any other key names an arg** of the preview, declared in `args(…)` or `values(…)` or written as a literal on the root, and
+- **Any other key names an arg** of the preview, declared in `signals(…)` or `args(…)` or written as a literal on the root, and
   takes values in their text form: `12`, `true`, `small`, `Primary`, `#ff8800`, `"Save"`. A value of the shared
   vocabulary is its word, as a `.rsx` prop writes it (`size`, `variant`, `tone`), and an enum deriving `PreviewArg` its
   variant's name. A component's size is one of them, its `size` arg, since nothing inherits one:
@@ -600,4 +600,4 @@ The [VS Code extension](../editors/vscode/telar/README.md) works on previews fro
   enters. It never starts a workshop.
 - A **▶ Run play** lens above each `[play]` runs `cargo telar test --preview <id> --no-snapshots` in a terminal in
   the package, so a play can be run without a golden being compared.
-- Completion and hover for the header options, `args(…)`, `values(…)` and the names of the matrices `telar.toml` defines.
+- Completion and hover for the header options, `signals(…)`, `args(…)` and the names of the matrices `telar.toml` defines.

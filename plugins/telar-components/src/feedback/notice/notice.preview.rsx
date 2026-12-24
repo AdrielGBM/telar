@@ -84,7 +84,7 @@ canvas.expect(by_text(
 canvas.expect(by_role(Role::Button).named("Replace fonts"))?;
 canvas.expect_accessible()?;
 
-[preview "Closable" args(open:true) matrix:themes]
+[preview "Closable" signals(open:true) matrix:themes]
 col gap:(metrics::gap_md(ControlSize::Regular)) width:420 align:start
     notice tone:info title:"Shortcuts" message:"Press ? to see every shortcut of the editor." open:open
     if !$open
@@ -109,7 +109,7 @@ canvas.expect(by_text(
 ))?;
 canvas.expect_accessible()?;
 
-[preview "Appearing in answer to a submit" args(saved:false, failed:false) matrix:themes]
+[preview "Appearing in answer to a submit" signals(saved:false, failed:false) matrix:themes]
 col gap:(metrics::gap_md(ControlSize::Regular)) width:420
     row gap:(metrics::gap_sm(ControlSize::Regular))
         button label:"Save" on_press:(move |_| { failed.set(false); saved.set(true); })
