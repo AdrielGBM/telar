@@ -90,6 +90,15 @@ impl<T: 'static> Clone for Memo<T> {
 // Hand-written rather than derived: `#[derive(Copy)]` would demand `T: Copy`, and the parameter only names what the memo computes, never what the handle stores.
 impl<T: 'static> Copy for Memo<T> {}
 
+/// Two handles are equal when they name the same memo, whatever it works out: nothing is read, so a result that cannot be compared, or that is gone, compares all the same.
+impl<T: 'static> PartialEq for Memo<T> {
+    fn eq(&self, other: &Self) -> bool {
+        self.id == other.id
+    }
+}
+
+impl<T: 'static> Eq for Memo<T> {}
+
 impl<T: 'static> Memo<T> {
     fn node(&self) -> Rc<MemoNode<T>> {
         runtime::shared_storage(self.id)

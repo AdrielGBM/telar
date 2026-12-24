@@ -43,6 +43,15 @@ impl<T: 'static> Clone for ReadSignal<T> {
 
 impl<T: 'static> Copy for ReadSignal<T> {}
 
+/// Two handles are equal when they name the same signal, whatever it holds: nothing is read, so a value that cannot be compared, or that is gone, compares all the same.
+impl<T: 'static> PartialEq for ReadSignal<T> {
+    fn eq(&self, other: &Self) -> bool {
+        self.id == other.id
+    }
+}
+
+impl<T: 'static> Eq for ReadSignal<T> {}
+
 impl<T: Clone + 'static> ReadSignal<T> {
     #[track_caller]
     /// The current value, subscribing the running derivation to this signal.
@@ -112,6 +121,15 @@ impl<T: 'static> Clone for RwSignal<T> {
 }
 
 impl<T: 'static> Copy for RwSignal<T> {}
+
+/// Two handles are equal when they name the same signal, whatever it holds: nothing is read, so a value that cannot be compared, or that is gone, compares all the same.
+impl<T: 'static> PartialEq for RwSignal<T> {
+    fn eq(&self, other: &Self) -> bool {
+        self.id == other.id
+    }
+}
+
+impl<T: 'static> Eq for RwSignal<T> {}
 
 impl<T: 'static> RwSignal<T> {
     #[track_caller]
@@ -228,3 +246,7 @@ pub fn signal<T: 'static>(value: T) -> RwSignal<T> {
         _ui_thread_only: PhantomData,
     }
 }
+
+#[cfg(test)]
+#[path = "signal.test.rs"]
+mod tests;
