@@ -10,6 +10,8 @@
 
 #[cfg(feature = "headless")]
 mod application_run;
+#[cfg(feature = "headless")]
+mod picture;
 mod query;
 mod stage;
 mod target;
@@ -45,6 +47,8 @@ pub use ui_core::{live_node_count, reset_keyboard};
 pub use ui_tree::set_element_capture;
 
 pub use crate::inspect::{Frame, FrameAccess};
+#[cfg(feature = "headless")]
+pub use picture::Picture;
 pub use query::{Query, by_role, by_text};
 pub use visitor::{
     CaughtFailures, DRAG_SPEED, ExpectedValue, FLING_SPEED, POINT_SPEED, PlayError, PlayResult,

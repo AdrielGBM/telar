@@ -121,7 +121,7 @@ impl Frame {
     /// The frame drawn at one pixel per logical pixel on the CPU rasterizer, over its background or over nothing, encoded as a PNG.
     ///
     /// Text sets in whatever faces the process has loaded. Drawn on the thread's one [`rasterize`](crate::rasterize) renderer.
-    #[cfg(any(feature = "preview-headless", feature = "preview-snapshots"))]
+    #[cfg(feature = "headless")]
     pub fn to_png(&self) -> Result<Vec<u8>, String> {
         crate::raster::rasterize_png(
             &self.commands,
@@ -133,7 +133,7 @@ impl Frame {
 }
 
 /// A logical length as whole device pixels at one pixel per logical pixel, never less than one.
-#[cfg(any(feature = "preview-headless", feature = "preview-snapshots"))]
+#[cfg(feature = "headless")]
 pub(crate) fn pixels(logical: f32) -> u32 {
     if logical.is_finite() {
         logical.round().max(1.0) as u32

@@ -777,4 +777,53 @@ mod in_a_window {
         assert_eq!(runs.get(), 1);
         Ok(())
     }
+
+    /// A lamp in the corner of a gray wall, red until it is pressed and green after.
+    fn lamp() -> Box<dyn LayoutItem> {
+        let lit = signal(false);
+        let lamp = StyledContainer::new(
+            LayoutStyle::new().width(40.0).height(40.0),
+            move |_| RectStyle::filled(if lit.get() { GREEN } else { RED }, 0.0),
+            Vec::new(),
+        )
+        .unwrap()
+        .stop(Role::Button)
+        .a11y_label(|| "Lamp")
+        .on_press(move |_| lit.set(true));
+        let wall = LayoutStyle::new().width(120.0).height(80.0);
+        box_item(
+            StyledContainer::new(wall, |_| RectStyle::filled(GRAY, 0.0), vec![box_item(lamp)])
+                .unwrap(),
+        )
+    }
+
+    const RED: Color = Color::rgb(1.0, 0.0, 0.0);
+    const GREEN: Color = Color::rgb(0.0, 1.0, 0.0);
+    const GRAY: Color = Color::rgb(0.4, 0.4, 0.4);
+
+    #[test]
+    fn a_picture_is_what_the_window_draws_and_is_written_where_it_is_asked() -> PlayResult {
+        let mut visitor = Visitor::on(HeadlessPlatform::new(120, 80), Page(lamp))?;
+        let before = visitor.picture()?;
+        visitor.click(named("Lamp"))?;
+        let after = visitor.picture()?;
+        for (picture, lamp) in [(&before, [255, 0, 0]), (&after, [0, 255, 0])] {
+            let drawn = tiny_skia::Pixmap::decode_png(picture.png()).unwrap();
+            assert_eq!((drawn.width(), drawn.height()), (120, 80));
+            let at = |x, y| {
+                let pixel = drawn.pixel(x, y).expect("inside the picture");
+                [pixel.red(), pixel.green(), pixel.blue()]
+            };
+            assert_eq!([at(1, 1), at(20, 20), at(38, 38)], [lamp; 3]);
+            assert_eq!([at(42, 20), at(20, 42), at(118, 78)], [[102; 3]; 3]);
+        }
+
+        let folder = std::env::temp_dir().join(format!("telar-picture-{}", std::process::id()));
+        let path = folder.join("shots").join("lamp.png");
+        after.save(&path)?;
+        let written = std::fs::read(&path);
+        let _ = std::fs::remove_dir_all(&folder);
+        assert_eq!(written.unwrap(), after.png());
+        Ok(())
+    }
 }

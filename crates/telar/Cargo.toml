@@ -233,7 +233,7 @@ preview-snapshots = ["previews", "headless", "dep:renderer-record", "dep:tiny-sk
 
 ## What an application tests its interface with: a `Visitor` that finds, presses and types as a person does,
 ## what reads a tree's draw commands, and the GPU gate that keeps a pixel test from passing having asserted
-## nothing. With `headless` beside it, the visitor opens the whole application.
+## nothing. With `headless` beside it, the visitor opens the whole application and takes its picture.
 testing = ["runtime", "dep:platform-headless", "renderer-hardware?/testing"]
 
 ## Renders this feature list into the crate documentation. docs.rs only; never enable it yourself.

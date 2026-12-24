@@ -18,7 +18,7 @@ use crate::{AccessNode, App, Application, Color, DrawCommand, NoPaths, Size, foc
 
 use super::stage::{Stage, without_motion};
 use super::visitor::SETTLE_ROUNDS;
-use super::{CaughtFailures, Frame, FrameAccess, PlayError, PlayResult, Visitor};
+use super::{CaughtFailures, Frame, FrameAccess, Picture, PlayError, PlayResult, Visitor};
 
 impl Visitor {
     /// Starts `application` in a window of the size it asks for, on a platform that shows it to no one, and waits for its first frame.
@@ -34,6 +34,13 @@ impl Visitor {
         application: impl Into<Application<A>>,
     ) -> Result<Self, PlayError> {
         ApplicationRun::start(Some(platform), application.into())
+    }
+}
+
+impl<V> Visitor<V> {
+    /// What is on screen now, as a picture: see [`Picture::save`].
+    pub fn picture(&self) -> Result<Picture, PlayError> {
+        Picture::of(&self.frame())
     }
 }
 

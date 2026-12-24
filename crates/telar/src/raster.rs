@@ -97,7 +97,6 @@ pub fn rasterize(
 }
 
 /// [`rasterize`] at one pixel per logical pixel, encoded as a PNG.
-#[cfg(any(feature = "preview-headless", feature = "preview-snapshots"))]
 pub(crate) fn rasterize_png(
     commands: &[DrawCommand],
     width: u32,
