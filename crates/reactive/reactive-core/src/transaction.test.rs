@@ -1,4 +1,5 @@
 use std::cell::{Cell, RefCell};
+use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::rc::Rc;
 
 use super::*;
@@ -264,4 +265,152 @@ fn a_write_to_the_bound_part_from_elsewhere_moves_the_snapshot() {
     pane.update(|pane| *pane = (320.0, true));
     tx.revert().unwrap();
     assert_eq!(pane.peek(), (320.0, true));
+}
+
+#[test]
+fn a_preview_whose_own_write_takes_the_owner_away_is_reverted() {
+    let value = signal(0);
+    let scope = owner_scope();
+    let gesture = Transaction::new(value);
+    let owner = scope.id();
+    drop(scope);
+    effect(move || {
+        if value.get() == 1 {
+            dispose_owner(owner);
+        }
+    });
+
+    gesture.begin().unwrap();
+    assert_eq!(gesture.preview(|held| *held = 1), Ok(()));
+
+    assert_eq!(value.get(), 0);
+}
+
+#[test]
+fn a_preview_clamped_and_then_ended_by_what_it_woke_is_reverted_all_the_way() {
+    let value = signal(0);
+    let scope = owner_scope();
+    let gesture = Transaction::new(value);
+    let owner = scope.id();
+    drop(scope);
+    effect(move || {
+        if value.get() > 10 {
+            value.set(10);
+        }
+    });
+    effect(move || {
+        if value.get() == 10 {
+            dispose_owner(owner);
+        }
+    });
+
+    gesture.begin().unwrap();
+    assert_eq!(gesture.preview(|held| *held = 50), Ok(()));
+
+    assert_eq!(value.get(), 0);
+}
+
+#[test]
+fn a_preview_whose_own_write_takes_the_signal_away_closes_the_gesture() {
+    let scope = owner_scope();
+    let value = signal(0);
+    let owner = scope.id();
+    drop(scope);
+    let gesture = Transaction::new(value);
+    effect(move || {
+        if value.try_get() == Some(1) {
+            dispose_owner(owner);
+        }
+    });
+
+    gesture.begin().unwrap();
+    assert_eq!(gesture.preview(|held| *held = 1), Ok(()));
+
+    assert!(!gesture.is_open());
+    assert_eq!(gesture.commit(), Err(TransactionError::NotOpen));
+}
+
+#[test]
+fn a_preview_that_makes_two_effects_panic_raises_the_first_and_leaves_the_gesture_to_revert() {
+    let value = signal(0);
+    effect(move || assert!(value.get() < 5, "the first effect"));
+    effect(move || assert!(value.get() < 5, "the second effect"));
+    let gesture = Transaction::new(value);
+    gesture.begin().unwrap();
+
+    let raised = catch_unwind(AssertUnwindSafe(|| gesture.preview(|held| *held = 9)));
+
+    let raised = raised.expect_err("nothing catches the panic of an effect");
+    assert_eq!(raised.downcast_ref(), Some(&"the first effect"));
+    gesture.revert().unwrap();
+    assert_eq!(value.peek(), 0);
+}
+
+/// A value that says so in a signal each time a copy of it is dropped.
+#[derive(Clone, PartialEq)]
+struct Counted {
+    value: i32,
+    dropped: crate::RwSignal<u32>,
+}
+
+impl Drop for Counted {
+    fn drop(&mut self) {
+        self.dropped.update(|dropped| *dropped += 1);
+    }
+}
+
+#[test]
+fn what_a_value_a_preview_replaces_writes_as_it_goes_reaches_its_effects() {
+    let dropped = signal(0);
+    let heard = Rc::new(Cell::new(0));
+    let log = Rc::clone(&heard);
+    effect(move || log.set(dropped.get()));
+    let value = signal(Counted { value: 0, dropped });
+    let gesture = Transaction::new(value);
+    gesture.begin().unwrap();
+
+    gesture.preview(|held| held.value = 1).unwrap();
+
+    assert_eq!(heard.get(), dropped.peek());
+    gesture.commit().unwrap();
+}
+
+/// A value the first copy of which to go panics once `fails` is set.
+#[derive(Clone)]
+struct Fragile {
+    value: i32,
+    fails: Rc<Cell<bool>>,
+}
+
+impl PartialEq for Fragile {
+    fn eq(&self, other: &Self) -> bool {
+        self.value == other.value
+    }
+}
+
+impl Drop for Fragile {
+    fn drop(&mut self) {
+        assert!(!self.fails.replace(false), "a value that fails as it goes");
+    }
+}
+
+#[test]
+fn a_preview_whose_old_value_panics_as_it_goes_still_tells_a_write_from_elsewhere_from_its_own() {
+    let fails = Rc::new(Cell::new(false));
+    let of = |value: i32| Fragile {
+        value,
+        fails: Rc::clone(&fails),
+    };
+    let value = signal(of(0));
+    let armed = Rc::clone(&fails);
+    effect(move || armed.set(value.with(|held| held.value == 1)));
+    let gesture = Transaction::new(value);
+    gesture.begin().unwrap();
+
+    let raised = catch_unwind(AssertUnwindSafe(|| gesture.preview(|held| held.value = 1)));
+    assert!(raised.is_err());
+    value.set(of(5));
+    gesture.revert().unwrap();
+
+    assert_eq!(value.peek_with(|held| held.value), 5);
 }

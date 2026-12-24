@@ -35,6 +35,8 @@ struct Open<T> {
     shown: T,
     seen: u64,
     touched: bool,
+    /// While a preview writes, when what else changes the value, an effect it woke included, is the preview's own doing.
+    previewing: bool,
 }
 
 type CommitListener<T> = Rc<dyn Fn(&T, &T)>;
@@ -135,6 +137,7 @@ impl<T: Clone + PartialEq + 'static> Transaction<T> {
                 before,
                 seen,
                 touched: false,
+                previewing: false,
             })
         })
         .ok_or(TransactionError::Disposed)
@@ -146,18 +149,20 @@ impl<T: Clone + PartialEq + 'static> Transaction<T> {
         let target = self.bound()?;
         let mut value = target.peek();
         f(&mut value);
-        target.set(value);
-        let shown = target.peek();
-        let seen = runtime::signal_version(self.source);
-        let stale = self.with_state(|s| match (&mut s.open, seen) {
-            (Some(open), Some(seen)) => {
-                open.seen = seen;
-                open.touched = true;
-                Some(std::mem::replace(&mut open.shown, shown))
-            }
-            _ => None,
+        // Marked before the write, whose effects may revert, commit or dispose this very transaction.
+        let outer = self.mark_previewing(true);
+        let mut panicked = None;
+        runtime::contain(&mut panicked, || target.set(value));
+        // Taken in before what follows counts as somebody else's. Held until then, as an effect the panic left queued may panic too.
+        let held = runtime::OpenBatch::open();
+        runtime::contain(&mut panicked, || {
+            let _closed = self.sync();
         });
-        drop(stale);
+        self.mark_previewing(outer);
+        if panicked.is_none() {
+            runtime::contain(&mut panicked, || held.close());
+        }
+        runtime::resume_unless_unwinding(panicked);
         Ok(())
     }
 
@@ -185,6 +190,17 @@ impl<T: Clone + PartialEq + 'static> Transaction<T> {
             (false, None) => {}
         }
         Ok(())
+    }
+
+    /// Says whether a preview is writing the open gesture, answering whether another was already, one whose effects made this one.
+    fn mark_previewing(&self, previewing: bool) -> bool {
+        self.with_state(|s| {
+            s.open.as_mut().is_some_and(|open| {
+                open.touched |= previewing;
+                std::mem::replace(&mut open.previewing, previewing)
+            })
+        })
+        .unwrap_or(false)
     }
 
     fn close(&self) -> Result<Open<T>, TransactionError> {
@@ -218,6 +234,9 @@ impl<T: Clone + PartialEq + 'static> Transaction<T> {
                     open.seen = version;
                     if open.shown == now {
                         return None;
+                    }
+                    if open.previewing {
+                        return Some(std::mem::replace(&mut open.shown, now));
                     }
                     open.touched = false;
                     open.shown = now.clone();
