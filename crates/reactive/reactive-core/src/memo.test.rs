@@ -3,7 +3,7 @@ use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::rc::Rc;
 
 use super::*;
-use crate::{RwSignal, batch, effect, owner_scope, signal};
+use crate::{RwSignal, batch, effect, owner_scope, signal, untrack};
 
 fn panic_message(payload: &Box<dyn std::any::Any + Send>) -> String {
     payload
@@ -304,5 +304,238 @@ fn a_memo_that_switches_to_a_pending_deeper_memo_computes_once_with_its_fresh_va
 
     assert_eq!(picked.get(), 6);
     assert_eq!(*computed.borrow(), [6]);
+    drop(scope);
+}
+
+#[test]
+fn an_effect_that_writes_the_far_end_of_a_chain_of_memos_reads_its_near_end_settled() {
+    let scope = owner_scope();
+    let source = signal(1i32);
+    let trigger = signal(1i32);
+    let first = memo(move || source.get());
+    let second = memo(move || first.get());
+    let seen = Rc::new(RefCell::new(Vec::new()));
+    let log = Rc::clone(&seen);
+    effect(move || {
+        source.set(trigger.get());
+        log.borrow_mut().push(second.get());
+    });
+
+    trigger.set(2);
+
+    assert_eq!(*seen.borrow(), [1, 2], "no run saw the stale memo");
+    drop(scope);
+}
+
+#[test]
+fn a_memo_that_keeps_writing_what_it_reads_is_reported_when_an_effect_reads_it_mid_flush() {
+    let scope = owner_scope();
+    let source = signal(0);
+    let trigger = signal(0);
+    let restless = memo(move || {
+        let read = source.get();
+        if read > 0 {
+            source.set(read + 1);
+        }
+        read
+    });
+    effect(move || {
+        source.set(trigger.get());
+        restless.get();
+    });
+
+    let raised = catch_unwind(AssertUnwindSafe(|| trigger.set(1)));
+
+    let raised = raised.expect_err("the flush never settles");
+    assert!(panic_message(&raised).contains("reactive flush exceeded"));
+    drop(scope);
+}
+
+#[test]
+fn a_memo_moved_by_the_run_of_another_is_settled_before_the_one_that_reads_both() {
+    for writer_is_higher in [false, true] {
+        reads_both_settled(writer_is_higher);
+    }
+}
+
+fn reads_both_settled(writer_is_higher: bool) {
+    let scope = owner_scope();
+    let trigger = signal(0);
+    let asked = signal(0);
+    let written = signal(0);
+    let moved = memo(move || written.get());
+    let still = signal(0);
+    let below = memo(move || still.get());
+    let writer = memo(move || {
+        if writer_is_higher {
+            below.get();
+        }
+        written.set(asked.get());
+    });
+    let both = memo(move || {
+        let read = moved.get();
+        writer.get();
+        read
+    });
+    let seen = Rc::new(RefCell::new(Vec::new()));
+    let log = Rc::clone(&seen);
+    effect(move || {
+        asked.set(trigger.get());
+        log.borrow_mut().push((both.get(), both.get()));
+    });
+
+    trigger.set(1);
+
+    assert_eq!(*seen.borrow(), [(0, 0), (1, 1)]);
+    drop(scope);
+}
+
+#[test]
+fn a_memo_that_writes_what_it_reads_until_it_is_in_bounds_settles_as_it_is_read_mid_flush() {
+    let scope = owner_scope();
+    let level = signal(0);
+    let asked = signal(0);
+    let bounded = memo(move || {
+        let read = level.get();
+        if read > 10 {
+            level.set(read - 1);
+        }
+        read
+    });
+    let seen = Rc::new(RefCell::new(Vec::new()));
+    let log = Rc::clone(&seen);
+    effect(move || {
+        level.set(asked.get());
+        log.borrow_mut().push(bounded.get());
+    });
+
+    asked.set(20);
+
+    assert_eq!(*seen.borrow(), [0, 10]);
+    drop(scope);
+}
+
+#[test]
+fn a_memo_that_moves_what_it_just_began_to_read_is_settled_before_it_is_read() {
+    let scope = owner_scope();
+    let trigger = signal(0);
+    let asked = signal(0);
+    let written = signal(0);
+    let moved = memo(move || written.get());
+    let writer = memo(move || {
+        if asked.get() == 0 {
+            return 0;
+        }
+        let read = moved.get();
+        written.set(asked.get());
+        read
+    });
+    let seen = Rc::new(RefCell::new(Vec::new()));
+    let log = Rc::clone(&seen);
+    effect(move || {
+        asked.set(trigger.get());
+        log.borrow_mut().push((writer.get(), moved.get()));
+    });
+
+    trigger.set(5);
+
+    assert_eq!(*seen.borrow(), [(0, 0), (5, 5)]);
+    drop(scope);
+}
+
+#[test]
+fn the_memos_above_one_that_never_settles_wait_for_it_instead_of_running_over_and_over() {
+    let scope = owner_scope();
+    let source = signal(0);
+    let trigger = signal(0);
+    let restless = memo(move || {
+        let read = source.get();
+        if read > 0 {
+            source.set(read + 1);
+        }
+        read
+    });
+    let runs = Rc::new(Cell::new(0));
+    let top = (0..12).fold(restless, |below, _| {
+        let runs = Rc::clone(&runs);
+        memo(move || {
+            runs.set(runs.get() + 1);
+            below.get()
+        })
+    });
+    effect(move || {
+        source.set(trigger.get());
+        top.get();
+    });
+    runs.set(0);
+
+    let raised = catch_unwind(AssertUnwindSafe(|| trigger.set(1)));
+
+    let raised = raised.expect_err("the flush never settles");
+    let message = panic_message(&raised);
+    assert!(message.contains("reactive flush exceeded"), "{message}");
+    assert!(runs.get() <= 12, "they ran {} times", runs.get());
+    drop(scope);
+}
+
+#[test]
+fn a_memo_read_by_the_one_it_used_to_read_is_worked_out_without_it() {
+    let scope = owner_scope();
+    let level = signal(0);
+    let turned = signal(false);
+    let below: Rc<Cell<Option<Memo<i32>>>> = Rc::default();
+    let other = Rc::clone(&below);
+    let bounded = memo(move || {
+        let read = level.get();
+        if read > 10 {
+            level.set(read - 1);
+        }
+        if turned.get() {
+            other.get().expect("made by then").get();
+        }
+        read
+    });
+    below.set(Some(memo(move || {
+        if turned.get() {
+            level.get()
+        } else {
+            bounded.get()
+        }
+    })));
+
+    batch(|| {
+        turned.set(true);
+        level.set(12);
+    });
+
+    assert_eq!((level.get(), bounded.get()), (10, 10));
+    drop(scope);
+}
+
+#[test]
+fn a_memo_read_from_inside_a_read_of_what_it_reads_is_worked_out_once_that_read_returns() {
+    let scope = owner_scope();
+    let level = signal(1);
+    let lent = memo(move || level.get());
+    let above = memo(move || lent.get() * 10);
+    let asked = signal(false);
+    let seen: Rc<RefCell<Vec<(i32, i32)>>> = Rc::default();
+    let heard = Rc::clone(&seen);
+    effect(move || {
+        if asked.get() {
+            let within = untrack(|| {
+                lent.with(|value| {
+                    level.set(value + 1);
+                    above.get()
+                })
+            });
+            heard.borrow_mut().push((within, untrack(|| above.get())));
+        }
+    });
+
+    asked.set(true);
+
+    assert_eq!(*seen.borrow(), [(10, 20)]);
+    assert_eq!((lent.get(), above.get()), (2, 20));
     drop(scope);
 }

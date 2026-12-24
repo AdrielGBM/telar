@@ -2,12 +2,14 @@
 
 use std::cmp::Reverse;
 use std::panic::{AssertUnwindSafe, catch_unwind};
-use std::rc::Rc;
+use std::rc::{Rc, Weak};
+
+use rustc_hash::FxHashMap;
 
 use super::owner::{deliver_panic, end_stand_ins, still_above, truncate_scopes};
 
 use super::surface::{current_surface, enter_surface};
-use super::{EffectEntry, EffectId, MadeAt, RUNTIME, Runtime, SignalId};
+use super::{EffectEntry, EffectId, MadeAt, RUNTIME, Recomputed, Runtime, SignalId};
 
 /// Runs `f` with no observer, so nothing it reads subscribes whichever effect is running, nor counts for a [`reads_state`] around it.
 pub(crate) fn untracked<R>(f: impl FnOnce() -> R) -> R {
@@ -56,16 +58,24 @@ fn observed_by<R>(probe: Option<bool>, f: impl FnOnce() -> R) -> (R, Option<bool
 
 #[cfg_attr(debug_assertions, track_caller)]
 pub(crate) fn register_effect(f: Box<dyn Fn()>) -> EffectId {
-    insert_effect(f, None)
+    insert_effect(f, None, None)
 }
 
 #[cfg_attr(debug_assertions, track_caller)]
-pub(crate) fn register_memo_effect(f: Box<dyn Fn()>, memo: SignalId) -> EffectId {
-    insert_effect(f, Some(memo))
+pub(crate) fn register_memo_effect(
+    f: Box<dyn Fn()>,
+    memo: SignalId,
+    recomputed: Weak<dyn Recomputed>,
+) -> EffectId {
+    insert_effect(f, Some(memo), Some(recomputed))
 }
 
 #[cfg_attr(debug_assertions, track_caller)]
-fn insert_effect(f: Box<dyn Fn()>, produces: Option<SignalId>) -> EffectId {
+fn insert_effect(
+    f: Box<dyn Fn()>,
+    produces: Option<SignalId>,
+    recomputed: Option<Weak<dyn Recomputed>>,
+) -> EffectId {
     let made_at = MadeAt::here();
     RUNTIME.with(|rt| {
         let mut rt = rt.borrow_mut();
@@ -77,6 +87,8 @@ fn insert_effect(f: Box<dyn Fn()>, produces: Option<SignalId>) -> EffectId {
             owner,
             produces,
             last_run_epoch: 0,
+            unsettled: false,
+            recomputed,
             sources: Vec::new(),
             source_slots: Vec::new(),
             source_versions: Vec::new(),
@@ -128,9 +140,38 @@ impl Runtime {
         }
         if entry.produces.is_some() {
             self.memo_pending.push((Reverse(entry.height), id));
+            self.unsettle(id);
         } else {
             self.pending.push(id);
         }
+    }
+
+    /// Marks the memo `id` as [unsettled](EffectEntry::unsettled), and those that read it, up to the ones marked already, above which everything is.
+    pub(super) fn unsettle(&mut self, id: EffectId) {
+        let mut reached = vec![id];
+        while let Some(id) = reached.pop() {
+            let Some(entry) = self.effects.get_mut(id) else {
+                continue;
+            };
+            let Some(memo) = entry.produces.filter(|_| !entry.unsettled) else {
+                continue;
+            };
+            entry.unsettled = true;
+            if let Some(storage) = self.signals.get(memo) {
+                reached.extend(&storage.subscribers);
+            }
+        }
+    }
+
+    /// Whether `source` is a memo that is [unsettled](EffectEntry::unsettled).
+    pub(super) fn is_unsettled(&self, source: SignalId) -> bool {
+        self.unsettled_producer(source).is_some()
+    }
+
+    fn unsettled_producer(&self, source: SignalId) -> Option<EffectId> {
+        let producer = self.signals.get(source)?.producer?;
+        let is_unsettled = self.effects.get(producer)?.unsettled;
+        is_unsettled.then_some(producer)
     }
 
     fn set_height(&mut self, id: EffectId, height: u32) {
@@ -174,6 +215,65 @@ impl Runtime {
                 self.set_height(sub, floor);
             }
         }
+    }
+
+    /// The next memo `pull` has to run, each once nothing it reads is unsettled, or none once the one it began at is settled or it can do no more.
+    fn next_to_run(&mut self, pull: &mut Pull) -> Option<EffectId> {
+        while let Some((memo, from)) = pull.path.last_mut()
+            && !self.endless
+        {
+            let memo = *memo;
+            if let Some((at, below)) = self.next_unsettled(memo, *from, &pull.visits) {
+                *from = at + 1;
+                pull.enter(below);
+                continue;
+            }
+            // What was settled last may have moved what was settled before it.
+            if *from > 0 {
+                *from = 0;
+                continue;
+            }
+            let recomputed = self
+                .effects
+                .get(memo)
+                .and_then(|entry| entry.recomputed.as_ref()?.upgrade());
+            if recomputed.is_some_and(|it| it.can_recompute()) && self.pending_set.remove(&memo) {
+                let runs = &mut pull.visits.entry(memo).or_default().runs;
+                self.count_towards_endless(*runs);
+                *runs += 1;
+                return Some(memo);
+            }
+            pull.path.pop();
+            pull.visits.entry(memo).or_default().is_open = !self.settle(memo);
+        }
+        None
+    }
+
+    /// The first unsettled memo that `memo` reads from its source `from` on, with which source it is, leaving out those `visits` is on its way to settle or gave up on.
+    fn next_unsettled(
+        &self,
+        memo: EffectId,
+        from: usize,
+        visits: &FxHashMap<EffectId, Visit>,
+    ) -> Option<(usize, EffectId)> {
+        let sources = self.effects.get(memo)?.sources.iter().enumerate();
+        sources.skip(from).find_map(|(at, &source)| {
+            let below = self.unsettled_producer(source)?;
+            let is_open = visits.get(&below).is_some_and(|visit| visit.is_open);
+            (!is_open).then_some((at, below))
+        })
+    }
+
+    /// Takes the mark off `memo` unless it is queued or reads an unsettled one, answering whether it did.
+    fn settle(&mut self, memo: EffectId) -> bool {
+        let Some(entry) = self.effects.get(memo) else {
+            return true;
+        };
+        let mut sources = entry.sources.iter();
+        let settled =
+            !self.pending_set.contains(&memo) && !sources.any(|&source| self.is_unsettled(source));
+        self.effects[memo].unsettled = !settled;
+        settled
     }
 
     fn record_run(&mut self, id: EffectId) {
@@ -265,14 +365,42 @@ pub(crate) fn run_effect(id: EffectId) {
     run(id, Run::Scheduled);
 }
 
-/// Recomputes the memo effect `id` now when the flush under way has it queued, so a reader that just began depending on it takes its fresh value instead of computing from the stale one and again after it. The queued entry is left to be skipped when it surfaces.
-pub(crate) fn pull_pending_memo(id: EffectId) {
-    let pending = RUNTIME.with(|rt| {
-        let mut rt = rt.borrow_mut();
-        rt.flushing && rt.pending_set.remove(&id)
+/// What one read settles in the middle of a flush: the way down to the memo it is at, each with the source it goes on from, and every memo it came by.
+#[derive(Default)]
+struct Pull {
+    path: Vec<(EffectId, usize)>,
+    visits: FxHashMap<EffectId, Visit>,
+}
+
+impl Pull {
+    fn enter(&mut self, memo: EffectId) {
+        self.visits.entry(memo).or_default().is_open = true;
+        self.path.push((memo, 0));
+    }
+}
+
+#[derive(Default)]
+struct Visit {
+    /// On its way to being settled, or given up on.
+    is_open: bool,
+    runs: usize,
+}
+
+/// Settles the memo effect `id` in the middle of a flush, each memo below it once what that one reads is settled, so whoever reads it takes its fresh value instead of computing from the stale one and again after it. One that is running, or whose value is lent, or is read by what it reads, is left to the flush, and so is one that never settles, which ends it.
+pub(crate) fn pull_pending_memos(id: EffectId) {
+    let may_be_stale = RUNTIME.with(|rt| {
+        let rt = rt.borrow();
+        rt.flushing
+            && !rt.memo_pending.is_empty()
+            && rt.effects.get(id).is_some_and(|entry| entry.unsettled)
     });
-    if pending {
-        run(id, Run::Pulled);
+    if !may_be_stale {
+        return;
+    }
+    let mut pull = Pull::default();
+    pull.enter(id);
+    while let Some(memo) = RUNTIME.with(|rt| rt.borrow_mut().next_to_run(&mut pull)) {
+        run(memo, Run::Pulled);
     }
 }
 

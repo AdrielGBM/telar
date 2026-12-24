@@ -10,6 +10,7 @@ use super::owner::{Disposing, PanicPayload, contain, resume_unless_unwinding};
 use super::wakes::{WATCHED_ROUNDS, Wakes};
 use super::{EffectId, FlushNotifyHandle, RUNTIME, Runtime, SurfaceHandle};
 
+/// How many times a flush goes round, and a read in the middle of one runs the same memo, before it is taken for a loop.
 const MAX_FLUSH_ITERATIONS: usize = 1_000;
 
 pub(crate) fn flush() {
@@ -32,6 +33,7 @@ pub(crate) fn flush() {
                 let mut rt = rt.borrow_mut();
                 rt.flushing = false;
                 rt.wakes = None;
+                rt.endless = false;
             });
         }
     }
@@ -41,11 +43,16 @@ pub(crate) fn flush() {
         let mut did_work = false;
         let mut overflowed = true;
         for round in 0..MAX_FLUSH_ITERATIONS {
-            if cfg!(debug_assertions) && round == MAX_FLUSH_ITERATIONS - WATCHED_ROUNDS {
-                RUNTIME.with(|rt| rt.borrow_mut().wakes = Some(Wakes::default()));
-            }
             // One epoch per drain, not one per flush. The dedup in `run_effect` makes two writes to one signal cost one run, but an effect whose source is written by a later effect in the same cascade must still run again: under a flush-wide epoch that re-run was scheduled, popped and skipped, and nothing rescheduled it. A genuine write-read cycle is still caught by the iteration cap below.
-            RUNTIME.with(|rt| rt.borrow_mut().flush_epoch += 1);
+            let endless = RUNTIME.with(|rt| {
+                let mut rt = rt.borrow_mut();
+                rt.flush_epoch += 1;
+                rt.count_towards_endless(round);
+                rt.endless
+            });
+            if endless {
+                break;
+            }
             if drain_memos() {
                 did_work = true;
                 continue;
@@ -91,6 +98,16 @@ pub(crate) fn flush() {
         }
     }
     run_settled();
+}
+
+impl Runtime {
+    /// Takes note that something in the flush under way is going round for the time after `rounds`: the last ones are watched for the report, and past the limit it is endless.
+    pub(super) fn count_towards_endless(&mut self, rounds: usize) {
+        if cfg!(debug_assertions) && rounds == MAX_FLUSH_ITERATIONS - WATCHED_ROUNDS {
+            self.wakes = Some(Wakes::default());
+        }
+        self.endless |= rounds >= MAX_FLUSH_ITERATIONS;
+    }
 }
 
 /// Runs pending memos lowest height first, one at a time, so a memo a recompute schedules still runs before anything higher that reads it; answers whether it ran any.

@@ -232,6 +232,9 @@ fn subscribe(observer_id: EffectId, id: SignalId) {
         rt.effects[observer_id].source_versions.push(version);
 
         rt.signals[id].observer_slots[sub_slot] = source_idx;
+        if rt.is_unsettled(id) {
+            rt.unsettle(observer_id);
+        }
     });
 }
 

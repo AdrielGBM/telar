@@ -4,7 +4,7 @@ use std::cell::{Cell, Ref, RefCell, RefMut};
 use std::cmp::Reverse;
 use std::collections::BinaryHeap;
 use std::panic::Location;
-use std::rc::Rc;
+use std::rc::{Rc, Weak};
 
 use rustc_hash::{FxHashMap, FxHashSet};
 use slotmap::SlotMap;
@@ -21,7 +21,7 @@ mod wakes;
 pub use cells::live_cell_count;
 pub(crate) use cells::{insert_cell, is_tearing_down, stored_cell};
 pub(crate) use effects::{
-    force_run_effect, pull_pending_memo, reads_state, register_effect, register_memo_effect,
+    force_run_effect, pull_pending_memos, reads_state, register_effect, register_memo_effect,
     reschedule_memo, run_effect, untracked,
 };
 pub(crate) use flush::batch_contained;
@@ -60,6 +60,11 @@ slotmap::new_key_type! {
     pub(crate) struct CellId;
 }
 
+/// The value of a memo, which cannot be worked out while it is being, nor while a read has it lent.
+pub(crate) trait Recomputed {
+    fn can_recompute(&self) -> bool;
+}
+
 pub(crate) struct EffectEntry {
     pub(crate) callback: Rc<dyn Fn()>,
     // The surface active when this effect was registered; the flush re-enters it before running the callback, so a cross-surface write resolves the effect against its own surface's world.
@@ -69,6 +74,10 @@ pub(crate) struct EffectEntry {
     /// The memo this effect recomputes, if it is one; memos run in height order, before every user effect.
     pub(crate) produces: Option<SignalId>,
     pub(crate) last_run_epoch: u64,
+    /// Whether this memo may be out of date. A queued one is, and so is every memo that reads one that is, so what is not marked can be read as it stands.
+    pub(crate) unsettled: bool,
+    /// What it recomputes, if it is a memo's.
+    pub(crate) recomputed: Option<Weak<dyn Recomputed>>,
     pub(crate) sources: Vec<SignalId>,
     pub(crate) source_slots: Vec<usize>,
     /// The version of each source as it was first read, so one that moves later in the same run is seen to have moved.
@@ -127,6 +136,8 @@ pub(crate) struct Runtime {
     pub(crate) released_mid_teardown: Vec<OwnerKey>,
     pub(crate) flushing: bool,
     flush_epoch: u64,
+    /// Set by a read that gave up on a memo that never settles, for the flush under way to stop and report it.
+    endless: bool,
     /// What woke what, while the last rounds of a flush that may not end are watched.
     wakes: Option<Wakes>,
     /// The (effect, signal) pairs already reported as waking themselves, so the warning is said once rather than on every pass of a loop that has no other end.
@@ -163,6 +174,7 @@ impl Runtime {
             released_mid_teardown: Vec::new(),
             flushing: false,
             flush_epoch: 0,
+            endless: false,
             wakes: None,
             #[cfg(debug_assertions)]
             self_waking: FxHashSet::default(),

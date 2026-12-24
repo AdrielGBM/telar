@@ -5,7 +5,7 @@ use std::marker::PhantomData;
 use std::panic::{AssertUnwindSafe, catch_unwind, resume_unwind};
 use std::rc::Rc;
 
-use crate::runtime::{self, EffectId, HeldAt, SignalId, SiteCell};
+use crate::runtime::{self, EffectId, HeldAt, Recomputed, SignalId, SiteCell};
 
 enum MemoState<T> {
     /// Reading it means the computation re-entered itself: a cycle.
@@ -45,6 +45,17 @@ impl<T: 'static> MemoNode<T> {
             Ok(mut slot) => *slot = state,
             Err(held) => recomputed_while_read::<T>(&held),
         }
+    }
+}
+
+impl<T: 'static> Recomputed for MemoNode<T> {
+    fn can_recompute(&self) -> bool {
+        let is_computing = |state: &MemoState<T>| matches!(state, MemoState::Computing);
+        self.state.is_free()
+            && self
+                .state
+                .try_read()
+                .is_ok_and(|state| !is_computing(&state))
     }
 }
 
@@ -133,7 +144,7 @@ impl<T: 'static> Memo<T> {
         {
             let _followed = FollowOnceComputed(self.id);
             if let Some(recompute) = node.recompute.get() {
-                runtime::pull_pending_memo(recompute);
+                runtime::pull_pending_memos(recompute);
             }
             node.catch_up();
         }
@@ -187,6 +198,7 @@ pub fn memo<T: PartialEq + 'static>(f: impl Fn() -> T + 'static) -> Memo<T> {
 
     // The node is reached through a `Weak` because the recompute runs during a flush that may come after disposal, which a `Weak` that fails to upgrade reports.
     let weak = Rc::downgrade(&node);
+    let recomputed = weak.clone();
     let effect_f: Box<dyn Fn()> = Box::new(move || {
         let Some(node) = weak.upgrade() else {
             return;
@@ -218,7 +230,7 @@ pub fn memo<T: PartialEq + 'static>(f: impl Fn() -> T + 'static) -> Memo<T> {
     });
 
     // The owner active here recorded it, and that is what disposes it.
-    let effect_id = runtime::register_memo_effect(effect_f, id);
+    let effect_id = runtime::register_memo_effect(effect_f, id, recomputed);
     node.recompute.set(Some(effect_id));
     drop(node);
     runtime::run_effect(effect_id);
