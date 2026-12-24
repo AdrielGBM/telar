@@ -535,3 +535,32 @@ fn what_names_an_owner_or_a_signal_from_before_a_reset_names_none_after_it() {
         assert!(theirs.is_alive());
     }
 }
+
+/// A memo's value, what it reads of its component's context included, follows its sources until the code that disposed them returns.
+#[test]
+fn a_memo_read_after_its_own_component_was_disposed_answers_for_what_was_written_since() {
+    let before = {
+        let _beside_them = signal(0);
+        live_effect_count()
+    };
+    let page = owner_scope();
+    provide_context(10);
+    let row = owner_scope();
+    let own = page.id();
+    let count = signal(1);
+    let doubled =
+        memo(move || count.get() * 2 * with_context(|by: &i32| *by).expect("the page provides it"));
+    let raised = memo(move || doubled.get() + 1);
+    drop(row);
+    drop(page);
+
+    let read = with_owner(Some(own), || {
+        dispose_owner(own);
+        count.set(5);
+        (count.get(), doubled.get(), raised.get())
+    });
+
+    assert_eq!(read, (5, 100, 101));
+    assert!(!doubled.is_alive());
+    assert_eq!(live_effect_count(), before);
+}

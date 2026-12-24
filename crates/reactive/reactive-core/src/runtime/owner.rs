@@ -517,7 +517,7 @@ impl Drop for TearingDown {
 
 /// Disposes an owner and everything below it, children first, each owner's teardown inside the surface it was created on; a panic mid-teardown resumes only once it completes, and whatever the cleanups invalidated is flushed afterward rather than dropped, since a surviving effect may still need to see it. Called from inside another teardown, the owner is freed once that teardown's widgets are gone but before its signals are: a cleanup that lets go of state the torn tree's widgets still read as they drop, a gesture canceled by its box going away, would otherwise free it under them.
 ///
-/// A handler, a callback or an effect may dispose the owner it runs under and carry on: the owner's signals stand until it returns, and what it still creates or starts meanwhile works until then and goes as it does.
+/// A handler, a callback or an effect may dispose the owner it runs under and carry on: the owner's signals and memos stand until it returns, and what it still creates or starts meanwhile works until then and goes as it does.
 pub fn dispose_owner(id: OwnerId) {
     let id = id.key;
     let deferred = RUNTIME.with(|rt| {
@@ -563,17 +563,26 @@ fn tear_down(id: OwnerKey, panicked: &mut Option<PanicPayload>) {
     for owner in &mut torn {
         enter_surface(owner.surface, || {
             drop(std::mem::take(&mut owner.kept));
-            for effect in std::mem::take(&mut owner.effects) {
+            let (left, ended) = match open_at {
+                Some(_) => memos_among(std::mem::take(&mut owner.effects)),
+                None => (Vec::new(), std::mem::take(&mut owner.effects)),
+            };
+            owner.effects = left;
+            for effect in ended {
                 contain(panicked, || deregister_effect(effect));
             }
-            // Before the signals go, since what it provides may hold them.
-            let provided = (std::mem::take(&mut owner.context), owner.catch.take());
+            // Before the signals go, since what it provides may hold them; kept beside them while a memo left may still read it.
+            let context = match open_at {
+                Some(_) => FxHashMap::default(),
+                None => std::mem::take(&mut owner.context),
+            };
+            let provided = (context, owner.catch.take());
             contain(panicked, || drop(provided));
         });
     }
     free_released_mid_teardown(panicked);
     if let Some(open_at) = open_at {
-        leave_signals_to(open_at, &mut torn);
+        leave_signals_to(open_at, &keys, &mut torn);
     }
     for owner in torn {
         // Taken out under the borrow and dropped after releasing it: a signal whose value owns signal handles re-enters the runtime as that value drops, which under the borrow aborts.
@@ -590,19 +599,46 @@ fn tear_down(id: OwnerKey, panicked: &mut Option<PanicPayload>) {
     }
 }
 
-/// Hands the signals of `torn` to whoever stands at `open_at` on the stack, so what is still running under one of those owners, and what it drops as it returns, may read and write them until that scope closes.
-fn leave_signals_to(open_at: usize, torn: &mut [OwnerEntry]) {
+/// Splits `effects` into the ones recomputing a memo and the rest.
+fn memos_among(effects: Vec<EffectId>) -> (Vec<EffectId>, Vec<EffectId>) {
+    RUNTIME.with(|rt| {
+        let rt = rt.borrow();
+        let is_memo = |id: &EffectId| rt.effects.get(*id).is_some_and(|it| it.produces.is_some());
+        effects.into_iter().partition(is_memo)
+    })
+}
+
+/// Hands the signals and memos of `torn`, whose keys were `keys`, to whoever stands at `open_at` on the stack, so what is still running under one of those owners, and what it drops as it returns, may read and write them until that scope closes. Each owner's stay under an owner of their own, below the ones above it, with what it provides, so a memo computes again from the same context as before.
+fn leave_signals_to(open_at: usize, keys: &[OwnerKey], torn: &mut [OwnerEntry]) {
     RUNTIME.with(|rt| {
         let mut rt = rt.borrow_mut();
         let Some(heir) = rt.owner_stack.get(open_at).copied() else {
             return;
         };
-        for owner in torn.iter_mut().filter(|owner| !owner.signals.is_empty()) {
+        let mut left_for: FxHashMap<OwnerKey, OwnerKey> = FxHashMap::default();
+        for (key, owner) in keys.iter().zip(torn).rev() {
+            let above = owner
+                .parent
+                .and_then(|parent| left_for.get(&parent).copied());
+            let above = above.unwrap_or(heir);
+            if owner.signals.is_empty() && owner.context.is_empty() {
+                left_for.insert(*key, above);
+                continue;
+            }
+            let memos = std::mem::take(&mut owner.effects);
             let left = rt.owners.insert(OwnerEntry {
                 signals: std::mem::take(&mut owner.signals),
-                ..OwnerEntry::new(Some(heir), owner.surface)
+                effects: memos.clone(),
+                context: std::mem::take(&mut owner.context),
+                ..OwnerEntry::new(Some(above), owner.surface)
             });
-            rt.owners[heir].children.push(left);
+            for memo in memos {
+                if let Some(memo) = rt.effects.get_mut(memo) {
+                    memo.owner = Some(left);
+                }
+            }
+            rt.owners[above].children.push(left);
+            left_for.insert(*key, left);
         }
     });
 }
