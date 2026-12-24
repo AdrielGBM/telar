@@ -10,13 +10,23 @@ fn temp_dir(name: &str) -> PathBuf {
 }
 
 fn generated_manifest(target: Target) -> toml::Table {
-    toml::from_str(&manifest("my-app", target, WebRenderer::default()))
-        .expect("generated manifest is not valid TOML")
+    toml::from_str(&manifest(
+        "my-app",
+        target,
+        WebRenderer::default(),
+        &TelarSource::Registry,
+    ))
+    .expect("generated manifest is not valid TOML")
 }
 
 #[test]
 fn the_gitignore_covers_the_generated_telar_directory_at_any_depth() {
-    let files = scaffold_files("my-app", Target::Web, WebRenderer::default());
+    let files = scaffold_files(
+        "my-app",
+        Target::Web,
+        WebRenderer::default(),
+        &TelarSource::Registry,
+    );
     let (_, gitignore) = files
         .iter()
         .find(|(path, _)| *path == ".gitignore")
@@ -76,7 +86,10 @@ fn the_catalog_is_its_own_dependency_with_no_group_named() {
         .collect();
     assert_eq!(telar_features, ["runtime"]);
     let components = &dependencies["telar-components"];
-    assert_eq!(components["version"].as_str(), Some(TELAR_VERSION));
+    assert_eq!(
+        components["version"].as_str(),
+        Some(env!("CARGO_PKG_VERSION"))
+    );
     assert_eq!(components["default-features"].as_bool(), Some(false));
     assert!(
         components.get("features").is_none(),
@@ -91,7 +104,12 @@ fn the_devtools_are_an_optional_dependency_dev_sessions_turn_on() {
         let dir = temp_dir(&format!("devtools_{}", target_name(target)));
         std::fs::write(
             dir.join("Cargo.toml"),
-            manifest("my-app", target, WebRenderer::default()),
+            manifest(
+                "my-app",
+                target,
+                WebRenderer::default(),
+                &TelarSource::Registry,
+            ),
         )
         .unwrap();
         let declared =
@@ -102,7 +120,7 @@ fn the_devtools_are_an_optional_dependency_dev_sessions_turn_on() {
     let manifest = generated_manifest(Target::Desktop);
     assert_eq!(
         manifest["dependencies"]["telar-devtools"]["version"].as_str(),
-        Some(TELAR_VERSION),
+        Some(env!("CARGO_PKG_VERSION")),
         "plugins share the workspace version in lockstep"
     );
 }
@@ -114,7 +132,12 @@ fn the_workshop_is_an_optional_dependency_previews_turn_on() {
         let dir = temp_dir(&format!("workshop_{}", target_name(target)));
         std::fs::write(
             dir.join("Cargo.toml"),
-            manifest("my-app", target, WebRenderer::default()),
+            manifest(
+                "my-app",
+                target,
+                WebRenderer::default(),
+                &TelarSource::Registry,
+            ),
         )
         .unwrap();
         let declared =
@@ -125,7 +148,7 @@ fn the_workshop_is_an_optional_dependency_previews_turn_on() {
     let manifest = generated_manifest(Target::Desktop);
     assert_eq!(
         manifest["dependencies"]["telar-workshop"]["version"].as_str(),
-        Some(TELAR_VERSION)
+        Some(env!("CARGO_PKG_VERSION"))
     );
 }
 
@@ -196,9 +219,13 @@ fn every_tooling_feature_is_named_where_the_lockfile_sees_it() {
 
 #[test]
 fn a_web_project_starts_on_the_document_renderer() {
-    let manifest =
-        toml::from_str::<toml::Table>(&manifest("my-app", Target::Web, WebRenderer::Dom))
-            .expect("generated manifest is not valid TOML");
+    let manifest = toml::from_str::<toml::Table>(&manifest(
+        "my-app",
+        Target::Web,
+        WebRenderer::Dom,
+        &TelarSource::Registry,
+    ))
+    .expect("generated manifest is not valid TOML");
     let features = manifest["features"].as_table().expect("features table");
     let default = features["default"].as_array().expect("default array");
     assert_eq!(default[0].as_str(), Some("web-dom"));
@@ -210,9 +237,13 @@ fn a_web_project_starts_on_the_document_renderer() {
 
 #[test]
 fn the_canvas_renderer_writes_web_as_the_default() {
-    let manifest =
-        toml::from_str::<toml::Table>(&manifest("my-app", Target::Web, WebRenderer::Canvas))
-            .expect("generated manifest is not valid TOML");
+    let manifest = toml::from_str::<toml::Table>(&manifest(
+        "my-app",
+        Target::Web,
+        WebRenderer::Canvas,
+        &TelarSource::Registry,
+    ))
+    .expect("generated manifest is not valid TOML");
     let features = manifest["features"].as_table().expect("features table");
     let default = features["default"].as_array().expect("default array");
     assert_eq!(default[0].as_str(), Some("web"));
@@ -251,7 +282,12 @@ fn init_scaffolds_into_a_directory_that_already_has_unrelated_files() {
     std::fs::write(dir.join("README.md"), "hello\n").unwrap();
     std::fs::create_dir_all(dir.join(".git")).unwrap();
 
-    let files = scaffold_files("my-app", Target::Desktop, WebRenderer::default());
+    let files = scaffold_files(
+        "my-app",
+        Target::Desktop,
+        WebRenderer::default(),
+        &TelarSource::Registry,
+    );
     assert!(
         conflicts_in(&dir, &files).is_empty(),
         "an unrelated README and .git should never conflict with the scaffold"
@@ -268,7 +304,12 @@ fn init_refuses_to_overwrite_a_file_it_would_itself_write() {
     std::fs::create_dir_all(dir.join("src")).unwrap();
     std::fs::write(dir.join("src/lib.rs"), "// mine\n").unwrap();
 
-    let files = scaffold_files("my-app", Target::Desktop, WebRenderer::default());
+    let files = scaffold_files(
+        "my-app",
+        Target::Desktop,
+        WebRenderer::default(),
+        &TelarSource::Registry,
+    );
     let conflicts = conflicts_in(&dir, &files);
     assert!(conflicts.contains(&"Cargo.toml"));
     assert!(conflicts.contains(&"src/lib.rs"));
@@ -301,7 +342,7 @@ fn a_real_path_names_itself_without_asking_for_the_current_directory() {
 /// A library published with cargo's default file list ships no `.telar/`, and a crate no build can compile; the scaffold has to start with the list `cargo telar package` checks against.
 #[test]
 fn a_library_scaffold_includes_the_artifact_it_ships() {
-    let files = library_files("my-kit");
+    let files = library_files("my-kit", &TelarSource::Registry);
     let manifest = files
         .iter()
         .find(|(path, _)| *path == "Cargo.toml")
@@ -316,7 +357,7 @@ fn a_library_scaffold_includes_the_artifact_it_ships() {
     assert_eq!(include, telar_project::library_include());
     assert_eq!(
         manifest["dependencies"]["telar"]["version"].as_str(),
-        Some(format!("={TELAR_VERSION}").as_str()),
+        Some(concat!("=", env!("CARGO_PKG_VERSION"))),
         "a library's artifact is accepted only by the telar it was transpiled for"
     );
 }
@@ -324,7 +365,7 @@ fn a_library_scaffold_includes_the_artifact_it_ships() {
 /// Without the macro `cargo telar test` has no test to run in a library, and refuses the run.
 #[test]
 fn a_library_scaffold_has_its_previews_tested() {
-    let files = library_files("my-kit");
+    let files = library_files("my-kit", &TelarSource::Registry);
     let lib_rs = files
         .iter()
         .find(|(path, _)| *path == "src/lib.rs")
@@ -336,17 +377,38 @@ fn a_library_scaffold_has_its_previews_tested() {
 #[test]
 fn a_library_scaffold_declares_itself_a_library_and_transpiles() {
     let dir = temp_dir("library");
-    let files = library_files("my-kit");
+    let files = library_files("my-kit", &TelarSource::Registry);
     write_all(&dir, &files);
     let manifest =
         telar_project::TelarManifest::load(&dir).expect("the scaffolded telar.toml parses");
-    let transpiled = super::super::transpile::transpile_package(&dir, "test", TELAR_VERSION).clean;
+    let transpiled =
+        super::super::transpile::transpile_package(&dir, "test", env!("CARGO_PKG_VERSION")).clean;
     let index = telar_project::read_build_index(&dir, telar_project::BuildFlavor::Plain);
     let _ = std::fs::remove_dir_all(&dir);
 
     assert!(manifest.telar.library);
     assert!(transpiled, "the scaffolded component transpiles");
     assert_eq!(index.expect("a Plain index").entries.len(), 1);
+}
+
+/// One telar crate left on the registry would bring a second telar into the graph.
+#[test]
+fn a_project_on_a_checkout_takes_every_telar_crate_by_path() {
+    let repository = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .ancestors()
+        .nth(3)
+        .unwrap();
+    let source = TelarSource::new(Some(repository), &temp_dir("checkout")).unwrap();
+    let application = manifest("my-app", Target::Desktop, WebRenderer::default(), &source);
+    let library = library_manifest("my-kit", &source);
+    for manifest in [application, library] {
+        let manifest: toml::Table = toml::from_str(&manifest).expect("valid TOML");
+        let dependencies = manifest["dependencies"].as_table().unwrap();
+        assert!(!dependencies.is_empty());
+        for (name, dependency) in dependencies {
+            assert!(dependency.get("path").is_some(), "{name}: {dependency}");
+        }
+    }
 }
 
 #[test]
@@ -363,11 +425,16 @@ fn a_library_takes_no_target() {
 }
 
 fn scaffold_theme() -> String {
-    scaffold_files("my-app", Target::Web, WebRenderer::default())
-        .into_iter()
-        .find(|(path, _)| *path == "src/theme.rs")
-        .map(|(_, source)| source)
-        .expect("the scaffold writes src/theme.rs")
+    scaffold_files(
+        "my-app",
+        Target::Web,
+        WebRenderer::default(),
+        &TelarSource::Registry,
+    )
+    .into_iter()
+    .find(|(path, _)| *path == "src/theme.rs")
+    .map(|(_, source)| source)
+    .expect("the scaffold writes src/theme.rs")
 }
 
 fn theme_color(source: &str, mode: &str, field: &str) -> Color {
@@ -469,8 +536,13 @@ fn the_scaffold_theme_reaches_every_minimum_of_the_contrast_table_in_both_modes(
 #[test]
 fn every_target_declares_the_telar_activity_an_apk_runs_in() {
     for target in [Target::Desktop, Target::Tui, Target::Web, Target::Android] {
-        let view: crate::runner::config::ManifestView =
-            toml::from_str(&manifest("my-app", target, WebRenderer::default())).unwrap();
+        let view: crate::runner::config::ManifestView = toml::from_str(&manifest(
+            "my-app",
+            target,
+            WebRenderer::default(),
+            &TelarSource::Registry,
+        ))
+        .unwrap();
         let android = view
             .package
             .and_then(|package| package.metadata)

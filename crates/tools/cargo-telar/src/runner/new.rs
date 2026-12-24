@@ -16,8 +16,7 @@ use clap::ValueEnum;
 
 use crate::runner::cli::{InitArgs, NewArgs, Target, WebRenderer};
 use crate::runner::config::WEB_PROFILE_TOML;
-
-const TELAR_VERSION: &str = env!("CARGO_PKG_VERSION");
+use crate::runner::telar_source::{TelarPackage, TelarSource};
 
 pub(crate) fn run_new_cmd(args: NewArgs) {
     let NewArgs {
@@ -26,6 +25,7 @@ pub(crate) fn run_new_cmd(args: NewArgs) {
         target,
         renderer,
         lib,
+        telar,
     } = args;
     let crate_name = derive_crate_name(&path, name);
     if let Err(msg) = validate_name(&crate_name) {
@@ -42,10 +42,11 @@ pub(crate) fn run_new_cmd(args: NewArgs) {
         ));
     }
 
+    let source = TelarSource::new(telar.as_deref(), &path).unwrap_or_else(|msg| fail(&msg));
     let kind = Kind::new(lib, target, renderer);
-    let files = kind.files(&crate_name);
+    let files = kind.files(&crate_name, &source);
     write_all(&path, &files);
-    kind.finish(&path, &crate_name);
+    kind.finish(&path, &crate_name, &source);
 }
 
 pub(crate) fn run_init_cmd(args: InitArgs) {
@@ -55,6 +56,7 @@ pub(crate) fn run_init_cmd(args: InitArgs) {
         target,
         renderer,
         lib,
+        telar,
     } = args;
     let path = path.unwrap_or_else(|| PathBuf::from("."));
     let crate_name = derive_crate_name(&path, name);
@@ -62,8 +64,9 @@ pub(crate) fn run_init_cmd(args: InitArgs) {
         fail(&msg);
     }
 
+    let source = TelarSource::new(telar.as_deref(), &path).unwrap_or_else(|msg| fail(&msg));
     let kind = Kind::new(lib, target, renderer);
-    let files = kind.files(&crate_name);
+    let files = kind.files(&crate_name, &source);
     let conflicts = conflicts_in(&path, &files);
     if !conflicts.is_empty() {
         fail(&format!(
@@ -78,7 +81,7 @@ pub(crate) fn run_init_cmd(args: InitArgs) {
     }
 
     write_all(&path, &files);
-    kind.finish(&path, &crate_name);
+    kind.finish(&path, &crate_name, &source);
 }
 
 /// What a scaffold starts as: an application on one target, or a library other crates depend on.
@@ -99,14 +102,15 @@ impl Kind {
         }
     }
 
-    fn files(self, crate_name: &str) -> Vec<(&'static str, String)> {
+    fn files(self, crate_name: &str, source: &TelarSource) -> Vec<(&'static str, String)> {
         match self {
-            Self::App { target, renderer } => scaffold_files(crate_name, target, renderer),
-            Self::Library => library_files(crate_name),
+            Self::App { target, renderer } => scaffold_files(crate_name, target, renderer, source),
+            Self::Library => library_files(crate_name, source),
         }
     }
 
-    fn finish(self, path: &Path, crate_name: &str) {
+    fn finish(self, path: &Path, crate_name: &str, source: &TelarSource) {
+        transpile(path, source);
         match self {
             Self::App { target, renderer } => finish(path, crate_name, target, renderer),
             Self::Library => finish_library(path, crate_name),
@@ -120,10 +124,11 @@ fn scaffold_files(
     crate_name: &str,
     target: Target,
     renderer: WebRenderer,
+    source: &TelarSource,
 ) -> Vec<(&'static str, String)> {
     let module = crate_name.replace('-', "_");
     vec![
-        ("Cargo.toml", manifest(crate_name, target, renderer)),
+        ("Cargo.toml", manifest(crate_name, target, renderer, source)),
         ("telar.toml", config(crate_name, target)),
         (".gitignore", "/target\n.telar/\n".to_string()),
         ("src/main.rs", main_rs(&module)),
@@ -135,9 +140,9 @@ fn scaffold_files(
 }
 
 /// A `[telar] library`: a component, the macro that places it, the one that tests its previews, and a manifest whose `include` already carries the artifact a dependency is compiled from — cargo leaves `.telar/` out of a package otherwise, and the crate it publishes compiles nowhere.
-fn library_files(crate_name: &str) -> Vec<(&'static str, String)> {
+fn library_files(crate_name: &str, source: &TelarSource) -> Vec<(&'static str, String)> {
     vec![
-        ("Cargo.toml", library_manifest(crate_name)),
+        ("Cargo.toml", library_manifest(crate_name, source)),
         ("telar.toml", LIBRARY_CONFIG.to_string()),
         (".gitignore", "/target\n.telar/\n".to_string()),
         ("src/lib.rs", LIBRARY_LIB_RS.to_string()),
@@ -161,13 +166,14 @@ fn write_all(root: &Path, files: &[(&str, String)]) {
     }
 }
 
-/// Transpiles the freshly written project and prints the closing instructions. Shared by `new` and `init`
-/// since both leave a project in the same state once their files are on disk.
-fn finish(path: &Path, crate_name: &str, target: Target, renderer: WebRenderer) {
-    // Left transpiled so the project checks out of the box: opened in an editor before its first `cargo telar` command it would otherwise greet its author with the error naming one. No `cargo metadata` to resolve a version against — nothing is fetched yet, and the manifest just written pins this binary's own.
-    let producer = format!("cargo-telar {TELAR_VERSION}");
-    super::transpile::transpile_package(path, &producer, TELAR_VERSION);
+/// Leaves the freshly written project transpiled, so it checks out of the box: opened in an editor before its first `cargo telar` command it would otherwise greet its author with the error naming one. No `cargo metadata` to resolve a version against, since nothing is fetched yet and the manifest just written says which telar it takes.
+fn transpile(path: &Path, source: &TelarSource) {
+    let producer = format!("cargo-telar {}", env!("CARGO_PKG_VERSION"));
+    super::transpile::transpile_package(path, &producer, source.version());
+}
 
+/// Prints the closing instructions. Shared by `new` and `init` since both leave a project in the same state once their files are on disk.
+fn finish(path: &Path, crate_name: &str, target: Target, renderer: WebRenderer) {
     let dev = match (target, renderer) {
         (Target::Desktop, _) => "cargo telar dev".to_string(),
         (Target::Web, renderer) => {
@@ -191,11 +197,8 @@ fn finish(path: &Path, crate_name: &str, target: Target, renderer: WebRenderer) 
     );
 }
 
-/// Transpiles the new library, so it opens in an editor without an error naming the command, and says how it is packaged.
+/// Says how the new library is packaged.
 fn finish_library(path: &Path, crate_name: &str) {
-    let producer = format!("cargo-telar {TELAR_VERSION}");
-    super::transpile::transpile_package(path, &producer, TELAR_VERSION);
-
     println!(
         "Created the telar library `{crate_name}` at {}",
         path.display()
@@ -280,7 +283,11 @@ fn target_name(target: Target) -> &'static str {
     }
 }
 
-fn manifest(name: &str, target: Target, renderer: WebRenderer) -> String {
+fn manifest(name: &str, target: Target, renderer: WebRenderer, source: &TelarSource) -> String {
+    let telar = source.requirement(TelarPackage::Telar);
+    let components = source.requirement(TelarPackage::Components);
+    let devtools = source.requirement(TelarPackage::Devtools);
+    let workshop = source.requirement(TelarPackage::Workshop);
     // `Target::feature` is what tells `web-dom` and `web` apart; every other target names the same word either way.
     let default_feature = target.feature(renderer);
     let tooling = super::config::tooling_feature_entry();
@@ -309,14 +316,14 @@ path = "src/main.rs"
 [dependencies]
 # `default-features = false` so this file is the only place a target is named: telar's own default is a
 # desktop window, and it would otherwise ride along into a build that asked for the terminal or a browser.
-telar = {{ version = "{TELAR_VERSION}", default-features = false, features = ["runtime"] }}
+telar = {{ {telar}, default-features = false, features = ["runtime"] }}
 # The widget catalog, every widget in every build. Its `icons` feature draws `icon:"set:name"` ids through `telar-icons`.
-telar-components = {{ version = "{TELAR_VERSION}", default-features = false }}
+telar-components = {{ {components}, default-features = false }}
 # The devtools overlay: an FPS counter, a node inspector and the build-error banner. Optional, so only
 # `cargo telar dev` and `cargo telar preview` compile it, by turning on the `telar-devtools` feature below.
-telar-devtools = {{ version = "{TELAR_VERSION}", optional = true }}
+telar-devtools = {{ {devtools}, optional = true }}
 # The component workshop `cargo telar preview` shows every `[preview]` in. Optional for the same reason.
-telar-workshop = {{ version = "{TELAR_VERSION}", optional = true }}
+telar-workshop = {{ {workshop}, optional = true }}
 
 [features]
 # The target this project builds for. Each one is complete on its own — swapping one word here, or
@@ -354,7 +361,8 @@ strip = "symbols"
     )
 }
 
-fn library_manifest(name: &str) -> String {
+fn library_manifest(name: &str, source: &TelarSource) -> String {
+    let telar = source.pinned(TelarPackage::Telar);
     let include = super::library::include_block();
     format!(
         r#"[package]
@@ -368,7 +376,7 @@ edition = "2024"
 [dependencies]
 # Pinned with `=`: a dependency's transpiled `.rsx` is accepted only by the telar it was transpiled for, so a
 # library is released in lockstep with telar, and the pin lets cargo pick the release matching an application's.
-telar = {{ version = "={TELAR_VERSION}", default-features = false, features = ["runtime"] }}
+telar = {{ {telar}, default-features = false, features = ["runtime"] }}
 "#
     )
 }

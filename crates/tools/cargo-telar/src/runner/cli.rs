@@ -65,6 +65,9 @@ pub(crate) struct NewArgs {
     /// A `[telar] library` other crates depend on, instead of an application
     #[arg(long, conflicts_with_all = ["target", "renderer"])]
     pub(crate) lib: bool,
+    /// Take telar and its plugins by path from a checkout of its repository, instead of from the registry
+    #[arg(long, value_name = "CHECKOUT")]
+    pub(crate) telar: Option<std::path::PathBuf>,
 }
 
 /// Same scaffold as `new`, into a directory that may already exist and hold files: only a name this would
@@ -85,6 +88,9 @@ pub(crate) struct InitArgs {
     /// A `[telar] library` other crates depend on, instead of an application
     #[arg(long, conflicts_with_all = ["target", "renderer"])]
     pub(crate) lib: bool,
+    /// Take telar and its plugins by path from a checkout of its repository, instead of from the registry
+    #[arg(long, value_name = "CHECKOUT")]
+    pub(crate) telar: Option<std::path::PathBuf>,
 }
 
 /// A library is compiled as a dependency from the artifact it ships, so packaging one is transpiling it, checking what `cargo package` would carry, and only then packaging. `--workspace` hands every publishable member to one `cargo package`, so each is verified against the in-tree versions of the others, plain crates and libraries alike.

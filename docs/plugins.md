@@ -57,7 +57,8 @@ telar = { version = "=0.2.4", default-features = false, features = ["runtime"] }
 
 `cargo telar new --lib` writes that line with the version of the `cargo-telar` that ran. The pin matters more
 here than for a Rust crate: a library ships the code `.rsx` transpiled to, and that code is accepted only by the
-`telar` it was transpiled for.
+`telar` it was transpiled for. With `--telar <checkout>` the line also names the checkout's `telar` by path, which
+cargo leaves out of what it publishes.
 
 ## A plugin in Rust
 

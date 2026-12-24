@@ -55,6 +55,8 @@ cargo telar init my-app     # or a path, same as `new`
 cargo telar init --target web --renderer dom   # dom (the default) | canvas, browser only
 ```
 
+To build on a checkout of this repository instead of the released version, pass where it is: `cargo telar new my-app --telar ../telar` (`init` takes it too) writes telar and its plugins as paths into it, and `cargo telar` transpiles the plugins there as the project needs them.
+
 <details>
 <summary>What it writes, for adding Telar to a project you already have</summary>
 

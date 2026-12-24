@@ -1,4 +1,4 @@
-//! The end-to-end proof that a `[telar] library` taken by path from another workspace builds with nothing run in its own: an application and a library, neither ever transpiled, checked with `cargo telar check` alone, then again after the library is edited, and what a plain `cargo check` and a library that does not transpile are told.
+//! The end-to-end proof that a `[telar] library` taken by path from another workspace builds with nothing run in its own: an application and a library, neither ever transpiled, checked with `cargo telar check` alone, then again after the library is edited, and what a plain `cargo check` and a library that does not transpile are told. Beside it, that a project scaffolded with `--telar` builds on the checkout it names.
 //!
 //! It compiles the crates `telar` is built with into its own target directory under `target/tmp`, so it is ignored by default: run it with `cargo test -p cargo-telar --test path_library -- --ignored`. Every cargo it starts runs offline, so the registry has to hold what `Cargo.lock` names first (`cargo fetch`).
 
@@ -46,6 +46,40 @@ fn a_library_taken_by_path_builds_with_nothing_run_in_its_own_workspace() {
     );
 }
 
+/// Nothing is published, patched or edited: the project a checkout scaffolds builds on that checkout as written, plugins included.
+#[test]
+#[ignore = "builds a generated application: run it with `cargo test -p cargo-telar --test path_library -- --ignored`"]
+fn a_project_scaffolded_on_a_checkout_builds_as_written() {
+    let work = Path::new(env!("CARGO_TARGET_TMPDIR")).join("path-library");
+    let project = work.join("scaffolded");
+    if project.exists() {
+        std::fs::remove_dir_all(&project).expect("remove the previous run");
+    }
+    std::fs::create_dir_all(&work).expect("create the work directory");
+    let repo = repo_root();
+
+    let scaffolded = Command::new(env!("CARGO_BIN_EXE_cargo-telar"))
+        .args(["new", "scaffolded", "--telar"])
+        .arg(&repo)
+        .current_dir(&work)
+        .output()
+        .expect("start the scaffold");
+    assert!(scaffolded.status.success(), "{}", text(&scaffolded));
+    std::fs::copy(repo.join("Cargo.lock"), project.join("Cargo.lock")).expect("copy Cargo.lock");
+
+    // The project stands inside this repository's target directory, so the workspace above it would claim it as a member.
+    let manifest = project.join("Cargo.toml");
+    let written = std::fs::read_to_string(&manifest).expect("read the manifest");
+    std::fs::write(&manifest, format!("{written}\n[workspace]\n")).expect("write the manifest");
+
+    let checked = check(
+        Command::new(env!("CARGO_BIN_EXE_cargo-telar")),
+        &project,
+        &work.join("target"),
+    );
+    assert!(checked.status.success(), "{}", text(&checked));
+}
+
 /// The two workspaces side by side, as a fresh clone leaves them.
 struct Checkout {
     root: PathBuf,
@@ -63,10 +97,7 @@ impl Checkout {
             root,
             target_dir: work.join("target"),
         };
-        let repo = Path::new(env!("CARGO_MANIFEST_DIR"))
-            .ancestors()
-            .nth(3)
-            .expect("cargo-telar sits three levels below the repository root");
+        let repo = repo_root();
         let telar = toml::Value::String(repo.join("crates/telar").display().to_string());
         let manifest = |name: &str, features: &str, dependencies: &str| {
             format!(
@@ -108,25 +139,37 @@ impl Checkout {
     }
 
     fn telar_check(&self) -> Output {
-        self.run(Command::new(env!("CARGO_BIN_EXE_cargo-telar")))
+        self.check(Command::new(env!("CARGO_BIN_EXE_cargo-telar")))
     }
 
     fn cargo_check(&self) -> Output {
-        self.run(Command::new(
+        self.check(Command::new(
             std::env::var_os("CARGO").unwrap_or_else(|| "cargo".into()),
         ))
     }
 
-    /// Runs `command check` in the application against a target directory of its own, since the `cargo test` running this holds the workspace's lock until it returns.
-    fn run(&self, mut command: Command) -> Output {
-        command
-            .arg("check")
-            .current_dir(self.root.join("app"))
-            .env("CARGO_TARGET_DIR", &self.target_dir)
-            .env("CARGO_NET_OFFLINE", "true")
-            .output()
-            .expect("start the check")
+    fn check(&self, command: Command) -> Output {
+        check(command, &self.root.join("app"), &self.target_dir)
     }
+}
+
+/// Runs `command check` in `project` against a target directory that is never the workspace's own: the `cargo test` running this holds that one's lock until it returns.
+fn check(mut command: Command, project: &Path, target_dir: &Path) -> Output {
+    command
+        .arg("check")
+        .current_dir(project)
+        .env("CARGO_TARGET_DIR", target_dir)
+        .env("CARGO_NET_OFFLINE", "true")
+        .output()
+        .expect("start the check")
+}
+
+fn repo_root() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR"))
+        .ancestors()
+        .nth(3)
+        .expect("cargo-telar sits three levels below the repository root")
+        .to_path_buf()
 }
 
 fn text(output: &Output) -> String {

@@ -211,7 +211,7 @@ jobs:
       - uses: ./.github/actions/binaryen
       - run: .github/scripts/check-web-size.sh
 
-  # `cargo telar new` is the first command a new user runs, and what it writes lives as string constants inside `cargo-telar`, so nothing else compiles it; the generated projects are patched onto this checkout so a break lands here.
+  # `cargo telar new` is the first command a new user runs, and what it writes lives as string constants inside `cargo-telar`, so nothing else compiles it; the generated projects take telar from this checkout so a break lands here.
   scaffold:
     runs-on: ubuntu-24.04
     timeout-minutes: 60
@@ -229,15 +229,7 @@ jobs:
             dir="$RUNNER_TEMP/scaffold-$target"
             rm -rf "$dir"
             echo "::group::cargo telar new --target $target"
-            cargo run -q -p cargo-telar -- new "$dir" --target "$target"
-            {
-              echo
-              echo '[patch.crates-io]'
-              echo "telar = { path = \"$GITHUB_WORKSPACE/crates/telar\" }"
-              echo "telar-components = { path = \"$GITHUB_WORKSPACE/plugins/telar-components\" }"
-              echo "telar-devtools = { path = \"$GITHUB_WORKSPACE/plugins/telar-devtools\" }"
-              echo "telar-workshop = { path = \"$GITHUB_WORKSPACE/plugins/telar-workshop\" }"
-            } >> "$dir/Cargo.toml"
+            cargo run -q -p cargo-telar -- new "$dir" --target "$target" --telar "$GITHUB_WORKSPACE"
             # Resolving validates every `telar/<feature>` the manifest names, the other targets' included, so a renamed feature fails here.
             cargo metadata --format-version 1 --manifest-path "$dir/Cargo.toml" > /dev/null
             case "$target" in
@@ -257,12 +249,7 @@ jobs:
         run: |
           dir="$RUNNER_TEMP/scaffold-lib"
           rm -rf "$dir"
-          cargo run -q -p cargo-telar -- new "$dir" --lib
-          {
-            echo
-            echo '[patch.crates-io]'
-            echo "telar = { path = \"$GITHUB_WORKSPACE/crates/telar\" }"
-          } >> "$dir/Cargo.toml"
+          cargo run -q -p cargo-telar -- new "$dir" --lib --telar "$GITHUB_WORKSPACE"
           (cd "$dir" && cargo run -q --manifest-path "$GITHUB_WORKSPACE/Cargo.toml" -p cargo-telar -- package --check)
           CARGO_TARGET_DIR="$RUNNER_TEMP/scaffold-target" cargo check --manifest-path "$dir/Cargo.toml"
 

@@ -27,6 +27,7 @@ mod new;
 mod package;
 mod scratch;
 mod sources;
+mod telar_source;
 mod test_cmd;
 mod transpile;
 mod watch;
