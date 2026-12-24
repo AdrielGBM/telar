@@ -11,9 +11,9 @@ use telar::{
     Container, Declared, Direction, DropPlace, FocusRing, Handler, Identified, JustifyContent, Key,
     LayoutError, LayoutItem, LayoutScrollArea, LayoutStyle, Memo, NamedKey, Press, Props, Reactive,
     Rect, RectStyle, RwSignal, ShapeStyle, StyledContainer, Template, Text, TextLength, TextWrap,
-    Toggle, Tone, Transform, box_item, direction_at, effect,
+    Toggle, Tone, Transform, box_item, detached, direction_at, effect,
     focus::{self, ReachedBy, Role, SetPosition},
-    memo, signal, spawn_task, track_layout,
+    memo, owner_in_force, owner_is_alive, signal, spawn_task, track_layout, with_owner,
 };
 
 use super::tree_drag::{Dragging, TreeDrag, TreeRows};
@@ -193,6 +193,8 @@ fn subtree_ids<K: RowKey>(node: &TreeNode<K>, ids: &mut Vec<K>) {
 /// How a [`tree_view`] fetches the children of a node that says they are not loaded yet ([`TreeChildren::Unloaded`]), the first time it opens.
 ///
 /// `fetch` is asked, with the node, for the work that loads its children, which runs on a background thread ([`spawn_task`]) while a spinner stands in the node's chevron and a reader hears the row busy. What the work answers is handed to `loaded` with the node's key: the application's tree stays the one the view shows, so `loaded` puts the children into it, [`TreeNode::fill`] doing the rewriting, and the row shows them open. A failed load leaves the tree as it was and shuts the branch again, so opening it once more tries again; `loaded` is handed the error to say so where the application tells of its failures.
+///
+/// A load belongs to where the loader was made, not to the view that asked for it: one made in the application's own state still hands `loaded` what it fetched once the tree is off the screen, and one made in a component stops with that component.
 pub struct TreeLoader<K>(Rc<StartLoad<K>>);
 
 type StartLoad<K> = dyn Fn(&TreeNode<K>, Box<dyn FnOnce(Option<&[TreeNode<K>]>)>);
@@ -215,14 +217,21 @@ impl<K: RowKey + Send + Sync> TreeLoader<K> {
         E: Send + 'static,
     {
         let made_at = Location::caller();
+        let owner = owner_in_force();
         let loaded = Rc::new(loaded);
         Self(Rc::new(move |node, told| {
             let id = node.id.clone();
             let loaded = Rc::clone(&loaded);
-            spawn_task(fetch(node), move |outcome| {
+            let work = fetch(node);
+            let settle = move |outcome: Result<Vec<TreeNode<K>>, E>| {
                 told(outcome.as_deref().ok());
                 loaded(id, outcome);
-            })
+            };
+            let start = || spawn_task(work, settle);
+            match owner {
+                Some(_) => with_owner(owner, start),
+                None => detached(start),
+            }
             .with_origin(made_at);
         }))
     }
@@ -804,13 +813,14 @@ impl<K: RowKey> Tree<K> {
             self.loading.update(|loading| {
                 loading.insert(node.id.clone());
             });
+            let view = owner_in_force();
             let (loading, expanded) = (self.loading, self.expanded.clone());
             let checked = self.checks.as_ref().map(|checks| checks.set.clone());
             let id = node.id.clone();
             (load.0)(
                 &node,
                 Box::new(move |children| {
-                    if !loading.is_alive() {
+                    if view.is_some_and(|view| !owner_is_alive(view)) {
                         return;
                     }
                     loading.update(|loading| {

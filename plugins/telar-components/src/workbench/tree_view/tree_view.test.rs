@@ -1130,6 +1130,25 @@ fn a_branch_not_loaded_loads_once_as_it_opens_and_shows_what_came_back() {
 }
 
 #[test]
+fn a_load_under_way_reaches_the_application_s_tree_once_the_view_is_off_the_screen() {
+    let Loading {
+        mut tree, items, ..
+    } = loading();
+    tree.key(NamedKey::ArrowRight);
+    assert!(tree.row("Later").busy);
+    drop(tree);
+
+    let loaded = || items.with(|items| items[0].child_nodes().len());
+    let deadline = web_time::Instant::now() + Duration::from_secs(5);
+    while loaded() == 0 {
+        assert!(web_time::Instant::now() < deadline, "the load came back");
+        std::thread::sleep(Duration::from_millis(1));
+        drain_tasks();
+    }
+    assert_eq!(loaded(), 2);
+}
+
+#[test]
 fn a_failed_load_shuts_the_branch_and_a_later_open_tries_again() {
     let mut loading = loading();
     loading.failing.set(true);

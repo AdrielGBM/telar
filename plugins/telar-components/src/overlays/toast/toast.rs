@@ -1,6 +1,7 @@
 //! The notices an application posts with [`show_toast`] or [`Toasts::push`], and the queue a [`toaster`](crate::toaster) shows them from.
 
 use std::cell::{Cell, RefCell};
+use std::panic::Location;
 use std::rc::Rc;
 use std::sync::Arc;
 use std::time::Duration;
@@ -225,6 +226,8 @@ impl Toasts {
 
     /// Posts `loading` as a [loading](Toast::loading) notice, runs `work` on a background thread, and once it returns updates that notice where it stands: to what `done` makes of its value, in the [`Success`](Tone::Success) tone, or to what `failed` makes of its error, in the [`Danger`](Tone::Danger) tone. Both run on this thread. The id takes the notice down early, and dismissing it before the work is done leaves the work to finish unseen.
     ///
+    /// The work belongs to the queue, which is the application's, so leaving the page that started it neither stops it nor its notice. `done` and `failed` may then run after that page is gone: have them say it from their argument, and read or write no state of the component they are written in.
+    ///
     /// ```ignore
     /// toasts().push_task(
     ///     "Uploading 3 images…",
@@ -248,13 +251,15 @@ impl Toasts {
         Failed: Into<Toast>,
     {
         let id = self.push(loading.into().loading());
-        spawn_task(work, move |outcome| {
+        let started_at = Location::caller();
+        let settle = move |outcome| {
             let said = match outcome {
                 Ok(value) => done(value).into().tone(Tone::Success),
                 Err(error) => failed(error).into().tone(Tone::Danger),
             };
             self.update(id, said);
-        });
+        };
+        detached(|| spawn_task(work, settle)).with_origin(started_at);
         id
     }
 

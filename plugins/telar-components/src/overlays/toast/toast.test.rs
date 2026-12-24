@@ -8,7 +8,7 @@ use telar::testing::{advance_time, center, finger_tap, moved, route, texts};
 use telar::{
     BorderRadius, Color, ComponentList, Container, ControlSize, Event, LayoutError, LayoutItem,
     LayoutStyle, PointerHover, RectStyle, RwSignal, Size, Text, Tone, box_item, children,
-    drain_tasks, relayout_if_dirty, set_surface_size, signal,
+    dispose_owner, drain_tasks, owner_scope, relayout_if_dirty, set_surface_size, signal,
 };
 use web_time::Instant;
 
@@ -671,6 +671,25 @@ fn work_posted_with_its_notice_ends_it_as_a_success_or_an_error() {
             .map(|(role, _)| role),
         Some(Role::Alert)
     );
+}
+
+#[test]
+fn work_posted_with_its_notice_ends_it_after_the_page_that_started_it_is_gone() {
+    let mut mounted = Mounted::new(ToastPlacement::BottomEnd, 3);
+    let (finish, finished) = mpsc::channel::<Result<u32, String>>();
+    let page = owner_scope();
+    let left = page.id();
+    mounted.queue.push_task(
+        "Uploading 3 images…",
+        move || finished.recv().expect("the test sends an outcome"),
+        |count: u32| format!("{count} images uploaded"),
+        |error: String| error,
+    );
+    drop(page);
+    dispose_owner(left);
+
+    finish.send(Ok(3)).unwrap();
+    assert!(mounted.once_drawn("3 images uploaded"));
 }
 
 /// A toaster on a surface whose pointer can hover or not, showing one notice that waits to be dismissed.
