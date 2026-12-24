@@ -383,6 +383,8 @@ pub trait EventHandler<W: Window> {
     fn remount(&mut self, _window: &W) {}
     /// Makes the next [`on_redraw`](Self::on_redraw) reach the compositor even though nothing in the UI changed, for a backend holding surface state that only the commit of a presented frame applies.
     fn owe_presentation(&mut self) {}
+    /// Lets the next [`on_redraw`](Self::on_redraw) draw however soon it comes after the last one, for a run whose time stands still between frames and so never leaves the budget a handler paces them by.
+    fn allow_frame(&mut self) {}
     /// Called by the platform at the start of each event-loop iteration, before dispatching any events. Pairs with [`about_to_wait`](Self::about_to_wait) to bracket all event processing within a reactive batch.
     fn new_events(&mut self) {}
     /// Called by the platform after all events in the iteration have been dispatched, before idling. Must close the reactive batch opened by [`new_events`](Self::new_events); returning `Some(deadline)`, on the timeline of [`Window::now`], wakes the loop then, and `None` sleeps until something else wakes it. Pairs with [`new_events`](Self::new_events) — the platform guarantees these are called in matching pairs for each iteration.
@@ -438,6 +440,9 @@ impl<W: Window> EventHandler<W> for Box<dyn EventHandler<W>> {
     }
     fn owe_presentation(&mut self) {
         (**self).owe_presentation()
+    }
+    fn allow_frame(&mut self) {
+        (**self).allow_frame()
     }
     fn new_events(&mut self) {
         (**self).new_events()

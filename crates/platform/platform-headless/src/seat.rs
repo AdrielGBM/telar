@@ -1,17 +1,48 @@
-//! A simulated seat: one pointer and its data device, shared by every headless window attached to it, in one run or across runs on other threads, the way a compositor's seat is shared by every client.
+//! A simulated seat: one pointer with its data device, one keyboard and one finger, shared by every headless window attached to it, in one run or across runs on other threads, the way a compositor's seat is shared by every client.
 
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
+use std::thread::{self, ThreadId};
 use std::time::Duration;
 
 use platform_core::{
-    Delivery, DragOutcome, DropAnswer, Event, OutgoingDrag, PointerButton, PointerSource, SurfaceId,
+    Delivery, DragOutcome, DropAnswer, Event, Key, ModifiersState, NamedKey, OutgoingDrag,
+    PointerButton, PointerSource, PressCount, ScrollDelta, SurfaceId,
 };
 
-/// What the person at the seat does next, in logical coordinates of the surface named.
+/// What the person at the seat does next with one of its devices. A script takes any of the three on its own, or this one where it mixes them.
+#[derive(Debug, Clone, PartialEq)]
+pub enum SeatStep {
+    /// Something done with the mouse.
+    Pointer(PointerStep),
+    /// Something done with a finger on a touch screen.
+    Finger(FingerStep),
+    /// Something done with the keyboard.
+    Key(KeyStep),
+}
+
+impl From<PointerStep> for SeatStep {
+    fn from(step: PointerStep) -> Self {
+        Self::Pointer(step)
+    }
+}
+
+impl From<FingerStep> for SeatStep {
+    fn from(step: FingerStep) -> Self {
+        Self::Finger(step)
+    }
+}
+
+impl From<KeyStep> for SeatStep {
+    fn from(step: KeyStep) -> Self {
+        Self::Key(step)
+    }
+}
+
+/// What the person at the seat does next with the mouse, in logical coordinates of the surface named.
 #[derive(Debug, Clone, PartialEq)]
 pub enum PointerStep {
-    /// The primary button goes down at `x`, `y` on `surface`, the pointer first moving there.
+    /// `button` goes down at `x`, `y` on `surface`, the pointer first moving there.
     Press {
         /// The surface the point is on.
         surface: SurfaceId,
@@ -19,6 +50,10 @@ pub enum PointerStep {
         x: f64,
         /// Vertical position in logical coordinates of `surface`.
         y: f64,
+        /// The button that goes down, which the next release lets go.
+        button: PointerButton,
+        /// Which press of a run it is, for a script that says so however long it takes between them; `None` leaves the runner to count it by its time and place.
+        count: Option<PressCount>,
     },
     /// The pointer moves to `x`, `y` on `surface`; with a drag in flight, the drag moves with it.
     Move {
@@ -29,10 +64,70 @@ pub enum PointerStep {
         /// Vertical position in logical coordinates of `surface`.
         y: f64,
     },
+    /// The wheel turns with the pointer at `x`, `y` on `surface`, whether or not the pointer moved there first.
+    Turn {
+        /// The surface the point is on.
+        surface: SurfaceId,
+        /// Horizontal position in logical coordinates of `surface`.
+        x: f64,
+        /// Vertical position in logical coordinates of `surface`.
+        y: f64,
+        /// How far it turns, along the axes an [`Event::Scrolled`] reports: toward the end of what it scrolls is negative.
+        delta: ScrollDelta,
+    },
     /// The pointer goes where no attached surface is, such as another program or the desktop.
     Leave,
-    /// The primary button comes up, dropping the drag in flight if there is one.
+    /// The button held comes up, dropping the drag in flight if there is one.
     Release,
+}
+
+/// What the person at the seat does next with one finger, in logical coordinates of the surface it landed on.
+#[derive(Debug, Clone, PartialEq)]
+pub enum FingerStep {
+    /// The finger lands at `x`, `y` on `surface`, and every step until it lifts goes there.
+    Land {
+        /// The surface the finger is on.
+        surface: SurfaceId,
+        /// Horizontal position in logical coordinates of `surface`.
+        x: f64,
+        /// Vertical position in logical coordinates of `surface`.
+        y: f64,
+    },
+    /// The finger slides to `x`, `y`, still on the surface it landed on. Nothing for a finger that is not down.
+    Move {
+        /// Horizontal position in logical coordinates of the surface it landed on.
+        x: f64,
+        /// Vertical position in logical coordinates of the surface it landed on.
+        y: f64,
+    },
+    /// The finger lifts where it is.
+    Lift,
+}
+
+/// What the person at the seat does next with the keyboard, on the surface that has it.
+#[derive(Debug, Clone, PartialEq)]
+pub enum KeyStep {
+    /// `key` goes down and comes up, under the modifiers held.
+    Press {
+        /// The surface that has the keyboard.
+        surface: SurfaceId,
+        /// The key, a character as the layout produces it under the modifiers held.
+        key: Key,
+    },
+    /// `text` is typed a key at a time, a line break as Enter and a tab as Tab.
+    Type {
+        /// The surface that has the keyboard.
+        surface: SurfaceId,
+        /// What is typed.
+        text: String,
+    },
+    /// Exactly `modifiers` are held from here on, until another step says otherwise.
+    Hold {
+        /// The surface that has the keyboard.
+        surface: SurfaceId,
+        /// The modifiers held.
+        modifiers: ModifiersState,
+    },
 }
 
 /// The seat every attached headless window shares. Steps run one at a time, each once every surface it reached has handled what it delivered, so a script reads the same however the runs driving those surfaces interleave.
@@ -50,12 +145,23 @@ struct Shared {
 
 #[derive(Default)]
 struct Seat {
-    steps: VecDeque<PointerStep>,
+    steps: VecDeque<SeatStep>,
     delivered: HashMap<SurfaceId, Vec<Event>>,
     unsettled: HashSet<SurfaceId>,
+    homes: HashMap<SurfaceId, Home>,
     pointer: Option<(SurfaceId, f64, f64)>,
-    held: bool,
+    held: Option<PointerButton>,
+    finger: Option<(SurfaceId, f64, f64)>,
+    modifiers: ModifiersState,
     drag: Option<Drag>,
+}
+
+/// Where the run of a surface that reached the seat is.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Home {
+    Thread(ThreadId),
+    /// Its window closed: what is done over it from then on reaches no one.
+    Closed,
 }
 
 struct Drag {
@@ -73,8 +179,8 @@ impl HeadlessSeat {
     }
 
     /// Queues `steps` after any already waiting.
-    pub fn script(&self, steps: impl IntoIterator<Item = PointerStep>) {
-        self.lock().steps.extend(steps);
+    pub fn script<S: Into<SeatStep>>(&self, steps: impl IntoIterator<Item = S>) {
+        self.lock().steps.extend(steps.into_iter().map(Into::into));
     }
 
     /// Whether a scripted step or an event the seat delivered is still waiting for a surface.
@@ -108,12 +214,30 @@ impl HeadlessSeat {
         seat.delivered.remove(&surface).unwrap_or_default()
     }
 
+    /// Tells the seat `surface` is a window of a run on this thread.
+    pub(crate) fn attach(&self, surface: SurfaceId) {
+        let home = Home::Thread(thread::current().id());
+        self.lock().homes.insert(surface, home);
+    }
+
+    /// Tells the seat the window of `surface` closed, so what it had for it is no longer waited on.
+    pub(crate) fn close(&self, surface: SurfaceId) {
+        let mut seat = self.lock();
+        seat.homes.insert(surface, Home::Closed);
+        seat.delivered.remove(&surface);
+        seat.unsettled.remove(&surface);
+    }
+
     pub(crate) fn start_drag(&self, surface: SurfaceId, outgoing: OutgoingDrag) -> bool {
         let mut seat = self.lock();
         let Some((under, x, y)) = seat.pointer else {
             return false;
         };
-        if !seat.held || under != surface || seat.drag.is_some() || outgoing.data.is_empty() {
+        if seat.held.is_none()
+            || under != surface
+            || seat.drag.is_some()
+            || outgoing.data.is_empty()
+        {
             return false;
         }
         seat.drag = Some(Drag {
@@ -139,13 +263,16 @@ impl HeadlessSeat {
         }
     }
 
-    /// Waits while the next step waits on a surface none of `surfaces` is, which only a run on another thread can take, for at most `patience`; whether it stopped waiting before then.
+    /// Waits while the next step waits on a surface none of `surfaces` is, which only a run on another thread can take, for at most `patience`; whether it stopped waiting before then. One of another run on this thread takes nothing while this one waits, so it is not waited for at all.
     pub(crate) fn wait_on_others(&self, surfaces: &[SurfaceId], patience: Duration) -> bool {
         let seat = self
             .inner
             .seat
             .lock()
             .unwrap_or_else(PoisonError::into_inner);
+        if seat.waits_on_others(surfaces) && seat.waits_on_this_thread() {
+            return false;
+        }
         let (seat, waited) = self
             .inner
             .reached
@@ -201,16 +328,116 @@ impl Seat {
             })
     }
 
+    /// Whether every surface the next step waits on is a window of a run on the calling thread.
+    fn waits_on_this_thread(&self) -> bool {
+        let here = Home::Thread(thread::current().id());
+        self.unsettled
+            .iter()
+            .all(|surface| self.homes.get(surface) == Some(&here))
+    }
+
     fn deliver(&mut self, surface: SurfaceId, event: Event) {
+        if self.homes.get(&surface) == Some(&Home::Closed) {
+            return;
+        }
         self.delivered.entry(surface).or_default().push(event);
         self.unsettled.insert(surface);
     }
 
-    fn run(&mut self, step: PointerStep) {
+    fn run(&mut self, step: SeatStep) {
         match step {
-            PointerStep::Press { surface, x, y } => {
+            SeatStep::Pointer(step) => self.point(step),
+            SeatStep::Finger(step) => self.touch(step),
+            SeatStep::Key(step) => self.strike(step),
+        }
+    }
+
+    fn touch(&mut self, step: FingerStep) {
+        let source = PointerSource::Touch { id: 0 };
+        let button = PointerButton::Primary;
+        match step {
+            FingerStep::Land { surface, x, y } => {
+                self.finger = Some((surface, x, y));
+                self.deliver(
+                    surface,
+                    Event::PointerPressed {
+                        x,
+                        y,
+                        button,
+                        source,
+                        count: None,
+                    },
+                );
+            }
+            FingerStep::Move { x, y } => {
+                if let Some(finger) = &mut self.finger {
+                    let surface = finger.0;
+                    *finger = (surface, x, y);
+                    self.deliver(surface, Event::PointerMoved { x, y, source });
+                }
+            }
+            FingerStep::Lift => {
+                if let Some((surface, x, y)) = self.finger.take() {
+                    self.deliver(
+                        surface,
+                        Event::PointerReleased {
+                            x,
+                            y,
+                            button,
+                            source,
+                            delivery: Delivery::Direct,
+                        },
+                    );
+                }
+            }
+        }
+    }
+
+    fn strike(&mut self, step: KeyStep) {
+        match step {
+            KeyStep::Press { surface, key } => self.strike_key(surface, key),
+            KeyStep::Type { surface, text } => {
+                for c in text.chars() {
+                    let key = match c {
+                        '\n' => Key::Named(NamedKey::Enter),
+                        '\t' => Key::Named(NamedKey::Tab),
+                        c => Key::Char(c),
+                    };
+                    self.strike_key(surface, key);
+                }
+            }
+            KeyStep::Hold { surface, modifiers } => {
+                self.modifiers = modifiers;
+                self.deliver(surface, Event::ModifiersChanged { modifiers });
+            }
+        }
+    }
+
+    fn strike_key(&mut self, surface: SurfaceId, key: Key) {
+        let modifiers = self.modifiers;
+        self.deliver(
+            surface,
+            Event::KeyPressed {
+                key: key.clone(),
+                modifiers,
+                unmodified: None,
+                delivery: Delivery::Direct,
+            },
+        );
+        self.deliver(surface, Event::KeyReleased { key, modifiers });
+    }
+
+    fn point(&mut self, step: PointerStep) {
+        match step {
+            PointerStep::Press {
+                surface,
+                x,
+                y,
+                button,
+                count,
+            } => {
                 self.pointer = Some((surface, x, y));
-                self.held = true;
+                self.held = Some(button);
                 let source = PointerSource::Mouse;
                 self.deliver(
                     surface,
@@ -225,9 +452,9 @@ impl Seat {
                     Event::PointerPressed {
                         x,
                         y,
-                        button: PointerButton::Primary,
+                        button,
                         source,
-                        count: None,
+                        count,
                     },
                 );
             }
@@ -253,6 +480,20 @@ impl Seat {
                     },
                 );
             }
+            PointerStep::Turn {
+                surface,
+                x,
+                y,
+                delta,
+            } => self.deliver(
+                surface,
+                Event::Scrolled {
+                    delta,
+                    x,
+                    y,
+                    delivery: Delivery::Direct,
+                },
+            ),
             PointerStep::Leave => {
                 let left = self.pointer.take().map(|(from, ..)| from);
                 let left = match self.drag.as_mut() {
@@ -264,17 +505,17 @@ impl Seat {
                 }
             }
             PointerStep::Release => {
-                self.held = false;
+                let held = self.held.take();
                 match self.drag.take() {
                     Some(drag) => self.drop_here(drag),
                     None => {
-                        if let Some((surface, x, y)) = self.pointer {
+                        if let Some(((surface, x, y), button)) = self.pointer.zip(held) {
                             self.deliver(
                                 surface,
                                 Event::PointerReleased {
                                     x,
                                     y,
-                                    button: PointerButton::Primary,
+                                    button,
                                     source: PointerSource::Mouse,
                                     delivery: Delivery::Direct,
                                 },

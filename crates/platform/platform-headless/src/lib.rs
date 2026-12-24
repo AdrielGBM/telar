@@ -9,10 +9,12 @@
 
 mod clock;
 mod platform;
+mod run;
 mod seat;
 mod window;
 
 pub use clock::HeadlessClock;
 pub use platform::{FrameSink, HeadlessPlatform, SurfaceFrameSink};
-pub use seat::{HeadlessSeat, PointerStep};
+pub use run::{HeadlessRun, RunSink};
+pub use seat::{FingerStep, HeadlessSeat, KeyStep, PointerStep, SeatStep};
 pub use window::{HeadlessWindow, TitleSink};

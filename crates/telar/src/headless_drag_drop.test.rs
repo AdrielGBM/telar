@@ -9,8 +9,8 @@ use platform_headless::{HeadlessPlatform, HeadlessSeat, PointerStep};
 use telar::backend::{SurfaceId, run_multi_with_platform, run_with_platform};
 use telar::{
     App, AppConfig, AppPathsProvider, DragActions, DragData, DragOutcome, DropAction, DropTarget,
-    LayoutItem, LayoutStyle, MimeType, NoPaths, OutgoingDrag, RectStyle, SizeDimension,
-    StyledContainer, WindowConfig, reset_layout_runtime,
+    LayoutItem, LayoutStyle, MimeType, NoPaths, OutgoingDrag, PointerButton, RectStyle,
+    SizeDimension, StyledContainer, WindowConfig, reset_layout_runtime,
 };
 
 const SOURCE: SurfaceId = SurfaceId(1);
@@ -97,6 +97,8 @@ fn press_and_drag_out_of(seat: &HeadlessSeat) {
             surface: SOURCE,
             x: 20.0,
             y: 20.0,
+            button: PointerButton::Primary,
+            count: None,
         },
         PointerStep::Move {
             surface: SOURCE,

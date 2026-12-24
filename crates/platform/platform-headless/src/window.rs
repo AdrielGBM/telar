@@ -135,6 +135,7 @@ impl HeadlessWindow {
 
     /// Puts this window on `seat` as `surface`, which is how the seat's script names it.
     pub fn attach_to(&self, seat: HeadlessSeat, surface: SurfaceId) {
+        seat.attach(surface);
         *lock(&self.inner.seat) = Some((seat, surface));
     }
 

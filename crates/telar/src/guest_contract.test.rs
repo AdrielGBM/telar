@@ -714,6 +714,8 @@ fn drag_from_the_left_pad(seat: &HeadlessSeat) {
             surface: HOST,
             x,
             y,
+            button: PointerButton::Primary,
+            count: None,
         },
         PointerStep::Move {
             surface: HOST,

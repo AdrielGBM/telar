@@ -20,8 +20,13 @@ pub struct HeadlessClock(Arc<Mutex<Time>>);
 impl HeadlessClock {
     /// Time that starts now and stands still until [`advance`](Self::advance) moves it.
     pub fn new() -> Self {
+        Self::starting_at(Instant::now())
+    }
+
+    /// Time that starts at `at` and stands still until [`advance`](Self::advance) moves it.
+    pub fn starting_at(at: Instant) -> Self {
         Self(Arc::new(Mutex::new(Time {
-            started: Instant::now(),
+            started: at,
             passed: Duration::ZERO,
         })))
     }

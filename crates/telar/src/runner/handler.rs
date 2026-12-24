@@ -1427,6 +1427,10 @@ where
         self.pacer.presentation_owed = true;
     }
 
+    fn allow_frame(&mut self) {
+        self.pacer.last_tick = None;
+    }
+
     fn new_events(&mut self) {
         self.loop_batch.open();
     }

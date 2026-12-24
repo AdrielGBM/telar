@@ -11,17 +11,18 @@ use platform_core::{
 };
 
 use crate::HeadlessClock;
+use crate::run::{HeadlessRun, RunSink};
 use crate::seat::HeadlessSeat;
 use crate::window::{HeadlessWindow, TitleSink, Wake};
 
 // How much time a run lets pass on its clock before each frame, the 60fps budget a handler paces its frames by, so every redraw of a run rasterizes; and how long of real time a frame with nothing due sleeps for work on another thread to wake it, as long as the frame would last on a screen.
-const FRAME_BUDGET: Duration = Duration::from_nanos(1_000_000_000 / 60);
+pub(crate) const FRAME_BUDGET: Duration = Duration::from_nanos(1_000_000_000 / 60);
 
 // How many frames past its own count a run plays on a seat that still has something for one of its surfaces, before calling the script stuck.
-const SEAT_PATIENCE: u32 = 600;
+pub(crate) const SEAT_PATIENCE: u32 = 600;
 
 // How long a run waits on a seat whose next step is for a surface of a run on another thread, before calling the script stuck: a surface it names that never attaches. Real time, because what it waits on is another thread.
-const SEAT_WAIT: Duration = Duration::from_secs(10);
+pub(crate) const SEAT_WAIT: Duration = Duration::from_secs(10);
 
 /// A shared slot the platform writes the final frame's pixels into. `Platform::run` yields no value, so a caller that wants the rendered pixels passes one of these via [`HeadlessPlatform::capture_into`] and reads it after `run` returns.
 pub type FrameSink = Arc<Mutex<Option<Vec<u8>>>>;
@@ -33,20 +34,22 @@ pub type SurfaceFrameSink = Arc<Mutex<HashMap<SurfaceId, Vec<u8>>>>;
 ///
 /// Construct it with the surface size and optionally a frame count and a sink to capture the final frame's pixels; then drive it via [`crate::run`-style entry points] — e.g. `telar::backend::run_with_platform(HeadlessPlatform::new(w, h).capture_into(sink), …)`.
 pub struct HeadlessPlatform {
-    width: u32,
-    height: u32,
+    pub(crate) width: u32,
+    pub(crate) height: u32,
     frames: u32,
     sink: Option<FrameSink>,
     surface_sink: Option<SurfaceFrameSink>,
-    system_preferences: SystemPreferences,
-    pointer_hover: PointerHover,
-    resizes: Vec<(u32, u32)>,
+    run_sink: Option<RunSink>,
+    pub(crate) system_preferences: SystemPreferences,
+    pub(crate) pointer_hover: PointerHover,
+    pub(crate) resizes: Vec<(u32, u32)>,
     location: Vec<Location>,
     location_sink: Option<HistorySink>,
-    location_changes: Vec<Vec<Location>>,
-    title_sink: Option<TitleSink>,
-    seat: Option<HeadlessSeat>,
-    surface: SurfaceId,
+    pub(crate) location_changes: Vec<Vec<Location>>,
+    pub(crate) title_sink: Option<TitleSink>,
+    pub(crate) seat: HeadlessSeat,
+    pub(crate) surface: SurfaceId,
+    pub(crate) clock: Option<HeadlessClock>,
 }
 
 impl HeadlessPlatform {
@@ -58,6 +61,7 @@ impl HeadlessPlatform {
             frames: 1,
             sink: None,
             surface_sink: None,
+            run_sink: None,
             system_preferences: SystemPreferences::headless(),
             pointer_hover: PointerHover::Available,
             resizes: Vec::new(),
@@ -65,20 +69,27 @@ impl HeadlessPlatform {
             location_sink: None,
             location_changes: Vec::new(),
             title_sink: None,
-            seat: None,
+            seat: HeadlessSeat::new(),
             surface: SurfaceId(0),
+            clock: None,
         }
     }
 
-    /// Attaches every window of the run to `seat`, so its script drives their pointer and drags. Each window answers to its surface id: the one [`with_surface_id`](Self::with_surface_id) names for a single-surface run, its own in a multi-surface one. The run lasts until the seat has nothing left for anyone, past its frame count if need be.
+    /// Attaches every window of the run to `seat`, so its script drives their pointer, keyboard and drags. Each window answers to its surface id: the one [`with_surface_id`](Self::with_surface_id) names for a single-surface run, its own in a multi-surface one. The run lasts until the seat has nothing left for anyone, past its frame count if need be.
     pub fn with_seat(mut self, seat: HeadlessSeat) -> Self {
-        self.seat = Some(seat);
+        self.seat = seat;
         self
     }
 
     /// The id a single-surface run's window answers to on its seat; `SurfaceId(0)` unless named.
     pub fn with_surface_id(mut self, surface: SurfaceId) -> Self {
         self.surface = surface;
+        self
+    }
+
+    /// Runs on `clock` rather than on time of its own that starts as the run does, for a run that keeps the time of something else on its thread.
+    pub fn with_clock(mut self, clock: HeadlessClock) -> Self {
+        self.clock = Some(clock);
         self
     }
 
@@ -133,6 +144,12 @@ impl HeadlessPlatform {
         self
     }
 
+    /// Starts the run and leaves it in `sink` once its app has resumed, rather than driving it to its end, for a caller that drives it turn by turn as it reads what the app shows. Only the single-surface run is kept, and neither its frame count nor [`capture_into`](Self::capture_into) says anything of one that is.
+    pub fn keep_run_in(mut self, sink: RunSink) -> Self {
+        self.run_sink = Some(sink);
+        self
+    }
+
     /// Capture the final frame's premultiplied RGBA8 pixels into `sink`, readable after `run` returns.
     pub fn capture_into(mut self, sink: FrameSink) -> Self {
         self.sink = Some(sink);
@@ -144,6 +161,24 @@ impl HeadlessPlatform {
         self.surface_sink = Some(sink);
         self
     }
+}
+
+pub(crate) fn seat_stalled() -> PlatformError {
+    PlatformError("the seat still has steps for a surface that never took them".to_string())
+}
+
+/// Whether the app of `surface` asked for its window to close, which the seat is told and the app let go of as a window that closes does.
+fn closed<H: EventHandler<HeadlessWindow>>(
+    seat: &HeadlessSeat,
+    surface: SurfaceId,
+    handler: &mut H,
+) -> bool {
+    let asked = handler.take_exit_request();
+    if asked {
+        handler.on_suspend();
+        seat.close(surface);
+    }
+    asked
 }
 
 fn headless_conventions() -> SurfaceConventions {
@@ -169,106 +204,22 @@ impl Platform for HeadlessPlatform {
         }))
     }
 
-    fn run<H: EventHandler<HeadlessWindow>>(
-        self,
+    fn run<H: EventHandler<HeadlessWindow> + 'static>(
+        mut self,
         config: WindowConfig,
-        mut handler: H,
+        handler: H,
     ) -> Result<(), PlatformError> {
-        let window = HeadlessWindow::new(self.width, self.height);
-        let clock = window.clock();
-        if let Some(sink) = &self.title_sink {
-            window.record_titles_into(sink.clone());
-        }
-        window.set_title(config.shown_title());
-        if let Some(seat) = &self.seat {
-            window.attach_to(seat.clone(), self.surface);
-        }
-
-        // Mirror the winit loop's iteration shape (new_events → dispatch → about_to_wait) so the handler's reactive batching brackets stay balanced exactly as they do under winit.
-        handler.new_events();
-        handler.on_event(
-            Event::SystemPreferencesChanged {
-                preferences: self.system_preferences.clone(),
-            },
-            window.now(),
-            &window,
-        );
-        handler.on_event(
-            Event::PointerHoverChanged {
-                hover: self.pointer_hover,
-            },
-            window.now(),
-            &window,
-        );
-        let resumed = handler.on_resume(&window);
-        handler.about_to_wait();
-        if !resumed {
-            return Err(PlatformError(
-                "headless on_resume returned false (renderer initialization failed)".to_string(),
-            ));
-        }
-
-        let frames = self
-            .frames
-            .max(1)
-            .max(self.resizes.len() as u32)
-            .max(self.location_changes.len() as u32);
-        let mut frame = 0;
-        while frame < frames || self.seat.as_ref().is_some_and(HeadlessSeat::is_busy) {
-            let others_stalled = frame >= frames
-                && self
-                    .seat
-                    .as_ref()
-                    .is_some_and(|seat| !seat.wait_on_others(&[self.surface], SEAT_WAIT));
-            if frame >= frames + SEAT_PATIENCE || others_stalled {
-                handler.on_suspend();
-                return Err(PlatformError(
-                    "the seat still has steps for a surface that never took them".to_string(),
-                ));
+        let kept = self.run_sink.take();
+        let frames = self.frames.max(1);
+        let sink = self.sink.take();
+        let run = HeadlessRun::start(self, &config, Box::new(handler))?;
+        match kept {
+            Some(kept) => {
+                *kept.borrow_mut() = Some(run);
+                Ok(())
             }
-            handler.new_events();
-            if let Some(&(width, height)) = self.resizes.get(frame as usize) {
-                window.resize(width, height);
-                let scale = window.scale_factor();
-                handler.on_event(
-                    Event::WindowResized {
-                        width: platform_core::logical_extent(width, scale),
-                        height: platform_core::logical_extent(height, scale),
-                    },
-                    window.now(),
-                    &window,
-                );
-            }
-            if let Some(history) = self.location_changes.get(frame as usize) {
-                handler.on_event(
-                    Event::LocationChanged {
-                        history: history.clone(),
-                    },
-                    window.now(),
-                    &window,
-                );
-            }
-            if let Some(seat) = &self.seat {
-                for event in seat.take_events(self.surface) {
-                    handler.on_event(event, window.now(), &window);
-                }
-            }
-            clock.advance(FRAME_BUDGET);
-            handler.on_redraw(&window);
-            if handler.about_to_wait().is_none() {
-                window.wake().sleep(FRAME_BUDGET);
-            }
-            frame += 1;
+            None => run.play_out(frames, sink),
         }
-
-        if let Some(sink) = &self.sink
-            && let Some(pixels) = handler.last_frame_rgba()
-        {
-            *sink.lock().unwrap() = Some(pixels);
-        }
-
-        handler.on_suspend();
-        Ok(())
     }
 }
 
@@ -293,7 +244,8 @@ impl MultiSurfacePlatform for HeadlessPlatform {
         let sink = self.surface_sink.clone();
         let preferences = self.system_preferences;
         let hover = self.pointer_hover;
-        let clock = HeadlessClock::new();
+        let seat = self.seat;
+        let clock = self.clock.unwrap_or_default();
         let wake = Arc::new(Wake::default());
 
         // Build every handler and window up front, on this thread.
@@ -303,9 +255,7 @@ impl MultiSurfacePlatform for HeadlessPlatform {
             window.run_on(clock.clone());
             window.wake_through(Arc::clone(&wake));
             window.set_title(config.shown_title());
-            if let Some(seat) = &self.seat {
-                window.attach_to(seat.clone(), id);
-            }
+            window.attach_to(seat.clone(), id);
             states.push((id, window, factory(id)));
         }
 
@@ -328,35 +278,27 @@ impl MultiSurfacePlatform for HeadlessPlatform {
             if resumed.is_err() {
                 tracing::error!(?id, "the surface panicked during build; unmounting it");
             }
-            matches!(resumed, Ok(true))
+            let stays = matches!(resumed, Ok(true));
+            stays && !closed(&seat, *id, handler)
         });
 
         // Drive the scripted frame count: let a frame's time pass once per round, for every surface at once, then redraw every surface. A surface that panics mid-frame is unmounted so the rest keep rendering.
-        let seat = self.seat;
         let mut frame = 0;
-        while frame < frames || seat.as_ref().is_some_and(HeadlessSeat::is_busy) {
+        while !states.is_empty() && (frame < frames || seat.is_busy()) {
             let ids: Vec<SurfaceId> = states.iter().map(|(id, ..)| *id).collect();
-            let others_stalled = frame >= frames
-                && seat
-                    .as_ref()
-                    .is_some_and(|seat| !seat.wait_on_others(&ids, SEAT_WAIT));
+            let others_stalled = frame >= frames && !seat.wait_on_others(&ids, SEAT_WAIT);
             if frame >= frames + SEAT_PATIENCE || others_stalled {
                 for (_, _, handler) in &mut states {
                     handler.on_suspend();
                 }
-                return Err(PlatformError(
-                    "the seat still has steps for a surface that never took them".to_string(),
-                ));
+                return Err(seat_stalled());
             }
             frame += 1;
             clock.advance(FRAME_BUDGET);
             let mut idle = true;
             states.retain_mut(|(id, window, handler)| {
                 handler.new_events();
-                let events = seat
-                    .as_ref()
-                    .map(|seat| seat.take_events(*id))
-                    .unwrap_or_default();
+                let events = seat.take_events(*id);
                 let drawn = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
                     for event in events {
                         handler.on_event(event, window.now(), window);
@@ -370,7 +312,7 @@ impl MultiSurfacePlatform for HeadlessPlatform {
                 if drawn.is_err() {
                     tracing::error!(?id, "the surface panicked during redraw; unmounting it");
                 }
-                drawn.is_ok()
+                drawn.is_ok() && !closed(&seat, *id, handler)
             });
             if idle {
                 wake.sleep(FRAME_BUDGET);
