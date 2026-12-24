@@ -116,13 +116,20 @@ until it returns. Keep it short there, and use `spawn_answer` for what the brows
 Work belongs to the component that starts it, and ends with it: once the component is gone its callback never runs, so
 it never writes a signal that went with the component. Nothing has to be canceled by hand when a page is left.
 
-What decides it is **where the handler is written**, not where it is pressed. A dialog's content and a list's row are
-built and dropped on their own, inside the component around them, so a handler written there goes with them.
+What decides it is **where the handler is written**, not where it is pressed. Some of a component's markup is built and
+dropped on its own, and a handler written there goes with it:
+
+- **with the part it is written in**, for a dialog's content, a branch of an `if`, a `for` row of a view, which a
+  `virtual` loop also drops as it scrolls away, and a control inside a row of a `list`, such as a button in its
+  `action` slot;
+- **with the component**, for what a row says of itself to its `list`, `menu` or `select`. Those rows are only declared,
+  so the `on_press` of a menu's `item` belongs to the component whose markup it is in, and work it starts arrives though
+  the menu has closed.
 
 ### A dialog that closes
 
-This "Export" is written inside the dialog's content. Pressing it closes the dialog, the content goes, and
-`exported` never changes:
+This "Export" is written inside the dialog's content. Pressing it closes the dialog, and once that has faded out its
+content goes, and the work with it. An export that takes longer than the fade never reaches `exported`:
 
 ```rsx
 [logic]
@@ -143,6 +150,9 @@ col gap:12
         })
     text "Exported: {$exported}"
 ```
+
+The content is there until the fade ends, so work that returns before then is still delivered. Where a closed dialog
+must change nothing, keep the `Task` and `cancel()` it as the dialog closes.
 
 Written in `[logic]`, the handler belongs to the component, wherever it is pressed, and the file arrives after the
 dialog has closed:
@@ -171,10 +181,9 @@ col gap:12
 
 ### A row that is removed
 
-A row's handler belongs to the row. That is what you want of work about the row itself, such as loading its preview,
-and not of work the page is waiting for: here the row is removed at once, and the list is told what became of it
-only because the work is started for the page (see [below](#outliving-what-started-it)). The rows of a virtual list
-come and go as it scrolls, so there the same holds of every row.
+A handler in a `for` row belongs to the row. That is what you want of work about the row itself, such as loading its
+preview, and not of work the page is waiting for: here the row is removed at once, and the page is told what became of
+it only because the work is started for the page (see [below](#outliving-what-started-it)).
 
 ```rsx
 [logic]
@@ -219,16 +228,24 @@ There are two ways, and each says whose the work is:
 
 - **`with_owner(page, || spawn_task(…))`** gives it to another component, with `page` that component's
   `current_owner()`, taken in its `[logic]`. The work ends with that one instead.
-- **`detached(|| spawn_task(…))`** gives it to nobody: it outlives every component and the window, and is always
-  delivered. Its callback may write only what lives as long, a signal the application itself keeps, never one of the
-  component that started it: a signal that is gone panics when it is written.
+- **`detached(|| spawn_task(…))`** gives it to nobody: it outlives every component and the window. Its callback may
+  write only what lives as long, a signal the application itself keeps, never one of the component that started it: a
+  signal that is gone panics when it is written.
 
-## The work itself always finishes
+Detached work is still a task like any other: `cancel()` ends it, a panic in the work abandons it, a hot reload ends
+it, and what has not arrived when the application exits never does.
+
+Work started by the action of a toast (`with_action`) belongs to the toaster showing it, and `push_task` to the queue of
+toasts, so both arrive though the page that posted the toast is gone. Have them write what outlives the page, as for
+detached work.
+
+## The work itself goes on
 
 Ending a task drops its callback and nothing else. A thread cannot be interrupted, so the work of `spawn_task` runs
 to its end whatever happened to the component: a save whose page was left is still saved, and only the news of it is
-lost. A stream can stop early, by returning once `Emitter::is_canceled` says nobody is listening, as `scan` does
-above.
+lost. Only the application exiting cuts it short, since its threads end with it: a save that cannot be lost has to be
+done before the application is let go. A stream can stop early, by returning once `Emitter::is_canceled` says nobody is
+listening, as `scan` does above.
 
 ## When something fails
 
@@ -238,6 +255,9 @@ above.
 - **The callback panics**, and the panic goes where one out of an effect of the same component would: the nearest
   `ErrorBoundary` around the component shows its fallback. Every other result of that frame is still delivered. With no
   boundary, the panic is raised once they have been.
+
+**In a browser no boundary answers.** A panic there ends the whole module, whether it is in the work or in a callback, so
+return a `Result` from work that can fail.
 
 ## Naming a task
 
@@ -287,8 +307,10 @@ of it goes to the same boundary.
 ## In a preview's play
 
 A play holds the work its canvas starts until `finish_tasks` runs it, here and in the order it was started, so it
-sees the state the work leaves while it runs and then the one it leaves once done, the same on every target. Time
-passes only with `advance`:
+sees the state the work leaves while it runs and then the one it leaves once done, the same on every target. A wait
+fires where the play says: `advance` moves the canvas's clock and runs what came due, and so does `long_press`, by the
+time it holds the finger down. A drag moves the clock with the hand too, and what that brings due runs at the next of
+those two:
 
 ```rsx
 [logic]
