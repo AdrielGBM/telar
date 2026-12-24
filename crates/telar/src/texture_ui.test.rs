@@ -63,6 +63,7 @@ fn app_texture(gpu: &telar::gpu::SharedGpu, width: u32, height: u32) -> wgpu::Te
             | wgpu::TextureUsages::COPY_SRC
             | wgpu::TextureUsages::COPY_DST,
         view_formats: &[],
+        texture_binding_view_dimension: None,
     });
     // Opaque, so premultiplied and straight alpha agree and the readback compares directly.
     gpu.queue.write_texture(

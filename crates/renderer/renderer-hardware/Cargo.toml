@@ -30,7 +30,7 @@ pollster = { workspace = true }
 raw-window-handle = { workspace = true }
 rustc-hash = { workspace = true }
 tracing = { workspace = true }
-wgpu = "30"
+wgpu = "31"
 
 # `fragile-send-sync-non-atomic-wasm` makes wgpu's browser handles — which wrap JS objects in `Rc` — count as
 # `Send + Sync`. Sound only because a wasm build without the `atomics` feature has exactly one thread, so
@@ -48,7 +48,7 @@ web-sys = { workspace = true, features = [
     "Window",
     "CssStyleDeclaration",
 ] }
-wgpu = { version = "30", features = ["fragile-send-sync-non-atomic-wasm"] }
+wgpu = { version = "31", features = ["fragile-send-sync-non-atomic-wasm"] }
 
 [dev-dependencies]
 platform-headless = { workspace = true }

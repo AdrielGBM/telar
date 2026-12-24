@@ -51,6 +51,7 @@ fn telar_composes_a_texture_the_application_filled() {
         format: wgpu::TextureFormat::Rgba8Unorm,
         usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
         view_formats: &[],
+        texture_binding_view_dimension: None,
     });
     // Opaque, so premultiplied and straight alpha agree and the readback can be compared directly.
     const MINE: [u8; 4] = [220, 40, 160, 255];

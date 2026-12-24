@@ -41,6 +41,7 @@ impl LayerPipeline {
             format: self.target_format,
             usage: wgpu::TextureUsages::RENDER_ATTACHMENT,
             view_formats: &[],
+            texture_binding_view_dimension: None,
         });
         let msaa_view = msaa.create_view(&wgpu::TextureViewDescriptor::default());
         let resolve = device.create_texture(&wgpu::TextureDescriptor {
@@ -59,6 +60,7 @@ impl LayerPipeline {
                 | wgpu::TextureUsages::TEXTURE_BINDING
                 | wgpu::TextureUsages::COPY_SRC,
             view_formats: &[],
+            texture_binding_view_dimension: None,
         });
         let resolve_view = resolve.create_view(&wgpu::TextureViewDescriptor::default());
         (msaa, msaa_view, resolve, resolve_view)

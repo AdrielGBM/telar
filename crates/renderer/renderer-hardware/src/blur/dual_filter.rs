@@ -151,6 +151,7 @@ impl BlurPipeline {
             format: self.format,
             usage: texture_usage,
             view_formats: &[],
+            texture_binding_view_dimension: None,
         });
         let v = t.create_view(&wgpu::TextureViewDescriptor::default());
         (t, v)

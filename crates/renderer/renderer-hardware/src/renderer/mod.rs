@@ -174,6 +174,7 @@ fn create_offscreen_texture(
             | wgpu::TextureUsages::COPY_SRC
             | wgpu::TextureUsages::COPY_DST,
         view_formats: &[],
+        texture_binding_view_dimension: None,
     })
 }
 
@@ -919,6 +920,7 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRend
             format: self.surface_format,
             usage: msaa_usage,
             view_formats: &[],
+            texture_binding_view_dimension: None,
         }));
         // At one sample the frame is never resolved out to this texture, which serves instead as the staging point a scroll bounces its moved pixels through — both ends of that, so both copy usages.
         let retained_usage = if self.msaa_samples == 1 {
@@ -942,6 +944,7 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRend
             format: self.surface_format,
             usage: retained_usage,
             view_formats: &[],
+            texture_binding_view_dimension: None,
         });
         self.retained_view = Some(retained.create_view(&wgpu::TextureViewDescriptor::default()));
         self.retained_texture = Some(retained);
