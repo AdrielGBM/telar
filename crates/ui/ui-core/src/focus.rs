@@ -12,7 +12,7 @@ use platform_core::{
     ActionSupport, Axis, Chord, ConsumedKeys, Event, FocusBoundary, Key, KeyboardConvention,
     ModifiersState, NamedKey, TabLeaves, Toggle, Value, keyboard_convention,
 };
-use reactive_core::{RwSignal, effect, signal};
+use reactive_core::{RwSignal, effect, memo, signal};
 use renderer_core::Focusable;
 use rustc_hash::{FxHashMap, FxHashSet};
 use std::cell::{Cell, RefCell};
@@ -876,18 +876,18 @@ fn guard_focus() {
         return;
     }
     reactive_core::in_surface_world(|| {
-        effect(|| {
+        // Found and dropped in two runs: an effect that read the focused control and cleared it would wake itself.
+        let stranded = memo(|| {
             with_focus_ref(|s| s.reach).get();
-            let Some(id) = focused_signal().get() else {
-                return;
-            };
-            let Some(node) = node_of(id) else {
-                return;
-            };
+            let id = focused_signal().get()?;
+            let node = node_of(id)?;
             if let Some(rect) = layout_reactive::track_layout(node) {
                 rect.get();
             }
-            if !crate::input_region::receives_input(node) {
+            (!crate::input_region::receives_input(node)).then_some(id)
+        });
+        effect(move || {
+            if let Some(id) = stranded.get() {
                 drop_focus(id);
             }
         });
@@ -3120,3 +3120,7 @@ pub fn controls_state(id: FocusId) -> Option<FocusId> {
     let read = with_focus(|s| s.entry(id).and_then(|e| e.controls.clone()))?;
     read().filter(|item| is_registered(*item))
 }
+
+#[cfg(test)]
+#[path = "focus.guard.test.rs"]
+mod guard_tests;
