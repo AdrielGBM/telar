@@ -233,6 +233,7 @@ impl Toasts {
     ///     |error: UploadError| Toast::new(error.to_string()).titled("Upload failed"),
     /// );
     /// ```
+    #[track_caller]
     pub fn push_task<T, E, Done, Failed>(
         self,
         loading: impl Into<Toast>,

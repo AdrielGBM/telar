@@ -379,7 +379,7 @@ pub(crate) fn deliver_panic(owner: Option<OwnerKey>, mut payload: PanicPayload) 
     }
 }
 
-fn contain(first: &mut Option<PanicPayload>, f: impl FnOnce()) {
+pub(crate) fn contain(first: &mut Option<PanicPayload>, f: impl FnOnce()) {
     if let Err(payload) = catch_unwind(AssertUnwindSafe(f)) {
         first.get_or_insert(payload);
     }
@@ -498,7 +498,7 @@ fn free_released_mid_teardown(panicked: &mut Option<PanicPayload>) {
 }
 
 /// A second panic resumed out of a `Drop` that runs while the thread already unwinds aborts the process, hiding the first; that one is already on its way out.
-fn resume_unless_unwinding(panicked: Option<PanicPayload>) {
+pub(crate) fn resume_unless_unwinding(panicked: Option<PanicPayload>) {
     if let Some(payload) = panicked
         && !std::thread::panicking()
     {

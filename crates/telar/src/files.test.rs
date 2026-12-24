@@ -110,3 +110,19 @@ fn a_file_picked_from_disk_reads_its_bytes() {
     let gone = delivered(|done| read_file(&file, done)).unwrap_err();
     assert_eq!(gone.kind(), std::io::ErrorKind::NotFound);
 }
+
+#[test]
+fn a_request_says_it_was_started_where_the_app_asked_for_it() {
+    let task = open_file(FileDialog::default(), |_| {});
+    let asked = line!() - 1;
+    let running = reactive_core::running_tasks();
+    let request = running
+        .iter()
+        .find(|running| running.id == task.id())
+        .expect("it is still pending");
+    assert_eq!(
+        (request.origin.at.file(), request.origin.at.line()),
+        (file!(), asked)
+    );
+    task.cancel();
+}

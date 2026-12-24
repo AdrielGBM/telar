@@ -2,6 +2,7 @@
 
 use std::collections::{HashMap, HashSet};
 use std::num::NonZeroU32;
+use std::panic::Location;
 use std::rc::Rc;
 use std::sync::Arc;
 
@@ -204,6 +205,7 @@ impl<K> Clone for TreeLoader<K> {
 
 impl<K: RowKey + Send + Sync> TreeLoader<K> {
     /// A loader asking `fetch` for the work that loads a branch's children and handing what that work answers to `loaded`.
+    #[track_caller]
     pub fn new<W, E>(
         fetch: impl Fn(&TreeNode<K>) -> W + 'static,
         loaded: impl Fn(K, Result<Vec<TreeNode<K>>, E>) + 'static,
@@ -212,6 +214,7 @@ impl<K: RowKey + Send + Sync> TreeLoader<K> {
         W: FnOnce() -> Result<Vec<TreeNode<K>>, E> + Send + 'static,
         E: Send + 'static,
     {
+        let made_at = Location::caller();
         let loaded = Rc::new(loaded);
         Self(Rc::new(move |node, told| {
             let id = node.id.clone();
@@ -219,7 +222,8 @@ impl<K: RowKey + Send + Sync> TreeLoader<K> {
             spawn_task(fetch(node), move |outcome| {
                 told(outcome.as_deref().ok());
                 loaded(id, outcome);
-            });
+            })
+            .with_origin(made_at);
         }))
     }
 }

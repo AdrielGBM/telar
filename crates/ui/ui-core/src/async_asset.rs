@@ -4,6 +4,7 @@
 
 use std::cell::{Cell, RefCell};
 use std::collections::{HashMap, VecDeque};
+use std::panic::Location;
 use std::rc::Rc;
 use std::sync::Arc;
 use std::time::Duration;
@@ -177,6 +178,8 @@ const DEFAULT_MAX_IN_FLIGHT: usize = 1;
 
 /// The state one [`AssetLoader`] shares with every request it has in flight, kept behind an `Rc` so a request's completion callback can reach back into it without having to keep the loader itself alive.
 struct Inner<V: Clone + Send + 'static> {
+    /// Where the loader was made, which is what its requests say started them.
+    made_at: &'static Location<'static>,
     transport: Arc<dyn AssetTransport>,
     cache: Option<Arc<dyn AssetCache>>,
     decoder: Arc<dyn AssetDecoder<Output = V>>,
@@ -300,7 +303,9 @@ impl<V: Clone + Send + 'static> Inner<V> {
                     end_store.start(next);
                 }
             },
-        );
+        )
+        .named(self.decoder.kind())
+        .with_origin(self.made_at);
 
         self.tasks.borrow_mut().insert(id, task);
     }
@@ -334,6 +339,7 @@ pub struct AssetLoader<V: Clone + Send + 'static> {
 
 impl<V: Clone + Send + 'static> AssetLoader<V> {
     /// A loader over `transport`, decoding through `decoder` and, when given, keeping resolved bytes in `cache`.
+    #[track_caller]
     pub fn new(
         transport: Arc<dyn AssetTransport>,
         cache: Option<Arc<dyn AssetCache>>,
@@ -341,6 +347,7 @@ impl<V: Clone + Send + 'static> AssetLoader<V> {
     ) -> Self {
         Self {
             inner: Rc::new(Inner {
+                made_at: Location::caller(),
                 transport,
                 cache,
                 decoder,

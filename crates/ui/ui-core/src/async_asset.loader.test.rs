@@ -361,3 +361,20 @@ fn a_decode_failure_is_permanent() {
         _ => panic!("expected Failed"),
     }
 }
+
+#[test]
+fn a_request_is_named_for_what_it_decodes_and_says_where_its_loader_was_made() {
+    let loader: AssetLoader<Arc<str>> = AssetLoader::new(
+        Arc::new(GatedTransport::default()),
+        None,
+        Arc::new(EchoDecoder),
+    );
+    let made = line!() - 5;
+    loader.get("greeting");
+
+    let running = reactive_core::running_tasks();
+    assert_eq!(running.len(), 1);
+    assert_eq!(running[0].origin.name, Some("echo"));
+    assert_eq!(running[0].origin.at.file(), file!());
+    assert_eq!(running[0].origin.at.line(), made);
+}

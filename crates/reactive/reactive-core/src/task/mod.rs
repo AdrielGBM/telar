@@ -9,17 +9,22 @@
 //! A script driving one surface, as a preview's play drives its canvas, [holds](hold_tasks) that surface's work instead: it waits on the UI thread until the script [runs it](run_held_tasks), so it comes back at the same step on every target, threads or none.
 
 mod pool;
+mod registry;
 
-use std::any::Any;
 use std::marker::PhantomData;
-use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Mutex, RwLock};
+use std::panic::Location;
+use std::sync::{Arc, RwLock};
 
 use rustc_hash::FxHashMap;
 
-use crate::runtime::{SurfaceHandle, current_surface, enter_surface, is_surface_disposed};
+use crate::runtime::{SurfaceHandle, current_surface};
 
-type TaskId = u64;
+use registry::{Callback, Message, WorkerEnd};
+pub use registry::{
+    TaskEnding, TaskEvent, TaskId, TaskInfo, TaskKind, TaskOrigin, TaskRegistration, cancel_task,
+    observe_tasks, running_tasks,
+};
+
 type Waker = Arc<dyn Fn() + Send + Sync>;
 
 /// Set by the runner so a finishing worker, or a timer due sooner than the loop meant to sleep, can wake the UI loop. Absent in headless and test contexts, where the caller drives [`drain_tasks`] itself.
@@ -48,87 +53,12 @@ pub(crate) fn wake_loop() {
     }
 }
 
-enum Message {
-    Item(Box<dyn Any + Send>),
-    /// The worker returned (or unwound). Releases the callback.
-    End,
-}
-
-/// What the UI thread runs for a delivered value. The distinction is lifetime: a task's callback is consumed by its one value, a stream's outlives every item and is followed by a close.
-enum Callback {
-    Once(Box<dyn FnOnce(Box<dyn Any + Send>)>),
-    Stream {
-        item: Box<dyn FnMut(Box<dyn Any + Send>)>,
-        end: Box<dyn FnOnce()>,
-    },
-}
-
-/// Values waiting for the UI thread to pick them up. Shared with every worker this thread spawned, so a worker that outlives the UI thread's interest still has somewhere valid to post into.
-#[derive(Default)]
-struct Mailbox {
-    // Workers only push and the drain only takes, so a poisoned lock carries no torn state and recovering keeps one panicking task from wedging every future one. Push order is delivery order.
-    posted: Mutex<Vec<(TaskId, Message)>>,
-}
-
-impl Mailbox {
-    fn post(&self, id: TaskId, message: Message) {
-        self.posted
-            .lock()
-            .unwrap_or_else(|e| e.into_inner())
-            .push((id, message));
-    }
-}
-
-struct PendingTask {
-    callback: Callback,
-    surface: Option<SurfaceHandle>,
-    canceled: Arc<AtomicBool>,
-}
-
-impl PendingTask {
-    /// Whether its callback may still run. Asked of an entry while it is out of the registry, too: a cancel or a surface teardown that happens then, inside its own callback, cannot find it there.
-    fn is_live(&self) -> bool {
-        !self.canceled.load(Ordering::Relaxed) && !is_surface_disposed(self.surface)
-    }
-
-    fn cancel(self) {
-        self.canceled.store(true, Ordering::Relaxed);
-    }
-}
 /// Background work, as a worker runs it or a held surface keeps it.
 type Work = Box<dyn FnOnce() + Send>;
 
-#[derive(Default)]
-struct TaskRegistry {
-    next_id: TaskId,
-    pending: FxHashMap<TaskId, PendingTask>,
-    mailbox: Arc<Mailbox>,
-    /// The work kept, in the order it was started, for each surface whose work [`hold_tasks`] holds.
-    held: FxHashMap<SurfaceHandle, Vec<Work>>,
-}
-
 crate::dropless_thread_local! {
-    static TASKS: released TaskRegistry = TaskRegistry::default();
-}
-
-/// The worker's end of a task. Posting `End` from `Drop` is what releases the callback on *both* exits — a normal return and an unwind — so work that panics abandons its task instead of leaving it pending forever.
-struct WorkerEnd {
-    mailbox: Arc<Mailbox>,
-    id: TaskId,
-    canceled: Arc<AtomicBool>,
-}
-
-impl WorkerEnd {
-    fn post(&self, message: Message) {
-        self.mailbox.post(self.id, message);
-        wake_loop();
-    }
-}
-
-impl Drop for WorkerEnd {
-    fn drop(&mut self) {
-        self.post(Message::End);
-    }
+    /// The work kept, in the order it was started, for each surface whose work [`hold_tasks`] holds.
+    static HELD: released FxHashMap<SurfaceHandle, Vec<Work>> = FxHashMap::default();
 }
 
 /// A spawned task or stream. Dropping it detaches — the work keeps running and its callback keeps firing. Keep it to [`cancel`](Task::cancel) when whatever the callback would write is going away.
@@ -136,43 +66,36 @@ impl Drop for WorkerEnd {
 /// Deliberately `!Send`: the callback it controls lives in the spawning thread's registry, so a handle taken to another thread could only cancel that thread's tasks instead.
 pub struct Task {
     id: TaskId,
-    canceled: Arc<AtomicBool>,
     _ui_thread_only: PhantomData<*const ()>,
 }
 
 impl Task {
     /// Drops the callback, so anything the worker still posts is discarded. The thread is not interrupted — `std::thread` has no way to do that — but a [`spawn_stream`] worker polling [`Emitter::is_canceled`] can stop on its own.
     pub fn cancel(self) {
-        self.canceled.store(true, Ordering::Relaxed);
-        let dropped = TASKS.with(|t| t.borrow_mut().pending.remove(&self.id));
-        drop(dropped);
+        cancel_task(self.id);
     }
 
     /// Whether the callback is still registered — the value has yet to arrive, or the stream is still open.
     pub fn is_pending(&self) -> bool {
-        TASKS.with(|t| t.borrow().pending.contains_key(&self.id))
+        registry::is_pending(self.id)
     }
-}
 
-fn register(
-    surface: Option<SurfaceHandle>,
-    callback: Callback,
-) -> (TaskId, Arc<Mailbox>, Arc<AtomicBool>) {
-    TASKS.with(|t| {
-        let mut registry = t.borrow_mut();
-        let id = registry.next_id;
-        registry.next_id += 1;
-        let canceled = Arc::new(AtomicBool::new(false));
-        registry.pending.insert(
-            id,
-            PendingTask {
-                callback,
-                surface,
-                canceled: Arc::clone(&canceled),
-            },
-        );
-        (id, Arc::clone(&registry.mailbox), canceled)
-    })
+    /// What [`running_tasks`], [`cancel_task`] and a [`TaskEvent`] call it.
+    pub fn id(&self) -> TaskId {
+        self.id
+    }
+
+    /// Names it for whoever looks at what is running, where the line that started it is not enough: one that starts several, or one in generated code.
+    pub fn named(self, name: &'static str) -> Self {
+        registry::describe(self.id, |origin| origin.name = Some(name));
+        self
+    }
+
+    /// Says that `at` started it, for code that starts work on behalf of a caller it no longer has: a loader made in one place and asked from another.
+    pub fn with_origin(self, at: &'static Location<'static>) -> Self {
+        registry::describe(self.id, |origin| origin.at = at);
+        self
+    }
 }
 
 /// Runs `work` on a background thread and `on_done` with its result **on this thread**, during a later frame's [`drain_tasks`].
@@ -187,13 +110,15 @@ fn register(
 /// ```
 ///
 /// Work runs on a pooled thread that may block freely — the pool grows rather than starve. A panic inside `work` abandons the task: `on_done` is dropped without running.
+#[track_caller]
 pub fn spawn_task<T, W, F>(work: W, on_done: F) -> Task
 where
     T: Send + 'static,
     W: FnOnce() -> T + Send + 'static,
     F: FnOnce(T) + 'static,
 {
-    spawn_answer(move |answer| answer.send(work()), on_done)
+    let work = move |answer: Answer<T>| answer.send(work());
+    start_answer(TaskKind::Task, Location::caller(), work, on_done)
 }
 
 /// The worker's end of a [`spawn_answer`], for sending its one value back to the UI thread. `Send`, so the work can hand it to a callback that fires later, on any thread.
@@ -207,7 +132,7 @@ pub struct Answer<T> {
 impl<T: Send + 'static> Answer<T> {
     /// Sends the task's value and wakes the UI loop; the callback runs with it during a later [`drain_tasks`]. Discarded once the task is canceled.
     pub fn send(self, value: T) {
-        if !self.end.canceled.load(Ordering::Relaxed) {
+        if !self.end.is_canceled() {
             self.end.post(Message::Item(Box::new(value)));
         }
     }
@@ -225,7 +150,22 @@ impl<T: Send + 'static> Answer<T> {
 /// ```
 ///
 /// An answer dropped unsent, by `work` or by a panic in it, abandons the task: `on_done` is dropped without running.
+#[track_caller]
 pub fn spawn_answer<T, W, F>(work: W, on_done: F) -> Task
+where
+    T: Send + 'static,
+    W: FnOnce(Answer<T>) + Send + 'static,
+    F: FnOnce(T) + 'static,
+{
+    start_answer(TaskKind::Answer, Location::caller(), work, on_done)
+}
+
+fn start_answer<T, W, F>(
+    kind: TaskKind,
+    at: &'static Location<'static>,
+    work: W,
+    on_done: F,
+) -> Task
 where
     T: Send + 'static,
     W: FnOnce(Answer<T>) + Send + 'static,
@@ -236,22 +176,15 @@ where
             on_done(*value);
         }
     }));
-    let surface = current_surface();
-    let (id, mailbox, canceled) = register(surface, callback);
-
+    let end = registry::register(kind, at, callback);
+    let id = end.id();
     let answer = Answer::<T> {
-        end: WorkerEnd {
-            mailbox,
-            id,
-            canceled: Arc::clone(&canceled),
-        },
+        end,
         _value: PhantomData,
     };
-    dispatch(surface, Box::new(move || work(answer)));
-
+    dispatch(Box::new(move || work(answer)));
     Task {
         id,
-        canceled,
         _ui_thread_only: PhantomData,
     }
 }
@@ -273,7 +206,7 @@ impl<T: Send + 'static> Emitter<T> {
 
     /// Whether the [`Task`] was canceled. A long-running worker should poll this and return — nothing else can stop it, and everything it emits from here on is discarded.
     pub fn is_canceled(&self) -> bool {
-        self.end.canceled.load(Ordering::Relaxed)
+        self.end.is_canceled()
     }
 }
 
@@ -301,6 +234,7 @@ impl<T> Clone for Emitter<T> {
 /// `on_end` fires after the last item, whether the worker returned or unwound — a stream cannot report *why* it stopped, only that it did. Canceling instead drops both callbacks, so `on_end` does **not** run: the caller already knows, and is usually the one tearing that state down.
 ///
 /// Everything posted between two frames is run in the next one, so a worker that emits faster than the UI can absorb makes for long frames. Emit coarse progress, not one item per unit of work.
+#[track_caller]
 pub fn spawn_stream<T, W, F, E>(work: W, mut on_item: F, on_end: E) -> Task
 where
     T: Send + 'static,
@@ -316,22 +250,15 @@ where
         }),
         end: Box::new(on_end),
     };
-    let surface = current_surface();
-    let (id, mailbox, canceled) = register(surface, callback);
-
+    let end = registry::register(TaskKind::Stream, Location::caller(), callback);
+    let id = end.id();
     let emitter = Emitter::<T> {
-        end: Arc::new(WorkerEnd {
-            mailbox,
-            id,
-            canceled: Arc::clone(&canceled),
-        }),
+        end: Arc::new(end),
         _item: PhantomData,
     };
-    dispatch(surface, Box::new(move || work(emitter)));
-
+    dispatch(Box::new(move || work(emitter)));
     Task {
         id,
-        canceled,
         _ui_thread_only: PhantomData,
     }
 }
@@ -340,77 +267,20 @@ where
 ///
 /// Callbacks run inside a batch, so a frame's worth of deliveries costs one flush.
 pub fn drain_tasks() {
-    let posted = TASKS.with(|t| {
-        let registry = t.borrow();
-        let mut posted = registry
-            .mailbox
-            .posted
-            .lock()
-            .unwrap_or_else(|e| e.into_inner());
-        std::mem::take(&mut *posted)
-    });
-    if posted.is_empty() {
-        return;
-    }
-
-    crate::batch(|| {
-        for (id, message) in posted {
-            // The entry is taken out of the registry while its callback runs, so the callback may spawn or cancel tasks, and a stream cannot be re-entered by a nested drain.
-            let Some(task) = TASKS.with(|t| t.borrow_mut().pending.remove(&id)) else {
-                continue;
-            };
-            if !task.is_live() {
-                task.cancel();
-                continue;
-            }
-            let value = match message {
-                Message::Item(value) => value,
-                Message::End => {
-                    if let Callback::Stream { end, .. } = task.callback {
-                        enter_surface(task.surface, end);
-                    }
-                    continue;
-                }
-            };
-            let still_open = enter_surface(task.surface, || match task.callback {
-                Callback::Once(run) => {
-                    run(value);
-                    None
-                }
-                Callback::Stream { mut item, end } => {
-                    item(value);
-                    Some(Callback::Stream { item, end })
-                }
-            });
-            let Some(callback) = still_open else {
-                continue;
-            };
-            let reopened = PendingTask {
-                callback,
-                surface: task.surface,
-                canceled: task.canceled,
-            };
-            if reopened.is_live() {
-                TASKS.with(|t| t.borrow_mut().pending.insert(id, reopened));
-            } else {
-                reopened.cancel();
-            }
-        }
-    });
+    registry::drain();
 }
 
 /// Keeps the work of every [`spawn_task`], [`spawn_answer`] and [`spawn_stream`] started while `surface` is the active one on this thread, rather than handing it to a worker, until [`run_held_tasks`] runs it, in the order it was started. For a scripted drive of one surface, as a preview's play drives its canvas: the work runs and comes back where the script says, the same on every target, while every other surface's goes on as before. [`release_tasks`] ends it.
 pub fn hold_tasks(surface: SurfaceHandle) {
-    TASKS.with(|t| {
-        t.borrow_mut().held.entry(surface).or_default();
+    HELD.with(|held| {
+        held.borrow_mut().entry(surface).or_default();
     });
 }
 
 /// Runs, here and in the order it was started, the work [`hold_tasks`] kept for `surface`, posting what it hands back for the next [`drain_tasks`]. Answers whether there was any.
 pub fn run_held_tasks(surface: SurfaceHandle) -> bool {
-    let work = TASKS.with(|t| {
-        t.borrow_mut()
-            .held
+    let work = HELD.with(|held| {
+        held.borrow_mut()
             .get_mut(&surface)
             .map(std::mem::take)
             .unwrap_or_default()
@@ -424,17 +294,17 @@ pub fn run_held_tasks(surface: SurfaceHandle) -> bool {
 
 /// Ends [`hold_tasks`] for `surface`: the work still kept for it goes to the workers, as everything it starts from now on does.
 pub fn release_tasks(surface: SurfaceHandle) {
-    let kept = TASKS.with(|t| t.borrow_mut().held.remove(&surface));
+    let kept = HELD.with(|held| held.borrow_mut().remove(&surface));
     for job in kept.into_iter().flatten() {
         pool::submit(job);
     }
 }
 
-/// Hands `job`, work started while `surface` was the active one, to a worker, or keeps it while that surface's work is held.
-fn dispatch(surface: Option<SurfaceHandle>, job: Work) {
-    let unheld = TASKS.with(|t| {
-        let mut registry = t.borrow_mut();
-        match surface.and_then(|surface| registry.held.get_mut(&surface)) {
+/// Hands `job` to a worker, or keeps it while the active surface's work is held.
+fn dispatch(job: Work) {
+    let unheld = HELD.with(|held| {
+        let mut held = held.borrow_mut();
+        match current_surface().and_then(|surface| held.get_mut(&surface)) {
             Some(kept) => {
                 kept.push(job);
                 None
@@ -449,22 +319,8 @@ fn dispatch(surface: Option<SurfaceHandle>, job: Work) {
 
 /// Cancels everything spawned while `surface` was the active one, discarding their callbacks and telling stream workers to stop. A surface's teardown calls this, so work started for it cannot write into the world it left.
 pub fn cancel_tasks_for(surface: SurfaceHandle) {
-    // Collected out of the registry before being dropped: a callback's captured state may spawn or cancel tasks from its own `Drop`, which would re-enter this borrow.
-    let canceled: Vec<PendingTask> = TASKS.with(|t| {
-        let mut registry = t.borrow_mut();
-        let ids: Vec<TaskId> = registry
-            .pending
-            .iter()
-            .filter(|(_, task)| task.surface == Some(surface))
-            .map(|(id, _)| *id)
-            .collect();
-        ids.iter()
-            .filter_map(|id| registry.pending.remove(id))
-            .inspect(|task| task.canceled.store(true, Ordering::Relaxed))
-            .collect()
-    });
-    let kept = TASKS.with(|t| t.borrow_mut().held.remove(&surface));
-    drop(canceled);
+    registry::end_where(|home| home == Some(surface));
+    let kept = HELD.with(|held| held.borrow_mut().remove(&surface));
     drop(kept);
 }
 
@@ -472,36 +328,13 @@ pub fn cancel_tasks_for(surface: SurfaceHandle) {
 ///
 /// Joining the pool means a reload waits for in-flight background work — see `pool::shutdown_and_join`.
 pub fn reset_tasks() {
-    let flags: Vec<Arc<AtomicBool>> = TASKS.with(|t| {
-        t.borrow()
-            .pending
-            .values()
-            .map(|task| Arc::clone(&task.canceled))
-            .collect()
-    });
-    for flag in flags {
-        flag.store(true, Ordering::Relaxed);
-    }
-    // Before the registry is cleared, so a worker still finishing has a live mailbox to post its `End` into.
+    registry::signal_workers();
+    // Before the registry is emptied, so a worker still finishing has a live mailbox to post its `End` into.
     pool::shutdown_and_join();
-
-    let (pending, mailbox, held) = TASKS.with(|t| {
-        let mut registry = t.borrow_mut();
-        (
-            std::mem::take(&mut registry.pending),
-            std::mem::take(&mut registry.mailbox),
-            std::mem::take(&mut registry.held),
-        )
-    });
-    drop(pending);
-    drop(mailbox);
+    registry::end_where(|_| true);
+    registry::forget();
+    let held = HELD.with(|held| std::mem::take(&mut *held.borrow_mut()));
     drop(held);
-}
-
-/// How many spawned tasks and open streams still hold a callback. Test-only: nothing in a normal build asks.
-#[cfg(test)]
-fn pending_task_count() -> usize {
-    TASKS.with(|t| t.borrow().pending.len())
 }
 
 #[cfg(test)]

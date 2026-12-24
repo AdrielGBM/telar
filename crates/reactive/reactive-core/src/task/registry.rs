@@ -1,0 +1,518 @@
+//! What is running: an entry for every task and stream from the call that starts it to its ending, holding its callback meanwhile, and what is told as each starts and ends.
+
+use std::any::Any;
+use std::marker::PhantomData;
+use std::panic::Location;
+use std::rc::Rc;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex};
+
+use rustc_hash::FxHashMap;
+use web_time::Instant;
+
+use crate::home::Home;
+use crate::runtime::{PanicPayload, SurfaceHandle, contain, resume_unless_unwinding, untracked};
+use crate::thread_clock_now;
+
+/// Names a task or a stream among those its thread started; no other ever takes the same one.
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Debug)]
+pub struct TaskId(u64);
+
+/// Which of the three ways a task was started, and so how many values it may deliver.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
+pub enum TaskKind {
+    /// [`spawn_task`](crate::spawn_task): the one value its work returns.
+    Task,
+    /// [`spawn_answer`](crate::spawn_answer): the one value its work answers with, whenever it does.
+    Answer,
+    /// [`spawn_stream`](crate::spawn_stream): every value its work emits.
+    Stream,
+}
+
+/// What started a task: the line that did, and the name [`Task::named`](crate::Task::named) gave it.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
+pub struct TaskOrigin {
+    /// The call that started it.
+    pub at: &'static Location<'static>,
+    /// What it was named, where one line starts several.
+    pub name: Option<&'static str>,
+}
+
+/// One task as [`running_tasks`] and a [`TaskEvent`] tell of it.
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub struct TaskInfo {
+    /// What [`cancel_task`] takes.
+    pub id: TaskId,
+    /// How it was started.
+    pub kind: TaskKind,
+    /// What started it.
+    pub origin: TaskOrigin,
+    /// The surface it delivers in, `None` for the ambient world.
+    pub surface: Option<SurfaceHandle>,
+    /// When it started, on the [thread's clock](crate::thread_clock_now).
+    pub started: Instant,
+    /// How many values its callback has been handed.
+    pub delivered: u64,
+}
+
+/// How a task ended.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
+pub enum TaskEnding {
+    /// It handed over its value, or its stream ran to its end. An error the work returns is a value like any other.
+    Delivered,
+    /// [`Task::cancel`](crate::Task::cancel) or [`cancel_task`] ended it.
+    Canceled,
+    /// What it belonged to went before it was done.
+    OwnerGone,
+    /// Its work let go of the answer without sending one.
+    Unanswered,
+    /// Its work panicked.
+    WorkPanicked,
+    /// Its callback panicked.
+    CallbackPanicked,
+}
+
+/// What [`observe_tasks`] is told.
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub enum TaskEvent {
+    /// A task started. It has no [name](TaskOrigin::name) yet, which is given to the handle the start returns.
+    Started(TaskInfo),
+    /// A task ended: nothing more of it is delivered.
+    Ended(TaskInfo, TaskEnding),
+    /// The work of a task, which no ending interrupts, is done as well.
+    WorkerDone(TaskId),
+}
+
+pub(super) enum Message {
+    Item(Box<dyn Any + Send>),
+    /// The worker let go of its end, by returning or by unwinding.
+    End {
+        panicked: bool,
+    },
+}
+
+/// Values waiting for the UI thread to pick them up. Shared with every worker this thread spawned, so a worker that outlives the UI thread's interest still has somewhere valid to post into.
+#[derive(Default)]
+struct Mailbox {
+    // Workers only push and the drain only takes, so a poisoned lock carries no torn state and recovering keeps one panicking task from wedging every future one. Push order is delivery order.
+    posted: Mutex<Vec<(TaskId, Message)>>,
+}
+
+impl Mailbox {
+    fn post(&self, id: TaskId, message: Message) {
+        self.posted
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .push((id, message));
+    }
+
+    fn take(&self) -> Vec<(TaskId, Message)> {
+        std::mem::take(&mut *self.posted.lock().unwrap_or_else(|e| e.into_inner()))
+    }
+
+    /// Puts `messages` back ahead of what was posted since they were taken, so each task still hears its own in order.
+    fn put_back(&self, messages: Vec<(TaskId, Message)>) {
+        let mut posted = self.posted.lock().unwrap_or_else(|e| e.into_inner());
+        let since = std::mem::replace(&mut *posted, messages);
+        posted.extend(since);
+    }
+}
+
+/// What the UI thread runs for a delivered value. The distinction is lifetime: a task's callback is consumed by its one value, a stream's outlives every item and is followed by a close.
+pub(super) enum Callback {
+    Once(Box<dyn FnOnce(Box<dyn Any + Send>)>),
+    Stream {
+        item: Box<dyn FnMut(Box<dyn Any + Send>)>,
+        end: Box<dyn FnOnce()>,
+    },
+}
+
+struct PendingTask {
+    /// `None` while it runs, when it may start and end tasks, its own included.
+    callback: Option<Callback>,
+    home: Home,
+    canceled: Arc<AtomicBool>,
+    kind: TaskKind,
+    origin: TaskOrigin,
+    started: Instant,
+    delivered: u64,
+}
+
+impl PendingTask {
+    fn info(&self, id: TaskId) -> TaskInfo {
+        TaskInfo {
+            id,
+            kind: self.kind,
+            origin: self.origin,
+            surface: self.home.surface,
+            started: self.started,
+            delivered: self.delivered,
+        }
+    }
+}
+
+#[derive(Clone)]
+struct Observer {
+    id: u64,
+    home: Home,
+    on: Rc<dyn Fn(&TaskEvent)>,
+}
+
+#[derive(Default)]
+struct TaskRegistry {
+    next_id: u64,
+    pending: FxHashMap<TaskId, PendingTask>,
+    mailbox: Arc<Mailbox>,
+    observers: Vec<Observer>,
+    next_observer: u64,
+}
+
+crate::dropless_thread_local! {
+    static TASKS: released TaskRegistry = TaskRegistry::default();
+}
+
+/// The worker's end of a task. Posting `End` from `Drop` is what releases the callback on *both* exits — a normal return and an unwind — so work that panics abandons its task instead of leaving it pending forever.
+pub(super) struct WorkerEnd {
+    mailbox: Arc<Mailbox>,
+    id: TaskId,
+    canceled: Arc<AtomicBool>,
+}
+
+impl WorkerEnd {
+    pub(super) fn id(&self) -> TaskId {
+        self.id
+    }
+
+    pub(super) fn is_canceled(&self) -> bool {
+        self.canceled.load(Ordering::Relaxed)
+    }
+
+    pub(super) fn post(&self, message: Message) {
+        self.mailbox.post(self.id, message);
+        super::wake_loop();
+    }
+}
+
+impl Drop for WorkerEnd {
+    fn drop(&mut self) {
+        self.post(Message::End {
+            panicked: std::thread::panicking(),
+        });
+    }
+}
+
+pub(super) fn register(
+    kind: TaskKind,
+    at: &'static Location<'static>,
+    callback: Callback,
+) -> WorkerEnd {
+    let task = PendingTask {
+        callback: Some(callback),
+        home: Home::here(),
+        canceled: Arc::new(AtomicBool::new(false)),
+        kind,
+        origin: TaskOrigin { at, name: None },
+        started: thread_clock_now(),
+        delivered: 0,
+    };
+    let (end, info) = TASKS.with(|t| {
+        let mut registry = t.borrow_mut();
+        let id = TaskId(registry.next_id);
+        registry.next_id += 1;
+        let end = WorkerEnd {
+            id,
+            mailbox: Arc::clone(&registry.mailbox),
+            canceled: Arc::clone(&task.canceled),
+        };
+        let info = task.info(id);
+        registry.pending.insert(id, task);
+        (end, info)
+    });
+    report(TaskEvent::Started(info));
+    end
+}
+
+/// Changes what the task `id` says started it, if it is still running.
+pub(super) fn describe(id: TaskId, change: impl FnOnce(&mut TaskOrigin)) {
+    TASKS.with(|t| {
+        if let Some(task) = t.borrow_mut().pending.get_mut(&id) {
+            change(&mut task.origin);
+        }
+    });
+}
+
+pub(super) fn is_pending(id: TaskId) -> bool {
+    TASKS.with(|t| t.borrow().pending.contains_key(&id))
+}
+
+/// Ends the task `id`, answering whether it was still running.
+pub(super) fn end(id: TaskId, how: TaskEnding) -> bool {
+    let mut panicked = None;
+    let ended = finish(id, how, None, &mut panicked);
+    resume_unless_unwinding(panicked);
+    ended
+}
+
+/// What a callback runs as its task ends.
+type Last = Box<dyn FnOnce()>;
+
+/// The one way a task ends, whatever ends it: it leaves the registry, its worker is told, `last` runs and what the task still held is dropped where it delivers, and whoever observes is told how it went. Answers whether it was still running.
+fn finish(
+    id: TaskId,
+    how: TaskEnding,
+    last: Option<Last>,
+    panicked: &mut Option<PanicPayload>,
+) -> bool {
+    // Outside the borrow from here on: what a callback captured may start or end tasks as it is dropped.
+    let Some(task) = TASKS.with(|t| t.borrow_mut().pending.remove(&id)) else {
+        return false;
+    };
+    task.canceled.store(true, Ordering::Relaxed);
+    let info = task.info(id);
+    let completed = last.is_none_or(|last| completes(task.home, last, panicked));
+    completes(task.home, || drop(task.callback), panicked);
+    let how = match completed {
+        true => how,
+        false => TaskEnding::CallbackPanicked,
+    };
+    contain(panicked, || report(TaskEvent::Ended(info, how)));
+    true
+}
+
+/// Runs `f` in `home`, keeping the panic that comes out of it, and answers whether none did.
+fn completes(home: Home, f: impl FnOnce(), panicked: &mut Option<PanicPayload>) -> bool {
+    let mut raised = None;
+    contain(&mut raised, || home.run(f));
+    let completed = raised.is_none();
+    if let Some(payload) = raised {
+        panicked.get_or_insert(payload);
+    }
+    completed
+}
+
+/// Hands every value posted since the last call to the task it is for, all inside one batch, resuming the first panic out of a callback once the rest have run.
+pub(super) fn drain() {
+    let posted = TASKS.with(|t| t.borrow().mailbox.take());
+    if posted.is_empty() {
+        return;
+    }
+    let mut early = Vec::new();
+    let mut panicked = None;
+    crate::batch(|| {
+        for (id, message) in posted {
+            if let Some(message) = deliver(id, message, &mut panicked) {
+                early.push((id, message));
+            }
+        }
+    });
+    if !early.is_empty() {
+        TASKS.with(|t| t.borrow().mailbox.put_back(early));
+        super::wake_loop();
+    }
+    resume_unless_unwinding(panicked);
+}
+
+/// Hands `message` to the task `id`, or back to the caller while that task's callback is running further up the stack, which drained from inside it: a stream cannot be re-entered.
+fn deliver(id: TaskId, message: Message, panicked: &mut Option<PanicPayload>) -> Option<Message> {
+    let worker_is_done = matches!(message, Message::End { .. });
+    let found = TASKS.with(|t| {
+        let mut registry = t.borrow_mut();
+        let task = registry.pending.get_mut(&id)?;
+        Some((task.home, task.callback.take()))
+    });
+    match found {
+        // Ended already, so whatever its worker posts since is discarded.
+        None => {}
+        Some((_, None)) => return Some(message),
+        Some((home, Some(callback))) if home.is_gone() => {
+            give_back(id, home, callback, panicked);
+            finish(id, TaskEnding::OwnerGone, None, panicked);
+        }
+        Some((home, Some(callback))) => run(id, home, callback, message, panicked),
+    }
+    if worker_is_done {
+        contain(panicked, || report(TaskEvent::WorkerDone(id)));
+    }
+    None
+}
+
+/// Runs what `message` asks of `callback`, taken out of the entry of `id`.
+fn run(
+    id: TaskId,
+    home: Home,
+    callback: Callback,
+    message: Message,
+    panicked: &mut Option<PanicPayload>,
+) {
+    match (callback, message) {
+        (Callback::Once(on_value), Message::Item(value)) => {
+            count_delivery(id);
+            let last: Last = Box::new(move || on_value(value));
+            finish(id, TaskEnding::Delivered, Some(last), panicked);
+        }
+        (Callback::Stream { mut item, end }, Message::Item(value)) => {
+            count_delivery(id);
+            let completed = completes(home, || item(value), panicked);
+            give_back(id, home, Callback::Stream { item, end }, panicked);
+            if !completed {
+                finish(id, TaskEnding::CallbackPanicked, None, panicked);
+            } else if home.is_gone() {
+                finish(id, TaskEnding::OwnerGone, None, panicked);
+            }
+        }
+        (unanswered @ Callback::Once(_), Message::End { panicked: unwound }) => {
+            give_back(id, home, unanswered, panicked);
+            finish(id, ending(unwound, TaskEnding::Unanswered), None, panicked);
+        }
+        (Callback::Stream { item, end }, Message::End { panicked: unwound }) => {
+            let last: Last = Box::new(move || {
+                end();
+                drop(item);
+            });
+            finish(
+                id,
+                ending(unwound, TaskEnding::Delivered),
+                Some(last),
+                panicked,
+            );
+        }
+    }
+}
+
+/// How a task ends once its worker is done, `returned` unless its work panicked.
+fn ending(unwound: bool, returned: TaskEnding) -> TaskEnding {
+    match unwound {
+        true => TaskEnding::WorkPanicked,
+        false => returned,
+    }
+}
+
+fn count_delivery(id: TaskId) {
+    TASKS.with(|t| {
+        if let Some(task) = t.borrow_mut().pending.get_mut(&id) {
+            task.delivered += 1;
+        }
+    });
+}
+
+/// Puts back the `callback` that was taken out of the entry of `id` to run, dropping it instead when the task ended meanwhile.
+fn give_back(id: TaskId, home: Home, callback: Callback, panicked: &mut Option<PanicPayload>) {
+    let ended = TASKS.with(|t| match t.borrow_mut().pending.get_mut(&id) {
+        Some(task) => {
+            task.callback = Some(callback);
+            None
+        }
+        None => Some(callback),
+    });
+    completes(home, || drop(ended), panicked);
+}
+
+/// Ends every task `belongs` picks by the surface it delivers in.
+pub(super) fn end_where(belongs: impl Fn(Option<SurfaceHandle>) -> bool) {
+    let picked: Vec<TaskId> = TASKS.with(|t| {
+        let registry = t.borrow();
+        registry
+            .pending
+            .iter()
+            .filter(|(_, task)| belongs(task.home.surface))
+            .map(|(id, _)| *id)
+            .collect()
+    });
+    let mut panicked = None;
+    for id in picked {
+        finish(id, TaskEnding::OwnerGone, None, &mut panicked);
+    }
+    resume_unless_unwinding(panicked);
+}
+
+/// Tells every running task's worker to stop, without ending the task.
+pub(super) fn signal_workers() {
+    TASKS.with(|t| {
+        for task in t.borrow().pending.values() {
+            task.canceled.store(true, Ordering::Relaxed);
+        }
+    });
+}
+
+/// Lets go of the mailbox, so a worker that posts from now on reaches nobody, and of whoever observes.
+pub(super) fn forget() {
+    let left = TASKS.with(|t| {
+        let mut registry = t.borrow_mut();
+        (
+            std::mem::take(&mut registry.mailbox),
+            std::mem::take(&mut registry.observers),
+        )
+    });
+    drop(left);
+}
+
+/// Every task and open stream of this thread that has not ended, in the order they were started.
+pub fn running_tasks() -> Vec<TaskInfo> {
+    let mut running: Vec<TaskInfo> = TASKS.with(|t| {
+        let registry = t.borrow();
+        registry
+            .pending
+            .iter()
+            .map(|(id, task)| task.info(*id))
+            .collect()
+    });
+    running.sort_unstable_by_key(|task| task.id);
+    running
+}
+
+/// Ends the task `id` as [`Task::cancel`](crate::Task::cancel) does, answering whether it was still running.
+pub fn cancel_task(id: TaskId) -> bool {
+    end(id, TaskEnding::Canceled)
+}
+
+/// Runs `on` as each task of this thread starts and ends, and as its work is done, until the registration drops. It runs untracked, where it was registered, and may itself start and end tasks. Nothing is kept of what happened before: [`running_tasks`] says what is running already.
+#[must_use = "dropping the registration stops it"]
+pub fn observe_tasks(on: impl Fn(&TaskEvent) + 'static) -> TaskRegistration {
+    let home = Home::here();
+    let id = TASKS.with(|t| {
+        let mut registry = t.borrow_mut();
+        let id = registry.next_observer;
+        registry.next_observer += 1;
+        registry.observers.push(Observer {
+            id,
+            home,
+            on: Rc::new(on),
+        });
+        id
+    });
+    TaskRegistration {
+        id,
+        _ui_thread_only: PhantomData,
+    }
+}
+
+/// Holds an [`observe_tasks`]; dropping it stops the calls.
+#[must_use = "dropping the registration stops it"]
+pub struct TaskRegistration {
+    id: u64,
+    _ui_thread_only: PhantomData<*const ()>,
+}
+
+impl Drop for TaskRegistration {
+    fn drop(&mut self) {
+        let removed = TASKS.with(|t| {
+            let observers = &mut t.borrow_mut().observers;
+            let at = observers
+                .iter()
+                .position(|observer| observer.id == self.id)?;
+            Some(observers.remove(at))
+        });
+        drop(removed);
+    }
+}
+
+fn report(event: TaskEvent) {
+    let observers = TASKS.with(|t| t.borrow().observers.clone());
+    for observer in observers {
+        observer.home.run(|| untracked(|| (observer.on)(&event)));
+    }
+}
+
+#[cfg(test)]
+#[path = "registry.test.rs"]
+mod tests;

@@ -1,7 +1,8 @@
 use std::cell::RefCell;
 use std::num::NonZeroU64;
 use std::rc::Rc;
-use std::sync::atomic::AtomicUsize;
+use std::sync::Mutex;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::Duration;
 use web_time::Instant;
 
@@ -32,7 +33,7 @@ fn result_crosses_back_to_the_spawning_thread() {
     spawn_task(|| 6 * 7, move |v| sink.set(v));
     drain_until(|| got.get() != 0);
     assert_eq!(got.get(), 42);
-    assert_eq!(pending_task_count(), 0);
+    assert_eq!(running_tasks().len(), 0);
 }
 
 #[test]
@@ -42,7 +43,7 @@ fn cancel_discards_the_result() {
     let sink = Rc::clone(&ran);
     let task = spawn_task(|| 1u8, move |_| sink.set(true));
     task.cancel();
-    assert_eq!(pending_task_count(), 0);
+    assert_eq!(running_tasks().len(), 0);
     std::thread::sleep(Duration::from_millis(20));
     drain_tasks();
     assert!(!ran.get(), "a canceled task must not run its callback");
@@ -57,7 +58,7 @@ fn a_panicking_worker_abandons_its_callback() {
         || -> u8 { panic!("worker blew up") },
         move |_| sink.set(true),
     );
-    drain_until(|| pending_task_count() == 0);
+    drain_until(|| running_tasks().is_empty());
     assert!(
         !ran.get(),
         "a worker that panicked has no result to deliver"
@@ -94,7 +95,7 @@ fn a_finishing_worker_wakes_the_loop() {
     });
 
     spawn_task(|| (), |()| {});
-    drain_until(|| pending_task_count() == 0);
+    drain_until(|| running_tasks().is_empty());
     assert!(
         WAKES.load(Ordering::SeqCst) >= 1,
         "a finished worker has to wake the loop, or its result waits for an unrelated frame"
@@ -117,7 +118,7 @@ fn a_stream_delivers_every_item_in_order_then_closes() {
         move |i| sink.borrow_mut().push(i),
         move || closed_sink.set(true),
     );
-    drain_until(|| pending_task_count() == 0);
+    drain_until(|| running_tasks().is_empty());
     assert_eq!(*seen.borrow(), (0..8).collect::<Vec<u32>>());
     assert!(closed.get(), "on_end must run once the worker returns");
 }
@@ -147,7 +148,7 @@ fn canceling_a_stream_stops_its_worker() {
     started_rx.recv().expect("worker never started");
     task.cancel();
     assert_eq!(
-        pending_task_count(),
+        running_tasks().len(),
         0,
         "cancel releases the callback at once"
     );
@@ -169,12 +170,12 @@ fn canceling_a_stream_stops_its_worker() {
 fn the_pool_reuses_an_idle_thread() {
     let _serial = serial();
     spawn_task(|| (), |()| {});
-    drain_until(|| pending_task_count() == 0);
+    drain_until(|| running_tasks().is_empty());
     drain_until(|| super::pool::idle_and_spawned().0 > 0);
     let (_, spawned_before) = super::pool::idle_and_spawned();
 
     spawn_task(|| (), |()| {});
-    drain_until(|| pending_task_count() == 0);
+    drain_until(|| running_tasks().is_empty());
     assert!(
         super::pool::idle_and_spawned().1 <= spawned_before,
         "a task submitted while a worker is idle should run on it rather than on a new thread"

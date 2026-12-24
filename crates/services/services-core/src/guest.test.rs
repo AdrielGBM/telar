@@ -830,9 +830,14 @@ const GUEST_OWN: &[(&str, &str, &str)] = &[
         "handed by the host's loop rather than at load, through each boundary's `install_task_waker` entry",
     ),
     (
-        "crates/reactive/reactive-core/src/task/mod.rs",
+        "crates/reactive/reactive-core/src/task/registry.rs",
         "TASKS",
         "the app's own tasks, which its host drains through the boundary's exports",
+    ),
+    (
+        "crates/reactive/reactive-core/src/task/mod.rs",
+        "HELD",
+        "the app's own background work, held while a script drives one of its surfaces",
     ),
     (
         "crates/embed/telar-embed/src/guest.rs",

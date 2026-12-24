@@ -13,6 +13,7 @@ pub use services_core::{
 };
 
 /// Asks the installed chooser for one file or, when `multiple`, any number, and delivers what was picked to `on_done` on the UI thread. With no chooser installed (headless) the answer is the empty one, delivered the same way — a caller never has to branch on whether the platform has dialogs.
+#[track_caller]
 fn open(
     request: FileDialog,
     multiple: bool,
@@ -30,6 +31,7 @@ fn open(
 }
 
 /// Asks for one existing file. `None` means the user canceled.
+#[track_caller]
 pub fn open_file(request: FileDialog, on_done: impl FnOnce(Option<PickedFile>) + 'static) -> Task {
     open(request, false, move |files| {
         on_done(files.into_iter().next());
@@ -37,11 +39,13 @@ pub fn open_file(request: FileDialog, on_done: impl FnOnce(Option<PickedFile>) +
 }
 
 /// Asks for any number of existing files. An empty vec means the user canceled.
+#[track_caller]
 pub fn open_files(request: FileDialog, on_done: impl FnOnce(Vec<PickedFile>) + 'static) -> Task {
     open(request, true, on_done)
 }
 
 /// Asks where to save `contents`, confirming an overwrite if the platform does, and writes them there. `false` means the user canceled or the write failed.
+#[track_caller]
 pub fn save_file(
     request: FileDialog,
     contents: Vec<u8>,
@@ -59,6 +63,7 @@ pub fn save_file(
 }
 
 /// Reads the whole of a picked `file` and delivers its bytes, or why they could not be read, to `on_done` on the UI thread.
+#[track_caller]
 pub fn read_file(
     file: &PickedFile,
     on_done: impl FnOnce(std::io::Result<Vec<u8>>) + 'static,

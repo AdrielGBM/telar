@@ -47,6 +47,7 @@ const CANCEL_POLL: Duration = Duration::from_millis(500);
 /// ```ignore
 /// let _watch = telar_watch::watch_path(config_dir, move || settings.set(load_settings()));
 /// ```
+#[track_caller]
 pub fn watch_path(path: impl Into<PathBuf>, mut on_change: impl FnMut() + 'static) -> Task {
     let path = path.into();
     let watch = Watch::start(&path);
