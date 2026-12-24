@@ -1211,3 +1211,10 @@ fn an_else_with_anything_but_an_if_after_it_is_refused() {
     assert_eq!(error.line, 4);
     assert!(error.message.contains("else"), "{}", error.message);
 }
+
+#[test]
+fn a_gap_without_a_value_is_refused() {
+    let error = parse_err("[view]\nfor row in rows gap:\n    text\n");
+    assert_eq!(error.line, 2);
+    assert!(error.message.contains("gap:"), "{}", error.message);
+}

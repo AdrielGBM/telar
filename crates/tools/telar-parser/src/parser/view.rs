@@ -577,6 +577,11 @@ pub fn parse_for_header(rest: &str) -> Result<ForHeader, String> {
     };
 
     let gap_expr = match split_once_colon(tokens.get(end - 1)) {
+        Some(("gap", "")) if end - after_in > 1 => {
+            return Err(format!(
+                "`gap:` needs a value; {FOR_USAGE}, got `for {rest}`"
+            ));
+        }
         Some(("gap", value)) if end - after_in > 1 => {
             end -= 1;
             Some(value.to_string())
