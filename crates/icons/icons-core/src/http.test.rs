@@ -184,3 +184,19 @@ fn a_provider_that_is_not_there_is_an_error() {
     let error = HttpProvider::new(base).icon(&id("mdi:home")).unwrap_err();
     assert!(matches!(error, IconError::Fetch { .. }), "{error}");
 }
+
+#[test]
+fn an_https_provider_is_asked_over_tls() {
+    let listener = TcpListener::bind("127.0.0.1:0").expect("bind loopback");
+    let base = format!("https://{}", listener.local_addr().unwrap());
+    let greeting = std::thread::spawn(move || {
+        let (mut stream, _) = listener.accept().unwrap();
+        let mut record = [0u8; 2];
+        stream.read_exact(&mut record).unwrap();
+        record
+    });
+    let answer = HttpProvider::new(base).icon(&id("mdi:home"));
+    assert!(matches!(answer, Err(IconError::Fetch { .. })));
+    const TLS_HANDSHAKE: [u8; 2] = [0x16, 0x03];
+    assert_eq!(greeting.join().unwrap(), TLS_HANDSHAKE);
+}

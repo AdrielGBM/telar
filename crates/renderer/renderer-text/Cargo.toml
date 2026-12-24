@@ -18,7 +18,7 @@ renderer-core = { workspace = true }
 semantics-core = { workspace = true }
 
 cosmic-text = { version = "0.19.0", features = ["shape-run-cache"] }
-etagere = "0.3.0"
+etagere = "0.3.1"
 lru = { workspace = true }
 rustc-hash = { workspace = true }
 skrifa = "0.44"

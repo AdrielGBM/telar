@@ -20,7 +20,7 @@ semantics-core = { workspace = true }
 wire-core = { workspace = true }
 
 bytemuck = { workspace = true }
-icu_casemap = "2.3.0"
+icu_casemap = "2.4.0"
 icu_locale_core = { workspace = true }
 rustc-hash = { workspace = true }
 smallvec = { workspace = true }
@@ -29,7 +29,7 @@ tracing = { workspace = true }
 unicode-segmentation = { workspace = true }
 web-time = { workspace = true }
 wide = { workspace = true }
-xxhash-rust = { version = "0.8.18", features = ["xxh3"] }
+xxhash-rust = { version = "0.8.21", features = ["xxh3"] }
 
 [dev-dependencies]
 wire-core = { workspace = true, features = ["golden"] }

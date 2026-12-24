@@ -205,3 +205,24 @@ mod body_cap {
         assert_eq!(bytes, vec![7; 16]);
     }
 }
+
+#[cfg(not(target_arch = "wasm32"))]
+#[test]
+fn an_https_address_is_asked_over_tls() {
+    use std::io::Read;
+
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let port = listener.local_addr().unwrap().port();
+    let greeting = std::thread::spawn(move || {
+        let (mut stream, _) = listener.accept().unwrap();
+        let mut record = [0u8; 2];
+        stream.read_exact(&mut record).unwrap();
+        record
+    });
+    let error = HttpTransport::new(format!("https://127.0.0.1:{port}/{{name}}"))
+        .with_retry(1, Duration::ZERO)
+        .fetch("x")
+        .unwrap_err();
+    const TLS_HANDSHAKE: [u8; 2] = [0x16, 0x03];
+    assert_eq!(greeting.join().unwrap(), TLS_HANDSHAKE, "{error}");
+}

@@ -23,7 +23,7 @@ telar-parser = { workspace = true }
 telar-project = { workspace = true }
 telar-transpiler = { workspace = true, features = ["transpile"] }
 
-anyhow = "1.0.103"
+anyhow = "1.0.105"
 crossbeam-channel = "0.5.17"
 # Held at 0.7 rather than 0.10 because `rust-analyzer` pins that, and its main loop takes that release's `Connection`.
 lsp-server = "0.7"
@@ -41,7 +41,7 @@ tokio = { version = "1", features = [
     "time",
     "signal",
 ] }
-url = "2.5.8"
+url = "2.5.9"
 
 [target."cfg(unix)".dependencies]
 libc = { workspace = true }

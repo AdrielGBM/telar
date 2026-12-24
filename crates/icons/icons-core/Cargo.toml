@@ -14,11 +14,12 @@ repository = { workspace = true }
 default = []
 
 # An Iconify-compatible HTTP provider as a source, for a host that resolves ids ahead of time: the baker. Blocking and native only; the runtime fetches through `telar-dynamic`'s transport instead.
-http = ["dep:ureq"]
+http = ["dep:rustls", "dep:ureq"]
 
 [dependencies]
 serde = { workspace = true, features = ["derive"] }
 serde_json = { workspace = true }
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
-ureq = { workspace = true, optional = true, features = ["default"] }
+rustls = { workspace = true, optional = true }
+ureq = { workspace = true, optional = true, features = ["gzip", "rustls-no-provider", "rustls-webpki-roots"] }

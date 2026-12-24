@@ -230,25 +230,25 @@ fn check_fills(pixels: &[u8], width: u32, height: u32) -> Result<(), ImageDataEr
 pub fn premultiply_rgba(pixels: &mut [u8]) {
     let (chunks, rest) = pixels.as_chunks_mut::<16>();
     for chunk in chunks {
-        let r = u32x4::new([
+        let r = u32x4::from_array([
             chunk[0] as u32,
             chunk[4] as u32,
             chunk[8] as u32,
             chunk[12] as u32,
         ]);
-        let g = u32x4::new([
+        let g = u32x4::from_array([
             chunk[1] as u32,
             chunk[5] as u32,
             chunk[9] as u32,
             chunk[13] as u32,
         ]);
-        let b = u32x4::new([
+        let b = u32x4::from_array([
             chunk[2] as u32,
             chunk[6] as u32,
             chunk[10] as u32,
             chunk[14] as u32,
         ]);
-        let a = u32x4::new([
+        let a = u32x4::from_array([
             chunk[3] as u32,
             chunk[7] as u32,
             chunk[11] as u32,

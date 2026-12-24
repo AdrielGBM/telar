@@ -14,7 +14,7 @@ repository = { workspace = true }
 geometry-core = { workspace = true }
 platform-core = { workspace = true }
 
-accesskit = "0.25.0"
+accesskit = "0.25.2"
 
 [dev-dependencies]
 layout-core = { workspace = true }
@@ -23,4 +23,4 @@ renderer-core = { workspace = true }
 renderer-text = { workspace = true }
 ui-core = { workspace = true }
 
-accesskit_consumer = "0.39.0"
+accesskit_consumer = "0.39.3"

@@ -137,6 +137,10 @@ fn give_up(id: &str, attempts: u32, max_attempts: u32, failure: &AssetError) -> 
 
 #[cfg(not(target_arch = "wasm32"))]
 mod native {
+    use std::sync::Arc;
+
+    use ureq::tls::TlsConfig;
+
     use super::*;
 
     impl HttpTransport {
@@ -200,8 +204,18 @@ mod native {
     }
 
     pub(super) fn agent(timeout: Duration) -> ureq::Agent {
+        #[expect(
+            deprecated,
+            reason = "deprecated for lacking post-quantum key exchange, which fetching public assets does not need"
+        )]
+        let crypto = Arc::new(rustls::crypto::ring::default_provider());
         ureq::Agent::config_builder()
             .timeout_global(Some(timeout))
+            .tls_config(
+                TlsConfig::builder()
+                    .unversioned_rustls_crypto_provider(crypto)
+                    .build(),
+            )
             .build()
             .into()
     }

@@ -1,8 +1,10 @@
 //! [`HttpProvider`]: an Iconify-compatible HTTP API as a source, for a host that resolves ids ahead of time.
 
 use std::collections::HashMap;
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 use std::time::Duration;
+
+use ureq::tls::TlsConfig;
 
 use crate::{IconError, IconId, IconSet, IconSource, SetInfo, SourcedIcon};
 
@@ -32,10 +34,20 @@ impl HttpProvider {
     /// A provider at `base`, such as `https://api.iconify.design` or a self-hosted instance. A trailing `/` is ignored.
     pub fn new(base: impl Into<String>) -> Self {
         let base = base.into();
+        #[expect(
+            deprecated,
+            reason = "deprecated for lacking post-quantum key exchange, which fetching public assets does not need"
+        )]
+        let crypto = Arc::new(rustls::crypto::ring::default_provider());
         Self {
             base: base.trim_end_matches('/').to_string(),
             agent: ureq::Agent::config_builder()
                 .timeout_global(Some(TIMEOUT))
+                .tls_config(
+                    TlsConfig::builder()
+                        .unversioned_rustls_crypto_provider(crypto)
+                        .build(),
+                )
                 .build()
                 .into(),
             infos: Mutex::new(HashMap::new()),

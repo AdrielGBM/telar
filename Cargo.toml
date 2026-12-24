@@ -183,42 +183,44 @@ ui-core = { package = "telar-ui-core", path = "crates/ui/ui-core", version = "0.
 ui-tree = { package = "telar-ui-tree", path = "crates/ui/ui-tree", version = "0.2.4" }
 wire-core = { package = "telar-wire-core", path = "crates/wire/wire-core", version = "0.2.4" }
 
-bytemuck = "1.25.0"
+bytemuck = "1.25.2"
 criterion = { version = "0.8.2", default-features = false, features = [
     "cargo_bench_support",
 ] }
 document-features = "0.2.12"
-icu_locale_core = "2.3.0"
+icu_locale_core = "2.4.0"
 image = { version = "0.25.10", default-features = false }
 js-sys = "0.3"
-libc = "0.2.189"
+libc = "0.2.192"
 libloading = "0.8"
-lru = "0.18.0"
+lru = "0.18.5"
 lsp-types = "0.97"
-notify = "8.2.0"
+notify = "8.2.2"
 # Held at 0.4 rather than 1.x because `rfd` 0.17 pins that, and a second copy buys nothing.
 pollster = "0.4"
 proc-macro2 = "1.0.107"
 raw-window-handle = "0.6"
-rustc-hash = "2.1.2"
-serde = { version = "1.0.228", features = ["derive"] }
-serde_json = "1.0.151"
-smallvec = { version = "1.15.1", features = ["union"] }
-syn = { version = "3.0.4", features = ["full"] }
+rustc-hash = "2.1.5"
+# With `ring`, given to each agent by name: `ureq`'s own choice is a larger C library that needs CMake on some targets.
+rustls = { version = "0.23.49", default-features = false, features = ["ring"] }
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.157"
+smallvec = { version = "1.16.7", features = ["union"] }
+syn = { version = "3.0.10", features = ["full"] }
 tempfile = "3.27.0"
 thiserror = "2"
 tiny-skia = "0.12.0"
-toml = "1.1.2"
-tracing = { version = "0.1.44", features = ["log"] }
+toml = "1.2.3"
+tracing = { version = "0.1.45", features = ["log"] }
 # `ansi` off by default: the two backends that log through this are a browser console and logcat, and neither renders escape codes. A terminal binary asks for the feature back.
-tracing-subscriber = { version = "0.3.23", default-features = false, features = [
+tracing-subscriber = { version = "0.3.24", default-features = false, features = [
     "fmt",
     "smallvec",
     "tracing-log",
     "std",
 ] }
-unicode-segmentation = "1.13.3"
-ureq = { version = "3.4.0", default-features = false }
+unicode-segmentation = "1.14.0"
+ureq = { version = "3.6.0", default-features = false }
 # Pinned: the generated glue must match the `wasm-bindgen` CLI, and the one in the dev shell is this version.
 wasm-bindgen = "=0.2.127"
 wasm-bindgen-futures = "0.4"
@@ -227,7 +229,7 @@ wasm-bindgen-test = "=0.3.77"
 web-sys = "0.3"
 # std's Instant aborts on wasm32-unknown-unknown; this is the same type on every other target.
 web-time = "1.1.0"
-wide = "1.4"
+wide = "1.8"
 windows-sys = "0.61"
 # Only `rwh_06` is common to every backend, so each platform crate names the windowing systems it actually talks to: an Android build has no business compiling X11 and Wayland.
 winit = { version = "0.30", default-features = false, features = ["rwh_06"] }
