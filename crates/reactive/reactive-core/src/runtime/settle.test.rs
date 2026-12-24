@@ -4,12 +4,8 @@ use std::rc::Rc;
 
 use crate::{after_settle, batch, effect, signal};
 
-fn quietly<R>(f: impl FnOnce() -> R) -> std::thread::Result<R> {
-    let hook = std::panic::take_hook();
-    std::panic::set_hook(Box::new(|_| {}));
-    let outcome = catch_unwind(AssertUnwindSafe(f));
-    std::panic::set_hook(hook);
-    outcome
+fn outcome_of<R>(f: impl FnOnce() -> R) -> std::thread::Result<R> {
+    catch_unwind(AssertUnwindSafe(f))
 }
 
 #[test]
@@ -86,7 +82,7 @@ fn a_batch_inside_an_effect_does_not_settle_the_flush_running_it() {
 #[test]
 fn a_panicking_settle_callback_leaves_the_rest_queued() {
     let ran = Rc::new(RefCell::new(Vec::new()));
-    let outcome = quietly(|| {
+    let outcome = outcome_of(|| {
         batch(|| {
             let first = ran.clone();
             after_settle(move || first.borrow_mut().push(1));

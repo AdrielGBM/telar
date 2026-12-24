@@ -3,15 +3,12 @@ use super::*;
 /// What a reentrant borrow used to say was `already borrowed: BorrowMutError`, over a backtrace of the runtime's own frames: the call that collided is in there somewhere, the call it collided *with* never is — and that second one is the whole of the diagnosis, because it is the operation still on the stack that came back round.
 #[test]
 fn a_reentrant_runtime_borrow_names_both_call_sites() {
-    let quiet = std::panic::take_hook();
-    std::panic::set_hook(Box::new(|_| {}));
     let outcome = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
         RUNTIME.with(|rt| {
             let _held = rt.borrow_mut();
             let _collides = rt.borrow_mut();
         });
     }));
-    std::panic::set_hook(quiet);
 
     let payload = outcome.expect_err("the second borrow cannot succeed");
     let message = payload
@@ -104,10 +101,7 @@ fn resetting_the_runtime_inside_an_effect_is_refused() {
     let seen = std::rc::Rc::clone(&refused);
     crate::effect(move || {
         if trigger.get() == 1 {
-            let quiet = std::panic::take_hook();
-            std::panic::set_hook(Box::new(|_| {}));
             let outcome = std::panic::catch_unwind(reset_runtime);
-            std::panic::set_hook(quiet);
             seen.set(outcome.is_err());
         }
     });
@@ -170,12 +164,9 @@ fn a_flush_that_does_not_end_names_what_keeps_waking_what_by_where_each_was_made
     crate::effect(move || back.set(doubled.get() + unrelated.get() + 1));
     let forth_at = line!() - 1;
 
-    let quiet = std::panic::take_hook();
-    std::panic::set_hook(Box::new(|_| {}));
     let outcome = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
         crate::effect(move || there.set(back.get() % 1_000));
     }));
-    std::panic::set_hook(quiet);
 
     let payload = outcome.expect_err("each effect writes what wakes the other");
     let message = payload.downcast_ref::<String>().expect("a formatted panic");

@@ -23,12 +23,8 @@ fn run_work() {
     drain_tasks();
 }
 
-fn quietly<R>(f: impl FnOnce() -> R) -> std::thread::Result<R> {
-    let shown = std::panic::take_hook();
-    std::panic::set_hook(Box::new(|_| {}));
-    let outcome = catch_unwind(AssertUnwindSafe(f));
-    std::panic::set_hook(shown);
-    outcome
+fn outcome_of<R>(f: impl FnOnce() -> R) -> std::thread::Result<R> {
+    catch_unwind(AssertUnwindSafe(f))
 }
 
 type Told = Rc<RefCell<Vec<TaskEvent>>>;
@@ -116,10 +112,10 @@ fn each_way_a_task_ends_is_told_once() {
     let canceled = (canceled.id(), canceled.cancel()).0;
     let refused = spawn_task(|| (), |()| panic!("the callback"));
     let refused = refused.id();
-    assert!(quietly(run_work).is_err());
+    assert!(outcome_of(run_work).is_err());
 
     let broken = spawn_task(|| panic!("the work"), |()| {}).id();
-    quietly(|| run_held_tasks(HELD)).ok();
+    outcome_of(|| run_held_tasks(HELD)).ok();
     drain_tasks();
 
     assert_eq!(

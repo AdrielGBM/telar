@@ -5,12 +5,8 @@ use std::rc::Rc;
 use super::*;
 use crate::{Transaction, batch, effect, memo, signal};
 
-fn quietly<R>(f: impl FnOnce() -> R) -> std::thread::Result<R> {
-    let hook = std::panic::take_hook();
-    std::panic::set_hook(Box::new(|_| {}));
-    let outcome = catch_unwind(AssertUnwindSafe(f));
-    std::panic::set_hook(hook);
-    outcome
+fn outcome_of<R>(f: impl FnOnce() -> R) -> std::thread::Result<R> {
+    catch_unwind(AssertUnwindSafe(f))
 }
 
 fn assert_settled() {
@@ -76,7 +72,7 @@ fn an_owner_marked_unwind_leaves_the_panic_to_its_build() {
     let caught = Caught::default();
     let outer = owner_scope();
     catching(outer.id(), &caught);
-    let outcome = quietly(|| {
+    let outcome = outcome_of(|| {
         let building = owner_scope();
         set_panic_catch(building.id(), Some(PanicCatch::Unwind));
         effect(|| panic!("first run"));
@@ -176,7 +172,7 @@ fn a_panic_nothing_catches_leaves_the_rest_of_the_drain_queued() {
     let seen_c = Rc::clone(&seen);
     effect(move || seen_c.set(ticks.get()));
 
-    let outcome = quietly(|| ticks.set(1));
+    let outcome = outcome_of(|| ticks.set(1));
     assert!(outcome.is_err(), "nothing caught it, so the writer sees it");
     assert_settled();
 
@@ -201,7 +197,7 @@ fn a_panicking_cleanup_does_not_cut_a_teardown_short() {
     drop(scope);
     let effects_before = live_effect_count();
 
-    let outcome = quietly(|| dispose_owner(id));
+    let outcome = outcome_of(|| dispose_owner(id));
 
     assert!(outcome.is_err(), "the panic is still reported");
     assert!(ran.get(), "the cleanup after it ran");
@@ -277,10 +273,10 @@ fn a_memo_whose_computation_panicked_computes_again_when_read() {
     });
 
     failing.set(true);
-    let outcome = quietly(|| source.set(1));
+    let outcome = outcome_of(|| source.set(1));
     assert!(outcome.is_err(), "nothing caught it, so the writer sees it");
 
-    let read = quietly(|| doubled.get()).expect_err("still failing");
+    let read = outcome_of(|| doubled.get()).expect_err("still failing");
     assert_eq!(message(&read), "computation", "the real cause, not a cycle");
 
     failing.set(false);
