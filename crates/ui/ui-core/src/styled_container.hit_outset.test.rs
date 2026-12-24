@@ -5,6 +5,7 @@ use layout_core::AvailableSpace;
 use platform_core::{Delivery, PointerSource, ScrollDelta};
 
 use super::*;
+use crate::annotation::Accessible;
 use crate::container::Container;
 use crate::context::{compute_layout, reset_layout_runtime, set_surface_size};
 use crate::layout_item::box_item;
@@ -314,5 +315,55 @@ fn a_reader_meets_a_grown_control_where_it_is_drawn() {
         widths,
         [40.0, 44.0],
         "the plain one first, then the grown one"
+    );
+}
+
+/// Presses taken by a box with an outset on its start side alone, one press left of its laid-out rect and one right of it, in a box that reads `direction`.
+fn presses_either_side_of_a_start_outset(direction: i18n_core::Direction) -> [u32; 2] {
+    reset_layout_runtime();
+    let heard = Heard::new();
+    let bar = pane(
+        LayoutStyle::new()
+            .width(crate::MIN_TARGET)
+            .height(crate::MIN_TARGET),
+        &heard,
+        Pane::Pressed,
+    )
+    .hit_outset(Reactive::of(|| {
+        crate::logical_insets(0.0, 0.0, 0.0, 0.0, Some(REACH), None)
+    }));
+    let mut root = Container::new(
+        LayoutStyle::new()
+            .flex_row()
+            .justify_content(layout_core::JustifyContent::CENTER)
+            .width(300.0)
+            .height(100.0),
+        vec![box_item(bar)],
+    )
+    .unwrap()
+    .dir(direction);
+    lay_out(root.layout_node());
+    let reached = f64::from(crate::MIN_TARGET / 2.0 + REACH - 1.0);
+    [-reached, reached].map(|from_middle| {
+        let before = heard.presses.get();
+        root.on_event(&press(150.0 + from_middle, 10.0));
+        root.on_event(&release(150.0 + from_middle, 10.0));
+        heard.presses.get() - before
+    })
+}
+
+#[test]
+fn an_outset_on_the_start_side_reaches_left_of_a_box_read_left_to_right() {
+    assert_eq!(
+        presses_either_side_of_a_start_outset(i18n_core::Direction::Ltr),
+        [1, 0]
+    );
+}
+
+#[test]
+fn an_outset_on_the_start_side_reaches_right_of_a_box_read_right_to_left() {
+    assert_eq!(
+        presses_either_side_of_a_start_outset(i18n_core::Direction::Rtl),
+        [0, 1]
     );
 }

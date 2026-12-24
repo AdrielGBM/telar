@@ -175,11 +175,11 @@ let layer = Children::one(move || {
 [view]
 col
     if props.trigger.is_handed()
-        col node_id:anchor
+        col track_node_id:anchor
             children props.trigger member_of:opener
     if openings.opened()
         overlay on_dismiss:(dismiss.clone()) press_away:(PressAway::Dismisses) owned_by:anchor
-            col grow:1 min_height:0 align:center justify:start node_id:backdrop
+            col grow:1 min_height:0 align:center justify:start track_node_id:backdrop
                     pad_top:($kept.top + $tokens.inset_top(size)) pad_bottom:($kept.bottom + pad)
                     pad_start:($kept.start + pad) pad_end:($kept.end + pad)
                 col absolute:fill fill:(shared::overlay()) input_transparent presence:fade

@@ -203,7 +203,7 @@ fn the_probe_logs_a_handler_before_it_runs() {
 fn a_followed_link_is_listed_by_where_it_went_and_whether_it_was_asked_beside() {
     let log = ActionLog::new();
     let beside = FollowedLink {
-        destination: crate::anchor("pricing"),
+        destination: crate::page_anchor("pricing"),
         opening: Opening::Beside,
     };
     log.log("on_press", Vec::new());

@@ -21,7 +21,7 @@ pub fn in_a_paragraph(props: InAParagraphProps) -> Result<Box<dyn LayoutItem>, L
                 TextRun::new(|| "A run of a paragraph can link too: read ".to_string()),
                 TextRun::new(|| "the Telar repository".to_string()).declaring({ let theme = theme.clone(); move || Declared::default().with_color(theme.get().primary) }).to(move || external("https://github.com/AdrielGBM/telar")),
                 TextRun::new(|| ", or ".to_string()),
-                TextRun::new(|| "come back to this paragraph".to_string()).declaring({ let theme = theme.clone(); move || Declared::default().with_color(theme.get().primary).with_font_weight(600) }).to(move || anchor("paragraph-links")),
+                TextRun::new(|| "come back to this paragraph".to_string()).declaring({ let theme = theme.clone(); move || Declared::default().with_color(theme.get().primary).with_font_weight(600) }).to(move || page_anchor("paragraph-links")),
                 TextRun::new(|| " without leaving the sentence.".to_string()),
             ],
             LayoutStyle::new(),

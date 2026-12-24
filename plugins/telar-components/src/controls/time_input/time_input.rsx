@@ -169,7 +169,7 @@ let leading = FieldMember::slot(&props.leading);
 let trailing = FieldMember::slot(&props.trailing);
 
 [view]
-captioned size:size label:caption placement:(props.label_placement) note:(props.label_note.clone()) note_id:note required:caption_mark preferred_width:caption_width
+captioned size:size label:caption placement:(props.label_placement) note:(props.label_note.clone()) track_note_id:note required:caption_mark preferred_width:caption_width
     input_frame size:size focus:ringed disabled:(unavailable()) invalid:(invalid())
             preferred_width:frame_width style:props.style leading:(leading.clone()) trailing:(trailing.clone())
         row role:namedgroup a11y_label:(props.label.get()) align:center grow:1 min_width:0 font_size:(size.text_scale())em

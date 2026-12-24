@@ -123,7 +123,7 @@ pub(crate) fn head(
             .consumes_keys(ConsumedKeys::TAB)
             .active_descendant(pointing)
             .controls(controls)
-            .focus_id(field)
+            .track_focus_id(field)
             .build(),
     )?;
     place_item(input.layout_node(), |style| {

@@ -29,5 +29,5 @@ fn numbers(first: u32, count: u32) -> String {
 let size = props.size;
 
 [view]
-text "{numbers($props.first_line, $props.line_count)}" self:start shrink:0 a11y:hidden text_align:end
+text "{numbers($props.first_line, $props.line_count)}" align_self:start shrink:0 a11y:hidden text_align:end
         text_wrap:nowrap color:(shared::muted()) font_size:(size.text_scale())em

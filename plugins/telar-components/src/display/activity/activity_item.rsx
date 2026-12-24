@@ -144,7 +144,7 @@ row min_width:0 role:(around_control)
 
 [view "face"]
 if pressable
-    row @face role:button to:props.to focus_id:held disabled:(unavailable()) cursor:pointer
+    row @face role:button to:props.to track_focus_id:held disabled:(unavailable()) cursor:pointer
             a11y_label:(shared::link_name($props.label, leaves)) described:(described())
             on_press:press on_key:answer consumes_keys:(kept()) surface:props.style
             hover_style(fill:(shared::hover_wash())) active_style(fill:(shared::pressed_wash()))
@@ -164,7 +164,7 @@ row align:center gap:(shared::gap_md(size)) grow:1 shrink:1 min_width:0 a11y:hid
         if let Some(icon) = icon.clone()
             picture icon:icon size:size
         else
-            text "{$props.label}" lines:1 ellipsis text_wrap:nowrap shrink:1 min_width:0 font_size:(size.text_scale())em
+            text "{$props.label}" max_lines:1 ellipsis text_wrap:nowrap shrink:1 min_width:0 font_size:(size.text_scale())em
                     shimmer:(running())
     if let Some(detail) = props.detail.clone()
         row_detail text:detail size:size

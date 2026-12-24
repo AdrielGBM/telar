@@ -78,7 +78,7 @@ col width:(width) height:(height) shrink:(shrink) min_width:0 font_size:(size.te
         Some(count)
             for line in 0..count
                 row height:($text.line) align:center
-                    row loading:true height:(BAR_EMS)em width:(line_width(line, count)) min_width:0
+                    row skeleton:true height:(BAR_EMS)em width:(line_width(line, count)) min_width:0
                             radius:(shared::radius_control()) surface:props.style
         None
-            row loading:true grow:1 radius:(corner) surface:props.style
+            row skeleton:true grow:1 radius:(corner) surface:props.style

@@ -788,9 +788,9 @@ pub(crate) fn is_paint_key(key: &str) -> bool {
         || is_corner_key(key)
 }
 
-/// A name for one side of the border — `stroke_bottom`, `stroke_x`, `stroke_end`.
+/// A name for one side of the border — `stroke_width_bottom`, `stroke_width_x`, `stroke_width_end`.
 pub(super) fn is_side_key(key: &str) -> bool {
-    key.strip_prefix("stroke_")
+    key.strip_prefix("stroke_width_")
         .is_some_and(|s| crate::edges::side_target(s).is_some())
 }
 
@@ -898,7 +898,7 @@ pub(crate) fn reads_box_text(s: &str) -> bool {
 /// Where [`ViewGen::owning_rerun`] puts the clones a run of its closure takes.
 pub(super) const RECLONE: &str = "/*rerun-clones*/";
 
-/// The signal an attribute that writes one (`value:`, `track_rect:`, `focus_id:`, `rows:`, `view_progress:`) is handed, written bare, or the `compile_error!` refusing a `$`: a `$` reads a signal, and what is written to is the signal itself.
+/// The signal an attribute that writes one (`value:`, `track_rect:`, `track_focus_id:`, `rows:`, `track_view_progress:`) is handed, written bare, or the `compile_error!` refusing a `$`: a `$` reads a signal, and what is written to is the signal itself.
 pub(super) fn written_handle(key: &str, value: &str) -> Result<String, String> {
     let value = value.trim();
     match value.strip_prefix('$') {
@@ -909,7 +909,7 @@ pub(super) fn written_handle(key: &str, value: &str) -> Result<String, String> {
     }
 }
 
-/// The lines that write `id`, an `Option` of an id read off a widget just built, into the signal `focus_id:` or `node_id:` names, and withdraw it with the widget: an id outliving its widget would name something no longer there. Shared by every tag that takes either, so a field and a box publish theirs alike.
+/// The lines that write `id`, an `Option` of an id read off a widget just built, into the signal `track_focus_id:` or `track_node_id:` names, and withdraw it with the widget: an id outliving its widget would name something no longer there. Shared by every tag that takes either, so a field and a box publish theirs alike.
 pub(super) fn publish_id(target: &str, id: &str, pad: &str) -> String {
     // Withdrawn only while it is still this build's: a widget built again, as a tooltip builds what it wraps, may publish before the build it replaces is cleaned up.
     format!(

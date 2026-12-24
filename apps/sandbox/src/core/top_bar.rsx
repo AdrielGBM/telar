@@ -35,7 +35,7 @@ effect(move || {
 });
 
 [view]
-row role:banner width:100% height:56 shrink:0 align:center gap:12 pad_x:16 fill:$theme.surface stroke:$theme.border stroke_bottom:1
+row role:banner width:100% height:56 shrink:0 align:center gap:12 pad_x:16 fill:$theme.surface stroke:$theme.border stroke_width_bottom:1
     if !$wide
         drawer control:props.drawer_open side:start title:t!("shell.contents")
             button slot:"trigger" icon:"lucide:menu" label:t!("shell.menu") variant:ghost tone:ink
@@ -46,7 +46,7 @@ row role:banner width:100% height:56 shrink:0 align:center gap:12 pad_x:16 fill:
             icon name:"lucide:triangle" size:20 color:$theme.ink a11y:hidden
         text "Telar" font_size:18 font_weight:700 color:$theme.ink
         if $wide
-            text "{t!(\"shell.subtitle\")}" font_size:14 color:$theme.muted lines:1 ellipsis
+            text "{t!(\"shell.subtitle\")}" font_size:14 color:$theme.muted max_lines:1 ellipsis
     select label:t!("shell.theme") label_hidden value:theme_choice size:small width:104 on_change:(|mode: ModeId| set_mode(&mode))
         for mode in registered_modes() key mode.clone()
             option value:(mode.clone()) label:(SandboxTheme::by_mode(mode.name()).name)

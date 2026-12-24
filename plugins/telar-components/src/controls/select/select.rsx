@@ -262,5 +262,5 @@ let frame = telar::Children::one(move || {
 });
 
 [view]
-captioned size:size label:caption placement:label_placement note:label_note note_id:note required:caption_mark preferred_width:caption_width
+captioned size:size label:caption placement:label_placement note:label_note track_note_id:note required:caption_mark preferred_width:caption_width
     children frame

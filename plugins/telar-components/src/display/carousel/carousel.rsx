@@ -265,27 +265,27 @@ let controls_row = plays || props.dots || arrows == CarouselArrows::Beside;
 let [before, after] = edges;
 
 [view]
-col role:section a11y_label:$props.label role_description:(strings::text(strings::CAROUSEL)) engaged:engaged
+col role:section a11y_label:$props.label role_description:(strings::text(strings::CAROUSEL)) track_engaged:engaged
         on_any_key:(move |key: &Key| walk_keys(key)) gap:(shared::gap_md(size)) width:100% min_width:0 grow:(if vertical { 1.0 } else { 0.0 })
     if arrows == CarouselArrows::Over
         col width:100% min_width:0 grow:(if vertical { 1.0 } else { 0.0 })
             carousel_track carousel:(Rc::clone(&carousel)) label:$props.label
                 children props.children
             if vertical
-                row node_id:before absolute inset_start:0 inset_end:0 inset_top:(shared::gap_sm(size)) justify:center
+                row track_node_id:before absolute inset_start:0 inset_end:0 inset_top:(shared::gap_sm(size)) justify:center
                     button icon:back label:(previous.clone()) variant:solid tone:Tone::Neutral size:size disabled:(at_start()) on_press:(go_back.clone())
-                row node_id:after absolute inset_start:0 inset_end:0 inset_bottom:(shared::gap_sm(size)) justify:center
+                row track_node_id:after absolute inset_start:0 inset_end:0 inset_bottom:(shared::gap_sm(size)) justify:center
                     button icon:forward label:(next.clone()) variant:solid tone:Tone::Neutral size:size disabled:(at_end()) on_press:(go_on.clone())
             else
-                row node_id:before absolute inset_top:0 inset_bottom:0 inset_start:(shared::gap_sm(size)) align:center
+                row track_node_id:before absolute inset_top:0 inset_bottom:0 inset_start:(shared::gap_sm(size)) align:center
                     button icon:back label:(previous.clone()) variant:solid tone:Tone::Neutral size:size disabled:(at_start()) on_press:(go_back.clone())
-                row node_id:after absolute inset_top:0 inset_bottom:0 inset_end:(shared::gap_sm(size)) align:center
+                row track_node_id:after absolute inset_top:0 inset_bottom:0 inset_end:(shared::gap_sm(size)) align:center
                     button icon:forward label:(next.clone()) variant:solid tone:Tone::Neutral size:size disabled:(at_end()) on_press:(go_on.clone())
     else
         carousel_track carousel:(Rc::clone(&carousel)) label:$props.label
             children props.children
     if controls_row
-        row node_id:controls align:center justify:between gap:(shared::gap_sm(size)) wrap
+        row track_node_id:controls align:center justify:between gap:(shared::gap_sm(size)) wrap
             row align:center gap:(shared::gap_sm(size))
                 if plays
                     button icon:(toggle_face.clone()) label:(toggle_word()) variant:ghost tone:Tone::Ink size:size on_press:toggle

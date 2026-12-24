@@ -12,7 +12,7 @@ pub const LINKS: Page = Page {
         location/links/in_a_paragraph(InAParagraphProps) "Inside a paragraph" =>
             "A span can link too: the paragraph is shaped and wrapped as one, a tap on the run's glyphs follows it, and a reader hears it as a link.";
         location/links/on_this_page(OnThisPageProps) "A place on this page" =>
-            "A box named with anchor: is a place; to:anchor(…) brings it into view in every scroll it sits in and adds a history entry, so Back returns to where you were.";
+            "A box named with page_anchor: is a place; to:page_anchor(…) brings it into view in every scroll it sits in and adds a history entry, so Back returns to where you were.";
     ],
 };
 

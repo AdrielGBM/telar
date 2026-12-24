@@ -524,7 +524,7 @@ let keys = move |key: &Key| -> bool {
 let style = props.style.clone();
 
 [view]
-box role:splitter node_id:handle oriented:(edge.orientation()) a11y_label:(name()) valued:(reading()) stepped:(move |direction| stepped(direction)) on_key:(move |key: &Key| keys(key))
+box role:splitter track_node_id:handle oriented:(edge.orientation()) a11y_label:(name()) valued:(reading()) on_step:(move |direction| stepped(direction)) on_key:(move |key: &Key| keys(key))
         axis:(edge.runs())
         width:(edge.width(thick())) height:(edge.height(thick())) shrink:0 min_width:0
         surface:(style.clone()) track_rect:own

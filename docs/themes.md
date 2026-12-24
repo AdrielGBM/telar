@@ -119,7 +119,7 @@ resized across the breakpoint moves an open menu from beside its button onto a s
 open, keeping what it holds and the keyboard inside it. A combobox's list, typed into beside its field, and a
 tooltip stay beside what they belong to at any width.
 
-A placeholder is a box drawn with `loading:` (`StyledContainer::loading` in Rust), and the stand-in of an `image` whose
+A placeholder is a box drawn with `skeleton:` (`StyledContainer::loading` in Rust), and the stand-in of an `image` whose
 source is still loading is one, as is every `telar-components` `skeleton`. It takes `loading_fill` whatever its
 own fill and moves as `loading_motion` says; a text drawn with `shimmer:` moves the same way in its own ink, pulsing
 lighter and back or crossed by the band of it lightened. Every one on a surface moves in step. All are held still

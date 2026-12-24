@@ -337,8 +337,8 @@ if orientation == Axis::Horizontal
     col
         // A line bar stands what it holds on its bottom edge, so the line marking the chosen tab lies over the rule.
         row shrink:0 align:(if line { AlignItems::END } else { AlignItems::CENTER }) gap:(shared::gap_md(size))
-                stroke:(shared::border()) stroke_bottom:(rule()) surface:props.style
-            row role:tablist a11y_label:$props.label node_id:list shrink:1 min_width:0 fill:(track()) radius:($tokens.radius() + inset()) pad:(inset())
+                stroke:(shared::border()) stroke_width_bottom:(rule()) surface:props.style
+            row role:tablist a11y_label:$props.label track_node_id:list shrink:1 min_width:0 fill:(track()) radius:($tokens.radius() + inset()) pad:(inset())
                 tab_strip size:size fade_edges:props.fade_edges walked:(walked.clone())
                     row gap:tab_gap
                         children props.children member_of:in_bar
@@ -350,8 +350,8 @@ if orientation == Axis::Horizontal
                 tab_panel panel:panel tabs:(in_bar.clone())
 else
     row
-        col shrink:0 gap:(shared::gap_md(size)) stroke:(shared::border()) stroke_end:(rule()) surface:props.style
-            col role:tablist a11y_label:$props.label node_id:list gap:tab_gap fill:(track()) radius:($tokens.radius() + inset()) pad:(inset())
+        col shrink:0 gap:(shared::gap_md(size)) stroke:(shared::border()) stroke_width_end:(rule()) surface:props.style
+            col role:tablist a11y_label:$props.label track_node_id:list gap:tab_gap fill:(track()) radius:($tokens.radius() + inset()) pad:(inset())
                 children props.children member_of:in_bar
             if ends
                 col gap:(shared::gap_sm(size))

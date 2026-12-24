@@ -88,7 +88,7 @@ impl ViewGen<'_> {
         );
 
         let color_fn = self.svg_color_closure(el.attributes.iter().find(|a| a.key == "color"));
-        let stroke = el.attributes.iter().find(|a| a.key == "stroke");
+        let stroke = el.attributes.iter().find(|a| a.key == "stroke_width");
         let stroke_call = match stroke {
             Some(_) => format!(".with_stroke({})", self.svg_stroke_closure(stroke)),
             None => String::new(),

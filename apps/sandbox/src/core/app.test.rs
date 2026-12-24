@@ -308,9 +308,9 @@ fn the_current_place_example_marks_the_link_to_the_place_under_its_bar() {
         "the page's heading is under the bar"
     );
 
-    assert!(telar::follow(&telar::anchor("place-usage")));
+    assert!(telar::follow(&telar::page_anchor("place-usage")));
     telar::relayout_if_dirty();
-    assert_eq!(current_links(&tree), [telar::anchor("place-usage")]);
+    assert_eq!(current_links(&tree), [telar::page_anchor("place-usage")]);
 }
 
 /// Lets whatever the page started on other threads come back, as the frames of a window would.

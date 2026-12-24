@@ -111,5 +111,5 @@ col align:center justify:center gap:(shared::gap_md(size)) pad:($tokens.pad(size
         if let Some(description) = $props.description
             text "{description}" text_wrap:wrap color:(shared::muted())
     if props.children.is_handed()
-        row wrap self:stretch justify:center align:center gap:(shared::gap_sm(size))
+        row wrap align_self:stretch justify:center align:center gap:(shared::gap_sm(size))
             children actions

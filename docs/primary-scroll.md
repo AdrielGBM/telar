@@ -54,7 +54,7 @@ let read = memo(|| use_primary_scroll().map_or(0.0, |page| page.progress(Axis::V
 ## The place under a line
 
 `use_anchor_at(line)` is the anchor whose box spans the line `line` px below the top edge of the primary
-scroll's view: the name `anchor:` gave it, or `None` while no page holds the primary scroll or no place on it
+scroll's view: the name `page_anchor:` gave it, or `None` while no page holds the primary scroll or no place on it
 spans the line. A bar fixed over the page reads it with its own height to know which section is under it, to
 mark the link to that section current (see [docs/links.md](links.md#the-current-link)) and to take that
 section's look:
@@ -67,7 +67,7 @@ let act = memo(move || act_of(here.get().as_deref()));
 [view]
 layer
     row theme:(theme_for($act)) width:100% height:48
-        box to:anchor("web") current:($here.as_deref() == Some("web"))
+        box to:page_anchor("web") current:($here.as_deref() == Some("web"))
             text "Web"
 ```
 
@@ -113,7 +113,8 @@ let top = page.viewport().arrival_margin().top;                          // read
   say: a bar that floats clear of the edge, a second bar stacked under the first, or none at all
   (`Insets::default()`). It is re-read when what it reads changes. Any other scroll declares one the same
   way, `LayoutScrollArea::arrival_margin(|| …)` or `scroll arrival_margin:"40 0 0"` in a view (the CSS
-  shorthand, or `arrival_margin_top:40` and its siblings for one edge), for a header stuck over its own top.
+  shorthand, or `arrival_margin_top:40` and its siblings for one edge, the two along the line being `_start` and
+  `_end`, which follow the direction the scroll reads in), for a header stuck over its own top.
 - **Kept to the page.** A page kept clear of a notch (`keep_to_safe_area`) already starts below part of a bar
   that spans the notch too, so the margin is only the part of the bar over the page itself.
 - **The place under the bar.** An anchor followed lands with its top edge on the bar's bottom edge, so
@@ -151,7 +152,7 @@ let area = LayoutScrollArea::new_with(style, content)?
 viewport.snap_to(2);                                     // or asked for from the viewport
 ```
 
-In a view: `scroll snap_x:start snapped:page snap_count:pages`, `snap_y:` down, with `snap_near`,
+In a view: `scroll snap_x:start snapped:page track_snap_count:pages`, `snap_y:` down, with `snap_near`,
 `snap_several`, `snap_every:` and `drag_scrolls` for the modes below.
 
 - **Coming to rest.** A finger or a pen lifted, a touchpad's fingers lifted, and a dragged bar let go of take
@@ -276,7 +277,7 @@ In a view: `scroll follow_end following:live open_at:end`.
 ## Opening at a place
 
 `open_at` says where the view opens, once, the first time its content is laid out: `OpenAt::Start` (the
-default), `OpenAt::End`, or `OpenAt::Anchor(name)` (`OpenAt::from("turn-12")`), the place an `anchor:`
+default), `OpenAt::End`, or `OpenAt::Anchor(name)` (`OpenAt::from("turn-12")`), the place an `page_anchor:`
 names at the top of the view, below the arrival margin, as a link to it leaves it: the last turn of a
 conversation. When what runs from that place to the end fits in the view, it opens at the end instead; when
 no place in the scroll has the name, at the start. A scroll that opens at its end and follows it is
@@ -290,11 +291,11 @@ either way.
 ## What is in view
 
 `ScrollViewport::anchors_in_view()` is the anchors whose boxes show in the view, read reactively: the names
-`anchor:` gave them, in the order a reader comes to them, down the view and along each line in the direction
+`page_anchor:` gave them, in the order a reader comes to them, down the view and along each line in the direction
 it reads. The view is the part the arrival margin leaves, since what a bar is drawn over is not seen; a box
 shows while any of it is there, and a place inside a scroll nested in this one shows only where that scroll
 shows it. It costs nothing until something reads it, and whoever reads it runs again as the view scrolls and
-as places come, go and move. In a view, `in_view:seen` writes it into a signal.
+as places come, go and move. In a view, `track_page_anchors:seen` writes it into a signal.
 
 ## Targets
 

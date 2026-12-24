@@ -44,5 +44,5 @@ let bubbles = {
 };
 
 [view]
-col node_id:node gap:($tokens.group_gap())
+col track_node_id:node gap:($tokens.group_gap())
     children bubbles

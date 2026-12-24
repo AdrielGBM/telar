@@ -1997,8 +1997,13 @@ impl LayoutScrollArea {
             return;
         }
         let (arrival, declared) = (self.arrival, self.declared_arrival);
+        let (node, laid_out) = (self.leaf.node, self.leaf.rect);
         effect(move || {
-            let margin = declared.get().map_or_else(&fallback, |rule| rule());
+            let margin = declared.get().map_or_else(&fallback, |rule| {
+                // The box above that says a direction is known only once this one hangs from it, which its layout tells.
+                laid_out.get();
+                crate::painting::painting(node, || rule())
+            });
             if arrival.peek() != margin {
                 arrival.set(margin);
             }
@@ -2098,7 +2103,7 @@ impl LayoutScrollArea {
         self
     }
 
-    /// Where the view opens, the first time its content is laid out: at the start, at the end, or with the place an `anchor:` names at its top. A scroll reopened at a place it [kept](Self::new_kept) opens where the reader left it instead. See [`OpenAt`](crate::OpenAt).
+    /// Where the view opens, the first time its content is laid out: at the start, at the end, or with the place an `page_anchor:` names at its top. A scroll reopened at a place it [kept](Self::new_kept) opens where the reader left it instead. See [`OpenAt`](crate::OpenAt).
     pub fn open_at(self, at: crate::OpenAt) -> Self {
         self.viewport.place().open_at(at);
         self

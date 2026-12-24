@@ -80,7 +80,7 @@ owner it was made under.
 | `follow_location_locale(available, base)` | Opts the app into carrying its locale in its address; see below. |
 | `location_locale`, `location_locales` | The locale the address is written in, and the ones it can carry. |
 | `bind_location_locale`, `LocaleFollower`, `set_location_locale` | The `platform-core` side of that binding, which `follow_location_locale` installs. |
-| `rename_anchor` | An anchor took a new name (one that follows the locale); the history names it by the new one. `anchor:` reports it. |
+| `rename_anchor` | An anchor took a new name (one that follows the locale); the history names it by the new one. `page_anchor:` reports it. |
 
 ## The locale in the location
 

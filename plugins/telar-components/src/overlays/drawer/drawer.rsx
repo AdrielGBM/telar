@@ -845,13 +845,13 @@ let handle = match props.handle {
 [view]
 col
     if props.trigger.is_handed()
-        col node_id:anchor
+        col track_node_id:anchor
             children props.trigger member_of:opener
     if openings.opened()
         overlay on_dismiss:(dismiss.clone()) modality:(modality) press_away:(press_away) owned_by:anchor
                 axis:(flow) align:stretch justify:(pinned)
-            col absolute:fill fill:(scrim()) opacity:(swipe.openness()) input_transparent node_id:backdrop presence:fade
-            col node_id:panel input_opaque
+            col absolute:fill fill:(scrim()) opacity:(swipe.openness()) input_transparent track_node_id:backdrop presence:fade
+            col track_node_id:panel input_opaque
                     min_width:0 min_height:0 margin_top:(held.margins().top) margin_bottom:(held.margins().bottom)
                     margin_start:(held.margins().start) margin_end:(held.margins().end)
                     width:(held.width()) height:(held.height()) max_height:(held.max_height())

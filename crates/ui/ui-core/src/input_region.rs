@@ -1029,7 +1029,7 @@ fn won_run(limit: f32, won: impl Fn(f32) -> bool) -> f32 {
 /// The outset `node` declared with `StyledContainer::hit_outset`, read now.
 fn outset_of(node: NodeId) -> Option<Insets> {
     let by = with_input_ref(|r| r.outsets.get(&node).map(|o| Rc::clone(&o.by)))?;
-    Some(by())
+    Some(crate::painting::painting(node, || by()))
 }
 
 fn is_operated(node: NodeId) -> bool {

@@ -14,7 +14,7 @@ use super::{ChildEmit, ChildMode, ViewGen, expr_marker, forces_child_vec};
 
 const POINTER_HANDLERS: &[&str] = &[
     "on_press",
-    "on_alt_press",
+    "on_non_primary_press",
     "on_context_menu",
     "on_long_press",
     "on_hover",
@@ -34,7 +34,7 @@ const POINTER_HANDLERS: &[&str] = &[
 ];
 
 /// The keys that write whether someone is at the box into a signal. They watch the pointer as `on_hover:` does, yet are no handler the box answers it by, so a `look:` lays no hover or pressed fill on a box for them.
-const ENGAGEMENT_KEYS: [&str; 2] = ["engaged", "revealed"];
+const ENGAGEMENT_KEYS: [&str; 2] = ["track_engaged", "track_revealed"];
 
 const GRID_NEEDS_COLS: &str = "a `grid` needs `cols:`, the columns its children are placed in: a count (`cols:3`), sizes (`cols(240 1fr)`) or `cols(fill 260)`; boxes that only run side by side are a `row`";
 
@@ -193,7 +193,7 @@ fn role_contradictions(
                 .to_string(),
         );
     }
-    if has("focus_id")
+    if has("track_focus_id")
         && !computed
         && !role.as_ref().is_some_and(|role| role.is_control())
         && !["reached_by", "to", "focus_style", "takes_focus"]
@@ -201,7 +201,7 @@ fn role_contradictions(
             .any(has)
     {
         errors.push(
-            "`focus_id:` writes the id the box holds focus by: it needs a box that takes focus, through a role a person operates, `reached_by:`, `to:`, `focus_style` or `takes_focus`"
+            "`track_focus_id:` writes the id the box holds focus by: it needs a box that takes focus, through a role a person operates, `reached_by:`, `to:`, `focus_style` or `takes_focus`"
                 .to_string(),
         );
     }
@@ -283,7 +283,7 @@ fn roving_call(el: &Element) -> String {
         .unwrap_or_default()
 }
 
-/// The signal `key:` writes into, such as the box's focus id for `focus_id:`, `None` without one; written with `$` it would read the signal rather than name it, which is a build error.
+/// The signal `key:` writes into, such as the box's focus id for `track_focus_id:`, `None` without one; written with `$` it would read the signal rather than name it, which is a build error.
 fn written_target(el: &Element, key: &str, errors: &mut Vec<String>) -> Option<String> {
     let attr = el.attributes.iter().find(|a| a.key == key)?;
     if attr.value.is_flag() {
@@ -586,17 +586,17 @@ impl ViewGen<'_> {
             &mut errors,
         );
         let required = self.predicate_call(el, "required");
-        let loading = self.predicate_call(el, "loading");
+        let loading = self.predicate_call(el, "skeleton");
         let help = format!(
             "{described}{described_by}{announces}{invalid}{required}{oriented}{positioned}"
         );
-        let focus_target = written_target(el, "focus_id", &mut errors);
-        let node_target = written_target(el, "node_id", &mut errors);
+        let focus_target = written_target(el, "track_focus_id", &mut errors);
+        let node_target = written_target(el, "track_node_id", &mut errors);
         let engagement = ENGAGEMENT_KEYS
             .into_iter()
             .filter_map(|key| {
                 written_target(el, key, &mut errors)
-                    .map(|target| format!(".{key}({target}.clone())"))
+                    .map(|target| format!(".{}({target}.clone())", crate::registry::setter(key)))
             })
             .collect::<String>();
         let hit_outset = self.hit_outset_call(el);
@@ -675,11 +675,11 @@ impl ViewGen<'_> {
             &mut errors,
         );
         let drag_transaction = self.passed_call(el, "drag_transaction");
-        let stepped = self.passed_call(el, "stepped");
+        let stepped = self.passed_call(el, "on_step");
         let on_scroll = self.event_call(el, "on_scroll");
         let on_focus = self.event_call(el, "on_focus");
         let on_long_press = self.event_call(el, "on_long_press");
-        let on_alt_press = self.event_call(el, "on_alt_press");
+        let on_alt_press = self.event_call(el, "on_non_primary_press");
         let on_context_menu = self.event_call(el, "on_context_menu");
         let consumes_keys = keys_call(self, el, "consumes_keys", &mut errors);
         let anchored = self.reading_call(
@@ -752,7 +752,7 @@ impl ViewGen<'_> {
             "new"
         };
         emit_transition_prelude(&mut code, &inner_pad, &errors, &hoists);
-        // `track_rect:sig` and `focus_id:sig` need the built widget, so what they write is emitted after the constructor.
+        // `track_rect:sig` and `track_focus_id:sig` need the built widget, so what they write is emitted after the constructor.
         let node_tail = node_target
             .map(|target| {
                 super::signals::publish_id(&target, "Some(__built.layout_node())", &inner_pad)
@@ -1071,7 +1071,7 @@ impl ViewGen<'_> {
                 a.key == "hit_outset"
                     || a.key
                         .strip_prefix("hit_outset_")
-                        .is_some_and(|suffix| crate::edges::physical_side_target(suffix).is_some())
+                        .is_some_and(|suffix| crate::edges::inset_target(suffix).is_some())
             })
             .map(|a| a.value.text())
             .collect();
@@ -1122,12 +1122,13 @@ impl ViewGen<'_> {
         };
         let value = attr.value.text().trim();
         if attr.value.is_flag() {
-            return format!(".{key}(|| true)");
+            return format!(".{}(|| true)", crate::registry::setter(key));
         }
         let value = super::redundant_parens(value).unwrap_or(value);
         let read = substitute_reads(value, self.theme_access);
         format!(
-            ".{key}({})",
+            ".{}({})",
+            crate::registry::setter(key),
             self.owning(&[value], &format!("move || {read}"))
         )
     }
@@ -1215,10 +1216,15 @@ impl ViewGen<'_> {
             return String::new();
         };
         if attr.value.is_closure() {
-            return format!(".{event}({})", self.emit_closure_value(attr));
+            return format!(
+                ".{}({})",
+                crate::registry::setter(event),
+                self.emit_closure_value(attr)
+            );
         }
         format!(
-            ".maybe_{event}(::telar::IntoHandler::into_handler({}))",
+            ".maybe_{}(::telar::IntoHandler::into_handler({}))",
+            crate::registry::setter(event),
             self.forwarded_handler(attr)
         )
     }
@@ -1229,8 +1235,16 @@ impl ViewGen<'_> {
             return String::new();
         };
         match attr.value.is_closure() {
-            true => format!(".{key}({})", self.emit_closure_value(attr)),
-            false => format!(".{key}({})", self.forwarded_handler(attr)),
+            true => format!(
+                ".{}({})",
+                crate::registry::setter(key),
+                self.emit_closure_value(attr)
+            ),
+            false => format!(
+                ".{}({})",
+                crate::registry::setter(key),
+                self.forwarded_handler(attr)
+            ),
         }
     }
 
@@ -1240,9 +1254,17 @@ impl ViewGen<'_> {
             return String::new();
         };
         if attr.value.is_closure() {
-            return format!(".{key}({})", self.emit_closure_value(attr));
+            return format!(
+                ".{}({})",
+                crate::registry::setter(key),
+                self.emit_closure_value(attr)
+            );
         }
-        format!(".maybe_{key}({})", self.forwarded_handler(attr))
+        format!(
+            ".maybe_{}({})",
+            crate::registry::setter(key),
+            self.forwarded_handler(attr)
+        )
     }
 
     /// The handle an attribute names bare: a binding or a `props` place, with no `$` and with or without redundant parentheses, marked so a cursor on it maps to the generated code and cloned where it is still needed after. `None` for anything else, which is read as it changes.

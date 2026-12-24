@@ -128,7 +128,7 @@ let name = {
 [view]
 layer align:(placement.across()) justify:(placement.along())
         pad_top:($pad.top) pad_bottom:($pad.bottom) pad_start:($pad.start) pad_end:($pad.end)
-    col role:status a11y_label:(name()) engaged:engaged node_id:stack
+    col role:status a11y_label:(name()) track_engaged:engaged track_node_id:stack
             width:(width()) max_width:100% gap:(shared::gap_md(size))
         for id in $posted key *id
             toast_card id:id queue:queue hold:hold toaster:toaster max_visible:max_visible size:size style:props.style

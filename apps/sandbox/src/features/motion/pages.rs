@@ -42,7 +42,7 @@ pub const SCROLL_TIMELINES: Page = Page {
     intro: "How far a box has traveled through the view of the scroll it sits in, as a progress from 0 to 1 that a timeline samples. Worked out from telar's own layout and the scroll's offset, so every target plays it the same.",
     concepts: concepts![
         motion/scroll_timelines/scene(SceneProps) "A scene on a track" =>
-            "view_progress:p view_range:contain writes how far the tall column has passed through the view; the sticky stage samples a timeline with it as the track goes by.";
+            "track_view_progress:p view_range:contain writes how far the tall column has passed through the view; the sticky stage samples a timeline with it as the track goes by.";
         motion/scroll_timelines/entry(EntryProps) "Fading in on arrival" =>
             "view_range:entry runs from the moment the box's top enters the view until it is all in, so opacity:$p fades it in as it arrives; cover and exit are the other ranges.";
     ],

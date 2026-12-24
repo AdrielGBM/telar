@@ -4,7 +4,7 @@ use std::rc::Rc;
 use telar::testing::{Scoped, center, lay_out, named, press, release, route};
 use telar::{
     AccessNode, ComponentList, DrawCommand, Link, LinkTarget, Location, Opening, Press, Role,
-    anchor, external, focus, relayout_if_dirty, signal,
+    external, focus, page_anchor, relayout_if_dirty, signal,
 };
 
 use crate::shared;
@@ -95,7 +95,7 @@ fn the_arrow_follows_where_the_link_goes() {
             .label("Docs")
             .to(LinkTarget::of(move || match leaves.get() {
                 true => external("https://example.com/docs").ok(),
-                false => Some(anchor("docs")),
+                false => Some(page_anchor("docs")),
             }))
             .build(),
     );
@@ -129,7 +129,7 @@ fn a_press_runs_its_handler_told_the_link_opens_in_place_and_the_keyboard_reache
     let mut tree = mounted(
         LinkProps::props()
             .label("Settings")
-            .to(anchor("settings"))
+            .to(page_anchor("settings"))
             .on_press(move |press: Press| sink.borrow_mut().push(press.opens))
             .build(),
     );

@@ -84,6 +84,6 @@ let held = {
 };
 
 [view]
-col role:group a11y_label:$label focus_id:controls reached_by:reach node_id:content
+col role:group a11y_label:$label track_focus_id:controls reached_by:reach track_node_id:content
         pad:($tokens.pad(size)) translate_x:(shift_x()) translate_y:(shift_y()) opacity:(faded())
     children held

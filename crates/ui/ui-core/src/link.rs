@@ -125,7 +125,7 @@ pub fn follow_pressed(
 
 /// Makes `name` an anchor a link can reveal, until the returned registration drops. A later registration of the same name replaces an earlier one, and says so: two places answering to one name is a mistake a link cannot show.
 ///
-/// `reveal` scrolls the place into view and reports whether it could, which it cannot before the place is laid out. An address that named the anchor before it was registered is arrived at once the registration settles, and again on every [`AnchorRegistration::moved`], until the reader moves the page: what `anchor:` registers for its box, and what a list that builds only the rows on screen registers for each row it names ([`VirtualRows::page_anchors`](crate::VirtualRows::page_anchors)).
+/// `reveal` scrolls the place into view and reports whether it could, which it cannot before the place is laid out. An address that named the anchor before it was registered is arrived at once the registration settles, and again on every [`AnchorRegistration::moved`], until the reader moves the page: what `page_anchor:` registers for its box, and what a list that builds only the rows on screen registers for each row it names ([`VirtualRows::page_anchors`](crate::VirtualRows::page_anchors)).
 #[must_use = "the anchor is withdrawn when the registration drops"]
 pub fn register_anchor(name: &str, reveal: impl Fn() -> bool + 'static) -> AnchorRegistration {
     install_revealer();

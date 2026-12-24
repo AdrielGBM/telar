@@ -271,7 +271,7 @@ pub enum AnchorTarget {
     Rect(Rect),
 }
 
-/// What a panel may be set beside, or kept inside: a box or a rect, one held in an `Option` or in the signal a box writes its node into (`node_id:`), which sets the panel nowhere, and keeps it inside nothing more than the surface, while it holds none.
+/// What a panel may be set beside, or kept inside: a box or a rect, one held in an `Option` or in the signal a box writes its node into (`track_node_id:`), which sets the panel nowhere, and keeps it inside nothing more than the surface, while it holds none.
 pub trait IntoAnchorTarget {
     /// The box or the rect, or `None` while there is none.
     fn anchor_target(&self) -> Option<AnchorTarget>;
@@ -525,7 +525,7 @@ pub(crate) fn standing_boxes(roots: Vec<NodeId>) -> Vec<Rect> {
     boxes
 }
 
-/// The control an overlay was opened from: a box, one held in an `Option`, the signal a box writes its node into (`node_id:`), naming none while it holds none, or a memo of one, for an overlay that moves from control to control.
+/// The control an overlay was opened from: a box, one held in an `Option`, the signal a box writes its node into (`track_node_id:`), naming none while it holds none, or a memo of one, for an overlay that moves from control to control.
 pub trait IntoOverlayOwner {
     /// The control the overlay was opened from, or `None` while there is none, read reactively.
     fn overlay_owner(&self) -> Option<NodeId>;

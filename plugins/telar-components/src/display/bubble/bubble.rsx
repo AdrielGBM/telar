@@ -241,13 +241,13 @@ let heard = {
 
 [view]
 if align == BubbleAlign::Start
-    col self:start node_id:me max_width:(SizeDimension::Percent($tokens.max_share())) min_width:(holds_reactions())
+    col align_self:start track_node_id:me max_width:(SizeDimension::Percent($tokens.max_share())) min_width:(holds_reactions())
             pad_top:(stands_out(ReactionsSide::Above)) pad_bottom:(stands_out(ReactionsSide::Below))
         view surface
         if reacted
             view reactions
 else
-    col self:end node_id:me max_width:(SizeDimension::Percent($tokens.max_share())) min_width:(holds_reactions())
+    col align_self:end track_node_id:me max_width:(SizeDimension::Percent($tokens.max_share())) min_width:(holds_reactions())
             pad_top:(stands_out(ReactionsSide::Above)) pad_bottom:(stands_out(ReactionsSide::Below))
         view surface
         if reacted
@@ -255,7 +255,7 @@ else
 
 [view "surface"]
 if pressable
-    col @face role:button to:props.to focus_id:held disabled:(unavailable()) cursor:pointer
+    col @face role:button to:props.to track_focus_id:held disabled:(unavailable()) cursor:pointer
             on_press:press on_key:answer consumes_keys:(kept()) look:look surface:props.style
         view words
 else

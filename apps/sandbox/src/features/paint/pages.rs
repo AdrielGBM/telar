@@ -28,7 +28,7 @@ pub const BOXES: Page = Page {
         paint/boxes/stroke_width(StrokeWidthProps) "Stroke width" =>
             "stroke_width sets the border's thickness, from a hairline to a heavy frame.";
         paint/boxes/one_side(OneSideProps) "One side at a time" =>
-            "stroke_width takes one value per side, top right bottom left, and stroke_top, stroke_bottom, stroke_start and stroke_end set one; start and end follow the reading direction.";
+            "stroke_width takes one value per side, top right bottom left, and stroke_width_top, stroke_width_bottom, stroke_width_start and stroke_width_end set one; start and end follow the reading direction.";
         paint/boxes/one_corner(OneCornerProps) "Corners one at a time" =>
             "radius takes one value per corner, and radius_top, radius_bottom, radius_start and radius_end, or a single corner such as radius_top_left, override the rest.";
         paint/boxes/content_alignment(ContentAlignmentProps) "Aligning what a box holds" =>

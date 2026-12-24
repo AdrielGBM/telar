@@ -1,4 +1,4 @@
-//! `a11y_label:`, `lang:`, `a11y:`, `role_description:`, `anchor:` and `view_progress:` on any built-in tag, and `dir:` on a box: what the box is called, what language it is in, whether a reader skips it, what kind of box a reader calls it, the name a link reaches it by, how far it has scrolled through the view, and which direction it is laid out and read in.
+//! `a11y_label:`, `lang:`, `a11y:`, `role_description:`, `page_anchor:` and `track_view_progress:` on any built-in tag, and `dir:` on a box: what the box is called, what language it is in, whether a reader skips it, what kind of box a reader calls it, the name a link reaches it by, how far it has scrolled through the view, and which direction it is laid out and read in.
 
 use telar_parser::{Attr, Element, Value};
 
@@ -67,15 +67,17 @@ impl ViewGen<'_> {
         if find(crate::registry::SELECTABLE_ATTR).is_some() {
             calls.push_str(".selectable()");
         }
-        if let Some(anchor) = find("anchor") {
+        if let Some(anchor) = find("page_anchor") {
             calls.push_str(&format!(".page_anchor({})", self.annotation_text(anchor)));
         }
-        if let Some(progress) = find("view_progress") {
-            let target =
-                match super::signals::written_handle("view_progress", progress.value.text()) {
-                    Ok(target) => target,
-                    Err(message) => format!("compile_error!({message:?})"),
-                };
+        if let Some(progress) = find("track_view_progress") {
+            let target = match super::signals::written_handle(
+                "track_view_progress",
+                progress.value.text(),
+            ) {
+                Ok(target) => target,
+                Err(message) => format!("compile_error!({message:?})"),
+            };
             let range = find("view_range")
                 .and_then(|a| {
                     crate::registry::keyword(

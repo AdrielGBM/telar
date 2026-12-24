@@ -179,14 +179,15 @@ Every control that holds a value takes it, and reports a change of it, in one sh
   `Openings` helper of `telar-components`, or writes the same two guarantees. A dialog and a drawer also run `on_opened` once an
   opening has finished playing its entrance, from the `on_arrived:` of their panel; an opening closed before then runs
   none, and a dialog that moves between its centered card and its sheet runs it once for the opening.
-- **A handle** is no bound value: a place one side publishes into and the other only reads, such as the focus id a
-  control holds (`focus_id`), the node of a box (`note_id`, `anchor`) or what a box measures (`lines`), is an
-  `RwSignal<T>`, or an `Option` of one, the signal the kernel's `focus_id:`, `node_id:`, `track_rect:` and
-  `track_text:` write into, so a component hands it on to a tag as it is. The person never changes a handle and the app
-  never writes one for the control to show, so it has no `on_change`; a prop either of them changes is bound, an
-  `Option<Binding<T>>`, even when the component only reads it. A part a component is split into, crate-private, and a
-  component an application or a tool keeps to itself share their owner's state however the owner keeps it: the rule
-  is for the components a library offers.
+- **A `track_` prop** is no bound value: a signal of the caller's that the component writes and nobody else does, such as
+  the focus id a control holds (`track_focus_id`), the node of a box (`track_note_id`) or how far a flow has come
+  (`track_progress`). It is an `RwSignal<T>`, or an `Option` of one, the signal the kernel's `track_focus_id:`,
+  `track_node_id:`, `track_rect:` and `track_text:` write into, so a component hands it on to a tag as it is, and it has no
+  `on_change`. A component that only follows what such a signal holds takes it as a reading, an `Option<Reactive<T>>` with
+  the name of what it reads (`focus`, `anchor`, `within`), and is handed the same signal. A prop the person or the app
+  changes is bound, an `Option<Binding<T>>`, even when the component only reads it. A part a component is split into,
+  crate-private, and a component an application or a tool keeps to itself share their owner's state however the owner
+  keeps it: the rule is for the components a library offers.
 - An event that is no change of value keeps a name of its own: `on_complete` once every cell of a code is filled,
   `on_submit`, `on_clear`, `on_activate`.
 
@@ -232,7 +233,7 @@ compared, implement `PartialEq` over everything a row reads of it, its handlers 
 comparison left out as it was. An item changed in place behind a shared pointer (`Rc<RefCell<_>>`) equals itself and wakes
 nothing: replace it, or hold a signal in it. `overscan:<px>` is how far beyond each edge to build (two estimated
 rows by default), and `rows:handle` stores the handle in a `signal(None::<VirtualRows>)` so the view can call
-`rows.reveal(index, margin)`, the way `view_progress:p` writes into a signal. A list made in code keeps rows built wherever the view is with `.keep_built(|| indexes)`, as a list walked by a cursor keeps the cursor's row for a reader to be pointed at; a loop has no clause for it. A list made in code may also hold its rows in groups: `VirtualList::grouped` and `VirtualList::measured_grouped` take, beside the key, what group each item stands in (`Option<RowGroup>`, `RowGroup::new(key, name)`), and hold each run of rows in one group in a box a reader hears as a group of that name around them (`Role::NamedGroup`, a document's `role="group"` with `aria-label`), however few of its rows are built; a group none of whose rows is built is no box, and the boxes add nothing between the rows, so every row stands where it would. Unbuilt rows stand at the estimate
+`rows.reveal(index, margin)`, the way `track_view_progress:p` writes into a signal. A list made in code keeps rows built wherever the view is with `.keep_built(|| indexes)`, as a list walked by a cursor keeps the cursor's row for a reader to be pointed at; a loop has no clause for it. A list made in code may also hold its rows in groups: `VirtualList::grouped` and `VirtualList::measured_grouped` take, beside the key, what group each item stands in (`Option<RowGroup>`, `RowGroup::new(key, name)`), and hold each run of rows in one group in a box a reader hears as a group of that name around them (`Role::NamedGroup`, a document's `role="group"` with `aria-label`), however few of its rows are built; a group none of whose rows is built is no box, and the boxes add nothing between the rows, so every row stands where it would. Unbuilt rows stand at the estimate
 until some are measured and at the mean of those from then on (to the pixel), built ones are measured after layout, and
 the first row on screen holds still while estimates are corrected. A loop may sit below anything else in its scroll, a title or a form: the rows on screen are found from the list's own top in the content, and `rows.offset_of(index)` answers in the content's coordinates. A loop over any value with a `key`, not only a reading, may be `virtual`: it reads the value's items on each run, as a keyed loop over a value does. Inside a prop's content written as markup, the loop is handed to the prop's type as its window, `RowWindow::Fixed { viewport, row_height }` or `RowWindow::Measured { rows, overscan }`, and what builds a row, through `virtual_loop` (`virtual_loop_positional` without a `key`), which calls `MarkupVirtual::windowed` (`MarkupVirtualPositional::windowed_positional`): `Children` builds the same lists, and a container that does something of its own with each row, as a `reorder_zone` makes each one draggable, windows them itself. The call also says where the loop stands, `LoopAlone` or `LoopBeside` when anything else stands in its content, and a container that windows one loop as all it holds leaves out `MarkupVirtualBeside`, so markup putting something beside its loop is refused where it is written. A loop with no `scroll` around it has no window to hand over and is handed `Unscrolled` in its place, which no rows are `WindowedBy`. Both are asked of the row type the container writes rows into (`WindowedBy` and `PlacedIn`), never of the container itself, so a container that takes no `virtual` loop, a `list`'s rows, has no row type to ask and gives its own refusal alone: neither a `scroll` nor an empty place beside the loop would make it take one. When the source changes by a few inserted, removed
 or moved rows, only those rows are looked up and the height index is spliced; a change to most rows rebuilds it. Give the
@@ -246,7 +247,7 @@ again while a pass leaves it dirty, a bounded number of times, so the frame show
 that was built but not yet placed. A row a link should reach whether it is built or not is an anchor of the handle rather than of its
 box, which may not exist: `rows.page_anchors(|| vec![(key, name), …])` names, by the key the list gives each row
 (its index in a loop without a `key`), the rows that are places on the page, and a link to one, or an address
-that names one, brings it to the top of the view as [`anchor:`](links.md#anchors) does a box.
+that names one, brings it to the top of the view as [`page_anchor:`](links.md#anchors) does a box.
 
 
 ### `@class` and `SurfaceStyle`
@@ -359,7 +360,7 @@ surface, the one a box that joins controls joins it by.
 `telar-components` paints from `ToneLook`, the tone and variant every component that has both works out the same way.
 
 Whoever places a component sizes it. A call takes the keys that place a box (`width`, `height` and their `min_`
-and `max_`, `grow`, `shrink`, `basis`, `self`, `aspect`, the `margin_` and `inset_` sides, `absolute`, `sticky`,
+and `max_`, `grow`, `shrink`, `basis`, `align_self`, `aspect`, the `margin_` and `inset_` sides, `absolute`, `sticky`,
 `shown`), written inline or in a class, and lays them over the style the item the component returns declares, the
 call's winning; how the component lays out what it holds, its `pad`, `gap` and `align`, stays its own. So no prop is
 named after one of those keys, which `#[derive(Props)]` refuses, and a component is fluid: the width its tokens give
@@ -434,7 +435,7 @@ let held: RwSignal<Option<FocusId>> = signal(None);
 let reach = PartMember::find().reached_by(held);
 
 [view]
-col role:switch focus_id:held reached_by:reach toggled:(on.get()) on_press:(move |_| press())
+col role:switch track_focus_id:held reached_by:reach toggled:(on.get()) on_press:(move |_| press())
     text "{$props.label}"
 ```
 
@@ -476,7 +477,7 @@ let kept = opener.consumes();
 let press = { let opener = opener.clone(); move || opener.press() };
 
 [view]
-row role:button focus_id:held disabled:(unavailable()) on_key:answer consumes_keys:(kept()) on_press:(move |_| press())
+row role:button track_focus_id:held disabled:(unavailable()) on_key:answer consumes_keys:(kept()) on_press:(move |_| press())
     text "{$props.label}"
     if opener.caret()
         glyph shape:Mark::ChevronDown
@@ -518,7 +519,7 @@ draws no caret or chevron of the trigger's:
 let leading = TriggerMember::slot(&props.leading);
 
 [view]
-row role:button focus_id:held on_press:(move |_| press())
+row role:button track_focus_id:held on_press:(move |_| press())
     children leading
     text "{$props.label}"
 ```
@@ -549,7 +550,7 @@ let over = { let pointer = pointer.clone(); move |now| pointer.over_trigger(now)
 let moved = { let pointer = pointer.clone(); move |_x, _y| pointer.moved() };
 
 [view]
-box node_id:trigger on_hover:over on_pointer_move:moved
+box track_node_id:trigger on_hover:over on_pointer_move:moved
     children $props.children
 ```
 
@@ -632,7 +633,7 @@ description rather than as a state, which only a control has. A control that is 
 then the field's description and errors, and still hands `caption_mark()` to `captioned`; a member wrapped in a `field` is described by that
 field. Content shown in an overlay opened from a member is built outside both memberships.
 
-A control that draws its caption through `captioned` gets the rest for free. `placement:LabelPlacement::Beside` stands the caption beside the control, at its start and centered on its first line: inside a `field` it says how far along the control stands with `stands_after`, so the field is that much wider and its texts begin under the control; inside a `field_group` it says how wide the caption is on its own with `lines_up_label`, and every caption beside its control in the group takes `label_column`, the widest, so the controls stand in one column. `note:` draws what qualifies the caption after it, a `tag` saying the field is recommended, and `note_id:` hands over the node of the box holding it: the control names that node with `described_by:` (`StyledContainer::described_by`), a control or the group box of a control made of several, so the note stays out of its name and is heard after what else describes it. `value:` writes out what the control holds, as a slider's reading: at the end of the caption's line while the caption stands above, and after the control on its line while it stands beside it or there is none; it is drawn and not heard, the control saying its own value. `line:` is the height of the control's first line, which a caption beside it is centered on, a control's height by default. A press on the caption focuses the control, opening nothing: the first Tab stop inside it, where Tab into it lands, or the one `focus:` names, the `focus_id:` a line publishes when the frame around it may hold a control of its own before it, as a button in a text input's `header`.
+A control that draws its caption through `captioned` gets the rest for free. `placement:LabelPlacement::Beside` stands the caption beside the control, at its start and centered on its first line: inside a `field` it says how far along the control stands with `stands_after`, so the field is that much wider and its texts begin under the control; inside a `field_group` it says how wide the caption is on its own with `lines_up_label`, and every caption beside its control in the group takes `label_column`, the widest, so the controls stand in one column. `note:` draws what qualifies the caption after it, a `tag` saying the field is recommended, and `note_id:` hands over the node of the box holding it: the control names that node with `described_by:` (`StyledContainer::described_by`), a control or the group box of a control made of several, so the note stays out of its name and is heard after what else describes it. `value:` writes out what the control holds, as a slider's reading: at the end of the caption's line while the caption stands above, and after the control on its line while it stands beside it or there is none; it is drawn and not heard, the control saying its own value. `line:` is the height of the control's first line, which a caption beside it is centered on, a control's height by default. A press on the caption focuses the control, opening nothing: the first Tab stop inside it, where Tab into it lands, or the one `focus:` names, the `track_focus_id:` a line publishes when the frame around it may hold a control of its own before it, as a button in a text input's `header`.
 
 ### Theme tokens
 

@@ -312,7 +312,7 @@ let panel = {
 [view]
 col
     if props.trigger.is_handed()
-        col node_id:anchor
+        col track_node_id:anchor
             children props.trigger member_of:opener
     if openings.opened()
         overlay on_dismiss:(dismiss.clone()) press_away:(press_away) owned_by:anchor

@@ -8,7 +8,7 @@
     color: $theme.primary
 
 [view]
-col anchor:t!("locale_address.anchor")
+col page_anchor:t!("locale_address.anchor")
     row gap:10 align:center wrap
         box @link_box to:in_locale(locale_tag!("en")) hover_style(fill:$theme.border)
             text "Read in English"

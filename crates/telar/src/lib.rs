@@ -367,7 +367,7 @@ pub use platform_core::{
 #[cfg(feature = "runtime")]
 pub use platform_core::{
     CurrentKind, DEFAULT_URI_SCHEMES, DENIED_URI_SCHEMES, Destination, IntoDestination, Opening,
-    Route, RouteAddress, Uri, UriError, UriSchemes, address_of, anchor, external, in_locale,
+    Route, RouteAddress, Uri, UriError, UriSchemes, address_of, external, in_locale, page_anchor,
 };
 #[cfg(feature = "runtime")]
 pub use preferences_core::{
@@ -461,9 +461,9 @@ pub use ui_core::{
     fragment, fragment_branches, fragment_keyed, fragment_positional, inherited_text_style,
     insertion_index, interactive_rects, is_hidden, item_lines, kept, key_held, key_nav_apply,
     key_nav_apply_grid, key_pressed, line_box, logical_border_radius, logical_border_widths,
-    mark_dirty, markup, modifiers, new_container, new_leaf, observe_keyboard, observe_pointer,
-    on_relayout, open_overlay, overlaid_boxes, overlay_state, place_item, pointer_buttons,
-    pointer_hover, pointer_position, provide_theme, register_transaction,
+    logical_insets, mark_dirty, markup, modifiers, new_container, new_leaf, observe_keyboard,
+    observe_pointer, on_relayout, open_overlay, overlaid_boxes, overlay_state, place_item,
+    pointer_buttons, pointer_hover, pointer_position, provide_theme, register_transaction,
     register_transaction_within, relayout_if_dirty, remove_node, requested_cursor, set_children,
     set_direction, set_display, set_min_height, set_pointer_hover, shortcut_key, shortcut_keys,
     single_line_box, snap_landing, step_factor, style_follows, track_hidden, track_inside,

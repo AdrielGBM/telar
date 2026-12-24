@@ -10,7 +10,7 @@ A control that shows and hides what it holds, under it and in the flow, pushing 
 
 [preview "Default" args(open:false) tags:[stateful] matrix:(mode (dir locale):[(ltr en) (rtl ar)])]
 collapsible open:open width:280
-    button slot:"trigger" label:"Collapsible" variant:ghost tone:ink self:start
+    button slot:"trigger" label:"Collapsible" variant:ghost tone:ink align_self:start
     col pad_top:8
         text "{GRID}"
 
@@ -31,7 +31,7 @@ canvas.expect_accessible()?;
 
 [preview "Settings panel" args(open:false) matrix:themes]
 collapsible open:open width:280
-    button slot:"trigger" label:"More options" variant:ghost tone:ink self:start
+    button slot:"trigger" label:"More options" variant:ghost tone:ink align_self:start
     col gap:12 pad_top:8
         slider label:"Radius" value:(signal(8.0f32)) range:(0.0..=32.0) step:1 readout
         switch label:"Clip content"
@@ -62,10 +62,10 @@ canvas.expect_accessible()?;
 [preview "A small tree" args(frame_1:true, header:false, frame_2:true, card:true) matrix:themes]
 col width:240
     collapsible open:frame_1
-        button slot:"trigger" label:"Frame 1" variant:ghost tone:ink self:start
+        button slot:"trigger" label:"Frame 1" variant:ghost tone:ink align_self:start
         col pad_start:20
             collapsible open:header
-                button slot:"trigger" label:"Header" variant:ghost tone:ink self:start
+                button slot:"trigger" label:"Header" variant:ghost tone:ink align_self:start
                 col pad_start:36 gap:15 pad_y:8
                     text "Logo"
                     text "Navigation"
@@ -73,10 +73,10 @@ col width:240
                 text "Hero image"
                 text "Title"
     collapsible open:frame_2 disabled
-        button slot:"trigger" label:"Frame 2" variant:ghost tone:ink self:start
+        button slot:"trigger" label:"Frame 2" variant:ghost tone:ink align_self:start
         col pad_start:20
             collapsible open:card
-                button slot:"trigger" label:"Card" variant:ghost tone:ink self:start
+                button slot:"trigger" label:"Card" variant:ghost tone:ink align_self:start
                 col pad_start:36 pad_y:8
                     text "Price"
 

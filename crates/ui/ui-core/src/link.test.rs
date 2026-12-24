@@ -7,7 +7,7 @@ use layout_core::{AvailableSpace, LayoutStyle};
 use platform_core::Uri;
 use platform_core::{
     Delivery, Event, IntoDestination, Key, Location, ModifiersState, NamedKey, PointerButton,
-    PointerSource, anchor, external, location_history, receive_location_history,
+    PointerSource, external, location_history, page_anchor, receive_location_history,
 };
 use renderer_core::{Element, Link, RectStyle, Role};
 use services_core::UriOpener;
@@ -311,11 +311,11 @@ fn an_anchor_is_revealed_only_while_something_answers_to_it() {
         sink.set(sink.get() + 1);
         true
     });
-    let (mut link, _built) = link_to(anchor("contact"), identity);
+    let (mut link, _built) = link_to(page_anchor("contact"), identity);
     tap(&mut link, Delivery::Direct);
     assert_eq!(revealed.get(), 1);
     drop(registration);
-    assert!(!follow(&anchor("contact")));
+    assert!(!follow(&page_anchor("contact")));
     assert_eq!(revealed.get(), 1);
 }
 
@@ -410,7 +410,7 @@ fn a_locale_link_switches_the_place_shown_and_goes_nowhere_without_one() {
 #[test]
 fn a_link_is_current_while_what_it_reads_says_so() {
     let here = reactive_core::signal(false);
-    let (link, _built) = link_to(anchor("web"), |link| link.current(move || here.get()));
+    let (link, _built) = link_to(page_anchor("web"), |link| link.current(move || here.get()));
     assert_eq!(current_kind(&element_of(&link, true)), None);
     here.set(true);
     assert_eq!(
@@ -680,7 +680,7 @@ fn a_modified_press_on_a_canvas_that_catches_its_links_is_caught_as_asked_beside
 #[test]
 fn a_canvas_that_catches_its_links_reveals_only_an_anchor_of_its_own_and_adds_no_history() {
     let (env, caught) = catching_env();
-    let canvas = canvas_linking_to(&env, anchor("canvas-intro"));
+    let canvas = canvas_linking_to(&env, page_anchor("canvas-intro"));
     let revealed_here = Rc::new(Cell::new(0));
     let revealed_outside = Rc::new(Cell::new(0));
     let sink = revealed_here.clone();
@@ -697,7 +697,7 @@ fn a_canvas_that_catches_its_links_reveals_only_an_anchor_of_its_own_and_adds_no
     });
 
     tap_canvas(&canvas);
-    assert!(canvas.with_entered(|| follow(&anchor("page-intro"))));
+    assert!(canvas.with_entered(|| follow(&page_anchor("page-intro"))));
     outside.moved();
 
     assert_eq!(revealed_here.get(), 1);
@@ -709,8 +709,8 @@ fn a_canvas_that_catches_its_links_reveals_only_an_anchor_of_its_own_and_adds_no
     assert_eq!(
         *caught.borrow(),
         [
-            in_place(anchor("canvas-intro")),
-            in_place(anchor("page-intro"))
+            in_place(page_anchor("canvas-intro")),
+            in_place(page_anchor("page-intro"))
         ]
     );
     assert_eq!(location_history(), vec![Location::root()]);
@@ -740,7 +740,7 @@ fn a_canvas_that_names_no_catcher_follows_its_links_out() {
 fn an_anchor_followed_on_a_canvas_that_catches_its_links_keeps_up_with_its_place_until_the_reader_moves()
  {
     let (env, _caught) = catching_env();
-    let canvas = canvas_linking_to(&env, anchor("canvas-section"));
+    let canvas = canvas_linking_to(&env, page_anchor("canvas-section"));
     let revealed = Rc::new(Cell::new(0));
     let sink = revealed.clone();
     let registration = canvas.with_entered(|| {

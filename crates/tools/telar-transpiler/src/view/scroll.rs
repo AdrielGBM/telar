@@ -132,7 +132,7 @@ fn wants_viewport(nodes: &[telar_parser::ViewNode]) -> bool {
     })
 }
 
-/// What a scroll's `snap_x:` or `snap_y:`, `snap_near`, `snap_several`, `snap_every:`, `snapped:` and `snap_count:` chain onto it: where its view comes to rest, and the signals that read and ask for the point it rests at. Nothing when it names no axis to snap along and nothing that reads one.
+/// What a scroll's `snap_x:` or `snap_y:`, `snap_near`, `snap_several`, `snap_every:`, `snapped:` and `track_snap_count:` chain onto it: where its view comes to rest, and the signals that read and ask for the point it rests at. Nothing when it names no axis to snap along and nothing that reads one.
 fn snap_calls(el: &Element) -> String {
     let find = |key: &str| el.attributes.iter().find(|attr| attr.key == key);
     let refused = |message: &str| format!(".snap(compile_error!({message:?}))");
@@ -147,7 +147,7 @@ fn snap_calls(el: &Element) -> String {
                 "snap_several",
                 "snap_every",
                 "snapped",
-                "snap_count",
+                "track_snap_count",
             ]
             .into_iter()
             .find(|key| find(key).is_some())
@@ -187,11 +187,11 @@ fn snap_calls(el: &Element) -> String {
     format!(
         "{snap}{}{}",
         written("snapped", "snapped"),
-        written("snap_count", "snap_count")
+        written("track_snap_count", "snap_count")
     )
 }
 
-/// What a scroll's `follow_end`, `following:`, `open_at:` and `in_view:` chain onto it: following the end of its content, the signal that reads and asks for it, where it opens and the signal that reads which anchors it shows. `following:` on a scroll that does not follow its end is refused where it is written.
+/// What a scroll's `follow_end`, `following:`, `open_at:` and `track_page_anchors:` chain onto it: following the end of its content, the signal that reads and asks for it, where it opens and the signal that reads which anchors it shows. `following:` on a scroll that does not follow its end is refused where it is written.
 fn place_calls(el: &Element, theme: crate::theme_access::ThemeAccess) -> String {
     let find = |key: &str| el.attributes.iter().find(|attr| attr.key == key);
     let follows = find("follow_end").is_some();
@@ -228,8 +228,8 @@ fn place_calls(el: &Element, theme: crate::theme_access::ThemeAccess) -> String 
         };
         calls.push_str(&call);
     }
-    if let Some(attr) = find("in_view") {
-        let call = match super::signals::written_handle("in_view", attr.value.text()) {
+    if let Some(attr) = find("track_page_anchors") {
+        let call = match super::signals::written_handle("track_page_anchors", attr.value.text()) {
             Ok(target) => format!(".in_view({target}.clone())"),
             Err(message) => format!(".in_view(compile_error!({message:?}))"),
         };

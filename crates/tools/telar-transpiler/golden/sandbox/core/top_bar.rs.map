@@ -222,23 +222,23 @@
 221	.
 
 # verbatim expression spans: rsx[start..end] -> gen[start] `source text`
-1502..1519	2669	`props.drawer_open`
-1617..1633	3399	`t!("shell.menu")`
-1642..1647	3438	`ghost`
-1653..1656	3463	`ink`
-1731..1737	4031	`chosen`
-1525..1530	4815	`start`
-1537..1557	4845	`t!("shell.contents")`
-2268..2280	9847	`mode.clone()`
-2289..2328	9913	`SandboxTheme::by_mode(mode.name()).name`
-2072..2089	10230	`t!("shell.theme")`
-2109..2121	10284	`theme_choice`
-2127..2132	10316	`small`
-2154..2184	10338	`|mode: ModeId| set_mode(&mode)`
-2490..2507	10758	`locale_tag!("en")`
-2547..2564	10899	`locale_tag!("es")`
-2605..2622	11041	`locale_tag!("ar")`
-2347..2367	11243	`t!("shell.language")`
-2387..2395	11300	`language`
-2401..2406	11328	`small`
-2428..2466	11350	`|locale: LocaleTag| set_locale(locale)`
+1508..1525	2669	`props.drawer_open`
+1623..1639	3399	`t!("shell.menu")`
+1648..1653	3438	`ghost`
+1659..1662	3463	`ink`
+1737..1743	4031	`chosen`
+1531..1536	4815	`start`
+1543..1563	4845	`t!("shell.contents")`
+2278..2290	9847	`mode.clone()`
+2299..2338	9913	`SandboxTheme::by_mode(mode.name()).name`
+2082..2099	10230	`t!("shell.theme")`
+2119..2131	10284	`theme_choice`
+2137..2142	10316	`small`
+2164..2194	10338	`|mode: ModeId| set_mode(&mode)`
+2500..2517	10758	`locale_tag!("en")`
+2557..2574	10899	`locale_tag!("es")`
+2615..2632	11041	`locale_tag!("ar")`
+2357..2377	11243	`t!("shell.language")`
+2397..2405	11300	`language`
+2411..2416	11328	`small`
+2438..2476	11350	`|locale: LocaleTag| set_locale(locale)`

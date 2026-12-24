@@ -52,7 +52,7 @@ col width:100% height:100% fill:$theme.background pad_top:($insets.top) pad_bott
     top_bar wide:wide drawer_open:drawer_open chosen:chosen
     row grow:1 min_height:0 width:100%
         if $wide
-            col width:SIDEBAR_WIDTH shrink:0 height:100% fill:$theme.surface stroke:$theme.border stroke_end:1
+            col width:SIDEBAR_WIDTH shrink:0 height:100% fill:$theme.surface stroke:$theme.border stroke_width_end:1
                 navigation chosen:chosen
         col grow:1 min_width:0 height:100%
             tab_host stacks:stacks tab_transition:NavTransition::Fade policy:PagePolicy::Transient on_navigate:(move || drawer_open.set(false))

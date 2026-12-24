@@ -44,7 +44,7 @@ pub const PLACEMENT_KEYS: &[&str] = &[
     "aspect",
     "grow",
     "shrink",
-    "self",
+    "align_self",
     "margin_top",
     "margin_bottom",
     "margin_start",
@@ -58,9 +58,12 @@ pub const PLACEMENT_KEYS: &[&str] = &[
     "shown",
 ];
 
-/// Placement keys once written under a longer second name, each paired with the one name it has now: refused on a call, so a caller still writing one is told the name rather than handed to a prop.
-const FORMER_PLACEMENT_KEYS: &[(&str, &str)] =
-    &[("flex_basis", "basis"), ("aspect_ratio", "aspect")];
+/// Placement keys once written under another name, each paired with the one name it has now: refused on a call, so a caller still writing one is told the name rather than handed to a prop.
+const FORMER_PLACEMENT_KEYS: &[(&str, &str)] = &[
+    ("flex_basis", "basis"),
+    ("aspect_ratio", "aspect"),
+    ("self", "align_self"),
+];
 
 /// The placement key to write where `key` is a name one once had, or `None` when it never was.
 pub fn former_placement_key(key: &str) -> Option<&'static str> {

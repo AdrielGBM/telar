@@ -229,9 +229,9 @@ let caption = match props.label_hidden {
 };
 
 [view]
-captioned size:size label:caption placement:(props.label_placement) note:(props.label_note.clone()) note_id:note required:caption_mark
-    row self:start align:center disabled:(disabled())
-        input value:value lines:Lines::One a11y_label:$props.label focus_id:line undrawn absolute:fill
+captioned size:size label:caption placement:(props.label_placement) note:(props.label_note.clone()) track_note_id:note required:caption_mark
+    row align_self:start align:center disabled:(disabled())
+        input value:value lines:Lines::One a11y_label:$props.label track_focus_id:line content_hidden absolute:fill
                 characters:(props.characters) text_kind:kind max_chars:length overwrites_when_full letter_case:(props.letter_case) autofill:(Autofill::OneTimeCode)
                 on_submit:submit
                 described:(described()) described_by:(note.get()) invalid:(invalid()) required:(required())

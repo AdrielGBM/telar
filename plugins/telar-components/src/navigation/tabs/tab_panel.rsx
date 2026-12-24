@@ -42,6 +42,6 @@ let reach = move || {
 
 [view]
 lazy when:(shown()) grow:1 min_width:0 min_height:0
-    col role:tabpanel a11y_label:$label reached_by:reach focus_id:panel node_id:panel_node
+    col role:tabpanel a11y_label:$label reached_by:reach track_focus_id:panel track_node_id:panel_node
             grow:1 min_width:0 min_height:0 pad_top:pad_top pad_start:pad_start
         children content

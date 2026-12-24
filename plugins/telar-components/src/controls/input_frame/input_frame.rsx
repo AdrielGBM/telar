@@ -28,11 +28,11 @@ pub struct Props {
     #[props(default)]
     pub footer: Children,
     /// The text of the lines it holds, when it holds several (`track_text:` on the `input`): the frame then pads them so one line stands as tall as an input of one line, and sets what its edges hold level with the first. `None` (the default) holds one line.
-    #[props(some, default)]
-    pub lines: Option<RwSignal<BoxText>>,
-    /// The control whose focus the frame shows and that a tap on the frame outside it reaches, as the `focus_id:` its `input` publishes. The keyboard stays in that control while it walks a list of suggestions, so the frame keeps its ring then too, and the suggestion its cursor rests on wears only the cursor's highlight. `None` (the default) shows none and passes no tap.
-    #[props(some, default)]
-    pub focus: Option<RwSignal<Option<FocusId>>>,
+    #[props(some, into, default)]
+    pub lines: Option<Reactive<BoxText>>,
+    /// The control whose focus the frame shows and that a tap on the frame outside it reaches, as the `track_focus_id:` its `input` publishes. The keyboard stays in that control while it walks a list of suggestions, so the frame keeps its ring then too, and the suggestion its cursor rests on wears only the cursor's highlight. `None` (the default) shows none and passes no tap.
+    #[props(some, into, default)]
+    pub focus: Option<Reactive<Option<FocusId>>>,
     /// Whether what it holds is unavailable: the frame, its ink and what its edges hold draw muted, and none of it takes a press.
     #[props(into, default)]
     pub disabled: Reactive<bool>,
@@ -66,9 +66,10 @@ pub(crate) fn text_indent_beside(size: ControlSize, standing: f32) -> f32 {
 }
 
 let size = props.size;
-let lines = props.lines;
-let multiline = lines.is_some();
-let line_height = move || lines.map(|text| text.get().line);
+let multiline = props.lines.is_some();
+let lines = props.lines.clone();
+let line = memo(move || lines.as_ref().map(|text| text.get().line));
+let line_height = move || line.get();
 let edge = || {
     FramedContext::new(
         move || TextInputTokens::current().radius(),
@@ -105,8 +106,9 @@ let edge_ink = {
         (false, false) => shared::control_border(),
     }
 };
-let focus = props.focus;
-let framed = move || focus.and_then(|focus| focus.get());
+let focus = props.focus.clone();
+let held = memo(move || focus.as_ref().and_then(Reactive::get));
+let framed = move || held.get();
 let filling = shared::sheet::filling();
 let preferred = props.preferred_width.clone();
 let bounded = {

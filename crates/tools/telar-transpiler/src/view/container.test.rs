@@ -113,8 +113,8 @@ fn a_destination_makes_a_row_a_link_box() {
 
 #[test]
 fn an_anchor_and_an_external_uri_are_written_as_they_read() {
-    let code = transpiled("box to:anchor(\"contact\")\n    text \"x\"\n");
-    assert!(code.contains(".to(move || anchor(\"contact\"))"), "{code}");
+    let code = transpiled("box to:page_anchor(\"contact\")\n    text \"x\"\n");
+    assert!(code.contains(".to(move || page_anchor(\"contact\"))"), "{code}");
     let code = transpiled("box to:external(\"mailto:a@b.c\")\n    text \"x\"\n");
     assert!(
         code.contains(".to(move || external(\"mailto:a@b.c\"))"),
@@ -184,7 +184,7 @@ fn an_external_uri_in_an_app_scheme_is_left_to_the_app_to_allow() {
 
 #[test]
 fn a_link_cannot_let_the_pointer_through() {
-    let code = transpiled("box input_transparent to:anchor(\"a\")\n    text \"x\"\n");
+    let code = transpiled("box input_transparent to:page_anchor(\"a\")\n    text \"x\"\n");
     assert!(code.contains("compile_error!"), "{code}");
 }
 
@@ -294,20 +294,20 @@ fn busy_on_a_box_no_one_operates_is_a_build_error() {
 
 #[test]
 fn a_control_role_with_a_destination_is_a_build_error() {
-    let code = transpiled("box role:button to:anchor(\"a\")\n    text \"x\"\n");
+    let code = transpiled("box role:button to:page_anchor(\"a\")\n    text \"x\"\n");
     assert!(code.contains("compile_error!"), "{code}");
     assert!(
         code.contains("a box with a destination is a link"),
         "{code}"
     );
-    let code = transpiled("box role:link to:anchor(\"a\")\n    text \"x\"\n");
+    let code = transpiled("box role:link to:page_anchor(\"a\")\n    text \"x\"\n");
     assert!(!code.contains("compile_error!"), "{code}");
 }
 
 #[test]
 fn a_current_link_reads_its_state_after_its_destination() {
     let code = transpiled(
-        "box to:anchor(\"web\") current:($here.as_deref() == Some(\"web\"))\n    text \"Web\"\n",
+        "box to:page_anchor(\"web\") current:($here.as_deref() == Some(\"web\"))\n    text \"Web\"\n",
     );
     let to = code
         .find(".to(")
@@ -322,7 +322,7 @@ fn a_current_link_reads_its_state_after_its_destination() {
 
 #[test]
 fn a_bare_current_marks_the_link_for_good() {
-    let code = transpiled("row to:anchor(\"web\") current\n    text \"Web\"\n");
+    let code = transpiled("row to:page_anchor(\"web\") current\n    text \"Web\"\n");
     assert!(code.contains("StyledContainer::new("), "{code}");
     assert!(code.contains(".current(|| true)"), "{code}");
 }
@@ -360,7 +360,7 @@ fn current_on_a_box_that_is_no_link_control_or_row_is_a_build_error() {
 
 #[test]
 fn a_link_run_cannot_be_marked_current() {
-    let code = transpiled("text\n    span \"Web\" to:anchor(\"web\") current\n");
+    let code = transpiled("text\n    span \"Web\" to:page_anchor(\"web\") current\n");
     assert!(code.contains("compile_error!"), "{code}");
     assert!(
         code.contains("`current` is not an attribute of `span`"),
@@ -421,20 +421,28 @@ fn a_hit_outset_names_an_edge_or_an_axis_and_leaves_the_rest_at_zero() {
         axis.contains("move || Insets::new(0.0, 6.0, 0.0, 6.0)"),
         "{axis}"
     );
-    let edge = transpiled("row hit_outset_top:1 hit_outset:2 hit_outset_left:3\n    text \"x\"\n");
+    let edge = transpiled("row hit_outset_top:1 hit_outset:2\n    text \"x\"\n");
     assert!(
-        edge.contains("move || Insets::new(1.0, 2.0, 2.0, 3.0)"),
+        edge.contains("move || Insets::new(1.0, 2.0, 2.0, 2.0)"),
         "{edge}"
     );
     assert!(!edge.contains("compile_error!"), "{edge}");
 }
 
-/// `Insets` has no side that follows the writing direction, so an outset named by one is no attribute of a box.
+/// Which edge a start is depends on the direction the box reads in, which only the running page knows, so it goes out through the helper that asks for it; a fixed left or right is no edge an outset has.
 #[test]
-fn a_hit_outset_has_no_start_or_end() {
-    let code = transpiled("row hit_outset_start:4\n    text \"x\"\n");
-    assert!(code.contains("compile_error!"), "{code}");
-    assert!(!code.contains(".hit_outset("), "{code}");
+fn a_hit_outset_s_start_and_end_follow_the_writing_direction() {
+    let code = transpiled("row hit_outset:2 hit_outset_start:4\n    text \"x\"\n");
+    assert!(
+        code.contains("move || ::telar::logical_insets(2.0, 2.0, 2.0, 2.0, Some(4.0), None)"),
+        "{code}"
+    );
+    assert!(!code.contains("compile_error!"), "{code}");
+    let fixed = transpiled("row hit_outset_left:4\n    text \"x\"\n");
+    assert!(
+        fixed.contains("`hit_outset_left:` is spelled `hit_outset_start:`"),
+        "{fixed}"
+    );
 }
 
 /// What an edge reads is followed on every event, from the box's own copy of the handle it reads.
@@ -772,7 +780,7 @@ fn a_role_is_worked_out_by_what_the_value_spells_not_by_its_characters() {
 /// What the runtime makes a control or a link whatever the role turns out to be cannot be said with a role worked out.
 #[test]
 fn a_role_worked_out_cannot_be_combined_with_what_decides_the_box_without_it() {
-    for attribute in ["to:anchor(\"top\")", "input_transparent"] {
+    for attribute in ["to:page_anchor(\"top\")", "input_transparent"] {
         let code = transpiled(&format!(
             "box role:(props.role()) {attribute}\n    text \"x\"\n"
         ));
@@ -801,7 +809,7 @@ fn a_role_worked_out_takes_a_target_handed_bare_in_either_case() {
 #[test]
 fn a_role_worked_out_writes_a_focus_id_from_the_control_and_a_rect_from_either() {
     let code = transpiled(
-        "box role:(props.role()) focus_id:held track_rect:rect fill:#112233\n    text \"x\"\n",
+        "box role:(props.role()) track_focus_id:held track_rect:rect fill:#112233\n    text \"x\"\n",
     );
     assert!(!code.contains("compile_error!"), "{code}");
     let (controlled, uncontrolled) = role_arms(&code);
@@ -855,7 +863,7 @@ fn a_reach_without_a_role_is_a_build_error() {
 #[test]
 fn a_presented_item_can_be_a_link() {
     for view in [
-        "box role:link to:anchor(\"top\") reached_by:reach\n    text \"x\"\n",
+        "box role:link to:page_anchor(\"top\") reached_by:reach\n    text \"x\"\n",
         "box role:button to:props.to reached_by:reach on_press:(|| ())\n    text \"x\"\n",
     ] {
         let code = transpiled(view);
@@ -926,7 +934,7 @@ fn every_other_destination_is_read_as_it_changes() {
 #[test]
 fn a_control_handed_a_target_keeps_its_states() {
     let code = transpiled(
-        "box role:button to:props.to toggled:props.selected busy:$loading keyboard_shortcut:(chord()) current:$here focus_id:held on_press:(|| ())\n    text \"x\"\n",
+        "box role:button to:props.to toggled:props.selected busy:$loading keyboard_shortcut:(chord()) current:$here track_focus_id:held on_press:(|| ())\n    text \"x\"\n",
     );
     assert!(!code.contains("compile_error!"), "{code}");
     let to = position(&code, ".maybe_to(props.to)");
@@ -935,13 +943,13 @@ fn a_control_handed_a_target_keeps_its_states() {
         "{code}"
     );
     assert!(to < position(&code, ".current("), "{code}");
-    let code = transpiled("box to:props.to focus_id:held\n    text \"x\"\n");
+    let code = transpiled("box to:props.to track_focus_id:held\n    text \"x\"\n");
     assert!(!code.contains("compile_error!"), "{code}");
 }
 
 #[test]
 fn a_focus_id_is_written_from_the_built_box_and_withdrawn_with_it() {
-    let code = transpiled("box role:button focus_id:held on_press:(|| ())\n    text \"x\"\n");
+    let code = transpiled("box role:button track_focus_id:held on_press:(|| ())\n    text \"x\"\n");
     let built = position(&code, "let __built = StyledContainer::new(");
     let read = position(&code, "let __id = __built.focus_id();");
     let written = position(&code, "held.set(__id);");
@@ -959,7 +967,8 @@ fn a_focus_id_is_written_from_the_built_box_and_withdrawn_with_it() {
 
 #[test]
 fn a_presented_box_writes_the_focus_id_it_was_given() {
-    let code = transpiled("box role:treeitem reached_by:reach focus_id:held\n    text \"x\"\n");
+    let code =
+        transpiled("box role:treeitem reached_by:reach track_focus_id:held\n    text \"x\"\n");
     let presented = position(&code, "let __presented = match");
     let built = position(&code, "let __built = __presented");
     let written = position(&code, "held.set(__id);");
@@ -969,7 +978,7 @@ fn a_presented_box_writes_the_focus_id_it_was_given() {
 #[test]
 fn a_focus_id_and_a_tracked_rect_read_the_same_built_box() {
     let code = transpiled(
-        "box role:button focus_id:held track_rect:rect on_press:(|| ())\n    text \"x\"\n",
+        "box role:button track_focus_id:held track_rect:rect on_press:(|| ())\n    text \"x\"\n",
     );
     assert_eq!(code.matches("let __built = ").count(), 1, "{code}");
     assert!(
@@ -982,23 +991,24 @@ fn a_focus_id_and_a_tracked_rect_read_the_same_built_box() {
 #[test]
 fn a_focus_id_the_box_cannot_have_or_one_read_with_a_dollar_is_a_build_error() {
     for view in [
-        "box focus_id:held\n    text \"x\"\n",
-        "col role:navigation focus_id:held\n    text \"x\"\n",
+        "box track_focus_id:held\n    text \"x\"\n",
+        "col role:navigation track_focus_id:held\n    text \"x\"\n",
     ] {
         let code = transpiled(view);
         assert!(
-            code.contains("`focus_id:` writes the id the box holds focus by"),
+            code.contains("`track_focus_id:` writes the id the box holds focus by"),
             "{view}: {code}"
         );
     }
-    let code = transpiled("box role:button focus_id:$open on_press:(|| ())\n    text \"x\"\n");
+    let code =
+        transpiled("box role:button track_focus_id:$open on_press:(|| ())\n    text \"x\"\n");
     assert!(
-        code.contains("`focus_id` writes to the signal itself"),
+        code.contains("`track_focus_id` writes to the signal itself"),
         "{code}"
     );
     for view in [
-        "box focus_style(fill:#ffffff) focus_id:held\n    text \"x\"\n",
-        "box to:anchor(\"top\") focus_id:held\n    text \"x\"\n",
+        "box focus_style(fill:#ffffff) track_focus_id:held\n    text \"x\"\n",
+        "box to:page_anchor(\"top\") track_focus_id:held\n    text \"x\"\n",
     ] {
         let code = transpiled(view);
         assert!(!code.contains("compile_error!"), "{view}: {code}");
@@ -1064,15 +1074,15 @@ fn a_box_no_one_operates_is_described_on_itself_and_by_the_box_it_names() {
 #[test]
 fn a_box_still_loading_stands_in_as_a_placeholder_whatever_its_role() {
     for source in [
-        "box loading:$loading fill:#112233\n    text \"x\"\n",
-        "col loading:$loading\n    text \"x\"\n",
+        "box skeleton:$loading fill:#112233\n    text \"x\"\n",
+        "col skeleton:$loading\n    text \"x\"\n",
     ] {
         let code = transpiled(source);
         assert!(code.contains("StyledContainer::"), "{code}");
         assert!(code.contains(".loading("), "{code}");
         assert!(!code.contains("compile_error!"), "{code}");
     }
-    let code = transpiled("row role:(props.role) loading:$loading\n    text \"x\"\n");
+    let code = transpiled("row role:(props.role) skeleton:$loading\n    text \"x\"\n");
     let (controlled, uncontrolled) = role_arms(&code);
     assert!(controlled.contains(".loading("), "{code}");
     assert!(uncontrolled.contains("StyledContainer::"), "{code}");
@@ -1258,7 +1268,7 @@ fn a_box_passes_its_tap_to_the_control_it_reads_as_focus_alone() {
 
 #[test]
 fn a_box_writes_its_node_from_the_built_box_and_withdraws_it_with_it() {
-    let code = transpiled("row node_id:note\n    text \"Recommended\"\n");
+    let code = transpiled("row track_node_id:note\n    text \"Recommended\"\n");
     assert!(
         code.contains("let __id = Some(__built.layout_node());"),
         "{code}"
@@ -1270,14 +1280,16 @@ fn a_box_writes_its_node_from_the_built_box_and_withdraws_it_with_it() {
     );
 }
 
-const ENGAGEMENT_KEYS: [&str; 2] = ["engaged", "revealed"];
+/// Each key with the method it sets.
+const ENGAGEMENT_KEYS: [(&str, &str); 2] =
+    [("track_engaged", "engaged"), ("track_revealed", "revealed")];
 
 #[test]
 fn a_box_writes_whether_it_is_engaged_or_revealed_into_the_signal_it_names() {
-    for key in ENGAGEMENT_KEYS {
+    for (key, setter) in ENGAGEMENT_KEYS {
         let code = transpiled(&format!("row {key}:open\n    text \"x\"\n"));
         assert!(code.contains("StyledContainer::new("), "{code}");
-        assert!(code.contains(&format!(".{key}(open.clone())")), "{code}");
+        assert!(code.contains(&format!(".{setter}(open.clone())")), "{code}");
         assert!(!code.contains("compile_error!"), "{code}");
 
         let read = transpiled(&format!("row {key}:$open\n    text \"x\"\n"));
@@ -1285,7 +1297,7 @@ fn a_box_writes_whether_it_is_engaged_or_revealed_into_the_signal_it_names() {
         let bare = transpiled(&format!("row {key}\n    text \"x\"\n"));
         assert!(bare.contains("needs the signal it writes into"), "{bare}");
     }
-    let both = transpiled("row engaged:open revealed:open\n    text \"x\"\n");
+    let both = transpiled("row track_engaged:open track_revealed:open\n    text \"x\"\n");
     assert!(
         both.contains(".engaged(open.clone()).revealed(open.clone())"),
         "{both}"
@@ -1294,12 +1306,12 @@ fn a_box_writes_whether_it_is_engaged_or_revealed_into_the_signal_it_names() {
 
 #[test]
 fn a_box_whose_role_only_describes_it_is_still_engaged_and_revealed() {
-    for key in ENGAGEMENT_KEYS {
+    for (key, setter) in ENGAGEMENT_KEYS {
         let code = transpiled(&format!(
             "col role:(Role::Group) {key}:open\n    text \"x\"\n"
         ));
         assert_eq!(
-            code.matches(&format!(".{key}(open.clone())")).count(),
+            code.matches(&format!(".{setter}(open.clone())")).count(),
             2,
             "as a control and as a described box: {code}"
         );
@@ -1308,7 +1320,7 @@ fn a_box_whose_role_only_describes_it_is_still_engaged_and_revealed() {
 
 #[test]
 fn an_engaged_or_revealed_box_claims_the_pointer_it_watches() {
-    for key in ENGAGEMENT_KEYS {
+    for (key, _) in ENGAGEMENT_KEYS {
         let code = transpiled(&format!(
             "row {key}:open input_transparent\n    text \"x\"\n"
         ));
@@ -1323,7 +1335,7 @@ fn an_engaged_or_revealed_box_claims_the_pointer_it_watches() {
 
 #[test]
 fn being_engaged_or_revealed_lays_no_hover_fill_from_a_look() {
-    for key in ENGAGEMENT_KEYS {
+    for (key, _) in ENGAGEMENT_KEYS {
         let src = format!(
             "[logic]\nlet look = shown();\nlet open = signal(false);\n[view]\nrow look:look {key}:open\n    text \"x\"\n"
         );

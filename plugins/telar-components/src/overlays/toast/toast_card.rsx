@@ -70,7 +70,7 @@ let revealed = signal(false);
 let dismiss_label = move || strings::text(strings::DISMISS);
 
 [view]
-col revealed:revealed shown:($in_view) presence:(shared::motion::posted(side))
+col track_revealed:revealed shown:($in_view) presence:(shared::motion::posted(side))
     notice_frame tone:tone titled:titled size:size style:(props.style.clone()) on_close:dismiss
             close_label:(dismiss_label()) close_shown:revealed
         match $notice as shown key shown.as_ref().map(Notice::revision)

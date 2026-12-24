@@ -26,7 +26,7 @@ pub fn arrival_margin(props: ArrivalMarginProps) -> Result<Box<dyn LayoutItem>, 
                             move |__inherited: TextStyle| __inherited,
                         )?
                     };
-                    StyledContainer::new(LayoutStyle::new().flex_column().padding_horizontal(10.0).padding_vertical(4.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().surface).with_radius(BorderRadius::all(6.0)) }, children![__text_0])?.hover_style({ let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().border).with_radius(BorderRadius::all(6.0)) }).to(move || anchor("arrival-one")).declaring({ let theme = theme.clone(); move || Declared::default().with_font_size(12.0).with_color(theme.get().ink) })
+                    StyledContainer::new(LayoutStyle::new().flex_column().padding_horizontal(10.0).padding_vertical(4.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().surface).with_radius(BorderRadius::all(6.0)) }, children![__text_0])?.hover_style({ let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().border).with_radius(BorderRadius::all(6.0)) }).to(move || page_anchor("arrival-one")).declaring({ let theme = theme.clone(); move || Declared::default().with_font_size(12.0).with_color(theme.get().ink) })
                 };
                 let __sbox_1 = {
                     let __text_1 = {
@@ -36,7 +36,7 @@ pub fn arrival_margin(props: ArrivalMarginProps) -> Result<Box<dyn LayoutItem>, 
                             move |__inherited: TextStyle| __inherited,
                         )?
                     };
-                    StyledContainer::new(LayoutStyle::new().flex_column().padding_horizontal(10.0).padding_vertical(4.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().surface).with_radius(BorderRadius::all(6.0)) }, children![__text_1])?.hover_style({ let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().border).with_radius(BorderRadius::all(6.0)) }).to(move || anchor("arrival-two")).declaring({ let theme = theme.clone(); move || Declared::default().with_font_size(12.0).with_color(theme.get().ink) })
+                    StyledContainer::new(LayoutStyle::new().flex_column().padding_horizontal(10.0).padding_vertical(4.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().surface).with_radius(BorderRadius::all(6.0)) }, children![__text_1])?.hover_style({ let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().border).with_radius(BorderRadius::all(6.0)) }).to(move || page_anchor("arrival-two")).declaring({ let theme = theme.clone(); move || Declared::default().with_font_size(12.0).with_color(theme.get().ink) })
                 };
                 let __sbox_2 = {
                     let __text_2 = {
@@ -46,7 +46,7 @@ pub fn arrival_margin(props: ArrivalMarginProps) -> Result<Box<dyn LayoutItem>, 
                             move |__inherited: TextStyle| __inherited,
                         )?
                     };
-                    StyledContainer::new(LayoutStyle::new().flex_column().padding_horizontal(10.0).padding_vertical(4.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().surface).with_radius(BorderRadius::all(6.0)) }, children![__text_2])?.hover_style({ let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().border).with_radius(BorderRadius::all(6.0)) }).to(move || anchor("arrival-three")).declaring({ let theme = theme.clone(); move || Declared::default().with_font_size(12.0).with_color(theme.get().ink) })
+                    StyledContainer::new(LayoutStyle::new().flex_column().padding_horizontal(10.0).padding_vertical(4.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().surface).with_radius(BorderRadius::all(6.0)) }, children![__text_2])?.hover_style({ let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().border).with_radius(BorderRadius::all(6.0)) }).to(move || page_anchor("arrival-three")).declaring({ let theme = theme.clone(); move || Declared::default().with_font_size(12.0).with_color(theme.get().ink) })
                 };
                 StyledContainer::new(LayoutStyle::new().flex_row().sticky().inset_top(0.0).height(40.0).width(SizeDimension::Percent(1.0)).gap(8.0).padding_horizontal(12.0).align_items(AlignItems::CENTER), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().surface_alt).with_radius(BorderRadius::zero()) }, children![__sbox_0, __sbox_1, __sbox_2])?
             };

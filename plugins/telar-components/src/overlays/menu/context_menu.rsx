@@ -101,8 +101,8 @@ pub struct Props<K: RowKey = NoKey> {
     #[props(default)]
     pub size: ControlSize,
     /// The box every panel is kept inside, as well as inside the window, by the node id the signal holds: a pane, for a menu that belongs to one. It is followed as it moves and is resized while the menu is open. `None` (the default) is the window alone.
-    #[props(some, default)]
-    pub within: Option<RwSignal<Option<NodeId>>>,
+    #[props(some, into, default)]
+    pub within: Option<Reactive<Option<NodeId>>>,
     /// Amends the paint of every panel — this component's **principal surface**. See [`telar::SurfaceStyle`] for when a theme token or [`MenuTokens`] is the right instrument instead.
     #[props(some, default)]
     pub style: Option<SurfaceAmendment>,
@@ -165,7 +165,7 @@ let panel = {
         props.style.clone(),
         close.clone(),
     );
-    let (width, within) = (props.panel_width, props.within);
+    let (width, within) = (props.panel_width, props.within.clone());
     Children::one(move || {
         let Some(place) = asked.peek() else {
             return Ok(telar::box_item(telar::Container::column(Vec::new())?));
@@ -173,13 +173,14 @@ let panel = {
         openings.begin();
         let config = Rc::new(Config {
             width,
-            within,
+            within: within.clone(),
             style: style.clone(),
             tone: Reactive::Const(Tone::Ink),
             close: close.clone(),
             across: None,
         });
         let offset = memo(move || MenuTokens::current().offset(size));
+        let kept_in = within.clone();
         let anchored: menu_panel::Placed = Rc::new(move || {
             let placed = match place {
                 MenuPlace::At(point) => {
@@ -189,7 +190,7 @@ let panel = {
                     Anchored::new(control, side).align(align).gap(offset.get())
                 }
             };
-            placed.within(within)
+            placed.within(kept_in.as_ref().and_then(Reactive::get))
         });
         let (rows, on_activate) = (rows.clone(), on_activate.clone());
         let build = move || {
@@ -215,7 +216,7 @@ let panel = {
 
 [view]
 col
-    col node_id:area grow:1 min_width:0 min_height:0 on_context_menu:asks_at on_any_key:(move |key: &Key| asks_from_keyboard(key)) shortcut_keys:(keyboard_keys())
+    col track_node_id:area grow:1 min_width:0 min_height:0 on_context_menu:asks_at on_any_key:(move |key: &Key| asks_from_keyboard(key)) shortcut_keys:(keyboard_keys())
         children props.target member_of:context
     if $asked.is_some()
         overlay on_dismiss:close owned_by:area

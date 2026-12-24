@@ -863,8 +863,8 @@ fn text_read_error(tag: &str, key: &str, value: &str, theme: ThemeAccess) -> Opt
 
 /// Why `tag`, which takes the keys `allowed`, refuses `key`: the name to write where `key` is one a key it takes once had.
 fn not_an_attribute(tag: &str, key: &str, allowed: &[&str]) -> String {
-    match crate::registry::former_layout_key(key) {
-        Some(now) if allowed.contains(&now) => crate::registry::former_layout_key_error(key, now),
+    match crate::registry::former_key(key) {
+        Some(now) if allowed.contains(&now) => crate::registry::former_key_error(key, now),
         _ => format!("`{key}` is not an attribute of `{tag}`"),
     }
 }

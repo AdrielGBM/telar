@@ -707,7 +707,7 @@ mod measured {
     fn a_link_to_a_row_anchor_brings_the_row_to_the_top_and_the_reader_moving_ends_the_arrival() {
         platform_core::receive_location_history(vec![at("/")]);
         let list = Mounted::anchored(numbered(std::iter::repeat_n(20.0, 1000)), 20.0);
-        assert!(crate::link::follow(&platform_core::anchor("row-700")));
+        assert!(crate::link::follow(&platform_core::page_anchor("row-700")));
         list.settle();
         assert_eq!(list.on_screen(700), 0.0);
         assert_eq!(

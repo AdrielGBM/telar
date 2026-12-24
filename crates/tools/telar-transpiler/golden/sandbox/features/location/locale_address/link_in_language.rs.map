@@ -48,4 +48,4 @@
 47	.
 
 # verbatim expression spans: rsx[start..end] -> gen[start] `source text`
-151..178	2983	`t!("locale_address.anchor")`
+156..183	2983	`t!("locale_address.anchor")`

@@ -14,6 +14,6 @@ let beside_drawer = props.beside_drawer;
 let room: RwSignal<Option<NodeId>> = signal(None);
 
 [view]
-col absolute:fill input_transparent node_id:room
+col absolute:fill input_transparent track_node_id:room
     if model.inspector_open.get() == beside_drawer
         cluster model:model room:room

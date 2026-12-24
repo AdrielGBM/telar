@@ -185,7 +185,7 @@ row align:stretch font_size:(size.text_scale() * shared::CAPTION_RATIO)em text_w
         fill:(fill($text.ink)) stroke:(frame($text.ink)) disabled:(unavailable())
         radius:(corner()) stroke_width:($tokens.border_width())
     row @body role:(pressable.then_some(Role::Button)) toggled:toggle cursor:pointer on_press:(press.clone())
-            focus_id:held reached_by:reach on_key:answer consumes_keys:(kept())
+            track_focus_id:held reached_by:reach on_key:answer consumes_keys:(kept())
             min_height:(body_height(size, pressable)) min_width:(min_width)
             radius:(corner()) fill:transparent
             hover_style(fill:(look.hovered($text.ink))) active_style(fill:(look.pressed($text.ink)))

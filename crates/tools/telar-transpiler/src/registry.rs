@@ -50,10 +50,10 @@ pub fn builtin_tag_doc(tag: &str) -> Option<&'static str> {
 
 /// Layout attribute keys common to every container-like tag, paired with what each one takes.
 ///
-/// Mirrors the recognized `match` arms in `style::layout_prop_call` that map to `LayoutStyle` builder calls, excluding the grid keys (`cols` on a `grid`, `span` and `row_span` on a box a grid can hold), which only those tags carry. Each key has one name; a name it once had is refused with the one to write ([`former_layout_key`]).
+/// Mirrors the recognized `match` arms in `style::layout_prop_call` that map to `LayoutStyle` builder calls, excluding the grid keys (`cols` on a `grid`, `col_span` and `row_span` on a box a grid can hold), which only those tags carry. Each key has one name; a name it once had is refused with the one to write ([`former_key`]).
 const LAYOUT_ATTRS: &[AttrSpec] = &[
-    AttrSpec::free("track_rect"),
-    AttrSpec::free("track_text").doc(
+    AttrSpec::written("track_rect"),
+    AttrSpec::written("track_text").doc(
         "Mirrors what the box knows of its text into a signal of `BoxText`, written bare (`track_text:held`), as `$text` reads it: the size and line heights of the text it holds and the ink it sits in. For what `[logic]` works out from the box's text, as `track_rect:` is for its rect.",
     ),
     AttrSpec::free("clip").doc(
@@ -116,7 +116,7 @@ const LAYOUT_ATTRS: &[AttrSpec] = &[
     AttrSpec::num("shrink"),
     AttrSpec::keywords("wrap", WRAP_VALUES),
     AttrSpec::keywords_or_expression("cursor", CURSOR_VALUES),
-    AttrSpec::keywords("self", SELF_VALUES),
+    AttrSpec::keywords("align_self", ALIGN_SELF_VALUES),
     AttrSpec::keywords_or_expression("axis", AXIS_VALUES).doc(
         "Which way the box lays out what it holds, over what its tag says: `row`, following the writing direction, `row_reverse`, reversed in both, or `col`; or an expression yielding an `Axis`, re-read when what it reads changes, so `axis:(props.orientation)` lays a component's children the way its caller chose.",
     ),
@@ -142,17 +142,17 @@ const ACCESSIBILITY_ATTRS: &[AttrSpec] = &[
     AttrSpec::free("role_description").doc(
         "What a reader calls the kind of box it is, in place of the word its role carries, for a box whose role says too little of it: `role:section role_description:\"carousel\"`, a region heard as a carousel, or a group heard as one of its slides. A quoted string, `t!(…)`, or an expression reading `$state`, so the word follows the locale; it names no box, which its `a11y_label:` still does. `aria-roledescription` in a document.",
     ),
-    AttrSpec::free("anchor").doc(
-        "Names the box as a place on the page that `to:anchor(\"name\")` reaches: a quoted string, `t!(…)`, or an expression reading `$state`. Following it reveals the box at the top of its scroll and adds a history entry; a document gives the element that `id`, so `#name` in the address opens there. `use_anchor_at(line)` reads which place is under a line across the page's view, for marking the `current:` link.",
+    AttrSpec::free("page_anchor").doc(
+        "Names the box as a place on the page that `to:page_anchor(\"name\")` reaches: a quoted string, `t!(…)`, or an expression reading `$state`. Following it reveals the box at the top of its scroll and adds a history entry; a document gives the element that `id`, so `#name` in the address opens there. `use_anchor_at(line)` reads which place is under a line across the page's view, for marking the `current:` link.",
     ),
     AttrSpec::free("theme").doc(
         "Provides a theme to the box and everything under it, any number of children: a theme value, or a `ScopedTheme` to switch it later. A value worked out rather than named is followed as it reads, re-running only the readers under it.",
     ),
-    AttrSpec::free("view_progress").doc(
-        "Writes how far the box is through its passage through the view of the scroll it sits in into a signal of `f32`, `0.0..=1.0`, named bare: `view_progress:p`. The range is `view_range:`, `cover` by default.",
+    AttrSpec::written("track_view_progress").doc(
+        "Writes how far the box is through its passage through the view of the scroll it sits in into a signal of `f32`, `0.0..=1.0`, named bare: `track_view_progress:p`. The range is `view_range:`, `cover` by default.",
     ),
     AttrSpec::keywords("view_range", VIEW_RANGE_VALUES).doc(
-        "Which stretch of the passage `view_progress:` runs over: `cover` (entering to leaving), `contain` (wholly in view, or filling it), `entry` or `exit`.",
+        "Which stretch of the passage `track_view_progress:` runs over: `cover` (entering to leaving), `contain` (wholly in view, or filling it), `entry` or `exit`.",
     ),
 ];
 
@@ -224,8 +224,8 @@ pub(crate) fn former_lang_error(tag: &str) -> String {
     )
 }
 
-/// Padding keys once written under a longer second name, each paired with the one name it has now; the placement keys' are [`telar_project::call_keys::former_placement_key`]'s.
-const FORMER_PADDING_KEYS: &[(&str, &str)] = &[
+/// Keys once written under another name, each paired with the one name it has now; the placement keys' are [`telar_project::call_keys::former_placement_key`]'s.
+const FORMER_KEYS: &[(&str, &str)] = &[
     ("padding", "pad"),
     ("padding_x", "pad_x"),
     ("padding_y", "pad_y"),
@@ -233,20 +233,67 @@ const FORMER_PADDING_KEYS: &[(&str, &str)] = &[
     ("padding_end", "pad_end"),
     ("padding_top", "pad_top"),
     ("padding_bottom", "pad_bottom"),
+    ("span", "col_span"),
+    ("lines", "max_lines"),
+    ("loading", "skeleton"),
+    ("anchor", "page_anchor"),
+    ("stroke", "stroke_width"),
+    ("stroke_top", "stroke_width_top"),
+    ("stroke_right", "stroke_width_right"),
+    ("stroke_bottom", "stroke_width_bottom"),
+    ("stroke_left", "stroke_width_left"),
+    ("stroke_x", "stroke_width_x"),
+    ("stroke_y", "stroke_width_y"),
+    ("stroke_start", "stroke_width_start"),
+    ("stroke_end", "stroke_width_end"),
+    ("hit_outset_left", "hit_outset_start"),
+    ("hit_outset_right", "hit_outset_end"),
+    ("arrival_margin_left", "arrival_margin_start"),
+    ("arrival_margin_right", "arrival_margin_end"),
+    ("focus_id", "track_focus_id"),
+    ("node_id", "track_node_id"),
+    ("engaged", "track_engaged"),
+    ("revealed", "track_revealed"),
+    ("view_progress", "track_view_progress"),
+    ("snap_count", "track_snap_count"),
+    ("in_view", "track_page_anchors"),
+    ("on_alt_press", "on_non_primary_press"),
+    ("stepped", "on_step"),
+    ("assigned", "on_assign"),
+    ("scrubbed", "on_scrub"),
+    ("undrawn", "content_hidden"),
 ];
 
-/// The layout key to write where `key` is a name one once had, or `None` when it never was.
-pub(crate) fn former_layout_key(key: &str) -> Option<&'static str> {
-    FORMER_PADDING_KEYS
+/// The key to write where `key` is a name one once had, or `None` when it never was.
+pub(crate) fn former_key(key: &str) -> Option<&'static str> {
+    FORMER_KEYS
         .iter()
         .find(|(former, _)| *former == key)
         .map(|(_, now)| *now)
         .or_else(|| telar_project::call_keys::former_placement_key(key))
 }
 
-/// Why `former:` names nothing, where `now:` is the layout key it once named.
-pub(crate) fn former_layout_key_error(former: &str, now: &str) -> String {
-    format!("`{former}:` is spelled `{now}:`: a layout key has one name")
+/// The keys whose Rust setter has another name, each with it: every other handler, state and written signal is set by a method named as its key.
+const SETTERS: &[(&str, &str)] = &[
+    ("skeleton", "loading"),
+    ("track_engaged", "engaged"),
+    ("track_revealed", "revealed"),
+    ("on_step", "stepped"),
+    ("on_non_primary_press", "on_alt_press"),
+    ("on_scrub", "scrubbed"),
+];
+
+/// The method of the widget that `key` sets.
+pub(crate) fn setter(key: &str) -> &str {
+    SETTERS
+        .iter()
+        .find(|(spelled, _)| *spelled == key)
+        .map_or(key, |(_, setter)| *setter)
+}
+
+/// Why `former:` names nothing, where `now:` is what it is called.
+pub(crate) fn former_key_error(former: &str, now: &str) -> String {
+    format!("`{former}:` is spelled `{now}:`: a key has one name")
 }
 
 /// The key a child of a component call names the `Children` or `Template` prop it is handed through with.
@@ -331,6 +378,9 @@ pub const TEXT_ROLE_VALUES: &[(&str, &str)] = &[
     ("h6", "Heading(::telar::HeadingLevel::Six)"),
 ];
 
+/// The role an `input` may take in place of the one its lines give it.
+pub const INPUT_ROLE_VALUES: &[(&str, &str)] = &[("spinbutton", "SpinButton")];
+
 /// Why a component call cannot say `role:{value}`, for a role the vocabulary knows that is not one of [`COMPONENT_ROLE_VALUES`]. `None` for a role a call may say, and for a word no role answers to, which the ordinary value check names.
 pub fn refused_component_role(value: &str) -> Option<String> {
     let value = value.trim();
@@ -410,16 +460,16 @@ const CONTAINER_PAINT: &[AttrSpec] = &[
         "Rounds the corners, in pixels or `full`: as round as the box allows, a pill on a wide box and a circle on a square one, whatever size it is laid out at. Corners too big for their box shrink together until they meet, as CSS draws them.",
     ),
     AttrSpec::num("shadow_x"),
-    AttrSpec::edges("stroke_top").doc(
+    AttrSpec::edges("stroke_width_top").doc(
         "One number per edge. `stroke_width` and `radius` also take the CSS shorthand (`radius:\"8 8 0 0\"`); these name a single edge, and `start`/`end`, the only form that follows the writing direction.",
     ),
-    AttrSpec::edges("stroke_right"),
-    AttrSpec::edges("stroke_bottom"),
-    AttrSpec::edges("stroke_left"),
-    AttrSpec::edges("stroke_x"),
-    AttrSpec::edges("stroke_y"),
-    AttrSpec::edges("stroke_start"),
-    AttrSpec::edges("stroke_end"),
+    AttrSpec::edges("stroke_width_right"),
+    AttrSpec::edges("stroke_width_bottom"),
+    AttrSpec::edges("stroke_width_left"),
+    AttrSpec::edges("stroke_width_x"),
+    AttrSpec::edges("stroke_width_y"),
+    AttrSpec::edges("stroke_width_start"),
+    AttrSpec::edges("stroke_width_end"),
     AttrSpec::edges("radius_top"),
     AttrSpec::edges("radius_bottom"),
     AttrSpec::edges("radius_left"),
@@ -435,7 +485,7 @@ const CONTAINER_PAINT: &[AttrSpec] = &[
     AttrSpec::color("shadow_color"),
     AttrSpec::free("opacity"),
     AttrSpec::flag("reachable_when_faded").doc(
-        "Keeps the box and what it holds hit by the pointer, reached by Tab and told to a reader while its `opacity:` is 0, which otherwise takes them out of all three: a control drawn only while the box around it is revealed, as a code block's copy button is, written `opacity:(if $shown { 1.0 } else { 0.0 }) reachable_when_faded` under a box that says `revealed:shown`. Needs `opacity:` on the same box.",
+        "Keeps the box and what it holds hit by the pointer, reached by Tab and told to a reader while its `opacity:` is 0, which otherwise takes them out of all three: a control drawn only while the box around it is revealed, as a code block's copy button is, written `opacity:(if $shown { 1.0 } else { 0.0 }) reachable_when_faded` under a box that says `track_revealed:shown`. Needs `opacity:` on the same box.",
     ),
     AttrSpec::keywords("blend", BLEND_VALUES).doc(
         "Composites the box and everything inside it onto what is beneath it through a blend mode, as CSS `mix-blend-mode` does: `multiply`/`screen` for a texture over a wallpaper, `normal` (the default) to cover it plainly. Ignored in TUI, which has no notion of a backdrop to blend against.",
@@ -449,27 +499,27 @@ const CONTAINER_PAINT: &[AttrSpec] = &[
     AttrSpec::free(LOOK_ATTR).doc(
         "Paints the box from one value implementing `telar::Look`, in the ink of the text around the box, followed as that ink or anything the look reads changes: its `fill`, its `stroke` from the look's frame at the `stroke_width` the box declares, the `color` of what it holds from the look's ink, and, on a box that answers the pointer (a press, a destination, a control's role, a state style of its own), the fill of its `hover_style` and `active_style`. `look:(look)` is those attributes written out, so an attribute the box writes itself replaces that part of the look, a state style it writes takes the look's fill unless it names one, and the look wins over the box's classes.",
     ),
-    AttrSpec::free("on_press").doc(
+    AttrSpec::handler("on_press").doc(
         "Runs on a press of the box, handed a `Press` that tells which press of a run it is and whether it opens the box's `to:` link once it has run, and how. `press.count` is `Some(PressCount::TWO)` for the second press of a double press, so a second press can do something in place of what the first did, and `None` where a key, a reader or the app pressed the box. `press.opens` is `Some(Opening::InPlace)` for a link opened in place of what is shown, `Some(Opening::Beside)` for one opened beside it (Ctrl, Cmd or Shift on the press, or the middle button), and `None` where the box is no link. A handler that moves what a link moves in the view it leaves, such as the page a pagination shows, moves it only where the link opens in place, since a view left behind keeps as it was. A handler the press does not matter to takes it as `_`: `on_press:(move |_| …)`.",
     ),
-    AttrSpec::free("on_alt_press").doc(
+    AttrSpec::handler("on_non_primary_press").doc(
         "Separate from `on_press`, or every pressable box would swallow right- and middle-clicks too.",
     ),
-    AttrSpec::free("on_long_press").doc(
+    AttrSpec::handler("on_long_press").doc(
         "A finger or a pen held still on the box for the theme's `motion_long_press`, timed on the clock; lifting it then taps nothing. A mouse held still is a press like any other.",
     ),
-    AttrSpec::free("on_context_menu").doc(
-        "A closure `|x, y|` told where the pointer asked for a menu about the box, in the surface's coordinates: a secondary click, or a long press by a finger or a pen. What a menu about what the box holds answers, rather than `on_alt_press`, so a finger can ask for it too.",
+    AttrSpec::handler("on_context_menu").doc(
+        "A closure `|x, y|` told where the pointer asked for a menu about the box, in the surface's coordinates: a secondary click, or a long press by a finger or a pen. What a menu about what the box holds answers, rather than `on_non_primary_press`, so a finger can ask for it too.",
     ),
-    AttrSpec::free("on_hover"),
-    AttrSpec::free("engaged").doc(
-        "Writes whether someone is at the box into a signal of `bool`, named bare (`engaged:held`): while the mouse is over it, while focus is shown inside it, as after Tab, and after a finger pressed in it, until a mouse moves or both a later press and focus are elsewhere. What keeps a notice's clock from running out while it is being read.",
+    AttrSpec::handler("on_hover"),
+    AttrSpec::written("track_engaged").doc(
+        "Writes whether someone is at the box into a signal of `bool`, named bare (`track_engaged:held`): while the mouse is over it, while focus is shown inside it, as after Tab, and after a finger pressed in it, until a mouse moves or both a later press and focus are elsewhere. What keeps a notice's clock from running out while it is being read.",
     ),
-    AttrSpec::free("revealed").doc(
-        "Writes whether the box is revealed into a signal of `bool`, named bare (`revealed:shown`): while it is `engaged:`, and always where the pointer cannot hover. What a control drawn only while wanted reads, `opacity:(if $shown { 1.0 } else { 0.0 }) reachable_when_faded`, so it is found by Tab and a reader while faded and drawn wherever hovering could never bring it into view.",
+    AttrSpec::written("track_revealed").doc(
+        "Writes whether the box is revealed into a signal of `bool`, named bare (`track_revealed:shown`): while it is `track_engaged:`, and always where the pointer cannot hover. What a control drawn only while wanted reads, `opacity:(if $shown { 1.0 } else { 0.0 }) reachable_when_faded`, so it is found by Tab and a reader while faded and drawn wherever hovering could never bring it into view.",
     ),
-    AttrSpec::free("on_pointer_move"),
-    AttrSpec::free("on_any_key").doc(
+    AttrSpec::handler("on_pointer_move"),
+    AttrSpec::handler("on_any_key").doc(
         "Hears every key pressed, whether or not the box holds focus: a shortcut table for the whole view. It hears a key only once the focused control, wherever it is, left it, a canvas drawn inside the view among them, and stands aside while a field takes the press as text. A closure taking a `&Key` and answering whether it took it, or an `Option` of one a component may not have been handed. For a control, `on_key:` hears keys only while the box holds focus.",
     ),
     AttrSpec::free("consumes_keys").doc(
@@ -478,18 +528,18 @@ const CONTAINER_PAINT: &[AttrSpec] = &[
     AttrSpec::free("shortcut_keys").doc(
         "Keys and chords the box's `on_any_key:` table answers wherever focus is, named as `consumes_keys:` names them (`alt+left`, `ctrl+k`, `alt+digit1`, `slash`, `shift+f10`) or a `$`-reading expression that yields a `ConsumedKeys`, re-read every frame. A document target keeps them from the page while the box takes input, so Alt with an arrow no longer goes back through the history while the table answers it; a field with the caret still types what it takes as text.",
     ),
-    AttrSpec::free("on_key").doc(
+    AttrSpec::handler("on_key").doc(
         "Hears the keys pressed while the box holds focus, for a control, before any `on_any_key:` table: the box hears keys only while it holds focus, so two splitters on one screen do not both answer the arrows, and only the keys it keeps, those of its role or what `consumes_keys:` names. A closure taking a `&Key` and answering whether it took it, or an `Option` of one. Needs a box that takes focus, such as a role a person operates.",
     ),
-    AttrSpec::free("on_double_press").doc(
+    AttrSpec::handler("on_double_press").doc(
         "Runs on the second primary press of a run on the box, after `on_press:`: a splitter folding its pane away on a double-click. The keyboard never runs it. Where the second press does something in place of what the first did, read `press.count` in `on_press:` instead.",
     ),
-    AttrSpec::free("on_drag"),
-    AttrSpec::free("on_drag_end"),
-    AttrSpec::free("on_arrived").doc(
+    AttrSpec::handler("on_drag"),
+    AttrSpec::handler("on_drag_end"),
+    AttrSpec::handler("on_arrived").doc(
         "Runs each time the box has finished arriving through its `presence:`, which it needs on the same box: once its entrance has played, or as it is built where nothing plays, under reduced motion or for a box drawn with the view itself. A box taken out before it gets there has not arrived. A closure, or an `Option` of a handler a component may not have been handed: what tells an overlay's caller it has finished opening.",
     ),
-    AttrSpec::free("on_drag_cancel").doc(
+    AttrSpec::handler("on_drag_cancel").doc(
         "Runs when Escape, or another button mid-stroke, cancels a drag run as a `drag_transaction:`, after the transaction has put back what the drag changed.",
     ),
     AttrSpec::keywords_or_expression("drag_axis", DRAG_AXIS_VALUES).doc(
@@ -498,18 +548,18 @@ const CONTAINER_PAINT: &[AttrSpec] = &[
     AttrSpec::free("drag_transaction").doc(
         "Runs each drag as this `Transaction`: begun as the drag starts, previewed into by `on_drag:`, committed on release after `on_drag_end:`, and reverted by Escape or another button mid-stroke, which then runs `on_drag_cancel:`.",
     ),
-    AttrSpec::free("stepped").doc(
+    AttrSpec::handler("on_step").doc(
         "How the control's value moves one step up or down when a reader asks it to, answering whether it moved: a closure taking a `Step`, the same code its arrow keys run, so the two cannot disagree on what a step is. Needs a role a person operates that carries a value, such as `role:slider` or `role:splitter`.",
     ),
-    AttrSpec::free("on_scroll"),
-    AttrSpec::free("on_focus"),
+    AttrSpec::handler("on_scroll"),
+    AttrSpec::handler("on_focus"),
     AttrSpec::keywords_or_expression("cursor", CURSOR_VALUES),
     AttrSpec::free("drag_button")
         .doc("Which other buttons may start this box's drag; the primary one always can."),
     AttrSpec::num("drag_threshold")
         .doc("How far a press must travel before it is a drag rather than a click."),
     AttrSpec::keywords_or_expression("role", ROLE_VALUES).doc(
-        "What the box is, beyond a box: a region, a list, a heading. A role a person operates (`button`, `switch`, `checkbox`, `radio`, `tab`, `slider`…) also makes the box a control: a Tab stop with the theme's focus ring, pressed by Enter and Space the way `on_press` is by a tap. A role worked out when the box is built is written as an expression yielding a `Role` or an `Option` of one (`role:(Role::Heading(level))`, `role:(props.filter.then_some(Role::Button))`): a role a person operates makes the box a control as its name would, any other describes it, and `None` leaves the box with no role and no control. What the box declares to answer the pointer (handlers other than `on_press`, state styles, `cursor:`, `hit_outset:`) and `toggled:`, `busy:`, `keyboard_shortcut:`, `controls:` and `focus_id:` apply only while it is a control; what it paints and lays out, `on_press:`, `on_key:`, `on_focus:`, `engaged:`, `revealed:`, `consumes_keys:`, `valued:`, `inert:`, `disabled:`, `keyboard_cursor:` and `input_opaque` apply either way. `reached_by:` presents the box while it is a control; a target handed bare (`to:props.to`) makes it a link when it is handed one, whatever the role worked out, and the role otherwise; a `to:` destination the box always reads and `input_transparent` cannot be combined with it.",
+        "What the box is, beyond a box: a region, a list, a heading. A role a person operates (`button`, `switch`, `checkbox`, `radio`, `tab`, `slider`…) also makes the box a control: a Tab stop with the theme's focus ring, pressed by Enter and Space the way `on_press` is by a tap. A role worked out when the box is built is written as an expression yielding a `Role` or an `Option` of one (`role:(Role::Heading(level))`, `role:(props.filter.then_some(Role::Button))`): a role a person operates makes the box a control as its name would, any other describes it, and `None` leaves the box with no role and no control. What the box declares to answer the pointer (handlers other than `on_press`, state styles, `cursor:`, `hit_outset:`) and `toggled:`, `busy:`, `keyboard_shortcut:`, `controls:` and `track_focus_id:` apply only while it is a control; what it paints and lays out, `on_press:`, `on_key:`, `on_focus:`, `track_engaged:`, `track_revealed:`, `consumes_keys:`, `valued:`, `inert:`, `disabled:`, `keyboard_cursor:` and `input_opaque` apply either way. `reached_by:` presents the box while it is a control; a target handed bare (`to:props.to`) makes it a link when it is handed one, whatever the role worked out, and the role otherwise; a `to:` destination the box always reads and `input_transparent` cannot be combined with it.",
     ),
     AttrSpec::free("toggled").doc(
         "The on/off state of a control, re-read when what it reads changes: `toggled:$on`, a `bool` or a `Toggle` (`Off`, `On`, `Mixed`). A handle written bare, `toggled:selected`, is a signal, a `Binding` or a reading the box follows, or an `Option` of one a component may not have been handed: `None` leaves the box with no on/off state, decided when it is built. Checked on `role:switch`/`checkbox`/`radio`, pressed on `role:button` (a toggle button), selected on `role:tab`, expanded on `role:disclosure`.",
@@ -521,10 +571,10 @@ const CONTAINER_PAINT: &[AttrSpec] = &[
         "The chord that runs the control's command without the control, re-read when what it reads changes: an expression yielding an `Option<Chord>`, `None` while no chord runs it. A reader is told the keys in the form its platform takes (`aria-keyshortcuts` in a document); the name still carries the shortcut it shows. Needs a role a person operates, such as `role:button`.",
     ),
     AttrSpec::free("controls").doc(
-        "The box whose content the control decides, re-read when what it reads changes: an expression yielding an `Option<FocusId>`, `None` while it decides none. The panel a `role:tab` shows, named by the `focus_id:` that box publishes (`aria-controls` in a document). Needs a role a person operates, such as `role:tab`.",
+        "The box whose content the control decides, re-read when what it reads changes: an expression yielding an `Option<FocusId>`, `None` while it decides none. The panel a `role:tab` shows, named by the `track_focus_id:` that box publishes (`aria-controls` in a document). Needs a role a person operates, such as `role:tab`.",
     ),
     AttrSpec::free("frames_focus_of").doc(
-        "Draws the focus ring round the box while the control inside it that this reads shows focus, for a box that frames a control without being one: a field's border around the line typed into, named by the `focus_id:` that control publishes (`frames_focus_of:(line.get())`). Re-read as the box is drawn, so the control may be built after the box; `None` frames none. The box joins no tab order and takes no keys.",
+        "Draws the focus ring round the box while the control inside it that this reads shows focus, for a box that frames a control without being one: a field's border around the line typed into, named by the `track_focus_id:` that control publishes (`frames_focus_of:(line.get())`). Re-read as the box is drawn, so the control may be built after the box; `None` frames none. The box joins no tab order and takes no keys.",
     ),
     AttrSpec::free("presses").doc(
         "Passes a tap on the box that no control inside it handles to the control this reads, as a label passes one to the control it names: a field's frame passing a tap on its padding to the line typed into (`presses:(line.get())`). The control is activated, or focused when activating it does nothing, as a field is. Read on the tap, so the control may be built after the box; `None` passes nothing. Not with `on_press:`.",
@@ -538,11 +588,11 @@ const CONTAINER_PAINT: &[AttrSpec] = &[
     AttrSpec::free("reached_by").doc(
         "Makes the box a control something else drives rather than a Tab stop of its own, when it holds what reaches it: a closure, a `ReachedBy` or an `Option<ReachedBy>`, decided when the box is built. A closure, or `ReachedBy::Owner`, makes it an item its owner presents: announced with its `role:`, and running the closure when a reader moves to it, which an owner uses to move its cursor there, while focus stays with the owner. `ReachedBy::Control` makes it a part of the control it is built inside, as a text input's clear button: announced with its `role:` and pressed where it is, the keyboard staying with that control. `None` leaves the box what its role makes it, a control or a described box. `toggled:`, `busy:`, `disabled:` and `keyboard_shortcut:` apply either way. With `to:`, the item is a link: announced as one, and followed when its owner activates it, which an owner must do as `toolbar` does: Enter through `focus::perform(id, Activate)`, Space only where `focus::keeps`. Needs `role:`: one worked out when the box is built presents the box only when it is a role a person operates, and leaves any other box as it describes it.",
     ),
-    AttrSpec::free("focus_id").doc(
-        "Writes the id the box holds focus by into a signal of `Option<FocusId>`, named bare (`focus_id:held`), each time the box is built, and withdraws it with the box: what a presented part, a tooltip or an owner's cursor names the box by. Needs a box that takes focus: a role a person operates, `reached_by:`, `to:` or `focus_style`.",
+    AttrSpec::written("track_focus_id").doc(
+        "Writes the id the box holds focus by into a signal of `Option<FocusId>`, named bare (`track_focus_id:held`), each time the box is built, and withdraws it with the box: what a presented part, a tooltip or an owner's cursor names the box by. Needs a box that takes focus: a role a person operates, `reached_by:`, `to:` or `focus_style`.",
     ),
-    AttrSpec::free("node_id").doc(
-        "Writes the box's node into a signal of `Option<NodeId>`, named bare (`node_id:note`), each time the box is built, and withdraws it with the box: what a field names as the box whose words describe it (`described_by:`).",
+    AttrSpec::written("track_node_id").doc(
+        "Writes the box's node into a signal of `Option<NodeId>`, named bare (`track_node_id:note`), each time the box is built, and withdraws it with the box: what a field names as the box whose words describe it (`described_by:`).",
     ),
     AttrSpec::free("valued").doc(
         "The value the box carries for a reader, re-read when what it reads changes: an expression yielding an `Option` of a `NumericValue` or a `Value`, `None` while there is nothing to say. `valued:(NumericValue::new(0.0..=100.0, $done).ok())` on a `role:progressbar` says how far the bar has filled. Any box may carry one, a control or not.",
@@ -557,7 +607,7 @@ const CONTAINER_PAINT: &[AttrSpec] = &[
         "What a reader says after the box's name, role and state, as help rather than identity, re-read when what it reads changes: an expression yielding an `Option<String>`, `None` while there is nothing to say. The hint under a control, the message saying why what it holds is wrong: `aria-description` in a document, AccessKit's description on the desktop, said after the state in a terminal. Any box may carry one, a control or a group of controls.",
     ),
     AttrSpec::free("described_by").doc(
-        "The box whose words a reader hears after the box's own `described:`, wherever it is drawn, re-read when what it reads changes: an expression yielding an `Option<NodeId>`, the `node_id:` of the box holding them, such as a note beside a caption. `None` while nothing else describes it. Any box may name one, a control or a group of controls, as `described:` says.",
+        "The box whose words a reader hears after the box's own `described:`, wherever it is drawn, re-read when what it reads changes: an expression yielding an `Option<NodeId>`, the `track_node_id:` of the box holding them, such as a note beside a caption. `None` while nothing else describes it. Any box may name one, a control or a group of controls, as `described:` says.",
     ),
     AttrSpec::free("announces").doc(
         "Makes the box a live region that says what it reads, re-read when what it reads changes: an expression yielding an `Announcement`, whose words are the box's name. A reader is told them each time they are said (`Announcement::say`), the same words said again included, which text inside a `role:status` cannot do: words it already holds are no change. Needs a live role, `role:status`, `role:log` or `role:alert`, and holds nothing else.",
@@ -569,10 +619,10 @@ const CONTAINER_PAINT: &[AttrSpec] = &[
         "Says a control must be filled in before what it belongs to is submitted while it reads true, re-read when what it reads changes. A reader hears it required (`aria-required` in a document). Needs a role a person operates, such as `role:checkbox`: a group one of whose controls must be chosen says so in its `described:`.",
     ),
     AttrSpec::free("to").doc(
-        "Makes the box a link: a typed route, `anchor(\"name\")` on this page, `in_locale(\"en\")` for this place in another language, or `external(\"https://…\")` outside the app, re-read when what it reads changes. Focusable, followed on a tap or Enter, and a real `<a href>` in a document. A handle written bare, `to:target` or `to:props.to`, is a `LinkTarget` or an `Option` of one a component may not have been handed, decided when the box is built, in redundant parentheses or not; any other expression is read as it changes. `None` leaves the box what its `role:` makes it, so `role:button to:props.to` is a button unless handed a target, and a link over its role when it is; a plain `LinkTarget` handle always makes a link. With `reached_by:`, the link is an item its owner presents.",
+        "Makes the box a link: a typed route, `page_anchor(\"name\")` on this page, `in_locale(\"en\")` for this place in another language, or `external(\"https://…\")` outside the app, re-read when what it reads changes. Focusable, followed on a tap or Enter, and a real `<a href>` in a document. A handle written bare, `to:target` or `to:props.to`, is a `LinkTarget` or an `Option` of one a component may not have been handed, decided when the box is built, in redundant parentheses or not; any other expression is read as it changes. `None` leaves the box what its `role:` makes it, so `role:button to:props.to` is a button unless handed a target, and a link over its role when it is; a plain `LinkTarget` handle always makes a link. With `reached_by:`, the link is an item its owner presents.",
     ),
     AttrSpec::free("current").doc(
-        "Marks the box as the current one of its set while it reads true, re-read when what it reads changes: `current:($here.as_deref() == Some(\"web\"))`, with `$here` a memo over `use_anchor_at(48.0)`. On a link, the current page for a route, the current location for an `anchor(…)`; on a control or a row (`role:row`, `role:listitem`), plainly the current one of its set: `aria-current` in a document, AccessKit's `aria_current` on the desktop, \", current\" in a terminal's reading. Refused on a box that is neither, which is the current one of nothing; a role worked out when the box is built is not checked, and says nothing current where it is no such role.",
+        "Marks the box as the current one of its set while it reads true, re-read when what it reads changes: `current:($here.as_deref() == Some(\"web\"))`, with `$here` a memo over `use_anchor_at(48.0)`. On a link, the current page for a route, the current location for an `page_anchor(…)`; on a control or a row (`role:row`, `role:listitem`), plainly the current one of its set: `aria-current` in a document, AccessKit's `aria_current` on the desktop, \", current\" in a terminal's reading. Refused on a box that is neither, which is the current one of nothing; a role worked out when the box is built is not checked, and says nothing current where it is no such role.",
     ),
     AttrSpec::flag("input_opaque")
         .doc("Claims the pointer over the box without a handler, so nothing beneath takes the press."),
@@ -589,9 +639,9 @@ const CONTAINER_PAINT: &[AttrSpec] = &[
         "Grows the area the pointer finds the box in past its edges by this many pixels, without moving or drawing anything, re-read on every event and following what it reads: one number for every edge, or the CSS shorthand (`hit_outset:\"0 4\"`). `hit_outset_x` and its siblings name one edge or one axis, and an edge none names is not grown. For a grab area deliberately larger than the box, such as a splitter reaching over the panes beside it: every box a person operates is already found across at least 24 px each way without it, and an outset adds to that edge by edge. A grown area gives way to the laid-out rect of every box a person operates and of every `input_opaque` one; it takes a point only where no such rect holds it, the box drawn nearest the point winning, and a viewport around the box clips it. What the pointer reaches is the rect a reader and a target-size check are told.",
     ),
     AttrSpec::edges("hit_outset_top"),
-    AttrSpec::edges("hit_outset_right"),
+    AttrSpec::edges("hit_outset_end"),
     AttrSpec::edges("hit_outset_bottom"),
-    AttrSpec::edges("hit_outset_left"),
+    AttrSpec::edges("hit_outset_start"),
     AttrSpec::edges("hit_outset_x"),
     AttrSpec::edges("hit_outset_y"),
     AttrSpec::free("roving").doc(
@@ -617,8 +667,8 @@ const CONTAINER_PAINT: &[AttrSpec] = &[
         "Read by the framework to close the pointer, the hover tracking and the cursor together.",
     ),
     AttrSpec::free("disabled_style"),
-    AttrSpec::boolean("loading").doc(
-        "Draws the box as a placeholder standing where content is still coming: bare, `true`/`false`, or a `$`-reading expression, so `loading:$busy` gives the box its own paint back once its content is here. Filled with the theme's `loading_fill` in place of its own fill in every state and of a caller's amendment's, which still shape its corners and frame, and moving as the theme's `loading_motion` says (a pulse by default, a shimmer, or still) once each `loading_period`; held still while the person asked for less motion. What the box holds stays laid out, so the placeholder takes its size, but is not drawn, takes no pointer or focus, and is told to no reader with the box: the region that is loading says so once, as a `status`.",
+    AttrSpec::boolean("skeleton").doc(
+        "Draws the box as a placeholder standing where content is still coming: bare, `true`/`false`, or a `$`-reading expression, so `skeleton:$busy` gives the box its own paint back once its content is here. Filled with the theme's `loading_fill` in place of its own fill in every state and of a caller's amendment's, which still shape its corners and frame, and moving as the theme's `loading_motion` says (a pulse by default, a shimmer, or still) once each `loading_period`; held still while the person asked for less motion. What the box holds stays laid out, so the placeholder takes its size, but is not drawn, takes no pointer or focus, and is told to no reader with the box: the region that is loading says so once, as a `status`.",
     ),
     AttrSpec::free("focus_style").doc(
         "Composed over whichever state won rather than replacing it, so it survives a hover.",
@@ -667,8 +717,8 @@ pub const JUSTIFY_VALUES: &[(&str, &str)] = &[
     ("evenly", "JustifyContent::SPACE_EVENLY"),
 ];
 
-/// `self:` — one child's override of its parent's `align:`. Paired with the `LayoutStyle` builder it calls.
-pub const SELF_VALUES: &[(&str, &str)] = &[
+/// `align_self:` — one child's override of its parent's `align:`. Paired with the `LayoutStyle` builder it calls.
+pub const ALIGN_SELF_VALUES: &[(&str, &str)] = &[
     ("stretch", "align_self_stretch"),
     ("center", "align_self_center"),
     ("start", "align_self_start"),
@@ -876,6 +926,19 @@ pub enum ValueKind {
     Columns,
 }
 
+/// Which way the value of an attribute goes between the box and what surrounds it, which its key says.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Flow {
+    /// A function the box calls to tell of what happened: `on_press`.
+    Handler,
+    /// A signal of the author's that the box writes and nothing else should: `track_rect`.
+    Written,
+    /// A signal the box both reads and writes, named for the state it holds: `value`.
+    Bound,
+    /// What the box is given: a word, a number, an expression it follows as it reads.
+    Reading,
+}
+
 /// One attribute of one tag: its spelling, what its value has to be, and what it does.
 ///
 /// The single entry the whole DSL vocabulary is described by. Completion lists [`key`](Self::key), the emitter validates against [`kind`](Self::kind), and hover shows [`doc`](field@Self::doc) — so a key cannot be offered by the editor without the build knowing what it takes.
@@ -883,6 +946,8 @@ pub enum ValueKind {
 pub struct AttrSpec {
     /// The attribute's spelling in the markup.
     pub key: &'static str,
+    /// Which way its value goes.
+    pub flow: Flow,
     /// What the value has to be, or `None` when only rustc can judge it — a string, a callback, an arbitrary expression.
     pub kind: Option<ValueKind>,
     /// One line on what the attribute does, or `None` for a key whose name is the whole of it.
@@ -893,9 +958,29 @@ impl AttrSpec {
     const fn of(key: &'static str, kind: Option<ValueKind>) -> Self {
         Self {
             key,
+            flow: Flow::Reading,
             kind,
             doc: None,
         }
+    }
+
+    const fn flowing(key: &'static str, flow: Flow) -> Self {
+        Self {
+            flow,
+            ..Self::free(key)
+        }
+    }
+
+    const fn handler(key: &'static str) -> Self {
+        Self::flowing(key, Flow::Handler)
+    }
+
+    const fn written(key: &'static str) -> Self {
+        Self::flowing(key, Flow::Written)
+    }
+
+    const fn bound(key: &'static str) -> Self {
+        Self::flowing(key, Flow::Bound)
     }
 
     /// A key whose value only rustc can judge.
@@ -944,9 +1029,8 @@ impl AttrSpec {
 
     const fn doc(self, doc: &'static str) -> Self {
         Self {
-            key: self.key,
-            kind: self.kind,
             doc: Some(doc),
+            ..self
         }
     }
 }
@@ -980,7 +1064,7 @@ pub fn attr_spec(tag: &str, key: &str) -> Option<AttrSpec> {
 
 /// The value schema of `tag`'s `key`, or `None` when the key takes a free-form value.
 ///
-/// Tag-aware because one name is still two properties: `stroke` is a color on a box and a *width* on an `svg`, and the four edges a box collects are one plain number on a `path`. That distinction lives in the per-tag tables rather than here, so a key and its schema cannot be added in different places.
+/// Tag-aware because one key takes more on one tag than on another: `stroke_width` is a number per edge on a box and one plain number on a `path`, and a `text` says fewer roles than a box. That distinction lives in the per-tag tables rather than here, so a key and its schema cannot be added in different places.
 pub fn value_kind(tag: &str, key: &str) -> Option<ValueKind> {
     attr_spec(tag, key).and_then(|spec| spec.kind)
 }
@@ -997,7 +1081,7 @@ pub fn is_transform_attr(key: &str) -> bool {
 
 /// Whether `key` is a text property that flows down the tree, so a container may name it for everything beneath it and a leaf takes what it did not name itself.
 ///
-/// The same set on a container and on a `text`, which is the point: `font_size:11` means one thing, and where it is written decides how far it reaches rather than what it says. Absent from it are the properties that clamp *one* paragraph — `lines`, `ellipsis` — which would be nonsense applied to a subtree, and which [`renderer_core::Declared`] has no way to spell for the same reason.
+/// The same set on a container and on a `text`, which is the point: `font_size:11` means one thing, and where it is written decides how far it reaches rather than what it says. Absent from it are the properties that clamp *one* paragraph — `max_lines`, `ellipsis` — which would be nonsense applied to a subtree, and which [`renderer_core::Declared`] has no way to spell for the same reason.
 pub fn is_inheritable_text_attr(key: &str) -> bool {
     INHERITABLE_TEXT_ATTRS.iter().any(|spec| spec.key == key)
 }
@@ -1072,7 +1156,7 @@ const TRANSFORM_ATTRS: &[AttrSpec] = &[
 
 /// Where a box sits in the `grid` holding it, carried by every box a grid can hold.
 const GRID_ITEM_ATTRS: &[AttrSpec] = &[
-    AttrSpec::free("span").doc(
+    AttrSpec::free("col_span").doc(
         "How many of its `grid`'s columns the box takes, a whole number; one where it is not written. Read only on a box a `grid` holds directly.",
     ),
     AttrSpec::free("row_span").doc(
@@ -1085,7 +1169,9 @@ const TEXT_ONLY_ATTRS: &[AttrSpec] = &[
     AttrSpec::keywords_or_expression("role", TEXT_ROLE_VALUES).doc(
         "What the paragraph is, beyond text: a heading (`h1`–`h6`), or an expression yielding a `Role` that describes it (`role:(Role::Heading(level))`).",
     ),
-    AttrSpec::free("lines"),
+    AttrSpec::free("max_lines").doc(
+        "The most lines the paragraph shows, a whole number: what runs past them is cut, or ends in an ellipsis with `ellipsis`.",
+    ),
     AttrSpec::flag("ellipsis"),
     AttrSpec::boolean("shimmer").doc(
         "Moves the glyphs as the theme's `loading_motion` moves a placeholder, in step with every one on the surface: a pulse lightens the text's own ink and brings it back, a shimmer sends a band of it lightened across from the side the text starts at, once each theme `loading_period`. Bare, `true`/`false`, or a `$`-reading expression, so `shimmer:$running` stops once the work is done. What says a label names work still under way, such as \"Thinking…\" or a file still uploading. Held still, in the text's ink, while the person asked for less motion or the theme's `loading_motion` is still; the text is read as ever.",
@@ -1120,7 +1206,7 @@ pub fn tag_attr_specs(tag: &str) -> Vec<AttrSpec> {
         "span" => {
             let mut specs = INHERITABLE_TEXT_ATTRS.to_vec();
             specs.push(AttrSpec::free("to").doc(
-                "Makes the run a link inside its paragraph: a typed route, `anchor(\"name\")` or `external(\"https://…\")`. An `<a href>` in a document; followed on a tap elsewhere.",
+                "Makes the run a link inside its paragraph: a typed route, `page_anchor(\"name\")` or `external(\"https://…\")`. An `<a href>` in a document; followed on a tap elsewhere.",
             ));
             specs.push(AttrSpec::free("ruby").doc(
                 "Sets a reading above the run, its ruby (furigana): `\"かんじ\"`, interpolating `{…}`, or an expression that is a `String` or an `Option<String>`, re-read when the `$` values it reads change. The run stays on one line, its line grows to hold the reading, and a screen reader hears the reading after the run. A terminal writes it after the run in parentheses.",
@@ -1164,7 +1250,7 @@ pub fn tag_attr_specs(tag: &str) -> Vec<AttrSpec> {
                 "Takes the box out of layout, keeping what it holds in it: each is laid out by the box holding this one, as if held there directly, so a `grid` places them in its own columns. Its own box is the smallest covering them, where it is hit, drawn and read, so it takes no sizes, padding, gap or alignment. What a row of cells a reader hears as one needs, `box role:row contents`, its cells lined up with every other row's.",
             ));
             specs.push(AttrSpec::free("anchored").doc(
-                "Sets the box beside a target inside an `overlay`, re-read as the box is laid out and drawn: an expression yielding an `Anchored`, `anchored:(Anchored::below(anchor).gap(4))` under the box whose `node_id:` writes `anchor`, `Anchored::at(point)` under a point. The box is laid out at the overlay's top-left, as large as what it holds up to the room it has beside its target, and drawn beside it, on the other side where the asked-for one is too small. A stroke that starts on it is its own. Takes no `rotate`, `scale` or `translate`.",
+                "Sets the box beside a target inside an `overlay`, re-read as the box is laid out and drawn: an expression yielding an `Anchored`, `anchored:(Anchored::below(anchor).gap(4))` under the box whose `track_node_id:` writes `anchor`, `Anchored::at(point)` under a point. The box is laid out at the overlay's top-left, as large as what it holds up to the room it has beside its target, and drawn beside it, on the other side where the asked-for one is too small. A stroke that starts on it is its own. Takes no `rotate`, `scale` or `translate`.",
             ));
             specs.push(PRESENCE);
             specs.push(SELECTABLE);
@@ -1200,9 +1286,9 @@ pub fn tag_attr_specs(tag: &str) -> Vec<AttrSpec> {
                     "How far short of each edge of its view the scroll stops what it brings into view (an anchor arrived at, a selection followed, a control focused), for a bar drawn over that strip: one number, or the CSS shorthand as `scroll-padding` takes it (`arrival_margin:\"40 0 0\"`). `arrival_margin_top` and its siblings name one edge. A document makes it the element's `scroll-padding`; every other target stops its own reveals there.",
                 ),
                 AttrSpec::edges("arrival_margin_top"),
-                AttrSpec::edges("arrival_margin_right"),
+                AttrSpec::edges("arrival_margin_end"),
                 AttrSpec::edges("arrival_margin_bottom"),
-                AttrSpec::edges("arrival_margin_left"),
+                AttrSpec::edges("arrival_margin_start"),
                 AttrSpec::edges("arrival_margin_x"),
                 AttrSpec::edges("arrival_margin_y"),
                 AttrSpec::flag("fade_edges").doc(
@@ -1232,23 +1318,23 @@ pub fn tag_attr_specs(tag: &str) -> Vec<AttrSpec> {
                 AttrSpec::free("snap_every").doc(
                     "Comes to rest at the first of each run of this many boxes the scroll holds, in the order they are written, in place of at each one: `snap_every:3` for a row moved a page of three at a time, the boxes between coming to rest with the first of their run. A whole number, at least one, re-read when what it reads changes: `snap_every:(page())` for a page that holds fewer on a narrow surface.",
                 ),
-                AttrSpec::free("snapped").doc(
+                AttrSpec::bound("snapped").doc(
                     "Binds the snap point the view rests at, counted from the first, to a signal of `usize` named bare (`snapped:page`) or any `Binding<usize>`: written as the view comes to rest at one, and the view taken to the one written there. Before the scroll is laid out, it opens there.",
                 ),
-                AttrSpec::free("snap_count").doc(
-                    "Writes how many snap points the view has into a signal of `usize`, named bare: `snap_count:pages`. Items that come to rest at the same place count once, so a row whose last items fit in the view together has fewer points than items.",
+                AttrSpec::written("track_snap_count").doc(
+                    "Writes how many snap points the view has into a signal of `usize`, named bare: `track_snap_count:pages`. Items that come to rest at the same place count once, so a row whose last items fit in the view together has fewer points than items.",
                 ),
                 AttrSpec::flag("follow_end").doc(
                     "Makes the view follow the end of its content down the view while it is at it, for a log, a terminal, a feed or a conversation: content that grows leaves the end in view. Anything that moves the view away from the end lets go, the reader's wheel, finger, keys, bar or selection as much as a jump the app asks for; reaching the end again takes it up again. While a press is held on the view, content arriving does not move it.",
                 ),
-                AttrSpec::free("following").doc(
+                AttrSpec::bound("following").doc(
                     "Binds whether the view follows its end to a signal of `bool` named bare (`following:live`) or any `Binding<bool>`: written as it takes it up and lets it go, and the view taken to the end when `true` is written there, as a button to the latest line does. Needs `follow_end`.",
                 ),
                 AttrSpec::keywords_or_expression("open_at", OPEN_AT_VALUES).doc(
                     "Where the view opens, the first time its content is laid out: `start` (the default), `end`, or an expression naming the anchor to open with at the top of the view, `open_at:(last_turn())`, at the end when what runs from it to the end fits in the view. Read once. A scroll reopened at a place `keep:` kept opens where the reader left it instead.",
                 ),
-                AttrSpec::free("in_view").doc(
-                    "Writes the anchors whose boxes show in the view into a signal of `Vec<Arc<str>>`, named bare: `in_view:seen`, in the order a reader comes to them. The view is the part the `arrival_margin` leaves.",
+                AttrSpec::written("track_page_anchors").doc(
+                    "Writes the anchors whose boxes show in the view into a signal of `Vec<Arc<str>>`, named bare: `track_page_anchors:seen`, in the order a reader comes to them. The view is the part the `arrival_margin` leaves.",
                 ),
             ]);
             for spec in specs.iter_mut().filter(|spec| spec.key == A11Y_LABEL_ATTR) {
@@ -1263,17 +1349,17 @@ pub fn tag_attr_specs(tag: &str) -> Vec<AttrSpec> {
         // `input` amends the text style the tree declared, so it takes the same inheritable keys a `text` does.
         "input" => {
             let mut specs = with(&[
-                AttrSpec::free("value"),
+                AttrSpec::bound("value"),
                 AttrSpec::free("placeholder"),
-                AttrSpec::free("on_submit"),
-                AttrSpec::free("on_cancel"),
+                AttrSpec::handler("on_submit"),
+                AttrSpec::handler("on_cancel"),
                 AttrSpec::free("secret").doc(
                     "Draws a dot in place of every character, for a password or a PIN: the value keeps what was typed, a reader hears the dots, and nothing can be copied or cut out of it. Bare, always; or while an expression reads true, re-read when what it reads changes (`secret:(!$shown)`), so a person can see what they typed, the field then shown, heard and copied from as any other.",
                 ),
                 AttrSpec::flag("overwrites_when_full").doc(
                     "Types over the characters after the caret once the field holds its `max_chars`, as a code typed into a row of cells does: while the cap leaves room what is typed pushes what follows along as in any field, so a full field still takes a character typed inside it.",
                 ),
-                AttrSpec::flag("undrawn").doc(
+                AttrSpec::flag("content_hidden").doc(
                     "Draws none of what the field holds, its caret or its selection, leaving them to what is drawn around it, as a code typed into a row of cells draws each character in its own cell. It still takes keys, presses and the platform's text entry, and a reader still hears what it holds.",
                 ),
                 AttrSpec::flag("select_on_focus").doc(
@@ -1302,17 +1388,17 @@ pub fn tag_attr_specs(tag: &str) -> Vec<AttrSpec> {
                     "Gives the field the keyboard as it is built, so a surface that exists to be typed into, a search opened on a key or a value edited in place on a page, is typed into rather than clicked into first. Apart from `autofocus`, which marks where a layer around the field lands the keyboard as it opens.",
                 ),
                 // Says which id the field holds the keyboard under.
-                AttrSpec::free("focus_id"),
+                AttrSpec::written("track_focus_id"),
                 AttrSpec::free("lines").doc(
                     "How many lines the field holds, decided when it is built: an expression yielding a `Lines`. `Lines::One` (the default) never wraps and runs `on_submit` on Enter; `Lines::Several { wrap, tab_key, enter_key }` grows with the rows it is drawn in and says whether a long line wraps, what Tab does and whether Enter breaks the line or runs `on_submit`.",
                 ),
-                AttrSpec::free("on_key").doc(
+                AttrSpec::handler("on_key").doc(
                     "Hears the keys pressed while the field holds the keyboard, before the field acts on it: a closure `|key, modifiers| …` answering `true` to take the key, or an `Option` of one a component may not have been handed. It is offered the keys the field keeps, those it edits with, and those `consumes_keys:` names.",
                 ),
                 AttrSpec::free("consumes_keys").doc(
                     "Keys and chords the field's `on_key:` answers on top of those the field keeps, named as a box's `consumes_keys:` names them (`tab`, `paging`, `alt+down`) or a `$`-reading expression that yields a `ConsumedKeys`, re-read every frame: the hook is offered no other key, and a document target keeps exactly these and the field's own from the page.",
                 ),
-                AttrSpec::free("on_paste").doc(
+                AttrSpec::handler("on_paste").doc(
                     "Hears the paste about to happen, however it was asked for: a closure taking a `PasteRequest` and answering a `PasteAnswer`, or an `Option` of one a component may not have been handed. Without it the field inserts what was pasted.",
                 ),
                 AttrSpec::free("described").doc(
@@ -1331,38 +1417,39 @@ pub fn tag_attr_specs(tag: &str) -> Vec<AttrSpec> {
                     "The list of suggestions the field opens, re-read when what it reads changes: an expression yielding an `Option<FocusId>`.",
                 ),
                 AttrSpec::free("described_by").doc(
-                    "The box whose words a reader hears after the field's own description, wherever it is drawn, re-read when what it reads changes: a note beside the field's label, by the `node_id:` of the box that holds it. An expression yielding an `Option<NodeId>`.",
+                    "The box whose words a reader hears after the field's own description, wherever it is drawn, re-read when what it reads changes: a note beside the field's label, by the `track_node_id:` of the box that holds it. An expression yielding an `Option<NodeId>`.",
                 ),
                 AttrSpec::free("accent").doc(
                     "The color the caret and the selection are drawn in, re-read when what it reads changes: a field marked in its tone. An expression yielding an `Option<Color>`; while it is `None`, as it is when the attribute is left out, the caret takes the text's own color and the selection the theme's `selection` band.",
                 ),
-                AttrSpec::free("role").doc(
-                    "`spinbutton` makes the field a number typed as text, which a reader steps and sets whole: say its reading with `valued:`, how a step moves it with `stepped:` and how it takes a value with `assigned:`. A field takes no other role.",
+                AttrSpec::keywords("role", INPUT_ROLE_VALUES).doc(
+                    "`spinbutton` makes the field a number typed as text, which a reader steps and sets whole: say its reading with `valued:`, how a step moves it with `on_step:` and how it takes a value with `on_assign:`. A field takes no other role.",
                 ),
                 AttrSpec::free("valued").doc(
                     "With `role:spinbutton`, the number a reader hears the field hold, re-read when what it reads changes: an expression yielding an `Option<NumericValue>`.",
                 ),
-                AttrSpec::free("stepped").doc(
+                AttrSpec::handler("on_step").doc(
                     "With `role:spinbutton`, how a step a reader asks for moves the number: a closure taking a `Step` and answering whether it moved.",
                 ),
-                AttrSpec::free("assigned").doc(
+                AttrSpec::handler("on_assign").doc(
                     "With `role:spinbutton`, how the field takes a value a reader sets whole: a closure taking a `&Value` and answering whether it took it.",
                 ),
-                AttrSpec::free("scrubbed").doc(
+                AttrSpec::handler("on_scrub").doc(
                     "Hears a drag across the field, once past the slop of a click, in place of selecting: a closure taking a `Scrub`, each move's travel across and then the release, or an `Option` of one. A press still puts the caret and a double-click still selects.",
                 ),
-                AttrSpec::free("track_text").doc(
+                AttrSpec::written("track_text").doc(
                     "Mirrors the text the field draws, its own `font_size` included, into a signal of `BoxText`, written bare (`track_text:held`): the size and line heights a box around it sizes itself from.",
                 ),
             ]);
             specs.extend_from_slice(INHERITABLE_TEXT_ATTRS);
             specs
         }
-        // A width here, where every other tag means a color by the same name.
         "svg" => with(&[
             AttrSpec::free("src"),
             AttrSpec::color("color"),
-            AttrSpec::num("stroke"),
+            AttrSpec::num("stroke_width").doc(
+                "How wide every stroke the picture draws is, over the widths it was drawn with.",
+            ),
             AttrSpec::keywords("fit", FIT_VALUES),
         ]),
         "overlay" => with(&[
@@ -1372,7 +1459,7 @@ pub fn tag_attr_specs(tag: &str) -> Vec<AttrSpec> {
             AttrSpec::flag("disclosed").doc(
                 "With `on_dismiss:`, an overlay holding what the control it is `owned_by` discloses over the page, as a navigation menu's panel under its item: modeless, it leaves the keyboard where it is as it opens, so a pointer resting on that control opens it without moving focus; it takes only a press on its own boxes, its stops come right after that control's, before whatever follows it, Escape and Back reach it only while the keyboard is inside it or on that control, and a press anywhere else closes it unless `press_away:holds` says otherwise. It needs `owned_by:`, and refuses `modality:` and `click_through`.",
             ),
-            AttrSpec::free("on_dismiss").doc(
+            AttrSpec::handler("on_dismiss").doc(
                 "What closes the overlay: a closure or a `Handler`, run on Escape and Back and, when `press_away:` dismisses it, on a press away from what it holds. The overlay then takes the keyboard as it opens, unless it is `disclosed`, onto the first stop inside it unless what it holds took the keyboard itself, showing it there only as the focus it takes over showed it, and gives the keyboard back as it goes.",
             ),
             AttrSpec::keywords_or_expression("modality", MODALITY_VALUES).doc(
@@ -1382,7 +1469,7 @@ pub fn tag_attr_specs(tag: &str) -> Vec<AttrSpec> {
                 "With `on_dismiss:`, what a press away from what the overlay holds does: `dismisses` runs `on_dismiss` as Escape does, and `holds` keeps the overlay up, for a dialog that asks for an answer. A modal overlay holds the press on its backdrop; under a modeless one it still reaches the page. The default is the modality's: `dismisses` for a modal overlay, `holds` for a modeless one. Or an expression yielding a `PressAway`.",
             ),
             AttrSpec::free("owned_by").doc(
-                "The control the overlay was opened from: the signal its `node_id:` writes, written bare, or an expression yielding a `NodeId`, an `Option` of one or a memo of one, which the overlay follows as it changes. A reader still hears it while the overlay holds the keyboard, Escape reaches the overlay while that control is shown, and a `disclosed` overlay's stops come right after it.",
+                "The control the overlay was opened from: the signal its `track_node_id:` writes, written bare, or an expression yielding a `NodeId`, an `Option` of one or a memo of one, which the overlay follows as it changes. A reader still hears it while the overlay holds the keyboard, Escape reaches the overlay while that control is shown, and a `disclosed` overlay's stops come right after it.",
             ),
         ]),
         "lazy" => with(&[AttrSpec::free("when")]),
@@ -1396,7 +1483,7 @@ pub fn tag_attr_specs(tag: &str) -> Vec<AttrSpec> {
                 "The rectangle of `d`'s coordinates that is drawn, as `\"min_x min_y width height\"`: it is scaled, keeping its proportions, to the largest size that fits the path's box and centered in it, so `view_box:\"0 0 24 24\"` draws an icon at whatever size the box is. The box is the view box's size unless `width` or `height` says otherwise. Without it, `d` is drawn in the box's own pixels and the box takes the size the shape reaches.",
             ),
             AttrSpec::color("fill"),
-            AttrSpec::free("stroke").doc(
+            AttrSpec::color("stroke").doc(
                 "The color the outline is drawn in. `$text.ink` is the ink of the text around the path, so a drawn mark follows a region that declares its own.",
             ),
             AttrSpec::num("stroke_width").doc(

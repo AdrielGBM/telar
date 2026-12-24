@@ -80,5 +80,5 @@ let context = AccordionContext(Rc::new(Group {
 }));
 
 [view]
-col node_id:node surface:props.style
+col track_node_id:node surface:props.style
     children props.children member_of:context

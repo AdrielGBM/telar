@@ -81,7 +81,7 @@ pub fn use_anchor_at(line: f32) -> Option<Arc<str>> {
 }
 
 impl ScrollViewport {
-    /// The anchor whose box spans the line `line` px below the top edge of this viewport's view, read reactively: the name `anchor:` gave it, or `None` while no place in this scroll spans the line.
+    /// The anchor whose box spans the line `line` px below the top edge of this viewport's view, read reactively: the name `page_anchor:` gave it, or `None` while no place in this scroll spans the line.
     ///
     /// A box spans the line from its top edge to just above its bottom edge, so of two sections that meet at the line the one below it is the one under it. Where several places span it, the one whose top the reader passed last wins, and of two whose tops are level the shorter: the innermost of nested places. A place inside a scroll area nested in this one counts only where that area shows it, and a place outside this scroll, in a layer fixed over it or an overlay, never does.
     pub fn anchor_at(&self, line: f32) -> Option<Arc<str>> {
@@ -117,7 +117,7 @@ impl ScrollViewport {
         None
     }
 
-    /// The anchors whose boxes show in this viewport's view, read reactively: the names `anchor:` gave them, in the order a reader comes to them, down the view and along each line in the direction it reads. The view is the part of it the [arrival margin](Self::arrival_margin) leaves, since what a bar is drawn over is not seen; a box shows while any of it is there, and a place inside a scroll area nested in this one shows only where that area shows it.
+    /// The anchors whose boxes show in this viewport's view, read reactively: the names `page_anchor:` gave them, in the order a reader comes to them, down the view and along each line in the direction it reads. The view is the part of it the [arrival margin](Self::arrival_margin) leaves, since what a bar is drawn over is not seen; a box shows while any of it is there, and a place inside a scroll area nested in this one shows only where that area shows it.
     ///
     /// What a conversation reads to mark the turns the reader has seen, or a gallery the picture in view. It costs nothing until something reads it, and whoever does runs again as the view scrolls, as places come and go and as their boxes move.
     pub fn anchors_in_view(&self) -> Vec<Arc<str>> {

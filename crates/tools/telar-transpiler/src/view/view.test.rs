@@ -632,7 +632,7 @@ fn text_rich_numeric_weight_and_align_end() {
 
 #[test]
 fn text_lines_and_ellipsis() {
-    let src = "[view]\ntext \"Long copy here\" lines:2 ellipsis max_width:200\n";
+    let src = "[view]\ntext \"Long copy here\" max_lines:2 ellipsis max_width:200\n";
     let code = crate::transpile_source(src, "demo", None, None)
         .unwrap()
         .rust_code;
@@ -651,10 +651,13 @@ fn text_lines_and_ellipsis() {
 #[test]
 fn a_clamp_to_no_line_is_refused_rather_than_read_as_no_clamp() {
     for (lines, refusal) in [
-        ("0", "`lines:0` clamps the text to no line"),
-        ("70000", "`lines:70000` is more lines than a clamp counts"),
+        ("0", "`max_lines:0` clamps the text to no line"),
+        (
+            "70000",
+            "`max_lines:70000` is more lines than a clamp counts",
+        ),
     ] {
-        let src = format!("[view]\ntext \"Long copy here\" lines:{lines} ellipsis\n");
+        let src = format!("[view]\ntext \"Long copy here\" max_lines:{lines} ellipsis\n");
         let code = crate::transpile_source(&src, "demo", None, None)
             .unwrap()
             .rust_code;
@@ -1019,7 +1022,7 @@ fn drag_threshold_emits_the_slop_distance() {
 
 #[test]
 fn a_splitter_s_gestures_and_steps_reach_the_widget() {
-    let src = "[logic]\nlet size = signal(0.0f32);\nlet transaction = Transaction::new(size);\n[view]\ncol\n    box role:splitter drag_axis:horizontal drag_transaction:transaction on_drag:(|_x, _y| ()) on_drag_cancel:(|| ()) on_double_press:(|| ()) on_key:(|_k: &Key| false) stepped:(|_s| true)\n";
+    let src = "[logic]\nlet size = signal(0.0f32);\nlet transaction = Transaction::new(size);\n[view]\ncol\n    box role:splitter drag_axis:horizontal drag_transaction:transaction on_drag:(|_x, _y| ()) on_drag_cancel:(|| ()) on_double_press:(|| ()) on_key:(|_k: &Key| false) on_step:(|_s| true)\n";
     let code = crate::transpile_source(src, "demo", None, None)
         .unwrap()
         .rust_code;
@@ -1616,7 +1619,7 @@ fn a_second_spelling_of_a_value_is_not_a_value() {
             "`wrap` takes no value",
         ),
         (
-            "[view]\ntext \"x\" lines:2 ellipsis:true\n",
+            "[view]\ntext \"x\" max_lines:2 ellipsis:true\n",
             "`ellipsis` takes no value",
         ),
         (
@@ -1730,7 +1733,7 @@ fn the_one_spelling_of_each_still_works() {
         ),
         ("[view]\ncol wrap\n    text \"x\"\n", ".flex_wrap()"),
         (
-            "[view]\ntext \"x\" lines:2 ellipsis\n",
+            "[view]\ntext \"x\" max_lines:2 ellipsis\n",
             ".with_clamp(const { ::core::num::NonZeroU16::new(2).unwrap() }, true)",
         ),
         (
@@ -3363,7 +3366,7 @@ fn an_input_mirrors_the_text_it_draws_into_a_signal() {
 
 #[test]
 fn an_input_is_a_spin_button_with_its_reading_steps_and_assignment() {
-    let src = "[logic]\nlet text = signal(String::new());\n[view]\ninput value:text role:spinbutton valued:(reading()) stepped:(|step| step_by(step)) assigned:(|value| take(value)) scrubbed:(|scrub| drag(scrub))\n";
+    let src = "[logic]\nlet text = signal(String::new());\n[view]\ninput value:text role:spinbutton valued:(reading()) on_step:(|step| step_by(step)) on_assign:(|value| take(value)) on_scrub:(|scrub| drag(scrub))\n";
     let code = crate::transpile_source(src, "demo", None, None)
         .unwrap()
         .rust_code;
@@ -3377,7 +3380,7 @@ fn an_input_is_a_spin_button_with_its_reading_steps_and_assignment() {
 #[test]
 fn an_input_takes_no_role_but_a_spin_button_and_that_one_whole() {
     for (attrs, refusal) in [
-        ("role:button", "is neither"),
+        ("role:button", "expected `spinbutton`"),
         ("role:spinbutton valued:(reading())", "needs `valued:`"),
     ] {
         let src = format!(

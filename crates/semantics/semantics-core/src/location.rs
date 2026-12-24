@@ -3,7 +3,7 @@
 use crate::LocaleTag;
 
 /// Where a route points, in terms every Telar target understands: a path of segments, an optional locale naming
-/// the language the place is shown in, an optional fragment naming an in-page anchor (see `anchor:` in
+/// the language the place is shown in, an optional fragment naming an in-page anchor (see `page_anchor:` in
 /// `ui-core`), and query-style parameters.
 ///
 /// This is deliberately not a URL. There is no scheme, host, or percent-encoding here — a `Location` is a

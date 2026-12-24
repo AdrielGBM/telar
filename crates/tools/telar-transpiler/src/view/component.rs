@@ -968,7 +968,7 @@ pub(super) fn former_key_errors(el: &Element) -> Vec<String> {
         .filter_map(|attr| match attr.key.as_str() {
             crate::registry::FORMER_LANG_ATTR => Some(crate::registry::former_lang_error(&el.tag)),
             key => telar_project::call_keys::former_placement_key(key)
-                .map(|now| crate::registry::former_layout_key_error(key, now)),
+                .map(|now| crate::registry::former_key_error(key, now)),
         })
         .collect()
 }

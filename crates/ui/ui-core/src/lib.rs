@@ -127,7 +127,7 @@ pub use annotation::{Accessible, Announcement};
 pub use async_asset::{
     AssetCache, AssetDecoder, AssetError, AssetKey, AssetLoader, AssetState, AssetTransport, Reply,
 };
-pub use border::{logical_border_radius, logical_border_widths};
+pub use border::{logical_border_radius, logical_border_widths, logical_insets};
 pub use breakpoints::{Breakpoints, breakpoint};
 pub use canvas::Canvas;
 pub use child_host::{

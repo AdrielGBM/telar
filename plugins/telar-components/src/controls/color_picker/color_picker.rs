@@ -354,7 +354,7 @@ pub fn color_picker(props: ColorPickerProps) -> Result<Box<dyn LayoutItem>, Layo
             })
             .placement(label_placement)
             .note(label_note)
-            .note_id(note)
+            .track_note_id(note)
             .maybe_required(member.caption_mark())
             .maybe_preferred_width(has_caption.then(|| Reactive::of(width)))
             .children(Children::one(move || {

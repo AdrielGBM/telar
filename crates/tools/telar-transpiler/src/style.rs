@@ -53,7 +53,7 @@ fn is_style_key(key: &str) -> bool {
     crate::view::is_paint_key(key)
         || crate::registry::STATE_STYLE_KEYS.contains(&key)
         || crate::registry::is_inheritable_text_attr(key)
-        || matches!(key, "lines" | "ellipsis")
+        || matches!(key, "max_lines" | "ellipsis")
 }
 
 /// The `compile_error!`s a class earns where it is declared: a key no element takes from a class, a value no element could mean, and a `pub @name` reading what only this file's component binds. What one tag makes of it is judged on each element naming it. `scope` is what the component binds that a class may read on its own elements and nowhere else: the `[logic]` statements' bindings, `props`, and the view's `let`s.
@@ -66,8 +66,8 @@ pub fn class_errors(class: &StyleClass, scope: &[String], theme: ThemeAccess) ->
             |prop| match layout_prop_call(&prop.key, &prop.value, theme) {
                 PropCall::Invalid(message) => Some(message),
                 PropCall::Other if !is_style_key(&prop.key) => {
-                    Some(match crate::registry::former_layout_key(&prop.key) {
-                        Some(now) => crate::registry::former_layout_key_error(&prop.key, now),
+                    Some(match crate::registry::former_key(&prop.key) {
+                        Some(now) => crate::registry::former_key_error(&prop.key, now),
                         None => format!("`{}` is not a style property", prop.key),
                     })
                 }
@@ -168,7 +168,7 @@ fn layout_call(key: &str, value: &str, theme: ThemeAccess) -> Result<Option<Stri
         "aspect" => format!(".aspect_ratio({})", format_number(value, theme)?),
         "wrap" => format!(".{}()", keyword(key, value, registry::WRAP_VALUES)?),
         "contents" => format!(".{}()", keyword(key, value, registry::CONTENTS_VALUES)?),
-        "self" => format!(".{}()", keyword(key, value, registry::SELF_VALUES)?),
+        "align_self" => format!(".{}()", keyword(key, value, registry::ALIGN_SELF_VALUES)?),
         "pad" => format!(".padding_all({})", format_number(value, theme)?),
         "pad_x" => format!(".padding_horizontal({})", format_number(value, theme)?),
         "pad_y" => format!(".padding_vertical({})", format_number(value, theme)?),
@@ -204,7 +204,7 @@ fn layout_call(key: &str, value: &str, theme: ThemeAccess) -> Result<Option<Stri
         "gap_y" => format!(".gap_y({})", format_number(value, theme)?),
         "grow" => format!(".flex_grow({})", format_number(value, theme)?),
         "shrink" => format!(".flex_shrink({})", format_number(value, theme)?),
-        "span" => format!(".grid_column_span({})", track_count(key, value)?),
+        "col_span" => format!(".grid_column_span({})", track_count(key, value)?),
         "row_span" => format!(".grid_row_span({})", track_count(key, value)?),
         "cols" => {
             let v = value.trim();
@@ -542,7 +542,7 @@ fn opening_paren(bytes: &[u8], close: usize) -> Option<usize> {
     None
 }
 
-/// The integer twin of [`format_number`], for the one property that counts rather than measures: `lines:2` feeds a `u16`, so it stays `2` where a length would become `2.0`.
+/// The integer twin of [`format_number`], for the one property that counts rather than measures: `max_lines:2` feeds a `u16`, so it stays `2` where a length would become `2.0`.
 pub fn format_integer(value: &str, theme: ThemeAccess) -> String {
     let v = value.trim();
     let v = crate::view::redundant_parens(v).unwrap_or(v);

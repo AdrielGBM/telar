@@ -159,7 +159,7 @@ effect({
     font_size: (size.text_scale())em
 
 [view]
-row node_id:node align:center min_width:0 shrink:(if current() && width.get().is_some() { 1.0 } else { 0.0 })
+row track_node_id:node align:center min_width:0 shrink:(if current() && width.get().is_some() { 1.0 } else { 0.0 })
     match $standing as standing key *standing
         Standing::Level
             row role:listitem align:center gap:(shared::gap_sm(size)) track_rect:item_rect
@@ -185,7 +185,7 @@ row node_id:node align:center min_width:0 shrink:(if current() && width.get().is
 
 [view "control"]
 row @face role:button to:props.to current:(current()) disabled:(unavailable())
-        a11y_label:(shared::link_name($props.label, leaves)) focus_id:held on_press:press on_key:answer consumes_keys:(kept())
+        a11y_label:(shared::link_name($props.label, leaves)) track_focus_id:held on_press:press on_key:answer consumes_keys:(kept())
         shrink:1 min_width:0 color:(if unavailable() { shared::muted() } else { $text.ink }) surface:props.style track_rect:face_rect
         hover_style(fill:(shared::hover_wash())) active_style(fill:(shared::pressed_wash()))
     view words
@@ -200,9 +200,9 @@ row @face role:button to:props.to current:(current()) disabled:(unavailable())
 row track_rect:words_rect shrink:1 min_width:0
     if cut()
         tooltip text:(props.label.clone()) names_trigger size:size shrink:1 min_width:0
-            text "{$props.label}" lines:1 ellipsis text_wrap:nowrap shrink:1 min_width:0 font_weight:(weight())
+            text "{$props.label}" max_lines:1 ellipsis text_wrap:nowrap shrink:1 min_width:0 font_weight:(weight())
     else
-        text "{$props.label}" lines:1 ellipsis text_wrap:nowrap shrink:1 min_width:0 font_weight:(weight())
+        text "{$props.label}" max_lines:1 ellipsis text_wrap:nowrap shrink:1 min_width:0 font_weight:(weight())
 
 [view "separator"]
 row a11y:hidden align:center pad_end:(shared::gap_sm(size)) color:(shared::muted()) font_size:(size.text_scale())em

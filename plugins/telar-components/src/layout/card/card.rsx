@@ -237,7 +237,7 @@ col grow:(if pressed { 1.0 } else { 0.0 }) radius:($tokens.radius()) fill:(fill(
                         col grow:1 shrink:1 min_width:0 gap:(shared::gap_sm(size)) color:(title_ink($text.ink))
                             if let Some(title) = props.title.clone()
                                 if pressed
-                                    row align:center gap:(shared::gap_sm(size)) role:button to:props.to focus_id:held ringed_by_frame:true
+                                    row align:center gap:(shared::gap_sm(size)) role:button to:props.to track_focus_id:held ringed_by_frame:true
                                             a11y_label:(shared::link_name($title, leaves())) described:($props.description) busy:$props.loading
                                             color:(if unavailable() { shared::muted() } else { title_ink($text.ink) })
                                             on_press:press on_key:answer consumes_keys:(kept()) disabled:(unavailable())
@@ -254,10 +254,10 @@ col grow:(if pressed { 1.0 } else { 0.0 }) radius:($tokens.radius()) fill:(fill(
                                 else
                                     text "{description}" color:(shared::muted())
                         if caret
-                            row shrink:0 self:center
+                            row shrink:0 align_self:center
                                 glyph shape:Mark::ChevronDown size:size
                         if chevron
-                            row shrink:0 self:center
+                            row shrink:0 align_self:center
                                 disclosure_chevron open:(opener.is_open()) size:size
                         if props.action.is_handed()
                             row shrink:0 gap:(shared::gap_sm(size))
@@ -267,5 +267,5 @@ col grow:(if pressed { 1.0 } else { 0.0 }) radius:($tokens.radius()) fill:(fill(
                         children body
         if props.footer.is_handed()
             row justify:end align:center wrap gap:(shared::gap_md(size)) pad:(pad(&$tokens))
-                    fill:(if framed { shared::surface_alt() } else { Color::TRANSPARENT }) stroke:(shared::border()) stroke_top:(border_width(&$tokens))
+                    fill:(if framed { shared::surface_alt() } else { Color::TRANSPARENT }) stroke:(shared::border()) stroke_width_top:(border_width(&$tokens))
                 children footer

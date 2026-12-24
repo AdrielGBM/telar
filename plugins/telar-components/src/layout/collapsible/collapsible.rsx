@@ -44,6 +44,6 @@ let reach = move || {
 [view]
 col surface:props.style
     children props.trigger member_of:opener
-    col shown:($open) role:group reached_by:reach focus_id:content node_id:content_node
+    col shown:($open) role:group reached_by:reach track_focus_id:content track_node_id:content_node
             presence:(shared::motion::collapsing())
         children props.children

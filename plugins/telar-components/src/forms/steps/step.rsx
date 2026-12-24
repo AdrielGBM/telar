@@ -126,7 +126,7 @@ let caption = size.text_scale() * shared::CAPTION_RATIO;
 let heading_level = props.heading_level;
 
 [view]
-col node_id:node focus_id:held takes_focus role:namedgroup a11y_label:$props.title described:(described())
+col track_node_id:node track_focus_id:held takes_focus role:namedgroup a11y_label:$props.title described:(described())
         invalid:(invalid()) shown:(in_view()) opacity:(arrival()) reachable_when_faded translate_x:(offset())
         gap:(shared::gap_md(size))
     col gap:(shared::gap_xs(size))

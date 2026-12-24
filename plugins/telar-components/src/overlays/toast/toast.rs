@@ -366,7 +366,7 @@ impl Hold {
         }
     }
 
-    /// The signal the stack writes whether someone is at it into, with `engaged:`.
+    /// The signal the stack writes whether someone is at it into, with `track_engaged:`.
     pub(crate) fn engaged(self) -> RwSignal<bool> {
         self.engaged
     }

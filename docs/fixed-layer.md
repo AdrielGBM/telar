@@ -11,7 +11,7 @@ col width:100%
     layer
         row role:banner width:100% height:48 pad_x:16 align:center fill:$theme.surface
             text "Site"
-            box to:anchor("about")
+            box to:page_anchor("about")
                 text "About"
     col role:main width:100%
         col height:300sh
@@ -45,7 +45,7 @@ puts a toolbar at the bottom center. Percentages and `sw`/`sh` resolve against t
   layer's content inherits from the place it is declared though its boxes are placed against the surface: a
   `theme:`, a text style, a `dir:` or a `lang:` around the layer reaches it, and a `start` or `end` inside it
   reads the way that place does.
-- **Scrolls.** A box inside a layer is in no scroll: `view_progress:` reads nothing there and `anchor:`
+- **Scrolls.** A box inside a layer is in no scroll: `track_view_progress:` reads nothing there and `page_anchor:`
   reveals nothing. To follow the page's scroll from a layer, read [`use_primary_scroll()`](#reading-the-page-scroll-from-a-layer).
 - **What it covers.** A box of the layer that stands against the top edge of the surface and not the bottom
   one, or the other way round, is a bar over that edge of the page, and the page's arrival margin reaches to

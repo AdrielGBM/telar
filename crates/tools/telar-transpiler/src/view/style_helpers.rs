@@ -196,7 +196,7 @@ impl ViewGen<'_> {
         let edges = crate::edges::collect(
             pattrs,
             "stroke_width",
-            "stroke_",
+            "stroke_width_",
             crate::edges::side_target,
             self.theme_access,
         );

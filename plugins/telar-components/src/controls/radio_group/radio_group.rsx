@@ -155,11 +155,11 @@ let orientation = props.orientation;
 let radios = FieldMember::slot(&props.children);
 
 [view]
-captioned size:size label:caption placement:(props.label_placement) note:(props.label_note.clone()) note_id:note required:caption_mark
+captioned size:size label:caption placement:(props.label_placement) note:(props.label_note.clone()) track_note_id:note required:caption_mark
     // Only a horizontal group wraps: lines of wrapped radios are as wide as their widest radio, where one column of them is as wide as the group, so a description wraps in the group's width.
     if orientation == Axis::Horizontal
-        row role:radiogroup node_id:node a11y_label:$props.label described:(described()) described_by:(note.get()) invalid:(wrong()) gap:(radio_gap(orientation, size)) wrap
+        row role:radiogroup track_node_id:node a11y_label:$props.label described:(described()) described_by:(note.get()) invalid:(wrong()) gap:(radio_gap(orientation, size)) wrap
             children radios member_of:context
     else
-        col role:radiogroup node_id:node a11y_label:$props.label described:(described()) described_by:(note.get()) invalid:(wrong()) gap:(radio_gap(orientation, size))
+        col role:radiogroup track_node_id:node a11y_label:$props.label described:(described()) described_by:(note.get()) invalid:(wrong()) gap:(radio_gap(orientation, size))
             children radios member_of:context

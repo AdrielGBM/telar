@@ -5,7 +5,7 @@ A box that takes the person somewhere is a link, whatever it looks like. Telar s
 
 ```rsx
 box to:Page::Project(slug)            // a typed route, or a Location
-box to:anchor("contact")              // a named place on the page being shown
+box to:page_anchor("contact")         // a named place on the page being shown
 box to:external("https://github.com") // something outside the app
 ```
 
@@ -95,12 +95,12 @@ on a surface whose app allows it.
 | `RouteAddress` | A route's address, as `UriOpener::open_beside` takes it: parsed from the text `address_of` writes, and refused when it names a scheme or another host, so a custom `LocationFormat` cannot turn the second view into a way around the URI schemes. |
 | `LinkTarget`, `IntoLinkTarget` | A destination a component takes and hands on, re-read whenever what it reads changes (`LinkTarget::read`, and `LinkTarget::leaves` for one outside the app), and what `maybe_to` accepts: a `LinkTarget`, or an `Option` of one whose `None` leaves the box no link. |
 | `IntoDestination` | What `to` accepts: a `Destination`, a `Location`, or any `Route`, and an `Option` of one or the `Result` of `external`. `Route` lives in `platform-core` and is re-exported by `telar` (and by the `telar-navigate` plugin, as the same item), so this works without a navigator. |
-| `anchor`, `in_locale`, `external` | The constructors `.rsx` names. `in_locale(locale_tag!("en"))` is a language switch that keeps the page and the anchor; see [docs/location.md](location.md#the-locale-in-the-location). |
+| `page_anchor`, `in_locale`, `external` | The constructors `.rsx` names. `in_locale(locale_tag!("en"))` is a language switch that keeps the page and the anchor; see [docs/location.md](location.md#the-locale-in-the-location). |
 | `address_of` | A destination as the text a target writes where an address goes: a route in the app's `location_format()` and in the locale its address carries (`/en/projects`), an anchor as the current location with that fragment, an external URI as itself. |
 | `follow`, `follow_beside`, `follow_pressed` | Going there from app code: push the route, reveal the anchor, open the URI, or, on a surface that [catches its links](#a-surface-that-keeps-its-links), hand the link to its catcher. `follow_pressed` reads Ctrl, Cmd or Shift, or the middle button, as a request for a view beside this one (`Opening::pressed`). |
 | `LinkFollowing`, `LinkCatcher`, `FollowedLink`, `Opening` | Where the links followed on a surface go, as `SurfaceEnv::links` states it: `Out` of the surface, or `Caught` by a `LinkCatcher`, handed each `FollowedLink` (its `Destination` and whether it was asked to open `InPlace` or `Beside`). A surface's frame says which (`DrawCommand::PushSurface`'s `links`), for a document to know which links it may leave to the browser. |
 | `open_uri`, `UriOpener`, `set_uri_opener` | The `services-core` service that hands a `&Uri` to the system once the `UriSchemes` it is given allow it. Every runner installs its platform's; headless installs none, and a test installs its own. |
-| `anchor:`, `PageAnchor::page_anchor` on a box, `VirtualRows::page_anchors` on the rows of a long list | Names a place on the page; see [Anchors](#anchors). |
+| `page_anchor:`, `PageAnchor::page_anchor` on a box, `VirtualRows::page_anchors` on the rows of a long list | Names a place on the page; see [Anchors](#anchors). |
 | `register_anchor`, `AnchorRegistration::moved`, `reveal_anchor`, `has_anchor` | The lookup an anchor resolves through, which both fill: a registration made after the address named it is still arrived at, and `moved` keeps an arrival up with its place. |
 | `Event::BoxActivated`, `Event::RunActivated`, `FollowedBy` | A document reporting an activation of a link's `<a>` back to the app, which runs the box's `on_press`, telling it which press of a run the browser counted, and then follows it as asked, unless the browser already went there (`FollowedBy::Surface`). |
 
@@ -139,12 +139,12 @@ does, through `PreviewCtx::canvas`, which logs each link in its action log; see
 ## Anchors
 
 ```rsx
-col anchor:"contact"          // this box is the place called "contact"
+col page_anchor:"contact"          // this box is the place called "contact"
     …
-box to:anchor("contact")      // a link to it
+box to:page_anchor("contact")      // a link to it
 ```
 
-`anchor:` works on any built-in tag and takes a literal, `t!(…)` or an expression reading `$state`, so a name
+`page_anchor:` works on any built-in tag and takes a literal, `t!(…)` or an expression reading `$state`, so a name
 can follow the locale (`#simulacion`, `#simulation`). When it does, the history follows the rename: an entry naming the old name names the new one, so a language switch keeps the reader's anchor in the address. In Rust it is `.page_anchor(|| "contact")`, which every
 widget with a layout node takes through `PageAnchor`. A name belongs to one box: a second box registered under
 it takes it over and a warning names it.
@@ -175,7 +175,7 @@ history keeps the anchor entries around it (see [docs/location.md](location.md))
 
 ### Anchors on the rows of a long list
 
-A list that builds only the rows on screen cannot put `anchor:` on a row it has not built, so its rows are
+A list that builds only the rows on screen cannot put `page_anchor:` on a row it has not built, so its rows are
 anchors of its `VirtualRows` handle instead, named by the key the list gives each row (its index, in a list keyed
 by place):
 
@@ -200,7 +200,7 @@ with the owner that made them. `use_anchor_at` reads the boxes that are places, 
 under a line from its own handle (`rows.row_at(offset)`), built or not.
 
 Every anchor is a `register_anchor` registration underneath: one made after the address named it is arrived at
-once it settles, and `AnchorRegistration::moved` reveals it again while the arrival lasts, which is what `anchor:`
+once it settles, and `AnchorRegistration::moved` reveals it again while the arrival lasts, which is what `page_anchor:`
 calls when its box moves and the rows' anchors call when a row is measured.
 
 ## The current link
@@ -210,7 +210,7 @@ calls when its box moves and the rows' anchors call when a row is measured.
 let here = memo(|| use_anchor_at(48.0));
 
 [view]
-box to:anchor("web") current:($here.as_deref() == Some("web"))
+box to:page_anchor("web") current:($here.as_deref() == Some("web"))
     text "Web"
 ```
 
@@ -241,7 +241,7 @@ text font_size:14
     span "Read "
     span "the repository" to:external("https://github.com/AdrielGBM/telar") color:$theme.accent
     span " or go "
-    span "to the credits" to:anchor("creditos")
+    span "to the credits" to:page_anchor("creditos")
 ```
 
 A `text` whose children are `span`s is one paragraph written as runs: shaped, wrapped and measured as one

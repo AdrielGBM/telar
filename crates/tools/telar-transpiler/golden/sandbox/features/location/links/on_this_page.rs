@@ -25,7 +25,7 @@ pub fn on_this_page(props: OnThisPageProps) -> Result<Box<dyn LayoutItem>, Layou
                         move |__inherited: TextStyle| __inherited,
                     )?
                 };
-                StyledContainer::new(LayoutStyle::new().flex_column().padding_horizontal(14.0).padding_vertical(6.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().surface_alt).with_radius(BorderRadius::all(8.0)) }, children![__text_0])?.hover_style({ let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().border).with_radius(BorderRadius::all(8.0)) }).to(move || anchor("links-bottom")).declaring({ let theme = theme.clone(); move || Declared::default().with_font_size(14.0).with_color(theme.get().primary) })
+                StyledContainer::new(LayoutStyle::new().flex_column().padding_horizontal(14.0).padding_vertical(6.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().surface_alt).with_radius(BorderRadius::all(8.0)) }, children![__text_0])?.hover_style({ let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().border).with_radius(BorderRadius::all(8.0)) }).to(move || page_anchor("links-bottom")).declaring({ let theme = theme.clone(); move || Declared::default().with_font_size(14.0).with_color(theme.get().primary) })
             };
             Container::new(LayoutStyle::new().flex_row().gap(10.0).align_items(AlignItems::CENTER).flex_wrap(), children![__sbox_0])?
         };
@@ -74,7 +74,7 @@ pub fn on_this_page(props: OnThisPageProps) -> Result<Box<dyn LayoutItem>, Layou
                                 move |__inherited: TextStyle| __inherited,
                             )?
                         };
-                        StyledContainer::new(LayoutStyle::new().flex_column().padding_horizontal(14.0).padding_vertical(6.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().surface_alt).with_radius(BorderRadius::all(8.0)) }, children![__text_2])?.hover_style({ let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().border).with_radius(BorderRadius::all(8.0)) }).to(move || anchor("links-top")).declaring({ let theme = theme.clone(); move || Declared::default().with_font_size(14.0).with_color(theme.get().primary) })
+                        StyledContainer::new(LayoutStyle::new().flex_column().padding_horizontal(14.0).padding_vertical(6.0), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().surface_alt).with_radius(BorderRadius::all(8.0)) }, children![__text_2])?.hover_style({ let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().border).with_radius(BorderRadius::all(8.0)) }).to(move || page_anchor("links-top")).declaring({ let theme = theme.clone(); move || Declared::default().with_font_size(14.0).with_color(theme.get().primary) })
                     };
                     Container::new(LayoutStyle::new().flex_row().gap(10.0).align_items(AlignItems::CENTER), children![__sbox_1])?
                 };

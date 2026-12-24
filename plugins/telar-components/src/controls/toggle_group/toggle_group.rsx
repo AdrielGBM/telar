@@ -182,5 +182,5 @@ let caption = match props.label_hidden {
 let caption_mark = member.caption_mark();
 
 [view]
-captioned size:size label:caption placement:(props.label_placement) note:(props.label_note.clone()) note_id:note required:caption_mark
+captioned size:size label:caption placement:(props.label_placement) note:(props.label_note.clone()) track_note_id:note required:caption_mark
     children set

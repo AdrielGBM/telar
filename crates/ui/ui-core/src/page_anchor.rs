@@ -1,4 +1,4 @@
-//! `anchor:` — a box a link can take the reader to: a named place on the page.
+//! `page_anchor:` — a box a link can take the reader to: a named place on the page.
 
 use std::cell::RefCell;
 use std::rc::Rc;

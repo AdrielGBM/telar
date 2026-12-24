@@ -57,7 +57,7 @@ pub(crate) struct Config {
     /// Every panel's width where the caller names one; else the tokens'.
     pub(crate) width: Option<f32>,
     /// The box every panel is kept inside, as well as inside the window.
-    pub(crate) within: Option<RwSignal<Option<NodeId>>>,
+    pub(crate) within: Option<Reactive<Option<NodeId>>>,
     /// Amends every panel's paint.
     pub(crate) style: SurfaceStyle,
     /// Tints the rows' washes. `ink` leaves the theme's.
@@ -1222,7 +1222,7 @@ impl<K: RowKey> Menu<K> {
             let anchor = Rect::new(side.x, row.y - padding, side.width, row.height);
             Anchored::new(anchor, Side::End)
                 .align(AnchorAlign::Start)
-                .within(config.within)
+                .within(config.within.as_ref().and_then(Reactive::get))
         })
     }
 

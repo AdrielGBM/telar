@@ -61,7 +61,7 @@ pub use consumed_keys::{
 };
 pub use destination::{
     DEFAULT_URI_SCHEMES, DENIED_URI_SCHEMES, Destination, FollowedBy, IntoDestination, Opening,
-    RouteAddress, Uri, UriError, UriSchemes, address_of, anchor, external, in_locale,
+    RouteAddress, Uri, UriError, UriSchemes, address_of, external, in_locale, page_anchor,
 };
 pub use dom_code::unmodified_key_of_code;
 pub use drag_drop::{

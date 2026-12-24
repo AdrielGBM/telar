@@ -56,7 +56,7 @@ let (node, rect) = (props.node, props.rect);
 
 [view]
 row role:button a11y_label:$props.label current:$props.current disabled:(unavailable()) on_press:(move |_| press())
-        roving:roving focus_id:held node_id:node track_rect:rect
+        roving:roving track_focus_id:held track_node_id:node track_rect:rect
         on_hover:(move |over| hovered(over)) on_pointer_move:(move |_x, _y| moved())
         on_key:answer consumes_keys:(kept())
         align:center gap:(shared::gap_sm(size)) min_height:(shared::control_height(size)) pad_x:(shared::control_pad_x(size))

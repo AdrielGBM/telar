@@ -43,7 +43,7 @@ fn a_call_keeps_the_keys_that_place_the_item() {
     for key in [
         "width",
         "grow",
-        "self",
+        "align_self",
         "margin_top",
         "inset_start",
         "shown",

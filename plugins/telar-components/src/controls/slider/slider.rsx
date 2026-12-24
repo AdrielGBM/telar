@@ -846,5 +846,5 @@ let line = Reactive::of(move || thumb_size(size));
 let written = written.unwrap_or_default();
 
 [view]
-captioned size:size label:caption placement:label_placement note:label_note note_id:note line:line required:caption_mark preferred_width:caption_width value:written
+captioned size:size label:caption placement:label_placement note:label_note track_note_id:note line:line required:caption_mark preferred_width:caption_width value:written
     children control

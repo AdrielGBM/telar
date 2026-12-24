@@ -131,7 +131,7 @@ let unavailable = move || unavailable();
 // Named by the label itself rather than by the text it draws, so a hidden label still names it.
 col font_size:(size.text_scale())em color:(if unavailable() { shared::muted() } else { $text.ink })
         role:radio toggled:(is_chosen()) disabled:(unavailable()) a11y_label:$props.label on_press:(move |_| press())
-        described:(described()) roving:(roving.clone()) ringed_by_frame:(carded) focus_id:held
+        described:(described()) roving:(roving.clone()) ringed_by_frame:(carded) track_focus_id:held
     control_label label:props.label label_hidden:props.label_hidden description:props.description size:size
         row width:($tokens.size(size)) height:($tokens.size(size)) align:center justify:center
                 fill:(shared::surface()) stroke:(ring_frame(&tone.get(), $text.ink, is_chosen(), unavailable(), invalid()))

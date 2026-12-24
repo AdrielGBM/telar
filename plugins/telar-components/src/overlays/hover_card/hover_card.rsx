@@ -219,7 +219,7 @@ let (to_trigger, moved) = (pointer.clone(), Rc::clone(&pointer));
 [view]
 col align:stretch
     // A grid of one cell the trigger stretches across, so the size a call places the card at reaches the trigger on both axes, as a tooltip's does.
-    grid cols:1 grow:1 node_id:trigger on_hover:(move |over| to_trigger.over_trigger(over)) on_pointer_move:(move |_x, _y| moved.moved())
+    grid cols:1 grow:1 track_node_id:trigger on_hover:(move |over| to_trigger.over_trigger(over)) on_pointer_move:(move |_x, _y| moved.moved())
             on_long_press:long_pressed
         children props.trigger
     if $showing

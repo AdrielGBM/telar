@@ -269,7 +269,7 @@ fn a_scroll_declares_its_arrival_margin_in_the_shorthand_or_by_edge() {
     );
 }
 
-/// `snap_x:` or `snap_y:` makes the scroll come to rest at snap points along that axis, `snap_near` and `snap_several` say how, and `snapped:` and `snap_count:` hand it the signals that read the point it rests at; a scroll that names none is emitted as before.
+/// `snap_x:` or `snap_y:` makes the scroll come to rest at snap points along that axis, `snap_near` and `snap_several` say how, and `snapped:` and `track_snap_count:` hand it the signals that read the point it rests at; a scroll that names none is emitted as before.
 #[test]
 fn a_scroll_comes_to_rest_at_snap_points_along_the_axis_it_names() {
     let emitted = |source: &str| {
@@ -289,7 +289,7 @@ fn a_scroll_comes_to_rest_at_snap_points_along_the_axis_it_names() {
     );
 
     let down = emitted(
-        "[view]\nscroll snap_y:start snap_near snap_several snapped:page snap_count:pages\n    text \"x\"\n",
+        "[view]\nscroll snap_y:start snap_near snap_several snapped:page track_snap_count:pages\n    text \"x\"\n",
     );
     assert!(
         down.contains(
@@ -380,7 +380,7 @@ fn a_scroll_refuses_snapping_it_cannot_do() {
     );
 }
 
-/// `follow_end`, `following:`, `open_at:` and `in_view:` tell the scroll to follow its end, hand it the signal that reads and asks for that, say where it opens and hand it the signal that reads which anchors it shows; a scroll that names none is emitted as before.
+/// `follow_end`, `following:`, `open_at:` and `track_page_anchors:` tell the scroll to follow its end, hand it the signal that reads and asks for that, say where it opens and hand it the signal that reads which anchors it shows; a scroll that names none is emitted as before.
 #[test]
 fn a_scroll_follows_its_end_opens_where_it_is_told_and_says_what_it_shows() {
     let emitted = |source: &str| {
@@ -394,7 +394,7 @@ fn a_scroll_follows_its_end_opens_where_it_is_told_and_says_what_it_shows() {
     }
 
     let log = emitted(
-        "[view]\nscroll follow_end following:live open_at:end in_view:seen\n    text \"x\"\n",
+        "[view]\nscroll follow_end following:live open_at:end track_page_anchors:seen\n    text \"x\"\n",
     );
     assert!(
         log.contains(
@@ -410,7 +410,7 @@ fn a_scroll_follows_its_end_opens_where_it_is_told_and_says_what_it_shows() {
     );
 }
 
-/// `following:` needs a scroll that follows its end, it and `in_view:` take the signal bare, and `open_at:` takes `start`, `end` or an expression: each is refused where it is written.
+/// `following:` needs a scroll that follows its end, it and `track_page_anchors:` take the signal bare, and `open_at:` takes `start`, `end` or an expression: each is refused where it is written.
 #[test]
 fn a_scroll_refuses_following_it_cannot_do() {
     let emitted = |source: &str| {
@@ -423,7 +423,9 @@ fn a_scroll_refuses_following_it_cannot_do() {
         unfollowed.contains("compile_error!(\"`following` says whether a scroll follows"),
         "{unfollowed}"
     );
-    let read = emitted("[view]\nscroll follow_end following:$live in_view:$seen\n    text \"x\"\n");
+    let read = emitted(
+        "[view]\nscroll follow_end following:$live track_page_anchors:$seen\n    text \"x\"\n",
+    );
     assert!(read.contains(".following(compile_error!("), "{read}");
     assert!(read.contains(".in_view(compile_error!("), "{read}");
     let unknown = emitted("[view]\nscroll open_at:middle\n    text \"x\"\n");
@@ -712,15 +714,15 @@ fn a_statement_that_captures_signals_reaches_the_code_as_written() {
 
 #[test]
 fn self_alignment_maps_to_align_self() {
-    let src = "[view]\ncol\n    box self:center width:20 height:20\n    box self:stretch\n    text \"x\"\n";
+    let src = "[view]\ncol\n    box align_self:center width:20 height:20\n    box align_self:stretch\n    text \"x\"\n";
     let code = transpile_source(src, "demo", None, None).unwrap().rust_code;
     assert!(
         code.contains(".align_self_center()"),
-        "self:center should emit align_self_center:\n{code}"
+        "align_self:center should emit align_self_center:\n{code}"
     );
     assert!(
         code.contains(".align_self_stretch()"),
-        "self:stretch should still emit align_self_stretch:\n{code}"
+        "align_self:stretch should still emit align_self_stretch:\n{code}"
     );
 }
 
@@ -1436,7 +1438,7 @@ fn a_cursor_that_reads_a_signal_keeps_reading_it() {
 #[test]
 fn a_computed_number_reaches_the_property_it_was_written_on() {
     let out = transpile_source(
-        "[logic]\nconst REACH: f32 = 18.0;\n[view]\nbox drag_threshold:(REACH * 0.5) line_height:(UNIT / 11.0)\n    text \"long\" lines:(rows.saturating_add(1))\n",
+        "[logic]\nconst REACH: f32 = 18.0;\n[view]\nbox drag_threshold:(REACH * 0.5) line_height:(UNIT / 11.0)\n    text \"long\" max_lines:(rows.saturating_add(1))\n",
         "demo",
         None,
         None,
@@ -1538,11 +1540,11 @@ fn sticky_follows_what_it_reads() {
     );
 }
 
-/// A field that opens holding the keyboard, says who holds it, and can be given up — the three things a field that stands in for something else needs, and the three that used to keep one in hand-written Rust. `focus_id:` in particular is not something `[logic]` could do: it runs before the widget exists.
+/// A field that opens holding the keyboard, says who holds it, and can be given up — the three things a field that stands in for something else needs, and the three that used to keep one in hand-written Rust. `track_focus_id:` in particular is not something `[logic]` could do: it runs before the widget exists.
 #[test]
 fn a_field_can_open_focused_say_so_and_be_given_up() {
     let out = transpile_source(
-        "[logic]\nlet typed = signal(String::new());\nlet holds = signal(None);\n[view]\ninput value:typed focus_when_built focus_id:holds on_cancel:(|| typed.set(String::new()))\n",
+        "[logic]\nlet typed = signal(String::new());\nlet holds = signal(None);\n[view]\ninput value:typed focus_when_built track_focus_id:holds on_cancel:(|| typed.set(String::new()))\n",
         "demo",
         None,
         None,
@@ -1649,7 +1651,7 @@ fn a_match_without_a_signal_follows_what_its_scrutinee_read() {
 #[test]
 fn svg_stroke_overrides_the_documents_own_weight() {
     let literal = transpile_source(
-        "[view]\ncol\n    svg src:props.icon stroke:1.5\n",
+        "[view]\ncol\n    svg src:props.icon stroke_width:1.5\n",
         "demo",
         None,
         None,
@@ -1662,7 +1664,7 @@ fn svg_stroke_overrides_the_documents_own_weight() {
     );
 
     let live = transpile_source(
-        "[logic]\nlet weight = signal(2.0f32);\n[view]\ncol\n    svg src:props.icon stroke:$weight\n",
+        "[logic]\nlet weight = signal(2.0f32);\n[view]\ncol\n    svg src:props.icon stroke_width:$weight\n",
         "demo",
         None,
         None)
@@ -2267,7 +2269,7 @@ fn the_parenthesized_form_reaches_every_multi_token_value() {
 
 #[test]
 fn a_named_side_needs_no_shorthand() {
-    let code = paint_code("box stroke:#ff0000 stroke_bottom:1");
+    let code = paint_code("box stroke:#ff0000 stroke_width_bottom:1");
     assert!(
         code.contains("[0.0, 0.0, 1.0, 0.0])"),
         "an unnamed side is not drawn, the way CSS leaves it styleless:\n{code}"
@@ -2277,7 +2279,7 @@ fn a_named_side_needs_no_shorthand() {
 /// A logical side cannot be resolved here — which edge it lands on is a runtime question — so it goes out through the helper that reads the writing direction inside the paint closure.
 #[test]
 fn a_logical_side_defers_to_the_writing_direction() {
-    let code = paint_code("box stroke:#ff0000 stroke_end:1");
+    let code = paint_code("box stroke:#ff0000 stroke_width_end:1");
     assert!(
         code.contains("logical_border_widths(0.0, 0.0, 0.0, 0.0, None, Some(1.0))"),
         "start/end reach the runtime helper:\n{code}"
@@ -3046,7 +3048,7 @@ fn contradictory_input_declarations_are_refused() {
 /// `on_alt_press` was reachable from hand-written Rust but had no attribute key, so a `.rsx` author could not arm a right- or middle-click at all. The library was ahead of the grammar; the grammar caught up.
 #[test]
 fn an_rsx_box_can_arm_a_non_primary_press() {
-    let src = "[view]\nbox width:20 on_alt_press:(|b| println!(\"{b:?}\"))\n";
+    let src = "[view]\nbox width:20 on_non_primary_press:(|b| println!(\"{b:?}\"))\n";
     let code = transpile_source(src, "demo", None, None).unwrap().rust_code;
     assert!(code.contains(".on_alt_press("), "{code}");
     assert!(
@@ -3058,7 +3060,7 @@ fn an_rsx_box_can_arm_a_non_primary_press() {
 /// A forwarded (non-literal) value wires the `maybe_` form, so a wrapper component can pass an `Option` through without a no-op stand-in swallowing every right-click.
 #[test]
 fn a_forwarded_alt_press_wires_the_maybe_form() {
-    let src = "[logic]\nlet alt: Option<Handler<fn(PointerButton)>> = None;\n\n[view]\nbox width:20 on_alt_press:alt\n";
+    let src = "[logic]\nlet alt: Option<Handler<fn(PointerButton)>> = None;\n\n[view]\nbox width:20 on_non_primary_press:alt\n";
     let code = transpile_source(src, "demo", None, None).unwrap().rust_code;
     assert!(
         code.contains(".maybe_on_alt_press(::telar::IntoHandler::into_handler("),

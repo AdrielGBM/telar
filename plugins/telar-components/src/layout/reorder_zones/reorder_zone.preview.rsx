@@ -6,7 +6,7 @@ use telar::preview::{Play, PlayError, PlayResult, Query, by_role, by_text};
 use telar::{
     AreaLayout, Axis, DragSession, DropArea, DropPlace, HeadingLevel, Key, LayoutError,
     LayoutItem, LayoutStyle, Link, Memo, NamedKey, Props, Reactive, RectStyle, Role, RwSignal,
-    StyledContainer, Text, VirtualRows, anchor, box_item, effect, signal, track_layout,
+    StyledContainer, Text, VirtualRows, box_item, effect, page_anchor, signal, track_layout,
 };
 
 /// Drags what `from` finds to the point `down` of the way down what `to` finds, as a hand carries a row onto another.
@@ -360,7 +360,7 @@ col grow:1 min_height:0
     scroll grow:1 min_height:0 a11y_label:"A long text"
         col gap:12 pad:16
             text "100 sections of 30 sentences: only what the scroll shows is built"
-            link label:"Go to section 80" to:(anchor(&section_anchor(80)))
+            link label:"Go to section 80" to:(page_anchor(&section_anchor(80)))
             reorder_zone group:(group.clone())
                 for line in lines.get() key *line virtual estimated_height:44 overscan:200 rows:rows
                     match line

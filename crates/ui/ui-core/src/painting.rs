@@ -1,4 +1,4 @@
-//! The box a paint or transform closure is drawing, so the `start` and `end` it names land on the sides of that box's own writing direction.
+//! The box a paint, a transform or an outset closure is read for, so the `start` and `end` it names land on the sides of that box's own writing direction.
 //!
 //! The closures a box is drawn with take only its rect, and are written in many places; the box that runs them says which box it is around the call instead, and the logical helpers ask it here.
 
@@ -11,7 +11,7 @@ reactive_core::dropless_thread_local! {
     static PAINTED: Cell<Option<NodeId>> = const { Cell::new(None) };
 }
 
-/// Runs `draw` as the drawing of the box `node`, so a logical side or origin it resolves follows that box's direction.
+/// Runs `draw`, which draws the box `node` or measures an edge of it, as that box's, so a logical side or origin it resolves follows that box's direction.
 pub(crate) fn painting<R>(node: NodeId, draw: impl FnOnce() -> R) -> R {
     struct Restore(Option<NodeId>);
     impl Drop for Restore {

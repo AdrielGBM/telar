@@ -51,7 +51,7 @@ let ends = move || match in_list {
 
 [view]
 if props.children.is_handed()
-    col axis:(along) self:stretch align:center gap:(shared::gap_md(size)) font_size:(caption)em
+    col axis:(along) align_self:stretch align:center gap:(shared::gap_md(size)) font_size:(caption)em
             color:($text.ink.with_alpha($text.ink.a * shared::QUIET_ALPHA))
             margin_top:(across(along, Axis::Horizontal, clearance)) margin_bottom:(across(along, Axis::Horizontal, clearance))
             margin_start:(across(along, Axis::Vertical, clearance)) margin_end:(across(along, Axis::Vertical, clearance))
@@ -61,7 +61,7 @@ if props.children.is_handed()
         box grow:1 fill:(shared::border())
                 min_height:(across(along, Axis::Horizontal, shared::border_width())) min_width:(across(along, Axis::Vertical, shared::border_width()))
 else
-    box role:separator oriented:(along) self:stretch fill:(shared::border())
+    box role:separator oriented:(along) align_self:stretch fill:(shared::border())
             min_height:(across(along, Axis::Horizontal, shared::border_width())) min_width:(across(along, Axis::Vertical, shared::border_width()))
             margin_top:(across(along, Axis::Horizontal, clearance)) margin_bottom:(across(along, Axis::Horizontal, clearance))
             margin_start:(across(along, Axis::Vertical, clearance) + across(along, Axis::Horizontal, ends())) margin_end:(across(along, Axis::Vertical, clearance) + across(along, Axis::Horizontal, ends()))

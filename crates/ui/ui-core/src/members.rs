@@ -99,7 +99,7 @@ impl<T: Clone + 'static> Members<T> {
         self.claim_standing(Standing::Control(focus_id), value)
     }
 
-    /// Makes the member being built one of the group's, holding `value`, and standing on the box whose node is written into `node` (`node_id:` in a view), `None` until one is: a member that takes no focus, as the plain boxes of a group of them are. A box built again writes its new node there, and the member is followed to it.
+    /// Makes the member being built one of the group's, holding `value`, and standing on the box whose node is written into `node` (`track_node_id:` in a view), `None` until one is: a member that takes no focus, as the plain boxes of a group of them are. A box built again writes its new node there, and the member is followed to it.
     ///
     /// The member is given up when the owner it was claimed under is cleaned up, as [`claim`](Self::claim)'s is.
     pub fn claim_box(&self, node: RwSignal<Option<NodeId>>, value: T) -> MemberId {

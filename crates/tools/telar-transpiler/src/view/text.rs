@@ -383,10 +383,10 @@ impl ViewGen<'_> {
         let mut modifiers =
             self.inheritable_modifiers(attrs, transitions, hoists, StyleTarget::Text);
         let asserted = |key: &str| attrs.iter().any(|a| a.key == key && a.value.is_flag());
-        // One call, because they are one decision: `ellipsis` without `lines` did nothing, the clamp returning first. Not inheritable — clamping a subtree to two lines means nothing.
+        // One call, because they are one decision: `ellipsis` without `max_lines` did nothing, the clamp returning first. Not inheritable — clamping a subtree to two lines means nothing.
         if let Some(lines) = attrs
             .iter()
-            .find(|a| a.key == "lines")
+            .find(|a| a.key == "max_lines")
             .map(|a| a.value.text().trim().to_string())
             .filter(|value| !value.is_empty())
         {
@@ -842,21 +842,21 @@ fn fit_length(value: &str, theme: ThemeAccess) -> Result<String, String> {
     Ok(super::signals::substitute_reads(value, theme))
 }
 
-/// The line count `lines:` clamps to, as the `NonZeroU16` a clamp takes: a whole number written out is checked here, so a clamp to no line is the build's error rather than no clamp, and anything else is an expression that yields one.
+/// The line count `max_lines:` clamps to, as the `NonZeroU16` a clamp takes: a whole number written out is checked here, so a clamp to no line is the build's error rather than no clamp, and anything else is an expression that yields one.
 fn clamp_lines(value: &str, theme: ThemeAccess) -> Result<String, String> {
     if !value.chars().all(|c| c.is_ascii_digit()) {
         return Ok(crate::style::format_integer(value, theme));
     }
     match value.parse::<u16>() {
         Ok(0) => Err(
-            "`lines:0` clamps the text to no line: count at least one, or leave `lines` off"
+            "`max_lines:0` clamps the text to no line: count at least one, or leave `max_lines` off"
                 .to_string(),
         ),
         Ok(lines) => Ok(format!(
             "const {{ ::core::num::NonZeroU16::new({lines}).unwrap() }}"
         )),
         Err(_) => Err(format!(
-            "`lines:{value}` is more lines than a clamp counts, {} at most",
+            "`max_lines:{value}` is more lines than a clamp counts, {} at most",
             u16::MAX
         )),
     }

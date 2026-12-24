@@ -33,7 +33,7 @@ fn a_typed_route_a_location_and_a_destination_all_name_one() {
         Some(expected)
     );
     assert_eq!(
-        anchor("contact").into_destination(),
+        page_anchor("contact").into_destination(),
         Some(Destination::anchor("contact"))
     );
 }
@@ -45,7 +45,7 @@ fn each_destination_is_written_as_the_address_a_target_carries() {
         address_of(&Page::Project("telar".into()).into_destination().unwrap()),
         "/projects/telar"
     );
-    assert_eq!(address_of(&anchor("contact")), "/about#contact");
+    assert_eq!(address_of(&page_anchor("contact")), "/about#contact");
     assert_eq!(
         address_of(&external("mailto:someone@example.com").unwrap()),
         "mailto:someone@example.com"
@@ -64,8 +64,8 @@ fn external_refuses_what_is_no_uri_without_a_panic() {
 #[test]
 fn an_option_of_a_destination_flattens() {
     assert_eq!(
-        Some(anchor("contact")).into_destination(),
-        Some(anchor("contact"))
+        Some(page_anchor("contact")).into_destination(),
+        Some(page_anchor("contact"))
     );
     assert_eq!(None::<Destination>.into_destination(), None);
     assert_eq!(external("no-scheme").into_destination(), None);

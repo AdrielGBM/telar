@@ -142,10 +142,10 @@ let required = props.required.clone();
 let tone = props.tone.clone();
 
 [view]
-input value:draft placeholder:placeholder a11y_label:(strings::text(strings::PERIOD)) focus_id:held
+input value:draft placeholder:placeholder a11y_label:(strings::text(strings::PERIOD)) track_focus_id:held
         characters:(Characters::Any) select_on_focus select_on_press
         font_size:(size.text_scale())em text_align:center height:(shared::control_height(size)) width:(width())
         on_key:(|key, modifiers| keys(key, modifiers))
-        role:spinbutton valued:(reading()) stepped:(|direction| stepped(direction)) assigned:(|value| assigned(value))
+        role:spinbutton valued:(reading()) on_step:(|direction| stepped(direction)) on_assign:(|value| assigned(value))
         described:(described.get()) described_by:(described_by.get()) invalid:(invalid.get()) required:(required.get())
         accent:(shared::toned(tone.as_ref()))

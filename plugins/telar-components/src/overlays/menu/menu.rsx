@@ -318,7 +318,7 @@ effect(move || {
 
 [view]
 col
-    col node_id:anchor on_hover:hovered on_pointer_move:moved
+    col track_node_id:anchor on_hover:hovered on_pointer_move:moved
         children trigger member_of:opener
     if $open
         if in_bar.is_some()

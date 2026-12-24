@@ -620,7 +620,7 @@ mod from_a_screen {
     use geometry_core::Size;
     use layout_core::{LayoutError, LayoutStyle};
     use platform_core::{
-        Delivery, Event, Key, Location, ModifiersState, NamedKey, anchor, external,
+        Delivery, Event, Key, Location, ModifiersState, NamedKey, external, page_anchor,
     };
     use reactive_core::signal;
     use renderer_core::{Color, RectStyle, TextStyle};
@@ -1003,7 +1003,7 @@ mod from_a_screen {
         focus::clear();
     }
 
-    /// What `box to:anchor("…") current:(…)` builds in `.rsx` for a bar over the page: a link current while its section is the place under the bar.
+    /// What `box to:page_anchor("…") current:(…)` builds in `.rsx` for a bar over the page: a link current while its section is the place under the bar.
     fn section_link(name: &'static str, section: &'static str) -> StyledContainer {
         StyledContainer::new(
             LayoutStyle::new().padding_horizontal(4.0),
@@ -1011,7 +1011,7 @@ mod from_a_screen {
             vec![box_item(words(name).expect("a link's words"))],
         )
         .expect("a link builds")
-        .to(move || anchor(section))
+        .to(move || page_anchor(section))
         .current(move || use_anchor_at(BAR).as_deref() == Some(section))
     }
 

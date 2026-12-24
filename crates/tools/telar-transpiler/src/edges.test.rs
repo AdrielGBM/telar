@@ -25,7 +25,7 @@ fn a_single_side_leaves_every_other_side_at_nothing() {
     let edges = collect(
         &[attr("stroke_width", "0 0 1 0")],
         "stroke_width",
-        "stroke_",
+        "stroke_width_",
         side_target,
         ThemeAccess::Handle,
     );
@@ -45,7 +45,7 @@ fn a_plain_width_stays_uniform() {
     let edges = collect(
         &[attr("stroke_width", "2")],
         "stroke_width",
-        "stroke_",
+        "stroke_width_",
         side_target,
         ThemeAccess::Handle,
     );
@@ -56,9 +56,9 @@ fn a_plain_width_stays_uniform() {
 #[test]
 fn the_base_key_is_not_mistaken_for_one_of_its_own_sides() {
     let edges = collect(
-        &[attr("stroke_width", "2"), attr("stroke_bottom", "1")],
+        &[attr("stroke_width", "2"), attr("stroke_width_bottom", "1")],
         "stroke_width",
-        "stroke_",
+        "stroke_width_",
         side_target,
         ThemeAccess::Handle,
     );
@@ -107,9 +107,9 @@ fn a_pair_beats_the_shorthand_and_a_single_corner_beats_the_pair() {
 #[test]
 fn logical_edges_are_kept_apart_for_the_direction_to_resolve() {
     let edges = collect(
-        &[attr("stroke_end", "1")],
+        &[attr("stroke_width_end", "1")],
         "stroke_width",
-        "stroke_",
+        "stroke_width_",
         side_target,
         ThemeAccess::Handle,
     );

@@ -53,7 +53,7 @@ if let Some(stranded) = props.stranded {
 }
 
 [view]
-row role:button to:props.to current:$props.current disabled:$props.disabled on_press:props.on_press focus_id:held
+row role:button to:props.to current:$props.current disabled:$props.disabled on_press:props.on_press track_focus_id:held
         a11y_label:$props.name align:center justify:center gap:(shared::gap_sm(size))
         min_width:(shared::control_height(size)) min_height:(shared::control_height(size))
         pad_x:(if $props.words { shared::gap_md(size) } else { shared::gap_sm(size) })

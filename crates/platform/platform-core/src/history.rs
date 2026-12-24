@@ -348,7 +348,7 @@ pub fn push_anchor(name: &str) {
     request_reveal(name.to_owned());
 }
 
-/// The anchor `from` is now called `to` — a name that follows the locale, after a language switch — so every entry naming it names it by its new name, and the platform's entry is rewritten to match. What `anchor:` reports when the name it reads changes.
+/// The anchor `from` is now called `to` — a name that follows the locale, after a language switch — so every entry naming it names it by its new name, and the platform's entry is rewritten to match. What `page_anchor:` reports when the name it reads changes.
 pub fn rename_anchor(from: &str, to: &str) {
     if from == to {
         return;

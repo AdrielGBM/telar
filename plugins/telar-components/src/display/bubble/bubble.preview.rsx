@@ -141,7 +141,7 @@ canvas.expect_accessible()?;
 bubble variant:soft tone:neutral width:360
     text "Exported “Poster” to PNG, SVG and PDF. The PNG is at 2x, the SVG keeps its text as text."
     collapsible open:open
-        button slot:"trigger" label:(if $open { "Show less" } else { "Show more" }) size:small variant:ghost tone:ink self:start
+        button slot:"trigger" label:(if $open { "Show less" } else { "Show more" }) size:small variant:ghost tone:ink align_self:start
         text "The PDF embeds both fonts, and the bleed is 3 mm on every side, as the print team asked."
 
 [play]

@@ -2,7 +2,7 @@
 @words
     font_size: 40
     font_weight: heavy
-    self: start
+    align_self: start
 
 [view]
 col gap:8 width:100%

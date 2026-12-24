@@ -68,7 +68,7 @@ canvas.expect_focused(logo)?;
 
 [preview "Inside a pane" values(pane:signal(None::<NodeId>)) viewport:640x240]
 col pad:16
-    col node_id:pane width:320 height:200 fill:$theme.surface_alt radius:8
+    col track_node_id:pane width:320 height:200 fill:$theme.surface_alt radius:8
         context_menu within:pane grow:1
             col slot:"target" grow:1 pad:16 align:end
                 text "Context menu"

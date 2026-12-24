@@ -132,7 +132,7 @@ pub struct Props {
     pub style: Option<SurfaceAmendment>,
     /// Receives the id the number is typed into holds in the tab order, once the input exists, and is emptied when it goes.
     #[props(some, into, default)]
-    pub focus_id: Option<RwSignal<Option<FocusId>>>,
+    pub track_focus_id: Option<RwSignal<Option<FocusId>>>,
 }
 
 /// Any finite decimal number, its decimals after `separator` or after a point, which a number pad types whatever the language.
@@ -282,7 +282,7 @@ let preferred = || Reactive::of(move || NumberInputTokens::current().width(size)
 let caption_width = (!member.in_field() && has_caption).then(preferred);
 let frame_width = (!member.in_field() && !has_caption).then(preferred);
 let caption_mark = member.caption_mark();
-let line: RwSignal<Option<FocusId>> = props.focus_id.unwrap_or_else(|| signal(None));
+let line: RwSignal<Option<FocusId>> = props.track_focus_id.unwrap_or_else(|| signal(None));
 let shown = {
     let (format, unit) = (format.clone(), unit.clone());
     move |now: f32| written(&format, now, &unit.get())
@@ -533,15 +533,15 @@ let name = {
 };
 
 [view]
-captioned size:size label:caption placement:(props.label_placement) note:(props.label_note.clone()) note_id:label_note required:caption_mark preferred_width:caption_width focus:line
+captioned size:size label:caption placement:(props.label_placement) note:(props.label_note.clone()) track_note_id:label_note required:caption_mark preferred_width:caption_width focus:line
     input_frame size:size leading:(leading.clone()) trailing:(trailing.clone()) focus:line
             disabled:(disabled()) invalid:(invalid()) preferred_width:frame_width style:props.style
-        input value:draft placeholder:"" a11y_label:(name()) font_size:(size.text_scale())em text_align:(align) focus_id:line
+        input value:draft placeholder:"" a11y_label:(name()) font_size:(size.text_scale())em text_align:(align) track_focus_id:line
                 text_kind:kind
                 accent:(shared::toned(props.tone.as_ref()))
                 height:(shared::control_height(size)) grow:1 min_width:0
                 on_submit:(|| enter()) on_cancel:(|| show())
                 on_key:(|key, modifiers| keys(key, modifiers)) consumes_keys:paging
-                role:spinbutton valued:(reading()) stepped:(|direction| stepped(direction)) assigned:(|value| assigned(value))
-                scrubbed:(|event| scrub(event))
+                role:spinbutton valued:(reading()) on_step:(|direction| stepped(direction)) on_assign:(|value| assigned(value))
+                on_scrub:(|event| scrub(event))
                 described:(described()) described_by:(label_note.get()) invalid:(invalid()) required:(required())

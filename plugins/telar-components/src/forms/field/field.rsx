@@ -48,7 +48,7 @@ let width = {
 };
 
 [view]
-col node_id:node width:(width()) max_width:(width().map(|_| SizeDimension::Percent(1.0)))
+col track_node_id:node width:(width()) max_width:(width().map(|_| SizeDimension::Percent(1.0)))
         min_width:(width().map(|_| 0.0))
     children props.children member_of:field
     // The texts stand in a row only beside what the control keeps at the line's end, so a field around any other control lays them out as one column.

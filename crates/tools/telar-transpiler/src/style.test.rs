@@ -132,14 +132,14 @@ fn aspect_maps_to_aspect_ratio() {
     assert_eq!(call("aspect", "1").as_deref(), Some(".aspect_ratio(1.0)"));
 }
 
-/// A layout key has one name, and the longer one it once had is refused wherever it is written, naming the one to write instead of the generic unknown key.
+/// A key has one name, and the one it once had is refused wherever it is written, naming the one to write instead of the generic unknown key.
 #[test]
-fn a_layout_key_s_former_name_is_refused_with_the_one_to_write() {
+fn a_key_s_former_name_is_refused_with_the_one_to_write() {
     let refused = |source: &str, former: &str, now: &str| {
         let code = crate::transpile_source(source, "demo", None, None)
             .unwrap()
             .rust_code;
-        let expected = format!("`{former}:` is spelled `{now}:`: a layout key has one name");
+        let expected = format!("`{former}:` is spelled `{now}:`: a key has one name");
         assert!(code.contains(&expected), "`{former}` in:\n{source}\n{code}");
         assert!(!code.contains("is not an attribute"), "{code}");
         assert!(!code.contains("is not a style property"), "{code}");
@@ -154,6 +154,9 @@ fn a_layout_key_s_former_name_is_refused_with_the_one_to_write() {
         ("padding_bottom", "pad_bottom"),
         ("flex_basis", "basis"),
         ("aspect_ratio", "aspect"),
+        ("self", "align_self"),
+        ("stroke_top", "stroke_width_top"),
+        ("hit_outset_left", "hit_outset_start"),
     ] {
         refused(
             &format!("[view]\nbox {former}:8\n    text \"x\"\n"),
@@ -166,7 +169,11 @@ fn a_layout_key_s_former_name_is_refused_with_the_one_to_write() {
             now,
         );
     }
-    for (former, now) in [("flex_basis", "basis"), ("aspect_ratio", "aspect")] {
+    for (former, now) in [
+        ("flex_basis", "basis"),
+        ("aspect_ratio", "aspect"),
+        ("self", "align_self"),
+    ] {
         let source = format!("[view]\nbutton label:\"Open\" {former}:1\n");
         refused(&source, former, now);
         let code = crate::transpile_source(&source, "demo", None, None)
@@ -281,7 +288,7 @@ fn an_unknown_keyword_names_the_set_it_is_not_in() {
     );
     assert!(invalid("axis", "sideways").is_some(), "and an unknown axis");
     assert!(
-        invalid("self", "middle").is_some(),
+        invalid("align_self", "middle").is_some(),
         "and an unknown self alignment"
     );
 }

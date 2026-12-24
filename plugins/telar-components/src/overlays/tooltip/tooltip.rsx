@@ -232,16 +232,16 @@ if !speaks
 else
     col align:stretch
         // A grid of one cell the trigger stretches across, so the size a call places the tooltip at reaches the trigger on both axes, where a flex box would hand it on along one only.
-        grid cols:1 grow:1 node_id:trigger on_hover:(move |over| to_trigger.over_trigger(over)) on_pointer_move:(move |_x, _y| moved.moved())
+        grid cols:1 grow:1 track_node_id:trigger on_hover:(move |over| to_trigger.over_trigger(over)) on_pointer_move:(move |_x, _y| moved.moved())
             children props.children
         if $showing
             overlay click_through
                 col anchored:(Anchored::new(trigger, side).align(align).gap($tokens.offset(size)))
-                        node_id:bubble on_hover:(move |over| to_bubble.over_panel(over))
+                        track_node_id:bubble on_hover:(move |over| to_bubble.over_panel(over))
                         max_width:($tokens.max_width(size)) pad_x:($tokens.pad_x(size)) pad_y:($tokens.pad_y(size)) text_wrap:wrap
                         fill:$theme.inverse_surface radius:($tokens.radius()) surface:(props.style.clone())
                         color:$theme.inverse_ink presence:(shared::motion::emerging())
-                    row align:center justify:between gap:(shared::gap_lg(size)) self:stretch
+                    row align:center justify:between gap:(shared::gap_lg(size)) align_self:stretch
                         if let Some(name) = props.text.clone()
                             text "{$name}" line_height:LEADING font_size:(size.text_scale() * BUBBLE_RATIO)em
                         if let Some(shortcut) = props.shortcut.clone()

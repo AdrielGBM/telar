@@ -75,7 +75,7 @@ row absolute justify:center align:center
         width:(across.then(pad)) height:((!across).then(pad))
     if props.reach == HandleReach::Splitter
         box role:splitter oriented:(swipe.runs()) a11y_label:(name()) valued:(swipe.reading())
-                stepped:(move |direction| swipe.stepped(direction)) consumes_keys:(steps()) on_key:(move |key: &Key| swipe.key(key))
+                on_step:(move |direction| swipe.stepped(direction)) consumes_keys:(steps()) on_key:(move |key: &Key| swipe.key(key))
                 cursor:(Cursor::Grab) radius:(shared::radius_control()) align:center justify:center
                 width:(grip_width()) height:(grip_height())
             box a11y:hidden radius:(BorderRadius::FULL) fill:($tokens.handle()) width:(bar_width) height:(bar_height)

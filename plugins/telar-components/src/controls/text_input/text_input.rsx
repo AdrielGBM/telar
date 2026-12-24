@@ -165,9 +165,9 @@ pub struct Props {
     /// Amends the paint of the framed box — the input's **principal surface**. See [`telar::SurfaceStyle`] for when a theme token or [`TextInputTokens`] is the right instrument instead.
     #[props(some, default)]
     pub style: Option<SurfaceAmendment>,
-    /// Receives the id the editor typed into holds in the tab order, once the input exists, and is emptied when the input goes. For the caller that has to take the keyboard to the input later, as `focus_id:$sig` does on an `input`.
+    /// Receives the id the editor typed into holds in the tab order, once the input exists, and is emptied when the input goes. For the caller that has to take the keyboard to the input later, as `track_focus_id:$sig` does on an `input`.
     #[props(some, into, default)]
-    pub focus_id: Option<RwSignal<Option<FocusId>>>,
+    pub track_focus_id: Option<RwSignal<Option<FocusId>>>,
 }
 
 /// What [`TextInputProps::on_key`] is called with: the key and the modifiers held with it.
@@ -409,7 +409,7 @@ let hint = {
     let placeholder = props.placeholder.clone();
     move || placeholder.get()
 };
-let line: RwSignal<Option<FocusId>> = props.focus_id.unwrap_or_else(|| signal(None));
+let line: RwSignal<Option<FocusId>> = props.track_focus_id.unwrap_or_else(|| signal(None));
 let lines_text = signal(BoxText::initial());
 let clear = props.on_clear.clone().map(|on_clear| {
     let value = value.clone();
@@ -506,7 +506,7 @@ let floor = move |placed: bool| match placed && !filling() {
 };
 let frame_width = (placed == Placed::Frame)
     .then(|| Reactive::of(move || TextInputTokens::current().width(size)));
-let frame_lines = multiline.then_some(lines_text);
+let frame_lines = multiline.then(|| Reactive::of(move || lines_text.get()));
 
 [view]
 if counted_under
@@ -519,7 +519,7 @@ else
     view captioned
 
 [view "captioned"]
-captioned size:size label:caption placement:(props.label_placement) note:(props.label_note.clone()) note_id:label_note required:caption_mark preferred_width:caption_width focus:line
+captioned size:size label:caption placement:(props.label_placement) note:(props.label_note.clone()) track_note_id:label_note required:caption_mark preferred_width:caption_width focus:line
     view frame
 
 [view "frame"]
@@ -530,7 +530,7 @@ input_frame size:size leading:(leading.clone()) trailing:(trailing.clone()) head
         scroll min_height:(rows as f32 * $lines_text.line) max_height:(max_rows as f32 * $lines_text.line)
             input value:value lines:lines placeholder:(hint()) a11y_label:(name())
                     font_size:(size.text_scale())em accent:(marked()) min_height:(rows as f32 * $lines_text.line)
-                    focus_id:line track_text:lines_text
+                    track_focus_id:line track_text:lines_text
                     on_submit:submit text_kind:kind autofill:autofill
                     on_key:(keys.clone().map(|hook| move |key: &Key, modifiers: ModifiersState| hook(key, modifiers)))
                     consumes_keys:(props.consumes_keys)
@@ -540,7 +540,7 @@ input_frame size:size leading:(leading.clone()) trailing:(trailing.clone()) head
                     controls:(props.controls.as_ref().and_then(|read| read()))
     else if props.masked
         input value:value lines:lines placeholder:(hint()) a11y_label:(name())
-                font_size:(size.text_scale())em accent:(marked()) focus_id:line
+                font_size:(size.text_scale())em accent:(marked()) track_focus_id:line
                 height:(shared::control_height(size)) grow:1 min_width:0
                 on_submit:submit text_kind:kind autofill:autofill secret:(!$shown)
                 on_key:(keys.clone().map(|hook| move |key: &Key, modifiers: ModifiersState| hook(key, modifiers)))
@@ -551,7 +551,7 @@ input_frame size:size leading:(leading.clone()) trailing:(trailing.clone()) head
                 controls:(props.controls.as_ref().and_then(|read| read()))
     else
         input value:value lines:lines placeholder:(hint()) a11y_label:(name())
-                font_size:(size.text_scale())em accent:(marked()) focus_id:line
+                font_size:(size.text_scale())em accent:(marked()) track_focus_id:line
                 height:(shared::control_height(size)) grow:(if slotted { 1.0 } else { 0.0 }) min_width:(floor(slotted))
                 on_submit:submit
                 text_kind:kind autofill:autofill

@@ -34,22 +34,22 @@ fn every_layout_key_offered_is_one_the_emitter_accepts() {
     }
 }
 
-/// A name a layout key once had is neither offered nor laid out, and the name it points to is one the table offers, so the refusal never sends an author to a key that is not there.
+/// A name a key once had is no longer taken where the one it points to is, and that one is taken somewhere, so the refusal never sends an author to a key that is not there.
 #[test]
-fn a_former_layout_key_points_to_an_offered_one_and_is_no_longer_one() {
-    let formers = FORMER_PADDING_KEYS
-        .iter()
-        .map(|(former, _)| *former)
-        .chain(["flex_basis", "aspect_ratio"]);
+fn a_former_key_points_to_one_a_tag_takes_in_its_place() {
+    let formers =
+        FORMER_KEYS
+            .iter()
+            .map(|(former, _)| *former)
+            .chain(["flex_basis", "aspect_ratio", "self"]);
     for former in formers {
-        let now = former_layout_key(former).expect("a former name points somewhere");
+        let now = former_key(former).expect("a former name points somewhere");
         assert!(
-            layout_attr_keys().contains(&now),
-            "`{former}` points to `{now}`"
-        );
-        assert!(
-            !layout_attr_keys().contains(&former),
-            "`{former}` is offered"
+            builtin_tags()
+                .iter()
+                .map(|(tag, _)| tag_attr_keys(tag))
+                .any(|keys| keys.contains(&now) && !keys.contains(&former)),
+            "no tag takes `{now}` in place of `{former}`"
         );
         assert!(
             matches!(
@@ -74,29 +74,23 @@ fn every_offered_key_resolves_to_its_own_spec() {
     }
 }
 
-/// One name is still two properties, and the per-tag tables are what keep them apart.
+/// A `stroke` is a color and a `stroke_width` a width on every tag that takes them, and only a box has four edges to give one each.
 #[test]
-fn stroke_means_what_the_tag_says_it_means() {
-    assert!(
-        matches!(value_kind("box", "stroke"), Some(ValueKind::Color)),
-        "on a shape, stroke is a color"
-    );
-    assert!(
-        matches!(value_kind("svg", "stroke"), Some(ValueKind::Number)),
-        "and its width is a length"
-    );
-    assert!(
-        value_kind("path", "stroke").is_none(),
-        "a path takes no stroke of its own"
-    );
-    assert!(
-        matches!(value_kind("box", "stroke_width"), Some(ValueKind::Edges)),
-        "an svg strokes like a shape"
-    );
-    assert!(
-        matches!(value_kind("path", "stroke_width"), Some(ValueKind::Number)),
-        "and a path's is one plain width, not four edges"
-    );
+fn a_width_per_edge_is_only_a_box_s() {
+    for tag in ["box", "path"] {
+        assert!(matches!(value_kind(tag, "stroke"), Some(ValueKind::Color)));
+    }
+    assert!(attr_spec("svg", "stroke").is_none());
+    assert!(matches!(
+        value_kind("box", "stroke_width"),
+        Some(ValueKind::Edges)
+    ));
+    for tag in ["svg", "path"] {
+        assert!(matches!(
+            value_kind(tag, "stroke_width"),
+            Some(ValueKind::Number)
+        ));
+    }
 }
 
 /// The other half of the table, which had no guard at all.

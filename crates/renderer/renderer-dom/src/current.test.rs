@@ -76,7 +76,7 @@ fn link(name: &'static str, under_bar: Memo<Option<Arc<str>>>) -> StyledContaine
         vec![],
     )
     .expect("the link builds")
-    .to(move || anchor(name))
+    .to(move || page_anchor(name))
     .current(move || under_bar.get().as_deref() == Some(name))
 }
 

@@ -323,7 +323,7 @@ fn component_calls_offer_the_annotations_and_the_placement_of_their_item() {
         .map(|item| item.label)
         .collect();
     assert_eq!(labels[..4], ["a11y_label", "lang", "a11y", "role"]);
-    for key in ["width", "grow", "self", "shown"] {
+    for key in ["width", "grow", "align_self", "shown"] {
         assert!(labels.iter().any(|label| label == key), "{key}: {labels:?}");
     }
     assert!(!labels.iter().any(|label| label == "pad"), "{labels:?}");

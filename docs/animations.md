@@ -108,7 +108,7 @@ exactly as far as the reader scrolls, and stops when they do.
 | `ViewRange` | `Cover` (start edge entering to end edge leaving), `Contain` (wholly in view, or filling it when taller), `Entry`, `Exit`: CSS's view-timeline ranges. `range_progress` is the arithmetic, for code that has the numbers already. |
 | `ScrollViewport::progress(axis)` | The scroll timeline: how far through its whole range a scroll is, from its start: across, the side a line starts from, so right to left the right. |
 | `use_scroll_viewport()` | The scroll whose content is being built, by context. A node that already exists finds its scroll with `enclosing_scroll_viewport(node)`, whatever order the tree was built in. |
-| `view_progress:p view_range:contain` | The `.rsx` spelling on any built-in tag: the box's progress written into a signal of `f32` the author owns, like `track_rect:`. `ScrollLinked::view_progress` in Rust. |
+| `track_view_progress:p view_range:contain` | The `.rsx` spelling on any built-in tag: the box's progress written into a signal of `f32` the author owns, like `track_rect:`. `ScrollLinked::view_progress` in Rust. |
 
 The progress is computed from Telar's own layout and the scroll's offset, which every target keeps, so it is the
 same number everywhere: the document's scroll on web-dom, a scroll area drawn at its offset on a canvas, the
@@ -122,7 +122,7 @@ let p = signal(0.0f32);
 let tint = memo(move || palette.sample(p.get()));
 
 [view]
-col height:800 view_progress:p view_range:contain
+col height:800 track_view_progress:p view_range:contain
     box sticky inset_top:0 fill:$tint
 ```
 
@@ -156,7 +156,7 @@ let sway = memo(move || (time.get().as_secs_f32() * TAU / 0.9).sin() * 0.04);
 
 **Terminal.** Frames are paced by the terminal loop's tick, so a clock reads smoothly only as fast as that loop redraws; the readings stay correct because they come from timestamps, not from counting frames.
 
-**What is still loading.** Every box drawn with `loading:` and every text drawn with `shimmer:` on a surface move by one clock, the surface's, read only while one of them is loading, the theme's `loading_motion` moves it and motion is not reduced, so placeholders that started at different moments move in step: a pulse of the fill toward `loading_highlight` and of the text's ink lighter and back, or a band crossing from the side the text starts at, once each `loading_period`. Under reduced motion, or a `Still` theme, the box rests in `loading_fill` and the text in its ink, rather than frozen mid-round, and none asks for frames; see [themes](themes.md#roles).
+**What is still loading.** Every box drawn with `skeleton:` and every text drawn with `shimmer:` on a surface move by one clock, the surface's, read only while one of them is loading, the theme's `loading_motion` moves it and motion is not reduced, so placeholders that started at different moments move in step: a pulse of the fill toward `loading_highlight` and of the text's ink lighter and back, or a band crossing from the side the text starts at, once each `loading_period`. Under reduced motion, or a `Still` theme, the box rests in `loading_fill` and the text in its ink, rather than frozen mid-round, and none asks for frames; see [themes](themes.md#roles).
 
 ### D8. One clock, moved only by whoever drives the thread
 

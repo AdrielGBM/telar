@@ -7,16 +7,15 @@ use crate::style::{PropCall, layout_prop_call};
 use super::{ChildEmit, ViewGen};
 
 impl ViewGen<'_> {
-    /// `role:spinbutton` with its `valued:`, `stepped:` and `assigned:` as `.spin_button(…)`, the one role a field takes besides its own: a number typed as text. Any other role is refused, and so is a spin button missing one of the three.
+    /// `role:spinbutton` with its `valued:`, `on_step:` and `on_assign:` as `.spin_button(…)`, the one role a field takes besides its own: a number typed as text. Any other role is refused, and so is a spin button missing one of the three.
     fn spin_call(&self, el: &Element, errors: &mut Vec<String>) -> String {
         let Some(role) = el.attributes.iter().find(|a| a.key == "role") else {
             return String::new();
         };
-        if role.value.text().trim() != "spinbutton" {
-            errors.push(format!(
-                "an `input` is a text field, or a number typed as text with `role:spinbutton`; `role:{}` is neither",
-                role.value.text().trim()
-            ));
+        // Any other role is refused as a value the key does not take.
+        if crate::registry::keyword(crate::registry::INPUT_ROLE_VALUES, role.value.text().trim())
+            .is_none()
+        {
             return String::new();
         }
         let part = |key: &str| {
@@ -25,10 +24,10 @@ impl ViewGen<'_> {
                 .find(|a| a.key == key && !a.value.is_flag())
         };
         let (Some(valued), Some(stepped), Some(assigned)) =
-            (part("valued"), part("stepped"), part("assigned"))
+            (part("valued"), part("on_step"), part("on_assign"))
         else {
             errors.push(
-                "`role:spinbutton` on an `input` needs `valued:` (its reading), `stepped:` (how a step moves it) and `assigned:` (how it takes a value set whole)"
+                "`role:spinbutton` on an `input` needs `valued:` (its reading), `on_step:` (how a step moves it) and `on_assign:` (how it takes a value set whole)"
                     .to_string(),
             );
             return String::new();
@@ -88,11 +87,11 @@ impl ViewGen<'_> {
                     | "on_submit"
                     | "on_cancel"
                     | "focus_when_built"
-                    | "focus_id"
+                    | "track_focus_id"
                     | "placeholder"
                     | "secret"
                     | "text_kind"
-                    | "undrawn"
+                    | "content_hidden"
                     | "select_on_focus"
                     | "select_on_press"
                     | "overwrites_when_full"
@@ -114,9 +113,9 @@ impl ViewGen<'_> {
                     | "track_text"
                     | "role"
                     | "valued"
-                    | "stepped"
-                    | "assigned"
-                    | "scrubbed"
+                    | "on_step"
+                    | "on_assign"
+                    | "on_scrub"
             ) {
                 continue;
             }
@@ -161,7 +160,7 @@ impl ViewGen<'_> {
             self.hook_call(el, "on_key"),
             super::container::keys_call(self, el, "consumes_keys", &mut errors),
             self.hook_call(el, "on_paste"),
-            self.hook_call(el, "scrubbed"),
+            self.hook_call(el, "on_scrub"),
             self.spin_call(el, &mut errors),
             self.reading_call(
                 el,
@@ -249,7 +248,7 @@ impl ViewGen<'_> {
         {
             tail.push_str(".overwrites_when_full()");
         }
-        if el.attributes.iter().any(|a| a.key == "undrawn") {
+        if el.attributes.iter().any(|a| a.key == "content_hidden") {
             tail.push_str(".undrawn()");
         }
         if el.attributes.iter().any(|a| a.key == "select_on_focus") {
@@ -276,8 +275,8 @@ impl ViewGen<'_> {
         let held = el
             .attributes
             .iter()
-            .find(|a| a.key == "focus_id")
-            .map(|a| super::signals::written_handle("focus_id", a.value.text()))
+            .find(|a| a.key == "track_focus_id")
+            .map(|a| super::signals::written_handle("track_focus_id", a.value.text()))
             .filter(|target| !matches!(target, Ok(target) if target.is_empty()));
         let errors: String = errors
             .iter()

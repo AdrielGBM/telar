@@ -163,7 +163,7 @@ else
 // Named by the label itself rather than by the text it draws, so a hidden label still names it.
 col font_size:(size.text_scale())em color:(if disabled() { shared::muted() } else { $text.ink })
         role:checkbox toggled:(state()) disabled:(disabled()) a11y_label:$props.label on_press:(move |_| press())
-        described:(described()) invalid:(invalid()) required:(required()) ringed_by_frame:(carded) focus_id:held reached_by:reach
+        described:(described()) invalid:(invalid()) required:(required()) ringed_by_frame:(carded) track_focus_id:held reached_by:reach
     control_label label:props.label label_hidden:props.label_hidden captioned:has_caption required:(required())
             description:props.description size:size
         checkbox_box state:(state()) tone:props.tone size:size disabled:(disabled()) invalid:(invalid()) style:props.style

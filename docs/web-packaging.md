@@ -114,7 +114,7 @@ Under a `base` other than `/`, `%telar.meta%` starts with `<base href="/docs/">`
 the path its own addresses live under (see [docs/location.md](location.md)), and what every relative URL in the
 document resolves against, so keep `%telar.meta%` above any element of the template that names a URL. A
 fragment-only link of the template's own (`href="#main"`) resolves against it too: write it with the page's
-path, or let the app draw it with `anchor:`.
+path, or let the app draw it with `page_anchor:`.
 
 A `web/index.html` written before templates existed, loading `./app.js` directly, is refused with a message
 naming `%telar.bootstrap%`: the glue now has a hashed name, so a hand-written reference to it cannot work.

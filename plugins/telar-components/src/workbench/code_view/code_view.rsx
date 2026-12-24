@@ -265,14 +265,14 @@ let revealed = signal(false);
 
 [view]
 // A section, whose name labels the code it holds; a group's name would be read in place of the code.
-col role:section a11y_label:$props.label node_id:block revealed:revealed
+col role:section a11y_label:$props.label track_node_id:block track_revealed:revealed
         fill:(ground($props.tone)) stroke:(frame($props.tone)) stroke_width:(shared::border_width())
         radius:($tokens.radius()) surface:(props.style.clone()) clip:true dir:ltr
     if headed
         row align:center gap:(shared::gap_md(size)) pad_x:($tokens.pad(size)) pad_y:(shared::gap_sm(size))
             row grow:1 min_width:0 align:center gap:(shared::gap_sm(size)) color:(shared::muted())
                 if let Some(title) = props.title.clone()
-                    text "{$title}" lines:1 ellipsis
+                    text "{$title}" max_lines:1 ellipsis
             row align:center gap:(shared::gap_xs(size))
                 children props.action
                 if props.copyable

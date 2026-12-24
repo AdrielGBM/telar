@@ -44,12 +44,9 @@ pub fn side_target(suffix: &str) -> Option<EdgeTarget> {
     })
 }
 
-/// The suffixes of a property `Insets` carries, over sides ordered `[top, right, bottom, left]`: `Insets` has no edge that follows the writing direction, so `start` and `end` are not among them.
-pub fn physical_side_target(suffix: &str) -> Option<EdgeTarget> {
-    match side_target(suffix)? {
-        EdgeTarget::Slots(slots) => Some(EdgeTarget::Slots(slots)),
-        EdgeTarget::Start | EdgeTarget::End => None,
-    }
+/// The suffixes of a property `Insets` carries, over sides ordered `[top, right, bottom, left]`: the two along the line are `start` and `end`, which follow the writing direction, and nothing asks for a fixed left or right.
+pub fn inset_target(suffix: &str) -> Option<EdgeTarget> {
+    side_target(suffix).filter(|_| !matches!(suffix, "left" | "right"))
 }
 
 /// The suffixes of `radius_*`, over corners ordered `[top_left, top_right, bottom_right, bottom_left]` — the order `BorderRadius` declares them in, and the one CSS writes its shorthand in.
@@ -199,15 +196,9 @@ pub fn collect(
     edges
 }
 
-/// The `Insets` that `base` and its `_top`, `_right`, `_bottom`, `_left`, `_x` and `_y` names ask for, or `None` when none is written: one value is every edge, as in the CSS shorthand, and an edge left unnamed beside a named one is zero.
+/// The `Insets` that `base` and its `_top`, `_bottom`, `_start`, `_end`, `_x` and `_y` names ask for, or `None` when none is written: one value is every edge, as in the CSS shorthand, and an edge left unnamed beside a named one is zero.
 pub fn insets(attrs: &[Attr], base: &str, theme: ThemeAccess) -> Option<String> {
-    let edges = collect(
-        attrs,
-        base,
-        &format!("{base}_"),
-        physical_side_target,
-        theme,
-    );
+    let edges = collect(attrs, base, &format!("{base}_"), inset_target, theme);
     if let Some(all) = edges.uniform {
         return Some(format!("Insets::all({all})"));
     }
@@ -215,6 +206,12 @@ pub fn insets(attrs: &[Attr], base: &str, theme: ThemeAccess) -> Option<String> 
         return None;
     }
     let [top, right, bottom, left] = edges.resolved(ZERO);
+    if edges.has_logical() {
+        let (start, end) = edges.logical_args();
+        return Some(format!(
+            "::telar::logical_insets({top}, {right}, {bottom}, {left}, {start}, {end})"
+        ));
+    }
     Some(format!("Insets::new({top}, {right}, {bottom}, {left})"))
 }
 

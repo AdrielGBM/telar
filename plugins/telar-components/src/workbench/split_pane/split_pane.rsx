@@ -568,7 +568,7 @@ box axis:(orientation) grow:1 min_width:0 min_height:0
         if sized == SizedPane::Second
             col clip grow:1 shrink:1 min_width:0 min_height:0 track_rect:rest_rect
                 children props.first
-        box role:splitter node_id:splitter oriented:(splitter_axis) a11y_label:(name()) valued:(reading())
+        box role:splitter track_node_id:splitter oriented:(splitter_axis) a11y_label:(name()) valued:(reading())
                 axis:(orientation) justify:center shrink:0
                 pad_x:(short_of_curves(orientation, Axis::Horizontal, props.radius.get())) pad_y:(short_of_curves(orientation, Axis::Vertical, props.radius.get()))
                 width:(along_split(orientation, Axis::Horizontal, $tokens.thickness())) height:(along_split(orientation, Axis::Vertical, $tokens.thickness()))
@@ -576,7 +576,7 @@ box axis:(orientation) grow:1 min_width:0 min_height:0
                 hit_outset_y:(along_split(orientation, Axis::Vertical, $tokens.thickness() / 2.0).unwrap_or(0.0))
                 cursor:(resize_cursor) drag_threshold:(telar::DRAG_THRESHOLD) drag_axis:(held_to) drag_transaction:transaction
                 on_drag:(move |x, y| drag(x, y)) on_drag_end:(move |_x, _y| let_go()) on_drag_cancel:(move || cancel())
-                on_double_press:(move || toggle()) stepped:(move |direction| stepped(direction)) on_key:(move |key: &Key| keys(key))
+                on_double_press:(move || toggle()) on_step:(move |direction| stepped(direction)) on_key:(move |key: &Key| keys(key))
                 on_hover:(move |now| pointer.over_trigger(now))
             box a11y:hidden shrink:0 axis:(splitter_axis) justify:center align:center
                     width:(along_split(orientation, Axis::Horizontal, $handles.rule_width().min($tokens.thickness()))) height:(along_split(orientation, Axis::Vertical, $handles.rule_width().min($tokens.thickness())))

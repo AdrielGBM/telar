@@ -207,7 +207,7 @@ canvas.press(Key::Char('!'))?;
 canvas.expect_text(&format!("{WRAPPED}!"))?;
 
 [preview "Date and time" values(frame:signal(None::<NodeId>), day:signal(Some(departure_day())), time:signal(Some(departure_time())), text:signal(when(Some(departure_day()), Some(departure_time())))) tags:[stateful] matrix:themes]
-col node_id:frame
+col track_node_id:frame
     text_input label:"Departure" value:text width:300
         popover slot:"trailing" label:"Departure" anchor:frame align:(AnchorAlign::Center)
             button slot:"trigger" icon:Mark::Calendar label:"Choose date and time" variant:ghost tone:ink

@@ -36,6 +36,6 @@ let enter = {
 
 [view]
 col on_any_key:(Some(enter.clone())) shortcut_keys:f10
-    box role:menubar walks:cursor node_id:node a11y_label:$props.label align:center surface:props.style
+    box role:menubar walks:cursor track_node_id:node a11y_label:$props.label align:center surface:props.style
         row gap:(shared::gap_xs(ControlSize::Regular)) align:center
             children props.children member_of:bar

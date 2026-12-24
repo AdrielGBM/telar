@@ -189,7 +189,7 @@ fn only_column_zero_items_are_hoisted() {
 #[test]
 fn a_viewless_rsx_is_a_module_of_classes() {
     let code = transpiled(
-        "[logic]\nconst RULE: f32 = 1.0;\n[style]\npub @line\n    stroke_bottom: RULE\n    gap: 8\n",
+        "[logic]\nconst RULE: f32 = 1.0;\n[style]\npub @line\n    stroke_width_bottom: RULE\n    gap: 8\n",
     );
     assert!(!code.contains("pub fn demo("), "no component:\n{code}");
     assert!(

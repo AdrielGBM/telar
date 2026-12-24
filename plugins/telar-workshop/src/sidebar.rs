@@ -167,7 +167,7 @@ fn search_field_item(panel: &Rc<Panel>) -> Result<Box<dyn LayoutItem>, LayoutErr
                 glyph(GlyphProps::props().shape(Mark::Search).build())
             }))
             .on_clear(|| {})
-            .focus_id(focus)
+            .track_focus_id(focus)
             .on_submit(move || submit.select_first_match())
             .on_key(Rc::new(
                 move |key: &Key, modifiers: telar::ModifiersState| match key {

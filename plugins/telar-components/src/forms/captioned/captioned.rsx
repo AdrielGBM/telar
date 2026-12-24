@@ -33,21 +33,21 @@ pub struct Props {
     /// The width the control takes where what holds it leaves the room, never wider than what holds it, when the caption and the control are the box their call places: with the caption beside it, that box is as much wider as the caption and the gap after it take. `None` (the default) takes the width of the box around it.
     #[props(some, into, default)]
     pub preferred_width: Option<Reactive<f32>>,
-    /// What qualifies the caption, drawn after it on its line: a `tag` saying the field is recommended, or in beta. It is no part of the control's name: the control says it is described by the box holding it ([`note_id`](Self::note_id)), so a reader hears it after what else describes the control, as well as where it stands.
+    /// What qualifies the caption, drawn after it on its line: a `tag` saying the field is recommended, or in beta. It is no part of the control's name: the control says it is described by the box holding it ([`track_note_id`](Self::track_note_id)), so a reader hears it after what else describes the control, as well as where it stands.
     #[props(default)]
     pub note: Children,
     /// Receives the node of the box holding [`note`](Self::note) once it is built, and is emptied when it goes: what the control names as described by it. `None` (the default) hands it to no one.
     #[props(some, default)]
-    pub note_id: Option<RwSignal<Option<NodeId>>>,
+    pub track_note_id: Option<RwSignal<Option<NodeId>>>,
     /// What the control holds, written out, as a slider's reading: at the end of the caption's line while the caption stands above the control, and after the control on its line otherwise, or while there is no caption. Drawn and not heard: the control says its own value.
     #[props(default)]
     pub value: Children,
     /// How tall the control's first line is, which a caption beside it is centered on. `None` (the default) is a control's height at this size, as a field's frame is.
     #[props(some, into, default)]
     pub line: Option<Reactive<f32>>,
-    /// The control a press on the caption focuses, as the `focus_id:` its line publishes, for a frame that may hold controls of its own before that line, as a button in a text input's `header`. `None` (the default) focuses the first Tab stop inside the control, where Tab into it lands: the checked radio of a group, a slider's first thumb.
-    #[props(some, default)]
-    pub focus: Option<RwSignal<Option<FocusId>>>,
+    /// The control a press on the caption focuses, as the `track_focus_id:` its line publishes, for a frame that may hold controls of its own before that line, as a button in a text input's `header`. `None` (the default) focuses the first Tab stop inside the control, where Tab into it lands: the checked radio of a group, a slider's first thumb.
+    #[props(some, into, default)]
+    pub focus: Option<Reactive<Option<FocusId>>>,
     /// Whether a press on the caption activates the control it names, as a press on a checkbox's words ticks it, rather than only taking the keyboard there. For a control whose one action is what a press does.
     #[props(default)]
     pub activates: bool,
@@ -65,7 +65,7 @@ let first_line = move || {
     line.as_ref()
         .map_or_else(|| shared::control_height(size), Reactive::get)
 };
-let note_box = props.note_id.unwrap_or_else(|| signal(None));
+let note_box = props.track_note_id.unwrap_or_else(|| signal(None));
 let has_caption = shared::is_captioned(&props.label);
 let beside = has_caption && props.placement == LabelPlacement::Beside;
 let required = props.required.clone();
@@ -99,10 +99,10 @@ if beside {
 }
 let column = member.label_column();
 let whole = signal(None::<NodeId>);
-let named = props.focus;
+let named = props.focus.clone().map(|focus| memo(move || focus.get()));
 // The note stands before the control in Tab order and may hold a control of its own, which the caption does not name.
 let reached = move || match named {
-    Some(named) => named.peek(),
+    Some(named) => telar::untrack(|| named.get()),
     None => {
         let noted = note_box
             .peek()
@@ -125,7 +125,7 @@ let width = move || match (&preferred, filling()) {
 
 [view]
 if beside
-    row gap:(gap()) align:start track_text:caption_text node_id:whole
+    row gap:(gap()) align:start track_text:caption_text track_node_id:whole
             width:(width()) max_width:(if bounded() { SizeDimension::Percent(1.0) } else { SizeDimension::Auto })
             min_width:(if bounded() { SizeDimension::Px(0.0) } else { SizeDimension::Auto })
         col shrink:0 justify:center min_width:(column()) min_height:(first_line()) track_rect:label_box
@@ -134,7 +134,7 @@ if beside
         col grow:1 min_width:0
             view control
 else if has_caption
-    col gap:(shared::spacing(size) * 0.75) track_text:caption_text node_id:whole
+    col gap:(shared::spacing(size) * 0.75) track_text:caption_text track_node_id:whole
             width:(width()) max_width:(if bounded() { SizeDimension::Percent(1.0) } else { SizeDimension::Auto })
             min_width:(if bounded() { SizeDimension::Px(0.0) } else { SizeDimension::Auto })
         if valued
@@ -164,7 +164,7 @@ if noted
     row gap:(shared::gap_sm(size)) align:center
         row
             view marked
-        row node_id:note_box align:center
+        row track_node_id:note_box align:center
             children note
 else
     view marked

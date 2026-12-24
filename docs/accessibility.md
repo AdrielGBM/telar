@@ -39,7 +39,7 @@ Arabic hint from the right), and a `text_input` of one lays out the fixed text a
 with it, so `https://` stands at its left. The nearest one wins. Beneath the box:
 
 - a `row` runs from its start, and `start`/`end` padding, margins and insets name its left and right;
-- `stroke_start`, `radius_start` and `transform_origin:start` name the start side of the box they are drawn on;
+- `stroke_width_start`, `radius_start` and `transform_origin:start` name the start side of the box they are drawn on;
 - the arrows that walk a row (tabs, radios, a toolbar's cursor, a grid's cells, a tree's open and close, a slider,
   a splitter, a resize handle) move the way it reads, as `direction_at(node)` reports it;
 - a reader is told the direction: `dir` on the element in a document and in the canvas tree, AccessKit's text
@@ -133,7 +133,7 @@ Reactions a reader cannot press take a `reactions_label` and are heard once, as 
 plus one and 8 more", in the reader's language, never each glyph and count in turn; reactions that are buttons
 are each heard by their own name, each its own Tab stop. A `bubble_group` adds nothing a reader hears.
 
-A placeholder standing where content is still coming, a box drawn with `loading:` or a `telar-components`
+A placeholder standing where content is still coming, a box drawn with `skeleton:` or a `telar-components`
 `skeleton`, is told to no reader, nor is anything it holds, so a reader does not walk a page of empty boxes. The
 region that is loading says so once, in a `status` box of its own that is there before it speaks ("Loading
 profile"), and shows its content once it arrives.
@@ -198,7 +198,7 @@ caller says: `row role:(props.filter.then_some(Role::Button)) toggled:props.sele
 
 Only what a box declares to answer the pointer belongs to the control and applies only while it is one: pointer
 handlers other than `on_press`, state styles, `cursor:` and `hit_outset:`. So do `toggled:`, `busy:`,
-`keyboard_shortcut:` and `focus_id:`, which a box with no control role has nothing to carry. Everything else applies
+`keyboard_shortcut:` and `track_focus_id:`, which a box with no control role has nothing to carry. Everything else applies
 either way: what the box paints and lays out, so a `fill:` or `radius:` survives a role that is `None`, and
 `on_press:`, `on_key:`, `on_focus:`, `consumes_keys:`, `valued:`, `inert:`, `disabled:`, `keyboard_cursor:` and
 `input_opaque`. `to:`, `reached_by:` and `input_transparent` are build errors with such a role: a destination makes a
@@ -303,13 +303,13 @@ so a row that is a link is followed on Enter alone, as an `ItemCursor` does. The
 `Option<FocusRing>` re-read when what it reads changes (`StyledContainer::keyboard_cursor`); on a control it reached, it
 shows the cursor through `focus::show_cursor_on(held, shown)`, and the control wears it as its own focus ring, in its own
 shape, as an `ItemCursor` does for its items and a grid for the controls in a row's cells. It learns the row's
-id with `focus_id:`, which writes the `Option<FocusId>` the box holds focus by into a signal each time the box is
-built and withdraws it with the box, as `focus_id:` on an `input` does; a box built again, as a tooltip builds
-what it wraps, writes its new id. `reached_by:` without a `role:`, and `focus_id:` on a box that never takes
+id with `track_focus_id:`, which writes the `Option<FocusId>` the box holds focus by into a signal each time the box is
+built and withdraws it with the box, as `track_focus_id:` on an `input` does; a box built again, as a tooltip builds
+what it wraps, writes its new id. `reached_by:` without a `role:`, and `track_focus_id:` on a box that never takes
 focus (no role a person operates, no `reached_by:`, `to:` or `focus_style`), are build errors.
 
 ```text
-box role:button reached_by:(props.reach.clone()) focus_id:held on_press:(move |_| press())
+box role:button reached_by:(props.reach.clone()) track_focus_id:held on_press:(move |_| press())
     icon name:"lucide:bold"
 ```
 
@@ -440,7 +440,8 @@ its layout: a 16 px mark stays 16 px where it is drawn and takes the room it too
 24 px centered on it, 4 px past each edge. A box that only watches the pointer, as a hover, a cursor, the wheel or a
 scroll area does, grows nothing, and neither does a box laid out with no area. `hit_outset:` is for a grab area
 deliberately larger than that, such as a splitter reaching half a gap over the panes beside it or a slider's
-track taken hold of across the smallest target; it adds to the minimum edge by edge.
+track taken hold of across the smallest target; it adds to the minimum edge by edge, and an outset on one side alone is
+`hit_outset_start:` or `hit_outset_end:`, the side the box reads from or to.
 
 A grown area never takes a point from a box that holds it in its own laid-out rect:
 
@@ -486,7 +487,7 @@ Tab passes it by, focus inside it is let go, and a reader is told nothing of it.
 wanted, such as a copy button shown while the pointer is over a code block, still has to be found by the keyboard
 and a reader, so its box says `reachable_when_faded` (`StyledContainer::reachable_when_faded` from Rust): at any
 opacity, it and what it holds are hit by the pointer, reached by Tab and in the reader's tree. When it is wanted
-is the region's to say: a box that says `revealed:shown` (`StyledContainer::revealed` from Rust) writes into the
+is the region's to say: a box that says `track_revealed:shown` (`StyledContainer::revealed` from Rust) writes into the
 `bool` signal `shown` whether it is revealed, and what it holds fades by that:
 
 ```text
@@ -494,7 +495,7 @@ is the region's to say: a box that says `revealed:shown` (`StyledContainer::reve
 let shown = signal(false);
 
 [view]
-col revealed:shown
+col track_revealed:shown
     text "{code}"
     row opacity:(if $shown { 1.0 } else { 0.0 }) reachable_when_faded
         button icon:"lucide:copy" label:"Copy" on_press:copy
@@ -513,7 +514,7 @@ Where the surface's pointer cannot hover at all (`use_pointer_hover()` reads `Po
 a phone, the pointer could never bring the control into view, so the box is always revealed and the control
 always drawn.
 
-A box says `engaged:held` (`StyledContainer::engaged` from Rust) for the engagement alone, without that last rule:
+A box says `track_engaged:held` (`StyledContainer::engaged` from Rust) for the engagement alone, without that last rule:
 what keeps something from moving on while it is being read, as a toaster holds its notices' clocks while someone
 is at its stack. Both are worked out once per box, from the same reading.
 

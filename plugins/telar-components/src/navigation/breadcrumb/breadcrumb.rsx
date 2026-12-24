@@ -57,5 +57,5 @@ let label = {
 [view]
 row role:navigation a11y_label:(label()) align:center surface:props.style track_rect:laid
         width:(whole()) max_width:100% min_width:0
-    row role:list node_id:list align:center shrink:1 min_width:0
+    row role:list track_node_id:list align:center shrink:1 min_width:0
         children props.children member_of:trail

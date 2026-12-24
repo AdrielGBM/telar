@@ -91,7 +91,7 @@ let caption = size.text_scale() * shared::CAPTION_RATIO;
 let legend = size.text_scale() * legend_scale(group.depth());
 
 [view]
-col node_id:node role:namedgroup a11y_label:$props.label described:(described())
+col track_node_id:node role:namedgroup a11y_label:$props.label described:(described())
         invalid:(!shown_errors().is_empty()) gap:(shared::gap_sm(size))
     // Hidden from a reader, whom the group's name already tells.
     if !props.label_hidden

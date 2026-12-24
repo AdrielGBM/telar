@@ -245,7 +245,7 @@ box role:listitem
         children trigger member_of:opener
     else
         row role:link to:props.to current:$props.current disabled:($props.disabled) on_press:(move |_| follow())
-                roving:roving focus_id:held track_rect:rect a11y_label:(shared::link_name($props.label, leaves()))
+                roving:roving track_focus_id:held track_rect:rect a11y_label:(shared::link_name($props.label, leaves()))
                 align:center gap:(shared::gap_sm(size)) min_height:(shared::control_height(size)) pad_x:(shared::control_pad_x(size))
                 text_wrap:nowrap font_size:(size.text_scale())em radius:(shared::radius_control())
                 hover_style(fill:(shared::hover_wash())) active_style(fill:(shared::pressed_wash()))

@@ -255,19 +255,19 @@ let (side, align) = match orientation {
 col role:navigation a11y_label:$props.label track_rect:bar_rect surface:props.style
     match orientation
         Axis::Horizontal
-            row role:list node_id:list align:center gap:(shared::gap_xs(size))
+            row role:list track_node_id:list align:center gap:(shared::gap_xs(size))
                 children props.children member_of:menu
             box absolute inset_start:0 inset_end:0 inset_bottom:0 height:($tokens.line_width()) fill:(shared::accent())
                     translate_x:(mark_at.get()) scale_x:(mark_span.get()) opacity:(mark_shown.get()) a11y:hidden
         Axis::Vertical
-            col role:list node_id:list align:stretch gap:(shared::gap_xs(size))
+            col role:list track_node_id:list align:stretch gap:(shared::gap_xs(size))
                 children props.children member_of:menu
             box absolute inset_top:0 inset_bottom:0 inset_end:0 width:($tokens.line_width()) fill:(shared::accent())
                     translate_y:(mark_at.get()) scale_y:(mark_span.get()) opacity:(mark_shown.get()) a11y:hidden
     if $showing
         overlay disclosed on_dismiss:(dismiss.clone()) owned_by:owner
             col anchored:(Anchored::new(list, side).align(align).gap($tokens.offset(size)))
-                    node_id:frame track_rect:frame_rect on_hover:(frame_hovered.clone()) presence:(shared::motion::emerging())
+                    track_node_id:frame track_rect:frame_rect on_hover:(frame_hovered.clone()) presence:(shared::motion::emerging())
                 box absolute:fill fill:(shared::surface()) stroke:(shared::border()) stroke_width:(shared::border_width())
                         radius:($tokens.radius()) surface:(props.panel_style.clone())
                         scale_x:(backdrop_scale().0) scale_y:(backdrop_scale().1) transform_origin:(start start) a11y:hidden

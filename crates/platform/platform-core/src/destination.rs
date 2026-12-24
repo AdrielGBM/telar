@@ -83,7 +83,7 @@ impl<D: IntoDestination> IntoDestination for Result<D, UriError> {
 }
 
 /// A link to the anchor `name` on the page being shown.
-pub fn anchor(name: &str) -> Destination {
+pub fn page_anchor(name: &str) -> Destination {
     Destination::anchor(name)
 }
 

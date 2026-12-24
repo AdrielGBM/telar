@@ -40,7 +40,7 @@ let angle = Keyframes::<f32>::new(0.0)
 // Named by the label itself, the words it draws hidden from a reader, so the name is heard once and a hidden label still names it.
 row role:progressbar a11y_label:$props.label align:center gap:(shared::gap_sm(size))
     // Sized by what it holds and never stretched, so it turns as a square whatever room the spinner is given.
-    row self:center shrink:0 align:center justify:center rotate:$angle
+    row align_self:center shrink:0 align:center justify:center rotate:$angle
             min_width:(shared::icon_size(size)) min_height:(shared::icon_size(size))
             color:($props.tone.color($text.ink))
         children props.children

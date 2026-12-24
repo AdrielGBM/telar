@@ -151,13 +151,13 @@ let edges = memo(move || frame_widths(appearance, orientation, &tokens.get()));
 [view]
 tooltip text:hint shortcut:props.shortcut names_trigger size:size side:(side_beside_items(orientation))
     row role:tab toggled:(is_chosen()) disabled:(unavailable()) a11y_label:$props.label on_press:(move |_| press())
-            roving:(roving.clone()) focus_id:held keyboard_shortcut:(chord.clone()) controls:(controlled())
+            roving:(roving.clone()) track_focus_id:held keyboard_shortcut:(chord.clone()) controls:(controlled())
             align:center gap:(shared::gap_sm(size)) min_height:(shared::control_height(size))
             pad_x:($face.pad_x) pad_y:($face.pad_y) min_width:($face.min_width)
             text_wrap:nowrap font_size:($face.font_scale)em
             radius:(if appearance == TabsAppearance::Line { 0.0 } else { $tokens.radius() }) fill:(tab_fill(appearance, is_chosen(), State::Rest))
             stroke:(tab_frame(appearance, is_chosen()))
-            stroke_top:($edges[0]) stroke_bottom:($edges[1]) stroke_start:($edges[2]) stroke_end:($edges[3])
+            stroke_width_top:($edges[0]) stroke_width_bottom:($edges[1]) stroke_width_start:($edges[2]) stroke_width_end:($edges[3])
             hover_style(fill:(tab_fill(appearance, is_chosen(), State::Hovered)))
             active_style(fill:(tab_fill(appearance, is_chosen(), State::Pressed)))
             color:(if unavailable() { shared::muted() } else if is_chosen() { $text.ink } else { $text.ink.with_alpha($text.ink.a * shared::QUIET_ALPHA) })

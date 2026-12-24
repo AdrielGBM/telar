@@ -5,6 +5,7 @@ use platform_core::{Event, Key, ModifiersState, NamedKey, PointerButton, Pointer
 use renderer_core::DrawCommand;
 
 use super::*;
+use crate::annotation::Accessible;
 use crate::container::Container;
 use crate::context::{
     compute_layout, relayout_if_dirty, reset_layout_runtime, set_direction, set_display,
@@ -485,4 +486,26 @@ fn a_document_is_asked_to_keep_a_scrolled_row_as_far_from_its_start_when_its_dir
         Some(Some(renderer_core::ScrollTo::at(-ITEM, 0.0))),
         "the document's own scroll is counted from its start, falling below zero right to left"
     );
+}
+
+/// A margin declared on the start side keeps clear the side the scroll itself reads from, and follows a direction only a box around it says.
+#[test]
+fn an_arrival_margin_on_the_start_side_is_on_the_side_the_scroll_reads_from() {
+    read_right_to_left();
+    let (content, _) = row(5);
+    let (area, viewport) = area(content);
+    let area = area.arrival_margin(|| crate::logical_insets(0.0, 0.0, 0.0, 0.0, Some(20.0), None));
+    let island = Container::new(LayoutStyle::new(), vec![box_item(area)])
+        .unwrap()
+        .dir(Direction::Ltr);
+    compute_layout(
+        island.layout_node(),
+        AvailableSpace::Definite(VIEW.0),
+        AvailableSpace::Definite(VIEW.1),
+    )
+    .unwrap();
+    relayout_if_dirty();
+    let margin = viewport.arrival_margin();
+    set_direction(Direction::Ltr);
+    assert_eq!((margin.left, margin.right), (20.0, 0.0));
 }

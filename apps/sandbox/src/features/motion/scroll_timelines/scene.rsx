@@ -19,7 +19,7 @@ let stage_scale = memo(move || 0.6 + 0.4 * scene.get());
 scroll height:240 width:100%
     col width:100% gap:12
         text "Scroll: the stage holds still and plays as its track passes under it." font_size:12 color:$theme.muted
-        col height:800 width:100% view_progress:scene view_range:contain
+        col height:800 width:100% track_view_progress:scene view_range:contain
             box fill:$stage_color radius:10 height:160 width:100% sticky inset_top:40 align:center justify:center
                 box scale:$stage_scale
                     text "p = {($scene * 100.0).round() / 100.0}" font_size:16 color:$theme.on_primary

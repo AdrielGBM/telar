@@ -164,8 +164,8 @@ let leading = FieldMember::slot(&props.leading);
 let trailing = FieldMember::slot(&props.trailing);
 
 [view]
-captioned size:size label:caption placement:(props.label_placement) note:(props.label_note.clone()) note_id:note required:caption_mark preferred_width:caption_width focus:held
-    col node_id:frame
+captioned size:size label:caption placement:(props.label_placement) note:(props.label_note.clone()) track_note_id:note required:caption_mark preferred_width:caption_width focus:held
+    col track_node_id:frame
         input_frame size:size focus:held disabled:(unavailable()) invalid:(invalid())
                 preferred_width:frame_width style:props.style
             row slot:"leading" align:center gap:(shared::gap_sm(size))
@@ -173,7 +173,7 @@ captioned size:size label:caption placement:(props.label_placement) note:(props.
                 children swatch
             row align:center grow:1 min_width:0 font_size:(size.text_scale())em
                 text "#" color:(shared::muted()) a11y:hidden
-                input value:draft a11y_label:(props.label.get()) focus_id:held
+                input value:draft a11y_label:(props.label.get()) track_focus_id:held
                         characters:(Characters::Hex) max_chars:(if alpha { 8 } else { 6 }) select_on_focus
                         grow:1 min_width:0 height:(shared::control_height(size))
                         on_submit:(Some(submit.clone())) on_cancel:(Some(cancel.clone())) on_key:(Some(keys))

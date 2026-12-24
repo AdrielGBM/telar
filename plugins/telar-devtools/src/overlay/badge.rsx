@@ -25,7 +25,7 @@ let node = props.node;
 use crate::styles::{card, mono};
 
 [view]
-row @card node_id:node align:center gap:(WORKBENCH_GRID * 0.75) pad_y:(WORKBENCH_GRID / 2.0) pad_x:(WORKBENCH_GRID * 0.75)
+row @card track_node_id:node align:center gap:(WORKBENCH_GRID * 0.75) pad_y:(WORKBENCH_GRID / 2.0) pad_x:(WORKBENCH_GRID * 0.75)
         fill:(use_workbench_tokens().panel_background) hover_style(fill:$theme.surface_alt) input_opaque role:button
         toggled:(model.panel_open.get()) a11y_label:(strings::text(TOGGLE_PANEL)) described:(Some(place.description()))
         on_press:(move |_| model.panel_open.toggle()) drag_threshold:DRAG_THRESHOLD on_drag:(move |_, _| place.drag())

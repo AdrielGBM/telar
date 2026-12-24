@@ -20,7 +20,7 @@ pub enum OpenAt {
     Start,
     /// At the end of the content down the view, where a log or a conversation has its latest line.
     End,
-    /// With the place `anchor:` names at the top of the view, below the arrival margin, as a link to it leaves it: the last turn of a conversation. At the end when what runs from it to the end fits in the view, and at the start when no place in the scroll has that name.
+    /// With the place `page_anchor:` names at the top of the view, below the arrival margin, as a link to it leaves it: the last turn of a conversation. At the end when what runs from it to the end fits in the view, and at the start when no place in the scroll has that name.
     Anchor(Arc<str>),
 }
 

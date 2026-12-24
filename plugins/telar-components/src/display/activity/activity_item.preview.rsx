@@ -102,7 +102,7 @@ col gap:12 width:300
             activity
                 activity_item label:"The logo reads small at 16 px."
                 activity_item label:"A heavier weight would hold up."
-    button label:(if $running { "Finish thinking" } else { "Think again" }) variant:outline self:start
+    button label:(if $running { "Finish thinking" } else { "Think again" }) variant:outline align_self:start
             on_press:(move |_| if running.get() { running.set(false); if !moved.get() { open.set(false); } } else { running.set(true); moved.set(false); open.set(true); })
 
 [play]

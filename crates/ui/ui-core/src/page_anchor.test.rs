@@ -1,5 +1,7 @@
 use layout_core::LayoutStyle;
-use platform_core::{Location, LocationFormat, anchor, location_history, receive_location_history};
+use platform_core::{
+    Location, LocationFormat, location_history, page_anchor, receive_location_history,
+};
 use reactive_core::signal;
 use ui_tree::RenderNode;
 
@@ -44,10 +46,10 @@ fn a_link_to_an_anchor_brings_it_to_the_top_and_adds_an_entry() {
     reset_layout_runtime();
     receive_location_history(vec![at("/es")]);
     let page = page_with(|| "contact".into());
-    assert!(follow(&anchor("contact")));
+    assert!(follow(&page_anchor("contact")));
     assert_eq!(offset(&page), (0.0, 1000.0));
     assert_eq!(location_history(), [at("/es"), at("/es#contact")]);
-    assert!(!follow(&anchor("nowhere")), "no box answers to it");
+    assert!(!follow(&page_anchor("nowhere")), "no box answers to it");
 }
 
 #[test]
@@ -125,7 +127,7 @@ fn an_anchor_near_the_end_of_a_short_page_leaves_the_view_at_the_end() {
     .unwrap();
     let mut page = ScrollPage::new(Box::new(column)).unwrap();
     page.relayout(400.0, 300.0);
-    assert!(follow(&anchor("end")));
+    assert!(follow(&page_anchor("end")));
     let furthest = page
         .viewport()
         .max_offset_y()

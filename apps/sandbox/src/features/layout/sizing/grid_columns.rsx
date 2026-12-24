@@ -14,7 +14,7 @@ grid cols:3 gap:10 width:100% font_size:13 color:$theme.on_primary
         text "2"
     box @cell
         text "3"
-    box @cell span:2
+    box @cell col_span:2
         text "span 2"
     box @cell
         text "5"
