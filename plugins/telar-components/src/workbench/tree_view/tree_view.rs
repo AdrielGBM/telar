@@ -192,12 +192,38 @@ fn subtree_ids<K: RowKey>(node: &TreeNode<K>, ids: &mut Vec<K>) {
 
 /// How a [`tree_view`] fetches the children of a node that says they are not loaded yet ([`TreeChildren::Unloaded`]), the first time it opens.
 ///
-/// `fetch` is asked, with the node, for the work that loads its children, which runs on a background thread ([`spawn_task`]) while a spinner stands in the node's chevron and a reader hears the row busy. What the work answers is handed to `loaded` with the node's key: the application's tree stays the one the view shows, so `loaded` puts the children into it, [`TreeNode::fill`] doing the rewriting, and the row shows them open. A failed load leaves the tree as it was and shuts the branch again, so opening it once more tries again; `loaded` is handed the error to say so where the application tells of its failures.
+/// `fetch` is asked, with the node, for the work that loads its children, which runs on a background thread ([`spawn_task`]) while a spinner stands in the node's chevron and a reader hears the row busy. What the work answers is handed to `loaded` with the node's key: the application's tree stays the one the view shows, so `loaded` puts the children into it, [`TreeNode::fill`] doing the rewriting, and the row shows them open. A failed load, or one whose work panicked or was canceled, leaves the tree as it was and shuts the branch again, so opening it once more tries again; `loaded` is handed the error of a failed one to say so where the application tells of its failures.
 ///
 /// A load belongs to where the loader was made, not to the view that asked for it: one made in the application's own state still hands `loaded` what it fetched once the tree is off the screen, and one made in a component stops with that component.
 pub struct TreeLoader<K>(Rc<StartLoad<K>>);
 
-type StartLoad<K> = dyn Fn(&TreeNode<K>, Box<dyn FnOnce(Option<&[TreeNode<K>]>)>);
+type StartLoad<K> = dyn Fn(&TreeNode<K>, Asked<K>);
+
+/// What a view does with what came of a load it asked for.
+type Told<K> = dyn FnOnce(Option<&[TreeNode<K>]>);
+
+/// The view waiting for one load, told what came of it once: the children, or none where the load failed or is dropped without an outcome, its work having panicked or been canceled.
+struct Asked<K>(Option<Box<Told<K>>>);
+
+impl<K> Asked<K> {
+    fn new(told: impl FnOnce(Option<&[TreeNode<K>]>) + 'static) -> Self {
+        Self(Some(Box::new(told)))
+    }
+
+    fn tell(mut self, children: Option<&[TreeNode<K>]>) {
+        if let Some(told) = self.0.take() {
+            told(children);
+        }
+    }
+}
+
+impl<K> Drop for Asked<K> {
+    fn drop(&mut self) {
+        if let Some(told) = self.0.take() {
+            told(None);
+        }
+    }
+}
 
 impl<K> Clone for TreeLoader<K> {
     fn clone(&self) -> Self {
@@ -219,12 +245,12 @@ impl<K: RowKey + Send + Sync> TreeLoader<K> {
         let made_at = Location::caller();
         let owner = owner_in_force();
         let loaded = Rc::new(loaded);
-        Self(Rc::new(move |node, told| {
+        Self(Rc::new(move |node, asked| {
             let id = node.id.clone();
             let loaded = Rc::clone(&loaded);
             let work = fetch(node);
             let settle = move |outcome: Result<Vec<TreeNode<K>>, E>| {
-                told(outcome.as_deref().ok());
+                asked.tell(outcome.as_deref().ok());
                 loaded(id, outcome);
             };
             let start = || spawn_task(work, settle);
@@ -819,7 +845,7 @@ impl<K: RowKey> Tree<K> {
             let id = node.id.clone();
             (load.0)(
                 &node,
-                Box::new(move |children| {
+                Asked::new(move |children| {
                     if view.is_some_and(|view| !owner_is_alive(view)) {
                         return;
                     }

@@ -1163,6 +1163,24 @@ fn a_failed_load_shuts_the_branch_and_a_later_open_tries_again() {
     assert_eq!(loading.tree.names(), ["Later", "A", "B", "About"]);
 }
 
+/// A load whose work panicked, or that something canceled, hands nothing back, and its branch is not left spinning.
+#[test]
+fn a_load_that_ends_without_an_outcome_shuts_the_branch_and_a_later_open_tries_again() {
+    let mut loading = loading();
+    loading.tree.key(NamedKey::ArrowRight);
+    assert!(loading.tree.row("Later").busy);
+    let load = telar::running_tasks()[0].id;
+    telar::cancel_task(load);
+    relayout_if_dirty();
+    assert!(!loading.tree.row("Later").busy);
+    assert!(loading.tree.open().is_empty(), "the branch shut again");
+
+    loading.tree.key(NamedKey::ArrowRight);
+    loading.come_back();
+    assert_eq!(*loading.fetches.borrow(), 2);
+    assert_eq!(loading.tree.names(), ["Later", "A", "B", "About"]);
+}
+
 #[test]
 fn children_loaded_under_a_checked_branch_come_checked() {
     let mut loading = loading();

@@ -622,3 +622,29 @@ fn a_request_is_named_for_what_it_decodes_and_says_where_its_loader_was_made() {
     assert_eq!(running[0].origin.at.file(), file!());
     assert_eq!(running[0].origin.at.line(), made);
 }
+
+#[test]
+fn a_request_canceled_by_its_id_gives_its_place_to_the_next_and_is_asked_again_after_the_backoff() {
+    held(|| {
+        let transport = Arc::new(Scripted::default());
+        let loader =
+            echoing(&transport).with_retry_backoff(Duration::from_secs(1), Duration::from_secs(1));
+        let canceled = loader.get("logo");
+        let waiting = loader.get("icon");
+        reactive_core::cancel_task(reactive_core::running_tasks()[0].id);
+        assert!(
+            matches!(canceled.get(), AssetState::Failed(error) if error.is_transient()),
+            "it does not stay loading for ever"
+        );
+        transport.answers(Ok("the logo nobody waits for"));
+        transport.answers(Ok("icon"));
+        run_work();
+        assert_eq!(waiting.get().as_ready().map(|text| &**text), Some("icon"));
+
+        pass(Duration::from_secs(1));
+        transport.answers(Ok("logo"));
+        let again = loader.get("logo");
+        run_work();
+        assert_eq!(again.get().as_ready().map(|text| &**text), Some("logo"));
+    });
+}

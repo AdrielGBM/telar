@@ -13,8 +13,8 @@ use web_time::Instant;
 
 use reactive_core::{
     Emitter, OwnerId, ReadSignal, RwSignal, SurfaceHandle, Timer, current_surface, detached,
-    dispose_owner, enter_surface, root_scope, run_after, signal, spawn_stream, thread_clock_now,
-    with_owner,
+    dispose_owner, enter_surface, owner_is_alive, root_scope, run_after, signal, spawn_stream,
+    thread_clock_now, with_owner,
 };
 
 /// The lifecycle of an asynchronously-resolved asset. Kept inside a signal so a widget re-renders as the state advances from `Loading` to `Ready`/`Failed`.
@@ -202,6 +202,39 @@ struct Waiting {
     asked_in: Option<SurfaceHandle>,
 }
 
+/// One request in flight, held by what hears its answer and so dropped however it ends: answered, unanswered, canceled or cut short by a panic. Its place then goes to the next in line, and an id left without an answer has failed, for now.
+struct Request<V: Clone + Send + 'static> {
+    loader: Rc<Inner<V>>,
+    id: String,
+    answered: Cell<bool>,
+}
+
+impl<V: Clone + Send + 'static> Request<V> {
+    fn answer(&self, outcome: Result<V, AssetError>) {
+        self.answered.set(true);
+        self.loader.settle(&self.id, outcome);
+    }
+}
+
+impl<V: Clone + Send + 'static> Drop for Request<V> {
+    fn drop(&mut self) {
+        let loader = &self.loader;
+        loader.in_flight.set(loader.in_flight.get() - 1);
+        // The loader itself is going, and every signal and request of its with it.
+        if !owner_is_alive(loader.owner) {
+            return;
+        }
+        if !self.answered.get() {
+            let error = AssetError::transient("the request ended without an answer");
+            loader.settle(&self.id, Err(error));
+        }
+        let next = loader.queue.borrow_mut().pop_front();
+        if let Some(Waiting { id, asked_in }) = next {
+            enter_surface(asked_in, || loader.start(id));
+        }
+    }
+}
+
 const DEFAULT_RETRY_BASE: Duration = Duration::from_secs(1);
 const DEFAULT_RETRY_MAX: Duration = Duration::from_secs(60);
 
@@ -315,14 +348,13 @@ impl<V: Clone + Send + 'static> Inner<V> {
         let transport = Arc::clone(&self.transport);
         let decoder = Arc::clone(&self.decoder);
 
-        let store = Rc::clone(self);
-        let item_id = id.clone();
-        let settled = Rc::new(Cell::new(false));
-        let item_settled = Rc::clone(&settled);
-        let end_store = Rc::clone(self);
-        let end_id = id.clone();
+        let open = Request {
+            loader: Rc::clone(self),
+            id,
+            answered: Cell::new(false),
+        };
 
-        // `on_end` fires once every clone of `out` handed to `transport.load` has dropped — immediately for a cache hit, or whenever the transport's own `reply` eventually runs, sync or not. That is what lets one job stand for the whole request instead of just the part that starts it.
+        // The stream ends once every clone of `out` handed to `transport.load` has dropped — immediately for a cache hit, or whenever the transport's own `reply` eventually runs, sync or not. That is what lets one job stand for the whole request instead of just the part that starts it.
         let request = || {
             spawn_stream(
                 move |out: Emitter<Result<V, AssetError>>| {
@@ -348,23 +380,8 @@ impl<V: Clone + Send + 'static> Inner<V> {
                         }),
                     );
                 },
-                move |outcome: Result<V, AssetError>| {
-                    item_settled.set(true);
-                    store.settle(&item_id, outcome);
-                },
-                move || {
-                    if !settled.get() {
-                        let error = AssetError::transient(
-                            "the transport dropped its reply without answering",
-                        );
-                        end_store.settle(&end_id, Err(error));
-                    }
-                    end_store.in_flight.set(end_store.in_flight.get() - 1);
-                    let next = end_store.queue.borrow_mut().pop_front();
-                    if let Some(Waiting { id, asked_in }) = next {
-                        enter_surface(asked_in, || end_store.start(id));
-                    }
-                },
+                move |outcome: Result<V, AssetError>| open.answer(outcome),
+                || {},
             )
         };
         with_owner(Some(self.owner), request)
