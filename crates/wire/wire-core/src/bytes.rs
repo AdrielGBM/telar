@@ -2,6 +2,9 @@
 
 use crate::WireError;
 
+/// How many values may hold one another, a value inside another of its own type counting one each time. Reading runs one inside the other, so without an end to it a few bytes repeated would run it out of stack.
+pub const MAX_DEPTH: usize = 64;
+
 /// A growing buffer a value is spelled into, cleared and reused by a side that lends what it writes.
 #[derive(Default)]
 pub struct Writer {
@@ -98,12 +101,27 @@ impl Writer {
 /// Reads a value back out of bytes another side lent, refusing anything a [`Writer`] would not have written rather than trusting it.
 pub struct Reader<'a> {
     bytes: &'a [u8],
+    depth: usize,
 }
 
 impl<'a> Reader<'a> {
     /// A reader over `bytes`, positioned at the front.
     pub fn new(bytes: &'a [u8]) -> Self {
-        Self { bytes }
+        Self { bytes, depth: 0 }
+    }
+
+    /// Reads with `take` what the value being read holds of its own type, refusing more than [`MAX_DEPTH`] of them one inside another.
+    pub fn nested<T>(
+        &mut self,
+        take: impl FnOnce(&mut Self) -> Result<T, WireError>,
+    ) -> Result<T, WireError> {
+        if self.depth == MAX_DEPTH {
+            return Err(WireError::TooDeep);
+        }
+        self.depth += 1;
+        let value = take(self);
+        self.depth -= 1;
+        value
     }
 
     /// Whether every byte has been read.

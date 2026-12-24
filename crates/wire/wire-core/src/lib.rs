@@ -16,7 +16,7 @@ mod golden;
 mod shape;
 mod value;
 
-pub use bytes::{Reader, Writer};
+pub use bytes::{MAX_DEPTH, Reader, Writer};
 #[cfg(any(test, feature = "golden"))]
 pub use golden::check_golden;
 #[doc(hidden)]
@@ -39,6 +39,8 @@ pub enum WireError {
     },
     /// Bytes that were complete but not a spelling `put` would write, named by what was being read.
     Invalid(&'static str),
+    /// More than [`MAX_DEPTH`] values stood one inside another.
+    TooDeep,
     /// The value ended with this many bytes still unread.
     Trailing(usize),
 }
@@ -49,6 +51,7 @@ impl fmt::Display for WireError {
             Self::Truncated => f.write_str("the bytes end early"),
             Self::Tag { of, tag } => write!(f, "unknown {of} tag {tag}"),
             Self::Invalid(what) => write!(f, "invalid {what}"),
+            Self::TooDeep => write!(f, "more than {MAX_DEPTH} values one inside another"),
             Self::Trailing(left) => write!(f, "{left} bytes left after the value"),
         }
     }
@@ -120,7 +123,7 @@ macro_rules! wire_struct {
     };
 }
 
-/// Spells an enum as the tag written beside each variant, then that variant's fields: `Unit = 0`, `Tuple(a, b) = 1`, `Named { a, b } = 2`. A field written `field: Self` holds the enum again, behind a box or a sequence: its shape is [`Recursive`]'s, since the enum's own would be defined by itself.
+/// Spells an enum as the tag written beside each variant, then that variant's fields: `Unit = 0`, `Tuple(a, b) = 1`, `Named { a, b } = 2`. A field written `field: Self` holds the enum again, behind a box or a sequence: its shape is [`Recursive`]'s, since the enum's own would be defined by itself, and no more than [`MAX_DEPTH`] are read one inside another.
 #[macro_export]
 macro_rules! wire_enum {
     (@field $field:ident) => { $field as *const _ };
@@ -128,6 +131,8 @@ macro_rules! wire_enum {
         let _ = $field;
         ::core::ptr::null::<$crate::Recursive>()
     }};
+    (@take $r:ident) => { $crate::Wire::take($r)? };
+    (@take $r:ident Self) => { $r.nested($crate::Wire::take)? };
     ($ty:ident { $($variant:ident $(($($field:ident $(: $field_recursive:ident)?),+ $(,)?))? $({ $($named:ident $(: $recursive:ident)?),+ $(,)? })? = $tag:literal),+ $(,)? }) => {
         impl $crate::Shaped for $ty {
             #[allow(unreachable_patterns)]
@@ -161,10 +166,10 @@ macro_rules! wire_enum {
                 match r.u8()? {
                     $($tag => ::core::result::Result::Ok(Self::$variant
                         $(($({
-                            let $field = $crate::Wire::take(r)?;
+                            let $field = $crate::wire_enum!(@take r $($field_recursive)?);
                             $field
                         }),+))?
-                        $({ $($named: $crate::Wire::take(r)?),+ })?
+                        $({ $($named: $crate::wire_enum!(@take r $($recursive)?)),+ })?
                     ),)+
                     tag => ::core::result::Result::Err($crate::WireError::Tag { of: stringify!($ty), tag }),
                 }

@@ -144,7 +144,7 @@ wire_enum!(Shape {
     Empty = 0,
     Tuple(a, b) = 1,
     Named { width, height } = 5,
-    Nested(inner) = 9,
+    Nested(inner: Self) = 9,
 });
 
 #[test]
@@ -163,6 +163,20 @@ fn macro_spelled_values_round_trip_in_every_variant_shape() {
         width: 3.0,
         height: 4.0,
     })));
+}
+
+fn nested(levels: usize) -> Shape {
+    (0..levels).fold(Shape::Empty, |inner, _| Shape::Nested(Box::new(inner)))
+}
+
+#[test]
+fn bytes_that_open_one_value_inside_another_without_end_are_refused() {
+    round_trip(nested(MAX_DEPTH));
+    assert_eq!(
+        decode::<Shape>(&encode(&nested(MAX_DEPTH + 1))),
+        Err(WireError::TooDeep)
+    );
+    assert_eq!(decode::<Shape>(&[9; 1 << 20]), Err(WireError::TooDeep));
 }
 
 #[test]

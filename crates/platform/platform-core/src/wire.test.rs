@@ -834,3 +834,23 @@ fn a_day_the_calendar_does_not_have_does_not_decode() {
         Err(WireError::Invalid("a day the calendar does not have"))
     );
 }
+
+#[test]
+fn an_event_sent_into_one_surface_after_another_without_end_is_refused() {
+    let into = |event| Event::InSurface {
+        surface: key(9),
+        event: Box::new(event),
+    };
+    let event = (0..wire_core::MAX_DEPTH).fold(Event::CursorLeft, |event, _| into(event));
+    round_trip(event.clone());
+    assert_eq!(
+        decode::<Event>(&encode(&into(event))),
+        Err(WireError::TooDeep)
+    );
+    let spelled = encode(&into(Event::CursorLeft));
+    let opened = &spelled[..spelled.len() - 1];
+    assert_eq!(
+        decode::<Event>(&opened.repeat(100_000)),
+        Err(WireError::TooDeep)
+    );
+}
