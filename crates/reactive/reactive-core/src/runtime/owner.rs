@@ -217,15 +217,45 @@ pub(crate) fn owning_id(rt: &mut Runtime) -> Option<OwnerKey> {
     if let Some(owner) = rt.owner_stack.last().copied() {
         return Some(owner);
     }
+    Some(surface_root(rt))
+}
+
+/// The active surface's root, minted on first use.
+fn surface_root(rt: &mut Runtime) -> OwnerKey {
     let surface = current_surface();
     if let Some(root) = rt.roots.get(&surface).copied()
         && rt.owners.contains_key(root)
     {
-        return Some(root);
+        return root;
     }
     let root = rt.owners.insert(OwnerEntry::new(None, surface));
     rt.roots.insert(surface, root);
-    Some(root)
+    root
+}
+
+/// Closes every scope opened past the recorded depth, unwinding included.
+struct RestoreScope(usize);
+
+impl Drop for RestoreScope {
+    fn drop(&mut self) {
+        RUNTIME.with(|rt| rt.borrow_mut().owner_stack.truncate(self.0));
+    }
+}
+
+/// Runs `f` under `owner`, or under the active surface's root when it is gone or there is none, whatever scope is open around the call.
+pub(crate) fn under_owner<R>(owner: Option<OwnerId>, f: impl FnOnce() -> R) -> R {
+    let depth = RUNTIME.with(|rt| {
+        let mut rt = rt.borrow_mut();
+        let depth = rt.owner_stack.len();
+        let owner = match owner {
+            Some(owner) if rt.owners.contains_key(owner.key) => owner.key,
+            _ => surface_root(&mut rt),
+        };
+        rt.owner_stack.push(owner);
+        depth
+    });
+    let _restore = RestoreScope(depth);
+    f()
 }
 
 /// Runs `f` under `owner`, for code such as an event handler that executes long after the build that made it and would otherwise resolve context against the surface root instead of its own component.
@@ -240,13 +270,7 @@ pub fn with_owner<R>(owner: Option<OwnerId>, f: impl FnOnce() -> R) -> R {
         }
         depth
     });
-    struct Restore(usize);
-    impl Drop for Restore {
-        fn drop(&mut self) {
-            RUNTIME.with(|rt| rt.borrow_mut().owner_stack.truncate(self.0));
-        }
-    }
-    let _restore = Restore(depth);
+    let _restore = RestoreScope(depth);
     f()
 }
 
@@ -528,13 +552,7 @@ pub fn in_surface_world<R>(f: impl FnOnce() -> R) -> R {
         rt.owner_stack.push(world);
         depth
     });
-    struct Restore(usize);
-    impl Drop for Restore {
-        fn drop(&mut self) {
-            RUNTIME.with(|rt| rt.borrow_mut().owner_stack.truncate(self.0));
-        }
-    }
-    let _restore = Restore(depth);
+    let _restore = RestoreScope(depth);
     f()
 }
 

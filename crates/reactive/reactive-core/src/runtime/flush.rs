@@ -220,6 +220,7 @@ pub fn reset_runtime() {
                 "reset_runtime called from inside a running effect"
             );
         }
+        crate::timer::forget_owners();
         let old_ptr = cell.take_ptr();
         // Emptied BEFORE the old one drops: a re-entrant RUNTIME access from its drop glue (drop_signal, etc.) gets a fresh, empty runtime and returns early — no borrow conflict, no double-free.
         if !old_ptr.is_null() {

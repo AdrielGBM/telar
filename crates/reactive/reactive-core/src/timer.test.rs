@@ -3,8 +3,11 @@ use std::num::NonZeroU64;
 use std::rc::Rc;
 
 use super::*;
-use crate::runtime::{set_current_surface, set_surface_enter_hook};
-use crate::{advance_clock, advance_surface_clock, clock_now, effect, signal};
+use crate::runtime::{current_surface, set_current_surface, set_surface_enter_hook};
+use crate::{
+    advance_clock, advance_surface_clock, clock_now, dispose_owner, effect, owner_scope,
+    provide_context, signal, with_context,
+};
 
 const DELAY: Duration = Duration::from_millis(500);
 
@@ -349,4 +352,74 @@ fn pausing_and_resuming_a_wait_too_long_to_reach_does_not_panic_or_fire() {
 
 fn handle(id: u64) -> SurfaceHandle {
     SurfaceHandle::from_raw(NonZeroU64::new(id).expect("a surface id counts from one"))
+}
+
+#[test]
+fn a_timer_reads_what_its_component_provides() {
+    let component = owner_scope();
+    provide_context(41u32);
+    let read = Rc::new(Cell::new(None));
+    let sink = Rc::clone(&read);
+    let _timer = run_after(DELAY, move || {
+        sink.set(with_context(|value: &u32| *value));
+    });
+    drop(component);
+
+    let _elsewhere = owner_scope();
+    provide_context(7u32);
+    pass(DELAY);
+
+    assert_eq!(read.get(), Some(41));
+}
+
+#[test]
+fn a_timer_kept_past_its_component_still_fires_and_what_it_makes_belongs_to_no_bystander() {
+    let component = owner_scope();
+    let made: Rc<Cell<Option<crate::RwSignal<u32>>>> = Rc::default();
+    let sink = Rc::clone(&made);
+    let _timer = run_after(DELAY, move || sink.set(Some(signal(1u32))));
+    let gone = component.id();
+    drop(component);
+    dispose_owner(gone);
+
+    let bystander = owner_scope();
+    let around = bystander.id();
+    pass(DELAY);
+    drop(bystander);
+    dispose_owner(around);
+
+    let made = made.get().expect("it fired while its handle was kept");
+    assert!(made.is_alive());
+}
+
+#[test]
+#[should_panic(expected = "after its storage was freed")]
+fn a_timer_kept_past_its_component_that_writes_its_state_is_a_lifetime_error() {
+    let component = owner_scope();
+    let open = signal(true);
+    let _timer = run_after(DELAY, move || open.set(false));
+    let gone = component.id();
+    drop(component);
+    dispose_owner(gone);
+
+    pass(DELAY);
+}
+
+#[test]
+fn a_timer_kept_across_a_reset_runtime_belongs_to_none_of_the_new_one_s_owners() {
+    let component = owner_scope();
+    let read = Rc::new(Cell::new(Some(0)));
+    let sink = Rc::clone(&read);
+    let _timer = run_after(DELAY, move || {
+        sink.set(with_context(|value: &u32| *value));
+    });
+    drop(component);
+    crate::reset_runtime();
+
+    let stranger = owner_scope();
+    provide_context(7u32);
+    drop(stranger);
+    pass(DELAY);
+
+    assert_eq!(read.get(), None);
 }

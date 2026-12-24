@@ -11,7 +11,8 @@ use rustc_hash::FxHashMap;
 use web_time::Instant;
 
 use crate::clock::{forget_surface_clock, now_on, surface_lead};
-use crate::runtime::{SurfaceHandle, current_surface, enter_surface, is_surface_disposed};
+use crate::home::Home;
+use crate::runtime::SurfaceHandle;
 
 type TimerId = u64;
 
@@ -24,7 +25,7 @@ enum Clock {
 struct PendingTimer {
     clock: Clock,
     callback: Box<dyn FnOnce()>,
-    surface: Option<SurfaceHandle>,
+    home: Home,
 }
 
 #[derive(Default)]
@@ -43,7 +44,10 @@ fn clock_after(surface: Option<SurfaceHandle>, wait: Duration) -> Clock {
 /// When `timer` comes due on the thread's clock, which every surface's clock is read against.
 fn due_on_thread(timer: &PendingTimer) -> Option<Instant> {
     match timer.clock {
-        Clock::Running { due } => Some(due.checked_sub(surface_lead(timer.surface)).unwrap_or(due)),
+        Clock::Running { due } => Some(
+            due.checked_sub(surface_lead(timer.home.surface))
+                .unwrap_or(due),
+        ),
         Clock::Paused { .. } | Clock::Unreachable => None,
     }
 }
@@ -72,7 +76,11 @@ impl Timer {
     pub fn pause(&self) {
         TIMERS.with(|t| {
             let mut registry = t.borrow_mut();
-            let Some(surface) = registry.pending.get(&self.id).map(|timer| timer.surface) else {
+            let Some(surface) = registry
+                .pending
+                .get(&self.id)
+                .map(|timer| timer.home.surface)
+            else {
                 return;
             };
             let now = now_on(surface);
@@ -100,13 +108,13 @@ impl Timer {
             let mut registry = t.borrow_mut();
             let Some(&PendingTimer {
                 clock: Clock::Paused { left },
-                surface,
+                home,
                 ..
             }) = registry.pending.get(&self.id)
             else {
                 return false;
             };
-            let clock = clock_after(surface, left);
+            let clock = clock_after(home.surface, left);
             let Some(timer) = registry.pending.get_mut(&self.id) else {
                 return false;
             };
@@ -153,7 +161,7 @@ impl Drop for Timer {
 
 /// Runs `callback` on this thread once `delay` has passed, during a later turn of the loop; see the module docs.
 ///
-/// The callback runs inside a batch and re-enters the surface that was active when it was scheduled, as a [`spawn_task`](crate::spawn_task) completion does. Keep the returned [`Timer`] for as long as the callback should still run: dropping it cancels the callback, and [`Timer::pause`] holds the wait, as a notice does while the pointer rests on it.
+/// The callback runs inside a batch, in the surface that was active when it was scheduled and under the owner in force there, so it reads the context its component does and what it creates or starts goes with the component. The wait itself does not: once that owner is gone the callback still runs, under the surface's own. Keep the returned [`Timer`] for as long as the callback should still run: dropping it cancels the callback, and [`Timer::pause`] holds the wait, as a notice does while the pointer rests on it.
 ///
 /// ```ignore
 /// let reset = run_after(Duration::from_secs(2), move || copied.set(false));
@@ -163,12 +171,12 @@ pub fn run_after(delay: Duration, callback: impl FnOnce() + 'static) -> Timer {
         let mut registry = t.borrow_mut();
         let id = registry.next_id;
         registry.next_id += 1;
-        let surface = current_surface();
+        let home = Home::here();
         let earliest = registry.earliest();
         let timer = PendingTimer {
-            clock: clock_after(surface, delay),
+            clock: clock_after(home.surface, delay),
             callback: Box::new(callback),
-            surface,
+            home,
         };
         let is_earliest =
             due_on_thread(&timer).is_some_and(|due| earliest.is_none_or(|earliest| due < earliest));
@@ -219,10 +227,10 @@ pub fn fire_timers() {
             let Some(timer) = timer else {
                 continue;
             };
-            if is_surface_disposed(timer.surface) {
+            if timer.home.is_gone() {
                 continue;
             }
-            enter_surface(timer.surface, timer.callback);
+            timer.home.run(timer.callback);
         }
     });
 }
@@ -240,7 +248,7 @@ pub fn cancel_timers_for(surface: SurfaceHandle) {
         let ids: Vec<TimerId> = registry
             .pending
             .iter()
-            .filter(|(_, timer)| timer.surface == Some(surface))
+            .filter(|(_, timer)| timer.home.surface == Some(surface))
             .map(|(id, _)| *id)
             .collect();
         ids.iter()
@@ -248,6 +256,15 @@ pub fn cancel_timers_for(surface: SurfaceHandle) {
             .collect()
     });
     drop(canceled);
+}
+
+/// Leaves every wait on, belonging to its surface alone: what [`reset_runtime`](crate::reset_runtime) needs, since the owners of the runtime after it could be taken for the ones these name.
+pub(crate) fn forget_owners() {
+    TIMERS.with(|t| {
+        for timer in t.borrow_mut().pending.values_mut() {
+            timer.home.owner = None;
+        }
+    });
 }
 
 /// Drops every pending callback. Called before a hot-reload dylib is closed: the callbacks are made of code that is about to be unmapped.

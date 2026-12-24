@@ -340,3 +340,7 @@ pub fn reset_tasks() {
 #[cfg(test)]
 #[path = "task.test.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "task.owner.test.rs"]
+mod owner_tests;
