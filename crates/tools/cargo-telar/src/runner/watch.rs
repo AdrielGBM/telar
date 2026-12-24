@@ -61,7 +61,7 @@ pub(crate) struct WatchSet {
 }
 
 impl WatchSet {
-    /// Canonical, because an event names the path the platform resolved — macOS reports `/private/var/…` for a watch on `/var/…` — and a set spelled any other way would match nothing.
+    /// Canonical, because an event spells a path as it was watched, and one directory watched under two spellings would raise every edit twice.
     pub(crate) fn collect(workspace_root: &Path) -> Result<Self, ManifestError> {
         let canonical = |path: PathBuf| path.canonicalize().unwrap_or(path);
         let packages = BuildSources::of(workspace_root).packages();
@@ -598,10 +598,14 @@ fn watch_failure(error: &notify::Error) -> String {
         }
         notify::ErrorKind::MaxFilesWatch => {
             let limit = max_user_watches().map_or_else(String::new, |limit| format!(" ({limit})"));
-            format!(
-                "the system limit on watched directories{limit} is reached; raise `fs.inotify.max_user_watches` with sysctl"
-            )
+            let raise = match cfg!(target_os = "macos") {
+                true => "the open file limit with `ulimit -n`",
+                false => "`fs.inotify.max_user_watches` with sysctl",
+            };
+            format!("the system limit on watched directories{limit} is reached; raise {raise}")
         }
+        notify::ErrorKind::WatchStartFailed => "the system did not start the watch".to_string(),
+        kind => format!("{kind:?}"),
     };
     let paths: Vec<String> = error
         .paths

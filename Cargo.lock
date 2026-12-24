@@ -853,7 +853,7 @@ dependencies = [
  "dotenvy",
  "flate2",
  "getrandom 0.3.4",
- "notify",
+ "notify 9.0.1",
  "serde",
  "serde_json",
  "socket2",
@@ -3696,6 +3696,26 @@ dependencies = [
  "objc2-core-services",
  "walkdir",
  "windows-sys 0.61.2",
+]
+
+[[package]]
+name = "notify"
+version = "9.0.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "e881f5cf1b314c98756a76a7e169f7108228ab74654c749b1c7bcf9127ce257f"
+dependencies = [
+ "bitflags 2.13.2",
+ "inotify",
+ "kqueue",
+ "libc",
+ "log",
+ "mio",
+ "notify-types",
+ "objc2-core-foundation",
+ "objc2-core-services",
+ "walkdir",
+ "windows-sys 0.101.0",
+ "xxhash-rust",
 ]
 
 [[package]]
@@ -6887,7 +6907,7 @@ dependencies = [
 name = "telar-watch"
 version = "0.2.4"
 dependencies = [
- "notify",
+ "notify 9.0.1",
  "telar",
  "tracing",
 ]
@@ -7621,7 +7641,7 @@ version = "0.0.0"
 source = "git+https://github.com/rust-lang/rust-analyzer?rev=93f48034d8e96a3428438ad77da548025550bf84#93f48034d8e96a3428438ad77da548025550bf84"
 dependencies = [
  "crossbeam-channel",
- "notify",
+ "notify 8.2.2",
  "paths",
  "rayon",
  "rustc-hash 2.1.5",

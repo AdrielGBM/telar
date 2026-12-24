@@ -445,6 +445,7 @@ fn an_ignored_event_is_not_a_change() {
     assert!(!changes.changed_within(Duration::from_millis(10)));
 }
 
+#[cfg(not(target_os = "macos"))]
 #[test]
 fn the_inotify_limit_is_reported_with_the_path_and_how_to_raise_it() {
     let error = notify::Error::new(notify::ErrorKind::MaxFilesWatch).add_path("/w/app/src".into());
