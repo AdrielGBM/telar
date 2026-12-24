@@ -852,7 +852,7 @@ dependencies = [
  "ctrlc",
  "dotenvy",
  "flate2",
- "getrandom 0.3.4",
+ "getrandom 0.4.4",
  "notify 9.0.1",
  "serde",
  "serde_json",
