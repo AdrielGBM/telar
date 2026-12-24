@@ -105,13 +105,13 @@ impl Mark {
             | Self::Clock
             | Self::External
             | Self::Play
-            | Self::Pause
-            | Self::File
+            | Self::Pause => SQUARE_RATIO,
+            Self::File
             | Self::Image
             | Self::Audio
             | Self::Video
             | Self::Archive
-            | Self::Document => SQUARE_RATIO,
+            | Self::Document => PAGE_RATIO,
             Self::Arc
             | Self::Ellipsis
             | Self::Retry
@@ -233,21 +233,24 @@ const CALENDAR_POINTS: (f32, f32, [f32; 2]) = (0.15, 0.4, [0.3, 0.7]);
 /// How far a retry mark's arrowhead runs back from its point, as a share of the mark's side; the ring is inset by half of it so the head stays inside the box.
 const RETRY_HEAD: f32 = 0.3;
 
+/// The side of the square a file's mark fills, as a share of the icon size: a sheet is drawn as large as an icon set draws one, so the sign on it stays legible.
+const PAGE_RATIO: f32 = 0.9;
+
 /// How far a file mark's page stands in from each side, and how far down and across its corner is folded, as shares of the mark's side.
-const FILE_POINTS: (f32, f32) = (0.14, 0.3);
+const FILE_POINTS: (f32, f32) = (0.1, 0.3);
 
 /// Where an audio mark's note head stands across and down, how wide it is, and how high its stem rises and its flag reaches across, as shares of the mark's side.
-const AUDIO_NOTE: (f32, f32, f32, f32, f32) = (0.42, 0.76, 0.2, 0.36, 0.16);
+const AUDIO_NOTE: (f32, f32, f32, f32, f32) = (0.4, 0.74, 0.24, 0.34, 0.2);
 
 /// Where a video mark's triangle starts and ends across, and its top and foot, as shares of the mark's side.
-const VIDEO_PLAY: (f32, f32, f32, f32) = (0.38, 0.66, 0.42, 0.82);
+const VIDEO_PLAY: (f32, f32, f32, f32) = (0.36, 0.7, 0.4, 0.84);
 
 /// Where an archive mark's zipper runs down, where its teeth stand, each to the other side, how wide each is, and where its pull starts and its side, as shares of the mark's side.
 const ARCHIVE_ZIPPER: (f32, [f32; 3], f32, (f32, f32)) =
-    (0.4, [0.12, 0.27, 0.42], 0.12, (0.56, 0.22));
+    (0.4, [0.12, 0.27, 0.42], 0.16, (0.56, 0.24));
 
 /// Where a document mark's lines of text run down, and how far in from the page's sides they stand, as shares of the mark's side; the last is shorter, as a paragraph's is.
-const DOCUMENT_LINES: ([f32; 3], f32) = ([0.48, 0.64, 0.8], 0.14);
+const DOCUMENT_LINES: ([f32; 3], f32) = ([0.46, 0.64, 0.82], 0.12);
 
 /// Where an image mark's hill rises from its frame's side, its two peaks and the dip between them, and where it meets the other side, as shares of the mark's width and height.
 const IMAGE_HILL: [(f32, f32); 5] = [

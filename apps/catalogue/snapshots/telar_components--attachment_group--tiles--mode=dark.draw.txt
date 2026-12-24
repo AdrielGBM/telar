@@ -80,8 +80,8 @@ element group
                                 rect 184,0 180x80 fill=#ebedf51a
                                 element drawing
                                   matrix 1,0,0,1,264,30
-                                    matrix 1,0,0,1,4,4
-                                      path M1.68,0 L6.72,0 L10.32,3.6 L10.32,12 L1.68,12 Z M6.72,0 L6.72,3.6 L10.32,3.6 M3.36,5.76 L8.64,5.76 M3.36,7.68 L8.64,7.68 M3.36,9.6 L6.53,9.6 stroke=1.5 stroke-color=#ebedf5ff
+                                    matrix 1,0,0,1,1,1
+                                      path M1.8,0 L10.8,0 L16.2,5.4 L16.2,18 L1.8,18 Z M10.8,0 L10.8,5.4 L16.2,5.4 M3.96,8.28 L14.04,8.28 M3.96,11.52 L14.04,11.52 M3.96,14.76 L10.01,14.76 stroke=1.5 stroke-color=#ebedf5ff
                                     end
                                   end
                                 end
@@ -134,8 +134,8 @@ element group
                                 rect 368,0 180x80 fill=#ebedf51a
                                 element drawing
                                   matrix 1,0,0,1,448,30
-                                    matrix 1,0,0,1,4,4
-                                      path M0,0 L12,0 L12,12 L0,12 Z M0,10.2 L4.56,5.4 L7.2,8.16 L9,6.6 L12,9.36 M9.24,3.6 C9.24,4.2 8.76,4.68 8.16,4.68 C7.56,4.68 7.08,4.2 7.08,3.6 C7.08,3 7.56,2.52 8.16,2.52 C8.76,2.52 9.24,3 9.24,3.6 Z stroke=1.5 stroke-color=#ebedf5ff
+                                    matrix 1,0,0,1,1,1
+                                      path M0,0 L18,0 L18,18 L0,18 Z M0,15.3 L6.84,8.1 L10.8,12.24 L13.5,9.9 L18,14.04 M13.86,5.4 C13.86,6.29 13.13,7.02 12.24,7.02 C11.35,7.02 10.62,6.29 10.62,5.4 C10.62,4.51 11.35,3.78 12.24,3.78 C13.13,3.78 13.86,4.51 13.86,5.4 Z stroke=1.5 stroke-color=#ebedf5ff
                                     end
                                   end
                                 end
@@ -188,8 +188,8 @@ element group
                                 rect 552,0 180x80 fill=#ebedf51a
                                 element drawing
                                   matrix 1,0,0,1,632,30
-                                    matrix 1,0,0,1,4,4
-                                      path M1.68,0 L6.72,0 L10.32,3.6 L10.32,12 L1.68,12 Z M6.72,0 L6.72,3.6 L10.32,3.6 M3.36,5.76 L8.64,5.76 M3.36,7.68 L8.64,7.68 M3.36,9.6 L6.53,9.6 stroke=1.5 stroke-color=#ebedf5ff
+                                    matrix 1,0,0,1,1,1
+                                      path M1.8,0 L10.8,0 L16.2,5.4 L16.2,18 L1.8,18 Z M10.8,0 L10.8,5.4 L16.2,5.4 M3.96,8.28 L14.04,8.28 M3.96,11.52 L14.04,11.52 M3.96,14.76 L10.01,14.76 stroke=1.5 stroke-color=#ebedf5ff
                                     end
                                   end
                                 end
@@ -242,8 +242,8 @@ element group
                                 rect 736,0 180x80 fill=#ebedf51a
                                 element drawing
                                   matrix 1,0,0,1,816,30
-                                    matrix 1,0,0,1,4,4
-                                      path M1.68,0 L6.72,0 L10.32,3.6 L10.32,12 L1.68,12 Z M6.72,0 L6.72,3.6 L10.32,3.6 stroke=1.5 stroke-color=#ebedf5ff
+                                    matrix 1,0,0,1,1,1
+                                      path M1.8,0 L10.8,0 L16.2,5.4 L16.2,18 L1.8,18 Z M10.8,0 L10.8,5.4 L16.2,5.4 stroke=1.5 stroke-color=#ebedf5ff
                                     end
                                   end
                                 end
@@ -296,8 +296,8 @@ element group
                                 rect 920,0 180x80 fill=#ebedf51a
                                 element drawing
                                   matrix 1,0,0,1,1000,30
-                                    matrix 1,0,0,1,4,4
-                                      path M1.68,0 L6.72,0 L10.32,3.6 L10.32,12 L1.68,12 Z M6.72,0 L6.72,3.6 L10.32,3.6 M4.8,1.44 L3.36,1.44 M4.8,3.24 L6.24,3.24 M4.8,5.04 L3.36,5.04 M3.48,6.72 L6.12,6.72 L6.12,9.36 L3.48,9.36 Z stroke=1.5 stroke-color=#ebedf5ff
+                                    matrix 1,0,0,1,1,1
+                                      path M1.8,0 L10.8,0 L16.2,5.4 L16.2,18 L1.8,18 Z M10.8,0 L10.8,5.4 L16.2,5.4 M7.2,2.16 L4.32,2.16 M7.2,4.86 L10.08,4.86 M7.2,7.56 L4.32,7.56 M5.04,10.08 L9.36,10.08 L9.36,14.4 L5.04,14.4 Z stroke=1.5 stroke-color=#ebedf5ff
                                     end
                                   end
                                 end

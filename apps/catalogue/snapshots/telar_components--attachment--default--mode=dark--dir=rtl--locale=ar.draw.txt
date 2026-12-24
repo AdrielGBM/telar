@@ -18,8 +18,8 @@ element group
                             rect 506,279 32x32 fill=#ebedf51a radius=10
                             element drawing
                               matrix 1,0,0,1,514,287
-                                matrix 1,0,0,1,3,3
-                                  path M1.4,0 L5.6,0 L8.6,3 L8.6,10 L1.4,10 Z M5.6,0 L5.6,3 L8.6,3 stroke=1.5 stroke-color=#ebedf5ff
+                                matrix 1,0,0,1,1,1
+                                  path M1.4,0 L8.4,0 L12.6,4.2 L12.6,14 L1.4,14 Z M8.4,0 L8.4,4.2 L12.6,4.2 stroke=1.5 stroke-color=#ebedf5ff
                                 end
                               end
                             end

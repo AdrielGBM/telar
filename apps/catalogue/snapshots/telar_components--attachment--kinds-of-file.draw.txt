@@ -19,8 +19,8 @@ element group
                               rect 252,85 32x32 fill=#171a2e14 radius=10
                               element drawing
                                 matrix 1,0,0,1,260,93
-                                  matrix 1,0,0,1,3,3
-                                    path M1.4,0 L5.6,0 L8.6,3 L8.6,10 L1.4,10 Z M5.6,0 L5.6,3 L8.6,3 M5.2,7.6 C5.2,8.15 4.75,8.6 4.2,8.6 C3.65,8.6 3.2,8.15 3.2,7.6 C3.2,7.05 3.65,6.6 4.2,6.6 C4.75,6.6 5.2,7.05 5.2,7.6 Z M5.2,7.6 L5.2,3.6 L6.8,5.2 stroke=1.5 stroke-color=#171a2eff
+                                  matrix 1,0,0,1,1,1
+                                    path M1.4,0 L8.4,0 L12.6,4.2 L12.6,14 L1.4,14 Z M8.4,0 L8.4,4.2 L12.6,4.2 M7.28,10.36 C7.28,11.29 6.53,12.04 5.6,12.04 C4.67,12.04 3.92,11.29 3.92,10.36 C3.92,9.43 4.67,8.68 5.6,8.68 C6.53,8.68 7.28,9.43 7.28,10.36 Z M7.28,10.36 L7.28,4.76 L10.08,7.56 stroke=1.5 stroke-color=#171a2eff
                                   end
                                 end
                               end
@@ -60,8 +60,8 @@ element group
                               rect 252,162 32x32 fill=#171a2e14 radius=10
                               element drawing
                                 matrix 1,0,0,1,260,170
-                                  matrix 1,0,0,1,3,3
-                                    path M1.4,0 L5.6,0 L8.6,3 L8.6,10 L1.4,10 Z M5.6,0 L5.6,3 L8.6,3 M3.8,4.2 L6.6,6.2 L3.8,8.2 Z stroke=1.5 stroke-color=#171a2eff
+                                  matrix 1,0,0,1,1,1
+                                    path M1.4,0 L8.4,0 L12.6,4.2 L12.6,14 L1.4,14 Z M8.4,0 L8.4,4.2 L12.6,4.2 M5.04,5.6 L9.8,8.68 L5.04,11.76 Z stroke=1.5 stroke-color=#171a2eff
                                   end
                                 end
                               end
@@ -101,8 +101,8 @@ element group
                               rect 252,240 32x32 fill=#171a2e14 radius=10
                               element drawing
                                 matrix 1,0,0,1,260,248
-                                  matrix 1,0,0,1,3,3
-                                    path M1.4,0 L5.6,0 L8.6,3 L8.6,10 L1.4,10 Z M5.6,0 L5.6,3 L8.6,3 M4,1.2 L2.8,1.2 M4,2.7 L5.2,2.7 M4,4.2 L2.8,4.2 M2.9,5.6 L5.1,5.6 L5.1,7.8 L2.9,7.8 Z stroke=1.5 stroke-color=#171a2eff
+                                  matrix 1,0,0,1,1,1
+                                    path M1.4,0 L8.4,0 L12.6,4.2 L12.6,14 L1.4,14 Z M8.4,0 L8.4,4.2 L12.6,4.2 M5.6,1.68 L3.36,1.68 M5.6,3.78 L7.84,3.78 M5.6,5.88 L3.36,5.88 M3.92,7.84 L7.28,7.84 L7.28,11.2 L3.92,11.2 Z stroke=1.5 stroke-color=#171a2eff
                                   end
                                 end
                               end
@@ -142,8 +142,8 @@ element group
                               rect 252,318 32x32 fill=#171a2e14 radius=10
                               element drawing
                                 matrix 1,0,0,1,260,326
-                                  matrix 1,0,0,1,3,3
-                                    path M1.4,0 L5.6,0 L8.6,3 L8.6,10 L1.4,10 Z M5.6,0 L5.6,3 L8.6,3 M2.8,4.8 L7.2,4.8 M2.8,6.4 L7.2,6.4 M2.8,8 L5.44,8 stroke=1.5 stroke-color=#171a2eff
+                                  matrix 1,0,0,1,1,1
+                                    path M1.4,0 L8.4,0 L12.6,4.2 L12.6,14 L1.4,14 Z M8.4,0 L8.4,4.2 L12.6,4.2 M3.08,6.44 L10.92,6.44 M3.08,8.96 L10.92,8.96 M3.08,11.48 L7.78,11.48 stroke=1.5 stroke-color=#171a2eff
                                   end
                                 end
                               end
@@ -183,8 +183,8 @@ element group
                               rect 252,396 32x32 fill=#171a2e14 radius=10
                               element drawing
                                 matrix 1,0,0,1,260,404
-                                  matrix 1,0,0,1,3,3
-                                    path M1.4,0 L5.6,0 L8.6,3 L8.6,10 L1.4,10 Z M5.6,0 L5.6,3 L8.6,3 M2.8,4.8 L7.2,4.8 M2.8,6.4 L7.2,6.4 M2.8,8 L5.44,8 stroke=1.5 stroke-color=#171a2eff
+                                  matrix 1,0,0,1,1,1
+                                    path M1.4,0 L8.4,0 L12.6,4.2 L12.6,14 L1.4,14 Z M8.4,0 L8.4,4.2 L12.6,4.2 M3.08,6.44 L10.92,6.44 M3.08,8.96 L10.92,8.96 M3.08,11.48 L7.78,11.48 stroke=1.5 stroke-color=#171a2eff
                                   end
                                 end
                               end
@@ -224,8 +224,8 @@ element group
                               rect 252,474 32x32 fill=#171a2e14 radius=10
                               element drawing
                                 matrix 1,0,0,1,260,482
-                                  matrix 1,0,0,1,3,3
-                                    path M1.4,0 L5.6,0 L8.6,3 L8.6,10 L1.4,10 Z M5.6,0 L5.6,3 L8.6,3 stroke=1.5 stroke-color=#171a2eff
+                                  matrix 1,0,0,1,1,1
+                                    path M1.4,0 L8.4,0 L12.6,4.2 L12.6,14 L1.4,14 Z M8.4,0 L8.4,4.2 L12.6,4.2 stroke=1.5 stroke-color=#171a2eff
                                   end
                                 end
                               end
