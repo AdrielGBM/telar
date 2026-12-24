@@ -378,3 +378,9 @@ fn a_note_after_an_else_stays_there() {
     let apart = close.replace("else//", "else //");
     assert_eq!(format_document(close), Some(apart));
 }
+
+#[test]
+fn a_looked_up_text_stays_one() {
+    let src = "[view]\ntext t\"home.title\" size:12\n";
+    assert_eq!(format_document(src).as_deref(), Some(src));
+}

@@ -156,7 +156,8 @@ fn format_element_header(element: &Element, depth: usize) -> String {
         head.push(format!("@{class}"));
     }
     if let Some(content) = &element.content {
-        head.push(format!("\"{}\"", escape_rsx_string(content)));
+        let lookup = if element.content_i18n { "t" } else { "" };
+        head.push(format!("{lookup}\"{}\"", escape_rsx_string(content)));
     }
     let mut lines = vec![head];
     for (index, attr) in element.attributes.iter().enumerate() {
