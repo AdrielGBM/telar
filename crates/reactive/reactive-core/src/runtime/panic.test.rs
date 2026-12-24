@@ -297,13 +297,12 @@ fn an_effect_that_disposes_its_own_component_and_panics_is_answered_for_above_it
     let page = owner_scope();
     let row = owner_scope();
     let (page_id, row_id) = (page.id(), row.id());
-    effect(move || match ticks.get() {
-        1 => {
+    effect(move || {
+        if ticks.get() == 1 {
             dispose_owner(row_id);
             dispose_owner(page_id);
             panic!("after both went");
         }
-        _ => {}
     });
     drop(row);
     drop(page);
