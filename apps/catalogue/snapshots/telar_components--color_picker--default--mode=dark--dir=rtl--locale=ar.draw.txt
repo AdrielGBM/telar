@@ -263,7 +263,7 @@ element group
                         element spinbutton
                           matrix 1,0,0,1,426,386
                             clip 0,0 28x32
-                              text 0,8 28x16.8 "33" size=14 family=sans-serif weight=400 color=#ebedf5ff dir=rtl line-height=1.2 wrap=none
+                              text 0,8 28x16.8 "33" size=14 family=sans-serif weight=400 color=#ebedf5ff line-height=1.2 wrap=none
                             end
                           end
                         end
@@ -282,7 +282,7 @@ element group
                         element spinbutton
                           matrix 1,0,0,1,372,386
                             clip 0,0 28x32
-                              text 0,8 28x16.8 "153" size=14 family=sans-serif weight=400 color=#ebedf5ff dir=rtl line-height=1.2 wrap=none
+                              text 0,8 28x16.8 "153" size=14 family=sans-serif weight=400 color=#ebedf5ff line-height=1.2 wrap=none
                             end
                           end
                         end
@@ -301,7 +301,7 @@ element group
                         element spinbutton
                           matrix 1,0,0,1,319,386
                             clip 0,0 27x32
-                              text 0,8 27.75x16.8 "77" size=14 family=sans-serif weight=400 color=#ebedf5ff dir=rtl line-height=1.2 wrap=none
+                              text 0,8 27.75x16.8 "77" size=14 family=sans-serif weight=400 color=#ebedf5ff line-height=1.2 wrap=none
                             end
                           end
                         end
@@ -320,7 +320,7 @@ element group
                         element spinbutton
                           matrix 1,0,0,1,265,386
                             clip 0,0 28x32
-                              text 0,8 28x16.8 "100" size=14 family=sans-serif weight=400 color=#ebedf5ff dir=rtl line-height=1.2 wrap=none
+                              text 0,8 28x16.8 "100" size=14 family=sans-serif weight=400 color=#ebedf5ff line-height=1.2 wrap=none
                             end
                           end
                         end

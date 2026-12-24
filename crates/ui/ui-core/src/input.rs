@@ -71,10 +71,13 @@ impl Input {
         self
     }
 
-    /// Holds text of `kind`, for which a platform raises the keyboard that types it, as a document raises one with an `@` for [`TextKind::Email`] and the digits for [`TextKind::Digits`]: what may go in is still any character, unless [`characters`](Self::characters) says otherwise.
+    /// Holds text of `kind`, for which a platform raises the keyboard that types it, as a document raises one with an `@` for [`TextKind::Email`] and the digits for [`TextKind::Digits`]: what may go in is still any character, unless [`characters`](Self::characters) says otherwise. A kind that is written left to right whatever the language ([`TextKind::direction`]) lays the field out and reads it that way on a right-to-left page too, as a box with its own [`dir`](crate::Accessible::dir) does.
     pub fn text_kind(self, kind: TextKind) -> Self {
         self.editor.set_kind(kind);
-        self
+        match kind.direction() {
+            Some(direction) => crate::Accessible::dir(self, direction),
+            None => self,
+        }
     }
 
     /// Takes no more than `max` characters: what is typed, pasted, composed or set past it is left out, so the field never holds more. A field that should say it holds too much rather than refuse it counts the characters itself instead.

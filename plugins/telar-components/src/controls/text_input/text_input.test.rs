@@ -1374,3 +1374,57 @@ fn enter_sends_an_area_that_sends_and_shift_enter_breaks_its_line() {
     tree.on_event(&enter(ModifiersState::default()));
     assert_eq!((sent.get(), value.get().as_str()), (1, "hi\n"));
 }
+
+/// How a field of `kind` holding an address reads on a right-to-left surface: the direction a reader is told its text reads in, and whether its clear button stands at the left, the end of the frame there.
+fn read_right_to_left(kind: telar::TextKind) -> (Option<telar::Direction>, bool) {
+    crate::test_support::fresh_layout_runtime();
+    telar::set_direction(telar::Direction::Rtl);
+    let tree = scoped(|| {
+        let input = text_input(
+            TextInputProps::props()
+                .label("Contact")
+                .label_hidden(true)
+                .text_kind(kind)
+                .value(signal(String::from("https://example.com")))
+                .on_clear(|| {})
+                .build(),
+        )
+        .unwrap();
+        telar::testing::lay_out(input.layout_node(), 400.0, 200.0);
+        ComponentList::new(input)
+    });
+    let read = telar::inspect::snapshot(&tree.commands());
+    telar::set_direction(telar::Direction::Ltr);
+    let field = read
+        .iter()
+        .find(|node| node.role == telar::Role::TextInput && node.name == "Contact")
+        .expect("the field is read");
+    let clear = read
+        .iter()
+        .find(|node| node.role == telar::Role::Button && node.name == "Clear")
+        .expect("the clear button is read");
+    (field.direction, clear.rect.x < field.rect.x)
+}
+
+/// An email address, a web address, a phone number or a number reads left to right on a right-to-left page, whatever the frame around it does: its clear button stays at the frame's end, on the left; words read in the page's direction.
+#[test]
+fn a_field_of_an_address_a_phone_or_a_number_reads_left_to_right_on_a_right_to_left_page() {
+    use telar::{Direction, TextKind};
+    for kind in [
+        TextKind::Email,
+        TextKind::Url,
+        TextKind::Phone,
+        TextKind::Digits,
+        TextKind::Decimal,
+        TextKind::Number,
+    ] {
+        assert_eq!(
+            read_right_to_left(kind),
+            (Some(Direction::Ltr), true),
+            "{kind:?}"
+        );
+    }
+    let (words, clear_at_the_end) = read_right_to_left(TextKind::Text);
+    assert_ne!(words, Some(Direction::Ltr));
+    assert!(clear_at_the_end);
+}

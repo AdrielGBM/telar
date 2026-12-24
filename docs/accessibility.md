@@ -33,7 +33,8 @@ is `lang:` on every tag, `.lang(|| locale_tag!("es"))` from Rust, and never a co
 A `box`, `row`, `col` or `grid` can say the direction it and everything under it is laid out and read in, in place
 of the surface's, with `dir:ltr` or `dir:rtl` (`.dir(Direction::Ltr)` from Rust). Code, a number or a phone field
 keeps reading left to right inside a right-to-left page this way, while everything around it keeps the surface's
-direction. The nearest one wins. Beneath the box:
+direction. An `input` of an email address, a web address, a phone number or a number (`text_kind:`) reads left to
+right by itself. The nearest one wins. Beneath the box:
 
 - a `row` runs from its start, and `start`/`end` padding, margins and insets name its left and right;
 - `stroke_start`, `radius_start` and `transform_origin:start` name the start side of the box they are drawn on;

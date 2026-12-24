@@ -70,6 +70,18 @@ pub enum TextKind {
     Number,
 }
 
+impl TextKind {
+    /// The direction text of this kind is written in whatever the language around it: an email address, a web address, a phone number and a number read left to right on a right-to-left page too, so `https://` stays at the start and a minus before the digits. `None` for words, which read in the direction of the box they stand in.
+    pub fn direction(self) -> Option<crate::Direction> {
+        match self {
+            Self::Text => None,
+            Self::Email | Self::Url | Self::Phone | Self::Digits | Self::Decimal | Self::Number => {
+                Some(crate::Direction::Ltr)
+            }
+        }
+    }
+}
+
 /// What a platform may offer to fill a text field with, from what it knows.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub enum Autofill {

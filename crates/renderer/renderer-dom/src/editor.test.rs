@@ -901,3 +901,47 @@ fn replay(page: &mut Page) {
         page.send(event);
     }
 }
+
+/// The direction the document lays out what the focused field of `kind` holds in, and the one the entry a reader reads and an input method types into reads in, on a surface read right to left in a page that says so.
+fn directions_right_to_left(kind: TextKind) -> (String, String) {
+    as_a_document();
+    ui_core::set_direction(i18n_core::Direction::Rtl);
+    let input = field_holding("https://example.com").text_kind(kind);
+    let node = input.layout_node();
+    let page = focused_field(input);
+    page.host
+        .set_attribute("dir", "rtl")
+        .expect("the page reads right to left, as a right-to-left surface's page says");
+    let direction = |element: &web_sys::Element| {
+        web_sys::window()
+            .and_then(|window| window.get_computed_style(element).ok().flatten())
+            .and_then(|style| style.get_property_value("direction").ok())
+            .unwrap_or_default()
+    };
+    let read = (direction(&page.element(node)), direction(&focused_entry()));
+    page.host.remove();
+    ui_core::set_direction(i18n_core::Direction::Ltr);
+    read
+}
+
+/// An address, a phone number or a number reads left to right in a document read right to left, so `https://` stays at its start; words read right to left there.
+#[wasm_bindgen_test]
+fn a_field_of_an_address_a_phone_or_a_number_reads_left_to_right_in_a_right_to_left_document() {
+    for kind in [
+        TextKind::Email,
+        TextKind::Url,
+        TextKind::Phone,
+        TextKind::Digits,
+        TextKind::Decimal,
+        TextKind::Number,
+    ] {
+        let ltr = String::from("ltr");
+        assert_eq!(
+            directions_right_to_left(kind),
+            (ltr.clone(), ltr),
+            "{kind:?}"
+        );
+    }
+    let rtl = String::from("rtl");
+    assert_eq!(directions_right_to_left(TextKind::Text), (rtl.clone(), rtl));
+}

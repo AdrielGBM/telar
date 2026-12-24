@@ -22,7 +22,7 @@ element group
                       element spinbutton
                         matrix 1,0,0,1,515,295
                           clip 0,0 24x32
-                            text 0,8 24x16.8 "21" size=14 family=sans-serif weight=400 color=#ebedf5ff align=center dir=rtl line-height=1.2 wrap=none
+                            text 0,8 24x16.8 "21" size=14 family=sans-serif weight=400 color=#ebedf5ff align=center line-height=1.2 wrap=none
                           end
                         end
                       end
@@ -34,7 +34,7 @@ element group
                       element spinbutton
                         matrix 1,0,0,1,485,295
                           clip 0,0 24x32
-                            text 0,8 24x16.8 "07" size=14 family=sans-serif weight=400 color=#ebedf5ff align=center dir=rtl line-height=1.2 wrap=none
+                            text 0,8 24x16.8 "07" size=14 family=sans-serif weight=400 color=#ebedf5ff align=center line-height=1.2 wrap=none
                           end
                         end
                       end
@@ -46,7 +46,7 @@ element group
                       element spinbutton
                         matrix 1,0,0,1,440,295
                           clip 0,0 40x32
-                            text 0,8 40.4x16.8 "2025" size=14 family=sans-serif weight=400 color=#ebedf5ff align=center dir=rtl line-height=1.2 wrap=none
+                            text 0,8 40.4x16.8 "2025" size=14 family=sans-serif weight=400 color=#ebedf5ff align=center line-height=1.2 wrap=none
                           end
                         end
                       end

@@ -1665,3 +1665,64 @@ fn a_field_tells_a_document_the_kind_of_text_it_holds_and_takes_any_character() 
     let editing = editing_of(&input).expect("the focused field says what it shows");
     assert_eq!(editing.kind(), TextKind::Email);
 }
+
+/// The direction the text of a field of `kind` is read in, on a surface read right to left.
+fn read_on_a_right_to_left_surface(kind: TextKind) -> i18n_core::Direction {
+    reset_layout_runtime();
+    crate::context::set_direction(i18n_core::Direction::Rtl);
+    let value = signal("ada@example.com".to_string());
+    let ((input, root), _built) = OwnedBuild::run(|| {
+        let input = Input::new(
+            value,
+            Lines::One,
+            LayoutStyle::new().width(200.0).height(20.0),
+            || TextStyle::new(14.0, Color::BLACK),
+        )
+        .unwrap()
+        .text_kind(kind);
+        let root = new_container(
+            LayoutStyle::new().flex_column().width(200.0).height(100.0),
+            &[input.layout_node()],
+        )
+        .unwrap();
+        (input, root)
+    });
+    compute_layout(
+        root,
+        AvailableSpace::Definite(200.0),
+        AvailableSpace::Definite(100.0),
+    )
+    .unwrap();
+    let mut read = None;
+    walk_view(&input.view(), &mut |command| {
+        if let DrawCommand::Text { style, .. } = command {
+            read = Some(style.direction);
+        }
+    });
+    crate::context::set_direction(i18n_core::Direction::Ltr);
+    read.expect("the field draws what it holds")
+}
+
+/// An address, a phone number or a number is written left to right whatever the language, so a field holding one reads it so on a right-to-left surface, where a field of words reads right to left.
+#[test]
+fn a_field_of_an_address_a_phone_or_a_number_reads_left_to_right_on_a_right_to_left_surface() {
+    use i18n_core::Direction;
+    for kind in [
+        TextKind::Email,
+        TextKind::Url,
+        TextKind::Phone,
+        TextKind::Digits,
+        TextKind::Decimal,
+        TextKind::Number,
+    ] {
+        assert_eq!(
+            read_on_a_right_to_left_surface(kind),
+            Direction::Ltr,
+            "{kind:?}"
+        );
+    }
+    assert_eq!(
+        read_on_a_right_to_left_surface(TextKind::Text),
+        Direction::Rtl
+    );
+}

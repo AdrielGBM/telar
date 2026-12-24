@@ -416,6 +416,12 @@ impl TextEntry {
                 Some(Autofill::Off) | None => "off",
             }),
         );
+        let reads = element
+            .as_ref()
+            .and_then(|field| field.closest("[dir]").ok().flatten())
+            .and_then(|declared| declared.get_attribute("dir"));
+        // The entry stands outside the field, so it reads in the direction the field reads in, a field of an address left to right on a right-to-left page among them, only by being told it.
+        crate::adopt::patch_attribute(&self.node, "dir", reads.as_deref());
         crate::adopt::patch_attribute(
             &self.node,
             "enterkeyhint",

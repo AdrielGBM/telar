@@ -1307,7 +1307,7 @@ pub fn tag_attr_specs(tag: &str) -> Vec<AttrSpec> {
                     "The characters the field takes, decided when it is built: an expression yielding a `Characters` (`Characters::Digits`). Any other typed, pasted, composed by an input method or set by a reader is left out; the keyboard a platform raises follows `kind:`.",
                 ),
                 AttrSpec::free("text_kind").doc(
-                    "The kind of text the field holds, decided when it is built: an expression yielding a `TextKind` (`TextKind::Email`), for which a platform raises the keyboard that types it, one with an `@` or the digits. It lets in any character; `characters:` filters.",
+                    "The kind of text the field holds, decided when it is built: an expression yielding a `TextKind` (`TextKind::Email`), for which a platform raises the keyboard that types it, one with an `@` or the digits. An address, a phone number or a number reads left to right on a right-to-left page too, as a box with `dir:ltr` does. It lets in any character; `characters:` filters.",
                 ),
                 AttrSpec::free("max_chars").doc(
                     "The most characters the field takes, decided when it is built: an expression yielding a `usize`. What is typed, pasted, composed or set past it is left out, so the field never holds more.",
