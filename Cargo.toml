@@ -193,7 +193,7 @@ image = { version = "0.25.10", default-features = false }
 js-sys = "0.3"
 libc = "0.2.192"
 libloading = "0.9.1"
-lru = "0.18.5"
+lru = "0.19.2"
 lsp-types = "0.97"
 notify = "9.0.1"
 # Held at 0.4 rather than 1.x because `rfd` 0.17 pins that, and a second copy buys nothing.
