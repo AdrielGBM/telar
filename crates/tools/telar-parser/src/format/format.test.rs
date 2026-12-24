@@ -410,6 +410,12 @@ fn a_text_over_several_lines_inside_a_macro_is_left_as_it_was_written() {
 }
 
 #[test]
+fn a_brace_too_many_in_the_logic_takes_no_code_away() {
+    let src = "[logic]\nlet shown = true;\n}\nfn after() {\n\n[view]\ncol\n";
+    assert_eq!(format_document(src).as_deref(), Some(src));
+}
+
+#[test]
 fn a_quote_in_an_attribute_leaves_the_strings_after_it_alone() {
     for attribute in [
         "#[doc = r#\"a \" b\"#]",

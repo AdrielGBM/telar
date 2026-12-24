@@ -43,9 +43,9 @@ pub(super) fn unwrap_logic(formatted: &str) -> Option<String> {
     if !first.trim_start().starts_with(&format!("fn {WRAPPER_FN}")) {
         return None;
     }
-    // The wrapper's closing brace is the last non-blank line.
-    let close = lines.iter().rposition(|l| l.trim() == "}")?;
-    if close == 0 {
+    // Anything after the closing brace of the wrapper is code that a brace too many in the zone put outside it.
+    let close = lines.iter().rposition(|line| !line.trim().is_empty())?;
+    if lines[close] != "}" {
         return None;
     }
 
