@@ -14,8 +14,10 @@ element group
               end
               element group
                 element drawing
-                  matrix 1,0,0,1,347,168
-                    path M0,6 L6,0 L12,6 stroke=1.5 stroke-color=#ebedf5b3
+                  matrix 1,0,0,1,347,163
+                    matrix 1,0,0,1,2,5
+                      path M0,6 L6,0 L12,6 stroke=1.5 stroke-color=#ebedf5b3
+                    end
                   end
                 end
               end
@@ -31,8 +33,10 @@ element group
                     end
                     element group
                       element drawing
-                        matrix 1,0,0,1,365,200
-                          path M0,6 L6,0 L12,6 stroke=1.5 stroke-color=#ebedf5b3
+                        matrix 1,0,0,1,365,195
+                          matrix 1,0,0,1,2,5
+                            path M0,6 L6,0 L12,6 stroke=1.5 stroke-color=#ebedf5b3
+                          end
                         end
                       end
                     end
@@ -76,8 +80,10 @@ element group
               end
               element group
                 element drawing
-                  matrix 1,0,0,1,350,361
-                    path M0,6 L6,0 L12,6 stroke=1.5 stroke-color=#99a1b8b3
+                  matrix 1,0,0,1,350,356
+                    matrix 1,0,0,1,2,5
+                      path M0,6 L6,0 L12,6 stroke=1.5 stroke-color=#99a1b8b3
+                    end
                   end
                 end
               end
@@ -86,8 +92,8 @@ element group
               element group
                 element group
                   element button
-                    rect 300,380 72x32 fill=#00000000 border=2 border-color=#ebedf5ff radius=10
-                    rect 302,382 68x28 border=1 border-color=#1c1f29ff radius=8
+                    rect 300,380 76x32 fill=#00000000 border=2 border-color=#ebedf5ff radius=10
+                    rect 302,382 72x28 border=1 border-color=#1c1f29ff radius=8
                     element group
                       matrix 1,0,0,1,312,380
                         text 0,8 32x16.8 "Card" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
@@ -95,8 +101,10 @@ element group
                     end
                     element group
                       element drawing
-                        matrix 1,0,0,1,348,393
-                          path M0,6 L6,0 L12,6 stroke=1.5 stroke-color=#ebedf5b3
+                        matrix 1,0,0,1,348,388
+                          matrix 1,0,0,1,2,5
+                            path M0,6 L6,0 L12,6 stroke=1.5 stroke-color=#ebedf5b3
+                          end
                         end
                       end
                     end

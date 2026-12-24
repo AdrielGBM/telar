@@ -10,15 +10,17 @@ element group
               element button
                 element group
                   element group
-                    matrix 1,0,0,1,260,255
-                      text 0,0 300x16.8 "Fill" size=14 family=sans-serif weight=600 color=#171a2eff dir=rtl lang=ar
+                    matrix 1,0,0,1,264,255
+                      text 0,0 296x16.8 "Fill" size=14 family=sans-serif weight=600 color=#171a2eff dir=rtl lang=ar
                     end
                   end
                 end
                 element group
                   element drawing
-                    matrix 1,0,0,1,240,261
-                      path M0,0 L6,6 L12,0 stroke=1.5 stroke-color=#171a2eb3
+                    matrix 1,0,0,1,240,256
+                      matrix 1,0,0,1,2,5
+                        path M0,0 L6,6 L12,0 stroke=1.5 stroke-color=#171a2eb3
+                      end
                     end
                   end
                 end
@@ -33,15 +35,17 @@ element group
               element button
                 element group
                   element group
-                    matrix 1,0,0,1,260,290
-                      text 0,0 300x16.8 "Stroke" size=14 family=sans-serif weight=600 color=#171a2eff dir=rtl lang=ar
+                    matrix 1,0,0,1,264,290
+                      text 0,0 296x16.8 "Stroke" size=14 family=sans-serif weight=600 color=#171a2eff dir=rtl lang=ar
                     end
                   end
                 end
                 element group
                   element drawing
-                    matrix 1,0,0,1,240,297
-                      path M0,0 L6,6 L12,0 stroke=1.5 stroke-color=#171a2eb3
+                    matrix 1,0,0,1,240,292
+                      matrix 1,0,0,1,2,5
+                        path M0,0 L6,6 L12,0 stroke=1.5 stroke-color=#171a2eb3
+                      end
                     end
                   end
                 end
@@ -56,15 +60,17 @@ element group
               element button
                 element group
                   element group
-                    matrix 1,0,0,1,260,326
-                      text 0,0 300x16.8 "Effects" size=14 family=sans-serif weight=600 color=#171a2eff dir=rtl underline=font underline-offset=font lang=ar
+                    matrix 1,0,0,1,264,326
+                      text 0,0 296x16.8 "Effects" size=14 family=sans-serif weight=600 color=#171a2eff dir=rtl underline=font underline-offset=font lang=ar
                     end
                   end
                 end
                 element group
                   element drawing
-                    matrix 1,0,0,1,240,333
-                      path M0,0 L6,6 L12,0 stroke=1.5 stroke-color=#171a2eb3
+                    matrix 1,0,0,1,240,328
+                      matrix 1,0,0,1,2,5
+                        path M0,0 L6,6 L12,0 stroke=1.5 stroke-color=#171a2eb3
+                      end
                     end
                   end
                 end

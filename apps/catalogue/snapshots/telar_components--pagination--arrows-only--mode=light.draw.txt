@@ -6,13 +6,13 @@ element group
       element group
         element group
           element group
-            rect 152,284 182x32 fill=#f5f7fcff border=1 border-color=#7e8398ff radius=10
+            rect 142,284 182x32 fill=#f5f7fcff border=1 border-color=#7e8398ff radius=10
             element group
               element group
                 element combobox
                   element group
-                    clip 164,-1000000 78x2000000
-                      matrix 1,0,0,1,164,284
+                    clip 154,-1000000 78x2000000
+                      matrix 1,0,0,1,154,284
                         text 0,8 78x16.8 "10 per page" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
                       end
                     end
@@ -25,15 +25,17 @@ element group
               end
               element group
                 element drawing
-                  matrix 1,0,0,1,312,297
-                    path M0,0 L6,6 L12,0 stroke=1.5 stroke-color=#171a2eb3
+                  matrix 1,0,0,1,300,292
+                    matrix 1,0,0,1,2,5
+                      path M0,0 L6,6 L12,0 stroke=1.5 stroke-color=#171a2eb3
+                    end
                   end
                 end
               end
             end
           end
           element group
-            matrix 1,0,0,1,350,284
+            matrix 1,0,0,1,340,284
               text 0,8 140x16.8 "Versions 31–40 of 48" size=14 family=sans-serif weight=400 color=#616680ff lang=en
             end
           end
@@ -41,10 +43,12 @@ element group
             element list
               element listitem
                 element button
-                  rect 506,284 83x32 fill=#0000000a border=1 border-color=#00000000 radius=10
+                  rect 496,284 93x32 fill=#0000000a border=1 border-color=#00000000 radius=10
                   element drawing
-                    matrix 1,0,0,1,514,294
-                      path M6,0 L0,6 L6,12 stroke=1.5 stroke-color=#171a2eff
+                    matrix 1,0,0,1,504,292
+                      matrix 1,0,0,1,5,2
+                        path M6,0 L0,6 L6,12 stroke=1.5 stroke-color=#171a2eff
+                      end
                     end
                   end
                   element group
@@ -66,8 +70,10 @@ element group
                     end
                   end
                   element drawing
-                    matrix 1,0,0,1,634,294
-                      path M0,0 L6,6 L0,12 stroke=1.5 stroke-color=#171a2eff
+                    matrix 1,0,0,1,634,292
+                      matrix 1,0,0,1,5,2
+                        path M0,0 L6,6 L0,12 stroke=1.5 stroke-color=#171a2eff
+                      end
                     end
                   end
                 end

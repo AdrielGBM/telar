@@ -78,12 +78,14 @@ element group
                               end
                               element group
                                 matrix 1,0,0,1,8,36
-                                  text 0,10 144x16.8 "Export as" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                                  text 0,10 134x16.8 "Export as" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
                                 end
                               end
                               element drawing
-                                matrix 1,0,0,1,160,48
-                                  path M0,0 L6,6 L0,12 stroke=1.5 stroke-color=#616680ff
+                                matrix 1,0,0,1,150,46
+                                  matrix 1,0,0,1,5,2
+                                    path M0,0 L6,6 L0,12 stroke=1.5 stroke-color=#616680ff
+                                  end
                                 end
                               end
                             end

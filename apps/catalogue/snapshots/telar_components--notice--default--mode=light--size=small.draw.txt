@@ -10,8 +10,10 @@ element group
             element group
               rect 199,285 24x24 fill=#1f6bc714 radius=10
               element drawing
-                matrix 1,0,0,1,206,292
-                  path M10,5 C10,7.76 7.76,10 5,10 C2.24,10 0,7.76 0,5 C0,2.24 2.24,0 5,0 C7.76,0 10,2.24 10,5 Z M5,4.6 L5,7.2 M5,2.9 L5,3 stroke=1.5 stroke-color=#1f6bc7ff cap=round join=round
+                matrix 1,0,0,1,205,291
+                  matrix 1,0,0,1,1,1
+                    path M10,5 C10,7.76 7.76,10 5,10 C2.24,10 0,7.76 0,5 C0,2.24 2.24,0 5,0 C7.76,0 10,2.24 10,5 Z M5,4.6 L5,7.2 M5,2.9 L5,3 stroke=1.5 stroke-color=#1f6bc7ff cap=round join=round
+                  end
                 end
               end
             end
@@ -47,8 +49,10 @@ element group
                   rect 577,285 24x24 fill=#00000000 border=2 border-color=#171a2eff radius=10
                   rect 579,287 20x20 border=1 border-color=#ffffffff radius=8
                   element drawing
-                    matrix 1,0,0,1,585,293
-                      path M0,0 L8,8 M8,0 L0,8 stroke=1.5 stroke-color=#171a2eff
+                    matrix 1,0,0,1,583,291
+                      matrix 1,0,0,1,2,2
+                        path M0,0 L8,8 M8,0 L0,8 stroke=1.5 stroke-color=#171a2eff
+                      end
                     end
                   end
                 end

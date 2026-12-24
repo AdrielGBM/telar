@@ -26,7 +26,9 @@ element group
                       rect 348,251 16x16 fill=#4261edff border=1.5 border-color=#00000000 radius=6
                       element drawing
                         matrix 1,0,0,1,352,255
-                          path M0,4.4 L3.04,7.6 L8,0.8 stroke=1.5 stroke-color=#ffffffff
+                          matrix 1,0,0,1,0,0
+                            path M0,4.4 L3.04,7.6 L8,0.8 stroke=1.5 stroke-color=#ffffffff
+                          end
                         end
                       end
                     end
@@ -49,7 +51,9 @@ element group
                       rect 348,287 16x16 fill=#4261edff border=1.5 border-color=#00000000 radius=6
                       element drawing
                         matrix 1,0,0,1,352,291
-                          path M0,4.4 L3.04,7.6 L8,0.8 stroke=1.5 stroke-color=#ffffffff
+                          matrix 1,0,0,1,0,0
+                            path M0,4.4 L3.04,7.6 L8,0.8 stroke=1.5 stroke-color=#ffffffff
+                          end
                         end
                       end
                     end
@@ -72,7 +76,9 @@ element group
                       rect 348,323 16x16 fill=#4261edff border=1.5 border-color=#00000000 radius=6
                       element drawing
                         matrix 1,0,0,1,352,327
-                          path M0,4.4 L3.04,7.6 L8,0.8 stroke=1.5 stroke-color=#ffffffff
+                          matrix 1,0,0,1,0,0
+                            path M0,4.4 L3.04,7.6 L8,0.8 stroke=1.5 stroke-color=#ffffffff
+                          end
                         end
                       end
                     end
@@ -95,7 +101,9 @@ element group
                       rect 348,359 16x16 fill=#4261edff border=1.5 border-color=#00000000 radius=6
                       element drawing
                         matrix 1,0,0,1,352,363
-                          path M0,4.4 L3.04,7.6 L8,0.8 stroke=1.5 stroke-color=#ffffffff
+                          matrix 1,0,0,1,0,0
+                            path M0,4.4 L3.04,7.6 L8,0.8 stroke=1.5 stroke-color=#ffffffff
+                          end
                         end
                       end
                     end

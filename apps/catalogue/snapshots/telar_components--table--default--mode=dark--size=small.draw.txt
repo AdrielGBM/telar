@@ -522,8 +522,10 @@ element group
                           element group
                             element group
                               element drawing
-                                matrix 1,0,0,1,44,12
-                                  path M0,4 L4,0 L8,4 stroke=1.5 stroke-color=#ebedf5ff
+                                matrix 1,0,0,1,44,8
+                                  matrix 1,0,0,1,2,4
+                                    path M0,4 L4,0 L8,4 stroke=1.5 stroke-color=#ebedf5ff
+                                  end
                                 end
                               end
                             end

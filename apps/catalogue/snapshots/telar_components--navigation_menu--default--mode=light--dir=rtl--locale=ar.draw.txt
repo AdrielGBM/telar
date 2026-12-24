@@ -8,16 +8,18 @@ element group
           element list
             element listitem
               element button
-                rect 366,164 92x32 fill=#0000000a radius=10
+                rect 366,164 96x32 fill=#0000000a radius=10
                 element group
-                  matrix 1,0,0,1,394,164
+                  matrix 1,0,0,1,398,164
                     text 0,8 52x16.8 "Product" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl wrap=none lang=ar
                   end
                 end
                 element group
                   element drawing
-                    matrix 1,0,0,1,378,177
-                      path M0,6 L6,0 L12,6 stroke=1.5 stroke-color=#171a2eb3
+                    matrix 1,0,0,1,378,172
+                      matrix 1,0,0,1,2,5
+                        path M0,6 L6,0 L12,6 stroke=1.5 stroke-color=#171a2eb3
+                      end
                     end
                   end
                 end
@@ -32,8 +34,10 @@ element group
                 end
                 element group
                   element drawing
-                    matrix 1,0,0,1,266,177
-                      path M0,0 L6,6 L12,0 stroke=1.5 stroke-color=#171a2eb3
+                    matrix 1,0,0,1,262,172
+                      matrix 1,0,0,1,2,5
+                        path M0,0 L6,6 L12,0 stroke=1.5 stroke-color=#171a2eb3
+                      end
                     end
                   end
                 end
@@ -42,7 +46,7 @@ element group
             element listitem
               element link
                 element group
-                  matrix 1,0,0,1,194,164
+                  matrix 1,0,0,1,190,164
                     text 0,8 46x16.8 "Pricing" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl wrap=none lang=ar
                   end
                 end
@@ -50,8 +54,8 @@ element group
             end
           end
           element group
-            matrix 0.33,0,0,1,305.33,0
-              rect 182,195 276x1 fill=#4261edff
+            matrix 0.34,0,0,1,305.83,0
+              rect 178,195 284x1 fill=#4261edff
             end
           end
         end
@@ -61,7 +65,7 @@ element group
 end
 element group
   element group
-    matrix 1,0,0,1,-182,204
+    matrix 1,0,0,1,-178,204
       element group
         rect 376,0 264x130 fill=#ffffffff border=1 border-color=#dbdeedff radius=12
       end

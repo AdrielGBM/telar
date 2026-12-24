@@ -37,14 +37,16 @@ element group
                           end
                           element group
                             matrix 1,0,0,1,302,304
-                              text 0,0 216x16.8 "Team workspace, 14 members." size=14 family=sans-serif weight=400 color=#616680ff lang=en
+                              text 0,0 212x16.8 "Team workspace, 14 members." size=14 family=sans-serif weight=400 color=#616680ff lang=en
                             end
                           end
                         end
                         element group
                           element drawing
-                            matrix 1,0,0,1,526,297
-                              path M0,0 L6,6 L12,0 stroke=1.5 stroke-color=#171a2eff
+                            matrix 1,0,0,1,522,292
+                              matrix 1,0,0,1,2,5
+                                path M0,0 L6,6 L12,0 stroke=1.5 stroke-color=#171a2eff
+                              end
                             end
                           end
                         end

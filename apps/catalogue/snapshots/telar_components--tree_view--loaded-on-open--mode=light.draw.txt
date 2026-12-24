@@ -16,8 +16,10 @@ element group
                           element group
                             element group
                               element drawing
-                                matrix 1,0,0,1,17,12
-                                  path M0,0 L6,6 L0,12 stroke=1.5 stroke-color=#171a2eb3
+                                matrix 1,0,0,1,12,10
+                                  matrix 1,0,0,1,5,2
+                                    path M0,0 L6,6 L0,12 stroke=1.5 stroke-color=#171a2eb3
+                                  end
                                 end
                               end
                             end
@@ -42,8 +44,10 @@ element group
                           element group
                             element group
                               element drawing
-                                matrix 1,0,0,1,14,51
-                                  path M0,0 L6,6 L12,0 stroke=1.5 stroke-color=#171a2eb3
+                                matrix 1,0,0,1,12,46
+                                  matrix 1,0,0,1,2,5
+                                    path M0,0 L6,6 L12,0 stroke=1.5 stroke-color=#171a2eb3
+                                  end
                                 end
                               end
                             end
@@ -135,8 +139,10 @@ element group
                           element group
                             element group
                               element drawing
-                                matrix 1,0,0,1,17,192
-                                  path M0,0 L6,6 L0,12 stroke=1.5 stroke-color=#171a2eb3
+                                matrix 1,0,0,1,12,190
+                                  matrix 1,0,0,1,5,2
+                                    path M0,0 L6,6 L0,12 stroke=1.5 stroke-color=#171a2eb3
+                                  end
                                 end
                               end
                             end

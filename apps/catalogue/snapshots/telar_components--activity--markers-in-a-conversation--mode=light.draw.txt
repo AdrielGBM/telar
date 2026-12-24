@@ -13,8 +13,10 @@ element group
                     element group
                       matrix 1,0,0,1,0,0
                         element drawing
-                          matrix 1,0,0,1,239,202
-                            path M7,0 C10.87,0 14,3.13 14,7 C14,10.87 10.87,14 7,14 C3.13,14 0,10.87 0,7 stroke=1.5 stroke-color=#171a2eff
+                          matrix 1,0,0,1,238,200
+                            matrix 1,0,0,1,1,1
+                              path M7,0 C10.87,0 14,3.13 14,7 C14,10.87 10.87,14 7,14 C3.13,14 0,10.87 0,7 stroke=1.5 stroke-color=#171a2eff
+                            end
                           end
                         end
                       end
@@ -23,7 +25,7 @@ element group
                 end
                 element group
                   element group
-                    matrix 1,0,0,1,262,201
+                    matrix 1,0,0,1,262,200
                       text 0,0 207x16.8 "Compacting the conversation…" size=14 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true wrap=none lang=en
                     end
                   end
@@ -33,19 +35,19 @@ element group
           end
           element group
             element group
-              rect 230,241 340x32 border=1 border-color=#dbdeedff radius=6
+              rect 230,240 340x32 border=1 border-color=#dbdeedff radius=6
               element group
                 element group
                 end
                 element group
                   element group
-                    matrix 1,0,0,1,238,249
+                    matrix 1,0,0,1,238,248
                       text 0,0 209x16.8 "Switched to the “Brand” branch" size=14 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true wrap=none lang=en
                     end
                   end
                 end
                 element group
-                  matrix 1,0,0,1,455,249
+                  matrix 1,0,0,1,455,248
                     text 0,2 77.84x14.28 "main → brand" size=11.9 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
                   end
                 end
@@ -54,42 +56,44 @@ element group
           end
           element group
             element group
-              rect 230,298 145x1 fill=#dbdeedff
+              rect 230,297 145x1 fill=#dbdeedff
             end
             element group
-              matrix 1,0,0,1,383,291
+              matrix 1,0,0,1,383,290
                 text 0,0 34.38x14.28 "Today" size=11.9 family=sans-serif weight=400 color=#171a2eb3 lang=en
               end
             end
             element group
-              rect 425,298 145x1 fill=#dbdeedff
+              rect 425,297 145x1 fill=#dbdeedff
             end
           end
           element group
             element drawing
-              matrix 1,0,0,1,391,324
-                path M18,9 C18,13.97 13.97,18 9,18 C4.03,18 0,13.97 0,9 C0,4.03 4.03,0 9,0 C13.97,0 18,4.03 18,9 Z M9,8.28 L9,12.96 M9,5.22 L9,5.4 stroke=1.5 stroke-color=#171a2eff cap=round join=round
+              matrix 1,0,0,1,390,323
+                matrix 1,0,0,1,1,1
+                  path M18,9 C18,13.97 13.97,18 9,18 C4.03,18 0,13.97 0,9 C0,4.03 4.03,0 9,0 C13.97,0 18,4.03 18,9 Z M9,8.28 L9,12.96 M9,5.22 L9,5.4 stroke=1.5 stroke-color=#171a2eff cap=round join=round
+                end
               end
             end
             element group
-              matrix 1,0,0,1,230,346
+              matrix 1,0,0,1,230,347
                 text 0,0 340x16.8 "Conversation compacted" size=14 family=sans-serif weight=400 color=#171a2eff align=center lang=en
               end
             end
           end
           element group
             element group
-              rect 230,392 106x1 fill=#dbdeedff
+              rect 230,393 106x1 fill=#dbdeedff
             end
             element button
               element group
-                matrix 1,0,0,1,353,381
+                matrix 1,0,0,1,353,382
                   text 0,6 94.95x12.5 "Restore checkpoint" size=10.41 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
                 end
               end
             end
             element group
-              rect 464,392 106x1 fill=#dbdeedff
+              rect 464,393 106x1 fill=#dbdeedff
             end
           end
         end

@@ -28,7 +28,9 @@ element group
                       rect 295,278 16x16 fill=#7394ffff border=1.5 border-color=#00000000 radius=6
                       element drawing
                         matrix 1,0,0,1,299,282
-                          path M0,4.4 L3.04,7.6 L8,0.8 stroke=1.5 stroke-color=#0d0f1fff
+                          matrix 1,0,0,1,0,0
+                            path M0,4.4 L3.04,7.6 L8,0.8 stroke=1.5 stroke-color=#0d0f1fff
+                          end
                         end
                       end
                     end
@@ -51,7 +53,9 @@ element group
                       rect 295,314 16x16 fill=#7394ffff border=1.5 border-color=#00000000 radius=6
                       element drawing
                         matrix 1,0,0,1,299,318
-                          path M0,4.4 L3.04,7.6 L8,0.8 stroke=1.5 stroke-color=#0d0f1fff
+                          matrix 1,0,0,1,0,0
+                            path M0,4.4 L3.04,7.6 L8,0.8 stroke=1.5 stroke-color=#0d0f1fff
+                          end
                         end
                       end
                     end
@@ -76,7 +80,9 @@ element group
                       rect 295,350 16x16 fill=#7394ffff border=1.5 border-color=#00000000 radius=6
                       element drawing
                         matrix 1,0,0,1,299,354
-                          path M0,4.4 L3.04,7.6 L8,0.8 stroke=1.5 stroke-color=#0d0f1fff
+                          matrix 1,0,0,1,0,0
+                            path M0,4.4 L3.04,7.6 L8,0.8 stroke=1.5 stroke-color=#0d0f1fff
+                          end
                         end
                       end
                     end

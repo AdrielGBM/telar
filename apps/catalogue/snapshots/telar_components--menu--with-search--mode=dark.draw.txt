@@ -7,15 +7,17 @@ element group
         element group
           element group
             element button
-              rect 16,16 141x32 fill=#00000000 border=1.5 border-color=#7394ffff radius=10
+              rect 16,16 145x32 fill=#00000000 border=1.5 border-color=#7394ffff radius=10
               element group
                 matrix 1,0,0,1,28,16
                   text 0,8 101x16.8 "Move to layer…" size=14 family=sans-serif weight=400 color=#7e9dffff wrap=none lang=en
                 end
               end
               element drawing
-                matrix 1,0,0,1,133,29
-                  path M0,0 L6,6 L12,0 stroke=1.5 stroke-color=#7e9dffff
+                matrix 1,0,0,1,133,24
+                  matrix 1,0,0,1,2,5
+                    path M0,0 L6,6 L12,0 stroke=1.5 stroke-color=#7e9dffff
+                  end
                 end
               end
             end
@@ -69,12 +71,14 @@ element group
                               end
                               element group
                                 matrix 1,0,0,1,8,0
-                                  text 0,10 161.17x16.8 "Drafts" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en span=0..5[weight=600 color=#7394ffff]
+                                  text 0,10 151.17x16.8 "Drafts" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en span=0..5[weight=600 color=#7394ffff]
                                 end
                               end
                               element drawing
-                                matrix 1,0,0,1,177,12
-                                  path M0,0 L6,6 L0,12 stroke=1.5 stroke-color=#99a1b8ff
+                                matrix 1,0,0,1,167,10
+                                  matrix 1,0,0,1,5,2
+                                    path M0,0 L6,6 L0,12 stroke=1.5 stroke-color=#99a1b8ff
+                                  end
                                 end
                               end
                             end

@@ -60,8 +60,10 @@ element group
                         element group
                           element button
                             element drawing
-                              matrix 1,0,0,1,516,306
-                                path M0,1.2 L8,1.2 L8,8 L0,8 Z M0,3.2 L8,3.2 M2.4,0 L2.4,2.2 M5.6,0 L5.6,2.2 stroke=1.5 stroke-color=#171a2eff
+                              matrix 1,0,0,1,514,304
+                                matrix 1,0,0,1,2,2
+                                  path M0,1.2 L8,1.2 L8,8 L0,8 Z M0,3.2 L8,3.2 M2.4,0 L2.4,2.2 M5.6,0 L5.6,2.2 stroke=1.5 stroke-color=#171a2eff
+                                end
                               end
                             end
                           end

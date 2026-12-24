@@ -245,8 +245,10 @@ element group
                   end
                   element group
                     element drawing
-                      matrix 1,0,0,1,480,399
-                        path M0,0 L6,6 L12,0 stroke=1.5 stroke-color=#171a2eb3
+                      matrix 1,0,0,1,478,394
+                        matrix 1,0,0,1,2,5
+                          path M0,0 L6,6 L12,0 stroke=1.5 stroke-color=#171a2eb3
+                        end
                       end
                     end
                   end

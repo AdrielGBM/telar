@@ -233,18 +233,72 @@ const DOT: f32 = 0.01;
 /// Where an ellipsis mark's three dots stand across it, as shares of its width, a dot's round cap kept inside its box.
 const ELLIPSIS_DOTS: [f32; 3] = [0.15, 0.5, 0.85];
 
-fn mark_box(icon: f32, shape: Mark) -> LayoutStyle {
-    // Whole, even pixels on both sides, so the strokes meet at the same point wherever the box lands on the pixel grid.
-    let long = (icon * shape.share() / 2.0).round() * 2.0;
-    let (width, height) = match shape {
-        Mark::ChevronDown | Mark::ChevronUp => (long, long / 2.0),
-        Mark::ChevronForward | Mark::ChevronBack => (long / 2.0, long),
-        _ => (long, long),
-    };
-    LayoutStyle::new()
-        .width(width)
-        .height(height)
-        .flex_shrink(0.0)
+/// `length` in whole, even pixels, so what is centered on it meets at the same point wherever its box lands on the pixel grid.
+fn even(length: f32) -> f32 {
+    (length / 2.0).round() * 2.0
+}
+
+/// The square a mark stands in, an icon of the size it is drawn at, as an icon set's square holds its drawing with air round it: words stand as far from a chevron as from an icon, and a theme that maps a mark to an icon moves nothing.
+fn mark_box(icon: f32) -> LayoutStyle {
+    let side = even(icon);
+    LayoutStyle::new().width(side).height(side).flex_shrink(0.0)
+}
+
+/// How large a mark's strokes are drawn.
+enum Strokes {
+    /// At the mark's share of the icon size this reads, centered in the square of that size the mark stands in.
+    AtIcon(Rc<dyn Fn() -> f32>),
+    /// Filling the box the mark is laid out in, which the control around it sizes, as a checkbox insets its check in its box.
+    Filling,
+}
+
+impl Strokes {
+    /// The long side of the strokes of `shape` inside `room`, in whole even pixels.
+    fn long(&self, shape: Mark, room: Rect) -> f32 {
+        match self {
+            Self::AtIcon(icon) => even(icon() * shape.share()),
+            Self::Filling => {
+                let fits = match shape {
+                    Mark::ChevronDown | Mark::ChevronUp => room.width.min(room.height * 2.0),
+                    Mark::ChevronForward | Mark::ChevronBack => room.height.min(room.width * 2.0),
+                    _ => room.width.min(room.height),
+                };
+                (fits / 2.0).floor() * 2.0
+            }
+        }
+    }
+
+    /// Where the strokes of `shape` run inside `room`: their own box, centered on whole pixels.
+    fn rect(&self, shape: Mark, room: Rect) -> Rect {
+        let long = self.long(shape, room);
+        let (width, height) = match shape {
+            Mark::ChevronDown | Mark::ChevronUp => (long, long / 2.0),
+            Mark::ChevronForward | Mark::ChevronBack => (long / 2.0, long),
+            _ => (long, long),
+        };
+        Rect::new(
+            ((room.width - width) / 2.0).floor(),
+            ((room.height - height) / 2.0).floor(),
+            width,
+            height,
+        )
+    }
+
+    /// The square the icon a theme maps `shape` to is drawn in: the mark's own square, or, for strokes filling a box the control sized, one as much larger than the strokes as an icon is than the mark's share of it, centered on them, so the icon's artwork spans what the strokes would.
+    fn artwork(&self, shape: Mark, room: Rect) -> Rect {
+        match self {
+            Self::AtIcon(_) => room,
+            Self::Filling => {
+                let side = self.long(shape, room) / shape.share();
+                Rect::new(
+                    (room.width - side) / 2.0,
+                    (room.height - side) / 2.0,
+                    side,
+                    side,
+                )
+            }
+        }
+    }
 }
 
 fn mark_path(shape: Mark, rect: Rect, direction: Direction) -> PathData {
@@ -419,26 +473,36 @@ fn icon_artwork(_icon: &IconName) -> Option<Arc<SvgData>> {
     None
 }
 
-/// An icon set pads its artwork inside its square, so the square stands as much larger than the mark's box as the drawn mark is smaller than an icon, centered on it: the artwork then spans what the strokes would, overflowing a box only where its padding is.
+/// The icon a theme maps `shape` to, drawn in `square` and padded inside it as an icon set pads its artwork, as the mark's square holds its strokes.
 fn icon_drawing(
     shape: Mark,
     artwork: &SvgData,
-    rect: Rect,
+    square: Rect,
     ink: Color,
     direction: Direction,
 ) -> RenderNode {
-    let side = rect.width.max(rect.height) / shape.share();
-    let commands = artwork.commands_for(side, side, Some(ink), None, ObjectFit::Contain);
+    let commands = artwork.commands_for(
+        square.width,
+        square.height,
+        Some(ink),
+        None,
+        ObjectFit::Contain,
+    );
     let placed = RenderNode::translate(
-        (rect.width - side) / 2.0,
-        (rect.height - side) / 2.0,
+        square.x,
+        square.y,
         [RenderNode::group(
             commands.iter().cloned().map(RenderNode::Primitive),
         )],
     );
     match shape.follows_the_line() && direction == Direction::Rtl {
         true => RenderNode::transform_with(
-            Transform::scale_around(-1.0, 1.0, rect.width / 2.0, rect.height / 2.0),
+            Transform::scale_around(
+                -1.0,
+                1.0,
+                square.x + square.width / 2.0,
+                square.y + square.height / 2.0,
+            ),
             [placed],
         ),
         false => placed,
@@ -448,6 +512,7 @@ fn icon_drawing(
 /// One mark in a leaf of its own, drawn or as the theme's icon for it on each paint, so a theme that maps it, or stops, redraws it where it stands.
 struct MarkLeaf {
     leaf: LayoutLeaf,
+    strokes: Strokes,
     shape: Box<dyn Fn() -> Mark>,
     ink: Box<dyn Fn(&TextStyle) -> Paint>,
 }
@@ -464,16 +529,31 @@ impl Component for MarkLeaf {
         let ink = (self.ink)(&inherited_text_style(self.leaf.node));
         let direction = direction_at(self.leaf.node);
         let drawing = match mapped_artwork(shape) {
-            Some(artwork) => icon_drawing(shape, &artwork, local, ink.solid_color(), direction),
+            Some(artwork) => icon_drawing(
+                shape,
+                &artwork,
+                self.strokes.artwork(shape, local),
+                ink.solid_color(),
+                direction,
+            ),
             None => {
                 let stroke = Stroke::new(ink, shape.stroke_width());
                 let stroke = match shape.is_round() {
                     true => stroke.with_cap(LineCap::Round).with_join(LineJoin::Round),
                     false => stroke,
                 };
-                RenderNode::path(
-                    Arc::new(mark_path(shape, local, direction)),
-                    PathStyle::default().with_stroke(stroke),
+                let strokes = self.strokes.rect(shape, local);
+                RenderNode::translate(
+                    strokes.x,
+                    strokes.y,
+                    [RenderNode::path(
+                        Arc::new(mark_path(
+                            shape,
+                            Rect::new(0.0, 0.0, strokes.width, strokes.height),
+                            direction,
+                        )),
+                        PathStyle::default().with_stroke(stroke),
+                    )],
                 )
             }
         };
@@ -511,13 +591,30 @@ pub(crate) fn mark_at(
     shape: impl Fn() -> Mark + Clone + 'static,
     ink: impl Fn(&TextStyle) -> Paint + 'static,
 ) -> Result<Box<dyn LayoutItem>, LayoutError> {
+    let icon: Rc<dyn Fn() -> f32> = Rc::new(icon);
     let drawn = MarkLeaf {
-        leaf: LayoutLeaf::register(mark_box(icon(), shape()))?,
+        leaf: LayoutLeaf::register(mark_box(icon()))?,
+        strokes: Strokes::AtIcon(icon.clone()),
         shape: Box::new(shape.clone()),
         ink: Box::new(ink),
     }
     .a11y_hidden();
-    style_follows(drawn.layout_node(), move || mark_box(icon(), shape()));
+    style_follows(drawn.layout_node(), move || mark_box(icon()));
+    Ok(box_item(drawn))
+}
+
+/// A mark whose strokes fill the box it is laid out in, which its caller sizes, at its shape's proportions: a check inset in a checkbox by the control's own step rather than drawn at a mark's share of an icon.
+pub(crate) fn fitted_mark(
+    shape: impl Fn() -> Mark + 'static,
+    ink: impl Fn(&TextStyle) -> Paint + 'static,
+) -> Result<Box<dyn LayoutItem>, LayoutError> {
+    let drawn = MarkLeaf {
+        leaf: LayoutLeaf::register(LayoutStyle::new().flex_shrink(0.0))?,
+        strokes: Strokes::Filling,
+        shape: Box::new(shape),
+        ink: Box::new(ink),
+    }
+    .a11y_hidden();
     Ok(box_item(drawn))
 }
 

@@ -144,10 +144,10 @@ element group
                         end
                         element columnheader
                           element button
-                            rect 293,10 51x16 fill=#ffffff0d radius=6
+                            rect 289,10 55x16 fill=#ffffff0d radius=6
                             element group
-                              clip 293,10 35x16
-                                matrix 1,0,0,1,293,10
+                              clip 289,10 35x16
+                                matrix 1,0,0,1,289,10
                                   text 0,0 35x16.8 "Price" size=14 family=sans-serif weight=600 color=#ebedf5ff wrap=none lang=en
                                 end
                               end
@@ -155,8 +155,10 @@ element group
                             element group
                               element group
                                 element drawing
-                                  matrix 1,0,0,1,332,15
-                                    path M0,0 L6,6 L12,0 stroke=1.5 stroke-color=#ebedf5ff
+                                  matrix 1,0,0,1,328,10
+                                    matrix 1,0,0,1,2,5
+                                      path M0,0 L6,6 L12,0 stroke=1.5 stroke-color=#ebedf5ff
+                                    end
                                   end
                                 end
                               end

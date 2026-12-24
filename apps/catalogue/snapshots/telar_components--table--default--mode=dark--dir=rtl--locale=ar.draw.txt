@@ -435,8 +435,10 @@ element group
                           element group
                             element group
                               element drawing
-                                matrix 1,0,0,1,340,15
-                                  path M0,6 L6,0 L12,6 stroke=1.5 stroke-color=#ebedf5ff
+                                matrix 1,0,0,1,336,10
+                                  matrix 1,0,0,1,2,5
+                                    path M0,6 L6,0 L12,6 stroke=1.5 stroke-color=#ebedf5ff
+                                  end
                                 end
                               end
                             end

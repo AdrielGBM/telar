@@ -6,7 +6,7 @@ element group
       element group
         element group
           element group
-            matrix 1,0,0,1,326,284
+            matrix 1,0,0,1,323,284
               text 0,8 114x16.8 "“Poster” is saved" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
             end
           end
@@ -20,8 +20,10 @@ element group
                       end
                       element group
                         element drawing
-                          matrix 1,0,0,1,456,295
-                            path M0,5.5 L3.8,9.5 L10,1 stroke=1.5 stroke-color=#ebedf5ff
+                          matrix 1,0,0,1,453,292
+                            matrix 1,0,0,1,3,3
+                              path M0,5.5 L3.8,9.5 L10,1 stroke=1.5 stroke-color=#ebedf5ff
+                            end
                           end
                         end
                       end

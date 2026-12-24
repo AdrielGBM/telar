@@ -6,14 +6,16 @@ element group
       element group
         element group
           element group
-            rect 326,288 69x24 fill=#4261edff border=1 border-color=#00000000 radius=6
+            rect 320,288 75x24 fill=#4261edff border=1 border-color=#00000000 radius=6
             element button
-              rect 326,288 69x24 fill=#00000000 border=2 border-color=#171a2eff radius=6
-              rect 328,290 65x20 border=1 border-color=#ffffffff radius=4
+              rect 320,288 75x24 fill=#00000000 border=2 border-color=#171a2eff radius=6
+              rect 322,290 71x20 border=1 border-color=#ffffffff radius=4
               element group
                 element drawing
-                  matrix 1,0,0,1,334,296
-                    path M0,4.4 L3.04,7.6 L8,0.8 stroke=1.5 stroke-color=#ffffffff
+                  matrix 1,0,0,1,328,293
+                    matrix 1,0,0,1,3,3
+                      path M0,4.4 L3.04,7.6 L8,0.8 stroke=1.5 stroke-color=#ffffffff
+                    end
                   end
                 end
               end
@@ -27,18 +29,20 @@ element group
             end
           end
           element group
-            rect 403,288 71x24 fill=#4261edff border=1 border-color=#00000000 radius=6
+            rect 403,288 77x24 fill=#4261edff border=1 border-color=#00000000 radius=6
             element button
-              rect 403,288 71x24 fill=#3852caff radius=6
+              rect 403,288 77x24 fill=#3852caff radius=6
               element group
                 element drawing
-                  matrix 1,0,0,1,411,296
-                    path M0,4.4 L3.04,7.6 L8,0.8 stroke=1.5 stroke-color=#ffffffff
+                  matrix 1,0,0,1,411,293
+                    matrix 1,0,0,1,3,3
+                      path M0,4.4 L3.04,7.6 L8,0.8 stroke=1.5 stroke-color=#ffffffff
+                    end
                   end
                 end
               end
               element group
-                matrix 1,0,0,1,423,288
+                matrix 1,0,0,1,429,288
                   text 0,5 43.02x14.28 "Vectors" size=11.9 family=sans-serif weight=400 color=#ffffffff wrap=none lang=en
                 end
               end

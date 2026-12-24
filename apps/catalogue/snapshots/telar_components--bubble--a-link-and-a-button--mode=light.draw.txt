@@ -21,7 +21,7 @@ element group
           end
           element group
             element link
-              rect 220,288 195x24 fill=#00000000 border=1 border-color=#616680ff radius=12
+              rect 220,288 201x24 fill=#00000000 border=1 border-color=#616680ff radius=12
               element group
                 element group
                   element group
@@ -32,8 +32,10 @@ element group
                 end
                 element group
                   element drawing
-                    matrix 1,0,0,1,393,298
-                      path M4,0 L10,0 L10,6 M10,0 L0,10 stroke=1.5 stroke-color=#616680ff
+                    matrix 1,0,0,1,393,292
+                      matrix 1,0,0,1,3,3
+                        path M4,0 L10,0 L10,6 M10,0 L0,10 stroke=1.5 stroke-color=#616680ff
+                      end
                     end
                   end
                 end

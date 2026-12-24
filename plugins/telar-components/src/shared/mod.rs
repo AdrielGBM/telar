@@ -515,6 +515,20 @@ pub fn glyph(props: GlyphProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
     mark(size, beside, move || shape.get(), |text| text.color)
 }
 
+/// What [`fitted_glyph`] draws.
+#[derive(telar::Props)]
+pub(crate) struct FittedGlyphProps {
+    /// Which of the catalog's marks it draws, redrawn in place when what it reads changes.
+    #[props(into)]
+    pub shape: Reactive<Mark>,
+}
+
+/// One of the catalog's marks filling the box the call lays it out in, in the ink of the text around it: a check inset in a checkbox by the control's own step rather than drawn at a mark's share of an icon, as [`glyph`] is.
+pub(crate) fn fitted_glyph(props: FittedGlyphProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
+    let FittedGlyphProps { shape } = props;
+    marks::fitted_mark(move || shape.get(), |text| text.color)
+}
+
 /// What a control shows in place of its words: an icon named `set:name`, one of the catalog's own marks, drawn as the theme maps it ([`MarkTokens`]), or content of the caller's. Converts from an [`IconName`] and from anything one is written as (`"lucide:search"`), and from a [`Mark`] (`Mark::Close`); content is [`Picture::drawn`].
 #[derive(Clone)]
 pub enum Picture {

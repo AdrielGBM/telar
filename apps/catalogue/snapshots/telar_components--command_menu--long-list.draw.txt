@@ -203,8 +203,10 @@ element group
           element group
             rect 48,412 544x20 fill=#ffffffff
             element drawing
-              matrix 1,0,0,1,314,419
-                path M0,0 L6,6 L12,0 stroke=1.5 stroke-color=#171a2eb3
+              matrix 1,0,0,1,312,414
+                matrix 1,0,0,1,2,5
+                  path M0,0 L6,6 L12,0 stroke=1.5 stroke-color=#171a2eb3
+                end
               end
             end
           end

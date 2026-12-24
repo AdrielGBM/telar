@@ -51,8 +51,10 @@ element group
               end
               element group
                 element drawing
-                  matrix 1,0,0,1,239,26
-                    path M0,0 L4,4 L8,0 stroke=1.5 stroke-color=#e7eaf3b3
+                  matrix 1,0,0,1,237,22
+                    matrix 1,0,0,1,2,4
+                      path M0,0 L4,4 L8,0 stroke=1.5 stroke-color=#e7eaf3b3
+                    end
                   end
                 end
               end
@@ -78,8 +80,10 @@ element group
               end
               element group
                 element drawing
-                  matrix 1,0,0,1,355,26
-                    path M0,0 L4,4 L8,0 stroke=1.5 stroke-color=#e7eaf3b3
+                  matrix 1,0,0,1,353,22
+                    matrix 1,0,0,1,2,4
+                      path M0,0 L4,4 L8,0 stroke=1.5 stroke-color=#e7eaf3b3
+                    end
                   end
                 end
               end

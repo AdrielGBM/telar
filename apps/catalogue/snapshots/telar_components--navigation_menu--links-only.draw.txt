@@ -9,7 +9,7 @@ element group
             element listitem
               element link
                 element group
-                  matrix 1,0,0,1,273,284
+                  matrix 1,0,0,1,270,284
                     text 0,8 47.08x16.8 "Design" size=14 family=sans-serif weight=600 color=#171a2eff wrap=none lang=en
                   end
                 end
@@ -18,7 +18,7 @@ element group
             element listitem
               element link
                 element group
-                  matrix 1,0,0,1,346,284
+                  matrix 1,0,0,1,343,284
                     text 0,8 64.67x16.8 "Prototype" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
                   end
                 end
@@ -26,16 +26,18 @@ element group
             end
             element listitem
               element link
-                rect 424,284 115x32 border=2 border-color=#171a2eff radius=10
-                rect 426,286 111x28 border=1 border-color=#ffffffff radius=8
+                rect 421,284 121x32 border=2 border-color=#171a2eff radius=10
+                rect 423,286 117x28 border=1 border-color=#ffffffff radius=8
                 element group
-                  matrix 1,0,0,1,436,284
+                  matrix 1,0,0,1,433,284
                     text 0,8 77x16.8 "Help center" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
                   end
                 end
                 element drawing
-                  matrix 1,0,0,1,517,295
-                    path M4,0 L10,0 L10,6 M10,0 L0,10 stroke=1.5 stroke-color=#171a2eff
+                  matrix 1,0,0,1,514,292
+                    matrix 1,0,0,1,3,3
+                      path M4,0 L10,0 L10,6 M10,0 L0,10 stroke=1.5 stroke-color=#171a2eff
+                    end
                   end
                 end
               end
@@ -44,7 +46,7 @@ element group
           element group
             matrix 0,0,0,1,400,0
               layer opacity=0
-                rect 261,315 278x1 fill=#4261edff
+                rect 258,315 284x1 fill=#4261edff
               end
             end
           end

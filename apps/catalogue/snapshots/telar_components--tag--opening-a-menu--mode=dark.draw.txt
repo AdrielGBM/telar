@@ -7,23 +7,27 @@ element group
         element group
           element group
             element group
-              rect 365,288 70x24 fill=#00000000 border=1 border-color=#7394ffff radius=6
+              rect 360,288 80x24 fill=#00000000 border=1 border-color=#7394ffff radius=6
               element button
                 element group
                   element drawing
-                    matrix 1,0,0,1,373,296
-                      path M0,4.4 L3.04,7.6 L8,0.8 stroke=1.5 stroke-color=#7e9dffff
+                    matrix 1,0,0,1,368,293
+                      matrix 1,0,0,1,3,3
+                        path M0,4.4 L3.04,7.6 L8,0.8 stroke=1.5 stroke-color=#7e9dffff
+                      end
                     end
                   end
                 end
                 element group
-                  matrix 1,0,0,1,385,288
+                  matrix 1,0,0,1,386,288
                     text 0,5 28x14.28 "Type" size=11.9 family=sans-serif weight=400 color=#7e9dffff wrap=none lang=en
                   end
                 end
                 element drawing
-                  matrix 1,0,0,1,417,298
-                    path M0,0 L5,5 L10,0 stroke=1.5 stroke-color=#7e9dffff
+                  matrix 1,0,0,1,418,293
+                    matrix 1,0,0,1,2,4
+                      path M0,0 L5,5 L10,0 stroke=1.5 stroke-color=#7e9dffff
+                    end
                   end
                 end
               end
@@ -44,7 +48,7 @@ element group
       element group
         element group
           element group
-            matrix 1,0,0,1,365,320
+            matrix 1,0,0,1,360,320
               rect 0,0 182x80 fill=#1c1f29ff border=1 border-color=#3d4252ff radius=12
               element group
                 element group
@@ -56,8 +60,10 @@ element group
                             element menuitemcheckbox
                               element group
                                 element drawing
-                                  matrix 1,0,0,1,11,13
-                                    path M0,5.5 L3.8,9.5 L10,1 stroke=1.5 stroke-color=#ebedf5ff
+                                  matrix 1,0,0,1,8,10
+                                    matrix 1,0,0,1,3,3
+                                      path M0,5.5 L3.8,9.5 L10,1 stroke=1.5 stroke-color=#ebedf5ff
+                                    end
                                   end
                                 end
                               end
@@ -72,8 +78,10 @@ element group
                             element menuitemcheckbox
                               element group
                                 element drawing
-                                  matrix 1,0,0,1,11,49
-                                    path M0,5.5 L3.8,9.5 L10,1 stroke=1.5 stroke-color=#ebedf5ff
+                                  matrix 1,0,0,1,8,46
+                                    matrix 1,0,0,1,3,3
+                                      path M0,5.5 L3.8,9.5 L10,1 stroke=1.5 stroke-color=#ebedf5ff
+                                    end
                                   end
                                 end
                               end

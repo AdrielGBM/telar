@@ -2,7 +2,7 @@
 use crate::controls::checkbox::checkbox::CheckboxTokens;
 use crate::layout::framed::framed::{FramedContext, corner_in};
 use crate::look::ToneLook;
-use crate::shared::{self, GlyphProps, Mark, glyph};
+use crate::shared::{self, FittedGlyphProps, Mark, fitted_glyph};
 use telar::{ControlSize, Look, Toggle, Tone, Variant, use_membership};
 
 /// The box a [`checkbox`](crate::checkbox) draws, and a [`tree_view`](crate::tree_view)'s row while it carries a check: off, the surface in the theme's control frame; on, filled in its tone and marked with a check, and mixed, filled the same and marked with a dash, each mark in an ink worked out to read on that fill.
@@ -86,6 +86,6 @@ row width:($tokens.size(size)) height:($tokens.size(size)) align:center justify:
         stroke_width:($tokens.border_width()) radius:(corner_in(framed.as_ref(), $tokens.radius(), $tokens.size(size))) surface:props.style
     // The mark is always laid out and only inked while lit, so toggling never reflows.
     if $props.state == Toggle::Mixed
-        glyph shape:Mark::Dash size:size width:(mark_side($tokens.size(size), size)) height:(mark_side($tokens.size(size), size))
+        fitted_glyph shape:Mark::Dash width:(mark_side($tokens.size(size), size)) height:(mark_side($tokens.size(size), size))
     else
-        glyph shape:Mark::Check size:size width:(mark_side($tokens.size(size), size)) height:(mark_side($tokens.size(size), size))
+        fitted_glyph shape:Mark::Check width:(mark_side($tokens.size(size), size)) height:(mark_side($tokens.size(size), size))

@@ -9,8 +9,10 @@ element group
             element listitem
               element button
                 element drawing
-                  matrix 1,0,0,1,218,294
-                    path M6,0 L0,6 L6,12 stroke=1.5 stroke-color=#ebedf5ff
+                  matrix 1,0,0,1,208,292
+                    matrix 1,0,0,1,5,2
+                      path M6,0 L0,6 L6,12 stroke=1.5 stroke-color=#ebedf5ff
+                    end
                   end
                 end
                 element group
@@ -109,8 +111,10 @@ element group
                   end
                 end
                 element drawing
-                  matrix 1,0,0,1,576,294
-                    path M0,0 L6,6 L0,12 stroke=1.5 stroke-color=#99a1b8ff
+                  matrix 1,0,0,1,576,292
+                    matrix 1,0,0,1,5,2
+                      path M0,0 L6,6 L0,12 stroke=1.5 stroke-color=#99a1b8ff
+                    end
                   end
                 end
               end

@@ -8,16 +8,18 @@ element group
           element list
             element listitem
               element button
-                rect 218,164 92x32 fill=#0000000a radius=10
+                rect 214,164 96x32 fill=#0000000a radius=10
                 element group
-                  matrix 1,0,0,1,230,164
+                  matrix 1,0,0,1,226,164
                     text 0,8 52x16.8 "Product" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
                   end
                 end
                 element group
                   element drawing
-                    matrix 1,0,0,1,286,177
-                      path M0,6 L6,0 L12,6 stroke=1.5 stroke-color=#171a2eb3
+                    matrix 1,0,0,1,282,172
+                      matrix 1,0,0,1,2,5
+                        path M0,6 L6,0 L12,6 stroke=1.5 stroke-color=#171a2eb3
+                      end
                     end
                   end
                 end
@@ -32,8 +34,10 @@ element group
                 end
                 element group
                   element drawing
-                    matrix 1,0,0,1,398,177
-                      path M0,0 L6,6 L12,0 stroke=1.5 stroke-color=#171a2eb3
+                    matrix 1,0,0,1,398,172
+                      matrix 1,0,0,1,2,5
+                        path M0,0 L6,6 L12,0 stroke=1.5 stroke-color=#171a2eb3
+                      end
                     end
                   end
                 end
@@ -41,8 +45,8 @@ element group
             end
           end
           element group
-            matrix 0.45,0,0,1,119.69,0
-              rect 218,195 204x1 fill=#4261edff
+            matrix 0.45,0,0,1,117.09,0
+              rect 214,195 212x1 fill=#4261edff
             end
           end
         end
@@ -52,7 +56,7 @@ element group
 end
 element group
   element group
-    matrix 1,0,0,1,218,204
+    matrix 1,0,0,1,214,204
       element group
         rect 0,0 264x57 fill=#ffffffff border=1 border-color=#dbdeedff radius=12
       end

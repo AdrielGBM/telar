@@ -8,11 +8,13 @@ element group
           element list
             element listitem
               element button
-                rect 507,284 83x32 border=2 border-color=#171a2eff radius=10
-                rect 509,286 79x28 border=1 border-color=#ffffffff radius=8
+                rect 507,284 93x32 border=2 border-color=#171a2eff radius=10
+                rect 509,286 89x28 border=1 border-color=#ffffffff radius=8
                 element drawing
-                  matrix 1,0,0,1,576,294
-                    path M0,0 L6,6 L0,12 stroke=1.5 stroke-color=#171a2eff
+                  matrix 1,0,0,1,576,292
+                    matrix 1,0,0,1,5,2
+                      path M0,0 L6,6 L0,12 stroke=1.5 stroke-color=#171a2eff
+                    end
                   end
                 end
                 element group
@@ -110,8 +112,10 @@ element group
                   end
                 end
                 element drawing
-                  matrix 1,0,0,1,218,294
-                    path M6,0 L0,6 L6,12 stroke=1.5 stroke-color=#171a2eff
+                  matrix 1,0,0,1,208,292
+                    matrix 1,0,0,1,5,2
+                      path M6,0 L0,6 L6,12 stroke=1.5 stroke-color=#171a2eff
+                    end
                   end
                 end
               end

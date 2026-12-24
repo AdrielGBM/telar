@@ -21,8 +21,10 @@ element group
                     element group
                       element button
                         element drawing
-                          matrix 1,0,0,1,328,307
-                            path M0,4 L8,4 stroke=1.5 stroke-color=#99a1b8ff
+                          matrix 1,0,0,1,326,305
+                            matrix 1,0,0,1,2,2
+                              path M0,4 L8,4 stroke=1.5 stroke-color=#99a1b8ff
+                            end
                           end
                         end
                       end
@@ -43,8 +45,10 @@ element group
                     element group
                       element button
                         element drawing
-                          matrix 1,0,0,1,464,307
-                            path M0,4 L8,4 M4,0 L4,8 stroke=1.5 stroke-color=#99a1b8ff
+                          matrix 1,0,0,1,462,305
+                            matrix 1,0,0,1,2,2
+                              path M0,4 L8,4 M4,0 L4,8 stroke=1.5 stroke-color=#99a1b8ff
+                            end
                           end
                         end
                       end

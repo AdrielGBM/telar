@@ -6,8 +6,8 @@ element group
       element group
         element group
           element group
-            matrix 1,0,0,1,329,270
-              text 0,0 142.11x16.8 "Versions 41–60" size=14 family=sans-serif weight=400 color=#616680ff align=center lang=en
+            matrix 1,0,0,1,319,270
+              text 0,0 162.11x16.8 "Versions 41–60" size=14 family=sans-serif weight=400 color=#616680ff align=center lang=en
             end
           end
           element navigation
@@ -15,8 +15,10 @@ element group
               element listitem
                 element button
                   element drawing
-                    matrix 1,0,0,1,337,308
-                      path M6,0 L0,6 L6,12 stroke=1.5 stroke-color=#171a2eff
+                    matrix 1,0,0,1,327,306
+                      matrix 1,0,0,1,5,2
+                        path M6,0 L0,6 L6,12 stroke=1.5 stroke-color=#171a2eff
+                      end
                     end
                   end
                   element group
@@ -38,8 +40,10 @@ element group
                     end
                   end
                   element drawing
-                    matrix 1,0,0,1,457,308
-                      path M0,0 L6,6 L0,12 stroke=1.5 stroke-color=#616680ff
+                    matrix 1,0,0,1,457,306
+                      matrix 1,0,0,1,5,2
+                        path M0,0 L6,6 L0,12 stroke=1.5 stroke-color=#616680ff
+                      end
                     end
                   end
                 end

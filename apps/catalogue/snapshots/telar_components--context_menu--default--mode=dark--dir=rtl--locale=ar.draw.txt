@@ -103,13 +103,15 @@ element group
                               element group
                               end
                               element group
-                                matrix 1,0,0,1,22,117
-                                  text 0,10 144x16.8 "Share" size=14 family=sans-serif weight=400 color=#ebedf5ff dir=rtl wrap=none lang=ar
+                                matrix 1,0,0,1,32,117
+                                  text 0,10 134x16.8 "Share" size=14 family=sans-serif weight=400 color=#ebedf5ff dir=rtl wrap=none lang=ar
                                 end
                               end
                               element drawing
-                                matrix 1,0,0,1,8,129
-                                  path M6,0 L0,6 L6,12 stroke=1.5 stroke-color=#99a1b8ff
+                                matrix 1,0,0,1,8,127
+                                  matrix 1,0,0,1,5,2
+                                    path M6,0 L0,6 L6,12 stroke=1.5 stroke-color=#99a1b8ff
+                                  end
                                 end
                               end
                             end

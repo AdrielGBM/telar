@@ -68,15 +68,17 @@ element group
                           element group
                           end
                           element group
-                            clip 8,127 226x16
+                            clip 8,127 220x16
                               matrix 1,0,0,1,8,127
-                                text 0,0 226x16.8 "Help center" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
+                                text 0,0 220x16.8 "Help center" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
                               end
                             end
                           end
                           element drawing
-                            matrix 1,0,0,1,242,130
-                              path M4,0 L10,0 L10,6 M10,0 L0,10 stroke=1.5 stroke-color=#ebedf5ff
+                            matrix 1,0,0,1,236,127
+                              matrix 1,0,0,1,3,3
+                                path M4,0 L10,0 L10,6 M10,0 L0,10 stroke=1.5 stroke-color=#ebedf5ff
+                              end
                             end
                           end
                         end

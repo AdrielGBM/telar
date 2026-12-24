@@ -310,3 +310,38 @@ fn a_mark_a_theme_maps_twice_takes_the_last_icon() {
     assert_eq!(icon.as_deref(), Some("lucide:minus"));
     assert!(tokens.icon(Mark::Check).is_none());
 }
+
+/// Where the words after `shape` start, laid out in a row with them.
+fn words_after(theme: Marked, shape: Mark) -> f32 {
+    let tree = shown_under(theme, || {
+        let mut row = vec![lone(shape)];
+        row.extend(crate::test_support::text_body("Label").build().unwrap());
+        Box::new(Container::new(LayoutStyle::row(), row).unwrap())
+    });
+    let mut at = None;
+    telar::for_each_with_matrix(&tree.commands(), |command, matrix| {
+        if let DrawCommand::Text { .. } = command {
+            at.get_or_insert(matrix.apply(Point::new(0.0, 0.0)).x);
+        }
+    });
+    at.expect("the words are drawn")
+}
+
+#[test]
+fn every_mark_stands_in_the_square_of_its_icon_size_drawn_or_mapped() {
+    let side = icon_size(ControlSize::Regular);
+    for shape in [
+        Mark::ChevronDown,
+        Mark::ChevronForward,
+        Mark::Close,
+        Mark::Info,
+    ] {
+        assert_eq!(words_after(mapping([]), shape), side, "{shape:?} drawn");
+    }
+    let mapped = mapping([(Mark::ChevronDown, telar::icon!("lucide:chevron-down"))]);
+    assert_eq!(
+        words_after(mapped, Mark::ChevronDown),
+        side,
+        "a chevron the theme maps to an icon moves nothing"
+    );
+}

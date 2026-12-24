@@ -21,7 +21,9 @@ element group
                       rect 347,282 20x20 fill=#ffffffff border=1.5 border-color=#7e8398ff radius=6
                       element drawing
                         matrix 1,0,0,1,352,287
-                          path M0,5.5 L3.8,9.5 L10,1 stroke=1.5 stroke-color=#00000000
+                          matrix 1,0,0,1,0,0
+                            path M0,5.5 L3.8,9.5 L10,1 stroke=1.5 stroke-color=#00000000
+                          end
                         end
                       end
                     end
@@ -44,7 +46,9 @@ element group
                       rect 347,327 20x20 fill=#ffffffff border=1.5 border-color=#7e8398ff radius=6
                       element drawing
                         matrix 1,0,0,1,352,332
-                          path M0,5.5 L3.8,9.5 L10,1 stroke=1.5 stroke-color=#00000000
+                          matrix 1,0,0,1,0,0
+                            path M0,5.5 L3.8,9.5 L10,1 stroke=1.5 stroke-color=#00000000
+                          end
                         end
                       end
                     end

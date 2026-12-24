@@ -6,8 +6,8 @@ element group
       element group
         element group
           element button
-            rect 260,239 127x32 fill=#ffffff0d border=2 border-color=#ebedf5ff radius=10
-            rect 262,241 123x28 border=1 border-color=#1c1f29ff radius=8
+            rect 260,239 131x32 fill=#ffffff0d border=2 border-color=#ebedf5ff radius=10
+            rect 262,241 127x28 border=1 border-color=#1c1f29ff radius=8
             element group
               matrix 1,0,0,1,272,239
                 text 0,8 87.17x16.8 "More options" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
@@ -15,8 +15,10 @@ element group
             end
             element group
               element drawing
-                matrix 1,0,0,1,363,252
-                  path M0,6 L6,0 L12,6 stroke=1.5 stroke-color=#ebedf5b3
+                matrix 1,0,0,1,363,247
+                  matrix 1,0,0,1,2,5
+                    path M0,6 L6,0 L12,6 stroke=1.5 stroke-color=#ebedf5b3
+                  end
                 end
               end
             end

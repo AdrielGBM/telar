@@ -47,8 +47,10 @@ element group
                 element group
                   element button
                     element drawing
-                      matrix 1,0,0,1,243,27
-                        path M0,0 L10,10 M10,0 L0,10 stroke=1.5 stroke-color=#171a2eff
+                      matrix 1,0,0,1,240,24
+                        matrix 1,0,0,1,3,3
+                          path M0,0 L10,10 M10,0 L0,10 stroke=1.5 stroke-color=#171a2eff
+                        end
                       end
                     end
                   end
@@ -70,14 +72,16 @@ element group
                         element group
                           element group
                             matrix 1,0,0,1,0,8
-                              text 0,0 228x16.8 "Product" size=14 family=sans-serif weight=600 color=#171a2eff underline=font underline-offset=font lang=en
+                              text 0,0 224x16.8 "Product" size=14 family=sans-serif weight=600 color=#171a2eff underline=font underline-offset=font lang=en
                             end
                           end
                         end
                         element group
                           element drawing
-                            matrix 1,0,0,1,236,15
-                              path M0,6 L6,0 L12,6 stroke=1.5 stroke-color=#171a2eb3
+                            matrix 1,0,0,1,232,10
+                              matrix 1,0,0,1,2,5
+                                path M0,6 L6,0 L12,6 stroke=1.5 stroke-color=#171a2eb3
+                              end
                             end
                           end
                         end
@@ -117,14 +121,16 @@ element group
                         element group
                           element group
                             matrix 1,0,0,1,0,117
-                              text 0,0 228x16.8 "Resources" size=14 family=sans-serif weight=600 color=#171a2eff lang=en
+                              text 0,0 224x16.8 "Resources" size=14 family=sans-serif weight=600 color=#171a2eff lang=en
                             end
                           end
                         end
                         element group
                           element drawing
-                            matrix 1,0,0,1,236,124
-                              path M0,0 L6,6 L12,0 stroke=1.5 stroke-color=#171a2eb3
+                            matrix 1,0,0,1,232,119
+                              matrix 1,0,0,1,2,5
+                                path M0,0 L6,6 L12,0 stroke=1.5 stroke-color=#171a2eb3
+                              end
                             end
                           end
                         end
