@@ -56,6 +56,7 @@ impl Source for bool {
 /// A value derived from another, recomputed when its source moves.
 ///
 /// **A derivation is a [`Memo`], never a signal written by an effect**: a memo *is* the derived value, where a signal written by an effect is a second copy of it that has to be kept in step.
+#[cfg_attr(debug_assertions, track_caller)]
 pub fn derive<S, U>(source: S, map: impl Fn(S::Value) -> U + 'static) -> Memo<U>
 where
     S: Source + 'static,
@@ -65,6 +66,7 @@ where
 }
 
 /// [`derive`](fn@derive) over two sources, recomputed when either moves — a label that reads a level and whether it is charging, and has to follow both.
+#[cfg_attr(debug_assertions, track_caller)]
 pub fn derive_pair<A, B, U>(
     first: A,
     second: B,

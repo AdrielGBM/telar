@@ -154,3 +154,43 @@ fn resetting_the_runtime_while_it_is_borrowed_is_refused() {
     assert_eq!(kept.get(), 1, "the runtime it refused to free is intact");
     reset_runtime();
 }
+
+#[cfg(debug_assertions)]
+#[test]
+fn a_flush_that_does_not_end_names_what_keeps_waking_what_by_where_each_was_made() {
+    let there = crate::signal(0u32);
+    let there_at = line!() - 1;
+    let doubled = crate::memo(move || there.get() * 2);
+    let doubled_at = line!() - 1;
+    let back = crate::signal(0u32);
+    let unrelated = crate::signal(0u32);
+    crate::effect(move || back.set(doubled.get() + unrelated.get() + 1));
+    let forth_at = line!() - 1;
+
+    let quiet = std::panic::take_hook();
+    std::panic::set_hook(Box::new(|_| {}));
+    let outcome = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        crate::effect(move || there.set(back.get() % 1_000));
+    }));
+    std::panic::set_hook(quiet);
+
+    let payload = outcome.expect_err("each effect writes what wakes the other");
+    let message = payload.downcast_ref::<String>().expect("a formatted panic");
+    let made = |kind: &str, line: u32| format!("the {kind} made at {}:{line}:", file!());
+    for (woken, waker) in [
+        (made("memo", doubled_at), made("signal", there_at)),
+        (made("effect", forth_at), made("memo", doubled_at)),
+    ] {
+        assert!(
+            message.lines().any(|line| {
+                let (before, after) = line.split_once(" was woken by ").unwrap_or_default();
+                before.trim_start().starts_with(&woken) && after.starts_with(&waker)
+            }),
+            "{woken} woken by {waker}:\n{message}"
+        );
+    }
+    assert!(
+        !message.contains(&made("signal", forth_at - 1)),
+        "a source that did not move woke nothing:\n{message}"
+    );
+}

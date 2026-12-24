@@ -15,6 +15,7 @@ mod owner;
 mod signals;
 mod site_cell;
 mod surface;
+mod wakes;
 
 pub(crate) use effects::{
     force_run_effect, pull_pending_memo, reads_state, register_effect, register_memo_effect,
@@ -43,6 +44,7 @@ pub use surface::{
     SurfaceHandle, current_surface, enter_surface, enter_surface_if_alive, set_surface_enter_hook,
     with_current_surface,
 };
+use wakes::{MadeAt, Wakes};
 
 // Versioned, not raw arena indices: a freed slot is handed straight back, so under a plain index a handle outliving its signal addressed whatever moved in — same type, same index, wrong signal, no panic.
 slotmap::new_key_type! {
@@ -62,6 +64,7 @@ pub(crate) struct EffectEntry {
     pub(crate) sources: Vec<SignalId>,
     pub(crate) source_slots: Vec<usize>,
     pub(crate) source_versions: Vec<u64>,
+    pub(crate) made_at: MadeAt,
     /// 0 with no sources, otherwise one above the highest memo it reads, a plain signal counting as 0.
     pub(crate) height: u32,
 }
@@ -74,6 +77,7 @@ pub(crate) struct SignalStorage {
     pub(crate) observer_slots: Vec<usize>,
     /// The effect recomputing this value, when it is a memo's.
     pub(crate) producer: Option<EffectId>,
+    pub(crate) made_at: MadeAt,
 }
 
 pub(crate) struct Runtime {
@@ -110,6 +114,8 @@ pub(crate) struct Runtime {
     pub(crate) released_mid_teardown: Vec<OwnerKey>,
     pub(crate) flushing: bool,
     flush_epoch: u64,
+    /// What woke what, while the last rounds of a flush that may not end are watched.
+    wakes: Option<Wakes>,
     /// The (effect, signal) pairs already reported as waking themselves, so the warning is said once rather than on every pass of a loop that has no other end.
     #[cfg(debug_assertions)]
     pub(crate) self_waking: FxHashSet<(EffectId, SignalId)>,
@@ -142,6 +148,7 @@ impl Runtime {
             released_mid_teardown: Vec::new(),
             flushing: false,
             flush_epoch: 0,
+            wakes: None,
             #[cfg(debug_assertions)]
             self_waking: FxHashSet::default(),
         }

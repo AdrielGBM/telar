@@ -5,6 +5,7 @@ use std::marker::PhantomData;
 use std::rc::Rc;
 
 use super::effects::run_effect;
+use super::wakes::{WATCHED_ROUNDS, Wakes};
 use super::{EffectId, FlushNotifyHandle, RUNTIME, Runtime, SurfaceHandle};
 
 const MAX_FLUSH_ITERATIONS: usize = 1_000;
@@ -25,15 +26,22 @@ pub(crate) fn flush() {
     struct FlushGuard;
     impl Drop for FlushGuard {
         fn drop(&mut self) {
-            RUNTIME.with(|rt| rt.borrow_mut().flushing = false);
+            RUNTIME.with(|rt| {
+                let mut rt = rt.borrow_mut();
+                rt.flushing = false;
+                rt.wakes = None;
+            });
         }
     }
 
-    let (did_work, overflowed) = {
+    let (did_work, overflowed, wakes) = {
         let _flush_guard = FlushGuard;
         let mut did_work = false;
         let mut overflowed = true;
-        for _ in 0..MAX_FLUSH_ITERATIONS {
+        for round in 0..MAX_FLUSH_ITERATIONS {
+            if cfg!(debug_assertions) && round == MAX_FLUSH_ITERATIONS - WATCHED_ROUNDS {
+                RUNTIME.with(|rt| rt.borrow_mut().wakes = Some(Wakes::default()));
+            }
             // One epoch per drain, not one per flush. The dedup in `run_effect` makes two writes to one signal cost one run, but an effect whose source is written by a later effect in the same cascade must still run again: under a flush-wide epoch that re-run was scheduled, popped and skipped, and nothing rescheduled it. A genuine write-read cycle is still caught by the iteration cap below.
             RUNTIME.with(|rt| rt.borrow_mut().flush_epoch += 1);
             if drain_memos() {
@@ -56,13 +64,14 @@ pub(crate) fn flush() {
                 run_effect(id);
             }
         }
-        (did_work, overflowed)
+        let wakes = RUNTIME.with(|rt| rt.borrow_mut().wakes.take());
+        (did_work, overflowed, wakes)
     };
 
     if overflowed {
+        let wakes = wakes.map(|wakes| wakes.to_string()).unwrap_or_default();
         panic!(
-            "reactive flush exceeded {MAX_FLUSH_ITERATIONS} iterations — \
-             likely an effect is writing to a signal it depends on"
+            "reactive flush exceeded {MAX_FLUSH_ITERATIONS} iterations: likely an effect is writing to a signal it depends on, or each of several is writing what wakes the next{wakes}"
         );
     }
 

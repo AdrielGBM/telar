@@ -155,6 +155,7 @@ impl<T: Clone + 'static> Memo<T> {
 }
 
 /// A derived value recomputed when its sources change, notifying onward only when the result differs.
+#[cfg_attr(debug_assertions, track_caller)]
 pub fn memo<T: PartialEq + 'static>(f: impl Fn() -> T + 'static) -> Memo<T> {
     let node = Rc::new(MemoNode {
         state: SiteCell::new(MemoState::Dirty),

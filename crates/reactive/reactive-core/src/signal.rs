@@ -220,6 +220,7 @@ impl RwSignal<bool> {
 }
 
 /// Creates a signal holding `value`, owned by whatever scope is active.
+#[cfg_attr(debug_assertions, track_caller)]
 pub fn signal<T: 'static>(value: T) -> RwSignal<T> {
     RwSignal {
         id: runtime::create_signal_storage(value),

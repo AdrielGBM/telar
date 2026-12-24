@@ -7,7 +7,7 @@ use std::rc::Rc;
 use super::owner::deliver_panic;
 
 use super::surface::{current_surface, enter_surface};
-use super::{EffectEntry, EffectId, RUNTIME, Runtime, SignalId};
+use super::{EffectEntry, EffectId, MadeAt, RUNTIME, Runtime, SignalId};
 
 /// Runs `f` with no observer, so nothing it reads subscribes whichever effect is running, nor counts for a [`reads_state`] around it.
 pub(crate) fn untracked<R>(f: impl FnOnce() -> R) -> R {
@@ -54,15 +54,19 @@ fn observed_by<R>(probe: Option<bool>, f: impl FnOnce() -> R) -> (R, Option<bool
     (value, probe)
 }
 
+#[cfg_attr(debug_assertions, track_caller)]
 pub(crate) fn register_effect(f: Box<dyn Fn()>) -> EffectId {
     insert_effect(f, None)
 }
 
+#[cfg_attr(debug_assertions, track_caller)]
 pub(crate) fn register_memo_effect(f: Box<dyn Fn()>, memo: SignalId) -> EffectId {
     insert_effect(f, Some(memo))
 }
 
+#[cfg_attr(debug_assertions, track_caller)]
 fn insert_effect(f: Box<dyn Fn()>, produces: Option<SignalId>) -> EffectId {
+    let made_at = MadeAt::here();
     RUNTIME.with(|rt| {
         let mut rt = rt.borrow_mut();
         // Resolved off the borrow already held: `current_owner` takes its own, which would collide.
@@ -76,6 +80,7 @@ fn insert_effect(f: Box<dyn Fn()>, produces: Option<SignalId>) -> EffectId {
             sources: Vec::new(),
             source_slots: Vec::new(),
             source_versions: Vec::new(),
+            made_at,
             height: 0,
         });
         if let Some(storage) = produces.and_then(|memo| rt.signals.get_mut(memo)) {
@@ -290,9 +295,13 @@ fn run(id: EffectId, mode: Run) {
             return None;
         }
         entry.last_run_epoch = epoch;
+        let rt = &mut *rt;
         let entry = &rt.effects[id];
         if mode != Run::Forced && rt.sources_unchanged(entry) {
             return None;
+        }
+        if let Some(wakes) = &mut rt.wakes {
+            wakes.note(entry, &rt.signals);
         }
         Some((Rc::clone(&entry.callback), entry.surface, entry.owner))
     });

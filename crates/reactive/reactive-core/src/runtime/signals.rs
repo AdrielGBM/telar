@@ -19,7 +19,7 @@ use std::rc::Rc;
 
 use super::flush::flush;
 use super::site_cell::{HeldAt, SiteCell};
-use super::{EffectId, RUNTIME, SignalId, SignalStorage};
+use super::{EffectId, MadeAt, RUNTIME, SignalId, SignalStorage};
 
 struct SignalCell<T>(SiteCell<T>);
 
@@ -55,7 +55,9 @@ fn reentered<T>(action: &str, held: &HeldAt) -> ! {
     )
 }
 
+#[cfg_attr(debug_assertions, track_caller)]
 fn insert_storage(value: Rc<dyn Any>) -> SignalId {
+    let made_at = MadeAt::here();
     RUNTIME.with(|rt| {
         let mut rt = rt.borrow_mut();
         let id = rt.signals.insert(SignalStorage {
@@ -64,17 +66,20 @@ fn insert_storage(value: Rc<dyn Any>) -> SignalId {
             subscribers: Vec::new(),
             observer_slots: Vec::new(),
             producer: None,
+            made_at,
         });
         super::owner::attach_signal(&mut rt, id);
         id
     })
 }
 
+#[cfg_attr(debug_assertions, track_caller)]
 pub(crate) fn create_signal_storage<T: 'static>(value: T) -> SignalId {
     insert_storage(Rc::new(SignalCell(SiteCell::new(value))))
 }
 
 /// A slot holding `value` as it is, for a node that keeps its state behind a cell of its own and only needs the arena to own it.
+#[cfg_attr(debug_assertions, track_caller)]
 pub(crate) fn create_shared_storage<V: 'static>(value: Rc<V>) -> SignalId {
     insert_storage(value)
 }
