@@ -6,8 +6,6 @@
 #[allow(unused_imports)] use telar_icons::*;
 #[allow(unused_imports)] use telar_navigate::*;
 #[allow(unused_imports)] use crate::*;
-#[allow(unused_imports)] use std::cell::RefCell;
-#[allow(unused_imports)] use std::rc::Rc;
 #[allow(unused_imports)] use std::time::Duration;
 
 #[derive(::telar::Props)]
@@ -62,17 +60,15 @@ pub fn many_values(props: ManyValuesProps) -> Result<Box<dyn LayoutItem>, Layout
     #[allow(unused_variables)] let theme = telar::Theme::<core::theme::SandboxTheme>::default();
     let scanning = telar::signal_auto!(false);
     let found = telar::signal_auto!(Vec::<String>::new());
-    // `Task` is `!Send` and not `Clone`, and both buttons need it, so they share it through an `Rc<RefCell<_>>`.
-    let starting = Rc::new(RefCell::new(None::<Task>));
-    let canceling = starting.clone();
+    let scan = telar::signal_auto!(None::<Task>);
 
     let __col_0 = {
         let mut __slots: Vec<ChildSlot> = Vec::new();
         let __row_0 = {
             let mut __slots: Vec<ChildSlot> = Vec::new();
-            let __node_0 = button(ButtonProps::props().label("Scan").on_press({ let scanning = scanning.clone(); let found = found.clone(); move |_| { found.set(Vec::new()); scanning.set(true); *starting.borrow_mut() = Some(spawn_stream(walk_project, on_found(found.clone()), on_scan_end(scanning.clone()))); } }).build())?;
+            let __node_0 = button(ButtonProps::props().label("Scan").on_press({ let scanning = scanning.clone(); let found = found.clone(); let scan = scan.clone(); move |_| { found.set(Vec::new()); scanning.set(true); scan.set(Some(spawn_stream(walk_project, on_found(found), on_scan_end(scanning)))); } }).build())?;
             __slots.push(ChildSlot::stat(box_item(__node_0)));
-            let __node_1 = button(ButtonProps::props().label("Cancel").variant(::telar::kw::outline).__follow_tone({ let theme = theme.clone(); move || theme.get().danger }).on_press({ let scanning = scanning.clone(); move |_| { if let Some(task) = canceling.borrow_mut().take() { task.cancel(); } scanning.set(false); } }).build())?;
+            let __node_1 = button(ButtonProps::props().label("Cancel").variant(::telar::kw::outline).__follow_tone({ let theme = theme.clone(); move || theme.get().danger }).on_press({ let scanning = scanning.clone(); let scan = scan.clone(); move |_| { if let Some(task) = scan.peek() { task.cancel(); } scanning.set(false); } }).build())?;
             __slots.push(ChildSlot::stat(box_item(__node_1)));
             let __node_2_build =
                 {

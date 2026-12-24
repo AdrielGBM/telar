@@ -16,13 +16,11 @@ pub fn idle_sway(props: IdleSwayProps) -> Result<Box<dyn LayoutItem>, LayoutErro
     #[allow(unused_imports)] use telar::use_theme;
     #[allow(unused_variables)] let theme = telar::Theme::<core::theme::SandboxTheme>::default();
     let running = telar::signal_auto!(false);
-    let running_rsx_mv = running.clone();
-    let time = motion::use_frame_time_while(move || running_rsx_mv.get());
+    let time = motion::use_frame_time_while(move || running.get());
     let swing = memo(move || (time.get().as_secs_f32() * std::f32::consts::TAU / 1.6).sin() * 90.0);
     let seconds = memo(move || format!("{:.2} s", time.get().as_secs_f32()));
-    let running_rsx_mv = running.clone();
     let state = memo(move || {
-        if running_rsx_mv.get() {
+        if running.get() {
             "reading the clock: frames are requested"
         } else {
             "not reading: the loop is asleep"

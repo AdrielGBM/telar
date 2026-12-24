@@ -16,17 +16,15 @@ pub fn still_loading(props: StillLoadingProps) -> Result<Box<dyn LayoutItem>, La
     #[allow(unused_imports)] use telar::use_theme;
     #[allow(unused_variables)] let theme = telar::Theme::<core::theme::SandboxTheme>::default();
     let loading = telar::signal_auto!(true);
-    let loading_rsx_mv = loading.clone();
     let label = memo(move || {
-        if loading_rsx_mv.get() {
+        if loading.get() {
             "Show the content"
         } else {
             "Load again"
         }
     });
-    let loading_rsx_mv = loading.clone();
     let said = memo(move || {
-        if loading_rsx_mv.get() {
+        if loading.get() {
             "Loading the profile"
         } else {
             "Ada Lovelace's profile"

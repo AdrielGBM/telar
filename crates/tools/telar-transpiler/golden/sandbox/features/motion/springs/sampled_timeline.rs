@@ -28,8 +28,7 @@ pub fn sampled_timeline(props: SampledTimelineProps) -> Result<Box<dyn LayoutIte
         )
         .build();
     let scrub = telar::signal_auto!(0.0f32);
-    let scrub_rsx_mv = scrub.clone();
-    let color = memo(move || stops.sample(scrub_rsx_mv.get() / 100.0));
+    let color = memo(move || stops.sample(scrub.get() / 100.0));
 
     let __row_0 = {
         let __sbox_0 = {

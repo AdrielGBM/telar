@@ -35,19 +35,17 @@ pub fn top_bar(props: TopBarProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
 
     // The selects keep what is chosen in signals of their own, which follow the mode and the locale wherever those change: the system's scheme and the address move them too.
     let theme_choice = telar::signal_auto!(use_mode());
-    let theme_choice_rsx_mv = theme_choice.clone();
     effect(move || {
         let now = use_mode();
-        if theme_choice_rsx_mv.peek() != now {
-            theme_choice_rsx_mv.set(now);
+        if theme_choice.peek() != now {
+            theme_choice.set(now);
         }
     });
     let language = telar::signal_auto!(use_locale());
-    let language_rsx_mv = language.clone();
     effect(move || {
         let now = use_locale();
-        if language_rsx_mv.peek() != now {
-            language_rsx_mv.set(now);
+        if language.peek() != now {
+            language.set(now);
         }
     });
 

@@ -16,8 +16,7 @@ pub fn reactive_property(props: ReactivePropertyProps) -> Result<Box<dyn LayoutI
     #[allow(unused_imports)] use telar::use_theme;
     #[allow(unused_variables)] let theme = telar::Theme::<core::theme::SandboxTheme>::default();
     let count = telar::signal_auto!(4i32);
-    let count_rsx_mv = count.clone();
-    let level = memo(move || (count_rsx_mv.get() as f32 / 10.0).clamp(0.18, 1.0));
+    let level = memo(move || (count.get() as f32 / 10.0).clamp(0.18, 1.0));
 
     let __col_0 = {
         let __sbox_0 = {

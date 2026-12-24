@@ -16,8 +16,7 @@ pub fn variable_axes(props: VariableAxesProps) -> Result<Box<dyn LayoutItem>, La
     #[allow(unused_imports)] use telar::use_theme;
     #[allow(unused_variables)] let theme = telar::Theme::<core::theme::SandboxTheme>::default();
     let heavy = telar::signal_auto!(false);
-    let heavy_rsx_mv = heavy.clone();
-    let weight = move || if heavy_rsx_mv.get() { 850.0f32 } else { 250.0 };
+    let weight = move || if heavy.get() { 850.0f32 } else { 250.0 };
 
     let __col_0 = {
         let __col_1 = {

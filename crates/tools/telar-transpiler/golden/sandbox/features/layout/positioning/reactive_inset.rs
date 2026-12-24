@@ -16,10 +16,8 @@ pub fn reactive_inset(props: ReactiveInsetProps) -> Result<Box<dyn LayoutItem>, 
     #[allow(unused_imports)] use telar::use_theme;
     #[allow(unused_variables)] let theme = telar::Theme::<core::theme::SandboxTheme>::default();
     let corner = telar::signal_auto!(0i32);
-    let corner_rsx_mv = corner.clone();
-    let top = memo(move || if corner_rsx_mv.get() < 2 { 12.0 } else { 76.0 });
-    let corner_rsx_mv = corner.clone();
-    let start = memo(move || if corner_rsx_mv.get() % 2 == 0 { 12.0 } else { 140.0 });
+    let top = memo(move || if corner.get() < 2 { 12.0 } else { 76.0 });
+    let start = memo(move || if corner.get() % 2 == 0 { 12.0 } else { 140.0 });
 
     let __col_0 = {
         let __sbox_0 = {

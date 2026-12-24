@@ -16,10 +16,8 @@ pub fn signal_and_memos(props: SignalAndMemosProps) -> Result<Box<dyn LayoutItem
     #[allow(unused_imports)] use telar::use_theme;
     #[allow(unused_variables)] let theme = telar::Theme::<core::theme::SandboxTheme>::default();
     let count = telar::signal_auto!(0i32);
-    let count_rsx_mv = count.clone();
-    let doubled = memo(move || count_rsx_mv.get() * 2);
-    let count_rsx_mv = count.clone();
-    let remaining = memo(move || (10 - count_rsx_mv.get()).max(0));
+    let doubled = memo(move || count.get() * 2);
+    let remaining = memo(move || (10 - count.get()).max(0));
 
     let __col_0 = {
         let __text_0 = {

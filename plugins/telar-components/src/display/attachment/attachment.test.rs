@@ -570,3 +570,21 @@ fn a_tile_reads_its_picture_for_the_band_across_its_top() {
     assert!(rect.width > rect.height, "a band: {rect:?}");
     covers_and_no_more(rect, 1.0, pixels);
 }
+
+#[cfg(feature = "pictures")]
+#[test]
+fn an_attachment_that_goes_ends_the_read_of_its_picture() {
+    struct Unanswered(std::sync::Mutex<Option<Reply<io::Result<Vec<u8>>>>>);
+    impl PickedSource for Unanswered {
+        fn read(&self, reply: Reply<io::Result<Vec<u8>>>) {
+            *self.0.lock().unwrap() = Some(reply);
+        }
+    }
+    let file = PickedFile::new("slow.png", Some(70), Arc::new(Unanswered(None.into())));
+    let mut tree = mounted(move || AttachmentProps::props().file(file).build());
+    relayout_if_dirty();
+    tree.commands();
+    assert_eq!(telar::running_tasks().len(), 1);
+    drop(tree);
+    assert!(telar::running_tasks().is_empty());
+}

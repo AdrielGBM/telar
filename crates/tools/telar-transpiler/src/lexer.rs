@@ -91,33 +91,6 @@ pub(crate) fn ident_positions<'a>(
     })
 }
 
-/// Byte offset of every `ident` inside a string literal of `code` that stands where a format string names an argument — `{ident}`, `{ident:…}`, or a `ident$` width or precision. Whether the string is a format string at all is for the caller to decide; this only finds the candidates.
-pub(crate) fn format_arg_positions(code: &str, ident: &str) -> Vec<usize> {
-    let bytes = code.as_bytes();
-    let mut positions = Vec::new();
-    let mut i = 0;
-    while i < bytes.len() {
-        let Some(end) = literal_or_comment_end(bytes, i) else {
-            i += 1;
-            continue;
-        };
-        if matches!(bytes[i], b'"' | b'r') {
-            let literal = &code[i..end];
-            for (at, _) in literal.match_indices(ident) {
-                let before = at.checked_sub(1).map(|b| literal.as_bytes()[b]);
-                let after = literal.as_bytes().get(at + ident.len()).copied();
-                let named = before == Some(b'{') && matches!(after, Some(b'}' | b':'));
-                let counted = before.is_some_and(|b| !is_ident_byte(b)) && after == Some(b'$');
-                if named || counted {
-                    positions.push(i + at);
-                }
-            }
-        }
-        i = end;
-    }
-    positions
-}
-
 #[cfg(all(test, feature = "transpile"))]
 #[path = "lexer.test.rs"]
 mod tests;

@@ -612,61 +612,18 @@ pub(crate) fn transpile(input: TranspileInput<'_>) -> Result<TranspiledSource, T
         code.push(binding, None);
     }
     if !logic.is_empty() {
-        let logic_lines: Vec<&str> = logic.lines().collect();
-        let mut j = 0;
         let mut after_hoisted = false;
-        while j < logic_lines.len() {
-            if logic_lines[j].is_empty() {
-                if !after_hoisted {
-                    code.push("\n", Some(logic_line_src(j)));
-                }
-                j += 1;
-                continue;
+        for (j, line) in logic.lines().enumerate() {
+            if hoisted_lines.contains(&j) {
+                after_hoisted = true;
+            } else if !line.is_empty() {
+                after_hoisted = false;
+                let line = crate::signal_scan::rewrite_signal_decl(line, signal_key)
+                    .unwrap_or_else(|| line.to_string());
+                code.push(&format!("    {line}\n"), Some(logic_line_src(j)));
+            } else if !after_hoisted {
+                code.push("\n", Some(logic_line_src(j)));
             }
-            after_hoisted = hoisted_lines.contains(&j);
-            let end = statement_end(&logic_lines, j);
-            let kept: Vec<usize> = (j..end).filter(|k| !hoisted_lines.contains(k)).collect();
-            let statement = kept
-                .iter()
-                .map(|&k| {
-                    let line = logic_lines[k];
-                    crate::signal_scan::rewrite_signal_decl(line, signal_key)
-                        .unwrap_or_else(|| line.to_string())
-                })
-                .collect::<Vec<_>>()
-                .join("\n");
-            let mut declared: Vec<&str> = Vec::new();
-            for s in signals.iter().filter(|s| s.line_index < j) {
-                if !declared.contains(&s.name.as_str()) {
-                    declared.push(&s.name);
-                }
-            }
-            let moved = if kept
-                .iter()
-                .any(|&k| find_move_keyword(logic_lines[k]).is_some())
-            {
-                crate::rust::moved_reads(&statement, &declared).unwrap_or_default()
-            } else {
-                Vec::new()
-            };
-            for name in declared
-                .iter()
-                .filter(|name| moved.iter().any(|read| read.name == **name))
-            {
-                code.push(
-                    &format!("    let {} = {name}.clone();\n", moved_name(name)),
-                    None,
-                );
-            }
-            let statement = rename_moved_reads(&statement, &moved);
-            for (&k, line) in kept.iter().zip(statement.split('\n')) {
-                if line.is_empty() {
-                    code.push("\n", Some(logic_line_src(k)));
-                    continue;
-                }
-                code.push(&format!("    {line}\n"), Some(logic_line_src(k)));
-            }
-            j = end;
         }
         code.push("\n", None);
     }
@@ -759,7 +716,7 @@ fn bracket_delta_and_last_byte(line: &str) -> (i32, Option<u8>) {
     (depth, last)
 }
 
-/// Index one past the last line of the Rust statement beginning at `lines[start]`. A line comment is a unit of its own, so the clones land below it, next to the statement they serve. A statement ends on a line that leaves every bracket closed and finishes with `;` or `}`, unless the next code line continues it (`.method()`, `?`, `else`). A formatter is free to break `let x =` from its value or a method chain across lines, and the clone `let`s must precede the whole statement, never land inside it.
+/// Index one past the last line of the Rust statement beginning at `lines[start]`. A line comment is a unit of its own. A statement ends on a line that leaves every bracket closed and finishes with `;` or `}`, unless the next code line continues it (`.method()`, `?`, `else`). A formatter is free to break `let x =` from its value or a method chain across lines.
 fn statement_end(lines: &[&str], start: usize) -> usize {
     if lines[start].trim_start().starts_with("//") {
         return start + 1;
@@ -782,44 +739,6 @@ fn statement_end(lines: &[&str], start: usize) -> usize {
         }
     }
     lines.len()
-}
-
-fn moved_name(name: &str) -> String {
-    format!("{name}_rsx_mv")
-}
-
-/// `statement` with each read a `move` captures pointed at the clone made for it, so the closure takes the clone and the original stays usable after it.
-fn rename_moved_reads(statement: &str, reads: &[crate::rust::MovedRead]) -> String {
-    let mut renamed = String::with_capacity(statement.len() + reads.len() * 16);
-    let mut copied = 0;
-    for read in reads {
-        renamed.push_str(&statement[copied..read.offset]);
-        if read.shorthand {
-            renamed.push_str(&read.name);
-            renamed.push_str(": ");
-        }
-        renamed.push_str(&moved_name(&read.name));
-        copied = read.offset + read.name.len();
-    }
-    renamed.push_str(&statement[copied..]);
-    renamed
-}
-
-/// Byte index of the first whole-word `move` keyword in `line`, or `None`.
-fn find_move_keyword(line: &str) -> Option<usize> {
-    let bytes = line.as_bytes();
-    let is_word = |b: u8| b.is_ascii_alphanumeric() || b == b'_';
-    let mut from = 0;
-    while let Some(rel) = line[from..].find("move") {
-        let pos = from + rel;
-        let before_ok = pos == 0 || !is_word(bytes[pos - 1]);
-        let after_ok = bytes.get(pos + 4).is_none_or(|&b| !is_word(b));
-        if before_ok && after_ok {
-            return Some(pos);
-        }
-        from = pos + 4;
-    }
-    None
 }
 
 /// Extracts `pub struct Props { … }` (plus any preceding `#[…]` attribute lines) from the logic zone, renames it to `{PascalFnName}Props`, and returns `(struct_code, default_impl, span)`. `default_impl` is `Some` only when the struct uses inline `field: Type = expr` defaults (a synthesized `Default` impl); it is emitted after the struct with no source mapping. `span` is the struct's `[start, end]` (inclusive) line span within `logic`, so the caller can map the struct back to source. The emitted struct, the `.rsx` line each of its lines came from (`None` for a line the transpiler injected), and the span of the declaration lifted out of `[logic]`.

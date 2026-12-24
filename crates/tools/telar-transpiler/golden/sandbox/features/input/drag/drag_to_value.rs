@@ -19,10 +19,8 @@ pub fn drag_to_value(props: DragToValueProps) -> Result<Box<dyn LayoutItem>, Lay
     #[allow(unused_imports)] use telar::use_theme;
     #[allow(unused_variables)] let theme = telar::Theme::<core::theme::SandboxTheme>::default();
     let value = telar::signal_auto!(0.4f32);
-    let value_rsx_mv = value.clone();
-    let thumb_x = memo(move || value_rsx_mv.get() * (TRACK - 14.0));
-    let value_rsx_mv = value.clone();
-    let percent = memo(move || (value_rsx_mv.get() * 100.0).round() as i32);
+    let thumb_x = memo(move || value.get() * (TRACK - 14.0));
+    let percent = memo(move || (value.get() * 100.0).round() as i32);
 
     let __col_0 = {
         let __sbox_0 = {

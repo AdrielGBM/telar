@@ -49,20 +49,18 @@ pub fn shell(props: ShellProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
 
     let insets = memo(use_safe_area_insets);
     // The system's insets are physical, and the layout's edges follow the reading direction.
-    let insets_rsx_mv = insets.clone();
     let inset_start = memo(move || {
         if use_direction().is_rtl() {
-            insets_rsx_mv.get().right
+            insets.get().right
         } else {
-            insets_rsx_mv.get().left
+            insets.get().left
         }
     });
-    let insets_rsx_mv = insets.clone();
     let inset_end = memo(move || {
         if use_direction().is_rtl() {
-            insets_rsx_mv.get().left
+            insets.get().left
         } else {
-            insets_rsx_mv.get().right
+            insets.get().right
         }
     });
 

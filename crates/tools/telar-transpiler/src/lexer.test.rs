@@ -61,9 +61,3 @@ fn ident_positions_finds_every_whole_word_outside_literals() {
         [0, 30, 45]
     );
 }
-
-#[test]
-fn format_arg_positions_finds_only_names_in_argument_position_inside_strings() {
-    let code = "x(\"{x} {x:?} {:x$} {xy} x\", r\"{x}\")";
-    assert_eq!(format_arg_positions(code, "x"), [4, 8, 15, 31]);
-}

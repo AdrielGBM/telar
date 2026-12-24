@@ -50,6 +50,32 @@ fn cancel_discards_the_result() {
 }
 
 #[test]
+fn a_signal_holds_a_task_for_one_handler_to_start_and_another_to_cancel() {
+    let _serial = serial();
+    let ran = Rc::new(std::cell::Cell::new(0));
+    let sink = Rc::clone(&ran);
+    let current = crate::signal(None::<Task>);
+    let start = move || {
+        let sink = Rc::clone(&sink);
+        current.set(Some(spawn_task(|| 1, move |n| sink.set(sink.get() + n))));
+    };
+    let cancel = move || {
+        current.peek().is_some_and(|task| {
+            let pending = task.is_pending();
+            task.cancel();
+            pending && !task.is_pending()
+        })
+    };
+
+    start();
+    assert!(cancel());
+    assert!(!cancel(), "canceling one that has ended does nothing");
+    start();
+    drain_until(|| running_tasks().is_empty());
+    assert_eq!(ran.get(), 1);
+}
+
+#[test]
 fn a_panicking_worker_abandons_its_callback() {
     let _serial = serial();
     let ran = Rc::new(std::cell::Cell::new(false));

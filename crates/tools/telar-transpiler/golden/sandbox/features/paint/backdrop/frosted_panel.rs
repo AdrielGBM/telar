@@ -16,8 +16,7 @@ pub fn frosted_panel(props: FrostedPanelProps) -> Result<Box<dyn LayoutItem>, La
     #[allow(unused_imports)] use telar::use_theme;
     #[allow(unused_variables)] let theme = telar::Theme::<core::theme::SandboxTheme>::default();
     let frosted = telar::signal_auto!(true);
-    let frosted_rsx_mv = frosted.clone();
-    let blur = move || if frosted_rsx_mv.get() { 20.0f32 } else { 0.0 };
+    let blur = move || if frosted.get() { 20.0f32 } else { 0.0 };
 
     let __sbox_0 = {
         let __row_0 = {

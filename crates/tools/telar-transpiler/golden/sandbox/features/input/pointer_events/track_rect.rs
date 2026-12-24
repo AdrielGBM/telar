@@ -18,24 +18,18 @@ pub fn track_rect(props: TrackRectProps) -> Result<Box<dyn LayoutItem>, LayoutEr
     let first = telar::signal_auto!(Rect::default());
     let second = telar::signal_auto!(Rect::default());
     let tab = telar::signal_auto!(0i32);
-    let first_rsx_mv = first.clone();
-    let second_rsx_mv = second.clone();
-    let tab_rsx_mv = tab.clone();
     let marker_x = memo(move || {
-        if tab_rsx_mv.get() == 0 {
-            first_rsx_mv.get().x
+        if tab.get() == 0 {
+            first.get().x
         } else {
-            second_rsx_mv.get().x
+            second.get().x
         }
     });
-    let first_rsx_mv = first.clone();
-    let second_rsx_mv = second.clone();
-    let tab_rsx_mv = tab.clone();
     let marker_w = memo(move || {
-        if tab_rsx_mv.get() == 0 {
-            first_rsx_mv.get().width
+        if tab.get() == 0 {
+            first.get().width
         } else {
-            second_rsx_mv.get().width
+            second.get().width
         }
     });
 

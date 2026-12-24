@@ -13,12 +13,10 @@ pub(crate) fn read_into(
     into: RwSignal<Option<Arc<ImageData>>>,
 ) {
     use std::cell::Cell;
-    use std::rc::Rc;
 
     let file = file.clone();
     let asked = Cell::new((0, 0));
-    let under_way: Rc<Cell<Option<telar::Task>>> = Rc::default();
-    let reading = Rc::clone(&under_way);
+    let reading = Cell::new(None::<telar::Task>);
     telar::effect(move || {
         let factor = telar::use_surface_scale_factor();
         let drawn = drawn();
@@ -30,11 +28,6 @@ pub(crate) fn read_into(
         let covering = (needed.0.max(width), needed.1.max(height));
         asked.set(covering);
         if let Some(task) = reading.replace(Some(read(&file, covering, into))) {
-            task.cancel();
-        }
-    });
-    telar::on_cleanup(move || {
-        if let Some(task) = under_way.take() {
             task.cancel();
         }
     });

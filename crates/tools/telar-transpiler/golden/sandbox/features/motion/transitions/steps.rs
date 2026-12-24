@@ -16,8 +16,7 @@ pub fn steps(props: StepsProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
     #[allow(unused_imports)] use telar::use_theme;
     #[allow(unused_variables)] let theme = telar::Theme::<core::theme::SandboxTheme>::default();
     let stepped = telar::signal_auto!(false);
-    let stepped_rsx_mv = stepped.clone();
-    let x = memo(move || if stepped_rsx_mv.get() { 176.0 } else { 0.0 });
+    let x = memo(move || if stepped.get() { 176.0 } else { 0.0 });
 
     let __row_0 = {
         let __sbox_0 = {

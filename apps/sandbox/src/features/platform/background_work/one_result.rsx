@@ -26,7 +26,7 @@ col gap:12
         if $busy
             spinner label:"Computing"
     row gap:10
-        button label:"Compute" on_press:(|_| { busy.set(true); total.set(String::from("…")); spawn_task(|| slow_sum(2_000_000), on_computed(total.clone(), busy.clone())); })
+        button label:"Compute" on_press:(|_| { busy.set(true); total.set(String::from("…")); spawn_task(|| slow_sum(2_000_000), on_computed(total, busy)); })
         button label:"Bounce" variant:outline on_press:(|_| { beat.retarget(if beat.get() > 1.0 { 1.0 } else { 1.4 }) })
     row gap:16 align:center
         box fill:$theme.primary radius:12 width:48 height:48 scale:$beat

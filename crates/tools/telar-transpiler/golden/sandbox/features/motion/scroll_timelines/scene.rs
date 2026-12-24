@@ -28,10 +28,8 @@ pub fn scene(props: SceneProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
             motion::Easing::Linear,
         )
         .build();
-    let scene_rsx_mv = scene.clone();
-    let stage_color = memo(move || colors.sample(scene_rsx_mv.get()));
-    let scene_rsx_mv = scene.clone();
-    let stage_scale = memo(move || 0.6 + 0.4 * scene_rsx_mv.get());
+    let stage_color = memo(move || colors.sample(scene.get()));
+    let stage_scale = memo(move || 0.6 + 0.4 * scene.get());
 
     let __node_0 = {
         let __col_0 = {

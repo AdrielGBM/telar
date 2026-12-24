@@ -17,7 +17,6 @@ pub fn save(props: SaveProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
     #[allow(unused_imports)] use telar::use_theme;
     #[allow(unused_variables)] let theme = telar::Theme::<core::theme::SandboxTheme>::default();
     let answer = telar::signal_auto!(String::from("Nothing saved yet"));
-    let answer_rsx_mv = answer.clone();
     let save = move |_: Press| {
         let request = FileDialog::new()
             .title("Save a note")
@@ -25,7 +24,7 @@ pub fn save(props: SaveProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
             .filter("Text", &["txt"]);
         let contents = b"Written by the Telar sandbox.\n".to_vec();
         let _task = files::save_file(request, contents, move |saved| {
-            answer_rsx_mv.set(String::from(if saved { "Saved" } else { "Not saved" }));
+            answer.set(String::from(if saved { "Saved" } else { "Not saved" }));
         });
     };
 

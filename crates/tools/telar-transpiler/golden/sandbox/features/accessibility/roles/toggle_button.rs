@@ -17,10 +17,8 @@ pub fn toggle_button(props: ToggleButtonProps) -> Result<Box<dyn LayoutItem>, La
     #[allow(unused_variables)] let theme = telar::Theme::<core::theme::SandboxTheme>::default();
     let bold = telar::signal_auto!(true);
     let italic = telar::signal_auto!(false);
-    let bold_rsx_mv = bold.clone();
-    let italic_rsx_mv = italic.clone();
     let styles = memo(move || {
-        match (bold_rsx_mv.get(), italic_rsx_mv.get()) {
+        match (bold.get(), italic.get()) {
             (true, true) => "bold and italic",
             (true, false) => "bold",
             (false, true) => "italic",

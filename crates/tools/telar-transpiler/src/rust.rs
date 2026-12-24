@@ -1,17 +1,16 @@
 //! What Rust code names, read by parsing it.
 //!
-//! Every value in `[view]` is Rust, and the same questions keep coming up about it and about `[logic]`: which names in it are *free* — bound by the surrounding scope rather than by the code itself — and, given that, which of those a `move` closure has to clone in.
+//! Every value in `[view]` is Rust, and the closures emitted around one clone in what it reads from the scope around it: the names in it that are *free*, bound by the surrounding scope rather than by the code itself.
 //!
-//! Both are answered by parsing with `syn`, because scanning the text for a word cannot tell a binding from a field, a method, or a path segment: with a local named `x`, `seat(&desk, id).x` would look like a use of it, and the emitted clone would be a compile error against generated code.
+//! They are found by parsing with `syn`, because scanning the text for a word cannot tell a binding from a field, a method, or a path segment: with a local named `x`, `seat(&desk, id).x` would look like a use of it, and the emitted clone would be a compile error against generated code.
 
 use std::collections::HashSet;
 
 use proc_macro2::{Ident, Spacing, TokenStream, TokenTree};
-use syn::parse::Parser;
 use syn::punctuated::Punctuated;
 use syn::visit::Visit;
 
-use crate::lexer::{format_arg_positions, ident_positions};
+use crate::lexer::ident_positions;
 
 /// The free identifiers of `expr` — every single-segment path it names that it does not itself bind — or `None` when the text is not a Rust expression.
 ///
@@ -19,93 +18,9 @@ use crate::lexer::{format_arg_positions, ident_positions};
 pub(crate) fn free_idents(expr: &str) -> Option<Vec<String>> {
     Fallback::forced(|| {
         let parsed: syn::Expr = syn::parse_str(expr).ok()?;
-        let mut found: Vec<String> = Vec::new();
-        ScopeWalk::new(unraw, |ident: &Ident, _| {
-            let name = ident.to_string();
-            if !found.contains(&name) {
-                found.push(name);
-            }
-        })
-        .visit_expr(&parsed);
-        Some(found)
-    })
-}
-
-/// A read of one of the names asked about, made from inside a `move` closure or `async move` block and naming the binding from outside the code.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct MovedRead {
-    /// Byte offset of the name in the code.
-    pub(crate) offset: usize,
-    pub(crate) name: String,
-    /// Written as field-init shorthand (`Config { name }`), so the field has to be spelled out before the value can be renamed.
-    pub(crate) shorthand: bool,
-}
-
-/// Every read of one of `names` that a `move` closure or `async move` block in `code` — one or more `[logic]` statements — captures from the scope around it, in source order; `None` when `code` does not parse.
-///
-/// A field, a method, a path segment, a macro name, a label, an explicit format argument's name (`x = …`) and a binding the code introduces itself (a closure parameter, a `let`, a pattern) are not reads, so none of them come back. A name a format string captures (`format!("{x}")`) is one, and its offset points inside the string, where renaming it keeps the capture and the output.
-///
-/// `syn` gives no source positions without proc-macro2's `span-locations`, which makes every fallback parse in the process keep its text for good. Instead each candidate occurrence is renamed to a numbered marker before parsing, so an identifier the walk meets says which occurrence it is.
-pub(crate) fn moved_reads(code: &str, names: &[&str]) -> Option<Vec<MovedRead>> {
-    let mut occurrences: Vec<(usize, &str)> = names
-        .iter()
-        .flat_map(|name| {
-            ident_positions(code, name)
-                .chain(format_arg_positions(code, name))
-                .map(move |at| (at, *name))
-        })
-        .collect();
-    if occurrences.is_empty() {
-        return Some(Vec::new());
-    }
-    occurrences.sort_unstable();
-    let marker = (0..)
-        .map(|n| format!("__rsx_occurrence{n}_"))
-        .find(|marker| !code.contains(marker.as_str()))?;
-    let mut marked = String::with_capacity(code.len() + occurrences.len() * (marker.len() + 4));
-    let mut copied = 0;
-    for (index, &(at, name)) in occurrences.iter().enumerate() {
-        marked.push_str(&code[copied..at]);
-        marked.push_str(&format!("{name}{marker}{index}"));
-        copied = at + name.len();
-    }
-    marked.push_str(&code[copied..]);
-
-    let occurrence = |ident: &Ident| -> Option<usize> {
-        let text = ident.to_string();
-        let (_, index) = unraw_str(&text).rsplit_once(marker.as_str())?;
-        index.parse().ok()
-    };
-    let unmarked = |ident: &Ident| -> String {
-        let text = ident.to_string();
-        let name = unraw_str(&text);
-        name.rsplit_once(marker.as_str())
-            .filter(|(_, index)| index.parse::<usize>().is_ok())
-            .map_or(name, |(base, _)| base)
-            .to_string()
-    };
-
-    Fallback::forced(|| {
-        let stmts = syn::Block::parse_within.parse_str(&marked).ok()?;
-        let mut reads = Vec::new();
-        let mut walk = ScopeWalk::new(unmarked, |ident: &Ident, read: Read| {
-            if !read.moved {
-                return;
-            }
-            if let Some(&(offset, name)) = occurrence(ident).and_then(|i| occurrences.get(i)) {
-                reads.push(MovedRead {
-                    offset,
-                    name: name.to_string(),
-                    shorthand: read.shorthand,
-                });
-            }
-        });
-        for stmt in &stmts {
-            walk.visit_stmt(stmt);
-        }
-        reads.sort_by_key(|read| read.offset);
-        reads.dedup_by_key(|read| read.offset);
-        Some(reads)
+        let mut walk = ScopeWalk::new();
+        walk.visit_expr(&parsed);
+        Some(walk.free)
     })
 }
 
@@ -328,36 +243,30 @@ pub(crate) fn place_text(code: &str) -> String {
     code.chars().filter(|c| !c.is_whitespace()).collect()
 }
 
-#[derive(Debug, Clone, Copy)]
-struct Read {
-    moved: bool,
-    shorthand: bool,
-}
-
-/// Walks Rust code reporting every identifier it reads from the scope around it, and whether a `move` captures that read.
-struct ScopeWalk<N, F> {
+/// Walks Rust code collecting every identifier it reads from the scope around it.
+struct ScopeWalk {
     /// One frame per binding scope, innermost last: a closure's parameters, a block's `let`s.
     bound: Vec<HashSet<String>>,
-    moving: usize,
-    name: N,
-    read: F,
+    /// Each once, in the order first read.
+    free: Vec<String>,
 }
 
-impl<N: Fn(&Ident) -> String, F: FnMut(&Ident, Read)> ScopeWalk<N, F> {
-    fn new(name: N, read: F) -> Self {
+impl ScopeWalk {
+    fn new() -> Self {
         Self {
             bound: vec![HashSet::new()],
-            moving: 0,
-            name,
-            read,
+            free: Vec::new(),
         }
     }
 
-    fn report(&mut self, ident: &Ident, shorthand: bool) {
-        let name = (self.name)(ident);
-        if !self.bound.iter().any(|frame| frame.contains(&name)) {
-            let moved = self.moving > 0;
-            (self.read)(ident, Read { moved, shorthand });
+    fn report(&mut self, ident: &Ident) {
+        let name = unraw(ident);
+        if self.bound.iter().any(|frame| frame.contains(&name)) {
+            return;
+        }
+        let written = ident.to_string();
+        if !self.free.contains(&written) {
+            self.free.push(written);
         }
     }
 
@@ -367,15 +276,9 @@ impl<N: Fn(&Ident) -> String, F: FnMut(&Ident, Read)> ScopeWalk<N, F> {
         self.bound.pop();
     }
 
-    fn moving(&mut self, capture: bool, f: impl FnOnce(&mut Self)) {
-        self.moving += usize::from(capture);
-        f(self);
-        self.moving -= usize::from(capture);
-    }
-
     fn bind_pattern(&mut self, pat: &syn::Pat) {
         for ident in pattern_bindings(pat) {
-            let name = (self.name)(ident);
+            let name = unraw(ident);
             if let Some(frame) = self.bound.last_mut() {
                 frame.insert(name);
             }
@@ -437,7 +340,7 @@ impl<N: Fn(&Ident) -> String, F: FnMut(&Ident, Read)> ScopeWalk<N, F> {
                 [TokenTree::Ident(name), TokenTree::Punct(eq), ..]
                     if eq.as_char() == '=' && eq.spacing() == Spacing::Alone =>
                 {
-                    Some((self.name)(name))
+                    Some(unraw(name))
                 }
                 _ => None,
             })
@@ -446,8 +349,8 @@ impl<N: Fn(&Ident) -> String, F: FnMut(&Ident, Read)> ScopeWalk<N, F> {
             let Ok(ident) = syn::parse_str::<Ident>(name) else {
                 continue;
             };
-            if !explicit.contains(&(self.name)(&ident)) {
-                self.report(&ident, false);
+            if !explicit.contains(&unraw(&ident)) {
+                self.report(&ident);
             }
         }
     }
@@ -457,7 +360,7 @@ impl<N: Fn(&Ident) -> String, F: FnMut(&Ident, Read)> ScopeWalk<N, F> {
         for (i, token) in tokens.iter().enumerate() {
             match token {
                 TokenTree::Group(group) => self.visit_token_stream(group.stream()),
-                TokenTree::Ident(ident) if names_a_value(&tokens, i) => self.report(ident, false),
+                TokenTree::Ident(ident) if names_a_value(&tokens, i) => self.report(ident),
                 _ => {}
             }
         }
@@ -554,13 +457,13 @@ fn names_a_value(tokens: &[TokenTree], i: usize) -> bool {
     !(field || path_segment || macro_name)
 }
 
-impl<'ast, N: Fn(&Ident) -> String, F: FnMut(&Ident, Read)> Visit<'ast> for ScopeWalk<N, F> {
+impl<'ast> Visit<'ast> for ScopeWalk {
     fn visit_expr_path(&mut self, node: &'ast syn::ExprPath) {
         // A multi-segment path names an item, never a local.
         if node.qself.is_none()
             && let Some(ident) = node.path.get_ident()
         {
-            self.report(ident, false);
+            self.report(ident);
         }
         syn::visit::visit_expr_path(self, node);
     }
@@ -581,10 +484,7 @@ impl<'ast, N: Fn(&Ident) -> String, F: FnMut(&Ident, Read)> Visit<'ast> for Scop
     /// `S { x: v }` names `v`; `x` is a field of `S`. `S { x }` names `x` in both roles at once.
     fn visit_expr_struct(&mut self, node: &'ast syn::ExprStruct) {
         for field in &node.fields {
-            match (&field.member, field.colon_token, single_ident(&field.expr)) {
-                (syn::Member::Named(_), None, Some(ident)) => self.report(ident, true),
-                _ => self.visit_expr(&field.expr),
-            }
+            self.visit_expr(&field.expr);
         }
         if let Some(rest) = &node.rest {
             self.visit_expr(rest);
@@ -592,18 +492,12 @@ impl<'ast, N: Fn(&Ident) -> String, F: FnMut(&Ident, Read)> Visit<'ast> for Scop
     }
 
     fn visit_expr_closure(&mut self, node: &'ast syn::ExprClosure) {
-        self.moving(node.capture.is_some(), |this| {
-            this.scoped(|this| {
-                for input in &node.inputs {
-                    this.bind_pattern(input);
-                }
-                this.visit_expr(&node.body);
-            });
+        self.scoped(|this| {
+            for input in &node.inputs {
+                this.bind_pattern(input);
+            }
+            this.visit_expr(&node.body);
         });
-    }
-
-    fn visit_expr_async(&mut self, node: &'ast syn::ExprAsync) {
-        self.moving(node.capture.is_some(), |this| this.visit_block(&node.block));
     }
 
     /// A block binds as it goes: a `let` is in scope for the statements after it, not before.

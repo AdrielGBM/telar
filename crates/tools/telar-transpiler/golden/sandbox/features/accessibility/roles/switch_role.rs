@@ -16,8 +16,7 @@ pub fn switch_role(props: SwitchRoleProps) -> Result<Box<dyn LayoutItem>, Layout
     #[allow(unused_imports)] use telar::use_theme;
     #[allow(unused_variables)] let theme = telar::Theme::<core::theme::SandboxTheme>::default();
     let calm = telar::signal_auto!(false);
-    let calm_rsx_mv = calm.clone();
-    let reading = memo(move || if calm_rsx_mv.get() { "on" } else { "off" }.to_string());
+    let reading = memo(move || if calm.get() { "on" } else { "off" }.to_string());
 
     let __row_0 = {
         let __sbox_0 = {

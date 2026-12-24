@@ -18,9 +18,8 @@ pub fn pick(props: PickProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
     #[allow(unused_variables)] let theme = telar::Theme::<core::theme::SandboxTheme>::default();
     let picked = telar::signal_auto!(Vec::<PickedFile>::new());
     let read = telar::signal_auto!(String::new());
-    let read_rsx_mv = read.clone();
     let read_all = move |chosen: Vec<PickedFile>| {
-        read_rsx_mv.set(String::new());
+        read.set(String::new());
         for file in chosen {
             let name = file.name().to_string();
             let _task = files::read_file(&file, move |bytes| {
@@ -28,7 +27,7 @@ pub fn pick(props: PickProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                     Ok(bytes) => format!("{name}: {} bytes read", bytes.len()),
                     Err(error) => format!("{name}: {error}"),
                 };
-                read_rsx_mv.update(|shown| {
+                read.update(|shown| {
                     if !shown.is_empty() {
                         shown.push('\n');
                     }

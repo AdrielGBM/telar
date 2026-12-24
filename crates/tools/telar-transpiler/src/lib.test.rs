@@ -679,45 +679,35 @@ fn generates_counter() {
     assert!(code.contains("Ok(Box::new(__col_0))"), "{code}");
 }
 
-// Regression: a type-annotated `let count: RwSignal<i32>` was missed by the old `let count =` prefix match, so no clone was emitted and the closure captured `count` by move.
+/// A signal is `Copy`, so a closure takes it as the author wrote it and the binding stays usable after it.
 #[test]
-fn move_clone_emitted_for_type_annotated_signal() {
-    let src = "[logic]\nlet count: RwSignal<i32> = signal(0i32);\nlet doubled = memo(move || count.get() * 2);\n[view]\ntext \"hi\"\n";
-    let out = transpile_source(src, "demo", None, None).unwrap();
-    let code = out.rust_code;
-    assert!(code.contains("let count_rsx_mv = count.clone();"), "{code}");
-    assert!(
-        code.contains("let doubled = memo(move || count_rsx_mv.get() * 2);"),
-        "{code}"
-    );
-}
-
-#[test]
-fn move_clone_in_call_arg_closure_precedes_the_statement() {
-    let src =
-        "[logic]\nlet s = signal(0i32);\nsetup(\n    move || s.set(1),\n);\n[view]\ntext \"x\"\n";
-    let code = transpile_source(src, "demo", None, None).unwrap().rust_code;
-    assert!(
-        code.contains(
-            "    let s_rsx_mv = s.clone();\n    setup(\n        move || s_rsx_mv.set(1),\n    );"
-        ),
-        "the clone must precede the call:\n{code}"
-    );
-}
-
-// Regression: a signal name appearing only inside a string literal must not trip the clone pass, and the literal must survive byte-for-byte (it was corrupted into `"battery-charging_rsx_mv"`).
-#[test]
-fn logic_clone_pass_ignores_signal_names_inside_string_literals() {
-    let src = "[logic]\nlet charging = signal(false);\nlet view = charging.read_only();\nlet glyph = memo(move || if view.get() { \"battery-charging\" } else { \"battery\" });\n[view]\ntext \"{$glyph}\" size:12\n";
-    let code = transpile_source(src, "demo", None, None).unwrap().rust_code;
-    assert!(
-        code.contains("\"battery-charging\""),
-        "the string literal must survive intact:\n{code}"
-    );
-    assert!(
-        !code.contains("charging_rsx_mv"),
-        "a name appearing only inside a string must not be cloned/rewritten:\n{code}"
-    );
+fn a_statement_that_captures_signals_reaches_the_code_as_written() {
+    for statement in [
+        "let b = memo(move || s.get() * 2);",
+        "let b =\n    memo(move || s.get() + 1);",
+        "let b = memo(move || {\n    let v = s.get();\n\n    v + 1\n});",
+        "let b = other\n    .map(|v| v)\n    .and_then(move |v| Some(v + s.get()));",
+        "let b = if true {\n    memo(move || s.get())\n} else {\n    memo(move || s.get() + 1)\n};",
+        "setup(\n    move || s.set(1),\n);",
+        "let save = move || {\n    persist(&Config {\n        s,\n        other: s.peek(),\n    })\n};",
+        "let b = memo(move || format!(\"{s:>3} / {{s}}\"));",
+        "let b = memo(move || if s.get() { \"s-on\" } else { \"s\" });",
+    ] {
+        for hot_reload in [false, true] {
+            let code = transpile_logic(
+                &format!("let s: RwSignal<i32> = signal(0);\n{statement}"),
+                hot_reload,
+            );
+            let emitted: String = statement
+                .lines()
+                .map(|line| match line {
+                    "" => "\n".to_string(),
+                    line => format!("    {line}\n"),
+                })
+                .collect();
+            assert!(code.contains(&emitted), "{statement}\n{code}");
+        }
+    }
 }
 
 #[test]
@@ -3484,61 +3474,6 @@ fn assert_logic_parses(code: &str) {
     }
 }
 
-fn transpile_formatted(src: &str) -> (String, String) {
-    let formatted = telar_parser::format::format_document(src).unwrap_or_else(|| src.to_string());
-    let code = transpile_source(&formatted, "demo", None, None)
-        .unwrap()
-        .rust_code;
-    (formatted, code)
-}
-
-#[test]
-fn fmt_split_let_memo_keeps_clone_before_statement() {
-    let src = "[logic]\nlet first_signal = signal(0i32);\nlet second_signal = signal(1i32);\nlet combined_value_of_both = memo(move || crate::helpers::combine(first_signal.get(), second_signal.get()));\n[view]\ntext \"hi\"\n";
-    let (formatted, code) = transpile_formatted(src);
-    assert!(
-        formatted.contains("combined_value_of_both =\n"),
-        "fixture no longer exercises the split:\n{formatted}"
-    );
-    assert!(
-        code.contains("    let first_signal_rsx_mv = first_signal.clone();\n")
-            && code.contains("let combined_value_of_both =\n"),
-        "{code}"
-    );
-    assert!(
-        !code.contains("=\n    let "),
-        "a clone landed between `let x =` and its value:\n{code}"
-    );
-    assert_logic_parses(&code);
-}
-
-#[test]
-fn multi_line_statements_hoist_clones_before_the_statement() {
-    let shapes = [
-        "let b =\n    memo(move || s.get() + 1);",
-        "let b = memo(\n    move || s.get() + 1,\n);",
-        "let b = memo(move || {\n    let v = s.get();\n    v + 1\n});",
-        "let b =\n    memo(move || {\n        let v = s.get();\n        v + 1\n    });",
-        "let b = s\n    .map(|v| v)\n    .and_then(move |v| Some(v + s.get()));",
-        "let b = {\n    let k = 2;\n    memo(move || s.get() * k)\n};",
-        "let b = if true {\n    memo(move || s.get())\n} else {\n    memo(move || s.get() + 1)\n};",
-        "effect(move || {\n    let _ = s.get();\n});",
-        "setup(\n    move || s.set(1),\n);",
-    ];
-    for shape in shapes {
-        let src = format!("[logic]\nlet s = signal(0i32);\n{shape}\n[view]\ntext \"x\"\n");
-        let (_, code) = transpile_formatted(&src);
-        assert!(
-            code.contains("    let s_rsx_mv = s.clone();\n"),
-            "{shape}\n{code}"
-        );
-        let clone_at = code.find("let s_rsx_mv = s.clone();").unwrap();
-        let stmt_at = code.find(shape.lines().next().unwrap().trim()).unwrap_or(0);
-        assert!(clone_at < stmt_at || stmt_at == 0, "{shape}\n{code}");
-        assert_logic_parses(&code);
-    }
-}
-
 /// `shown:(…)` and `opacity:(…)` hold their value in the markup's delimiters, which are not Rust: spliced as written they warn `unused_parens` in generated code the author cannot edit.
 #[test]
 fn layout_and_opacity_values_leave_their_delimiters_behind() {
@@ -3561,9 +3496,9 @@ fn layout_and_opacity_values_leave_their_delimiters_behind() {
     assert!(!code.contains("|| (fade"), "{code}");
 }
 
-/// A statement whose clones are hoisted above it still maps each of its lines to the `.rsx` line it came from, and the clones to none, so an error the compiler reports inside the closure is relayed on the line the author wrote it on.
+/// So an error the compiler reports inside a closure is relayed on the line the author wrote it on.
 #[test]
-fn a_statement_with_hoisted_clones_maps_every_line_to_its_own_source_line() {
+fn a_statement_over_several_lines_maps_each_to_its_own_source_line() {
     let src = "[logic]\nlet s = signal(0i32);\nlet doubled =\n    memo(move || {\n        s.get() * 2\n    });\n[view]\ntext \"x\"\n";
     let result = transpile_source(src, "demo", None, None).unwrap();
     let lines: Vec<&str> = result.rust_code.lines().collect();
@@ -3574,13 +3509,9 @@ fn a_statement_with_hoisted_clones_maps_every_line_to_its_own_source_line() {
             .position(|line| line.contains(needle))
             .unwrap_or_else(|| panic!("{needle} in\n{}", result.rust_code))
     };
-    let clone = at("let s_rsx_mv = s.clone();");
-    let head = at("let doubled =");
-    assert!(clone < head, "{}", result.rust_code);
-    assert_eq!(result.source_map[clone], None);
-    assert_eq!(result.source_map[head], Some(2));
+    assert_eq!(result.source_map[at("let doubled =")], Some(2));
     assert_eq!(result.source_map[at("memo(move || {")], Some(3));
-    assert_eq!(result.source_map[at("s_rsx_mv.get() * 2")], Some(4));
+    assert_eq!(result.source_map[at("s.get() * 2")], Some(4));
     assert_eq!(result.source_map[at("});")], Some(5));
 }
 
@@ -3603,110 +3534,6 @@ fn transpile_logic(logic: &str, hot_reload: bool) -> String {
     .rust_code;
     assert_logic_parses(&code);
     code
-}
-
-// Regression: a struct literal written one field per line had its field names renamed with the binding (`compact_rsx_mv: compact_rsx_mv.peek()`), because the rename saw one line at a time and so never the `{` or `,` that made the name a field.
-#[test]
-fn a_struct_literal_split_over_lines_keeps_its_field_names() {
-    for hot_reload in [false, true] {
-        let code = transpile_logic(
-            "let compact = signal(false);\nlet inverted = signal(false);\nlet save = move || {\n    let value = Config {\n        compact: compact.peek(),\n        inverted: inverted.peek(),\n    };\n    persist(&value);\n};",
-            hot_reload,
-        );
-        assert!(
-            code.contains("        compact: compact_rsx_mv.peek(),\n")
-                && code.contains("        inverted: inverted_rsx_mv.peek(),\n"),
-            "{code}"
-        );
-        assert!(!code.contains("compact_rsx_mv:"), "{code}");
-    }
-}
-
-#[test]
-fn a_shorthand_field_is_spelled_out_before_its_value_is_renamed() {
-    let code = transpile_logic(
-        "let compact = signal(false);\nlet save = move || persist(&Config {\n    compact,\n    other: 1,\n});",
-        false,
-    );
-    assert!(
-        code.contains("let compact_rsx_mv = compact.clone();"),
-        "{code}"
-    );
-    assert!(
-        code.contains("        compact: compact_rsx_mv,\n"),
-        "{code}"
-    );
-}
-
-#[test]
-fn a_field_or_method_sharing_the_name_is_not_renamed() {
-    let code = transpile_logic(
-        "let tool = signal(0);\nlet t = memo(move || {\n    store().tool.get() + tool\n        .get()\n        .tool()\n});",
-        false,
-    );
-    assert!(
-        code.contains("store().tool.get() + tool_rsx_mv\n"),
-        "{code}"
-    );
-    assert!(code.contains("        .tool()\n"), "{code}");
-}
-
-#[test]
-fn a_closure_parameter_that_shadows_the_signal_is_left_alone() {
-    let code = transpile_logic(
-        "let count = signal(0);\nlet f = move |count: i32| {\n    count + 1\n};",
-        false,
-    );
-    assert!(!code.contains("count_rsx_mv"), "{code}");
-
-    let code = transpile_logic(
-        "let count = signal(0);\nlet f = move |n: i32| {\n    let g = |count: i32| count * 2;\n    g(n) + count.get()\n};",
-        false,
-    );
-    assert!(code.contains("let g = |count: i32| count * 2;"), "{code}");
-    assert!(code.contains("g(n) + count_rsx_mv.get()"), "{code}");
-}
-
-#[test]
-fn a_struct_pattern_names_fields_and_binds_its_own_names() {
-    let code = transpile_logic(
-        "let compact = signal(false);\nlet f = move |config: Config| {\n    let Config { compact: wide, .. } = config;\n    wide && compact.get()\n};\nlet g = move |config: Config| {\n    let Config { compact, .. } = config;\n    compact\n};",
-        false,
-    );
-    assert!(
-        code.contains("let Config { compact: wide, .. } = config;"),
-        "{code}"
-    );
-    assert!(code.contains("wide && compact_rsx_mv.get()"), "{code}");
-    assert!(
-        code.contains("let Config { compact, .. } = config;\n        compact\n"),
-        "{code}"
-    );
-}
-
-/// The author already cloned what the closure takes, so the closure reads those clones and the outer signals are never moved: nothing to clone or rename.
-#[test]
-fn bindings_the_statement_makes_itself_are_not_captures() {
-    let code = transpile_logic(
-        "let compact = signal(false);\nlet save = std::rc::Rc::new({\n    let compact = compact.clone();\n    move || {\n        let value = Config {\n            compact: compact.peek(),\n        };\n        persist(&value);\n    }\n});",
-        false,
-    );
-    assert!(!code.contains("compact_rsx_mv"), "{code}");
-}
-
-#[test]
-fn a_signal_a_format_string_captures_is_cloned_and_renamed_inside_the_string() {
-    for hot_reload in [false, true] {
-        let code = transpile_logic(
-            "let count = signal(0);\nlet label = memo(move || {\n    format!(\"{count:>3} / {{count}}\")\n});",
-            hot_reload,
-        );
-        assert!(code.contains("let count_rsx_mv = count.clone();"), "{code}");
-        assert!(
-            code.contains("format!(\"{count_rsx_mv:>3} / {{count}}\")"),
-            "{code}"
-        );
-    }
 }
 
 #[test]

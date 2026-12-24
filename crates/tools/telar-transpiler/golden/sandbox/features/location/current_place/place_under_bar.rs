@@ -20,17 +20,13 @@ pub fn place_under_bar(props: PlaceUnderBarProps) -> Result<Box<dyn LayoutItem>,
     #[allow(unused_variables)] let theme = telar::Theme::<core::theme::SandboxTheme>::default();
     let view = use_scroll_viewport();
     let here = memo(move || view.as_ref().and_then(|view| view.anchor_at(BAR)));
-    let here_rsx_mv = here.clone();
     let shown = memo(move || {
-        here_rsx_mv.get()
+        here.get()
             .map_or_else(|| "nothing".to_string(), |name| name.to_string())
     });
-    let here_rsx_mv = here.clone();
-    let on_intro = memo(move || here_rsx_mv.get().as_deref() == Some("place-intro"));
-    let here_rsx_mv = here.clone();
-    let on_usage = memo(move || here_rsx_mv.get().as_deref() == Some("place-usage"));
-    let here_rsx_mv = here.clone();
-    let on_limits = memo(move || here_rsx_mv.get().as_deref() == Some("place-limits"));
+    let on_intro = memo(move || here.get().as_deref() == Some("place-intro"));
+    let on_usage = memo(move || here.get().as_deref() == Some("place-usage"));
+    let on_limits = memo(move || here.get().as_deref() == Some("place-limits"));
 
     let __col_0 = {
         let __row_0 = {

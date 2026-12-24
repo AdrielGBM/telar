@@ -71,16 +71,17 @@ crate::dropless_thread_local! {
     static HELD: released FxHashMap<SurfaceHandle, Vec<Work>> = FxHashMap::default();
 }
 
-/// A spawned task or stream. Dropping it only lets go of the handle: the task stays with the owner it was started under, which ends it when it goes (see [`spawn_task`]). Keep it to [`cancel`](Task::cancel) the task sooner, or to ask whether it [is pending](Task::is_pending).
+/// A spawned task or stream, named by a `Copy` handle that a signal can hold and any number of closures capture. Letting go of it ends nothing: the task stays with the owner it was started under, which ends it when it goes (see [`spawn_task`]). Keep it to [`cancel`](Task::cancel) the task sooner, or to ask whether it [is pending](Task::is_pending).
 ///
 /// Deliberately `!Send`: the callback it controls lives in the spawning thread's registry, so a handle taken to another thread could only cancel that thread's tasks instead.
+#[derive(Clone, Copy, PartialEq, Eq)]
 pub struct Task {
     id: TaskId,
     _ui_thread_only: PhantomData<*const ()>,
 }
 
 impl Task {
-    /// Drops the callback, so anything the worker still posts is discarded. The thread is not interrupted — `std::thread` has no way to do that — but a [`spawn_stream`] worker polling [`Emitter::is_canceled`] can stop on its own.
+    /// Drops the callback, so anything the worker still posts is discarded. The thread is not interrupted — `std::thread` has no way to do that — but a [`spawn_stream`] worker polling [`Emitter::is_canceled`] can stop on its own. Does nothing to a task that has ended.
     pub fn cancel(self) {
         cancel_task(self.id);
     }

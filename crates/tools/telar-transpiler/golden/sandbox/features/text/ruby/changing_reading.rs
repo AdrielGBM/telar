@@ -16,8 +16,7 @@ pub fn changing_reading(props: ChangingReadingProps) -> Result<Box<dyn LayoutIte
     #[allow(unused_imports)] use telar::use_theme;
     #[allow(unused_variables)] let theme = telar::Theme::<core::theme::SandboxTheme>::default();
     let shown = telar::signal_auto!(true);
-    let shown_rsx_mv = shown.clone();
-    let reading = move || shown_rsx_mv.get().then(|| String::from("よ"));
+    let reading = move || shown.get().then(|| String::from("よ"));
 
     let __col_0 = {
         let __text_0 = {

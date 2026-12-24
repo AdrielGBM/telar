@@ -21,15 +21,13 @@ pub fn navigation(props: NavigationProps) -> Result<Box<dyn LayoutItem>, LayoutE
     #[allow(unused_imports)] use telar::use_theme;
     #[allow(unused_variables)] let theme = telar::Theme::<core::theme::SandboxTheme>::default();
     let query = telar::signal_auto!(String::new());
-    let query_rsx_mv = query.clone();
     let found = memo(move || {
-        let query = query_rsx_mv.get();
+        let query = query.get();
         Section::all()
             .filter(|section| section.matches(&query))
             .collect::<Vec<_>>()
     });
-    let query_rsx_mv = query.clone();
-    let none_found = memo(move || t!("shell.no_results", query = query_rsx_mv.get().trim()));
+    let none_found = memo(move || t!("shell.no_results", query = query.get().trim()));
 
     let __col_0 = {
         let __node_0 = {

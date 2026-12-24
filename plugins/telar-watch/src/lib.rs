@@ -40,7 +40,7 @@ const CANCEL_POLL: Duration = Duration::from_millis(500);
 ///
 /// It returns once the platform has the watch registered and the tree as it stands is recorded, so every change made after it returns is reported. Both walk the watched directory on this thread, once: recorded later, a change made in between would read as the tree it started from.
 ///
-/// The watch belongs to where it is started: one a component starts stops with that component, and one started as the application is set up runs for as long as the application does. Dropping the returned [`Task`] only lets go of the handle; [`cancel`](Task::cancel) stops the watch sooner.
+/// The watch belongs to where it is started: one a component starts stops with that component, and one started as the application is set up runs for as long as the application does. Letting go of the returned [`Task`] leaves it running; [`cancel`](Task::cancel) stops the watch sooner.
 ///
 /// `on_change` takes no argument on purpose. What changed is a question with a different answer on every platform (and no answer at all for a coalesced batch), while *something under here changed, re-read it* is the same everywhere and is what a reloading caller acts on.
 ///

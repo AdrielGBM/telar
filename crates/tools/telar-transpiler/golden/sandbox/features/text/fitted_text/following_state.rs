@@ -16,8 +16,7 @@ pub fn following_state(props: FollowingStateProps) -> Result<Box<dyn LayoutItem>
     #[allow(unused_imports)] use telar::use_theme;
     #[allow(unused_variables)] let theme = telar::Theme::<core::theme::SandboxTheme>::default();
     let narrow = telar::signal_auto!(false);
-    let narrow_rsx_mv = narrow.clone();
-    let share = memo(move || FitWidth::Containing(if narrow_rsx_mv.get() { 0.4 } else { 0.9 }));
+    let share = memo(move || FitWidth::Containing(if narrow.get() { 0.4 } else { 0.9 }));
 
     let __col_0 = {
         let __text_0 = {
