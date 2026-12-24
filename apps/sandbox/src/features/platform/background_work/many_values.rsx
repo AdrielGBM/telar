@@ -32,24 +32,31 @@ fn walk_project(out: Emitter<String>) {
     }
 }
 
-fn on_found(found: RwSignal<Vec<String>>) -> impl FnMut(String) {
-    move |name| found.update(|v| v.push(name))
-}
-
-fn on_scan_end(scanning: RwSignal<bool>) -> impl FnOnce() {
-    move || scanning.set(false)
-}
-
-let scanning = signal(false);
 let found = signal(Vec::<String>::new());
-let scan = signal(None::<Task>);
+let scanning = signal(None::<Task>);
+let cancel = move || {
+    if let Some(scan) = scanning.peek() {
+        scan.cancel();
+    }
+    scanning.set(None);
+};
+let scan = move |_: Press| {
+    // Still running, the scan before would add what it finds to this one's.
+    cancel();
+    found.set(Vec::new());
+    scanning.set(Some(spawn_stream(
+        walk_project,
+        move |name| found.update(|names| names.push(name)),
+        move || scanning.set(None),
+    )));
+};
 
 [view]
 col gap:12
     row gap:10 align:center
-        button label:"Scan" on_press:(|_| { found.set(Vec::new()); scanning.set(true); scan.set(Some(spawn_stream(walk_project, on_found(found), on_scan_end(scanning)))); })
-        button label:"Cancel" variant:outline tone:$theme.danger on_press:(|_| { if let Some(task) = scan.peek() { task.cancel(); } scanning.set(false); })
-        if $scanning
+        button label:"Scan" on_press:scan
+        button label:"Cancel" variant:outline tone:$theme.danger on_press:(move |_| cancel())
+        if $scanning.is_some()
             spinner label:"Scanning"
     text "{$found.len()} crates" font_size:14 color:$theme.muted
     for name in $found key name.clone()

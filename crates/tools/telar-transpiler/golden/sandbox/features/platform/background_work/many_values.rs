@@ -43,39 +43,44 @@ fn walk_project(out: Emitter<String>) {
     }
 }
 
-#[allow(dead_code)]
-fn on_found(found: RwSignal<Vec<String>>) -> impl FnMut(String) {
-    move |name| found.update(|v| v.push(name))
-}
-
-#[allow(dead_code)]
-fn on_scan_end(scanning: RwSignal<bool>) -> impl FnOnce() {
-    move || scanning.set(false)
-}
-
 #[allow(dead_code, unused_variables, unused_mut)]
 pub fn many_values(props: ManyValuesProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let __owner = telar::owner_scope();
     #[allow(unused_imports)] use telar::use_theme;
     #[allow(unused_variables)] let theme = telar::Theme::<core::theme::SandboxTheme>::default();
-    let scanning = telar::signal_auto!(false);
     let found = telar::signal_auto!(Vec::<String>::new());
-    let scan = telar::signal_auto!(None::<Task>);
+    let scanning = telar::signal_auto!(None::<Task>);
+    let cancel = move || {
+        if let Some(scan) = scanning.peek() {
+            scan.cancel();
+        }
+        scanning.set(None);
+    };
+    let scan = move |_: Press| {
+        // Still running, the scan before would add what it finds to this one's.
+        cancel();
+        found.set(Vec::new());
+        scanning.set(Some(spawn_stream(
+            walk_project,
+            move |name| found.update(|names| names.push(name)),
+            move || scanning.set(None),
+        )));
+    };
 
     let __col_0 = {
         let mut __slots: Vec<ChildSlot> = Vec::new();
         let __row_0 = {
             let mut __slots: Vec<ChildSlot> = Vec::new();
-            let __node_0 = button(ButtonProps::props().label("Scan").on_press({ let scanning = scanning.clone(); let found = found.clone(); let scan = scan.clone(); move |_| { found.set(Vec::new()); scanning.set(true); scan.set(Some(spawn_stream(walk_project, on_found(found), on_scan_end(scanning)))); } }).build())?;
+            let __node_0 = button(ButtonProps::props().label("Scan").__forward_on_press(scan).build())?;
             __slots.push(ChildSlot::stat(box_item(__node_0)));
-            let __node_1 = button(ButtonProps::props().label("Cancel").variant(::telar::kw::outline).__follow_tone({ let theme = theme.clone(); move || theme.get().danger }).on_press({ let scanning = scanning.clone(); let scan = scan.clone(); move |_| { if let Some(task) = scan.peek() { task.cancel(); } scanning.set(false); } }).build())?;
+            let __node_1 = button(ButtonProps::props().label("Cancel").variant(::telar::kw::outline).__follow_tone({ let theme = theme.clone(); move || theme.get().danger }).on_press(move |_| cancel()).build())?;
             __slots.push(ChildSlot::stat(box_item(__node_1)));
             let __node_2_build =
                 {
                     let scanning = scanning.clone();
                 move || -> Result<Vec<ChildSlot>, LayoutError> { let scanning = ::core::clone::Clone::clone(&scanning); 
                     let mut __slots: Vec<ChildSlot> = Vec::new();
-                    if scanning.get() {
+                    if scanning.get().is_some() {
                         let __node_3 = spinner(SpinnerProps::props().label("Scanning").build())?;
                         __slots.push(ChildSlot::stat(box_item(__node_3)));
                     }
@@ -85,7 +90,7 @@ pub fn many_values(props: ManyValuesProps) -> Result<Box<dyn LayoutItem>, Layout
             let __node_2_source =
                 {
                     let scanning = scanning.clone();
-move || vec![scanning.get()]
+move || vec![scanning.get().is_some()]
                 };
             if reads_state(&__node_2_source).1 {
                 let __node_2 = fragment_branches(

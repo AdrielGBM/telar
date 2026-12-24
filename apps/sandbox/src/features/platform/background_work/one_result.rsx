@@ -7,26 +7,32 @@ fn slow_sum(n: u64) -> u64 {
     (1..=n).sum()
 }
 
-// A completion callback must own its signals, and `on_press` may run again, so it cannot hand its own captures away.
-fn on_computed(total: RwSignal<String>, busy: RwSignal<bool>) -> impl FnOnce(u64) {
-    move |sum| {
-        total.set(sum.to_string());
-        busy.set(false);
-    }
-}
-
-let busy = signal(false);
+let computing = signal(None::<Task>);
 let total = signal(String::from("—"));
+let compute = move |_: Press| {
+    // Its answer would otherwise be taken for the one asked for now.
+    if let Some(before) = computing.peek() {
+        before.cancel();
+    }
+    total.set(String::from("…"));
+    computing.set(Some(spawn_task(
+        || slow_sum(2_000_000),
+        move |sum| {
+            total.set(sum.to_string());
+            computing.set(None);
+        },
+    )));
+};
 let beat = motion::Animated::<f32>::new(1.0, motion::spring(170.0, 12.0));
 
 [view]
 col gap:12
     row gap:12 align:center
         text "sum(1..2M) · {$total}" font_size:16 color:$theme.ink
-        if $busy
+        if $computing.is_some()
             spinner label:"Computing"
     row gap:10
-        button label:"Compute" on_press:(|_| { busy.set(true); total.set(String::from("…")); spawn_task(|| slow_sum(2_000_000), on_computed(total, busy)); })
+        button label:"Compute" on_press:compute
         button label:"Bounce" variant:outline on_press:(|_| { beat.retarget(if beat.get() > 1.0 { 1.0 } else { 1.4 }) })
     row gap:16 align:center
         box fill:$theme.primary radius:12 width:48 height:48 scale:$beat

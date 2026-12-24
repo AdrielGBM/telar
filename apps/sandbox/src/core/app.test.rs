@@ -312,3 +312,46 @@ fn the_current_place_example_marks_the_link_to_the_place_under_its_bar() {
     telar::relayout_if_dirty();
     assert_eq!(current_links(&tree), [telar::anchor("place-usage")]);
 }
+
+/// Lets whatever the page started on other threads come back, as the frames of a window would.
+fn finish_background_work() {
+    while !telar::running_tasks().is_empty() {
+        std::thread::sleep(std::time::Duration::from_millis(5));
+        telar::drain_tasks();
+    }
+    telar::relayout_if_dirty();
+}
+
+fn press_button(tree: &ComponentList, name: &str) {
+    let nodes = read(tree);
+    activate(named(&nodes, Role::Button, name).expect("the page has the button"));
+}
+
+fn is_announced(tree: &ComponentList, name: &str) -> bool {
+    read(tree).iter().any(|node| node.name == name)
+}
+
+#[test]
+fn a_scan_started_again_counts_only_what_the_new_one_finds() {
+    let tree = page_of(Section::BackgroundWork);
+    press_button(&tree, "Scan");
+    press_button(&tree, "Scan");
+    assert!(is_announced(&tree, "Scanning"));
+    finish_background_work();
+
+    assert!(telar::testing::find_text(&tree, "18 crates"));
+    assert!(!is_announced(&tree, "Scanning"));
+}
+
+#[test]
+fn a_computation_started_again_is_busy_until_the_new_one_answers() {
+    let tree = page_of(Section::BackgroundWork);
+    press_button(&tree, "Compute");
+    press_button(&tree, "Compute");
+    assert!(is_announced(&tree, "Computing"));
+    assert_eq!(telar::running_tasks().len(), 1);
+    finish_background_work();
+
+    assert!(telar::testing::find_text(&tree, "2000001000000"));
+    assert!(!is_announced(&tree, "Computing"));
+}

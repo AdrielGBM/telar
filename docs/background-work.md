@@ -11,24 +11,26 @@ fn count_words(text: String) -> usize {
 
 let draft = signal(String::from("One two three"));
 let words = signal(None::<usize>);
-let counting = signal(false);
+let counting = signal(None::<Task>);
 
 let count = Handler::from(move |_: Press| {
-    counting.set(true);
+    if let Some(before) = counting.peek() {
+        before.cancel();
+    }
     let text = draft.peek();
-    spawn_task(
+    counting.set(Some(spawn_task(
         || count_words(text),
         move |count| {
             words.set(Some(count));
-            counting.set(false);
+            counting.set(None);
         },
-    );
+    )));
 });
 
 [view]
 col gap:12
     button label:"Count words" on_press:(count)
-    if $counting
+    if $counting.is_some()
         spinner label:"Counting"
     if let Some(count) = $words
         text "{count} words"
@@ -36,6 +38,9 @@ col gap:12
 
 The callback runs on the UI thread, during a later frame. Every result that arrived since the last one is delivered
 in one batch, so a frame's worth of them updates the view once.
+
+Pressed again before the answer is back, the button starts the count again. Both would otherwise answer, in whichever
+order they end, and the first to do so would say the other is done: work that replaces what is under way cancels it.
 
 ## The three functions
 
@@ -320,6 +325,7 @@ let status = signal(String::from("Draft"));
 let clear = signal(None::<Timer>);
 
 let save = Handler::from(move |_: Press| {
+    clear.set(None);
     status.set(String::from("Saving"));
     spawn_task(
         || (),
@@ -332,7 +338,7 @@ let save = Handler::from(move |_: Press| {
 
 [view]
 row gap:12
-    button label:"Save" on_press:(save)
+    button label:"Save" disabled:($status == "Saving") on_press:(save)
     text "{$status}"
 
 [preview "Saving"]

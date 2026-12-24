@@ -18,11 +18,15 @@ pub fn pick(props: PickProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
     #[allow(unused_variables)] let theme = telar::Theme::<core::theme::SandboxTheme>::default();
     let picked = telar::signal_auto!(Vec::<PickedFile>::new());
     let read = telar::signal_auto!(String::new());
+    let reading = telar::signal_auto!(Vec::<Task>::new());
     let read_all = move |chosen: Vec<PickedFile>| {
+        for task in reading.peek() {
+            task.cancel();
+        }
         read.set(String::new());
-        for file in chosen {
+        let tasks = chosen.into_iter().map(|file| {
             let name = file.name().to_string();
-            let _task = files::read_file(&file, move |bytes| {
+            files::read_file(&file, move |bytes| {
                 let line = match bytes {
                     Ok(bytes) => format!("{name}: {} bytes read", bytes.len()),
                     Err(error) => format!("{name}: {error}"),
@@ -33,8 +37,9 @@ pub fn pick(props: PickProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                     }
                     shown.push_str(&line);
                 });
-            });
-        }
+            })
+        });
+        reading.set(tasks.collect());
     };
 
     let __col_0 = {

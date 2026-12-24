@@ -3,11 +3,15 @@ use telar::files::{self, PickedFile};
 
 let picked = signal(Vec::<PickedFile>::new());
 let read = signal(String::new());
+let reading = signal(Vec::<Task>::new());
 let read_all = move |chosen: Vec<PickedFile>| {
+    for task in reading.peek() {
+        task.cancel();
+    }
     read.set(String::new());
-    for file in chosen {
+    let tasks = chosen.into_iter().map(|file| {
         let name = file.name().to_string();
-        let _task = files::read_file(&file, move |bytes| {
+        files::read_file(&file, move |bytes| {
             let line = match bytes {
                 Ok(bytes) => format!("{name}: {} bytes read", bytes.len()),
                 Err(error) => format!("{name}: {error}"),
@@ -18,8 +22,9 @@ let read_all = move |chosen: Vec<PickedFile>| {
                 }
                 shown.push_str(&line);
             });
-        });
-    }
+        })
+    });
+    reading.set(tasks.collect());
 };
 
 [view]
