@@ -201,6 +201,7 @@ impl Runtime {
         }
     }
 
+    /// A source that is gone counts as unchanged: an effect woken by a write to it and by nothing else could only read what its owner took with it.
     fn sources_unchanged(&self, entry: &EffectEntry) -> bool {
         !entry.sources.is_empty()
             && entry.sources.len() == entry.source_versions.len()
@@ -211,7 +212,7 @@ impl Runtime {
                 .all(|(&source, &version)| {
                     self.signals
                         .get(source)
-                        .is_some_and(|s| s.version == version)
+                        .is_none_or(|s| s.version == version)
                 })
     }
 }

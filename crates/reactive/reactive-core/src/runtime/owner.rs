@@ -515,7 +515,7 @@ impl Drop for TearingDown {
     }
 }
 
-/// Disposes an owner and everything below it, children first, each owner's teardown inside the surface it was created on; a panic mid-teardown resumes only once it completes, and whatever the cleanups invalidated is flushed afterward rather than dropped, since a surviving effect may still need to see it. Called from inside another teardown, the owner is freed once that teardown's widgets are gone but before its signals are: a cleanup that lets go of state the torn tree's widgets still read as they drop, a gesture canceled by its box going away, would otherwise free it under them.
+/// Disposes an owner and everything below it, children first, each owner's teardown inside the surface it was created on; a panic mid-teardown resumes only once it completes, and whatever the cleanups invalidated is flushed afterward rather than dropped, since a surviving effect may still need to see it; one woken only by a write to a signal that went with the owner is not run. Called from inside another teardown, the owner is freed once that teardown's widgets are gone but before its signals are: a cleanup that lets go of state the torn tree's widgets still read as they drop, a gesture canceled by its box going away, would otherwise free it under them.
 ///
 /// A handler, a callback or an effect may dispose the owner it runs under and carry on: the owner's signals and memos stand until it returns, and what it still creates or starts meanwhile works until then and goes as it does.
 pub fn dispose_owner(id: OwnerId) {

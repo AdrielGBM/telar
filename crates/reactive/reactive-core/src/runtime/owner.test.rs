@@ -581,3 +581,84 @@ fn letting_go_of_a_flush_callback_from_before_a_reset_leaves_the_ones_after_it()
     count.set(1);
     assert_eq!(heard.get(), 1);
 }
+
+/// What an effect outside a component reads of it, however the component writes it on its way out.
+fn runs_of_an_effect_outside_as_its_source_goes(leave: fn(crate::RwSignal<bool>)) -> Vec<bool> {
+    let scope = owner_scope();
+    let id = scope.id();
+    let open = signal(true);
+    leave(open);
+    drop(scope);
+    let seen = Rc::new(RefCell::new(Vec::new()));
+    let sink = Rc::clone(&seen);
+    effect(move || sink.borrow_mut().push(open.get()));
+    batch(|| dispose_owner(id));
+    seen.take()
+}
+
+struct Closing(crate::RwSignal<bool>);
+
+impl Drop for Closing {
+    fn drop(&mut self) {
+        self.0.set(false);
+    }
+}
+
+#[test]
+fn a_write_to_a_signal_that_goes_in_the_same_teardown_runs_no_effect_outside_it() {
+    let by_a_cleanup = |open: crate::RwSignal<bool>| on_cleanup(move || open.set(false));
+    assert_eq!(
+        runs_of_an_effect_outside_as_its_source_goes(by_a_cleanup),
+        [true]
+    );
+    let by_a_value = |open: crate::RwSignal<bool>| {
+        signal(Closing(open));
+    };
+    assert_eq!(
+        runs_of_an_effect_outside_as_its_source_goes(by_a_value),
+        [true]
+    );
+}
+
+#[test]
+fn a_write_to_a_signal_disposed_before_the_batch_ends_runs_no_effect_and_no_memo() {
+    let scope = owner_scope();
+    let id = scope.id();
+    let count = signal(1);
+    drop(scope);
+    let runs = Rc::new(RefCell::new(Vec::new()));
+    let sink = Rc::clone(&runs);
+    let doubled = memo(move || count.get() * 2);
+    effect(move || sink.borrow_mut().push((count.get(), doubled.get())));
+    batch(|| {
+        count.set(2);
+        dispose_owner(id);
+    });
+    assert_eq!(*runs.borrow(), [(1, 2)]);
+    assert_eq!(
+        doubled.get(),
+        2,
+        "it keeps the last value it could work out"
+    );
+}
+
+#[test]
+fn an_effect_that_follows_a_signal_still_there_runs_for_it_as_another_it_read_goes() {
+    let selected = signal(true);
+    let scope = owner_scope();
+    let id = scope.id();
+    let label = signal("row");
+    on_cleanup(move || {
+        label.set("leaving");
+        selected.set(false);
+    });
+    drop(scope);
+    let seen = Rc::new(RefCell::new(Vec::new()));
+    let sink = Rc::clone(&seen);
+    effect(move || {
+        let shown = if selected.get() { label.get() } else { "none" };
+        sink.borrow_mut().push(shown);
+    });
+    dispose_owner(id);
+    assert_eq!(*seen.borrow(), ["row", "none"]);
+}
