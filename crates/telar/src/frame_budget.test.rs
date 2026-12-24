@@ -6,10 +6,12 @@
 
 use std::alloc::{GlobalAlloc, Layout, System};
 use std::cell::Cell;
+use std::rc::Rc;
 
 use telar::{
-    Color, Container, LayoutItem, LayoutStyle, LocalTree, RectStyle, Rectangle, SizeDimension,
-    Text, TextStyle, UiTree, reset_layout_runtime, signal,
+    Color, Container, LayoutItem, LayoutStyle, LocalTree, OwnerCell, RectStyle, Rectangle,
+    SizeDimension, Text, TextStyle, UiTree, dispose_owner, owner_scope, reset_layout_runtime,
+    signal,
 };
 
 // Per thread, not per process: the tests in this binary run concurrently, and a shared counter would charge one test's frames to whichever other one happens to be measuring.
@@ -51,9 +53,16 @@ fn measure(mut body: impl FnMut()) -> usize {
 fn chrome() -> (Box<dyn LayoutItem>, telar::RwSignal<i32>) {
     reset_layout_runtime();
     let ticks = signal(0);
+    (chrome_around(ticks, || ()), ticks)
+}
 
+/// The chrome, its counter calling `on_read` each time it works its text out.
+fn chrome_around(ticks: telar::RwSignal<i32>, on_read: impl Fn() + 'static) -> Box<dyn LayoutItem> {
     let counter = Text::new(
-        move || format!("{}", ticks.get()),
+        move || {
+            on_read();
+            format!("{}", ticks.get())
+        },
         LayoutStyle::new(),
         || TextStyle::new(14.0, Color::rgb(0.9, 0.9, 0.9)),
     )
@@ -77,7 +86,7 @@ fn chrome() -> (Box<dyn LayoutItem>, telar::RwSignal<i32>) {
         children,
     )
     .expect("container builds");
-    (Box::new(root), ticks)
+    Box::new(root)
 }
 
 /// An unchanged tree must cost nothing to ask again — that is the whole point of the dirty gate, and the case a viewport hits constantly: its texture changes, its commands do not.
@@ -136,4 +145,37 @@ fn a_changing_frame_costs_the_same_every_time() {
         "frame cost moved from {early} to {late} bytes across a hundred frames, so something is \
          allocating per frame that should have been reused"
     );
+}
+
+/// A frame may read hundreds of the values owners keep, so a read has to leave no garbage for the frame to stay as cheap as it was.
+#[test]
+fn reading_what_an_owner_keeps_adds_nothing_to_a_frame() {
+    let cost_reading = |cells: usize| {
+        reset_layout_runtime();
+        let scope = owner_scope();
+        let ticks = signal(0);
+        let kept: Vec<_> = (0..cells)
+            .map(|step| OwnerCell::new(Rc::new(move || step) as Rc<dyn Fn() -> usize>))
+            .collect();
+        let calls = OwnerCell::new(0);
+        let root = chrome_around(ticks, move || {
+            for cell in &kept {
+                std::hint::black_box(cell.get()());
+                calls.update(|calls| *calls += 1);
+            }
+        });
+        let tree = LocalTree::new(|| root);
+        for _ in 0..16 {
+            advance(&tree, &ticks, EVEN);
+            advance(&tree, &ticks, ODD);
+        }
+        let before = calls.get();
+        let cost = measure(|| advance(&tree, &ticks, EVEN));
+        assert!(calls.get() >= before + cells, "the frame read every cell");
+        drop(tree);
+        dispose_owner(scope.id());
+        cost
+    };
+
+    assert_eq!(cost_reading(0), cost_reading(256));
 }

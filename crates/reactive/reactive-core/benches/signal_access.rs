@@ -1,10 +1,11 @@
-//! The signal hot path: creating a signal, reading and writing it with nobody watching, reads an effect tracks, and what a view pays to tell whether a value it works out read state.
+//! The signal hot path: creating a signal, reading and writing it with nobody watching, reads an effect tracks, the same for a value an owner keeps, and what a view pays to tell whether a value it works out read state.
 
 use std::hint::black_box;
+use std::rc::Rc;
 
 use criterion::{Criterion, criterion_group, criterion_main};
 use telar_reactive_core::{
-    Reactive, dispose_owner, effect, memo, owner_scope, reads_state, signal,
+    OwnerCell, Reactive, dispose_owner, effect, memo, owner_scope, reads_state, signal,
 };
 
 fn create(c: &mut Criterion) {
@@ -57,6 +58,41 @@ fn tracked_access(c: &mut Criterion) {
     drop(scope);
 }
 
+/// A kept closure is what a component calls through a handle, beside calling the shared one the handle stands for.
+fn kept_values(c: &mut Criterion) {
+    c.bench_function("cell/create_and_dispose_100", |b| {
+        b.iter(|| {
+            let scope = owner_scope();
+            let owner = scope.id();
+            for i in 0..100 {
+                black_box(OwnerCell::new(i));
+            }
+            drop(scope);
+            dispose_owner(owner);
+        })
+    });
+
+    let scope = owner_scope();
+    let count = OwnerCell::new(0u64);
+    let items = OwnerCell::new(vec![1u64; 64]);
+    let shared: Rc<dyn Fn(u64) -> u64> = Rc::new(|value| value.wrapping_add(1));
+    let kept = OwnerCell::new(Rc::clone(&shared));
+    c.bench_function("cell/get", |b| b.iter(|| black_box(count.get())));
+    c.bench_function("cell/with", |b| {
+        b.iter(|| items.with(|v| black_box(v.len())))
+    });
+    c.bench_function("cell/update", |b| {
+        b.iter(|| count.update(|v| *v = v.wrapping_add(1)))
+    });
+    c.bench_function("cell/call_kept_closure", |b| {
+        b.iter(|| black_box(kept.get()(black_box(1))))
+    });
+    c.bench_function("cell/call_shared_closure", |b| {
+        b.iter(|| black_box(shared(black_box(1))))
+    });
+    drop(scope);
+}
+
 /// What every expression a view writes now costs once where it is built: a value reading nothing is held as itself, one reading state is kept to read again, and an effect that read nothing is let go after its run.
 fn probing(c: &mut Criterion) {
     let scope = owner_scope();
@@ -83,5 +119,12 @@ fn probing(c: &mut Criterion) {
     drop(scope);
 }
 
-criterion_group!(benches, create, untracked_access, tracked_access, probing);
+criterion_group!(
+    benches,
+    create,
+    untracked_access,
+    tracked_access,
+    kept_values,
+    probing
+);
 criterion_main!(benches);

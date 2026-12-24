@@ -37,7 +37,7 @@ impl Drop for DropFlag {
     }
 }
 
-/// What a hot-reloaded build's host does before it unloads it: every signal, effect and owner the thread made goes, with what each held, and the thread can carry on in a fresh runtime.
+/// What a hot-reloaded build's host does before it unloads it: every signal, effect, owner and kept value the thread made goes, with what each held, and the thread can carry on in a fresh runtime.
 #[test]
 fn releasing_a_thread_frees_its_runtime_and_a_later_use_starts_a_fresh_one() {
     std::thread::spawn(|| {
@@ -49,8 +49,10 @@ fn releasing_a_thread_frees_its_runtime_and_a_later_use_starts_a_fresh_one() {
             let _held = &flag;
             source.get();
         });
+        crate::OwnerCell::new(0);
         drop(scope);
         assert!(live_signal_count() > 0 && live_effect_count() > 0 && live_owner_count() > 0);
+        assert!(live_cell_count() > 0);
 
         crate::thread_exit::release_thread();
         assert!(dropped.get(), "what the effect held is dropped");
@@ -58,6 +60,7 @@ fn releasing_a_thread_frees_its_runtime_and_a_later_use_starts_a_fresh_one() {
             (live_signal_count(), live_effect_count(), live_owner_count()),
             (0, 0, 0)
         );
+        assert_eq!(live_cell_count(), 0);
 
         let fresh = crate::signal(1);
         assert_eq!(fresh.get(), 1);

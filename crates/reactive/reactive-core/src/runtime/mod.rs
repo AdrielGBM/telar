@@ -1,4 +1,4 @@
-//! The runtime itself: the arenas holding signals, effects and owners, and the thread-local cell they live in.
+//! The runtime itself: the arenas holding signals, effects, owners and the values owners keep, and the thread-local cell they live in.
 
 use std::cell::{Cell, Ref, RefCell, RefMut};
 use std::cmp::Reverse;
@@ -9,6 +9,7 @@ use std::rc::Rc;
 use rustc_hash::{FxHashMap, FxHashSet};
 use slotmap::SlotMap;
 
+mod cells;
 mod effects;
 mod flush;
 mod owner;
@@ -17,6 +18,8 @@ mod site_cell;
 mod surface;
 mod wakes;
 
+pub use cells::live_cell_count;
+pub(crate) use cells::{insert_cell, is_tearing_down, stored_cell};
 pub(crate) use effects::{
     force_run_effect, pull_pending_memo, reads_state, register_effect, register_memo_effect,
     reschedule_memo, run_effect, untracked,
@@ -45,12 +48,14 @@ pub use surface::{
     SurfaceHandle, current_surface, enter_surface, enter_surface_if_alive, set_surface_enter_hook,
     with_current_surface,
 };
-use wakes::{MadeAt, Wakes};
+pub(crate) use wakes::MadeAt;
+use wakes::Wakes;
 
 // Versioned, not raw arena indices: a freed slot is handed straight back, so under a plain index a handle outliving its signal addressed whatever moved in — same type, same index, wrong signal, no panic.
 slotmap::new_key_type! {
     pub(crate) struct EffectId;
     pub(crate) struct SignalId;
+    pub(crate) struct CellId;
 }
 
 pub(crate) struct EffectEntry {
@@ -99,6 +104,8 @@ pub(crate) struct Runtime {
     pub(crate) disposed_surfaces: FxHashSet<SurfaceHandle>,
     pub(crate) effects: SlotMap<EffectId, EffectEntry>,
     pub(crate) signals: SlotMap<SignalId, SignalStorage>,
+    /// The values [`crate::OwnerCell`] handles name, which nothing subscribes to.
+    cells: SlotMap<CellId, Rc<dyn std::any::Any>>,
     pub(crate) batch_depth: usize,
     pub(crate) pending: Vec<EffectId>,
     pub(crate) memo_pending: BinaryHeap<(Reverse<u32>, EffectId)>,
@@ -138,6 +145,7 @@ impl Runtime {
             disposed_surfaces: FxHashSet::default(),
             effects: SlotMap::with_key(),
             signals: SlotMap::with_key(),
+            cells: SlotMap::with_key(),
             batch_depth: 0,
             pending: Vec::new(),
             memo_pending: BinaryHeap::new(),
@@ -164,8 +172,9 @@ impl Runtime {
     fn empty(&mut self) -> impl Sized + use<> {
         let owners: Vec<_> = self.owners.drain().collect();
         let effects: Vec<_> = self.effects.drain().collect();
+        let cells: Vec<_> = self.cells.drain().collect();
         let signals: Vec<_> = self.signals.drain().collect();
-        (owners, effects, signals)
+        (owners, effects, cells, signals)
     }
 
     /// The runtime that follows `old`, already [emptied](Self::empty), on the same arenas: a key of theirs is never handed out twice, so none that outlived `old` names what this one makes, and the same goes for the flush callbacks' ids.
@@ -174,6 +183,7 @@ impl Runtime {
             owners: std::mem::take(&mut old.owners),
             effects: std::mem::take(&mut old.effects),
             signals: std::mem::take(&mut old.signals),
+            cells: std::mem::take(&mut old.cells),
             disposed_surfaces: std::mem::take(&mut old.disposed_surfaces),
             next_flush_callback_id: old.next_flush_callback_id,
             ..Runtime::new()

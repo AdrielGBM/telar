@@ -7,9 +7,10 @@ use std::rc::Rc;
 
 use rustc_hash::FxHashMap;
 
+use super::cells::take_cells;
 use super::flush::{batch, flush_when_settled};
 use super::surface::{current_surface, enter_surface};
-use super::{EffectId, RUNTIME, Runtime, SignalId, SurfaceHandle};
+use super::{CellId, EffectId, RUNTIME, Runtime, SignalId, SurfaceHandle};
 use crate::runtime::effects::deregister_effect;
 
 slotmap::new_key_type! {
@@ -44,6 +45,7 @@ pub(crate) struct OwnerEntry {
     parent: Option<OwnerKey>,
     children: Vec<OwnerKey>,
     signals: Vec<SignalId>,
+    cells: Vec<CellId>,
     effects: Vec<EffectId>,
     /// The callbacks of effects let go because they read nothing, held until this owner goes since what they captured may be a registration whose drop undoes it.
     kept: Vec<Rc<dyn Fn()>>,
@@ -64,6 +66,7 @@ impl OwnerEntry {
             parent,
             children: Vec::new(),
             signals: Vec::new(),
+            cells: Vec::new(),
             effects: Vec::new(),
             kept: Vec::new(),
             cleanups: Vec::new(),
@@ -178,6 +181,12 @@ impl Drop for OwnerGuard {
 pub(crate) fn attach_signal(rt: &mut Runtime, id: SignalId) {
     if let Some(entry) = owning(rt) {
         entry.signals.push(id);
+    }
+}
+
+pub(crate) fn attach_cell(rt: &mut Runtime, id: CellId) {
+    if let Some(entry) = owning(rt) {
+        entry.cells.push(id);
     }
 }
 
@@ -582,8 +591,11 @@ fn tear_down(id: OwnerKey, panicked: &mut Option<PanicPayload>) {
     }
     free_released_mid_teardown(panicked);
     if let Some(open_at) = open_at {
-        leave_signals_to(open_at, &keys, &mut torn);
+        leave_state_to(open_at, &keys, &mut torn);
     }
+    free_cells(&mut torn, panicked);
+    // Again, for the owners disposed by what a cell held, while the signals they read are still there.
+    free_released_mid_teardown(panicked);
     for owner in torn {
         // Taken out under the borrow and dropped after releasing it: a signal whose value owns signal handles re-enters the runtime as that value drops, which under the borrow aborts.
         let removed: Vec<Rc<dyn Any>> = RUNTIME.with(|rt| {
@@ -608,8 +620,8 @@ fn memos_among(effects: Vec<EffectId>) -> (Vec<EffectId>, Vec<EffectId>) {
     })
 }
 
-/// Hands the signals and memos of `torn`, whose keys were `keys`, to whoever stands at `open_at` on the stack, so what is still running under one of those owners, and what it drops as it returns, may read and write them until that scope closes. Each owner's stay under an owner of their own, below the ones above it, with what it provides, so a memo computes again from the same context as before.
-fn leave_signals_to(open_at: usize, keys: &[OwnerKey], torn: &mut [OwnerEntry]) {
+/// Hands the signals, cells and memos of `torn`, whose keys were `keys`, to whoever stands at `open_at` on the stack, so what is still running under one of those owners, and what it drops as it returns, may read and write them until that scope closes. Each owner's stay under an owner of their own, below the ones above it, with what it provides, so a memo computes again from the same context as before.
+fn leave_state_to(open_at: usize, keys: &[OwnerKey], torn: &mut [OwnerEntry]) {
     RUNTIME.with(|rt| {
         let mut rt = rt.borrow_mut();
         let Some(heir) = rt.owner_stack.get(open_at).copied() else {
@@ -621,13 +633,14 @@ fn leave_signals_to(open_at: usize, keys: &[OwnerKey], torn: &mut [OwnerEntry]) 
                 .parent
                 .and_then(|parent| left_for.get(&parent).copied());
             let above = above.unwrap_or(heir);
-            if owner.signals.is_empty() && owner.context.is_empty() {
+            if owner.signals.is_empty() && owner.cells.is_empty() && owner.context.is_empty() {
                 left_for.insert(*key, above);
                 continue;
             }
             let memos = std::mem::take(&mut owner.effects);
             let left = rt.owners.insert(OwnerEntry {
                 signals: std::mem::take(&mut owner.signals),
+                cells: std::mem::take(&mut owner.cells),
                 effects: memos.clone(),
                 context: std::mem::take(&mut owner.context),
                 ..OwnerEntry::new(Some(above), owner.surface)
@@ -641,6 +654,14 @@ fn leave_signals_to(open_at: usize, keys: &[OwnerKey], torn: &mut [OwnerEntry]) 
             left_for.insert(*key, left);
         }
     });
+}
+
+/// Before the signals go, since what a cell holds may write one as it is dropped.
+fn free_cells(torn: &mut [OwnerEntry], panicked: &mut Option<PanicPayload>) {
+    for owner in torn.iter_mut().filter(|owner| !owner.cells.is_empty()) {
+        let values = take_cells(std::mem::take(&mut owner.cells));
+        enter_surface(owner.surface, || contain(panicked, || drop(values)));
+    }
 }
 
 fn free_released_mid_teardown(panicked: &mut Option<PanicPayload>) {

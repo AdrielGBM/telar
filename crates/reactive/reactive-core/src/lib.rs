@@ -7,6 +7,7 @@ mod clock;
 mod effect;
 mod home;
 mod memo;
+mod owner_cell;
 mod reactive;
 pub use reactive_local::{reentry, thread_exit, threads};
 mod runtime;
@@ -25,6 +26,7 @@ pub use clock::{
 };
 pub use effect::{effect, reads_state, untrack};
 pub use memo::{Memo, memo};
+pub use owner_cell::OwnerCell;
 pub use reactive::{IntoReading, Reactive};
 pub use reactive_local::{
     SurfaceSlot, detached, dropless_thread_local, released_static, surface_local,
@@ -35,10 +37,10 @@ pub use runtime::{
     FlushNotifyHandle, OpenBatch, OwnerGuard, OwnerId, PanicCatch, PanicPayload, SurfaceHandle,
     after_settle, batch, context_provided_here, current_owner, current_surface, dispose_owner,
     dispose_surface, dispose_surface_owners, enter_surface, enter_surface_if_alive, find_context,
-    in_surface_world, live_effect_count, live_owner_count, live_signal_count, on_cleanup,
-    owner_in_force, owner_is_alive, owner_scope, owner_within, provide_context, reset_runtime,
-    root_scope, set_flush_notify, set_panic_catch, set_surface_enter_hook, with_context,
-    with_current_surface, with_owner,
+    in_surface_world, live_cell_count, live_effect_count, live_owner_count, live_signal_count,
+    on_cleanup, owner_in_force, owner_is_alive, owner_scope, owner_within, provide_context,
+    reset_runtime, root_scope, set_flush_notify, set_panic_catch, set_surface_enter_hook,
+    with_context, with_current_surface, with_owner,
 };
 pub use signal::{ReadSignal, RwSignal, signal};
 pub use source::{Binding, Source, derive, derive_pair};
