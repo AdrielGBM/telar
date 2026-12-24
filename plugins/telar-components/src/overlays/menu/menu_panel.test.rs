@@ -125,7 +125,6 @@ fn opened_at(at: (f32, f32), lines: Vec<Line>) -> (Scoped<ComponentList>, Said) 
                 .target(crate::test_support::asked(crate::MenuPlace::At(at)))
                 .on_close(move || closing.borrow_mut().push("cerrar".into()))
                 .panel_width(120.0)
-                .within(WINDOW)
                 .children(written(lines, &said))
                 .build(),
         )
@@ -480,7 +479,6 @@ fn ticked_rows_say_what_they_are_and_whether_they_are_on() {
     let menu = context_menu(
         ContextMenuProps::props()
             .target(crate::test_support::asked(crate::MenuPlace::At((0.0, 0.0))))
-            .within(WINDOW)
             .children(rows)
             .build(),
     )
@@ -520,7 +518,6 @@ fn the_labels_line_up_when_one_row_carries_a_tick() {
     let menu = context_menu(
         ContextMenuProps::props()
             .target(crate::test_support::asked(crate::MenuPlace::At((0.0, 0.0))))
-            .within(WINDOW)
             .children(rows)
             .build(),
     )
@@ -574,7 +571,6 @@ fn a_row_committed_in_a_submenu_reports_its_key_to_the_menu() {
     let menu = context_menu(
         ContextMenuProps::props()
             .target(crate::test_support::asked(crate::MenuPlace::At((0.0, 0.0))))
-            .within(WINDOW)
             .on_activate(move |key| picked.update(|picked| picked.push(key)))
             .children(rows)
             .build(),
@@ -621,7 +617,6 @@ fn hosted(open: RwSignal<bool>, lines: Vec<Line>) -> (ComponentList, FocusId) {
                     ))))
                     .on_close(move || open.set(false))
                     .panel_width(120.0)
-                    .within(WINDOW)
                     .children(written(lines.clone(), &said))
                     .build(),
             )
@@ -715,7 +710,6 @@ fn a_menu_asked_for_from_the_keyboard_opens_under_the_focused_control() {
             .target(crate::test_support::asked(crate::MenuPlace::FromKeyboard(
                 control,
             )))
-            .within(WINDOW)
             .children(written(rows(3), &said))
             .build(),
     )
@@ -753,7 +747,7 @@ fn a_menu_shows_the_keyboard_s_ring_only_when_the_keyboard_opened_it() {
         fresh_layout_runtime();
         focus::clear();
         let said: Said = Rc::default();
-        let props = ContextMenuProps::props().within(WINDOW);
+        let props = ContextMenuProps::props();
         let props = match keyboard {
             true => props.target(crate::test_support::asked(crate::MenuPlace::FromKeyboard(
                 Rect::new(40.0, 50.0, 100.0, 30.0),
@@ -792,7 +786,6 @@ fn an_arrow_key_in_a_menu_opened_by_a_press_shows_the_ring() {
             .target(crate::test_support::asked(crate::MenuPlace::At((
                 40.0, 60.0,
             ))))
-            .within(WINDOW)
             .children(written(rows(3), &said))
             .build(),
     )
@@ -874,7 +867,6 @@ fn both_openers_open_the_same_panel() {
                 .target(crate::test_support::asked(crate::MenuPlace::At((
                     40.0, 30.0,
                 ))))
-                .within(window)
                 .children(written(lines(), &said))
                 .build(),
         )
@@ -1075,7 +1067,6 @@ fn the_theme_s_tokens_set_a_menu_s_geometry_and_its_style_amends_the_panel() {
     let menu = context_menu(
         ContextMenuProps::props()
             .target(crate::test_support::asked(crate::MenuPlace::At((0.0, 0.0))))
-            .within(WINDOW)
             .style(Rc::new(move |style: RectStyle, _: telar::Rect| RectStyle {
                 border: None,
                 ..style.with_fill(blue)
@@ -1111,7 +1102,6 @@ fn a_panel_widens_to_its_widest_row() {
         let menu = context_menu(
             ContextMenuProps::props()
                 .target(crate::test_support::asked(crate::MenuPlace::At((0.0, 0.0))))
-                .within(WINDOW)
                 .children(written(
                     vec![Line::Detailed(
                         "a rather long label here",
@@ -1199,7 +1189,6 @@ fn switching_at(size: ControlSize, ticked: bool) -> (Scoped<ComponentList>, RwSi
                 ))))
                 .on_close(move || closing.borrow_mut().push("cerrar".into()))
                 .panel_width(160.0)
-                .within(WINDOW)
                 .children(rows)
                 .build(),
         )
@@ -1353,7 +1342,6 @@ fn unbound_switches(count: usize) -> Scoped<ComponentList> {
                     40.0, 30.0,
                 ))))
                 .on_close(|| {})
-                .within(WINDOW)
                 .children(rows)
                 .build(),
         )
@@ -1429,7 +1417,6 @@ fn a_context_menu_s_panel_and_a_submenu_s_row_stand_at_their_sizes() {
                         40.0, 30.0,
                     ))))
                     .size(size)
-                    .within(WINDOW)
                     .children(rows)
                     .build(),
             )
@@ -1480,7 +1467,6 @@ fn committed(steps: usize) -> (usize, bool) {
         let menu = context_menu(
             ContextMenuProps::props()
                 .target(crate::test_support::asked(crate::MenuPlace::At((0.0, 0.0))))
-                .within(WINDOW)
                 .children(rows)
                 .build(),
         )
@@ -1535,7 +1521,6 @@ fn opened_with(rows: Rows<NoKey>) -> Scoped<ComponentList> {
                 .target(crate::test_support::asked(crate::MenuPlace::At((
                     40.0, 30.0,
                 ))))
-                .within(WINDOW)
                 .children(rows)
                 .build(),
         )
@@ -1668,7 +1653,6 @@ fn the_pointer_resting_on_a_row_takes_the_ring_away_until_a_key() {
             .target(crate::test_support::asked(crate::MenuPlace::FromKeyboard(
                 Rect::new(40.0, 50.0, 100.0, 30.0),
             )))
-            .within(WINDOW)
             .children(written(rows(3), &said))
             .build(),
     )

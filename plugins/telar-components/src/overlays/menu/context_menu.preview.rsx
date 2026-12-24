@@ -1,6 +1,6 @@
 [logic]
 use telar::preview::{by_role, by_text};
-use telar::{Key, NamedKey, Role};
+use telar::{Key, NamedKey, NodeId, Role};
 
 /// What the frame's menu runs.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -65,3 +65,16 @@ canvas.expect_expanded(share.clone(), false)?;
 canvas.press(Key::Named(NamedKey::Escape))?;
 canvas.expect_absent(by_role(Role::MenuItem))?;
 canvas.expect_focused(logo)?;
+
+[preview "Inside a pane" values(pane:signal(None::<NodeId>)) viewport:640x240]
+col pad:16
+    col node_id:pane width:320 height:200 fill:$theme.surface_alt radius:8
+        context_menu within:pane grow:1
+            col slot:"target" grow:1 pad:16 align:end
+                text "Context menu"
+            item label:"Cut" shortcut:"Mod+X"
+            item label:"Copy" shortcut:"Mod+C"
+
+[play]
+canvas.secondary_click(by_text("Context menu"))?;
+canvas.expect(by_role(Role::MenuItem).containing("Cut"))?;

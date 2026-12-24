@@ -1479,16 +1479,17 @@ struct Asking {
     labels: RwSignal<Labels>,
     menu: Rc<std::cell::RefCell<Option<ContextMenuContext>>>,
     holder: telar::focus::FocusId,
+    closed: Rc<std::cell::Cell<usize>>,
 }
 
 impl Asking {
+    fn menu(&self) -> ContextMenuContext {
+        self.menu.borrow().clone().expect("the target is built")
+    }
+
     fn ask(&self, place: MenuPlace, labels: Labels) {
         self.labels.set(labels);
-        self.menu
-            .borrow()
-            .clone()
-            .expect("the target is built")
-            .ask(place);
+        self.menu().ask(place);
         settle(&self.tree);
     }
 }
@@ -1500,6 +1501,8 @@ fn asking() -> Asking {
     let labels = signal::<Labels>(&[]);
     let menu: Rc<std::cell::RefCell<Option<ContextMenuContext>>> = Rc::default();
     let found = Rc::clone(&menu);
+    let closed: Rc<std::cell::Cell<usize>> = Rc::default();
+    let closing = Rc::clone(&closed);
     let target = Children::one(move || {
         found.replace(telar::use_membership::<ContextMenuContext>());
         crate::controls::button::button::button(
@@ -1518,6 +1521,7 @@ fn asking() -> Asking {
     let item = context_menu(
         ContextMenuProps::props()
             .target(target)
+            .on_close(move || closing.set(closing.get() + 1))
             .children(rows)
             .build(),
     )
@@ -1532,6 +1536,7 @@ fn asking() -> Asking {
         labels,
         menu,
         holder,
+        closed,
     }
 }
 
@@ -1575,6 +1580,65 @@ fn escape_and_a_pick_close_a_context_menu_and_return_the_keyboard() {
         assert_eq!(shown_rows(), 0, "{key:?} takes the menu away");
         assert_eq!(telar::focus::current(), Some(mounted.holder), "{key:?}");
     }
+}
+
+/// What the target holds may take the menu away, as Escape does: the keyboard goes back and the menu's owner hears it closed, once.
+#[test]
+fn a_context_menu_is_closed_by_what_its_target_holds() {
+    let mounted = asking();
+    mounted.menu().close();
+    assert_eq!(mounted.closed.get(), 0, "there was none to close");
+
+    mounted.ask(MenuPlace::At((20.0, 20.0)), &["Cut", "Copy"]);
+    mounted.menu().close();
+    settle(&mounted.tree);
+    assert_eq!(shown_rows(), 0);
+    assert_eq!(mounted.closed.get(), 1);
+    assert_eq!(telar::focus::current(), Some(mounted.holder));
+}
+
+#[test]
+fn an_open_context_menu_stays_inside_its_pane_as_the_pane_is_resized() {
+    crate::test_support::fresh_layout_runtime();
+    telar::focus::clear();
+    let width = signal(500.0_f32);
+    let node: RwSignal<Option<telar::NodeId>> = signal(None);
+    let menu = context_menu(
+        ContextMenuProps::props()
+            .target(crate::test_support::asked(MenuPlace::At((480.0, 20.0))))
+            .within(node)
+            .children(markup(|rows| MarkupCall::call(rows, unkeyed("Cut"), item)))
+            .build(),
+    )
+    .unwrap();
+    let sized = move || {
+        telar::LayoutStyle::column()
+            .width(width.get())
+            .height(200.0)
+    };
+    let pane = telar::Container::new(sized(), vec![menu])
+        .unwrap()
+        .styled_by(sized);
+    node.set(Some(pane.layout_node()));
+    let window =
+        telar::Container::new(telar::LayoutStyle::row(), vec![telar::box_item(pane)]).unwrap();
+    lay_out_in_window(window.layout_node());
+    let tree = ComponentList::new(window);
+    settle(&tree);
+    let right = || {
+        let panel = crate::test_support::drawn(telar::focus::Role::Menu)[0];
+        panel.x + panel.width
+    };
+    assert!(right() <= 500.0, "{}", right());
+    let before = right();
+
+    for resized in [400.0, 300.0, 500.0] {
+        width.set(resized);
+        settle(&tree);
+        assert_eq!(shown_rows(), 1, "it stays open");
+        assert!(right() <= resized, "{} in {resized}", right());
+    }
+    assert_eq!(right(), before);
 }
 
 /// A menu opened with a press and walked with the pointer takes the keyboard into the panel it is on, as its keys need, and shows no ring there: a ring says where the keyboard is to someone using it.

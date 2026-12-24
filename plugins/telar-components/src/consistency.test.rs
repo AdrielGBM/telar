@@ -529,7 +529,6 @@ fn row_probes() -> Vec<Rows> {
                             40.0, 30.0,
                         ))))
                         .on_close(|| {})
-                        .within(Rect::new(0.0, 0.0, 800.0, 600.0))
                         .size(size)
                         .children(two_items(size))
                         .build(),
@@ -755,7 +754,6 @@ fn panel_probes() -> Vec<Panel> {
                                 40.0, 30.0,
                             ))))
                             .on_close(|| {})
-                            .within(Rect::new(0.0, 0.0, 800.0, 600.0))
                             .children(two_items(ControlSize::Regular))
                             .build(),
                     )

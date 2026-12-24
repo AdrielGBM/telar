@@ -56,8 +56,8 @@ type MenuRow<K> = Rc<Row<K>>;
 pub(crate) struct Config {
     /// Every panel's width where the caller names one; else the tokens'.
     pub(crate) width: Option<f32>,
-    /// The box every panel is kept inside.
-    pub(crate) within: Rect,
+    /// The box every panel is kept inside, as well as inside the window.
+    pub(crate) within: Option<RwSignal<Option<NodeId>>>,
     /// Amends every panel's paint.
     pub(crate) style: SurfaceStyle,
     /// Tints the rows' washes. `ink` leaves the theme's.

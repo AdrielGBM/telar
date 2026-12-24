@@ -25,17 +25,23 @@ pub enum MenuPlace {
 /// Where a member says a menu asked for from the keyboard opens, and what it is about, `None` to leave it to the menu.
 type KeyboardPlace = Rc<dyn Fn() -> Option<MenuPlace>>;
 
-/// The membership a [`context_menu`] gives what its `target` slot holds, which finds it with [`use_membership`](telar::use_membership): a widget that knows better than the menu where it was asked for, as a tree knows the row under the pointer or the one its cursor is on, opens it with [`ask`](Self::ask) and says where the context-menu key opens it with [`answers_keyboard`](Self::answers_keyboard). Anything else in the target opens it with a secondary press or a long press, where it was pressed, or the context-menu key, under the control the keyboard is on.
+/// The membership a [`context_menu`] gives what its `target` slot holds, which finds it with [`use_membership`](telar::use_membership): a widget that knows better than the menu where it was asked for, as a tree knows the row under the pointer or the one its cursor is on, opens it with [`ask`](Self::ask), closes it with [`close`](Self::close) and says where the context-menu key opens it with [`answers_keyboard`](Self::answers_keyboard). Anything else in the target opens it with a secondary press or a long press, where it was pressed, or the context-menu key, under the control the keyboard is on.
 #[derive(Clone, Membership)]
 pub struct ContextMenuContext {
     asked: RwSignal<Option<MenuPlace>>,
     keyboard: Rc<std::cell::RefCell<Option<KeyboardPlace>>>,
+    close: Handler,
 }
 
 impl ContextMenuContext {
     /// Opens the menu as `place` says it was asked for.
     pub fn ask(&self, place: MenuPlace) {
         self.asked.set(Some(place));
+    }
+
+    /// Closes the menu, as Escape or a press away from it does: the keyboard goes back to what held it, and the menu's `on_close` runs. Nothing while it is closed.
+    pub fn close(&self) {
+        self.close.run();
     }
 
     /// Says where the menu opens when the context-menu key asks for it while the keyboard is in the target: `place` moves the widget's cursor onto what the menu is about and answers where, or `None` to leave it under the control the keyboard is on. Said by a widget being built, and withdrawn when it is cleaned up.
@@ -94,9 +100,9 @@ pub struct Props<K: RowKey = NoKey> {
     /// How large its panel is drawn: its padding, width and offset, as [`ControlSize`] works them out. The rows are sized where they are written.
     #[props(default)]
     pub size: ControlSize,
-    /// The box the panel is kept inside, as well as inside the window: a pane, for a menu that belongs to one. `None` (the default) is the window alone.
+    /// The box every panel is kept inside, as well as inside the window, by the node id the signal holds: a pane, for a menu that belongs to one. It is followed as it moves and is resized while the menu is open. `None` (the default) is the window alone.
     #[props(some, default)]
-    pub within: Option<Rect>,
+    pub within: Option<RwSignal<Option<NodeId>>>,
     /// Amends the paint of every panel — this component's **principal surface**. See [`telar::SurfaceStyle`] for when a theme token or [`MenuTokens`] is the right instrument instead.
     #[props(some, default)]
     pub style: Option<SurfaceAmendment>,
@@ -110,10 +116,6 @@ pub struct Props<K: RowKey = NoKey> {
 // Refused where the menu is written, as a list refuses its rows, rather than as it first opens.
 untrack(|| props.children.flatten(Mode::Activating))?;
 let asked: RwSignal<Option<MenuPlace>> = signal(None);
-let context = ContextMenuContext {
-    asked,
-    keyboard: Rc::default(),
-};
 let area: RwSignal<Option<NodeId>> = signal(None);
 let size = props.size;
 let (side, align) = (props.side, props.align);
@@ -128,6 +130,11 @@ let close = {
         asked.set(None);
         openings.end();
     })
+};
+let context = ContextMenuContext {
+    asked,
+    keyboard: Rc::default(),
+    close: close.clone(),
 };
 let asks_at = move |x: f32, y: f32| asked.set(Some(MenuPlace::At((x, y))));
 let keyboard_keys =
@@ -166,7 +173,7 @@ let panel = {
         openings.begin();
         let config = Rc::new(Config {
             width,
-            within: within.unwrap_or(Rect::new(0.0, 0.0, f32::MAX, f32::MAX)),
+            within,
             style: style.clone(),
             tone: Reactive::Const(Tone::Ink),
             close: close.clone(),
@@ -182,10 +189,7 @@ let panel = {
                     Anchored::new(control, side).align(align).gap(offset.get())
                 }
             };
-            match within {
-                Some(area) => placed.within(area),
-                None => placed,
-            }
+            placed.within(within)
         });
         let (rows, on_activate) = (rows.clone(), on_activate.clone());
         let build = move || {

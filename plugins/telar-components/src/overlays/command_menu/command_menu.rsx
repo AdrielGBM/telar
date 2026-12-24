@@ -15,7 +15,7 @@ use crate::shared::scrim::{Clear, Room};
 use crate::shared::search::Searching;
 use crate::shared::trigger::TriggerContext;
 use crate::strings;
-use telar::{ControlSize, LayoutItem, NodeId, OverlayControl, PressAway, Rect, untrack};
+use telar::{ControlSize, LayoutItem, NodeId, OverlayControl, PressAway, untrack};
 
 /// How many ems wide the command menu is when its tokens name no width: room for a long command's name, its group's heading and its shortcut on one line.
 const WIDTH_EMS: f32 = 40.0;
@@ -144,7 +144,7 @@ let body = {
     Children::one(move || {
         let config = Rc::new(Config {
             width: None,
-            within: Rect::new(0.0, 0.0, f32::MAX, f32::MAX),
+            within: None,
             style: None,
             tone: tone.clone(),
             close: dismiss.clone(),

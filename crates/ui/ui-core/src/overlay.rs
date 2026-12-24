@@ -72,6 +72,13 @@ pub fn anchor_rect(node: NodeId, fallback: &RwSignal<Rect>) -> Rect {
     visible_rect(node).unwrap_or_else(|| fallback.peek())
 }
 
+/// Where `node` is drawn now, read reactively so whatever is placed by it follows it; `None` while it is not laid out.
+fn laid_out(node: NodeId) -> Option<Rect> {
+    let laid = track_layout(node)?;
+    laid.get();
+    Some(anchor_rect(node, &laid))
+}
+
 /// Gap kept between an anchored panel and the edge it was pushed off, so a shifted bubble does not sit flush against the window.
 const EDGE_MARGIN: f32 = 4.0;
 
@@ -255,7 +262,7 @@ impl Anchoring {
     }
 }
 
-/// What a panel is set beside: a box, followed wherever it is drawn, or a rect read as it stands, a point being one of no size.
+/// What a panel is set beside, or kept inside: a box, followed wherever it is drawn, or a rect read as it stands, a point being one of no size.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum AnchorTarget {
     /// A box, followed wherever it is drawn.
@@ -264,9 +271,9 @@ pub enum AnchorTarget {
     Rect(Rect),
 }
 
-/// What a panel may be set beside: a box or a rect, one held in an `Option` or in the signal a box writes its node into (`node_id:`), which sets the panel nowhere while it holds none.
+/// What a panel may be set beside, or kept inside: a box or a rect, one held in an `Option` or in the signal a box writes its node into (`node_id:`), which sets the panel nowhere, and keeps it inside nothing more than the surface, while it holds none.
 pub trait IntoAnchorTarget {
-    /// The target the panel is set beside, or `None` while there is none.
+    /// The box or the rect, or `None` while there is none.
     fn anchor_target(&self) -> Option<AnchorTarget>;
 }
 
@@ -294,14 +301,14 @@ impl IntoAnchorTarget for RwSignal<Option<NodeId>> {
     }
 }
 
-/// Where a box drawn in an overlay is set: beside its target on `side`, by the rule [`Anchoring`] states, kept inside the surface's safe area ([`use_safe_area_insets`](crate::use_safe_area_insets)) and inside the rect [`within`](Self::within) names. What a box's `anchored:` takes, re-read as the box is laid out and drawn, so it follows a target that moves, a surface that is resized and a theme that changes the gap.
+/// Where a box drawn in an overlay is set: beside its target on `side`, by the rule [`Anchoring`] states, kept inside the surface's safe area ([`use_safe_area_insets`](crate::use_safe_area_insets)) and inside what [`within`](Self::within) names. What a box's `anchored:` takes, re-read as the box is laid out and drawn, so it follows a target that moves, a surface that is resized and a theme that changes the gap.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Anchored {
     target: Option<AnchorTarget>,
     side: Side,
     align: Option<AnchorAlign>,
     gap: f32,
-    within: Option<Rect>,
+    within: Option<AnchorTarget>,
 }
 
 impl Anchored {
@@ -338,9 +345,9 @@ impl Anchored {
         self
     }
 
-    /// Kept inside `area` as well as inside the safe area: a menu that belongs to a pane.
-    pub fn within(mut self, area: Rect) -> Self {
-        self.within = Some(area);
+    /// Kept inside `area` as well as inside the safe area: a menu that belongs to a pane. A box is followed as it moves and is resized; the safe area alone holds the panel while there is none.
+    pub fn within(mut self, area: impl IntoAnchorTarget) -> Self {
+        self.within = area.anchor_target();
         self
     }
 
@@ -348,15 +355,15 @@ impl Anchored {
     pub fn anchoring(&self, placed: NodeId) -> Option<Anchoring> {
         let surface = overlay_viewport();
         let (anchor, direction) = match self.target? {
-            AnchorTarget::Node(node) => {
-                let laid = track_layout(node)?;
-                laid.get();
-                (anchor_rect(node, &laid), direction_at(node))
-            }
+            AnchorTarget::Node(node) => (laid_out(node)?, direction_at(node)),
             AnchorTarget::Rect(rect) => (rect, direction_at(placed)),
         };
-        let viewport = self
-            .within
+        let area = match self.within {
+            Some(AnchorTarget::Node(node)) => laid_out(node),
+            Some(AnchorTarget::Rect(rect)) => Some(rect),
+            None => None,
+        };
+        let viewport = area
             .and_then(|area| surface.intersect(area))
             .unwrap_or(surface);
         let placed = Anchoring::new(anchor, self.side, viewport, direction).gap(self.gap);
