@@ -1,4 +1,10 @@
+use telar::testing::{HeadlessPlatform, PlayError, PlayResult, Visitor};
 use telar::{AvailableSpace, LayoutItem, compute_layout, layout_signal};
+
+/// Someone who has just opened the page in a window of this size.
+fn visitor_at(width: u32, height: u32) -> Result<Visitor, PlayError> {
+    Visitor::on(HeadlessPlatform::new(width, height), crate::application())
+}
 
 fn page_rect_at(window_width: f32) -> (f32, f32) {
     telar::set_theme(crate::theme::LandingTheme::light());
@@ -141,14 +147,8 @@ fn content_bottom_edge(cmds: &[telar::DrawCommand]) -> f32 {
 }
 
 #[test]
-fn drawn_content_stays_within_page_height() {
-    use telar::{App, AvailableSpace, LayoutItem, compute_layout, layout_signal};
-    let bottom = {
-        telar::set_theme(crate::theme::LandingTheme::light());
-        let tree = telar::testing::mount(|| crate::app::LandingRoot.root(), 1000, 800);
-        let cmds = tree.commands();
-        content_bottom_edge(&cmds)
-    };
+fn drawn_content_stays_within_page_height() -> PlayResult {
+    let bottom = content_bottom_edge(&visitor_at(1000, 800)?.frame().commands);
 
     telar::set_theme(crate::theme::LandingTheme::light());
     telar::reset_layout_runtime();
@@ -170,6 +170,7 @@ fn drawn_content_stays_within_page_height() {
         "content overflows page by {}px (page={page_h}, drawn_bottom={bottom})",
         bottom - page_h
     );
+    Ok(())
 }
 
 // Collects (top, bottom) of full-width band background rects in absolute coords.
@@ -188,12 +189,10 @@ fn collect_bands(cmds: &[telar::DrawCommand], min_width: f32) -> Vec<(f32, f32)>
 
 // Detects the real symptom: content drawn BEFORE a later full-width band that falls inside that band's vertical range — the band, painted afterwards, covers it ("cross-platform card stays behind Built-in rendering").
 #[test]
-fn no_content_hidden_behind_a_later_band() {
-    use telar::{App, DrawCommand::*};
+fn no_content_hidden_behind_a_later_band() -> PlayResult {
+    use telar::DrawCommand::*;
     for w in [560u32, 720, 900, 1100, 1280, 1440, 1920] {
-        telar::set_theme(crate::theme::LandingTheme::light());
-        let tree = telar::testing::mount(|| crate::app::LandingRoot.root(), w, 900);
-        let cmds = tree.commands();
+        let cmds = visitor_at(w, 900)?.frame().commands;
 
         // (command_index, top, bottom, is_full_width_band)
         let mut items: Vec<(usize, f32, f32, bool)> = Vec::new();
@@ -222,18 +221,13 @@ fn no_content_hidden_behind_a_later_band() {
             }
         }
     }
+    Ok(())
 }
 
 #[test]
-fn section_bands_do_not_overlap() {
-    use telar::App;
+fn section_bands_do_not_overlap() -> PlayResult {
     for w in [820u32, 900, 1000, 1100, 1180] {
-        telar::set_theme(crate::theme::LandingTheme::light());
-        let tree = telar::testing::mount(|| crate::app::LandingRoot.root(), w, 800);
-        let mut bands = {
-            let cmds = tree.commands();
-            collect_bands(&cmds, w as f32 - 4.0)
-        };
+        let mut bands = collect_bands(&visitor_at(w, 800)?.frame().commands, w as f32 - 4.0);
         bands.sort_by(|a, b| a.0.partial_cmp(&b.0).unwrap());
         for pair in bands.windows(2) {
             let (_, bottom) = pair[0];
@@ -244,51 +238,38 @@ fn section_bands_do_not_overlap() {
             );
         }
     }
+    Ok(())
 }
 
 #[test]
-fn drawn_content_follows_width() {
-    use telar::{App, Event};
-    telar::set_theme(crate::theme::LandingTheme::light());
-    let mut tree =
-        telar::ComponentList::new(telar::WindowRoot::new(crate::app::LandingRoot.root()));
-
-    tree.on_event(&Event::WindowResized {
-        width: 1400,
-        height: 900,
-    });
-    let wide = content_right_edge(&tree.commands());
-
-    tree.on_event(&Event::WindowResized {
-        width: 600,
-        height: 900,
-    });
-    let narrow = content_right_edge(&tree.commands());
-
+fn drawn_content_follows_width() -> PlayResult {
+    let mut visitor = visitor_at(1400, 900)?;
+    let wide = content_right_edge(&visitor.frame().commands);
+    visitor.resize(600.0, 900.0)?;
+    let narrow = content_right_edge(&visitor.frame().commands);
     assert!(
         wide > narrow + 300.0,
         "content did not widen: wide={wide} narrow={narrow}"
     );
+    Ok(())
 }
 
 #[test]
-fn live_tree_relayouts_on_every_resize() {
-    use telar::{App, Event};
-    telar::set_theme(crate::theme::LandingTheme::light());
-    let mut tree =
-        telar::ComponentList::new(telar::WindowRoot::new(crate::app::LandingRoot.root()));
-
-    let mut last_gen = None;
-    for (w, h) in [(1400, 900), (600, 900), (1000, 700), (500, 1000)] {
-        tree.on_event(&Event::WindowResized {
-            width: w,
-            height: h,
-        });
-        let _ = tree.commands();
-        let g = tree.generation();
-        if let Some(prev) = last_gen {
-            assert_ne!(prev, g, "resize to {w}x{h} did not change the output");
-        }
-        last_gen = Some(g);
+fn a_page_resized_draws_what_one_opened_at_that_size_draws() -> PlayResult {
+    let mut resized = visitor_at(1400, 900)?;
+    for (width, height) in [(600, 900), (1000, 700), (500, 1000)] {
+        resized.resize(width as f32, height as f32)?;
+        let opened = visitor_at(width, height)?;
+        assert_eq!(
+            content_right_edge(&resized.frame().commands),
+            content_right_edge(&opened.frame().commands),
+            "at {width}x{height}"
+        );
+        assert_eq!(
+            content_bottom_edge(&resized.frame().commands),
+            content_bottom_edge(&opened.frame().commands),
+            "at {width}x{height}"
+        );
     }
+    Ok(())
 }

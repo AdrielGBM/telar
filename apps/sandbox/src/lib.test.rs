@@ -1,32 +1,14 @@
 use telar::testing::{Scoped, mount};
-use telar::{App, Event};
 
 use crate::core::contents::Section;
 use crate::core::section_page::{SectionPageProps, section_page};
 use crate::core::theme::SandboxTheme;
-
-#[test]
-fn app_root_builds_and_lays_out() {
-    telar::set_theme(SandboxTheme::modern());
-    let tree = mount(|| crate::core::app::SandboxRoot.root(), 1200, 900);
-    let _ = tree.commands();
-}
 
 // `app!` installs the catalog it baked as the binary loads, so plain Rust and plugin overrides read it before any runner starts.
 #[test]
 fn the_baked_catalog_is_installed_without_a_call() {
     let installed = telar::i18n::catalog().expect("the application catalog is installed");
     assert!(std::ptr::eq(installed, &crate::__rsx_i18n::CATALOG));
-}
-
-#[test]
-fn shell_survives_breakpoint_transition() {
-    telar::set_theme(SandboxTheme::modern());
-    let mut tree = mount(|| crate::core::app::SandboxRoot.root(), 1200, 900);
-    for (width, height) in [(1200u32, 900u32), (380, 720), (1000, 800), (360, 640)] {
-        tree.on_event(&Event::WindowResized { width, height });
-        let _ = tree.commands();
-    }
 }
 
 fn color_page() -> Scoped<telar::ComponentList> {

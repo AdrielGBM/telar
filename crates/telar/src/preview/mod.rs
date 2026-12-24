@@ -44,7 +44,6 @@ mod matrix;
 mod mount;
 mod play;
 mod props;
-mod query;
 pub mod snapshot;
 mod value;
 
@@ -54,6 +53,10 @@ mod png;
 mod runner;
 pub mod test_run;
 
+pub use crate::testing::{
+    CaughtFailures, DRAG_SPEED, ExpectedValue, FLING_SPEED, POINT_SPEED, PlayError, PlayResult,
+    PlayStep, Query, TASK_ROUNDS, by_role, by_text,
+};
 pub use actions::{ActionCall, ActionLog, IntoAction, PreviewActions};
 pub use arg::PreviewArg;
 pub use args::{ArgBinding, ArgSpec};
@@ -70,12 +73,8 @@ pub use matrix::{
     Axis, CellError, CellGlobals, Grid, MATRIX_CELL_CAP, Matrices, Matrix, MatrixCell, MatrixError,
     NamedMatrix, ViewportPreset, direction_word, parse_direction, parse_size,
 };
-pub use play::{
-    CaughtFailures, DRAG_SPEED, ExpectedValue, FLING_SPEED, Play, PlayError, PlayFn, PlayResult,
-    PlayStep, TASK_ROUNDS,
-};
+pub use play::{Play, PlayFn, PlayedPreview};
 pub use props::{HasPropsSchema, PropDefault, PropField, PropsSchema};
-pub use query::{Query, by_role, by_text};
 pub use snapshot::SnapshotAt;
 pub use telar_macros::PreviewArg;
 pub use value::{ArgValue, ArgValueParseError};

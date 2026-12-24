@@ -22,6 +22,7 @@ AppId
 AppIdError
 AppIdentity
 AppPathsProvider
+Application
 AreaLayout
 ArgumentLocation
 AsContext

@@ -23,7 +23,7 @@ use reactive_core::{SurfaceHandle, enter_surface_if_alive};
 use crate::PressedBy;
 use crate::focus;
 use crate::input_region::{Rank, Targets, document_position, visible_rect};
-use crate::pointer_trace::Place;
+use crate::pointer_trace::{Place, Reveal};
 
 /// Whether the snapshot reads `command`, for a runner that keeps the last frame's reading between frames rather than the whole frame.
 ///
@@ -115,6 +115,19 @@ pub struct Located {
     pub node: AccessNode,
     /// The boxes it is in, and the part of it that shows.
     pub place: Place,
+}
+
+impl Located {
+    /// Scrolls the node into view in every scroll it sits in, out through the surfaces it is nested in, as far as `reveal` says.
+    ///
+    /// A surface of another program scrolls what is its own, and only as far as it has to.
+    pub fn reveal(&self, reveal: Reveal) {
+        let is_foreign = |surface: SurfaceKey| crate::foreign_surface::is_foreign(surface);
+        if let Some(id) = self.node.id.filter(|id| id.surface.is_some_and(is_foreign)) {
+            perform_action(id, AccessAction::ScrollIntoView, |_| {});
+        }
+        self.place.reveal(reveal);
+    }
 }
 
 /// The nodes of [`snapshot`], each with its [`Place`].
@@ -545,7 +558,7 @@ fn name_what_is_controlled(found: &mut [Found]) {
 }
 
 /// The origin of a node read for the box at `node` itself.
-pub(crate) fn whole(node: NodeId) -> AccessOrigin {
+fn whole(node: NodeId) -> AccessOrigin {
     AccessOrigin {
         surface: None,
         element: Some(ElementId(node.into())),

@@ -30,6 +30,8 @@ mod app_identity;
 #[cfg(feature = "runtime")]
 mod app_runtime;
 #[cfg(feature = "runtime")]
+mod application;
+#[cfg(feature = "runtime")]
 pub mod backend;
 #[cfg(feature = "runtime")]
 mod direction;
@@ -161,6 +163,8 @@ pub use app::App;
 pub use app_config::AppConfig;
 #[cfg(feature = "runtime")]
 pub use app_identity::AppIdentity;
+#[cfg(feature = "runtime")]
+pub use application::Application;
 #[cfg(feature = "runtime")]
 pub use geometry_core::{
     Align, BODY_TEXT_CONTRAST, CellSize, ENHANCED_TEXT_CONTRAST, Insets, NON_TEXT_CONTRAST,

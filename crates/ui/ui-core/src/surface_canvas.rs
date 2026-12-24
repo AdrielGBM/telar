@@ -10,14 +10,13 @@ use geometry_core::{Insets, Rect, Size, Transform};
 use i18n_core::{Direction, LocaleTag};
 use layout_core::{AvailableSpace, LayoutError, LayoutStyle, NodeId, SizeDimension};
 use platform_core::{
-    AccessNode, AccessOrigin, ConsumedKeys, Event, FocusBoundary, ImeTarget, SurfaceConventions,
-    UriSchemes, WindowCommand,
+    AccessNode, ConsumedKeys, Event, FocusBoundary, ImeTarget, SurfaceConventions, UriSchemes,
+    WindowCommand,
 };
 use reactive_core::{RwSignal, in_surface_world, root_scope, signal, untrack};
 use renderer_core::{BorderRadius, DrawCommand};
 use ui_tree::{Component, ComponentList, EventResult, RenderNode, SegmentNodeInfo};
 
-use crate::aim::Reveal;
 use crate::context::{compute_layout, mark_dirty, new_container};
 use crate::focus_mode::FocusMode;
 use crate::layout_item::LayoutItem;
@@ -442,29 +441,6 @@ impl SurfaceCanvas {
     pub fn access_snapshot(&self) -> Vec<AccessNode> {
         let commands = self.frame_commands();
         self.with_entered(|| crate::accessibility::snapshot(&commands))
-    }
-
-    /// Scrolls `node`, of this surface's [`access_snapshot`](Self::access_snapshot), into view in every scroll it sits in, as far as `reveal` says.
-    pub fn reveal(&self, node: &AccessNode, reveal: Reveal) {
-        self.with_entered(|| {
-            crate::aim::reveal(node, reveal, |event| {
-                self.dispatch_own(event);
-            })
-        })
-    }
-
-    /// The part of `node`, of this surface's [`access_snapshot`](Self::access_snapshot), that is shown, in the surface's own coordinates: what every scroll and clip around it and the edge of the surface leave of its rect. `None` where they leave nothing.
-    pub fn shown(&self, node: &AccessNode) -> Option<Rect> {
-        self.with_entered(|| crate::aim::shown(node))
-    }
-
-    /// Hands the surface the pointer move `event`, in its own coordinates, and answers the boxes it lands on: those under the point with nothing drawn over them there, outermost first, each as [`access_snapshot`](Self::access_snapshot) names a box whole.
-    pub fn landing(&self, event: &Event) -> Vec<AccessOrigin> {
-        self.with_entered(|| {
-            crate::aim::landing(|| {
-                self.dispatch_own(event);
-            })
-        })
     }
 
     /// Carries out a screen reader's `action` on the control `id` names in [`access_snapshot`](Self::access_snapshot). See [`accessibility::perform_action`](crate::accessibility::perform_action).

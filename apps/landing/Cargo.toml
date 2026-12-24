@@ -52,4 +52,4 @@ telar-workshop = { workspace = true, optional = true }
 tracing-subscriber = { workspace = true, features = ["env-filter", "ansi"] }
 
 [dev-dependencies]
-telar = { workspace = true, features = ["testing"] }
+telar = { workspace = true, features = ["headless", "testing"] }

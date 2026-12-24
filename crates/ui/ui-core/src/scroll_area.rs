@@ -597,10 +597,9 @@ fn handle_scroll_event(core: &mut ScrollCore, event: &Event, viewport: Rect) -> 
     through_cut(event, viewport, |event| {
         let (origin_x, origin_y) = content_origin(viewport, scroll_x.get(), scroll_y.get());
         let adjusted = offset_pointer(event, origin_x as f64, origin_y as f64);
-        let event = adjusted.as_ref().unwrap_or(event);
-        let mut content = content.borrow_mut();
-        crate::aim::note_landing(content.layout_node(), Some(&extent), event);
-        content.on_event(event)
+        content
+            .borrow_mut()
+            .on_event(adjusted.as_ref().unwrap_or(event))
     })
 }
 

@@ -231,9 +231,10 @@ preview-headless = ["previews", "headless"]
 ## Comparing previews against the pictures and draw-command text kept beside them, and writing `report.json`: what `cargo telar test` injects, whether or not the run takes snapshots, so `--no-snapshots` costs no rebuild. Draws on the CPU rasterizer and sets text in the faces the package declares alone.
 preview-snapshots = ["previews", "headless", "dep:renderer-record", "dep:tiny-skia", "dep:similar"]
 
-## Test helpers an out-of-tree application needs to assert on what its tree drew, plus the GPU gate that
-## keeps a pixel test from passing having asserted nothing.
-testing = ["runtime", "renderer-hardware?/testing"]
+## What an application tests its interface with: a `Visitor` that finds, presses and types as a person does,
+## what reads a tree's draw commands, and the GPU gate that keeps a pixel test from passing having asserted
+## nothing. With `headless` beside it, the visitor opens the whole application.
+testing = ["runtime", "dep:platform-headless", "renderer-hardware?/testing"]
 
 ## Renders this feature list into the crate documentation. docs.rs only; never enable it yourself.
 document-features = ["dep:document-features"]

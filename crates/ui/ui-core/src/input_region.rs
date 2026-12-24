@@ -484,7 +484,7 @@ fn tracked_lineage(node: NodeId) -> impl Iterator<Item = NodeId> {
     lineage_by(node, Reading::Tracked)
 }
 
-pub(crate) fn mode_of(node: NodeId) -> InputMode {
+fn mode_of(node: NodeId) -> InputMode {
     with_input_ref(|r| r.modes.get(&node).copied().unwrap_or_default())
 }
 
@@ -928,11 +928,6 @@ fn lift_after(node: NodeId, first: usize, shape: Shape, clipped: bool) -> Option
 
 fn drawn(node: NodeId, rect: Rect) -> Option<Shape> {
     lift(node, rect, true).filter(Shape::is_drawn)
-}
-
-/// The bounds, in surface coordinates, of what the scrolls and clips above `node` leave of where it is drawn, or `None` where they leave nothing.
-pub(crate) fn drawn_bounds(node: NodeId) -> Option<Rect> {
-    drawn(node, layout_reactive::layout_signal(node)?.peek()).map(|shape| shape.bounds())
 }
 
 /// [`drawn`] for an area `node` is grown to, cut to the surface it is drawn on: a point past the surface's edge never reaches its boxes, as a window hears none and a frame around a nested surface clips it and passes in only what falls inside.

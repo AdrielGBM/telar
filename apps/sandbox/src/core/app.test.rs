@@ -1,244 +1,189 @@
-use platform_core::{Delivery, PointerButton, PointerSource};
-use telar::testing::{Scoped, mount, texts};
-use telar::{AccessNode, App, ComponentList, Event, HeadingLevel, Insets, Role};
+use telar::testing::{HeadlessPlatform, PlayResult, Query, Scoped, Visitor, by_role, mount, texts};
+use telar::{AccessNode, ComponentList, CurrentKind, HeadingLevel, Insets, Link, Location, Role};
 
-use super::SandboxRoot;
 use crate::core::contents::Section;
 use crate::core::section_page::{SectionPageProps, section_page};
 use crate::core::theme::SandboxTheme;
-use crate::nav::{center, has_ancestor_with_role, section_center, section_link};
 
 const DESKTOP: (u32, u32) = (1200, 900);
+const SMALL_WINDOW: (u32, u32) = (560, 700);
 const PHONE: (u32, u32) = (393, 800);
 
-/// Resizes the window as a runner does: the surface's size first, which the shell's breakpoint reads, then the event.
-fn resize(tree: &mut ComponentList, (width, height): (u32, u32)) {
-    telar::backend::set_surface_size(telar::Size::new(width as f32, height as f32));
-    tree.on_event(&Event::WindowResized { width, height });
-    telar::relayout_if_dirty();
-}
-
-fn shell_at((width, height): (u32, u32)) -> Scoped<ComponentList> {
-    telar::set_theme(SandboxTheme::modern());
-    mount(|| SandboxRoot.root(), width, height)
+/// Someone who has just opened the application in English, in a window of `size`. The address names the language, so it decides whatever another application in this process last stored.
+fn visitor_at((width, height): (u32, u32)) -> Result<Visitor, telar::testing::PlayError> {
+    let address = Location::root().with_locale(telar::locale_tag!("en"));
+    Visitor::on(
+        HeadlessPlatform::new(width, height).with_location([address]),
+        crate::application(),
+    )
 }
 
 fn read(tree: &ComponentList) -> Vec<AccessNode> {
     telar::inspect::snapshot(&tree.commands())
 }
 
-fn tap(tree: &mut ComponentList, node: &AccessNode) {
-    tap_at(tree, center(node));
+/// The link to the section titled `title`, which only the contents have.
+fn section(title: &str) -> Query {
+    by_role(Role::Link(Link::default())).named(title)
 }
 
-fn tap_at(tree: &mut ComponentList, (x, y): (f64, f64)) {
-    tree.on_event(&Event::PointerPressed {
-        x,
-        y,
-        button: PointerButton::Primary,
-        source: PointerSource::Touch { id: 0 },
-        count: None,
+/// The title of the page on screen.
+fn page_title(title: &str) -> Query {
+    by_role(Role::Heading(HeadingLevel::One)).named(title)
+}
+
+/// What opens the contents where they are kept in a drawer.
+fn contents() -> Query {
+    by_role(Role::Button).named("Contents")
+}
+
+fn select(name: &str) -> Query {
+    by_role(Role::ComboBox).named(name)
+}
+
+fn sections_offered(visitor: &Visitor) -> usize {
+    let titles = visitor.within(|| {
+        Section::all()
+            .map(|section| section.title())
+            .collect::<Vec<_>>()
     });
-    tree.on_event(&Event::PointerReleased {
-        x,
-        y,
-        button: PointerButton::Primary,
-        source: PointerSource::Touch { id: 0 },
-        delivery: Delivery::Direct,
-    });
-    telar::relayout_if_dirty();
-}
-
-/// Does to `node` what a reader's activation does: chooses a row, presses a button.
-fn activate(node: &AccessNode) {
-    let id = node.id.expect("the node can be acted on");
-    assert!(telar::focus::perform(
-        id.id,
-        telar::focus::AccessAction::Activate
-    ));
-    telar::relayout_if_dirty();
-}
-
-fn named<'a>(nodes: &'a [AccessNode], role: Role, name: &str) -> Option<&'a AccessNode> {
-    nodes
+    titles
         .iter()
-        .find(|node| node.role == role && node.name == name)
-}
-
-/// The title of the section on screen: the one level-one heading a reader finds in the main region.
-fn page_title(nodes: &[AccessNode]) -> Option<String> {
-    nodes
-        .iter()
-        .find(|node| {
-            node.role == Role::Heading(HeadingLevel::One)
-                && has_ancestor_with_role(nodes, node.parent, Role::Main)
-        })
-        .map(|node| node.name.clone())
-}
-
-fn sections_offered(nodes: &[AccessNode]) -> usize {
-    Section::all()
-        .filter(|section| section_link(nodes, &section.title()).is_some())
+        .filter(|title| !visitor.find_all(&section(title)).is_empty())
         .count()
 }
 
-fn menu_button(nodes: &[AccessNode]) -> &AccessNode {
-    named(nodes, Role::Button, "Contents").expect("a phone shows a Contents button")
+/// Looks a section up, reads its page and changes the theme, in a window narrow enough to keep its contents in a drawer.
+#[test]
+fn a_visitor_goes_through_the_whole_application() -> PlayResult {
+    let mut visitor = visitor_at(SMALL_WINDOW)?;
+    visitor.expect_inside(page_title("Rows and columns"), by_role(Role::Main))?;
+
+    visitor.click(contents())?;
+    visitor.type_text(by_role(Role::TextInput).named("Search"), "borders")?;
+    visitor.expect_absent(section("Rows and columns"))?;
+    visitor.click(section("Boxes and borders"))?;
+    visitor.expect_inside(page_title("Boxes and borders"), by_role(Role::Main))?;
+    visitor.expect_expanded(contents(), false)?;
+
+    visitor.click(select("Theme"))?;
+    visitor.click(by_role(Role::Option).named("Midnight"))?;
+    visitor.expect_value(select("Theme"), "Midnight")?;
+    visitor.expect(page_title("Boxes and borders"))
 }
 
 #[test]
-fn choosing_a_section_in_the_contents_shows_its_page() {
-    let mut tree = shell_at(DESKTOP);
-    let before = read(&tree);
-    assert_eq!(page_title(&before).as_deref(), Some("Rows and columns"));
-
-    let boxes = section_center(&tree, "Boxes and borders");
-    tap_at(&mut tree, boxes);
-
-    let after = read(&tree);
-    assert_eq!(page_title(&after).as_deref(), Some("Boxes and borders"));
-    let chosen = section_link(&after, "Boxes and borders").expect("still offered");
-    assert_eq!(chosen.current, Some(telar::CurrentKind::Page));
+fn choosing_a_section_in_the_contents_shows_its_page() -> PlayResult {
+    let mut visitor = visitor_at(DESKTOP)?;
+    visitor.expect(page_title("Rows and columns"))?;
+    visitor.click(section("Boxes and borders"))?;
+    visitor.expect(page_title("Boxes and borders"))?;
+    let chosen = visitor.find(&section("Boxes and borders"))?;
+    assert_eq!(chosen.current, Some(CurrentKind::Page));
+    Ok(())
 }
 
 #[test]
-fn searching_the_contents_offers_only_the_sections_it_finds() {
-    let tree = shell_at(DESKTOP);
-    let field = named(&read(&tree), Role::TextInput, "Search")
-        .and_then(|node| node.id)
-        .expect("the sidebar has a search field");
-    assert!(telar::focus::perform(
-        field.id,
-        telar::focus::AccessAction::SetValue(telar::Value::Text("furigana".into()))
-    ));
-    telar::relayout_if_dirty();
-
-    let found = read(&tree);
-    assert!(section_link(&found, "Ruby").is_some(), "{found:#?}");
-    assert_eq!(sections_offered(&found), 1, "{found:#?}");
+fn searching_the_contents_offers_only_the_sections_it_finds() -> PlayResult {
+    let mut visitor = visitor_at(DESKTOP)?;
+    visitor.type_text(by_role(Role::TextInput).named("Search"), "furigana")?;
+    visitor.expect(section("Ruby"))?;
+    assert_eq!(sections_offered(&visitor), 1);
+    Ok(())
 }
 
 #[test]
-fn the_theme_and_the_language_are_chosen_in_the_top_bar() {
-    crate::core::theme::register_modes();
-    telar::set_locale(telar::locale_tag!("en"));
-    let mut tree = shell_at(DESKTOP);
-    let banner = |nodes: &[AccessNode], name: &str| {
-        named(nodes, Role::ComboBox, name)
-            .cloned()
-            .unwrap_or_else(|| panic!("the top bar has a {name} select"))
+fn the_theme_and_the_language_are_chosen_in_the_top_bar() -> PlayResult {
+    let mut visitor = visitor_at(DESKTOP)?;
+    visitor.click(select("Theme"))?;
+    visitor.click(by_role(Role::Option).named("Midnight"))?;
+    visitor.expect_value(select("Theme"), "Midnight")?;
+
+    visitor.click(select("Language"))?;
+    visitor.click(by_role(Role::Option).named("Español"))?;
+    visitor.expect(page_title("Filas y columnas"))?;
+    visitor.expect(section("Cajas y bordes"))
+}
+
+#[test]
+fn a_right_to_left_language_puts_the_contents_on_the_right() -> PlayResult {
+    let mut visitor = visitor_at(DESKTOP)?;
+    let sides = |visitor: &Visitor| {
+        let navigation = visitor.find(&by_role(Role::Navigation))?.rect.x;
+        let main = visitor.find(&by_role(Role::Main))?.rect.x;
+        Ok::<_, telar::testing::PlayError>((navigation, main))
     };
-
-    let theme = banner(&read(&tree), "Theme");
-    tap(&mut tree, &theme);
-    let midnight = named(&read(&tree), Role::Option, "Midnight")
-        .expect("the theme select offers every mode")
-        .clone();
-    activate(&midnight);
-    assert_eq!(
-        banner(&read(&tree), "Theme").value,
-        Some(telar::Value::Text("Midnight".into()))
-    );
-
-    let language = banner(&read(&tree), "Language");
-    tap(&mut tree, &language);
-    let spanish = named(&read(&tree), Role::Option, "Español")
-        .expect("the language select offers every locale")
-        .clone();
-    activate(&spanish);
-    let after = read(&tree);
-    telar::set_locale(telar::locale_tag!("en"));
-    assert_eq!(page_title(&after).as_deref(), Some("Filas y columnas"));
-    assert!(section_link(&after, "Cajas y bordes").is_some());
-}
-
-#[test]
-fn a_right_to_left_language_puts_the_contents_on_the_right() {
-    telar::follow_locale_direction();
-    telar::set_locale(telar::locale_tag!("en"));
-    let mut tree = shell_at(DESKTOP);
-    let sides = |tree: &ComponentList| {
-        let nodes = read(tree);
-        let navigation = nodes
-            .iter()
-            .find(|node| node.role == Role::Navigation)
-            .expect("the sidebar is a navigation region")
-            .rect;
-        let main = nodes
-            .iter()
-            .find(|node| node.role == Role::Main)
-            .expect("the page is the main region")
-            .rect;
-        (navigation.x, main.x)
-    };
-    let (navigation, main) = sides(&tree);
+    let (navigation, main) = sides(&visitor)?;
     assert!(navigation < main, "the contents lead under LTR");
 
-    telar::set_locale(telar::locale_tag!("ar"));
-    resize(&mut tree, DESKTOP);
-    let (navigation, main) = sides(&tree);
-    telar::set_locale(telar::locale_tag!("en"));
+    visitor.click(select("Language"))?;
+    visitor.click(by_role(Role::Option).named("العربية"))?;
+    let (navigation, main) = sides(&visitor)?;
     assert!(navigation > main, "and stand on the right under RTL");
+    Ok(())
 }
 
 /// On a phone the contents are a drawer: shut, a reader is told the page and the Contents button and nothing of the contents; open, the contents are offered and the page is not.
 #[test]
-fn a_phone_reads_the_contents_only_while_the_drawer_is_open() {
-    let mut tree = shell_at(PHONE);
-    let shut = read(&tree);
-    assert_eq!(menu_button(&shut).expanded, Some(false));
-    assert_eq!(sections_offered(&shut), 0, "{shut:#?}");
-    assert!(shut.iter().any(|node| node.role == Role::Main));
+fn a_phone_reads_the_contents_only_while_the_drawer_is_open() -> PlayResult {
+    let mut visitor = visitor_at(PHONE)?;
+    visitor.expect_expanded(contents(), false)?;
+    assert_eq!(sections_offered(&visitor), 0);
+    visitor.expect(by_role(Role::Main))?;
 
-    tap(&mut tree, menu_button(&shut));
-    let open = read(&tree);
-    assert!(!open.iter().any(|node| node.role == Role::Main));
-    assert!(sections_offered(&open) > 0, "{open:#?}");
-    assert!(section_link(&open, "Rows and columns").is_some());
+    visitor.click(contents())?;
+    visitor.expect_absent(by_role(Role::Main))?;
+    visitor.expect(section("Rows and columns"))
 }
 
 /// A reader activating a section in the open drawer sends no event the shell could act on, yet the next frame shows that section and the drawer shut, as a tap on it does.
 #[test]
-fn a_section_a_reader_activates_in_the_drawer_shows_and_shuts_the_drawer() {
-    let mut tree = shell_at(PHONE);
-    let menu = menu_button(&read(&tree)).clone();
-    tap(&mut tree, &menu);
-    let open = read(&tree);
-    let sizing = section_link(&open, "Sizing and grid")
-        .and_then(|node| node.id)
-        .expect("the drawer offers the section");
+fn a_section_a_reader_activates_in_the_drawer_shows_and_shuts_the_drawer() -> PlayResult {
+    let mut visitor = visitor_at(PHONE)?;
+    visitor.click(contents())?;
+    let sizing = visitor
+        .find(&section("Sizing and grid"))?
+        .id
+        .expect("the section can be acted on");
 
-    assert!(telar::focus::perform(
-        sizing.id,
-        telar::focus::AccessAction::Activate
-    ));
-    telar::relayout_if_dirty();
+    assert!(
+        visitor.within(|| telar::focus::perform(sizing.id, telar::focus::AccessAction::Activate))
+    );
+    visitor.settle()?;
 
-    let after = read(&tree);
-    assert_eq!(page_title(&after).as_deref(), Some("Sizing and grid"));
-    assert_eq!(menu_button(&after).expanded, Some(false));
-    assert_eq!(sections_offered(&after), 0, "{after:#?}");
-}
-
-fn every_button_is_below(nodes: &[AccessNode], top: f32) -> bool {
-    nodes
-        .iter()
-        .filter(|node| node.role == Role::Button)
-        .all(|node| node.rect.y >= top)
+    visitor.expect(page_title("Sizing and grid"))?;
+    visitor.expect_expanded(contents(), false)?;
+    assert_eq!(sections_offered(&visitor), 0);
+    Ok(())
 }
 
 /// On a phone the system draws its status bar over the top of the window; the top bar and the page start below it, and follow it when it changes.
 #[test]
-fn a_phone_keeps_the_shell_clear_of_the_system_bars() {
+fn a_phone_keeps_the_shell_clear_of_the_system_bars() -> PlayResult {
     let bars = Insets::new(40.0, 0.0, 24.0, 0.0);
-    telar::backend::set_safe_area_insets(Insets::default());
-    let tree = shell_at(PHONE);
-    telar::backend::set_safe_area_insets(bars);
-    telar::relayout_if_dirty();
+    let mut visitor = visitor_at(PHONE)?;
+    visitor.within(|| telar::backend::set_safe_area_insets(bars));
+    visitor.settle()?;
 
-    let shown = read(&tree);
-    telar::backend::set_safe_area_insets(Insets::default());
-    assert!(every_button_is_below(&shown, bars.top), "{shown:#?}");
+    let buttons = visitor.find_all(&by_role(Role::Button));
+    assert!(!buttons.is_empty());
+    assert!(
+        buttons.iter().all(|button| button.rect.y >= bars.top),
+        "{buttons:#?}"
+    );
+    Ok(())
+}
+
+/// The shell crosses from wide to narrow and back as its window is resized, showing the page at every size.
+#[test]
+fn the_shell_follows_its_window_across_every_breakpoint() -> PlayResult {
+    let mut visitor = visitor_at(DESKTOP)?;
+    for (width, is_wide) in [(380.0, false), (1000.0, true), (360.0, false)] {
+        visitor.resize(width, 720.0)?;
+        visitor.expect(page_title("Rows and columns"))?;
+        assert_eq!(sections_offered(&visitor) > 0, is_wide, "at {width}");
+    }
+    Ok(())
 }
 
 fn page_of(section: Section) -> Scoped<ComponentList> {
@@ -323,8 +268,16 @@ fn finish_background_work() {
 }
 
 fn press_button(tree: &ComponentList, name: &str) {
-    let nodes = read(tree);
-    activate(named(&nodes, Role::Button, name).expect("the page has the button"));
+    let button = read(tree)
+        .into_iter()
+        .find(|node| node.role == Role::Button && node.name == name)
+        .and_then(|node| node.id)
+        .expect("the page has the button");
+    assert!(telar::focus::perform(
+        button.id,
+        telar::focus::AccessAction::Activate
+    ));
+    telar::relayout_if_dirty();
 }
 
 fn is_announced(tree: &ComponentList, name: &str) -> bool {

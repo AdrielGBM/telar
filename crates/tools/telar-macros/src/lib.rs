@@ -419,7 +419,7 @@ pub fn identity(input: TokenStream) -> TokenStream {
 }
 
 #[proc_macro]
-/// Transpiles the project's `.rsx`, wires the generated modules, installs the baked catalog as the binary loads, and emits the runner entry point.
+/// Transpiles the project's `.rsx`, wires the generated modules, installs the baked catalog as the binary loads, and emits the application, as the `application()` a test drives, and the `run()` that opens it.
 pub fn app(input: TokenStream) -> TokenStream {
     let AppInput {
         theme_type,
@@ -490,17 +490,13 @@ pub fn app(input: TokenStream) -> TokenStream {
     let devtools = tooling_crate(telar_project::DEVTOOLS_PACKAGE);
     let run_app = with_overlay(devtools.as_ref(), |overlay| {
         quote! {
-            ::telar::run_app_with_devtools::<_, #overlay>(
-                ::telar::AppConfig::from(#config).with_fonts(#declared_fonts),
-                #app_expr,
-                #identity,
-            )
+            ::telar::run_app_with_devtools::<_, #overlay>(config, app, #identity)
         }
     });
     let run_tail = quote! {
         #dev_entry_call
         ::telar::backend::start_clock();
-        #setup
+        let (config, app) = application().start();
         #run_app
     };
 
@@ -530,6 +526,17 @@ pub fn app(input: TokenStream) -> TokenStream {
         }
     } else {
         quote! {}
+    };
+
+    let application = quote! {
+        /// This application as `run()` starts it, for a test or a script to start the same one.
+        pub fn application() -> ::telar::Application<impl ::telar::App> {
+            ::telar::Application::new(#identity, || {
+                #setup
+                let config = ::telar::AppConfig::from(#config).with_fonts(#declared_fonts);
+                (config, #app_expr)
+            })
+        }
     };
 
     let desktop_run = quote! {
@@ -578,8 +585,8 @@ pub fn app(input: TokenStream) -> TokenStream {
     let run_android = with_overlay(devtools.as_ref(), |overlay| {
         quote! {
             ::telar::run_android_app_with_devtools::<_, #overlay>(
-                ::telar::AppConfig::from(#config).with_fonts(#declared_fonts),
-                #app_expr,
+                config,
+                app,
                 #identity,
                 android_app,
             )
@@ -590,7 +597,7 @@ pub fn app(input: TokenStream) -> TokenStream {
         #[unsafe(no_mangle)]
         fn android_main(android_app: ::telar::AndroidApp) {
             ::telar::backend::start_clock();
-            #setup
+            let (config, app) = application().start();
             #run_android
         }
     };
@@ -601,6 +608,7 @@ pub fn app(input: TokenStream) -> TokenStream {
         #preview_table
         #app_previews
         #shell
+        #application
         #desktop_run
         #android_run
         #hot_exports

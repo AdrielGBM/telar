@@ -3,9 +3,10 @@
 use geometry_core::Rect;
 use layout_core::NodeId;
 use platform_core::{Event, FocusId};
-use reactive_core::{SurfaceHandle, current_surface};
+use reactive_core::{SurfaceHandle, current_surface, enter_surface_if_alive};
 
 use crate::input_region::{drawn_within, lineage, uncut};
+use crate::scroll_viewports_of;
 
 /// A box on the surface its id belongs to, `None` for the thread's ambient one.
 type SurfaceBox = (Option<SurfaceHandle>, NodeId);
@@ -154,6 +155,15 @@ impl Mark {
     }
 }
 
+/// How far a scroll moves to bring something into view.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Reveal {
+    /// No further than it has to.
+    Nearest,
+    /// Until it stands in the middle of the view, clear of whatever is drawn over the view's edges.
+    Centered,
+}
+
 /// Where a node of a snapshot is: the boxes it is in, and how much of it shows.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Place {
@@ -185,6 +195,16 @@ impl Place {
         }
     }
 
+    /// Scrolls it into view in every scroll around it, on its own surface first and then on each one that is nested in.
+    pub(crate) fn reveal(&self, reveal: Reveal) {
+        let mut scrolled = None;
+        for &(surface, node) in &self.boxes {
+            if scrolled.replace(surface) != Some(surface) {
+                enter_surface_if_alive(surface, || reveal_on_its_surface(node, reveal));
+            }
+        }
+    }
+
     /// This place on a surface nested in another, as that one shows it: what shows of it there through `frame`, the place of all the surface it is on.
     pub(crate) fn inside(mut self, frame: &Place, show: impl FnOnce(Rect) -> Rect) -> Self {
         self.boxes.extend(&frame.boxes);
@@ -192,6 +212,20 @@ impl Place {
             .in_view
             .and_then(|rect| show(rect).intersect(frame.in_view?));
         self
+    }
+}
+
+/// Scrolls `node` into view in every scroll of the active surface it sits in.
+fn reveal_on_its_surface(node: NodeId, reveal: Reveal) {
+    let mut item = node;
+    for viewport in scroll_viewports_of(node) {
+        match reveal {
+            Reveal::Nearest => viewport.reveal(item, 0.0),
+            Reveal::Centered => {
+                let _ = viewport.reveal_at_center(item);
+            }
+        }
+        item = viewport.area();
     }
 }
 

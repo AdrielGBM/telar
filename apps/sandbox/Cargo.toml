@@ -79,7 +79,7 @@ renderer-hardware = { workspace = true }
 renderer-software = { workspace = true }
 renderer-text = { workspace = true }
 renderer-tui = { workspace = true }
-telar = { workspace = true, features = ["testing"] }
+telar = { workspace = true, features = ["headless", "testing"] }
 ui-core = { workspace = true }
 
 criterion = { workspace = true }

@@ -4,7 +4,6 @@
 #![warn(missing_docs)]
 
 pub mod accessibility;
-mod aim;
 mod anchor_line;
 mod annotation;
 mod arrival_margin;
@@ -132,7 +131,6 @@ mod virtual_list;
 mod visual_lines;
 mod window_root;
 
-pub use aim::Reveal;
 pub use anchor_line::use_page_anchor_at;
 pub use annotation::{Accessible, Announcement, IntoDirection, IntoWords};
 #[cfg(feature = "async-assets")]
@@ -236,7 +234,7 @@ pub use pointer::{
     pointer_occluded, pointer_position, reset_pointer, set_pointer_hover, transform_pointer,
     use_pointer_hover,
 };
-pub use pointer_trace::{Place, PointerTrace, Taker, TracedEvent, trace_pointer};
+pub use pointer_trace::{Place, PointerTrace, Reveal, Taker, TracedEvent, trace_pointer};
 pub use presence::{Presence, Transition, exits_in_flight_signal};
 pub use press::{Press, PressedBy};
 pub use press_away::PressAway;

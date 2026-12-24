@@ -1,10 +1,19 @@
-//! What a test needs to say about a tree, once instead of once per repository.
+//! What a test needs to use an interface and to say what it shows, once instead of once per repository.
 //!
-//! Every application testing a Telar UI wrote the same three things: mount a tree at a size, find the text in it, and decide whether something actually drew. The last one is the one that goes wrong quietly — an icon-only widget draws a `Path` and no box, so a "did this render?" check that counts boxes reports it blank on a machine where it renders perfectly.
+//! An application is tested with a [`Visitor`], which starts it as a window would, finds a control by its role and its name, and does what a person does with it.
 //!
-//! The events a test drives a tree with live here too — a press, a release, a key — with [`route`], which hands one to the tree the way the runner does, and [`advance_time`], which lets a timer's wait pass.
+//! Under it are the parts a component's own test is written with, where the exact event or the middle of an animation is what matters: mount a tree at a size, find the text in it, and decide whether something actually drew. The last one is the one that goes wrong quietly — an icon-only widget draws a `Path` and no box, so a "did this render?" check that counts boxes reports it blank on a machine where it renders perfectly.
+//!
+//! The events such a test drives a tree with live here too — a press, a release, a key — with [`route`], which hands one to the tree the way the runner does, and [`advance_time`], which lets a timer's wait pass.
 //!
 //! A wasm test that renders into a real document, to read it back the way a browser's own tooling would, draws through `DomRenderer` measuring with `CanvasTextMetrics`.
+
+#[cfg(feature = "headless")]
+mod application_run;
+mod query;
+mod stage;
+mod target;
+mod visitor;
 
 use std::ops::{Deref, DerefMut};
 use std::time::Duration;
@@ -20,6 +29,9 @@ use crate::{
     PointerSource, PressCount,
 };
 
+pub use platform_headless::{
+    FingerStep, HeadlessPlatform, HeadlessSeat, KeyStep, PointerStep, SeatStep,
+};
 pub use reactive_core::{
     advance_clock, live_cell_count, live_owner_count, live_signal_count, reset_runtime,
     reset_timers,
@@ -31,6 +43,13 @@ pub use renderer_hardware::testing::skip_without_gpu;
 pub use services_core::Scope;
 pub use ui_core::{live_node_count, reset_keyboard};
 pub use ui_tree::set_element_capture;
+
+pub use crate::inspect::{Frame, FrameAccess};
+pub use query::{Query, by_role, by_text};
+pub use visitor::{
+    CaughtFailures, DRAG_SPEED, ExpectedValue, FLING_SPEED, POINT_SPEED, PlayError, PlayResult,
+    PlayStep, TASK_ROUNDS, Visitor,
+};
 
 /// Where a surface is repainted going from the frame `old` to the frame `new`, in window space: the regions the renderers' shared diff damages, a scroll's whole clip where the change inside it only scrolled, and nothing where nothing visible changed.
 ///

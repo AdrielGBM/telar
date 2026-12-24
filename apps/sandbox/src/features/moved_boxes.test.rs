@@ -1,6 +1,6 @@
 //! The demos whose box moves by a translation: it stays in the track it runs along whichever way the page reads.
 
-use telar::testing::{Scoped, drawn_text, drawn_where, mount, press, release};
+use telar::testing::{Scoped, center, drawn_text, drawn_where, mount, press, release};
 use telar::{
     ComponentList, Container, Direction, LayoutError, LayoutItem, LayoutStyle, Rect, Role, box_item,
 };
@@ -12,7 +12,6 @@ use crate::features::motion::reduced_motion::animations_follow::{
     AnimationsFollowProps, animations_follow,
 };
 use crate::features::motion::transitions::steps::{StepsProps, steps};
-use crate::nav::center;
 
 const WINDOW: f32 = 400.0;
 
@@ -61,7 +60,7 @@ fn click_button(tree: &mut ComponentList, name: &str) {
         .into_iter()
         .find(|node| node.role == Role::Button && node.name == name)
         .expect("the demo has the button");
-    click(tree, center(&button));
+    click(tree, center(button.rect));
 }
 
 fn runs_to_the_right(before: Rect, after: Rect, direction: Direction) {

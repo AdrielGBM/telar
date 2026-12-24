@@ -57,8 +57,8 @@ mod tui;
 #[cfg(all(feature = "web-dom", target_arch = "wasm32"))]
 mod web;
 
-/// The window an app opens with: `from_app`, what `App::window_config` answers, outright replaces whatever the caller passed, including the `[telar.dev.window]` overrides. See [`dev_window::with_dev_overrides`] for why that order. A window that names no application's id belongs to the one `identity` names, whichever configuration describes it.
-fn resolved_window(
+/// The window an app opens with: `from_app`, what `App::window_config` answers, outright replaces whatever the caller passed, including the `[telar.dev.window]` overrides. See [`dev_window::with_dev_overrides`] for why that order. A window that names no application belongs to `identity`, which an untitled one is titled after too.
+pub(crate) fn resolved_window(
     from_config: platform_core::WindowConfig,
     from_app: Option<platform_core::WindowConfig>,
     identity: &crate::app_identity::AppIdentity,
