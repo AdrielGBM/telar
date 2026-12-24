@@ -432,7 +432,7 @@ impl HostAxis {
 
 const READ_AXIS_CANNOT_HOST: &str = "a box whose `axis:` is worked out when it is built lays out only what it holds directly: a branch of several boxes or a list of rows inside it is built apart from it and cannot follow its axis, so wrap them in a `row` or a `col`";
 
-/// Whether `value` under `key` cannot change — a number, a percentage, a spelling from the key's own closed set, or arithmetic on constants (`WORKBENCH_GRID * 2.0`). Everything else names something, and a name can answer differently the next time it is asked.
+/// Whether `value` under `key` cannot change — a number, a percentage, a list of tracks, a spelling from the key's own closed set, or arithmetic on constants (`WORKBENCH_GRID * 2.0`). Everything else names something, and a name can answer differently the next time it is asked.
 fn is_literal_value(tag: &str, key: &str, value: &str) -> bool {
     let v = value.trim();
     let number = |s: &str| {
@@ -458,6 +458,7 @@ fn is_literal_value(tag: &str, key: &str, value: &str) -> bool {
         Some(ValueKind::Edges) => crate::edges::tokens(v)
             .into_iter()
             .all(|token| number(token) || crate::edges::is_radius_key(key) && token == "full"),
+        Some(ValueKind::Columns) => crate::rust::is_const_expr(v) || crate::style::is_track_list(v),
         // A color is paint, already a closure the renderer re-runs; anything else is a key with no schema.
         Some(ValueKind::Color) | None => true,
     }

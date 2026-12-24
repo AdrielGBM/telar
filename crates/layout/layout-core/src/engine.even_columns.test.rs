@@ -157,3 +157,33 @@ fn an_even_column_a_grid_takes_from_what_it_holds_keeps_it_unwrapped() {
         assert_eq!(engine.unrounded_height(cell).unwrap(), 20.0);
     }
 }
+
+/// A count read from state can pass through zero, before what it counts has loaded or while a surface is measured, and an application does not stop for it.
+#[test]
+fn a_count_of_no_columns_lays_the_items_out_in_one() {
+    let mut engine = LayoutEngine::new();
+    let cells: Vec<NodeId> = (0..3)
+        .map(|_| engine.new_leaf(LayoutStyle::new().height(20.0)).unwrap())
+        .collect();
+    let grid = engine
+        .new_container(
+            LayoutStyle::new().display_grid().grid_even_columns(3),
+            &cells,
+        )
+        .unwrap();
+    widths_at(&mut engine, grid, &cells, 300.0);
+
+    engine
+        .set_style(grid, LayoutStyle::new().display_grid().grid_even_columns(0))
+        .unwrap();
+
+    assert_eq!(
+        widths_at(&mut engine, grid, &cells, 300.0),
+        [(0.0, 300.0); 3]
+    );
+    let tops: Vec<f32> = cells
+        .iter()
+        .map(|&cell| engine.layout(cell).unwrap().y)
+        .collect();
+    assert_eq!(tops, [0.0, 20.0, 40.0]);
+}

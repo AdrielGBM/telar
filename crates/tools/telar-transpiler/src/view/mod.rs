@@ -759,11 +759,12 @@ pub(crate) fn value_error(tag: &str, key: &str, value: &str, theme: ThemeAccess)
     if let Some(message) = text_read_error(tag, key, value, theme) {
         return Some(message);
     }
+    let refused_as_layout = || match crate::style::layout_prop_call(key, value, theme) {
+        crate::style::PropCall::Invalid(message) => Some(message),
+        _ => None,
+    };
     let Some(kind) = crate::registry::value_kind(tag, key) else {
-        return match crate::style::layout_prop_call(key, value, theme) {
-            crate::style::PropCall::Invalid(message) => Some(message),
-            _ => None,
-        };
+        return refused_as_layout();
     };
     match kind {
         // Only a flag key carries the empty spelling, so a valueless `align` is caught here too.
@@ -803,6 +804,7 @@ pub(crate) fn value_error(tag: &str, key: &str, value: &str, theme: ThemeAccess)
             }
         }
         ValueKind::Color => crate::style::color(value).err(),
+        ValueKind::Columns => refused_as_layout(),
     }
 }
 

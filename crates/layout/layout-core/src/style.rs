@@ -880,9 +880,9 @@ impl LayoutStyle {
         self
     }
 
-    /// `count` columns of one width, a whole number of steps, the widest that fit side by side: as the grid widens they all widen by a step at once, where shares of the room would hand each step to one column after another and shift every box beside it. The room less than a step a column left over is split to either side. A column is wider only where what it holds cannot fit in it, and where the grid's width is not known yet each takes what its content needs, as `1fr` does. Panics on no columns.
+    /// `count` columns of one width, a whole number of steps, the widest that fit side by side: as the grid widens they all widen by a step at once, where shares of the room would hand each step to one column after another and shift every box beside it. The room less than a step a column left over is split to either side. A column is wider only where what it holds cannot fit in it, and where the grid's width is not known yet each takes what its content needs, as `1fr` does. A count of 0 is one column, so a count read from state can pass through it.
     pub fn grid_even_columns(mut self, count: u16) -> Self {
-        assert!(count > 0, "a grid of even columns needs at least one");
+        let count = count.max(1);
         self.put_tracks(
             TrackSlot::TemplateColumns,
             vec![TemplateTrack::repeat(count, TemplateTrack::fr(1.0))],

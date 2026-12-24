@@ -95,6 +95,7 @@ fn value_kind_label(kind: Option<ValueKind>) -> Option<String> {
         ValueKind::Boolean => "true | false".to_string(),
         ValueKind::Edges => "one number, or one per edge".to_string(),
         ValueKind::Color => "a color".to_string(),
+        ValueKind::Columns => "a count | a list of sizes".to_string(),
     })
 }
 

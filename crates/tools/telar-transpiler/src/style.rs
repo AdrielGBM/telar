@@ -214,16 +214,12 @@ fn layout_call(key: &str, value: &str, theme: ThemeAccess) -> Result<Option<Stri
                 (_, Some(tracks)) => {
                     format!(".display_grid().grid_template_columns(vec![{tracks}])")
                 }
-                // One token in parens that is no track is a count worked out in Rust; a list stays a list, so a mistyped track is still named as one.
-                _ if written.trim_start().starts_with('(') && !v.contains(char::is_whitespace) => {
-                    format!(
-                        ".display_grid().grid_even_columns({})",
-                        crate::view::substitute_reads(v, theme)
-                    )
+                _ if let Some(count) = column_count(written, v, theme) => {
+                    format!(".display_grid().grid_even_columns({count})")
                 }
                 _ => {
                     return Err(format!(
-                        "`cols:{value}` is not a track list: write a count (`cols:3`, or `cols:(count)` for one worked out in Rust), sizes (`cols(240 25sw 1fr auto)`), or `cols(fill 260)`"
+                        "`cols:{value}` is not a track list: write a count (`cols:3`, `cols:$count`, or `cols:(count)` for one worked out in Rust), sizes (`cols(240 25sw 1fr auto)`), or `cols(fill 260)`"
                     ));
                 }
             }
@@ -308,20 +304,34 @@ pub fn keyword_or_expression(
     theme: ThemeAccess,
 ) -> Result<Spelled, String> {
     let v = value.trim();
-    let bare_word = v
-        .chars()
-        .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_' || c == '-');
-    if bare_word {
+    if is_bare_word(v) {
         return keyword(key, v, table).map(Spelled::Keyword);
     }
     let v = crate::view::redundant_parens(v).unwrap_or(v);
     Ok(Spelled::Expression(crate::view::substitute_reads(v, theme)))
 }
 
+fn is_bare_word(value: &str) -> bool {
+    value
+        .chars()
+        .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_' || c == '-')
+}
+
 fn track_count(key: &str, value: &str) -> Result<u16, String> {
     value
         .parse::<u16>()
         .map_err(|_| format!("`{key}:{value}` is not a whole number of grid tracks"))
+}
+
+/// The count of columns a `cols` value that is no track list works out in Rust, its `$` reads substituted; `None` for a bare lowercase word, which is a mistyped track or a name to write in parens, and for what is no expression, as a list with a mistyped track is not.
+fn column_count(written: &str, value: &str, theme: ThemeAccess) -> Option<String> {
+    let count = crate::view::substitute_reads(value, theme);
+    (!is_bare_word(written.trim()) && crate::rust::is_computed_expr(&count)).then_some(count)
+}
+
+/// Whether a `cols` value lists its tracks, each a size as written, rather than working out a count.
+pub(crate) fn is_track_list(value: &str) -> bool {
+    parse_grid_template(crate::view::redundant_parens(value).unwrap_or(value)).is_some()
 }
 
 /// Parses a `cols` value into a comma-separated `TemplateTrack` expression list. `"3"` → `repeat(3, 1fr)`; `"1fr 2fr"` → individual tracks; `"fill 260"` / `"fit 260"` → `repeat(auto-fill|auto-fit, minmax(260px, 1fr))` — a responsive grid that reflows like flex-wrap but, unlike it, reports a correct height when nested in another container.

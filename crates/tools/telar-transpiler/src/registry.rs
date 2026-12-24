@@ -898,6 +898,8 @@ pub enum ValueKind {
     Edges,
     /// A color: a hex literal, `transparent`, a `$signal`, or any Rust expression that yields one.
     Color,
+    /// The columns of a grid: a count, which may be any Rust expression that yields one, or the list of their sizes.
+    Columns,
 }
 
 /// One attribute of one tag: its spelling, what its value has to be, and what it does.
@@ -1169,8 +1171,8 @@ pub fn tag_attr_specs(tag: &str) -> Vec<AttrSpec> {
             specs.extend_from_slice(TRANSFORM_ATTRS);
             specs.push(DIR);
             specs.extend_from_slice(INHERITABLE_TEXT_ATTRS);
-            specs.push(AttrSpec::free("cols").doc(
-                "The columns the grid places its children in, required on every `grid`: a count of equal columns (`cols:3`, or `cols:(count)` for a name or call yielding a `u16`), each a whole number of pixels, all widening together as the grid does and the few pixels left over split to either side; sizes (`cols(240 25sw 1fr auto)`), each in pixels, a fraction of the surface, a share of the room left (`fr`) or `auto`, the width of what it holds; or `cols(fill 260)`, as many columns at least 260 wide as fit, sharing the room left, and `cols(fit 260)` the same with the columns nothing fills folded away. Children take the columns in order, a new row starting when one is full. Boxes that only run side by side are a `row`.",
+            specs.push(AttrSpec::of("cols", Some(ValueKind::Columns)).doc(
+                "The columns the grid places its children in, required on every `grid`: a count of equal columns (`cols:3`, `cols:$count`, or `cols:(count)` for any expression yielding a `u16`, where a 0 read while the application runs is one column), each a whole number of pixels, all widening together as the grid does and the few pixels left over split to either side; sizes (`cols(240 25sw 1fr auto)`), each in pixels, a fraction of the surface, a share of the room left (`fr`) or `auto`, the width of what it holds; or `cols(fill 260)`, as many columns at least 260 wide as fit, sharing the room left, and `cols(fit 260)` the same with the columns nothing fills folded away. Children take the columns in order, a new row starting when one is full. Boxes that only run side by side are a `row`.",
             ));
             specs.extend_from_slice(GRID_ITEM_ATTRS);
             specs.push(PRESENCE);

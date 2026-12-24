@@ -235,6 +235,12 @@ pub fn arm_bindings(pattern: &str) -> Option<Vec<String>> {
     Some(names)
 }
 
+/// Whether `expr` is a Rust expression that works its value out rather than writing it: any but a literal alone, whose suffix may be a misspelled unit.
+pub(crate) fn is_computed_expr(expr: &str) -> bool {
+    Fallback::forced(|| syn::parse_str::<syn::Expr>(expr))
+        .is_ok_and(|parsed| !matches!(parsed, syn::Expr::Lit(_)))
+}
+
 /// Whether `expr` is fixed once the program is compiled: number literals, and constants by their `SCREAMING_CASE` path, under arithmetic, negation, casts and parentheses. A value like that can never answer differently, so it needs nothing to re-read it.
 pub(crate) fn is_const_expr(expr: &str) -> bool {
     fn fixed(expr: &syn::Expr) -> bool {

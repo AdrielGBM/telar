@@ -1568,6 +1568,29 @@ fn a_gradient_is_refused_where_one_color_is_taken() {
     assert!(classed.contains(".gradient(move |r: Rect|"), "{classed}");
 }
 
+#[test]
+fn a_grid_whose_count_of_columns_is_read_from_state_follows_it() {
+    for (cols, follows) in [
+        ("cols:$columns", true),
+        ("cols:(if $columns > 2 { 1 } else { 2 })", true),
+        ("cols:(columns.get())", true),
+        ("cols:3", false),
+        ("cols:(COLUMNS)", false),
+        ("cols(240 25sw 1fr auto)", false),
+        ("cols(fill 260)", false),
+        ("cols:\"fit 160\"", false),
+    ] {
+        let src = format!(
+            "[logic]\nlet columns = signal(2u16);\n\n[view]\ngrid {cols}\n    text \"x\"\n"
+        );
+        let code = crate::transpile_source(&src, "demo", None, None)
+            .unwrap()
+            .rust_code;
+        assert!(!code.contains("compile_error!"), "{cols}:\n{code}");
+        assert_eq!(code.contains(".styled_by("), follows, "{cols}:\n{code}");
+    }
+}
+
 /// A gradient's *shape* is the one thing about it this crate can judge — its stops are Rust expressions, reported by rustc against the attribute's own line.
 #[test]
 fn a_gradient_that_is_not_one_is_reported_on_the_fill_that_holds_it() {

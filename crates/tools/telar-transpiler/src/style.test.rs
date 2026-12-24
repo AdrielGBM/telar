@@ -442,6 +442,26 @@ fn a_count_of_columns_worked_out_in_rust_is_a_grid_of_even_columns() {
         call("cols", "(columns)").as_deref(),
         Some(".display_grid().grid_even_columns(columns)")
     );
-    assert!(invalid("cols", "(240 1fx)").is_some_and(|m| m.contains("not a track list")));
+    for (value, count) in [
+        ("$columns", "columns.get()"),
+        (
+            "(if $narrow { 1 } else { 2 })",
+            "if narrow.get() { 1 } else { 2 }",
+        ),
+        ("columns.get()", "columns.get()"),
+        ("(Self::COLUMNS)", "Self::COLUMNS"),
+    ] {
+        assert_eq!(
+            call("cols", value),
+            Some(format!(".display_grid().grid_even_columns({count})")),
+            "cols:{value}"
+        );
+    }
+    for list in ["(240 1fx)", "240px", "1fx", "atuo", "auto atuo", "fill"] {
+        assert!(
+            invalid("cols", list).is_some_and(|m| m.contains("not a track list")),
+            "cols:{list}"
+        );
+    }
     assert!(invalid("cols", "0").is_some_and(|m| m.contains("no columns")));
 }
