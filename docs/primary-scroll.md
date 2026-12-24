@@ -29,7 +29,7 @@ below zero toward the end, so content added at the end leaves the view where it 
 to the start, `progress(Axis::Horizontal)` is `0.0` there and `1.0` at the left end, a place brought into view
 with `reveal_at_start` shows from its right edge, and a box's `scroll_progress_along` across enters at the left
 edge. The arrow keys and a sideways swipe move the view the way they point; a vertical wheel on a scroll that
-only goes sideways (`wheel_sideways`) goes on toward the end, leftward.
+only goes sideways (`.wheel_sideways()`, `scroll wheel_scrolls_sideways` in a view) goes on toward the end, leftward.
 
 A direction that flips while the view is shown (a locale switched, `dir:` changed) leaves it as far from the
 start as it was: a view at the start stays there, now at the other edge, and one scrolled in keeps its

@@ -33,8 +33,9 @@ impl ViewGen<'_> {
         let fade = flag("fade_edges", ".fade_edges()");
         let drags = flag("drag_scrolls", ".drag_scrolls()");
         let bare = flag("bars_hidden", ".bars_hidden()");
+        let sideways = flag("wheel_scrolls_sideways", ".wheel_sideways()");
         let tail = format!(
-            "{arrival}{fade}{drags}{bare}{}{}",
+            "{arrival}{fade}{drags}{bare}{sideways}{}{}",
             snap_calls(el),
             place_calls(el, self.theme_access)
         );

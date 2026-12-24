@@ -1232,6 +1232,9 @@ pub fn tag_attr_specs(tag: &str) -> Vec<AttrSpec> {
                 AttrSpec::flag("drag_scrolls").doc(
                     "Lets a mouse move the content by dragging it, as a finger does: once a press on the content has moved past the drag threshold the content follows the pointer, the press is no longer what it landed on, and letting go carries it on and comes to rest at a snap point as a lifted finger does. A press that something inside drags itself, a slider or a row being reordered, stays that one's. For a row of cards or a gallery a mouse is expected to slide; off by default, so a press dragged across the content selects text. The same on every target: in a document Telar moves the box's own scroll under the mouse, and the browser glides it to where it comes to rest.",
                 ),
+                AttrSpec::flag("wheel_scrolls_sideways").doc(
+                    "Moves the content sideways for a vertical turn of the wheel while it has nowhere to go down, for a row of tabs, tags or attachments that a mouse with one wheel could otherwise move only by dragging or by its bar: turning the wheel toward the reader goes on toward the end of the line, leftward right to left. Off by default, so a block that only scrolls sideways lets the page around it take the wheel.",
+                ),
                 AttrSpec::flag("bars_hidden").doc(
                     "Draws no bars over the view, for a scroll moved by controls of its own, as a carousel's slides are by its Previous, Next and dots: a press where a bar would stand reaches the content, and the wheel, the keys and a finger still scroll it.",
                 ),

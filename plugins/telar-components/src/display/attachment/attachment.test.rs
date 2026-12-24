@@ -318,6 +318,92 @@ fn a_group_is_named_by_its_label_and_holds_its_attachments() {
     );
 }
 
+const FILES: [&str; 5] = [
+    "Logo.svg",
+    "Poster.png",
+    "Brand guidelines.pdf",
+    "Version history.csv",
+    "Export settings.json",
+];
+
+/// A group holding [`FILES`], too many for its 320 px to show at once.
+fn crowded_group() -> Scoped<ComponentList> {
+    crate::test_support::fresh_layout_runtime();
+    telar::set_system_preferences(telar::SystemPreferences::headless());
+    telar::set_locale("en".parse().unwrap());
+    scoped(|| {
+        let files = Children::new(|| {
+            FILES
+                .into_iter()
+                .map(|name| attachment(AttachmentProps::props().file(picked(name, 2_000)).build()))
+                .collect()
+        });
+        let group = attachment_group(
+            AttachmentGroupProps::props()
+                .label("Attached files")
+                .children(files)
+                .build(),
+        )
+        .unwrap();
+        telar::testing::lay_out(group.layout_node(), 320.0, 200.0);
+        ComponentList::new(group)
+    })
+}
+
+fn rect_of(tree: &mut Scoped<ComponentList>, role: Role, name: &str) -> telar::Rect {
+    nodes(tree)
+        .into_iter()
+        .find(|node| node.role == role && node.name == name)
+        .unwrap_or_else(|| panic!("no {role:?} named {name}"))
+        .rect
+}
+
+fn in_view(tree: &mut Scoped<ComponentList>, file: &str) -> bool {
+    let group = rect_of(tree, Role::NamedGroup, "Attached files");
+    let file = rect_of(tree, Role::Section, file);
+    file.x >= group.x && file.x + file.width <= group.x + group.width
+}
+
+#[test]
+fn a_vertical_wheel_slides_a_group_on_toward_its_end() {
+    let mut tree = crowded_group();
+    assert!(!in_view(&mut tree, "Export settings.json"), "precondition");
+    let (x, y) = center(rect_of(&mut tree, Role::NamedGroup, "Attached files"));
+    route(
+        &mut tree,
+        &telar::Event::Scrolled {
+            delta: telar::ScrollDelta::Pixels {
+                x: 0.0,
+                y: -10_000.0,
+            },
+            x,
+            y,
+            delivery: telar::Delivery::Direct,
+        },
+    );
+    telar::testing::settle_motion();
+    assert!(in_view(&mut tree, "Export settings.json"));
+    assert!(!in_view(&mut tree, "Logo.svg"));
+}
+
+#[test]
+fn a_mouse_drags_a_group_along() {
+    let mut tree = crowded_group();
+    assert!(in_view(&mut tree, "Logo.svg"), "precondition");
+    let (x, y) = center(rect_of(&mut tree, Role::Section, "Logo.svg"));
+    route(&mut tree, &press(x, y));
+    for step in 1..=10 {
+        telar::testing::advance_time(std::time::Duration::from_millis(16));
+        route(
+            &mut tree,
+            &telar::testing::moved(x - f64::from(step) * 20.0, y),
+        );
+    }
+    route(&mut tree, &release(x - 200.0, y));
+    telar::testing::settle_motion();
+    assert!(!in_view(&mut tree, "Logo.svg"));
+}
+
 /// Under the `pictures` feature, a picture handed as a file is drawn from what it holds once it is read.
 #[cfg(feature = "pictures")]
 #[test]

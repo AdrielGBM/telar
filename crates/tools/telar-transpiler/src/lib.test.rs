@@ -323,6 +323,21 @@ fn a_scroll_snaps_at_every_few_boxes_and_takes_a_mouse_drag_only_when_asked_to()
     );
 }
 
+/// `wheel_scrolls_sideways` lets a vertical wheel move a scroll sideways; a scroll that names it not leaves the wheel as it turns.
+#[test]
+fn a_scroll_takes_a_vertical_wheel_sideways_only_when_asked_to() {
+    let emitted = |source: &str| {
+        transpile_source(source, "demo", None, None)
+            .unwrap()
+            .rust_code
+    };
+    let plain = emitted("[view]\nscroll\n    text \"x\"\n");
+    assert!(!plain.contains(".wheel_sideways()"), "{plain}");
+
+    let sideways = emitted("[view]\nscroll wheel_scrolls_sideways\n    text \"x\"\n");
+    assert!(sideways.contains(".wheel_sideways()"), "{sideways}");
+}
+
 /// `fade_edges` makes the scroll fade its edges where there is more past them; a scroll that names it not is emitted as before.
 #[test]
 fn a_scroll_fades_its_edges_only_when_it_is_asked_to() {
