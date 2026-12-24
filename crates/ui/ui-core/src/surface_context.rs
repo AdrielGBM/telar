@@ -112,7 +112,7 @@ surface_worlds! {
 }
 
 impl Surface {
-    /// Allocates a fresh, inactive surface world with a unique handle and registers it so the reactive flush can re-enter it for its effects. The returned `Rc` is the sole owner; the registry keeps only a `Weak`, so dropping the `Rc` tears the surface down (and unregisters it).
+    /// Allocates a fresh, inactive surface world with a unique handle and registers it so the reactive flush can re-enter it for its effects. One made while another is active is nested in that one, and follows its clock. The returned `Rc` is the sole owner; the registry keeps only a `Weak`, so dropping the `Rc` tears the surface down (and unregisters it).
     pub fn new() -> Rc<Self> {
         install_enter_hook();
         let handle = next_handle();
@@ -122,6 +122,9 @@ impl Surface {
         });
         let surface = Rc::new(world);
         SURFACES.with(|s| s.borrow_mut().insert(handle, Rc::downgrade(&surface)));
+        if let Some(outer) = current_surface() {
+            reactive_core::nest_surface_clock(handle, outer);
+        }
         surface
     }
 

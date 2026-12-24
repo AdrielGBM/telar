@@ -27,7 +27,7 @@ mod wait;
 pub use binding::Binding;
 pub use clock::{
     Moment, advance_clock, advance_clock_to, advance_surface_clock, clock_now, during_event,
-    event_time, scripted_date, thread_clock_now, wall_now,
+    event_time, nest_surface_clock, scripted_date, thread_clock_now, wall_now,
 };
 pub use effect::{effect, reads_state, untrack, without_state};
 pub use kept::{KEEP_GIVES, Kept};
@@ -58,7 +58,9 @@ pub use task::{
     drain_tasks, hold_tasks, observe_tasks, release_tasks, reset_tasks, run_held_tasks,
     run_on_worker, running_tasks, set_task_waker, spawn_future, spawn_stream, spawn_task,
 };
-pub use timer::{Timer, cancel_timers_for, fire_timers, next_timer_due, reset_timers, run_after};
+pub use timer::{
+    Timer, cancel_timers_for, fire_timers, next_timer_due, next_timer_in, reset_timers, run_after,
+};
 pub use transaction::{Transaction, TransactionError, TransactionGesture};
 pub use wait::wait;
 

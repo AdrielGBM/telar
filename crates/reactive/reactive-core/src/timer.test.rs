@@ -274,6 +274,32 @@ fn a_surface_s_clock_moves_its_own_waits_and_what_it_times_alone() {
     );
 }
 
+#[test]
+fn a_surface_shown_inside_another_follows_its_clock_and_moves_it_nowhere() {
+    let (outer, inner) = (handle(21), handle(22));
+    crate::clock::nest_surface_clock(inner, outer);
+    let on = |surface, run: &dyn Fn() -> Timer| {
+        let previous = set_current_surface(Some(surface));
+        let timer = run();
+        set_current_surface(previous);
+        timer
+    };
+    let _outer = on(outer, &|| run_after(DELAY * 3, || {}));
+    let _inner = on(inner, &|| run_after(DELAY * 2, || {}));
+
+    assert_eq!(next_timer_in(outer), Some(DELAY * 2), "one inside counts");
+    assert_eq!(next_timer_in(inner), Some(DELAY * 2));
+    assert_eq!(next_timer_in(handle(23)), None);
+
+    advance_surface_clock(outer, DELAY);
+    assert_eq!(next_timer_in(inner), Some(DELAY));
+    advance_surface_clock(inner, DELAY);
+    assert_eq!(next_timer_in(inner), Some(Duration::ZERO), "it is due");
+
+    cancel_timers_for(inner);
+    assert_eq!(next_timer_in(outer), Some(DELAY * 2), "its own stands");
+}
+
 struct DropFlag(Rc<Cell<bool>>);
 
 impl Drop for DropFlag {

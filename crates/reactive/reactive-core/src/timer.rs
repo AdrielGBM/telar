@@ -10,7 +10,7 @@ use std::time::Duration;
 use rustc_hash::{FxHashMap, FxHashSet};
 use web_time::Instant;
 
-use crate::clock::{forget_surface_clock, now_on, surface_lead};
+use crate::clock::{forget_surface_clock, is_within, now_on, surface_lead};
 use crate::home::Home;
 use crate::runtime::{
     OwnerId, OwnerKey, SurfaceHandle, answered_above, batch_contained, contain, is_surface_disposed,
@@ -289,6 +289,20 @@ pub fn fire_timers() {
 /// When the earliest running timer comes due on the thread's clock, or `None` when none is waiting. The runner sleeps until then, and it reads the same until the earliest deadline itself changes, so another runtime mirroring this one can tell a new deadline from an old one.
 pub fn next_timer_due() -> Option<Instant> {
     TIMERS.with(|t| t.borrow().earliest())
+}
+
+/// How long until the earliest running timer of `surface`, or of a surface nested in it, comes due on its clock: zero for one due already, `None` when none is waiting. What a scripted drive of that surface steps its clock by, so a timer that schedules the next one has it run in its turn.
+pub fn next_timer_in(surface: SurfaceHandle) -> Option<Duration> {
+    let now = now_on(None);
+    TIMERS.with(|t| {
+        t.borrow()
+            .pending
+            .values()
+            .filter(|timer| is_within(timer.home.surface, surface))
+            .filter_map(due_on_thread)
+            .min()
+            .map(|due| due.saturating_duration_since(now))
+    })
 }
 
 /// Cancels every timer that runs in `surface`, and lets its clock go back to the thread's. A surface's teardown calls this, so a wait started for it cannot write into the world it left. What may outlive the surface, as a [`Pace`](crate::Pace) may, goes on waiting instead.

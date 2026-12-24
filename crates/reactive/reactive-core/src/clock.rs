@@ -2,7 +2,7 @@
 //!
 //! Nothing here reads the machine. The clock stands still until its driver moves it: in a running application the platform's runner, with [`advance_clock_to`] from its own time source before it hands the app an event or a frame; in a test or a play, the test or the play, with [`advance_clock`] and [`advance_surface_clock`]. A stall of the machine therefore moves nothing a scripted gesture reads, and the same code runs under either driver.
 //!
-//! Every surface reads the thread's clock plus a lead of its own, zero until [`advance_surface_clock`] moves that surface alone, as a preview's play drives its canvas beside the copy a check replays it on.
+//! Every surface reads the thread's clock plus a lead of its own and of the surfaces it is [nested in](nest_surface_clock), zero until [`advance_surface_clock`] moves that surface alone, as a preview's play drives its canvas beside the copy a check replays it on.
 //!
 //! Beside it goes the wall clock, [`wall_now`], moved by the same drivers: the time of day, for what has to count the hours a machine sleeps through, which the UI thread's clock may not. [`Moment`] reads both, for asking how old something is.
 //!
@@ -27,6 +27,8 @@ struct Clock {
     /// `None` until something moves it, when it stands at [`scripted_date`].
     wall: Option<SystemTime>,
     leads: FxHashMap<SurfaceHandle, Duration>,
+    /// The surface each nested one is in, for as long as the nested one lives.
+    around: FxHashMap<SurfaceHandle, SurfaceHandle>,
     /// When the event being handled happened, on the thread's clock; `None` outside an event.
     event: Option<Instant>,
 }
@@ -36,10 +38,15 @@ impl Clock {
         *self.now.get_or_insert_with(Instant::now)
     }
 
+    /// `surface` and every surface it is nested in, innermost first.
+    fn outward(&self, surface: Option<SurfaceHandle>) -> impl Iterator<Item = SurfaceHandle> {
+        std::iter::successors(surface, |inner| self.around.get(inner).copied())
+    }
+
     fn lead_of(&self, surface: Option<SurfaceHandle>) -> Duration {
-        surface
-            .and_then(|surface| self.leads.get(&surface).copied())
-            .unwrap_or_default()
+        self.outward(surface)
+            .filter_map(|surface| self.leads.get(&surface))
+            .sum()
     }
 
     fn thread_wall(&self) -> SystemTime {
@@ -152,7 +159,17 @@ pub fn advance_clock(by: Duration) {
     });
 }
 
-/// Moves the clock of `surface` alone forward by `by`: every wait scheduled while it was the active surface comes due that much sooner, a paused one keeping what it has left, a gesture on it is timed as having taken that much longer, and no other surface's clock moves. For a scripted drive of one surface beside others. Call [`fire_timers`](crate::fire_timers) afterwards to run what came due.
+/// Makes `inner` a surface shown inside `outer`, whose clock it follows: moving `outer`'s moves `inner`'s with it, and moving `inner`'s leaves `outer`'s where it is. The surface layer calls this as it makes one inside another.
+pub fn nest_surface_clock(inner: SurfaceHandle, outer: SurfaceHandle) {
+    CLOCK.with(|clock| clock.borrow_mut().around.insert(inner, outer));
+}
+
+/// Whether `surface` is `outer` or nested in it, at any depth.
+pub(crate) fn is_within(surface: Option<SurfaceHandle>, outer: SurfaceHandle) -> bool {
+    CLOCK.with(|clock| clock.borrow().outward(surface).any(|at| at == outer))
+}
+
+/// Moves the clock of `surface` and of those [nested in it](nest_surface_clock) alone forward by `by`: every wait scheduled while one of them was the active surface comes due that much sooner, a paused one keeping what it has left, a gesture on it is timed as having taken that much longer, and no other surface's clock moves. For a scripted drive of one surface beside others. Call [`fire_timers`](crate::fire_timers) afterwards to run what came due.
 pub fn advance_surface_clock(surface: SurfaceHandle, by: Duration) {
     CLOCK.with(|clock| *clock.borrow_mut().leads.entry(surface).or_default() += by);
 }
@@ -169,7 +186,11 @@ pub(crate) fn now_on(surface: Option<SurfaceHandle>) -> Instant {
 
 /// Lets `surface`'s clock go back to the thread's, as its teardown does.
 pub(crate) fn forget_surface_clock(surface: SurfaceHandle) {
-    CLOCK.with(|clock| clock.borrow_mut().leads.remove(&surface));
+    CLOCK.with(|clock| {
+        let mut clock = clock.borrow_mut();
+        clock.leads.remove(&surface);
+        clock.around.remove(&surface);
+    });
 }
 
 #[cfg(test)]
