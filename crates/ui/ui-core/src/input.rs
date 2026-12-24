@@ -71,7 +71,7 @@ impl Input {
         self
     }
 
-    /// Holds text of `kind`, for which a platform raises the keyboard that types it, as a document raises one with an `@` for [`TextKind::Email`] and the digits for [`TextKind::Digits`]: what may go in is still any character, unless [`characters`](Self::characters) says otherwise. A kind that is written left to right whatever the language ([`TextKind::direction`]) lays the field out and reads it that way on a right-to-left page too, as a box with its own [`dir`](crate::Accessible::dir) does.
+    /// Holds text of `kind`, for which a platform raises the keyboard that types it, as a document raises one with an `@` for [`TextKind::Email`] and the digits for [`TextKind::Digits`]: what may go in is still any character, unless [`characters`](Self::characters) says otherwise. A kind that is written left to right whatever the language ([`TextKind::direction`]) lays the field out and reads it that way on a right-to-left page too, as a box with its own [`dir`](crate::Accessible::dir) does, while its [`placeholder`](Self::placeholder), being words, reads in the direction of its own first letter, as a document's `dir="auto"` field shows one.
     pub fn text_kind(self, kind: TextKind) -> Self {
         self.editor.set_kind(kind);
         match kind.direction() {

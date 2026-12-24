@@ -1508,3 +1508,48 @@ fn fixed_text_beside_a_field_of_words_reads_in_its_own_direction() {
         ]
     );
 }
+
+/// The direction the hint of an empty field of `kind` is drawn in on a right-to-left page.
+fn hint_read_right_to_left(kind: telar::TextKind, hint: &'static str) -> telar::Direction {
+    crate::test_support::fresh_layout_runtime();
+    telar::set_direction(telar::Direction::Rtl);
+    let tree = scoped(|| {
+        let input = text_input(
+            TextInputProps::props()
+                .label("Contact")
+                .text_kind(kind)
+                .placeholder(hint)
+                .build(),
+        )
+        .unwrap();
+        telar::testing::lay_out(input.layout_node(), 400.0, 200.0);
+        ComponentList::new(input)
+    });
+    let commands = tree.commands();
+    telar::set_direction(telar::Direction::Ltr);
+    commands
+        .iter()
+        .find_map(|command| match command {
+            DrawCommand::Text { text, style, .. } if **text == *hint => Some(style.direction),
+            _ => None,
+        })
+        .expect("the empty field draws its hint")
+}
+
+/// On a right-to-left page a field of an address keeps its value at its left, while its hint reads in the direction of its own words, an Arabic one from the right and a Latin one from the left; a field of words shows any hint from the page's start.
+#[test]
+fn the_hint_of_a_field_of_an_address_reads_in_the_direction_of_its_words() {
+    use telar::{Direction, TextKind};
+    assert_eq!(
+        hint_read_right_to_left(TextKind::Email, "بريد زميلك"),
+        Direction::Rtl
+    );
+    assert_eq!(
+        hint_read_right_to_left(TextKind::Email, "name@example.com"),
+        Direction::Ltr
+    );
+    assert_eq!(
+        hint_read_right_to_left(TextKind::Text, "Search"),
+        Direction::Rtl
+    );
+}

@@ -34,8 +34,9 @@ A `box`, `row`, `col` or `grid` can say the direction it and everything under it
 of the surface's, with `dir:ltr` or `dir:rtl` (`.dir(Direction::Ltr)` from Rust). Code, a number or a phone field
 keeps reading left to right inside a right-to-left page this way, while everything around it keeps the surface's
 direction. An `input` of an email address, a web address, a phone number or a number (`text_kind:`) reads left to
-right by itself, and a `text_input` of one lays out the fixed text and buttons at its ends left to right with it, so
-`https://` stands at its left. The nearest one wins. Beneath the box:
+right by itself, its placeholder in the direction of its own first letter as in a document's `dir="auto"` field (an
+Arabic hint from the right), and a `text_input` of one lays out the fixed text and buttons at its ends left to right
+with it, so `https://` stands at its left. The nearest one wins. Beneath the box:
 
 - a `row` runs from its start, and `start`/`end` padding, margins and insets name its left and right;
 - `stroke_start`, `radius_start` and `transform_origin:start` name the start side of the box they are drawn on;

@@ -1726,3 +1726,75 @@ fn a_field_of_an_address_a_phone_or_a_number_reads_left_to_right_on_a_right_to_l
         Direction::Rtl
     );
 }
+
+/// The direction the hint of an empty field of `kind` is drawn in on a right-to-left surface.
+fn hint_read_on_a_right_to_left_surface(kind: TextKind, hint: &str) -> i18n_core::Direction {
+    reset_layout_runtime();
+    crate::context::set_direction(i18n_core::Direction::Rtl);
+    let value = signal(String::new());
+    let ((input, root), _built) = OwnedBuild::run(|| {
+        let input = Input::new(
+            value,
+            Lines::One,
+            LayoutStyle::new().width(200.0).height(20.0),
+            || TextStyle::new(14.0, Color::BLACK),
+        )
+        .unwrap()
+        .placeholder(hint)
+        .text_kind(kind);
+        let root = new_container(
+            LayoutStyle::new().flex_column().width(200.0).height(100.0),
+            &[input.layout_node()],
+        )
+        .unwrap();
+        (input, root)
+    });
+    compute_layout(
+        root,
+        AvailableSpace::Definite(200.0),
+        AvailableSpace::Definite(100.0),
+    )
+    .unwrap();
+    let mut read = None;
+    walk_view(&input.view(), &mut |command| {
+        if let DrawCommand::Text { text, style, .. } = command
+            && **text == *hint
+        {
+            read = Some(style.direction);
+        }
+    });
+    crate::context::set_direction(i18n_core::Direction::Ltr);
+    read.expect("the empty field draws its hint")
+}
+
+/// A field of a kind written left to right shows its hint in the direction of the hint's own words, as a document's `dir="auto"` field does: an Arabic hint reads right to left, from the right, and a Latin one or one with no letter left to right. A field of words shows its hint in the page's direction whatever it is written in.
+#[test]
+fn the_hint_of_a_field_written_left_to_right_reads_in_its_own_direction() {
+    use i18n_core::Direction;
+    for kind in [
+        TextKind::Email,
+        TextKind::Url,
+        TextKind::Phone,
+        TextKind::Digits,
+    ] {
+        assert_eq!(
+            hint_read_on_a_right_to_left_surface(kind, "البريد الإلكتروني"),
+            Direction::Rtl,
+            "{kind:?}"
+        );
+        assert_eq!(
+            hint_read_on_a_right_to_left_surface(kind, "name@example.com"),
+            Direction::Ltr,
+            "{kind:?}"
+        );
+        assert_eq!(
+            hint_read_on_a_right_to_left_surface(kind, "+1 555 0100"),
+            Direction::Ltr,
+            "{kind:?}"
+        );
+    }
+    assert_eq!(
+        hint_read_on_a_right_to_left_surface(TextKind::Text, "Search"),
+        Direction::Rtl
+    );
+}

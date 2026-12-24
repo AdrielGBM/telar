@@ -298,23 +298,22 @@ canvas.click(by_role(Role::Button).named("Show password"))?;
 canvas.expect_text(PASSWORD)?;
 canvas.expect_accessible()?;
 
-[preview "Kinds of text" matrix:themes]
+[preview "Kinds of text" matrix:[(mode (dir locale):[(ltr en) (rtl ar)])]]
 col gap:12 width:300
     text_input label:"Email" text_kind:TextKind::Email placeholder:"name@example.com"
     text_input label:"Website" text_kind:TextKind::Url placeholder:"example.com"
     text_input label:"Phone" text_kind:TextKind::Phone placeholder:"+1 555 0100"
     text_input label:"Rotation" text_kind:TextKind::Number placeholder:"0"
+    text_input label:"Colleague's email" text_kind:TextKind::Email placeholder:"بريد زميلك الإلكتروني"
 
 [play]
 canvas.type_text(by_role(Role::TextInput).named("Email"), "ada@example.com")?;
-canvas.type_text(
-    by_role(Role::TextInput).named("Website"),
-    "logo.example.com",
-)?;
 canvas.type_text(by_role(Role::TextInput).named("Phone"), "+1 555 0123")?;
 canvas.type_text(by_role(Role::TextInput).named("Rotation"), "-45")?;
 canvas.expect_value(by_role(Role::TextInput).named("Email"), "ada@example.com")?;
 canvas.expect_value(by_role(Role::TextInput).named("Rotation"), "-45")?;
+canvas.expect_text("example.com")?;
+canvas.expect_text("بريد زميلك الإلكتروني")?;
 canvas.expect_accessible()?;
 
 [preview "Fixed text at the ends" args(site:String::from("logo"), price:String::from("12")) tags:[stateful] matrix:[(mode (dir locale):[(ltr en) (rtl ar)])]]

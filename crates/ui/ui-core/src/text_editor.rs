@@ -1313,6 +1313,11 @@ impl Editor {
         // The editor itself stays live: the caret and hit-test still work, so it is typable from empty.
         let text_node = if drawn.is_empty() && !placeholder.is_empty() {
             let faded = pinned.clone().with_color(paint.faded(PLACEHOLDER_OPACITY));
+            // A field of a kind written left to right whatever the language keeps its value at its left, while its hint is words, which read where their own language puts them, as a document's `dir="auto"` field shows its placeholder.
+            let faded = match self.shape.kind.get().direction() {
+                Some(_) => faded.with_direction_of(&placeholder),
+                None => faded,
+            };
             let width = placed.frame.wrap.unwrap_or(area.width);
             let rect = Rect::new(0.0, placed.frame.top, width, height);
             RenderNode::text(placeholder.clone(), rect, faded)
