@@ -48,7 +48,7 @@ pub enum DialogKind {
     /// A dialog that can be set aside: it draws a Close, and a press on the scrim closes it as Escape and Back do.
     #[default]
     Standard,
-    /// A dialog that asks for an answer: it draws no Close and a press on the scrim leaves it up, so it is answered from its `footer`, or turned down with Escape or Back, which close it and run `on_close` as a cancel would. A reader hears it as an alert dialog.
+    /// A dialog that asks for an answer: it draws no Close and a press on the scrim leaves it up, so it is answered from its `footer`, or turned down with Escape or Back, which close it and run `on_close` as a cancel would. It stands centered on any surface, never as a drawer. A reader hears it as an alert dialog.
     Alert,
 }
 
@@ -77,6 +77,13 @@ impl DialogKind {
         }
     }
 
+    fn narrow_form(self, own: DialogForm) -> DialogForm {
+        match self {
+            Self::Standard => own,
+            Self::Alert => DialogForm::Centered,
+        }
+    }
+
     pub(crate) fn shows_close(self) -> bool {
         self == Self::Standard
     }
@@ -94,9 +101,9 @@ pub enum InitialFocus {
 
 /// A dialog centered over a scrim that dims the page, in the part of the window its bars and notch leave in view, for what has to be answered before going on. It holds its `title` beside a Close, a `description` under them when it has one, its `icon` on a tile before both when it has one, then its `children`, which scroll when the window is too short for them, and last its `footer`, the actions that answer it, which stay in view while the body scrolls.
 ///
-/// It is built each time it opens, growing a little as it fades in over its scrim, and shrinks back as it fades out as it closes, already out of reach of the pointer, Tab and a reader, and is taken out once it has faded, so what it holds starts over on every open unless it is opened again while still fading; what has to last from one opening to the next is held by the caller. Close, Escape, Back or a press on the scrim closes it and runs `on_close`, while a press on the dialog stays there; `close` can leave the Close out and `press_away` keep a press on the scrim from closing it. Once it has finished opening it runs `on_opened`. Its `kind` can make it an [alert](DialogKind::Alert), which asks for an answer: it has no Close, and a press on the scrim leaves it up. It takes the keyboard as it opens where its `initial_focus` says: onto the first control of its body, else of its footer, else onto the dialog itself, which shows no ring and which Tab leaves for the first control inside it, or onto the dialog at once; a control inside marked `autofocus` takes it over either. It keeps Tab inside it, and as it closes gives the keyboard back to where it was.
+/// It is built each time it opens, growing a little as it fades in over its scrim, and shrinks back as it fades out as it closes, already out of reach of the pointer, Tab and a reader, and is taken out once it has faded, so what it holds starts over on every open unless it is opened again while still fading; what has to last from one opening to the next is held by the caller. Close, Escape, Back or a press on the scrim closes it and runs `on_close`, while a press on the dialog stays there; `close` can leave the Close out and `press_away` keep a press on the scrim from closing it. Once it has finished opening it runs `on_opened`. Its `kind` can make it an [alert](DialogKind::Alert), which asks for an answer: it has no Close, a press on the scrim leaves it up, and it stays centered on a narrow surface. It takes the keyboard as it opens where its `initial_focus` says: onto the first control of its body, else of its footer, else onto the dialog itself, which shows no ring and which Tab leaves for the first control inside it, or onto the dialog at once; a control inside marked `autofocus` takes it over either. It keeps Tab inside it, and as it closes gives the keyboard back to where it was.
 ///
-/// With `narrow_form:DialogForm::Drawer`, on a surface narrower than the theme's `breakpoint_narrow` it stands instead as a drawer below, pinned to the bottom of the window across its width over the same scrim, as a `popover` does on a narrow surface: it crosses in from the edge, rounded on its top corners, with a grab handle over its top edge, and a swipe down puts it away as Escape does, running `on_close`, while a press on the scrim does what `press_away` says. A surface resized across the breakpoint while it is open moves the dialog from one to the other in place, its scrim staying, and keeping what it holds, the keyboard inside it and what a reader knows of it; the keyboard and a reader meet it the same either way, and `on_opened` runs once for the opening, however often it moves.
+/// With `narrow_form:DialogForm::Drawer`, unless it is an alert, on a surface narrower than the theme's `breakpoint_narrow` it stands instead as a drawer below, pinned to the bottom of the window across its width over the same scrim, as a `popover` does on a narrow surface: it crosses in from the edge, rounded on its top corners, with a grab handle over its top edge, and a swipe down puts it away as Escape does, running `on_close`, while a press on the scrim does what `press_away` says. A surface resized across the breakpoint while it is open moves the dialog from one to the other in place, its scrim staying, and keeping what it holds, the keyboard inside it and what a reader knows of it; the keyboard and a reader meet it the same either way, and `on_opened` runs once for the opening, however often it moves.
 ///
 /// It opens from the control in its `trigger` slot, when it has one, any control that joins it ([`TriggerMember`](crate::TriggerMember)), which it makes the control that opens it and gives the keyboard back to as it closes, or from its `control` alone.
 ///
@@ -132,7 +139,7 @@ pub struct Props {
     /// Where the keyboard lands as the dialog opens: its first control, the default, or the dialog itself. A control inside marked `autofocus` takes it over either, as a deletion's Cancel does.
     #[props(default)]
     pub initial_focus: InitialFocus,
-    /// What it stands as while the surface is narrower than the theme's `breakpoint_narrow`: [`DialogForm::Drawer`], a drawer below, or [`DialogForm::Centered`], the default, a card centered over the page as on any surface; it moves from one to the other as the surface is resized while it is open.
+    /// What it stands as while the surface is narrower than the theme's `breakpoint_narrow`: [`DialogForm::Drawer`], a drawer below, or [`DialogForm::Centered`], the default, a card centered over the page as on any surface; it moves from one to the other as the surface is resized while it is open. An [alert](DialogKind::Alert) always stands centered.
     #[props(default)]
     pub narrow_form: DialogForm,
     /// The name of the Close, drawn as a mark and named by these words to a reader and in its tooltip. `None` (the default) uses the localized `telar_components.close` message, which an application can override in its catalog.
@@ -167,7 +174,7 @@ let anchor: RwSignal<Option<NodeId>> = signal(None);
 let size = props.size;
 let kind = props.kind;
 let press_away = kind.press_away(props.press_away);
-let narrow = props.narrow_form == DialogForm::Drawer;
+let narrow = kind.narrow_form(props.narrow_form) == DialogForm::Drawer;
 let tokens = memo(DialogTokens::current);
 let openings = Openings::new(
     move || open.get(),

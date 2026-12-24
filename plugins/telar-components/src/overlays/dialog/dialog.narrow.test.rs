@@ -249,6 +249,22 @@ fn not_told_to_a_dialog_stays_centered_on_a_narrow_surface() {
     assert!(mounted.centered(), "{:?}", mounted.dialog());
 }
 
+#[test]
+fn told_to_on_a_narrow_surface_an_alert_stays_centered_and_holds_against_a_press_on_its_scrim() {
+    let mut mounted = Mounted::opened(
+        DialogProps {
+            kind: DialogKind::Alert,
+            ..export(true)
+        },
+        NARROW,
+    );
+    assert!(mounted.centered(), "{:?}", mounted.dialog());
+    assert!(mounted.node(Role::AlertDialog, "Export").is_some());
+    mounted.press_scrim();
+    assert!(mounted.open.get(), "it stays up");
+    assert_eq!(mounted.closed.get(), 0);
+}
+
 /// The drawer adds nothing a reader hears: the same roles and names, the dialog modal and the keyboard on the same control as centered.
 #[test]
 fn a_reader_hears_the_same_dialog_as_a_drawer_as_centered() {
@@ -385,27 +401,19 @@ fn every_way_of_putting_the_drawer_away_gives_the_keyboard_back() {
     }
 }
 
-/// A press on the drawer's scrim does what `press_away` says, and an alert always holds against it.
 #[test]
 fn a_press_on_the_drawer_s_scrim_holds_where_the_dialog_does() {
-    let holding = [
+    let mut mounted = Mounted::opened(
         DialogProps {
             press_away: PressAway::Holds,
             ..export(true)
         },
-        DialogProps {
-            kind: DialogKind::Alert,
-            ..export(true)
-        },
-    ];
-    for props in holding {
-        let kind = props.kind;
-        let mut mounted = Mounted::opened(props, NARROW);
-        assert!(mounted.on_drawer(), "{kind:?}");
-        mounted.press_scrim();
-        assert!(mounted.open.get(), "{kind:?} stays up");
-        assert_eq!(mounted.closed.get(), 0, "{kind:?}");
-    }
+        NARROW,
+    );
+    assert!(mounted.on_drawer(), "{:?}", mounted.dialog());
+    mounted.press_scrim();
+    assert!(mounted.open.get(), "it stays up");
+    assert_eq!(mounted.closed.get(), 0);
 }
 
 /// `on_opened` runs once for an opening, as its first form has played its entrance, however often it moves between forms, and again for the next opening.
