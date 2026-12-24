@@ -19,7 +19,7 @@ element group
                 element group
                   element group
                     matrix 1,0,0,1,28,39
-                      text 0,8 40.11x16.8 "2 files" size=14 family=sans-serif weight=400 color=#ebedf5ff clamp=1 ellipsis=true lang=en
+                      text 0,8 40x16.8 "2 files" size=14 family=sans-serif weight=400 color=#ebedf5ff clamp=1 ellipsis=true lang=en
                     end
                   end
                 end

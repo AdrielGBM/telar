@@ -82,7 +82,7 @@ element group
                 element button
                   element group
                     matrix 1,0,0,1,328,284
-                      text 0,8 8.97x16.8 "9" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl wrap=none lang=ar
+                      text 0,8 8.69x16.8 "9" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl wrap=none lang=ar
                     end
                   end
                 end
