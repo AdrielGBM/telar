@@ -50,13 +50,13 @@ element group
   end
 end
 element group
-  matrix 1,0,0,1,135,136
-    rect 0,0 232x38 fill=#ebedf5ff radius=12
+  matrix 1,0,0,1,132,136
+    rect 0,0 238x41 fill=#ebedf5ff radius=12
     element group
-    end
-    element group
-      matrix 1,0,0,1,8,4
-        text 0,0 216x30.11 "Exported frames for the spring campaign, final review copy" size=10.95 family=sans-serif weight=400 color=#565862ff line-height=1.38 lang=en
+      element group
+        matrix 1,0,0,1,8,4
+          text 0,0 222x32.73 "Exported frames for the spring campaign, final review copy" size=11.9 family=sans-serif weight=400 color=#1c1f29ff line-height=1.38 lang=en
+        end
       end
     end
   end

@@ -29,11 +29,11 @@ element group
 end
 element group
   matrix 1,0,0,1,356,324
-    rect 0,0 89x22 fill=#171a2eff radius=11
+    rect 0,0 89x24 fill=#171a2eff radius=12
     element group
       element group
         matrix 1,0,0,1,8,4
-          text 0,0 73.16x14.28 "More actions" size=11.9 family=sans-serif weight=400 color=#ffffffff wrap=none lang=en
+          text 0,0 73.16x16.36 "More actions" size=11.9 family=sans-serif weight=400 color=#ffffffff line-height=1.38 lang=en
         end
       end
     end

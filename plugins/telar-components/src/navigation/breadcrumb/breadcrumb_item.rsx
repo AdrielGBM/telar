@@ -99,10 +99,6 @@ let natural = {
         Some(words_width(&label.get(), at, size, current()))
     })
 };
-let hint = {
-    let label = props.label.clone();
-    Reactive::of(move || Some(label.get()))
-};
 let cut = move || {
     let drawn = words_rect.get().width;
     face_rect.get().width > 0.0
@@ -203,7 +199,7 @@ row @face role:button to:props.to current:(current()) disabled:(unavailable())
 [view "words"]
 row track_rect:words_rect shrink:1 min_width:0
     if cut()
-        tooltip description:(hint.clone()) size:size shrink:1 min_width:0
+        tooltip text:(props.label.clone()) names_trigger size:size shrink:1 min_width:0
             text "{$props.label}" lines:1 ellipsis text_wrap:nowrap shrink:1 min_width:0 font_weight:(weight())
     else
         text "{$props.label}" lines:1 ellipsis text_wrap:nowrap shrink:1 min_width:0 font_weight:(weight())

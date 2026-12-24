@@ -277,11 +277,11 @@ element group
 end
 element group
   matrix 1,0,0,1,465,258
-    rect 0,0 103x18 fill=#171a2eff radius=9
+    rect 0,0 103x20 fill=#171a2eff radius=10
     element group
       element group
         matrix 1,0,0,1,6,3
-          text 0,0 91.16x12.5 "Delete Hero image" size=10.41 family=sans-serif weight=400 color=#ffffffff wrap=none lang=en
+          text 0,0 91.16x14.32 "Delete Hero image" size=10.41 family=sans-serif weight=400 color=#ffffffff line-height=1.38 lang=en
         end
       end
     end

@@ -38,11 +38,11 @@ element group
 end
 element group
   matrix 1,0,0,1,432,324
-    rect 0,0 58x22 fill=#ebedf5ff radius=11
+    rect 0,0 58x24 fill=#ebedf5ff radius=12
     element group
       element group
         matrix 1,0,0,1,8,4
-          text 0,0 42.39x14.28 "Synced" size=11.9 family=sans-serif weight=400 color=#1c1f29ff wrap=none lang=en
+          text 0,0 42.39x16.36 "Synced" size=11.9 family=sans-serif weight=400 color=#1c1f29ff line-height=1.38 lang=en
         end
       end
     end

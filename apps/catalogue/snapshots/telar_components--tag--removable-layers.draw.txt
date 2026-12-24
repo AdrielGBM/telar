@@ -65,11 +65,11 @@ element group
 end
 element group
   matrix 1,0,0,1,341,324
-    rect 0,0 94x20 fill=#171a2eff radius=10
+    rect 0,0 94x22 fill=#171a2eff radius=11
     element group
       element group
         matrix 1,0,0,1,8,4
-          text 0,0 78.11x12.14 "Remove Frame 1" size=10.12 family=sans-serif weight=400 color=#ffffffff wrap=none lang=en
+          text 0,0 78.11x13.91 "Remove Frame 1" size=10.12 family=sans-serif weight=400 color=#ffffffff line-height=1.38 lang=en
         end
       end
     end

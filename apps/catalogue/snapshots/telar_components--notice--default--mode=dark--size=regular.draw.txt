@@ -62,11 +62,11 @@ element group
 end
 element group
   matrix 1,0,0,1,566,312
-    rect 0,0 40x18 fill=#ebedf5ff radius=9
+    rect 0,0 40x20 fill=#ebedf5ff radius=10
     element group
       element group
         matrix 1,0,0,1,6,3
-          text 0,0 28x12.5 "Close" size=10.41 family=sans-serif weight=400 color=#1c1f29ff wrap=none lang=en
+          text 0,0 28x14.32 "Close" size=10.41 family=sans-serif weight=400 color=#1c1f29ff line-height=1.38 lang=en
         end
       end
     end

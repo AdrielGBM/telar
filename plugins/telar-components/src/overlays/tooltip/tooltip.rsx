@@ -11,8 +11,8 @@ use telar::{
     focus, on_cleanup, use_theme_tokens,
 };
 
-/// Leading for the description line, the only one that wraps.
-pub(crate) const DESCRIPTION_LEADING: f32 = 1.375;
+/// Leading for a bubble's lines, which wrap at its maximum width: at the default the lines of a long hint sit almost on top of each other.
+pub(crate) const LEADING: f32 = 1.375;
 /// How many ems wide a bubble may get before its text wraps, when its tokens say nothing. A hint is read at a glance, and a sentence stretched across the window is not: about a dozen words is as much as a hint should ever say.
 const MAX_WIDTH_EMS: f32 = 17.0;
 
@@ -56,7 +56,7 @@ impl TooltipTokens {
 ///
 /// Where a call places the tooltip (`width:`, `grow:`, `self:stretch`) is where its trigger is laid out: the trigger fills the box the call gives it, as it would placed without a hint.
 pub struct Props {
-    /// The bubble's first line, naming what the trigger does. `None` (the default) names nothing, for a hint that is only a shortcut or a sentence.
+    /// The bubble's first line, naming what the trigger does, wrapping at the bubble's maximum width. `None` (the default) names nothing, for a hint that is only a shortcut or a sentence.
     #[props(some, into, default)]
     pub text: Option<Reactive<String>>,
     /// Whether `text` is already what a reader calls the trigger, as on a control that is only a picture named by the same words, so only [`description`](Self::description) is said as the trigger's description. Off by default: the trigger is described by `text`, then by `description`.
@@ -235,14 +235,14 @@ else
             overlay click_through
                 col anchored:(Anchored::new(trigger, side).align(align).gap($tokens.offset(size)))
                         node_id:bubble on_hover:(move |over| to_bubble.over_panel(over))
-                        max_width:($tokens.max_width(size)) pad_x:($tokens.pad_x(size)) pad_y:($tokens.pad_y(size))
+                        max_width:($tokens.max_width(size)) pad_x:($tokens.pad_x(size)) pad_y:($tokens.pad_y(size)) text_wrap:wrap
                         fill:$theme.inverse_surface radius:($tokens.radius()) surface:(props.style.clone())
                         color:$theme.inverse_ink presence:(shared::motion::emerging())
                     row align:center justify:between gap:(shared::gap_lg(size)) self:stretch
                         if let Some(name) = props.text.clone()
-                            text "{$name}" text_wrap:nowrap font_size:(size.text_scale() * BUBBLE_RATIO)em
+                            text "{$name}" line_height:LEADING font_size:(size.text_scale() * BUBBLE_RATIO)em
                         if let Some(shortcut) = props.shortcut.clone()
                             kbd shortcut:shortcut size:size
                     if let Some(description) = $props.description
                         text "{description}" font_size:(size.text_scale() * DESCRIPTION_RATIO)em
-                                line_height:DESCRIPTION_LEADING color:(quiet_ink(0.72))
+                                line_height:LEADING color:(quiet_ink(0.72))

@@ -62,11 +62,11 @@ element group
 end
 element group
   matrix 1,0,0,1,-567,312
-    rect 763,0 37x18 fill=#171a2eff radius=9
+    rect 763,0 37x20 fill=#171a2eff radius=10
     element group
       element group
         matrix 1,0,0,1,769,3
-          text 0,0 25.08x12.5 "إغلاق" size=10.41 family=sans-serif weight=400 color=#ffffffff dir=rtl wrap=none lang=ar
+          text 0,0 25.08x14.32 "إغلاق" size=10.41 family=sans-serif weight=400 color=#ffffffff dir=rtl line-height=1.38 lang=ar
         end
       end
     end

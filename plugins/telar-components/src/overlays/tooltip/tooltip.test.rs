@@ -1,4 +1,4 @@
-use crate::overlays::tooltip::tooltip::{BUBBLE_RATIO, DESCRIPTION_LEADING};
+use crate::overlays::tooltip::tooltip::{BUBBLE_RATIO, LEADING};
 use crate::test_support::find_text;
 use crate::{TooltipProps, TooltipTokens, tooltip};
 use telar::testing::moved;
@@ -748,11 +748,11 @@ fn a_hint_shows_its_name_its_shortcut_and_its_description() {
     );
 }
 
-/// The description line is set with room to breathe, because it is the only part of a bubble that wraps.
+/// The name and the description are set with room to breathe, because both wrap at the bubble's maximum width.
 ///
-/// At the default 1.2 the two lines of a long hint sit almost on top of each other, and it reads as the *text* being squashed rather than as the leading being short — which is why it only showed up on the hints long enough to need a second line, and looked like a placement bug rather than a type one. The looser leading is set on this line and on no other: the name and the shortcut never wrap.
+/// At the default 1.2 the two lines of a long hint sit almost on top of each other, and it reads as the *text* being squashed rather than as the leading being short — which is why it only showed up on the hints long enough to need a second line, and looked like a placement bug rather than a type one.
 #[test]
-fn the_description_line_is_set_with_room_to_wrap_into() {
+fn the_name_and_the_description_are_set_with_room_to_wrap_into() {
     crate::test_support::fresh_layout_runtime();
     let tooltip = tooltip(
         TooltipProps::props()
@@ -788,14 +788,48 @@ fn the_description_line_is_set_with_room_to_wrap_into() {
             })
             .unwrap_or_else(|| panic!("`{needle}` is drawn"))
     };
-    assert_eq!(
-        leading_of("Name regions"),
-        LineHeight::Times(DESCRIPTION_LEADING)
+    assert_eq!(leading_of("Name regions"), LineHeight::Times(LEADING));
+    assert_eq!(leading_of("Setup"), LineHeight::Times(LEADING));
+}
+
+#[test]
+fn a_long_name_wraps_at_the_bubble_s_maximum_width() {
+    crate::test_support::fresh_layout_runtime();
+    let name = "Every word of a page title too long for its crumb, said whole where it was cut";
+    let tooltip = tooltip(TooltipProps::props().text(name).children(trigger()).build()).unwrap();
+    let root = new_container(
+        LayoutStyle::new().flex_column().width(800.0).height(400.0),
+        &[tooltip.layout_node()],
+    )
+    .unwrap();
+    compute_layout(
+        root,
+        AvailableSpace::Definite(800.0),
+        AvailableSpace::Definite(400.0),
+    )
+    .unwrap();
+    let mut tree = ComponentList::new(tooltip);
+    rest(&mut tree, 40.0, 15.0);
+
+    let (rect, size) = tree
+        .commands()
+        .iter()
+        .find_map(|c| match c {
+            DrawCommand::Text {
+                text, rect, style, ..
+            } if &**text == name => Some((*rect, style.font_size)),
+            _ => None,
+        })
+        .expect("the name is drawn");
+    assert!(
+        rect.width <= TooltipTokens::current().max_width(ControlSize::Regular),
+        "the name stays inside the bubble's cap, got {}",
+        rect.width
     );
-    assert_eq!(
-        leading_of("Setup"),
-        LineHeight::Natural,
-        "the name never wraps"
+    assert!(
+        rect.height > size * LEADING * 1.5,
+        "the name takes more than one line, got {} at {size}",
+        rect.height
     );
 }
 

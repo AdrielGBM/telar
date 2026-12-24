@@ -97,11 +97,11 @@ element group
 end
 element group
   matrix 1,0,0,1,55,344
-    rect 0,0 76x22 fill=#ebedf5ff radius=11
+    rect 0,0 76x24 fill=#ebedf5ff radius=12
     element group
       element group
         matrix 1,0,0,1,8,4
-          text 0,0 60x14.28 "Show path" size=11.9 family=sans-serif weight=400 color=#1c1f29ff wrap=none lang=en
+          text 0,0 60x16.36 "Show path" size=11.9 family=sans-serif weight=400 color=#1c1f29ff line-height=1.38 lang=en
         end
       end
     end

@@ -83,7 +83,7 @@ element group
     element group
       element group
         matrix 1,0,0,1,755,4
-          text 0,2 37x14.28 "Export" size=11.9 family=sans-serif weight=400 color=#ffffffff dir=rtl wrap=none lang=ar
+          text 0,1 37x16.36 "Export" size=11.9 family=sans-serif weight=400 color=#ffffffff dir=rtl line-height=1.38 lang=ar
         end
       end
       element keyboardinput
