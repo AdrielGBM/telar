@@ -275,12 +275,13 @@ preview --list` prints them.
 
 A play drives the mounted preview as a person would, then asserts on what it left. In `.rsx` it is a `[play]` zone
 under its preview, and in Rust `.play(|canvas| …)`. The body is Rust, `canvas` is a `telar::preview::Play`, every
-step returns a `Result`, and `?` ends the play at the first one that fails. `Role`, `by_role` and `by_text` are in
+step returns a `Result`, and `?` ends the play at the first one that fails. It is the visitor an application's own tests
+use, with what is a preview's added ([testing.md](testing.md)). `Role`, `by_role` and `by_text` are in
 scope in a `[play]` zone, and an `Ok(())` is added at its end.
 
 | Does | Steps |
 | --- | --- |
-| Acts | `click`, `double_click`, `click_with`, `click_outside`, `secondary_click`, `long_press`, `hover`, `hover_toward`, `drag`, `fling`, `type_text`, `press`, `press_with`, `tab`, `tab_back` |
+| Acts | `click`, `double_click`, `click_with`, `click_outside`, `secondary_click`, `long_press`, `hover`, `hover_toward`, `scroll`, `drag`, `fling`, `type_text`, `press`, `press_with`, `tab`, `tab_back` |
 | Waits | `settle`, `advance`, `finish_tasks` |
 | Asserts | `expect`, `expect_absent`, `expect_text`, `expect_no_text`, `expect_focused`, `expect_cursor`, `expect_toggled`, `expect_expanded`, `expect_checked`, `expect_described`, `expect_inside`, `expect_busy`, `expect_current`, `expect_value`, `expect_action`, `expect_followed`, `expect_accessible` |
 
@@ -294,11 +295,19 @@ beside the target. An alert dialog (`Role::AlertDialog`) stays up through one.
 A step made with the pointer or a finger reaches its target as a hand would. It scrolls the target into view first, in
 every scroll it sits in and no further than it has to, unless enough of it already shows, and aims at the middle of the
 part that shows. It fails, saying which, where nothing scrolls the target onto the canvas, which a `viewport` that
-holds it answers, and where something else a reader is told of lies over it, once scrolling it to the middle of its view
-has not cleared it of a header that stays put. A box no reader is told of, as the cells drawn over a field for a code,
-counts as part of what it stands in. The steps of the keyboard, `press`, `press_with`, `tab` and `tab_back`, go where the focus
-is, which scrolls into view as it does for a person, and an `expect` reads the tree, where what is scrolled away
-still is.
+holds it answers, and where something else takes the pointer there, once scrolling the target to the middle of its view
+has not cleared it of a header that stays put. That holds for a box no reader is told of too, unless it hands the
+keyboard on to the target, as the cells drawn over a field for a code do. The steps of the keyboard, `press`,
+`press_with`, `tab` and `tab_back`, go where the focus is, which scrolls into view as it does for a person, and an
+`expect` reads the tree, where what is scrolled away still is.
+
+`scroll(row, dx, dy)` turns the wheel over `row` toward the end of what it scrolls. No other step needs it: it is for a
+play about the scrolling itself, as one that loads more rows at the end of a list:
+
+```rust
+canvas.scroll(by_text("Afghanistan"), 0.0, 600.0)?;
+canvas.expect(by_role(Role::ListItem).named("Chile"))?;
+```
 
 What a play reads off the canvas it reads with `within`, which runs a closure on the canvas with its locale, direction
 and theme in force rather than the host's. A component's own words, a Close button or a month's name, are found in the
@@ -319,12 +328,12 @@ second counted as the second of a run, which is what activates a row or maximize
 
 A stroke takes the time a hand would. `drag` moves the pointer at a steady `DRAG_SPEED`, a deliberate drag that
 lands what it moves where it was let go, and `fling` at `FLING_SPEED`, a throw that carries a panel or a list on.
-The canvas's clock moves with each step of the stroke, so whatever reads a gesture's speed sees that pace;
-a wait the stroke brings due runs at the next `advance`, as every other wait does.
+The canvas's clock moves with each step of the stroke, so whatever reads a gesture's speed sees that pace, and a
+wait the stroke brings due runs on the way. No other step but `hover_toward`, `long_press` and `advance` moves the clock.
 
 `hover` lands the pointer on the middle of its target, as a hand that jumps there. `hover_toward(from, toward, on)`
 moves it the way a hand heads somewhere: from the middle of `from` along the straight line toward the middle of
-`toward`, at `DRAG_SPEED`, stopping on `on`, midway along the stretch of the line over it, so whatever reads where the
+`toward`, at `POINT_SPEED`, stopping on `on`, midway along the stretch of the line over it, so whatever reads where the
 pointer is heading sees it on its way. `on` is `toward` itself for a pointer that arrives, and the step fails where the
 line never crosses `on`. A submenu that should stay while the pointer crosses the rows between its branch and it, and
 go once the pointer stops on one of them, reads:
