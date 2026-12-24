@@ -175,6 +175,7 @@ telar-parser = { path = "crates/tools/telar-parser", version = "0.2.4" }
 telar-project = { path = "crates/tools/telar-project", version = "0.2.4" }
 telar-transpiler = { path = "crates/tools/telar-transpiler", version = "0.2.4", default-features = false }
 telar-workshop = { path = "plugins/telar-workshop", version = "0.2.4" }
+# No version, so publishing a crate drops this dev-dependency instead of looking for a crate that is never published.
 test-process = { package = "telar-test-process", path = "crates/testing/test-process" }
 theme-core = { package = "telar-theme-core", path = "crates/ui/theme-core", version = "0.2.4" }
 ui-core = { package = "telar-ui-core", path = "crates/ui/ui-core", version = "0.2.4" }
