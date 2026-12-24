@@ -1,4 +1,4 @@
-//! Wayland's `wl_data_device`, driven on winit's own connection: winit exposes neither the device nor the button serial a drag must start with, so this binds the seat's data device and a second pointer on the same seat to read that serial from.
+//! Wayland's `wl_data_device`, driven on winit's own connection: winit exposes neither the device nor the button serial a drag must start with, so this binds the seat's data device and, while the seat has one, a second pointer on it to read that serial from.
 
 use std::collections::HashMap;
 use std::fs::File;
@@ -21,7 +21,7 @@ use wayland_client::protocol::wl_data_offer::{self, WlDataOffer};
 use wayland_client::protocol::wl_data_source::{self, WlDataSource};
 use wayland_client::protocol::wl_pointer::{self, WlPointer};
 use wayland_client::protocol::wl_registry::WlRegistry;
-use wayland_client::protocol::wl_seat::WlSeat;
+use wayland_client::protocol::wl_seat::{self, Capability, WlSeat};
 use wayland_client::protocol::wl_shm::{self, WlShm};
 use wayland_client::protocol::wl_shm_pool::WlShmPool;
 use wayland_client::protocol::wl_surface::WlSurface;
@@ -40,7 +40,7 @@ pub(super) struct Device {
 struct State {
     manager: WlDataDeviceManager,
     device: WlDataDevice,
-    _pointer: WlPointer,
+    pointer: Option<WlPointer>,
     compositor: Option<WlCompositor>,
     shm: Option<WlShm>,
     held_press: Option<u32>,
@@ -91,18 +91,20 @@ impl Device {
         };
         // SAFETY: winit keeps this `wl_display` alive for the whole loop, and a foreign backend never closes it.
         let backend = unsafe { Backend::from_foreign_display(display.display.as_ptr().cast()) };
-        let connection = Connection::from_backend(backend);
+        Self::on(Connection::from_backend(backend), wake)
+    }
+
+    fn on(connection: Connection, wake: Arc<dyn Fn() + Send + Sync>) -> Option<&'static Self> {
         let (globals, queue) = registry_queue_init::<State>(&connection).ok()?;
         let handle = queue.handle();
         let seat: WlSeat = globals.bind(&handle, 1..=9, ()).ok()?;
         let manager: WlDataDeviceManager = globals.bind(&handle, 1..=3, ()).ok()?;
         let device = manager.get_data_device(&seat, &handle, ());
-        let pointer = seat.get_pointer(&handle, ());
         let received = Arc::new(Mutex::new(Vec::new()));
         let state = State {
             manager,
             device,
-            _pointer: pointer,
+            pointer: None,
             compositor: globals.bind(&handle, 1..=6, ()).ok(),
             shm: globals.bind(&handle, 1..=1, ()).ok(),
             held_press: None,
@@ -360,6 +362,20 @@ impl State {
         });
     }
 
+    /// Forgets a pointer the seat no longer has, with its press and the drag waiting on it, since neither gets another event to end it.
+    fn lose_pointer(&mut self) {
+        let Some(pointer) = self.pointer.take() else {
+            return;
+        };
+        if pointer.version() >= 3 {
+            pointer.release();
+        }
+        self.held_press = None;
+        if self.outgoing.as_ref().is_some_and(|o| !o.dropped) {
+            self.end_outgoing(DragOutcome::Canceled);
+        }
+    }
+
     fn end_outgoing(&mut self, outcome: DragOutcome) {
         let Some(outgoing) = self.outgoing.take() else {
             return;
@@ -497,7 +513,6 @@ macro_rules! ignores_events {
 }
 
 ignores_events!(
-    WlSeat,
     WlDataDeviceManager,
     WlCompositor,
     WlShm,
@@ -505,6 +520,29 @@ ignores_events!(
     WlBuffer,
     WlSurface
 );
+
+impl Dispatch<WlSeat, ()> for State {
+    fn event(
+        state: &mut Self,
+        seat: &WlSeat,
+        event: wl_seat::Event,
+        _: &(),
+        _: &Connection,
+        handle: &QueueHandle<Self>,
+    ) {
+        let wl_seat::Event::Capabilities {
+            capabilities: WEnum::Value(capabilities),
+        } = event
+        else {
+            return;
+        };
+        if !capabilities.contains(Capability::Pointer) {
+            state.lose_pointer();
+        } else if state.pointer.is_none() {
+            state.pointer = Some(seat.get_pointer(handle, ()));
+        }
+    }
+}
 
 impl Dispatch<WlPointer, ()> for State {
     fn event(
@@ -695,3 +733,7 @@ impl Dispatch<WlDataDevice, ()> for State {
         wl_data_device::EVT_DATA_OFFER_OPCODE => (WlDataOffer, ()),
     ]);
 }
+
+#[cfg(test)]
+#[path = "wayland.test.rs"]
+mod tests;
