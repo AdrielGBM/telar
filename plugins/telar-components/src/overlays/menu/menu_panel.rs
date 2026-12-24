@@ -10,11 +10,12 @@ use std::time::Duration;
 use telar::{
     Accessible, AlignItems, AnchorAlign, Anchored, Binding, Border, Children, Color, ConsumedKeys,
     Container, ControlSize, Declared, DismissRegistration, Handler, HasPopup, Key, KeySequence,
-    LayoutError, LayoutItem, LayoutStyle, Memo, NamedKey, NodeId, Paint, Press, Props, Reactive,
-    ReactiveList, Rect, RectStyle, RwSignal, ScrollViewport, ShapeStyle, Side, StyledContainer,
-    SurfaceStyle, Text, TextWrap, Tone, VirtualList, amend_surface, box_item, effect,
+    LayoutError, LayoutItem, LayoutStyle, Memo, NamedKey, NodeId, OwnerId, Paint, Press, Props,
+    Reactive, ReactiveList, Rect, RectStyle, RwSignal, ScrollViewport, ShapeStyle, Side,
+    StyledContainer, SurfaceStyle, Text, TextWrap, Tone, VirtualList, amend_surface, box_item,
+    effect,
     focus::{self, FocusId, Role},
-    memo, on_cleanup, signal, track_layout, untrack,
+    memo, on_cleanup, owner_in_force, signal, track_layout, untrack, with_owner,
 };
 
 use crate::controls::switch::switch::{SwitchSize, TrackInk, switch_track};
@@ -112,8 +113,10 @@ struct Menu<K: RowKey> {
     config: Rc<Config>,
     state: CollectionState<MenuRow<K>>,
     on_activate: Option<Handler<fn(K)>>,
-    /// The toggles of rows that keep their own state, by row, for as long as the menu is open.
+    /// The toggles of rows that keep their own state, by row, for as long as the menu is open, each belonging to `owner`.
     kept: RefCell<HashMap<RowId<K>, Binding<bool>>>,
+    /// The owner the menu was built under: a row is built again as it scrolls back into view, so a state made under the row would go before the menu does.
+    owner: Option<OwnerId>,
     /// The panels built, by level: the first panel's at 0, and each submenu's open below it.
     panels: RefCell<Vec<Rc<Panel<K>>>>,
     /// What holds the keyboard for each panel built, by level.
@@ -260,6 +263,7 @@ pub(crate) fn panel<K: RowKey>(spec: Spec<K>, config: Rc<Config>) -> Result<Buil
                 state,
                 on_activate,
                 kept: RefCell::default(),
+                owner: owner_in_force(),
                 panels: RefCell::default(),
                 keyboards: signal(Vec::new()),
                 lists: RefCell::default(),
@@ -557,7 +561,7 @@ impl<K: RowKey> Menu<K> {
             self.kept
                 .borrow_mut()
                 .entry(id.clone())
-                .or_insert_with(|| signal(false).into())
+                .or_insert_with(|| with_owner(self.owner, || signal(false).into()))
                 .clone()
         })
     }

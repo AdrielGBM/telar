@@ -4,7 +4,6 @@ use std::cell::RefCell;
 use std::fmt::Debug;
 use std::rc::Rc;
 
-use telar::motion::Animated;
 use telar::{
     Children, Component, Event, EventResult, Handler, LayoutError, LayoutItem, Movable, NodeId,
     OwnerId, Props, RenderNode, RwSignal, Template, absolute_rect, box_item, dispose_owner,
@@ -15,7 +14,7 @@ use telar::{
 use crate::host::{NavHost, filled, filling};
 use crate::navigator::Navigator;
 use crate::page::PagePolicy;
-use crate::transition::NavTransition;
+use crate::transition::{Entrance, NavTransition};
 
 /// Builds a page for a route inside a given tab. The tab is passed alongside the route so an app whose route type is shared between tabs can still tell them apart; an app whose routes already name their tab can ignore it.
 type TabPageFactory<T, R> = dyn Fn(&T, &R) -> Result<Box<dyn LayoutItem>, LayoutError>;
@@ -334,7 +333,8 @@ pub(crate) struct TabHost<T: Clone + Debug + Eq + 'static, R: Clone + Debug + Eq
     stacks: TabStacks<T, R>,
     factory: Rc<TabPageFactory<T, R>>,
     settings: TabSettings<T>,
-    tab_transition: NavTransition,
+    /// Played on the tab just switched to, forward when it sits later in declaration order than the one it replaces, so a slide enters from the side the tab bar suggests.
+    entrance: Entrance,
     on_navigate: Option<Handler>,
     content_area: NodeId,
     shown: RefCell<Shown<T, R>>,
@@ -347,8 +347,6 @@ struct Shown<T, R: Clone + Debug + Eq + 'static> {
     tabs: Vec<BuiltTab<T, R>>,
     /// The tab currently displayed — the shadow reconciled against `stacks.active()`.
     current: T,
-    /// A running entrance animation for the tab just switched to, plus whether it sits later in declaration order than the one it replaced (so a slide enters from the side the tab bar suggests).
-    entrance: Option<(T, bool, Animated<f32>)>,
     /// The tab whose host failed to build, so the reconcile that follows every event does not retry it until the active tab changes.
     failed_tab: Option<T>,
 }
@@ -366,13 +364,12 @@ impl<T: Clone + Debug + Eq + 'static, R: Clone + Debug + Eq + 'static> TabHost<T
             stacks,
             factory: Rc::new(factory),
             settings,
-            tab_transition: NavTransition::None,
+            entrance: Entrance::new(NavTransition::None, None),
             on_navigate: None,
             content_area,
             shown: RefCell::new(Shown {
                 tabs: Vec::new(),
                 current: current.clone(),
-                entrance: None,
                 failed_tab: None,
             }),
             owner: Some(mint_owner(None)),
@@ -387,7 +384,7 @@ impl<T: Clone + Debug + Eq + 'static, R: Clone + Debug + Eq + 'static> TabHost<T
 
     /// Sets the animation played on the incoming tab when a different one is selected.
     pub(crate) fn with_tab_transition(mut self, transition: NavTransition) -> Self {
-        self.tab_transition = transition;
+        self.entrance = Entrance::new(transition, self.owner);
         self
     }
 
@@ -529,11 +526,8 @@ impl<T: Clone + Debug + Eq + 'static, R: Clone + Debug + Eq + 'static> TabHost<T
                 let mut shown = self.shown.borrow_mut();
                 shown.failed_tab = None;
                 shown.current = active.clone();
-                shown.entrance = self
-                    .tab_transition
-                    .start()
-                    .map(|anim| (active.clone(), forward, anim));
             }
+            self.entrance.play(forward);
             self.refresh_display();
             mark_dirty(self.content_area).ok();
         }
@@ -568,21 +562,9 @@ impl<T: Clone + Debug + Eq + 'static, R: Clone + Debug + Eq + 'static> Component
             return RenderNode::Empty;
         };
         let tab_view = root.borrow().view();
-        let shown = self.shown.borrow();
-        if let Some((tab, forward, anim)) = &shown.entrance
-            && *tab == shown.current
-            && !anim.is_settled()
-        {
-            // Reading the animated value subscribes this view to the ticker, so it re-renders each frame until the incoming tab settles at its resting identity transform.
-            let progress = anim.get();
-            let width = absolute_rect(self.content_area)
-                .map(|r| r.width)
-                .unwrap_or(0.0);
-            return self
-                .tab_transition
-                .wrap(tab_view, progress, *forward, width);
-        }
-        tab_view
+        self.entrance.wrap(tab_view, || {
+            absolute_rect(self.content_area).map_or(0.0, |rect| rect.width)
+        })
     }
 
     fn on_event(&mut self, event: &Event) -> EventResult {

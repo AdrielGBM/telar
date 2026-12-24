@@ -4,7 +4,6 @@ use std::cell::RefCell;
 use std::fmt::Debug;
 use std::rc::Rc;
 
-use telar::motion::Animated;
 use telar::{
     Component, Container, Event, EventResult, Handler, LayoutError, LayoutItem, LayoutStyle,
     NodeId, OwnerId, Props, RenderNode, SizeDimension, Template, absolute_rect, box_item,
@@ -14,7 +13,7 @@ use telar::{
 
 use crate::navigator::Navigator;
 use crate::page::PagePolicy;
-use crate::transition::NavTransition;
+use crate::transition::{Entrance, NavTransition};
 
 /// Builds a page for a route on its first visit, or a [`LayoutError`] if the page's widgets fail to construct.
 type PageFactory<R> = dyn Fn(&R) -> Result<Box<dyn LayoutItem>, LayoutError>;
@@ -55,13 +54,6 @@ struct BuiltPage<R> {
     owner: OwnerId,
 }
 
-/// A running entrance animation for the page that just became active, plus its direction (forward push vs. back pop) so a slide enters from the correct side.
-struct Entrance<R> {
-    key: PageKey<R>,
-    forward: bool,
-    anim: Animated<f32>,
-}
-
 /// Everything a reconcile moves, behind one cell.
 ///
 /// **A navigation is state, and state settles when the runtime flushes** — not when an event happens to walk past. The two are the same moment often enough to be mistaken for one, and were: the host reconciled in [`on_event`](Component::on_event) and nowhere else. What broke it is a press on an overlay. The loop offers a positioned event to the overlays first and, when one takes it, **skips the tree walk entirely** — that is the block that keeps a press on a panel off the pane behind it. A route changed from inside such a handler moved the navigator and reached no `on_event`, so the window went on drawing the page it was on, at full rate, until some later event did reach the tree: a menu row that navigates, and a screen that changes when the pointer next moves.
@@ -77,7 +69,6 @@ struct Seen<R> {
     current_key: PageKey<R>,
     /// Stack depth at the last applied navigation, to tell a forward push from a back pop.
     prev_depth: usize,
-    entrance: Option<Entrance<R>>,
     /// The key whose page failed to build, so the reconcile that follows every event does not rebuild it until the navigator names another page.
     failed_key: Option<PageKey<R>>,
 }
@@ -146,7 +137,7 @@ pub(crate) struct NavHost<R: Clone + Debug + Eq + 'static> {
     factory: Box<PageFactory<R>>,
     content_area: NodeId,
     seen: RefCell<Seen<R>>,
-    transition: NavTransition,
+    entrance: Entrance,
     policy: PagePolicy,
     on_navigate: Option<Handler>,
     /// The owner every page is built under: one the host mints for itself, parented to whatever built the host.
@@ -178,10 +169,9 @@ impl<R: Clone + Debug + Eq + 'static> NavHost<R> {
                 current: root.clone(),
                 current_key: PageKey::Route(root.clone()),
                 prev_depth,
-                entrance: None,
                 failed_key: None,
             }),
-            transition: NavTransition::None,
+            entrance: Entrance::new(NavTransition::None, None),
             policy,
             on_navigate: None,
             // Minted here, not read off the ambient scope: mounting an app root runs outside every owner, so a host that only captured one would find `None` and go on parenting pages to the caller of the moment.
@@ -204,7 +194,7 @@ impl<R: Clone + Debug + Eq + 'static> NavHost<R> {
 
     /// Sets the animation played on the incoming page when navigation changes the current route.
     pub(crate) fn with_transition(mut self, transition: NavTransition) -> Self {
-        self.transition = transition;
+        self.entrance = Entrance::new(transition, self.owner);
         self
     }
 
@@ -298,13 +288,7 @@ impl<R: Clone + Debug + Eq + 'static> NavHost<R> {
         self.refresh_display();
         mark_dirty(self.content_area).ok();
 
-        if let Some(anim) = self.transition.start() {
-            self.seen.borrow_mut().entrance = Some(Entrance {
-                key: key.clone(),
-                forward,
-                anim,
-            });
-        }
+        self.entrance.play(forward);
 
         self.prune();
         if let Some(on_navigate) = &self.on_navigate {
@@ -385,11 +369,8 @@ impl<R: Clone + Debug + Eq + 'static> NavHost<R> {
         handled
     }
 
-    fn wrap_transition(&self, child: RenderNode, progress: f32, forward: bool) -> RenderNode {
-        let width = absolute_rect(self.content_area)
-            .map(|r| r.width)
-            .unwrap_or(0.0);
-        self.transition.wrap(child, progress, forward, width)
+    fn width(&self) -> f32 {
+        absolute_rect(self.content_area).map_or(0.0, |rect| rect.width)
     }
 }
 
@@ -401,18 +382,7 @@ impl<R: Clone + Debug + Eq + 'static> Component for NavHost<R> {
             return RenderNode::Empty;
         };
         let page_view = page.borrow().view();
-        let seen = self.seen.borrow();
-        if let Some(entrance) = &seen.entrance
-            && entrance.key == seen.current_key
-            && !entrance.anim.is_settled()
-        {
-            // Reading the animated value subscribes this view to the ticker, so it re-renders each frame until the page settles at its resting identity transform.
-            let progress = entrance.anim.get();
-            let forward = entrance.forward;
-            drop(seen);
-            return self.wrap_transition(page_view, progress, forward);
-        }
-        page_view
+        self.entrance.wrap(page_view, || self.width())
     }
 
     fn on_event(&mut self, event: &Event) -> EventResult {

@@ -465,6 +465,26 @@ fn a_fade_wraps_the_incoming_page_in_a_layer_while_animating() {
     );
 }
 
+/// Reconciled from inside the page being left, as in [`replacing_a_page_keeps_its_effects`]: the entrance belongs to the host that plays it, not to the page released on the way.
+#[test]
+fn a_page_that_replaces_the_one_reconciling_it_still_plays_its_entrance() {
+    reset_layout_runtime();
+    let nav = Navigator::new(0u8);
+    let factory = |_: &u8| {
+        let (node, _rect) = new_leaf(LayoutStyle::new())?;
+        Ok(Box::new(TestPage { node }) as Box<dyn LayoutItem>)
+    };
+    let mut host = NavHost::new(nav, factory, PagePolicy::Transient)
+        .unwrap()
+        .with_transition(NavTransition::Fade);
+
+    let leaving = host.built()[0].owner;
+    nav.replace(1);
+    with_owner(Some(leaving), || tick(&mut host));
+
+    assert!(matches!(host.view(), RenderNode::Layer { .. }));
+}
+
 struct BrokenBuild {
     builds: Rc<RefCell<usize>>,
     effect_runs: Rc<RefCell<usize>>,

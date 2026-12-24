@@ -1332,6 +1332,67 @@ fn a_switch_row_toggles_without_closing_the_panel() {
     assert_eq!(*said.borrow(), vec!["cerrar"], "Escape still closes it");
 }
 
+/// A menu of `count` switches bound to no state, which each keep their own.
+fn unbound_switches(count: usize) -> Scoped<ComponentList> {
+    fresh_layout_runtime();
+    focus::clear();
+    let tree = scoped(|| {
+        let rows = markup(move |rows| {
+            for index in 0..count {
+                let row = ItemProps::props()
+                    .label(format!("fila {index}"))
+                    .switch(true)
+                    .build();
+                MarkupCall::call(rows, row, item)?;
+            }
+            Ok(())
+        });
+        let menu = context_menu(
+            ContextMenuProps::props()
+                .target(crate::test_support::asked(crate::MenuPlace::At((
+                    40.0, 30.0,
+                ))))
+                .on_close(|| {})
+                .within(WINDOW)
+                .children(rows)
+                .build(),
+        )
+        .unwrap();
+        lay_out(menu.layout_node(), WINDOW.width, WINDOW.height);
+        ComponentList::new(menu)
+    });
+    settle(&tree);
+    tree
+}
+
+/// How many of the rows built are on.
+fn rows_on() -> usize {
+    focus::exposed()
+        .iter()
+        .filter(|exposed| exposed.toggled == Some(telar::Toggle::On))
+        .count()
+}
+
+/// A menu builds only the rows its scroll shows, so the row whose state the menu keeps is built again as it is scrolled back to.
+#[test]
+fn a_row_that_keeps_its_own_state_has_it_still_when_scrolled_back_to() {
+    let mut tree = unbound_switches(30);
+    route(&mut tree, &named(NamedKey::Home));
+    route(&mut tree, &named(NamedKey::Space));
+    settle(&tree);
+    assert_eq!(rows_on(), 1);
+
+    route(&mut tree, &named(NamedKey::End));
+    settle(&tree);
+    assert!(!shows(&tree, "fila 0"), "the first row is no longer built");
+    assert_eq!(rows_on(), 0);
+
+    route(&mut tree, &named(NamedKey::Home));
+    settle(&tree);
+    assert!(shows(&tree, "fila 0"), "the first row is built again");
+    assert_eq!(rows_on(), 1);
+}
+
 /// The track and knob follow the row's own size, as a standalone switch's follow its own.
 #[test]
 fn a_switch_row_scales_with_the_row_s_size() {
