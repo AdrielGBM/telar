@@ -3,10 +3,13 @@
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
+use telar_project::AppId;
+
 use super::super::config::{Maintainer, MaintainerSource, TelarSection, resolve_package};
 use super::{
-    create_dir_or_exit, desktop_entry_file, doc_dir, package_dist_dir, run_bundler_tool,
-    run_release_build, stage_binary, stage_icon_notice, write_or_exit,
+    ReleaseBuild, create_dir_or_exit, desktop_entry_file, desktop_entry_name, doc_dir,
+    package_dist_dir, run_bundler_tool, run_release_build, stage_binary, stage_icon_notice,
+    write_or_exit,
 };
 
 // Maps Rust's target arch name to the Debian architecture label; unknown arches pass through unchanged.
@@ -96,6 +99,7 @@ fn stage_deb(
     bin_path: &Path,
     package_dir: &Path,
     package_name: &str,
+    app_id: &AppId,
     control: &str,
 ) {
     // Clear any previous staging so stale files never leak into the package.
@@ -111,8 +115,8 @@ fn stage_deb(
     write_or_exit(&debian_dir.join("control"), control);
     stage_binary(bin_path, &bin_dir.join(package_name));
     write_or_exit(
-        &apps_dir.join(format!("{package_name}.desktop")),
-        desktop_entry_file(package_name, false),
+        &apps_dir.join(desktop_entry_name(app_id)),
+        desktop_entry_file(package_name, app_id, false),
     );
     stage_icon_notice(package_dir, &doc_dir(staging, package_name));
 }
@@ -143,7 +147,11 @@ pub(crate) fn build_deb(cargo_args: Vec<String>, config: TelarSection) -> ! {
         eprintln!("[cargo-telar] --format deb: {message}");
         std::process::exit(1);
     }
-    let (bin_path, resolved) = run_release_build(cargo_args, config);
+    let ReleaseBuild {
+        bin_path,
+        resolved,
+        app_id,
+    } = run_release_build(cargo_args, config);
     let package_name = resolved.name.clone();
     let version = resolved.version.clone();
     let description = resolved
@@ -158,6 +166,7 @@ pub(crate) fn build_deb(cargo_args: Vec<String>, config: TelarSection) -> ! {
         &bin_path,
         &resolved.package_dir,
         &package_name,
+        &app_id,
         &deb_control_file(
             &package_name,
             &version,

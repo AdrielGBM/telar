@@ -5,7 +5,7 @@
 use std::path::{Path, PathBuf};
 
 use icons_core::{IconId, IconIdError};
-use platform_core::{FullscreenMode, WindowPosition};
+use platform_core::{AppId, FullscreenMode, WindowPosition};
 use semantics_core::LocaleTag;
 use serde::Deserialize;
 
@@ -248,6 +248,10 @@ impl PrerenderSection {
 #[derive(Deserialize, Debug, Clone, Default, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct TelarSection {
+    /// The id the system knows this application by, `"org.example.Notes"`: the class of its windows, its `.desktop` file, its macOS bundle id and its Android package. Read through [`Self::known_as`], which answers for a package that names none.
+    ///
+    /// Never inherited: two applications of a workspace under one id would be one application to the system. A library may not set it, since it is no application.
+    pub app_id: Option<AppId>,
     /// The renderer backend this package builds for.
     pub backend: Option<RendererBackend>,
     /// The directory a baked `src:"…"` resolves against, joined onto the package root. Default `"assets"`.
@@ -337,6 +341,7 @@ impl TelarManifest {
     pub fn load(package_root: &Path) -> Result<Self, ManifestError> {
         let own = Self::read(package_root)?;
         let library = own.as_ref().is_some_and(|own| own.telar.library);
+        let app_id = own.as_ref().and_then(|own| own.telar.app_id.clone());
         let inherited = Self::workspace_dir(package_root, library)
             .map(|root| Self::read(&root))
             .transpose()?
@@ -348,6 +353,7 @@ impl TelarManifest {
             (own, base) => own.or(base).unwrap_or_default(),
         };
         manifest.telar.library = library;
+        manifest.telar.app_id = app_id;
         let problems: Vec<String> = manifest
             .telar
             .web
@@ -404,6 +410,7 @@ impl TelarManifest {
             .flat_map(FontDeclaration::problems)
             .chain(crate::prelude::problems(manifest.telar.prelude()))
             .chain(manifest.telar.library_theme_problem())
+            .chain(manifest.telar.library_app_id_problem())
             .chain(manifest.telar.previews.file_problems())
             .collect();
         if !problems.is_empty() {
@@ -420,6 +427,7 @@ impl TelarSection {
     /// This table's own keys, falling back to `base` key by key.
     fn over(self, base: Self) -> Self {
         Self {
+            app_id: self.app_id,
             backend: self.backend.or(base.backend),
             assets: self.assets.or(base.assets),
             theme: self.theme.or(base.theme),
@@ -460,6 +468,20 @@ impl TelarSection {
         Some(format!(
             "`[telar] theme = \"{theme}\"` cannot be set in a `[telar] library`: a library is compiled into applications whose theme types it cannot name, so its `$theme.x` reads the shared `ThemeTokens` tokens instead. Remove the `theme` key"
         ))
+    }
+
+    fn library_app_id_problem(&self) -> Option<String> {
+        let id = self.app_id.as_ref().filter(|_| self.library)?;
+        Some(format!(
+            "`[telar] app_id = \"{id}\"` cannot be set in a `[telar] library`: the id is the application's it is compiled into. Remove the `app_id` key"
+        ))
+    }
+
+    /// The id the system knows `package`, the one this table configures, by: its `app_id`, or the one an application that names none gets from its package.
+    pub fn known_as(&self, package: &str) -> AppId {
+        self.app_id
+            .clone()
+            .unwrap_or_else(|| AppId::for_package(package))
     }
 
     /// What this package does with the ids its `.rsx` gives `kind`'s prop, as the `[telar.<section>]` that configures the kind says. A path kind, and a component kind whose section is absent, bakes nothing.

@@ -64,6 +64,8 @@ pub use discovery::{
     relative_output_path, rsx_module_name_problems, site_include_path, source_for_generated,
     stray_placement_files,
 };
+pub use platform_core::AppId;
+
 pub use fonts::{
     FontDeclaration, FontDisplay, FontFormat, FontStyleDeclaration, WeightDeclaration,
 };

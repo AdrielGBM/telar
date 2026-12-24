@@ -18,13 +18,13 @@ use wire_core::{
 use crate::guest::RawHandles;
 use crate::{
     AccessAction, AccessAudit, AccessId, AccessNode, AccessRule, AccessSeverity, AccessViolation,
-    ActionSupport, ColorScheme, Cursor, Delivery, DragActions, DragData, DragIcon, DragOffer,
-    DragOutcome, DropAction, DropAnswer, DroppedData, Event, FocusBoundary, FocusId, FollowedBy,
-    FullscreenMode, HistoryStep, HistoryUpdate, Ime, Key, KeyboardConvention, LocalDate,
-    LocationFormat, MimeType, ModifiersState, NamedKey, Opening, OutgoingDrag, PointerButton,
-    PointerHover, PointerSource, PressCount, Representation, ResizeEdge, ScrollDelta,
-    SurfaceConventions, SystemPreferences, TextDeletion, TextInput, TextScale, TextSelection,
-    TextWay, WindowCommand, WindowConfig, WindowPosition,
+    ActionSupport, AppId, ColorScheme, Cursor, Delivery, DragActions, DragData, DragIcon,
+    DragOffer, DragOutcome, DropAction, DropAnswer, DroppedData, Event, FocusBoundary, FocusId,
+    FollowedBy, FullscreenMode, HistoryStep, HistoryUpdate, Ime, Key, KeyboardConvention,
+    LocalDate, LocationFormat, MimeType, ModifiersState, NamedKey, Opening, OutgoingDrag,
+    PointerButton, PointerHover, PointerSource, PressCount, Representation, ResizeEdge,
+    ScrollDelta, SurfaceConventions, SystemPreferences, TextDeletion, TextInput, TextScale,
+    TextSelection, TextWay, WindowCommand, WindowConfig, WindowPosition,
 };
 
 wire_struct!(crate::build_report::SourceSpot {
@@ -376,8 +376,22 @@ wire_enum!(WindowPosition {
     Centered = 0,
     At(x, y) = 1
 });
+impl Shaped for AppId {
+    const SHAPE: u64 = fold_shape(shape_named("AppId"), String::SHAPE);
+}
+
+impl Wire for AppId {
+    fn put(&self, w: &mut Writer) {
+        w.str(self.as_str());
+    }
+    fn take(r: &mut Reader<'_>) -> Result<Self, WireError> {
+        AppId::parse(r.str()?).map_err(|_| WireError::Invalid("application id"))
+    }
+}
+
 wire_struct!(WindowConfig {
     title,
+    app_id,
     width,
     height,
     min_size,

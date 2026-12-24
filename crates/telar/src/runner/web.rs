@@ -11,6 +11,7 @@ use telar_project::{ASSETS_META_NAME, HOST_ELEMENT_ID, PageRenderer, RENDERER_SE
 
 use crate::app::App;
 use crate::app_config::AppConfig;
+use crate::app_identity::AppIdentity;
 
 /// How a browser app is mounted. Everything here is a property of the *page*, not of the application, which is why none of it lives in [`AppConfig`].
 #[derive(Clone, Debug, Default)]
@@ -42,7 +43,7 @@ pub fn run_web_app_with_name<A: App>(
     config: AppConfig,
     options: WebOptions,
     app: A,
-    app_name: &str,
+    identity: AppIdentity,
 ) {
     platform_web::install_console_logging();
     let host = match platform_web::host_element(options.host.as_deref(), page_names().host_id) {
@@ -58,7 +59,7 @@ pub fn run_web_app_with_name<A: App>(
     services_core::set_uri_opener(Arc::new(platform_web::WebUriOpener));
 
     let document = draws_as_document(page_renderer(&host));
-    start(config, options, host, document, app, app_name);
+    start(config, options, host, document, app, identity);
 }
 
 /// How the page asks the app to draw: a document unless its renderer setting names the canvas, which a link can set with `?telar-renderer=canvas` as the page can with an attribute.
@@ -119,7 +120,7 @@ fn start<A: App>(
     host: web_sys::HtmlElement,
     document: bool,
     app: A,
-    app_name: &str,
+    identity: AppIdentity,
 ) {
     follow_locale_language();
     let (autofocus, owns_gestures) = options.focus_and_gestures.unwrap_or((true, true));
@@ -151,7 +152,7 @@ fn start<A: App>(
             config,
             paths,
             app,
-            app_name,
+            identity,
             super::host::SurfaceRenderer::installed(renderer_dom::DomRendererFactory::new(host)),
             None,
             served_page(),
@@ -173,7 +174,7 @@ fn start<A: App>(
                 config,
                 paths,
                 app,
-                app_name,
+                identity,
             )
         }
         // `draws_as_document` answers unconditionally in a build with no canvas renderer, so this arm is one nothing reaches.

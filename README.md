@@ -86,6 +86,7 @@ and `telar.toml` sits next to `Cargo.toml`:
 
 ```toml
 [telar]
+app_id = "org.example.MyApp"
 backend = "auto"
 prelude = ["telar_components"]
 

@@ -532,9 +532,9 @@ fn the_scaffold_theme_reaches_every_minimum_of_the_contrast_table_in_both_modes(
     assert!(shortfalls.is_empty(), "{shortfalls:#?}");
 }
 
-/// `cargo telar build --target android` refuses a package whose APK would not run in telar's activity, so every project starts declaring it, whichever target it began on.
+/// `cargo telar build --target android` refuses a package whose APK would not run in telar's activity or is named as another application, so every project starts declaring both, whichever target it began on.
 #[test]
-fn every_target_declares_the_telar_activity_an_apk_runs_in() {
+fn every_target_declares_what_an_apk_of_it_needs() {
     for target in [Target::Desktop, Target::Tui, Target::Web, Target::Android] {
         let view: crate::runner::config::ManifestView = toml::from_str(&manifest(
             "my-app",
@@ -549,6 +549,15 @@ fn every_target_declares_the_telar_activity_an_apk_runs_in() {
             .and_then(|metadata| metadata.android);
         assert_eq!(
             crate::runner::android::check_telar_activity("my-app", android.as_ref()),
+            Ok(()),
+            "{}",
+            target_name(target)
+        );
+        let telar = toml::from_str::<telar_project::TelarManifest>(&config("my-app", target))
+            .unwrap()
+            .telar;
+        assert_eq!(
+            crate::runner::android::check_package_id("my-app", android.as_ref(), &telar),
             Ok(()),
             "{}",
             target_name(target)

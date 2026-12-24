@@ -2,7 +2,7 @@
 
 use serde::Deserialize;
 
-use crate::{Event, PlatformError};
+use crate::{AppId, Event, PlatformError};
 
 /// A window option spelled in a way none of its values is.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -201,6 +201,8 @@ impl TryFrom<String> for WindowPosition {
 pub struct WindowConfig {
     /// The title it opens with, `None` when the configuration names none and the window is untitled.
     pub title: Option<String>,
+    /// The id of the application it belongs to, which the system groups its windows, finds its icon and matches its rules by, or `None` when the configuration names none: the window's application id on Wayland, and its class on X11 and Windows.
+    pub app_id: Option<AppId>,
     /// The width of the window's content area, in logical pixels.
     pub width: u32,
     /// The height of the window's content area, in logical pixels.
@@ -230,6 +232,12 @@ impl WindowConfig {
         self
     }
 
+    /// This configuration, belonging to the application `id` when it names none itself.
+    pub fn belonging_to_or(mut self, id: AppId) -> Self {
+        self.app_id.get_or_insert(id);
+        self
+    }
+
     /// The title the window shows: its own, or none.
     pub fn shown_title(&self) -> &str {
         self.title.as_deref().unwrap_or_default()
@@ -240,6 +248,7 @@ impl Default for WindowConfig {
     fn default() -> Self {
         Self {
             title: None,
+            app_id: None,
             width: 800,
             height: 600,
             min_size: None,

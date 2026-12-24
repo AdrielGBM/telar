@@ -353,6 +353,27 @@ pub fn t(input: TokenStream) -> TokenStream {
     }
 }
 
+/// The [`AppIdentity`](https://docs.rs/telar/latest/telar/struct.AppIdentity.html) of the application the calling package is: its name, and the `app_id` its `telar.toml` declares or the one `cargo telar build` packages it under when it declares none.
+///
+/// What an entry point written by hand passes to the runner, so its windows belong to the application its package installs:
+///
+/// ```ignore
+/// telar::run_app_windowed(config, app, telar::identity!());
+/// ```
+///
+/// [`app!`] passes it by itself. A library is no application, and calling this in one is an error.
+#[proc_macro]
+pub fn identity(input: TokenStream) -> TokenStream {
+    if !input.is_empty() {
+        return quote! { compile_error!("`identity!` takes no arguments: it reads the package's `telar.toml`") }
+            .into();
+    }
+    package_manifest()
+        .and_then(|(manifest_dir, manifest)| identity_expansion(&manifest_dir, &manifest))
+        .unwrap_or_else(|error| error)
+        .into()
+}
+
 #[proc_macro]
 /// Transpiles the project's `.rsx`, wires the generated modules, installs the baked catalog as the binary loads, and emits the runner entry point.
 pub fn app(input: TokenStream) -> TokenStream {
@@ -382,12 +403,14 @@ pub fn app(input: TokenStream) -> TokenStream {
         Err(err) => return err.into(),
     };
 
-    let declared_fonts = match package_manifest()
-        .and_then(|(manifest_dir, manifest)| declared_fonts(&manifest_dir, &manifest))
-    {
-        Ok(fonts) => fonts,
-        Err(err) => return err.into(),
-    };
+    let (declared_fonts, identity) =
+        match package_manifest().and_then(|(manifest_dir, manifest)| {
+            let fonts = declared_fonts(&manifest_dir, &manifest)?;
+            Ok((fonts, identity_expansion(&manifest_dir, &manifest)?))
+        }) {
+            Ok(declared) => declared,
+            Err(err) => return err.into(),
+        };
 
     // Decided at macro expansion time by the features cargo-telar names on the build, which cargo tracks — unlike the environment variables these were, which it does not — and by whether the package is a library compiled for another one.
     let is_hot_reload = flavor.is_hot();
@@ -428,7 +451,7 @@ pub fn app(input: TokenStream) -> TokenStream {
             ::telar::run_app_with_devtools::<_, #overlay>(
                 ::telar::AppConfig::from(#config).with_fonts(#declared_fonts),
                 #app_expr,
-                env!("CARGO_PKG_NAME"),
+                #identity,
             )
         }
     });
@@ -445,7 +468,7 @@ pub fn app(input: TokenStream) -> TokenStream {
                     &lib_path,
                     &hot_port,
                     ::telar::AppConfig::from(#config).with_fonts(#declared_fonts),
-                    env!("CARGO_PKG_NAME"),
+                    #identity,
                 )
             }
         });
@@ -511,7 +534,7 @@ pub fn app(input: TokenStream) -> TokenStream {
             ::telar::run_android_app_with_devtools::<_, #overlay>(
                 ::telar::AppConfig::from(#config).with_fonts(#declared_fonts),
                 #app_expr,
-                env!("CARGO_PKG_NAME"),
+                #identity,
                 android_app,
             )
         }
@@ -1318,6 +1341,35 @@ fn package_manifest() -> Result<(PathBuf, telar_project::TelarManifest), TokenSt
         quote! { compile_error!(#msg); }
     })?;
     Ok((manifest_dir, manifest))
+}
+
+/// The `AppIdentity` of the application `manifest`, the package's in `manifest_dir`, configures: the package's name and the id its installers are built under.
+///
+/// It holds an `include_str!` of each file it was read from, so a binary is compiled again when the id changes.
+fn identity_expansion(
+    manifest_dir: &Path,
+    manifest: &telar_project::TelarManifest,
+) -> Result<TokenStream2, TokenStream2> {
+    if manifest.telar.library {
+        return Err(quote! {
+            compile_error!("a `[telar] library` is no application, so it has no identity: call `telar::identity!()` in the application's package, and take the `AppIdentity` as an argument here")
+        });
+    }
+    let package = std::env::var("CARGO_PKG_NAME").unwrap_or_default();
+    let id = manifest.telar.known_as(&package);
+    let id = id.as_str();
+    let files = telar_project::TelarManifest::files(manifest_dir)
+        .into_iter()
+        .map(|file| file.to_string_lossy().into_owned());
+    Ok(quote! {
+        {
+            #(const _: &str = include_str!(#files);)*
+            ::telar::AppIdentity::new(
+                #package,
+                ::telar::AppId::parse(#id).expect("checked as `telar.toml` was read"),
+            )
+        }
+    })
 }
 
 /// The faces `[[telar.fonts]]` declares, as the `Vec<FontAsset>` a shaper loads: embedded, so a binary finds its faces wherever it is run from, and `include_bytes!` is also what makes cargo rebuild when a face changes.

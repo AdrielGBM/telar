@@ -11,6 +11,7 @@ pub use wire_core;
 pub mod access_audit;
 pub mod accessibility;
 pub mod app_ctx;
+pub mod app_id;
 pub mod asset_base;
 pub mod build_report;
 pub mod chord;
@@ -48,6 +49,7 @@ pub use accessibility::{
     SetPosition, SortDirection, TextSelection, Toggle, ToggleKind, Utterance, Value,
 };
 pub use app_ctx::{AppCtx, RedrawWaker};
+pub use app_id::{AppId, AppIdError};
 pub use asset_base::{asset_base, asset_url, set_asset_base};
 pub use chord::{
     Chord, ChordError, KeySequence, KeySequenceError, KeyboardConvention,

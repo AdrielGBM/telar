@@ -3,10 +3,13 @@
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
+use telar_project::AppId;
+
 use super::super::config::TelarSection;
 use super::{
-    create_dir_or_exit, desktop_entry_file, doc_dir, package_dist_dir, run_bundler_tool,
-    run_release_build, set_executable, stage_binary, stage_icon_notice, write_or_exit,
+    ReleaseBuild, create_dir_or_exit, desktop_entry_file, desktop_entry_name, doc_dir,
+    package_dist_dir, run_bundler_tool, run_release_build, set_executable, stage_binary,
+    stage_icon_notice, write_or_exit,
 };
 
 // Minimal valid 1x1 transparent PNG; appimagetool requires an icon, and rsx apps carry their own assets so a real icon is unnecessary.
@@ -25,7 +28,13 @@ fn apprun_script(name: &str) -> String {
 }
 
 /// The AppDir `appimagetool` packs, laid out like the root it stands in for: the binary under `usr/bin`, the icon license notice under `usr/share/doc/<name>`.
-fn stage_appdir(appdir: &Path, bin_path: &Path, package_dir: &Path, package_name: &str) {
+fn stage_appdir(
+    appdir: &Path,
+    bin_path: &Path,
+    package_dir: &Path,
+    package_name: &str,
+    app_id: &AppId,
+) {
     // Clear any previous AppDir so stale files never leak into the image.
     let _ = std::fs::remove_dir_all(appdir);
     let bin_dir = appdir.join("usr").join("bin");
@@ -35,8 +44,8 @@ fn stage_appdir(appdir: &Path, bin_path: &Path, package_dir: &Path, package_name
     write_or_exit(&apprun, apprun_script(package_name));
     set_executable(&apprun);
     write_or_exit(
-        &appdir.join(format!("{package_name}.desktop")),
-        desktop_entry_file(package_name, true),
+        &appdir.join(desktop_entry_name(app_id)),
+        desktop_entry_file(package_name, app_id, true),
     );
     write_or_exit(&appdir.join(format!("{package_name}.png")), MINIMAL_PNG);
     stage_binary(bin_path, &bin_dir.join(package_name));
@@ -49,14 +58,24 @@ fn appdir_path(package_dist_dir: &Path, package_name: &str) -> PathBuf {
 }
 
 pub(crate) fn build_appimage(cargo_args: Vec<String>, config: TelarSection) -> ! {
-    let (bin_path, resolved) = run_release_build(cargo_args, config);
+    let ReleaseBuild {
+        bin_path,
+        resolved,
+        app_id,
+    } = run_release_build(cargo_args, config);
     let package_name = resolved.name.clone();
     // appimagetool wants the host arch label (x86_64/aarch64), which is exactly what Rust reports.
     let arch = std::env::consts::ARCH;
 
     let dist_dir = package_dist_dir(&resolved.workspace_root, &package_name);
     let appdir = appdir_path(&dist_dir, &package_name);
-    stage_appdir(&appdir, &bin_path, &resolved.package_dir, &package_name);
+    stage_appdir(
+        &appdir,
+        &bin_path,
+        &resolved.package_dir,
+        &package_name,
+        &app_id,
+    );
 
     let appimage_path = dist_dir.join(format!("{package_name}-{arch}.AppImage"));
     // The AppImage bundles only the binary and its notices (rsx embeds its assets) and relies on the host's wayland/vulkan libraries at runtime.

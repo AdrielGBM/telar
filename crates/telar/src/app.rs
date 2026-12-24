@@ -16,7 +16,7 @@ pub trait App: 'static {
         None
     }
 
-    /// Replaces the window the caller configured, outright — including any `[telar.dev.window]` override. `None` keeps what the caller passed.
+    /// Replaces the window the caller configured, outright — including any `[telar.dev.window]` override, and all but the application's id, which stays the caller's where this names none. `None` keeps what the caller passed.
     fn window_config(&self) -> Option<WindowConfig> {
         None
     }

@@ -73,7 +73,10 @@ fn run_on(platform: HeadlessPlatform) -> Recorder {
         AppConfig::default(),
         Arc::new(NoPaths) as Arc<dyn AppPathsProvider>,
         recorder,
-        "telar-system-preferences-test",
+        telar::AppIdentity::new(
+            "telar-system-preferences-test",
+            telar::AppId::for_package("telar-system-preferences-test"),
+        ),
     )
     .expect("headless run failed");
     observed

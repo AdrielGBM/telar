@@ -4,6 +4,8 @@ use super::*;
 fn nsis_script_installs_and_uninstalls_the_renamed_exe() {
     let script = nsis_script(
         "demo",
+        &super::super::tests::app_id(),
+        "1.0",
         Path::new("C:\\repo\\target\\release\\demo.exe"),
         None,
         Path::new("C:\\repo\\target\\telar-dist\\demo_1.0_setup.exe"),
@@ -24,6 +26,24 @@ fn nsis_script_installs_and_uninstalls_the_renamed_exe() {
         script.contains("Delete \"$INSTDIR\\demo.exe\""),
         "the uninstaller must remove the same name it installed:\n{script}"
     );
+    let listed = r"Software\Microsoft\Windows\CurrentVersion\Uninstall\org.example.Demo";
+    assert!(
+        script.contains(&format!(
+            "WriteRegStr HKLM \"{listed}\" \"DisplayVersion\" \"1.0\""
+        )),
+        "{script}"
+    );
+    let removes = script
+        .find(r"DeleteRegKey HKLM ")
+        .expect("an entry is removed");
+    assert!(
+        removes < script.find("WriteRegStr HKLM").unwrap(),
+        "an entry another id left for the same folder goes before this one is written:\n{script}"
+    );
+    assert!(
+        script.contains(&format!("DeleteRegKey HKLM \"{listed}\"")),
+        "the uninstaller must take the application off the list it added it to:\n{script}"
+    );
     assert!(
         !script.contains("ICONS-LICENSES.txt"),
         "a package that baked no icon installs no notice:\n{script}"
@@ -38,6 +58,8 @@ fn the_icon_notice_is_installed_beside_the_exe_and_uninstalled() {
         &staging.bin_path,
         &staging.package_dir,
         "demo",
+        &super::super::tests::app_id(),
+        "1.0",
         Path::new("C:\\out\\demo_setup.exe"),
     );
     let script = std::fs::read_to_string(&script_path).unwrap();

@@ -136,7 +136,10 @@ fn run_two_windows(seat: HeadlessSeat, log: Log) {
             },
             log: log.clone(),
         },
-        "telar-headless-drag",
+        telar::AppIdentity::new(
+            "telar-headless-drag",
+            telar::AppId::for_package("telar-headless-drag"),
+        ),
     )
     .expect("the two-window run settles");
 }
@@ -195,7 +198,10 @@ fn two_apps_on_two_threads_exchange_a_drag_through_one_seat() {
                 window(),
                 Arc::new(NoPaths),
                 DragApp { role, log },
-                "telar-headless-drag",
+                telar::AppIdentity::new(
+                    "telar-headless-drag",
+                    telar::AppId::for_package("telar-headless-drag"),
+                ),
             )
         })
     };

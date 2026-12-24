@@ -8,6 +8,7 @@ use ui_tree::DevOverlay;
 
 use crate::app::App;
 use crate::app_config::AppConfig;
+use crate::app_identity::AppIdentity;
 
 use super::boot::{StoredChoices, SurfaceBoot, split_config};
 use super::host::{SurfaceRenderer, SurfaceWindow};
@@ -23,7 +24,7 @@ pub fn run_with_platform<P, A, D>(
     config: AppConfig,
     paths: Arc<dyn AppPathsProvider>,
     app: A,
-    app_name: &str,
+    identity: AppIdentity,
 ) -> Result<(), PlatformError>
 where
     P: Platform,
@@ -36,7 +37,7 @@ where
         config,
         paths,
         app,
-        app_name,
+        identity,
         SurfaceRenderer::builtin(),
         None,
         None,
@@ -54,7 +55,7 @@ pub fn run_with_platform_and_renderer<P, F, A, D>(
     config: AppConfig,
     paths: Arc<dyn AppPathsProvider>,
     app: A,
-    app_name: &str,
+    identity: AppIdentity,
 ) -> Result<(), PlatformError>
 where
     P: Platform,
@@ -68,7 +69,7 @@ where
         config,
         paths,
         app,
-        app_name,
+        identity,
         SurfaceRenderer::installed(factory),
         None,
         None,
@@ -82,7 +83,7 @@ pub(super) fn run_on_platform<P, A, D>(
     config: AppConfig,
     paths: Arc<dyn AppPathsProvider>,
     app: A,
-    app_name: &str,
+    identity: AppIdentity,
     renderer: SurfaceRenderer<P::Window>,
     location: Option<LocationBinding>,
     hydration: Option<super::hydration::Hydration>,
@@ -99,14 +100,14 @@ where
         None => StoredChoices::Now,
     };
     let boot = SurfaceBoot::new(
-        app_name,
+        identity.name(),
         paths,
         fonts,
         uri_schemes,
         choices,
         super::debug_settings::process_debug_settings(),
     );
-    let window = super::resolved_window(window, &app, app_name);
+    let window = super::resolved_window(window, app.window_config(), &identity);
     let location = location.or_else(|| platform.location_source().map(LocationBinding::new));
     let mut handler = boot.handler::<P::Window, D>(
         Box::new(crate::app_runtime::LocalApp(app)),

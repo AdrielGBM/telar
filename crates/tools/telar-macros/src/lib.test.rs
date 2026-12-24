@@ -894,3 +894,42 @@ fn a_package_without_the_workshop_cannot_build_the_preview_host() {
     assert!(!shell.contains("cfg (feature"), "{shell}");
     assert!(!shell.contains("WorkshopApp"), "{shell}");
 }
+
+#[test]
+fn an_application_is_compiled_with_the_id_it_is_packaged_under() {
+    let identity = |app_id: Option<&str>| {
+        let mut manifest = telar_project::TelarManifest::default();
+        manifest.telar.app_id = app_id.map(|id| telar_project::AppId::parse(id).unwrap());
+        let packaged = manifest.telar.known_as("telar-macros");
+        let expansion = super::identity_expansion(std::path::Path::new("/"), &manifest).unwrap();
+        (spaced(expansion), packaged)
+    };
+    for app_id in [Some("org.example.Notes"), None] {
+        let (expansion, packaged) = identity(app_id);
+        assert!(expansion.contains("\"telar-macros\""), "{expansion}");
+        assert!(
+            expansion.contains(&format!("\"{packaged}\"")),
+            "{expansion}"
+        );
+    }
+}
+
+#[test]
+fn an_edit_of_the_file_that_declares_the_id_compiles_the_application_again() {
+    let root = package("identity_rerun");
+    let telar_toml = root.join(telar_project::MANIFEST_FILENAME);
+    std::fs::write(&telar_toml, "[telar]\napp_id = \"org.example.Notes\"\n").unwrap();
+    let manifest = telar_project::TelarManifest::load(&root).unwrap();
+    let expansion = spaced(super::identity_expansion(&root, &manifest).unwrap());
+    let _ = std::fs::remove_dir_all(&root);
+    let tracked = format!("include_str ! ({:?})", telar_toml.display().to_string());
+    assert!(expansion.contains(&tracked), "{expansion}");
+}
+
+#[test]
+fn a_library_has_no_identity_of_its_own() {
+    let mut manifest = telar_project::TelarManifest::default();
+    manifest.telar.library = true;
+    let error = super::identity_expansion(std::path::Path::new("/"), &manifest).unwrap_err();
+    assert!(spaced(error).contains("compile_error !"));
+}

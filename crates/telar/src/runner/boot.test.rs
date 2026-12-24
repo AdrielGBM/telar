@@ -1,7 +1,7 @@
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
-use platform_core::SurfaceId;
+use platform_core::{AppId, SurfaceId};
 use platform_headless::{HeadlessPlatform, HeadlessWindow};
 use services_core::{MemoryStore, NoPaths, PreferenceStore};
 use test_process::OwnProcess;
@@ -9,6 +9,7 @@ use theme_core::SchemePreference;
 
 use super::*;
 use crate::app::App;
+use crate::app_identity::AppIdentity;
 use crate::app_runtime::LocalApp;
 use crate::user_preferences::SCHEME_KEY;
 
@@ -17,6 +18,10 @@ const STAGE: &str = "TELAR_BOOT_TEST_STAGE";
 const APP: &str = "boot-probe";
 
 struct Probe;
+
+fn probe() -> AppIdentity {
+    AppIdentity::new(APP, AppId::for_package(APP))
+}
 
 impl App for Probe {
     fn root(&self) -> Box<dyn ui_core::LayoutItem> {
@@ -99,7 +104,7 @@ fn a_single_surface_run_installs_the_app_under_its_name() {
                 AppConfig::default(),
                 Arc::new(Rooted(root.to_owned())),
                 Probe,
-                APP,
+                probe(),
             )
             .expect("the run completes");
             assert_booted_as_the_app(root);
@@ -118,7 +123,7 @@ fn a_multi_surface_run_installs_the_app_under_its_name() {
                 vec![(SurfaceId(0), AppConfig::default())],
                 move |_| Arc::new(Rooted(paths.clone())) as Arc<dyn AppPathsProvider>,
                 |_| Probe,
-                APP,
+                probe(),
             )
             .expect("the run completes");
             assert_booted_as_the_app(root);

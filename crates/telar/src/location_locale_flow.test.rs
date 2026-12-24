@@ -77,7 +77,10 @@ fn run(platform: HeadlessPlatform, switches_to: Option<&'static str>) -> Seen {
         AppConfig::default(),
         Arc::new(NoPaths) as Arc<dyn AppPathsProvider>,
         app,
-        "telar-location-locale-test",
+        telar::AppIdentity::new(
+            "telar-location-locale-test",
+            telar::AppId::for_package("telar-location-locale-test"),
+        ),
     )
     .expect("headless run failed");
     seen.take()

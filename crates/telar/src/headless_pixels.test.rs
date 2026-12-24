@@ -27,7 +27,10 @@ fn headless_renders_fill_color_to_pixels() {
         FillApp {
             color: Color::from_rgb_u8(50, 120, 200),
         },
-        "telar-headless-test",
+        telar::AppIdentity::new(
+            "telar-headless-test",
+            telar::AppId::for_package("telar-headless-test"),
+        ),
     )
     .expect("headless run failed");
 

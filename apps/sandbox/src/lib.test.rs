@@ -98,3 +98,10 @@ fn slot_children_are_built_inside_the_scopes_they_are_placed_in() {
         "and the global theme reaches them no more than it reaches the panel"
     );
 }
+
+#[test]
+fn the_application_is_the_one_its_manifests_declare() {
+    let identity = telar::identity!();
+    assert_eq!(identity.name(), "sandbox");
+    assert_eq!(identity.id().as_str(), "com.example.telar.sandbox");
+}

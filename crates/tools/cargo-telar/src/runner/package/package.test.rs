@@ -1,8 +1,37 @@
 use super::*;
 
+pub(super) fn app_id() -> AppId {
+    AppId::parse("org.example.Demo").unwrap()
+}
+
+#[test]
+fn a_desktop_finds_the_entry_by_the_class_of_the_window() {
+    let entry = desktop_entry_file("demo", &app_id(), false);
+    assert_eq!(desktop_entry_name(&app_id()), "org.example.Demo.desktop");
+    assert!(
+        entry.contains("\nStartupWMClass=org.example.Demo\n"),
+        "{entry}"
+    );
+}
+
+#[test]
+fn only_a_package_that_names_no_id_is_told_the_one_it_ships_under() {
+    let unnamed = TelarSection::default();
+    let note = unnamed_app_note(&unnamed, "my-app").expect("no id is named");
+    assert!(note.contains("`com.example.myapp`"), "{note}");
+    assert!(note.contains("app_id = "), "{note}");
+    assert!(note.contains("telar.toml"), "{note}");
+
+    let named = TelarSection {
+        app_id: Some(app_id()),
+        ..TelarSection::default()
+    };
+    assert_eq!(unnamed_app_note(&named, "my-app"), None);
+}
+
 #[test]
 fn desktop_entry_includes_icon_only_when_requested() {
-    let plain = desktop_entry_file("myapp", false);
+    let plain = desktop_entry_file("myapp", &app_id(), false);
     assert!(plain.contains("[Desktop Entry]"), "{plain}");
     assert!(plain.contains("Type=Application"), "{plain}");
     assert!(plain.contains("Name=myapp"), "{plain}");
@@ -13,7 +42,7 @@ fn desktop_entry_includes_icon_only_when_requested() {
         "an entry with no icon requested must not name one:\n{plain}"
     );
 
-    let with_icon = desktop_entry_file("myapp", true);
+    let with_icon = desktop_entry_file("myapp", &app_id(), true);
     assert!(with_icon.contains("Icon=myapp"), "{with_icon}");
 }
 

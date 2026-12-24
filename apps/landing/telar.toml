@@ -1,4 +1,5 @@
 [telar]
+app_id = "com.example.telar.landing"
 backend = "auto"
 prelude = ["telar_components", "telar_icons"]
 

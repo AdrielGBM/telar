@@ -4,6 +4,7 @@
 
 use crate::app::App;
 use crate::app_config::AppConfig;
+use crate::app_identity::AppIdentity;
 
 /// Runs `app` on the frontend this build has.
 ///
@@ -14,8 +15,8 @@ use crate::app_config::AppConfig;
 /// A build with `prerender`, started by `cargo telar build --prerender`, writes the page it was asked for instead and exits (see `docs/prerender.md`).
 ///
 /// It draws no overlay. An application that declares `telar-devtools` as an optional dependency gets one through [`run_app_with_devtools`], which `telar::app!` names once `cargo telar dev` or `cargo telar preview` turns that feature on.
-pub fn run_app_with_name<A: App>(config: AppConfig, app: A, app_name: &str) {
-    run_app_with_devtools::<A, ()>(config, app, app_name)
+pub fn run_app_with_name<A: App>(config: AppConfig, app: A, identity: AppIdentity) {
+    run_app_with_devtools::<A, ()>(config, app, identity)
 }
 
 /// The same, with a devtools overlay of your own drawn over the application.
@@ -26,18 +27,18 @@ pub fn run_app_with_name<A: App>(config: AppConfig, app: A, app_name: &str) {
 pub fn run_app_with_devtools<A: App, D: crate::DevOverlay>(
     config: AppConfig,
     app: A,
-    app_name: &str,
+    identity: AppIdentity,
 ) {
     #[cfg(all(feature = "prerender", not(target_arch = "wasm32")))]
     if let Some(request) = super::prerender::requested() {
-        super::prerender::run(config, app, app_name, request);
+        super::prerender::run(config, app, identity, request);
     }
     #[cfg(feature = "tui")]
     if tui_selected() {
-        super::run_tui_app_with_name(config, super::TuiOptions::default(), app, app_name);
+        super::run_tui_app_with_name(config, super::TuiOptions::default(), app, identity);
         return;
     }
-    run_default_frontend::<A, D>(config, app, app_name)
+    run_default_frontend::<A, D>(config, app, identity)
 }
 
 /// Whether this run should go to the terminal: because it is the only frontend compiled in, or because it was asked for.
@@ -64,13 +65,17 @@ fn tui_selected() -> bool {
     clippy::extra_unused_type_parameters,
     reason = "only a window draws an overlay, but `run_app_with_devtools` names `D` on every target"
 )]
-fn run_default_frontend<A: App, D: crate::DevOverlay>(config: AppConfig, app: A, app_name: &str) {
+fn run_default_frontend<A: App, D: crate::DevOverlay>(
+    config: AppConfig,
+    app: A,
+    identity: AppIdentity,
+) {
     #[cfg(all(
         feature = "desktop-bare",
         not(target_os = "android"),
         not(target_arch = "wasm32")
     ))]
-    super::desktop::run_desktop_app_with_devtools::<A, D>(config, app, app_name);
+    super::desktop::run_desktop_app_with_devtools::<A, D>(config, app, identity);
     #[cfg(all(
         feature = "web-dom",
         target_arch = "wasm32",
@@ -80,7 +85,7 @@ fn run_default_frontend<A: App, D: crate::DevOverlay>(config: AppConfig, app: A,
             not(target_arch = "wasm32")
         ))
     ))]
-    super::run_web_app_with_name(config, super::WebOptions::default(), app, app_name);
+    super::run_web_app_with_name(config, super::WebOptions::default(), app, identity);
     #[cfg(not(any(
         all(
             feature = "desktop-bare",
@@ -90,7 +95,7 @@ fn run_default_frontend<A: App, D: crate::DevOverlay>(config: AppConfig, app: A,
         all(feature = "web-dom", target_arch = "wasm32")
     )))]
     {
-        let _ = (config, app, app_name);
+        let _ = (config, app, identity);
         panic!(
             "this build of telar has no frontend to run on — enable `desktop` for a window, `web` for a page, \
              or `tui` for the terminal"

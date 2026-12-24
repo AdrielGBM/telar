@@ -130,6 +130,51 @@ fn either_key_alone_or_another_activity_fails_the_check() {
     }
 }
 
+fn telar_naming(app_id: Option<&str>) -> TelarSection {
+    TelarSection {
+        app_id: app_id.map(|id| AppId::parse(id).unwrap()),
+        ..TelarSection::default()
+    }
+}
+
+#[test]
+fn the_apk_is_named_as_the_application_is() {
+    for app_id in [Some("org.example.Notes"), None] {
+        let config = telar_naming(app_id);
+        let tables = package_id_metadata(&config.known_as("my-app"));
+        let android = android_metadata_of(&tables);
+        assert_eq!(
+            check_package_id("my-app", Some(&android), &config),
+            Ok(()),
+            "{tables}"
+        );
+    }
+}
+
+#[test]
+fn an_apk_named_otherwise_or_not_at_all_is_told_the_key_to_change() {
+    let named = telar_naming(Some("org.example.Notes"));
+    let other =
+        android_metadata_of("[package.metadata.android]\npackage = \"org.example.Other\"\n");
+    for android in [None, Some(&other)] {
+        let error = check_package_id("notes", android, &named).unwrap_err();
+        assert!(error.contains("Cargo.toml"), "{error}");
+        assert!(error.contains("package = \"org.example.Notes\""), "{error}");
+    }
+
+    let error = check_package_id("notes", Some(&other), &telar_naming(None)).unwrap_err();
+    assert!(error.contains("telar.toml"), "{error}");
+    assert!(error.contains("app_id = \"org.example.Other\""), "{error}");
+}
+
+#[test]
+fn an_id_android_takes_no_apk_under_is_refused() {
+    let config = telar_naming(Some("org.example.my-app"));
+    let error = check_package_id("my-app", None, &config).unwrap_err();
+    assert!(error.contains("`org.example.my-app`"), "{error}");
+    assert!(error.contains("telar.toml"), "{error}");
+}
+
 #[test]
 fn only_the_release_flag_makes_a_release_apk() {
     let args = |list: &[&str]| list.iter().map(|arg| arg.to_string()).collect::<Vec<_>>();

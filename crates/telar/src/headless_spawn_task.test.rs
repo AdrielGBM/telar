@@ -89,7 +89,10 @@ fn a_background_task_result_reaches_the_screen() {
             spawned: false,
             ran_on_ui_thread: Arc::clone(&callback_thread),
         },
-        "telar-headless-spawn-task",
+        telar::AppIdentity::new(
+            "telar-headless-spawn-task",
+            telar::AppId::for_package("telar-headless-spawn-task"),
+        ),
     )
     .expect("headless run failed");
 

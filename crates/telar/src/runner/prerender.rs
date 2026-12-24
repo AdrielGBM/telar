@@ -13,6 +13,7 @@ use telar_project::{
 
 use crate::app::App;
 use crate::app_config::AppConfig;
+use crate::app_identity::AppIdentity;
 use crate::app_runtime::{AppRuntime, LocalApp};
 use crate::runner::font_config::{SystemFonts, build_font_config};
 
@@ -40,10 +41,10 @@ pub(super) fn requested() -> Option<PrerenderRequest> {
 pub(super) fn run<A: App>(
     config: AppConfig,
     app: A,
-    app_name: &str,
+    identity: AppIdentity,
     request: PrerenderRequest,
 ) -> ! {
-    let page = prerender_page(config, app, app_name, &request);
+    let page = prerender_page(config, app, identity, &request);
     let written = serde_json::to_vec(&page)
         .map_err(|e| e.to_string())
         .and_then(|json| write_new(&request.out, &json));
@@ -73,11 +74,11 @@ fn write_new(path: &std::path::Path, bytes: &[u8]) -> Result<(), String> {
 pub fn prerender_page<A: App>(
     config: AppConfig,
     app: A,
-    app_name: &str,
+    identity: AppIdentity,
     request: &PrerenderRequest,
 ) -> PrerenderedPage {
     let previous_capture = ui_tree::set_element_capture(true);
-    super::boot::install_app(app_name, Arc::new(NoPaths), StoredChoices::Now);
+    super::boot::install_app(identity.name(), Arc::new(NoPaths), StoredChoices::Now);
     let (window, fonts, uri_schemes) = split_config(config);
     let font_family = fonts.family.clone();
     renderer_text::fonts::install(build_font_config(
@@ -85,7 +86,7 @@ pub fn prerender_page<A: App>(
         &SystemFonts::from_provider(&NoPaths),
     ));
     ui_core::open_surface_text_metrics(Arc::new(renderer_text::ShaperMetrics));
-    let window = super::resolved_window(window, &app, app_name);
+    let window = super::resolved_window(window, app.window_config(), &identity);
     let mut app = LocalApp(app);
     let surface = request.surface;
 

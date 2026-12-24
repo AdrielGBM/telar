@@ -983,7 +983,7 @@ pub(crate) fn run_hot_loop(mode: HotMode, opts: HotLoopOpts) -> ! {
             inject_feature(&mut build_args, feature);
         }
         build_apk(&resolved, &build_args, &config);
-        android_install_and_launch(&rest);
+        android_install_and_launch(&rest, &config);
         std::process::exit(0);
     }
 

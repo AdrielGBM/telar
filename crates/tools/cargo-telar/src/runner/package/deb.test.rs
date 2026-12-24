@@ -40,9 +40,16 @@ fn the_icon_notice_lands_in_the_packages_doc_directory() {
         &staging.bin_path,
         &staging.package_dir,
         "demo",
+        &super::super::tests::app_id(),
         "Package: demo\n",
     );
     assert!(staging.out.join("usr/bin/demo").is_file());
+    assert!(
+        staging
+            .out
+            .join("usr/share/applications/org.example.Demo.desktop")
+            .is_file()
+    );
     assert_eq!(
         staging
             .notice_at("usr/share/doc/demo/ICONS-LICENSES.txt")
@@ -56,6 +63,7 @@ fn the_icon_notice_lands_in_the_packages_doc_directory() {
         &plain.bin_path,
         &plain.package_dir,
         "demo",
+        &super::super::tests::app_id(),
         "Package: demo\n",
     );
     assert!(!plain.out.join("usr/share/doc").exists());

@@ -136,7 +136,10 @@ fn the_first_tree_is_built_from_the_page_and_then_follows_the_browser() {
     let page = crate::runner::prerender_page(
         crate::app_config::AppConfig::default(),
         Shaped,
-        "telar-hydration-test",
+        crate::AppIdentity::new(
+            "telar-hydration-test",
+            crate::AppId::for_package("telar-hydration-test"),
+        ),
         &request,
     );
     let written_main = page
@@ -174,7 +177,10 @@ fn the_first_tree_is_built_from_the_page_and_then_follows_the_browser() {
         crate::app_config::AppConfig::default(),
         std::sync::Arc::new(services_core::NoPaths),
         Shaped,
-        "telar-hydration-test",
+        crate::AppIdentity::new(
+            "telar-hydration-test",
+            crate::AppId::for_package("telar-hydration-test"),
+        ),
         super::super::host::SurfaceRenderer::installed(renderer_record::RecordingFactory::new(
             recording.clone(),
             std::sync::Arc::new(renderer_text::ShaperMetrics),

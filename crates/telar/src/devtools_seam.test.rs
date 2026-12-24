@@ -71,7 +71,7 @@ fn an_overlay_of_your_own_installs_through_the_facade_alone() {
         telar::run_app_with_devtools::<Blank, Ruler>(
             telar::AppConfig::default(),
             Blank,
-            "door-test",
+            telar::AppIdentity::new("door-test", telar::AppId::for_package("door-test")),
         );
     }
 }

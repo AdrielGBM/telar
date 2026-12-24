@@ -103,7 +103,10 @@ fn written(page: PageRequest) -> PrerenderedPage {
     prerender_page(
         AppConfig::default(),
         Site,
-        "telar-prerender-test",
+        telar::AppIdentity::new(
+            "telar-prerender-test",
+            telar::AppId::for_package("telar-prerender-test"),
+        ),
         &request(page),
     )
 }
@@ -150,7 +153,10 @@ fn the_runner_builds_the_tree_the_page_was_written_from() {
         AppConfig::default(),
         Arc::new(NoPaths) as Arc<dyn AppPathsProvider>,
         Site,
-        "telar-prerender-test",
+        telar::AppIdentity::new(
+            "telar-prerender-test",
+            telar::AppId::for_package("telar-prerender-test"),
+        ),
     )
     .expect("headless run failed");
     ui_tree::set_element_capture(was);

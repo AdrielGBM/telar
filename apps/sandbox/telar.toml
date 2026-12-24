@@ -1,4 +1,5 @@
 [telar]
+app_id = "com.example.telar.sandbox"
 backend = "auto"
 prelude = ["telar_components", "telar_icons", "telar_navigate"]
 # Root for baked `src:"..."` assets, relative to the package. Defaults to "assets"; e.g. "src/shared/assets".

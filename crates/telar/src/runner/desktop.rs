@@ -11,6 +11,7 @@ use ui_tree::DevOverlay;
 
 use crate::app::App;
 use crate::app_config::AppConfig;
+use crate::app_identity::AppIdentity;
 use crate::surface::{SurfaceControl, SurfaceToken};
 
 /// Installs the desktop's logging and services and opens its event loop, ending the process when there is no loop to open.
@@ -39,7 +40,11 @@ pub(super) fn exit_on_error(result: Result<(), PlatformError>) {
     }
 }
 
-fn run_desktop_with_overlay<A: App, D: DevOverlay>(config: AppConfig, app: A, app_name: &str) {
+fn run_desktop_with_overlay<A: App, D: DevOverlay>(
+    config: AppConfig,
+    app: A,
+    identity: AppIdentity,
+) {
     let platform = start_desktop();
     let config = super::dev_window::with_dev_overrides(config);
     exit_on_error(super::generic::run_on_platform::<_, A, D>(
@@ -47,7 +52,7 @@ fn run_desktop_with_overlay<A: App, D: DevOverlay>(config: AppConfig, app: A, ap
         config,
         Arc::new(DesktopPathsProvider),
         app,
-        app_name,
+        identity,
         super::host::SurfaceRenderer::builtin(),
         Some(super::location::LocationBinding::for_window(Box::new(
             platform_core::ArgumentLocation::from_env(),
@@ -57,8 +62,8 @@ fn run_desktop_with_overlay<A: App, D: DevOverlay>(config: AppConfig, app: A, ap
 }
 
 /// Starts an application on the desktop backend, with no overlay.
-pub fn run_desktop_app_with_name<A: App>(config: AppConfig, app: A, app_name: &str) {
-    run_desktop_app_with_devtools::<A, ()>(config, app, app_name)
+pub fn run_desktop_app_with_name<A: App>(config: AppConfig, app: A, identity: AppIdentity) {
+    run_desktop_app_with_devtools::<A, ()>(config, app, identity)
 }
 
 /// The same, drawing `D` over the application.
@@ -69,12 +74,12 @@ pub fn run_desktop_app_with_name<A: App>(config: AppConfig, app: A, app_name: &s
 pub fn run_desktop_app_with_devtools<A: App, D: DevOverlay>(
     config: AppConfig,
     app: A,
-    app_name: &str,
+    identity: AppIdentity,
 ) {
     if super::overlay_disabled() {
-        run_desktop_with_overlay::<A, ()>(config, app, app_name);
+        run_desktop_with_overlay::<A, ()>(config, app, identity);
     } else {
-        run_desktop_with_overlay::<A, D>(config, app, app_name);
+        run_desktop_with_overlay::<A, D>(config, app, identity);
     }
 }
 
@@ -93,7 +98,7 @@ impl SurfaceControl for WinitSurfaceControl {
 
 /// Opens a **full `App`** in its own top-level window on the already-running single-thread multi-surface runner — the app is moved in (so it may be `!Send`, e.g. hold `Rc` state), keeps the one shared reactive runtime, and gets its own `Surface` world and `on_frame` driven. It hosts a real `App`, so a caller can move a live sub-app (a detached tab, with its state and background work) into a window. Returns a token; dropping it, or the window's own close, tears the window down. Only meaningful while [`run_app_windowed`] is running.
 ///
-/// `config` is the window's, as [`run_app_windowed`] takes one: the app's own [`App::window_config`] wins over its window, whose title falls back to the running app's name, and its faces and family are what the window sets text in. The window is the running app's, so it keeps that app's directories and preferences, and is put on the conventions of the surface that opens it, which the same platform shows.
+/// `config` is the window's, as [`run_app_windowed`] takes one: the app's own [`App::window_config`] wins over its window, whose title falls back to the running app's name, and its faces and family are what the window sets text in. The window is the running app's, so it goes by that app's id unless it names one, keeps its directories and preferences, and is put on the conventions of the surface that opens it, which the same platform shows.
 ///
 /// # Panics
 ///
@@ -101,7 +106,7 @@ impl SurfaceControl for WinitSurfaceControl {
 pub fn open_window<A: App>(config: AppConfig, app: A) -> SurfaceToken {
     let app_name = services_core::app_paths::name()
         .expect("open_window opens a window of a running app, so its runner has named it");
-    let window = super::resolved_window(config.window.clone(), &app, &app_name);
+    let window = super::described_window(config.window.clone(), app.window_config(), &app_name);
     let handler = super::build_surface_handler::<WinitWindow, _>(
         crate::app_runtime::LocalApp(app),
         Arc::new(DesktopPathsProvider),
@@ -117,9 +122,9 @@ pub fn open_window<A: App>(config: AppConfig, app: A) -> SurfaceToken {
 }
 
 /// Runs one app in a native window (like [`run_app_with_name`](crate::run_app_with_name)) but under the single-thread multi-surface runner — so the app can call [`open_window`] to move a live sub-app into a further top-level window that shares its one reactive runtime (e.g. a detached tab). The app may be `!Send`.
-pub fn run_app_windowed<A: App>(config: AppConfig, app: A, app_name: &str) {
+pub fn run_app_windowed<A: App>(config: AppConfig, app: A, identity: AppIdentity) {
     let platform = start_desktop();
-    let window = super::resolved_window(config.window.clone(), &app, app_name);
+    let window = super::resolved_window(config.window.clone(), app.window_config(), &identity);
     let config = AppConfig { window, ..config };
     let app = RefCell::new(Some(app));
     exit_on_error(super::run_multi_with_platform(
@@ -131,6 +136,6 @@ pub fn run_app_windowed<A: App>(config: AppConfig, app: A, app_name: &str) {
                 .take()
                 .expect("windowed app factory is called once")
         },
-        app_name,
+        identity,
     ));
 }

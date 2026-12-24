@@ -27,6 +27,7 @@ fn every_key_the_schema_names_round_trips() {
         Some(
             r#"
 [telar]
+app_id = "org.example.Notes"
 backend = "software"
 assets = "art"
 theme = "app::Theme"
@@ -48,6 +49,7 @@ default = "es"
     let telar = TelarManifest::load(&root)
         .expect("a full manifest parses")
         .telar;
+    assert_eq!(telar.known_as("notes").as_str(), "org.example.Notes");
     assert_eq!(telar.backend, Some(RendererBackend::Software));
     assert_eq!(telar.assets_root(&root), root.join("art"));
     assert_eq!(telar.theme.as_deref(), Some("app::Theme"));
@@ -625,4 +627,59 @@ fn the_files_a_build_tracks_leave_out_a_manifest_that_is_not_a_file() {
     let root = package("files_tolerant", None);
     std::fs::create_dir(root.join(MANIFEST_FILENAME)).unwrap();
     assert!(TelarManifest::files(&root).is_empty());
+}
+
+#[test]
+fn an_application_that_names_no_id_is_known_by_its_package() {
+    let telar = TelarSection::default();
+    assert_eq!(telar.known_as("my-app").as_str(), "com.example.myapp");
+}
+
+#[test]
+fn an_id_the_system_could_not_use_is_an_error_naming_the_key() {
+    let root = package("bad_app_id", Some("[telar]\napp_id = \"notes\"\n"));
+    let error = TelarManifest::load(&root).unwrap_err().to_string();
+    let _ = std::fs::remove_dir_all(&root);
+    assert!(error.contains("app_id"), "{error}");
+    assert!(error.contains("org.example.Notes"), "{error}");
+}
+
+#[test]
+fn a_library_that_names_an_id_is_an_error_naming_the_key() {
+    let root = package(
+        "library_app_id",
+        Some("[telar]\nlibrary = true\napp_id = \"org.example.Kit\"\n"),
+    );
+    let error = TelarManifest::load(&root).unwrap_err().to_string();
+    let _ = std::fs::remove_dir_all(&root);
+    assert!(error.contains("app_id = \"org.example.Kit\""), "{error}");
+    assert!(error.contains("[telar] library"), "{error}");
+}
+
+#[test]
+fn a_package_never_inherits_the_id_of_its_workspace() {
+    let root = std::env::temp_dir().join(format!("telar_inherit_app_id_{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    let (with_own, without_own) = (root.join("apps/notes"), root.join("apps/site"));
+    std::fs::create_dir_all(&with_own).unwrap();
+    std::fs::create_dir_all(&without_own).unwrap();
+    std::fs::write(root.join("Cargo.toml"), "[workspace]\nmembers = []\n").unwrap();
+    std::fs::write(
+        root.join(MANIFEST_FILENAME),
+        "[telar]\napp_id = \"org.example.Suite\"\nbackend = \"software\"\n",
+    )
+    .unwrap();
+    std::fs::write(
+        with_own.join(MANIFEST_FILENAME),
+        "[telar]\nbackend = \"auto\"\n",
+    )
+    .unwrap();
+
+    let ids = [&root, &with_own, &without_own].map(|dir| {
+        let telar = TelarManifest::load(dir).unwrap().telar;
+        telar.app_id.map(|id| id.to_string())
+    });
+    let _ = std::fs::remove_dir_all(&root);
+
+    assert_eq!(ids, [Some("org.example.Suite".to_string()), None, None]);
 }

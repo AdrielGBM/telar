@@ -123,7 +123,7 @@ telar::run_with_platform::<_, _, ()>(
     config,
     paths,
     app,
-    "prerender",
+    telar::identity!(),
 )?;
 let title = titles.lock().unwrap().last().cloned();
 ```

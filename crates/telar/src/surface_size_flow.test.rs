@@ -65,7 +65,10 @@ fn run(platform: HeadlessPlatform) -> Rc<Observed> {
         AppConfig::default(),
         Arc::new(NoPaths) as Arc<dyn AppPathsProvider>,
         Responsive(observed.clone()),
-        "telar-surface-size-test",
+        telar::AppIdentity::new(
+            "telar-surface-size-test",
+            telar::AppId::for_package("telar-surface-size-test"),
+        ),
     )
     .expect("headless run failed");
     observed

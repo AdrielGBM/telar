@@ -9,6 +9,7 @@ use services_core::{AppPathsProvider, SystemPaths};
 
 use crate::app::App;
 use crate::app_config::AppConfig;
+use crate::app_identity::AppIdentity;
 
 /// How a terminal app is set up. Everything here is a property of the *terminal*, not of the application, which is why none of it lives in [`AppConfig`].
 #[derive(Clone, Debug)]
@@ -46,9 +47,9 @@ pub fn run_tui_app_with_name<A: App>(
     config: AppConfig,
     options: TuiOptions,
     app: A,
-    app_name: &str,
+    identity: AppIdentity,
 ) {
-    super::logging::install_file(&SystemPaths, app_name);
+    super::logging::install_file(&SystemPaths, identity.name());
     install_cell_measure(options.cell);
     services_core::set_clipboard(Arc::new(OscClipboard::new(std::io::stdout())));
     services_core::set_uri_opener(Arc::new(services_core::SystemOpener));
@@ -71,7 +72,7 @@ pub fn run_tui_app_with_name<A: App>(
         config,
         paths,
         app,
-        app_name,
+        identity,
         super::host::SurfaceRenderer::installed(factory),
         Some(super::location::LocationBinding::remembered(Box::new(
             platform_core::ArgumentLocation::from_env(),

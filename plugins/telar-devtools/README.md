@@ -29,7 +29,7 @@ cargo add telar-devtools --optional
 `telar` itself never depends on this crate. It implements [`ui_tree::DevOverlay`], which is the whole of what the runner asks of an overlay, and yours goes in through the same door:
 
 ```rust
-telar::run_app_with_devtools::<MyApp, MyOverlay>(config, app, "my-app");
+telar::run_app_with_devtools::<MyApp, MyOverlay>(config, app, telar::identity!());
 ```
 
 [`Inspection`]: https://docs.rs/telar-devtools/latest/telar_devtools/struct.Inspection.html

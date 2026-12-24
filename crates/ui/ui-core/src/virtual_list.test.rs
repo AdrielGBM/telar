@@ -44,8 +44,8 @@ mod measured {
     use crate::canvas::Canvas;
     use crate::container::Container;
     use crate::context::{
-        compute_layout, relayout_if_dirty, reset_layout_runtime, set_layout_style, set_surface_size,
-        track_layout,
+        compute_layout, relayout_if_dirty, reset_layout_runtime, set_layout_style,
+        set_surface_size, track_layout,
     };
     use crate::layout_item::box_item;
     use crate::scroll_area::LayoutScrollArea;
@@ -326,7 +326,11 @@ mod measured {
         set_layout_style(node, LayoutStyle::new().height(20.3)).unwrap();
         list.settle();
 
-        assert_eq!(list.laid_out(0), placed, "the pixels it covers stay the same");
+        assert_eq!(
+            list.laid_out(0),
+            placed,
+            "the pixels it covers stay the same"
+        );
         assert_eq!(list.rows.height_of(0), 20.3);
         assert_eq!(list.rows.offset_of(1), 20.3);
     }

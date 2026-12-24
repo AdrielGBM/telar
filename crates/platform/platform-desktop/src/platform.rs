@@ -4,8 +4,9 @@ use std::collections::HashMap;
 use std::sync::Arc;
 
 use platform_core::{
-    Event, EventHandler, FullscreenMode, KeyPairing, MultiSurfacePlatform, Platform, PlatformError,
-    PointerHover, SurfaceId, SystemPreferences, Window, WindowConfig, WindowPosition,
+    AppId, Event, EventHandler, FullscreenMode, KeyPairing, MultiSurfacePlatform, Platform,
+    PlatformError, PointerHover, SurfaceId, SystemPreferences, Window, WindowConfig,
+    WindowPosition,
 };
 use winit::application::ApplicationHandler;
 use winit::event::{StartCause, WindowEvent};
@@ -281,12 +282,8 @@ enum WindowEventOutcome {
     PreferencesStale,
 }
 
-// Shared by the single- and multi-surface runners.
-fn create_window_from_config(
-    event_loop: &ActiveEventLoop,
-    config: &WindowConfig,
-    seat: &DragSeat,
-) -> Option<WinitWindow> {
+/// What the system is asked for the window `config` describes.
+fn window_attributes(config: &WindowConfig) -> WindowAttributes {
     let mut attributes = WindowAttributes::default()
         // Shown once the accessibility adapter is attached, which has to happen before the window is ever visible.
         .with_visible(false)
@@ -316,7 +313,39 @@ fn create_window_from_config(
         attributes = attributes.with_window_level(WindowLevel::AlwaysOnTop);
     }
 
-    match event_loop.create_window(attributes) {
+    match &config.app_id {
+        Some(app_id) => with_app_id(attributes, app_id),
+        None => attributes,
+    }
+}
+
+/// `attributes` for a window of the application `app_id`: the application id of a Wayland window, and both halves of an X11 window's class.
+#[cfg(all(unix, not(target_os = "android"), not(target_vendor = "apple")))]
+fn with_app_id(attributes: WindowAttributes, app_id: &AppId) -> WindowAttributes {
+    use winit::platform::wayland::WindowAttributesExtWayland;
+    attributes.with_name(app_id.as_str(), app_id.as_str())
+}
+
+/// `attributes` for a window of the application `app_id`: the class Windows registers it under.
+#[cfg(windows)]
+fn with_app_id(attributes: WindowAttributes, app_id: &AppId) -> WindowAttributes {
+    use winit::platform::windows::WindowAttributesExtWindows;
+    attributes.with_class_name(app_id.as_str())
+}
+
+/// `attributes` unchanged: the system knows an application by the id it is installed under and not by its windows'.
+#[cfg(any(target_os = "android", target_vendor = "apple"))]
+fn with_app_id(attributes: WindowAttributes, _app_id: &AppId) -> WindowAttributes {
+    attributes
+}
+
+// Shared by the single- and multi-surface runners.
+fn create_window_from_config(
+    event_loop: &ActiveEventLoop,
+    config: &WindowConfig,
+    seat: &DragSeat,
+) -> Option<WinitWindow> {
+    match event_loop.create_window(window_attributes(config)) {
         Ok(w) => Some(WinitWindow::new(Arc::new(w), seat.clone())),
         Err(e) => {
             tracing::error!(error = %e, "failed to create window");
@@ -436,7 +465,7 @@ reactive_local::dropless_thread_local! {
         const { std::mem::ManuallyDrop::new(std::cell::RefCell::new(Vec::new())) };
 }
 
-/// Requests a new top-level window rendering `handler`, created on the next event-loop iteration by the running multi-surface runner (which shares this thread and the one reactive runtime). Returns a flag the caller flips to close the surface. telar's `open_window` uses this to open a window without a per-surface thread. If no multi-surface runner is running, the request simply sits undrained.
+/// Requests a new top-level window rendering `handler`, created on the next event-loop iteration by the running multi-surface runner (which shares this thread and the one reactive runtime). Returns a flag the caller flips to close the surface. telar's `open_window` uses this to open a window without a per-surface thread. A `config` that names no application's id opens a window of the application of the runner's first surface. If no multi-surface runner is running, the request simply sits undrained.
 pub fn request_dynamic_surface(
     config: WindowConfig,
     handler: Box<dyn EventHandler<WinitWindow>>,
@@ -528,6 +557,8 @@ struct WinitMultiRunner {
     seat: Option<DragSeat>,
     wake: Arc<dyn Fn() + Send + Sync>,
     created: bool,
+    // The first surface's, which a surface opened at runtime belongs to unless it names its own.
+    app_id: Option<AppId>,
     #[cfg(feature = "a11y")]
     a11y_proxy: winit::event_loop::EventLoopProxy<UserEvent>,
     // True only on `WaitUntil` timer expiry, so keepalive redraws fire only on timer ticks.
@@ -713,7 +744,9 @@ impl ApplicationHandler<UserEvent> for WinitMultiRunner {
         // Both are cheap and immediate on this one thread, with no polling.
         self.deliver_drag_events();
         for req in drain_dynamic_requests() {
-            self.spawn_surface(event_loop, req.config, req.handler, Some(req.close), false);
+            let mut config = req.config;
+            config.app_id = config.app_id.or_else(|| self.app_id.clone());
+            self.spawn_surface(event_loop, config, req.handler, Some(req.close), false);
         }
         let to_close: Vec<WindowId> = self
             .surfaces
@@ -881,6 +914,9 @@ impl MultiSurfacePlatform for WinitPlatform {
             Box::new(move |id| Box::new(factory(id)) as Box<dyn EventHandler<WinitWindow>>);
         let mut runner = WinitMultiRunner {
             factory,
+            app_id: surfaces
+                .first()
+                .and_then(|(_, config)| config.app_id.clone()),
             pending: surfaces,
             surfaces: HashMap::new(),
             seat: None,
@@ -900,3 +936,7 @@ impl MultiSurfacePlatform for WinitPlatform {
             .map_err(|e| PlatformError(e.to_string()))
     }
 }
+
+#[cfg(test)]
+#[path = "platform.test.rs"]
+mod tests;

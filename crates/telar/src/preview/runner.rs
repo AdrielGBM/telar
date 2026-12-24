@@ -58,8 +58,15 @@ where
     if let Some(duplicates) = duplicate_ids(&entries) {
         refuse(&duplicates);
     }
-    crate::run_app_with_name(config, shell(entries), "telar-workshop");
+    crate::run_app_with_name(config, shell(entries), workshop());
     true
+}
+
+/// The application a preview run is: a program of its own, so its windows and preferences are not the previewed application's.
+#[cfg(feature = "preview")]
+fn workshop() -> crate::AppIdentity {
+    let id = crate::AppId::parse("dev.telar.Workshop").expect("a valid id");
+    crate::AppIdentity::new("telar-workshop", id)
 }
 
 /// What `cargo telar` asked the app to do in place of starting, short of showing the previews.

@@ -8,6 +8,8 @@ use telar_project::protocol::HOT_PORT_VAR;
 
 use crate::app_runtime::AppRuntime;
 
+use crate::app_identity::AppIdentity;
+
 use super::boot::{StoredChoices, SurfaceBoot, split_config};
 
 /// Runs the dev host: a window whose application comes from a dylib and is swapped on each rebuild, with `D` drawn over it.
@@ -17,12 +19,12 @@ pub fn run_hot_reload_host<D: ui_tree::DevOverlay>(
     lib_path: &str,
     hot_port: &str,
     config: crate::app_config::AppConfig,
-    app_name: &str,
+    identity: AppIdentity,
 ) {
     if super::overlay_disabled() {
-        run_hot_reload_host_with::<()>(lib_path, hot_port, config, app_name);
+        run_hot_reload_host_with::<()>(lib_path, hot_port, config, identity);
     } else {
-        run_hot_reload_host_with::<D>(lib_path, hot_port, config, app_name);
+        run_hot_reload_host_with::<D>(lib_path, hot_port, config, identity);
     }
 }
 
@@ -30,7 +32,7 @@ fn run_hot_reload_host_with<D: ui_tree::DevOverlay>(
     lib_path: &str,
     hot_port: &str,
     config: crate::app_config::AppConfig,
-    app_name: &str,
+    identity: AppIdentity,
 ) {
     let platform = super::desktop::start_desktop();
     let Ok(port) = hot_port.parse::<u16>() else {
@@ -38,12 +40,12 @@ fn run_hot_reload_host_with<D: ui_tree::DevOverlay>(
         std::process::exit(1);
     };
     let paths: Arc<dyn services_core::AppPathsProvider> = Arc::new(DesktopPathsProvider);
-    let (mut window, fonts, uri_schemes) = split_config(config);
+    let (window, fonts, uri_schemes) = split_config(super::dev_window::with_dev_overrides(config));
     // Installed before the library loads, because the guest is handed the fonts, paths and store installed here.
     #[cfg(feature = "shaper")]
     super::font_config::install_window_fonts(&fonts, paths.as_ref());
     let boot = SurfaceBoot::new(
-        app_name,
+        identity.name(),
         paths,
         fonts,
         uri_schemes,
@@ -59,12 +61,7 @@ fn run_hot_reload_host_with<D: ui_tree::DevOverlay>(
         }
     };
     let hot = crate::hot::listen_hot_reload(port);
-    #[cfg(feature = "hot-reload")]
-    super::dev_window::apply_dev_window_overrides(&mut window);
-    if let Some(custom) = initial_app.window_config() {
-        window = custom;
-    }
-    let window = window.titled_or(app_name);
+    let window = super::resolved_window(window, initial_app.window_config(), &identity);
     let mut handler = boot.handler::<WinitWindow, D>(
         Box::new(initial_app),
         window.shown_title(),

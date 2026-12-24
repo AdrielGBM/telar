@@ -3,6 +3,7 @@
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
+use telar_project::AppId;
 use telar_project::protocol::RENDERER_BACKEND_VAR;
 
 use super::artifacts::{build_binary, with_json_messages};
@@ -65,8 +66,25 @@ fn run_bundler_tool(
     }
 }
 
-// Returns the built binary path alongside the resolved package: workspace root plus the manifest fields the bundlers read.
-fn run_release_build(cargo_args: Vec<String>, config: TelarSection) -> (PathBuf, ResolvedPackage) {
+/// What a bundler packages: the binary, the manifest fields it reads, and the id the installed application goes by, the one `telar::app!` and `telar::identity!` compile into it.
+struct ReleaseBuild {
+    bin_path: PathBuf,
+    resolved: ResolvedPackage,
+    app_id: AppId,
+}
+
+/// What a build that packages says of a `package` whose `telar.toml` names no `app_id`, so nobody ships under a made-up id unaware.
+pub(crate) fn unnamed_app_note(config: &TelarSection, package: &str) -> Option<String> {
+    if config.app_id.is_some() {
+        return None;
+    }
+    let id = config.known_as(package);
+    Some(format!(
+        "[cargo-telar] `{package}` names no `app_id`, so it is packaged as `{id}`. Before anyone installs it, give it an id of your own under `[telar]` in its telar.toml, such as `app_id = \"org.example.Notes\"`: a new id later is another application to the system."
+    ))
+}
+
+fn run_release_build(cargo_args: Vec<String>, config: TelarSection) -> ReleaseBuild {
     let (_android, rest) = split_android_flag(cargo_args);
 
     let build_args = release_build_args(&rest);
@@ -80,7 +98,16 @@ fn run_release_build(cargo_args: Vec<String>, config: TelarSection) -> (PathBuf,
         &resolved,
     );
     match built {
-        Ok(bin_path) => (bin_path, resolved),
+        Ok(bin_path) => {
+            if let Some(note) = unnamed_app_note(&config, &resolved.name) {
+                eprintln!("{note}");
+            }
+            ReleaseBuild {
+                bin_path,
+                app_id: config.known_as(&resolved.name),
+                resolved,
+            }
+        }
         Err(e) => {
             eprintln!("[cargo-telar] {e}");
             std::process::exit(1);
@@ -96,7 +123,9 @@ fn release_build_args(cargo_args: &[String]) -> Vec<String> {
 }
 
 pub(crate) fn build_desktop_dir(cargo_args: Vec<String>, config: TelarSection) -> ! {
-    let (bin_path, resolved) = run_release_build(cargo_args, config);
+    let ReleaseBuild {
+        bin_path, resolved, ..
+    } = run_release_build(cargo_args, config);
     let package_name = resolved.name.clone();
 
     let dist_dir = package_dist_dir(&resolved.workspace_root, &package_name);
@@ -162,9 +191,15 @@ fn doc_dir(root: &Path, package_name: &str) -> PathBuf {
         .join(package_name)
 }
 
-fn desktop_entry_file(name: &str, icon: bool) -> String {
+/// The file name of the desktop entry of the application `app_id`: what a Wayland compositor finds the entry of a window by.
+fn desktop_entry_name(app_id: &AppId) -> String {
+    format!("{app_id}.desktop")
+}
+
+/// The desktop entry of `name`, whose windows are of the class `app_id`: what an X11 desktop finds the entry of a window by.
+fn desktop_entry_file(name: &str, app_id: &AppId, icon: bool) -> String {
     let mut entry = format!(
-        "[Desktop Entry]\nType=Application\nName={name}\nExec={name}\nCategories=Utility;\n"
+        "[Desktop Entry]\nType=Application\nName={name}\nExec={name}\nStartupWMClass={app_id}\nCategories=Utility;\n"
     );
     if icon {
         entry.push_str(&format!("Icon={name}\n"));

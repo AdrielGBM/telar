@@ -5,16 +5,17 @@ use std::io::{Read, Seek, Write};
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
+use telar_project::AppId;
 use telar_project::protocol::RENDERER_BACKEND_VAR;
 use zip::write::SimpleFileOptions;
 use zip::{CompressionMethod, ZipArchive, ZipWriter};
 
 use super::artifacts::{build_with_diagnostics, with_json_messages};
 use super::config::{
-    AndroidMetadata, AndroidSigning, ResolvedPackage, TelarSection, default_app_id,
-    resolve_package, split_android_flag,
+    AndroidMetadata, AndroidSigning, ResolvedPackage, TelarSection, resolve_package,
+    split_android_flag,
 };
-use super::package::{apk_notice_path, copy_icon_notice, package_dist_dir};
+use super::package::{apk_notice_path, copy_icon_notice, package_dist_dir, unnamed_app_note};
 
 /// The activity every APK cargo-telar builds runs the app in: a `NativeActivity` that also hears what the activities it starts answer.
 pub(crate) const TELAR_ACTIVITY: &str = "dev.telar.TelarActivity";
@@ -63,10 +64,33 @@ fn android_metadata(resolved: &ResolvedPackage) -> Option<&AndroidMetadata> {
     resolved.package.metadata.as_ref()?.android.as_ref()
 }
 
-fn android_package_id(resolved: &ResolvedPackage) -> String {
-    android_metadata(resolved)
-        .and_then(|a| a.package.clone())
-        .unwrap_or_else(|| default_app_id(&resolved.name))
+/// The `[package.metadata.android]` table that makes cargo-apk build the APK as the application `app_id`.
+pub(crate) fn package_id_metadata(app_id: &AppId) -> String {
+    format!("[package.metadata.android]\npackage = \"{app_id}\"\n")
+}
+
+/// Whether `android`, a package's `[package.metadata.android]`, names the id `config` gives the application, since cargo-apk reads no other; the error says which key to change.
+pub(super) fn check_package_id(
+    package: &str,
+    android: Option<&AndroidMetadata>,
+    config: &TelarSection,
+) -> Result<(), String> {
+    let app_id = config.known_as(package);
+    if app_id.as_str().contains('-') {
+        return Err(format!(
+            "Android takes no `-` in an application's id, and `{package}` is `{app_id}`. Change `app_id` under `[telar]` in its telar.toml."
+        ));
+    }
+    match android.and_then(|android| android.package.as_deref()) {
+        Some(declared) if declared == app_id.as_str() => Ok(()),
+        Some(declared) if config.app_id.is_none() => Err(format!(
+            "the Cargo.toml of `{package}` names its APK `{declared}`, and its telar.toml names no id. Add to its telar.toml, under `[telar]`:\n\napp_id = \"{declared}\"\n"
+        )),
+        _ => Err(format!(
+            "`{package}` is the application `{app_id}`, and its APK has to be named so too. Its Cargo.toml needs:\n\n{}",
+            package_id_metadata(&app_id)
+        )),
+    }
 }
 
 /// The `[package.metadata.android]` tables that make cargo-apk declare [`TELAR_ACTIVITY`] as the app's activity and load its code.
@@ -359,12 +383,22 @@ fn android_env() -> Result<impl Fn(&str) -> Option<String>, String> {
     })
 }
 
-/// Compiles the package's library for Android with its diagnostics mapped onto the `.rsx`, packages the APK from that build, and adds [`TELAR_ACTIVITY`] to it; exits with the failure when any step fails, and before the first when the package does not declare that activity.
+/// Compiles the package's library for Android with its diagnostics mapped onto the `.rsx`, packages the APK from that build, and adds [`TELAR_ACTIVITY`] to it; exits with the failure when any step fails, and before the first when the package does not declare that activity or names another application.
 ///
 /// Two build steps because `cargo apk build` takes no `--message-format`: `cargo apk --` runs the same build under the same NDK environment and reports it as JSON, and the packaging then finds every unit fresh.
 pub(crate) fn build_apk(resolved: &ResolvedPackage, cargo_args: &[String], config: &TelarSection) {
-    if let Err(e) = check_telar_activity(&resolved.name, android_metadata(resolved)) {
-        eprintln!("[cargo-telar] {e}");
+    let android = android_metadata(resolved);
+    let problems: Vec<String> = [
+        check_package_id(&resolved.name, android, config),
+        check_telar_activity(&resolved.name, android),
+    ]
+    .into_iter()
+    .filter_map(Result::err)
+    .collect();
+    if !problems.is_empty() {
+        for problem in problems {
+            eprintln!("[cargo-telar] {problem}");
+        }
         std::process::exit(1);
     }
     let mut compile_args = ["apk", "--", "build", "--lib"].map(String::from).to_vec();
@@ -418,7 +452,7 @@ fn make_android_cmd(cargo_args: Vec<String>, config: &TelarSection) -> Command {
     cmd
 }
 
-pub(crate) fn android_install_and_launch(args: &[String]) {
+pub(crate) fn android_install_and_launch(args: &[String], config: &TelarSection) {
     let resolved = resolve_package(args).unwrap_or_else(|error| error.exit());
     let apk = apk_path(&resolved, args);
     let status = Command::new("adb")
@@ -429,8 +463,8 @@ pub(crate) fn android_install_and_launch(args: &[String]) {
         std::process::exit(status.code().unwrap_or(1));
     }
 
-    let package_id = android_package_id(&resolved);
-    let component = format!("{package_id}/{TELAR_ACTIVITY}");
+    let app_id = config.known_as(&resolved.name);
+    let component = format!("{app_id}/{TELAR_ACTIVITY}");
     let status = Command::new("adb")
         .args(["shell", "am", "start", "-n", &component])
         .status()
@@ -467,6 +501,9 @@ pub(crate) fn build_android_package(cargo_args: Vec<String>, config: TelarSectio
     let (_android, rest) = split_android_flag(cargo_args);
     let resolved = resolve_package(&rest).unwrap_or_else(|error| error.exit());
     build_apk(&resolved, &rest, &config);
+    if let Some(note) = unnamed_app_note(&config, &resolved.name) {
+        eprintln!("{note}");
+    }
 
     let apk = apk_path(&resolved, &rest);
     let dist_dir = package_dist_dir(&resolved.workspace_root, &resolved.name);

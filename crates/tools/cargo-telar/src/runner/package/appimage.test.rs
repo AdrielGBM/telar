@@ -21,8 +21,10 @@ fn the_icon_notice_lands_in_the_appdirs_doc_directory() {
         &staging.bin_path,
         &staging.package_dir,
         "demo",
+        &super::super::tests::app_id(),
     );
     assert!(staging.out.join("usr/bin/demo").is_file());
+    assert!(staging.out.join("org.example.Demo.desktop").is_file());
     assert_eq!(
         staging
             .notice_at("usr/share/doc/demo/ICONS-LICENSES.txt")

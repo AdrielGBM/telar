@@ -701,11 +701,6 @@ pub(crate) fn resolve_package_in(dir: PathBuf) -> Result<ResolvedPackage, Packag
     })
 }
 
-// Shared by the Android package id and macOS bundle id defaults, which are otherwise distinct.
-pub(crate) fn default_app_id(name: &str) -> String {
-    format!("com.example.{name}")
-}
-
 /// The `[profile.web]` entry `cargo telar new`/`init` writes for a web target, and what `doctor` and
 /// `build --target web` point at when a project is missing it. Kept as one string so the three call sites
 /// can never drift apart on what the fix is.

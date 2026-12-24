@@ -8,6 +8,7 @@ use services_core::AppPathsProvider;
 
 use crate::app::App;
 use crate::app_config::AppConfig;
+use crate::app_identity::AppIdentity;
 
 use super::boot::{StoredChoices, SurfaceBoot, split_config};
 use super::font_config::FontSetup;
@@ -16,7 +17,7 @@ use super::font_config::FontSetup;
 ///
 /// Each surface `(id, config)` gets a fresh app from `app_factory(id)` and a paths provider from `paths_factory(id)`; the backend builds and drives that surface's handler, on the thread that drives it. Each surface gets a fully isolated reactive/theme/overlay/focus world with no cross-talk. Blocks until all surfaces close.
 ///
-/// The app's directories and preference store are the process's: the first surface built installs them under `app_name`, and every later one, on any thread, shares them.
+/// Every window belongs to the application `identity` names unless its own configuration names another. The app's directories and preference store are the process's: the first surface built installs them under its name, and every later one, on any thread, shares them.
 ///
 /// This is the multi-surface analog of [`crate::run_with_platform`]. It always uses the no-op dev overlay (`()`): the per-window devtools overlay is a single-surface concern.
 pub fn run_multi_with_platform<P, A, PF, AF>(
@@ -24,7 +25,7 @@ pub fn run_multi_with_platform<P, A, PF, AF>(
     surfaces: Vec<(SurfaceId, AppConfig)>,
     paths_factory: PF,
     app_factory: AF,
-    app_name: &str,
+    identity: AppIdentity,
 ) -> Result<(), PlatformError>
 where
     P: MultiSurfacePlatform,
@@ -37,11 +38,11 @@ where
     let mut opened: HashMap<SurfaceId, (FontSetup, UriSchemes, String)> = HashMap::new();
     for (id, config) in surfaces {
         let (window, fonts, uri_schemes) = split_config(config);
-        let window = window.titled_or(app_name);
+        let window = super::resolved_window(window, None, &identity);
         opened.insert(id, (fonts, uri_schemes, window.shown_title().to_owned()));
         window_configs.push((id, window));
     }
-    let app_name = app_name.to_owned();
+    let app_name = identity.name().to_owned();
     let debug = super::debug_settings::process_debug_settings();
     let conventions = platform.surface_conventions();
 

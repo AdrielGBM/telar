@@ -19,7 +19,7 @@ pub(super) fn with_dev_overrides(config: AppConfig) -> AppConfig {
 }
 
 #[cfg(feature = "hot-reload")]
-pub(super) fn apply_dev_window_overrides(config: &mut platform_core::WindowConfig) {
+fn apply_dev_window_overrides(config: &mut platform_core::WindowConfig) {
     let overrides = telar_project::protocol::dev_window_from_env(|var| std::env::var(var).ok())
         .unwrap_or_else(|error| {
             panic!("`cargo telar dev` passed a window override this build cannot read: {error}")

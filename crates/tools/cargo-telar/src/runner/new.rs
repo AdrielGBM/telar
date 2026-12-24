@@ -13,6 +13,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use clap::ValueEnum;
+use telar_project::AppId;
 
 use crate::runner::cli::{InitArgs, NewArgs, Target, WebRenderer};
 use crate::runner::config::WEB_PROFILE_TOML;
@@ -291,6 +292,7 @@ fn manifest(name: &str, target: Target, renderer: WebRenderer, source: &TelarSou
     // `Target::feature` is what tells `web-dom` and `web` apart; every other target names the same word either way.
     let default_feature = target.feature(renderer);
     let tooling = super::config::tooling_feature_entry();
+    let android_id = super::android::package_id_metadata(&AppId::for_package(name));
     let android_activity = super::android::telar_activity_metadata();
     // A module crosses a network before it runs an instruction, which `[profile.release]` was never tuned for — `cargo telar build --target web` passes `--profile web` and needs the entry to exist (see docs/build-tuning.md).
     let web_profile = match target {
@@ -303,6 +305,8 @@ name = "{name}"
 version = "0.1.0"
 edition = "2024"
 
+# The application's id on Android, the `app_id` of telar.toml.
+{android_id}
 # On Android the app runs in telar's own activity, whose code `cargo telar` adds to the APK.
 {android_activity}
 # `cdylib` is the library `cargo telar dev` swaps on a hot reload; `lib` is what the binary and the tests link.
@@ -414,8 +418,11 @@ height = 700
         ),
         Target::Tui | Target::Web => String::new(),
     };
+    let app_id = AppId::for_package(name);
     format!(
         r#"[telar]
+# The id the system knows the app by. Name one of your own before packaging it: `cargo telar build` says when it is missing.
+# app_id = "{app_id}"
 # "auto" draws with the GPU where there is one and the CPU where there is not.
 backend = "auto"
 # Crates whose components every `.rsx` file sees without a `use`.

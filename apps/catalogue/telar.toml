@@ -1,4 +1,5 @@
 [telar]
+app_id = "com.example.telar.catalogue"
 # "auto" draws with the GPU where there is one and the CPU where there is not.
 backend = "auto"
 # Crates whose components every `.rsx` file sees without a `use`.

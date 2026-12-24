@@ -39,7 +39,10 @@ fn hover_at_build(reported: PointerHover) -> Option<PointerHover> {
         AppConfig::default(),
         Arc::new(NoPaths) as Arc<dyn AppPathsProvider>,
         recorder,
-        "telar-pointer-hover-test",
+        telar::AppIdentity::new(
+            "telar-pointer-hover-test",
+            telar::AppId::for_package("telar-pointer-hover-test"),
+        ),
     )
     .expect("headless run failed");
     hover_at_build.get()

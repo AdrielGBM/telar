@@ -4,6 +4,7 @@ use std::sync::Arc;
 
 use crate::app::App;
 use crate::app_config::AppConfig;
+use crate::app_identity::AppIdentity;
 use services_core::AppPathsProvider;
 use ui_tree::DevOverlay;
 
@@ -12,10 +13,10 @@ use ui_tree::DevOverlay;
 pub fn run_android_app_with_name<A: App>(
     config: AppConfig,
     app: A,
-    app_name: &str,
+    identity: AppIdentity,
     android_app: platform_android::AndroidApp,
 ) {
-    run_android_app_with_devtools::<A, ()>(config, app, app_name, android_app);
+    run_android_app_with_devtools::<A, ()>(config, app, identity, android_app);
 }
 
 #[cfg(feature = "runtime")]
@@ -23,13 +24,13 @@ pub fn run_android_app_with_name<A: App>(
 pub fn run_android_app_with_devtools<A: App, D: DevOverlay>(
     config: AppConfig,
     app: A,
-    app_name: &str,
+    identity: AppIdentity,
     android_app: platform_android::AndroidApp,
 ) {
     if super::overlay_disabled() {
-        run_android_with_overlay::<A, ()>(config, app, app_name, android_app);
+        run_android_with_overlay::<A, ()>(config, app, identity, android_app);
     } else {
-        run_android_with_overlay::<A, D>(config, app, app_name, android_app);
+        run_android_with_overlay::<A, D>(config, app, identity, android_app);
     }
 }
 
@@ -40,7 +41,7 @@ pub fn run_android_app_with_devtools<A: App, D: DevOverlay>(
 fn run_android_with_overlay<A: App, D: DevOverlay>(
     config: AppConfig,
     app: A,
-    app_name: &str,
+    identity: AppIdentity,
     android_app: platform_android::AndroidApp,
 ) {
     use platform_android::{AndroidPathsProvider, AndroidPlatform};
@@ -54,7 +55,7 @@ fn run_android_with_overlay<A: App, D: DevOverlay>(
         }
     };
     let config = super::dev_window::with_dev_overrides(config);
-    if let Err(e) = super::run_with_platform::<_, A, D>(platform, config, paths, app, app_name) {
+    if let Err(e) = super::run_with_platform::<_, A, D>(platform, config, paths, app, identity) {
         tracing::error!("Android event loop exited with error: {e}");
     }
 }

@@ -56,15 +56,25 @@ mod tui;
 #[cfg(all(feature = "web-dom", target_arch = "wasm32"))]
 mod web;
 
-/// The window an app opens with: `App::window_config` outright replaces whatever the caller passed, including the `[telar.dev.window]` overrides. See [`dev_window::with_dev_overrides`] for why that order.
-fn resolved_window<A: crate::app::App + ?Sized>(
+/// The window an app opens with: `from_app`, what `App::window_config` answers, outright replaces whatever the caller passed, including the `[telar.dev.window]` overrides. See [`dev_window::with_dev_overrides`] for why that order. A window that names no application's id belongs to the one `identity` names, whichever configuration describes it.
+fn resolved_window(
     from_config: platform_core::WindowConfig,
-    app: &A,
+    from_app: Option<platform_core::WindowConfig>,
+    identity: &crate::app_identity::AppIdentity,
+) -> platform_core::WindowConfig {
+    described_window(from_config, from_app, identity.name()).belonging_to_or(identity.id().clone())
+}
+
+/// [`resolved_window`] of an application not named, whose window has no id where neither configuration names one.
+fn described_window(
+    from_config: platform_core::WindowConfig,
+    from_app: Option<platform_core::WindowConfig>,
     app_name: &str,
 ) -> platform_core::WindowConfig {
-    app.window_config()
-        .unwrap_or(from_config)
-        .titled_or(app_name)
+    let app_id = from_config.app_id.clone();
+    let mut window = from_app.unwrap_or(from_config).titled_or(app_name);
+    window.app_id = window.app_id.or(app_id);
+    window
 }
 
 #[cfg(any(

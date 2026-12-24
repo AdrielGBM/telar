@@ -43,6 +43,35 @@ cargo telar dev
 cargo telar build --format appimage   # deb | dmg | nsis | dir
 ```
 
+The app is packaged under one id, in reverse domain notation, and its windows carry it:
+
+```toml
+# telar.toml
+[telar]
+app_id = "org.example.Notes"
+```
+
+It is the application id of the app's windows on Wayland and their class on X11 and Windows, the name of the
+`.desktop` file in a `.deb` or an AppImage, the bundle id on macOS and the key a Windows installer lists the app
+under, which is what lets a desktop show the app's icon and group its windows. Without one the app goes by
+`com.example.<name>`, and a build that packages it says so: choose the id before anyone installs the app, since a
+different one later is another app to the system. It is never inherited from a workspace's `telar.toml`.
+
+Two systems take less than the others: an APK's id has no `-` and a macOS bundle's has no `_`, and a build for
+either stops before compiling when the id does.
+
+`telar::app!` compiles the id into the app. An entry point written by hand passes it to its runner, as the
+`AppIdentity` that `telar::identity!()` reads from the package's `telar.toml`:
+
+```rust
+fn main() {
+    telar::run_app_windowed(telar::AppConfig::default(), app::Root, telar::identity!());
+}
+```
+
+`AppIdentity::new` names an application other than the package. A window can belong to another one too, with
+`WindowConfig::app_id`; the installers know nothing of either.
+
 Each format ships the license notice of the icons the build baked, `ICONS-LICENSES.txt`, where it keeps
 third-party notices: beside the executable, in `/usr/share/doc/<name>/`, in the bundle's `Contents/Resources/` or
 in the install directory (see [`telar-icons`](../plugins/telar-icons#licenses)).
@@ -147,6 +176,9 @@ copied verbatim. The dev server serves it with a full media-type table and `Rang
 ## Android
 
 ```toml
+[package.metadata.android]
+package = "org.example.Notes"
+
 [package.metadata.android.application]
 has_code = true
 
@@ -167,9 +199,10 @@ The app runs in `dev.telar.TelarActivity`, a `NativeActivity` that also hands th
 starts answer, such as the document picker behind the file dialogs. Its compiled code ships inside
 `cargo telar`: after `cargo apk build` packages the APK, it adds that code as `classes.dex`, aligns the APK
 again and signs it again with the same keystore cargo-apk chose (`CARGO_APK_<PROFILE>_KEYSTORE`, then
-`[package.metadata.android.signing.<profile>]`, then the debug keystore for a dev build). The two keys above
-are what make the manifest declare that activity; `cargo telar new` writes them, and a build stops before
-compiling anything when a package lacks them.
+`[package.metadata.android.signing.<profile>]`, then the debug keystore for a dev build). `has_code` and the
+activity's name are what make the manifest declare that activity, and `package` is the `app_id` of `telar.toml`
+again, because cargo-apk reads the APK's id only there. `cargo telar new` writes all
+three, and a build stops before compiling anything when one is missing or names another app.
 
 An APK carries only the `assets` directory its manifest names, so the license notice of the baked icons lands
 beside it, as `target/telar-dist/<name>/<name>-ICONS-LICENSES.txt`. The same text is compiled into the app for an "Open source licenses" screen: `telar_icons::licenses()`.

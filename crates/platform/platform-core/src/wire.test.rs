@@ -8,9 +8,9 @@ use wire_core::{Wire, WireError, decode, encode};
 
 use crate::{
     AccessAction, AccessAudit, AccessId, AccessNode, AccessRule, AccessSeverity, AccessViolation,
-    ActionSupport, Axis, ColorScheme, CurrentKind, Cursor, Delivery, Destination, DragActions,
-    DragData, DragIcon, DragOutcome, DropAction, DropAnswer, DroppedData, ElementId, Event,
-    FocusId, FollowedBy, FullscreenMode, HasPopup, HistoryStep, HistoryUpdate, Ime, Key,
+    ActionSupport, AppId, Axis, ColorScheme, CurrentKind, Cursor, Delivery, Destination,
+    DragActions, DragData, DragIcon, DragOutcome, DropAction, DropAnswer, DroppedData, ElementId,
+    Event, FocusId, FollowedBy, FullscreenMode, HasPopup, HistoryStep, HistoryUpdate, Ime, Key,
     KeyboardConvention, Link, LocalDate, Location, MimeType, ModifiersState, NamedKey,
     NumericValue, Opening, OutgoingDrag, PointerButton, PointerHover, PointerSource, PressCount,
     ResizeEdge, Role, ScrollDelta, SetPosition, SortDirection, SurfaceKey, SystemPreferences,
@@ -383,6 +383,7 @@ fn window_configs() -> [WindowConfig; 3] {
         WindowConfig::default(),
         WindowConfig {
             title: Some("Editor".into()),
+            app_id: Some(AppId::parse("org.example.Editor").unwrap()),
             width: 1280,
             height: 720,
             min_size: Some((320, 240)),

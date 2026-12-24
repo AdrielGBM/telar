@@ -90,7 +90,10 @@ fn titles_of(location: &str, locale: &str, switch_to: Option<&'static str>) -> V
         config,
         Arc::new(NoPaths) as Arc<dyn AppPathsProvider>,
         app,
-        "telar-title-test",
+        telar::AppIdentity::new(
+            "telar-title-test",
+            telar::AppId::for_package("telar-title-test"),
+        ),
     )
     .expect("headless run failed");
     sink.lock().unwrap().clone()

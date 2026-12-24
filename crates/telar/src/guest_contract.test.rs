@@ -693,7 +693,10 @@ fn run_two_guests(library: &Path, seat: &HeadlessSeat, told: &Told) {
             library: library.to_owned(),
             told: told.clone(),
         },
-        "telar-two-guests",
+        telar::AppIdentity::new(
+            "telar-two-guests",
+            telar::AppId::for_package("telar-two-guests"),
+        ),
     )
     .expect("the host's run settles");
 }
@@ -777,7 +780,10 @@ fn a_drag_a_guest_starts_is_dropped_in_another_program() {
                 window(GUEST.width),
                 Arc::new(telar::NoPaths),
                 Elsewhere { told },
-                "telar-elsewhere",
+                telar::AppIdentity::new(
+                    "telar-elsewhere",
+                    telar::AppId::for_package("telar-elsewhere"),
+                ),
             )
         })
     };

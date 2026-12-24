@@ -26,6 +26,8 @@ pub mod app;
 #[cfg(feature = "runtime")]
 pub mod app_config;
 #[cfg(feature = "runtime")]
+pub mod app_identity;
+#[cfg(feature = "runtime")]
 pub mod app_runtime;
 #[cfg(feature = "runtime")]
 mod direction;
@@ -155,6 +157,8 @@ pub use app::App;
 #[cfg(feature = "runtime")]
 pub use app_config::AppConfig;
 #[cfg(feature = "runtime")]
+pub use app_identity::AppIdentity;
+#[cfg(feature = "runtime")]
 pub use platform_core::{
     AccessAudit, AccessId, AccessNode, AccessRule, AccessSeverity, AccessViolation, AppCtx,
     ElementId, FocusId, RedrawWaker, SurfaceKey, Utterance,
@@ -215,13 +219,13 @@ pub use licenses::icon_licenses;
 pub use licenses::install_icon_licenses as __install_icon_licenses;
 #[cfg(feature = "runtime")]
 pub use platform_core::{
-    Chord, ChordError, ChordModifiers, ConsumedKeys, Cursor, DragActions, DragData, DragIcon,
-    DragOffer, DragOutcome, DropAction, DropAnswer, DroppedData, Event, FocusBoundary,
-    FullscreenMode, HasPopup, Key, KeySequence, KeySequenceError, KeyboardConvention, MimeType,
-    MimeTypeError, NamedKey, NumericValue, NumericValueError, OutgoingDrag, Representation,
-    ResizeEdge, ScrollDelta, SortDirection, SurfaceConventions, TAP_SLOP, Toggle, Value,
-    WindowCommand, WindowConfig, WindowPosition, consumes, keyboard_convention,
-    push_window_command, take_window_commands,
+    AppId, AppIdError, Chord, ChordError, ChordModifiers, ConsumedKeys, Cursor, DragActions,
+    DragData, DragIcon, DragOffer, DragOutcome, DropAction, DropAnswer, DroppedData, Event,
+    FocusBoundary, FullscreenMode, HasPopup, Key, KeySequence, KeySequenceError,
+    KeyboardConvention, MimeType, MimeTypeError, NamedKey, NumericValue, NumericValueError,
+    OutgoingDrag, Representation, ResizeEdge, ScrollDelta, SortDirection, SurfaceConventions,
+    TAP_SLOP, Toggle, Value, WindowCommand, WindowConfig, WindowPosition, consumes,
+    keyboard_convention, push_window_command, take_window_commands,
 };
 // The seam for an application rendering its own GPU content: it borrows the device Telar draws with, and re-exports the `wgpu` both sides must agree on. Two `wgpu` versions in one binary are two incompatible `Device` types, and the error names neither crate.
 #[cfg(feature = "hardware")]
@@ -564,7 +568,7 @@ pub use runner::{run_app_with_devtools, run_app_with_name};
 // Always present, like `Props`: an enum derives it in every build, and the impl it expands to is gated behind `__previews!`.
 pub use telar_macros::{
     ComponentTokens, Context, Membership, PreviewArg, Props, Service, ThemeTokens, app, component,
-    library_previews, rsx_modules, t,
+    identity, library_previews, rsx_modules, t,
 };
 // Reached only through a macro naming a baked asset by id, such as `icon!`.
 #[doc(hidden)]

@@ -55,7 +55,10 @@ fn run(platform: HeadlessPlatform, goes_to: Option<Location>) -> Vec<Location> {
         AppConfig::default(),
         Arc::new(NoPaths) as Arc<dyn AppPathsProvider>,
         app,
-        "telar-location-test",
+        telar::AppIdentity::new(
+            "telar-location-test",
+            telar::AppId::for_package("telar-location-test"),
+        ),
     )
     .expect("headless run failed");
     seen_at_build.take()

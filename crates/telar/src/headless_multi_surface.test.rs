@@ -50,7 +50,10 @@ fn headless_multi_surface_renders_isolated_trees() {
                 color: Color::from_rgb_u8(rgb[0], rgb[1], rgb[2]),
             }
         },
-        "telar-headless-multi",
+        telar::AppIdentity::new(
+            "telar-headless-multi",
+            telar::AppId::for_package("telar-headless-multi"),
+        ),
     )
     .expect("multi-surface run failed");
 
@@ -94,7 +97,10 @@ fn headless_multi_surface_quarantines_a_panicking_surface() {
             color: Color::from_rgb_u8(40, 200, 40),
             panic_on_build: id == bad,
         },
-        "telar-headless-quarantine",
+        telar::AppIdentity::new(
+            "telar-headless-quarantine",
+            telar::AppId::for_package("telar-headless-quarantine"),
+        ),
     )
     .expect("the run must complete even though one surface panicked");
 

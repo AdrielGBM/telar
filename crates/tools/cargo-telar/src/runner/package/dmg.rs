@@ -3,14 +3,15 @@
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-use super::super::config::{TelarSection, default_app_id};
+use telar_project::AppId;
+
+use super::super::config::{TelarSection, resolve_package};
 use super::{
-    create_dir_or_exit, package_dist_dir, run_bundler_tool, run_release_build, stage_binary,
-    stage_icon_notice, write_or_exit,
+    ReleaseBuild, create_dir_or_exit, package_dist_dir, run_bundler_tool, run_release_build,
+    stage_binary, stage_icon_notice, write_or_exit,
 };
 
-fn info_plist(name: &str, version: &str) -> String {
-    let bundle_id = default_app_id(name);
+fn info_plist(name: &str, app_id: &AppId, version: &str) -> String {
     format!(
         r#"<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -18,7 +19,7 @@ fn info_plist(name: &str, version: &str) -> String {
 <dict>
     <key>CFBundleName</key><string>{name}</string>
     <key>CFBundleDisplayName</key><string>{name}</string>
-    <key>CFBundleIdentifier</key><string>{bundle_id}</string>
+    <key>CFBundleIdentifier</key><string>{app_id}</string>
     <key>CFBundleExecutable</key><string>{name}</string>
     <key>CFBundlePackageType</key><string>APPL</string>
     <key>CFBundleVersion</key><string>{version}</string>
@@ -36,6 +37,7 @@ fn stage_app_bundle(
     bin_path: &Path,
     package_dir: &Path,
     package_name: &str,
+    app_id: &AppId,
     version: &str,
 ) {
     let _ = std::fs::remove_dir_all(staging);
@@ -44,7 +46,7 @@ fn stage_app_bundle(
     create_dir_or_exit(&macos_dir);
     write_or_exit(
         &contents.join("Info.plist"),
-        info_plist(package_name, version),
+        info_plist(package_name, app_id, version),
     );
     stage_binary(bin_path, &macos_dir.join(package_name));
     stage_icon_notice(package_dir, &contents.join("Resources"));
@@ -55,6 +57,17 @@ fn dmg_staging_dir(package_dist_dir: &Path) -> PathBuf {
     package_dist_dir.join("dmg-staging")
 }
 
+/// Whether macOS takes the id `config` gives `package` as a bundle's, which holds letters, digits, `-` and `.` alone.
+fn check_bundle_id(package: &str, config: &TelarSection) -> Result<(), String> {
+    let app_id = config.known_as(package);
+    match app_id.as_str().contains('_') {
+        false => Ok(()),
+        true => Err(format!(
+            "macOS takes no `_` in a bundle's id, and `{package}` is `{app_id}`. Change `app_id` under `[telar]` in its telar.toml."
+        )),
+    }
+}
+
 pub(crate) fn build_dmg(cargo_args: Vec<String>, config: TelarSection) -> ! {
     // hdiutil only exists on macOS and rsx does not cross-compile, so the bundle must be produced on a mac host.
     if !cfg!(target_os = "macos") {
@@ -63,7 +76,16 @@ pub(crate) fn build_dmg(cargo_args: Vec<String>, config: TelarSection) -> ! {
         );
         std::process::exit(2);
     }
-    let (bin_path, resolved) = run_release_build(cargo_args, config);
+    let package = resolve_package(&cargo_args).unwrap_or_else(|error| error.exit());
+    if let Err(e) = check_bundle_id(&package.name, &config) {
+        eprintln!("[cargo-telar] {e}");
+        std::process::exit(1);
+    }
+    let ReleaseBuild {
+        bin_path,
+        resolved,
+        app_id,
+    } = run_release_build(cargo_args, config);
     let package_name = resolved.name.clone();
     let version = resolved.version.clone();
 
@@ -74,6 +96,7 @@ pub(crate) fn build_dmg(cargo_args: Vec<String>, config: TelarSection) -> ! {
         &bin_path,
         &resolved.package_dir,
         &package_name,
+        &app_id,
         &version,
     );
 

@@ -120,7 +120,10 @@ fn an_installed_renderer_draws_an_app_on_a_window_with_no_os_handles() {
         Panel {
             saw_handles: Arc::clone(&saw_handles),
         },
-        "installed-renderer-test",
+        telar::AppIdentity::new(
+            "installed-renderer-test",
+            telar::AppId::for_package("installed-renderer-test"),
+        ),
     )
     .expect("the app runs");
 
@@ -168,7 +171,10 @@ fn a_recording_is_readable_after_the_render_thread_is_gone() {
         Panel {
             saw_handles: Arc::new(AtomicBool::new(false)),
         },
-        "installed-renderer-test",
+        telar::AppIdentity::new(
+            "installed-renderer-test",
+            telar::AppId::for_package("installed-renderer-test"),
+        ),
     )
     .expect("the app runs");
 
