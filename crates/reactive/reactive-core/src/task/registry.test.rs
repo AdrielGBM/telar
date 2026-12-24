@@ -6,8 +6,8 @@ use std::time::Duration;
 use super::*;
 use crate::runtime::set_current_surface;
 use crate::{
-    Answer, Emitter, advance_clock, drain_tasks, hold_tasks, run_held_tasks, spawn_answer,
-    spawn_stream, spawn_task,
+    Emitter, advance_clock, drain_tasks, hold_tasks, run_held_tasks, spawn_future, spawn_stream,
+    spawn_task,
 };
 
 const HELD: SurfaceHandle = SurfaceHandle::from_raw(NonZeroU64::MIN);
@@ -57,7 +57,7 @@ fn a_running_task_says_what_started_it_how_and_when() {
     let task = spawn_task(|| (), |()| {});
     let at = line!() - 1;
     advance_clock(Duration::from_secs(3));
-    let answer = spawn_answer(|_: Answer<()>| {}, |()| {}).named("ask");
+    let future = spawn_future(async {}, |()| {}).named("ask");
     let elsewhere = running_tasks()[0].origin.at;
     let stream = spawn_stream(|_: Emitter<()>| {}, |()| {}, || {}).with_origin(elsewhere);
 
@@ -70,7 +70,7 @@ fn a_running_task_says_what_started_it_how_and_when() {
         said,
         [
             (task.id(), TaskKind::Task, None),
-            (answer.id(), TaskKind::Answer, Some("ask")),
+            (future.id(), TaskKind::Future, Some("ask")),
             (stream.id(), TaskKind::Stream, None),
         ]
     );
@@ -106,7 +106,7 @@ fn each_way_a_task_ends_is_told_once() {
     hold_work();
     let (told, _registration) = observed();
     let delivered = spawn_task(|| 1, |_| {}).id();
-    let unanswered = spawn_answer(|answer: Answer<()>| drop(answer), |()| {}).id();
+    let answered = spawn_future(async {}, |()| {}).id();
     let ran = spawn_stream(|out| out.emit(1), |_| {}, || {}).id();
     let canceled = spawn_task(|| (), |()| {});
     let canceled = (canceled.id(), canceled.cancel()).0;
@@ -117,16 +117,19 @@ fn each_way_a_task_ends_is_told_once() {
     let broken = spawn_task(|| panic!("the work"), |()| {}).id();
     outcome_of(|| run_held_tasks(HELD)).ok();
     drain_tasks();
+    let unpolled = spawn_future(async { panic!("the future") }, |()| {}).id();
+    assert!(outcome_of(run_work).is_err());
 
     assert_eq!(
         endings(&told),
         [
             (canceled, TaskEnding::Canceled),
+            (answered, TaskEnding::Delivered),
             (delivered, TaskEnding::Delivered),
-            (unanswered, TaskEnding::Unanswered),
             (ran, TaskEnding::Delivered),
             (refused, TaskEnding::CallbackPanicked),
             (broken, TaskEnding::WorkPanicked),
+            (unpolled, TaskEnding::WorkPanicked),
         ]
     );
     assert!(running_tasks().is_empty());
@@ -224,7 +227,7 @@ fn whoever_observes_may_end_and_start_tasks_and_stops_with_its_registration() {
         match event {
             TaskEvent::Started(task) if task.kind == TaskKind::Task => {
                 cancel_task(task.id);
-                spawn_answer(|_: Answer<()>| {}, |()| {});
+                spawn_stream(|_: Emitter<()>| {}, |()| {}, || {});
             }
             _ => {}
         }

@@ -14,7 +14,7 @@ Anchored
 Anchoring
 AndroidApp
 Announcement
-Answer
+AnswerSender
 App
 AppConfig
 AppContext
@@ -51,6 +51,7 @@ BuildFailure
 COARSE_STEP
 CachePolicy
 CacheStat
+Canceled
 Canvas
 Caret
 CellSize
@@ -399,6 +400,7 @@ Transform
 TransformOrigin
 Transition
 TuiOptions
+Unanswered
 Underline
 UnknownMode
 Uri
@@ -419,11 +421,13 @@ WindowConfig
 WindowEdge
 WindowPosition
 WindowRoot
+WorkerFuture
 address_of
 after_settle
 amend_surface
 anchor_rect
 animate_layout
+answer
 app
 apply_move
 backend
@@ -585,6 +589,7 @@ run_app
 run_app_with_devtools
 run_desktop_app
 run_multi_window_app
+run_on_worker
 run_preview_png
 run_tui_app
 running_tasks
@@ -617,7 +622,7 @@ shortcut_keys
 signal
 single_line_box
 snap_landing
-spawn_answer
+spawn_future
 spawn_stream
 spawn_task
 step_factor
@@ -676,6 +681,7 @@ use_theme_tokens
 use_today
 user_preferences
 visible_rect
+wait
 window
 with_owner
 with_service

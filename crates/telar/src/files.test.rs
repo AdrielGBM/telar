@@ -97,6 +97,42 @@ fn a_chooser_that_answers_later_delivers_on_this_thread() {
     });
 }
 
+/// A save asked for by a component gone before the frame ends, as a dialog that closes on the press is.
+#[test]
+fn a_save_is_made_though_the_component_that_asked_is_gone() {
+    OwnProcess::new(
+        module_path!(),
+        "a_save_is_made_though_the_component_that_asked_is_gone",
+    )
+    .run(|| {
+        struct Saves(std::sync::Mutex<std::sync::mpsc::Sender<Vec<u8>>>);
+        impl FileDialogs for Saves {
+            fn open(&self, _: FileDialog, _: bool, _: Reply<Vec<PickedFile>>) {}
+            fn save(&self, _: FileDialog, contents: Vec<u8>, reply: Reply<bool>) {
+                self.0.lock().unwrap().send(contents).unwrap();
+                reply(true);
+            }
+        }
+        let (send, saved) = std::sync::mpsc::channel();
+        services_core::set_file_dialogs(Arc::new(Saves(send.into())));
+
+        let component = reactive_core::owner_scope();
+        let id = component.id();
+        save_file(FileDialog::new(), b"draft".to_vec(), |_| {
+            unreachable!("nobody is left to tell")
+        });
+        drop(component);
+        reactive_core::dispose_owner(id);
+
+        assert_eq!(
+            saved.recv_timeout(Duration::from_secs(5)).unwrap(),
+            b"draft"
+        );
+        reactive_core::reset_tasks();
+        reactive_core::drain_tasks();
+    });
+}
+
 #[test]
 fn a_file_picked_from_disk_reads_its_bytes() {
     let path = std::env::temp_dir().join(format!("telar-read-file-{}.txt", std::process::id()));

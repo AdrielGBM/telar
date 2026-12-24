@@ -952,12 +952,52 @@ fn restless(_: &PreviewContext) -> Built {
     Ok(button(|| String::from("Poll"), again))
 }
 
+/// The same, with a future each time.
+fn restless_futures(_: &PreviewContext) -> Built {
+    fn again() {
+        crate::spawn_future(crate::run_on_worker(|_| ()), |()| again());
+    }
+    Ok(button(|| String::from("Poll"), again))
+}
+
 #[test]
 fn work_that_keeps_starting_more_fails_the_step_that_finishes_it() {
-    let mut play = Play::mount(&entry(restless)).unwrap();
+    for canvas in [entry(restless), entry(restless_futures)] {
+        let mut play = Play::mount(&canvas).unwrap();
+        play.click(by_role(Role::Button)).unwrap();
+        let error = play.finish_tasks().unwrap_err();
+        assert!(error.message.contains("kept starting more"), "{error}");
+    }
+}
+
+/// A press that reads many pages one after another, rests, and says it is done.
+fn paged(_: &PreviewContext) -> Built {
+    let said = signal(String::from("Read"));
+    let read = move || {
+        let steps = async move {
+            let mut pages = 0;
+            for _ in 0..TASK_ROUNDS * 2 {
+                pages += crate::run_on_worker(|_| 1).await;
+            }
+            said.set(format!("{pages} pages"));
+            crate::wait(Duration::from_secs(1)).await;
+        };
+        crate::spawn_future(steps, move |()| said.set(String::from("Done")));
+    };
+    Ok(button(move || said.get(), read))
+}
+
+#[test]
+fn a_future_goes_as_far_as_it_can_each_time_the_play_finishes_the_tasks() {
+    let mut play = Play::mount(&entry(paged)).unwrap();
     play.click(by_role(Role::Button)).unwrap();
-    let error = play.finish_tasks().unwrap_err();
-    assert!(error.message.contains("kept starting more"), "{error}");
+    play.expect_text("Read").unwrap();
+    play.finish_tasks().unwrap();
+    play.expect_text(&format!("{} pages", TASK_ROUNDS * 2))
+        .unwrap();
+    play.advance(Duration::from_secs(1)).unwrap();
+    play.finish_tasks().unwrap();
+    play.expect_text("Done").unwrap();
 }
 
 fn working(_: &PreviewContext) -> Built {

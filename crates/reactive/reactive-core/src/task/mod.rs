@@ -1,10 +1,10 @@
-//! `spawn_task` / `spawn_answer` / `spawn_stream` — the supported bridge from a worker thread back into the single-threaded reactive world.
+//! `spawn_task` / `spawn_stream` / `spawn_future` — the supported bridge from background work back into the single-threaded reactive world.
 //!
 //! Signals are `!Send` by design, so a background result cannot be written where it is produced. The shape that does work is always the same: run the work on a thread, send the **data** back, and let the UI thread write the signal. This module is that shape, once, in the framework: the spawn functions take `Send` work and a `!Send` callback, keep the callback on the calling (UI) thread, and [`drain_tasks`] runs it there once a value arrives — the runner calls that per frame.
 //!
-//! Two shapes, because background work comes in two: [`spawn_task`] for work that produces one result, and [`spawn_stream`] for a worker that emits many (a watcher, a scan reporting progress). The one-result shape has a second spelling, [`spawn_answer`], for work that replies after it returns, through a callback; [`spawn_task`] is built on it.
+//! Work done on a worker comes in two shapes: [`spawn_task`] for work that produces one result, and [`spawn_stream`] for a worker that emits many (a watcher, a scan reporting progress). Work that waits is a future, which [`spawn_future`] polls on this thread, as often as something it waits for wakes it; [`run_on_worker`], [`answer`](answer()) and [`wait`](crate::wait) are what one is written with.
 //!
-//! A task belongs to the owner in force where it is started, as a signal or an effect created there does: a component's, a row's, or the surface's own outside every scope. Its callback runs under that owner and in the owner's surface, whichever window started it, so it reads the context the component does and may write its signals, and it ends with the owner: the callback is dropped unrun and a stream is told to stop. The work itself is never interrupted. What is under way on a worker runs to its end, so a save whose page was left is still saved.
+//! A task belongs to the owner in force where it is started, as a signal or an effect created there does: a component's, a row's, or the surface's own outside every scope. Its callback runs under that owner and in the owner's surface, whichever window started it, so it reads the context the component does and may write its signals, and it ends with the owner: the callback is dropped unrun and a stream is told to stop. The work itself is never interrupted. What is under way on a worker runs to its end, so a save whose page was left is still saved. A future is the exception: it is dropped where it stands, and what it was waiting for given up.
 //!
 //! Work that has to deliver after the component starting it is gone says to whom it belongs instead:
 //!
@@ -17,8 +17,11 @@
 //!
 //! A script driving one surface, as a preview's play drives its canvas, [holds](hold_tasks) that surface's work instead: it waits on the UI thread until the script [runs it](run_held_tasks), so it comes back at the same step on every target, threads or none.
 
+mod answer;
+mod future;
 mod pool;
 mod registry;
+mod worker;
 
 use std::marker::PhantomData;
 use std::panic::Location;
@@ -26,14 +29,19 @@ use std::sync::{Arc, RwLock};
 
 use rustc_hash::FxHashMap;
 
-use crate::runtime::{SurfaceHandle, contain, current_surface, resume_unless_unwinding};
+use crate::runtime::{
+    SurfaceHandle, batch_contained, contain, current_surface, resume_unless_unwinding,
+};
 
+pub use answer::{AnswerSender, Unanswered, answer};
+pub use future::spawn_future;
 use registry::{Callback, Message, WorkerEnd};
 pub use registry::{
     TaskEnding, TaskEvent, TaskId, TaskInfo, TaskKind, TaskOrigin, TaskRegistration, accepts_tasks,
     cancel_task, observe_tasks, running_tasks,
 };
 pub(crate) use registry::{end_owned_by, with_every_task_ended};
+pub use worker::{Canceled, WorkerFuture, run_on_worker};
 
 type Waker = Arc<dyn Fn() + Send + Sync>;
 
@@ -66,9 +74,32 @@ pub(crate) fn wake_loop() {
 /// Background work, as a worker runs it or a held surface keeps it.
 type Work = Box<dyn FnOnce() + Send>;
 
+/// What a held surface keeps from going on.
+enum Held {
+    /// Work to run, and the task it was started for, `None` for a step of a future.
+    Work(Work, Option<TaskId>),
+    /// A future to be polled.
+    Woken(TaskId),
+}
+
+impl Held {
+    /// Whether it is of a task started after `last`.
+    fn is_newer_than(&self, last: TaskId) -> bool {
+        match self {
+            Held::Work(_, task) => task.is_some_and(|task| task > last),
+            Held::Woken(task) => *task > last,
+        }
+    }
+
+    /// Whether it is a poll of a future that ended since.
+    fn is_over(&self) -> bool {
+        matches!(self, Held::Woken(task) if !registry::is_pending(*task))
+    }
+}
+
 crate::dropless_thread_local! {
-    /// The work kept, in the order it was started, for each surface whose work [`hold_tasks`] holds.
-    static HELD: released FxHashMap<SurfaceHandle, Vec<Work>> = FxHashMap::default();
+    /// What is kept, in the order it was started or woken, for each surface whose work [`hold_tasks`] holds.
+    static HELD: released FxHashMap<SurfaceHandle, Vec<Held>> = FxHashMap::default();
 }
 
 /// A spawned task or stream, named by a `Copy` handle that a signal can hold and any number of closures capture. Letting go of it ends nothing: the task stays with the owner it was started under, which ends it when it goes (see [`spawn_task`]). Keep it to [`cancel`](Task::cancel) the task sooner, or to ask whether it [is pending](Task::is_pending).
@@ -83,7 +114,14 @@ pub struct Task {
 }
 
 impl Task {
-    /// Drops the callback, so anything the worker still posts is discarded. The thread is not interrupted — `std::thread` has no way to do that — but a [`spawn_stream`] worker polling [`Emitter::is_canceled`] can stop on its own. Does nothing to a task that has ended.
+    fn named_by(id: TaskId) -> Self {
+        Self {
+            id,
+            _ui_thread_only: PhantomData,
+        }
+    }
+
+    /// Drops the callback, so anything the worker still posts is discarded, and the future of a [`spawn_future`]. The thread is not interrupted — `std::thread` has no way to do that — but a [`spawn_stream`] worker polling [`Emitter::is_canceled`] can stop on its own. Does nothing to a task that has ended.
     pub fn cancel(self) {
         cancel_task(self.id);
     }
@@ -132,76 +170,20 @@ where
     W: FnOnce() -> T + Send + 'static,
     F: FnOnce(T) + 'static,
 {
-    let work = move |answer: Answer<T>| answer.send(work());
-    start_answer(TaskKind::Task, Location::caller(), work, on_done)
-}
-
-/// The worker's end of a [`spawn_answer`], for sending its one value back to the UI thread. `Send`, so the work can hand it to a callback that fires later, on any thread.
-///
-/// Dropping it unsent abandons the task, as a panic in [`spawn_task`]'s work does: the callback is dropped without running.
-pub struct Answer<T> {
-    end: WorkerEnd,
-    _value: PhantomData<fn(T)>,
-}
-
-impl<T: Send + 'static> Answer<T> {
-    /// Sends the task's value and wakes the UI loop; the callback runs with it during a later [`drain_tasks`]. Discarded once the task is canceled.
-    pub fn send(self, value: T) {
-        if !self.end.is_canceled() {
-            self.end.post(Message::Item(Box::new(value)));
-        }
-    }
-}
-
-/// Runs `work` on a background thread, handing it an [`Answer`], and `on_done` **on this thread** with the value sent through it, during a later frame's [`drain_tasks`].
-///
-/// The [`spawn_task`] shape for work whose result arrives after it returns: the task completes when the answer is sent, not when `work` returns, so `work` may pass the answer to a callback-driven API that replies later, from another thread or, on the web, a later turn of the event loop.
-///
-/// ```ignore
-/// spawn_answer(
-///     |answer| backend.fetch(move |bytes| answer.send(bytes)), // replies whenever it can
-///     move |bytes| contents.set(bytes),                        // UI thread, a later frame
-/// );
-/// ```
-///
-/// An answer dropped unsent, by `work` or by a panic in it, abandons the task: `on_done` is dropped without running.
-#[track_caller]
-pub fn spawn_answer<T, W, F>(work: W, on_done: F) -> Task
-where
-    T: Send + 'static,
-    W: FnOnce(Answer<T>) + Send + 'static,
-    F: FnOnce(T) + 'static,
-{
-    start_answer(TaskKind::Answer, Location::caller(), work, on_done)
-}
-
-fn start_answer<T, W, F>(
-    kind: TaskKind,
-    at: &'static Location<'static>,
-    work: W,
-    on_done: F,
-) -> Task
-where
-    T: Send + 'static,
-    W: FnOnce(Answer<T>) + Send + 'static,
-    F: FnOnce(T) + 'static,
-{
     let callback = Callback::Once(Box::new(move |value| {
         if let Ok(value) = value.downcast::<T>() {
             on_done(*value);
         }
     }));
-    let id = started(registry::register(kind, at, callback), |end| {
-        let answer = Answer::<T> {
-            end,
-            _value: PhantomData,
-        };
-        Box::new(move || work(answer))
-    });
-    Task {
-        id,
-        _ui_thread_only: PhantomData,
-    }
+    let registered = registry::register(TaskKind::Task, Location::caller(), callback);
+    Task::named_by(started(registered, |end| {
+        Box::new(move || {
+            let value = work();
+            if !end.is_canceled() {
+                end.post(Message::Item(Box::new(value)));
+            }
+        })
+    }))
 }
 
 /// The worker's handle to a [`spawn_stream`], for posting items back to the UI thread. `Send` and cloneable, so the work can hand it to nested helpers or a callback-driven library.
@@ -266,55 +248,92 @@ where
         end: Box::new(on_end),
     };
     let registered = registry::register(TaskKind::Stream, Location::caller(), callback);
-    let id = started(registered, |end| {
+    Task::named_by(started(registered, |end| {
         let emitter = Emitter::<T> {
             end: Arc::new(end),
             _item: PhantomData,
         };
         Box::new(move || work(emitter))
-    });
-    Task {
-        id,
-        _ui_thread_only: PhantomData,
-    }
+    }))
 }
 
-/// Runs the callback of every value posted since the last call whose task has not ended. The runner calls this once per frame, on the UI thread, before `App::on_frame`.
+/// Runs the callback of every value posted since the last call whose task has not ended, and polls every future woken since. The runner calls this once per frame, on the UI thread, before `App::on_frame`.
 ///
 /// Callbacks run inside a batch, so a frame's worth of deliveries costs one flush. A panic out of one goes to the nearest [`PanicCatch`](crate::PanicCatch) above its owner, as an effect's does, and stops none of the others: the first nobody answers for is raised once they have run.
 pub fn drain_tasks() {
     registry::drain();
 }
 
-/// Keeps the work of every [`spawn_task`], [`spawn_answer`] and [`spawn_stream`] started while `surface` is the active one on this thread, rather than handing it to a worker, until [`run_held_tasks`] runs it, in the order it was started. For a scripted drive of one surface, as a preview's play drives its canvas: the work runs and comes back where the script says, the same on every target, while every other surface's goes on as before. [`release_tasks`] ends it.
+/// Keeps the work of every [`spawn_task`], [`spawn_stream`] and [`run_on_worker`] started while `surface` is the active one on this thread, rather than handing it to a worker, and the polls of every [`spawn_future`] started then, until [`run_held_tasks`] runs them, in the order they were started. For a scripted drive of one surface, as a preview's play drives its canvas: the work runs and comes back where the script says, the same on every target, while every other surface's goes on as before. [`release_tasks`] ends it.
 pub fn hold_tasks(surface: SurfaceHandle) {
     HELD.with(|held| {
         held.borrow_mut().entry(surface).or_default();
     });
 }
 
-/// Runs, here and in the order it was started, the work [`hold_tasks`] kept for `surface`, posting what it hands back for the next [`drain_tasks`]. Answers whether there was any. Work that panics abandons its own task alone, as it does on a worker: the first panic is raised here once the rest has run.
+/// Runs here what [`hold_tasks`] kept for `surface`, in order: the work, posting what it hands back for the next [`drain_tasks`], and the polls of the futures woken, each future taken through its steps until it waits for something that is not work. Tasks started meanwhile are kept for the next call. Answers whether there was anything to run. A future whose steps never end never lets this return. What panics ends its own task alone: the first panic is raised once the rest has run.
 pub fn run_held_tasks(surface: SurfaceHandle) -> bool {
-    let work = HELD.with(|held| {
-        held.borrow_mut()
-            .get_mut(&surface)
-            .map(std::mem::take)
-            .unwrap_or_default()
-    });
-    let ran = !work.is_empty();
+    if !holds(surface) {
+        return false;
+    }
+    let mut ran = false;
+    let mut out_running = Vec::new();
+    let last = registry::last_started();
     let mut panicked = None;
-    for job in work {
-        contain(&mut panicked, job);
+    loop {
+        let held = take_held(surface, last);
+        if held.is_empty() {
+            break;
+        }
+        ran = true;
+        contain(&mut panicked, || {
+            batch_contained(|panicked| {
+                for held in held {
+                    match held {
+                        Held::Work(job, _) => contain(panicked, job),
+                        Held::Woken(id) => {
+                            if !registry::poll(id, panicked) {
+                                out_running.push(id);
+                            }
+                        }
+                    }
+                }
+            });
+        });
+    }
+    for id in out_running {
+        registry::ask_again(id);
     }
     resume_unless_unwinding(panicked);
     ran
 }
 
-/// Ends [`hold_tasks`] for `surface`: the work still kept for it goes to the workers, as everything it starts from now on does.
+/// Takes what is kept for `surface` of the tasks started up to `last`, leaving the others.
+fn take_held(surface: SurfaceHandle, last: TaskId) -> Vec<Held> {
+    let woken = registry::take_woken(surface);
+    HELD.with(|held| {
+        let mut held = held.borrow_mut();
+        let Some(kept) = held.get_mut(&surface) else {
+            return Vec::new();
+        };
+        kept.extend(woken.into_iter().map(Held::Woken));
+        let (later, now) = std::mem::take(kept)
+            .into_iter()
+            .filter(|held| !held.is_over())
+            .partition(|held| held.is_newer_than(last));
+        *kept = later;
+        now
+    })
+}
+
+/// Ends [`hold_tasks`] for `surface`: the work still kept for it goes to the workers and its futures are polled by the next [`drain_tasks`], as everything it starts from now on is.
 pub fn release_tasks(surface: SurfaceHandle) {
     let kept = HELD.with(|held| held.borrow_mut().remove(&surface));
-    for job in kept.into_iter().flatten() {
-        pool::submit(job);
+    for held in kept.into_iter().flatten() {
+        match held {
+            Held::Work(job, _) => pool::submit(job),
+            Held::Woken(id) => registry::ask_again(id),
+        }
     }
 }
 
@@ -323,36 +342,43 @@ fn started(registered: Result<WorkerEnd, TaskId>, work: impl FnOnce(WorkerEnd) -
     match registered {
         Ok(end) => {
             let id = end.id();
-            dispatch(work(end));
+            dispatch(work(end), Some(id));
             id
         }
         Err(refused) => refused,
     }
 }
 
-/// Hands `job` to a worker, or keeps it while the active surface's work is held.
-fn dispatch(job: Work) {
-    let unheld = HELD.with(|held| {
-        let mut held = held.borrow_mut();
-        match current_surface().and_then(|surface| held.get_mut(&surface)) {
-            Some(kept) => {
-                kept.push(job);
-                None
-            }
-            None => Some(job),
-        }
-    });
-    if let Some(job) = unheld {
-        pool::submit(job);
+/// Hands `job`, started for `task`, to a worker, or keeps it while the active surface's work is held.
+fn dispatch(job: Work, task: Option<TaskId>) {
+    match current_surface().filter(|surface| holds(*surface)) {
+        Some(surface) => keep(surface, Held::Work(job, task)),
+        None => pool::submit(job),
     }
 }
 
-/// Stops the worker pool and drops every pending callback, for a test that starts from none. A library about to be unmapped needs no call: its pool is joined and its callbacks go as its thread is [released](crate::thread_exit::release_guest), so a reload waits for background work under way too.
+/// Keeps the future of `id` from being polled while the work of `surface` is held. Answers whether it is.
+fn keep_woken(surface: SurfaceHandle, id: TaskId) -> bool {
+    let held = holds(surface);
+    if held {
+        keep(surface, Held::Woken(id));
+    }
+    held
+}
+
+fn holds(surface: SurfaceHandle) -> bool {
+    HELD.with(|held| held.borrow().contains_key(&surface))
+}
+
+fn keep(surface: SurfaceHandle, what: Held) {
+    HELD.with(|held| held.borrow_mut().entry(surface).or_default().push(what));
+}
+
+/// Ends every task, then stops the worker pool, for a test that starts from none. A library about to be unmapped needs no call: its pool is joined and its callbacks go as its thread is [released](crate::thread_exit::release_guest), so a reload waits for background work under way too.
 pub fn reset_tasks() {
-    registry::signal_workers();
-    // Before the registry is emptied, so a worker still finishing has a live mailbox to post its `End` into.
-    pool::shutdown_and_join();
+    // Ended first, which is what tells work still under way to stop: joining it before would wait it out.
     with_every_task_ended(|| {
+        pool::shutdown_and_join();
         registry::forget();
         let held = HELD.with(|held| std::mem::take(&mut *held.borrow_mut()));
         drop(held);

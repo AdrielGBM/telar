@@ -42,31 +42,13 @@ in one batch, so a frame's worth of them updates the view once.
 Pressed again before the answer is back, the button starts the count again. Both would otherwise answer, in whichever
 order they end, and the first to do so would say the other is done: work that replaces what is under way cancels it.
 
-## The three functions
+## The functions that start it
 
 | Function | The work | The callback runs |
 | --- | --- | --- |
 | `spawn_task(work, on_done)` | returns its one value | once, with it |
-| `spawn_answer(work, on_done)` | is handed an `Answer`, and sends the value whenever it is ready | once, with it |
 | `spawn_stream(work, on_item, on_end)` | is handed an `Emitter`, and emits any number of values | `on_item` for each, in order, then `on_end` once the work is done |
-
-`spawn_answer` is for an API that replies through a callback of its own, on whatever thread it likes. The task is
-done when the answer is sent, not when the work returns:
-
-```rust
-use telar::{RwSignal, Task, spawn_answer};
-
-fn fetch(url: String, reply: impl FnOnce(Vec<u8>) + Send + 'static) {
-    std::thread::spawn(move || reply(url.into_bytes()));
-}
-
-fn load(url: String, page: RwSignal<Vec<u8>>) -> Task {
-    spawn_answer(
-        move |answer| fetch(url, move |bytes| answer.send(bytes)),
-        move |bytes| page.set(bytes),
-    )
-}
-```
+| `spawn_future(future, on_done)` | waits rather than computes, and takes no thread: see [Work that waits](#work-that-waits) | once, with what the future answers |
 
 All three return a `Task`, a `Copy` handle that a signal can hold and any closure can capture. Keep it to `cancel()`
 the task, which drops its callback, or to ask whether it `is_pending()`. Letting go of it ends nothing:
@@ -114,7 +96,104 @@ col gap:12
 ```
 
 **In a browser there is one thread.** The work runs on it, in a later turn of the event loop, and nothing is drawn
-until it returns. Keep it short there, and use `spawn_answer` for what the browser itself does in the background.
+until it returns. Keep it short there, and wait for what the browser itself does in the background with a future.
+
+## Work that waits
+
+A request, a pause, one step after another: work that mostly waits is written as a future, and `spawn_future` runs it
+on the UI thread between frames, the same on every target. Nothing in it crosses a thread, so it may capture signals
+and set them on the way:
+
+```rsx
+[logic]
+use std::time::Duration;
+
+fn matching(query: &str) -> Vec<String> {
+    let known = ["Lisbon", "London", "Lima"];
+    known.iter().filter(|city| city.starts_with(query)).map(|city| city.to_string()).collect()
+}
+
+let query = signal(String::new());
+let found = signal(Vec::<String>::new());
+let status = signal("");
+let search = signal(None::<Task>);
+
+let start = Handler::from(move |_: Press| {
+    if let Some(running) = search.peek() {
+        running.cancel();
+    }
+    let asked = query.peek();
+    let steps = async move {
+        status.set("Waiting");
+        wait(Duration::from_millis(300)).await;
+        status.set("Searching");
+        run_on_worker(move |_| matching(&asked)).await
+    };
+    search.set(Some(spawn_future(steps, move |cities| {
+        status.set("");
+        found.set(cities);
+    })));
+});
+
+[view]
+col gap:12
+    text_input label:"City" value:query
+    button label:"Search" on_press:(start)
+    text "{$status}"
+    for city in $found key city.clone()
+        text "{city}"
+```
+
+Three futures are there to write one with, and a client that has futures of its own is awaited beside them:
+
+| Future | Resolves |
+| --- | --- |
+| `run_on_worker(work)` | with what `work` returns. It starts at the call, on a thread it may block |
+| `wait(delay)` | once `delay` has passed since the call, on the clock a play and a test move |
+| `answer()` | with what is sent through the `AnswerSender` it comes with, for an API that replies through a callback |
+
+`answer` turns such an API into something to await. Dropping the sender without sending answers `Err(Unanswered)`:
+
+```rust
+use telar::{RwSignal, Task, answer, spawn_future};
+
+fn fetch(url: String, reply: impl FnOnce(Vec<u8>) + Send + 'static) {
+    std::thread::spawn(move || reply(url.into_bytes()));
+}
+
+fn load(url: String, page: RwSignal<Vec<u8>>) -> Task {
+    let (sender, fetched) = answer();
+    fetch(url, move |bytes| sender.send(bytes));
+    spawn_future(fetched, move |bytes| page.set(bytes.unwrap_or_default()))
+}
+```
+
+**Ending the task drops the future**, wherever it stands, and what it was waiting for is given up with it: a `wait` is
+canceled, a client that aborts its request when dropped aborts it, and `run_on_worker` never starts work no thread had
+taken. Work already under way is told through the `Canceled` it is handed, and stops if it looks:
+
+```rust
+use telar::{Canceled, RwSignal, Task, run_on_worker, spawn_future};
+
+fn checksum(pages: Vec<Vec<u8>>, canceled: &Canceled) -> u64 {
+    let mut sum = 0;
+    for page in pages {
+        if canceled.is_canceled() {
+            break;
+        }
+        sum += page.iter().map(|byte| u64::from(*byte)).sum::<u64>();
+    }
+    sum
+}
+
+fn verify(pages: Vec<Vec<u8>>, sum: RwSignal<u64>) -> Task {
+    let work = run_on_worker(move |canceled| checksum(pages, canceled));
+    spawn_future(work, move |total| sum.set(total))
+}
+```
+
+A future is polled once a frame at most, and only when something it waits for wakes it, so keep what it does between
+two waits as short as a callback. Work that has to finish whoever is watching, such as a save, is a `spawn_task`.
 
 ## Who owns the work
 
@@ -246,17 +325,18 @@ detached work.
 
 ## The work itself goes on
 
-Ending a task drops its callback and nothing else. A thread cannot be interrupted, so the work of `spawn_task` runs
-to its end whatever happened to the component: a save whose page was left is still saved, and only the news of it is
-lost. Only the application exiting cuts it short, since its threads end with it: a save that cannot be lost has to be
-done before the application is let go. A stream can stop early, by returning once `Emitter::is_canceled` says nobody is
-listening, as `scan` does above.
+Ending a task drops its callback, or its [future](#work-that-waits), and nothing else. A thread cannot be interrupted,
+so the work of `spawn_task` runs to its end whatever happened to the component: a save whose page was left is still
+saved, and only the news of it is lost. Only the application exiting cuts it short, since its threads end with it: a
+save that cannot be lost has to be done before the application is let go. A stream can stop early, by returning once
+`Emitter::is_canceled` says nobody is listening, as `scan` does above.
 
 ## When something fails
 
 - **The work fails** by returning it: have it return a `Result`, and show the error from the callback.
-- **The work panics**, or drops its `Answer` unsent, and the task is abandoned: its callback never runs. A stream's
-  `on_end` does run, since a stream says only that it stopped.
+- **The work panics**, and the task is abandoned: its callback never runs. A stream's `on_end` does run, since a stream
+  says only that it stopped.
+- **A future panics**, or awaits a `run_on_worker` whose work did, and the task ends as if its callback had panicked.
 - **The callback panics**, and the panic goes where one out of an effect of the same component would: the nearest
   `ErrorBoundary` around the component shows its fallback. Every other result of that frame is still delivered. With no
   boundary, the panic is raised once they have been.
@@ -279,8 +359,8 @@ fn refresh(feeds: Vec<(&'static str, RwSignal<usize>)>) {
 }
 ```
 
-`observe_tasks` is told of each task as it starts and ends, and how it ended: delivered, canceled, its owner gone,
-never answered, or a panic.
+`observe_tasks` is told of each task as it starts and ends, and how it ended: delivered, canceled, its owner gone, or
+a panic.
 
 ## Doing something later
 
@@ -314,11 +394,11 @@ of it goes to the same boundary.
 
 ## In a preview's play
 
-A play holds the work its canvas starts until `finish_tasks` runs it, here and in the order it was started, so it
-sees the state the work leaves while it runs and then the one it leaves once done, the same on every target. A wait
-fires where the play says: `advance` moves the canvas's clock and runs what came due, and so does `long_press`, by the
-time it holds the finger down. A drag moves the clock with the hand too, and what that brings due runs at the next of
-those two:
+A play holds the work its canvas starts, its futures included, until `finish_tasks` runs it, here and in the order it
+was started, so it sees the state the work leaves while it runs and then the one it leaves once done, the same on every
+target. A wait fires where the play says: `advance` moves the canvas's clock and runs what came due, and so does
+`long_press`, by the time it holds the finger down. A drag moves the clock with the hand too, and what that brings due
+runs at the next of those two:
 
 ```rsx
 [logic]

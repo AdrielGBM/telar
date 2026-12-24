@@ -25,12 +25,14 @@ pub const SURFACE_TITLE: Page = Page {
 };
 
 pub const BACKGROUND_WORK: Page = Page {
-    intro: "Signals stay on the UI thread, so a worker can never write one: spawn_task and spawn_stream send the work to a pool and bring its values back to a callback that runs on the UI thread.",
+    intro: "Signals stay on the UI thread, so a worker can never write one: spawn_task and spawn_stream send the work to a pool and bring its values back to a callback that runs on the UI thread. What waits rather than computes is a future, which spawn_future polls there.",
     concepts: concepts![
         platform/background_work/one_result(OneResultProps) "One result" =>
             "spawn_task runs Send work on a pooled thread, which may block freely, and hands its result to a callback on the UI thread in a later frame, so the spring keeps moving meanwhile.";
         platform/background_work/many_values(ManyValuesProps) "Many values, in order" =>
             "spawn_stream hands the worker an Emitter, and each value it emits reaches the callback in order; the Task it returns cancels the stream, which a long worker notices by polling is_canceled.";
+        platform/background_work/several_steps(SeveralStepsProps) "Several steps, one after another" =>
+            "spawn_future polls a future on the UI thread, where it may write signals between its steps: wait lets time pass, run_on_worker computes on a thread, and answer waits for an API that replies through a callback. Canceling the task drops the future, and what it was waiting for with it.";
     ],
 };
 

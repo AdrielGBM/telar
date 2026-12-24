@@ -22,6 +22,7 @@ mod transaction;
 #[macro_use]
 mod task;
 mod timer;
+mod wait;
 
 pub use binding::Binding;
 pub use clock::{
@@ -52,13 +53,14 @@ pub use runtime::{
 pub use signal::{ReadSignal, RwSignal, signal};
 pub use surface_scoped::SurfaceScoped;
 pub use task::{
-    Answer, Emitter, Task, TaskEnding, TaskEvent, TaskId, TaskInfo, TaskKind, TaskOrigin,
-    TaskRegistration, accepts_tasks, cancel_task, drain_tasks, hold_tasks, observe_tasks,
-    release_tasks, reset_tasks, run_held_tasks, running_tasks, set_task_waker, spawn_answer,
-    spawn_stream, spawn_task,
+    AnswerSender, Canceled, Emitter, Task, TaskEnding, TaskEvent, TaskId, TaskInfo, TaskKind,
+    TaskOrigin, TaskRegistration, Unanswered, WorkerFuture, accepts_tasks, answer, cancel_task,
+    drain_tasks, hold_tasks, observe_tasks, release_tasks, reset_tasks, run_held_tasks,
+    run_on_worker, running_tasks, set_task_waker, spawn_future, spawn_stream, spawn_task,
 };
 pub use timer::{Timer, cancel_timers_for, fire_timers, next_timer_due, reset_timers, run_after};
 pub use transaction::{Transaction, TransactionError, TransactionGesture};
+pub use wait::wait;
 
 #[cfg(test)]
 #[path = "lib.test.rs"]

@@ -661,7 +661,7 @@ impl Play {
         self.step(format!("advance {by:?}"), Ok(()))
     }
 
-    /// Runs the background work this canvas started, [`spawn_task`](crate::spawn_task) and [`spawn_stream`](crate::spawn_stream), to its end, here and in the order it was started, then what it hands back, and settles what that changes: the rows a request fills, the children a tree loads as a branch opens. Work what comes back starts in turn is run as well. A canvas a play drives holds its work until this, on every target, so the step is the same on the desktop and on the web. It fails where the work keeps starting more for [`TASK_ROUNDS`] rounds; a stream's work runs to its end here, so a stream that never ends never lets the step return.
+    /// Runs the background work this canvas started, [`spawn_task`](crate::spawn_task), [`spawn_stream`](crate::spawn_stream) and [`spawn_future`](crate::spawn_future), to its end, here and in the order it was started, then what it hands back, and settles what that changes: the rows a request fills, the children a tree loads as a branch opens. Work what comes back starts in turn is run as well. A canvas a play drives holds its work until this, on every target, so the step is the same on the desktop and on the web. It fails where the work keeps starting more for [`TASK_ROUNDS`] rounds; a stream's work runs to its end here, so a stream that never ends never lets the step return. A future gets as far as it can without the clock: one that waits for a time goes on at the next of these after an [`advance`](Self::advance).
     pub fn finish_tasks(&mut self) -> PlayResult {
         let surface = self.canvas().surface().handle();
         let mut rounds = 0;

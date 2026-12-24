@@ -1,4 +1,4 @@
-//! The worker threads behind [`spawn_task`](super::spawn_task) and [`spawn_stream`](super::spawn_stream).
+//! The worker threads behind [`spawn_task`](super::spawn_task), [`spawn_stream`](super::spawn_stream) and [`run_on_worker`](super::run_on_worker).
 //!
 //! Task work is expected to *block* — a query, a file read, a network call — so a fixed-size pool is the wrong shape: it deadlocks the moment as many tasks as there are workers sit waiting on I/O, and nothing can free one. This pool is elastic instead: a job goes to an idle thread if there is one, grows a new thread if there is not, and a thread that has been idle for [`KEEP_ALIVE`] retires. So the steady state for bursty small work is thread reuse, while blocking work still always makes progress.
 

@@ -298,11 +298,11 @@ language the cell shows them: `by_role(Role::Button).named(canvas.within(|| stri
 
 `press_with` and `click_with` hold modifiers through the key or the press, named as a chord writes them and read in
 the keyboard convention in force: `press_with(Key::Named(NamedKey::ArrowDown), "Shift")` extends a selection, and
-`click_with(row, "Mod")` is a Ctrl-click, a Command-click on a Mac. Background work the canvas starts, `spawn_task`
-and `spawn_stream`, as it is built or on a step, is held on the canvas rather than handed to a worker, so a play sees
-what the work leaves while it runs, a spinner, a row announced busy, and `finish_tasks` then runs it to its end, in
-the order it was started, and what it hands back, the same on every target. Work what comes back starts is run too,
-up to `TASK_ROUNDS` rounds. Once the play lets the canvas go, its work goes to the workers again.
+`click_with(row, "Mod")` is a Ctrl-click, a Command-click on a Mac. Background work the canvas starts, `spawn_task`,
+`spawn_stream` and `spawn_future`, as it is built or on a step, is held on the canvas rather than handed to a worker,
+so a play sees what the work leaves while it runs, a spinner, a row announced busy, and `finish_tasks` then runs it to
+its end, in the order it was started, and what it hands back, the same on every target. Work what comes back starts is
+run too, up to `TASK_ROUNDS` rounds. Once the play lets the canvas go, its work goes to the workers again.
 
 Every press a play makes says how many presses in a row it is, as a platform that counts them does, so no step
 waits on the clock: `click` is always a single press, two `click`s are two, and `double_click` presses twice, the

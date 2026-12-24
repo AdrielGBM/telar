@@ -185,10 +185,10 @@ jobs:
           export CHROMEDRIVER="$CHROMEWEBDRIVER/chromedriver"
           cargo test -p telar-renderer-dom --target wasm32-unknown-unknown
           cargo test -p telar-components --target wasm32-unknown-unknown --test audit
-      - name: Web platform and canvas renderer against Chrome
+      - name: Web platform, canvas renderer and futures against Chrome
         run: |
           export CHROMEDRIVER="$CHROMEWEBDRIVER/chromedriver"
-          cargo test -p telar-platform-web -p telar-renderer-web --target wasm32-unknown-unknown
+          cargo test -p telar-platform-web -p telar-renderer-web -p telar-reactive-core --target wasm32-unknown-unknown
       - name: Page Down against Firefox
         # Page Down can only be driven from wasm through Firefox's `scrollByPages`; the test runner prefers Chrome when both drivers are set, so only `GECKODRIVER` is exported.
         run: |

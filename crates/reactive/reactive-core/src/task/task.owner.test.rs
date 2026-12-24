@@ -440,9 +440,9 @@ impl Drop for StartsEachAsItDrops {
                 ran.fetch_add(1, Ordering::Relaxed);
             }
         };
-        let (task, answer, stream) = (work(), work(), work());
+        let (task, awaited, stream) = (work(), work(), work());
         spawn_task(task, |()| {});
-        spawn_answer(move |_: Answer<()>| answer(), |()| {});
+        spawn_future(run_on_worker(move |_| awaited()), |()| {});
         spawn_stream(move |_: Emitter<()>| stream(), |()| {}, || {});
     }
 }

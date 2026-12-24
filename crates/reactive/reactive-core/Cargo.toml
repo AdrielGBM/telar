@@ -28,6 +28,9 @@ criterion = { workspace = true }
 [target.'cfg(not(target_arch = "wasm32"))'.dev-dependencies]
 test-generated = { workspace = true }
 
+[target.'cfg(target_arch = "wasm32")'.dev-dependencies]
+wasm-bindgen-test = { workspace = true }
+
 [[bench]]
 name = "signal_access"
 harness = false
