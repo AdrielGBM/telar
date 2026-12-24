@@ -34,6 +34,9 @@ fn a_law_that_fails_is_reported_with_the_smallest_input_that_breaks_it() {
     assert!(message.contains("\n[0, 0]\n"), "{message}");
 }
 
+/// What repeats the law of [`a_report_names_the_law_and_the_command_that_repeats_it`] in its own process.
+const REPEATED: &str = "PROPTEST_RNG_SEED=7 TELAR_GENERATED_SCALE=3 cargo test -p telar-test-generated -- --exact tests::a_report_names_the_law_and_the_command_that_repeats_it\nadding the `--features` this run was built with, if any";
+
 #[test]
 fn a_report_names_the_law_and_the_command_that_repeats_it() {
     let mut own = OwnProcess::new(
@@ -48,12 +51,7 @@ fn a_report_names_the_law_and_the_command_that_repeats_it() {
             message.contains(&format!("{}:{line}:", file!())),
             "{message}"
         );
-        assert!(
-            message.contains(
-                "PROPTEST_RNG_SEED=7 TELAR_GENERATED_SCALE=3 cargo test -p telar-test-generated"
-            ),
-            "{message}"
-        );
+        assert!(message.contains(REPEATED), "{message}");
     });
 }
 
@@ -102,4 +100,30 @@ fn a_seed_that_is_no_number_is_refused() {
             "{message}"
         );
     });
+}
+
+#[test]
+fn a_filter_that_lets_enough_through_does_at_any_scale() {
+    let mut own = OwnProcess::new(
+        module_path!(),
+        "a_filter_that_lets_enough_through_does_at_any_scale",
+    );
+    own.env(SCALE_VAR, "40");
+    own.run(|| {
+        let judged = Cell::new(0);
+        let one_in_sixteen = any::<u32>().prop_filter("a multiple of 16", |n| n % 16 == 0);
+        law(256, one_in_sixteen, |_| judged.set(judged.get() + 1));
+        assert_eq!(judged.get(), 256 * 40);
+    });
+}
+
+#[test]
+fn a_law_whose_inputs_are_all_filtered_out_is_reported_with_the_command_that_repeats_it() {
+    let nothing = any::<u8>().prop_filter("none will do", |_| false);
+    let message = failure_of(|| law(1, nothing, |_| {}));
+    assert!(message.contains("was not judged"), "{message}");
+    assert!(
+        message.contains("cargo test -p telar-test-generated -- --exact"),
+        "{message}"
+    );
 }

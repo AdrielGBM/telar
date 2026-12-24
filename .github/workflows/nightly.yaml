@@ -23,7 +23,7 @@ env:
 jobs:
   generated:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 45
     env:
       # The run's own id, so a re-run repeats the inputs and the next night has others; the failure names it with the command that repeats it.
       PROPTEST_RNG_SEED: ${{ github.run_id }}
@@ -34,9 +34,7 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/rust
-        with:
-          transpile: "false"
-      # Asked of the manifests rather than listed, so a crate that writes its first law is run without a change here.
+      # Asked of the manifests rather than listed, so a crate that writes its first law in a `model_tests` module is run without a change here, unless the law is behind a feature its crate does not turn on by default: that one has to be named with `--features`.
       - name: Every law of the workspace
         run: |
           mapfile -t packages < <(cargo metadata --format-version 1 --no-deps | jq -r '

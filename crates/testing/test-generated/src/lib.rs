@@ -19,6 +19,7 @@ const SCALE_VAR: &str = "TELAR_GENERATED_SCALE";
 const DEFAULT_SEED: u64 = 0;
 const MIRI_CASES: u32 = 8;
 const SHRINK_STEPS: u32 = 10_000;
+const FILTERED_OUT: u32 = 65_536;
 
 /// Runs `holds` on `cases` generated inputs, and panics with the smallest one found that makes it panic.
 ///
@@ -32,6 +33,7 @@ pub fn law<T: Debug>(cases: u32, input: impl Strategy<Value = T>, holds: impl Fn
         rng_seed: RngSeed::Fixed(run.seed),
         failure_persistence: None,
         max_shrink_iters: SHRINK_STEPS,
+        max_local_rejects: run.scaled(FILTERED_OUT),
         ..Config::default()
     });
     let outcome = runner.run(&input, |input| {
@@ -41,7 +43,10 @@ pub fn law<T: Debug>(cases: u32, input: impl Strategy<Value = T>, holds: impl Fn
     match outcome {
         Ok(()) => {}
         Err(TestError::Abort(reason)) => {
-            panic!("the law at {location} was not judged, its inputs were rejected: {reason}")
+            panic!(
+                "the law at {location} was not judged, its inputs were rejected: {reason}\n{}",
+                run.repeated()
+            )
         }
         Err(TestError::Fail(reason, input)) => {
             let shown = format!("{input:?}");
@@ -54,8 +59,8 @@ pub fn law<T: Debug>(cases: u32, input: impl Strategy<Value = T>, holds: impl Fn
                 }
             };
             panic!(
-                "the law at {location} does not hold for this input, the smallest found:\n{shown}\n{reason}{unsteady}\nRepeat it with: {}",
-                run.command()
+                "the law at {location} does not hold for this input, the smallest found:\n{shown}\n{reason}{unsteady}\n{}",
+                run.repeated()
             )
         }
     }
@@ -78,11 +83,15 @@ impl Run {
         if cfg!(miri) {
             cases.min(MIRI_CASES)
         } else {
-            cases.saturating_mul(self.scale.get())
+            self.scaled(cases)
         }
     }
 
-    fn command(&self) -> String {
+    fn scaled(&self, count: u32) -> u32 {
+        count.saturating_mul(self.scale.get())
+    }
+
+    fn repeated(&self) -> String {
         let Self { seed, scale } = self;
         let cargo = if cfg!(miri) { "cargo miri" } else { "cargo" };
         let mut command = format!("{SEED_VAR}={seed} {SCALE_VAR}={scale} {cargo} test");
@@ -92,7 +101,10 @@ impl Run {
         if let Some(test) = std::thread::current().name() {
             command.push_str(&format!(" -- --exact {test}"));
         }
-        command
+        // Nothing tells a running test which features it was built with.
+        format!(
+            "Repeat it with: {command}\nadding the `--features` this run was built with, if any"
+        )
     }
 }
 
