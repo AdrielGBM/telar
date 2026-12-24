@@ -168,7 +168,7 @@ const SELECTABLE: AttrSpec = AttrSpec::flag(SELECTABLE_ATTR).doc(
     "Makes the text of the box and of everything inside it one block a person selects and copies: dragged across with the mouse from one paragraph to the next, a word taken by a double-click and a paragraph by a triple-click, a word by a finger held on it, stretched with Shift and the caret keys once something is selected, all of the block taken with the primary modifier and A and copied with the primary modifier and C, drawn behind in the theme's `selection`. A document uses its own selection there. Text outside every block is not selected, a block inside another is part of it, and the text of a control inside one stays the control's.",
 );
 
-/// `autofocus` on a box or a component call.
+/// `autofocus` on a box, an `input` or a component call.
 const AUTOFOCUS: AttrSpec = AttrSpec::free(telar_project::call_keys::AUTOFOCUS).doc(
     "Lands the keyboard here when a layer around it hands the keyboard in as it opens, a `dialog`, a `drawer` or a `popover`, over where the layer would start it: on the box itself where it `takes_focus`, otherwise on the first control inside, or where what it marks starts the keyboard itself, as a `date_picker` does on its day. Bare it always does; `autofocus:(…)` only while what it reads is true as the keyboard is handed in. A box so marked inside another wins over it, and the first in reading order among the rest: a dialog's least destructive answer, the field a form is begun from. On a page nothing hands the keyboard in, so it stays where it is. On a box, `autofocus:fallback` marks the same place at a lower rank: where the keyboard starts when no box inside the layer is marked with the plain `autofocus`, its first control taken over the ones before it, the first such box in reading order that holds one winning. Where none does, the keyboard goes to the first box inside the region marked `takes_focus`, and failing that to the region's first control.",
 );
@@ -1298,6 +1298,7 @@ pub fn tag_attr_specs(tag: &str) -> Vec<AttrSpec> {
                 AttrSpec::free("letter_case").doc(
                     "The case the field keeps letters in, decided when it is built: an expression yielding a `LetterCase` (`LetterCase::Upper`). A letter typed, pasted or composed in another goes in turned into it, so the value holds what the field shows; a document raises capitals on the keyboard.",
                 ),
+                AUTOFOCUS,
                 AttrSpec::flag("focus_when_built").doc(
                     "Gives the field the keyboard as it is built, so a surface that exists to be typed into, a search opened on a key or a value edited in place on a page, is typed into rather than clicked into first. Apart from `autofocus`, which marks where a layer around the field lands the keyboard as it opens.",
                 ),

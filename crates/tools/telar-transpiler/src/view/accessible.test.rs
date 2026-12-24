@@ -368,6 +368,7 @@ fn on_arrived_needs_a_presence() {
 fn an_input_is_marked_for_a_layer_by_autofocus_and_takes_the_keyboard_as_built_by_focus_when_built()
 {
     let marked = transpile("input value:(signal(String::new())) autofocus\n");
+    assert!(!marked.contains("compile_error!"), "{marked}");
     assert!(
         marked.contains(".autofocus(move || true)") || marked.contains(".autofocus(|| true)"),
         "{marked}"
