@@ -62,20 +62,6 @@ impl Parser {
 
         let nodes = self.parse_view_nodes(base_indent)?;
 
-        // A line left unconsumed here is stranded at an indentation that lines up with no enclosing block. Erroring is what keeps the formatter from silently dropping it when it re-serializes the AST.
-        self.skip_blank_view_lines();
-        if let Some(line) = self.lines.get(self.pos)
-            && line.section == Section::View
-            && !line.is_blank()
-        {
-            return Err(ParseError {
-                line: line.number,
-                message:
-                    "inconsistent indentation: this line does not line up with any enclosing element"
-                        .into(),
-            });
-        }
-
         Ok(ViewSection { nodes })
     }
 

@@ -35,10 +35,6 @@ canvas.expect_text(\"a\")?;
 
 [preview \"Dark mode\" dark]
 box
-
-[style]
-@pad
-  pad:4
 ";
 
 #[test]
@@ -71,8 +67,6 @@ fn the_cursor_names_the_preview_whose_zone_holds_it() {
 fn outside_every_preview_there_is_none() {
     assert_eq!(id_at(FILE, 0), None, "in [view]");
     assert_eq!(id_at(FILE, 1), None);
-    assert_eq!(id_at(FILE, 13), None, "a section after a preview ends it");
-    assert_eq!(id_at(FILE, 15), None);
 }
 
 #[test]

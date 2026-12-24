@@ -48,7 +48,7 @@ impl Parser {
         let named_views = self.parse_named_views()?;
         let previews_meta = self.parse_previews_meta()?;
         let previews = self.parse_previews()?;
-        self.reject_misplaced_preview_sections()?;
+        self.reject_what_is_left()?;
         Ok(RsxDocument {
             logic,
             style,

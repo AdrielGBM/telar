@@ -845,6 +845,35 @@ fn misplaced_preview_sections_are_refused() {
 }
 
 #[test]
+fn a_section_out_of_its_place_is_refused_rather_than_dropped() {
+    let cases = [
+        ("[view]\ncol\n[logic]\nlet x = 1;\n", 4, "[logic]"),
+        ("[style]\n@a: pad:1\n[logic]\nlet x = 1;\n", 4, "[logic]"),
+        ("[view]\ncol\n\n[style]\n@a: pad:1\n", 5, "[style]"),
+        (
+            "[view]\ncol\n[style]\n\n[preview \"A\"]\nbox\n",
+            5,
+            "[preview",
+        ),
+    ];
+    for (src, line, names) in cases {
+        let error = parse_err(src);
+        assert_eq!(error.line, line, "{src:?}: {}", error.message);
+        assert!(error.message.contains(names), "{src:?}: {}", error.message);
+    }
+}
+
+#[test]
+fn a_line_that_lines_up_with_nothing_is_refused_in_a_preview_and_in_a_named_view() {
+    for header in ["[preview \"A\"]", "[view]\n[view \"part\"]"] {
+        let src = format!("{header}\n    row\n  text\n\n[preview \"B\"]\nbox\n");
+        let error = parse_err(&src);
+        assert_eq!(error.line, 2 + header.lines().count(), "{src:?}");
+        assert!(error.message.contains("indentation"), "{}", error.message);
+    }
+}
+
+#[test]
 fn malformed_preview_headers_are_refused() {
     let cases = [
         ("[previews \"T\" args(a:1)]\n", "belong on a `[preview]`"),

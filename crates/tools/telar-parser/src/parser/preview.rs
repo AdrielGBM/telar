@@ -95,24 +95,31 @@ impl Parser {
         })
     }
 
-    /// Refuses a `[previews]` or `[play]` the preview sections did not consume, which would otherwise vanish without a word.
-    pub(super) fn reject_misplaced_preview_sections(&self) -> Result<(), ParseError> {
-        let Some(line) = self.lines[self.pos..].iter().find(|l| {
-            matches!(
-                l.section,
-                Section::Previews | Section::Play | Section::NamedView
-            )
-        }) else {
+    /// Refuses the first line no section took, which would otherwise vanish without a word.
+    pub(super) fn reject_what_is_left(&self) -> Result<(), ParseError> {
+        let Some(line) = self.lines[self.pos..].iter().find(|l| !l.is_blank()) else {
             return Ok(());
         };
         let message = match line.section {
-            Section::Previews => {
-                "`[previews]` is the meta section of the whole file: write it once, before the first `[preview]`"
+            Section::Unknown | Section::Logic => {
+                "`[logic]` opens the file: write it once, before `[style]` and `[view]`"
+            }
+            Section::Style => "`[style]` is written once, after `[logic]` and before `[view]`",
+            Section::View => {
+                "inconsistent indentation: this line does not line up with any enclosing element"
             }
             Section::NamedView => {
                 "a named view `[view \"name\"]` follows the component's `[view]`, before its previews"
             }
-            _ => "`[play]` runs against the `[preview]` right above it, and each preview takes one",
+            Section::Previews | Section::Prose => {
+                "`[previews]` is the meta section of the whole file: write it once, before the first `[preview]`"
+            }
+            Section::Preview => {
+                "a `[preview …]` comes last, after `[logic]`, `[style]` and `[view]`"
+            }
+            Section::Play => {
+                "`[play]` runs against the `[preview]` right above it, and each preview takes one"
+            }
         };
         Err(ParseError {
             message: message.into(),
