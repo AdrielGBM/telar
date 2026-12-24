@@ -64,6 +64,10 @@ impl platform_core::Window for OnScreen {
         self.now.get()
     }
 
+    fn wall_now(&self) -> web_time::SystemTime {
+        web_time::SystemTime::now()
+    }
+
     fn redraw_waker(&self) -> Option<Arc<dyn Fn() + Send + Sync>> {
         let wakes = Arc::clone(&self.wakes);
         Some(Arc::new(move || {

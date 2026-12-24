@@ -1,6 +1,6 @@
 use super::*;
 
-use platform_core::guest::{Lifecycle, Timestamp};
+use platform_core::guest::{Lifecycle, Timestamp, WallTimestamp};
 use services_core::guest::UpperTable;
 
 thread_local! {
@@ -193,13 +193,13 @@ fn a_frame_the_host_cannot_read_is_painted_again_on_its_own() {
     assert_eq!(app.take_stop(), None);
 }
 
-unsafe extern "C" fn moved_to(at: Timestamp) -> CallOutcome {
-    MOVED_TO.set(Some(at));
+unsafe extern "C" fn moved_to(at: Timestamp, wall: WallTimestamp) -> CallOutcome {
+    MOVED_TO.set(Some((at, wall)));
     CallOutcome::OK
 }
 
 thread_local! {
-    static MOVED_TO: std::cell::Cell<Option<Timestamp>> = const { std::cell::Cell::new(None) };
+    static MOVED_TO: std::cell::Cell<Option<(Timestamp, WallTimestamp)>> = const { std::cell::Cell::new(None) };
 }
 
 /// The guest's clock is its own copy, moved with the host's: an `Instant` means nothing to another copy of std, so the time crosses as the time since the epoch the guest adopted when it loaded.
@@ -213,8 +213,30 @@ fn the_host_moves_the_guest_clock_as_the_time_since_the_epoch_it_adopted() {
     };
     let app = HotApp::start(entries, None);
     let later = app.library().epoch().instant(Timestamp { nanos: 5_000 });
-    app.advance_clock_to(later);
-    assert_eq!(MOVED_TO.get(), Some(Timestamp { nanos: 5_000 }));
+    let wall = WallTimestamp { nanos: 7_000 };
+    app.advance_clock_to(later, wall.time());
+    assert_eq!(MOVED_TO.get(), Some((Timestamp { nanos: 5_000 }, wall)));
+}
+
+/// The app and its setup are built at the host's time, not at the date a copy of the clock nobody has moved stands at.
+#[test]
+fn the_guest_clock_is_at_the_host_s_time_before_the_guest_builds() {
+    thread_local! {
+        static BUILT_AT: std::cell::Cell<Option<WallTimestamp>> = const { std::cell::Cell::new(None) };
+    }
+    unsafe extern "C" fn build(app: *mut Handle<GuestApp>) -> CallOutcome {
+        BUILT_AT.set(MOVED_TO.get().map(|(_, wall)| wall));
+        unsafe { guest::create(app, || Box::new(Blank)) }
+    }
+    reactive_core::advance_clock(std::time::Duration::from_secs(9));
+    let entries = HotEntries {
+        lifecycle: Lifecycle::serving(keep_services),
+        advance_clock: moved_to,
+        ..HotEntries::serving(build)
+    };
+    let _app = HotApp::start(entries, None);
+    let host = WallTimestamp::of(reactive_core::wall_now());
+    assert_eq!(BUILT_AT.get(), Some(host));
 }
 
 /// What the guest answers in bytes reads back on the host's side as the values it spelled.

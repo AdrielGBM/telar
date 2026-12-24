@@ -67,6 +67,10 @@ impl Window for AndroidWindow {
         std::time::Instant::now()
     }
 
+    fn wall_now(&self) -> std::time::SystemTime {
+        std::time::SystemTime::now()
+    }
+
     fn scale_factor(&self) -> f64 {
         self.surface.scale_factor()
     }

@@ -2,7 +2,7 @@
 
 use std::fmt;
 
-use super::clock::Timestamp;
+use super::clock::{Timestamp, WallTimestamp};
 use super::frame_context::FrameContext;
 use super::hash_bytes;
 use super::lent::{Handle, LentBytes};
@@ -71,6 +71,7 @@ named_arg_shapes!(
     c_void,
     CallOutcome,
     Timestamp,
+    WallTimestamp,
     CWaker,
     FrameContext,
     ThreadStart,
@@ -148,7 +149,7 @@ macro_rules! type_layout {
 }
 
 /// The building blocks every boundary shares, hashed into every stamp. A boundary hashes its own [`Lifecycle`] and [`HostServices`](super::HostServices) with the entry table naming their `upper` services.
-pub const BUILDING_BLOCKS: [TypeLayout; 11] = [
+pub const BUILDING_BLOCKS: [TypeLayout; 12] = [
     crate::type_layout!(LentBytes<()> { ptr, len }),
     crate::type_layout!(CallOutcome {
         status,
@@ -163,6 +164,7 @@ pub const BUILDING_BLOCKS: [TypeLayout; 11] = [
         release
     }),
     crate::type_layout!(Timestamp { nanos }),
+    crate::type_layout!(WallTimestamp { nanos }),
     crate::type_layout!(ContractStamp {
         version,
         kind,

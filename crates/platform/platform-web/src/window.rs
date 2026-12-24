@@ -133,6 +133,10 @@ impl Window for WebWindow {
         web_time::Instant::now()
     }
 
+    fn wall_now(&self) -> web_time::SystemTime {
+        web_time::SystemTime::now()
+    }
+
     /// The device pixel ratio. A renderer drawing pixels multiplies by it to fill the backing store; one drawing DOM ignores it, because the browser has already applied it.
     fn scale_factor(&self) -> f64 {
         self.inner.scale.get()

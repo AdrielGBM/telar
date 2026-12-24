@@ -14,6 +14,10 @@ impl Window for TestWindow {
     fn now(&self) -> web_time::Instant {
         web_time::Instant::now()
     }
+
+    fn wall_now(&self) -> web_time::SystemTime {
+        web_time::SystemTime::now()
+    }
 }
 
 struct TestHandler;

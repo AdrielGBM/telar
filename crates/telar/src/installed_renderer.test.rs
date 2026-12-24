@@ -39,6 +39,10 @@ impl Window for CellWindow {
     fn now(&self) -> web_time::Instant {
         self.clock.now()
     }
+
+    fn wall_now(&self) -> web_time::SystemTime {
+        self.clock.wall_now()
+    }
 }
 
 /// Drives the handler through one resume, a few frames and a suspend, in the iteration shape the winit and headless backends use, so the reactive batching brackets stay balanced.

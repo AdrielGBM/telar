@@ -122,6 +122,7 @@ fn every_building_block_is_hashed() {
             "Handle<()>",
             "CWaker",
             "Timestamp",
+            "WallTimestamp",
             "ContractStamp",
             "FrameContext",
             "ThreadStart",

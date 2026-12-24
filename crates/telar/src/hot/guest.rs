@@ -4,8 +4,8 @@ use std::cell::RefCell;
 use std::mem::ManuallyDrop;
 
 use platform_core::guest::{
-    CWaker, CallOutcome, FrameContext, Handle, HostServices, LentBytes, Timestamp, guest_entry,
-    host_epoch,
+    CWaker, CallOutcome, FrameContext, Handle, HostServices, LentBytes, Timestamp, WallTimestamp,
+    guest_entry, host_epoch,
 };
 use platform_core::{AccessAudit, Event, Location, SystemPreferences, WindowCommand, WindowConfig};
 use reactive_core::OpenBatch;
@@ -241,8 +241,8 @@ pub(super) unsafe extern "C" fn hot_restore(blob: LentBytes<String>) -> CallOutc
 }
 
 /// This library's clock is its own copy, so the host moves it to its time before anything here reads it.
-pub(super) extern "C" fn advance_clock(at: Timestamp) -> CallOutcome {
-    guest_entry(|| reactive_core::advance_clock_to(host_epoch().instant(at)))
+pub(super) extern "C" fn advance_clock(at: Timestamp, wall: WallTimestamp) -> CallOutcome {
+    guest_entry(|| reactive_core::advance_clock_to(host_epoch().instant(at), wall.time()))
 }
 
 /// The `Animated` values live in this library's motion registry, so the host ticks this one rather than its own.

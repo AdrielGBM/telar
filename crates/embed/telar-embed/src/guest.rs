@@ -2,7 +2,7 @@
 
 use platform_core::guest::{
     CWaker, CallOutcome, FrameContext, Handle, HostServices, LentBytes, ReportsSurface, Timestamp,
-    guest_entry, host_epoch,
+    WallTimestamp, guest_entry, host_epoch,
 };
 use platform_core::{
     AccessAction, AccessNode, ConsumedKeys, Event, ImeTarget, PointerHover, SurfaceConventions,
@@ -170,9 +170,9 @@ pub(crate) unsafe extern "C" fn end_frame(instance: Handle<GuestInstance>) -> Ca
     guest_entry(|| unsafe { instance.get() }.instance.end_frame())
 }
 
-/// Moves this copy's clock, which every instance's timers, animations and gestures read, to `at`, the host's time; see [`reactive_core::advance_clock_to`].
-pub(crate) extern "C" fn advance_clock(at: Timestamp) -> CallOutcome {
-    guest_entry(|| reactive_core::advance_clock_to(host_epoch().instant(at)))
+/// Moves this copy's clock, which every instance's timers, animations and gestures read, to `at` and its wall clock to `wall`, the host's times; see [`reactive_core::advance_clock_to`].
+pub(crate) extern "C" fn advance_clock(at: Timestamp, wall: WallTimestamp) -> CallOutcome {
+    guest_entry(|| reactive_core::advance_clock_to(host_epoch().instant(at), wall.time()))
 }
 
 pub(crate) unsafe extern "C" fn motion_tick(instance: Handle<GuestInstance>) -> CallOutcome {

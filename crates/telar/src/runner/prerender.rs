@@ -79,6 +79,11 @@ pub fn prerender_page<A: App>(
 ) -> PrerenderedPage {
     let previous_capture = ui_tree::set_element_capture(true);
     super::boot::install_app(identity.name(), Arc::new(NoPaths), StoredChoices::Now);
+    // The build's own date would write a different page each time it ran.
+    reactive_core::advance_clock_to(
+        reactive_core::thread_clock_now(),
+        reactive_core::scripted_date(),
+    );
     let (window, fonts, uri_schemes) = split_config(config);
     let font_family = fonts.family.clone();
     renderer_text::fonts::install(build_font_config(

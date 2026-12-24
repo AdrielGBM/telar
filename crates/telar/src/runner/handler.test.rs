@@ -2932,6 +2932,10 @@ impl platform_core::Window for OnScreen {
     fn now(&self) -> web_time::Instant {
         web_time::Instant::now()
     }
+
+    fn wall_now(&self) -> web_time::SystemTime {
+        web_time::SystemTime::now()
+    }
 }
 
 /// An overlay that builds a surface of its own with a label on it as soon as it hears which renderer is up, as the dev overlay builds its stats corner.
@@ -2998,4 +3002,16 @@ fn an_overlay_built_as_the_renderer_starts_measures_its_text() {
         "the overlay's surface draws its label"
     );
     handler.on_suspend();
+}
+
+/// A run in a headless window shows the dates one with no window does.
+#[test]
+fn a_headless_run_starts_at_the_date_an_undriven_clock_stands_at() {
+    let clock = platform_headless::HeadlessClock::new();
+    assert_eq!(clock.wall_now(), reactive_core::scripted_date());
+    clock.advance(std::time::Duration::from_secs(1));
+    assert_eq!(
+        clock.wall_now(),
+        reactive_core::scripted_date() + std::time::Duration::from_secs(1)
+    );
 }

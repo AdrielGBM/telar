@@ -196,7 +196,8 @@ fn the_host_runtime_is_driven_alongside_the_dylibs() {
     fade.retarget(1.0);
     assert!(app.motion_has_active(), "the host's animation is in flight");
     app.motion_tick();
-    app.advance_clock_to(telar::clock_now() + Duration::from_millis(50));
+    let passed = Duration::from_millis(50);
+    app.advance_clock_to(telar::clock_now() + passed, telar::wall_now() + passed);
     app.motion_tick();
     assert!(fade.get() > 0.0, "the host's animation was ticked");
 }

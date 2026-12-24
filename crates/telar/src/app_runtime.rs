@@ -10,7 +10,7 @@ use platform_core::{
     AppContext, Event, RedrawWaker, SystemPreferences, WindowCommand, WindowConfig,
 };
 use renderer_core::Color;
-use web_time::Instant;
+use web_time::{Instant, SystemTime};
 
 use crate::app::App;
 use crate::tree::{LocalTree, UiTree};
@@ -51,9 +51,9 @@ pub trait AppRuntime: 'static {
     /// Hands the snapshot the previous library produced to this one, before its tree mounts.
     fn hot_restore(&self, _blob: &str) {}
 
-    /// Moves the clock of the runtime this application's timers, animations and gestures read to `at`, the runner's time; see [`reactive_core::advance_clock_to`].
-    fn advance_clock_to(&self, at: Instant) {
-        reactive_core::advance_clock_to(at);
+    /// Moves the clock of the runtime this application's timers, animations and gestures read to `at`, and its wall clock to `wall`, the runner's times; see [`reactive_core::advance_clock_to`].
+    fn advance_clock_to(&self, at: Instant, wall: SystemTime) {
+        reactive_core::advance_clock_to(at, wall);
     }
 
     /// Advances the motion engine this application's animations were registered in to that runtime's clock.

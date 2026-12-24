@@ -4,7 +4,7 @@
 
 use std::time::Duration;
 
-use web_time::Instant;
+use web_time::{Instant, SystemTime};
 
 /// An instant as signed nanoseconds since the [`Epoch`] both sides agreed on: earlier than it is negative, and ±292 years either way is representable.
 #[repr(C)]
@@ -12,6 +12,34 @@ use web_time::Instant;
 pub struct Timestamp {
     /// Nanoseconds since the epoch; negative before it.
     pub nanos: i64,
+}
+
+/// A time of day as signed nanoseconds since the Unix epoch, which both sides count from without agreeing on anything; ±292 years either way is representable.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct WallTimestamp {
+    /// Nanoseconds since the Unix epoch; negative before it.
+    pub nanos: i64,
+}
+
+impl WallTimestamp {
+    /// `time`, clamped to what this can hold.
+    pub fn of(time: SystemTime) -> Self {
+        let nanos = match time.duration_since(SystemTime::UNIX_EPOCH) {
+            Ok(after) => i64::try_from(after.as_nanos()).unwrap_or(i64::MAX),
+            Err(before) => i64::try_from(before.duration().as_nanos()).map_or(i64::MIN, |n| -n),
+        };
+        Self { nanos }
+    }
+
+    /// The time it names.
+    pub fn time(self) -> SystemTime {
+        let by = Duration::from_nanos(self.nanos.unsigned_abs());
+        match self.nanos {
+            0.. => SystemTime::UNIX_EPOCH + by,
+            _ => SystemTime::UNIX_EPOCH - by,
+        }
+    }
 }
 
 /// One side's reading of the moment timestamps count from.

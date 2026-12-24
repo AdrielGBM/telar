@@ -26,8 +26,8 @@ mod wait;
 
 pub use binding::Binding;
 pub use clock::{
-    advance_clock, advance_clock_to, advance_surface_clock, clock_now, during_event, event_time,
-    thread_clock_now,
+    Moment, advance_clock, advance_clock_to, advance_surface_clock, clock_now, during_event,
+    event_time, scripted_date, thread_clock_now, wall_now,
 };
 pub use effect::{effect, reads_state, untrack, without_state};
 pub use kept::{KEEP_GIVES, Kept};

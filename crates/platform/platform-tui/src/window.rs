@@ -83,6 +83,10 @@ impl Window for TuiWindow {
         std::time::Instant::now()
     }
 
+    fn wall_now(&self) -> std::time::SystemTime {
+        std::time::SystemTime::now()
+    }
+
     /// One, always. A cell is the smallest thing a terminal can address, and the window already reports its size in the units layout uses — there is no second grid underneath to scale into.
     fn scale_factor(&self) -> f64 {
         1.0

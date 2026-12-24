@@ -25,6 +25,11 @@ pub(super) enum StoredChoices {
     AfterHydration,
 }
 
+/// Moves this thread's clocks to the machine's time, before the runner has a surface to read it from. `app!` calls it ahead of the setup block, which may ask what day it is; a `main` written by hand calls it before it asks.
+pub fn start_clock() {
+    reactive_core::advance_clock_to(web_time::Instant::now(), web_time::SystemTime::now());
+}
+
 /// Installs `app_name`'s directories and preference store, which the first boot in a process keeps, and brings back the choices kept there on this thread.
 pub(super) fn install_app(
     app_name: &str,

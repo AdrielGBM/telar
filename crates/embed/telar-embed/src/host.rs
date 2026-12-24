@@ -6,7 +6,9 @@ use std::path::Path;
 use std::rc::Rc;
 
 use geometry_core::{Size, Transform};
-use platform_core::guest::{CWaker, CallOutcome, FrameContext, Handle, LentBytes, Timestamp};
+use platform_core::guest::{
+    CWaker, CallOutcome, FrameContext, Handle, LentBytes, Timestamp, WallTimestamp,
+};
 use platform_core::{
     AppContext, Event, PointerButton, PointerHover, SystemPreferences, WindowCommand,
 };
@@ -468,7 +470,8 @@ enum Layer {
 /// Moves the guest's clock, a copy of its own, to the host's, so what the guest times reads the time the host's runner gave the event or frame it is handed next, and a guest building reads the time it was opened at.
 fn follow_clock(library: &GuestLibrary<EmbedEntries>) {
     let now = library.epoch().stamp(reactive_core::clock_now());
-    library.call(|entries| unsafe { (entries.advance_clock)(now) });
+    let wall = WallTimestamp::of(reactive_core::wall_now());
+    library.call(|entries| unsafe { (entries.advance_clock)(now, wall) });
 }
 
 fn stop_of(library: &GuestLibrary<EmbedEntries>) -> GuestStop {

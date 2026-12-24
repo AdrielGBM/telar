@@ -682,6 +682,7 @@ use_today
 user_preferences
 visible_rect
 wait
+wall_now
 window
 with_owner
 with_service

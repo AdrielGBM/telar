@@ -100,16 +100,15 @@ fn docs() -> PageRequest {
     }
 }
 
-fn written(page: PageRequest) -> PrerenderedPage {
-    prerender_page(
-        AppConfig::default(),
-        Site,
-        telar::AppIdentity::new(
-            "telar-prerender-test",
-            telar::AppId::for_package("telar-prerender-test"),
-        ),
-        &request(page),
+fn identity() -> telar::AppIdentity {
+    telar::AppIdentity::new(
+        "telar-prerender-test",
+        telar::AppId::for_package("telar-prerender-test"),
     )
+}
+
+fn written(page: PageRequest) -> PrerenderedPage {
+    prerender_page(AppConfig::default(), Site, identity(), &request(page))
 }
 
 /// The ids a document's elements carry, in document order.
@@ -154,10 +153,7 @@ fn the_runner_builds_the_tree_the_page_was_written_from() {
         AppConfig::default(),
         Arc::new(NoPaths) as Arc<dyn AppPathsProvider>,
         Site,
-        telar::AppIdentity::new(
-            "telar-prerender-test",
-            telar::AppId::for_package("telar-prerender-test"),
-        ),
+        identity(),
     )
     .expect("headless run failed");
     ui_tree::set_element_capture(was);
@@ -243,4 +239,32 @@ fn a_page_says_which_locale_its_address_falls_back_to() {
         "{}",
         page.markup
     );
+}
+
+/// Shows the time of day it is built at.
+struct Dated;
+
+impl App for Dated {
+    fn root(&self) -> Box<dyn LayoutItem> {
+        reset_layout_runtime();
+        let built = format!("Built at {:?}", telar::wall_now());
+        let shown = Text::new(
+            move || built.clone(),
+            LayoutStyle::new(),
+            || TextStyle::new(16.0, Color::BLACK),
+        );
+        Box::new(shown.unwrap())
+    }
+}
+
+#[test]
+fn a_page_is_written_at_the_same_date_whenever_it_is_built() {
+    let write = || {
+        let config = AppConfig::default();
+        prerender_page(config, Dated, identity(), &request(docs()))
+    };
+    let first = write();
+    telar::testing::advance_clock(std::time::Duration::from_secs(60 * 60 * 24));
+    assert_eq!(write().markup, first.markup);
+    assert!(first.markup.contains("Built at"), "{}", first.markup);
 }

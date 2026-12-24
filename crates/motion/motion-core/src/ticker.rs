@@ -197,7 +197,7 @@ pub fn plays_instantly() -> bool {
 
 #[cfg(test)]
 pub(crate) fn tick_at(at: Instant) {
-    reactive_core::advance_clock_to(at);
+    reactive_core::advance_clock_to(at, reactive_core::wall_now());
     tick();
 }
 

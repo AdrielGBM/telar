@@ -63,6 +63,10 @@ impl PlatformWindow for WinitWindow {
         std::time::Instant::now()
     }
 
+    fn wall_now(&self) -> std::time::SystemTime {
+        std::time::SystemTime::now()
+    }
+
     fn scale_factor(&self) -> f64 {
         self.window.scale_factor()
     }

@@ -275,6 +275,8 @@ pub trait Window {
     fn request_redraw(&self);
     /// The platform's time now, on the timeline its loop wakes by: what the runner moves the app's clock to before it hands the app an event or a frame. A window on a display reads the system's monotonic clock; a scripted one reads the time its script has let pass.
     fn now(&self) -> web_time::Instant;
+    /// The time of day the platform reads now, which the runner moves the app's wall clock to beside [`now`](Self::now). A scripted window reads a fixed date plus the time its script has let pass.
+    fn wall_now(&self) -> web_time::SystemTime;
     /// The number of physical pixels in one logical pixel; defaults to `1.0`.
     fn scale_factor(&self) -> f64 {
         1.0

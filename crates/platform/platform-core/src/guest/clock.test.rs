@@ -47,3 +47,11 @@ fn a_timestamp_beyond_what_fits_saturates() {
     let far = epoch.instant(Timestamp { nanos: i64::MAX });
     assert_eq!(epoch.stamp(far).nanos, i64::MAX);
 }
+
+#[test]
+fn a_time_of_day_reads_back_from_its_timestamp_on_either_side_of_the_unix_epoch() {
+    for nanos in [0, 1_704_067_200_000_000_100, -5_000_000_000] {
+        let time = WallTimestamp { nanos }.time();
+        assert_eq!(WallTimestamp::of(time), WallTimestamp { nanos });
+    }
+}

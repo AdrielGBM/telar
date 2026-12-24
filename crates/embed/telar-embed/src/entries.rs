@@ -1,7 +1,7 @@
 //! [`EmbedEntries`]: the one table an embedded guest exports, and the [`EMBED_CONTRACT`] its host checks before reading it.
 
 use platform_core::guest::{
-    CWaker, ContractStamp, Entries, FrameContext, Handle, LentBytes, Timestamp,
+    CWaker, ContractStamp, Entries, FrameContext, Handle, LentBytes, Timestamp, WallTimestamp,
 };
 use platform_core::{Event, PointerHover, SurfaceConventions, SystemPreferences, UriSchemes};
 use renderer_core::Color;
@@ -30,7 +30,7 @@ platform_core::entry_table! {
         on_event: fn(Handle<GuestInstance>, LentBytes<Event>, Timestamp, *mut bool);
         dispatch_overlays: fn(Handle<GuestInstance>, LentBytes<Event>, Timestamp, *mut bool);
         end_frame: fn(Handle<GuestInstance>);
-        advance_clock: fn(Timestamp);
+        advance_clock: fn(Timestamp, WallTimestamp);
         motion_tick: fn(Handle<GuestInstance>);
         motion_has_active: fn(Handle<GuestInstance>, *mut bool);
         next_timer_due: fn(Handle<GuestInstance>, *mut Timestamp, *mut bool);

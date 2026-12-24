@@ -46,6 +46,7 @@ pub fn show_previews<A: crate::App + 'static>(
     {
         return false;
     }
+    crate::runner::start_clock();
     let entries = entries();
     super::host::speak_the_app_language();
     if let Some(duplicates) = duplicate_ids(&entries) {

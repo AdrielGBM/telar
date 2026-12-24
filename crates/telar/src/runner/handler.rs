@@ -964,7 +964,7 @@ where
     fn follow_time(&mut self, window: &W) -> web_time::Instant {
         let now = window.now();
         self.pacer.read_at = Some(now);
-        self.app.advance_clock_to(now);
+        self.app.advance_clock_to(now, window.wall_now());
         now
     }
 

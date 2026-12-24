@@ -235,7 +235,7 @@ pub use reactive_core::{
     answer, batch, cancel_task, clock_now, current_owner, delayed, detached, dispose_owner, effect,
     event_time, memo, observe_tasks, on_cleanup, owner_in_force, owner_is_alive, owner_scope,
     owner_within, released_static, run_after, run_on_worker, running_tasks, signal, spawn_future,
-    spawn_stream, spawn_task, threads, untrack, wait, with_owner,
+    spawn_stream, spawn_task, threads, untrack, wait, wall_now, with_owner,
 };
 #[cfg(feature = "svg")]
 pub use renderer_assets::{SvgData, SvgError, VectorCommand};

@@ -36,7 +36,7 @@ mod surface;
 mod threads;
 mod waker;
 
-pub use clock::{Epoch, Timestamp};
+pub use clock::{Epoch, Timestamp, WallTimestamp};
 #[doc(hidden)]
 pub use contract::check_entry_table;
 #[doc(hidden)]

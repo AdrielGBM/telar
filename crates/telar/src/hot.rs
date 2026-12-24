@@ -12,7 +12,7 @@ pub use entries::{CreateApp, HOT_CONTRACT, HotEntries};
 #[doc(hidden)]
 pub use platform_core::export_contract_stamp;
 use platform_core::guest::GuestStop;
-use platform_core::guest::{CWaker, FrameContext, LentBytes, Timestamp};
+use platform_core::guest::{CWaker, FrameContext, LentBytes, Timestamp, WallTimestamp};
 #[doc(hidden)]
 pub use platform_core::guest::{CallOutcome, Handle, HostServices};
 use renderer_core::wire::FrameDecoder;
@@ -45,6 +45,12 @@ impl HotApp {
             library.map(|library| Box::new(library) as Box<dyn std::any::Any>),
             served_fonts(),
         );
+        // Ahead of the build, whose setup reads the time as well.
+        follow_clock(
+            &library,
+            reactive_core::clock_now(),
+            reactive_core::wall_now(),
+        );
         let app = library.answer(Handle::NULL, |entries, app| unsafe {
             (entries.create)(app)
         });
@@ -60,6 +66,17 @@ impl HotApp {
     fn library(&self) -> &GuestLibrary<HotEntries> {
         &self.image.library
     }
+}
+
+/// Moves the clock of `library`'s guest, a copy of its own, to `at` and its wall clock to `wall`.
+fn follow_clock(
+    library: &GuestLibrary<HotEntries>,
+    at: web_time::Instant,
+    wall: web_time::SystemTime,
+) {
+    let at = library.epoch().stamp(at);
+    let wall = WallTimestamp::of(wall);
+    library.call(|entries| unsafe { (entries.advance_clock)(at, wall) });
 }
 
 // The frame an inspector reads is the one the tree painted last, which the guest still holds: audited there, it never has to be spelled back across, pixels and all.
@@ -273,11 +290,9 @@ impl crate::app_runtime::AppRuntime for HotApp {
     }
 
     // The dylib's timers, animations and gestures read its own reactive-core copy of the clock, which has to move with the host's.
-    fn advance_clock_to(&self, at: web_time::Instant) {
-        reactive_core::advance_clock_to(at);
-        let at = self.library().epoch().stamp(at);
-        self.library()
-            .call(|entries| unsafe { (entries.advance_clock)(at) });
+    fn advance_clock_to(&self, at: web_time::Instant, wall: web_time::SystemTime) {
+        reactive_core::advance_clock_to(at, wall);
+        follow_clock(self.library(), at, wall);
     }
 
     // The app's motion registry is the dylib's motion-core copy; the host's animates what the host draws itself, the devtools overlay.

@@ -160,13 +160,15 @@ let sway = memo(move || (time.get().as_secs_f32() * TAU / 0.9).sin() * 0.04);
 
 ### D8. One clock, moved only by whoever drives the thread
 
-Animations, timers and gesture timing all read one clock per UI thread, `reactive_core`'s (`telar::clock_now`). Nothing in the runtime reads the wall: the clock stands still until its driver moves it.
+Animations, timers and gesture timing all read one clock per UI thread, `reactive_core`'s (`telar::clock_now`). Nothing in the runtime reads the machine: the clock stands still until its driver moves it.
+
+The same drivers move a second clock beside it, the time of day (`telar::wall_now`), which is for what is written down to be read in another run and for what has to count a night the machine slept through: the monotonic time of some systems stands still meanwhile. It goes wherever the user sets the machine's, back included, so nothing waits or animates on it. A test, a run without a window and a page written ahead of time all start at one fixed date.
 
 | Driver | How it moves the clock |
 | --- | --- |
-| A running application | Before it hands the app an event, a frame, a resume or a back gesture, the runner moves the clock to the time its platform reads (`Window::now`): the machine's monotonic time on the desktop, Android and the terminal, the page's on the web. It then sleeps until the deadline `about_to_wait` returns, on that same time. |
+| A running application | Before it hands the app an event, a frame, a resume or a back gesture, the runner moves the clock to the times its platform reads (`Window::now` and `Window::wall_now`): the machine's monotonic time on the desktop, Android and the terminal, the page's on the web. It then sleeps until the deadline `about_to_wait` returns, on that same time. |
 | The headless runner | Its own scripted time (`HeadlessClock`), which a run moves by one frame budget before each frame instead of sleeping, so a headless run takes no wall time and every surface of a multi-surface run reads the same time. |
-| A prerender | One frame budget before each frame it runs to settle the page. |
+| A prerender | To the fixed date first, so the page is the same whenever it is written, then one frame budget before each frame it runs to settle the page. |
 | A test | `telar::testing::advance_time` (the clock, then the timers that came due), `play_motion` (the clock across one stretch of animation) and `settle_motion` (a frame at a time until every animation rests). Scheduling something and checking it at the exact moment it is due holds, since nothing else moves the clock. |
 | A preview's play | Each step of a scripted stroke, and `canvas.advance(…)`, on the canvas's own clock. |
 | A hot-reloaded or embedded guest | Its own copy, which the host moves to the host's time before every call that runs the guest's code; an event goes over with its stamp. |

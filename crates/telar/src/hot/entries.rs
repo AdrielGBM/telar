@@ -1,7 +1,7 @@
 //! [`HotEntries`]: the one table a hot-reload library exports, and the [`HOT_CONTRACT`] its host checks before reading it.
 
 use platform_core::guest::{
-    CWaker, ContractStamp, Entries, FrameContext, Handle, LentBytes, Timestamp,
+    CWaker, ContractStamp, Entries, FrameContext, Handle, LentBytes, Timestamp, WallTimestamp,
 };
 
 use platform_core::{
@@ -43,7 +43,7 @@ platform_core::entry_table! {
         tree_access_audit: fn(Handle<HotTree>, LentBytes<Option<Color>>, *mut LentBytes<AccessAudit>);
         hot_snapshot: fn(*mut LentBytes<String>);
         hot_restore: fn(LentBytes<String>);
-        advance_clock: fn(Timestamp);
+        advance_clock: fn(Timestamp, WallTimestamp);
         motion_tick: fn();
         motion_has_active: fn(*mut bool);
         motion_has_continuous: fn(*mut bool);

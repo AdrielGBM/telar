@@ -105,6 +105,7 @@ const COMMAND_BUF_POOL_CAP: usize = 3;
 
 #[cfg(all(feature = "android-bare", target_os = "android"))]
 pub use android::{run_android_app, run_android_app_with_devtools};
+pub use boot::start_clock;
 #[cfg(all(
     feature = "desktop-bare",
     not(target_os = "android"),

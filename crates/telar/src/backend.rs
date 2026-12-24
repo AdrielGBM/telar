@@ -44,6 +44,7 @@ pub use crate::runner::font_config::FontSetup;
     not(target_arch = "wasm32")
 ))]
 pub use crate::runner::run_hot_reload_host;
+pub use crate::runner::start_clock;
 #[cfg(not(target_os = "android"))]
 pub use crate::runner::{
     SurfaceWindow, build_surface_handler, run_multi_with_platform, run_with_platform,

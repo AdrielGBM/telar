@@ -499,6 +499,7 @@ pub fn app(input: TokenStream) -> TokenStream {
     });
     let run_tail = quote! {
         #dev_entry_call
+        ::telar::backend::start_clock();
         #setup
         #run_app
     };
@@ -521,6 +522,7 @@ pub fn app(input: TokenStream) -> TokenStream {
                 ::std::env::var(#hot_lib_var),
                 ::std::env::var(#hot_port_var),
             ) {
+                ::telar::backend::start_clock();
                 #setup
                 #run_host
                 return;
@@ -587,6 +589,7 @@ pub fn app(input: TokenStream) -> TokenStream {
         #[cfg(target_os = "android")]
         #[unsafe(no_mangle)]
         fn android_main(android_app: ::telar::AndroidApp) {
+            ::telar::backend::start_clock();
             #setup
             #run_android
         }

@@ -1,22 +1,31 @@
 //! The UI thread's clock: the one time that timers come due against, animations integrate over and gestures are timed by.
 //!
-//! Nothing here reads the wall. The clock stands still until its driver moves it: in a running application the platform's runner, with [`advance_clock_to`] from its own time source before it hands the app an event or a frame; in a test or a play, the test or the play, with [`advance_clock`] and [`advance_surface_clock`]. A stall of the machine therefore moves nothing a scripted gesture reads, and the same code runs under either driver.
+//! Nothing here reads the machine. The clock stands still until its driver moves it: in a running application the platform's runner, with [`advance_clock_to`] from its own time source before it hands the app an event or a frame; in a test or a play, the test or the play, with [`advance_clock`] and [`advance_surface_clock`]. A stall of the machine therefore moves nothing a scripted gesture reads, and the same code runs under either driver.
 //!
 //! Every surface reads the thread's clock plus a lead of its own, zero until [`advance_surface_clock`] moves that surface alone, as a preview's play drives its canvas beside the copy a check replays it on.
+//!
+//! Beside it goes the wall clock, [`wall_now`], moved by the same drivers: the time of day, for what has to count the hours a machine sleeps through, which the UI thread's clock may not. [`Moment`] reads both, for asking how old something is.
 //!
 //! An event is timed by when it happened rather than when it is handled: [`during_event`] holds the platform's stamp for [`event_time`] while the event is handled, so a burst a stalled loop delivers at once keeps the spacing the hand gave it.
 
 use std::time::Duration;
 
 use rustc_hash::FxHashMap;
-use web_time::Instant;
+use web_time::{Instant, SystemTime};
 
 use crate::runtime::{SurfaceHandle, current_surface};
+
+/// The date a scripted run starts at, where the wall clock stands until something drives it: noon UTC on 2024-03-15, the day the system preferences of such a run name as today.
+pub fn scripted_date() -> SystemTime {
+    SystemTime::UNIX_EPOCH + Duration::from_secs(1_710_504_000)
+}
 
 #[derive(Default)]
 struct Clock {
     /// `None` until first read, when it starts at the moment the thread read it: an instant only has meaning against another, so where it starts is arbitrary and only how it moves matters.
     now: Option<Instant>,
+    /// `None` until something moves it, when it stands at [`scripted_date`].
+    wall: Option<SystemTime>,
     leads: FxHashMap<SurfaceHandle, Duration>,
     /// When the event being handled happened, on the thread's clock; `None` outside an event.
     event: Option<Instant>,
@@ -31,6 +40,15 @@ impl Clock {
         surface
             .and_then(|surface| self.leads.get(&surface).copied())
             .unwrap_or_default()
+    }
+
+    fn thread_wall(&self) -> SystemTime {
+        self.wall.unwrap_or_else(scripted_date)
+    }
+
+    /// Moves the thread's clock to `at`, never back.
+    fn catch_up(&mut self, at: Instant) {
+        self.now = Some(self.thread_now().max(at));
     }
 
     fn now_on(&mut self, surface: Option<SurfaceHandle>) -> Instant {
@@ -53,6 +71,40 @@ pub fn thread_clock_now() -> Instant {
     CLOCK.with(|clock| clock.borrow_mut().thread_now())
 }
 
+/// The time of day, on the active surface's clock: the machine's own from the moment an application starts, which its user may set back, and in a test, a run without a window or a page written ahead of time a fixed date that moves only as the clock is moved. What is written down to be read in another run, and what counts a night the machine slept through; anything that waits or animates counts on [`clock_now`]. [`Moment`] tells the age of something by both.
+pub fn wall_now() -> SystemTime {
+    let surface = current_surface();
+    CLOCK.with(|clock| {
+        let clock = clock.borrow();
+        clock.thread_wall() + clock.lead_of(surface)
+    })
+}
+
+/// When something happened, on the active surface's clock and on the wall's, to ask later how long ago that was.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct Moment {
+    clock: Instant,
+    wall: SystemTime,
+}
+
+impl Moment {
+    /// This moment.
+    pub fn now() -> Self {
+        Self {
+            clock: clock_now(),
+            wall: wall_now(),
+        }
+    }
+
+    /// How long ago it was, by whichever clock says more: the UI thread's may stand still while the machine sleeps, and the wall's may be set back, which counts as no time passed.
+    pub fn elapsed(&self) -> Duration {
+        let by_wall = wall_now().duration_since(self.wall).unwrap_or_default();
+        clock_now()
+            .saturating_duration_since(self.clock)
+            .max(by_wall)
+    }
+}
+
 /// When the event being handled happened, on the active surface's clock: the moment its platform stamped it, so a burst delivered late is timed as the hand made it. Outside an event, [`clock_now`].
 pub fn event_time() -> Instant {
     let surface = current_surface();
@@ -67,7 +119,7 @@ pub fn event_time() -> Instant {
 
 /// Runs `handle` as the handling of an event that happened `at` on the thread's clock, which [`event_time`] reads inside it. The clock moves up to `at`, never back: an event stamped before the clock's time leaves the clock where it stands and is still timed by its own stamp.
 pub fn during_event<R>(at: Instant, handle: impl FnOnce() -> R) -> R {
-    advance_clock_to(at);
+    CLOCK.with(|clock| clock.borrow_mut().catch_up(at));
     let _outer = EventScope(CLOCK.with(|clock| clock.borrow_mut().event.replace(at)));
     handle()
 }
@@ -81,21 +133,22 @@ impl Drop for EventScope {
     }
 }
 
-/// Moves the thread's clock to `at`, the time the runner's own source reads, unless it already stands there or later: the clock never runs backward. The runner calls this before it hands the app an event or a frame. Call [`fire_timers`](crate::fire_timers) afterwards to run what came due.
-pub fn advance_clock_to(at: Instant) {
+/// Moves the thread's clock to `at` and its wall clock to `wall`, the times the runner's own sources read. The clock never runs backward: one that already stands at `at` or later stays where it is. The wall clock goes wherever the machine's was set. The runner calls this before it hands the app an event or a frame. Call [`fire_timers`](crate::fire_timers) afterwards to run what came due.
+pub fn advance_clock_to(at: Instant, wall: SystemTime) {
     CLOCK.with(|clock| {
         let mut clock = clock.borrow_mut();
-        let now = clock.thread_now();
-        clock.now = Some(now.max(at));
+        clock.catch_up(at);
+        clock.wall = Some(wall);
     });
 }
 
-/// Moves the thread's clock forward by `by`, for a test or a scripted, windowless drive that lets time pass without waiting it out. Call [`fire_timers`](crate::fire_timers) afterwards to run what came due.
+/// Moves the thread's clock and its wall clock forward by `by`, for a test or a scripted, windowless drive that lets time pass without waiting it out. Call [`fire_timers`](crate::fire_timers) afterwards to run what came due.
 pub fn advance_clock(by: Duration) {
     CLOCK.with(|clock| {
         let mut clock = clock.borrow_mut();
         let now = clock.thread_now();
         clock.now = Some(now + by);
+        clock.wall = Some(clock.thread_wall() + by);
     });
 }
 

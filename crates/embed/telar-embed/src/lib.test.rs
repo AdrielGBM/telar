@@ -522,13 +522,15 @@ fn the_host_moves_the_guest_clock_to_its_own_time() {
     let before = reactive_core::thread_clock_now();
     let later = platform_core::guest::host_epoch().stamp(before + DELAY);
 
-    let outcome = unsafe { (TELAR_EMBED_ENTRIES.advance_clock)(later) };
+    let date = platform_core::guest::WallTimestamp { nanos: 7_000 };
+    let outcome = unsafe { (TELAR_EMBED_ENTRIES.advance_clock)(later, date) };
     assert_eq!(outcome.status(), CallOutcome::RETURNED);
     assert_eq!(reactive_core::thread_clock_now(), before + DELAY);
 
     let earlier = platform_core::guest::host_epoch().stamp(before);
-    unsafe { (TELAR_EMBED_ENTRIES.advance_clock)(earlier) };
+    unsafe { (TELAR_EMBED_ENTRIES.advance_clock)(earlier, date) };
     assert_eq!(reactive_core::thread_clock_now(), before + DELAY);
+    assert_eq!(reactive_core::wall_now(), date.time());
 }
 
 /// An event crosses with the time it happened, which is what the guest times it by, while its clock stays where the host's is.

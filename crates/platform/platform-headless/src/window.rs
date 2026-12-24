@@ -181,6 +181,9 @@ impl Window for HeadlessWindow {
     fn now(&self) -> web_time::Instant {
         lock(&self.inner.clock).now()
     }
+    fn wall_now(&self) -> web_time::SystemTime {
+        lock(&self.inner.clock).wall_now()
+    }
     fn scale_factor(&self) -> f64 {
         self.inner.scale_factor
     }
