@@ -111,7 +111,7 @@ A headless run derives the same title the browser would show, so a tool that wri
 locale reads it from there:
 
 ```rust
-use platform_headless::{HeadlessPlatform, TitleSink};
+use telar_platform_headless::{HeadlessPlatform, TitleSink};
 
 telar::set_locale(telar::locale_tag!("es"));
 let titles = TitleSink::default();
