@@ -67,7 +67,7 @@ fn note_error(note: &str) -> Option<String> {
 A line or a few typed in place. A reader hears its label as its name and what it holds as its value; inside a `field`, the field's description and errors describe it.
 
 [preview "Default" args(value:String::new()) matrix:[(mode size) (mode (dir locale):[(ltr en) (rtl ar)])]]
-text_input label:"Text input" placeholder:"Type here" value:value size:regular tone:accent label_placement:LabelPlacement::Above multiline:false masked:false autofill:TextAutofill::Own counter:false disabled:false width:300 on_submit:(|| {})
+text_input label:"Text input" placeholder:"Type here" value:value size:regular tone:accent label_placement:LabelPlacement::Above multiline:false masked:false reveal_button_hidden:false autofill:TextAutofill::Own counter:false disabled:false width:300 on_submit:(|| {})
 
 [play]
 let input = by_role(Role::TextInput).named("Text input");
@@ -296,6 +296,18 @@ canvas.press(Key::Named(NamedKey::Space))?;
 canvas.expect_value(field.clone(), PASSWORD_MASK)?;
 canvas.click(by_role(Role::Button).named("Show password"))?;
 canvas.expect_text(PASSWORD)?;
+canvas.expect_accessible()?;
+
+[preview "Password never shown" args(password:String::from(PASSWORD)) tags:[stateful]]
+text_input label:"Password" value:password masked reveal_button_hidden width:300
+
+[play]
+let field = by_role(Role::TextInput).named("Password");
+canvas.expect_value(field.clone(), PASSWORD_MASK)?;
+canvas.click(by_role(Role::Label).named("Password"))?;
+canvas.expect_focused(field.clone())?;
+canvas.expect_absent(by_role(Role::Button))?;
+canvas.expect_no_text(PASSWORD)?;
 canvas.expect_accessible()?;
 
 [preview "Kinds of text" matrix:[(mode (dir locale):[(ltr en) (rtl ar)])]]

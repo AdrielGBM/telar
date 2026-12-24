@@ -1596,3 +1596,28 @@ fn the_hint_of_a_field_of_an_address_reads_in_the_direction_of_its_words() {
         Direction::Rtl
     );
 }
+
+/// A lock screen: what is typed there is never shown.
+#[test]
+fn a_masked_field_with_its_reveal_button_hidden_offers_nothing_that_shows_its_text() {
+    let password = || {
+        TextInputProps::props()
+            .label("Password")
+            .label_hidden(true)
+            .value(signal(String::from("hunter2")))
+            .masked(true)
+    };
+    let shown = mounted(password().build());
+    assert_eq!(
+        crate::test_support::drawn(telar::focus::Role::Button).len(),
+        1
+    );
+    drop(shown);
+
+    let tree = mounted(password().reveal_button_hidden(true).build());
+    assert_eq!(
+        crate::test_support::drawn(telar::focus::Role::Button),
+        Vec::<telar::Rect>::new()
+    );
+    assert!(!find_text(&tree.commands(), "hunter2"));
+}
