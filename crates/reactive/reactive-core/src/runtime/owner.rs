@@ -82,9 +82,14 @@ impl OwnerEntry {
     }
 }
 
-/// The owner a signal or effect created right now would belong to, or `None` outside every owner scope (creation still falls back to the surface root via `owning_id`).
+/// The owner of the active scope, or `None` outside every one, where what is created falls to the surface: see [`owner_in_force`].
 pub fn current_owner() -> Option<OwnerId> {
     RUNTIME.with(|rt| rt.borrow().owner_stack.last().copied().map(OwnerId::from))
+}
+
+/// The owner anything created right now belongs to: the active scope's, or the active surface's root outside every scope; `None` only inside [`detached`](reactive_local::detached).
+pub fn owner_in_force() -> Option<OwnerId> {
+    RUNTIME.with(|rt| owning_id(&mut rt.borrow_mut()).map(OwnerId::from))
 }
 
 /// Whether `owner` has not been disposed yet, so what it owns may still run.

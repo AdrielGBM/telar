@@ -8,10 +8,11 @@ use std::rc::Rc;
 use telar::{
     Accessible, AlignItems, Announcement, AreaLayout, Axis, Border, BorderRadius, ChildrenSink,
     Chord, ChordModifiers, Color, ConsumedKeys, Container, ControlSize, Direction, DragItem,
-    DragSession, DropArea, DropAreaId, DropPlace, Key, LayoutError, LayoutItem, LayoutStyle,
-    Markup, MarkupCall, MarkupEach, MarkupVirtual, NamedKey, NodeId, Props, Reactive, ReactiveList,
-    Rect, RectStyle, RowWindow, RwSignal, ShapeStyle, StyledContainer, Transform, VirtualItem,
-    VirtualList, VirtualRows, after_settle, box_item, chord_pressed, direction_at, effect,
+    DragSession, DropArea, DropAreaId, DropPlace, Handler, Key, LayoutError, LayoutItem,
+    LayoutStyle, Markup, MarkupCall, MarkupEach, MarkupVirtual, NamedKey, NodeId, Props, Reactive,
+    ReactiveList, Rect, RectStyle, RowWindow, RwSignal, ShapeStyle, StyledContainer, Transform,
+    VirtualItem, VirtualList, VirtualRows, after_settle, box_item, chord_pressed, direction_at,
+    effect,
     focus::{self, FocusId, Role, SetPosition},
     memo, on_cleanup, signal, track_layout, untrack,
 };
@@ -176,10 +177,10 @@ impl Zone {
 }
 
 type Accepts<P> = Rc<dyn Fn(&P, DropPlace<Slot>) -> bool>;
-type OnDrop<P> = Rc<dyn Fn(P, DropPlace<Slot>)>;
-type OnDetach<P> = Rc<dyn Fn(P, (f32, f32))>;
+type OnDrop<P> = Handler<fn(P, DropPlace<Slot>)>;
+type OnDetach<P> = Handler<fn(P, (f32, f32))>;
 type Label = Rc<dyn Fn(Slot) -> String>;
-type OnActivate = Rc<dyn Fn(Slot)>;
+type OnActivate = Handler<fn(Slot)>;
 
 /// What a group asks and tells its caller.
 struct Reports<P> {
@@ -258,13 +259,13 @@ impl<P: Clone + 'static> ReorderGroup<P> {
 
     /// Told what landed where. An item put back in the gap it came out of is not reported.
     pub fn on_drop(self, on_drop: impl Fn(P, DropPlace<Slot>) + 'static) -> Self {
-        self.0.reports.borrow_mut().on_drop = Some(Rc::new(on_drop));
+        self.0.reports.borrow_mut().on_drop = Some(Handler::from(on_drop));
         self
     }
 
     /// Lets an item dropped over no area that accepts it leave the group, told where it was dropped in surface coordinates.
     pub fn on_detach(self, on_detach: impl Fn(P, (f32, f32)) + 'static) -> Self {
-        self.0.reports.borrow_mut().on_detach = Some(Rc::new(on_detach));
+        self.0.reports.borrow_mut().on_detach = Some(Handler::from(on_detach));
         self
     }
 
@@ -276,7 +277,7 @@ impl<P: Clone + 'static> ReorderGroup<P> {
 
     /// Told which item a click or Enter opened: a press that never traveled past the drag threshold, or Enter on the focused item. Without it the group takes neither, and Enter stays with whatever is around it.
     pub fn on_activate(self, on_activate: impl Fn(Slot) + 'static) -> Self {
-        self.0.reports.borrow_mut().on_activate = Some(Rc::new(on_activate));
+        self.0.reports.borrow_mut().on_activate = Some(Handler::from(on_activate));
         self
     }
 
@@ -691,7 +692,7 @@ impl<P: Clone + 'static> Group<P> {
         let mut kept = Step::chords(axis);
         if let Some(on_activate) = self.reports.borrow().on_activate.clone() {
             let place = Rc::clone(&place);
-            wrapper = wrapper.on_press(move |_| on_activate(place()));
+            wrapper = wrapper.on_press(move |_| on_activate.run(place()));
             kept = kept | ConsumedKeys::ENTER;
         }
         wrapper = wrapper.consumes_keys(move || kept);
@@ -751,7 +752,7 @@ impl<P: Clone + 'static> Group<P> {
             picked = picked.label(move || label(place()));
         }
         if let Some(on_detach) = self.reports.borrow().on_detach.clone() {
-            picked = picked.on_detach(move |payload, at| on_detach(payload, at));
+            picked = picked.on_detach(move |payload, at| on_detach.run(payload, at));
         }
         if self.reach.get() == Reach::OwnZone {
             let group = Rc::clone(self);
@@ -913,7 +914,7 @@ impl<P: Clone + 'static> Group<P> {
         }
         let on_drop = self.reports.borrow().on_drop.clone();
         if let Some(on_drop) = on_drop {
-            on_drop(payload, place);
+            on_drop.run(payload, place);
         }
     }
 

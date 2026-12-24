@@ -2,14 +2,22 @@
 
 use std::rc::Rc;
 
+use reactive_core::{OwnerId, owner_in_force, with_owner};
+
 /// A callback, named by the function type it is called as: `Handler` (`Handler<fn()>`) takes no argument, `Handler<fn(bool)>` one, `Handler<fn(f32, f32)>` two.
 ///
 /// What every callback in the framework is: a box's [`on_press`](crate::StyledContainer::on_press), a component's `on_toggle` or `on_change` prop, an overlay's dismiss. Cheap to clone, so a component can keep its prop and still hand it to the box that answers the event, and a view rebuilt from the same props hands the same callback again.
 ///
 /// Any closure called as `S` converts into one: `|| …` into a `Handler`, `|on| …` into a `Handler<fn(bool)>`. An argument is owned, never borrowed: `Handler<fn(&str)>` has no [`HandlerSignature`], so a callback about a borrowed value takes it owned, a `String` for a `&str`.
 ///
+/// It runs under the owner it was written in, whoever runs it: what it creates and the work it starts belong there, and it reads the context provided there. So a menu row's handler that starts a task is not cut short by the menu closing first, while one written inside a dialog's content goes with the content. Once that owner is gone it runs under its caller's.
+///
 /// A component's callback prop holds one: its setter takes the closure itself, whose argument types are read from `S`, and its `maybe_` setter a handler held already, as an `Option`.
-pub struct Handler<S: HandlerSignature = fn()>(Rc<S::Callback>);
+pub struct Handler<S: HandlerSignature = fn()> {
+    /// `None` for one written detached, which belongs to nobody and always runs under its caller's.
+    owner: Option<OwnerId>,
+    run: Rc<S::Callback>,
+}
 
 /// The function types a [`Handler`] is named by: `fn()`, and `fn(A)` to `fn(A, B, C)` for owned arguments.
 pub trait HandlerSignature: sealed::Sealed {
@@ -32,14 +40,17 @@ macro_rules! signatures {
 
             impl<$($ty,)* F: Fn($($ty),*) + 'static> From<F> for Handler<fn($($ty),*)> {
                 fn from(run: F) -> Self {
-                    Self(Rc::new(run))
+                    Self {
+                        owner: owner_in_force(),
+                        run: Rc::new(run),
+                    }
                 }
             }
 
             impl<$($ty),*> Handler<fn($($ty),*)> {
                 /// Runs the callback.
                 pub fn run(&self, $($arg: $ty),*) {
-                    (self.0)($($arg),*)
+                    with_owner(self.owner, || (self.run)($($arg),*))
                 }
             }
 
@@ -56,7 +67,10 @@ signatures!((), (a: A), (a: A, b: B), (a: A, b: B, c: C));
 
 impl<S: HandlerSignature> Clone for Handler<S> {
     fn clone(&self) -> Self {
-        Self(Rc::clone(&self.0))
+        Self {
+            owner: self.owner,
+            run: Rc::clone(&self.run),
+        }
     }
 }
 

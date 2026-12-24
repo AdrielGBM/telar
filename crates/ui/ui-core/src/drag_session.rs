@@ -22,6 +22,7 @@ use web_time::Instant;
 use crate::Axis;
 use crate::context::track_layout;
 use crate::drag::{Held, HeldStroke, drag_start, hold_stroke};
+use crate::handler::Handler;
 use crate::inherit::direction_at;
 use crate::input_region::{
     DRAG_THRESHOLD, from_surface, placed_in, placement_depth, to_surface, visible_rect,
@@ -93,7 +94,7 @@ pub struct DragItem<P> {
     payload: Rc<dyn Fn() -> Option<P>>,
     label: Option<Rc<dyn Fn() -> String>>,
     threshold: f32,
-    on_detach: Option<Rc<dyn Fn(P, (f32, f32))>>,
+    on_detach: Option<Handler<fn(P, (f32, f32))>>,
     along: Option<Axis>,
     within: Option<Rc<dyn Fn() -> Rect>>,
 }
@@ -130,7 +131,7 @@ impl<P> DragItem<P> {
     /// Told the payload and where on the surface it was let go, when it is let go over no area that accepts it.
     pub fn on_detach(self, on_detach: impl Fn(P, (f32, f32)) + 'static) -> Self {
         Self {
-            on_detach: Some(Rc::new(on_detach)),
+            on_detach: Some(Handler::from(on_detach)),
             ..self
         }
     }
@@ -158,7 +159,7 @@ pub struct DropArea<P> {
     axis: Axis,
     layout: Rc<dyn Fn() -> AreaLayout>,
     accepts: Rc<dyn Fn(&P, DropPlace<usize>) -> bool>,
-    on_drop: Rc<dyn Fn(P, DropPlace<usize>)>,
+    on_drop: Handler<fn(P, DropPlace<usize>)>,
     on_hold: Option<Rc<dyn Fn(&P, usize)>>,
 }
 
@@ -182,7 +183,7 @@ impl<P> DropArea<P> {
                 items: Vec::new(),
             }),
             accepts: Rc::new(accepts),
-            on_drop: Rc::new(on_drop),
+            on_drop: Handler::from(on_drop),
             on_hold: None,
         }
     }
@@ -461,12 +462,12 @@ impl<P: Clone + 'static> Session<P> {
         match reading.over {
             Some((area, place)) => {
                 if let Some(area) = self.area_of(area) {
-                    (area.on_drop)(stroke.payload.clone(), place);
+                    area.on_drop.run(stroke.payload.clone(), place);
                 }
             }
             None => {
                 if let Some(on_detach) = on_detach {
-                    on_detach(stroke.payload.clone(), at);
+                    on_detach.run(stroke.payload.clone(), at);
                 }
             }
         }

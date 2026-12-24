@@ -5,8 +5,8 @@ use std::collections::HashSet;
 use std::rc::Rc;
 
 use telar::{
-    AreaLayout, Axis, Binding, DragItem, DragSession, DropArea, DropAreaId, DropPlace, LayoutError,
-    LayoutItem, Memo, NodeId, Rect, StyledContainer, track_layout,
+    AreaLayout, Axis, Binding, DragItem, DragSession, DropArea, DropAreaId, DropPlace, Handler,
+    LayoutError, LayoutItem, Memo, NodeId, Rect, StyledContainer, track_layout,
 };
 
 use super::tree_view::{Flat, Row, TreeNode};
@@ -73,7 +73,7 @@ impl<K: RowKey> TreeDrag<K> {
         let rules = Rc::new(Rules {
             carries: Box::new(carries),
             accepts: Box::new(accepts),
-            on_drop: Box::new(on_drop),
+            on_drop: Handler::from(on_drop),
         });
         Self(Rc::new(move |rows| {
             Rc::new(Bound {
@@ -93,7 +93,7 @@ impl<K: RowKey> TreeDrag<K> {
 
 type Carries<K, P> = Box<dyn Fn(&TreeNode<K>) -> Option<P>>;
 type Accepts<K, P> = Box<dyn Fn(&P, &TreeTarget<K>) -> bool>;
-type OnDrop<K, P> = Box<dyn Fn(P, TreeTarget<K>)>;
+type OnDrop<K, P> = Handler<fn(P, TreeTarget<K>)>;
 
 struct Rules<K, P> {
     carries: Carries<K, P>,
@@ -159,7 +159,7 @@ impl<K: RowKey, P: Clone + 'static> Bound<K, P> {
         {
             return;
         }
-        (self.rules.on_drop)(payload, target);
+        self.rules.on_drop.run(payload, target);
     }
 
     /// Opens the shut branch at row `index`, held over: unless it is the node in hand, or under it.
