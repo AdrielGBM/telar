@@ -6,7 +6,7 @@ use crate::{App, AppConfig, AppIdentity};
 
 /// An application ready to be started: which one it is, what sets it up, the window it asks for and its root.
 ///
-/// [`telar::app!`](crate::app) declares one as the crate's `application()`, which its `run()` opens and a test hands to a [`Visitor`](https://docs.rs/telar/latest/telar/testing/struct.Visitor.html), so both start the same application: its theme, its languages and its fonts included. An [`App`] on its own is one that sets nothing up and asks for a default window.
+/// [`telar::app!`](macro@crate::app) declares one as the crate's `application()`, which its `run()` opens and a test hands to a [`Visitor`](https://docs.rs/telar/latest/telar/testing/struct.Visitor.html), so both start the same application: its theme, its languages and its fonts included. An [`App`] on its own is one that sets nothing up and asks for a default window.
 pub struct Application<A> {
     identity: AppIdentity,
     start: Box<dyn FnOnce() -> (AppConfig, A)>,

@@ -20,7 +20,7 @@ use super::{Frame, Query};
 ///
 /// Each action finds its target in the accessibility snapshot, as a reader would, does what a person would through a simulated mouse, finger or keyboard, and [settles](Self::settle) before it returns. One made with the mouse or a finger reaches its target as a hand would: it scrolls it into view first, in every scroll it sits in, aims at the middle of what of it shows, and fails where nothing scrolls it into view or something else lies over it. Background work the interface starts is held until the visitor [finishes it](Self::finish_tasks), so a test sees the state the work leaves while it runs, then the state it leaves once done, at the same steps on every machine. Time stands still until the visitor [lets it pass](Self::advance). Each action and assertion is logged as a [`PlayStep`] with the [`Frame`] it left behind.
 ///
-/// [`Visitor::of`] opens a whole application, on a window no one sees, and hands it what a window system would:
+/// With the `headless` feature, `Visitor::of` opens a whole application, on a window no one sees, and hands it what a window system would:
 ///
 /// ```ignore
 /// let mut visitor = Visitor::of(app::Root)?;

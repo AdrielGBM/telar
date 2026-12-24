@@ -23,7 +23,7 @@ use super::{CaughtFailures, Frame, FrameAccess, Picture, PlayError, PlayResult, 
 impl Visitor {
     /// Starts `application` in a window of the size it asks for, on a platform that shows it to no one, and waits for its first frame.
     ///
-    /// An application whose crate calls [`telar::app!`](crate::app) is handed as `crate::application()`, with everything its `run()` sets up; an [`App`] on its own starts with nothing set up around it, which leaves a test to install the theme it draws with. It is the application the runner of a window would drive: what the visitor does reaches it as a window system's events do, and time passes in its window as the visitor says. It keeps no file: no directory is its own, so what it stores lasts as long as the process, and is shared by every application the process starts.
+    /// An application whose crate calls [`telar::app!`](macro@crate::app) is handed as `crate::application()`, with everything its `run()` sets up; an [`App`] on its own starts with nothing set up around it, which leaves a test to install the theme it draws with. It is the application the runner of a window would drive: what the visitor does reaches it as a window system's events do, and time passes in its window as the visitor says. It keeps no file: no directory is its own, so what it stores lasts as long as the process, and is shared by every application the process starts.
     pub fn of<A: App>(application: impl Into<Application<A>>) -> Result<Self, PlayError> {
         ApplicationRun::start(None, application.into())
     }
