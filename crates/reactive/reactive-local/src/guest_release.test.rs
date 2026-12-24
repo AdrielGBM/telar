@@ -4,7 +4,8 @@ use std::sync::Mutex;
 use std::sync::atomic::{AtomicU32, Ordering};
 
 use telar_reactive_local::thread_exit::{
-    leave_to_host, on_quiesce, on_thread_exit, on_unload, quiesce, release_guest, release_thread,
+    leave_to_host, on_quiesce, on_release_first, on_thread_exit, on_unload, quiesce, release_guest,
+    release_thread,
 };
 
 static RAN: Mutex<Vec<&str>> = Mutex::new(Vec::new());
@@ -21,6 +22,10 @@ fn static_release() {
 fn slot_release() {
     ran("slot");
     on_unload(static_filled_by_a_slot);
+}
+
+fn scopes_release() {
+    ran("scopes");
 }
 
 fn slot_filled_by_a_static() {
@@ -50,10 +55,12 @@ fn unloading_frees_the_statics_and_the_calling_thread_until_neither_holds_anythi
 
     on_unload(static_release);
     on_thread_exit(slot_release);
+    on_release_first(scopes_release);
     release_guest();
     assert_eq!(
         *RAN.lock().unwrap(),
         [
+            "scopes",
             "static",
             "slot filled by a static",
             "slot",

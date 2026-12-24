@@ -281,7 +281,7 @@ pub(crate) fn answer_above(gone: &[OwnerKey], above: Option<OwnerId>) {
     });
 }
 
-/// Drops every pending callback. Called before a hot-reload dylib is closed: the callbacks are made of code that is about to be unmapped.
+/// Drops every pending callback, for a test that starts from none. A library about to be unmapped needs no call: what its scopes still owe runs as they are disposed, and the callbacks left go with the rest of what its thread [releases](crate::thread_exit::release_guest).
 pub fn reset_timers() {
     let pending = TIMERS.with(|t| std::mem::take(&mut t.borrow_mut().pending));
     drop(pending);

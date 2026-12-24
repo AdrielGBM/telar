@@ -72,6 +72,29 @@ fn releasing_a_thread_frees_its_runtime_and_a_later_use_starts_a_fresh_one() {
     .unwrap();
 }
 
+/// The app's setup runs under no surface, so nothing closes the scope it runs in before the thread is let go of.
+#[test]
+fn releasing_a_thread_runs_the_cleanups_of_what_no_surface_owns_while_what_they_use_is_there() {
+    crate::dropless_thread_local! {
+        static STORE: released Vec<u32> = const { Vec::new() };
+    }
+    std::thread::spawn(|| {
+        let written = std::rc::Rc::new(Cell::new(None));
+        STORE.with(|store| store.borrow_mut().push(1));
+        let kept = crate::signal(2);
+        let read = written.clone();
+        crate::on_cleanup(move || {
+            let stored = STORE.with(|store| store.borrow().clone());
+            read.set(Some((kept.peek(), stored)));
+        });
+
+        crate::thread_exit::release_thread();
+        assert_eq!(written.take(), Some((2, vec![1])));
+    })
+    .join()
+    .unwrap();
+}
+
 #[test]
 fn an_effect_may_dispose_its_own_owner_and_keep_using_what_it_captured() {
     reset_runtime();

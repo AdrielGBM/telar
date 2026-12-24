@@ -268,6 +268,7 @@ impl RuntimeCell {
 
     fn runtime(&self) -> *mut RefCell<Runtime> {
         if !self.release_pending.replace(true) {
+            crate::thread_exit::on_release_first(dispose_ambient_owners);
             crate::thread_exit::on_release_last(release_runtime);
         }
         let ptr = self.ptr.get();
@@ -306,6 +307,14 @@ crate::dropless_thread_local! {
             release_pending: Cell::new(false),
         }
     };
+}
+
+/// Ends every scope opened under no surface, as closing a surface ends its own: nothing else would run their cleanups before the runtime they use is freed.
+fn dispose_ambient_owners() {
+    // Left alone when there is no runtime: reaching for one would make it, and register its release again, without end.
+    if RUNTIME.with(|cell| !cell.ptr.get().is_null()) {
+        crate::task::with_every_task_ended(|| dispose_surface_owners(None));
+    }
 }
 
 /// Frees this thread's runtime, every owner, signal and effect in it, unless it is borrowed: a borrow cannot be outlived.

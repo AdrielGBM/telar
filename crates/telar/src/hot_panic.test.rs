@@ -12,7 +12,8 @@ use telar::backend::AppRuntime;
 use telar::hot::{HotApp, load_hot_app};
 use telar::{
     AppContext, Chord, Color, Delivery, Event, EventResult, FontFamily, KeyboardConvention,
-    PointerButton, PointerSource, Size, SurfaceConventions, TextStyle,
+    MemoryStore, PointerButton, PointerSource, PreferenceStore, Size, SurfaceConventions,
+    TextStyle, set_preference_store,
 };
 
 /// One at a time: both count what the process has mapped and what sits in the build directory.
@@ -107,6 +108,21 @@ fn a_hot_guest_that_mounted_a_tree_is_unmapped_when_dropped() {
         0,
         "building, painting and driving a tree leaves nothing that pins the library"
     );
+}
+
+/// What a component or the app's setup still has to write is written as the build they belong to is swapped out, while its signals can be read and its library is mapped.
+#[test]
+#[ignore = "builds a cdylib against this checkout: run it with `cargo test -p telar --features dev --test hot_panic -- --ignored`"]
+#[cfg(target_os = "linux")]
+fn what_a_hot_guest_has_left_to_write_is_written_before_it_is_unmapped() {
+    let _serial = SERIAL.lock().unwrap_or_else(PoisonError::into_inner);
+    let library = build_fixture();
+    let store = std::sync::Arc::new(MemoryStore::default());
+    set_preference_store(store.clone());
+    run_a_session(&library);
+    assert_eq!(mapped_guests(), 0, "precondition: it is unmapped");
+    assert_eq!(store.get("fixture.moves").as_deref(), Some("1"));
+    assert_eq!(store.get("fixture.app").as_deref(), Some("started"));
 }
 
 /// `mount` hands out a `'static` tree, so safe code can drop the app first: the tree keeps its guest mapped, still drives and paints it, and the guest is unmapped once the tree goes too.

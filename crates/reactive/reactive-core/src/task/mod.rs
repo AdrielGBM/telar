@@ -347,9 +347,7 @@ fn dispatch(job: Work) {
     }
 }
 
-/// Stops the worker pool and drops every pending callback. Called before a hot-reload dylib is closed: its threads are parked in, and its callbacks are made of, code that is about to be unmapped.
-///
-/// Joining the pool means a reload waits for in-flight background work — see `pool::shutdown_and_join`.
+/// Stops the worker pool and drops every pending callback, for a test that starts from none. A library about to be unmapped needs no call: its pool is joined and its callbacks go as its thread is [released](crate::thread_exit::release_guest), so a reload waits for background work under way too.
 pub fn reset_tasks() {
     registry::signal_workers();
     // Before the registry is emptied, so a worker still finishing has a live mailbox to post its `End` into.

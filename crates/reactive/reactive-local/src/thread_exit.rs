@@ -20,28 +20,34 @@ static QUIESCES: Mutex<Vec<fn()>> = Mutex::new(Vec::new());
 
 #[derive(Default)]
 struct Releases {
+    first: Vec<fn()>,
     state: Vec<fn()>,
     at_exit: Vec<fn()>,
     last: Vec<fn()>,
 }
 
 impl Releases {
-    /// The next to run: the app's state first, so what its destructors reach for is still there, then the caches it may have filled again, then the stores everything else writes into.
+    /// The next to run: what the app's scopes still have to do, while everything they reach is there, then the app's state, so what its destructors reach for is still there, then the caches it may have filled again, then the stores everything else writes into.
     fn next(&mut self) -> Option<fn()> {
-        self.state
+        self.first
             .pop()
+            .or_else(|| self.state.pop())
             .or_else(|| self.at_exit.pop())
             .or_else(|| self.last.pop())
     }
 
     fn is_empty(&self) -> bool {
-        self.state.is_empty() && self.at_exit.is_empty() && self.last.is_empty()
+        self.first.is_empty()
+            && self.state.is_empty()
+            && self.at_exit.is_empty()
+            && self.last.is_empty()
     }
 }
 
 crate::dropless_thread_local! {
     static RELEASES: ManuallyDrop<RefCell<Releases>> = const {
         ManuallyDrop::new(RefCell::new(Releases {
+            first: Vec::new(),
             state: Vec::new(),
             at_exit: Vec::new(),
             last: Vec::new(),
@@ -79,6 +85,11 @@ pub fn on_release(release: fn()) {
     RELEASES.with(|releases| releases.borrow_mut().state.push(release));
 }
 
+/// [`on_release`] for the scopes the app's code runs in, whose cleanups may use anything the thread or the copy holds: it runs before any other release, and before anything handed to [`on_unload`].
+pub fn on_release_first(release: fn()) {
+    RELEASES.with(|releases| releases.borrow_mut().first.push(release));
+}
+
 /// [`on_release`] for a store the others' destructors write into, the reactive runtime: it runs once every other release has, those they registered included.
 pub fn on_release_last(release: fn()) {
     RELEASES.with(|releases| releases.borrow_mut().last.push(release));
@@ -103,9 +114,12 @@ fn unloads() -> std::sync::MutexGuard<'static, Vec<fn()>> {
     UNLOADS.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
-/// What a host calls on the thread it drove a guest from, right before it unloads it: runs what [`on_unload`] was handed, then what this thread registered, until neither has anything left, since freeing one can fill the other again.
+/// What a host calls on the thread it drove a guest from, right before it unloads it: runs what [`on_release_first`] was handed on it, then what [`on_unload`] was, then the rest of what this thread registered, until none has anything left, since freeing one can fill the others again.
 pub fn release_guest() {
     loop {
+        while let Some(release) = RELEASES.with(|releases| releases.borrow_mut().first.pop()) {
+            release();
+        }
         let unload = unloads().pop();
         match unload {
             Some(release) => release(),

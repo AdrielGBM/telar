@@ -3,7 +3,8 @@
 use telar::{
     App, AppContext, Chord, Component, Event, EventResult, FontAsset, Input, LayoutItem,
     LayoutStyle, Lines, NodeId, PointerButton, RectStyle, RenderNode, RwSignal, StyledContainer,
-    Text, TextStyle, WindowConfig, box_item, signal, spawn_task, use_theme_tokens,
+    Text, TextStyle, WindowConfig, box_item, on_cleanup, signal, spawn_task, store_preference,
+    use_theme_tokens,
 };
 use telar_components::{ButtonProps, button};
 use telar_icons::{IconProps, icon};
@@ -30,6 +31,7 @@ struct PanicsOnPress {
 impl PanicsOnPress {
     fn new() -> Self {
         let moves = signal(0);
+        on_cleanup(move || store_preference("fixture.moves", Some(&moves.peek().to_string())));
         let label = Text::new(
             move || format!("moved over {} times", moves.get()),
             LayoutStyle::new(),
@@ -144,7 +146,11 @@ impl App for Fixture {
     }
 }
 
-telar::__hot_guest!(|| -> Box<dyn App> { Box::new(Fixture) });
+telar::__hot_guest!(|| -> Box<dyn App> {
+    let started = signal(String::from("started"));
+    on_cleanup(move || store_preference("fixture.app", Some(&started.peek())));
+    Box::new(Fixture)
+});
 
 /// Starts a task that runs for [`TASK_RUNS_FOR`] and returns once it is running: a job still queued when the guest unloads is dropped unrun, so only a started one is a task the host has to join.
 fn leave_a_task_running() {
