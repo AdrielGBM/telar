@@ -618,3 +618,24 @@ fn a_panic_nobody_answers_for_reaches_whoever_drains_once_every_result_is_delive
     assert_eq!(raised.downcast_ref(), Some(&"the first"));
     assert_eq!(delivered.get(), 1);
 }
+
+#[test]
+fn a_cleanup_that_drains_delivers_nothing_to_the_component_going_away() {
+    hold_work();
+    let endings: Rc<RefCell<Vec<TaskEnding>>> = Rc::default();
+    let sink = Rc::clone(&endings);
+    let _registration = observe_tasks(move |event| {
+        if let TaskEvent::Ended(_, how) = event {
+            sink.borrow_mut().push(*how);
+        }
+    });
+    let component = owner_scope();
+    let (total, item) = counting();
+    spawn_task(|| 3u32, item);
+    on_cleanup(drain_tasks);
+    run_held_tasks(HELD);
+    dispose(component);
+
+    assert_eq!(total.get(), 0);
+    assert_eq!(*endings.borrow(), [TaskEnding::OwnerGone]);
+}

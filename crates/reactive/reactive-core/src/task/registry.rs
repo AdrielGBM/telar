@@ -15,7 +15,7 @@ use web_time::Instant;
 use crate::home::Home;
 use crate::runtime::{
     OwnerId, OwnerKey, PanicPayload, SurfaceHandle, answered_above, batch_contained, contain,
-    enter_surface, resume_unless_unwinding, untracked,
+    enter_surface, owner_is_alive, resume_unless_unwinding, untracked,
 };
 use crate::thread_clock_now;
 
@@ -400,6 +400,11 @@ fn deliver(id: TaskId, message: Message, panicked: &mut Option<PanicPayload>) ->
         // Ended already, so whatever its worker posts since is discarded.
         None => {}
         Some((_, None)) => return Some(message),
+        // Drained by something its owner's teardown runs before it comes to the tasks.
+        Some((home, Some(callback))) if home.owner.is_some_and(|owner| !owner_is_alive(owner)) => {
+            give_back(id, callback);
+            end_contained(id, TaskEnding::OwnerGone, panicked);
+        }
         Some((home, Some(callback))) => {
             let mut unreported = None;
             answered_above(home.owner, panicked, |raised| {
