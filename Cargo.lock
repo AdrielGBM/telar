@@ -311,7 +311,7 @@ dependencies = [
  "objc2 0.6.4",
  "objc2-app-kit 0.3.2",
  "objc2-foundation 0.3.2",
- "parking_lot",
+ "parking_lot 0.12.5",
  "percent-encoding",
  "windows-sys 0.60.2",
  "wl-clipboard-rs",
@@ -591,7 +591,7 @@ dependencies = [
 [[package]]
 name = "base-db"
 version = "0.0.0"
-source = "git+https://github.com/rust-lang/rust-analyzer?rev=0c4d74686b21f2b3bd8872b6d3cf36ad2e740d49#0c4d74686b21f2b3bd8872b6d3cf36ad2e740d49"
+source = "git+https://github.com/rust-lang/rust-analyzer?rev=93f48034d8e96a3428438ad77da548025550bf84#93f48034d8e96a3428438ad77da548025550bf84"
 dependencies = [
  "cfg",
  "dashmap",
@@ -934,7 +934,7 @@ checksum = "6d43a04d8753f35258c91f8ec639f792891f748a1edbd759cf1dcea3382ad83c"
 [[package]]
 name = "cfg"
 version = "0.0.0"
-source = "git+https://github.com/rust-lang/rust-analyzer?rev=0c4d74686b21f2b3bd8872b6d3cf36ad2e740d49#0c4d74686b21f2b3bd8872b6d3cf36ad2e740d49"
+source = "git+https://github.com/rust-lang/rust-analyzer?rev=93f48034d8e96a3428438ad77da548025550bf84#93f48034d8e96a3428438ad77da548025550bf84"
 dependencies = [
  "intern",
  "rustc-hash 2.1.3",
@@ -1322,7 +1322,7 @@ dependencies = [
  "crossterm_winapi",
  "document-features",
  "mio",
- "parking_lot",
+ "parking_lot 0.12.5",
  "rustix 1.1.6",
  "signal-hook",
  "signal-hook-mio",
@@ -1388,9 +1388,9 @@ dependencies = [
  "cfg-if",
  "crossbeam-utils",
  "hashbrown 0.14.5",
- "lock_api",
+ "lock_api 0.4.14",
  "once_cell",
- "parking_lot_core",
+ "parking_lot_core 0.9.12",
 ]
 
 [[package]]
@@ -1549,7 +1549,7 @@ checksum = "edf234dd1594d6dd434a8fb8cada51ddbbc593e40e4a01556a0b31c62da2775b"
 [[package]]
 name = "edition"
 version = "0.0.0"
-source = "git+https://github.com/rust-lang/rust-analyzer?rev=0c4d74686b21f2b3bd8872b6d3cf36ad2e740d49#0c4d74686b21f2b3bd8872b6d3cf36ad2e740d49"
+source = "git+https://github.com/rust-lang/rust-analyzer?rev=93f48034d8e96a3428438ad77da548025550bf84#93f48034d8e96a3428438ad77da548025550bf84"
 
 [[package]]
 name = "either"
@@ -2166,7 +2166,7 @@ checksum = "7f24254aa9a54b5c858eaee2f5bccdb46aaf0e486a595ed5fd8f86ba55232a70"
 [[package]]
 name = "hir"
 version = "0.0.0"
-source = "git+https://github.com/rust-lang/rust-analyzer?rev=0c4d74686b21f2b3bd8872b6d3cf36ad2e740d49#0c4d74686b21f2b3bd8872b6d3cf36ad2e740d49"
+source = "git+https://github.com/rust-lang/rust-analyzer?rev=93f48034d8e96a3428438ad77da548025550bf84#93f48034d8e96a3428438ad77da548025550bf84"
 dependencies = [
  "arrayvec",
  "base-db",
@@ -2192,9 +2192,28 @@ dependencies = [
 ]
 
 [[package]]
+name = "hir-analysis"
+version = "0.0.0"
+source = "git+https://github.com/rust-lang/rust-analyzer?rev=93f48034d8e96a3428438ad77da548025550bf84#93f48034d8e96a3428438ad77da548025550bf84"
+dependencies = [
+ "base-db",
+ "hir-def",
+ "hir-ty",
+ "la-arena",
+ "ra-ap-rustc_abi",
+ "ra-ap-rustc_index",
+ "ra-ap-rustc_type_ir",
+ "rustc-hash 2.1.3",
+ "salsa",
+ "smallvec",
+ "tracing",
+ "triomphe",
+]
+
+[[package]]
 name = "hir-def"
 version = "0.0.0"
-source = "git+https://github.com/rust-lang/rust-analyzer?rev=0c4d74686b21f2b3bd8872b6d3cf36ad2e740d49#0c4d74686b21f2b3bd8872b6d3cf36ad2e740d49"
+source = "git+https://github.com/rust-lang/rust-analyzer?rev=93f48034d8e96a3428438ad77da548025550bf84#93f48034d8e96a3428438ad77da548025550bf84"
 dependencies = [
  "arrayvec",
  "base-db",
@@ -2211,6 +2230,7 @@ dependencies = [
  "la-arena",
  "ra-ap-rustc_abi",
  "ra-ap-rustc_parse_format",
+ "ra-ap-rustc_type_ir",
  "rustc-hash 2.1.3",
  "rustc_apfloat",
  "salsa",
@@ -2228,7 +2248,7 @@ dependencies = [
 [[package]]
 name = "hir-expand"
 version = "0.0.0"
-source = "git+https://github.com/rust-lang/rust-analyzer?rev=0c4d74686b21f2b3bd8872b6d3cf36ad2e740d49#0c4d74686b21f2b3bd8872b6d3cf36ad2e740d49"
+source = "git+https://github.com/rust-lang/rust-analyzer?rev=93f48034d8e96a3428438ad77da548025550bf84#93f48034d8e96a3428438ad77da548025550bf84"
 dependencies = [
  "base-db",
  "cfg",
@@ -2254,11 +2274,12 @@ dependencies = [
 [[package]]
 name = "hir-ide"
 version = "0.0.0"
-source = "git+https://github.com/rust-lang/rust-analyzer?rev=0c4d74686b21f2b3bd8872b6d3cf36ad2e740d49#0c4d74686b21f2b3bd8872b6d3cf36ad2e740d49"
+source = "git+https://github.com/rust-lang/rust-analyzer?rev=93f48034d8e96a3428438ad77da548025550bf84#93f48034d8e96a3428438ad77da548025550bf84"
 dependencies = [
  "base-db",
  "cov-mark",
  "either",
+ "hir-analysis",
  "hir-def",
  "hir-expand",
  "hir-ty",
@@ -2285,7 +2306,7 @@ dependencies = [
 [[package]]
 name = "hir-ty"
 version = "0.0.0"
-source = "git+https://github.com/rust-lang/rust-analyzer?rev=0c4d74686b21f2b3bd8872b6d3cf36ad2e740d49#0c4d74686b21f2b3bd8872b6d3cf36ad2e740d49"
+source = "git+https://github.com/rust-lang/rust-analyzer?rev=93f48034d8e96a3428438ad77da548025550bf84#93f48034d8e96a3428438ad77da548025550bf84"
 dependencies = [
  "arrayvec",
  "base-db",
@@ -2301,7 +2322,6 @@ dependencies = [
  "la-arena",
  "macros",
  "oorandom",
- "petgraph",
  "ra-ap-rustc_abi",
  "ra-ap-rustc_ast_ir",
  "ra-ap-rustc_index",
@@ -2609,7 +2629,7 @@ checksum = "d9e21be527807cda7562cbfbdb04179f9cca46c12691d6a8073ffae6cfd7aeec"
 [[package]]
 name = "ide"
 version = "0.0.0"
-source = "git+https://github.com/rust-lang/rust-analyzer?rev=0c4d74686b21f2b3bd8872b6d3cf36ad2e740d49#0c4d74686b21f2b3bd8872b6d3cf36ad2e740d49"
+source = "git+https://github.com/rust-lang/rust-analyzer?rev=93f48034d8e96a3428438ad77da548025550bf84#93f48034d8e96a3428438ad77da548025550bf84"
 dependencies = [
  "arrayvec",
  "cfg",
@@ -2643,7 +2663,7 @@ dependencies = [
 [[package]]
 name = "ide-assists"
 version = "0.0.0"
-source = "git+https://github.com/rust-lang/rust-analyzer?rev=0c4d74686b21f2b3bd8872b6d3cf36ad2e740d49#0c4d74686b21f2b3bd8872b6d3cf36ad2e740d49"
+source = "git+https://github.com/rust-lang/rust-analyzer?rev=93f48034d8e96a3428438ad77da548025550bf84#93f48034d8e96a3428438ad77da548025550bf84"
 dependencies = [
  "cov-mark",
  "either",
@@ -2659,7 +2679,7 @@ dependencies = [
 [[package]]
 name = "ide-completion"
 version = "0.0.0"
-source = "git+https://github.com/rust-lang/rust-analyzer?rev=0c4d74686b21f2b3bd8872b6d3cf36ad2e740d49#0c4d74686b21f2b3bd8872b6d3cf36ad2e740d49"
+source = "git+https://github.com/rust-lang/rust-analyzer?rev=93f48034d8e96a3428438ad77da548025550bf84#93f48034d8e96a3428438ad77da548025550bf84"
 dependencies = [
  "base-db",
  "cov-mark",
@@ -2676,7 +2696,7 @@ dependencies = [
 [[package]]
 name = "ide-db"
 version = "0.0.0"
-source = "git+https://github.com/rust-lang/rust-analyzer?rev=0c4d74686b21f2b3bd8872b6d3cf36ad2e740d49#0c4d74686b21f2b3bd8872b6d3cf36ad2e740d49"
+source = "git+https://github.com/rust-lang/rust-analyzer?rev=93f48034d8e96a3428438ad77da548025550bf84#93f48034d8e96a3428438ad77da548025550bf84"
 dependencies = [
  "arrayvec",
  "base-db",
@@ -2710,7 +2730,7 @@ dependencies = [
 [[package]]
 name = "ide-diagnostics"
 version = "0.0.0"
-source = "git+https://github.com/rust-lang/rust-analyzer?rev=0c4d74686b21f2b3bd8872b6d3cf36ad2e740d49#0c4d74686b21f2b3bd8872b6d3cf36ad2e740d49"
+source = "git+https://github.com/rust-lang/rust-analyzer?rev=93f48034d8e96a3428438ad77da548025550bf84#93f48034d8e96a3428438ad77da548025550bf84"
 dependencies = [
  "cfg",
  "cov-mark",
@@ -2729,7 +2749,7 @@ dependencies = [
 [[package]]
 name = "ide-ssr"
 version = "0.0.0"
-source = "git+https://github.com/rust-lang/rust-analyzer?rev=0c4d74686b21f2b3bd8872b6d3cf36ad2e740d49#0c4d74686b21f2b3bd8872b6d3cf36ad2e740d49"
+source = "git+https://github.com/rust-lang/rust-analyzer?rev=93f48034d8e96a3428438ad77da548025550bf84#93f48034d8e96a3428438ad77da548025550bf84"
 dependencies = [
  "cov-mark",
  "hir",
@@ -2840,7 +2860,7 @@ dependencies = [
 [[package]]
 name = "intern"
 version = "0.0.0"
-source = "git+https://github.com/rust-lang/rust-analyzer?rev=0c4d74686b21f2b3bd8872b6d3cf36ad2e740d49#0c4d74686b21f2b3bd8872b6d3cf36ad2e740d49"
+source = "git+https://github.com/rust-lang/rust-analyzer?rev=93f48034d8e96a3428438ad77da548025550bf84#93f48034d8e96a3428438ad77da548025550bf84"
 dependencies = [
  "arrayvec",
  "dashmap",
@@ -3149,9 +3169,9 @@ checksum = "7a79a3332a6609480d7d0c9eab957bca6b455b91bb84e66d19f5ff66294b85b8"
 
 [[package]]
 name = "libc"
-version = "0.2.189"
+version = "0.2.192"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "3eaf3ede3fee6db1a4c2ee091bf8a8b4dccdc6d17f656fb07896ee72867612f2"
+checksum = "8cccbe505377e09edd634cc071be482879f2a2c6e8503a71693da34dba924308"
 
 [[package]]
 name = "libfuzzer-sys"
@@ -3234,7 +3254,7 @@ checksum = "11d3d7f243d5c5a8b9bb5d6dd2b1602c0cb0b9db1621bafc7ed66e35ff9fe092"
 [[package]]
 name = "load-cargo"
 version = "0.0.0"
-source = "git+https://github.com/rust-lang/rust-analyzer?rev=0c4d74686b21f2b3bd8872b6d3cf36ad2e740d49#0c4d74686b21f2b3bd8872b6d3cf36ad2e740d49"
+source = "git+https://github.com/rust-lang/rust-analyzer?rev=93f48034d8e96a3428438ad77da548025550bf84#93f48034d8e96a3428438ad77da548025550bf84"
 dependencies = [
  "anyhow",
  "crossbeam-channel",
@@ -3256,6 +3276,15 @@ name = "lock_api"
 version = "0.4.14"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "224399e74b87b5f3557511d98dff8b14089b3dadafcab6bb93eab67d3aace965"
+dependencies = [
+ "scopeguard",
+]
+
+[[package]]
+name = "lock_api"
+version = "0.5.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "65d91b22da179613dcf4d6ec8349563f52a363f6849e03b00dd0a185ec4a59af"
 dependencies = [
  "scopeguard",
 ]
@@ -3365,12 +3394,12 @@ dependencies = [
 [[package]]
 name = "macros"
 version = "0.0.0"
-source = "git+https://github.com/rust-lang/rust-analyzer?rev=0c4d74686b21f2b3bd8872b6d3cf36ad2e740d49#0c4d74686b21f2b3bd8872b6d3cf36ad2e740d49"
+source = "git+https://github.com/rust-lang/rust-analyzer?rev=93f48034d8e96a3428438ad77da548025550bf84#93f48034d8e96a3428438ad77da548025550bf84"
 dependencies = [
  "proc-macro2",
  "quote",
- "syn 2.0.119",
- "synstructure",
+ "syn 3.0.5",
+ "synstructure 0.14.0",
 ]
 
 [[package]]
@@ -3394,7 +3423,7 @@ dependencies = [
 [[package]]
 name = "mbe"
 version = "0.0.0"
-source = "git+https://github.com/rust-lang/rust-analyzer?rev=0c4d74686b21f2b3bd8872b6d3cf36ad2e740d49#0c4d74686b21f2b3bd8872b6d3cf36ad2e740d49"
+source = "git+https://github.com/rust-lang/rust-analyzer?rev=93f48034d8e96a3428438ad77da548025550bf84#93f48034d8e96a3428438ad77da548025550bf84"
 dependencies = [
  "arrayvec",
  "bitflags 2.13.1",
@@ -4162,8 +4191,18 @@ version = "0.12.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "93857453250e3077bd71ff98b6a65ea6621a19bb0f559a85248955ac12c45a1a"
 dependencies = [
- "lock_api",
- "parking_lot_core",
+ "lock_api 0.4.14",
+ "parking_lot_core 0.9.12",
+]
+
+[[package]]
+name = "parking_lot"
+version = "0.13.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "a9cf937ca4e1d0b7578784559063422fc39ae7c5a00f02471f2614d5486fd226"
+dependencies = [
+ "lock_api 0.5.0",
+ "parking_lot_core 0.10.0",
 ]
 
 [[package]]
@@ -4180,14 +4219,27 @@ dependencies = [
 ]
 
 [[package]]
+name = "parking_lot_core"
+version = "0.10.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "9cfff060068cc18aa7815010fcaf80c68c7fb9e85fc7f5c0f9bf142c21d19826"
+dependencies = [
+ "libc",
+ "redox_syscall 0.9.4",
+ "smallvec",
+ "windows-link",
+]
+
+[[package]]
 name = "parser"
 version = "0.0.0"
-source = "git+https://github.com/rust-lang/rust-analyzer?rev=0c4d74686b21f2b3bd8872b6d3cf36ad2e740d49#0c4d74686b21f2b3bd8872b6d3cf36ad2e740d49"
+source = "git+https://github.com/rust-lang/rust-analyzer?rev=93f48034d8e96a3428438ad77da548025550bf84#93f48034d8e96a3428438ad77da548025550bf84"
 dependencies = [
  "drop_bomb",
  "edition",
  "ra-ap-rustc_lexer",
  "rustc-literal-escaper",
+ "stdx",
  "tracing",
  "winnow 0.7.15",
 ]
@@ -4207,7 +4259,7 @@ checksum = "35fb2e5f958ec131621fdd531e9fc186ed768cbe395337403ae56c17a74c68ec"
 [[package]]
 name = "paths"
 version = "0.0.0"
-source = "git+https://github.com/rust-lang/rust-analyzer?rev=0c4d74686b21f2b3bd8872b6d3cf36ad2e740d49#0c4d74686b21f2b3bd8872b6d3cf36ad2e740d49"
+source = "git+https://github.com/rust-lang/rust-analyzer?rev=93f48034d8e96a3428438ad77da548025550bf84#93f48034d8e96a3428438ad77da548025550bf84"
 dependencies = [
  "camino",
 ]
@@ -4460,12 +4512,13 @@ dependencies = [
 [[package]]
 name = "proc-macro-api"
 version = "0.0.0"
-source = "git+https://github.com/rust-lang/rust-analyzer?rev=0c4d74686b21f2b3bd8872b6d3cf36ad2e740d49#0c4d74686b21f2b3bd8872b6d3cf36ad2e740d49"
+source = "git+https://github.com/rust-lang/rust-analyzer?rev=93f48034d8e96a3428438ad77da548025550bf84#93f48034d8e96a3428438ad77da548025550bf84"
 dependencies = [
  "indexmap",
  "intern",
  "paths",
  "postcard",
+ "ra-ap-rustc_lexer",
  "rayon",
  "rustc-hash 2.1.3",
  "semver",
@@ -4511,7 +4564,7 @@ dependencies = [
 [[package]]
 name = "profile"
 version = "0.0.0"
-source = "git+https://github.com/rust-lang/rust-analyzer?rev=0c4d74686b21f2b3bd8872b6d3cf36ad2e740d49#0c4d74686b21f2b3bd8872b6d3cf36ad2e740d49"
+source = "git+https://github.com/rust-lang/rust-analyzer?rev=93f48034d8e96a3428438ad77da548025550bf84#93f48034d8e96a3428438ad77da548025550bf84"
 dependencies = [
  "libc",
  "perf-event",
@@ -4540,7 +4593,7 @@ dependencies = [
 [[package]]
 name = "project-model"
 version = "0.0.0"
-source = "git+https://github.com/rust-lang/rust-analyzer?rev=0c4d74686b21f2b3bd8872b6d3cf36ad2e740d49#0c4d74686b21f2b3bd8872b6d3cf36ad2e740d49"
+source = "git+https://github.com/rust-lang/rust-analyzer?rev=93f48034d8e96a3428438ad77da548025550bf84#93f48034d8e96a3428438ad77da548025550bf84"
 dependencies = [
  "anyhow",
  "base-db",
@@ -4695,9 +4748,9 @@ checksum = "f8dcc9c7d52a811697d2151c701e0d08956f92b0e24136cf4cf27b57a6a0d9bf"
 
 [[package]]
 name = "ra-ap-rustc_abi"
-version = "0.166.0"
+version = "0.170.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e2cf1b1ffe31b6226c00b40cddfda65002b7729f9f4ed2d547b5856cdab0011c"
+checksum = "f87ed20df0708797271d87b4a8f37ccaa68afd250383a99eacefb88ae7082e2f"
 dependencies = [
  "bitflags 2.13.1",
  "ra-ap-rustc_hashes",
@@ -4707,33 +4760,33 @@ dependencies = [
 
 [[package]]
 name = "ra-ap-rustc_ast_ir"
-version = "0.166.0"
+version = "0.170.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "2ef42605e36e1305e815ccfc8830eb870f74d78534bca19a61629149536d8e98"
+checksum = "908d3a428b96a1a27819765ca571b7fb815259b8bc16e6069f12f8211c94cd5b"
 
 [[package]]
 name = "ra-ap-rustc_hashes"
-version = "0.166.0"
+version = "0.170.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b9f5542968215c17275920791b2fa13a43014287506ed0450777c79845102e86"
+checksum = "0d8d7d022001fd33f057f804f73ce66a3f931abf45fa19aa7c13f3e675e7b92c"
 dependencies = [
  "rustc-stable-hash",
 ]
 
 [[package]]
 name = "ra-ap-rustc_index"
-version = "0.166.0"
+version = "0.170.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "1d9e47b9ca7d92cfb0d6653503adbabd41938b84474317397a664326b208d6c6"
+checksum = "bcde028eff7f33c4e4299048b237e08f514d64d4887414e5d2889e13d344259d"
 dependencies = [
  "ra-ap-rustc_index_macros",
 ]
 
 [[package]]
 name = "ra-ap-rustc_index_macros"
-version = "0.166.0"
+version = "0.170.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "4d744a7a2852a22f06210bcff9e4667ed0cacbfbe94894cc294044d25e876341"
+checksum = "5875e21675ffb1b48af1601e83ba1e1ba53491b0a523dd5332c55af1713c8567"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -4742,9 +4795,9 @@ dependencies = [
 
 [[package]]
 name = "ra-ap-rustc_lexer"
-version = "0.166.0"
+version = "0.180.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "527c12b3731b7d0692498012810b85b2b8dfdb8b514321ed6afc434bd1c70191"
+checksum = "b905d81feeb517b3e36cdfe7100ce92e77419b14ef687d044c811a1cd9d5bcb3"
 dependencies = [
  "memchr",
  "unicode-ident",
@@ -4753,9 +4806,9 @@ dependencies = [
 
 [[package]]
 name = "ra-ap-rustc_next_trait_solver"
-version = "0.166.0"
+version = "0.170.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a7a9663a8d7c369e934aac2b74a638537ad7eb4be75b4530d765384dc071c936"
+checksum = "52032cd7df56c447f0f37d3c6dacc889464094fe06f799b791913274b7b09ce9"
 dependencies = [
  "derive-where",
  "ra-ap-rustc_index",
@@ -4766,9 +4819,9 @@ dependencies = [
 
 [[package]]
 name = "ra-ap-rustc_parse_format"
-version = "0.166.0"
+version = "0.180.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "2c038b7a8b0f784d4e441ad8ab991fbbdaa5e0be482e59c639a846a1c8126951"
+checksum = "f8f21397e1ecc0000f64676db19adc5d78c465d48ccea82175e587d77ad988c3"
 dependencies = [
  "ra-ap-rustc_lexer",
  "rustc-literal-escaper",
@@ -4776,9 +4829,9 @@ dependencies = [
 
 [[package]]
 name = "ra-ap-rustc_pattern_analysis"
-version = "0.166.0"
+version = "0.170.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "42ca286f90e99bb97cd9274c088f3c874a05d1ee90cabf40a3928afedabe99fd"
+checksum = "2485d6e6ea45310292b1c503f0a5b939b18d77ff11f90968d00ba2cc859c51b8"
 dependencies = [
  "ra-ap-rustc_index",
  "rustc-hash 2.1.3",
@@ -4789,9 +4842,9 @@ dependencies = [
 
 [[package]]
 name = "ra-ap-rustc_type_ir"
-version = "0.166.0"
+version = "0.170.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "26d6efb6008f665a9485e0afecf9f4950a6c4bedd8ddd330a9df8986a6c0160b"
+checksum = "6912ab32b9f56e688f8ad9df4b50df072450a74b84e580db1dfa6ba845a13a13"
 dependencies = [
  "arrayvec",
  "bitflags 2.13.1",
@@ -4810,14 +4863,14 @@ dependencies = [
 
 [[package]]
 name = "ra-ap-rustc_type_ir_macros"
-version = "0.166.0"
+version = "0.170.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "5f4fd2355e2bbf1f343c730f623596efc6e465b5e3685b606a437567ebb75bf8"
+checksum = "5d92faa1c18dc7d98cd7426171b19b2214cfd1af1cbcd04f739057ec5720dbad"
 dependencies = [
  "proc-macro2",
  "quote",
  "syn 2.0.119",
- "synstructure",
+ "synstructure 0.13.2",
 ]
 
 [[package]]
@@ -5164,9 +5217,9 @@ dependencies = [
 
 [[package]]
 name = "rowan"
-version = "0.17.0"
+version = "0.18.0-alpha.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "14b574c58582fa59fa43a2feb6608b8744184659f08a2e0117e4b8224d95ed61"
+checksum = "aaea44c3d95fde0fcd2f4207a3de502924cc484eecdf76af64895afd4207dec5"
 dependencies = [
  "countme",
  "hashbrown 0.14.5",
@@ -5193,7 +5246,7 @@ dependencies = [
 [[package]]
 name = "rust-analyzer"
 version = "0.0.0"
-source = "git+https://github.com/rust-lang/rust-analyzer?rev=0c4d74686b21f2b3bd8872b6d3cf36ad2e740d49#0c4d74686b21f2b3bd8872b6d3cf36ad2e740d49"
+source = "git+https://github.com/rust-lang/rust-analyzer?rev=93f48034d8e96a3428438ad77da548025550bf84#93f48034d8e96a3428438ad77da548025550bf84"
 dependencies = [
  "anyhow",
  "base64 0.22.1",
@@ -5214,10 +5267,9 @@ dependencies = [
  "itertools 0.15.0",
  "load-cargo",
  "lsp-server",
- "memchr",
  "num_cpus",
  "oorandom",
- "parking_lot",
+ "parking_lot 0.13.0",
  "parser",
  "paths",
  "proc-macro-api",
@@ -5263,9 +5315,9 @@ checksum = "6b1e7f9a428571be2dc5bc0505c13fb6bf936822b894ec87abf8a08a4e51742d"
 
 [[package]]
 name = "rustc-literal-escaper"
-version = "0.0.7"
+version = "0.0.8"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "8be87abb9e40db7466e0681dc8ecd9dcfd40360cb10b4c8fe24a7c4c3669b198"
+checksum = "bfe6f213fb658c8fb95baabd5420393438cf5a98d707f5dd701d9197c705f71e"
 
 [[package]]
 name = "rustc-stable-hash"
@@ -5376,9 +5428,9 @@ dependencies = [
 
 [[package]]
 name = "salsa"
-version = "0.28.5"
+version = "0.28.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "27d2e6e19e39591cd99c01ac4141544b4d012cfd0831348629b8187fa9fe6d34"
+checksum = "bd5148601955971930fd37496e45eb2edc0be3e2281b9d8d63eead691ce8914b"
 dependencies = [
  "boxcar",
  "crossbeam-queue",
@@ -5388,7 +5440,7 @@ dependencies = [
  "indexmap",
  "intrusive-collections",
  "inventory",
- "parking_lot",
+ "parking_lot 0.13.0",
  "portable-atomic",
  "rayon",
  "rustc-hash 2.1.3",
@@ -5398,20 +5450,19 @@ dependencies = [
  "thin-vec",
  "tracing",
  "triomphe",
- "typeid",
 ]
 
 [[package]]
 name = "salsa-macro-rules"
-version = "0.28.5"
+version = "0.28.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "baf90a551c38f25ed8489111d3d5827aa18e1b85963f5e6a298505b1d1e2cb7e"
+checksum = "3cb73471a56622d81575f106a5da1c807d5d01b0e48ac31196dd1becfe8ec976"
 
 [[package]]
 name = "salsa-macros"
-version = "0.28.5"
+version = "0.28.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "69dd77f86ec10e72e314f4ddf7c44c8d349e73cdff1aad524ba9668603fb0549"
+checksum = "4eee1f33b33ff39441c4d5487e442fd7347b0505030ee69b1bb7c79c2a6a1d79"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -5832,7 +5883,7 @@ dependencies = [
 [[package]]
 name = "span"
 version = "0.0.0"
-source = "git+https://github.com/rust-lang/rust-analyzer?rev=0c4d74686b21f2b3bd8872b6d3cf36ad2e740d49#0c4d74686b21f2b3bd8872b6d3cf36ad2e740d49"
+source = "git+https://github.com/rust-lang/rust-analyzer?rev=93f48034d8e96a3428438ad77da548025550bf84#93f48034d8e96a3428438ad77da548025550bf84"
 dependencies = [
  "hashbrown 0.17.1",
  "la-arena",
@@ -5868,7 +5919,7 @@ checksum = "a2eb9349b6444b326872e140eb1cf5e7c522154d69e7a0ffb0fb81c06b37543f"
 [[package]]
 name = "stdx"
 version = "0.0.0"
-source = "git+https://github.com/rust-lang/rust-analyzer?rev=0c4d74686b21f2b3bd8872b6d3cf36ad2e740d49#0c4d74686b21f2b3bd8872b6d3cf36ad2e740d49"
+source = "git+https://github.com/rust-lang/rust-analyzer?rev=93f48034d8e96a3428438ad77da548025550bf84#93f48034d8e96a3428438ad77da548025550bf84"
 dependencies = [
  "crossbeam-channel",
  "crossbeam-utils",
@@ -5876,6 +5927,8 @@ dependencies = [
  "jod-thread",
  "libc",
  "miow",
+ "salsa",
+ "thin-vec",
  "tracing",
  "windows-sys 0.61.2",
 ]
@@ -5956,9 +6009,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "synstructure"
+version = "0.14.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "901704edd0dfe137f1987838ee4f259e4e063c31371bdb423f7ae38ec6f77f02"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "syn 3.0.5",
+]
+
+[[package]]
 name = "syntax"
 version = "0.0.0"
-source = "git+https://github.com/rust-lang/rust-analyzer?rev=0c4d74686b21f2b3bd8872b6d3cf36ad2e740d49#0c4d74686b21f2b3bd8872b6d3cf36ad2e740d49"
+source = "git+https://github.com/rust-lang/rust-analyzer?rev=93f48034d8e96a3428438ad77da548025550bf84#93f48034d8e96a3428438ad77da548025550bf84"
 dependencies = [
  "either",
  "itertools 0.15.0",
@@ -5973,12 +6037,13 @@ dependencies = [
  "tracing",
  "triomphe",
  "unicode-ident",
+ "unicode-properties",
 ]
 
 [[package]]
 name = "syntax-bridge"
 version = "0.0.0"
-source = "git+https://github.com/rust-lang/rust-analyzer?rev=0c4d74686b21f2b3bd8872b6d3cf36ad2e740d49#0c4d74686b21f2b3bd8872b6d3cf36ad2e740d49"
+source = "git+https://github.com/rust-lang/rust-analyzer?rev=93f48034d8e96a3428438ad77da548025550bf84#93f48034d8e96a3428438ad77da548025550bf84"
 dependencies = [
  "intern",
  "parser",
@@ -6871,7 +6936,7 @@ dependencies = [
 [[package]]
 name = "test-fixture"
 version = "0.0.0"
-source = "git+https://github.com/rust-lang/rust-analyzer?rev=0c4d74686b21f2b3bd8872b6d3cf36ad2e740d49#0c4d74686b21f2b3bd8872b6d3cf36ad2e740d49"
+source = "git+https://github.com/rust-lang/rust-analyzer?rev=93f48034d8e96a3428438ad77da548025550bf84#93f48034d8e96a3428438ad77da548025550bf84"
 dependencies = [
  "base-db",
  "cfg",
@@ -6888,7 +6953,7 @@ dependencies = [
 [[package]]
 name = "test-utils"
 version = "0.0.0"
-source = "git+https://github.com/rust-lang/rust-analyzer?rev=0c4d74686b21f2b3bd8872b6d3cf36ad2e740d49#0c4d74686b21f2b3bd8872b6d3cf36ad2e740d49"
+source = "git+https://github.com/rust-lang/rust-analyzer?rev=93f48034d8e96a3428438ad77da548025550bf84#93f48034d8e96a3428438ad77da548025550bf84"
 dependencies = [
  "dissimilar",
  "paths",
@@ -7185,9 +7250,10 @@ checksum = "7d56353a2a665ad0f41a421187180aab746c8c325620617ad883a99a1cbe66d2"
 [[package]]
 name = "toolchain"
 version = "0.0.0"
-source = "git+https://github.com/rust-lang/rust-analyzer?rev=0c4d74686b21f2b3bd8872b6d3cf36ad2e740d49#0c4d74686b21f2b3bd8872b6d3cf36ad2e740d49"
+source = "git+https://github.com/rust-lang/rust-analyzer?rev=93f48034d8e96a3428438ad77da548025550bf84#93f48034d8e96a3428438ad77da548025550bf84"
 dependencies = [
  "camino",
+ "rustc-hash 2.1.3",
  "semver",
 ]
 
@@ -7290,7 +7356,7 @@ dependencies = [
 [[package]]
 name = "tt"
 version = "0.0.0"
-source = "git+https://github.com/rust-lang/rust-analyzer?rev=0c4d74686b21f2b3bd8872b6d3cf36ad2e740d49#0c4d74686b21f2b3bd8872b6d3cf36ad2e740d49"
+source = "git+https://github.com/rust-lang/rust-analyzer?rev=93f48034d8e96a3428438ad77da548025550bf84#93f48034d8e96a3428438ad77da548025550bf84"
 dependencies = [
  "arrayvec",
  "intern",
@@ -7321,12 +7387,6 @@ name = "typed-path"
 version = "0.13.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "9ce898823d8cd0f028662d2f349694b1af0a5cc9be83f1d213a00d3147445e1e"
-
-[[package]]
-name = "typeid"
-version = "1.0.3"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "bc7d623258602320d5c55d1bc22793b57daff0ec7efc270ea7d55ce1d5f5471c"
 
 [[package]]
 name = "typenum"
@@ -7365,9 +7425,9 @@ checksum = "5c1cb5db39152898a79168971543b1cb5020dff7fe43c8dc468b0885f5e29df5"
 
 [[package]]
 name = "unicode-ident"
-version = "1.0.24"
+version = "1.0.27"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e6e4313cd5fcd3dad5cafa179702e2b244f760991f45397d14d4ebf38247da75"
+checksum = "a2c754d6c33795a1c324727428e5a7dedb5b06195f9890bdbcba760d3e246563"
 
 [[package]]
 name = "unicode-linebreak"
@@ -7377,9 +7437,9 @@ checksum = "3b09c83c3c29d37506a3e260c08c03743a6bb66a9cd432c6934ab501a190571f"
 
 [[package]]
 name = "unicode-properties"
-version = "0.1.4"
+version = "0.1.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "7df058c713841ad818f1dc5d3fd88063241cc61f49f5fbea4b951e8cf5a8d71d"
+checksum = "993ad287eb20e8ba755312801cfe1413e0f25d604075863acaddca10b04c1833"
 
 [[package]]
 name = "unicode-script"
@@ -7535,11 +7595,12 @@ checksum = "0b928f33d975fc6ad9f86c8f283853ad26bdd5b10b7f1542aa2fa15e2289105a"
 [[package]]
 name = "vfs"
 version = "0.0.0"
-source = "git+https://github.com/rust-lang/rust-analyzer?rev=0c4d74686b21f2b3bd8872b6d3cf36ad2e740d49#0c4d74686b21f2b3bd8872b6d3cf36ad2e740d49"
+source = "git+https://github.com/rust-lang/rust-analyzer?rev=93f48034d8e96a3428438ad77da548025550bf84#93f48034d8e96a3428438ad77da548025550bf84"
 dependencies = [
  "crossbeam-channel",
  "fst",
  "indexmap",
+ "memchr",
  "nohash-hasher",
  "paths",
  "rustc-hash 2.1.3",
@@ -7550,7 +7611,7 @@ dependencies = [
 [[package]]
 name = "vfs-notify"
 version = "0.0.0"
-source = "git+https://github.com/rust-lang/rust-analyzer?rev=0c4d74686b21f2b3bd8872b6d3cf36ad2e740d49#0c4d74686b21f2b3bd8872b6d3cf36ad2e740d49"
+source = "git+https://github.com/rust-lang/rust-analyzer?rev=93f48034d8e96a3428438ad77da548025550bf84#93f48034d8e96a3428438ad77da548025550bf84"
 dependencies = [
  "crossbeam-channel",
  "notify",
@@ -7855,7 +7916,7 @@ dependencies = [
  "js-sys",
  "log",
  "naga",
- "parking_lot",
+ "parking_lot 0.12.5",
  "portable-atomic",
  "profiling",
  "raw-window-handle",
@@ -7888,7 +7949,7 @@ dependencies = [
  "naga",
  "naga-types",
  "once_cell",
- "parking_lot",
+ "parking_lot 0.12.5",
  "portable-atomic",
  "profiling",
  "raw-window-handle",
@@ -7965,7 +8026,7 @@ dependencies = [
  "objc2-quartz-core 0.3.2",
  "once_cell",
  "ordered-float",
- "parking_lot",
+ "parking_lot 0.12.5",
  "portable-atomic",
  "portable-atomic-util",
  "profiling",
@@ -8620,7 +8681,7 @@ dependencies = [
  "proc-macro2",
  "quote",
  "syn 2.0.119",
- "synstructure",
+ "synstructure 0.13.2",
 ]
 
 [[package]]
@@ -8773,7 +8834,7 @@ dependencies = [
  "proc-macro2",
  "quote",
  "syn 2.0.119",
- "synstructure",
+ "synstructure 0.13.2",
 ]
 
 [[package]]
