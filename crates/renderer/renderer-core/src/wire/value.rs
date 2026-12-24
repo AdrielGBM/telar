@@ -449,6 +449,7 @@ wire_struct!(Element {
     snap,
     edge_fade,
     drag_scrolls,
+    wheel_scrolls_sideways,
     picture,
     fixed_at,
     editing,

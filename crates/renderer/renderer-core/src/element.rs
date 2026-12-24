@@ -48,6 +48,8 @@ pub struct Element {
     pub edge_fade: Option<EdgeFade>,
     /// Whether a mouse dragging the content of a box that scrolls moves it, as a finger does: the app moves it, and a document keeps the browser's own drag of what the box holds (a link, a picture) off it, which would take the pointer away from the app halfway through. Every other target ignores it.
     pub drag_scrolls: bool,
+    /// Whether a vertical turn of the wheel over a box that scrolls only sideways moves it sideways, as the app moves it on a target that scrolls by drawing: a document moves such a box by a vertical wheel only with Shift held, so it turns the wheel itself. Every other target ignores it.
+    pub wheel_scrolls_sideways: bool,
     /// Set when the box is a picture at an address and nothing more: a document shows it as an `<img>`, which fetches, decodes and chooses a size by itself. See [`Picture`].
     pub picture: Option<std::sync::Arc<Picture>>,
     /// Set on the box a layer drawn over the page is made of that a document reads somewhere in the page, naming where: in place of the box that holds a fixed layer's place where it was declared, or right after the control a disclosed overlay belongs to.
@@ -329,6 +331,7 @@ impl Element {
             snap: None,
             edge_fade: None,
             drag_scrolls: false,
+            wheel_scrolls_sideways: false,
             picture: None,
             fixed_at: None,
             editing: None,
@@ -409,6 +412,12 @@ impl Element {
     /// Says whether a mouse dragging this box's content moves it. See [`Element::drag_scrolls`].
     pub fn dragged_by_mouse(mut self, drags: bool) -> Self {
         self.drag_scrolls = drags;
+        self
+    }
+
+    /// Says whether a vertical turn of the wheel moves this box sideways. See [`Element::wheel_scrolls_sideways`].
+    pub fn sideways_by_wheel(mut self, sideways: bool) -> Self {
+        self.wheel_scrolls_sideways = sideways;
         self
     }
 

@@ -55,26 +55,14 @@ pub fn source_of(event: &web_sys::PointerEvent) -> PointerSource {
     }
 }
 
-/// `WheelEvent.deltaMode`, whose values the web-sys binding does not name. Pixels (`0`) is the rest.
-const DELTA_LINE: u32 = 1;
-const DELTA_PAGE: u32 = 2;
-
-/// How far a wheel event scrolls. The browser reports three units and the choice is the *device's*, not the page's — a trackpad reports pixels and a notched wheel reports lines — so both are passed through as what they are rather than flattened into one.
+/// How far a wheel event scrolls, in the unit the device reported it in.
 pub fn scroll_delta(event: &web_sys::WheelEvent) -> ScrollDelta {
-    // The browser's axes point the way the content moves; Telar's point the way the *gesture* does.
-    let (x, y) = (-event.delta_x() as f32, -event.delta_y() as f32);
-    match event.delta_mode() {
-        DELTA_LINE => ScrollDelta::Lines { x, y },
-        DELTA_PAGE => ScrollDelta::Lines {
-            x: x * PAGE_LINES,
-            y: y * PAGE_LINES,
-        },
-        _ => ScrollDelta::Pixels { x, y },
-    }
+    ScrollDelta::of_document_wheel(
+        event.delta_x() as f32,
+        event.delta_y() as f32,
+        event.delta_mode(),
+    )
 }
-
-/// How many lines a page-mode wheel notch is worth. The browsers that still report pages use it for PageUp/PageDown-sized jumps, and a screenful of a list is about this many rows.
-const PAGE_LINES: f32 = 20.0;
 
 /// A `KeyboardEvent.key` value, as a Telar key.
 ///

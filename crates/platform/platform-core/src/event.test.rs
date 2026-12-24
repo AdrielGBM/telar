@@ -1,0 +1,18 @@
+use super::*;
+
+/// A document reports a wheel turned toward the person as the content moving up, in pixels, lines or pages: each is the gesture down in the unit the device reported, and a page a screenful of lines.
+#[test]
+fn a_document_s_wheel_is_the_gesture_in_the_unit_the_device_reported() {
+    assert_eq!(
+        ScrollDelta::of_document_wheel(0.0, 40.0, 0),
+        ScrollDelta::Pixels { x: 0.0, y: -40.0 }
+    );
+    assert_eq!(
+        ScrollDelta::of_document_wheel(-3.0, 0.0, 1),
+        ScrollDelta::Lines { x: 3.0, y: 0.0 }
+    );
+    assert_eq!(
+        ScrollDelta::of_document_wheel(0.0, 1.0, 2).pixels(),
+        (0.0, -400.0)
+    );
+}

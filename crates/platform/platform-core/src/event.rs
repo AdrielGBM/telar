@@ -176,6 +176,23 @@ impl ScrollDelta {
             ScrollDelta::Pixels { x, y } => (*x, *y),
         }
     }
+
+    /// A wheel as a document reports it: `delta_x` and `delta_y` the way the content moves, in the unit `delta_mode` names (`0` pixels, `1` lines, `2` pages). The unit is the device's choice, a trackpad reporting pixels and a notched wheel lines, so each is kept as what it is; a page is worth about the rows of a screenful of a list, as the browsers that still report pages use them for jumps that size.
+    pub fn of_document_wheel(delta_x: f32, delta_y: f32, delta_mode: u32) -> Self {
+        const LINES: u32 = 1;
+        const PAGES: u32 = 2;
+        const PAGE_LINES: f32 = 20.0;
+        // A document's axes point the way the content moves; Telar's point the way the gesture does.
+        let (x, y) = (-delta_x, -delta_y);
+        match delta_mode {
+            LINES => ScrollDelta::Lines { x, y },
+            PAGES => ScrollDelta::Lines {
+                x: x * PAGE_LINES,
+                y: y * PAGE_LINES,
+            },
+            _ => ScrollDelta::Pixels { x, y },
+        }
+    }
 }
 
 /// How an input reached the app: through a document whose elements saw it first and answer it by themselves, or to the app alone. Stated by whoever turns the platform's input into an [`Event`], so the app knows whether acting on it would act on it a second time.
@@ -498,3 +515,7 @@ pub enum PointerButton {
     /// The middle button.
     Auxiliary,
 }
+
+#[cfg(test)]
+#[path = "event.test.rs"]
+mod tests;

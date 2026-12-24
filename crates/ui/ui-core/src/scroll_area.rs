@@ -2020,7 +2020,7 @@ impl LayoutScrollArea {
         self
     }
 
-    /// Moves the content sideways for a vertical turn of the wheel while it has nowhere to go vertically: a strip of tabs or chips, which a mouse with one wheel could otherwise only move by its arrows. Turning the wheel toward the reader goes on toward the end of the line, leftward right to left. Off by default, so a block that only scrolls sideways lets the page around it take the wheel.
+    /// Moves the content sideways for a vertical turn of the wheel while it has nowhere to go vertically: a strip of tabs or chips, which a mouse with one wheel could otherwise only move by its arrows. Turning the wheel toward the reader goes on toward the end of the line, leftward right to left. Off by default, so a block that only scrolls sideways lets the page around it take the wheel. The same on every target: a document, which moves such a block by a vertical wheel only with Shift held, has the turn moved sideways for it.
     pub fn wheel_scrolls_sideways(mut self) -> Self {
         self.core.wheel_scrolls_sideways = true;
         self
@@ -2283,6 +2283,7 @@ impl Component for LayoutScrollArea {
                     .snapping(self.core.snap.described())
                     .fading(fade)
                     .dragged_by_mouse(self.core.drag_scrolls)
+                    .sideways_by_wheel(self.core.wheel_scrolls_sideways)
             })
         });
         let ring = ring

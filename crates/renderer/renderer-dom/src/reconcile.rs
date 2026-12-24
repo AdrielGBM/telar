@@ -77,6 +77,8 @@ struct Live {
     shown: Option<crate::picture::Shown>,
     /// Kept alive for a box that scrolls itself: dropping the closure unregisters the listener behind it.
     _scrolls: Option<Closure<dyn FnMut(web_sys::Event)>>,
+    /// Kept alive for a box a vertical wheel moves sideways: dropping it takes its wheel listener off.
+    sideways: Option<crate::sideways_wheel::SidewaysWheel>,
     /// Where the box was last asked to glide to, while the app still asks: asked again every frame until the box reports where it went, and started again each time, a smooth scroll would start over from where it stands every frame.
     gliding_to: Option<(f32, f32)>,
     /// Taken over from the served page and not yet brought in line with a frame, so what it says is read off the element instead of assumed.
@@ -737,6 +739,12 @@ impl Reconciler {
         let Some(live) = self.live.get_mut(&node.key) else {
             return;
         };
+        let sideways = node.described.wheel_scrolls_sideways;
+        if live.sideways.is_some() != sideways {
+            live.sideways = sideways
+                .then(|| crate::sideways_wheel::SidewaysWheel::on(element))
+                .flatten();
+        }
         if live.adopted {
             for (name, value) in node.described.attributes(node.key) {
                 crate::adopt::patch_attribute(element, name, value.as_deref());
@@ -805,6 +813,7 @@ impl Reconciler {
                 described: Described::default(),
                 shown: None,
                 _scrolls: scrolls,
+                sideways: None,
                 gliding_to: None,
                 adopted,
                 served_pieces,

@@ -54,6 +54,9 @@ pub(crate) const MENU_ATTRIBUTE: &str = "data-telar-menu";
 /// Marks a box that scrolls whose content a mouse drags ([`Element::drag_scrolls`]): the document keeps the browser's own drag of a link or a picture inside it from starting, which would take the pointer away from the app halfway through the drag.
 pub(crate) const DRAG_ATTRIBUTE: &str = "data-telar-drags";
 
+/// Marks a box that scrolls only sideways that a vertical turn of the wheel moves sideways ([`Element::wheel_scrolls_sideways`]), as the app moves it on every other target.
+pub(crate) const SIDEWAYS_WHEEL_ATTRIBUTE: &str = "data-telar-sideways-wheel";
+
 /// Marks a box whose text is one block a person selects and copies ([`Element::selectable`]): the document lets its own selection into it, where it keeps it off every other box.
 pub(crate) const SELECT_ATTRIBUTE: &str = "data-telar-select";
 
@@ -261,6 +264,8 @@ pub(crate) struct Described {
     pub selectable: bool,
     /// Whether a mouse dragging the box's content scrolls it, which keeps the browser's own drag of what it holds off it.
     pub drag_scrolls: bool,
+    /// Whether a vertical turn of the wheel moves the box sideways, which the document does by listening for the wheel on it.
+    pub wheel_scrolls_sideways: bool,
     pub lang: Option<String>,
     pub direction: Option<Direction>,
     pub anchor: Option<String>,
@@ -367,6 +372,10 @@ impl Described {
             (MENU_ATTRIBUTE, self.owns_context_menu.then(String::new)),
             (SELECT_ATTRIBUTE, self.selectable.then(String::new)),
             (DRAG_ATTRIBUTE, self.drag_scrolls.then(String::new)),
+            (
+                SIDEWAYS_WHEEL_ATTRIBUTE,
+                self.wheel_scrolls_sideways.then(String::new),
+            ),
             ("lang", self.lang.clone()),
             (
                 "dir",
@@ -2054,6 +2063,7 @@ fn describe(element: &Element, tag: &'static str, links: SurfaceLinks) -> Descri
         owns_context_menu: element.owns_context_menu,
         selectable: element.selectable,
         drag_scrolls: element.drag_scrolls && element.scrolls,
+        wheel_scrolls_sideways: element.wheel_scrolls_sideways && element.scrolls,
         lang: semantics.lang.as_ref().map(ToString::to_string),
         direction: semantics.direction,
         anchor: semantics.anchor.as_deref().map(str::to_string),
@@ -2132,6 +2142,7 @@ pub(crate) fn describe_access_node(node: &AccessNode, holds: bool) -> Described 
         owns_context_menu: false,
         selectable: false,
         drag_scrolls: false,
+        wheel_scrolls_sideways: false,
         lang: node.lang.as_ref().map(ToString::to_string),
         direction: node.direction,
         anchor: None,
